@@ -22,7 +22,6 @@ So Maia-3's 5M model proposes the moves a Player would reach for. The Engine gra
 | --- | --- | --- |
 | Why Question | Yes | The Coach has room to say why the natural move fails, or that it is fine. |
 | Review moment | Yes | The Player's own move is often one many players reach for; the Coach can say so, and name another trap. |
-| Hint | Only those the Engine already lists | A Hint can warn of a trap without naming the move. Using existing candidates avoids another Engine search. |
 | Live Coaching | No | One or two short sentences right after the move leave no room. |
 | Lesson turn | No | It already has how often players at the Player's level choose each move (ADR 0005). |
 

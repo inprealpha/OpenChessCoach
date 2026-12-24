@@ -301,18 +301,12 @@ export interface KeptChances {
 export const MAX_QUESTION_LENGTH = 300;
 
 /** The Coach jobs a client may ask for. */
-export type ModelJob = 'review-moment' | 'why' | 'lesson-turn' | 'hint' | 'live';
-export const MODEL_JOBS: readonly ModelJob[] = ['review-moment', 'why', 'lesson-turn', 'hint', 'live'];
+export type ClientJob = 'review-moment' | 'why' | 'lesson-turn';
+export const CLIENT_JOBS: readonly ClientJob[] = ['review-moment', 'why', 'lesson-turn'];
 /**
- * Every Coach job. A Review's overview is the desktop's own: no client asks for it, and it runs on
- * the Review moments' model (see `modelJobOf`).
+ * Every Coach job. A Review's overview is the desktop's own: no client asks for it.
  */
-export type CoachJob = ModelJob | 'review-overview';
-
-/** The job whose model a Coach job runs on: a Review's overview follows its key moments. */
-export function modelJobOf(job: CoachJob): ModelJob {
-  return job === 'review-overview' ? 'review-moment' : job;
-}
+export type CoachJob = ClientJob | 'review-overview';
 
 /** One choice that sets the Claude model of every Coach job, and whether the Coach may ask the Engine (ADR 0010). */
 export type CoachQuality = 'thrifty' | 'balanced' | 'best';
@@ -451,6 +445,14 @@ export interface PgnsImported {
   left: { index: number; white: string; black: string; reason: string }[];
 }
 
+/** A version newer than the desktop's own is out. */
+export interface NewerVersion {
+  version: string;
+  /** Updates the app when pasted in `where` on the desktop. */
+  line: string;
+  where: 'Terminal' | 'PowerShell';
+}
+
 export interface RequestMap {
   /** `deviceName`, from the web app, renames this device: the name it paired under may predate today's naming. */
   hello: {
@@ -465,6 +467,9 @@ export interface RequestMap {
       temptingMoves: TemptingMovesStatus;
       /** The app runs without a terminal, so the Player can stop it here. */
       canStop?: boolean;
+      /** The app's version and the desktop's system, for a Player who reports a problem. */
+      about: string;
+      newer?: NewerVersion;
     };
   };
   'app.stop': { req: Record<string, never>; res: { stopping: true } };
@@ -667,6 +672,7 @@ export type ServerEvent =
   | { kind: 'coach-status'; status: CoachStatus }
   | { kind: 'tunnel'; tunnel: TunnelState }
   | { kind: 'pairing-reset' }
+  | { kind: 'newer-version'; newer: NewerVersion }
   /** The Player's second chances changed: a try, an answer read in a Review, or games looked through. */
   | { kind: 'chances' }
   /** The Engine looked through more games, or games of the past year came in, so answers about the Player's own play may have changed. */

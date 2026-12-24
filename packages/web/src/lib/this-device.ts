@@ -9,7 +9,18 @@ const touchOnly = matches('(any-pointer: coarse)') && !matches('(any-pointer: fi
 
 const agent = typeof navigator === 'undefined' ? { userAgent: '', maxTouchPoints: 0 } : navigator;
 
+/** "Safari 18 on iPhone or iPad", from what the browser says about itself. */
+export function browserName(userAgent: string, device: string): string {
+  const [, name = 'Browser', version = ''] =
+    /(Edg|Firefox|FxiOS)[A-Za-z]*\/(\d+)/.exec(userAgent) ?? /(Chrome|CriOS)\/(\d+)/.exec(userAgent) ?? /(Version)\/(\d+(?:\.\d+)?).* Safari/.exec(userAgent) ?? [];
+  const known: Record<string, string> = { Edg: 'Edge', FxiOS: 'Firefox', CriOS: 'Chrome', Version: 'Safari' };
+  const system = device.replace(/ ?browser$/i, '');
+  return `${known[name] ?? name}${version && ` ${version}`}${system && ` on ${system}`}`;
+}
+
 export const thisDeviceName = deviceName(agent.userAgent, { points: agent.maxTouchPoints ?? 0, only: touchOnly });
 
 /** A phone or tablet never asks the Player to pair one. */
 export const onPhoneOrTablet = isPhoneOrTablet(thisDeviceName);
+
+export const thisBrowser = browserName(agent.userAgent, thisDeviceName);

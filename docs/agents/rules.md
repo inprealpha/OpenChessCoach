@@ -6,7 +6,7 @@ Read the part you are about to change. Each rule is one short sentence. The numb
 
 ## Safety and limits
 
-Tests: `pairing`, `hostile`, `keeps-running`, `limits`, `running` and `counts` in `packages/backend/test/`; `scripts/test/sandbox.test.ts`; `scripts/standalone-smoke.ts`.
+Tests: `pairing`, `hostile`, `keeps-running`, `limits`, `running`, `newest`, `system` and `counts` in `packages/backend/test/`; `scripts/test/sandbox.test.ts`; `scripts/standalone-smoke.ts`.
 
 - Pairing also guards the model that a phone keeps (0001).
 - No request stops the desktop, paired or not. A full disk, locked data or a broken cloudflared is told to the Player, and the app goes on.
@@ -17,6 +17,7 @@ Tests: `pairing`, `hostile`, `keeps-running`, `limits`, `running` and `counts` i
 - The pairing code never reaches a log, a pull request or a comment.
 - The lines in `INSTALL.md` work as written on Windows, macOS and Linux.
 - Usage leaves the desktop only after the Player's yes, as numbers and fixed words. The Player can read all of it first and have it deleted (0029).
+- GitHub is asked for the newest version once a day at most, and told nothing about the Player.
 - A preview runs the branch's code where it can't see the machine's files, secrets or Docker.
 - Everybody who can open the app is offered its source, as the Maia-3 model's licence asks (0011).
 
@@ -42,7 +43,7 @@ Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes
 - The Coach gets a new instruction only when answers are worse without it (0035).
 - Briefs and answers have a size limit. A follow-up keeps the last answer nearly whole (0004).
 - The Coach gives winning chances only when the Player asks for a number (0009).
-- Moves that tempt people reach the Coach only with their grade, only for Why Questions, Review moments and Hints (0011).
+- Moves that tempt people reach the Coach only with their grade, for Why Questions and Review moments (0011).
 - A Review moment says what the Player missed and how the better move deals with it, in 40 words at most.
 - The app keeps nothing the Coach concludes about the Player (0020). It keeps a Wish in the Player's own words, after their yes, eight at most (0031).
 - The Coach thinks at the effort it was measured at, whatever Claude Code is set to.
@@ -86,12 +87,12 @@ Tests: `key-moments`, `testing-move` in `packages/shared/test/`; `games`, `local
 
 ## Engine Games
 
-Tests: `opponent` in `packages/shared/test/` and `packages/backend/test/`; `looks` in `packages/backend/test/`; `play-on` in `packages/web/test/`; `engine-game.spec.ts`, `offline.spec.ts`.
+Tests: `opponent` in `packages/shared/test/` and `packages/backend/test/`; `looks` in `packages/backend/test/`; `play-on`, `hint` in `packages/web/test/`; `engine-game.spec.ts`, `offline.spec.ts`.
 
 - A rated opponent's moves come from Maia-3, never from a language model. Without it the browser's Engine plays, and the form says so (0018, 0023).
 - The next opponent is one strength up or down once the Player is three games ahead or behind. A strength the Player picks stays (0018).
-- Live Coaching says what a mistake allows. Only `Show me` or `Carry on` names the better move, or any sound move they could still play (0009).
-- It asks the Coach only when the board shows no reason (0009).
+- Live Coaching says what a mistake allows. Only `Show me` or `Carry on` names a sound move they could still play (0009).
+- A Hint says what to look at, never the move or its square. Neither asks the Coach (0009).
 - After a Blunder it asks for the opponent's best answer before it gives anything away, never twice for the same move (0024).
 - A mistake that was taken back still counts (0024).
 - While a game is on, no Winning Chances bar and no Move Grade shows. They come with the result, or with `Analyze`. There is no Show threat (0032).

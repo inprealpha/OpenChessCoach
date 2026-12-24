@@ -51,7 +51,8 @@
   import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeCount, gradeMark } from '../lib/grades.ts';
-  import { lessonClue, localHint, namesLessonMove } from '../lib/lesson-clue.ts';
+  import { lessonClue, namesLessonMove } from '../lib/lesson-clue.ts';
+  import { hintFor } from '../lib/hint.ts';
   import { sayOfOtherMove } from '../lib/other-move.ts';
   import { lessonProgress, lessonStatus, saveLessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
@@ -86,7 +87,6 @@
   let dock = $state<ReturnType<typeof AskDock>>();
   /** On a phone, the question has the panel. */
   let asking = $state(false);
-  let hintButton = $state<HTMLButtonElement>();
   let doneCard = $state<HTMLElement>();
   let panelBody = $state<HTMLElement>();
   // On iOS the keyboard pans and shortens only the visual viewport. Keep both the position and
@@ -121,7 +121,6 @@
   /** The Lesson's move once shown, so Show the move says it once per decision. */
   let shownMove: { fen: string; arrow: { from: string; to: string; brush: 'green' } } | null = null;
   /** A Hint in flight: a second click while it is answered does nothing. */
-  let hinting = false;
   /** The Move Grade of the Player's first try at each decision played this time, for the summary at the end. */
   let firstGrades = $state<Record<number, MoveGrade>>({});
   /** The decisions where Show the move came before the Player's first try: the summary counts them apart. */
@@ -499,38 +498,25 @@
     }
   }
 
-  async function hint(): Promise<void> {
-    if (!node || phase !== 'decide' || hinting || grading) return;
+  function hint(): void {
+    if (!node || phase !== 'decide' || grading) return;
     // Show the move once per decision: another click (after Try another move, say) brings the
     // arrow back, with no new line.
     if (shownMove?.fen === node.fen) {
       hintArrow = shownMove.arrow;
       return;
     }
-    hinting = true;
     hintLevel++;
-    try {
-      if (hintLevel === 1) {
-        if (answers) coach.say(answerClue);
-        else if (api.coachReady) {
-          await coach.ask({ job: 'hint', fen: node.fen, recentMoves: line.sansUntilCursor(), ...(part ? { playerSide: part.side } : {}), ...lessonFocus() }, 'Hint, please.');
-          // The button was disabled while the Coach answered, which drops the focus: it is Show the move now.
-          await tick();
-          if (document.activeElement === document.body) hintButton?.focus();
-        } else {
-          coach.say(localHint(node.fen, node.mainSan));
-        }
-        return;
-      }
-      // The Lesson's move, which the Engine grades Best or Good (ADR 0008), never another move the
-      // Engine likes as well: the Player would then be told it isn't the one the Lesson teaches.
-      hintArrow = { from: node.main.slice(0, 2), to: node.main.slice(2, 4), brush: 'green' };
-      shownMove = { fen: node.fen, arrow: hintArrow };
-      if (!(step in firstGrades)) shownFirst[step] = true;
-      coach.say(answers ? `${them}’s best answer is ${node.mainSan}.` : `The Lesson’s move here is ${node.mainSan}.`);
-    } finally {
-      hinting = false;
+    if (hintLevel === 1) {
+      coach.say(answers ? answerClue : hintFor(node.fen, part?.mainLine.slice(node.ply) ?? [node.main]));
+      return;
     }
+    // The Lesson's move, which the Engine grades Best or Good (ADR 0008), never another move the
+    // Engine likes as well: the Player would then be told it isn't the one the Lesson teaches.
+    hintArrow = { from: node.main.slice(0, 2), to: node.main.slice(2, 4), brush: 'green' };
+    shownMove = { fen: node.fen, arrow: hintArrow };
+    if (!(step in firstGrades)) shownFirst[step] = true;
+    coach.say(answers ? `${them}’s best answer is ${node.mainSan}.` : `The Lesson’s move here is ${node.mainSan}.`);
   }
 
   /**
@@ -947,7 +933,7 @@
                to type; Why Questions follow the Move Grade, once the answer is no longer kept back. -->
           {#if phase === 'decide'}
             <div class="action-bar">
-              <button type="button" class="hint" bind:this={hintButton} onclick={hint} disabled={coach.busy || grading}><Icon name="bulb" /> {hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
+              <button type="button" class="hint" onclick={hint} disabled={coach.busy || grading}><Icon name="bulb" /> {hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
             </div>
           {:else if otherMove}
             <div class="action-bar">

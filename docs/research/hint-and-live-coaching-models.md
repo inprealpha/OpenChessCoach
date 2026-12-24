@@ -1,5 +1,7 @@
 # Haiku or Sonnet for Hints and Live Coaching (#34)
 
+History: since December 2026 the app says both itself, with no Coach call (ADR 0009, `hints.md`).
+
 Balanced runs Reviews, Why Questions and Lessons on Sonnet, and Hints and Live Coaching on Haiku. ADR 0010 compared the models only on Why Questions. This measures the two short jobs, on the Coach prompt and defaults of #32 (Think deeper on, which these two jobs never use).
 
 **Result: Haiku is good enough for both, so the split stays.** The two models made about as many false claims as each other, and the final judge preferred each about equally often. Haiku gave away fewer Hints. Sonnet was faster, and cost about nine times as much per reply.

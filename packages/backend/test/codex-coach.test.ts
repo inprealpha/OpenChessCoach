@@ -15,7 +15,6 @@ const BRIEF: Brief = {
   recentMoves: '1. e4 e5 2. Nf3 Nc6',
   candidates: [],
   maxWords: 80,
-  hideMoves: false,
 };
 
 function mockCodex(

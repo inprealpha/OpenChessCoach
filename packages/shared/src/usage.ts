@@ -49,7 +49,7 @@ export function isScreen(name: unknown): name is Screen {
 
 const SYSTEMS = ['linux', 'darwin', 'win32', 'other'] as const;
 export type System = (typeof SYSTEMS)[number];
-const SYSTEM_NAMES: Record<System, string> = { linux: 'Linux', darwin: 'macOS', win32: 'Windows', other: 'another system' };
+export const SYSTEM_NAMES: Record<System, string> = { linux: 'Linux', darwin: 'macOS', win32: 'Windows', other: 'another system' };
 
 export interface DayOfUse {
   /** Random, made when the Player agreed. It stands in place of a name. */

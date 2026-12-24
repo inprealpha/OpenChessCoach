@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { legalMoves, moveLabel, outcomeOf, piecesOf, playLine, playUci, turnOf, type PlayedMove } from '../../packages/shared/src/chess.ts';
 import type { Brief } from '../../packages/shared/src/coach/brief.ts';
-import { HINT_FALLBACK, namedMove } from '../../packages/shared/src/coach/guard.ts';
 import type { CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { decisions, TRACKS, type LessonData } from '../../packages/shared/src/content/lessons.ts';
 import type { PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
@@ -358,7 +357,7 @@ test('a link to a Lesson without Puzzles, or to none, serves every Lesson’s Pu
   }
 });
 
-test('a Puzzle offers a Hint before Show the solution, from the Engine’s line, naming no move', async ({ paired, app }) => {
+test('a Puzzle offers a Hint before Show the solution, naming no move and without a Coach call', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/puzzles/italian-game`);
   const puzzle = await current(paired);
   const line = playLine(puzzle.fen, puzzle.moves);
@@ -372,21 +371,11 @@ test('a Puzzle offers a Hint before Show the solution, from the Engine’s line,
   await expect(paired.getByRole('button', { name: 'Show the solution' })).toHaveCount(0);
   await expect(ask).toHaveCount(0);
   await hint.click();
-  await coachIdle(paired);
-  const said = paired.getByLabel('Coach conversation');
-  await expect(said).toContainText('Hint, please.');
   // The Hint names and draws no move: not the answer's, nor any other.
-  const text = (await said.innerText()).replace('Hint, please.', '');
+  const text = await paired.getByText(/^Hint · /).innerText();
   for (const m of legalMoves(set)) expect(text).not.toContain(playUci(set, m)!.san);
   await expect(boardEl.getByRole('img', { name: /^Arrow / })).toHaveCount(0);
-  // The desktop's brief: a Hint about the Puzzle as set, from the Engine's line, whose best move is the solution's.
-  const calls = await app.rows<{ job: string; brief: string; raw_reply: string }>('coach_calls');
-  expect(calls.map((c) => c.job)).toEqual(['hint']);
-  const brief = JSON.parse(calls[0]!.brief) as Brief;
-  expect(brief).toMatchObject({ job: 'hint', fen: set, hideMoves: true, playerSide: turnOf(set) });
-  expect(brief).not.toHaveProperty('winningChances');
-  expect(brief.candidates[0]?.uci).toBe(answer.uci);
-  expect(JSON.parse(calls[0]!.raw_reply)).toMatchObject({ arrows: [] });
+  expect(await app.rows('coach_calls')).toEqual([]);
   await expect(ask).toHaveCount(0);
 
   // The same button now shows the solution.
@@ -474,88 +463,18 @@ test('on a phone the progress line shares the choice’s row, so the board start
   }
 });
 
-test('a Hint whose words name the solution reaches the Player as a general Hint, and no word of it streams first', async ({ paired, app }) => {
-  // Every frame the desktop sends, from a fresh connection.
-  const received: string[] = [];
-  paired.on('websocket', (ws) => ws.on('framereceived', (f) => received.push(String(f.payload))));
-  await paired.goto(`${app.url}/#/puzzles/italian-game`);
-  await paired.reload();
-  const puzzle = await current(paired);
-  const [, answer] = playLine(puzzle.fen, puzzle.moves);
-  const said = `Play ${answer!.san} now, it wins.`;
-  await app.script({ kind: 'reply', reply: { text: said, arrows: [{ uci: answer!.uci, brush: 'green' }], highlights: [answer!.uci.slice(2, 4)] } });
-  await paired.getByRole('button', { name: 'Hint', exact: true }).click();
-  await coachIdle(paired);
-  const conversation = paired.getByLabel('Coach conversation');
-  await expect(conversation).toContainText(HINT_FALLBACK);
-  await expect(conversation).not.toContainText(answer!.san);
-  await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: /^Arrow / })).toHaveCount(0);
-  expect(received.filter((f) => f.includes(answer!.san) || f.includes(answer!.uci))).toEqual([]);
-  // The log keeps what the Coach said, and why it was kept back.
-  const [call] = await app.rows<{ job: string; raw_reply: string; stripped: string }>('coach_calls');
-  expect(JSON.parse(call!.raw_reply).text).toBe(said);
-  expect(JSON.parse(call!.stripped)).toContain(`text names ${answer!.san}, which a Hint keeps back`);
-});
-
-test('a Hint that says the solution in words, or with a figurine, reaches the Player as a general Hint', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/puzzles/italian-game`);
-  let puzzle = await current(paired);
-  const pieces: Record<string, [string, string]> = { K: ['king', '♔'], Q: ['queen', '♕'], R: ['rook', '♖'], B: ['bishop', '♗'], N: ['knight', '♘'] };
-  for (const style of ['words', 'figurine'] as const) {
-    const [, answer] = playLine(puzzle.fen, puzzle.moves);
-    const [word, figurine] = pieces[answer!.san[0] ?? ''] ?? ['pawn', ''];
-    const to = answer!.uci.slice(2, 4);
-    const said = style === 'words' ? `The ${word} belongs on ${to}, so look there.` : `Try ${figurine}${answer!.san.slice(word === 'pawn' ? 0 : 1)} now.`;
-    await app.script({ kind: 'reply', reply: { text: said, arrows: [], highlights: [] } });
-    await paired.getByRole('button', { name: 'Hint', exact: true }).click();
-    await coachIdle(paired);
-    const conversation = paired.getByLabel('Coach conversation');
-    await expect(conversation, said).toContainText(HINT_FALLBACK);
-    await expect(conversation).not.toContainText(said);
-    await paired.getByRole('button', { name: 'Show the solution' }).click();
-    await paired.getByRole('button', { name: 'Next Puzzle' }).click();
-    puzzle = await current(paired, puzzle.id);
-  }
-});
-
-test('a local Hint names no move and makes room for the solution on a phone', async ({ paired, app }) => {
+test('a Hint makes room for the solution on a phone', async ({ paired, app }) => {
   await paired.setViewportSize({ width: 375, height: 667 });
   await paired.goto(`${app.url}/#/puzzles/italian-game`);
-  const puzzle = await current(paired);
-  const set = playUci(puzzle.fen, puzzle.moves[0] as string)!.fenAfter;
-  await fetch(`${app.url}/__verify/coach/status`, { method: 'POST', headers: { authorization: `Bearer ${app.token}`, 'content-type': 'application/json' }, body: JSON.stringify({ unavailable: 'The Coach is off for this test.' }) });
+  await current(paired);
   await paired.getByRole('button', { name: 'Hint', exact: true }).click();
   const clue = paired.getByText(/^Hint · /);
   await expect(clue).toBeInViewport();
-  // Every legal move counts here, a pawn's move to a bare square too.
-  expect(namedMove(await clue.innerText(), set, new Set(legalMoves(set)))).toBeUndefined();
-  expect(await app.rows('coach_calls')).toEqual([]);
   await paired.getByRole('button', { name: 'Show the solution' }).click();
   await expect(paired.getByText('Here is the solution.')).toBeVisible();
   await expect(clue).toHaveCount(0);
   // The row scrolls to the move on the board, which is the solution's last.
   await expect(paired.getByRole('group', { name: 'Solution' }).locator('[aria-current="step"]')).toBeInViewport({ ratio: 1 });
-});
-
-test.describe('while the Coach gives a Hint', () => {
-  // Slow enough to try a move while the Hint is on its way.
-  test.use({ appOptions: { chunkDelayMs: 300 } });
-
-  test('the board takes no move and says why; once the Hint is in, it does', async ({ paired, app }) => {
-    await paired.goto(`${app.url}/#/puzzles/italian-game`);
-    const puzzle = await current(paired);
-    const set = playUci(puzzle.fen, puzzle.moves[0] as string)!.fenAfter;
-    const board = paired.getByRole('group', { name: BOARD });
-    await paired.getByRole('button', { name: 'Hint', exact: true }).click();
-    await expect(paired.getByRole('region', { name: 'Coach' }).getByText('Answering…')).toBeAttached();
-    await play(paired, puzzle.moves[1] as string, BOARD);
-    await expect(board.locator('..').getByRole('status')).toHaveText('One moment: the Coach is giving a Hint.');
-    await expect(board).toHaveAttribute('data-fen', set);
-    await coachIdle(paired);
-    await expect(paired.getByRole('region', { name: 'Coach' }).getByText('Coach ready')).toBeAttached();
-    await solveStepwise(paired, puzzle.moves);
-    await expect(paired.getByText('Solved without a wrong move.')).toBeVisible();
-  });
 });
 
 test('another mate on the last move: the Ask box and the Why Question both take the move on the board', async ({ paired, app }) => {

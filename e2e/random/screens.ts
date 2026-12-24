@@ -23,7 +23,7 @@ export interface Screen {
   open: string;
   status(text: string): Status;
   /** What is asked in this position, by the desktop's or the content's own account. */
-  question(fen: string): Question | undefined;
+  question(fen: string, words: string): Question | undefined;
   /** The Player asked for the answer by pressing this. */
   gives: RegExp;
   /** Leads to where the answer rightly is, so it isn't pressed. */
@@ -110,7 +110,11 @@ function lessons(random: () => number): Screen {
       : /The Lesson continues with|’s best answer is|You found (White|Black)’s best answer/.test(text) ? 'over'
       : /You played/.test(text) ? (/Try another move/.test(text) ? 'wrong' : 'over')
       : /^\s*(Hint|Show the (move|best answer))\s*$/m.test(text) ? 'asked' : 'none',
-    question: byPlace(all.flatMap(decisions).map(({ node }) => ({ fen: node.fen, kept: [node.main] }))),
+    // One Lesson's first move leads to what another one asks.
+    question: (fen, words) => {
+      const heading = words.split('\n').map((l) => l.trim());
+      return byPlace(all.filter((l) => heading.includes(l.name)).flatMap(decisions).map(({ node }) => ({ fen: node.fen, kept: [node.main] })))(fen);
+    },
     gives: /Show the (move|best answer)|Continue with/,
     avoid: /Play it out|Puzzles|Back to the Lessons|^Next/,
   };

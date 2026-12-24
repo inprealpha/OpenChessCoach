@@ -81,7 +81,8 @@ for (const name of SCREENS) for (let seed = first; seed <= last; seed++) {
         if (status !== before && screen.results?.made(before, status)) results++;
         before = status;
         if (status === 'none') continue;
-        if (status === 'asked') question = screen.question(state.fen) ?? question;
+        // In a game any position may be asked about: there it is the one the Player moved in.
+        if (status === 'asked' && !live) question = screen.question(state.fen, state.words) ?? question;
         if (!question) continue;
         if (status === 'over') {
           if (!out.has(key(question)) && online && screen.solved && !(await screen.solved(question))) report('Over before it was solved', question.fen);
@@ -118,11 +119,12 @@ for (const name of SCREENS) for (let seed = first; seed <= last; seed++) {
 
     for (let step = 0; step < STEPS; step++) {
       await readWhatShowed();
-      const status = screen.status(await wordsOf(page));
+      const words = await wordsOf(page);
+      const status = screen.status(words);
       const fen = await fenOf(page).catch(() => '');
       const wanted = (status === 'asked' || status === 'answering') && fen !== '';
-      if (status === 'asked' && !live && !screen.question(fen)) {
-        const settled = await expect.poll(async () => screen.status(await wordsOf(page)) !== 'asked' || !!screen.question(await fenOf(page).catch(() => '')), { timeout: PATIENCE }).toBe(true).then(() => true, () => false);
+      if (status === 'asked' && !live && !screen.question(fen, words)) {
+        const settled = await expect.poll(async () => { const now = await wordsOf(page); return screen.status(now) !== 'asked' || !!screen.question(await fenOf(page).catch(() => ''), now); }, { timeout: PATIENCE }).toBe(true).then(() => true, () => false);
         if (!settled && online) report('A move is asked for on another board', await fenOf(page));
         continue;
       }
@@ -132,7 +134,7 @@ for (const name of SCREENS) for (let seed = first; seed <= last; seed++) {
           const known = status === 'asked' && !live ? question?.kept : undefined;
           const uci = known && random() < 0.4 ? pick(known) : pick(legal);
           if (status === 'asked') {
-            question = screen.question(fen);
+            question = screen.question(fen, words);
             if (question) { tried.add(key(question) + uci); if (live) out.delete(key(question)); }
           }
           return play(fen, uci);

@@ -22,7 +22,7 @@ The marks were written down first. The last comparison used 110 fresh mistakes f
 
 On Haiku only:
 
-- **Moves kept back while the Player may still find them.** In 545 Lesson and Live Coaching answers, 6 gave one away, against 10 before. In Hints it was 6 of 60, against 7 of 30.
+- **Moves kept back while the Player may still find them.** In 545 Lesson and Live Coaching answers, 4 gave one away, against 10 before. In Hints it was 1 of 30, against 7.
 - **Wishes.** 39 of 40 lasting ones were noticed, against 34 before, and 2 of 60 ordinary messages were taken for one.
 - **Long conversations.** In 160 later answers of conversations with five questions, 35 missed the point, against 32 before, and 47 had a false claim, against 43 (the checker's count). They are a quarter shorter. A follow-up gets its own paragraph in place of the usual one. With both, more answers repeated themselves.
 

@@ -683,7 +683,10 @@ test('a Review of a game the Player had as Black names Black’s Winning Chances
   await paired.goto(`${app.url}/#/review/1`);
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   // Black made no Mistake or Blunder, so it opens on its summary, at the start of the game.
-  await expect(paired.getByRole('region', { name: 'Game summary' })).toContainText('A clean game', { timeout: 90_000 });
+  // The Coach's overview says how the game went, so the app's own line isn't there too.
+  const summary = paired.getByRole('region', { name: 'Game summary' });
+  await expect(summary).toContainText('Your Move Grades:', { timeout: 90_000 });
+  await expect(summary).not.toContainText('A clean game');
   await listed(paired, /^16… Nc6,/).click();
   await expect(paired.locator('main')).toContainText('Black chances');
   await expect(paired.locator('main')).not.toContainText('White chances');
@@ -833,7 +836,10 @@ test('a game set up from a position numbers its moves from that position', async
   expect(await moves.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['40… Kd3', '41. Ra3+', '41… Kc4', '42. Kd2']);
 });
 
-test('a Review with no key moments says so in a way that fits how the game ended', async ({ paired, app }) => {
+test('without a Coach, a Review with no key moments says so in a way that fits how the game ended', async ({ paired, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  await desktop.request('settings.update', { coachProvider: 'off' });
+  await desktop.close();
   // The Player was White, played the Engine's moves and resigned early: no Mistake or Blunder.
   await paired.goto(`${app.url}/#/games`);
   await paired.getByLabel('PGN', { exact: true }).fill('[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n\n1. e4 e5 2. Nf3 Nc6 0-1');

@@ -131,6 +131,14 @@ test('a PGN with several games imports them all once the Player picks their name
   await expect(box).toHaveValue('');
 });
 
+test('a paste far too long for one message says so, and the desktop stays connected', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/games`);
+  const game = `[White "Alex"]\n[Black "Sam"]\n\n1. e4 {${'long '.repeat(500_000)}} e5 1-0\n\n`;
+  await paired.getByLabel('PGN', { exact: true }).fill(game.repeat(2));
+  await paired.getByRole('button', { name: 'Import 2 games' }).click();
+  await expect(paired.getByRole('alert')).toHaveText('That is too much at once. Paste about 500 games at a time.');
+});
+
 test('a side picked for one pasted game is asked again for another', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/games`);
   await paired.getByLabel('PGN', { exact: true }).fill(PGNS[1] as string);

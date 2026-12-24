@@ -8,9 +8,11 @@ A rule that only lives in a document gets broken. When agents repeat a mistake, 
 | --- | --- |
 | Nobody without the pairing code reaches the backend, on the LAN or through the tunnel, the model a phone keeps included (ADR 0001) | `packages/backend/test/pairing.test.ts`, `e2e/journeys/pairing.spec.ts`, `coachctl doctor` (pairing-guard) |
 | No request, message or address, paired or not, stops the desktop | `packages/backend/test/hostile.test.ts` |
-| One device can't keep the desktop from the others: its open requests are limited, and its Engine searches end when it leaves | `packages/backend/test/limits.test.ts` |
+| Nothing outside the app stops the desktop: a full disk, data in use by another program or a cloudflared that can't run is told to the Player, and the app goes on | `packages/backend/test/keeps-running.test.ts` |
+| One device can't keep the desktop from the others: its open requests are limited, its Engine searches end when it leaves, and a long import lets other requests through as it reads | `packages/backend/test/limits.test.ts`, `packages/backend/test/keeps-running.test.ts` |
 | However many devices ask, the app makes at most 120 Coach calls in an hour, 400 in a day and 4 at a time, also after a restart (ADR 0004) | `packages/backend/test/limits.test.ts` |
 | Text in an imported game is a stranger's: only an opening name the app knows reaches a Coach brief, and names and length are limited | `packages/backend/test/limits.test.ts` |
+| One data folder has one running app, however quickly it is started twice | `packages/backend/test/running.test.ts` |
 | A copy of the app without a terminal never writes the pairing code to its log or to a program that reads its output, and only its data folder's owner can stop it from outside | `packages/backend/test/running.test.ts` |
 | The lines in `INSTALL.md`, which an agent runs on somebody's computer, install, update and leave a running app with an icon, on Windows, macOS and Linux | `scripts/standalone-smoke.ts` (`release.yml`) |
 | The Engine judges, the Coach explains: Coach moves not in the Engine's output are stripped (ADR 0002) | `packages/shared/test/coach.test.ts`, `packages/backend/test/coach.test.ts`, `scripts/real-coach-check.ts` |

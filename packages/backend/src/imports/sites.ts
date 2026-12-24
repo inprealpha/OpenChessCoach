@@ -3,7 +3,7 @@
 import { parseSinglePgn, type ParsedGame } from '@chess-coach/shared/pgn';
 import type { RatingSite } from '@chess-coach/shared/protocol';
 import { AppError } from '../errors.ts';
-import { headerDate } from '../games.ts';
+import { breathe, headerDate, READ_AT_ONCE } from '../games.ts';
 import { CHESSCOM_GAME } from './identity.ts';
 
 export const LICHESS = 'https://lichess.org';
@@ -12,8 +12,8 @@ export const CHESSCOM = 'https://api.chess.com';
 const USER_AGENT = 'OpenChessCoach (a personal chess learning app; one request at a time; https://github.com/inprealpha/OpenChessCoach)';
 /** How long a site may go quiet, before answering or in the middle of an answer, before the app gives up. */
 export const SITE_TIMEOUT_MS = 30_000;
-/** Lichess games handed over per batch while its export streams in. */
-const LICHESS_BATCH = 100;
+/** The games handed over at a time: they are saved together, and the desktop answers nobody meanwhile. */
+const BATCH = 100;
 
 export interface SiteGame {
   site: RatingSite;
@@ -252,7 +252,7 @@ async function lichessGames(opts: SiteOptions, username: string, since: number, 
   if (opts.until !== undefined) params.set('until', String(opts.until));
   const url = `${LICHESS}/api/games/user/${encodeURIComponent(username)}?${params}`;
   const handed = new Set<string>();
-  /** Reads an export answer, one game per line, handing over a batch every LICHESS_BATCH games (a recheck all at once). */
+  /** Reads an export answer, one game per line, handing over a batch every BATCH games (a recheck all at once). */
   const readExport = (rechecked: string[]) => async (res: Response, alive: () => void) => {
     let batch: SiteGame[] = [];
     let unreadable = 0;
@@ -282,7 +282,7 @@ async function lichessGames(opts: SiteOptions, username: string, since: number, 
       handed.add(g.id);
       batch.push({ site: 'lichess', sourceId: g.id, game: parsed, finished: !ongoing, time: Number.isFinite(time) ? time : 0 });
       // A recheck is handed over in one batch, so what it settles is saved together.
-      if (!rechecked.length && batch.length >= LICHESS_BATCH) hand();
+      if (!rechecked.length && batch.length >= BATCH) hand();
     };
     // The export streams one game per line; a long history takes minutes, so read it as it comes.
     let rest = '';
@@ -328,9 +328,17 @@ async function chesscomGames(opts: SiteOptions, username: string, since: number,
     // A game with no end time isn't over; it counts as played when its month began. Only the
     // newest month can hold one: anywhere else it is a game that never finished and never will.
     const timeOf = (g: { end_time?: number }) => (g.end_time ? g.end_time * 1000 : Date.UTC(year, month - 1, 1));
-    const batch: SiteGame[] = [];
+    let batch: SiteGame[] = [];
     let unreadable = 0;
-    for (const g of [...games].sort((a, b) => timeOf(a) - timeOf(b))) {
+    const hand = () => {
+      onBatch(batch, unreadable, []);
+      batch = [];
+      unreadable = 0;
+    };
+    for (const [i, g] of [...games].sort((a, b) => timeOf(a) - timeOf(b)).entries()) {
+      // A month of bullet can be a thousand games: seconds in which the desktop would answer nobody.
+      if (i % READ_AT_ONCE === 0) await breathe();
+      if (opts.signal?.aborted) throw new AppError('cancelled', 'The import was stopped.');
       if (g.rules && g.rules !== 'chess') continue;
       if (!g.end_time && archive !== newest) continue;
       const time = timeOf(g);
@@ -347,7 +355,8 @@ async function chesscomGames(opts: SiteOptions, username: string, since: number,
       // game link in the saved PGN so a later paste or fetch can use either form.
       if (CHESSCOM_GAME.test(g.url)) parsed.headers.Link = g.url;
       batch.push({ site: 'chesscom', sourceId: g.uuid ?? g.url, game: parsed, finished, time });
+      if (batch.length >= BATCH) hand();
     }
-    if (batch.length || unreadable) onBatch(batch, unreadable, []);
+    if (batch.length || unreadable) hand();
   }
 }

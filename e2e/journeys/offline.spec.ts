@@ -417,34 +417,37 @@ test.describe('a tab left open across an update', () => {
   // chunk away, as the update does for a tab still running the previous build.
   test.use({ serviceWorkers: 'block' });
   const lessonChunk = /\/assets\/italian-game-[^/]+\.json$/;
-  const navigationType = (page: Page) => page.evaluate(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).type);
+  /** How often the open page loads anew. The Lesson may ask for its chunk more often: again when the desktop connects. */
+  const reloadsOf = (page: Page) => {
+    let count = 0;
+    page.on('request', (r) => { if (r.isNavigationRequest()) count++; });
+    return () => count;
+  };
 
   test('reloads once to fetch the new app when the previous build’s chunk is gone', async ({ paired, app }) => {
+    const reloads = reloadsOf(paired);
     let asked = 0;
     await paired.route(lessonChunk, (route) => (asked++ === 0 ? route.fulfill({ status: 404, body: 'Not found' }) : route.continue()));
     await paired.goto(`${app.url}/#/lesson/italian-game`);
     await expect(paired.getByRole('heading', { name: 'Italian Game' })).toBeVisible();
-    expect(asked).toBe(2);
-    expect(await navigationType(paired)).toBe('reload');
+    await expect.poll(() => reloads()).toBe(1);
+    await expect(paired.getByRole('heading', { name: 'Italian Game' })).toBeVisible();
   });
 
   test('reloads only once when the chunk stays out of reach', async ({ paired, app }) => {
-    let asked = 0;
-    await paired.route(lessonChunk, (route) => {
-      asked++;
-      return route.fulfill({ status: 404, body: 'Not found' });
-    });
+    const reloads = reloadsOf(paired);
+    await paired.route(lessonChunk, (route) => route.fulfill({ status: 404, body: 'Not found' }));
     await paired.goto(`${app.url}/#/lesson/italian-game`);
-    await expect.poll(() => asked).toBe(2);
-    await expect.poll(() => navigationType(paired)).toBe('reload');
+    await expect.poll(() => reloads()).toBe(1);
     // No reload loop: the page stays put.
     await paired.waitForTimeout(3000);
-    expect(asked).toBe(2);
+    expect(reloads()).toBe(1);
   });
 
   test('stays in the app when a chunk fails because the desktop is out of reach', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/board`);
     await expect(connection(paired)).toHaveText(/Desktop connected/);
+    const reloads = reloadsOf(paired);
     const asked: string[] = [];
     await paired.route('**/*', (route) => {
       asked.push(new URL(route.request().url()).pathname);
@@ -457,7 +460,7 @@ test.describe('a tab left open across an update', () => {
     await paired.waitForTimeout(2000);
     // No reload into the browser's error page: the Board still works on the browser's Engine.
     expect(paired.url()).toContain(app.url);
-    expect(await navigationType(paired)).not.toBe('reload');
+    expect(reloads()).toBe(0);
     await paired.evaluate(() => (location.hash = '#/board'));
     await expect(board(paired)).toBeVisible();
   });

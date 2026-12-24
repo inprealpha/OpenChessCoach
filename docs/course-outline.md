@@ -9,7 +9,7 @@ The rules of the game are taught where they are used: check and mate in the Them
 
 ## How the Lessons fit together
 
-Every Lesson has a learning goal (what the Player can do afterwards) and its prior knowledge (the Lessons to know first). Every part of a Lesson has a key idea, written in its source file. Nothing is locked. The app suggests the Lesson the Player started and has not finished, or else the first Lesson in the Course order below whose prior knowledge the Player has finished. A Player above beginner level is not sent through the beginner Lessons first, unless their linked Lichess or chess.com rating is under 1400.
+Every Lesson has a learning goal (what the Player can do afterwards) and its prior knowledge (the Lessons to know first). Every part of a Lesson has a key idea, written in its source file. Nothing is locked. The app suggests the Lesson the Player started and has not finished, or else the first Lesson in the Course order below whose prior knowledge the Player has finished. A Player above beginner level starts with three of the beginner Lessons (Spot the threat, Blunder check, and Checks, captures and threats) and is not sent through the others.
 
 The Course order mixes the four Tracks, so a Player never does two Lessons of the same kind in a row for long, and each Lesson comes after the ones it builds on. `data-prep/course.ts` holds this order. The Learn screen shows the Lessons by Track and level, in the same order.
 
@@ -113,7 +113,7 @@ What to check before every move, and how to make a plan. The beginner Lessons bu
 
 ## Course order
 
-The order the app suggests the Lessons in, beginner Lessons first:
+The order the app suggests the Lessons in, beginner Lessons first. A Player rated 1400 or more starts with 7, 8 and 19, then goes on from the first intermediate Lesson:
 
 1. Attack and defence
 2. Getting out of check

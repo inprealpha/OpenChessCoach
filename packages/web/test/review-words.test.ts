@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playSan, playUci, turnOf, positionKey } from '@chess-coach/shared/chess';
-import { boardNote, comparePrompt, openingNote, recaptureMate, shortMate } from '../src/lib/review-words.ts';
+import { boardNote, comparePrompt, openingNote, openingPlan, recaptureMate, shortMate } from '../src/lib/review-words.ts';
 import { replyNote } from '../src/score/trial-note.ts';
 import notes from '../src/lib/opening-notes.json' with { type: 'json' };
+import plans from '../src/lib/opening-plans.json' with { type: 'json' };
 
 const line = (moves: string) => playLine(INITIAL_FEN, moves.split(' '));
 const italian = 'e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4 b1c3 f6e4 e1g1 e8g8 c3e4 d7d5 a2a3 d5e4';
@@ -18,7 +19,7 @@ it('reaches each note on the correct board, without repeating a grade or a recom
     expect(seen.has(id)).toBe(false);
     seen.add(id);
     expect(openingNote(history, history.length)).toBe(text);
-    expect(text.length).toBeLessThanOrEqual(72);
+    expect(text.length).toBeLessThanOrEqual(125);
     expect(text).not.toMatch(/graded|best move|engine/i);
   }
   const game = line(italian);
@@ -34,11 +35,46 @@ it('names the opening when it appears, preserving the last move through a transp
   const other = line(start + ' f1c4');
   expect(openingNote(spanish, 4)).toEqual(openingNote(other, 4));
   expect(openingNote(spanish, 4)).not.toMatch(/Ruy|Italian/);
-  expect(openingNote(spanish, 5)).toMatch(/Ruy Lopez.*knight.*e5/);
+  expect(openingNote(spanish, 5)).toMatch(/Ruy Lopez.*long, slow fight.*knight/);
   expect(openingNote(other, 5)).toMatch(/Italian Game.*bishop/i);
   expect(openingNote(line(italian), 5)).toMatch(/Italian Game.*knight.*e5/i);
+  // The kind of game, not only what the move touches, however the moves came.
+  expect(openingNote(line('d2d4 g8f6 g1f3 d7d5 c1f4'), 5)).toMatch(/London System.*calm setup.*The plan: /);
   expect(openingNote(line('g1f3 b8c6 e2e4 e7e5 f1b5'), 5)).toBe(openingNote(spanish, 5));
   expect(openingNote(line('g1f3 g8f6 f3g1 f6g8 g1f3'), 5)).toBeUndefined();
+});
+
+it('adds what strong players often do next with the Player’s side, once the opening has settled', () => {
+  const seen = new Set<string>();
+  for (const { moves, side, steps, text } of plans) {
+    expect(seen.has(side + moves)).toBe(false);
+    seen.add(side + moves);
+    const history = line(moves);
+    expect(notes.map((n) => n.moves)).toContain(moves);
+    expect(openingPlan(history, history.length, side as 'white' | 'black')).toBe(text);
+    expect(text).toMatch(side === 'white' ? /^As White, strong players often / : /^As Black, strong players often /);
+    expect(text.length).toBeLessThanOrEqual(110);
+    // They do it often. Whether it wins more wasn't found.
+    expect(text).not.toMatch(/best|wins|better|always|should/i);
+    for (const step of steps) expect(text).toContain(step.slice(-2));
+  }
+  const closed = line('e2e4 c7c5 b1c3 b8c6 g1f3');
+  expect(openingPlan(closed, 3, 'white')).toMatch(/f-pawn to f4/);
+  expect(openingPlan(closed, 3, 'black')).toMatch(/e6/);
+  expect(openingPlan(closed, 4, 'white')).toBeUndefined();
+  const good = closed.map((m) => ({ ...m, grade: 'Good', candidates: [] }) as unknown as GradedMove);
+  expect(boardNote(good, 3, 'white')).toBe(`${openingNote(closed, 3)} ${openingPlan(closed, 3, 'white')}`);
+  expect(boardNote(good, 3)).toBe(openingNote(closed, 3));
+});
+
+it('gives no plan at a note the game went on from, nor for a step already made', () => {
+  const exchange = line('e2e4 c7c6 d2d4 d7d5 e4d5 c6d5');
+  expect(openingPlan(exchange, 3, 'white')).toBeUndefined();
+  expect(openingPlan(exchange, 4, 'black')).toBeUndefined();
+  expect(openingPlan(exchange, 5, 'white')).toMatch(/c3.*d3.*d2/);
+  // The same Advance Caro-Kann with c3 on the board already.
+  expect(openingPlan(line('e2e4 c7c6 c2c3 d7d5 e4e5 a7a6 d2d4'), 7, 'white')).toBeUndefined();
+  expect(openingPlan(line('c2c4 c7c5'), 2, 'white')).toBeUndefined();
 });
 
 it('declines artificial starts and checks the captured piece, even if the final board is identical', () => {

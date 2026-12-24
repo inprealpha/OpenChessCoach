@@ -2,7 +2,7 @@
 
 The Player's own Mistakes and Blunders, and positions they held where many go wrong (ADR 0019), to play
 again until they find a sound move (ADR 0016).
-Reached from the main menu's lead card, `Learn` → `Second chances`, `Player Profile` → `Try your
+Reached from the main menu's lead card or its row `Second chances`, `Player Profile` → `Try your
 mistakes again`, or `#/second-chances`.
 
 ## Sub-features
@@ -14,10 +14,13 @@ mistakes again`, or `#/second-chances`.
   rating often don't, by Maia-3 and the Engine. `game_scans.held` counts them (null without Maia-3, so in
   verify mode), and their row in `second_chances` has `held` in its `data`. The question is the same. Afterwards
   the screen says how many go wrong there and shows the usual mistake. Held again, it doesn't return.
-- **The order.** Costly mistakes within the Player's reach come first; those punished by a plain capture, check or mate count double. A day's new positions come from different games while there are enough of them. Where one game
+- **The order.** Costly mistakes within the Player's reach come first; those punished by a plain capture, check or mate count double, and so do missed chances to win something. A day's new positions come from different games while there are enough of them. Where one game
   gives two in a day's five, its earlier move comes first, because the later position shows it.
 - **The question.** The position before the Player's move, facing the Player's side, with the opponent and
   the opening. It doesn't say what was played, how big the mistake was, or what the answer is.
+- **How it works is said at first only.** On the first five positions a Player ever tries (`everTried` in
+  `chances.next`), the screen says that more than one move may work, that they may have played it well, that a move can be taken
+  back, and that the answer comes after a move. After that these lines are gone, and so is the bar at the foot until there is something to press.
 - **The best answer** (ADR 0022). After the Player's move, right or wrong, the screen says `Now play Black's best answer.` and the
   opponent's pieces move. `Take it back` returns to the question, and nothing is recorded. The answer brings the
   verdict, which says whether it was the best one, as good, or what the opponent has instead. The `chance_tries` row keeps
@@ -33,6 +36,11 @@ mistakes again`, or `#/second-chances`.
   through. `Show me` gives the answer, once a move was tried.
 - **Afterwards** the board is free to explore, the game's own move and the best one are named, and
   the Ask box asks the Coach.
+- **The Player's idea.** With a Coach on, the answered position asks `What was your idea with Bg5?`, about the move
+  that just failed or else the game's own, and the Ask box starts the sentence (`why-question.md`). On a phone the button
+  says `Say why`, and the question heads the Ask box. Sending puts that move on the board and asks the Coach about it. It is gone once the Player has asked
+  anything, or steps the board elsewhere. A position they held, solved at once, has no such move, so nothing is asked
+  (`own-thought.spec.ts`).
 - **Playing on.** Solved with a move that leaves the Player a piece or more ahead (and no mate within
   three moves), the position offers `Play on from here` after the reasons. It opens the Engine Game's start form with that position (`engine-game.md`).
 - **One game before its Review** (ADR 0017). `#/review/<gameId>` of a game with no Review says how many
@@ -43,7 +51,7 @@ mistakes again`, or `#/second-chances`.
 - **Opened and left.** A position on the board adds a `chance_opens` row, once a day; the main menu and Learn add none.
   `npm start -- --counts --data-dir <the run's data folder>` prints four weeks of numbers, with those left without a move.
 - **Read in the Review.** A second on a Mistake or Blunder of the Player's in a Review adds a `chance_tries` row
-  with `first` 0 and no grade: the position waits until tomorrow. A second chance from a reviewed
+  with `first` 0 and no grade: the position waits until tomorrow. So does the one held move a Review names. A second chance from a reviewed
   game ends with the Coach's text for that move, with no new row in `coach_calls`.
 - **What to look for.** From ten mistakes on, `Player Profile` and the end of the day's positions say in
   how many of them the best answer was a check or a capture, when that is at least a third.
@@ -52,7 +60,8 @@ mistakes again`, or `#/second-chances`.
   too.` It needs Maia-3, so verify mode shows it only where a journey stands in for the model (`how-common.spec.ts`).
 - **Coming back.** Solved at the first try: after 3 days, then 10, then it is fixed. Missed or shown: tomorrow,
   and the count starts again. Left after a wrong move, it is there again until it is solved or shown.
-  Five new positions a day; `Keep going` gives another.
+  One that came back and a new one take turns, the first that came back first, until the day's five new ones are done;
+  then the rest that came back. `Keep going` gives another new one. A wrong move left open comes before both.
 - **The rate.** `Player Profile` → `Your mistakes` shows Mistakes and Blunders in every 40 moves once five games were
   looked through. Whether that is changing is not said there: [Your rating](rating.md) is.
 - **Away from the desktop** (`packages/web/src/lib/kept-chances.svelte.ts`). The device keeps every

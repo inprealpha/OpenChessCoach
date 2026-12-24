@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { gradeMove, isSoundGrade } from '@chess-coach/shared/grader';
+import { GRADE_WORDS, gradeMove, isSoundGrade } from '@chess-coach/shared/grader';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess';
 import type { Score } from '@chess-coach/shared/engine';
 import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
-import { askYourself, explainMove, ownMove, whatItAllows, whatToLookAt, whatWasExpected, whyAnswerFails, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { explainMove, ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyAnswerFails, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
@@ -26,7 +26,7 @@ it('says what a check wins, not that it is a check', () => {
 it('says why the usual wrong answer fails, and names the reply where nothing shows it', () => {
   const m = played('rnb1kb1r/ppp1pppp/8/3q4/8/8/PPPP1PPP/R1BQKBNR w KQkq - 0 5', 'b2b3', { cp: -400 }, { cp: 20 });
   expect(whyAnswerFails(m, ['d5e5', 'g1e2', 'e5a1'], {})).toMatch(/^Black plays Qe5\+/);
-  expect(whyAnswerFails(played(queen, 'a4a3', { cp: -20 }, { cp: 272 }), ['f4d6'], {})).toBe('Black’s best reply is 54… Bd6+. White went from better to level.');
+  expect(whyAnswerFails(played(queen, 'a4a3', { cp: -20 }, { cp: 272 }), ['f4d6'], {})).toBe('Black’s best reply is 54… Bd6+. After it the game is level.');
 });
 
 const queen = '8/8/8/1P5Q/K3rb2/3k4/8/8 w - - 1 54';
@@ -161,44 +161,34 @@ const knight = reviewed('r5k1/1p2ppbp/2p3p1/8/6n1/PBN5/2P2B1P/3R3K w - - 5 25', 
 
 it('explains a mistake in a Review from the saved lines, and says more with the desktop\'s searches', () => {
   // The pawn on a3 goes later in the line, but it isn't what the move costs.
-  expect(explainMove(knight, 1)).toEqual({ fails: 'White loses a knight (25… Bxc3).', works: '' });
+  expect(explainMove(knight, 1)).toEqual({ fails: 'White loses a knight (25… Bxc3).', works: 'Ne4 takes the knight out of reach of Black’s bishop.' });
   const stops = { pv: ['g4f2', 'h1g1', 'f2d1', 'c3d1', 'g7d4', 'g1h1'], score: { cp: 652 } };
   expect(explainMove(knight, 1, { game: {}, best: { stops } })!.works).toBe('Ne4 stops Black’s threat of Nxf2+, which would take the bishop and come out a rook ahead.');
   // A sound move needs no reason.
   expect(explainMove(knight, 2)).toBeUndefined();
 });
 
-describe('a question to ask before a move like this', () => {
+it('says what the mistake itself did to a piece', () => {
   // Mistakes from Lichess games in November 2026.
   const hanging = reviewed('r1bq1rk1/pp3pp1/7p/2b1p2Q/2PpPn2/8/PP3PPP/RNBR2K1 w - - 2 15', 'g2g3', -879, ['f4h5', 'b1c3', 'c8g4', 'd1d3', 'h5f6', 'c3a4'], { pv: ['c1f4', 'f8e8', 'f4c1'], cp: -179 });
   const landed = reviewed('r2q1rk1/pp2ppbp/2n3p1/2pn2P1/2N2P2/2P4P/PP1B1P2/R2QKB1R b KQ - 0 12', 'd5f4', -302, ['d2f4', 'b7b5', 'd1d8', 'f8d8', 'f1g2', 'a8c8'], { pv: ['b7b5', 'c4e5', 'g7e5'], cp: 125 });
   const guarded = reviewed('r1bqkbnr/pp1npppp/2p5/3P4/3P1B2/8/PP2PPPP/RN1QKBNR b KQkq - 0 4', 'b7b5', -308, ['d5c6', 'd7f6', 'c6c7', 'd8d7', 'b1c3', 'a7a6'], { pv: ['c6d5', 'b1c3', 'e7e6'], cp: -76 });
-  const fork = reviewed('r2qk2r/2pnbppp/p3p3/3pNb2/Q2P1B2/2P2N2/PP3PPP/R3K2R b KQkq - 4 12', 'a8b8', -190, ['e5c6', 'd7b6', 'a4d1', 'd8c8', 'c6b8', 'c8b8'], { pv: ['e7d6', 'h2h3', 'f7f6'], cp: 17 });
-  const none = () => undefined;
+  expect(explainMove(hanging, 1)!.fails).toContain('was already under attack');
+  expect(explainMove(landed, 1)!.fails).toContain('puts the knight where');
+  expect(explainMove(guarded, 1)!.fails).toContain('stops guarding the pawn');
+});
 
-  it('fits the reason, and there is none for a reason where no question was shown to help', () => {
-    expect(explainMove(hanging, 1)).toMatchObject({ fails: expect.stringContaining('was already under attack'), ask: 'Is one of my pieces already under attack?' });
-    expect(explainMove(landed, 1)).toMatchObject({ fails: expect.stringContaining('puts the knight where'), ask: 'Who can take my piece on its new square?' });
-    expect(explainMove(guarded, 1)).toMatchObject({ fails: expect.stringContaining('stops guarding the pawn'), ask: 'What is this piece guarding?' });
-    expect(explainMove(fork, 1)!.ask).toBeUndefined();
-  });
-
-  it('comes once in a game for each kind, and only for the Player’s own moves', () => {
-    const game = [...landed, ...guarded, ...landed];
-    expect([1, 3, 5].map((ply) => askYourself(game, ply, 'black', none))).toEqual(['Who can take my piece on its new square?', 'What is this piece guarding?', undefined]);
-    expect(askYourself(game, 1, 'white', none)).toBeUndefined();
-  });
-
-  it('stands at the costliest mistake of its kind, not at the first', () => {
-    const [m, reply] = landed;
-    const game = [{ ...m!, winLoss: m!.winLoss / 2 }, reply!, ...landed];
-    expect([1, 3].map((ply) => askYourself(game, ply, 'black', none))).toEqual([undefined, 'Who can take my piece on its new square?']);
-  });
-
-  it('is left out of an Inaccuracy', () => {
-    const [m, reply] = landed;
-    expect(explainMove([{ ...m!, grade: 'Inaccuracy' }, reply!], 1)!.ask).toBeUndefined();
-  });
+it('never tells the same gain or loss twice', () => {
+  // 11. Be3 misses the queen on e4: that Nxe4 takes it has been said.
+  const queen = reviewed('4kbnr/p1pb1p1p/3p2p1/4p1N1/4q3/2P5/PP3PPP/RNBQK2R w KQk - 0 11', 'c1e3', 231, ['e4g2', 'd1f3', 'g2f3', 'g5f3'], { pv: ['g5e4', 'f7f5', 'e4g3', 'f5f4', 'g3e2'], cp: 790 });
+  expect(explainMove(queen, 1)).toEqual({ fails: 'Be3 misses Nxe4, which wins a queen.', works: '' });
+  // 14. Nd2 misses the bishop on b5: what is left to say is how.
+  const bishop = reviewed('4kbnr/B1p2p1p/3p2p1/1b2p1N1/8/2P5/PP3P1q/RN1QKR2 w Qk - 1 14', 'b1d2', 214, ['b5f1', 'd1a4', 'e8e7', 'a4b3', 'f1c4', 'b3c4'], { pv: ['d1b3', 'f8e7', 'b3b5', 'e8f8', 'g5f3', 'h2h3'], cp: 492 });
+  const missed = explainMove(bishop, 1)!;
+  expect(missed.works).not.toMatch(/wins a bishop/);
+  // 25. Bg3 loses the knight to Bxc3: the better move stops that, and what it costs has been said.
+  const threat = explainMove(knight, 1, { game: {}, best: { stops: { pv: ['g7c3', 'd1d7'], score: { cp: 400 } } } })!;
+  expect(threat).toEqual({ fails: 'White loses a knight (25… Bxc3).', works: 'Ne4 stops Black’s threat of Bxc3.' });
 });
 
 it('names the queen a mistake loses, not the bishop that goes after it', () => {
@@ -254,7 +244,6 @@ describe('what a Mistake allows, for Live Coaching', () => {
   it('says nothing of a chance the move missed, or of a piece that goes only much later', () => {
     const missed = mistake('r3k2r/ppp1qpbp/6p1/8/5Nn1/2n1PRP1/1B1N3P/R2Q2K1 w kq - 0 18', 'd1c1', { cp: -290 }, [['Bxc3', 'b2c3', 87, ['b2c3', 'g7c3', 'f4d5', 'e7d7', 'd5c3']]]);
     const quiet = ['e7b4', 'g1h1', 'c3e2', 'c1c7'];
-    expect(whyWrong(missed, quiet, 'material').why).toEqual(['Qc1 misses a chance to win something.']);
     expect(whatItAllows(missed, quiet, {})).toBeUndefined();
 
     const later = mistake('r2qk2r/ppp3pp/4p3/3pPb2/1b1Bn3/1P6/P1P2PPP/RN1QKB1R w KQkq - 4 11', 'b1c3', { cp: -456 }, [['c3', 'c2c3', -90, ['c2c3', 'b4a5']]]);
@@ -262,12 +251,26 @@ describe('what a Mistake allows, for Live Coaching', () => {
     expect(whyWrong(later, line, null, { wins: { from: 8, to: 9 } }).why).toEqual(['In the Engine’s line, White loses a bishop after 15… Nxd4.']);
     expect(whatItAllows(later, line, { wins: { from: 8, to: 9 } })).toBeUndefined();
     expect(whatToLookAt(later, line)).toBe('Black’s best reply is 11… O-O.');
-    expect(whatToLookAt(later, [])).toBe(`Nc3 is graded ${later.grade}.`);
+    expect(whatToLookAt(later, [])).toBe(`Nc3 was ${GRADE_WORDS[later.grade]}.`);
   });
 
   it('names the missed chance without the move that takes it, or else the reply, when no Coach answers', () => {
     const rook = reviewed('6k1/5ppp/8/8/3r4/8/5PPP/3R2K1 w - - 0 1', 'h2h3', 0, ['h7h6', 'd1d4'], { pv: ['d1d4', 'h7h6'], cp: 900 })[0]!;
-    expect(whatToLookAt(rook, ['h7h6', 'd1d4'])).toBe('h3 misses a chance to win something.');
+    expect(whatToLookAt(rook, ['h7h6', 'd1d4'])).toBe('h3 misses a chance to win a rook.');
+    // Without the moves of a Second chance's answer, only the kind of chance is known.
+    expect(whyWrong({ ...rook, candidates: [] }, ['h7h6', 'd1d4'], 'material').why).toEqual(['h3 misses a chance to win something.']);
+    const mates = (mate: number, pv: string[]) => ({ ...rook, candidates: [{ san: playUci(rook.fenBefore, pv[0]!)!.san, uci: pv[0]!, pv, score: { mate } }] });
+    expect(whatToLookAt(mates(3, ['d1d4', 'h7h6']), ['h7h6'])).toBe('h3 misses a mate in 3.');
+    // Too long to follow: what is won on the way is the reason.
+    expect(whatToLookAt(mates(9, ['d1d4', 'h7h6']), ['h7h6'])).toBe('h3 misses a chance to win a rook.');
+    expect(whatToLookAt(mates(9, ['d1c1', 'h7h6']), ['h7h6'])).toBe('Black’s best reply is 1… h6.');
+  });
+
+  it('gives a mate as the reason only when it is short enough to follow', () => {
+    const m = (mate: number) => played('3r2k1/5ppp/8/8/3R4/8/5PPP/6K1 w - - 0 1', 'h2h3', { mate: -mate }, { cp: 0 });
+    expect(whyWrong(m(3), ['d8d4']).why).toEqual(['Black mates in 3.']);
+    expect(whyWrong(m(8), ['d8d4', 'g1h2']).why).toEqual(['The rook on d4 was already under attack, and Black’s rook can take it.', 'White loses a rook.']);
+    expect(whyWrong(m(8), ['h7h6', 'g1h2']).why).toEqual([]);
   });
 
   it('leaves the line out where it plays a sound move the Player could still choose', () => {
@@ -310,7 +313,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
       for (const [i, m] of g.moves.entries()) {
         const line = g.moves[i + 1]?.candidates[0]?.pv;
         if ((m.grade !== 'Mistake' && m.grade !== 'Blunder') || !line) continue;
-        const text = [false, true].flatMap((found) => whatItAllows(m, line, savedPoints(m, line).game, found) ?? []).join(' ');
+        const text = [...[false, true].flatMap((found) => whatItAllows(m, line, savedPoints(m, line).game, found) ?? []), whatItMisses(m, line)?.slice(m.san.length) ?? ''].join(' ').trim();
         if (!text) continue;
         said++;
         const best = m.candidates[0]!;

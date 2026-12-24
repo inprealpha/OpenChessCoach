@@ -1,5 +1,5 @@
 // The Player Profile as last seen from the desktop, cached for offline use.
-import type { PlayerProfile } from '@chess-coach/shared/protocol';
+import type { PlayerLevel, PlayerProfile } from '@chess-coach/shared/protocol';
 import { api } from './api.svelte.ts';
 import { store } from './storage.ts';
 
@@ -21,17 +21,9 @@ class ProfileState {
     this.loaded = true;
   }
 
-  /** The Player's level and linked rating: their band (`bandFor`) picks the next Lesson and the popularity tables. */
-  get player(): Pick<PlayerProfile, 'level' | 'rating'> {
-    return { level: this.profile?.level ?? 'beginner', rating: this.profile?.rating ?? null };
-  }
-
-  /**
-   * Whether evaluations (+0.65) show beside Winning Chances: at the club level only. A beginner or a
-   * casual Player reads the percentage, one number for one idea.
-   */
-  get showsEvaluations(): boolean {
-    return this.profile?.level === 'club';
+  /** The Player's level picks the next Lesson and the popularity tables. */
+  get level(): PlayerLevel {
+    return this.profile?.level ?? 'beginner';
   }
 
   set(p: PlayerProfile): void {

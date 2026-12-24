@@ -60,7 +60,7 @@ function line({ id, at, moves = '1. e4 e5 2. Nf3 Nc6', status = 'resign', rated 
   const over = status !== 'started';
   const [date, time] = new Date(at).toISOString().split('T') as [string, string];
   const result = over ? '1-0' : '*';
-  const pgn = `[Site "${LICHESS}/${id}"]\n[White "Owner"]\n[Black "rival-${id}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n${rated ? `[Event "Rated ${rated.event} game"]\n[WhiteElo "${rated.before}"]\n[WhiteRatingDiff "${rated.moved}"]\n` : ''}\n${moves} ${result}\n`;
+  const pgn = `[Site "${LICHESS}/${id}"]\n[White "Owner"]\n[Black "rival-${id}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n${['timeout', 'outoftime'].includes(status) ? '[Termination "Time forfeit"]\n' : ''}${rated ? `[Event "Rated ${rated.event} game"]\n[WhiteElo "${rated.before}"]\n[WhiteRatingDiff "${rated.moved}"]\n` : ''}\n${moves} ${result}\n`;
   return { id, status, variant: 'standard', createdAt: at, pgn };
 }
 
@@ -105,6 +105,16 @@ it('brings in the last 30 days once, then only what was played since, each game 
   app.clock.advance(5 * MINUTE);
   expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 0, count: 2 });
   expect(fromSite(app)).toEqual(['recent01', 'justnow1']);
+});
+
+it('tells a player who left the game from one whose time ran out, which Lichess writes the same way', async () => {
+  const site = lichess([{ id: 'ranout01', at: NOW - 2 * DAY, status: 'outoftime' }, { id: 'left0001', at: NOW - DAY, status: 'timeout' }]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  expect(await (await client(app)).request('games.new', { look: true })).toMatchObject({ arrived: 2 });
+  const pgns = rows<{ pgn: string }>(app, "SELECT pgn FROM games WHERE source = 'lichess' ORDER BY played_at").map((g) => g.pgn);
+  expect(pgns[0]).toContain('[Termination "Time forfeit"]');
+  expect(pgns[1]).toContain('[Termination "Abandoned"]');
 });
 
 it('still starts from the first look when that found nothing', async () => {
@@ -441,7 +451,7 @@ describe('the past year, for the Player’s rating', () => {
   });
 });
 
-it('links an account the site can’t be asked about now, and brings its rating with the first games', async () => {
+it('links an account the site can’t be asked about now, and brings its rating, which gives the level, with the first games', async () => {
   const site = lichess([{ id: 'aaaaaaa1', at: NOW - DAY }]);
   const app = await instance({ seed: 'empty', fetch: site.fetch });
   const phone = await client(app);
@@ -456,7 +466,7 @@ it('links an account the site can’t be asked about now, and brings its rating 
   site.down = undefined;
   app.clock.advance(5 * MINUTE);
   expect((await phone.request('games.new', { look: true })).arrived).toBe(1);
-  expect(await phone.request('profile.get', {})).toMatchObject({ level: 'club', rating: 1500, ratingSource: rating });
+  expect(await phone.request('profile.get', {})).toMatchObject({ level: 'casual', rating: 1500, ratingSource: rating });
 });
 
 it('never links a username the site doesn’t know, also when asked to link it later', async () => {

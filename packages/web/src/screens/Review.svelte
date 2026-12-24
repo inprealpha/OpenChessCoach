@@ -9,6 +9,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { otherSide, outcomeOfLine, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
+  import { ranOutWinning } from '@chess-coach/shared/overview';
   import { sideOf } from '@chess-coach/shared/pgn';
   import type { GameDetail, GameSummary, Review, ReviewWords } from '@chess-coach/shared/protocol';
   import Scoresheet from '../score/Scoresheet.svelte';
@@ -75,9 +76,9 @@
   let branchOpen = $state(false);
   // The same move can be revisited after the whole Scoresheet has unmounted.
   // Keep only its reading position, for the lifetime of this Review.
-  let bookmark = $state({ ply: 0, top: 0, pawns: false });
+  let bookmark = $state({ ply: 0, top: 0, pawns: false, compare: false });
   $effect.pre(() => {
-    if (bookmark.ply !== line.cursor) bookmark = { ply: line.cursor, top: 0, pawns: bookmark.pawns };
+    if (bookmark.ply !== line.cursor) bookmark = { ply: line.cursor, top: 0, pawns: bookmark.pawns, compare: bookmark.compare };
   });
 
   function visit(next: Page, focus = ''): void {
@@ -181,7 +182,8 @@
     }
     // Keep the sample walkthrough on its bishop sacrifice at both Engine depths.
     const example = game.source === 'sample' && saved.moments.find((m) => m.san === 'Bxf7+');
-    const first = example || costliestMoment(saved);
+    // A game lost on time while winning wasn't lost by a move: it opens on the summary, which says so.
+    const first = example || (ranOutWinning(game, saved) ? undefined : costliestMoment(saved));
     goto(first ? first.ply : 0, true);
   }
 
@@ -233,6 +235,8 @@
         else {
           review = null;
           phase = 'ready';
+          // Before there is a Review, the game's last position says which game this is.
+          if (!resume) line.goTo(line.moves.length);
         }
         // An already-saved set of grades can still be waiting on the Coach.
         const running = runningReview(id) ?? (reply.beingMade ? startReview(id, line.moves.length) : undefined);
@@ -537,7 +541,7 @@
       // Only the moves go, and the desktop's Engine works out the facts (ADR 0007). No gameId: the
       // Review has no score for a position the game never reached.
       const { label, ...asked } = variation.question(line.moves);
-      await coach.ask({ job: 'why', ...asked, playerSide: game.playerSide, opening: game.opening, ...(question ? { question } : {}) }, question || label);
+      await coach.ask({ job: 'why', ...asked, playerSide: game.playerSide, ...(question ? { question } : {}) }, question || label);
       return;
     }
     const cursor = line.cursor;
@@ -550,7 +554,6 @@
         recentMoves: line.moves.slice(0, cursor - 1).map((m) => m.san),
         playerSide: game.playerSide,
         moveUci: move.uci,
-        opening: game.opening,
         // The desktop quotes the Winning Chances this Review shows, from its graded moves.
         gameId: game.id,
         ...(question ? { question } : {}),

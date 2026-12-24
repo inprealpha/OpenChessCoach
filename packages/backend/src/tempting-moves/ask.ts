@@ -28,10 +28,6 @@ export interface Guess {
   playerSide?: Side | undefined;
   /** The Player's rating on the Lichess blitz scale (see rating.ts). */
   rating: number | undefined;
-  /** Why Questions inside Lessons and puzzles stay on the exercise. */
-  practice?: boolean;
-  /** The opponent's, when a game's record gives it (#33). */
-  opponentRating?: number | undefined;
   /** The game up to the position: its first position and its moves in UCI. */
   history: { startFen: string; moves: readonly string[] };
   signal?: AbortSignal;
@@ -45,16 +41,13 @@ export function guessTempting(job: CoachJob, guess: Guess): Promise<TemptingMove
   if (guess.service.status().source === 'off') return undefined;
   const { startFen, moves } = guess.history;
   const rating = guess.rating ?? DEFAULT_RATING;
-  const compare = job !== 'hint' && !guess.practice && guess.rating !== undefined;
   const out = guess.service.suggest({
     startFen,
     moves,
     rating,
-    // Without the game's record, the opponent's rating isn't known: Players mostly meet opponents near their own.
-    opponentRating: guess.opponentRating ?? rating,
     count: TEMPTING_COUNT,
     ...(guess.signal ? { signal: guess.signal } : {}),
-  }, compare);
+  });
   // A request the Engine then refuses never reads the guess: don't let it fail unseen.
   out.catch(() => undefined);
   return out;
@@ -62,22 +55,17 @@ export function guessTempting(job: CoachJob, guess: Guess): Promise<TemptingMove
 
 /**
  * What people at this level play after a line from the position, for the Engine's answers to the
- * Coach (ADR 0028): each side at its own rating. Undefined without a model.
+ * Coach (ADR 0028): undefined without a model.
  */
-export function peopleFrom({ service, fen, playerSide, rating = DEFAULT_RATING, opponentRating = rating, history }: Omit<Guess, 'practice' | 'signal'>): AskPeople | undefined {
+export function peopleFrom({ service, rating = DEFAULT_RATING, history }: Pick<Guess, 'service' | 'rating' | 'history'>): AskPeople | undefined {
   if (service.status().source === 'off') return undefined;
-  const playersTurn = !playerSide || turnOf(fen) === playerSide;
-  return (line, signal) => {
-    const player = playersTurn === (line.length % 2 === 0);
-    return service.shares({
-      startFen: history.startFen,
-      moves: [...history.moves, ...line],
-      rating: player ? rating : opponentRating,
-      opponentRating: player ? opponentRating : rating,
-      count: TEMPTING_COUNT,
-      ...(signal ? { signal } : {}),
-    });
-  };
+  return (line, signal) => service.shares({
+    startFen: history.startFen,
+    moves: [...history.moves, ...line],
+    rating,
+    count: TEMPTING_COUNT,
+    ...(signal ? { signal } : {}),
+  });
 }
 
 /**
@@ -114,7 +102,6 @@ export async function withTempting(ask: CoachAsk, guess: Promise<TemptingMovesRe
   return {
     ...ask,
     ...(tempting.length ? { tempting } : {}),
-    ...(result.source === 'maia' && result.moreLikely ? { moreLikely: result.moreLikely } : {}),
     temptingFrom: { source: result.source, moves: result.moves, ms: result.ms },
   };
 }

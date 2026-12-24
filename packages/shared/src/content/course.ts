@@ -1,8 +1,8 @@
 // The course across the four tracks (ADR 0012): the catalogue entry of each Lesson, and which
 // Lesson the app suggests next. Nothing is locked; the suggestion only orders what to do first.
 import type { Side } from '../chess.ts';
-import type { LessonProgress, PlayerLevel, PlayerProfile } from '../protocol.ts';
-import { bandFor, type CourseLevel, type LessonKind, type Track } from './lessons.ts';
+import type { LessonProgress, PlayerLevel } from '../protocol.ts';
+import type { CourseLevel, LessonKind, Track } from './lessons.ts';
 
 /** One Lesson in `data/lessons/index.json`, which lists them in the course's suggested order. */
 export interface CatalogueItem {
@@ -39,10 +39,21 @@ export const TRACK_NAMES: Record<Track, { name: string; text: string }> = {
 
 export const LEVEL_NAMES: Record<CourseLevel, string> = { beginner: 'Beginner', intermediate: 'Intermediate' };
 
-/** Course levels a Player in this band already knows: a casual or club Player skips the beginner Lessons. */
-export function knownLevels(band: PlayerLevel): readonly CourseLevel[] {
-  return band === 'beginner' ? [] : ['beginner'];
+/** Course levels a Player at this level already knows: a casual or club Player skips the beginner Lessons. */
+export function knownLevels(level: PlayerLevel): readonly CourseLevel[] {
+  return level === 'beginner' ? [] : ['beginner'];
 }
+
+/**
+ * The habits of looking at both sides' forcing moves before every move. Leaving something to take, and
+ * missing what the opponent leaves, make up most of what separates players of 1500 from players of
+ * 1800, as they do at 900, so no Player skips these, and they come before the Lessons at the Player's own level (ADR 0012).
+ */
+export const HABITS: ReadonlySet<string> = new Set(['threats', 'blunder-check', 'checks-captures-threats']);
+
+/** Whether a Player at this level can skip a Lesson, because the course counts it as known. */
+export const canSkip = (lesson: Pick<CatalogueItem, 'id' | 'level'>, level: PlayerLevel): boolean =>
+  knownLevels(level).includes(lesson.level) && !HABITS.has(lesson.id);
 
 export interface Suggestion {
   lesson: CatalogueItem;
@@ -60,19 +71,17 @@ export interface Suggestion {
  * The Lesson to suggest next:
  * 1. the Lesson the Player most recently worked on without finishing it;
  * 2. otherwise the first Lesson in the course order that is not finished, is not below the Player's
- *    level, and whose prior knowledge is all finished (or below the Player's level);
- * 3. otherwise the first Lesson not finished and not below the Player's level;
+ *    level or is one of the `HABITS`, and whose prior knowledge is all finished (or below the Player's
+ *    level);
+ * 3. otherwise the first of those Lessons not finished;
  * 4. otherwise the first Lesson not finished. Undefined when every Lesson is finished.
- * The Player's level is their band, as the popularity tables use it (`bandFor`): the level in the
- * Player Profile, or the band of their linked rating, so a casual Player rated under 1400 starts
- * with the beginner Lessons. Prior knowledge that names no Lesson in the catalogue counts as known:
- * nothing is locked, and a Lesson must not drop out of the suggestions because one it built on was
- * taken out.
+ * Prior knowledge that names no Lesson in the catalogue counts as known: nothing is locked, and a
+ * Lesson must not drop out of the suggestions because one it built on was taken out.
  */
 export function suggestNext(
   catalogue: readonly CatalogueItem[],
   progress: readonly LessonProgress[],
-  player: Pick<PlayerProfile, 'level' | 'rating'>,
+  level: PlayerLevel,
 ): Suggestion | undefined {
   const levelOf = new Map(catalogue.map((l) => [l.id, l.level]));
   const finished = new Set(progress.filter((p) => p.completed && levelOf.has(p.lessonId)).map((p) => p.lessonId));
@@ -81,13 +90,13 @@ export function suggestNext(
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
   const started = unfinished && catalogue.find((l) => l.id === unfinished.lessonId);
   if (started) return { lesson: started, why: 'unfinished' };
-  const known = knownLevels(bandFor(player.level, player.rating));
+  const known = knownLevels(level);
   const met = (id: string) => {
     const at = levelOf.get(id);
     return finished.has(id) || at === undefined || known.includes(at);
   };
   const open = catalogue.filter((l) => !finished.has(l.id));
-  const atLevel = open.filter((l) => !known.includes(l.level));
+  const atLevel = open.filter((l) => !canSkip(l, level));
   const ready = atLevel.find((l) => l.priorKnowledge.every(met));
   const lesson = ready ?? atLevel[0] ?? open[0];
   if (!lesson) return undefined;

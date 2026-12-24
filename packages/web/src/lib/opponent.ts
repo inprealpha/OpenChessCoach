@@ -2,11 +2,14 @@
 // model on this device, or the desktop's while this device has none. When neither can, the browser's
 // Engine plays that move, so the game never stops.
 import { legalMoves } from '@chess-coach/shared/chess';
-import { drawMove, isRatedOpponent, stockfishLevel, temperature } from '@chess-coach/shared/opponent';
+import { drawMove, isRatedOpponent, opponentFor, stockfishLevel, temperature } from '@chess-coach/shared/opponent';
 import { api } from './api.svelte.ts';
 import { bestMove } from './engine/engine.svelte.ts';
 import { maiaOnDevice } from './maia/on-device.svelte.ts';
+import { nextOpponentAway } from './offline.ts';
 import type { PlayedBefore } from './play-on.ts';
+import { profile } from './profile.svelte.ts';
+import { store } from './storage.ts';
 
 /** Longer than a desktop's first move takes, which loads its model; the game doesn't wait on one that has gone quiet. */
 const DESKTOP_MS = 5_000;
@@ -51,4 +54,12 @@ export async function opponentMove(strength: number, fen: string, game: PlayedBe
   }
   // The game's moves let the Engine see repetitions, so it never draws by one when it is better.
   return bestMove(fen, { skill: fixed ? 20 : skill, depth, history: game });
+}
+
+/** The strength the Engine Game's form will have chosen. */
+export async function opponentToOffer(): Promise<number> {
+  const info = api.state === 'online' ? await api.request('opponent.info', {}).catch(() => undefined) : undefined;
+  const next = info ? (info.next ?? null) : await nextOpponentAway();
+  const rating = info ? info.rating : ((await store.get<number>('opponentScaleRating')) ?? null);
+  return opponentFor(next, rating, profile.level);
 }

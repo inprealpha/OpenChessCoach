@@ -1,30 +1,27 @@
 <script lang="ts">
   // First run: where the Player plays online comes first, because their own games are the best thing
   // the app has to show them. A Lichess or chess.com username gives the rating, the rating gives the
-  // level, and their games come in at once. "I don't play online" asks for a level instead, with a
-  // few Goals. A desktop with no phone paired then asks for the phone, which the Player can put off,
-  // while their games arrive.
+  // level, and their games come in at once. "I don't play online" asks for a level instead. A desktop
+  // with no phone paired then asks for the phone, which the Player can put off, while their games arrive.
   import { tick } from 'svelte';
   import { suggestNext } from '@chess-coach/shared/content/course';
-  import { BANDS, bandFor } from '@chess-coach/shared/content/lessons';
-  import { PLAYER_LEVELS, type PlayerLevel, type PlayerProfile, type RatingSite } from '@chess-coach/shared/protocol';
+  import { BANDS } from '@chess-coach/shared/content/lessons';
+  import { PLAYER_LEVELS, type CoachProviderInfo, type CoachSelection, type PlayerLevel, type PlayerProfile, type RatingSite } from '@chess-coach/shared/protocol';
+  import ShareUsage from '../components/ShareUsage.svelte';
   import PhonePairing from '../components/PhonePairing.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
-  import { foldOpen, rememberFold } from '../lib/folds.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
   import { phone } from '../lib/phone.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { onPhoneOrTablet } from '../lib/this-device.ts';
-  import Icon from '../score/Icon.svelte';
 
   const LEVEL_TEXT: Record<PlayerLevel, { name: string; description: string }> = {
     beginner: { name: 'Beginner', description: 'I know how the pieces move.' },
     casual: { name: 'Casual', description: 'I play now and then and know some basics.' },
     club: { name: 'Club', description: 'I play regularly and know some opening theory.' },
   };
-  const SUGGESTED = ['Stop blundering pieces', 'Learn the Italian Game', 'Learn the Caro-Kann Defence'];
   const SITES: { site: RatingSite; name: string }[] = [
     { site: 'lichess', name: 'Lichess' },
     { site: 'chesscom', name: 'chess.com' },
@@ -35,7 +32,6 @@
     level?: PlayerLevel;
     site?: RatingSite | '';
     username?: string;
-    goals?: string[];
     step?: string;
   }
 
@@ -62,24 +58,14 @@
   const setUpBefore = profile.profile?.onboarded === true;
   const draft = setUpBefore ? {} : loadDraft();
 
-  let step = $state<'where' | 'level' | 'phone'>(draft.step === 'level' ? 'level' : 'where');
+  let step = $state<'where' | 'level' | 'coach' | 'phone'>(draft.step === 'level' ? 'level' : 'where');
   let level = $state<PlayerLevel>(
     draft.level && (PLAYER_LEVELS as readonly string[]).includes(draft.level) ? draft.level : (profile.profile?.level ?? 'beginner'),
   );
-  /**
-   * Where the Lessons start for the level chosen above: a casual or club Player skips the beginner
-   * ones, unless a rating linked before says otherwise (ADR 0012).
-   */
-  const firstLesson = $derived(suggestNext(lessonCatalogue, profile.profile?.lessons ?? [], { level, rating: profile.profile?.rating ?? null })?.lesson);
+  /** Where the Lessons start for the level chosen above: a casual or club Player skips the beginner ones (ADR 0012). */
+  const firstLesson = $derived(suggestNext(lessonCatalogue, profile.profile?.lessons ?? [], level)?.lesson);
   let site = $state<RatingSite | ''>(draft.site === 'lichess' || draft.site === 'chesscom' ? draft.site : '');
   let username = $state(typeof draft.username === 'string' ? draft.username : '');
-  let goals = $state<string[]>(
-    Array.isArray(draft.goals) && draft.goals.length && draft.goals.every((g) => typeof g === 'string')
-      ? [...draft.goals]
-      : profile.profile?.goals.length
-        ? [...profile.profile.goals]
-        : [''],
-  );
   let error = $state('');
   /** Why the site couldn't give a rating: shown under the Username box, which it is about. */
   let ratingError = $state('');
@@ -87,27 +73,24 @@
   let siteBusy = $state(false);
   let usernameBox = $state<HTMLInputElement>();
   let busy = $state(false);
-  const ideas = $derived(SUGGESTED.filter((idea) => !goals.includes(idea)));
-  let moreIdeas = $state(foldOpen('first-run-ideas', false));
-  let goalFields = $state<HTMLFieldSetElement>();
-
-  async function addGoal(): Promise<void> {
-    goals = [...goals, ''];
-    await tick();
-    goalFields?.querySelectorAll('input')[goals.length - 1]?.focus();
-  }
 
   $effect(() => {
     if (setUpBefore) return;
     try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ level, site, username, goals, step }));
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ level, site, username, step }));
     } catch {
       // Ignore restricted storage.
     }
   });
 
-  /** The phone is asked for after this, so the steps are numbered. */
-  const steps = $derived(!onPhoneOrTablet && (step === 'phone' || phone.info?.phone.remind === true));
+  /** Coaches signed in on the desktop, offered to a new Player: nobody else's choice is asked for again. */
+  const signedIn = $derived(!setUpBefore && api.coach.provider === 'off' ? (api.coachProviders ?? []).filter((p) => p.available) : []);
+  /** Those the Player was asked about, kept once one is chosen. */
+  let coaches = $state<CoachProviderInfo[]>([]);
+  const phoneAsked = $derived(!onPhoneOrTablet && (step === 'phone' || phone.info?.phone.paired === false));
+  /** What is asked after the first questions, so the steps are numbered. */
+  const later = $derived([...(coaches.length || signedIn.length ? ['coach'] : []), ...(phoneAsked ? ['phone'] : [])]);
+  let coachHeading = $state<HTMLHeadingElement>();
   /** Where the Player goes once the phone has been asked for. */
   let destination = 'menu';
   let levels = $state<HTMLFieldSetElement>();
@@ -151,12 +134,6 @@
     void profile.load();
   }
 
-  async function putPhoneOff(): Promise<void> {
-    busy = true;
-    await phone.later();
-    leave();
-  }
-
   /**
    * Saves what the Player answered and goes on. The desktop counts them as set up before it asks for
    * the phone, so a phone that pairs opens the app rather than these questions again; this page
@@ -171,11 +148,34 @@
       profile.set(await answers());
       await api.request('profile.update', { onboarded: true });
       if (!onPhoneOrTablet) await phone.load();
-      if (onPhoneOrTablet || phone.info?.phone.remind !== true) return leave();
-      step = 'phone';
+      if (!signedIn.length) return await askForPhone();
+      coaches = signedIn;
+      step = 'coach';
       await tick();
       scrollTo(0, 0);
-      phoneHeading?.focus({ preventScroll: true });
+      coachHeading?.focus({ preventScroll: true });
+    } catch (err) {
+      error = err instanceof ApiError ? err.message : 'Something went wrong. Try again.';
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function askForPhone(): Promise<void> {
+    if (!phoneAsked) return leave();
+    step = 'phone';
+    await tick();
+    scrollTo(0, 0);
+    phoneHeading?.focus({ preventScroll: true });
+  }
+
+  /** Nothing goes to a Coach before this choice. */
+  async function chooseCoach(provider: CoachSelection): Promise<void> {
+    busy = true;
+    error = '';
+    try {
+      await api.request('settings.update', { coachProvider: provider });
+      await askForPhone();
     } catch (err) {
       error = err instanceof ApiError ? err.message : 'Something went wrong. Try again.';
     } finally {
@@ -189,7 +189,7 @@
     siteBusy = false;
   }
 
-  /** Links the account, and takes the level from its rating. */
+  /** Links the account, whose rating gives the level. */
   async function link(e: SubmitEvent): Promise<void> {
     e.preventDefault();
     const name = username.trim();
@@ -202,8 +202,7 @@
     destination = 'menu';
     await save(async () => {
       try {
-        const linked = await api.request('profile.update', { rating });
-        return await api.request('profile.update', { level: bandFor(level, linked.rating) });
+        return await api.request('profile.update', { rating });
       } catch (err) {
         if (!(err instanceof ApiError) || err.code === 'offline') throw err;
         siteBusy = err.code === 'rate-limited' || err.code === 'site-unreachable';
@@ -222,7 +221,7 @@
   async function finish(next: string): Promise<void> {
     destination = next;
     const account = siteBusy && site ? { rating: { site, username: username.trim(), later: true } } : {};
-    await save(() => api.request('profile.update', { level, goals: goals.map((g) => g.trim()).filter(Boolean), ...account }));
+    await save(() => api.request('profile.update', { level, ...account }));
   }
 </script>
 
@@ -234,6 +233,7 @@
 
 {#snippet privacy()}
   <p class="muted">Your games stay on your desktop.</p>
+  <ShareUsage />
 {/snippet}
 
 <section class="screen first-run">
@@ -243,9 +243,10 @@
       <p class="muted">
         {#if step === 'where'}It works on its own, and gets a Coach you can talk to if you have Claude or Codex.
         {:else if step === 'level'}Pick a level. You can change it later.
+        {:else if step === 'coach'}You can change this in Settings.
         {:else}Most people play chess on their phone.{/if}
       </p>
-      {#if steps}<span class="meta">Step {step === 'phone' ? 2 : 1} of 2</span>{/if}
+      {#if later.length}<span class="meta">Step {later.indexOf(step) + 2} of {later.length + 1}</span>{/if}
     </div>
   </header>
   {#if step === 'phone' && phone.info}
@@ -270,9 +271,23 @@
           <p>Carry on there, or here.</p>
           <button type="button" bind:this={continueButton} onclick={leave} disabled={busy}>Continue here</button>
         {:else}
-          <button type="button" class="secondary" onclick={putPhoneOff} disabled={busy}>I’ll do it later</button>
+          <button type="button" class="secondary" onclick={leave}>I’ll do it later</button>
+          <p class="muted">The code is in Settings too.</p>
         {/if}
       </div>
+    </section>
+  {:else if step === 'coach'}
+    <section class="card coach-step" aria-labelledby="coach-step-title">
+      <h2 id="coach-step-title" tabindex="-1" bind:this={coachHeading}>Talk to a Coach</h2>
+      <p>Ask why about any move, and have your games explained in words.</p>
+      <p class="muted">Its answers count towards your plan’s limits or your API key. It is sent positions, moves, your questions and parts of your Player Profile, also as you play.</p>
+      <div class="next">
+        {#each coaches as c, i (c.provider)}
+          <button type="button" class:secondary={i > 0} onclick={() => chooseCoach(c.provider)} disabled={busy}>Use {c.label}</button>
+        {/each}
+        <button type="button" class="secondary" onclick={() => chooseCoach('off')} disabled={busy}>Not now</button>
+      </div>
+      {#if error}<p class="error" role="alert">{error}</p>{/if}
     </section>
   {:else if step === 'where'}
     <form class="card where" onsubmit={link} bind:this={where}>
@@ -346,37 +361,6 @@
     </div>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
 
-    <fieldset class="card goals" bind:this={goalFields}>
-      <legend>Your Goals <span class="meta">Optional</span></legend>
-      {#each goals as _, i (i)}
-        <div class="row">
-          <input bind:value={goals[i]} placeholder={i === 0 ? 'Learn the Italian Game' : `Goal ${i + 1}`} aria-label={`Goal ${i + 1}`} maxlength="100" />
-          {#if goals.length === 1}
-            <button type="button" class="secondary" onclick={addGoal}>Add a Goal</button>
-          {:else}
-            <button type="button" class="secondary remove" onclick={() => (goals = goals.filter((__, j) => j !== i))} aria-label={`Remove Goal ${i + 1}`}>
-              <Icon name="close" />
-            </button>
-          {/if}
-        </div>
-      {/each}
-      {#if goals.length < 5}
-        <div class="ideas">
-          {#if goals.length > 1}<button type="button" class="secondary" onclick={addGoal}>Add a Goal</button>{/if}
-          {#each ideas as idea, i (idea)}
-            {#if i === 1}
-              <button type="button" class="link" aria-expanded={moreIdeas} onclick={() => {
-                moreIdeas = !moreIdeas;
-                rememberFold('first-run-ideas', moreIdeas);
-              }}>{moreIdeas ? 'Fewer ideas' : '+ More ideas'}</button>
-            {/if}
-            {#if i === 0 || moreIdeas}
-              <button type="button" class="link" onclick={() => (goals = [...goals.filter(Boolean), idea])}>+ {idea}</button>
-            {/if}
-          {/each}
-        </div>
-      {/if}
-    </fieldset>
     {#if !siteBusy}<button type="button" class="link back" onclick={() => ask('where')}>I play on Lichess or chess.com</button>{/if}
     {@render privacy()}
   {/if}
@@ -414,21 +398,14 @@
   .where { display: grid; gap: 12px; }
   .where .option { min-height: 58px; }
   .username { display: grid; gap: 6px; font-size: .9rem; font-weight: 600; }
-  .username input, .row input {
+  .username input {
     min-width: 0; width: 100%; min-height: var(--tap); font-size: 1rem; font-weight: 450;
     padding-inline: 11px;
   }
   .where .actions { margin-top: 4px; }
   input::placeholder { color: var(--muted); opacity: 1; }
   input[aria-invalid='true'] { border-color: var(--danger); }
-  .row { display: flex; gap: 9px; padding-top: 9px; }
-  .goals legend + .row { padding-top: 12px; }
-  .row input { flex: 1; }
   button { border-radius: 13px; min-height: var(--tap); padding: 8px 13px; font-size: .9375rem; }
-  .row button, .ideas button { font-size: .89rem; }
-  button.remove { display: grid; place-items: center; width: var(--tap); padding: 0; }
-  .ideas { display: flex; align-items: center; flex-wrap: wrap; column-gap: 16px; padding-top: 2px; }
-  .ideas:has(.secondary) { padding-top: 9px; }
   button.link { background: none; color: var(--accent); border-radius: 0; padding: 0; }
   button.link:hover { text-decoration: underline; }
   .back { justify-self: start; align-self: start; }
@@ -439,7 +416,7 @@
   .actions button { padding-inline: 6px; font-size: clamp(14px, 3.8vw, 16px); line-height: 1.2; }
   h2:focus { outline: none; }
   .found { display: grid; gap: 4px; }
-  .phone-step > p { margin: 14px 0; }
+  .phone-step > p, .coach-step > p { margin: 14px 0; }
   .next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
   @media (min-width: 680px) {
     .first-run { gap: 16px; }

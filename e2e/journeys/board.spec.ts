@@ -9,7 +9,6 @@ import { parseSinglePgn } from '../../packages/shared/src/pgn.ts';
 import { engineLineView } from '../../packages/shared/src/engine-lines.ts';
 import { game, PGN_FIXTURES } from '../../packages/shared/test/golden.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { updateProfile } from '../../packages/backend/src/profile.ts';
 import { startVerifyInstance, VERIFY_ENGINE } from '../../packages/backend/src/verify/instance.ts';
 import { board, coachIdle, coachPanel, connection, expect, fenOf, play, square, test } from '../fixtures/app.ts';
 
@@ -949,6 +948,8 @@ test('the Engine’s reply in an Engine Game slides its piece', async ({ paired,
 
 test('in a Review, a step slides its piece; a jump through the moves or to a key moment shows at once', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/review/1`);
+  await expect(paired.getByRole('button', { name: 'Start the Review' })).toBeVisible();
+  await paired.keyboard.press('Home');
   await expect(square(paired, 'e2', 'Review board')).toHaveAccessibleName('e2, white pawn');
   await recordSlides(paired);
   // From the start to 2. Bc4 is three moves: a jump.
@@ -968,9 +969,10 @@ test('in a Review, a step slides its piece; a jump through the moves or to a key
   await paired.getByRole('button', { name: 'Start the Review' }).click();
   await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
   await slides(paired);
-  // The next key moment is two moves on: a jump, not a slide.
-  await paired.getByRole('button', { name: 'Next moment' }).click();
+  // It opened on 12. Bg5, so the key moment still to see is a whole move back: a jump, not a slide.
   await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, black rook');
+  await paired.getByRole('button', { name: 'Next moment' }).click();
+  await expect(square(paired, 'f7', 'Review board')).toHaveAccessibleName('f7, black pawn');
   expect(await slides(paired)).toEqual([]);
 });
 
@@ -1023,7 +1025,7 @@ test('an illegal move is refused on the board', async ({ paired, app }) => {
 
 test('an illegal move says why when the reason is the Player’s own king: in check, moving into check, or pinned', async ({ paired, app }) => {
   const at = async (fen: string) => {
-    await paired.goto(`${app.url}/#/learn`);
+    await paired.goto(`${app.url}/#/puzzles`);
     await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(fen)}`);
     await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', fen);
   };
@@ -1059,7 +1061,7 @@ test('the king castles when the Player clicks it and then its own rook, as on Li
   await expect(moves.nth(1)).toHaveAccessibleName(/ O-O-O(, \w+)?$/);
   // A king off its starting square doesn't castle: a click on its rook picks the rook up instead.
   const offHome = '4k3/8/8/8/8/8/8/5K1R w - - 0 1';
-  await paired.goto(`${app.url}/#/learn`);
+  await paired.goto(`${app.url}/#/puzzles`);
   await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(offHome)}`);
   await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', offHome);
   await square(paired, 'f1').click();
@@ -1144,25 +1146,6 @@ test('a Why Question about en passant distinguishes the checker from the landing
   expect(JSON.parse(question?.answer ?? '{}')).toMatchObject({
     after: 'exd6', sideToMove: 'black', legal: { total: 17, king: 1, takeLast: 0, kingTakeLast: 0 },
   });
-});
-
-test('a Why Question teaches one sound move within reach in the same answer', async ({ paired, app }) => {
-  updateProfile(app.app.db, { rating: { site: 'lichess', username: 'Player', rating: 800, pool: 'blitz' } });
-  // Recorded local Maia-3 result after 1. e4 e5: Nf3 rises from 46% to 57% at 1100.
-  app.app.context.temptingMoves.suggest = async (req, compare) => {
-    expect(req.rating).toBe(800);
-    expect(compare).toBe(true);
-    return { source: 'maia', ms: 0, moves: ['g1f3', 'd1h5', 'f1c4'], moreLikely: ['g1f3'] };
-  };
-  await paired.goto(`${app.url}/#/board`);
-  for (const uci of ['e2e4', 'e7e5', 'd1h5']) await play(paired, uci);
-  await paired.getByRole('button', { name: /Move 2\. Qh5, / }).waitFor();
-  await paired.getByLabel('Your Why Question').fill('What should I notice?');
-  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
-  await expect(paired.getByLabel('Coach conversation')).toContainText('Nf3: it brings the knight out from its starting square');
-  await coachIdle(paired);
-  expect(await app.rows('coach_calls')).toHaveLength(1);
-  expect(app.coach.lastBrief?.candidates.filter((c) => c.withinReach).map((c) => c.san)).toEqual(['Nf3']);
 });
 
 test('a Why Question still on its way when the Player starts a New board is dropped, and the next one is answered', async ({ paired, app }) => {
@@ -1290,7 +1273,7 @@ test('a line the Player asks about is checked first, and a tap plays it out on t
   await expect(paired.getByRole('button', { name: /Move 2\. Qh5, / })).toBeVisible();
 });
 
-test('the Coach quotes the Winning Chances the bar shows either side of the move', async ({ paired, app }) => {
+test('asked for the numbers, the Coach quotes the Winning Chances the bar shows either side of the move', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/board`);
   for (const uci of MOVES.slice(0, 5)) await play(paired, uci);
   await expect(paired.getByRole('button', { name: /Move 3\. Bc4, / })).toBeVisible();
@@ -1301,7 +1284,15 @@ test('the Coach quotes the Winning Chances the bar shows either side of the move
   await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 54%');
   await paired.getByRole('button', { name: 'Last position' }).click();
 
+  // Asked only why, it isn't given them: the bar already shows them.
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await coachIdle(paired);
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Bc4 is graded Good.');
+  await expect(paired.getByLabel('Coach conversation')).not.toContainText('winning chances');
+
+  const box = paired.getByLabel('Your Why Question');
+  await box.fill('How did the winning chances change?');
+  await box.press('Enter');
   await coachIdle(paired);
   // The fake Coach repeats the brief's Winning Chances word for word, as the real Coach is told to.
   await expect(paired.getByLabel('Coach conversation')).toContainText('Bc4 is graded Good. Before it, White’s winning chances: 54%. After it, White’s winning chances: 54%.');
@@ -1313,7 +1304,8 @@ test('the Coach quotes the Winning Chances the bar shows either side of the move
   await paired.getByRole('button', { name: 'Previous move' }).click();
   await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 54%');
   await paired.getByRole('button', { name: 'Last position' }).click();
-  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await box.fill('How did the winning chances change?');
+  await box.press('Enter');
   await coachIdle(paired);
   const said = /Bc5 is graded \w+\. Before it, White’s winning chances: 54%\. After it, White’s winning chances: (\d+)%\./;
   await expect(paired.getByLabel('Coach conversation')).toContainText(said);

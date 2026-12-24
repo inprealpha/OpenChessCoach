@@ -1,7 +1,8 @@
 // Which Lesson the app suggests next (ADR 0012): nothing is locked, the suggestion only orders what
 // to do first. Each rule of suggestNext, on a small made-up catalogue in course order.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { decisionsMade, suggestNext, type CatalogueItem } from '../src/content/course.ts';
+import { canSkip, decisionsMade, HABITS, suggestNext, type CatalogueItem } from '../src/content/course.ts';
 import { decisionAfter } from '../src/content/lessons.ts';
 import type { LessonProgress, PlayerLevel } from '../src/protocol.ts';
 
@@ -26,10 +27,8 @@ const CATALOGUE = [
 
 const done = (lessonId: string, updatedAt = '2026-10-01T10:00:00.000Z'): LessonProgress => ({ lessonId, step: 5, completed: true, updatedAt });
 const started = (lessonId: string, step: number, updatedAt = '2026-10-01T10:00:00.000Z'): LessonProgress => ({ lessonId, step, completed: false, updatedAt });
-/** A Player with no rating linked, at this level. */
-const at = (level: PlayerLevel, rating: number | null = null) => ({ level, rating });
-const suggest = (progress: LessonProgress[], level: PlayerLevel = 'beginner', rating: number | null = null) => {
-  const s = suggestNext(CATALOGUE, progress, at(level, rating));
+const suggest = (progress: LessonProgress[], level: PlayerLevel = 'beginner') => {
+  const s = suggestNext(CATALOGUE, progress, level);
   return s && { id: s.lesson.id, why: s.why };
 };
 
@@ -82,12 +81,23 @@ describe('suggestNext', () => {
     }
   });
 
-  it('goes by the band of a linked rating, not the level chosen: a casual Player rated under 1400 starts with the beginner Lessons', () => {
-    expect(suggest([], 'casual', 1250)).toEqual({ id: 'forks', why: 'first' });
-    expect(suggest([], 'club', 1399)).toEqual({ id: 'forks', why: 'first' });
-    // And a beginner whose linked rating is 1400 or more skips them.
-    expect(suggest([], 'beginner', 1400)).toEqual({ id: 'double-attack', why: 'first' });
-    expect(suggest([], 'casual', 1650)).toEqual({ id: 'double-attack', why: 'first' });
+  it('sends a casual or club Player through the habits first, whatever the level of those Lessons', () => {
+    const catalogue = [...CATALOGUE.slice(0, 1), lesson('threats', 'beginner', ['forks']), lesson('blunder-check', 'beginner', ['threats']), ...CATALOGUE.slice(1)];
+    const next = (progress: LessonProgress[], level: PlayerLevel) => suggestNext(catalogue, progress, level)?.lesson.id;
+    for (const level of ['casual', 'club'] as const) {
+      expect(next([], level)).toBe('threats');
+      expect(next([done('threats')], level)).toBe('blunder-check');
+      expect(next([done('threats'), done('blunder-check')], level)).toBe('double-attack');
+      expect(canSkip(lesson('threats', 'beginner'), level)).toBe(false);
+      expect(canSkip(lesson('forks', 'beginner'), level)).toBe(true);
+    }
+    // A beginner meets them in the course order.
+    expect(next([], 'beginner')).toBe('forks');
+  });
+
+  it('every habit is a Lesson of the course', () => {
+    const ids = (JSON.parse(readFileSync(new URL('../../../data/lessons/index.json', import.meta.url), 'utf8')) as CatalogueItem[]).map((l) => l.id);
+    for (const id of HABITS) expect(ids).toContain(id);
   });
 
   it('does not call a Lesson ready when some of what it builds on is only known from the Player’s level', () => {
@@ -98,12 +108,12 @@ describe('suggestNext', () => {
   it('counts a beginner Lesson in the prior knowledge as known for a casual Player, so the Lesson built on it comes first', () => {
     // iA builds on iB, which builds only on a beginner Lesson: iB is ready, iA is not.
     const catalogue = [lesson('b1', 'beginner'), lesson('iA', 'intermediate', ['iB']), lesson('iB', 'intermediate', ['b1'])];
-    expect(suggestNext(catalogue, [], at('casual'))).toMatchObject({ lesson: { id: 'iB' }, why: 'first' });
+    expect(suggestNext(catalogue, [], 'casual')).toMatchObject({ lesson: { id: 'iB' }, why: 'first' });
   });
 
   it('when no Lesson at a casual Player’s level is ready, still suggests one at their level, not a beginner one', () => {
     const circle = [lesson('b1', 'beginner'), lesson('i1', 'intermediate', ['i2']), lesson('i2', 'intermediate', ['i1'])];
-    expect(suggestNext(circle, [], at('casual'))).toMatchObject({ lesson: { id: 'i1' }, why: 'first' });
+    expect(suggestNext(circle, [], 'casual')).toMatchObject({ lesson: { id: 'i1' }, why: 'first' });
   });
 
   it('once a casual Player has finished the intermediate Lessons, suggests the beginner ones they skipped', () => {
@@ -113,16 +123,16 @@ describe('suggestNext', () => {
   it('when no Lesson has its prior knowledge finished, still suggests the first one not finished', () => {
     // Prior knowledge going round in a circle: the data check refuses it, and the suggestion still offers a Lesson.
     const circle = [lesson('a', 'beginner', ['b']), lesson('b', 'beginner', ['a'])];
-    expect(suggestNext(circle, [], at('beginner'))).toMatchObject({ lesson: { id: 'a' }, why: 'first' });
+    expect(suggestNext(circle, [], 'beginner')).toMatchObject({ lesson: { id: 'a' }, why: 'first' });
   });
 
   it('treats prior knowledge that names no Lesson in the catalogue as known', () => {
     const catalogue = [lesson('a', 'beginner'), lesson('b', 'beginner', ['removed']), lesson('c', 'beginner')];
-    expect(suggestNext(catalogue, [done('a')], at('beginner'))).toMatchObject({ lesson: { id: 'b' }, why: 'next' });
+    expect(suggestNext(catalogue, [done('a')], 'beginner')).toMatchObject({ lesson: { id: 'b' }, why: 'next' });
   });
 
   it('suggests nothing from an empty catalogue', () => {
-    expect(suggestNext([], [started('forks', 2)], at('beginner'))).toBeUndefined();
+    expect(suggestNext([], [started('forks', 2)], 'beginner')).toBeUndefined();
   });
 });
 

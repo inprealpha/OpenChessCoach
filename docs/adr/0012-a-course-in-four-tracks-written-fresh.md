@@ -12,11 +12,27 @@ A Lesson asks the Player to find a move. When the Player plays a different one, 
 
 After the Lesson's move, the Coach's arrows show no other move for the Player, not even the Engine's top choice: an arrow stays on the board while the Player looks for the next move, and that move may be the answer to the Lesson's next decision. The prompt tells the Coach so, and the Lesson screen leaves out any such arrow the Coach draws anyway. This is about the arrows only. The brief for the Lesson's move keeps its candidates and their lines, so the Coach's words may still compare the move with the other moves in that position, and a line can pass through the next decision's move.
 
+## The app speaks first, and the Coach adds to it
+
+What the app knows itself shows at once: the Lesson's note after its move, and after another move what that one does or allows, from the searches that graded it. The Coach's words come below when they are ready, and nobody has to wait for them: going on drops the call. The Coach is told what the screen already says.
+
+When the Player typed something with the move, the answer is about that: what is true in it, what isn't, and what it left out. The brief then carries what the board shows about the pieces and squares they named (who attacks them, who guards them, and what the move changed), because the Coach otherwise agreed with wrong claims or said it could not check them. It also says who stands better and only the best reply, since a list of replies crowded out the answer.
+
+A Player who asks "why can't I just take the rook?" names a move, mostly not in SAN. The desktop reads it from their words and the Engine grades it, so the Coach can answer. Before, it said that it couldn't tell, or argued against the move even when it was the Lesson's own. Words that name the Lesson's move need no Coach: the Player found it, so the app sends them back to play it. A sound move that isn't the Lesson's goes into the brief as sound and no more.
+
+We tested this blind on 261 positions from the Lessons, with simulated learners and with bars set first (December 2026):
+
+- **The Coach stays on every Lesson turn.** The app's words alone were clearly less useful than with the Coach's below them, after every kind of move, typed or not, on Haiku and on Opus.
+- **Move alone, the Coach's instructions stay as they were.** A shorter answer to a move without words was less useful on Opus.
+- **On Opus the answers are about as useful as before.** What changes is that the first words come at once, that a typed thought is settled more often, and that a named move gets an answer.
+
+Simulated learners show that an answer is wrong or beside the point, not that anyone learned.
+
 ## Nothing is locked
 
-Every Lesson can be opened at any time. The app suggests one next Lesson: the one the Player started and has not finished, or else the first Lesson in the Course order whose prior knowledge the Player has finished. A Player above beginner level is not sent through the beginner Lessons first: for them, beginner Lessons count as finished, also when another Lesson lists them as prior knowledge. Locking would stop a Player who already knows a topic, and the suggestion is enough to guide a Player who doesn't.
+Every Lesson can be opened at any time. The app suggests one next Lesson: the one the Player started and has not finished, or else the first Lesson in the Course order whose prior knowledge the Player has finished. A Player above beginner level is not sent through the beginner Lessons first: for them, beginner Lessons count as finished, also when another Lesson lists them as prior knowledge. Three beginner Lessons are the exception, and come first for them: Spot the threat, Blunder check, and Checks, captures and threats. In 1,600 Lichess games (February 2019), leaving something to take and missing what the opponent leaves made up most of what separates players of 1500 from players of 1800, as they do further down. For a Player of 1500, the first ten Lessons then cover about three and a half times as much of what costs them games. The order for players under 1400 stays: the best order of beginner Lessons covers 15 to 23% more, which isn't worth moving Mate with king and queen for. Locking would stop a Player who already knows a topic, and the suggestion is enough to guide a Player who doesn't.
 
-The level the suggestion goes by is the same level band the "what players at your level play" tables use: the level the Player chose in the Player Profile, or, once a Lichess or chess.com account is linked, the band its rating falls in (under 1400, 1400 to 1799, 1800 and above). A Player who chose casual but whose linked rating is under 1400 starts with the beginner Lessons, which hold the habits such a Player most often lacks.
+The Player's level, here and in the "what players at your level play" tables, is the one they chose, or, once a Lichess or chess.com account gives a rating, the band it falls in (under 1400, 1400 to 1799, 1800 and above): the Player Profile then asks for no level. A Player whose linked rating is under 1400 starts with the beginner Lessons, which hold the habits such a Player most often lacks.
 
 ## Books guide what to teach, never the text
 

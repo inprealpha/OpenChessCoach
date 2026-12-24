@@ -40,6 +40,8 @@ export interface VerifyOptions {
   coachPort?: CoachPort;
   /** Where the tempting moves come from; the fixed fake by default (ADR 0011). */
   temptingMoves?: TemptingMovesService;
+  /** Where a day of use goes for a Player who agreed; nowhere by default, as in the released app. */
+  usageAddress?: string;
 }
 
 export interface VerifyInstance {
@@ -62,7 +64,7 @@ export const fakeTunnelStarter: TunnelStarter = async () => ({
   onExit: () => {},
 });
 
-/** The fake Coach's recorded replies (see recordings/coach.json): the seeded game's Review overview and four key moments. */
+/** The fake Coach's recorded replies (see recordings/coach.json): the seeded game's Review overview and two key moments. */
 export function coachRecordings(): Record<string, CoachRawReply> {
   return (JSON.parse(readFileSync(new URL('./recordings/coach.json', import.meta.url), 'utf8')) as { replies: Record<string, CoachRawReply> }).replies;
 }
@@ -106,6 +108,7 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
     log: options.log ?? (() => {}),
     // Imports by username answer from recordings (see recordings/sites.json), never the network.
     fetch: options.fetch ?? recordedFetch(),
+    ...(options.usageAddress ? { usageAddress: options.usageAddress } : {}),
     ...(options.temptingMoves ? { temptingMoves: options.temptingMoves } : {}),
   };
   const app = await startApp(appOptions);

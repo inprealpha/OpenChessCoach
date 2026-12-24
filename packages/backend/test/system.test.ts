@@ -108,10 +108,11 @@ describe('the start-up messages', () => {
 
 describe("the start command's options", () => {
   it('starts on 8737 with the browser by default, and reads every option', () => {
-    expect(startOptions([])).toEqual({ do: 'start', port: 8737, host: '0.0.0.0', open: true });
+    expect(startOptions([])).toEqual({ do: 'start', port: 8737, portGiven: false, host: '0.0.0.0', open: true });
     expect(startOptions(['--port', '9000', '--host=127.0.0.1', '--data-dir', '/tmp/a b', '--no-open'])).toEqual({
       do: 'start',
       port: 9000,
+      portGiven: true,
       host: '127.0.0.1',
       dataDir: '/tmp/a b',
       open: false,
@@ -123,6 +124,7 @@ describe("the start command's options", () => {
     expect(startOptions(['-h'])).toEqual({ do: 'help' });
     expect(startOptions(['--version'])).toEqual({ do: 'version' });
     expect(startOptions(['-v'])).toEqual({ do: 'version' });
+    expect(startOptions(['--stop'])).toEqual({ do: 'stop' });
     expect(startOptions(['--counts', '--data-dir', '/tmp/a b'])).toEqual({ do: 'counts', dataDir: '/tmp/a b' });
   });
 
@@ -183,8 +185,8 @@ describe('verify mode', () => {
     expect(a.dataDir).not.toBe(b.dataDir);
     const ca = await client(a);
     const cb = await client(b);
-    await ca.request('profile.update', { goals: ['Only in A'] });
-    expect((await cb.request('profile.get', {})).goals).toEqual([]);
+    await ca.request('profile.update', { level: 'club' });
+    expect((await cb.request('profile.get', {})).level).toBe('beginner');
     expect((await ca.request('games.list', {})).games).toHaveLength(1);
     expect((await cb.request('games.list', {})).games).toHaveLength(0);
   });

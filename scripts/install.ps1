@@ -7,6 +7,7 @@ param(
   [string]$Archive = '',
   [switch]$NoPath,
   [switch]$NoShortcut,
+  [switch]$NoStart,
   [switch]$Uninstall
 )
 
@@ -52,19 +53,28 @@ function Get-AppVersion([string]$Dir) {
   throw 'Could not identify an OpenChessCoach install. Choose a dedicated folder or check the archive.'
 }
 
-function Assert-AppClosed {
+function Stop-App {
   $exe = Join-Path $InstallDir 'runtime\node.exe'
   if (-not [IO.File]::Exists($exe)) { return }
+  # Ask a running app to stop. An older version doesn't know how, and is refused below.
+  $ErrorActionPreference = 'Continue'
+  & (Join-Path $InstallDir 'openchesscoach.cmd') --stop 2>&1 | Out-Null
+  $ErrorActionPreference = 'Stop'
   # Windows allows partial recursive deletion when just the running executable is locked.
   # Require exclusive write access before touching the app, its shortcut or PATH.
   if (Get-Process -Name node -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) {
-    throw 'OpenChessCoach is running. Press Ctrl+C in its terminal, then retry. No files were removed.'
+    throw 'OpenChessCoach is running and could not be stopped from here. Press Ctrl+C in its terminal, then retry. No files were removed.'
   }
-  try {
-    $handle = [IO.File]::Open($exe, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
-    $handle.Dispose()
-  } catch {
-    throw 'OpenChessCoach is running or locked. Press Ctrl+C in its terminal, close the app and retry. No files were removed.'
+  # Windows can hold the file for a moment after the program that used it has ended.
+  for ($attempt = 0; ; $attempt++) {
+    try {
+      $handle = [IO.File]::Open($exe, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+      $handle.Dispose()
+      return
+    } catch {
+      if ($attempt -ge 20) { throw 'OpenChessCoach is running or locked. Press Ctrl+C in its terminal, close the app and retry. No files were removed.' }
+      Start-Sleep -Milliseconds 250
+    }
   }
 }
 
@@ -86,7 +96,7 @@ function Move-AppFolder([string]$Source, [string]$Destination) {
 }
 
 function Move-ExistingInstall([string]$Destination) {
-  Assert-AppClosed
+  Stop-App
   # A terminal can still hold the folder open after the desktop stops.
   try {
     Move-AppFolder $InstallDir $Destination
@@ -103,7 +113,6 @@ if (Test-Path -LiteralPath $InstallDir) {
     throw 'Choose a dedicated install folder instead of a symbolic link or junction.'
   }
   $Old = Get-AppVersion $InstallDir
-  Assert-AppClosed
 }
 
 if ($Uninstall) {
@@ -199,9 +208,11 @@ try {
       $Tag = if ($Version.StartsWith('v')) { $Version } else { "v$Version" }
       "https://github.com/$Repo/releases/download/$Tag"
     }
+    if ($env:OPENCHESSCOACH_DOWNLOAD_URL) { $BaseUrl = $env:OPENCHESSCOACH_DOWNLOAD_URL } # For the release checks, before there is a release.
     $ZipPath = Join-Path $TempDir $ArchiveName
     $SumsPath = Join-Path $TempDir 'SHA256SUMS.txt'
     Write-Host 'Downloading the release checksums and app...'
+    $ProgressPreference = 'SilentlyContinue' # Its progress bar makes the download many times slower.
     try {
       Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/SHA256SUMS.txt" -OutFile $SumsPath
       Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/$ArchiveName" -OutFile $ZipPath
@@ -271,19 +282,30 @@ try {
       if ((Test-Path -LiteralPath $ShortcutPath) -and $sc.WorkingDirectory -ne $InstallDir) {
         throw 'The shortcut belongs to another install.'
       }
-      $sc.TargetPath = 'powershell.exe'
-      $sc.Arguments = "-NoProfile -Command `"& '$escapedCmdPath'; if (`$LASTEXITCODE -ne 0) { Write-Host ''; Read-Host 'Press Enter to close' }`""
+      # Minimised: the app opens in the browser, and says there why it can't start.
+      $sc.TargetPath = $cmdPath
+      $sc.Arguments = '--icon'
+      $sc.WindowStyle = 7
+      $sc.IconLocation = Join-Path $InstallDir 'icon.ico'
       $sc.WorkingDirectory = $InstallDir
       $sc.Description = 'OpenChessCoach'
       $sc.Save()
-      Write-Host 'OpenChessCoach is available in the Start Menu.'
+      Write-Host 'Open it from the Start Menu: OpenChessCoach.'
     } catch {
       Write-Warning 'Could not create the Start Menu shortcut. Use the command below.'
     }
   }
-  Write-Host "Start it, with no account needed:`n  & '$escapedCmdPath'"
-  Write-Host 'It works on its own. For a Coach you can talk to, choose Claude, Codex, Pi or OpenCode in Settings.'
-  Write-Host 'A provider may process your positions and questions remotely and charge for use.'
+  if ($NoStart) {
+    Write-Host "Start it, with no account needed:`n  & '$escapedCmdPath' --background"
+  } else {
+    # Started by the shell, as from its icon. A program started from here directly inherits this script's
+    # output, and an agent that runs the script would then wait until the app, or the browser, ends.
+    $start = Start-Process -FilePath $cmdPath -ArgumentList '--background' -WindowStyle Hidden -PassThru
+    if (-not $start.WaitForExit(90000)) { Write-Warning 'The app is slow to start.' }
+    # Says where it runs. If it didn't start, this says why.
+    & $cmdPath --background --no-open
+    if ($LASTEXITCODE -ne 0) { throw 'Installed, but the app did not start. The reason is above.' }
+  }
 } finally {
   # A locked staging folder must not mask the recovery instructions above.
   if (Test-Path -LiteralPath $Stage) {

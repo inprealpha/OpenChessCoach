@@ -8,17 +8,17 @@ import { COMMON, RARE_MOVE } from '@chess-coach/shared/how-common';
 import { isDecided } from '@chess-coach/shared/key-moments';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { GameDetail } from '@chess-coach/shared/protocol';
-import { gamePitch, gameRatings, ownersGame } from './game-pitch.ts';
+import { gameRatings, ownersGame } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { getProfile } from './profile.ts';
+import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
 
 /** How likely players of the Player's rating are to make each move, by Maia-3 on this desktop; undefined without it. */
 export async function guessAt(app: AppContext, game: GameDetail, ply: number, unrated: number = DEFAULT_RATING, signal = app.stopping): Promise<ReadonlyMap<string, number> | undefined> {
-  const { maia } = gamePitch(app.db, game);
-  const rating = maia.rating ?? gameRatings(game)[game.playerSide] ?? unrated;
+  const rating = knownPlayerMaiaRating(app.db) ?? gameRatings(game)[game.playerSide] ?? unrated;
   const guess = await app.temptingMoves.suggestMaia({
-    startFen: game.startFen, moves: game.moves.slice(0, ply - 1), rating, opponentRating: maia.opponentRating ?? rating, signal,
+    startFen: game.startFen, moves: game.moves.slice(0, ply - 1), rating, signal,
   });
   return guess?.probabilities;
 }

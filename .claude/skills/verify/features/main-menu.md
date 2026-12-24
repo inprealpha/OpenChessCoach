@@ -7,18 +7,26 @@ Close an open question or description first.
 ## Sub-features
 
 - In `Main menu`, check that the preview shows the saved position of a game in progress or
-  the next Lesson decision, facing the side the Player will play. The three links `Learn`,
-  `Play a game` and `Review your games` come before `Import your games` or `Latest game`.
+  the next Lesson decision, facing the side the Player will play. The five rows
+  `Second chances`, `Lessons`, `Puzzles`, `Play a game` and `Your games` come before `Import your
+  games` or `Latest game`, and each says what waits there: "Next: …", "3 games to
+  go over." While the card shows a second chance, it has the count ("1 of 2 today", none above ten) and the row
+  `Second chances` is left out; it is back when nothing is due or the card shows a game.
+- Once the day's second chances are done, or five new ones or eight in all were tried today, the card is `Your next game`: "Done for today", the strength the
+  start form will have chosen ("About 1200"), the starting position and `Play a game`. It shows only if a position was tried today
+  and no game was played since the day of practice began at four in the morning (`packages/web/src/lib/next-game.ts`: the newest game the desktop has,
+  or the last Engine Game on this device). `Play a game` is then left out of the rows and `Second chances` says
+  "New ones come from the games you play.", or "3 more, if you like." while positions still wait ("Plenty more" above ten). After a game the card is the next Lesson (`second-chances.spec.ts`, "offers a game").
 - With no games, the import prompt also has the button `Try a sample Review`: it imports the
   sample game (`packages/shared/src/sample-game.ts`, a Lichess database game, CC0; the same game
   verify mode seeds) with `games.importSample`, as source `sample` with the Player as White, and
   opens its Review, which says "A sample game: it doesn’t count towards your Player Profile."
   Its Review has `counted` 0. The game list names it `(sample)`.
   A second try (another device) finds the same game and opens it: no duplicate. Disabled offline.
-  Keep `Try a sample Review` visible whether the library is empty, sample-only or populated.
+  `Try a sample Review` shows until there is a game of the Player's own.
   A sample alone leaves the import prompt in place. Check the whole button at 320 × 568.
 - Offline, follow the number of available Reviews to the game list and open a saved copy.
-- With games of their own the Player gets `Import more` beside `Review your games`. Both import
+- With games of their own and no linked account the Player gets `Import more` beside `Your games`. Both import
   links open `#/games/import` with the `Username` box focused. `Latest game` names the opponent
   and result and links directly to the newest game's Review.
 - With games that [arrived by themselves](imported-game.md#new-games-from-the-linked-account), the
@@ -31,16 +39,19 @@ Close an open question or description first.
   White|Black." with the link `Continue your game` (to `#/engine-game`). A game not touched for 12
   hours (`playedAt`) comes after a second chance: the card shows the position, and `Play a game`
   says "Your game waits at move N." With no game, a
-  [second chance](second-chances.md) that is ready, as `Find a better move`; with none of those either, the card names
+  [second chance](second-chances.md) that is ready, as `Find a better move`; after the day's positions `Your next game` (above); with none of those either, the card names
   the suggested next Lesson (`Continue` and `Continue the Lesson` for one started, `Your next
-  Lesson` and `Start the Lesson` otherwise, see `lesson.md`). The preview skips a finished game,
+  Lesson` and `Start the Lesson` otherwise, see `lesson.md`). **The card never changes under the
+  Player's finger:** while the first games come in or are looked through it says `Bringing in your games` or `Looking through your
+  games` over an empty board, for 20 seconds at most, as tall as the card it becomes, so the rows below stay put.
+  Once it has shown `Your next game`, a Lesson or a game left a while ago it stays that way until the menu is opened again. A position found after that shows on the row `Second chances`. The preview skips a finished game,
   one whose moves cannot be replayed or one without a valid side. Check this also when the
   app closed after the last move but before the result was saved.
 - Whether the Player has games: `games.list` with `limit: 1` from the desktop, else the list this
   device kept from the Games screen; while neither is known, neither the prompt nor `Import more`
   shows.
 - Offline: the note "Your desktop can’t be reached…", and each choice says `Works without your
-  desktop` (Play a game, Learn) or `Needs your desktop` (Review your games, the import prompt);
+  desktop` (Play a game) or `Needs your desktop` (Your games, the import prompt);
   `Import your games` and `Import more` are greyed out (`aria-disabled`, no `href`).
 - Each screen names itself in the page title (`Board · OpenChessCoach`, `Review · OpenChessCoach`;
   the menu, and any address that names no screen, is just `OpenChessCoach`), set in `App.svelte`
@@ -50,16 +61,18 @@ Close an open question or description first.
 - The standard header links to `Board` (`#/board`), `Player Profile` (`#/profile`) and `Settings`
   (`#/settings`). The current page has `aria-current="page"`. At 560 px and below, `Connection`
   shows a dot and keeps its words for screen readers.
-- On the Scoresheet, `Games` opens `#/games`. On desktop, `Practice` opens Learn, with Board and
-  Settings beside it. `Review options` holds Player Profile and the connection status on both
-  layouts. On a phone it also holds Flip board, Board, Settings and Main menu.
-- `Learn` (`#/learn`) offers three things: [Second chances](second-chances.md) with how many
-  positions are waiting, Lessons with the same next Lesson as the catalogue (`lesson.md`), and Puzzles.
-- Arrive from **Practice** in a Review. On a phone open Second chances and go Back, then open
+- On a desktop the header, the Scoresheet's too, leads to `Second chances`, `Lessons`, `Puzzles`, `Play`
+  and `Games`, and marks the open one (`aria-current="page"`). `Review options` holds Player Profile
+  and the connection status on both layouts. On a phone it also holds Flip board, Lessons, Board,
+  Settings and Main menu.
+- There is no Learn screen: an old link to `#/learn` opens the menu.
+- Arrive from a Review, by the header or by `Lessons` in Review options. On a phone open Second chances and go Back, then open
   Lessons and jump to Openings. The heading must clear the header. Scroll the open set picker in
   Puzzles. **‹ Review** stays in reach in each case and restores the position, side and unsent
   Why Question. See `review-return.spec.ts`.
-- First run's `Start with the Lessons` opens the Lessons (`#/lessons`).
+- First run's `Start with this Lesson` opens the Lesson it names (`#/lesson/<id>`).
+- While a new Player's games come in, the card says `Bringing in your games` (after 20 seconds, the region `New games` says so) and
+  nothing asks for an import (`new-games.spec.ts`).
 
 ## Drive
 
@@ -75,9 +88,10 @@ $C screenshot --route "#/" --width 390 --height 844 --full-page   # phone size
 
 ## Proof
 
-- `empty`: the snapshot shows the region `Import your games` and exactly five links in `Main menu`.
+- `empty`: the snapshot shows the region `Import your games` and exactly these links in `Main menu`: the next Lesson, the five
+  rows and `Import your games`.
 - With `empty`, `Try a sample Review` opens `#/review/<id>?view=score` for bijean vs ikatsca.
-  Start the Review and check all four key moments in Review options → Game summary.
+  Start the Review and check both key moments in Review options → Game summary.
   `coachctl db get games` then has exactly one row (`source: sample`,
   `player_side: white`), however many times it is tried. Back on
   `#/menu`, the region `Import your games` still offers `Try a sample Review`.

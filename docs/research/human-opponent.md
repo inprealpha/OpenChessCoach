@@ -4,7 +4,7 @@ A one-off measurement, 22 December 2026, before building the rated opponents (#1
 
 ## Short answer
 
-- **Maia-3, picking its move by the chances it gives each one, makes real players' mistakes**: as often, as big and in the same positions, from 800 to 2000. No Engine check for hopeless blunders is needed.
+- **Maia-3, picking its move by the chances it gives each one, makes real players' mistakes**: as often, as big and in the same positions, from 800 to 2000. No Engine check for hopeless blunders is needed. Measured later from 400 to 800, with the opponents of 400 and 600: `low-ratings.md`.
 - **The old levels were far too strong.** Simulated players from 1000 to 1900 scored 0 to 19% against Casual, the level most Players got.
 - **Stockfish can be set to about the right strength, but not to the right mistakes**: at equal strength it plays the move a person played half as often as Maia-3 does.
 

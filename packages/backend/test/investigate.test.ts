@@ -1,7 +1,7 @@
 // The Coach investigating a Why Question (ADR 0028): the app looks at the line the question names
 // before the Coach is asked, the Coach may ask a little more, and the code holds it to its limits
 // whatever it asks for.
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MAX_ENGINE_QUESTIONS, MAX_REFUSED_QUESTIONS, type EngineAnswer, type EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRequest } from '@chess-coach/shared/coach/types';
 import { EngineTool, type EngineToolOptions } from '../src/coach/engine-tool.ts';
@@ -78,7 +78,7 @@ describe('a Coach that can’t finish its answer', () => {
     const c = await client(app);
     vi.spyOn(app.coach, 'ask').mockRejectedValue(failure);
     const reply = await c.request('coach.ask', ask('What if I play exd5, they take back Qxd5 and I go Nc3?'));
-    expect(reply.text).toMatch(/^The Coach couldn’t finish its answer, but this much was checked\. After exd5 Qxd5, Nc3 is graded Best\. The best reply is \S+/);
+    expect(reply.text).toMatch(/^The Coach couldn’t finish its answer, but this much was checked\. After exd5 Qxd5, Nc3 is the best move\. The best reply is \S+/);
     expect(reply).toMatchObject({ model: 'local', arrows: [], checked: [{ moves: ['e4d5', 'd8d5', 'b1c3', expect.any(String)] }] });
     // With nothing checked there is nothing to give, so the Player is told it failed.
     await expect(c.request('coach.ask', ask('What should my plan be?'))).rejects.toThrow(/The Coach/);
@@ -152,6 +152,16 @@ describe('the Coach’s limits, whatever it asks for', () => {
     expect(stopped()).toBe(1);
     expect(tool.exhausted).toBe(true);
     expect((await tool.ask({ line: ['Nf3'] })).refused).toBe(true);
+  });
+
+  it('counts the time as used up when the timer ends a search early by the clock', async () => {
+    const { tool, searches } = toolOn({ engineMs: 40 }, 5_000);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+    onTestFinished(() => clock.mockRestore());
+    await tool.ask({ line: ['exd5'] });
+    expect(tool.exhausted).toBe(true);
+    expect((await tool.ask({ line: ['Nf3'] })).refused).toBe(true);
+    expect(searches()).toBe(1);
   });
 
   it('takes no question once it is time to write the answer', async () => {

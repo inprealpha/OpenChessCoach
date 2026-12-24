@@ -3,21 +3,15 @@
   // the course order, with each Lesson's progress from the Player Profile. Nothing is locked: the
   // next Lesson only says where to go next. With about sixty Lessons, links at the top jump to a track.
   import { SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { decisionsMade, LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem, type Suggestion } from '@chess-coach/shared/content/course';
-  import { bandFor, BANDS, COURSE_LEVELS, TRACKS, type Track } from '@chess-coach/shared/content/lessons';
+  import { decisionsMade, HABITS, LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem, type Suggestion } from '@chess-coach/shared/content/course';
+  import { COURSE_LEVELS, TRACKS, type Track } from '@chess-coach/shared/content/lessons';
   import { lessonCatalogue } from '../lib/content.ts';
   import { lessonProgress, lessonStatus } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
 
   const progress = lessonProgress();
-  /** The Player's band: their level, or the band of their linked rating (ADR 0012). */
-  const band = $derived(bandFor(profile.player.level, profile.player.rating));
-  const suggestion = $derived(suggestNext(lessonCatalogue, progress.list, profile.player));
-  /** A Player who chose a higher level but whose linked rating is under 1400: the beginner Lessons come first for them. */
-  const ratedBeginner = $derived(band === 'beginner' && profile.player.level !== 'beginner' && profile.player.rating !== null);
-  const SITE_NAME = { lichess: 'Lichess', chesscom: 'chess.com' };
-  const ratedOn = $derived(profile.profile?.ratingSource ? SITE_NAME[profile.profile.ratingSource.site] : 'the site you linked');
+  const suggestion = $derived(suggestNext(lessonCatalogue, progress.list, profile.level));
 
   const tracks = TRACKS.map((track) => {
     const items = lessonCatalogue.filter((l) => l.track === track);
@@ -49,7 +43,8 @@
       const p = progress.list.find((x) => x.lessonId === l.id);
       return `You started this Lesson and have made ${decisionsMade(p?.step ?? 0, l.decisions)} of its ${l.decisions} decisions.`;
     }
-    if (s.why === 'first') return band !== 'beginner' && l.level !== 'beginner' ? 'Start here. At your level you can skip the beginner Lessons.' : 'Start here.';
+    if (profile.level !== 'beginner' && HABITS.has(l.id)) return `${s.why === 'first' ? 'Start here. ' : ''}This is most of what sets stronger players apart.`;
+    if (s.why === 'first') return profile.level !== 'beginner' && l.level !== 'beginner' ? 'Start here. At your level you can skip the beginner Lessons.' : 'Start here.';
     if (s.why === 'ready') return 'You have done the Lessons it builds on.';
     return 'It comes next in the order of the Lessons.';
   }
@@ -94,9 +89,6 @@
         <p class="muted small">{TRACK_NAMES[s.track].name} · {LEVEL_NAMES[s.level]}{s.kind === 'opening' ? ` · ${about(s)}` : ''}</p>
         {#if s.goal}<p>{s.goal}</p>{/if}
         <p class="why">{because(suggestion)}</p>
-        {#if ratedBeginner && s.level === 'beginner' && suggestion.why !== 'unfinished'}
-          <p class="small">Your rating on {ratedOn} is {BANDS.beginner.label}, so the beginner Lessons come first.</p>
-        {/if}
         <a class="button" href={`#/lesson/${s.id}`}>{suggestion.why === 'unfinished' ? 'Resume' : 'Start'} {s.name}</a>
       {:else}
         <p>You have done every Lesson. Go over any of them again, or practise with <a href="#/puzzles">Puzzles</a>.</p>
@@ -127,12 +119,13 @@
           {#each g.items as l (l.id)}
             {@const st = status(l)}
             <li>
-              <a class="item" id={`lesson-${l.id}`} href={`#/lesson/${l.id}`} onclick={rememberCard} aria-label={`${l.name}: ${st}`}>
+              <a class="item" id={`lesson-${l.id}`} href={`#/lesson/${l.id}`} onclick={rememberCard} aria-label={`${l.name}: ${st}`} aria-describedby={l.goal ? `goal-${l.id}` : undefined}>
                 <strong>{l.name}</strong>
-                {#if l.goal}<span class="goal">{l.goal}</span>{/if}
+                {#if l.goal}<span class="goal" id={`goal-${l.id}`}>{l.goal}</span>{/if}
                 <span class="foot">
-                  <span class="muted small">{about(l)}</span>
-                  <span class="progress" class:complete={st === 'Complete'} class:started={st !== 'Complete' && st !== 'Not started'} data-lesson={l.id}>{st}</span>
+                  <span class="muted small about">{about(l)}</span>
+                  {#if l.kind === 'opening'}<span class="muted small side" aria-hidden="true">{SIDE_NAMES[l.side]}</span>{/if}
+                  <span class="progress" class:visually-hidden={st === 'Not started'} class:complete={st === 'Complete'} class:started={st !== 'Complete' && st !== 'Not started'} data-lesson={l.id}>{st}</span>
                 </span>
               </a>
             </li>
@@ -154,7 +147,7 @@
   .small { font-size: 14px; }
 
   /* The next Lesson, then the tracks: beside it on a wide screen, under it otherwise. */
-  .top { display: grid; gap: 20px clamp(28px, 4vw, 60px); margin: 22px 0 0; }
+  .top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px clamp(28px, 4vw, 60px); margin: 22px 0 0; }
   .next { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; border-top: 2px solid var(--text); padding-top: 12px; }
   .next h2 { font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   .next h3 { font-size: clamp(24px, 2.6vw, 32px); font-weight: 750; line-height: 1.08; }
@@ -168,7 +161,7 @@
   .jump ul { list-style: none; padding: 0; display: grid; border-top: 2px solid var(--text); }
   .jump li { border-bottom: 1px solid var(--line); }
   .jump a {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: var(--tap); padding: 11px 0;
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; min-height: var(--tap); padding: 11px 0;
     color: var(--text); text-decoration: none; font-size: 16px; line-height: 1.3;
   }
   .jump strong { font-weight: 670; letter-spacing: -.02em; }
@@ -194,6 +187,19 @@
   .progress.started { color: var(--text); }
   .progress.complete { color: var(--accent); }
   .progress.complete::before { content: '✓ '; }
+
+  /* A phone lists the names, one line each: sixty goals make a page of fourteen screens, and the
+     Lesson's own page has its goal whole. */
+  .side { display: none; }
+  @media (max-width: 699px) {
+    .goal, .about { display: none; }
+    .item { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--tap); padding: 9px 0; }
+    .item strong { font-size: 16px; font-weight: 640; }
+    .foot { flex-wrap: nowrap; margin: 0; padding: 0; white-space: nowrap; }
+    .side { display: inline; }
+    .track { margin-top: 34px; }
+    .track > h3 { margin-top: 18px; }
+  }
 
   @media (min-width: 700px) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(28px, 4vw, 60px); } }
   @media (min-width: 900px) { .top { grid-template-columns: minmax(0, 1fr) minmax(330px, 38%); } }

@@ -3,14 +3,17 @@
 import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, type Brief } from '@chess-coach/shared/coach/brief';
 import { ENGINE_TOOL_JOBS, firstLook, maxEngineQuestions, plainAnswer } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
+import { offeredWish } from '@chess-coach/shared/coach/wishes';
 import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
 import { type CoachJob, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
 import { all, type Db } from '../db.ts';
 import { AppError } from '../errors.ts';
+import { openingName } from '../openings.ts';
 import { getProfile } from '../profile.ts';
 import type { EngineService } from '../engine/service.ts';
 import { getSettings, modelFor } from '../settings.ts';
+import { historyFromSans } from '../tempting-moves/ask.ts';
 import { withCoachDeadline } from './deadline.ts';
 import { containsInternalText } from './parse.ts';
 import { engineLimits, EngineTool, type AskPeople, type EngineCall } from './engine-tool.ts';
@@ -228,6 +231,14 @@ export class CoachService {
     return this.announce();
   }
 
+  /** Looks again for the Coaches installed and signed in on this desktop, and says when the chosen one can answer now. */
+  async lookAgain(): Promise<CoachProviderInfo[]> {
+    if (!(this.coach instanceof CoachRouter)) return [];
+    await this.coach.lookAgain();
+    await this.announce();
+    return this.coach.listProviders();
+  }
+
   /** Lists available Coach providers when backed by a `CoachRouter`. */
   listProviders(): CoachProviderInfo[] | undefined {
     if (this.coach instanceof CoachRouter) return this.coach.listProviders();
@@ -359,6 +370,7 @@ export class CoachService {
     // Moves the Engine's answers gave the Coach count as Engine output; a move it made up is still stripped.
     const guarded = guardReply(brief, raw, tool?.moves);
     this.log(coachName, ask, model, brief, raw, guarded.stripped, tool?.calls);
+    const wish = offeredWish(raw.wish, ask.question, settings.wishes);
     if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask.question, guarded.text);
     if (!brief.hideMoves) onText(guarded.text);
     if (ask.job === 'review-moment' && tool?.questions && !signal?.aborted) options.onReviewChecks?.(tool.calls);
@@ -371,6 +383,7 @@ export class CoachService {
       model,
       engineQuestions: tool?.questions ?? 0,
       ...(why && tool?.checked.length ? { checked: tool.checked } : {}),
+      ...(why && wish ? { wish } : {}),
     };
   }
 
@@ -378,9 +391,11 @@ export class CoachService {
   brief(ask: CoachAsk): Brief {
     try {
       const thread = ask.threadId ? `${this.provider}:${ask.threadId}` : undefined;
+      const { wishes } = getSettings(this.db);
       const brief = buildBrief({
-        ask,
+        ask: wishes.length ? { ...ask, ...openingOf(ask) } : ask,
         profile: getProfile(this.db),
+        wishes,
         ...(thread && this.threads.has(thread) ? { summary: this.threads.get(thread) as string } : {}),
       });
       assertBriefWithinBudget(brief);
@@ -426,4 +441,10 @@ export class CoachService {
       this.db.prepare(TEMPTING_CLEANUP).run(oldest.id);
     }
   }
+}
+
+/** The opening a game came from, for a brief: nothing when its moves reach none, or don't start a game. */
+function openingOf(ask: CoachAsk): Pick<CoachAsk, 'openingName'> {
+  const name = openingName(historyFromSans(ask.fen, ask.recentMoves).moves, undefined, '');
+  return name ? { openingName: name } : {};
 }

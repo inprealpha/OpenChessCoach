@@ -90,7 +90,7 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   `PanelTabs.svelte`: Tab reaches the picked tab only, and once the keyboard brought the focus
   there, ← → Home End move between the tabs and pick them, wrapping at the ends, and the board
   doesn't step; after a tab is clicked or tapped, ← → still step the board. A Why Question on the
-  Board quotes White's Winning Chances, as its bar and lines name them, after a Black move too
+  Board that asks for numbers quotes White's Winning Chances, as its bar and lines name them, after a Black move too
   (`chancesSide: 'white'` in the Coach request; the brief's `winningChances` are then White's).
 - `Lines` holds the region `Engine lines` with the Engine's top lines. Each line leads with White's
   Winning Chances after it ("53%", or a mate phrase such as "Black mates in 1"), whoever is to move,

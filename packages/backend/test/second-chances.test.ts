@@ -102,6 +102,26 @@ it('counts a mistake double when the opponent punishes it with a capture that wi
   expect((await worths()).sort()).toEqual([0.2, 0.4]);
 });
 
+it('counts a missed chance to win something double, and a quiet better move once', async () => {
+  const { c, db } = await scanned();
+  db.prepare('UPDATE second_chances SET reach = 0.5, win_loss = 0.4').run();
+  const { data } = db.prepare('SELECT data FROM second_chances WHERE ply = 23').get() as { data: string };
+  // The knight on d5 can be taken. White moves the king instead, and the knight goes.
+  const missed = (pv: string[]) => {
+    const known = JSON.parse(data);
+    const [best] = known.candidates;
+    db.prepare('UPDATE second_chances SET data = ? WHERE ply = 23').run(JSON.stringify({
+      ...known, side: 'white', san: 'Kd1', uci: 'e1d1', fenBefore: '4k3/8/8/3n4/4P3/8/8/4K3 w - - 0 1', fenAfter: '4k3/8/8/3n4/4P3/8/8/3K4 b - - 1 1',
+      playedScore: { cp: -50 }, replies: ['d5f6', 'd1e2'], candidates: [{ ...best, uci: pv[0], score: { cp: 300 }, pv }],
+    }));
+  };
+  const worths = async () => (await c.request('chances.keep', {})).positions.map((k) => k.worth).sort();
+  missed(['e4d5', 'e8d7']);
+  expect(await worths()).toEqual([0.2, 0.4]);
+  missed(['e4e5', 'e8d7']);
+  expect(await worths()).toEqual([0.2, 0.2]);
+});
+
 it('stops at the day\'s share of new positions unless the Player asks for more, and starts again the next day', async () => {
   const { app, c, db } = await scanned();
   const add = db.prepare('INSERT INTO second_chances SELECT game_id, ?, ?, win_loss, reach, data FROM second_chances WHERE ply = 21');
@@ -384,7 +404,7 @@ it('gives a device what it needs to go on alone: the same choice, and the same a
   const { app, c } = await scanned();
   const { positions, ...rest } = await c.request('chances.keep', {});
   const next = await c.request('chances.next', {});
-  expect(rest).toEqual({ now: app.clock.now().getTime(), fixed: 0, games: 1, answered: next.answered });
+  expect(rest).toEqual({ now: app.clock.now().getTime(), fixed: 0, games: 1, answered: next.answered, everTried: 0 });
   const waiting = positions.map((k) => ({ ...k, position: k.chance.position, game: k.chance.gameId, ply: k.chance.ply, times: k.chance.games, inReach: true }));
   expect(chooseToday(waiting, rest.now).next!.chance).toEqual(next.chance);
   expect(positions.map((k) => k.chance.ply).sort()).toEqual([21, 23]);
@@ -566,6 +586,50 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   expect(right.solution!.held!.danger).toBeGreaterThanOrEqual(0.35);
   expect(await c.request('chances.next', {})).toMatchObject({ fixed: 1, backIn: null, today: { tried: 1, found: 1 } });
   expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: CHANCE_RULES }]);
+});
+
+it('names the hardest move the Player got right once in a Review, from what it found already, and keeps it for another day', async () => {
+  const { app, c, db } = await withMaia(queenAway);
+  await expect(c.request('review.held', { gameId: 1 })).rejects.toMatchObject({ code: 'not-found' });
+  await reviewed(c, 1);
+  const calls = rows(app, 'SELECT id FROM coach_calls');
+  const swept = vi.spyOn(app.app.context.desktopEngine, 'sweep');
+  const { held } = await c.request('review.held', { gameId: 1 });
+  const known = rows<{ ply: number; position: string; data: string }>(app, 'SELECT * FROM second_chances').map((r) => ({ ...r, ...JSON.parse(r.data) })).filter((r) => r.held);
+  const hardest = known.sort((a, b) => b.held.danger - a.held.danger)[0]!;
+  expect(held).toMatchObject({ ply: hardest.ply, danger: hardest.held.danger, trap: { move: { uci: hardest.held.trap.move.uci } } });
+  expect(held!.danger).toBeGreaterThanOrEqual(0.5);
+  expect(held!.ply).toBeGreaterThanOrEqual(11);
+  expect(swept).not.toHaveBeenCalled();
+  // Told about it in the Review, the Player isn't asked for it as new today, only from tomorrow on.
+  await c.request('chances.seen', { gameId: 1, ply: held!.ply });
+  await c.request('chances.seen', { gameId: 1, ply: held!.ply });
+  expect(rows(app, 'SELECT position, grade, first, held FROM chance_tries')).toEqual([{ position: hardest.position, grade: null, first: 0, held: 1 }]);
+  expect((await c.request('chances.next', { position: hardest.position, more: true })).chance!.position).not.toBe(hardest.position);
+  app.clock.advance(DAY);
+  expect((await c.request('chances.next', { position: hardest.position })).chance!.position).toBe(hardest.position);
+  // Held again, it is over.
+  expect(await c.request('chances.answer', { position: hardest.position, uci: hardest.uci })).toMatchObject({ sound: true, solution: { fixed: true } });
+  // Where fewer than about half go wrong, the Review says nothing.
+  const under = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE ply = ?', hardest.ply)[0]!.data);
+  db.prepare("DELETE FROM second_chances WHERE json_extract(data, '$.held') IS NOT NULL AND ply <> ?").run(hardest.ply);
+  db.prepare('UPDATE second_chances SET data = ? WHERE ply = ?').run(JSON.stringify({ ...under, held: { ...under.held, danger: 0.49 } }), hardest.ply);
+  expect(await c.request('review.held', { gameId: 1 })).toEqual({ held: null });
+  expect(rows(app, 'SELECT id FROM coach_calls')).toEqual(calls);
+});
+
+it('looks through the game of an open Review first, and says nothing about someone else\'s game or without Maia-3', async () => {
+  const { app, c, db } = await withMaia(queenAway);
+  await reviewed(c, 1);
+  const before = await c.request('review.held', { gameId: 1 });
+  db.exec('DELETE FROM second_chances; DELETE FROM game_scans');
+  expect(await c.request('review.held', { gameId: 1 })).toEqual(before);
+  expect(rows(app, 'SELECT game_id FROM game_scans')).toEqual([{ game_id: 1 }]);
+  db.prepare("UPDATE games SET source = 'sample' WHERE id = 1").run();
+  expect(await c.request('review.held', { gameId: 1 })).toEqual({ held: null });
+  db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  vi.spyOn(app.app.context.temptingMoves, 'status').mockReturnValue({ source: 'off', model: 'off', detail: '' });
+  expect(await c.request('review.held', { gameId: 1 })).toEqual({ held: null });
 });
 
 it('finds none where players do as well as the Engine, and looks again once Maia-3 is here', async () => {

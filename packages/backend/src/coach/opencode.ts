@@ -27,7 +27,7 @@ import {
 } from '../opencode-check.ts';
 import { containsInternalText, parseTextAndStructuredReply, toRawReply } from './parse.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
-import { FENCED_REPLY, REPLY_SCHEMA, systemPromptFor, userPrompt } from './prompts.ts';
+import { fencedReply, replySchema, systemPromptFor, userPrompt } from './prompts.ts';
 
 /** Built-in OpenCode tools disabled on v1 sessions so the Coach remains strictly text-only. */
 export const OPENCODE_DISABLED_TOOLS: Record<string, boolean> = {
@@ -425,6 +425,7 @@ async function startOpenCodeServer(
   const ownGroup = process.platform !== 'win32';
 
   const proc = spawn(bin, ['serve', `--hostname=${hostname}`, `--port=${port}`], {
+    windowsHide: true,
     cwd: tmpdir(),
     detached: ownGroup,
     env: {
@@ -790,7 +791,7 @@ export class OpenCodeCoach implements CoachPort {
         }
       })();
 
-      const fullPrompt = `${systemPromptFor(call)}\n\nAnswer directly in plain language without calling any tools.\n${FENCED_REPLY}\n\n${userPrompt(call.brief, call.looked)}`;
+      const fullPrompt = `${systemPromptFor(call)}\n\nAnswer directly in plain language without calling any tools.\n${fencedReply(call.brief)}\n\n${userPrompt(call.brief, call.looked)}`;
       ctx.signal.throwIfAborted();
       await client.prompt(sessionID, fullPrompt, ctx.signal);
       await donePromise;
@@ -942,7 +943,7 @@ export class OpenCodeCoach implements CoachPort {
               ...(ctx.modelSpec ? { model: ctx.modelSpec } : {}),
               format: {
                 type: 'json_schema',
-                schema: REPLY_SCHEMA as unknown as Record<string, unknown>,
+                schema: replySchema(call.brief) as unknown as Record<string, unknown>,
                 retryCount: 0,
               },
               system: systemPromptFor(call),

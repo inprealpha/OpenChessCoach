@@ -10,7 +10,7 @@
   import { keepDraft, readDraft } from '../lib/board-draft.ts';
   import type { Analysis } from '@chess-coach/shared/engine';
   import { INITIAL_FEN, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
-  import { MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
+  import { GRADE_WORDS, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
   import { readPosition, type SetUpPosition } from '@chess-coach/shared/setup';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -35,7 +35,7 @@
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
   import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
-  import { choiceOf, foldOpen, rememberChoice } from '../lib/folds.ts';
+  import { choiceOf, rememberChoice } from '../lib/folds.ts';
 
   /** A FEN to open on, from #/board?fen=…. */
   let { fen: openAt }: { fen?: string } = $props();
@@ -59,12 +59,12 @@
     { id: 'moves', name: 'Moves' },
     { id: 'coach', name: 'Coach' },
   ] as const satisfies readonly { id: Tab; name: string }[];
-  /** The panel's tab, remembered on the device; Lines for a Player who had the Engine lines open before the tabs. */
+  /** The panel's tab, remembered on the device. */
   let tab = $state<Tab>(
     choiceOf<Tab>(
       'board-tab',
       TABS.map((t) => t.id),
-      foldOpen('board-lines', false) ? 'lines' : 'moves',
+      'moves',
     ),
   );
   /** An Engine line's moves the board shows while the Player points at one. */
@@ -266,7 +266,7 @@
           moveUci: move.uci,
           ...(question ? { question } : {}),
         },
-        question || (grade ? `Why is ${move.san} graded ${grade}?` : `Why ${move.san}?`),
+        question || (grade ? `Why is ${move.san} ${GRADE_WORDS[grade]}?` : `Why ${move.san}?`),
       );
     } else {
       await coach.ask({ job: 'why', fen: line.fen, recentMoves: [], chancesSide: BOARD_SIDE, ...(question ? { question } : {}) }, question || 'What are the options in this position?');

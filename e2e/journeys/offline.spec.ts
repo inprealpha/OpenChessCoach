@@ -52,8 +52,9 @@ test('an Engine Game played offline is saved when the desktop comes back', { tag
     // The main menu says which of its choices work without the desktop.
     const choice = (name: string) => page.getByRole('navigation', { name: 'Main menu' }).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
     await expect(choice('Play a game')).toContainText('Works without your desktop');
-    await expect(choice('Learn')).toContainText('Works without your desktop');
-    await expect(choice('Review your games')).toContainText('Needs your desktop');
+    await expect(choice('Lessons')).toContainText('Works without your desktop');
+    await expect(choice('Puzzles')).toContainText('Works without your desktop');
+    await expect(choice('Your games')).toContainText('Needs your desktop');
 
     // Coach features are greyed out while the board keeps working.
     await page.goto(`${app.url}/#/board`);
@@ -186,9 +187,9 @@ test('the game list says the desktop can’t be reached rather than "No games ye
 
     // On the menu, importing needs the desktop too: Import more is greyed out, not a link to a dead end.
     await page.getByRole('link', { name: 'OpenChessCoach' }).click();
-    const reviewYourGames = page.getByRole('navigation', { name: 'Main menu' }).getByRole('listitem').filter({ hasText: 'Review your games' });
-    await expect(reviewYourGames.getByRole('link', { name: 'Import more', disabled: true })).toBeVisible();
-    await expect(reviewYourGames.getByRole('link', { name: 'Import more' })).not.toHaveAttribute('href');
+    const yourGames = page.getByRole('navigation', { name: 'Main menu' }).getByRole('listitem').filter({ hasText: 'Your games' });
+    await expect(yourGames.getByRole('link', { name: 'Import more', disabled: true })).toBeVisible();
+    await expect(yourGames.getByRole('link', { name: 'Import more' })).not.toHaveAttribute('href');
   } finally {
     await app.stop({ keepData: true });
     rmSync(dataDir, { recursive: true, force: true });
@@ -527,7 +528,7 @@ test.describe('a desktop that goes silent', () => {
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await page.goto(`${app.url}/#/profile`);
-    const card = page.getByRole('region', { name: 'Level, account and Goals' });
+    const card = page.getByRole('region', { name: 'Level and account' });
     await card.getByRole('button', { name: 'Link an account' }).click();
     await card.getByLabel('Site').selectOption('lichess');
     await card.getByLabel('Username').fill('CoachVerify');
@@ -548,13 +549,13 @@ test.describe('a desktop that goes silent', () => {
     const note = page.getByRole('note');
     await expect(note).toHaveText('Your Player Profile lives on your desktop, which can’t be reached right now. You can change it once it’s back.');
     await expect(card.getByRole('button', { name: 'Link an account' })).toBeDisabled();
-    await expect(card.getByRole('button', { name: 'Edit level, account and Goals' })).toBeDisabled();
+    await expect(card.getByRole('button', { name: 'Edit level and account' })).toBeDisabled();
 
     silent = false;
     await page.clock.runFor('00:15');
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await expect(note).toHaveCount(0);
-    await expect(card.getByRole('button', { name: 'Edit level, account and Goals' })).toBeEnabled();
+    await expect(card.getByRole('button', { name: 'Edit level and account' })).toBeEnabled();
     await expect(card).toContainText('Account: not linked');
     expect((await app.rows<{ rating: number | null }>('profile'))[0]?.rating).toBeNull();
   });
@@ -572,9 +573,8 @@ test('a browser without AbortSignal.timeout (Safari 15) still connects to the de
 test('a Lesson finished offline shows as complete in the Lessons, and its progress reaches the desktop once it is back', async ({ page }) => {
   const index = JSON.parse(readFileSync(new URL('../../data/lessons/index.json', import.meta.url), 'utf8')) as CatalogueItem[];
   // The seed's Player is at casual level, with no rating linked.
-  const player = { level: 'casual', rating: null } as const;
-  const first = suggestNext(index, [], player)!.lesson;
-  const then = suggestNext(index, [{ lessonId: first.id, step: first.decisions, completed: true, updatedAt: '' }], player)!.lesson;
+  const first = suggestNext(index, [], 'casual')!.lesson;
+  const then = suggestNext(index, [{ lessonId: first.id, step: first.decisions, completed: true, updatedAt: '' }], 'casual')!.lesson;
   const steps = decisions(JSON.parse(readFileSync(new URL(`../../data/lessons/${first.id}.json`, import.meta.url), 'utf8')) as LessonData);
   const dataDir = mkdtempSync(join(tmpdir(), 'chess-coach-offline-'));
   let app: VerifyInstance = await startVerifyInstance({ dataDir });

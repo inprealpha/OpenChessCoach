@@ -8,6 +8,7 @@ VERSION="latest"
 ARCHIVE=""
 UNINSTALL=0
 NO_PATH=0
+START=1
 OS="$(uname -s)"
 DATA_HOME="${XDG_DATA_HOME:-}"
 case "$DATA_HOME" in /*) ;; *) DATA_HOME="$HOME/.local/share" ;; esac
@@ -26,6 +27,7 @@ while [ $# -gt 0 ]; do
     --install-dir) INSTALL_DIR="${2:?--install-dir needs a folder}"; shift 2 ;;
     --bin-dir)     BIN_DIR="${2:?--bin-dir needs a folder}"; shift 2 ;;
     --no-path)     NO_PATH=1; shift ;;
+    --no-start)    START=0; shift ;;
     --uninstall)   UNINSTALL=1; shift ;;
     -h|--help)
       cat <<'USAGE'
@@ -35,7 +37,8 @@ Usage: install.sh [options]
   --install-dir <path>  Where to install the app bundle
   --bin-dir <path>      Where to put the launcher link (default: ~/.local/bin)
   --no-path             Leave shell settings alone
-  --uninstall           Remove the app and its PATH entry, keeping your games and Player Profile
+  --no-start            Install without starting the app
+  --uninstall           Remove the app, its icon and its PATH entry, keeping your games and Player Profile
 USAGE
       exit 0
       ;;
@@ -66,18 +69,19 @@ if [ -e "$INSTALL_DIR" ]; then
   OLD="${OLD:-unknown}"
 fi
 
-check_stopped() {
+# Asks a running app to stop. One that can't be asked, such as an older version, has to be stopped by hand.
+stop_app() {
   local node="$INSTALL_DIR/runtime/node" exe
   [ -e "$node" ] || return 0
+  "$INSTALL_DIR/openchesscoach" --stop >/dev/null 2>&1 || true
   if [ "$OS" = Linux ]; then
     for exe in /proc/[0-9]*/exe; do
-      if [ "$exe" -ef "$node" ]; then fail "OpenChessCoach is running. Press Ctrl+C in its terminal, then retry."; fi
+      if [ "$exe" -ef "$node" ]; then fail "OpenChessCoach is running and could not be stopped from here. Press Ctrl+C in its terminal, then retry."; fi
     done
   elif command -v lsof >/dev/null && lsof -t "$node" >/dev/null 2>&1; then
-    fail "OpenChessCoach is running. Press Ctrl+C in its terminal, then retry."
+    fail "OpenChessCoach is running and could not be stopped from here. Press Ctrl+C in its terminal, then retry."
   fi
 }
-check_stopped
 
 # Match an active export exactly. A comment mentioning the folder is not a PATH entry.
 case "${SHELL:-}" in
@@ -108,7 +112,53 @@ case "${SHELL:-}" in
 esac
 OWNED_LINE="$EXPORT_LINE # Added by OpenChessCoach"
 
+# The icon that opens the app without a terminal. Made here, so macOS has no download to warn about.
+if [ "$OS" = Darwin ]; then
+  ICON="$HOME/Applications/OpenChessCoach.app"
+  ICON_FILE="$ICON/Contents/MacOS/OpenChessCoach"
+  ICON_PLACE="Launchpad and Spotlight"
+else
+  ICON="$DATA_HOME/applications/openchesscoach.desktop"
+  ICON_FILE="$ICON"
+  ICON_PLACE="your applications menu"
+fi
+ICON_MARK="# Opens the OpenChessCoach in $INSTALL_DIR"
+owns_icon() { grep -Fxq -- "$ICON_MARK" "$ICON_FILE" 2>/dev/null; }
+
+make_icon() {
+  mkdir -p "$(dirname "$ICON_FILE")" || return 1
+  if [ "$OS" = Darwin ]; then
+    mkdir -p "$ICON/Contents/Resources" || return 1
+    cp "$INSTALL_DIR/icon.icns" "$ICON/Contents/Resources/icon.icns" || return 1
+    # Without the architectures, a Mac with Apple silicon asks to install Rosetta for a shell script.
+    cat > "$ICON/Contents/Info.plist" <<PLIST || return 1
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>OpenChessCoach</string>
+  <key>CFBundleIdentifier</key><string>io.github.inprealpha.openchesscoach</string>
+  <key>CFBundleExecutable</key><string>OpenChessCoach</string>
+  <key>CFBundleIconFile</key><string>icon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$NEW</string>
+  <key>LSArchitecturePriority</key><array><string>arm64</string><string>x86_64</string></array>
+  <key>LSUIElement</key><true/>
+</dict></plist>
+PLIST
+    printf '#!/bin/bash\n%s\nexec %q --icon\n' "$ICON_MARK" "$INSTALL_DIR/openchesscoach" > "$ICON_FILE" || return 1
+    chmod 755 "$ICON_FILE"
+  else
+    # The desktop entry format wants these escaped inside a quoted path, and once more in the file.
+    local path
+    path="$(printf '%s' "$INSTALL_DIR/openchesscoach" | sed -e 's/[\\"`$]/\\&/g' -e 's/\\/\\\\/g' -e 's/%/%%/g')"
+    printf '%s\n' "$ICON_MARK" '[Desktop Entry]' 'Type=Application' 'Name=OpenChessCoach' 'Comment=Practise with your own games' \
+      "Exec=\"$path\" --icon" "Icon=$INSTALL_DIR/icon.png" 'Terminal=false' 'Categories=Game;BoardGame;' > "$ICON_FILE"
+  fi
+}
+
 if [ "$UNINSTALL" -eq 1 ]; then
+  stop_app
+  if owns_icon; then rm -rf "$ICON"; echo "Removed its icon."; fi
   if [ -n "$OLD" ]; then
     rm -rf "$INSTALL_DIR"
     echo "Removed OpenChessCoach $OLD."
@@ -203,6 +253,7 @@ else
   else
     BASE_URL="https://github.com/$REPO/releases/download/v${VERSION#v}"
   fi
+  BASE_URL="${OPENCHESSCOACH_DOWNLOAD_URL:-$BASE_URL}" # For the release checks, before there is a release.
   TAR_PATH="$STAGE/$ARCHIVE_NAME"
   SUMS_PATH="$STAGE/SHA256SUMS.txt"
   echo "Downloading the release checksums and app..."
@@ -226,7 +277,7 @@ NEW="${RECEIPT#OpenChessCoach }"
 [[ "$RECEIPT" = "OpenChessCoach "* && "$NEW" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9.-]+)?$ ]] || fail "The new launcher did not report a version."
 if [ "$VERSION" != latest ] && [ "$NEW" != "${VERSION#v}" ]; then fail "Requested $VERSION but the download contains $NEW. Check the release and retry."; fi
 
-check_stopped
+stop_app
 if [ -n "$OLD" ]; then mv "$INSTALL_DIR" "$STAGE/previous"; fi
 mv "$NEW_DIR" "$INSTALL_DIR"
 if [ ! -L "$LINK" ]; then ln -s "$INSTALL_DIR/openchesscoach" "$LINK"; fi
@@ -251,6 +302,15 @@ elif [ "$NO_PATH" -eq 0 ]; then
     echo "PATH entry found in $SHELL_RC. Open a new terminal to use openchesscoach."
   fi
 fi
-printf 'Start it, with no account needed:\n  %q\n' "$LINK"
-echo "It works on its own. For a Coach you can talk to, choose Claude, Codex, Pi or OpenCode in Settings."
-echo "A provider may process your positions and questions remotely and charge for use."
+if [ -e "$ICON" ] && ! owns_icon; then
+  echo "Left $ICON alone. It belongs to another install." >&2
+elif make_icon; then
+  echo "Open it from $ICON_PLACE: OpenChessCoach."
+else
+  echo "Could not make an icon. Use the command below." >&2
+fi
+if [ "$START" -eq 1 ]; then
+  "$INSTALL_DIR/openchesscoach" --background || fail "Installed, but the app did not start. The reason is above."
+else
+  printf 'Start it, with no account needed:\n  %q --background\n' "$LINK"
+fi

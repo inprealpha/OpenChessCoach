@@ -1,6 +1,6 @@
 # Engine Game, with Hints and Live Coaching
 
-A game against an opponent of a chosen rating (800 to 2000, on the Lichess blitz scale) or the
+A game against an opponent of a chosen rating (400 to 2000, on the Lichess blitz scale) or the
 Engine at full strength (`Strong`). A rated opponent plays like a person: Maia-3 draws its
 moves, on this device once it keeps the model, or else on the desktop; without it the browser's
 Stockfish plays at the matching strength (ADR 0018, ADR 0023). Every move the
@@ -14,7 +14,7 @@ own there, which `Analyze` grades.
 
 ## Sub-features
 
-- The form `New Engine Game`: `Your colour`, `Your opponent’s strength` (radios `About 800` to
+- The form `New Engine Game`: `Your colour`, `Your opponent’s strength` (radios `About 400` to
   `About 2000`, and `Strong`), `Start the Engine Game`. The first choice is the strength nearest the
   Player's linked rating ("You are about 1620 there."), or 800, 1200 or 1600 by their level; after a finished game, see the next point. The note
   says who plays: "Plays like a person rated about 1200 on Lichess…" with Maia-3, else "The Engine,
@@ -57,20 +57,23 @@ own there, which `Analyze` grades.
   (`coachctl db get game_looks`).
 - What the board and the Engine's line confirm is said with no Coach call: after 1. e4 d5
   2. Ba6 and `Show me`, "Ba6 puts the bishop where Black’s knight can take it. White loses a bishop." and no row in
-  `coach_calls`. Where they show no reason, as after 1. g4, the Coach is asked.
-- Without a ready Coach the game stops all the same. Where nothing shows a reason, the comment names the
-  chance the move missed, or else "Black’s best reply is …". The same words follow the error when a
+  `coach_calls`. Where they show only a chance missed, what there was to win is
+  said at once too, without the move: 1. d4 Nf6 2. Nc3 Ne4 3. e3 "misses a chance to win a knight."
+  Where they show no reason, as after 1. g4, the Coach is asked.
+- Without a ready Coach the game stops all the same. Where nothing shows a reason, the comment is
+  "Black’s best reply is …". The same words follow the error when a
   Coach can't answer ("Live Coaching › without a Coach …", "› when the Coach is asked and can’t answer …").
 - The better move is kept back. The comment and the board show the opponent's reply only, and
   the Coach's brief has no candidates (`coachctl db get coach_calls`: `candidates` is `[]`). `Show me` says
   "The better move was exd5, which takes Black’s pawn on d5, and Black’s queen on d8 takes back the pawn: an even trade." and draws it in orange, from the search
-  that graded the move, with no Coach call; `Carry on` says the same once, with no arrow. After
+  that graded the move, with no Coach call; a move that wins nothing is explained by what it does about the
+  opponent's reply, if anything (`packages/web/src/score/prevents.ts`): after 1. g4 it is only "The better move was e4." `Carry on` says the same once, with no arrow. After
   `Take the move back` it stays hidden unless the Player pressed `Show me` ("Live Coaching › after a
   Mistake the better move shows only when the Player asks …").
 - On desktop the header names the side and Engine strength. On a phone check both beside
   `Your move`. Start as Black against 1600, flip the board and check it still says Black and
   about 1600. At the latest position the `Live Coaching` switch sits between the step buttons
-  until a take-back decision needs the row. The header
+  until a take-back decision needs the row. The next game starts with it as it was left. The header
   holds `Hint`, `Show threat`, `Flip board` and the menu `Game options` (`⋯ Game`: `Offer a draw`,
   `Resign`, `New game`), which opens downwards. The Coach panel is docked at the foot of the panel (on a phone, at the bottom of
   the screen), so its comment shows with the board in view. While Live Coaching offers to take a

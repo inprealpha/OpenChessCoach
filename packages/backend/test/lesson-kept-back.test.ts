@@ -2,22 +2,25 @@
 // Lesson's move back. This walks every decision of every Lesson, plays other moves (the Engine's best
 // one that isn't the Lesson's, and moves the Engine doesn't list, which are often poor), builds the
 // brief as the desktop does for that turn, and looks for the Lesson's move anywhere in it: by its
-// name, and in the words that describe it without one.
+// name, and in the words that describe it without one. The app's own words, which show before the
+// Coach's, are looked through the same way.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { candidatesFrom } from '@chess-coach/shared/analysis';
 import { legalMoves, playUci } from '@chess-coach/shared/chess';
 import { buildBrief, type Brief } from '@chess-coach/shared/coach/brief';
 import { decisions, type LessonData } from '@chess-coach/shared/content/lessons';
-import type { MoveGrade } from '@chess-coach/shared/grader';
+import { isSoundGrade, negateScore, type MoveGrade } from '@chess-coach/shared/grader';
+import { whyFails } from '@chess-coach/shared/second-chance-why';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { EngineService } from '../src/engine/service.ts';
+import { afterOtherMove } from '../../web/src/lib/lesson-clue.ts';
 
 const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(`../../../data/lessons/${path}`, import.meta.url), 'utf8')) as T;
 const lessons = read<{ id: string }[]>('index.json').map(({ id }) => read<LessonData>(`${id}.json`));
 // A low depth keeps the walk quick; the replies and the lines still run several moves on.
 const engine = new EngineService(() => createNodeEngine(1), { depth: 6, multiPv: 5 });
-const profile = { level: 'beginner' as const, rating: null, goals: [] };
+const profile = { level: 'beginner' as const, rating: null };
 
 /**
  * The brief's text where the Lesson's move would give it away. Left out: the position and the moves
@@ -86,6 +89,13 @@ async function walk(lesson: LessonData): Promise<Walk> {
       if (brief.focus?.keyIdea !== undefined) leaks.push(`the key idea after ${after}`);
       if (names(answerable(brief), node.mainSan, node.main)) leaks.push(`${node.mainSan} after ${after}: ${answerable(brief)}`);
       for (const r of brief.replies ?? []) if (r.does && NEXT_MOVE_WORDS.test(r.does)) leaks.push(`the move after ${after} ${r.san}: ${r.does}`);
+      const { move, replies } = await engine.grade(node.fen, uci);
+      const pv = replies[0]?.pv ?? [];
+      const further = pv.length && !isSoundGrade(move.grade)
+        ? await whyFails((fen, multiPv) => engine.analyse(fen, multiPv), node.fen, uci, { pv, score: negateScore(move.playedScore) }, move.candidates[0]!)
+        : {};
+      const own = afterOtherMove(move, pv, further);
+      if (names(own, node.mainSan, node.main)) leaks.push(`the app says ${node.mainSan} after ${after}: ${own}`);
       if (brief.move?.result && MATE_WORDS.test(brief.move.result)) leaks.push(`where the mate after ${after} ends: ${brief.move.result}`);
     }
   }

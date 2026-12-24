@@ -8,7 +8,7 @@ import { SAMPLE_GAME_PGN, SAMPLE_GAME_SIDE } from '@chess-coach/shared/sample-ga
 import { type Clock, iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
-import { pgnHeaders } from './game-pitch.ts';
+import { pgnHeaders } from './game-record.ts';
 import { differentPlayersOrDate, siteIdentity } from './imports/identity.ts';
 import { saveLooks } from './looks.ts';
 import { openingName } from './openings.ts';

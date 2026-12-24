@@ -23,7 +23,7 @@ import {
   type CoachEngine,
   type CoachPort,
 } from './port.ts';
-import { FENCED_REPLY, systemPromptFor, userPrompt } from './prompts.ts';
+import { fencedReply, systemPromptFor, userPrompt } from './prompts.ts';
 
 /** How long a call with the Engine tool may take before it is aborted (matches `RealCoach`). */
 const ENGINE_DEADLINE_MS = 90_000;
@@ -203,7 +203,7 @@ export class PiCoach implements CoachPort {
     const engine = call.engine;
     const systemPrompt =
       systemPromptFor(call) +
-      `\n\n${FENCED_REPLY}`;
+      `\n\n${fencedReply(call.brief)}`;
 
     const customTools = engine ? [buildAskEngineTool(engine)] : [];
     const session = await this.createSession({
@@ -229,7 +229,6 @@ export class PiCoach implements CoachPort {
     // and stop streaming as soon as the trailing ```json block begins.
     let currentTurnText = '';
     let streamedLen = 0;
-    let sawToolThisTurn = false;
     let enteredFence = false;
     let streamError: string | undefined;
 
@@ -252,19 +251,11 @@ export class PiCoach implements CoachPort {
     };
 
     const unsubscribe = session.subscribe((event) => {
-      if (event.type === 'tool_execution_start') {
-        sawToolThisTurn = true;
-        currentTurnText = '';
-        streamedLen = 0;
-        enteredFence = false;
-        return;
-      }
       if (event.type === 'message_start') {
         const msg = event.message as { role?: string } | undefined;
         if (!msg?.role || msg.role === 'assistant') streamError = undefined;
         currentTurnText = '';
         streamedLen = 0;
-        sawToolThisTurn = false;
         enteredFence = false;
         return;
       }
@@ -287,7 +278,8 @@ export class PiCoach implements CoachPort {
           }
           streamError = undefined;
         }
-        if (!sawToolThisTurn && currentTurnText) flushSafeProse(true);
+        // Pi ends the message before it runs the tool the message asked for.
+        if (msg?.stopReason !== 'toolUse' && currentTurnText) flushSafeProse(true);
       }
     });
 

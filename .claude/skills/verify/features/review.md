@@ -4,12 +4,15 @@ The desktop grades the game and saves all Move Grades before requesting optional
 A saved Review reopens without a Coach call. The public sample can reuse the bundled Stockfish
 lines at production depth. At either depth, its walkthrough opens at 11. Bxf7+.
 
-From **Review your games** choose **Review** or **Open Review**. The game list, **Latest game**,
+From **Your games** choose **Review** or **Open Review**. The game list, **Latest game**,
 **Try a sample Review** and **Review this game** after an Engine Game lead to `#/review/<gameId>`,
 with or without `?view=score`: there is one Review screen, the [Scoresheet](scoresheet.md), before,
 during and after the Review is made. Choose **Start the Review** for a game without one. Once made,
 it opens before the key moment that lost the most, or on its summary at the start of the game if none
-qualify. **Next moment** goes on to those not opened yet, then back to any before it.
+qualify. A game the Player lost on time while winning opens on its summary too, which starts with "You were winning when your
+time ran out." (on a phone the line under the board says it). It takes a `Termination` of "Time forfeit" (Lichess) or
+"… won on time" (chess.com), and about three pawns or more for the Player both before and after the last move
+(`imported-game.spec.ts`, "a game lost on time while winning"). **Next moment** goes on to those not opened yet, then back to any before it.
 
 **Review options** → **Game summary** (on a phone **Summary and all moves**) opens the region
 `Game summary`: the overview, the key moments and **Switch sides**, on a phone every move too. It
@@ -18,9 +21,9 @@ return to the move that was open. The question in the Ask box stays (`review-dra
 
 ## Making it and reading it
 
-- Key moments can teach [a move within reach](why-question.md) from the game's history and
-  the same rating source as its tempting moves. Check `coach_calls`: at most one `withinReach`
-  candidate per moment, none on the overview and no extra Coach call (`tempting-moves.test.ts`).
+- A key moment says the one thing the Player missed, then the better move and how it deals with that,
+  in two or three short sentences. It asks the Coach once and gives no general advice
+  (`game-record.test.ts`).
 
 - At 360 × 640, check that the whole `Start the Review` button is visible without scrolling.
   With the Coach off, finish a Review, reopen it and check every grade. With a scripted limit, the
@@ -34,7 +37,7 @@ return to the move that was open. The question in the Ask box stays (`review-dra
 - The Coach's words come one part at a time (`review.explain`): the open key moment and the next
   one ahead, and after the last one, or when the summary is open, the overview. Meanwhile the
   moment shows its checked reason and the line "The Coach is writing about this move…". Words that
-  arrive then go below the reason; opened again, the move leads with them. A part that fails says
+  arrive then take the place of the app's reasons, for the move and for the better one. A part that fails says
   so with `Ask again`, and isn't asked for again by itself. Check `coach_calls`: one row per part
   opened or read ahead, none for a move stepped over (`review-words.spec.ts`,
   `packages/web/test/coach-parts.test.ts`). After **Try them first** the Coach writes every part
@@ -62,6 +65,9 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   that asked for it. Reopened while it is being made (`review.get` says `beingMade`), the screen
   asks again, which joins it: "Grading move N of 48…" from where it has got to, then the key
   moments, with no `Start the Review`.
+- The last opening note in a game's first ten half-moves ends with what strong players often do next with
+  the Player's side, in 27 openings: at `2. Nc3` in the Closed Sicilian, "As White, strong players often push
+  the f-pawn to f4 soon." An earlier note never has it. On a phone the note shows two lines, and a tap the rest.
 - With the desktop away, the note "Reviews live on your desktop, which can’t be reached right
   now. This one opens here once it is back." with the game's line from the list this device kept,
   instead of "Loading the game…"; the Review opens by itself when the desktop is back.
@@ -77,8 +83,8 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   connection …" and "… rides out a blip with the desktop still up …".)
 - A game with no key moments says why, in words that fit a win ("A clean game: …"), a short game
   the Player didn't win, under 10 of their moves, such as one resigned in the opening ("A short
-  game, with no key moment to walk through: …"), or a longer loss or draw ("None of your moves was
-  graded Inaccuracy or worse while the game was still open, …").
+  game, with no key moment to walk through: …"), or a longer loss or draw ("You made no mistake
+  or blunder while the game was still open, …").
 - The step buttons step from the position on the board: from an open key moment (the position
   before its move) `Next move` plays that move and `Previous move` goes one move back.
 - On a desktop and on a phone the page is one screen tall and never scrolls. Before the Review the
@@ -106,9 +112,9 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   overviews, or made while Settings could turn them off, has none (`overview: null`).
 - In the summary each key moment is one row: a button with the move, a Move Grade badge and the
   Player's Winning Chances before and after their move ("48% → 35%", a forced mate as a mate
-  phrase), which opens the moment on the board. The open moment shows the move played, the
-  explanation and the best move as a button ("Try axb4, best move"), which plays it as a variation
-  from the position before the moment; the other choices are rows of `Compare moves`. Winning
+  phrase), which opens the moment on the board. The open moment shows the move played with its own number, the
+  explanation and the best move with its number, as a button ("Try axb4, best move"), which plays it as a variation
+  from the position before the moment; the other choices are rows of `Compare moves`, which opens with a press. Winning
   Chances come from the Review's own graded moves: no new data and no Engine run.
 - Review arrows on the position before a move, drawn from the Review's graded moves with no
   Engine run: the img `Move played: <SAN>, <Move Grade>` in ink (`data-kind="played"`, drawn
@@ -137,9 +143,8 @@ return to the move that was open. The question in the Ask box stays (`review-dra
 - Import a game continuing beyond threefold repetition or the 50-move rule. All moves must
   be graded on reopen. A Why answer describes the draw claim from that move’s history.
   See `packages/backend/test/recorded-games.test.ts`.
-- Who the Review speaks to (#33): at the Player Profile's level, or, with `Pitch each Review at the
-  game’s rating` on in the Player Profile, at the band of the rating the game gives the side the
-  Review follows (the brief's `level` and `rating`; Maia-3 reads the game's ratings too). A game
+- Who the Review speaks to (#33): at the Player Profile's level and rating (the brief's `level`
+  and `rating`), whatever rating the game gives the Player. A game
   from the site the Player's linked account is on that names neither side by that username (a
   friend's games fetched by their username) is someone else's: its briefs have `ownGame: false`,
   the Coach names the sides "White" and "Black", never "you", and `reviews.counted` is 0.
@@ -150,7 +155,7 @@ return to the move that was open. The question in the Ask box stays (`review-dra
 ## Drive
 
 ```bash
-$C review --game 1        # positionsGraded: 49, coachCalls: 5, overview, moments: Bxf7+ and Bg5 (Mistake), d5 and Bxc5 (Inaccuracy)
+$C review --game 1        # positionsGraded: 49, coachCalls: 3, overview, moments: Bxf7+ and Bg5 (Mistake)
 $C review --game 1        # reopened: true, coachCalls: 0, the same overview
 $C db get reviews
 $C screenshot --route "#/review/1" --wait 3000
@@ -162,17 +167,16 @@ then `Next move`.
 ## Proof
 
 - `review --game 1` on the default seed reports `positionsGraded: 49` (the start and every move),
-  `coachCalls: 5` and lists exactly those four key moments.
+  `coachCalls: 3` and lists exactly those two key moments. The Inaccuracies 18. d5 and 24. Bxc5 are in `Game moves` only.
 - The overview of game 1 is the fake Coach's recorded reply (`packages/backend/src/verify/recordings/coach.json`),
   starting "Black had little room for error at 9… d5", and names
-  `9… d5 (Best)`, `11. Bxf7+ (Mistake)`, `12. Bg5 (Mistake)`, `18. d5 (Inaccuracy)` and
-  `24. Bxc5 (Inaccuracy)`. Its `coach_calls` row comes first, job `review-overview`, model
+  `9… d5 (Best)`, `11. Bxf7+ (Mistake)` and `12. Bg5 (Mistake)`. Its `coach_calls` row comes first, job `review-overview`, model
   `opus`, its brief within the 3,500-character budget with `game.standouts` =
   `[9… d5, Black, Best, only]`, and `stripped: []` (`games.test.ts`, "opens with the Coach’s
   overview …").
 - In the browser the summary has the overview; `Go to move 9… d5, Best` shows
   `Best on d5`; `Go to move 12. Bg5, Mistake` shows the position before it; after a reload the summary
-  has the same text and five buttons, with no new `coach_calls` row (`imported-game.spec.ts`,
+  has the same text and three buttons, with no new `coach_calls` row (`imported-game.spec.ts`,
   "a Review’s overview › …").
 - A move the overview names that its brief doesn't list is stripped (`games.test.ts`, "strips any
   move the overview names …"); a client can't ask for the `review-overview` job (`coach.test.ts`).
@@ -182,7 +186,7 @@ then `Next move`.
 - `reviews` has one row for the game; reopening adds no `review-overview` or `review-moment` rows to
   `coach_calls`.
 - After a double click on `Start the Review`: no alert, one `reviews` row.
-- The moment 11. Bxf7+ shows `48% → 35%`, axb4 as best and, in `Compare moves`, Ng5 and Ne5 at 44%,
+- The moment 11. Bxf7+ shows 35%, axb4 as best with 48% and, once `Compare moves` is open, Ng5 and Ne5 at 44%,
   before and after a reopen (`imported-game.spec.ts`, "a Review lists key moments with Move Grades, …").
   The fake Coach explains axb4 as a Mistake without recommending it. In `games.test.ts`, "only
   recommends sound moves …", the brief still has all five candidates, and an older Review saved
@@ -196,7 +200,7 @@ then `Next move`.
   `Move played: d4, Best, the Engine’s best`. A Why Question swaps them for the Coach's arrows. The
   browser sends no `engine.*` request for any of it.
 - One number per position: `12. Bg5` (the Engine's fourth line) reads 19% in the move list, the
-  comparison ("35% → 19%") and the Coach's answer (`imported-game.spec.ts`, "a Review lists key moments …").
+  comparison ("Mistake 19%") and the Coach's answer (`imported-game.spec.ts`, "a Review lists key moments …").
 - With Threat on, after 9… d5 of game 1 the arrow names Black's dxc4 or dxe4, exactly what
   `engine.threat` answers for that position (`imported-game.spec.ts`).
 - From the open moment 11. Bxf7+, `Next move` shows `Mistake on f7`; from the open
@@ -212,7 +216,7 @@ then `Next move`.
 - Reloading mid-Review, with the desktop's Engine held, reopens on "Grading move N of 48…" (N above
   0), never `Start the Review`; it finishes there with its costliest key moment open (or the one in `ply`), two
   `review.start` frames (the second joined the first), one `reviews` row, and one
-  `review-overview` and four `review-moment` rows in `coach_calls` (`imported-game.spec.ts`,
+  `review-overview` and two `review-moment` rows in `coach_calls` (`imported-game.spec.ts`,
   "a Review being made › goes on through a reload …"). A connection dropped with the desktop up
   gets progress on the new connection and finishes with no alert and one Review (`offline.spec.ts`, "… rides out a blip with the desktop
   still up …"). On the protocol: `games.test.ts`, "asked again on a new connection after a drop

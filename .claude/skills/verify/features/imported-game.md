@@ -3,8 +3,8 @@
 The Player brings in their own games: a pasted PGN, or their finished games from Lichess or
 chess.com by username: the whole history the first time, then only games newer than the last import.
 
-**Reached from:** Main menu → `Review your games` (`#/games`); with no games, the main menu's
-`Import your games` prompt, and with games, `Import more` inside Review your games (both
+**Reached from:** Main menu → `Your games` (`#/games`); with no games, the main menu's
+`Import your games` prompt, and with games, `Import more` beside it while no account is linked (both
 `#/games/import`, which focuses the `Username` box).
 
 ## Sub-features

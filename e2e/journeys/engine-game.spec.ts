@@ -1603,7 +1603,7 @@ test('the first Hint gives the idea with no move, the second shows the desktop E
   await expect(connection(paired)).toHaveText(/Desktop connected/);
   await startGame(paired, app.url);
   // Even if the Coach names a move in a Hint, it never reaches the board.
-  await app.script({ kind: 'reply', reply: { text: 'Think about the centre.', moves: ['e2e4'], arrows: [{ uci: 'e2e4', brush: 'green' }], highlights: ['e4'] } });
+  await app.script({ kind: 'reply', reply: { text: 'Think about the centre.', arrows: [{ uci: 'e2e4', brush: 'green' }], highlights: ['e4'] } });
   await paired.getByRole('button', { name: 'Hint' }).click();
   await coachIdle(paired);
   await expect(paired.getByLabel('Coach conversation')).toContainText('Think about the centre.');

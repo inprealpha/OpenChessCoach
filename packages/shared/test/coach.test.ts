@@ -14,7 +14,7 @@ import {
   TRIM_STEPS,
   type Brief,
 } from '../src/coach/brief.ts';
-import { allowedMoves, askedLineMoves, guardReply, HINT_FALLBACK } from '../src/coach/guard.ts';
+import { allowedMoves, guardReply, HINT_FALLBACK } from '../src/coach/guard.ts';
 import type { CoachAsk, CoachRawReply, GameFacts } from '../src/coach/types.ts';
 import { MAX_KEY_MOMENTS, MAX_STANDOUTS, pickKeyMoments } from '../src/key-moments.ts';
 import { gameFacts } from '../src/overview.ts';
@@ -223,14 +223,12 @@ describe('the Coach brief', () => {
     const reply = other.replies?.[0] as NonNullable<Brief['replies']>[number];
     const raw: CoachRawReply = {
       text: 'x',
-      moves: [best.uci, m.uci, reply.uci],
       arrows: [{ uci: best.uci, brush: 'green' }, { uci: m.uci, brush: 'blue' }, { uci: reply.uci, brush: 'yellow' }],
       highlights: [],
     };
     const guarded = guardReply(other, raw);
-    expect(guarded.moves).toEqual([m.uci, reply.uci]);
     expect(guarded.arrows.map((a) => `${a.from}${a.to}`)).toEqual([m.uci, reply.uci]);
-    expect(guarded.stripped).toHaveLength(2);
+    expect(guarded.stripped).toHaveLength(1);
   });
 
   it('answers a move the Player’s own words name in a Lesson turn that keeps the answer back, and says no more of a sound one', () => {
@@ -601,7 +599,7 @@ describe('the Coach brief', () => {
         }
         // Its facts name no move of the line either.
         expect(brief.move?.result ?? '', where).not.toContain('(');
-        expect(guardReply(brief, { text: '', moves: [m.candidates[0]!.uci], arrows: [{ uci: m.candidates[0]!.uci, brush: 'green' }], highlights: [] }), where).toMatchObject({ moves: [], arrows: [] });
+        expect(guardReply(brief, { text: '', arrows: [{ uci: m.candidates[0]!.uci, brush: 'green' }], highlights: [] }), where).toMatchObject({ arrows: [] });
         checked++;
       }
     }
@@ -747,15 +745,14 @@ describe('the Coach-move guard', () => {
     replies: g.moves[21]?.candidates ?? [],
   };
   const brief = buildBrief({ ask, profile });
-  const reply = (over: Partial<CoachRawReply>): CoachRawReply => ({ text: 'x', moves: [], arrows: [], highlights: [], ...over });
+  const reply = (over: Partial<CoachRawReply>): CoachRawReply => ({ text: 'x', arrows: [], highlights: [], ...over });
 
-  it('strips an unlisted move and arrow but keeps the words, which most often follow the Engine’s own line', () => {
+  it('strips an unlisted arrow but keeps the words, which most often follow the Engine’s own line', () => {
     const text = 'After Nd7 the bishop on g4 has no way back, and the Bg4 pin is gone.';
-    const out = guardReply(brief, reply({ text, moves: ['a1a2'], arrows: [{ uci: 'a1a2', brush: 'red' }] }));
+    const out = guardReply(brief, reply({ text, arrows: [{ uci: 'a1a2', brush: 'red' }] }));
     expect(out.text).toBe(text);
-    expect(out.moves).toEqual([]);
     expect(out.arrows).toEqual([]);
-    expect(out.stripped).toHaveLength(2);
+    expect(out.stripped).toHaveLength(1);
   });
 
   it('allows the Engine’s candidates, the move itself and the replies to it', () => {
@@ -776,10 +773,9 @@ describe('the Coach-move guard', () => {
     const notSuggested = 'h2h3';
     expect(allowedMoves(brief).has(notSuggested)).toBe(false);
     const best = brief.candidates[0]?.uci as string;
-    const out = guardReply(brief, reply({ moves: [best, notSuggested, 'e1e8'], arrows: [{ uci: notSuggested, brush: 'red' }, { uci: best, brush: 'green' }] }));
-    expect(out.moves).toEqual([best]);
+    const out = guardReply(brief, reply({ arrows: [{ uci: notSuggested, brush: 'red' }, { uci: 'e1e8', brush: 'red' }, { uci: best, brush: 'green' }] }));
     expect(out.arrows).toEqual([{ from: best.slice(0, 2), to: best.slice(2, 4), brush: 'green' }]);
-    expect(out.stripped).toHaveLength(3);
+    expect(out.stripped).toHaveLength(2);
   });
 
   it('allows the opponent’s threat, legal after a pass, and still strips a move that is neither a candidate nor the threat', () => {
@@ -789,13 +785,12 @@ describe('the Coach-move guard', () => {
       ask: { job: 'why', fen, recentMoves: [], candidates: [{ uci: 'e4d5', san: 'exd5', score: { cp: 40 }, pv: ['e4d5'] }], threat },
       profile,
     });
-    const out = guardReply(withThreat, reply({ moves: ['e4d5', 'd5e4', 'h2h3'], arrows: [{ uci: 'd5e4', brush: 'red' }] }));
-    expect(out.moves).toEqual(['e4d5', 'd5e4']);
+    const out = guardReply(withThreat, reply({ arrows: [{ uci: 'd5e4', brush: 'red' }, { uci: 'h2h3', brush: 'blue' }] }));
     expect(out.arrows).toEqual([{ from: 'd5', to: 'e4', brush: 'red' }]);
-    expect(out.stripped).toEqual(['move h2h3 is not in the Engine\'s output']);
+    expect(out.stripped).toEqual(['arrow h2h3 is not in the Engine\'s output']);
     // Without the threat in the brief, the same move is stripped.
     const without = buildBrief({ ask: { job: 'why', fen, recentMoves: [], candidates: [{ uci: 'e4d5', san: 'exd5', score: { cp: 40 }, pv: ['e4d5'] }] }, profile });
-    expect(guardReply(without, reply({ moves: ['d5e4'] })).moves).toEqual([]);
+    expect(guardReply(without, reply({ arrows: [{ uci: 'd5e4', brush: 'red' }] })).arrows).toEqual([]);
   });
 
   it('allows the threat’s move only where it is legal: after the move, when the brief has one', () => {
@@ -807,7 +802,7 @@ describe('the Coach-move guard', () => {
     // 2. exd5 took the pawn: a brief that still carried the threat would not get it past the guard.
     const exd5: Brief = { ...base, move: { san: 'exd5', uci: 'e4d5', grade: 'Best', evaluationAfter: '+0.60' } };
     expect(allowedMoves(exd5).has('d5e4')).toBe(false);
-    expect(guardReply(exd5, reply({ moves: ['d5e4'], arrows: [{ uci: 'd5e4', brush: 'red' }] }))).toMatchObject({ moves: [], arrows: [] });
+    expect(guardReply(exd5, reply({ arrows: [{ uci: 'd5e4', brush: 'red' }] })).arrows).toEqual([]);
   });
 
   describe('a Hint’s words', () => {
@@ -898,43 +893,33 @@ describe('the Coach-move guard', () => {
     });
   });
 
-  it('lets the Coach name the Engine’s line after a move the Player asked about, each move where the line plays it, but draw only the move', () => {
+  it('lets the Coach draw a move the Player asked about, but not the Engine’s line after it', () => {
     // 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4, and the Player asks about 4. Nxe5: 4… Qg5 5. Bxf7+ Kd8 6. Ng4.
     const fen = 'r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
     const nxe5 = { uci: 'f3e5', san: 'Nxe5', score: { cp: -50 }, pv: ['f3e5', 'd8g5', 'c4f7', 'e8d8', 'e5g4'] };
     const why = (asked?: Candidate[]) =>
       buildBrief({ ask: { job: 'why', fen, recentMoves: [], candidates: [{ uci: 'e1g1', san: 'O-O', score: { cp: 30 }, pv: ['e1g1'] }], asked }, profile });
     const lineMoves = ['d8g5', 'c4f7', 'e8d8', 'e5g4'];
-    expect([...askedLineMoves(why([nxe5]))]).toEqual(lineMoves);
     const arrows = ['f3e5', ...lineMoves].map((uci) => ({ uci, brush: 'blue' as const }));
-    const out = guardReply(why([nxe5]), reply({ moves: ['f3e5', ...lineMoves, 'd8h4'], arrows }));
-    expect(out.moves).toEqual(['f3e5', ...lineMoves]);
+    const out = guardReply(why([nxe5]), reply({ arrows }));
     // The board shows the position before the line: Bxf7+ would read as a move to play now, and Kd8 isn't legal there.
     expect(out.arrows).toEqual([{ from: 'f3', to: 'e5', brush: 'red' }]);
-    // 4… Qh4 is legal after 4. Nxe5 but not in the Engine's line.
-    expect(out.stripped).toEqual(["move d8h4 is not in the Engine's output", ...lineMoves.map((uci) => `arrow ${uci} is not in the Engine's output`)]);
-    // Without the question, the same line gets nothing past the guard.
-    expect(guardReply(why(), reply({ moves: lineMoves })).moves).toEqual([]);
+    expect(out.stripped).toEqual(lineMoves.map((uci) => `arrow ${uci} is not in the Engine's output`));
+    // Without the question, the move itself doesn't get past the guard either.
+    expect(guardReply(why(), reply({ arrows })).arrows).toEqual([]);
   });
 
-  it('lets a Review’s overview name only the game moves its brief lists, and draw nothing', () => {
+  it('lets a Review’s overview draw nothing', () => {
     const overview = buildBrief({ ask: overviewAsk('i425hmuv'), profile });
-    // The key moments, each one's better move and the standout move; nothing else, not even a legal game move.
-    expect([...allowedMoves(overview)].sort()).toEqual(['a3b4', 'c1g5', 'c4f7', 'd7d5', 'f3g5'].sort());
-    const out = guardReply(overview, reply({ moves: ['c4f7', 'd7d5', 'e2e4', 'g1f3'], arrows: [{ uci: 'c4f7', brush: 'red' }], highlights: ['f7'] }));
-    expect(out.moves).toEqual(['c4f7', 'd7d5']);
+    const out = guardReply(overview, reply({ arrows: [{ uci: 'c4f7', brush: 'red' }], highlights: ['f7'] }));
     expect(out).toMatchObject({ arrows: [], highlights: [] });
-    expect(out.stripped).toEqual([
-      "move e2e4 is not in the Engine's output",
-      "move g1f3 is not in the Engine's output",
-      'arrow c4f7: an overview draws no arrows',
-    ]);
+    expect(out.stripped).toEqual(['arrow c4f7: an overview draws no arrows']);
   });
 
-  it('strips every move and arrow from a Hint', () => {
+  it('strips every arrow from a Hint', () => {
     const hint = buildBrief({ ask: { ...ask, job: 'hint' }, profile });
     const best = hint.candidates[0]?.uci as string;
-    const out = guardReply(hint, reply({ moves: [best], arrows: [{ uci: best, brush: 'green' }], highlights: ['e4'] }));
-    expect(out).toMatchObject({ moves: [], arrows: [], highlights: [] });
+    const out = guardReply(hint, reply({ arrows: [{ uci: best, brush: 'green' }], highlights: ['e4'] }));
+    expect(out).toMatchObject({ arrows: [], highlights: [] });
   });
 });

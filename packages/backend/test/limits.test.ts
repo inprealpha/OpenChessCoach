@@ -72,7 +72,7 @@ describe('the most the app spends on the Coach', () => {
         seen.calls++;
         seen.most = Math.max(seen.most, ++seen.now);
         await answer(call).finally(() => seen.now--);
-        return { text: 'It takes the centre.', moves: [], arrows: [], highlights: [], note: null };
+        return { text: 'It takes the centre.', arrows: [], highlights: [], note: null };
       },
     };
     return { seen, coachPort };

@@ -53,17 +53,16 @@ describe('the Coach port', () => {
   it('streams the reply and strips a move the Engine never suggested before it reaches the client', async () => {
     const app = await instance();
     const c = await client(app);
-    app.coach.script({ kind: 'reply', reply: { text: 'Push the h-pawn.', moves: ['h2h4', 'e2e4'], arrows: [{ uci: 'h2h4', brush: 'red' }] } });
+    app.coach.script({ kind: 'reply', reply: { text: 'Push the h-pawn.', arrows: [{ uci: 'h2h4', brush: 'red' }, { uci: 'e2e4', brush: 'red' }] } });
     const deltas: string[] = [];
     const reply = await c.request('coach.ask', whyAsk(), (t) => deltas.push(t));
     expect(deltas.join('')).toBe('Push the h-pawn.');
-    expect(reply.moves).toEqual(['e2e4']);
-    expect(reply.arrows).toEqual([]);
-    expect(reply.stripped).toBe(2);
+    expect(reply.arrows.map((a) => a.from + a.to)).toEqual(['e2e4']);
+    expect(reply.stripped).toBe(1);
     // Without the guard the move would have gone through: the Coach really sent it.
     const [call] = rows<{ raw_reply: string; stripped: string }>(app, 'SELECT raw_reply, stripped FROM coach_calls');
-    expect(JSON.parse(call?.raw_reply ?? '{}').moves).toContain('h2h4');
-    expect(JSON.parse(call?.stripped ?? '[]')).toHaveLength(2);
+    expect(JSON.parse(call?.raw_reply ?? '{}').arrows).toContainEqual({ uci: 'h2h4', brush: 'red' });
+    expect(JSON.parse(call?.stripped ?? '[]')).toHaveLength(1);
   });
 
   it('records the brief the backend sent, within budget', async () => {
@@ -85,11 +84,11 @@ describe('the Coach port', () => {
     const long = (n: number) => `Answer ${n}. ${'word '.repeat(60)}End ${n}.`;
     const ask = (question: string, more: Partial<CoachRequest> = {}) => c.request('coach.ask', { ...whyAsk(), threadId: 'one', question, ...more });
     for (const n of [1, 2, 3, 4]) {
-      app.coach.script({ kind: 'reply', reply: { text: long(n), moves: [], arrows: [] } });
+      app.coach.script({ kind: 'reply', reply: { text: long(n), arrows: [] } });
       await ask(`Question ${n}?`);
     }
     const reply = playSan(START, 'e4')!;
-    app.coach.script({ kind: 'reply', reply: { text: long(5), moves: [], arrows: [] } });
+    app.coach.script({ kind: 'reply', reply: { text: long(5), arrows: [] } });
     await ask('And my reply?', { fen: reply.fenAfter, recentMoves: ['e4'], moveUci: 'c7c5' });
     await ask('Back to the first move.');
     const briefs = rows<{ brief: string }>(app, 'SELECT brief FROM coach_calls ORDER BY id').map((r) => JSON.parse(r.brief) as Brief);
@@ -260,7 +259,7 @@ describe('the Coach port', () => {
       threat: { side: 'black', uci: 'e7e5', san: 'e5', pv: ['e7e5'], score: { cp: 900 }, winLoss: 0.5 },
       asked: [{ uci: 'h2h4', san: 'h4', score: { cp: 500 }, pv: ['h2h4'] }],
     } as CoachRequest;
-    app.coach.script({ kind: 'reply', reply: { text: 'h4 is best.', moves: ['h2h4'] } });
+    app.coach.script({ kind: 'reply', reply: { text: 'h4 is best.', arrows: [{ uci: 'h2h4', brush: 'green' }] } });
     const reply = await c.request('coach.ask', forged);
     const facts = await engineFacts();
     const brief = app.coach.lastBrief;
@@ -279,7 +278,7 @@ describe('the Coach port', () => {
     // The start position holds no threat for the desktop's Engine, whatever the client claims.
     expect(brief).not.toHaveProperty('threat');
     // The guard checks the Coach against the desktop's facts, so the forged move is stripped.
-    expect(reply.moves).toEqual([]);
+    expect(reply.arrows).toEqual([]);
   });
 
   it('tells the Coach the opponent’s threat from the desktop’s Engine, and none in a quiet position or in check', async () => {
@@ -299,7 +298,6 @@ describe('the Coach port', () => {
     expect(app.coach.lastBrief?.replies?.[0]?.uci).toBe('d5e4');
     expect(app.coach.lastBrief?.threat).toMatchObject({ by: 'black', san: 'dxe4', uci: 'd5e4', ignored: true });
     expect(nf3.text).toContain('Nf3 leaves Black\'s threat dxe4 on.');
-    expect(nf3.moves).toContain('d5e4');
 
     // A quiet position: the start position's best "threat" is a free tempo, not a threat.
     await c.request('coach.ask', whyAsk());
@@ -353,14 +351,13 @@ describe('the Coach port', () => {
     expect(brief?.candidates[5]).toEqual(expect.objectContaining(asked));
     // The guard lets the Coach show it: the move now comes from the Engine.
     expect(reply.text).toContain(`You asked about Nxe5: it is graded ${graded.move.grade}. It takes Black's pawn on e5`);
-    expect(reply.moves).toContain('f3e5');
     expect(reply.arrows).toContainEqual({ from: 'f3', to: 'e5', brush: 'red' });
     expect(reply.stripped).toBe(0);
-    // The Coach can name the Engine's reply to it as well, but draws only the move itself.
+    // The Coach draws only the move itself, not the Engine's reply to it.
     const lineMove = graded.replies[0]?.uci as string;
-    app.coach.script({ kind: 'reply', reply: { text: 'Nxe5 runs into a strong reply.', moves: ['f3e5', lineMove], arrows: [{ uci: 'f3e5', brush: 'blue' }, { uci: lineMove, brush: 'red' }] } });
+    app.coach.script({ kind: 'reply', reply: { text: 'Nxe5 runs into a strong reply.', arrows: [{ uci: 'f3e5', brush: 'blue' }, { uci: lineMove, brush: 'red' }] } });
     const shown = await c.request('coach.ask', { ...ask, question: '   Why not Nxe5?   ' });
-    expect(shown).toMatchObject({ moves: ['f3e5', lineMove], arrows: [{ from: 'f3', to: 'e5', brush: 'red' }], stripped: 1 });
+    expect(shown).toMatchObject({ arrows: [{ from: 'f3', to: 'e5', brush: 'red' }], stripped: 1 });
     expect(app.coach.lastBrief?.question).toBe('Why not Nxe5?');
     // Asked about the position, with the move named among others in a sentence.
     await c.request('coach.ask', { ...ask, moveUci: undefined, question: 'I wanted to play Nxe5!? here, why is it bad?' });
@@ -440,13 +437,13 @@ describe('the Coach port', () => {
       expect(app.coach.lastBrief?.replies?.[0]?.uci).not.toBe('d5e4');
       expect(app.coach.lastBrief).not.toHaveProperty('threat');
       expect(reply.text).not.toMatch(/threat/);
-      expect(reply.moves).not.toContain('d5e4');
+      expect(reply.arrows).not.toContainEqual(expect.objectContaining({ from: 'd5', to: 'e4' }));
     }
     // A Coach that names it anyway after exd5, where it isn't legal, has it stripped: no red arrow
     // from White's own pawn on d5 back to e4.
-    app.coach.script({ kind: 'reply', reply: { text: 'Black threatens dxe4.', moves: ['d5e4'], arrows: [{ uci: 'd5e4', brush: 'red' }] } });
+    app.coach.script({ kind: 'reply', reply: { text: 'Black threatens dxe4.', arrows: [{ uci: 'd5e4', brush: 'red' }] } });
     const forced = await c.request('coach.ask', { job: 'why', fen, recentMoves: ['e4', 'd5'], playerSide: 'white', moveUci: 'e4d5' });
-    expect(forced).toMatchObject({ moves: [], arrows: [], stripped: 2 });
+    expect(forced).toMatchObject({ arrows: [], stripped: 1 });
 
     // Live Coaching after 1. g4 d5 2. f3: f3 defends g4, and the Engine's best reply is no longer Bxg4.
     const g4 = 'rnbqkbnr/ppp1pppp/8/3p4/6P1/8/PPPPPP1P/RNBQKBNR w KQkq - 0 2';
@@ -468,7 +465,6 @@ describe('the Coach port', () => {
     expect(app.coach.lastBrief?.move?.san).toBe('Rxd8#');
     expect(app.coach.lastBrief).not.toHaveProperty('threat');
     expect(reply.text).not.toMatch(/Rxd1|threat/);
-    expect(reply.moves).not.toContain('d8d1');
   });
 
   it('names the threat by the side that makes it, when the Player asks about the opponent’s move', async () => {
@@ -494,18 +490,17 @@ describe('the Coach port', () => {
     expect(does).not.toContain('brings the bishop out');
   });
 
-  it('keeps a Coach move that names the threat, and still strips a move the Engine never produced', async () => {
+  it('keeps an arrow for the threat, and still strips a move the Engine never produced', async () => {
     const app = await instance();
     const c = await client(app);
     const fen = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2';
     app.coach.script({
       kind: 'reply',
-      reply: { text: 'Black threatens dxe4.', moves: ['d5e4', 'h2h3'], arrows: [{ uci: 'd5e4', brush: 'red' }, { uci: 'h2h3', brush: 'blue' }] },
+      reply: { text: 'Black threatens dxe4.', arrows: [{ uci: 'd5e4', brush: 'red' }, { uci: 'h2h3', brush: 'blue' }] },
     });
     const reply = await c.request('coach.ask', { job: 'why', fen, recentMoves: ['e4', 'd5'] });
-    expect(reply.moves).toEqual(['d5e4']);
     expect(reply.arrows).toEqual([{ from: 'd5', to: 'e4', brush: 'red' }]);
-    expect(reply.stripped).toBe(2);
+    expect(reply.stripped).toBe(1);
   });
 
   it('tells the Coach the threat in a key moment of a Review only when the move left it on, as the desktop’s Engine finds it', async () => {
@@ -558,7 +553,7 @@ describe('the Coach port', () => {
   });
 
   it('reads the real Coach\'s explanation from its structured output when nothing was streamed', () => {
-    const structured = { text: 'e4 takes the centre.', moves: ['e2e4'], arrows: [], highlights: [] };
+    const structured = { text: 'e4 takes the centre.', arrows: [], highlights: [] };
     expect(toRawReply('', structured).text).toBe('e4 takes the centre.');
     expect(toRawReply('Streamed text. ', { ...structured, text: '' }).text).toBe('Streamed text.');
     expect(toRawReply('', undefined).text).toBe('');
@@ -655,9 +650,9 @@ describe('the Coach port', () => {
     await c.request('coach.ask', { ...ask, question: 'why cant i just push the pawn to e4' });
     expect(app.coach.lastBrief?.candidates).toEqual([{ uci: 'e2e4', san: 'e4', grade: 'Good', evaluation: '', line: '', asked: true }]);
     // A Coach that shows the answer anyway has it stripped before it reaches the client.
-    app.coach.script({ kind: 'reply', reply: { text: 'Play e4 instead.', moves: ['e2e4'], arrows: [{ uci: 'e2e4', brush: 'green' }] } });
+    app.coach.script({ kind: 'reply', reply: { text: 'Play e4 instead.', arrows: [{ uci: 'e2e4', brush: 'green' }] } });
     const forged = await c.request('coach.ask', ask);
-    expect(forged).toMatchObject({ text: LESSON_FALLBACK, moves: [], arrows: [], stripped: 3 });
+    expect(forged).toMatchObject({ text: LESSON_FALLBACK, arrows: [], stripped: 2 });
     // The Lesson's own move, or a client that doesn't say, gets the brief as before.
     const lessonMove = await c.request('coach.ask', { ...ask, moveUci: 'e2e4', lesson: { ...lesson, isLessonMove: true } });
     expect(app.coach.lastBrief?.candidates.length).toBeGreaterThan(0);

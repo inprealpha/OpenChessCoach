@@ -1,4 +1,4 @@
-// Think deeper (ADR 0010): the Coach may ask the desktop's Engine while it answers a Why Question
+// Asking the Engine (ADR 0010): the Coach may ask the desktop's Engine while it answers a Why Question
 // or a Review moment, at most MAX_ENGINE_QUESTIONS times, and the move guard accepts what the
 // Engine's answers gave it and nothing a client sends.
 import { describe, expect, it } from 'vitest';
@@ -38,7 +38,7 @@ function engineCalls(app: Awaited<ReturnType<typeof instance>>, row: CallRow | u
 
 const lastCall = (app: Awaited<ReturnType<typeof instance>>) => rows<CallRow>(app, 'SELECT id, job FROM coach_calls ORDER BY id DESC LIMIT 1')[0];
 
-describe('Think deeper', () => {
+describe('Asking the Engine', () => {
   it('on Haiku is for Why Questions only: a Review asking added false claims there, so on Thrifty it keeps to the brief', async () => {
     const app = await instance();
     const c = await client(app);

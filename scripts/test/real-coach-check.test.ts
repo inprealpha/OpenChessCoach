@@ -114,7 +114,7 @@ describe('the real-Coach check', () => {
     expect(checkCall({ job: 'why', brief, raw }, { ...good, text: 'The user should take back with exd5.' }, contextTerms).problems).toEqual(['the text uses "user", so the Coach broke role']);
   });
 
-  it('accepts moves and names from the Engine’s answers with Think deeper on, drawn only on the board’s position', () => {
+  it('accepts moves and names from the Engine’s answers, drawn only on the board’s position', () => {
     // The Coach asked what Black plays after exd5: Qxd5, which the brief doesn't have.
     const answer: EngineAnswer = {
       after: 'exd5',
@@ -175,7 +175,7 @@ describe('the real-Coach check', () => {
     expect(coach.calls.map((c) => c.job)).toEqual(['why', 'lesson-turn']);
   });
 
-  it('keeps the Engine’s answers in a call with Think deeper on', async () => {
+  it('keeps the Engine’s answers in a call', async () => {
     const answer = { after: 'the brief’s position', fen: AFTER_E4_D5, sideToMove: 'white', candidates: [], questionsLeft: 2 };
     const inner: CoachPort = {
       name: 'fake',

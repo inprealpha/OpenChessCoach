@@ -85,17 +85,34 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
     try {
       await page.goto(`${app.url}/#pair=${app.code}`, { timeout: 60_000 });
     } catch (error) {
-      const desktop = await fetch(`${app.url}/api/health`, { signal: AbortSignal.timeout(5_000) }).then((r) => `answers ${r.status}`, (e: unknown) => `doesn't answer (${String(e)})`);
       const state = await Promise.race([page.evaluate(() => document.readyState).catch(String), new Promise((done) => setTimeout(() => done('no answer'), 5_000))]);
-      throw new Error(`The app's first page didn't load. The desktop ${desktop}. The page: ${String(state)}. Still waiting for: ${[...waiting].join(', ') || 'nothing'}.`, { cause: error });
+      throw new Error(`The app's first page didn't load. ${await desktopSays(app)} The page: ${String(state)}. Still waiting for: ${[...waiting].join(', ') || 'nothing'}.`, { cause: error });
     }
     page.off('request', asked).off('requestfinished', answered).off('requestfailed', answered);
     await expect(connection(page)).toHaveText(/Desktop connected/);
+    // About once in a thousand journeys a page has lost the desktop and not found it again: say what passed between them.
+    const said: string[] = [];
+    const say = (what: string, url: string) => said.push(`${new Date().toISOString().slice(11, 23)} ${what} ${new URL(url).pathname}`);
+    page.on('request', (r) => say('asked', r.url())).on('requestfinished', (r) => say('answered', r.url())).on('requestfailed', (r) => say('failed', r.url()));
+    page.on('websocket', (ws) => {
+      say('opened', ws.url());
+      ws.on('close', () => say('closed', ws.url()));
+    });
     await use(page);
+    const { status, expectedStatus } = base.info();
+    if (status !== expectedStatus && !page.isClosed() && await connection(page).filter({ hasText: /Desktop connected/ }).count() === 0) {
+      console.log(`The page had lost the desktop. ${await desktopSays(app)} What passed between them last:\n${said.slice(-40).join('\n')}`);
+    }
   },
 });
 
 export { expect };
+
+/** Whether the desktop still answers, asked past the page. */
+function desktopSays(app: AppFixture): Promise<string> {
+  return fetch(`${app.url}/api/health`, { signal: AbortSignal.timeout(5_000) })
+    .then((r) => `The desktop answers ${r.status}.`, (e: unknown) => `The desktop doesn't answer (${String(e)}).`);
+}
 
 /** One refused launch as if the desktop had changed while this tab was
  * closed. Keep the actual pairing request and subsequent session checks.

@@ -10,6 +10,7 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const LIMITS = {
   'AGENTS.md': 1100,
   'docs/agents/rules.md': 2000,
+  'docs/design/interface-guidelines.md': 1850,
   '.claude/skills/verify/SKILL.md': 1300,
   '.claude/skills/verify/features.md': 1800,
   '.claude/skills/build-a-feature/SKILL.md': 900,

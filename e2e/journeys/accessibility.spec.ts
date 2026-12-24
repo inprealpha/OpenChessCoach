@@ -3,7 +3,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { INITIAL_FEN, legalMoves, playUci } from '../../packages/shared/src/chess.ts';
-import { board, connection, expect, fenOf, finishedReview, openSummary, play, resign, reviewMade, square, test } from '../fixtures/app.ts';
+import { board, connection, expect, fenOf, endWithQf3, finishedReview, openSummary, play, resign, reviewMade, square, test } from '../fixtures/app.ts';
 import { listen } from '../fixtures/ear.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
@@ -208,6 +208,7 @@ test('off the desktop, the mark for the connection changes its shape and not onl
 test('in a Review, the keyboard keeps its place and the grade and the reason are said', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   const heard = await listen(page);
+  endWithQf3(app);
   await finishedReview(app);
   await page.goto(`${app.url}/#/review/1`);
   await page.reload();
@@ -217,7 +218,7 @@ test('in a Review, the keyboard keeps its place and the grade and the reason are
   const saying = async (): Promise<string> => (said += ` ${(await heard()).join(' ')}`);
   await saying();
   await page.getByRole('button', { name: 'Next key moment' }).press('Enter');
-  await expect.poll(saying).toMatch(/Before 18 .*18\. d5, Inaccuracy\. The pawn push d5 chases the knight/);
+  await expect.poll(saying).toMatch(/Before 18 .*18\. Qf3, Mistake\. \w+/);
   await expect(page.getByRole('button', { name: 'Next key moment' })).toBeFocused();
 
   // Each of these goes away once pressed.

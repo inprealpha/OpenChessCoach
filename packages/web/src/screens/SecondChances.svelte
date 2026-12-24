@@ -18,7 +18,7 @@
   import VariationBar from '../components/VariationBar.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import type { BoardArrow } from '../lib/arrows.ts';
-  import { askAbout } from '../lib/ask.ts';
+  import { askAbout, askThought } from '../lib/ask.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
   import { analyseForCoach } from '../lib/engine/engine.svelte.ts';
   import { answerChance, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
@@ -37,6 +37,9 @@
     /** The position the menu showed: it opens, whatever the desktop has found since. */
     first?: string;
   } = $props();
+
+  /** How many positions come with how it works. */
+  const EXPLAINED = 5;
 
   let found = $state.raw<SecondChances>();
   let chance = $state.raw<SecondChance | null>(null);
@@ -60,6 +63,8 @@
   let ready = 0;
   let moveMs = 0;
   let takenBack: string[] = [];
+  /** The Player's last move here that failed, with what refutes it. */
+  let failed = $state.raw<{ move: { fenBefore: string; san: string; uci: string }; replies: string[] }>();
   /** On a phone the Ask box opens over the words, and the board stays. */
   let asking = $state(false);
   /** Whether what is awaited is the answer itself, asked for with `Show me`. */
@@ -110,6 +115,18 @@
   const before = $derived(line.moves.slice(Math.max(0, root - 2), root));
   /** The Player's own way of solving it and what the Engine does next. */
   const ownLine = $derived(own && answer?.move ? playLine(rootFen, [answer.move.uci, ...answer.replies].slice(0, plies(own.plies))) : []);
+  /**
+   * The Player's own move that went wrong, once the position is over: the one just tried, or the game's.
+   * Only they know why they chose it, so with a Coach the screen asks, once. Any move or line they put on
+   * the board after that is what the next question is about.
+   */
+  const idea = $derived.by(() => {
+    if (status !== 'over' || !solution || !api.coachReady || coach.entries.length || variation.active) return undefined;
+    const theirs = failed ?? (solution.held ? undefined : solution.game);
+    const at = line.moves[root];
+    return theirs && line.cursor === root + 1 && (at?.uci === theirs.move.uci || at?.uci === (answer?.move?.uci ?? solution.best[0])) ? theirs : undefined;
+  });
+  const invite = $derived(idea && `What was your idea with ${idea.move.san}?`);
   const phoneAsking = $derived(narrow.on && asking && status === 'over');
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
   const gameLine = $derived(solution ? playLine(rootFen, [solution.game.move.uci, ...solution.game.replies].slice(0, plies(inGame?.plies))) : []);
@@ -166,6 +183,8 @@
   });
 
   const look = $derived(found ? habit(found.answered) : null);
+  /** How it works, on the first few positions only: said every time it was a fifth of the words of a sitting. */
+  const learning = $derived((found?.everTried ?? 0) < EXPLAINED);
 
   /** The same for one game: what is left goes into the Player's second chances. */
   const ofGame = $derived.by(() => {
@@ -184,6 +203,7 @@
     if (api.state === 'online') void api.request('chances.opened', { position: next.position }).catch(() => undefined);
     chance = next;
     answer = undefined;
+    failed = undefined;
     flipped = false;
     coach.reset();
     explained = null;
@@ -272,6 +292,7 @@
       answer = got;
       if (!got.solution) {
         if (look) show([uci!], 1);
+        if (got.move) failed = { move: got.move, replies: got.replies };
         status = 'wrong';
         return;
       }
@@ -325,6 +346,8 @@
 
   async function why(question: string): Promise<void> {
     if (!chance) return;
+    // The answer is about the move they explain, so that move is on the board with it.
+    if (idea) show([idea.move.uci, ...idea.replies], 1);
     const { label, ...asked } = variation.active
       ? variation.question(line.moves)
       : last && line.cursor > root
@@ -420,6 +443,7 @@
                   <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
                   <p>{#if solution.explained}{solution.explained}{:else}{@render reason()}{/if}</p>
                 {/if}
+                {#if invite}<p><strong>{invite}</strong></p>{/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
                 <p class="muted">{solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : whenBack(solution.backIn, 'This one')}
                   {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
@@ -438,7 +462,7 @@
                 </div>
               {:else if status === 'answering'}
                 <p class="lead"><strong>Now play {SIDE_NAMES[otherSide(side)]}’s best answer.</strong></p>
-                <p class="muted">If you don’t like what you see, take your move back.</p>
+                {#if learning}<p class="muted">If you don’t like what you see, take your move back.</p>{/if}
               {:else}
                 <p class="lead"><strong>{gameId ? `Find a better move for ${SIDE_NAMES[side]}.` : `What would you play for ${SIDE_NAMES[side]}?`}</strong></p>
                 {#if status === 'checking'}
@@ -447,7 +471,7 @@
                   {#if notice}<p>{notice}</p>{/if}
                   <p class="muted">
                     {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
-                    {gameId || chance.tried ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}
+                    {#if learning}{gameId || chance.tried ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
                   </p>
                 {/if}
               {/if}
@@ -456,9 +480,10 @@
           </section>
         </div>
         {#if status === 'over'}
-          <AskDock thread={coach} onwhy={why} about={last ? moveLabel(last.fenBefore, last.san) : 'this position'} placeholder={askAbout(last, narrow.on)}
+          <AskDock thread={coach} onwhy={why} about={last ? moveLabel(last.fenBefore, last.san) : 'this position'}
+            placeholder={idea ? askThought(idea.move, narrow.on) : askAbout(last, narrow.on)} {invite}
             onstep={step} next={{ text: 'Next position', short: 'Next', go: nextOne }} bind:asking />
-        {:else}
+        {:else if learning || status === 'wrong' || status === 'answering'}
           <div class="action-bar">
             {#if status === 'wrong'}
               <button type="button" onclick={() => submit(null)}><Icon name="bulb" /> Show me</button>
@@ -499,7 +524,7 @@
       <p class="error" role="alert">The Engine on your desktop couldn’t look through {found.scan.failed} of your {found.scan.total} games. Restart OpenChessCoach there and try again.</p>
       <button type="button" onclick={load}>Try again</button>
     {:else if found.scan.running && !found.fresh}
-      <p role="status">Your desktop is looking through your games for positions worth another try: {found.scan.done} of {found.scan.total} done. This doesn’t use the Coach.</p>
+      <p role="status">{#if today}{today} Your desktop is looking through more of your games.{:else}Your desktop is looking through your games for positions worth another try: {found.scan.done} of {found.scan.total} done. This doesn’t use the Coach.{/if}</p>
       <progress max={found.scan.total} value={found.scan.done}></progress>
     {:else if found.fresh}
       <p>{today} That’s enough new positions for today. {found.backIn !== null ? 'The ones you have tried come back over the next days.' : ''}</p>

@@ -30,6 +30,8 @@
   import PlayOut from './screens/PlayOut.svelte';
   import { newGames } from './lib/new-games.svelte.ts';
   import { syncOfflineGames } from './lib/offline.ts';
+  import { isScreen } from '@chess-coach/shared/usage';
+  import { usage } from './lib/usage.svelte.ts';
   import { syncChances } from './lib/kept-chances.svelte.ts';
   import { syncLessonProgress } from './lib/lesson-progress.svelte.ts';
   import { syncPuzzleProgress } from './lib/puzzle-progress.ts';
@@ -42,6 +44,7 @@
     if (api.state === 'online') {
       retryEngine();
       void profile.load();
+      void usage.load();
       void syncOfflineGames();
       void syncLessonProgress();
       void syncPuzzleProgress();
@@ -118,6 +121,17 @@
   // The other board screens put the focus on their own next step.
   $effect(() => (main && reviewId && !away ? keepPlace(main) : undefined));
   const needsFirstRun = $derived(profile.loaded && profile.profile !== null && !profile.profile.onboarded);
+
+  /** The screen showing, once it is known which: the address alone doesn't tell first run from the menu. */
+  const screen = $derived(
+    !profile.loaded ? undefined : route.name === '' && needsFirstRun ? 'first-run' : isScreen(route.name) ? route.name : 'menu',
+  );
+  let counted: typeof screen;
+  $effect(() => {
+    if (api.state !== 'online' || !screen || screen === counted) return;
+    counted = screen;
+    usage.opened(screen);
+  });
 
   /** Each screen's name in the page title, so tabs, history and screen readers tell them apart. */
   const TITLES: Record<string, string> = {

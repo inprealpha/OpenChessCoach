@@ -123,8 +123,9 @@
                 <strong>{l.name}</strong>
                 {#if l.goal}<span class="goal" id={`goal-${l.id}`}>{l.goal}</span>{/if}
                 <span class="foot">
-                  <span class="muted small">{about(l)}</span>
-                  <span class="progress" class:complete={st === 'Complete'} class:started={st !== 'Complete' && st !== 'Not started'} data-lesson={l.id}>{st}</span>
+                  <span class="muted small about">{about(l)}</span>
+                  {#if l.kind === 'opening'}<span class="muted small side" aria-hidden="true">{SIDE_NAMES[l.side]}</span>{/if}
+                  <span class="progress" class:visually-hidden={st === 'Not started'} class:complete={st === 'Complete'} class:started={st !== 'Complete' && st !== 'Not started'} data-lesson={l.id}>{st}</span>
                 </span>
               </a>
             </li>
@@ -186,6 +187,19 @@
   .progress.started { color: var(--text); }
   .progress.complete { color: var(--accent); }
   .progress.complete::before { content: '✓ '; }
+
+  /* A phone lists the names, one line each: sixty goals make a page of fourteen screens, and the
+     Lesson's own page has its goal whole. */
+  .side { display: none; }
+  @media (max-width: 699px) {
+    .goal, .about { display: none; }
+    .item { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--tap); padding: 9px 0; }
+    .item strong { font-size: 16px; font-weight: 640; }
+    .foot { flex-wrap: nowrap; margin: 0; padding: 0; white-space: nowrap; }
+    .side { display: inline; }
+    .track { margin-top: 34px; }
+    .track > h3 { margin-top: 18px; }
+  }
 
   @media (min-width: 700px) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(28px, 4vw, 60px); } }
   @media (min-width: 900px) { .top { grid-template-columns: minmax(0, 1fr) minmax(330px, 38%); } }

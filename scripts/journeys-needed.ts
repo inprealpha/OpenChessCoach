@@ -14,6 +14,11 @@ const READ = [
   'scripts/journeys-needed.ts',
   // The journeys' global setup.
   'scripts/test/build-web.ts',
+  // The service the sharing journeys send to.
+  'scripts/usage-service/local.ts',
+  'scripts/usage-service/page.ts',
+  'scripts/usage-service/schema.sql',
+  'scripts/usage-service/worker.ts',
 ];
 
 /** No files at all means the list couldn't be read, so the journeys run. */

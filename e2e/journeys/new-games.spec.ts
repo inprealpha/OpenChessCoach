@@ -24,16 +24,17 @@ const GAMES: Played[] = [
 ];
 const LATER: Played = { id: 'later001', at: NOW - HOUR, opponent: 'newest_rival', moves: '1. d4 d5 2. c4 e6', result: '1-0' };
 
-/** A Lichess that takes two seconds to answer, as a slow evening does. */
+/** A Lichess that takes two seconds to answer, unless told otherwise, as a slow evening does. */
 class Site {
   games = [...GAMES];
   asked = 0;
   status = 200;
+  takes = 2000;
   fetch: typeof fetch = async (input, init) => {
     this.asked++;
     // Stops when told to, as a real request does: one left running by a desktop that has closed
     // would hold up the next test, whose desktop shares this process.
-    await wait(2000, undefined, init?.signal ? { signal: init.signal } : {});
+    await wait(this.takes, undefined, init?.signal ? { signal: init.signal } : {});
     if (this.status !== 200) return new Response('', { status: this.status });
     if (String(input).includes('/api/user/')) return new Response(JSON.stringify({ id: 'owner', username: 'Owner', perfs: { rapid: { games: 40, rating: 1500 } } }));
     const since = Number(new URL(String(input)).searchParams.get('since') ?? 0);
@@ -107,6 +108,8 @@ test.describe('a fresh install', () => {
   for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 664 }]] as const) {
     test(`first run brings the Player's own games in, and the main menu says how far that is (${size})`, async ({ page, app }) => {
       if (size === 'phone') await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }));
+      let lessons: number | undefined;
+      const top = async (page: Page) => (await page.getByRole('link', { name: /^Lessons/ }).last().boundingBox())!.y;
       await page.setViewportSize(viewport);
       await open(page, app);
       await page.getByRole('radio', { name: 'Lichess' }).check();
@@ -119,15 +122,42 @@ test.describe('a fresh install', () => {
         await expect(status).toContainText('2 games are in.');
         await phoneLater(page);
       } else {
-        const coming = page.getByRole('region', { name: 'New games', exact: true });
-        await expect(coming).toContainText('Bringing them in from Lichess…');
+        const card = page.getByRole('region', { name: 'Second chance' });
+        await expect(card).toContainText('Bringing in your games');
+        await expect(card.getByRole('link')).toHaveCount(0);
         await expect(page.getByRole('link', { name: 'Import your games' })).toHaveCount(0);
+        lessons = await top(page);
       }
       await expect(page.getByRole('region', { name: '2 new games' }).getByRole('link')).toHaveCount(2);
       // Then a position of their own, without another tap.
       await expect(page.getByRole('region', { name: 'Second chance' })).toContainText('marta_k', { timeout: 30_000 });
+      // It took the place kept for it: nothing under the Player's finger moved.
+      if (lessons !== undefined) expect(Math.abs(await top(page) - lessons)).toBeLessThanOrEqual(2);
     });
   }
+
+  test('once the menu’s card shows a Lesson it stays, and a position found later waits in its row', async ({ page, app }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    link(app);
+    updateProfile(app.app.db, { onboarded: true });
+    const lesson = page.getByRole('link', { name: 'Start the Lesson' });
+    await page.clock.install();
+    site.takes = 6000;
+    await open(page, app);
+    const card = page.getByRole('region', { name: 'Second chance' });
+    await expect(card).toContainText('Bringing in your games');
+    await expect(lesson).toHaveCount(0);
+    // Too long to keep the card empty.
+    await page.clock.fastForward('00:21');
+    await expect(lesson).toBeVisible();
+    // A position found after that is on its row. The card stays under the Player's finger.
+    await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /^Second chances/ })).toContainText(/[1-9] positions? to try today/, { timeout: 30_000 });
+    await expect(lesson).toBeVisible();
+    // It leads the next time the menu opens.
+    await page.goto(`${app.url}/#/settings`);
+    await page.goto(`${app.url}/#/`);
+    await expect(card).toContainText('marta_k');
+  });
 
   test('first run goes on while the site is limiting requests, and the games and the rating come later', async ({ page, app }) => {
     site.status = 429;
@@ -151,6 +181,32 @@ test.describe('a fresh install', () => {
     await expect(page.getByRole('region', { name: '2 new games' })).toBeVisible({ timeout: 15_000 });
     await expect.poll(async () => (await app.rows('profile'))[0]).toMatchObject({ level: 'club', rating: 1500, rating_username: 'Owner' });
   });
+});
+
+test('once the menu’s card offers a game it stays, also when one played today arrives', async ({ page, app }) => {
+  await open(page, app);
+  await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+  link(app);
+  site.games = [{ ...LATER, at: Date.now() }];
+  // As if the day's five new positions had been tried.
+  await page.routeWebSocket(/\/ws\b/, (ws) => {
+    const desktop = ws.connectToServer();
+    desktop.onMessage((message) => {
+      const m = JSON.parse(String(message));
+      if (m.data?.today && 'newToday' in m.data) Object.assign(m.data, { newToday: 5, today: { tried: 5, found: 4 } });
+      ws.send(JSON.stringify(m));
+    });
+  });
+  await page.reload();
+  const card = page.getByRole('region', { name: 'Your next game' });
+  await expect(card).toContainText('Done for today');
+  await expect(page.getByRole('region', { name: '1 new game' })).toContainText('newest_rival', { timeout: 10_000 });
+  await expect(card).toContainText('Done for today');
+  // The next time the menu opens, the day has its game.
+  await page.goto(`${app.url}/#/settings`);
+  await page.goto(`${app.url}/#/`);
+  await expect(page.getByRole('region', { name: 'Second chance' })).toBeVisible();
+  await expect(card).toHaveCount(0);
 });
 
 test('an open game list takes in the games that arrive', async ({ paired, app }) => {

@@ -35,12 +35,13 @@
   import { moveTrace } from '../lib/move-trace.ts';
   import { winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
-  import { wentWrongToo } from '@chess-coach/shared/how-common';
+  import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
   import { nextMoment, OVERVIEW } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
+  import { heldMovesStore } from '../lib/held-moves.svelte.ts';
   import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
-  import { askYourself, explainMove } from './reasons.ts';
+  import { askYourself, explainMove, whyAnswerFails } from './reasons.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
@@ -105,14 +106,13 @@
   const next = $derived(nextMoment(review.moments, current, opened) ?? (current ? undefined : review.moments[0]));
   const label = $derived(here ? moveLabel(here.fenBefore, here.san) : 'Start');
   const played = $derived(focus ? chances(review, current, side) : undefined);
-  const previous = $derived(chances(review, current - 1, side));
   const choices = $derived(focus ? options(review, focus, side) : []);
   const best = $derived(choices.find((o) => o.best));
   const first = $derived(best?.moves[0]);
 
   const comparable = $derived(focus?.grade === 'Good' && !!played && !!best && !best.played
     && !best.chances.mate && !played.mate && best.chances.short === played.short);
-  const boardChange = $derived(!moment && !own && boardNote(review.moves, current));
+  const boardChange = $derived(!moment && !own && boardNote(review.moves, current, side));
 
   // A candidate line is context for testing a move. A replay of the
   // same moves later is a conditional, never a second recommendation.
@@ -144,8 +144,17 @@
   /** Asked once a game, on one of the Player's own sound moves (ADR 0026). */
   const testing = $derived(reviewingOwnSide ? testingMovesStore.of(review) : undefined);
   $effect(() => {
-    if (reviewingOwnSide && !starting && review.createdAt && api.state === 'online') void testingMovesStore.ask(review);
+    if (!reviewingOwnSide || starting || !review.createdAt || api.state !== 'online') return;
+    void testingMovesStore.ask(review);
+    void heldMovesStore.ask(review);
   });
+  /** Said once a game, about the hardest move the Player got right (ADR 0027). */
+  const held = $derived(reviewingOwnSide ? heldMovesStore.of(review) : undefined);
+  const praise = $derived(held?.ply === current && !reason ? {
+    usual: `${goWrongWhereHeld(held.danger)}, most often with ${held.trap.move.san}.`,
+    why: whyAnswerFails(held.trap.move, held.trap.replies, held.trap.further),
+    line: [held.trap.move.uci, ...held.trap.replies.slice(0, 1)],
+  } : undefined);
   /** The Player opened the question and hasn't picked: the best move, the grades and the comparison wait. */
   const choosing = $derived(!own && testingMovesStore.waiting(review, current));
   $effect(() => {
@@ -300,7 +309,7 @@
       if (end) return end;
       if (stored) {
         const at = (variation.from ?? 0) + path.cursor;
-        return boardNote(review.moves, at) ?? (path.lastMove ? comparePrompt(review.moves[at - 1]!) : 'Choose a move in either line to compare.');
+        return boardNote(review.moves, at, side) ?? (path.lastMove ? comparePrompt(review.moves[at - 1]!) : 'Choose a move in either line to compare.');
       }
       if (opponent.waiting) return `${turn} is choosing a reply to ${path.lastMove?.san}.`;
       if (hideReply) return 'Find a way out of check.';
@@ -339,6 +348,7 @@
     }
     if (end && !before) return end;
     if (reason) return reason;
+    if (praise) return `You got this right. ${praise.usual}`;
     if (boardChange) return boardChange;
     if (focus) return comparePrompt(focus);
     if (here) return 'This saved Review has no grade for this move. Try a move or ask the Coach about it.';
@@ -347,11 +357,19 @@
     return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'No key moments. Play a move here or step through the game.';
   });
 
+  // Read here, the position can't be asked as new in Second chances today. One stepped over isn't read.
+  const READING = 1000;
+  $effect(() => {
+    if (!held || choosing || !(summarising ? !phone || full : praise && !own)) return;
+    const timer = setTimeout(() => heldMovesStore.read(review), READING);
+    return () => clearTimeout(timer);
+  });
+
   /** What a look at the screen shows beside a move once it is on the board, for a Player who hears it: its grade and the reason. */
   const spoken = $derived.by(() => {
     if (warning) return warning;
     if (own) return ready || stored || opponent.waiting || tried === undefined ? '' : [tried && `${decisionLabel}, ${tried.grade}.`, openNote].filter(Boolean).join(' ');
-    return moment && !choosing && !summarising && !waiting && focus ? `${label}, ${focus.grade}. ${openNote}` : '';
+    return (moment || praise) && !choosing && !summarising && !waiting && focus ? `${label}, ${focus.grade}. ${openNote}` : '';
   });
 
   function pick(ply: number, pre = true): void {
@@ -380,7 +398,7 @@
   /** A move picked in the summary: on a phone the board and its choices come back with it. */
   function pickFromSummary(ply: number): void {
     expanded = false;
-    pick(ply, review.moments.some((m) => m.ply === ply));
+    pick(ply, ply === held?.ply || review.moments.some((m) => m.ply === ply));
   }
 
   function summarise(source?: string): void {
@@ -538,7 +556,7 @@
       {:else}
         <h1>{label}{choosing ? '' : notation(focus?.grade)}</h1>
         {#if focus && !choosing}<span class="state">{focus.grade}</span>{/if}
-        {#if previous && played && !choosing}<span class="change">{value(previous)} → {value(played)}</span>{/if}
+        {#if played && !choosing}<span class="change">{value(played)}</span>{/if}
       {/if}
       <button type="button" class="tool done" aria-expanded="true" aria-controls="score-details" onclick={closeNote}>Done</button>
     {:else}
@@ -686,7 +704,7 @@
 
 {#snippet explanation()}
   {#if summarising}
-    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} {onskip} onwin={win && !current ? findWin : undefined} testing={testing && review.moves[testing.ply - 1]} ontesting={openTesting}
+    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} {onskip} onwin={win && !current ? findWin : undefined} testing={testing && review.moves[testing.ply - 1]} ontesting={openTesting} {held}
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
     {#if !choosing}
@@ -695,10 +713,13 @@
           <div class="point game-move">
             <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
             <small>{focus.grade}</small>
-            <span>{#if previous}<span class="muted">{value(previous)}</span> → {/if} <b>{value(played)}</b></span>
+            <b>{value(played)}</b>
           </div>
         {/if}
-        <p>{@render marked(reason ?? openNote)}{reason && common ? ` ${common}` : ''}</p>
+        <p>{@render marked(praise ? ['You got this right.', boardChange, praise.usual, praise.why].filter(Boolean).join(' ') : reason ?? openNote)}{reason && common ? ` ${common}` : ''}</p>
+        {#if praise}
+          <button type="button" class="secondary trap" onclick={() => ontry(praise.line)}>Show it on the board</button>
+        {/if}
         {#if habit}<p class="habit">Before a move like this, ask: <b>{habit}</b></p>{/if}
         {#if moment}
           <div class="coach-words" aria-live="polite">
@@ -759,12 +780,9 @@
     {#if waiting && begin}
       {@render begin()}
     {:else}
-    {#if phone && !ready}
-      {#if api.coach.provider === 'off'}
-        <a href="#/settings" onclick={onutility} class="light ask" aria-label="Coach off, open Settings">Coach off</a>
-      {:else}
-        <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
-      {/if}
+    <!-- With the Coach off there is nobody to ask (the same rule as AskDock). -->
+    {#if phone && !ready && api.coach.provider !== 'off'}
+      <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
     {/if}
     {#if stored}
       <button type="button" class="primary" onclick={() => oninspect()}>Back to your line</button>
@@ -1095,6 +1113,9 @@
   .point + p { padding-bottom: 18px; }
   /* Belongs to the reason above it, not to the move below. */
   .words p.habit { margin-top: -6px; padding-bottom: 16px; }
+  .trap { min-height: 40px; margin-block: 8px 16px; }
+  .desktop .trap { margin-top: -6px; }
+  @media (pointer: coarse) { .trap { min-height: 44px; } }
   .coach-words:has(:global(p)) { margin-top: -8px; padding-bottom: 14px; }
   .coach-words :global(p) { margin: 0; }
   .point.best { color: var(--accent); border-top: 1px solid var(--line); }

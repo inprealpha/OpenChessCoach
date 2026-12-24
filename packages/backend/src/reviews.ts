@@ -1,4 +1,4 @@
-// Reviews: the desktop Engine's grades for every move (ADR 0007) and the 3 to 5 key moments, saved as
+// Reviews: the desktop Engine's grades for every move (ADR 0007) and its key moments, at most five, saved as
 // soon as the last move is graded. The Coach's words come after, one call at a time, for what the
 // Player opens: a key moment's explanation, or the overview of the whole game (ADR 0021). What the
 // Coach has written is saved, and reread with no Coach call.

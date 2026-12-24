@@ -52,7 +52,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
-  import { ownMove, whatItAllows, whatToLookAt, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyRight } from '../score/reasons.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
@@ -551,7 +551,7 @@
     // What the board and the Engine's line confirm is said at once. The Coach is asked only where they
     // show nothing: the browser's Move Grade triggers it, the desktop's Engine supplies its facts (ADR 0007).
     const find = async () => {
-      const said = lookAt(m)?.reason ?? (await whatAllowed(g).catch(() => undefined));
+      const said = lookAt(m)?.reason ?? (await whatAllowed(g).catch(() => undefined)) ?? (await missedChance(g).catch(() => undefined));
       void whyBetter(offer, g).catch(() => undefined);
       return said ?? (api.coachReady ? undefined : toLookAt(g));
     };
@@ -642,6 +642,11 @@
   /** What is said where nothing shows why a move fails and no Coach answers. */
   async function toLookAt(g: GradedMove): Promise<string> {
     return whatToLookAt(g, (await lineAfter(g).catch(() => ({ pv: [] }))).pv);
+  }
+
+  /** The chance a Mistake missed, by name: the Coach's brief says only that there was one. */
+  async function missedChance(g: GradedMove): Promise<string | undefined> {
+    return engineStatus.ready || !api.coachReady ? whatItMisses(g, (await lineAfter(g)).pv) : undefined;
   }
 
   /** Why a Mistake fails, from the searches that graded it and a few of one line each: no Coach call. */

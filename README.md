@@ -15,6 +15,32 @@ White played **1. f3 e5 2. g4**. Can you find Black’s checkmate? Now give Whit
 
 A Coach adds conversation: ask why about any move, and get a Review’s key moments explained in words.
 
+<!-- Release step 1 (docs/releasing.md): show this section with the first release that has the standalone archives.
+## Install
+
+You need no account and no subscription. The app brings its own Node.js, adds an icon, and opens in your browser. Allow 100 MB for the download.
+
+**With Claude Code or Codex**, paste this and approve its two steps, reading the page and running the installer:
+
+```text
+Install OpenChessCoach on this computer by following https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/INSTALL.md
+```
+
+**Or run one line yourself.** In Terminal on macOS or Linux:
+
+```sh
+curl -fsSLo /tmp/openchesscoach.sh https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh && bash /tmp/openchesscoach.sh
+```
+
+In PowerShell on Windows:
+
+```sh
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.ps1 | iex"
+```
+
+Open it from its icon next time. **Settings → Stop the app** ends it. The same line updates it.
+-->
+
 ## Run the 0.6 preview
 
 You need no account and no subscription. The standalone installer isn’t available yet. The older 0.5.2 package requires Claude Code.
@@ -32,7 +58,7 @@ npm run build
 npm start
 ```
 
-The first line downloads several hundred MB and can take a few minutes. The app opens in your browser. Keep the terminal open while you play. Press **Ctrl+C** there to stop. Run just the last line next time. After updating the source, repeat all three steps.
+The first line downloads several hundred MB and can take a few minutes. The app opens in your browser. Keep the terminal open while you play. Press **Ctrl+C** there to stop. Run just the last line next time. After updating the source, repeat all three steps. To close the terminal and keep playing, start with `npm start -- --background` and stop in Settings.
 
 **Upgrading from 0.5.2?** Finish syncing offline games first. Stop the old desktop and start the preview with the same data folder. Reload any tabs you left open, even if they say **Desktop connected**. Your games, pairing and Coach stay in place.
 
@@ -59,7 +85,7 @@ past year, beside how far luck alone moves a rating. It also shows how often you
 
 ## Add a Coach you can talk to
 
-A new install starts with the Coach off, and no moves go to a Coach provider until you choose one. Set up one of these on your desktop, restart the app and choose it in **Settings**.
+A new install starts with the Coach off, and no moves go to a Coach provider until you choose one. The first steps offer the Coaches you are signed in to. Or set up one of these on your desktop, then choose **Check again** in **Settings**.
 
 | Coach | What to set up on your desktop |
 | --- | --- |
@@ -70,11 +96,14 @@ A new install starts with the Coach off, and no moves go to a Coach provider unt
 
 Your choice applies to paired devices. The app remembers the selected provider. If a provider is unavailable, check its sign-in or change the choice in Settings. Ask, Hints and Live Coaching may use your plan. With a Coach, Live Coaching can send moves as you play. A Review can make several calls. Check the model, prices and data terms before you choose it. To keep the Coach off for one session, start with `npm start -- --coach off`.
 
+**What Claude costs.** A month with the Coach (12 games, 4 Lessons and 10 questions) comes to about $4 to $6 at Anthropic’s list prices on the **Best** quality, or about 20 cents on **Thrifty**. That is what you pay with an API key, by our own measurement from December 2026. If your own Claude Code is signed in with a Claude plan, the Coach’s calls [draw on that plan’s limits](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan) instead, and on usage credits beyond them if you turned those on. If `ANTHROPIC_API_KEY` is set on your computer, Claude Code uses that key and not your plan. We haven’t measured the other Coaches.
+
 Stockfish judges the moves. Coach explanations may contain mistakes. Try the line on the board to check the advice.
 
 ## Your data and phone
 
 - The desktop stores games, your Player Profile, Coach requests and responses. When you use a Coach, the selected service can process positions, moves, Engine lines and questions. Public game and rating lookups contact the chess site you choose. The desktop downloads Maia once from GitHub (21 MB) in the background: it plays your rated opponents and predicts moves for the Coach. Phones that keep the app for offline play get a smaller copy from your desktop. No moves leave your devices for it.
+- The app can ask whether you want to share how much you use it with the people who make it. It sends nothing unless you say yes. What it sends is one list of numbers for each day of use, with a random number in place of your name: Lessons finished, screens opened, requests that failed and so on, with the app’s version, your operating system and which Coach is on. Your games, username and words are never in it, and the app shows you the whole list. Turn it off in **Settings**, and what you sent is deleted. This version has nowhere to send it yet, so it doesn’t ask.
 - On a trusted Wi-Fi network, scan the QR code shown on your desktop. Keep the desktop running. Anyone with the pairing code or private link can access your games and use an enabled Coach. **Settings → Reset pairing** signs other devices out.
 - If pairing fails, check that both devices can reach each other on the same private network. Guest networks and VPNs can prevent this. For use away from home, **Connect another way** opens an optional Cloudflare tunnel. Its address changes on restart. A stable HTTPS address such as Tailscale Serve also works.
 - Offline reopening requires a previously cached app on localhost or HTTPS. Plain Wi-Fi addresses need the desktop to load the page. Recent Reviews, progress and offline games can live in browser storage. Reconnect to the same address to finish syncing before clearing browser data. The browser also keeps the next week of your second chances, so you can practise them while the desktop is off.
@@ -82,13 +111,13 @@ Stockfish judges the moves. Coach explanations may contain mistakes. Try the lin
 
 ## Help
 
-**The browser didn’t open.** Open the desktop link printed by the app. If port 8737 is busy, stop the other copy or choose another port with `npm start -- --port 8738`. For this desktop alone, add `--host 127.0.0.1`.
+**The browser didn’t open.** Start the app again: it opens the copy that is running. If port 8737 is busy, the app takes the next free one. Phones then have to scan again, so you can choose a fixed one with `npm start -- --port 8750`. For this desktop alone, add `--host 127.0.0.1`.
 
-**Want to see how much you used it?** Run `npm start -- --counts`. It lists numbers for the last four weeks, such as days used, Reviews and second chances. There are no names, games or words of yours in it, and it stays in your terminal unless you copy it to someone.
+**Want to see how much you used it?** Run `npm start -- --counts`. It lists numbers for the last four weeks, such as days used, Reviews and second chances. There are no names, games or words of yours in it, and this command sends it nowhere.
 
 **Need to report a bug?** Run `npm start -- --support` and review the one-line summary. In your [public bug report](https://github.com/inprealpha/OpenChessCoach/issues/new/choose), use text only. Include the app and OS versions, steps, expected result and what happened. Describe errors in your own words. Leave out terminal screenshots, QR codes, pairing codes, private addresses, links, account details and games.
 
-Options: `--port` (default 8737), `--host` (default all interfaces), `--data-dir`, `--coach`, `--no-open`, `--counts`, `--support`, `--version`, `--help`.
+Options: `--port` (default 8737), `--host` (default all interfaces), `--data-dir`, `--coach`, `--no-open`, `--background`, `--stop`, `--counts`, `--support`, `--version`, `--help`.
 
 ## For contributors
 

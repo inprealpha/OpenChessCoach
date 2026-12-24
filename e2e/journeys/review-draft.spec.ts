@@ -1,4 +1,4 @@
-import { bothSides, coachIdle, expect, finishedReview, openSummary, play, reviewMade, test } from '../fixtures/app.ts';
+import { bothSides, coachIdle, expect, endWithQf3, finishedReview, openSummary, play, reviewMade, test } from '../fixtures/app.ts';
 
 test('a Review keeps separate drafts for the game and alternative moves at the same depth', async ({ paired: page, app }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -100,11 +100,10 @@ test.describe('Scoresheet on a phone', () => {
   test('a question about the same move after different replies follows the whole line', async ({ paired: page, app }) => {
     const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
     const draft = page.getByRole('textbox', { name: 'Your Why Question' });
+    endWithQf3(app);
     await finishedReview(app);
-    await page.goto(`${app.url}/#/review/1?view=score&ply=21`);
+    await page.goto(`${app.url}/#/review/1?view=score&ply=35`);
     await bothSides(page);
-    await button('Next key moment').tap({ timeout: 90_000 });
-    await button('Next key moment').tap();
     await button(/^Try Qe2, best/).tap();
     await page.getByRole('group', { name: 'Two replies' }).getByRole('button', { name: /Qd6/ }).tap();
     await play(page, 'e2c4');
@@ -121,7 +120,7 @@ test.describe('Scoresheet on a phone', () => {
     await button('Close question').tap();
     await button('Back to Review').tap();
     await button('Ask why').tap();
-    await expect(draft).toHaveAttribute('placeholder', 'Why 18. d5?');
+    await expect(draft).toHaveAttribute('placeholder', 'I played it because…');
     await expect(draft).toHaveValue('');
   });
 });

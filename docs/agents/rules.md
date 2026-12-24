@@ -107,7 +107,7 @@ Tests: `content`, `course` in `packages/shared/test/`; `lesson-engine-1`, `lesso
 - Every move a Lesson asks for is graded Best or Good (0008, 0012).
 - Every Lesson has a track, a level, a goal and earlier Lessons it builds on. A key idea names none of the moves asked for (0012).
 - Nothing is locked (0012).
-- After another move, neither the app nor the Coach names the Lesson's move, unless the Player did (0012). Once it is out, the Coach isn't told the next decision's answer. The same goes for a Puzzle's move (0009).
+- After another move, neither the app nor the Coach names the Lesson's move, unless the Player did (0012). The same goes for a Puzzle's move (0009). Once a Lesson's move is out, the Coach isn't told the next decision's answer (0012).
 - Every Coach call in a Lesson carries the Lesson's goal, and the key idea unless it would give the move away (0012).
 - The Player finds the best answer to a tempting move first, with no Coach call (0022).
 - The app's own words come first, and going on never waits for the Coach (0012).

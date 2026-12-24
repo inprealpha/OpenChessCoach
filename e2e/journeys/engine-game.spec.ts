@@ -1,6 +1,7 @@
 // Feature map: Engine Game, Live Coaching and Hints.
 import type { Page } from '@playwright/test';
 import { INITIAL_FEN, playUci, turnOf } from '../../packages/shared/src/chess.ts';
+import { RATING_FOR_LEVEL } from '../../packages/shared/src/opponent.ts';
 import { winningChancesFor } from '../../packages/shared/src/winning-chances.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, play, resign, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
@@ -1627,7 +1628,7 @@ test('the Winning Chances bar follows a finished Engine Game from the browser En
   try {
     const top = (await desktop.request('engine.analyse', { fen })).lines[0];
     if (!top) throw new Error(`No Engine line for ${fen}`);
-    await expect(bar).toHaveAccessibleName(`Winning Chances bar: ${winningChancesFor(top.score, turnOf(fen), 'white').text}`);
+    await expect(bar).toHaveAccessibleName(`Winning Chances bar: ${winningChancesFor(top.score, turnOf(fen), 'white', { rating: RATING_FOR_LEVEL.casual }).text}`);
   } finally {
     await desktop.close();
   }

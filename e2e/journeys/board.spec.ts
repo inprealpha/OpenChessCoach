@@ -7,6 +7,7 @@ import { INITIAL_FEN, playUci } from '../../packages/shared/src/chess.ts';
 import type { Analysis } from '../../packages/shared/src/engine.ts';
 import { parseSinglePgn } from '../../packages/shared/src/pgn.ts';
 import { engineLineView } from '../../packages/shared/src/engine-lines.ts';
+import { RATING_FOR_LEVEL } from '../../packages/shared/src/opponent.ts';
 import { game, PGN_FIXTURES } from '../../packages/shared/test/golden.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { startVerifyInstance, VERIFY_ENGINE } from '../../packages/backend/src/verify/instance.ts';
@@ -87,7 +88,7 @@ function asShown(analysis: Analysis): { depth: string; lines: string[] } {
   return {
     depth: `Depth ${analysis.depth}`,
     lines: analysis.lines.map((line, i) => {
-      const { moves, chances } = engineLineView(analysis.fen, line);
+      const { moves, chances } = engineLineView(analysis.fen, line, RATING_FOR_LEVEL.casual);
       return `Engine line ${i + 1}: ${moves[0]?.label ?? ''}, ${chances.text}, ${chances.evaluation} | ${[chances.short, chances.evaluation, ...moves.map((m) => m.label)].join(' ')}`;
     }),
   };
@@ -426,7 +427,7 @@ test('an Engine line’s moves are numbered buttons: pointing at one shows it on
   const desktop = await CoachClient.connect(app.url, app.token);
   let view: ReturnType<typeof engineLineView>;
   try {
-    view = engineLineView(INITIAL_FEN, (await desktop.request('engine.analyse', { fen: INITIAL_FEN })).lines[0]!);
+    view = engineLineView(INITIAL_FEN, (await desktop.request('engine.analyse', { fen: INITIAL_FEN })).lines[0]!, RATING_FOR_LEVEL.casual);
   } finally {
     await desktop.close();
   }
@@ -1277,11 +1278,11 @@ test('asked for the numbers, the Coach quotes the Winning Chances the bar shows 
   await paired.goto(`${app.url}/#/board`);
   for (const uci of MOVES.slice(0, 5)) await play(paired, uci);
   await expect(paired.getByRole('button', { name: /Move 3\. Bc4, / })).toBeVisible();
-  // The bar shows the Engine's best line in the position on the board: 54% after 3. Bc4, and 54% before it.
+  // The bar shows the Engine's best line in the position on the board: 53% after 3. Bc4, and 53% before it.
   const bar = chancesBar(paired);
-  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 54%');
+  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
   await paired.getByRole('button', { name: 'Previous move' }).click();
-  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 54%');
+  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
   await paired.getByRole('button', { name: 'Last position' }).click();
 
   // Asked only why, it isn't given them: the bar already shows them.
@@ -1295,19 +1296,19 @@ test('asked for the numbers, the Coach quotes the Winning Chances the bar shows 
   await box.press('Enter');
   await coachIdle(paired);
   // The fake Coach repeats the brief's Winning Chances word for word, as the real Coach is told to.
-  await expect(paired.getByLabel('Coach conversation')).toContainText('Bc4 is graded Good. Before it, White’s winning chances: 54%. After it, White’s winning chances: 54%.');
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Bc4 is graded Good. Before it, White’s winning chances: 53%. After it, White’s winning chances: 53%.');
 
   // A Black move: the Coach still quotes White's, as the bar and the Engine lines name them (#52).
   await play(paired, MOVES[5]!);
   await paired.getByRole('tab', { name: 'Moves' }).click();
   await expect(paired.getByRole('button', { name: /Move 3… Bc5, / })).toBeVisible();
   await paired.getByRole('button', { name: 'Previous move' }).click();
-  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 54%');
+  await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
   await paired.getByRole('button', { name: 'Last position' }).click();
   await box.fill('How did the winning chances change?');
   await box.press('Enter');
   await coachIdle(paired);
-  const said = /Bc5 is graded \w+\. Before it, White’s winning chances: 54%\. After it, White’s winning chances: (\d+)%\./;
+  const said = /Bc5 is graded \w+\. Before it, White’s winning chances: 53%\. After it, White’s winning chances: (\d+)%\./;
   await expect(paired.getByLabel('Coach conversation')).toContainText(said);
   const after = said.exec(await paired.getByLabel('Coach conversation').innerText())?.[1];
   // The bar moves while the Engine still searches, and settles on the number the Coach was given.

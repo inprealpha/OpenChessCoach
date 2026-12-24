@@ -10,6 +10,8 @@ export interface PositionScore {
   score: Score;
   /** The side whose point of view `score` is from. */
   pov: Side;
+  /** The best the mover had before the move that led here, from the same point of view: Winning Chances count it too. */
+  before?: Score;
 }
 
 /** A finished game needs no Engine: checkmate is mate on the board, anything else is a draw. */
@@ -46,8 +48,10 @@ export function scoreAfterPly(moves: readonly GradedMove[], ply: number): Positi
   const { side, fenAfter, playedScore } = move;
   // gradeFromAnalyses uses the matching candidate or, for an unlisted move, a search that
   // already starts after it. Match by value so the same rule works on a saved Review.
-  if (playedScore.mate !== undefined && move.candidates.find((c) => c.uci === move.uci)?.score.mate === playedScore.mate) {
-    return scoreAfterCandidate(side, fenAfter, playedScore);
-  }
-  return finishedScore(fenAfter) ?? { score: playedScore, pov: side };
+  const at = playedScore.mate !== undefined && move.candidates.find((c) => c.uci === move.uci)?.score.mate === playedScore.mate
+    ? scoreAfterCandidate(side, fenAfter, playedScore)
+    : finishedScore(fenAfter) ?? { score: playedScore, pov: side };
+  const best = move.candidates[0];
+  // Over, the game has its result: nobody can miss a reply any more.
+  return best && !finishedScore(fenAfter) ? { ...at, before: best.score } : at;
 }

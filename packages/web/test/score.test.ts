@@ -1,9 +1,11 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
 import { ranOutWinning } from '@chess-coach/shared/overview';
 import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
-import { chances, continuation, gameInfo, material, options, scoreRows, value } from '../src/score/score.ts';
+import { chances, change, continuation, gameInfo, material, options, scoreRows, value } from '../src/score/score.ts';
+
+vi.mock('../src/lib/profile.svelte.ts', () => ({ profile: { lichessRating: 1200 } }));
 
 const sample = 'r1b3k1/pppq1rpp/2n5/2R5/3Pp3/4B3/1P3PPP/3Q1RK1 w - - 4 18';
 const assessed = (fen: string, cp: number, ...pv: string[]) =>
@@ -80,7 +82,7 @@ it('says the Player was winning when their time ran out only for a loss on time 
   const ended = (how: string) => ({ pgn: `[White "Alex"]\n[Termination "${how}"]\n\n1. e4 0-1` });
   // Black is six pawns up after 18. d5, and after 18… Ne5 too.
   const lost: Review = { ...review, result: '0-1' };
-  expect([1, 2].map((ply) => chances(lost, ply, 'white')!.percent < 25)).toEqual([true, true]);
+  expect([1, 2].map((ply) => chances(lost, ply, 'white')!.percent < 35)).toEqual([true, true]);
   const black: Review = { ...lost, playerSide: 'black', result: '1-0' };
   for (const how of ['Time forfeit', 'Sam won on time']) {
     expect(ranOutWinning(ended(how), black)).toBe(true);
@@ -95,4 +97,12 @@ it('says the Player was winning when their time ran out only for a loss on time 
   // Level until the last move of the game.
   expect(ranOutWinning(ended('Time forfeit'), { ...black, moves: [{ ...first, playedScore: { cp: 0 } }, second] })).toBe(false);
   expect(ranOutWinning(ended('Time forfeit'), { ...black, moves: [] })).toBe(false);
+});
+
+it('a mistake never seems to raise the chances, even right after the opponent’s blunder', () => {
+  // 18. d5 goes from four pawns down to six; the move before it, the opponent had blundered from winning by more.
+  const blundered = { ...first, ply: 2, side: 'white' as const };
+  const reply = { ...second, ply: 1, side: 'black' as const, candidates: [{ ...second.candidates[0]!, score: { cp: 1400 } }] };
+  const [before, after] = change({ ...review, moves: [reply, blundered] }, 2);
+  expect(before!.percent).toBeGreaterThan(after!.percent);
 });

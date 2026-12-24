@@ -3,6 +3,7 @@
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { moveLabel, otherSide, playUci, SIDE_NAMES, type PlayedMove } from '@chess-coach/shared/chess';
   import type { KeyMoment, ResponseBody } from '@chess-coach/shared/protocol';
+  import { profile } from '../lib/profile.svelte.ts';
   import { winningChancesFor } from '@chess-coach/shared/winning-chances';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import Board from './Board.svelte';
@@ -85,7 +86,7 @@
                 <div>
                   <strong>{move.san}</strong>
                   <GradeBadge grade={move.grade} />
-                  <span>{winningChancesFor(move.score, reply.side).short}</span>
+                  <span>{winningChancesFor(move.score, reply.side, reply.side, { rating: profile.lichessRating, before: reply.candidates[0]?.score }).short}</span>
                   {#if move.uci === attempt.uci}<strong>Your reply</strong>{/if}
                   {#if move.uci === result.maiaFirst}
                     <span class="muted">Maia’s prediction</span>

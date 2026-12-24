@@ -52,14 +52,14 @@ for (const [width, height] of [[1280, 800], [390, 844]] as const) {
     await expect(practice).toBeInViewport({ ratio: 1 });
     await expect(paired.locator('line[data-kind], .wc-bar, .graph, .moves, .coach, .stream')).toHaveCount(0);
     await play(paired, 'a7a6');
-    await expect(paired.locator('body')).not.toContainText(/Rxf7|Kxf7|65%/);
+    await expect(paired.locator('body')).not.toContainText(/Rxf7|Kxf7|62%/);
     await expect(practice).toHaveAttribute('data-fen', start);
 
     await play(paired, 'g8f7');
     const best = paired.getByRole('button', { name: 'Play on after Rxf7' });
     await expect(best).toBeInViewport();
-    await expect(paired.getByRole('listitem').filter({ hasText: 'Rxf7' })).toContainText(/Best.*65%/);
-    await expect(paired.getByRole('listitem').filter({ hasText: 'Kxf7' })).toContainText(/52%.*Your reply/);
+    await expect(paired.getByRole('listitem').filter({ hasText: 'Rxf7' })).toContainText(/Best.*62%/);
+    await expect(paired.getByRole('listitem').filter({ hasText: 'Kxf7' })).toContainText(/55%.*Your reply/);
     await expect(paired.getByRole('listitem').nth(1)).toContainText('Engine’s second choice');
     await paired.getByRole('button', { name: 'Try again' }).click();
     await expect(best).toHaveCount(0);

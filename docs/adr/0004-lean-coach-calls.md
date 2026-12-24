@@ -4,6 +4,7 @@ Every Coach call starts fresh with a compact brief: the position, the Engine's f
 
 ## Consequences
 
+- The summary holds the last four questions, each with the move it was about, and the last answer nearly whole (400 characters). Until December 2026 it held 600 characters that named no move: when the Player looked at another move and came back, the Coach denied its own answers.
 - Reviews cover the key moments of a game, not every move: at most five, the Player's costliest Mistakes and Blunders. (Until December 2026 Inaccuracies filled the list up. Of 40 of them in 34 real games, 29 had nothing to say.)
 - The app records Player Profile facts itself at no Claude cost: finished Lessons, Puzzles, and what the Engine saw in each game. Nothing the Coach concludes about the Player is kept (ADR 0020).
 - Claude is used for what the Engine can't provide: the qualitative "why". Expensive live features, such as Live Coaching, can always be switched off.

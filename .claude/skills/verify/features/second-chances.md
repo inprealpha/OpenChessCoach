@@ -33,7 +33,8 @@ mistakes again`, or `#/second-chances`.
   (`packages/shared/src/second-chance-why.ts`): what the reply threatens, what the Engine's line wins a few
   moves on, and which threat the best move stops or makes. A threat the best move allows as well is left out.
   When none of these shows, only the Engine's reply is given. The moves after the try are buttons to step
-  through. `Show me` gives the answer, once a move was tried.
+  through. `Show me` gives the answer, once a move was tried. On a phone the words stand above the rows of moves once the
+  Player has answered, with why their own move works first, so the reason is in view without scrolling.
 - **Afterwards** the board is free to explore, the game's own move and the best one are named, and
   the Ask box asks the Coach.
 - **The Player's idea.** With a Coach on, the answered position asks `What was your idea with Bg5?`, about the move

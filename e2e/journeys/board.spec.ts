@@ -10,7 +10,7 @@ import { engineLineView } from '../../packages/shared/src/engine-lines.ts';
 import { game, PGN_FIXTURES } from '../../packages/shared/test/golden.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { startVerifyInstance, VERIFY_ENGINE } from '../../packages/backend/src/verify/instance.ts';
-import { board, coachIdle, coachPanel, connection, expect, fenOf, play, square, test } from '../fixtures/app.ts';
+import { board, coachIdle, coachPanel, connection, expect, fenOf, play, resign, square, test } from '../fixtures/app.ts';
 
 const MOVES = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'b2b4'];
 
@@ -1415,6 +1415,8 @@ test.describe('when the Engine can’t start', () => {
     await page.getByRole('button', { name: 'Start the Engine Game' }).click();
     await play(page, 'e2e4', 'Engine Game board');
     await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
+    // The move is graded too, which shows once the game is over (ADR 0032).
+    await resign(page);
     await expect(page.getByRole('button', { name: /^Move 1\. e4, / })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(started()).toBe(2);

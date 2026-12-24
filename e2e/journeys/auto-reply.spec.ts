@@ -38,6 +38,7 @@ test('moving the actual bishop or a move outside the list both get a reply witho
   await expect(p.getByText('What would you play as White?')).toBeVisible();
   await button(p, 'Back to Review').click();
   await expect(auto(p)).toHaveCount(0);
+  await button(p, 'Compare moves').click();
   const choices = p.getByRole('region', { name: 'Compare moves' });
   await expect(choices.getByRole('button', { name: /^Try h3/ })).toHaveCount(0);
   await play(p, 'h2h3');

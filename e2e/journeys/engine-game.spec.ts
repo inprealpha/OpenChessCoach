@@ -1244,6 +1244,8 @@ test.describe('Live Coaching', () => {
     // Black has put a knight where White's own can take it.
     await paired.goto(`${app.url}/#/engine-game?side=white&moves=d2d4+g8f6+b1c3+f6e4`);
     await paired.getByRole('button', { name: 'Play on' }).click();
+    // Until the browser's Engine is here the Coach answers instead, and the bar shows that it is.
+    await expect(paired.getByRole('meter', { name: /winning chances: \d/ })).toBeVisible();
     await play(paired, 'e2e3', BOARD);
     await expect(paired.getByLabel('Coach conversation')).toContainText('e3 misses a chance to win a knight.');
     await expect(paired.getByText(/Nxe4/)).toHaveCount(0);

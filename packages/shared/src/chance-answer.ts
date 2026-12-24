@@ -3,7 +3,7 @@
 import { gradeFromAnalyses, type GradedMove } from './analysis.ts';
 import { outcomeOf, playUci } from './chess.ts';
 import type { Analysis } from './engine.ts';
-import { isSoundGrade, negateScore } from './grader.ts';
+import { isBadGrade, isSoundGrade, negateScore } from './grader.ts';
 import { betterOptions } from './key-moments.ts';
 import type { SecondChanceAnswer } from './protocol.ts';
 import { daysUntil, isFirst, schedule, type Try } from './second-chance.ts';
@@ -67,7 +67,7 @@ export async function expecting(analyse: Analyse, { move, replies }: { move: Pic
   if (!played) return undefined;
   const { san, fenAfter } = played;
   const best = replies[0] && playUci(move.fenAfter, replies[0])?.san === san;
-  const good = best || isSoundGrade(gradeFromAnalyses(move.ply + 1, uci, await analyse(move.fenAfter), outcomeOf(fenAfter) ? undefined : await analyse(fenAfter)).grade);
+  const good = best || !isBadGrade(gradeFromAnalyses(move.ply + 1, uci, await analyse(move.fenAfter), outcomeOf(fenAfter) ? undefined : await analyse(fenAfter)).grade);
   return { uci: played.uci, san, good };
 }
 

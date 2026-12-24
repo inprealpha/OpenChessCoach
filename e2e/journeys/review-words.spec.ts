@@ -40,11 +40,13 @@ test('a Review opens once it is graded, and the Coach’s words come for what th
   await expect(writing(page)).toHaveText('The Coach is writing about this move…');
   await expect.poll(coach.asked).toEqual(['Bg5', 'Bxf7+']);
   const first = comparison(page).getByText(CHECKED);
+  await expect(comparison(page)).toContainText('Ng5 attacks Black’s pawn on e4');
 
-  // Its words go below what the Player is reading, which stays.
+  // Its words take the place of both reasons: they say the same and more.
   coach.answer('Bg5');
   await expect(comparison(page)).toContainText(COACH);
-  await expect(first).toBeVisible();
+  await expect(first).toHaveCount(0);
+  await expect(comparison(page)).not.toContainText('Ng5 attacks Black’s pawn on e4');
   await expect(writing(page)).toHaveCount(0);
 
   // The next moment was read ahead, so its words are there as it opens, first.
@@ -58,7 +60,7 @@ test('a Review opens once it is graded, and the Coach’s words come for what th
   await expect(next).toHaveCount(0);
   await expect.poll(coach.asked).toEqual(['Bg5', 'Bxf7+', 'review-overview']);
 
-  // Back at the costliest, the Coach's words lead.
+  // Back at the costliest, the Coach's words are still there alone.
   await listed(page, /^12\. Bg5,/).click();
   await expect(comparison(page)).toContainText(COACH);
   await expect(first).toHaveCount(0);

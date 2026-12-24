@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
-import { legalMoves, playUci, turnOf } from '../../packages/shared/src/chess.ts';
+import { legalMoves, outcomeOf, playUci, turnOf } from '../../packages/shared/src/chess.ts';
 import { decisions, type LessonData } from '../../packages/shared/src/content/lessons.ts';
 import type { PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
 import { betterOptions } from '../../packages/shared/src/key-moments.ts';
@@ -16,6 +16,8 @@ export interface Question {
   fen: string;
   /** The moves that work: none is named or drawn before the question is over. */
   kept: string[];
+  /** Playing it finishes a Puzzle. */
+  last?: boolean;
 }
 
 export interface Screen {
@@ -30,8 +32,8 @@ export interface Screen {
   avoid: RegExp;
   /** Whether the last move on this position solved it: over without that, nobody asked for the answer. */
   solved?(question: Question): Promise<boolean>;
-  /** The results the desktop has saved, never more than the Player made: a change of status or a press of `gives` is one. */
-  results?: { saved(): Promise<number>; made(from: Status, to: Status): boolean };
+  /** The results the desktop has saved: never more than the moves that make one, and presses of `gives`. */
+  results?: { saved(): Promise<number>; made?(status: Status, question: Question, uci: string): boolean };
 }
 
 export type ScreenName = 'second-chances' | 'puzzles' | 'lessons' | 'live-coaching';
@@ -74,7 +76,7 @@ async function secondChances(app: AppFixture, random: () => number): Promise<Scr
     },
     results: {
       saved: async () => (await app.rows('chance_tries')).length,
-      made: (from, to) => (from === 'answering' || from === 'busy') && (to === 'wrong' || to === 'over'),
+      made: (status) => status === 'answering',
     },
   };
 }
@@ -84,7 +86,7 @@ function puzzles(app: AppFixture, random: () => number): Screen {
   const questions = all.flatMap((puzzle) => {
     let fen = puzzle.fen;
     return puzzle.moves.flatMap((uci, i) => {
-      const asked = { fen, kept: [uci] };
+      const asked = { fen, kept: [uci], last: i === puzzle.moves.length - 1 };
       fen = playUci(fen, uci)!.fenAfter;
       return i % 2 ? [asked] : [];
     });
@@ -96,7 +98,10 @@ function puzzles(app: AppFixture, random: () => number): Screen {
     question: byPlace(questions),
     gives: /Show the solution/,
     avoid: /Lesson|Choose what to practise|every/,
-    results: { saved: async () => (await app.rows('puzzle_attempts')).length, made: (from, to) => from === 'asked' && to === 'over' },
+    results: {
+      saved: async () => (await app.rows('puzzle_attempts')).length,
+      made: (_, { fen, kept, last }, uci) => (!!last && kept.includes(uci)) || outcomeOf(playUci(fen, uci)!.fenAfter)?.reason === 'checkmate',
+    },
   };
 }
 
@@ -133,8 +138,11 @@ function liveCoaching(app: AppFixture): Screen {
     gives: /Show me|Show the move|Carry on|Hint/,
     avoid: /Review this game/,
     results: {
-      saved: async () => (await app.rows<{ kind: string }>('games')).filter((game) => game.kind === 'engine').length,
-      made: (from, to) => from !== 'none' && to === 'none',
+      // The same game twice.
+      saved: async () => {
+        const games = (await app.rows<{ kind: string; moves: string; played_at: string }>('games')).filter((g) => g.kind === 'engine').map((g) => g.played_at + g.moves);
+        return games.length - new Set(games).size;
+      },
     },
   };
 }

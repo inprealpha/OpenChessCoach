@@ -1,7 +1,10 @@
-// On the Player's own Mistake the Ask box invites the one thing only they know: why they chose the move.
+// On the Player's own Mistake the Ask box invites the one thing only they know: why they chose the move,
+// in a Review and once a second chance is over.
 // What they say is an ordinary Why Question about that move (ADR 0009).
 import type { Page } from '@playwright/test';
-import { coachIdle, expect, reviewMade, test } from '../fixtures/app.ts';
+import { moveLabel } from '../../packages/shared/src/chess.ts';
+import { board, coachIdle, expect, fenOf, reviewMade, test } from '../fixtures/app.ts';
+import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const box = (page: Page) => page.getByRole('textbox', { name: 'Your Why Question' });
@@ -62,5 +65,70 @@ test.describe('on a phone', () => {
       return input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - pen.measureText(input.placeholder).width;
     });
     expect(room).toBeGreaterThanOrEqual(0);
+  });
+});
+
+for (const width of [1280, 390, 320]) {
+  test(`at ${width}px, a second chance that is over asks what the Player's idea was, and the Coach answers it about that move`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    await page.goto(`${app.url}/#/second-chances`);
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
+    const mistake = await answerTo(app, await fenOf(page));
+    const asks = page.getByRole('region', { name: 'Second chance' }).getByText(`What was your idea with ${mistake.san}?`);
+    const label = moveLabel(mistake.fenBefore, mistake.san);
+
+    // Asked only once the position is over: before that it would give the game's move away.
+    await expect(asks).toHaveCount(0);
+    await tryMove(page, mistake.candidates[0]!.uci);
+    await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeVisible();
+    await expect(asks).toBeVisible();
+    if (width === 1280) await expect(box(page)).toHaveAttribute('placeholder', `I played ${label} because…`);
+    else {
+      await button(page, 'Say why').click();
+      await expect(page.getByRole('heading', { name: `What was your idea with ${mistake.san}?` })).toBeVisible();
+      await expect(box(page)).toHaveAttribute('placeholder', 'I played it because…');
+    }
+
+    // A line the Player steps through is what they would ask about, so the plain question is back.
+    if (width === 1280) {
+      await button(page, 'Next move').click();
+      await expect(asks).toHaveCount(0);
+      await expect(box(page)).toHaveAttribute('placeholder', /^Ask why about/);
+      await button(page, 'Previous move').click();
+    }
+
+    await box(page).fill(THOUGHT);
+    await box(page).press('Enter');
+    await coachIdle(page);
+    const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
+    expect(calls.map((c) => [c.job, JSON.parse(c.brief)])).toMatchObject([['why', { question: THOUGHT, move: { san: mistake.san, grade: mistake.grade } }]]);
+    // The move they explained is on the board with the answer, and they aren't asked twice.
+    expect(await fenOf(page)).toBe(mistake.fenAfter);
+    if (width !== 1280) await expect(page.getByRole('heading', { name: `Ask about ${label}` })).toBeVisible();
+    await expect(asks).toHaveCount(0);
+  });
+}
+
+test.describe('with a game where the Player was winning', () => {
+  test.use({ seed: 'empty' });
+  test('a second chance asks about the move that just failed, rather than the one from the game', async ({ paired: page, app }) => {
+    await page.goto(`${app.url}/#/games`);
+    await page.getByLabel('PGN', { exact: true }).fill('[White "Alex"]\n[Black "Sam"]\n\n1. e4 e5 2. Qh5 Qg5 3. Nf3 Qxh5 0-1');
+    await button(page, 'Import PGN').click();
+    await page.getByRole('radio', { name: 'White' }).check();
+    await button(page, 'Import PGN').click();
+    await expect(page.getByRole('status').filter({ hasText: 'Imported:' })).toBeVisible();
+    await page.goto(`${app.url}/#/second-chances`);
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
+    await tryMove(page, 'h5h7', 'h8h7');
+    await button(page, 'Show me').click();
+    await expect(page.getByText('Qxg5 was the move.')).toBeVisible();
+    await expect(page.getByText('What was your idea with Qxh7?')).toBeVisible();
+    await box(page).fill(THOUGHT);
+    await box(page).press('Enter');
+    await coachIdle(page);
+    const [call] = await app.rows<{ brief: string }>('coach_calls');
+    expect(JSON.parse(call!.brief)).toMatchObject({ question: THOUGHT, move: { san: 'Qxh7' } });
   });
 });

@@ -4,7 +4,7 @@ import type { DayOfUse } from '../../packages/shared/src/usage.ts';
 import { recordedFetch } from '../../packages/backend/src/verify/recorded-sites.ts';
 import { localDatabase } from '../../scripts/usage-service/local.ts';
 import worker from '../../scripts/usage-service/worker.ts';
-import { answerFirstRun, expect, phoneLater, test, type AppFixture } from '../fixtures/app.ts';
+import { answerFirstRun, expect, phoneLater, play, test, type AppFixture } from '../fixtures/app.ts';
 
 const { db, d1 } = localDatabase();
 const SERVICE = 'https://usage.test/';
@@ -73,8 +73,31 @@ test('while the app has nowhere to send it, nobody is asked and Settings doesn�
   await expect(page.getByRole('heading', { name: 'Main menu' })).toBeVisible();
   await expect(page.getByText('Help make the app better')).toHaveCount(0);
   await page.getByRole('link', { name: 'Settings', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Live Coaching' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
   await expect(page.getByText('Help make the app better')).toHaveCount(0);
   // The desktop still counts for its own Player: `npm start -- --counts`.
   await expect.poll(() => app.rows('day_counts')).toMatchObject([{ name: 'screen:menu' }, { name: 'screen:settings' }]);
+});
+
+test('going on in a Lesson before the Coach’s words arrive is counted, and hearing them out isn’t', async ({ paired: page, app }) => {
+  const left = async () => (await app.rows<{ name: string; times: number }>('day_counts')).filter((r) => r.name.startsWith('left:')).map((r) => [r.name, r.times]);
+  const { coach } = app.app.context;
+  const ask = coach.ask;
+  await page.goto(`${app.url}/#/lesson/back-rank-mate`);
+  await page.getByRole('button', { name: 'Start the Lesson' }).click();
+  const choice = page.getByRole('region', { name: 'Your choice' });
+  const again = page.getByRole('button', { name: 'Try another move' });
+  await play(page, 'e4d3', 'Back-rank mate Lesson board');
+  await expect(choice).toContainText('You played Kxd3');
+  await expect.poll(() => app.rows('coach_calls')).toHaveLength(1);
+  await again.click();
+  expect(await left()).toEqual([]);
+
+  let asked = 0;
+  coach.ask = () => new Promise(() => void asked++);
+  await play(page, 'e4d3', 'Back-rank mate Lesson board');
+  await expect.poll(() => asked).toBe(1);
+  await again.click();
+  await expect.poll(left).toEqual([['left:lesson-turn', 1]]);
+  coach.ask = ask;
 });

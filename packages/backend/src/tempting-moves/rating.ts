@@ -10,7 +10,6 @@
 import type { RatingSite } from '@chess-coach/shared/protocol';
 import type { Db } from '../db.ts';
 import { getProfile } from '../profile.ts';
-import { DEFAULT_RATING } from './port.ts';
 
 type Table = readonly (readonly [number, number])[];
 
@@ -49,13 +48,8 @@ export interface PlayerRating {
   blitz?: number | null | undefined;
 }
 
-/** The Player's rating on the Lichess blitz scale Maia-3 learned, by the rules above. */
-export function maiaRating(player: PlayerRating): number {
-  return knownMaiaRating(player) ?? DEFAULT_RATING;
-}
-
-/** A default is fine for guessing tempting moves, but isn't a baseline for a comparison. */
-function knownMaiaRating({ rating, site, pool, blitz }: PlayerRating): number | undefined {
+/** The Player's rating on the Lichess blitz scale Maia-3 learned, by the rules above; undefined where they say 1500, which is no baseline for a comparison. */
+export function maiaRating({ rating, site, pool, blitz }: PlayerRating): number | undefined {
   if (blitz && Number.isFinite(blitz)) return site === 'chesscom' ? convert(CHESSCOM_BLITZ_TO_LICHESS_BLITZ, blitz) : Math.round(blitz);
   if (!rating || !Number.isFinite(rating)) return undefined;
   if (site === 'lichess' && (pool === 'rapid' || pool === 'blitz')) return Math.round(rating);
@@ -67,5 +61,5 @@ function knownMaiaRating({ rating, site, pool, blitz }: PlayerRating): number | 
 export function knownPlayerMaiaRating(db: Db): number | undefined {
   const profile = getProfile(db);
   const pools = db.prepare('SELECT pool, blitz FROM rating_pools WHERE id = 1').get() as { pool: string | null; blitz: number | null } | undefined;
-  return knownMaiaRating({ rating: profile.rating, site: profile.ratingSource?.site, pool: pools?.pool, blitz: pools?.blitz });
+  return maiaRating({ rating: profile.rating, site: profile.ratingSource?.site, pool: pools?.pool, blitz: pools?.blitz });
 }

@@ -1,56 +1,22 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { value, type Option } from './score.ts';
   import Icon from './Icon.svelte';
 
-  let { options, side, ontry, panel, why, pawns = $bindable() }: {
-    pawns: boolean; panel?: HTMLElement; options: Option[]; side: Side; ontry: (move: string) => void; why?: Snippet;
+  // Closed until the Player asks for it: the explanation above gives the move played and the best one.
+  let { options, side, ontry, panel, why, open = $bindable(), pawns = $bindable() }: {
+    open: boolean; pawns: boolean; panel?: HTMLElement; options: Option[]; side: Side; ontry: (move: string) => void; why?: Snippet;
   } = $props();
-  let table = $state<HTMLElement>();
   let heading = $state<HTMLHeadingElement>();
-  let raised = $state(false);
+  let table = $state<HTMLElement>();
 
-  // A short window may show only the start of the table. Give a mouse,
-  // keyboard and touch the same way to bring up all the alternatives.
-  $effect(() => {
-    const viewport = panel;
-    const title = heading;
-    const section = table;
-    if (!viewport || !title || !section) return;
-    const text = section.previousElementSibling;
-    const update = () => {
-      // A finger can leave the heading a few pixels short of the top. Bringing it up from there
-      // would look like nothing happened, so the button goes back instead.
-      raised = title.getBoundingClientRect().top <= viewport.getBoundingClientRect().top + title.offsetHeight / 2 ||
-        viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1;
-    };
-    // On a short phone, let a wrapped explanation push a partial heading
-    // completely below the fold. Count space at scrollTop 0, even mid-scroll.
-    const fit = () => {
-      if (text) {
-        const room = viewport.getBoundingClientRect().bottom - text.getBoundingClientRect().bottom - viewport.scrollTop;
-        const row = Math.max(title.offsetHeight, title.parentElement!.offsetHeight);
-        section.style.setProperty('--gap', room > 0 && room < row + 8 ? `${Math.ceil(room)}px` : '0px');
-      }
-      update();
-    };
-    fit();
-    viewport.addEventListener('scroll', update);
-    const resize = new ResizeObserver(fit);
-    resize.observe(viewport);
-    resize.observe(title);
-    if (text) resize.observe(text);
-    return () => {
-      viewport.removeEventListener('scroll', update);
-      resize.disconnect();
-    };
-  });
-
-  function jump() {
-    if (!panel || !heading) return;
-    if (raised) panel.scrollTop = 0;
-    else panel.scrollTop += heading.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+  /** The rows come into view, as many as fit under the heading. */
+  async function toggle(): Promise<void> {
+    open = !open;
+    await tick();
+    const [view, title, all] = [panel, heading, table].map((e) => e?.getBoundingClientRect());
+    if (open && panel && view && title && all) panel.scrollTop += Math.max(0, Math.min(title.top - view.top, all.bottom - view.bottom));
   }
   const unit = $derived(pawns ? 'White evaluation' : `${SIDE_NAMES[side]} chances`);
 </script>
@@ -60,17 +26,16 @@
     {#if why}<div class="why">{@render why()}</div>{/if}
     <header>
       <h2 bind:this={heading}>
-        <span>Compare moves</span>
-        <button type="button" class="jump" onclick={jump}
-          aria-label={raised ? 'Back to the move explanation' : 'Show the move comparison table'}>
-          Compare moves <Icon name="down" reverse={raised} size={15} />
+        <button type="button" class="jump" aria-expanded={open} onclick={toggle}>
+          Compare moves <Icon name="down" reverse={open} size={15} />
         </button>
       </h2>
-      <button type="button" class="units" aria-label={`Showing ${unit}. Switch to ${pawns ? 'winning chances' : 'evaluation for White'}`}
+      {#if open}<button type="button" class="units" aria-label={`Showing ${unit}. Switch to ${pawns ? 'winning chances' : 'evaluation for White'}`}
         title="Change units" onclick={() => pawns = !pawns}>
         <span class:active={!pawns}>Win %</span> / <span class:active={pawns}>Pawns</span> <Icon name="flip" size={14} />
-      </button>
+      </button>{/if}
     </header>
+    {#if open}
     <div class="ranks" class:pawns aria-hidden="true">
       {#if pawns}
         {#each [0,1,2,3] as i (i)}<span>{options[0]?.moves[i]?.number ?? ''}</span>{/each}
@@ -108,6 +73,7 @@
         <Icon name="right" size={14} />
       </button>
     {/each}
+    {/if}
   </section>
 {:else if why}
   {@render why()}
@@ -120,10 +86,8 @@
   h2 { margin: 0; font-size: 17px; font-weight: 725; letter-spacing: -.045em; }
   header { display: flex; justify-content: space-between; align-items: center; }
   header button { display: flex; gap: 5px; align-items: center; min-height: 42px; padding-left: 8px; font-size: 13px; font-weight: 470; color: var(--muted); }
-  .jump { display: none; color: var(--text); font: inherit; letter-spacing: inherit; padding: 0; }
+  .jump { color: var(--text); font: inherit; letter-spacing: inherit; padding: 0; }
   @container commentary (max-height: 720px) {
-    h2 > span { display: none; }
-    .jump { display: flex; }
     header button { min-height: 38px; }
   }
   .active { color: var(--text); font-weight: 615; }
@@ -169,14 +133,12 @@
   /* Keep both ways into the analysis in one complete row above the
      fixed buttons. The units and every move stay in the same scroll. */
   @container reading (max-height: 270px) {
-    section { margin-block-start: var(--gap); }
     .paired { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
     .paired header { display: contents; }
     .paired .why, .paired h2 { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
     .paired h2 { font-size: 15px; font-weight: 615; letter-spacing: -.025em; }
-    .paired h2 > span { display: none; }
     .paired h2::before { content: ''; height: 22px; border-left: 1px solid var(--line); }
-    .paired .jump { display: flex; flex: 1; justify-content: space-between; padding-left: 12px; }
+    .paired .jump { flex: 1; justify-content: space-between; padding-left: 12px; }
     .paired .units, .paired .ranks, .paired .option { grid-column: 1 / -1; }
     .paired .units { justify-content: end; }
   }

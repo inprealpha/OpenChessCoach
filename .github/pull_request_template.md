@@ -53,7 +53,7 @@ follow-ups. When the owner corrected you, list each lesson and where you encoded
 a lint or test, or prose. -->
 
 <!-- Preview (.claude/skills/sandbox/SKILL.md): to ask for one, add a line "Preview: on" outside this
-comment, or the "preview" label. Optional lines: "Preview seed: empty" (or many-games, no-phone), and
+comment, or the "preview" label. Optional lines: "Preview seed: empty" (or many-games), and
 "Preview coach: real" when the Coach is the change (it spends the owner's Claude usage). -->
 
 <!-- New or changed Lesson text (data/lesson-sources/): say who compared it with the owner's books

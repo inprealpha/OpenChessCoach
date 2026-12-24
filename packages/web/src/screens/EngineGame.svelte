@@ -126,7 +126,7 @@
     return () => (current = false);
   });
   $effect(() => {
-    const own = opponentFor(next, ownRating, profile.player.level);
+    const own = opponentFor(next, ownRating, profile.level);
     if (!picked) strength = own;
   });
   const whyThisOne = $derived(next?.strength === strength ? whyNextOpponent(next) : undefined);
@@ -927,6 +927,8 @@
   async function toggleLive(): Promise<void> {
     if (!game) return;
     game.live = !game.live;
+    // The next game starts the way this one was left.
+    void api.request('settings.update', { liveCoachingDefault: game.live }).catch(() => undefined);
     await persist();
   }
 

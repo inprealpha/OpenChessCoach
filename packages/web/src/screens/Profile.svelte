@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The Player Profile: level, account, rating (YourRating), how often they go wrong, Goals, questions about their play and Lesson progress.
+  // The Player Profile: level, account, rating (YourRating), how often they go wrong, questions about their play and Lesson progress.
   import { tick } from 'svelte';
   import { PLAYER_LEVELS, type PlayerLevel, type RatingSite } from '@chess-coach/shared/protocol';
   import { decisionsMade } from '@chess-coach/shared/content/course';
@@ -12,9 +12,6 @@
 
   let editing = $state(false);
   let level = $state<PlayerLevel>('beginner');
-  /** Whether a game's Review is pitched at the game's rating, when it has one (#33). */
-  let levelFromGames = $state(false);
-  let goals = $state<string[]>([]);
   let site = $state<RatingSite | ''>('');
   let username = $state('');
   let error = $state('');
@@ -58,8 +55,6 @@
   async function startEdit(atAccount = false): Promise<void> {
     if (!p) return;
     level = p.level;
-    levelFromGames = p.levelFromGames;
-    goals = p.goals.length ? [...p.goals] : [''];
     site = p.ratingSource?.site ?? '';
     username = p.ratingSource?.username ?? '';
     ratingError = '';
@@ -95,7 +90,7 @@
     try {
       // One update: the desktop reads the rating before it saves anything, so an unknown
       // username leaves the whole Player Profile as it was.
-      profile.set(await api.request('profile.update', { level, levelFromGames, goals: goals.map((g) => g.trim()).filter(Boolean), ...account }));
+      profile.set(await api.request('profile.update', { level, ...account }));
       editing = false;
     } catch (err) {
       if (!(err instanceof ApiError)) saveError = 'Could not save. Try again.';
@@ -131,23 +126,17 @@
       <p class="card muted" role="note">Your Player Profile lives on your desktop, which can’t be reached right now. You can change it once it’s back.</p>
     {/if}
     <div class="column">
-      <section class="card details" aria-label="Level, account and Goals">
+      <section class="card details" aria-label="Level and account">
         {#if editing}
           <form onsubmit={(event) => { event.preventDefault(); void save(); }}>
-            <label class="level">
-              Level
-              <select bind:value={level} aria-label="Level">
-                {#each PLAYER_LEVELS as l (l)}<option value={l}>{LEVEL_NAME[l]}</option>{/each}
-              </select>
-            </label>
-            <label class="check">
-              <input type="checkbox" bind:checked={levelFromGames} aria-describedby="profile-game-level" />
-              Pitch each Review at the game’s rating
-            </label>
-            <p class="muted small" id="profile-game-level">
-              Lichess and chess.com games record the players’ ratings. With this on, new Reviews of those games, and your Why Questions about them,
-              follow the game’s rating instead of your level.
-            </p>
+            {#if !site || p.rating === null}
+              <label class="level">
+                Level
+                <select bind:value={level} aria-label="Level">
+                  {#each PLAYER_LEVELS as l (l)}<option value={l}>{LEVEL_NAME[l]}</option>{/each}
+                </select>
+              </label>
+            {/if}
             <fieldset class="account">
               <legend>Your online account</legend>
               <p class="muted small">The Coach uses your rating to compare your moves with other players at your level. Games you finish there arrive when you open the app, starting with the last 30 days.</p>
@@ -178,17 +167,6 @@
                 <p class="error small" id="profile-rating-error" role="alert">{ratingError} Or set Site to None to save without an account.</p>
               {/if}
             </fieldset>
-            <fieldset class="goals">
-              <legend>Goals</legend>
-              {#each goals as _, i (i)}
-                <div class="row">
-                  <input bind:value={goals[i]} aria-label={`Goal ${i + 1}`} maxlength="100" />
-                  {#if i === goals.length - 1 && goals.length < 5}
-                    <button type="button" class="secondary" onclick={() => (goals = [...goals, ''])}>Add a Goal</button>
-                  {/if}
-                </div>
-              {/each}
-            </fieldset>
             <div class="actions">
               <button type="button" class="secondary" onclick={() => (editing = false)} disabled={!!saving}>Cancel</button>
               <button type="submit" disabled={!!saving}>{saving || 'Save'}</button>
@@ -198,18 +176,14 @@
         {:else}
           <p class="fact">
             <strong>Level:</strong> <span data-testid="profile-level">{LEVEL_NAME[p.level]}</span>
-            {#if p.levelFromGames}<span class="muted small">(Reviews follow the game’s rating when it has one)</span>{/if}
+            {#if p.rating !== null}<span class="muted small">(from your rating)</span>{/if}
           </p>
           <p class="fact">
             <strong>Account:</strong>
             {#if p.ratingSource}{p.ratingSource.username} ({SITE_NAME[p.ratingSource.site]}){:else}<span class="muted">not linked</span>
               <button type="button" class="link" onclick={() => startEdit(true)} disabled={api.state !== 'online'}>Link an account</button>{/if}
           </p>
-          <h2>Goals</h2>
-          {#if p.goals.length}
-            <ul aria-label="Goals">{#each p.goals as g (g)}<li>{g}</li>{/each}</ul>
-          {:else}<p class="muted">No Goals yet.</p>{/if}
-          <button type="button" class="secondary edit" onclick={() => startEdit()} disabled={api.state !== 'online'}>Edit level, account and Goals</button>
+          <button type="button" class="secondary edit" onclick={() => startEdit()} disabled={api.state !== 'online'}>{p.rating === null ? 'Edit level and account' : 'Edit account'}</button>
         {/if}
       </section>
 
@@ -282,7 +256,6 @@
     font: 500 .75rem var(--mono); color: var(--muted); letter-spacing: .04em;
     text-transform: uppercase; min-width: 4rem;
   }
-  .fact .small { flex-basis: 100%; padding-bottom: 10px; }
   .rate strong { font-size: 1.15rem; }
   .browse { margin-top: 0; }
   .browse + p { margin-top: 0; }
@@ -294,25 +267,18 @@
   button { min-height: var(--tap); border-radius: 13px; padding-inline: 13px; font-size: .9375rem; }
   .edit { width: 100%; margin-top: 14px; }
   .level { justify-content: space-between; }
-  .profile label.check {
-    display: flex; align-items: start; gap: 12px; min-height: var(--tap); cursor: pointer;
-    font-weight: 600; line-height: 1.24; letter-spacing: -.022em; padding: 15px 0 6px;
-  }
-  .check input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--text); cursor: pointer; }
-  .check + .muted { margin: 0 0 0 32px; }
   fieldset { min-width: 0; border: 0; padding: 0; margin: 22px 0 0; }
+  fieldset:first-child { margin-top: 0; }
   legend { float: left; width: 100%; }
   legend + * { clear: both; }
   .account .muted { padding-top: 10px; margin: 0; }
   .login { display: grid; grid-template-columns: minmax(7.6rem, 36%) minmax(0, 1fr); gap: 9px; margin-top: 10px; }
   .login label { display: grid; gap: 4px; min-width: 0; font-size: .875rem; font-weight: 570; }
-  .login input, .row input, select { min-height: var(--tap); min-width: 0; font-size: 1rem; font-weight: 450; letter-spacing: -.015em; }
+  .login input, select { min-height: var(--tap); min-width: 0; font-size: 1rem; font-weight: 450; letter-spacing: -.015em; }
   .login input, .login select { width: 100%; }
   input[aria-invalid='true'] { border-color: var(--danger); }
-  .row, .actions { display: flex; gap: 9px; padding-top: 10px; }
-  .row input, .actions button { flex: 1; }
-  .row button { font-size: .89rem; }
-  .actions { margin-top: 18px; border-top: 2px solid var(--text); padding-top: 14px; }
+  .actions { display: flex; gap: 9px; margin-top: 18px; border-top: 2px solid var(--text); padding-top: 14px; }
+  .actions button { flex: 1; }
   @media (max-width: 360px) {
     .profile { padding-inline: 12px; }
     h2, legend, .level { font-size: 1.125rem; }

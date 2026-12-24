@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { INITIAL_FEN, legalMoves, moveLabel, playLine, playUci, turnOf } from '../../packages/shared/src/chess.ts';
 import { decisions, type LessonData } from '../../packages/shared/src/content/lessons.ts';
 import type { PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
-import { coachIdle, coachPanel, expect, fenOf, finishedReview, play, resign, square, test } from '../fixtures/app.ts';
+import { bothSides, coachIdle, coachPanel, expect, fenOf, finishedReview, play, resign, square, test } from '../fixtures/app.ts';
 
 const REVIEW = 'Review board';
 
@@ -36,8 +36,8 @@ test.describe('the Review board', () => {
     const back = paired.getByRole('button', { name: 'Back to Review' });
     await expect(back).toHaveCount(0);
     // The Player moves for both sides here; replies have their own tests.
-    await paired.getByRole('button', { name: 'Review options' }).click();
-    await paired.getByRole('menuitem', { name: 'Auto reply · On' }).click();
+    await bothSides(paired);
+    await expect(board).toHaveAttribute('data-fen', bxf7.fenBefore);
 
     // The Engine's better move, axb4, played on the board: a variation from 10… dxe4, graded by the browser's Engine.
     await play(paired, 'a3b4', REVIEW);

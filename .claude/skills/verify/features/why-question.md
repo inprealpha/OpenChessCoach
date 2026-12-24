@@ -27,7 +27,10 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
   rest.
 - `coach_calls` has one row per call with `job: why`, the brief (under 3,500 characters) and the model.
 - In the browser, the scripted non-Engine arrow never appears on the board (`board.spec.ts`).
-- The brief's `winningChances` are the numbers the Winning Chances bar shows either side of the
+- The brief has `winningChances` only when the question, or a Wish, asks for a number ("what are my
+  winning chances?", "how much did it cost?"). Otherwise `move.standing` says who stands better in a
+  word ("White is better"), and neither is there where the screen hides the bar (`coach.test.ts`).
+- Those `winningChances` are the numbers the Winning Chances bar shows either side of the
   move, and the fake Coach repeats them ("Before it, White’s winning chances: 54%. After it, …").
   On the Board they are the Engine's best line in each position: 54% and 54% around 3. Bc4
   (`board.spec.ts`). From a Review the request carries `gameId`, and the desktop scores both
@@ -56,8 +59,16 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
   does a game that isn't the Player's. What they type is an ordinary Why Question: one row in
   `coach_calls` with their words in `question`. Once they have asked about the move, the
   plain placeholder is back. Sending the box empty still asks why
-  (`own-thought.spec.ts`). The `why` instructions tell the Coach to answer that thought first, from
-  the facts, and to end with one question to ask before such a move; only a real Coach shows that.
+  (`own-thought.spec.ts`). A second chance that is over asks the same (`second-chances.md`). The `why` instructions tell the Coach to answer that thought first, from
+  the facts, and to end with the better move; only a real Coach shows that.
+
+- **A Wish (ADR 0031).** When the Coach finds a way of being taught in the typed message, its answer ends with
+  "Always answer like this?", the Player's words, `Always` and `Just this time`. Script it with
+  `$C coach script --reply '{"text":"…","wish":"short answers please"}'` and type those words in the question: words
+  the Player didn't write are never offered. `Always` adds the line to `wishes` in `settings`
+  (`$C db get settings`), and the next brief of a Why Question or a Review moment carries it in `wishes`, with
+  the game's `opening`. Settings lists the lines under `How the Coach teaches you`, adds and deletes them
+  (`wishes.spec.ts`, `wishes.test.ts`).
 
 ## Gotchas
 

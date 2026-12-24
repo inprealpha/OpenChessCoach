@@ -404,7 +404,7 @@ it('gives a device what it needs to go on alone: the same choice, and the same a
   const { app, c } = await scanned();
   const { positions, ...rest } = await c.request('chances.keep', {});
   const next = await c.request('chances.next', {});
-  expect(rest).toEqual({ now: app.clock.now().getTime(), fixed: 0, games: 1, answered: next.answered });
+  expect(rest).toEqual({ now: app.clock.now().getTime(), fixed: 0, games: 1, answered: next.answered, everTried: 0 });
   const waiting = positions.map((k) => ({ ...k, position: k.chance.position, game: k.chance.gameId, ply: k.chance.ply, times: k.chance.games, inReach: true }));
   expect(chooseToday(waiting, rest.now).next!.chance).toEqual(next.chance);
   expect(positions.map((k) => k.chance.ply).sort()).toEqual([21, 23]);

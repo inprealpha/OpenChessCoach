@@ -96,12 +96,8 @@ Maia-3's code is AGPL-3.0, and its weights have no licence of their own; the mod
 - Maia2 (MIT) is the fallback choice if the AGPL becomes a problem. It is almost as good, and its top three match Maia-3's.
 - Building this changes the brief, the guard and the Coach's instructions, so it waits until the Think Deeper PR merges.
 
-## Amendment: a game's own ratings (#33)
+## Amendment: whose game it is (#33)
 
-A game from Lichess or chess.com records each player's rating for that game. The Player Profile has a checkbox next to the level, "Pitch each Review at the game's rating", off by default. With it on, a game's Review, and a Why Question about it, is pitched at the rating the game gives the side the Review follows (its band, as `bandFor` reads a rating), and Maia-3 reads the same game's ratings:
+A Review and a Why Question speak to the level and rating in the Player Profile, and Maia-3 reads that rating for both sides. A checkbox once pitched them at the rating the game's record gave instead. It was off by default, and it is gone: with real pairs of an account's rating and a game's, a reader couldn't tell the answers apart often enough (15.5 of 30 on Haiku, 19 of 30 on Opus, where chance gives 15 and 20 was the mark).
 
-- The side's rating goes through the rules above, with the pool read from the game: Lichess names it in its Event ("Rated Blitz game"), and otherwise each site's rule on the time control gives it (the base time plus 40 times the increment: on Lichess under 480 seconds is blitz and under 1500 rapid; on chess.com under 600 is blitz and from 600 rapid). A blitz rating is used as the blitz rating, so a chess.com blitz game converts. A classical, bullet or daily game's rating doesn't convert soundly: the owner's own game then falls back on the Profile's rating, as with the checkbox off, and anyone else's gets 1500.
-- The opponent's rating is the game's too, through the same rules, so Maia-3 no longer takes it as the Player's for that game.
-- A game without a rating for the side, an Engine Game, or the checkbox off: the Player Profile's level and rating, as before.
-
-The checkbox costs nothing: it changes only the brief's level and rating and the numbers Maia-3 reads. A game the owner didn't play (one from the site their linked account is on that names neither side by it, such as a friend's games fetched by username) is told about by colour, "White" or "Black", never "you": its Review records that it isn't about the Player, and still says so if the account changes later. A saved Review keeps the pitch it was made with; a new Review, or a Why Question, uses the checkbox as it is then.
+A game the owner didn't play (one from the site their linked account is on that names neither side by it, such as a friend's games fetched by username) is told about by colour, "White" or "Black", never "you": its Review records that it isn't about the Player, and still says so if the account changes later.

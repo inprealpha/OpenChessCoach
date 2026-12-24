@@ -270,7 +270,6 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
       moveUci: uciOf(ITALIAN_BEFORE_BC4, 'Bc4'),
       lesson: { lessonId: lesson.id, opening: lesson.name, notes: node?.notes?.text ?? '', popularity: (node?.popular.casual ?? []).map((p) => ({ san: p.san, percent: p.percent })) },
       lessonFocus: focusOf(lesson, lesson.parts[0]),
-      opening: lesson.name,
     }),
   });
 

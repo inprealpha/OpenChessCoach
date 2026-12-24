@@ -23,13 +23,10 @@ the order. `#/lessons?track=<track>` opens the catalogue at a track. Play it out
     `Start <name>` or `Resume <name>`. When every Lesson is complete it says "You have done every
     Lesson." The choice is `suggestNext` in `packages/shared/src/content/course.ts`: the Lesson
     most recently started and not finished; else the first in the course order whose prior
-    knowledge is complete; a Player whose band is casual or club skips the beginner Lessons and
+    knowledge is complete; a casual or club Player skips the beginner Lessons and
     counts them as known, except the three `HABITS` (Spot the threat, Blunder check, Checks, captures and
-    threats), which come first for them: "This is most of what sets stronger players apart." (`course.test.ts`). The band is `bandFor(level, rating)`, as for the
-    popularity tables: a linked rating's band wins over the Player Profile level, so a casual Player
-    rated under 1400 starts with the beginner Lessons (`lesson.spec.ts`, "a casual Player whose
-    linked rating is under 1400 …"), and the card says why: "Your rating on Lichess is under
-    1400, so the beginner Lessons come first." Like every screen, the catalogue opens at its top
+    threats), which come first for them: "This is most of what sets stronger players apart." (`course.test.ts`). A linked rating gives the level
+    (`bandFor`), so a Player who chose Casual and is rated under 1400 starts with the beginner Lessons (`lesson.spec.ts`). Like every screen, the catalogue opens at its top
     when reached from another one (first run's `Start with this Lesson`, `first-run.spec.ts`).
   - Browser Back from a Lesson restores focus to the card that opened it.
   - The navigation `Tracks`: a link per track ("Themes", "2 of 6 complete") that scrolls to the

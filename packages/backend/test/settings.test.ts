@@ -112,7 +112,7 @@ describe('an update from a version with a model for each Coach job', () => {
     for (const [quality, model] of [['thrifty', 'haiku'], ['balanced', 'sonnet'], ['best', 'opus']] as const) {
       const models = { ...MODELS, 'review-moment': model, why: model, 'lesson-turn': model };
       const { settings, rows } = updated({ models, thinkDeeper: false, reviewOverview: false, liveCoachingDefault: false });
-      expect(settings).toEqual({ coachProvider: 'claude', quality, liveCoachingDefault: false, tunnelEnabled: false });
+      expect(settings).toEqual({ coachProvider: 'claude', quality, liveCoachingDefault: false, tunnelEnabled: false, wishes: [] });
       expect(rows).toEqual({ quality: JSON.stringify(quality), liveCoachingDefault: 'false' });
     }
   });
@@ -131,7 +131,7 @@ describe('an update from a version with a model for each Coach job', () => {
     const models = { 'review-moment': 'default', why: 'gpt-6.1-terra', 'lesson-turn': 'default', hint: 'default', live: 'default' };
     const haiku = { ...MODELS, 'review-moment': 'haiku', why: 'haiku', 'lesson-turn': 'haiku' };
     expect(updated({ coachProvider: '"codex"', models, 'models:claude': haiku })).toEqual({
-      settings: { coachProvider: 'codex', quality: 'thrifty', liveCoachingDefault: true, tunnelEnabled: false },
+      settings: { coachProvider: 'codex', quality: 'thrifty', liveCoachingDefault: true, tunnelEnabled: false, wishes: [] },
       rows: { coachProvider: '"codex"', quality: '"thrifty"' },
     });
     expect(updated({ coachProvider: '"codex"', models }).rows).toEqual({ coachProvider: '"codex"' });

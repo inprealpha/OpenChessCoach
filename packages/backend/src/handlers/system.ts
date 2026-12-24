@@ -3,12 +3,12 @@ import { PROTOCOL_VERSION } from '@chess-coach/shared/protocol';
 import { AppError } from '../errors.ts';
 import { systemPromptWarning } from '../firewall.ts';
 import { pairUrl, qrSvg } from '../network.ts';
-import { askAgain, phoneStatus, remindLater } from '../phone.ts';
+import { phoneStatus } from '../phone.ts';
 import { getSettings, updateSettings } from '../settings.ts';
 import type { HandlerMap } from './index.ts';
 
 export const systemHandlers: HandlerMap<
-  'hello' | 'app.stop' | 'pairing.info' | 'pairing.reset' | 'pairing.remindLater' | 'settings.get' | 'settings.update' | 'tempting.retry' | 'tempting.status'
+  'hello' | 'app.stop' | 'pairing.info' | 'pairing.reset' | 'settings.get' | 'settings.update' | 'tempting.retry' | 'tempting.status'
 > = {
   hello: async (req, { app, device }) => {
     // Only towards a phone or tablet: an iPad that paired as a Mac before the app told them apart
@@ -47,15 +47,13 @@ export const systemHandlers: HandlerMap<
       tunnel,
       tunnelPairUrl,
       tunnelQrSvg: tunnelPairUrl ? await qrSvg(tunnelPairUrl) : null,
-      phone: phoneStatus(app.db, app.clock),
+      phone: phoneStatus(app.db),
       systemPrompt: systemPromptWarning() ?? null,
     };
   },
 
   'pairing.reset': async (_req, { app, device, setToken }) => {
-    const hadPhone = phoneStatus(app.db, app.clock).paired;
     const { token } = app.pairing.reset(device.name);
-    if (hadPhone) askAgain(app.db);
     if (!token) throw new AppError('internal', 'Could not issue a new token.');
     setToken(token);
     app.revalidate();
@@ -63,8 +61,6 @@ export const systemHandlers: HandlerMap<
     app.log('Pairing was reset: every other device must scan the new QR code.');
     return { token };
   },
-
-  'pairing.remindLater': async (req, { app }) => remindLater(app.db, app.clock, req.never === true),
 
   'settings.get': async (_req, { app }) => app.coach.settings(),
 

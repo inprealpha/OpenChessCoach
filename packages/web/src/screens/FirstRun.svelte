@@ -1,31 +1,27 @@
 <script lang="ts">
   // First run: where the Player plays online comes first, because their own games are the best thing
   // the app has to show them. A Lichess or chess.com username gives the rating, the rating gives the
-  // level, and their games come in at once. "I don't play online" asks for a level instead, with a
-  // few Goals. A desktop with no phone paired then asks for the phone, which the Player can put off,
-  // while their games arrive.
+  // level, and their games come in at once. "I don't play online" asks for a level instead. A desktop
+  // with no phone paired then asks for the phone, which the Player can put off, while their games arrive.
   import { tick } from 'svelte';
   import { suggestNext } from '@chess-coach/shared/content/course';
-  import { BANDS, bandFor } from '@chess-coach/shared/content/lessons';
+  import { BANDS } from '@chess-coach/shared/content/lessons';
   import { PLAYER_LEVELS, type CoachProviderInfo, type CoachSelection, type PlayerLevel, type PlayerProfile, type RatingSite } from '@chess-coach/shared/protocol';
   import ShareUsage from '../components/ShareUsage.svelte';
   import PhonePairing from '../components/PhonePairing.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
-  import { foldOpen, rememberFold } from '../lib/folds.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
   import { phone } from '../lib/phone.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { onPhoneOrTablet } from '../lib/this-device.ts';
-  import Icon from '../score/Icon.svelte';
 
   const LEVEL_TEXT: Record<PlayerLevel, { name: string; description: string }> = {
     beginner: { name: 'Beginner', description: 'I know how the pieces move.' },
     casual: { name: 'Casual', description: 'I play now and then and know some basics.' },
     club: { name: 'Club', description: 'I play regularly and know some opening theory.' },
   };
-  const SUGGESTED = ['Stop blundering pieces', 'Learn the Italian Game', 'Learn the Caro-Kann Defence'];
   const SITES: { site: RatingSite; name: string }[] = [
     { site: 'lichess', name: 'Lichess' },
     { site: 'chesscom', name: 'chess.com' },
@@ -36,7 +32,6 @@
     level?: PlayerLevel;
     site?: RatingSite | '';
     username?: string;
-    goals?: string[];
     step?: string;
   }
 
@@ -67,20 +62,10 @@
   let level = $state<PlayerLevel>(
     draft.level && (PLAYER_LEVELS as readonly string[]).includes(draft.level) ? draft.level : (profile.profile?.level ?? 'beginner'),
   );
-  /**
-   * Where the Lessons start for the level chosen above: a casual or club Player skips the beginner
-   * ones, unless a rating linked before says otherwise (ADR 0012).
-   */
-  const firstLesson = $derived(suggestNext(lessonCatalogue, profile.profile?.lessons ?? [], { level, rating: profile.profile?.rating ?? null })?.lesson);
+  /** Where the Lessons start for the level chosen above: a casual or club Player skips the beginner ones (ADR 0012). */
+  const firstLesson = $derived(suggestNext(lessonCatalogue, profile.profile?.lessons ?? [], level)?.lesson);
   let site = $state<RatingSite | ''>(draft.site === 'lichess' || draft.site === 'chesscom' ? draft.site : '');
   let username = $state(typeof draft.username === 'string' ? draft.username : '');
-  let goals = $state<string[]>(
-    Array.isArray(draft.goals) && draft.goals.length && draft.goals.every((g) => typeof g === 'string')
-      ? [...draft.goals]
-      : profile.profile?.goals.length
-        ? [...profile.profile.goals]
-        : [''],
-  );
   let error = $state('');
   /** Why the site couldn't give a rating: shown under the Username box, which it is about. */
   let ratingError = $state('');
@@ -88,20 +73,11 @@
   let siteBusy = $state(false);
   let usernameBox = $state<HTMLInputElement>();
   let busy = $state(false);
-  const ideas = $derived(SUGGESTED.filter((idea) => !goals.includes(idea)));
-  let moreIdeas = $state(foldOpen('first-run-ideas', false));
-  let goalFields = $state<HTMLFieldSetElement>();
-
-  async function addGoal(): Promise<void> {
-    goals = [...goals, ''];
-    await tick();
-    goalFields?.querySelectorAll('input')[goals.length - 1]?.focus();
-  }
 
   $effect(() => {
     if (setUpBefore) return;
     try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ level, site, username, goals, step }));
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ level, site, username, step }));
     } catch {
       // Ignore restricted storage.
     }
@@ -111,7 +87,7 @@
   const signedIn = $derived(!setUpBefore && api.coach.provider === 'off' ? (api.coachProviders ?? []).filter((p) => p.available) : []);
   /** Those the Player was asked about, kept once one is chosen. */
   let coaches = $state<CoachProviderInfo[]>([]);
-  const phoneAsked = $derived(!onPhoneOrTablet && (step === 'phone' || phone.info?.phone.remind === true));
+  const phoneAsked = $derived(!onPhoneOrTablet && (step === 'phone' || phone.info?.phone.paired === false));
   /** What is asked after the first questions, so the steps are numbered. */
   const later = $derived([...(coaches.length || signedIn.length ? ['coach'] : []), ...(phoneAsked ? ['phone'] : [])]);
   let coachHeading = $state<HTMLHeadingElement>();
@@ -156,12 +132,6 @@
     clearDraft();
     router.go(destination);
     void profile.load();
-  }
-
-  async function putPhoneOff(): Promise<void> {
-    busy = true;
-    await phone.later();
-    leave();
   }
 
   /**
@@ -219,7 +189,7 @@
     siteBusy = false;
   }
 
-  /** Links the account, and takes the level from its rating. */
+  /** Links the account, whose rating gives the level. */
   async function link(e: SubmitEvent): Promise<void> {
     e.preventDefault();
     const name = username.trim();
@@ -232,8 +202,7 @@
     destination = 'menu';
     await save(async () => {
       try {
-        const linked = await api.request('profile.update', { rating });
-        return await api.request('profile.update', { level: bandFor(level, linked.rating) });
+        return await api.request('profile.update', { rating });
       } catch (err) {
         if (!(err instanceof ApiError) || err.code === 'offline') throw err;
         siteBusy = err.code === 'rate-limited' || err.code === 'site-unreachable';
@@ -252,7 +221,7 @@
   async function finish(next: string): Promise<void> {
     destination = next;
     const account = siteBusy && site ? { rating: { site, username: username.trim(), later: true } } : {};
-    await save(() => api.request('profile.update', { level, goals: goals.map((g) => g.trim()).filter(Boolean), ...account }));
+    await save(() => api.request('profile.update', { level, ...account }));
   }
 </script>
 
@@ -302,7 +271,8 @@
           <p>Carry on there, or here.</p>
           <button type="button" bind:this={continueButton} onclick={leave} disabled={busy}>Continue here</button>
         {:else}
-          <button type="button" class="secondary" onclick={putPhoneOff} disabled={busy}>I’ll do it later</button>
+          <button type="button" class="secondary" onclick={leave}>I’ll do it later</button>
+          <p class="muted">The code is in Settings too.</p>
         {/if}
       </div>
     </section>
@@ -391,37 +361,6 @@
     </div>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
 
-    <fieldset class="card goals" bind:this={goalFields}>
-      <legend>Your Goals <span class="meta">Optional</span></legend>
-      {#each goals as _, i (i)}
-        <div class="row">
-          <input bind:value={goals[i]} placeholder={i === 0 ? 'Learn the Italian Game' : `Goal ${i + 1}`} aria-label={`Goal ${i + 1}`} maxlength="100" />
-          {#if goals.length === 1}
-            <button type="button" class="secondary" onclick={addGoal}>Add a Goal</button>
-          {:else}
-            <button type="button" class="secondary remove" onclick={() => (goals = goals.filter((__, j) => j !== i))} aria-label={`Remove Goal ${i + 1}`}>
-              <Icon name="close" />
-            </button>
-          {/if}
-        </div>
-      {/each}
-      {#if goals.length < 5}
-        <div class="ideas">
-          {#if goals.length > 1}<button type="button" class="secondary" onclick={addGoal}>Add a Goal</button>{/if}
-          {#each ideas as idea, i (idea)}
-            {#if i === 1}
-              <button type="button" class="link" aria-expanded={moreIdeas} onclick={() => {
-                moreIdeas = !moreIdeas;
-                rememberFold('first-run-ideas', moreIdeas);
-              }}>{moreIdeas ? 'Fewer ideas' : '+ More ideas'}</button>
-            {/if}
-            {#if i === 0 || moreIdeas}
-              <button type="button" class="link" onclick={() => (goals = [...goals.filter(Boolean), idea])}>+ {idea}</button>
-            {/if}
-          {/each}
-        </div>
-      {/if}
-    </fieldset>
     {#if !siteBusy}<button type="button" class="link back" onclick={() => ask('where')}>I play on Lichess or chess.com</button>{/if}
     {@render privacy()}
   {/if}
@@ -459,21 +398,14 @@
   .where { display: grid; gap: 12px; }
   .where .option { min-height: 58px; }
   .username { display: grid; gap: 6px; font-size: .9rem; font-weight: 600; }
-  .username input, .row input {
+  .username input {
     min-width: 0; width: 100%; min-height: var(--tap); font-size: 1rem; font-weight: 450;
     padding-inline: 11px;
   }
   .where .actions { margin-top: 4px; }
   input::placeholder { color: var(--muted); opacity: 1; }
   input[aria-invalid='true'] { border-color: var(--danger); }
-  .row { display: flex; gap: 9px; padding-top: 9px; }
-  .goals legend + .row { padding-top: 12px; }
-  .row input { flex: 1; }
   button { border-radius: 13px; min-height: var(--tap); padding: 8px 13px; font-size: .9375rem; }
-  .row button, .ideas button { font-size: .89rem; }
-  button.remove { display: grid; place-items: center; width: var(--tap); padding: 0; }
-  .ideas { display: flex; align-items: center; flex-wrap: wrap; column-gap: 16px; padding-top: 2px; }
-  .ideas:has(.secondary) { padding-top: 9px; }
   button.link { background: none; color: var(--accent); border-radius: 0; padding: 0; }
   button.link:hover { text-decoration: underline; }
   .back { justify-self: start; align-self: start; }

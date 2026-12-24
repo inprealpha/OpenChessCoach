@@ -6,7 +6,7 @@ It is, in positions several players of one rating reached in 51 million games on
 
 So we decided:
 
-1. **"About 6 in 10 players at your level go wrong here too."** It stands beside the Player's own Mistake or Blunder, after the reason, in a Review and in a second chance that is over. Before that it would say that the Player went wrong, which a second chance keeps back (ADR 0019).
+1. **"About 6 in 10 players at your level go wrong here too."** It stands beside the Player's own Mistake or Blunder: once in a Review, at the key moment where most go wrong, after the reason and the better move (ADR 0030), and in a second chance that is over. Before that it would say that the Player went wrong, which a second chance keeps back (ADR 0019).
 2. **Only where about half or more do.** That is about three mistakes in ten. Elsewhere the app is silent.
 3. **It never says that few go wrong.** That is just as true: where the estimate was under one in ten, 6 in 100 did. But of six kinds of made-up player who read different wordings, the discouraged ones took every version of it as an insult, and a Player can do nothing with it.
 4. **The estimate is corrected before it is said**, by one straight line fitted on half of the positions and checked on the other half. The highest group ran past its own words, so it says "At least 8 in 10".

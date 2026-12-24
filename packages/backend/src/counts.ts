@@ -22,6 +22,16 @@ const WEEKS = 4;
  */
 export type WeekCounts = { days: number } & Record<CountName, number>;
 
+/** In `day_counts`: the Player went on in a Lesson before the Coach's words about their move had arrived. */
+export const LEFT_LESSON = 'left:lesson-turn';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+/** The Player's date at a day's start, which is 4 in the morning. */
+export const dateOf = (start: number) => {
+  const d = new Date(start);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
 const between = (at: string) => `${at} >= ? AND ${at} < ?`;
 
 export function countsBetween(db: Db, from: string, to: string): WeekCounts {
@@ -36,6 +46,9 @@ export function countsBetween(db: Db, from: string, to: string): WeekCounts {
     ['puzzle_attempts', 'attempted_at'], ['coach_calls', 'at'], ["games WHERE kind = 'engine' AND", 'imported_at'],
   ].flatMap(([table, at]) => all<{ at: string }>(db, `SELECT ${at} AS at FROM ${table}${table!.endsWith('AND') ? '' : ' WHERE'} ${between(at!)}`, from, to));
   const copies = copiesOf(db);
+  const lessonWordsLeft = one<{ n: number }>(
+    db, 'SELECT COALESCE(SUM(times), 0) AS n FROM day_counts WHERE name = ? AND day >= ? AND day < ?', LEFT_LESSON, dateOf(Date.parse(from)), dateOf(Date.parse(to)),
+  )!.n;
   const why = `coach_calls WHERE job = 'why' AND ${between('at')}`;
   return {
     days: new Set(done.map((r) => day(r.at))).size,
@@ -48,6 +61,9 @@ export function countsBetween(db: Db, from: string, to: string): WeekCounts {
     found: n(`chance_tries WHERE first = 1 AND grade IN ('Best', 'Good') AND ${between('at')}`),
     lessonsFinished: n(`lesson_progress WHERE completed = 1 AND ${between('updated_at')}`),
     lessonsPartWay: n(`lesson_progress WHERE completed = 0 AND ${between('updated_at')}`),
+    // A call the Player left isn't in the log.
+    lessonWords: n(`coach_calls WHERE job = 'lesson-turn' AND raw_reply IS NOT NULL AND ${between('at')}`) + lessonWordsLeft,
+    lessonWordsLeft,
     puzzles: n(`puzzle_attempts WHERE ${between('attempted_at')}`),
     questions: n(why),
     aboutMistakes: n(`${why} AND json_extract(brief, '$.move.grade') IN ('Mistake', 'Blunder')

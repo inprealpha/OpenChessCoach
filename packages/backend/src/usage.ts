@@ -5,7 +5,7 @@ import type { CoachSelection } from '@chess-coach/shared/protocol';
 import { practiceDay } from '@chess-coach/shared/second-chance';
 import { COUNT_NAMES, dayLines, isScreen, systemOf, type CountName, type DayOfUse, type Screen, type UsageSharing } from '@chess-coach/shared/usage';
 import type { Clock } from './clock.ts';
-import { countsBetween } from './counts.ts';
+import { countsBetween, dateOf, type LEFT_LESSON } from './counts.ts';
 import { all, getMeta, setMeta, type Db } from './db.ts';
 import { phoneStatus } from './phone.ts';
 import { getProfile } from './profile.ts';
@@ -37,15 +37,8 @@ export function usageAddress(env: NodeJS.ProcessEnv = process.env): string {
   return env.CHESS_COACH_USAGE_URL ?? USAGE_ADDRESS;
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-/** The Player's date at a day's start, which is 4 in the morning. */
-const dateOf = (start: number) => {
-  const d = new Date(start);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
-
-/** Adds one to a day's count of something that no table of its own shows: `screen:menu`, `failed:coach.ask`. */
-export function countToday(db: Db, clock: Clock, name: `screen:${Screen}` | `failed:${string}`): void {
+/** Adds one to a day's count of something that no table of its own shows: `screen:menu`, `failed:coach.ask`, `left:lesson-turn`. */
+export function countToday(db: Db, clock: Clock, name: `screen:${Screen}` | `failed:${string}` | typeof LEFT_LESSON): void {
   const now = clock.now();
   db.prepare(
     `INSERT INTO day_counts (day, name, times, last_at) VALUES (?, ?, 1, ?)
@@ -98,7 +91,7 @@ export class Usage {
       id, day, app: this.#version, system: systemOf(process.platform),
       coach: this.#coach(),
       linked: Boolean(getProfile(this.#db).ratingSource),
-      phone: phoneStatus(this.#db, this.#clock).paired,
+      phone: phoneStatus(this.#db).paired,
       counts, screens: Object.fromEntries(screens),
       last: (screens.at(-1)?.[0] as Screen | undefined) ?? null,
       failed: Object.fromEntries(named('failed:')),

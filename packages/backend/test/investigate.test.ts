@@ -1,7 +1,7 @@
 // The Coach investigating a Why Question (ADR 0028): the app looks at the line the question names
 // before the Coach is asked, the Coach may ask a little more, and the code holds it to its limits
 // whatever it asks for.
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MAX_ENGINE_QUESTIONS, MAX_REFUSED_QUESTIONS, type EngineAnswer, type EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRequest } from '@chess-coach/shared/coach/types';
 import { EngineTool, type EngineToolOptions } from '../src/coach/engine-tool.ts';
@@ -152,6 +152,16 @@ describe('the Coach’s limits, whatever it asks for', () => {
     expect(stopped()).toBe(1);
     expect(tool.exhausted).toBe(true);
     expect((await tool.ask({ line: ['Nf3'] })).refused).toBe(true);
+  });
+
+  it('counts the time as used up when the timer ends a search early by the clock', async () => {
+    const { tool, searches } = toolOn({ engineMs: 40 }, 5_000);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
+    onTestFinished(() => clock.mockRestore());
+    await tool.ask({ line: ['exd5'] });
+    expect(tool.exhausted).toBe(true);
+    expect((await tool.ask({ line: ['Nf3'] })).refused).toBe(true);
+    expect(searches()).toBe(1);
   });
 
   it('takes no question once it is time to write the answer', async () => {

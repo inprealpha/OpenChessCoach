@@ -18,6 +18,9 @@ mistakes again`, or `#/second-chances`.
   gives two in a day's five, its earlier move comes first, because the later position shows it.
 - **The question.** The position before the Player's move, facing the Player's side, with the opponent and
   the opening. It doesn't say what was played, how big the mistake was, or what the answer is.
+- **How it works is said at first only.** On the first five positions a Player ever tries (`everTried` in
+  `chances.next`), the screen says that more than one move may work, that they may have played it well, that a move can be taken
+  back, and that the answer comes after a move. After that these lines are gone, and so is the bar at the foot until there is something to press.
 - **The best answer** (ADR 0022). After the Player's move, right or wrong, the screen says `Now play Black's best answer.` and the
   opponent's pieces move. `Take it back` returns to the question, and nothing is recorded. The answer brings the
   verdict, which says whether it was the best one, as good, or what the opponent has instead. The `chance_tries` row keeps
@@ -33,6 +36,11 @@ mistakes again`, or `#/second-chances`.
   through. `Show me` gives the answer, once a move was tried.
 - **Afterwards** the board is free to explore, the game's own move and the best one are named, and
   the Ask box asks the Coach.
+- **The Player's idea.** With a Coach on, the answered position asks `What was your idea with Bg5?`, about the move
+  that just failed or else the game's own, and the Ask box starts the sentence (`why-question.md`). On a phone the button
+  says `Say why`, and the question heads the Ask box. Sending puts that move on the board and asks the Coach about it. It is gone once the Player has asked
+  anything, or steps the board elsewhere. A position they held, solved at once, has no such move, so nothing is asked
+  (`own-thought.spec.ts`).
 - **Playing on.** Solved with a move that leaves the Player a piece or more ahead (and no mate within
   three moves), the position offers `Play on from here` after the reasons. It opens the Engine Game's start form with that position (`engine-game.md`).
 - **One game before its Review** (ADR 0017). `#/review/<gameId>` of a game with no Review says how many

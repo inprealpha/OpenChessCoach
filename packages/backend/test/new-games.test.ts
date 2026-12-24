@@ -451,7 +451,7 @@ describe('the past year, for the Player’s rating', () => {
   });
 });
 
-it('links an account the site can’t be asked about now, and brings its rating with the first games', async () => {
+it('links an account the site can’t be asked about now, and brings its rating, which gives the level, with the first games', async () => {
   const site = lichess([{ id: 'aaaaaaa1', at: NOW - DAY }]);
   const app = await instance({ seed: 'empty', fetch: site.fetch });
   const phone = await client(app);
@@ -466,7 +466,7 @@ it('links an account the site can’t be asked about now, and brings its rating 
   site.down = undefined;
   app.clock.advance(5 * MINUTE);
   expect((await phone.request('games.new', { look: true })).arrived).toBe(1);
-  expect(await phone.request('profile.get', {})).toMatchObject({ level: 'club', rating: 1500, ratingSource: rating });
+  expect(await phone.request('profile.get', {})).toMatchObject({ level: 'casual', rating: 1500, ratingSource: rating });
 });
 
 it('never links a username the site doesn’t know, also when asked to link it later', async () => {

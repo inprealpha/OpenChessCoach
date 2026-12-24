@@ -13,7 +13,7 @@ import { asksReply, CHANCE_RULES, chooseToday, DANGER, freshFor, isOpen, isSameT
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
-import { ownersGame } from './game-pitch.ts';
+import { ownersGame } from './game-record.ts';
 import { getGame, listGames } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
 import { guessAt, howCommon, shareWrong } from './how-common.ts';
@@ -149,6 +149,7 @@ export function nextChance(app: AppContext, { more = false, gameId, position }: 
     scan,
     rate: mistakeRate(games.flatMap((g) => counts.get(g.id) ?? [])),
     answered: answered(known, new Set(games.map((g) => g.id))),
+    everTried: everTried(db),
   };
 }
 
@@ -172,8 +173,11 @@ export function keepChances({ db, clock }: AppContext): KeptChances {
     fixed: known.filter(done).length,
     games: games.size,
     answered: answered(known, games),
+    everTried: everTried(db),
   };
 }
+
+const everTried = (db: Db) => one<{ n: number }>(db, 'SELECT count(DISTINCT position) AS n FROM chance_tries')!.n;
 
 /** Positions the Player could try now, from their newest game back. */
 export function toTry({ db, clock }: AppContext): { gameId: number; ply: number; position: string }[] {

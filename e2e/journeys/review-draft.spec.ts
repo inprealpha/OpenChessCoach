@@ -98,7 +98,7 @@ test('a question stays with its position, through the summary and on each side o
 test.describe('Scoresheet on a phone', () => {
   test.use({ viewport: { width: 393, height: 659 }, isMobile: true, hasTouch: true });
 
-  test('a question about the same move after different replies follows the whole line', async ({ paired: page, app }) => {
+  test('a question about the same move after a different reply follows the whole line', async ({ paired: page, app }) => {
     const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
     const draft = page.getByRole('textbox', { name: 'Your Why Question' });
     endWithQf3(app);
@@ -106,16 +106,23 @@ test.describe('Scoresheet on a phone', () => {
     await page.goto(`${app.url}/#/review/1?view=score&ply=35`);
     await bothSides(page);
     await button(/^Try Qe2, best/).tap();
-    await page.getByRole('group', { name: 'Two replies' }).getByRole('button', { name: /Qd6/ }).tap();
+    await play(page, 'd7d6');
     await play(page, 'e2c4');
+    await expect(button('Your line, 19. Qc4')).toHaveAttribute('aria-current', 'step');
     await button('Ask why').tap();
     await draft.fill('Why Qc4 after Qd6?');
     await button('Close question').tap();
-    await button(/Try Qc4 after 18… Nxd4/).tap();
+    await button('Your line, 18. Qe2').tap();
+    await play(page, 'c6d4');
+    await play(page, 'e2c4');
+    await expect(button('Your line, 19. Qc4')).toHaveAttribute('aria-current', 'step');
     await button('Ask why').tap();
     await expect(draft).toHaveValue('');
     await button('Close question').tap();
-    await button(/Try Qc4 after 18… Qd6/).tap();
+    await button('Your line, 18. Qe2').tap();
+    await play(page, 'd7d6');
+    await play(page, 'e2c4');
+    await expect(button('Your line, 19. Qc4')).toHaveAttribute('aria-current', 'step');
     await button('Ask why').tap();
     await expect(draft).toHaveValue('Why Qc4 after Qd6?');
     await button('Close question').tap();

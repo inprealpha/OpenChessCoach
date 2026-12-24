@@ -5,7 +5,7 @@ import type { Review } from '@chess-coach/shared/protocol';
 import { analyse } from '../lib/engine/engine.svelte.ts';
 import { choiceOf, rememberChoice } from '../lib/folds.ts';
 import type { Variation } from '../lib/variation.svelte.ts';
-import { checkedPair, continuation, options } from './score.ts';
+import { continuation, options } from './score.ts';
 
 const preference = 'review-replies';
 
@@ -13,12 +13,7 @@ export function savedReply(review: Review, from: number, moves: PlayedMove[]): s
   const source = review.moves[from];
   const first = moves[0];
   if (!source || !first || source.fenBefore !== first.fenBefore) return;
-  const choices = options(review, source, source.side);
-  if (moves.length === 1) {
-    const pair = checkedPair(review.moments.find(m => m.ply === source.ply), first, choices);
-    if (pair?.[0]?.weaker) return pair[1]?.uci;
-  }
-  const next = continuation(choices, moves);
+  const next = continuation(options(review, source, source.side), moves);
   if (next && next.fenBefore === moves.at(-1)?.fenAfter) return next.uci;
 }
 

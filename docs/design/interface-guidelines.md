@@ -177,14 +177,14 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
 | --- | --- | --- |
 | Navy | Played move | Review, Engine Game, Lesson feedback |
 | Orange | Engine's best move or the move revealed by Show the move | Review, Board, Engine Game, Lesson Hints subject to ADR 0012 |
-| Blue | Alternative, including the second checked reply | Review, Board |
+| Blue | Alternative | Review, Board |
 | Crimson, solid | A move that went wrong | Review, Lesson feedback, Why Questions |
 | Crimson, dashed | Opponent's threat or the reply that punishes a Blunder | Show threat, the Blunder pause |
 | Green | Opponent's reply | Review line, Lesson feedback, Why Questions |
 
 - Keep each arrow's accessible name and the **Arrow colours** list. Show the legend below the
   board in the standard frame. On the Scoresheet, label the moves **Played** and **Best** and
-  keep the list available to screen readers. Label the two replies by their source.
+  keep the list available to screen readers.
 - Draw the played arrow last. If the recorded move was also the Engine's first choice, use one
   best arrow and identify both roles. A Move Grade is independent of arrow colour.
 - Use an open arrowhead for the played move. Give the solid best arrow an ink outline so its
@@ -308,12 +308,7 @@ first key moment. With no moments, start at the game's initial position, on its 
   A choice from the Game row never replaces the Player's line.
 - **Leaving to practise.** Keep **‹ Review** visible through long lists and restore the board, side and draft.
 - **Exploring.** A move in the comparison starts a variation from before the selected move.
-  Show a possible continuation for each choice. Offer a comparison of move orders only when
-  the legal moves support it. If the short note explains an exchange, place the question
-  beside it. [Report the actual capture](https://doop.design/c/vDAxpNHVfJ?frame=DOZNXHtJHx)
-  and make the cost conditional on the possible reply. Label replies from different searches **Review line** and
-  **Coach’s check**. Underline the replies that differ. Use a filled highlight for the
-  [move on the board](https://doop.design/c/vDAxpNHVfJ?frame=GLukPVdajV).
+  Show a possible continuation for each choice.
   [Keep the first different move in view](https://doop.design/c/vDAxpNHVfJ?frame=XywU7oehp_)
   as a variation grows. Keep each draft Why Question with the exact position and line.
 

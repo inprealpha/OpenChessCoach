@@ -34,9 +34,8 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
    Tap the words “Bxf7+ was a mistake” below
    **Played** and **Best**. Repeat near the left edge, middle and chevron of the row. Each tap
    opens **Move details** with 35% beside the move, 48% beside axb4 and the explanation about the pawn on e4.
-   Use **Done** between taps. Check that **Why axb4 first?** and **Compare moves** fit
-   side by side. Tap **Compare moves** to open the table, switch units and scroll to the last
-   move. On shorter screens scroll the explanation to reach both buttons.
+   Use **Done** between taps. Tap **Compare moves** to open the table, switch units and scroll to
+   the last move. On shorter screens scroll the explanation to reach it.
 2. Scroll the explanation to the end. All 64 squares must stay in view.
    The board must still show the same position and accept moves. Tap **Before 11** to see the
    bishop on f7 and **After 11** to return. **Done** restores the original board size. Repeat
@@ -94,31 +93,17 @@ through yet is, first; it takes some seconds after the Review opens. A second on
   The explanation should point to the knight on f3 that Black can still take with …exf3.
 - At 24. Bxc5 play the move and let Black answer …Qxd1. Try the same moves by hand.
   Both ways, check that taking back with Rxd1 allows …Rxd1#. Neither is a suggestion.
-- At 18. d5 play Qe2. Use **Compare replies**, choose …Qd6 and play Qc4. Even after Black
-  replies, **Compare Qc4** should still let you try it against …Nxd4.
 
-## Try a different order or reply
+## Try a different reply
 
 Choose **Try a move** and turn off **Auto reply** to enter both colours for these checks.
 
-- At 11. Bxf7+ choose **Why axb4 first?** beside the description on the phone. Press Escape,
-  check the button has focus and open it again from **Move details**. Check the highlight on Qxf3
-  against the white queen on f3. The underlined replies Rxf7 and Kxf7 show where the
-  lines differ. Try …Rxf3 on the Timing board. Check the highlight moves to 13… Rxf3.
-  Check the black rook is on f3 and the white pawn still on g2. The note reports the capture
-  and says that *if* White plays gxf3, it is a queen for a rook. **Compare first** → **Show why** identifies the pawn on f7
-  blocking the rook. **Change reply** → **Show why** identifies the king there instead.
-  **Play from here** carries the displayed position into a variation. On a phone, check
-  that Kxf7 and 13. Qxf3+ are both visible. Continue with …Kg8 and Be3. Use Home, End
-  and the arrow keys to visit the entire line. **‹ Review** restores the original
-  moment. Escape from the comparison returns focus to **Why axb4 first?**.
-- With Think deeper on when making the default Review, try Qe2 at 18. d5. Play …Nxd4 from
-  **Review line**, then **Compare replies** and …Qd6 from **Coach’s check**. Play Qc4 and
-  **Try after Nxd4**. Check the queen stays on c4 while the knight moves to d4. Switch back,
-  play …Kh8 and step back to Qc4. The swap is gone and …Kh8 is still available.
-- These comparisons depend on the position and the saved lines. **Two replies** requires a
-  different legal reply checked by the Engine on that branch. With Think deeper off when the
-  Review was made, turning it on later leaves the saved Review unchanged.
+- At 11. Bxf7+ play Bxf7+ on the board, then …Kxf7, axb4, …exf3 and Qxf3+. On a phone, check that
+  Kxf7, the first move that left the game, and 13. Qxf3+ are both visible. Continue with …Kg8 and
+  Be3. Use Home, End and the arrow keys to visit the entire line. **‹ Review** restores the original
+  moment.
+- At 18. d5 try Qe2 and play …Nxd4. Step back to Qe2, play …Qd6, Qc4 and …Kh8, and step back to
+  Qc4. …Kh8 is still there.
 
 ## Check Légal’s mate
 
@@ -142,10 +127,11 @@ key moments and every move beside the same board. Leave it to return to the same
 select a different game move, that is the one you return to. On desktop, type a draft before 11… Rxf7
 and open the summary twice. **After** should
 give a blank box and **Before** should restore the draft. On a phone draft a question after
-…Qd6 Qc4. **Try after Nxd4** should give a blank box. **Try after Qd6** restores the question.
+18. Qe2 Qd6 19. Qc4. Step back to Qe2 and play …Nxd4 and Qc4: the box is blank. Step back and play
+…Qd6 and Qc4: the question is there again.
 An answer about a position the Player left belongs under **Earlier**.
 
-Use browser Back and Forward from a phone question, the timing comparison and a summary.
+Use browser Back and Forward from a phone question, **Switch sides** and a summary.
 Open Lessons. **‹ Review** should return in one step with the same orientation
 and draft. Check `review-return.spec.ts` and
 `iphone-insets.spec.ts` for the browser and installed layouts.
@@ -153,12 +139,11 @@ and draft. Check `review-return.spec.ts` and
 On a short phone open the description at 11. Bxf7+, switch the table to Pawns
 and scroll to the bottom. Try a3 to b4. After ...exf3
 use **Back to Review**. The open paragraph, scroll position and unit should
-return. Check **Ask why** and the timing board too. Done closes the
+return. Check **Ask why** too. Done closes the
 note. A different move starts at the top. While asking a first question, try
 typing character 250 with just 364 pixels above the keyboard. The count should
 appear below the input with no jump and all eight ranks still in view.
 
 Run `e2e/journeys/auto-reply.spec.ts`, `e2e/journeys/scoresheet.spec.ts` and `e2e/journeys/review-draft.spec.ts`. They also check a
 game starting at 40… Kd3 with no key moments, a late Coach failure and reduced viewport heights
-while typing. Check a real phone keyboard separately. `packages/backend/test/checked-replies.test.ts`
-covers saved checks, failed calls and retries.
+while typing. Check a real phone keyboard separately.

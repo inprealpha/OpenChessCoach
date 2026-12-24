@@ -116,13 +116,6 @@ export interface KeyMoment {
   fenBefore: string;
   /** The Engine's better options, best first, in SAN. */
   betterOptions: { uci: string; san: string; score: string }[];
-  /** A move from fenBefore and a reply the Engine checked with Think deeper, both in UCI. */
-  checkedReplies?: {
-    move: string;
-    reply: string;
-    /** When the same check graded the original reply below Good, flag it on this exact line. */
-    weaker?: { uci: string; grade: MoveGrade };
-  }[];
   explanation: string;
   arrows: CoachReply['arrows'];
 }

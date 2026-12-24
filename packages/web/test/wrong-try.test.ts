@@ -49,6 +49,8 @@ it('tells a move that only lets something better go from one that loses, and els
   expect(quiet).toMatchObject({ why: ['Nh4 loses nothing, but there is something better.'], now: 'White went from better to level.' });
   const wins = said('r3kb1r/1bqnppp1/p2p1n1p/1p1P4/1P6/P1N1BNP1/2PQ1P1P/R3KB1R b KQkq - 0 12', 'd7b6', -14, 0.45, 'e3b6 c7b6 a3a4 b5a4 f1e2 e7e6 c3a4 b6c7 d5e6 f7e6');
   expect(wins.cost).toBe('Nb6 loses nothing, but there is something better.');
+  // Still better, only by less: that is what "something better" says already.
+  expect(said('rnbqkbnr/pp1p3p/5pp1/2p2N2/8/2P5/PP2PPPP/RNBQKB1R w KQkq - 0 6', 'f5h4', 150, 0.12, 'd7d5 g2g3 c8e6 f1g2 b8c6 e1g1 g6g5 h4f3 d8d7 b2b4')).toMatchObject({ why: ['Nh4 loses nothing, but there is something better.'], now: '' });
   const worse = said('r2qkbnr/ppp2ppp/3p4/3Ppb2/8/P4N2/1PPP1PPP/RNBQK2R w KQkq - 1 7', 'c2c3', -190, 0.24, 'f5d3 c3c4 f8e7 d1a4 e8f8 a4b3 e5e4 f3d4 e7f6');
   expect(worse).toMatchObject({ why: [], now: 'White went from level to worse.' });
 });

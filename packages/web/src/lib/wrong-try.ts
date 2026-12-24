@@ -46,7 +46,8 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
     if (!pawn && !(level && lost <= 0)) return { ...said, why: [takes], cost: '', now };
   }
   if (pawn && lost >= 0) return always(`${m.san} misses a chance to win a pawn.`);
-  return level && lost <= 0 ? always(`${m.san} loses nothing, but there is something better.`) : { ...said, now };
+  // "White is still better, but by much less" would say the same again.
+  return level && lost <= 0 ? { ...always(`${m.san} loses nothing, but there is something better.`), now: standsAt[0] === standsAt[1] ? '' : now } : { ...said, now };
 }
 
 /** Whether the Player is never short of anything at a quiet moment of the line that they had before the move. */

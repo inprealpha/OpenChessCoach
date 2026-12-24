@@ -97,7 +97,7 @@
   const against = $derived(failing && { uci: failing.move.uci, replies: failing.replies });
   /** What the best move threatens and stops: all of it where the Player found it, and otherwise what the game's move doesn't. */
   const bestFurther = $derived.by(() => {
-    if (!solution || answer?.move?.uci !== solution.best[0]) return solution?.bestFurther;
+    if (!solution || !answer || answer.move?.uci !== solution.best[0]) return solution?.bestFurther;
     // The two come with lines of their own, and `wins` counts along this one.
     const { threat, stops } = answer.further;
     return { ...solution.bestFurther, ...(threat && { threat }), ...(stops && { stops }) };

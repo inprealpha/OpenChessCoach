@@ -231,6 +231,8 @@ export interface SecondChanceAnswer {
   sound: boolean;
   /** The Engine's line after the move tried, in UCI, starting with the reply. */
   replies: string[];
+  /** While the Player can still try: how many of `replies` they may see. The next one is a move that works in this position. */
+  open?: number;
   /** The Player played the same move again as in the game. */
   repeated: boolean;
   /** What the Player expected the opponent to answer, and whether it is as good as the best answer, give or take an Inaccuracy. */

@@ -53,6 +53,11 @@ $C ask-why --fen "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 
   line for it (`board.spec.ts`); a Lesson's typed explanation is refused the same way
   (`lesson.spec.ts`). Any failed call takes the Player's words back out of the conversation.
 
+- **A follow-up.** Asked with the same `threadId`, on this move or another, the brief's `summary` has the
+  last four questions as "About 12. Bg5: Player asked: … Coach said: …", the last answer up to 400
+  characters and older ones up to 100 (`coach.test.ts`). In the browser one conversation goes on while
+  the Player steps through a Review.
+
 - **What the Player was thinking.** On the Player's own Mistake or Blunder in a Review the empty box
   reads "I played 12. Bg5 because…"; on a phone, under "Ask about 12. Bg5", "I played it because…".
   Every other move, the opponent's included, keeps "Ask why about …" ("Why …?" on a phone), and so

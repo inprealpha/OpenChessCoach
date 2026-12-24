@@ -17,7 +17,7 @@ A Coach adds conversation: ask why about any move, and get a Review’s key mome
 
 ## Install
 
-You need no account and no subscription. The app brings its own Node.js, adds an icon, and opens in your browser. Allow 100 MB for the download.
+This is the beta of version 1.0. You need no account and no subscription. The app brings its own Node.js, adds an icon, and opens in your browser. Allow 100 MB for the download.
 
 **With Claude Code or Codex**, paste this and approve its two steps, reading the page and running the installer:
 

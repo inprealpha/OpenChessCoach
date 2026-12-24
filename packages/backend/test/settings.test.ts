@@ -34,7 +34,7 @@ describe('Coach quality', () => {
     const db = openDb(dir);
     expect(chooseStartupCoach(db)).toBe('off');
     db.prepare("DELETE FROM settings WHERE key = 'coachProvider'").run();
-    updateSettings(db, { quality: 'thrifty' }); // A profile from before 0.6, with a quality only.
+    updateSettings(db, { quality: 'thrifty' }); // A profile from before 1.0, with a quality only.
     expect(chooseStartupCoach(db)).toBe('claude');
     expect(chooseStartupCoach(db, 'opencode')).toBe('opencode');
     updateSettings(db, { coachProvider: 'off' });
@@ -47,7 +47,7 @@ describe('Coach quality', () => {
     expect(getSettings(again).quality).toBe('thrifty');
   });
 
-  it('keeps Claude after an update from before 0.6 for a Player who used the Coach and never opened Settings', () => {
+  it('keeps Claude after an update from before 1.0 for a Player who used the Coach and never opened Settings', () => {
     const dir = mkdtempSync(join(tmpdir(), 'chess-coach-settings-'));
     onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
     const db = openDb(dir);

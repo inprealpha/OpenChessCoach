@@ -104,7 +104,7 @@ export class CoachService {
     this.clock = clock;
     this.coach = coach;
     this.onStatus = onStatus;
-    // Restarting the desktop is no way round the limits. Before 0.6 only the calls that ended were kept, in the log.
+    // Restarting the desktop is no way round the limits. Before 1.0 only the calls that ended were kept, in the log.
     const started = getMeta(db, STARTED_KEY);
     this.started = started ? (JSON.parse(started) as number[]) : all<{ at: string }>(db, 'SELECT at FROM coach_calls ORDER BY id').map((c) => Date.parse(c.at));
     this.stopWatchingClock = clock.onChange?.(() => this.resetIfDue());

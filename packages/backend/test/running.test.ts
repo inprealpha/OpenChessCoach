@@ -91,7 +91,7 @@ describe('the app without a terminal', () => {
     expect(asked.stderr).toContain(`Port ${port} is already in use`);
   }, 60_000);
 
-  it('doesn’t open a version before 0.6 that still runs, as if the update had worked', async () => {
+  it('doesn’t open a version before 1.0 that still runs, as if the update had worked', async () => {
     // It says neither its id nor a stop key. In a process of its own: `run` holds this one up.
     const old = spawn(process.execPath, ['-e', "require('http').createServer((q, r) => r.end('{\"ok\":true}')).listen(0, '127.0.0.1', function () { console.log(this.address().port); })"]);
     try {

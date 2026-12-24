@@ -25,10 +25,8 @@ Tests: `pairing`, `hostile`, `keeps-running`, `limits`, `running` and `counts` i
 Tests: `grader`, `maia` in `packages/shared/test/`; `engine-pool`, `tempting-moves` in `packages/backend/test/`; `board.spec.ts`, `offline.spec.ts`.
 
 - Move Grades follow the Lichess formula. No grade is above Best (0002).
-- In verify mode the same position always gets the same evaluation and grade (0006).
 - What the Player waits for is searched before what the app looks through by itself (0007).
 - A position whose Engine breaks off is searched once more, so a Review doesn't fail with it (0007).
-- Maia-3 gives the same moves here as the original model (0011, 0023).
 
 ## What the Coach is told and may say
 
@@ -70,7 +68,6 @@ Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`
 - While the Player can still try, neither the words nor the line shown give away a move that works (0016).
 - New positions and ones that came back take turns, five new ones a day at most. The menu names no number above ten, and nothing names the day a position comes back (0016).
 - A mistake whose answer the Player has seen isn't asked as new that day (0017).
-- Trying a game's mistakes before its Review doesn't link to the Review until the last is done (0017).
 - The desktop grades again what was tried away from it, and counts it once (0007).
 - How many others go wrong is said only beside the Player's own mistake, and only when about half or more do (0027).
 - The Coach asks for the Player's idea once, after the position is over, and nothing waits for the answer (0016).
@@ -82,7 +79,6 @@ Tests: `key-moments`, `testing-move` in `packages/shared/test/`; `games`, `local
 
 - A Review opens once it is graded, and the Coach writes one part at a time after that. A part that fails loses nothing else, and no reason is given twice (0021).
 - Key moments are the Player's own Mistakes and Blunders, five at most (0004).
-- The overview names only moves from the Engine's grades (0002).
 - A key moment says why the move failed, what was better, and one line more at most (0030).
 - A Review names at most one move the Player got right (0027), and asks at most one question about a choice between good moves, with nothing that gives the answer away (0026).
 - A game lost on time while winning says so first, and nothing says that a move lost it.
@@ -126,7 +122,6 @@ Tests: `rating`, `play-questions` in `packages/shared/test/` and `packages/backe
 Tests: `new-games.test.ts` in `packages/backend/test/`, `new-games.spec.ts`.
 
 - Games arrive by themselves only from the account the Player linked. A site that fails is asked less often and isn't mentioned.
-- A result the Player corrected stays corrected.
 
 ## Screens
 
@@ -135,7 +130,6 @@ Tests: `accessibility.spec.ts`, `phone.spec.ts`, `new-games.spec.ts`, `frame.spe
 - Nothing opens over what the Player is doing to ask for something else (0016).
 - The main menu's card doesn't change under the Player's finger.
 - Every screen works by keyboard, with a screen reader and with large text. A new screen gets a line in `accessibility.spec.ts`.
-- The main journeys pass at iPhone size in WebKit, and in Firefox.
 - A step in the browser's history is made by setting the address, never with `pushState`, which crashes WebKit.
 
 ## Measured numbers (no check)
@@ -154,4 +148,3 @@ Tests: `pr-description`, `protected-paths`, `ci-workflow`, `real-coach-check` in
 - A pull request names its issue, proves each "Done means" check, shows evidence from the running app, and says how it was made and tested (0006).
 - An agent merges only what the owner approved, once CI has passed (0014). `.claude/skills/build-a-feature/` has the steps.
 - The owner reviews `.github/protected-paths.txt`.
-- CI never shows a part that failed or didn't run as a pass.

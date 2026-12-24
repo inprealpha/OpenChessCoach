@@ -56,9 +56,9 @@ const DECISIVE = 700;
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 
 /** `side`'s material minus the other side's, in pawns. */
-function balance(fen: string, side: Side): number {
+function balance(fen: string, side: Side, counted = /[a-z]/i): number {
   let total = 0;
-  for (const c of fen.split(' ')[0]!) total += (VALUE[c.toLowerCase()] ?? 0) * ((c < 'a') === (side === 'white') ? 1 : -1);
+  for (const c of fen.split(' ')[0]!) if (counted.test(c)) total += (VALUE[c.toLowerCase()] ?? 0) * ((c < 'a') === (side === 'white') ? 1 : -1);
   return total;
 }
 
@@ -205,6 +205,23 @@ export function chanceIn(m: GradedMove): 'mate' | 'material' | null {
   const outcome = lineOutcome(m.side, readLine(m.fenBefore, best.pv), best.score);
   if (outcome.gain <= 0 || !worthSaying(outcome, m.fenBefore, best.score)) return winsLater(m.fenBefore, best) ? 'material' : null;
   return outcome.mate ? 'mate' : 'material';
+}
+
+/** How far past the pawn the Engine's line must keep it. */
+const KEEPS_PLIES = 8;
+
+/** Whether the best line soon wins a pawn, or wins one back, and keeps it: too little for `chanceIn`, but often all that a Mistake let go. */
+export function pawnIn(m: GradedMove): boolean {
+  const plies = readLine(m.fenBefore, m.candidates[0]?.pv ?? []);
+  const start = balance(m.fenBefore, m.side);
+  const first = plies.findIndex((p) => p.side === m.side && takes(p));
+  if (first < 0 || first >= 2 * THREAT_MOVES + 1) return false;
+  const after = plies.filter((p, i) => i >= first && i < first + KEEPS_PLIES && !takes(plies[i + 1]) && (i === first || !takes(p) || !takes(plies[i - 1]) || p.side === m.side));
+  // Two pieces for a rook count as a pawn more, and are no pawn.
+  const pieces = (fen: string) => balance(fen, m.side, /[nbrq]/i);
+  if (after.length < STAYS_PLIES || pieces(after[0]!.fenAfter) !== pieces(m.fenBefore)) return false;
+  const won = after.map((p) => balance(p.fenAfter, m.side) - start);
+  return won[0] === 1 && won.every((w) => w >= 1);
 }
 
 /** The Engine's line after move `ply` (1-based) of a graded game: from the search after the move, which scored it. */

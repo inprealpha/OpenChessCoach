@@ -59,12 +59,13 @@ Tests: `reasons`, `prevents`, `puzzle-reason`, `review-words` in `packages/web/t
 
 ## Second chances
 
-Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`; `second-chances`, `looks` in `packages/backend/test/`; `second-chances.spec.ts`, `two-devices.spec.ts`, `how-common.spec.ts`, `own-thought.spec.ts`.
+Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`; `second-chances`, `looks` in `packages/backend/test/`; `wrong-try` in `packages/web/test/`; `second-chances.spec.ts`, `two-devices.spec.ts`, `how-common.spec.ts`, `own-thought.spec.ts`.
 
 - They come only from the Player's own games, with no Coach call. Any move graded Best or Good solves one (0016).
 - Before the Player answers, nothing says what was played, or whether they went wrong or held. A held position comes only among mistakes (0016, 0019).
 - After any move, right or wrong, the Player first plays the opponent's best answer. They can take their move back until then. Whether this is asked never depends on the position (0022).
 - While the Player can still try, neither the words nor the line shown give away a move that works (0016).
+- After a wrong try the words say only what the Player can see on the board, or nothing (0016).
 - New positions and ones that came back take turns, five new ones a day at most. The menu names no number above ten, and nothing names the day a position comes back (0016).
 - A mistake whose answer the Player has seen isn't asked as new that day (0017).
 - What is done on two devices counts once, at the time it was done, whatever a device's clock says. The desktop grades it again (0007).
@@ -128,7 +129,6 @@ Tests: `new-games.test.ts` in `packages/backend/test/`, `new-games.spec.ts`.
 Tests: `accessibility.spec.ts`, `phone.spec.ts`, `new-games.spec.ts`, `frame.spec.ts`; `spoken` in `packages/web/test/`; `npm run lint`; `npm run test:browsers`.
 
 - Nothing opens over what the Player is doing to ask for something else (0016).
-- The main menu's card doesn't change under the Player's finger.
 - Every screen works by keyboard, with a screen reader and with large text. A new screen gets a line in `accessibility.spec.ts`.
 - A step in the browser's history is made by setting the address, never with `pushState`, which crashes WebKit.
 

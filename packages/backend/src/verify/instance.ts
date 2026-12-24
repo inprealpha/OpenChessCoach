@@ -40,6 +40,8 @@ export interface VerifyOptions {
   coachPort?: CoachPort;
   /** Where the tempting moves come from; the fixed fake by default (ADR 0011). */
   temptingMoves?: TemptingMovesService;
+  /** Where a day of use goes for a Player who agreed; nowhere by default, as in the released app. */
+  usageAddress?: string;
 }
 
 export interface VerifyInstance {
@@ -106,6 +108,7 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
     log: options.log ?? (() => {}),
     // Imports by username answer from recordings (see recordings/sites.json), never the network.
     fetch: options.fetch ?? recordedFetch(),
+    ...(options.usageAddress ? { usageAddress: options.usageAddress } : {}),
     ...(options.temptingMoves ? { temptingMoves: options.temptingMoves } : {}),
   };
   const app = await startApp(appOptions);

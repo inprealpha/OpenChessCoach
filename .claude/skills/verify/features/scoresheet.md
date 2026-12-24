@@ -36,7 +36,7 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
    see **After 11. Bxf7+?**, the bishop on f7 and Black to play. Tap again to return.
    Tap the words “Bxf7+ was a mistake” below
    **Played** and **Best**. Repeat near the left edge, middle and chevron of the row. Each tap
-   opens **Move details** with 48% → 35% and the explanation about the pawn on e4.
+   opens **Move details** with 35% and the explanation about the pawn on e4.
    Use **Done** between taps. Check that **Why axb4 first?** and **Compare moves** fit
    side by side. Tap **Compare moves** to see the table, switch units and scroll to the last
    move. On shorter screens scroll the explanation to reach both buttons.
@@ -67,6 +67,13 @@ After the reason, with the Coach on or off, a mistake that about half or more of
 level make says so: `About 6 in 10 players at your level go wrong here too.` (ADR 0027). On a phone it is in the
 open note. It needs Maia-3, so verify mode shows it only where a journey stands in for the model
 (`how-common.spec.ts`).
+
+The other way round, once in a Review at most: the summary has **You got this right** under the key moments, with the
+hardest move the Player got right. It opens that move on the board before it: `You got this right.`, what the
+move does, `About half the players at your level go wrong here, most often with Qd2.`, why that move fails, and `Show it on the board`. It comes
+from what Second chances found in the game (`second_chances` rows with `held` in `data`), so a game not looked
+through yet is, first; it takes some seconds after the Review opens. A second on it adds a `chance_tries` row with
+`held` 1 and no grade. Someone else's game and the sample have none (`how-common.spec.ts`).
 
 ## Play a turn
 

@@ -13,6 +13,7 @@ import type { Answered, MistakeRate, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { TestingMove } from './testing-move.ts';
 import type { Threat } from './threat.ts';
+import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
 export const PROTOCOL_VERSION = 11;
@@ -228,6 +229,13 @@ export interface SecondChances {
   answered: Answered;
   /** How many different positions the Player has ever tried: the first few come with how it works. */
   everTried: number;
+}
+
+/** A sound move of the Player's where many go wrong, and the wrong move they make most often. */
+export interface HeldMove {
+  ply: number;
+  danger: number;
+  trap: { move: GradedMove; replies: string[]; further: LinePoint };
 }
 
 export interface SecondChanceAnswer {
@@ -471,8 +479,11 @@ export interface RequestMap {
       coach: CoachStatus;
       coachProviders?: CoachProviderInfo[];
       temptingMoves: TemptingMovesStatus;
+      /** The app runs without a terminal, so the Player can stop it here. */
+      canStop?: boolean;
     };
   };
+  'app.stop': { req: Record<string, never>; res: { stopping: true } };
   'pairing.info': { req: Record<string, never>; res: PairingInfo };
   /** Revokes every device token and the pairing code. The caller gets a fresh token so it stays paired. */
   'pairing.reset': { req: Record<string, never>; res: { token: string } };
@@ -571,6 +582,12 @@ export interface RequestMap {
    * or without Maia-3 on this desktop.
    */
   'review.testing': { req: { gameId: number }; res: { testing: TestingMove | null } };
+  /**
+   * The hardest position the Player held in their own game, where about half of the players at their
+   * level go wrong (ADR 0027). The answer comes once Second chances has looked through the game; null
+   * when there is none, in someone else's game, or without Maia-3 on this desktop.
+   */
+  'review.held': { req: { gameId: number }; res: { held: HeldMove | null } };
 
   /**
    * The next second chance: one that has come back, else a new one within the day's share (or any,
@@ -601,6 +618,8 @@ export interface RequestMap {
   /** The desktop Engine's facts for the request, then coach.delta messages, then the guarded reply. */
   'coach.ask': { req: CoachRequest; res: CoachReply };
   'coach.cancel': { req: { requestId: string }; res: { cancelled: boolean } };
+  /** Looks again for the Coaches installed and signed in on the desktop. */
+  'coach.find': { req: Record<string, never>; res: CoachProviderInfo[] };
   'coach.retry': { req: { provider: CoachSelection }; res: CoachStatus };
 
   /** The desktop Engine's top lines in a position, for clients without their own Engine. */
@@ -623,6 +642,10 @@ export interface RequestMap {
   'tempting.retry': { req: Record<string, never>; res: TemptingMovesStatus };
   'tempting.status': { req: Record<string, never>; res: TemptingMovesStatus };
   'settings.update': { req: SettingsPatch; res: Settings };
+  /** Sharing how much the app is used (ADR 0029): the Player's answer, and what a day of it says. */
+  'usage.get': { req: Record<string, never>; res: UsageSharing };
+  'usage.share': { req: { share: boolean }; res: UsageSharing };
+  'usage.opened': { req: { screen: Screen }; res: Record<string, never> };
 }
 
 

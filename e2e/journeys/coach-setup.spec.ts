@@ -1,0 +1,72 @@
+// Feature map: Coach setup. The first steps offer a Coach that is signed in on the desktop, and
+// Settings finds one that was set up after the app started.
+import type { CoachPort } from '../../packages/backend/src/coach/port.ts';
+import { CoachRouter, PROVIDER_LABELS } from '../../packages/backend/src/coach/router.ts';
+import type { CoachProvider } from '../../packages/shared/src/protocol.ts';
+import { connection, expect, phoneLater, test } from '../fixtures/app.ts';
+
+const port = (provider: CoachProvider) => ({
+  name: provider, provider, supportsEngineTool: false,
+  status: async () => ({ state: 'ready', provider }),
+  ask: async () => ({ text: `This is ${PROVIDER_LABELS[provider]}.`, moves: [], arrows: [], highlights: [] }),
+}) as CoachPort;
+
+const signedIn: CoachProvider[] = [];
+const ports = () => Object.fromEntries(signedIn.map((p) => [p, port(p)]));
+const desktop = (initial: 'off' | 'claude') => new CoachRouter({
+  initial, providers: ports(),
+  find: async () => ({ providers: ports(), unavailableReasons: signedIn.includes('codex') ? {} : { codex: 'Codex is not signed in on your desktop.' } }),
+});
+
+test.describe('a fresh install', () => {
+  test.describe('with a Coach signed in on the desktop', () => {
+    signedIn.push('claude');
+    test.use({ seed: 'empty', appOptions: { coachPort: desktop('off') } });
+
+    test('the first steps offer it, and nothing goes to it before the Player says so', { tag: '@browsers' }, async ({ page, app }) => {
+      await page.setViewportSize({ width: 390, height: 664 });
+      await page.goto(`${app.url}/#pair=${app.code}`);
+      await page.getByRole('button', { name: 'I don’t play online' }).click();
+      await page.getByRole('button', { name: 'Skip to the main menu' }).click();
+      const step = page.getByRole('region', { name: 'Talk to a Coach' });
+      await expect(step.getByRole('heading')).toBeFocused();
+      const use = step.getByRole('button', { name: 'Use Claude' });
+      await expect(use).toBeInViewport({ ratio: 1 });
+      const chosen = async () => (await app.rows<{ key: string; value: string }>('settings')).find((r) => r.key === 'coachProvider')?.value;
+      expect(await chosen()).toBeUndefined();
+      await use.click();
+      await phoneLater(page);
+      await expect(page.getByRole('link', { name: /^Play a game/ })).toBeVisible();
+      expect(await chosen()).toBe('"claude"');
+    });
+  });
+});
+
+test.describe('Settings', () => {
+  test.use({ appOptions: { coachPort: desktop('claude') } });
+
+  test('finds a Coach signed in to after the app started', async ({ paired, app }) => {
+    signedIn.push('codex');
+    await paired.goto(`${app.url}/#/settings`);
+    await expect(paired.getByRole('radio', { name: /Codex/ })).toBeDisabled();
+    await paired.getByRole('button', { name: 'Check again' }).click();
+    await expect(paired.getByText('Found one more. Choose it above.')).toBeVisible();
+    await paired.getByRole('radio', { name: /Codex/ }).check();
+    await expect(paired.getByRole('radio', { name: /Codex/ })).toBeChecked();
+    signedIn.pop();
+  });
+
+  test('stops an app that has no terminal, and says how to open it again', async ({ page, app }) => {
+    let stopped = false;
+    app.app.context.stop = () => {
+      stopped = true;
+      void app.stop();
+    };
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await page.goto(`${app.url}/#/settings`);
+    await page.getByRole('button', { name: 'Stop OpenChessCoach' }).click();
+    await expect(page.getByText('OpenChessCoach has stopped. Open it again from its icon')).toBeVisible();
+    expect(stopped).toBe(true);
+  });
+});

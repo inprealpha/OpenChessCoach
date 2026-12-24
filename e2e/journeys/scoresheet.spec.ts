@@ -788,6 +788,10 @@ test('with the Coach off, every mistake says why it fails and what the better mo
     await btn(page, 'Previous key moment').click();
     await inside(btn(page, /^Black plays Qd5, threatening exf3/));
     await fits(page);
+    // Nobody to ask, so nothing at the foot offers it.
+    await inside(btn(page, 'Try a move'));
+    await expect(btn(page, 'Ask why')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Coach off/ })).toHaveCount(0);
 
     const pgn = '[White "Legal"]\n[Black "Black"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0';
     const { game } = await client.request('games.importPgn', { pgn, playerSide: 'black' });

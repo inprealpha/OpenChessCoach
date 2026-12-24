@@ -69,7 +69,19 @@ export function minNode(): string {
 
 /** What the start command was asked to do, or why its arguments make no sense. */
 export type StartOptions =
-  | { do: 'start'; port: number; host: string; dataDir?: string; coach?: CoachSelection; open: boolean }
+  | {
+      do: 'start';
+      port: number;
+      /** Asked for by number, so no other port will do. */
+      portGiven: boolean;
+      host: string;
+      dataDir?: string;
+      coach?: CoachSelection;
+      open: boolean;
+      /** Run on without this terminal; `icon` when an app icon asks, which has no terminal to say anything in. */
+      background?: 'terminal' | 'icon';
+    }
+  | { do: 'stop'; dataDir?: string }
   | { do: 'help' }
   | { do: 'version' }
   | { do: 'counts'; dataDir?: string }
@@ -81,6 +93,10 @@ const START_OPTIONS = {
   'data-dir': { type: 'string' },
   coach: { type: 'string' },
   'no-open': { type: 'boolean' },
+  background: { type: 'boolean' },
+  /** What the installers' app icon passes. */
+  icon: { type: 'boolean' },
+  stop: { type: 'boolean' },
   counts: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
@@ -114,13 +130,16 @@ export function startOptions(argv: readonly string[]): StartOptions {
   }
   const dataDir = typeof values['data-dir'] === 'string' ? values['data-dir'] : undefined;
   if (values.counts) return { do: 'counts', ...(dataDir !== undefined ? { dataDir } : {}) };
+  if (values.stop) return { do: 'stop', ...(dataDir !== undefined ? { dataDir } : {}) };
   return {
     do: 'start',
     port: Number(port),
+    portGiven: values.port !== undefined,
     host: typeof values.host === 'string' ? values.host : '0.0.0.0',
     ...(dataDir !== undefined ? { dataDir } : {}),
     ...(coachRaw !== undefined ? { coach: coachRaw as CoachSelection } : {}),
     open: !values['no-open'],
+    ...(values.icon ? { background: 'icon' } : values.background ? { background: 'terminal' } : {}),
   };
 }
 

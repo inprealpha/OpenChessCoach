@@ -15,7 +15,7 @@ npm run build -w @chess-coach/web && npm run test:journeys
 | Play on your phone (first run's second step) | first visit on a desktop | `phone.spec.ts` | [phone.md](phone.md) |
 | Board and Engine (keyboard play, Move Grades, Lines, Moves and Coach) | Main menu → the small Board link | `board.spec.ts`, `board-keyboard.spec.ts` | [board-and-engine.md](board-and-engine.md) |
 | Why Question | the Coach panel or the Ask button on the phone Scoresheet | `board.spec.ts`, `review-draft.spec.ts`, `own-thought.spec.ts` | [why-question.md](why-question.md) |
-| First run and Player Profile | first visit after pairing; the profile icon in the header | `first-run.spec.ts` | [first-run-and-player-profile.md](first-run-and-player-profile.md) |
+| First run and Player Profile | first visit after pairing; the profile icon in the header | `first-run.spec.ts`, `coach-setup.spec.ts` | [first-run-and-player-profile.md](first-run-and-player-profile.md) |
 | Questions about your play | the Player Profile | `play-questions.spec.ts` | [play-questions.md](play-questions.md) |
 | Your rating (am I getting better?) | the Player Profile | `rating.spec.ts` | [rating.md](rating.md) |
 | Lesson (the four tracks, the Player's next Lesson) | Main menu → Lessons, or first run's `Start with this Lesson` | `lesson.spec.ts` | [lesson.md](lesson.md) |

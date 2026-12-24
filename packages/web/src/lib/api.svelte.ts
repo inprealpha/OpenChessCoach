@@ -52,6 +52,8 @@ class Api {
   state = $state<ConnectionState>('starting');
   coach = $state<CoachStatus>({ state: 'unavailable', reason: 'Connecting to your desktop…' });
   coachProviders = $state<CoachProviderInfo[] | null>(null);
+  /** The app runs without a terminal on the desktop, so Settings can stop it. */
+  canStop = $state(false);
   verify = $state(false);
   tunnel = $state<TunnelState | null>(null);
   engine = $state<EngineConfig>({ depth: 16, multiPv: 5, singleThread: false });
@@ -114,6 +116,11 @@ class Api {
     await config;
     if (pairCode && await this.pair(pairCode)) return this.connect();
     this.state = 'unpaired';
+  }
+
+  /** Has the desktop look again for the Coaches installed and signed in on it. */
+  async findCoaches(): Promise<CoachProviderInfo[]> {
+    return (this.coachProviders = await this.request('coach.find', {}));
   }
 
   async pair(code: string): Promise<boolean> {
@@ -215,6 +222,7 @@ class Api {
         this.verify = hello.verify;
         this.coach = hello.coach;
         this.coachProviders = hello.coachProviders ?? null;
+        this.canStop = hello.canStop === true;
         this.retryMs = 500;
         this.watch(ws);
         this.state = 'online';

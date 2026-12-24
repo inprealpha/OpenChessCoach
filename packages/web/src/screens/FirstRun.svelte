@@ -7,7 +7,8 @@
   import { tick } from 'svelte';
   import { suggestNext } from '@chess-coach/shared/content/course';
   import { BANDS, bandFor } from '@chess-coach/shared/content/lessons';
-  import { PLAYER_LEVELS, type PlayerLevel, type PlayerProfile, type RatingSite } from '@chess-coach/shared/protocol';
+  import { PLAYER_LEVELS, type CoachProviderInfo, type CoachSelection, type PlayerLevel, type PlayerProfile, type RatingSite } from '@chess-coach/shared/protocol';
+  import ShareUsage from '../components/ShareUsage.svelte';
   import PhonePairing from '../components/PhonePairing.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
@@ -62,7 +63,7 @@
   const setUpBefore = profile.profile?.onboarded === true;
   const draft = setUpBefore ? {} : loadDraft();
 
-  let step = $state<'where' | 'level' | 'phone'>(draft.step === 'level' ? 'level' : 'where');
+  let step = $state<'where' | 'level' | 'coach' | 'phone'>(draft.step === 'level' ? 'level' : 'where');
   let level = $state<PlayerLevel>(
     draft.level && (PLAYER_LEVELS as readonly string[]).includes(draft.level) ? draft.level : (profile.profile?.level ?? 'beginner'),
   );
@@ -106,8 +107,14 @@
     }
   });
 
-  /** The phone is asked for after this, so the steps are numbered. */
-  const steps = $derived(!onPhoneOrTablet && (step === 'phone' || phone.info?.phone.paired === false));
+  /** Coaches signed in on the desktop, offered to a new Player: nobody else's choice is asked for again. */
+  const signedIn = $derived(!setUpBefore && api.coach.provider === 'off' ? (api.coachProviders ?? []).filter((p) => p.available) : []);
+  /** Those the Player was asked about, kept once one is chosen. */
+  let coaches = $state<CoachProviderInfo[]>([]);
+  const phoneAsked = $derived(!onPhoneOrTablet && (step === 'phone' || phone.info?.phone.paired === false));
+  /** What is asked after the first questions, so the steps are numbered. */
+  const later = $derived([...(coaches.length || signedIn.length ? ['coach'] : []), ...(phoneAsked ? ['phone'] : [])]);
+  let coachHeading = $state<HTMLHeadingElement>();
   /** Where the Player goes once the phone has been asked for. */
   let destination = 'menu';
   let levels = $state<HTMLFieldSetElement>();
@@ -165,11 +172,34 @@
       profile.set(await answers());
       await api.request('profile.update', { onboarded: true });
       if (!onPhoneOrTablet) await phone.load();
-      if (onPhoneOrTablet || phone.info?.phone.paired !== false) return leave();
-      step = 'phone';
+      if (!signedIn.length) return await askForPhone();
+      coaches = signedIn;
+      step = 'coach';
       await tick();
       scrollTo(0, 0);
-      phoneHeading?.focus({ preventScroll: true });
+      coachHeading?.focus({ preventScroll: true });
+    } catch (err) {
+      error = err instanceof ApiError ? err.message : 'Something went wrong. Try again.';
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function askForPhone(): Promise<void> {
+    if (!phoneAsked) return leave();
+    step = 'phone';
+    await tick();
+    scrollTo(0, 0);
+    phoneHeading?.focus({ preventScroll: true });
+  }
+
+  /** Nothing goes to a Coach before this choice. */
+  async function chooseCoach(provider: CoachSelection): Promise<void> {
+    busy = true;
+    error = '';
+    try {
+      await api.request('settings.update', { coachProvider: provider });
+      await askForPhone();
     } catch (err) {
       error = err instanceof ApiError ? err.message : 'Something went wrong. Try again.';
     } finally {
@@ -228,6 +258,7 @@
 
 {#snippet privacy()}
   <p class="muted">Your games stay on your desktop.</p>
+  <ShareUsage />
 {/snippet}
 
 <section class="screen first-run">
@@ -237,9 +268,10 @@
       <p class="muted">
         {#if step === 'where'}It works on its own, and gets a Coach you can talk to if you have Claude or Codex.
         {:else if step === 'level'}Pick a level. You can change it later.
+        {:else if step === 'coach'}You can change this in Settings.
         {:else}Most people play chess on their phone.{/if}
       </p>
-      {#if steps}<span class="meta">Step {step === 'phone' ? 2 : 1} of 2</span>{/if}
+      {#if later.length}<span class="meta">Step {later.indexOf(step) + 2} of {later.length + 1}</span>{/if}
     </div>
   </header>
   {#if step === 'phone' && phone.info}
@@ -268,6 +300,19 @@
           <p class="muted">The code is in Settings too.</p>
         {/if}
       </div>
+    </section>
+  {:else if step === 'coach'}
+    <section class="card coach-step" aria-labelledby="coach-step-title">
+      <h2 id="coach-step-title" tabindex="-1" bind:this={coachHeading}>Talk to a Coach</h2>
+      <p>Ask why about any move, and have your games explained in words.</p>
+      <p class="muted">Its answers count towards your plan’s limits or your API key. It is sent positions, moves, your questions and parts of your Player Profile, also as you play.</p>
+      <div class="next">
+        {#each coaches as c, i (c.provider)}
+          <button type="button" class:secondary={i > 0} onclick={() => chooseCoach(c.provider)} disabled={busy}>Use {c.label}</button>
+        {/each}
+        <button type="button" class="secondary" onclick={() => chooseCoach('off')} disabled={busy}>Not now</button>
+      </div>
+      {#if error}<p class="error" role="alert">{error}</p>{/if}
     </section>
   {:else if step === 'where'}
     <form class="card where" onsubmit={link} bind:this={where}>
@@ -434,7 +479,7 @@
   .actions button { padding-inline: 6px; font-size: clamp(14px, 3.8vw, 16px); line-height: 1.2; }
   h2:focus { outline: none; }
   .found { display: grid; gap: 4px; }
-  .phone-step > p { margin: 14px 0; }
+  .phone-step > p, .coach-step > p { margin: 14px 0; }
   .next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
   @media (min-width: 680px) {
     .first-run { gap: 16px; }

@@ -161,8 +161,6 @@ test('on a phone, the reason for a Blunder is said when it comes', async ({ pair
 test('a second chance says what to do and the verdict, and each screen opens with the focus on its name', { tag: '@browsers' }, async ({ paired: page, app }) => {
   const heard = await listen(page);
   await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
-  await page.goto(`${app.url}/#/settings`);
-  await page.goto(`${app.url}/#/`);
   await page.reload();
   await page.getByRole('link', { name: 'Choose your move' }).press('Enter');
   await expect(board(page)).toBeVisible();

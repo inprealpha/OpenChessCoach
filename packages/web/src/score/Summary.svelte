@@ -5,13 +5,14 @@
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { overviewSegments } from '@chess-coach/shared/overview';
-  import type { GameDetail, Review } from '@chess-coach/shared/protocol';
+  import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
+  import type { GameDetail, HeldMove, Review } from '@chess-coach/shared/protocol';
   import CoachWriting from '../components/CoachWriting.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import { chances, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
 
-  let { game, review, moves, current, through, withMoves, onpick, onskip, onwin, testing, ontesting, writing, onwrite }: {
+  let { game, review, moves, current, through, withMoves, onpick, onskip, onwin, testing, ontesting, held, writing, onwrite }: {
     game: GameDetail; review: Review; moves: ScoreMove[]; current: number; through?: number;
     /** The moves aren't beside the board already. */
     withMoves: boolean;
@@ -22,6 +23,8 @@
     onwin?: () => void;
     /** The Player's own move the Review has a question about (ADR 0026), and opens it. */
     testing?: GradedMove; ontesting: () => void;
+    /** The hardest move the Player got right (ADR 0027). */
+    held?: HeldMove;
     /** Whether the Coach is writing the overview, and asks for it again. */
     writing?: 'writing' | 'failed'; onwrite: () => void;
   } = $props();
@@ -35,6 +38,8 @@
     return { segments, unlinked: o.moves.filter((m) => !linked.has(m.ply)) };
   });
 
+  const heldMove = $derived(held && review.moves[held.ply - 1]);
+
   /** Fewer moves of the Player's than this make a short game, such as one resigned in the opening. */
   const SHORT_GAME = 10;
 
@@ -44,9 +49,9 @@
    * game was still open".
    */
   const none = $derived.by(() => {
-    if (game.result === (game.playerSide === 'white' ? '1-0' : '0-1')) return 'A clean game: no Mistake or Blunder while the game was still open.';
+    if (game.result === (game.playerSide === 'white' ? '1-0' : '0-1')) return 'A clean game: no mistake or blunder from you while the game was still open.';
     if (review.moves.filter((m) => m.side === game.playerSide).length < SHORT_GAME) return 'A short game, with no key moment to walk through. Step through the moves and ask the Coach about any of them.';
-    return 'You made no Mistake or Blunder while the game was still open, so there is no key moment to walk through. Step through the moves and ask the Coach about any of them.';
+    return 'You made no mistake or blunder while the game was still open, so there is no key moment to walk through. Step through the moves and ask the Coach about any of them.';
   });
 </script>
 
@@ -86,6 +91,16 @@
   {:else if !onwin}
     <p>{none}</p>
   {/if}
+  {#if heldMove && held}
+    {@render part('You got this right')}
+    <ol>
+      <li>
+        <button type="button" class="moment" aria-current={current === held.ply ? 'step' : undefined} onclick={() => onpick(held.ply)}>
+          <strong>{moveLabel(heldMove.fenBefore, heldMove.san)}</strong> <span class="held">{goWrongWhereHeld(held.danger)}.</span>
+        </button>
+      </li>
+    </ol>
+  {/if}
   {#if testing}
     {@render part('A choice between good moves')}
     <ol>
@@ -118,6 +133,8 @@
   .moment:focus-visible { outline-offset: -2px; }
   .moment[aria-current] { background: var(--inset); }
   .moment span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .moment strong { flex: none; }
+  .moment span.held { margin: 6px 0; font-weight: 475; line-height: 1.3; }
   /* A move the overview names reads as part of its sentence, marked as something to press. */
   .link { display: inline; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; letter-spacing: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: .15em; }
   .link[aria-current] { font-weight: 650; }

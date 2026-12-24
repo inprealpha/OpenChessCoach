@@ -126,7 +126,7 @@ defaults below. In the Scoresheet give the selected move and its alternatives ro
 | Element | Default | Why |
 | --- | --- | --- |
 | Review overview | In **Game summary**, with the key moments. It opens by itself at the game's first position | One moment at a time, the whole game one tap away |
-| Key moment | The open one explained; in the summary one line each: move, Move Grade, what changed ("48% → 35%") | One moment at a time |
+| Key moment | The open one explained, with one number for each move: the Winning Chances it leaves; in the summary one line each: move, Move Grade, what changed ("48% → 35%") | One moment at a time, and no two numbers for one position |
 | Better moves | The best one as a move button; the others in **Compare moves** | The fix, then the choices |
 | Questions for the Player's own key moment | Behind "Questions to ask about this move" | A prompt, not a form |
 | Evaluations (+0.65) | Show beside Board lines. In Compare moves, choose Pawns | Keep Winning Chances first |
@@ -269,8 +269,8 @@ first key moment. With no moments, start at the game's initial position, on its 
   game's last position, which says which game this is. The card that starts the
   Review stands where the explanation will be, on a phone under the board, in the first screen. While the Review is made, that
   card says how far it is and streams what the Coach writes.
-- **Game summary.** The Coach's overview, then the key moments as one-line rows, then **Switch
-  sides**. A phone adds every move of the game. It shows at the game's first position, and from
+- **Game summary.** The Coach's overview, then the key moments as one-line rows, the
+  hardest move the Player got right where there is one, then **Switch sides**. A phone adds every move of the game. It shows at the game's first position, and from
   **Review options** at any move, over the same board; picking a move goes there. Name it
   **Summary and all moves** on a phone.
 - **Switch sides.** The opponent's reply to the key moment being read, answered on a board of its own.
@@ -342,6 +342,8 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 
 ### Lesson
 
+- The list of Lessons: on a phone one line each, the name and how far the Player got. The goals
+  show from 700 px, and whole on the Lesson's own page. Never write "Not started" on every row.
 - Panel: the part's title and key idea, the decision prompt, then the feedback for the last move:
   what the Player played, and what the Coach says about it right under that, on a desktop too.
   Continue or Try another move stand at the foot.

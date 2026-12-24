@@ -46,7 +46,7 @@ mistakes again`, or `#/second-chances`.
 - **Opened and left.** A position on the board adds a `chance_opens` row, once a day; the main menu and Learn add none.
   `npm start -- --counts --data-dir <the run's data folder>` prints four weeks of numbers, with those left without a move.
 - **Read in the Review.** A second on a Mistake or Blunder of the Player's in a Review adds a `chance_tries` row
-  with `first` 0 and no grade: the position waits until tomorrow. A second chance from a reviewed
+  with `first` 0 and no grade: the position waits until tomorrow. So does the one held move a Review names. A second chance from a reviewed
   game ends with the Coach's text for that move, with no new row in `coach_calls`.
 - **What to look for.** From ten mistakes on, `Player Profile` and the end of the day's positions say in
   how many of them the best answer was a check or a capture, when that is at least a third.
@@ -55,7 +55,8 @@ mistakes again`, or `#/second-chances`.
   too.` It needs Maia-3, so verify mode shows it only where a journey stands in for the model (`how-common.spec.ts`).
 - **Coming back.** Solved at the first try: after 3 days, then 10, then it is fixed. Missed or shown: tomorrow,
   and the count starts again. Left after a wrong move, it is there again until it is solved or shown.
-  Five new positions a day; `Keep going` gives another.
+  One that came back and a new one take turns, the first that came back first, until the day's five new ones are done;
+  then the rest that came back. `Keep going` gives another new one. A wrong move left open comes before both.
 - **The rate.** `Player Profile` → `Your mistakes` shows Mistakes and Blunders in every 40 moves once five games were
   looked through. Whether that is changing is not said there: [Your rating](rating.md) is.
 - **Away from the desktop** (`packages/web/src/lib/kept-chances.svelte.ts`). The device keeps every

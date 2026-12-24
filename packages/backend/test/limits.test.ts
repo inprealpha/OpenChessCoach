@@ -146,6 +146,16 @@ describe('a game from a stranger', () => {
     expect(await opening('Italian Game', '1. e4 c5 0-1')).toBe('Italian Game');
   });
 
+  it('tells the Coach no opening where the moves reach none', async () => {
+    const app = await instance();
+    const c = await client(app);
+    await c.request('settings.update', { wishes: ['Keep it short.'] });
+    await c.request('coach.ask', { job: 'why', fen: '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', recentMoves: [], question: 'Why?' });
+    const [call] = rows<{ brief: string }>(app, 'SELECT brief FROM coach_calls ORDER BY id DESC LIMIT 1');
+    expect(call?.brief).toMatch(/wishes.*Keep it short/s);
+    expect(call?.brief).not.toMatch(/opening/i);
+  });
+
   it('can’t have a name a page long or thousands of moves', async () => {
     const app = await instance();
     const c = await client(app);

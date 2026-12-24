@@ -9,7 +9,7 @@ import { type CoachJob, type CoachProviderInfo, type CoachSelection, type CoachS
 import { type Clock, iso } from '../clock.ts';
 import { all, type Db } from '../db.ts';
 import { AppError } from '../errors.ts';
-import { openingName } from '../openings.ts';
+import { openingByMoves } from '../openings.ts';
 import { getProfile } from '../profile.ts';
 import type { EngineService } from '../engine/service.ts';
 import { getSettings, modelFor } from '../settings.ts';
@@ -445,6 +445,6 @@ export class CoachService {
 
 /** The opening a game came from, for a brief: nothing when its moves reach none, or don't start a game. */
 function openingOf(ask: CoachAsk): Pick<CoachAsk, 'openingName'> {
-  const name = openingName(historyFromSans(ask.fen, ask.recentMoves).moves, undefined, '');
+  const name = openingByMoves(historyFromSans(ask.fen, ask.recentMoves).moves);
   return name ? { openingName: name } : {};
 }

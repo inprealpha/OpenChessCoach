@@ -31,7 +31,7 @@ export interface AppContext {
   fakeCoach?: import('../coach/fake.ts').FakeCoach;
   version: string;
   engine: EngineConfig;
-  lanUrl: string;
+  readonly lanUrl: string;
   localUrl: string;
   tunnel: TunnelManager;
   usage: Usage;

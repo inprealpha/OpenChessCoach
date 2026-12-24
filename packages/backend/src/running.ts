@@ -69,6 +69,35 @@ export async function runningInstance(dataDir: string): Promise<Instance | undef
   }
 }
 
+/**
+ * Makes this copy the only one on its data folder, for as long as it runs. False while another copy
+ * has it, also one that is still starting and has no instance.json yet: an icon clicked twice would
+ * otherwise start two copies, and --stop ends only one. The system lets go of the lock when the
+ * copy that holds it ends, however it ends.
+ */
+export function claimFolder(dataDir: string): boolean {
+  mkdirSync(dataDir, { recursive: true });
+  const lock = new DatabaseSync(join(dataDir, 'running.lock'));
+  try {
+    lock.exec('BEGIN EXCLUSIVE');
+  } catch (err) {
+    lock.close();
+    // 5: another copy has it. Some network folders have no locks at all, and the app has to start there too.
+    return (err as { errcode?: number }).errcode !== 5;
+  }
+  process.once('exit', () => lock.close());
+  return true;
+}
+
+/** Waits for the folder, or for the copy that has it to answer. Neither: that copy hangs. */
+export async function claimOrFind(dataDir: string, waitMs = 60_000): Promise<'claimed' | Instance | undefined> {
+  for (const end = Date.now() + waitMs; ; await new Promise((resolve) => setTimeout(resolve, 200))) {
+    if (claimFolder(dataDir)) return 'claimed';
+    const running = await runningInstance(dataDir);
+    if (running || Date.now() > end) return running;
+  }
+}
+
 function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -181,6 +210,9 @@ export async function startInBackground({ dataDir: folder, args, env, waitMs = 6
     if (instance) return { instance };
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
+  // It may have ended because another copy was quicker.
+  const instance = await runningInstance(dataDir);
+  if (instance) return { instance };
   if (!ended && child.pid) process.kill(child.pid);
   const words = readFileSync(logFile, 'utf8').trim();
   return { problem: words || `OpenChessCoach did not answer within ${waitMs / 1000} seconds.` };

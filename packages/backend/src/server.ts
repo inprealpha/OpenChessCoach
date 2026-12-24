@@ -11,7 +11,7 @@ import {
 } from '@chess-coach/shared/protocol';
 import type { Clock } from './clock.ts';
 import { openDb, type Db } from './db.ts';
-import { AppError } from './errors.ts';
+import { AppError, savingProblem } from './errors.ts';
 import { handlers, type AppContext, type RequestContext } from './handlers/index.ts';
 import { lanAddress, pairUrl } from './network.ts';
 import { Pairing, PairingRefused, type Device } from './pairing.ts';
@@ -68,8 +68,8 @@ export interface AppOptions {
 
 export interface RunningApp {
   port: number;
-  /** Address of this install on the local network. */
-  lanUrl: string;
+  /** Address of this install on the local network now: it changes when the desktop joins another Wi-Fi. */
+  readonly lanUrl: string;
   /** Address on this desktop. */
   localUrl: string;
   db: Db;
@@ -106,8 +106,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     throw err;
   });
   const port = (server.address() as AddressInfo).port;
-  const lanHost = options.publicHost ?? (options.host === '127.0.0.1' || options.host === 'localhost' ? '127.0.0.1' : lanAddress());
-  const lanUrl = `http://${lanHost}:${port}`;
+  const lanUrl = () => `http://${options.publicHost ?? (options.host === '127.0.0.1' || options.host === 'localhost' ? '127.0.0.1' : lanAddress())}:${port}`;
   const localUrl = `http://localhost:${port}`;
 
   const tunnel = new TunnelManager({
@@ -137,7 +136,9 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     verify: options.verify,
     version: options.version,
     engine: options.engine,
-    lanUrl,
+    get lanUrl() {
+      return lanUrl();
+    },
     localUrl,
     tunnel,
     usage,
@@ -193,7 +194,9 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   let closed = false;
   return {
     port,
-    lanUrl,
+    get lanUrl() {
+      return lanUrl();
+    },
     localUrl,
     db,
     pairing,
@@ -317,11 +320,14 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device, workin
         else {
           // Cut off because the app is closing: no fault, and the database may be closed by now.
           if (context.stopping.aborted) return;
+          const problem = savingProblem(err);
+          context.log(`Request ${type} failed: ${problem ?? (err instanceof Error ? (err.stack ?? err.message) : String(err))}`);
+          send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'internal', message: problem ?? 'Something went wrong on the desktop.' });
           countToday(context.db, context.clock, `failed:${type}`);
-          context.log(`Request ${type} failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
-          send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'internal', message: 'Something went wrong on the desktop.' });
         }
       })
+      // Counting it saves too, which a full disk refuses.
+      .catch((err: unknown) => context.log(`A failed request wasn’t counted: ${savingProblem(err) ?? String(err)}`))
       .finally(() => {
         inflight.delete(id);
         const left = working.get(device.id)! - 1;

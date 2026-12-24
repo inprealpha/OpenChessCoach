@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
 import { judgeLooks } from '../src/looks.ts';
+import { scanIdle } from '../src/second-chances.ts';
 import { client, instance, rows } from './helpers.ts';
 
 const position = playLine(INITIAL_FEN, ['e2e4', 'd7d5'])[1]!.fenAfter;
@@ -56,4 +57,22 @@ it('shares one record with Second chances: whoever nearly always finds the answe
   await c.request('games.saveEngineGame', { game: game('client-b', Array.from({ length: 3 }, () => look({ at: '2026-01-03T10:00:00.000Z', reply: 'h7h6' }))) });
   await judgeLooks(app.app.context);
   expect(await asks()).toBe(true);
+});
+
+it('brings a Mistake that was taken back into Second chances, from the position it was played in', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  const chances = async (clientId: string, moves: string[], looks: BlunderLook[]) => {
+    const saved = await c.request('games.saveEngineGame', { game: { ...game(clientId, looks), moves } });
+    await c.request('chances.next', { gameId: saved.game.id });
+    await scanIdle(app.app.context);
+    return { found: rows<{ ply: number; data: string }>(app, 'SELECT ply, data FROM second_chances WHERE game_id = ? ORDER BY ply', saved.game.id).map((r) => [r.ply, JSON.parse(r.data).uci]), next: await c.request('chances.next', { gameId: saved.game.id }) };
+  };
+  const back = look({ takenBack: true });
+  // Ba6 taken back, and exd5 kept. Resigned at once, the position is the game's last.
+  expect(await chances('client-a', ['e2e4', 'd7d5', 'e4d5'], [back])).toMatchObject({ found: [[3, 'f1a6']], next: { chance: { ply: 3, moves: ['e2e4', 'd7d5'] } } });
+  expect((await chances('client-b', ['e2e4', 'd7d5'], [back])).found).toEqual([[3, 'f1a6']]);
+  // The move kept went wrong too: one position, told by the game's own move. A sound move taken back is no mistake.
+  expect((await chances('client-c', ['e2e4', 'd7d5', 'd1g4', 'c8g4'], [back])).found).toEqual([[3, 'd1g4']]);
+  expect((await chances('client-d', ['e2e4', 'd7d5', 'e4d5'], [look({ uci: 'b1c3', takenBack: true }), look()])).found).toEqual([]);
 });

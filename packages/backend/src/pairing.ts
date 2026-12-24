@@ -45,7 +45,7 @@ export class Pairing {
     return this.issue(deviceName);
   }
 
-  /** Returns the device for a valid token, or undefined. */
+  /** Returns the device for a valid token, or undefined. It only reads: it runs before every request, also when the disk is full. */
   verify(token: string | null | undefined): Device | undefined {
     if (!token) return undefined;
     const row = one<{ id: string; name: string }>(
@@ -53,8 +53,6 @@ export class Pairing {
       'SELECT id, name FROM devices WHERE token_hash = ? AND revoked_at IS NULL',
       hashToken(token),
     );
-    if (!row) return undefined;
-    this.db.prepare('UPDATE devices SET last_seen_at = ? WHERE id = ?').run(iso(this.clock), row.id);
     return row;
   }
 

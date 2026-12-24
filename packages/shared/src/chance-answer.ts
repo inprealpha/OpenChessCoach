@@ -77,6 +77,13 @@ const bare = (m: GradedMove): GradedMove => {
   return { ply, side, uci, san, fenBefore, fenAfter, grade, winLoss, playedScore, candidates: [] };
 };
 
+/** How many of the replies come before the Player's next move is one that works in the position itself: a chance they missed is often still there a move later. */
+function beforeAnswer(mistake: KnownMistake, replies: readonly string[]): { open?: number } {
+  const works = [mistake.candidates[0]?.uci, ...betterOptions(mistake).map((o) => o.uci), ...(mistake.held ? [mistake.uci] : [])];
+  const at = replies.findIndex((uci, i) => i % 2 === 1 && works.includes(uci));
+  return at < 0 ? {} : { open: at };
+}
+
 /** The reasons beyond the first moves of each line: see `SecondChanceAnswer`. */
 export interface Reasons {
   further: SoundPoint;
@@ -116,6 +123,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
     answer: {
       move: tried && bare(tried.move),
       replies: tried?.replies ?? [],
+      ...(tried && !sound ? beforeAnswer(mistake, tried.replies) : {}),
       sound,
       repeated: tried?.move.uci === mistake.uci,
       ...(tried?.expected ? { expected: tried.expected } : {}),

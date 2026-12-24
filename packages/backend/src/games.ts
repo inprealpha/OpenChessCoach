@@ -253,7 +253,7 @@ export function importPgn(db: Db, clock: Clock, pgn: string, playerSide: Side | 
 }
 
 /** How many games are read or saved before other requests get their turn. */
-const PASTED_AT_ONCE = 20;
+export const READ_AT_ONCE = 20;
 
 /**
  * Imports the finished games of a PGN that holds several, each as if pasted alone. Nothing is
@@ -270,7 +270,7 @@ export async function importPgns(db: Db, clock: Clock, pgn: string, names: strin
   const readable: { index: number; pgn: string; game: ParsedGame; side: Side | undefined }[] = [];
   for (const [index, one] of pgns.entries()) {
     // A long PGN takes seconds to read, and the desktop serves every other request meanwhile.
-    if (index % PASTED_AT_ONCE === 0) await breathe();
+    if (index % READ_AT_ONCE === 0) await breathe();
     try {
       const game = readFinished(one);
       readable.push({ index, pgn: one, game, side: (names && playersSide(names, game.headers)) ?? playersSide(known, game.headers) });
@@ -285,7 +285,7 @@ export async function importPgns(db: Db, clock: Clock, pgn: string, names: strin
     if (asked.length) return { ask: { names: asked, known: readable.length - unknown.length } };
   }
   for (const [i, { index, pgn: one, game, side }] of readable.entries()) {
-    if (i % PASTED_AT_ONCE === 0) {
+    if (i % READ_AT_ONCE === 0) {
       progress(i, readable.length);
       await breathe();
     }
@@ -303,7 +303,8 @@ export async function importPgns(db: Db, clock: Clock, pgn: string, names: strin
   return done;
 }
 
-const breathe = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+/** Lets the desktop answer whatever else is waiting, in the middle of a long piece of work. */
+export const breathe = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 /** The players named in these games, most often named first: the Player is in most of their own. */
 function namesIn(games: Record<string, string>[]): string[] {

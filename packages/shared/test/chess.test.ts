@@ -80,20 +80,20 @@ describe('illegalReason', () => {
   const pinned = '4r1k1/8/8/8/8/8/4N3/4K3 w - - 0 1';
 
   it('says the king is in check when a move ignores the check', () => {
-    expect(illegalReason(inCheck, 'a2', 'a3')).toBe('Your king is in check, and that move doesn’t get it out of check.');
+    expect(illegalReason(inCheck, 'a2', 'a3')).toBe('White’s king is in check, and that move doesn’t get it out of check.');
   });
 
   it('says the king would be in check on its new square, in check or not', () => {
-    expect(illegalReason(inCheck, 'e1', 'e2')).toBe('Your king can’t go to e2: it would be in check there.');
+    expect(illegalReason(inCheck, 'e1', 'e2')).toBe('White’s king can’t go to e2: it would be in check there.');
     // The beginner's case: the king takes a knight that Black's rook guards.
-    expect(illegalReason('8/8/2r5/8/8/8/2n5/2K3k1 w - - 0 1', 'c1', 'c2')).toBe('Your king can’t go to c2: it would be in check there.');
+    expect(illegalReason('8/8/2r5/8/8/8/2n5/2K3k1 w - - 0 1', 'c1', 'c2')).toBe('White’s king can’t go to c2: it would be in check there.');
   });
 
   it('names the piece that pins, for either side', () => {
-    expect(illegalReason(pinned, 'e2', 'c3')).toBe('Your knight on e2 is pinned to your king by the rook on e8: moving it would put your king in check.');
+    expect(illegalReason(pinned, 'e2', 'c3')).toBe('White’s knight on e2 is pinned to its king by the rook on e8: moving it would put that king in check.');
     // A black pawn pinned on a diagonal can't take off it.
     expect(illegalReason('4k3/5p2/4N3/7B/8/8/8/4K3 b - - 0 1', 'f7', 'e6')).toBe(
-      'Your pawn on f7 is pinned to your king by the bishop on h5: moving it would put your king in check.',
+      'Black’s pawn on f7 is pinned to its king by the bishop on h5: moving it would put that king in check.',
     );
   });
 

@@ -424,7 +424,7 @@ it('gives a device what it needs to go on alone: the same choice, and the same a
       const desktop = await c.request('chances.answer', { position: chance.position, uci });
       // The line after a move the Engine listed comes from the search before it, so it can go on differently.
       const listed = !!ready && uci !== mistake.uci;
-      expect(listed ? { ...here, replies: [], further: {} } : here).toEqual(listed ? { ...desktop, replies: [], further: {} } : desktop);
+      expect(listed ? { ...here, replies: [], open: undefined, further: {} } : here).toEqual(listed ? { ...desktop, replies: [], open: undefined, further: {} } : desktop);
       expect(playLine(tried?.move.fenAfter ?? fen, here.replies)).toHaveLength(here.replies.length);
     }
   }

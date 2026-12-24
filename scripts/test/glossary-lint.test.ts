@@ -64,11 +64,10 @@ describe('the Coach\'s instructions', () => {
         move: { uci: 'g1f3', san: 'Nf3', grade: 'Blunder', playedScore: { cp: -120 } },
         candidates: [{ uci: 'e4d5', san: 'exd5', score: { cp: 40 }, pv: ['e4d5', 'd8d5'] }],
         replies: [{ uci: 'd5e4', san: 'dxe4', score: { cp: 120 }, pv: ['d5e4'] }],
-        question: 'Why not Nf3?',
+        question: 'Why not Nf3, and how did my winning chances change?',
         lesson: { lessonId: 'scandinavian', opening: 'Scandinavian Defence', notes: 'Take back on d5.', popularity: [{ san: 'exd5', percent: 80 }] },
-        opening: 'Scandinavian Defence',
       },
-      profile: { level: 'casual', rating: 1450, goals: ['Learn the Scandinavian Defence'] },
+      profile: { level: 'casual', rating: 1450 },
       summary: 'Player asked about d5.',
     });
     const keys = new Set<string>();
@@ -82,7 +81,7 @@ describe('the Coach\'s instructions', () => {
       }
     };
     walk(brief);
-    expect([...keys]).toEqual(expect.arrayContaining(['winningChances', 'candidates', 'replies', 'lesson', 'profile']));
+    expect([...keys]).toEqual(expect.arrayContaining(['winningChances', 'candidates', 'replies', 'lesson']));
     // `rating` is the Player's rating from another site, which the glossary allowlist allows.
     const words = [...keys].filter((k) => k !== 'rating').map((k) => k.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase());
     expect(words.flatMap((w) => terms.filter((t) => new RegExp(`\\b${t}s?\\b`).test(w)).map((t) => `${w}: ${t}`))).toEqual([]);

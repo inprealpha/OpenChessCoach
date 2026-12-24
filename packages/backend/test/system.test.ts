@@ -185,8 +185,8 @@ describe('verify mode', () => {
     expect(a.dataDir).not.toBe(b.dataDir);
     const ca = await client(a);
     const cb = await client(b);
-    await ca.request('profile.update', { goals: ['Only in A'] });
-    expect((await cb.request('profile.get', {})).goals).toEqual([]);
+    await ca.request('profile.update', { level: 'club' });
+    expect((await cb.request('profile.get', {})).level).toBe('beginner');
     expect((await ca.request('games.list', {})).games).toHaveLength(1);
     expect((await cb.request('games.list', {})).games).toHaveLength(0);
   });

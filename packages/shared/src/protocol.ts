@@ -44,14 +44,8 @@ export interface PlayerProfile {
   /** False until the first-run screen is finished or skipped. */
   onboarded: boolean;
   level: PlayerLevel;
-  /**
-   * Whether a game's Review, and a Why Question about it, is pitched at the rating its record gives
-   * the side the Review follows, rather than at `level` (#33). Games without one still use `level`.
-   */
-  levelFromGames: boolean;
   rating: number | null;
   ratingSource: { site: RatingSite; username: string } | null;
-  goals: string[];
   lessons: LessonProgress[];
   puzzles: PuzzleStats;
 }
@@ -122,13 +116,6 @@ export interface KeyMoment {
   fenBefore: string;
   /** The Engine's better options, best first, in SAN. */
   betterOptions: { uci: string; san: string; score: string }[];
-  /** A move from fenBefore and a reply the Engine checked with Think deeper, both in UCI. */
-  checkedReplies?: {
-    move: string;
-    reply: string;
-    /** When the same check graded the original reply below Good, flag it on this exact line. */
-    weaker?: { uci: string; grade: MoveGrade };
-  }[];
   explanation: string;
   arrows: CoachReply['arrows'];
 }
@@ -360,6 +347,8 @@ export interface Settings {
   quality: CoachQuality;
   liveCoachingDefault: boolean;
   tunnelEnabled: boolean;
+  /** How the Player asked the Coach to teach them, in their own words, oldest first (ADR 0031). */
+  wishes: string[];
 }
 
 /** A change to the settings: only the fields named are changed. */
@@ -489,7 +478,7 @@ export interface RequestMap {
 
   'profile.get': { req: Record<string, never>; res: PlayerProfile };
   'profile.update': {
-    req: { level?: PlayerLevel; levelFromGames?: boolean; goals?: string[]; onboarded?: boolean; rating?: { site: RatingSite; username: string; /** Link it also when the site can't be asked now. */ later?: boolean } | null };
+    req: { level?: PlayerLevel; onboarded?: boolean; rating?: { site: RatingSite; username: string; /** Link it also when the site can't be asked now. */ later?: boolean } | null };
     res: PlayerProfile;
   };
 

@@ -7,7 +7,7 @@ import { connection, expect, finishedReview, phoneLater, setUp, storedOnDevice, 
 
 const lessonIndex = JSON.parse(readFileSync(new URL('../../data/lessons/index.json', import.meta.url), 'utf8')) as CatalogueItem[];
 /** The first Lesson the app suggests to a new Player at this level. */
-const firstLesson = (level: 'beginner' | 'casual' | 'club') => suggestNext(lessonIndex, [], { level, rating: null })?.lesson.name;
+const firstLesson = (level: 'beginner' | 'casual' | 'club') => suggestNext(lessonIndex, [], level)?.lesson.name;
 
 test.describe('a fresh install', () => {
   test.use({ seed: 'empty' });
@@ -43,7 +43,7 @@ test.describe('a fresh install', () => {
     expect(profile).toMatchObject({ onboarded: 1, level: 'beginner', rating: null });
   });
 
-  test('without an online account, first run asks the level and saves Goals', async ({ page, app }) => {
+  test('without an online account, first run asks the level', async ({ page, app }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
@@ -55,10 +55,9 @@ test.describe('a fresh install', () => {
     await expect(page.getByText(`At your level, the first Lesson is ${firstLesson('club')}.`)).toBeVisible();
     const start = page.getByRole('button', { name: 'Start with this Lesson' });
     await expect(start).toBeInViewport({ ratio: 1 });
+    // Pressed from further down on a short phone.
     await page.setViewportSize({ width: 390, height: 480 });
-    await page.getByLabel('Goal 1').fill('Learn the Caro-Kann');
-    // Reaching optional fields still scrolls the form on a short phone.
-    await page.getByLabel('Goal 1').scrollIntoViewIfNeeded();
+    await page.getByRole('button', { name: 'I play on Lichess or chess.com' }).scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
     await start.click();
     await phoneLater(page);
@@ -66,13 +65,11 @@ test.describe('a fresh install', () => {
     await expect(page.getByRole('heading', { name: firstLesson('club')!, exact: true, level: 1 })).toBeInViewport();
     expect(await page.evaluate(() => scrollY)).toBe(0);
 
-    const [profile] = await app.rows<{ onboarded: number; level: string; rating: number | null; goals: string }>('profile');
+    const [profile] = await app.rows<{ onboarded: number; level: string; rating: number | null }>('profile');
     expect(profile).toMatchObject({ onboarded: 1, level: 'club', rating: null });
-    expect(JSON.parse(profile?.goals ?? '[]')).toEqual(['Learn the Caro-Kann']);
 
     await page.goto(`${app.url}/#/profile`);
     await expect(page.getByTestId('profile-level')).toHaveText('Club');
-    await expect(page.getByRole('list', { name: 'Goals' })).toContainText('Learn the Caro-Kann');
   });
 
   test('a username gives the rating, and the rating gives the level', async ({ page, app }) => {
@@ -85,28 +82,7 @@ test.describe('a fresh install', () => {
     await phoneLater(page);
     await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
     const [profile] = await app.rows('profile');
-    expect(profile).toMatchObject({ onboarded: 1, level: 'casual', rating: 1612, rating_site: 'lichess', rating_username: 'CoachVerify' });
-  });
-
-  test('a narrow phone offers all three suggested Goals and keeps the entered ones', async ({ page, app }) => {
-    await page.setViewportSize({ width: 320, height: 659 });
-    await page.goto(`${app.url}/#pair=${app.code}`);
-    await page.getByRole('button', { name: 'I don’t play online' }).click();
-    await page.getByLabel('Goal 1').fill('Improve my endgames');
-    const more = page.getByRole('button', { name: '+ More ideas' });
-    await expect(more).toHaveAttribute('aria-expanded', 'false');
-    await more.press('Enter');
-    for (const idea of ['Stop blundering pieces', 'Learn the Italian Game', 'Learn the Caro-Kann Defence']) {
-      await expect(page.getByRole('button', { name: `+ ${idea}` })).toBeVisible();
-    }
-    await page.getByRole('button', { name: '+ Learn the Caro-Kann Defence' }).click();
-    await expect(page.getByLabel('Goal 2', { exact: true })).toHaveValue('Learn the Caro-Kann Defence');
-    await page.getByRole('button', { name: 'Add a Goal' }).click();
-    await expect(page.getByLabel('Goal 3', { exact: true })).toBeFocused();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-    await page.getByRole('button', { name: 'Remove Goal 3' }).click();
-    await expect(page.getByLabel('Goal 1', { exact: true })).toHaveValue('Improve my endgames');
-    await expect(page.getByLabel('Goal 2', { exact: true })).toHaveValue('Learn the Caro-Kann Defence');
+    expect(profile).toMatchObject({ onboarded: 1, rating: 1612, rating_site: 'lichess', rating_username: 'CoachVerify' });
   });
 
   for (const viewport of [
@@ -157,43 +133,19 @@ test.describe('a fresh install', () => {
   });
 });
 
-test('the Player Profile edits the level and Goals', async ({ paired, app }) => {
+test('the Player Profile edits the level', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/profile`);
   await expect(paired.getByTestId('profile-level')).toHaveText('Casual');
-  await paired.getByRole('button', { name: 'Edit level, account and Goals' }).click();
+  await paired.getByRole('button', { name: 'Edit level and account' }).click();
   await paired.getByLabel('Level', { exact: true }).selectOption('beginner');
-  await paired.getByLabel('Goal 1').fill('Stop hanging pieces');
   await paired.getByRole('button', { name: 'Save' }).click();
   await expect(paired.getByTestId('profile-level')).toHaveText('Beginner');
-  const [profile] = await app.rows<{ level: string; goals: string }>('profile');
-  expect(profile?.level).toBe('beginner');
-  expect(JSON.parse(profile?.goals ?? '[]')[0]).toBe('Stop hanging pieces');
-});
-
-test('the Player Profile can pitch each Review at the game’s rating, and the Review follows it (#33)', async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/profile`);
-  await paired.getByRole('button', { name: 'Edit level, account and Goals' }).click();
-  const box = paired.getByRole('checkbox', { name: 'Pitch each Review at the game’s rating' });
-  await expect(box).not.toBeChecked();
-  await paired.getByLabel('Level', { exact: true }).selectOption('club');
-  await box.check();
-  await paired.getByRole('button', { name: 'Save' }).click();
-  await expect(paired.getByTestId('profile-level')).toHaveText('Club');
-  await expect(paired.getByText('(Reviews follow the game’s rating when it has one)')).toBeVisible();
-  const [profile] = await app.rows<{ level: string; level_from_games: number }>('profile');
-  expect(profile).toMatchObject({ level: 'club', level_from_games: 1 });
-  // The seed's game: the Player had White, rated 1456 in it, so the Review speaks to a casual Player.
-  await paired.goto(`${app.url}/#/review/1`);
-  await paired.getByRole('button', { name: 'Start the Review' }).click();
-  await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
-  await expect.poll(async () => (await app.rows('coach_calls')).length).toBeGreaterThan(1);
-  const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
-  for (const c of calls) expect(JSON.parse(c.brief)).toMatchObject({ level: 'casual', rating: 1456 });
+  expect((await app.rows<{ level: string }>('profile'))[0]?.level).toBe('beginner');
 });
 
 test('the Player Profile links, changes and removes a Lichess or chess.com account', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/profile`);
-  const card = paired.getByRole('region', { name: 'Level, account and Goals' });
+  const card = paired.getByRole('region', { name: 'Level and account' });
   await expect(card).toContainText('Account: not linked');
   await card.getByRole('button', { name: 'Link an account' }).click();
   const site = card.getByLabel('Site');
@@ -227,9 +179,12 @@ test('the Player Profile links, changes and removes a Lichess or chess.com accou
   const fetchForm = paired.getByRole('form', { name: 'Import by username' });
   await expect(fetchForm.getByLabel('Username')).toHaveValue('CoachVerify');
 
-  // Changing it to another site reads that site's rating and replaces the link.
+  // Changing it to another site reads that site's rating and replaces the link. The rating gives the
+  // level, so the form doesn't ask for one.
   await paired.goto(`${app.url}/#/profile`);
-  await card.getByRole('button', { name: 'Edit level, account and Goals' }).click();
+  await expect(card).toContainText('Level: Casual (from your rating)');
+  await card.getByRole('button', { name: 'Edit account' }).click();
+  await expect(card.getByLabel('Level', { exact: true })).toHaveCount(0);
   await expect(site).toHaveValue('lichess');
   await site.selectOption('chesscom');
   await username.fill('coachverify');
@@ -242,9 +197,10 @@ test('the Player Profile links, changes and removes a Lichess or chess.com accou
   });
 
   // Removing the account clears the rating and the link.
-  await card.getByRole('button', { name: 'Edit level, account and Goals' }).click();
+  await card.getByRole('button', { name: 'Edit account' }).click();
   await site.selectOption('');
   await expect(username).toBeDisabled();
+  await expect(card.getByLabel('Level', { exact: true })).toHaveValue('casual');
   await card.getByRole('button', { name: 'Save' }).click();
   await expect(card).toContainText('Account: not linked');
   expect((await app.rows<{ rating: number | null; rating_site: string | null }>('profile'))[0]).toMatchObject({ rating: null, rating_site: null });
@@ -253,7 +209,7 @@ test('the Player Profile links, changes and removes a Lichess or chess.com accou
 test('on a phone, the Player Profile refuses a username in the wrong format under the Username box, which takes the focus', async ({ paired, app }) => {
   await paired.setViewportSize({ width: 390, height: 844 });
   await paired.goto(`${app.url}/#/profile`);
-  const card = paired.getByRole('region', { name: 'Level, account and Goals' });
+  const card = paired.getByRole('region', { name: 'Level and account' });
   await card.getByRole('button', { name: 'Link an account' }).click();
   const account = card.getByRole('group', { name: 'Your online account' });
   const username = account.getByLabel('Username');
@@ -298,7 +254,7 @@ test.describe('a site that is slow to answer', () => {
   test('the Player Profile waits while the desktop asks the site: one lookup, and nothing to cancel that would land later', async ({ paired, app }) => {
     const answer = holdTheSite();
     await paired.goto(`${app.url}/#/profile`);
-    const card = paired.getByRole('region', { name: 'Level, account and Goals' });
+    const card = paired.getByRole('region', { name: 'Level and account' });
     await card.getByRole('button', { name: 'Link an account' }).click();
     await card.getByLabel('Site').selectOption('chesscom');
     await card.getByLabel('Username').fill('coachverify');
@@ -362,7 +318,7 @@ test('the Player Profile keeps nothing the Coach said about the Player', async (
   await paired.goto(`${app.url}/#/profile`);
   await expect(paired.getByRole('region', { name: 'Questions about your play' })).toBeVisible();
   await expect(paired.getByText('Leaves pieces loose.')).toHaveCount(0);
-  await expect(paired.getByRole('heading', { level: 2 })).toHaveText(['Goals', 'Your rating', 'Your mistakes', 'Questions about your play', 'Lesson progress']);
+  await expect(paired.getByRole('heading', { level: 2 })).toHaveText(['Your rating', 'Your mistakes', 'Questions about your play', 'Lesson progress']);
   await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -382,7 +338,7 @@ test('the Coach quality is Best by default, and another choice is saved', async 
   await expect(quality.getByRole('radio', { name: /^Balanced/ })).toBeChecked();
 });
 
-test('first-run level and draft Goal survive a browser reload before finishing', async ({ browser }) => {
+test('the first-run level survives a browser reload before finishing', async ({ browser }) => {
   const { startVerifyInstance } = await import('../../packages/backend/src/verify/instance.ts');
   const app = await startVerifyInstance({ seed: 'empty' });
   const page = await browser.newPage();
@@ -391,11 +347,9 @@ test('first-run level and draft Goal survive a browser reload before finishing',
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await page.getByRole('button', { name: 'I don’t play online' }).click();
     await page.getByRole('radio', { name: /^Casual:/ }).check();
-    await page.getByLabel('Goal 1').fill('Stop hanging pieces in rapid games');
     await page.reload();
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await expect(page.getByRole('radio', { name: /^Casual:/ })).toBeChecked();
-    await expect(page.getByLabel('Goal 1')).toHaveValue('Stop hanging pieces in rapid games');
   } finally {
     await page.close();
     await app.stop();

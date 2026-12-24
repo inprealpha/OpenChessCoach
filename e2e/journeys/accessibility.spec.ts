@@ -10,7 +10,7 @@ import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 /** Every screen that opens from its address alone, and words on it once it has loaded. */
 const SCREENS = [
   ['lessons', 'Your next Lesson'], ['lesson/italian-game', 'What you will learn'], ['puzzles', 'Find the best move for White.'],
-  ['games', 'Your games'], ['profile', 'Goals'], ['settings', 'Coach backend'], ['board', 'Moves'], ['', 'Play a game'],
+  ['games', 'Your games'], ['profile', 'Your mistakes'], ['settings', 'Coach backend'], ['board', 'Moves'], ['', 'Play a game'],
 ] as const;
 
 /** How far the page reaches past the right of the screen. A phone's own `innerWidth` grows with it. */

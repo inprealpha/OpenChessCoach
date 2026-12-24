@@ -5,6 +5,7 @@ import type { CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { api, ApiError } from './api.svelte.ts';
+import { withWish } from '@chess-coach/shared/coach/wishes';
 import { randomId } from './random-id.ts';
 
 export interface Entry {
@@ -21,6 +22,8 @@ export interface Entry {
   checked?: { fen: string; lines: CheckedLine[] };
   /** While it streams: what the Coach is doing meanwhile, such as asking the Engine. */
   status?: string;
+  /** A way of being taught the Player asked for in this message, to keep if they say yes (ADR 0031), and what came of it. */
+  wish?: { text: string; state: 'asked' | 'saving' | 'kept' | 'failed'; error?: string };
   /** Put away: the Coach panel folds it behind "Earlier". */
   putAway?: boolean;
 }
@@ -101,6 +104,21 @@ export class CoachThread {
     }
   }
 
+  /** The Player's answer to keeping a wish: "Always" saves it in Settings, and otherwise it is only for this answer. */
+  async answerWish(id: number, always: boolean): Promise<void> {
+    const set = (wish: Entry['wish']): void => { this.entries = this.entries.map((e) => (e.id === id ? { ...e, wish } : e)); };
+    const text = this.entries.find((e) => e.id === id)?.wish?.text;
+    if (!text || !always) return set(undefined);
+    set({ text, state: 'saving' });
+    try {
+      const { wishes } = await api.request('settings.get', {});
+      await api.request('settings.update', { wishes: withWish(wishes, text) });
+      set({ text, state: 'kept' });
+    } catch (err) {
+      set({ text, state: 'failed', error: err instanceof ApiError ? err.message : 'Could not save.' });
+    }
+  }
+
   clearAnnotations(): void {
     this.arrows = [];
     this.highlights = [];
@@ -169,7 +187,7 @@ export class CoachThread {
         if (status !== undefined) update((current) => ({ ...current, status }));
       }, undefined, controller.signal);
       if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
-      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, engineQuestions: reply.engineQuestions, ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}) }));
+      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, engineQuestions: reply.engineQuestions, ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}), ...(reply.wish ? { wish: { text: reply.wish, state: 'asked' } } : {}) }));
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
         this.highlights = reply.highlights;

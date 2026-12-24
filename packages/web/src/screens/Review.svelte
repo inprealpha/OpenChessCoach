@@ -9,6 +9,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { otherSide, outcomeOfLine, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
+  import { ranOutWinning } from '@chess-coach/shared/overview';
   import { sideOf } from '@chess-coach/shared/pgn';
   import type { GameDetail, GameSummary, Review, ReviewWords } from '@chess-coach/shared/protocol';
   import Scoresheet from '../score/Scoresheet.svelte';
@@ -51,8 +52,8 @@
   /** The Player's moves in this game they could try again before the Review explains them. */
   let toTry = $state(0);
   let error = $state('');
-  // One step above the game: its summary, the opponent's side of a key moment, or a comparison.
-  type Page = 'summary' | 'switch' | 'why';
+  // One step above the game: its summary, or the opponent's side of a key moment.
+  type Page = 'summary' | 'switch';
   const visits = new Visit<Page>('visit');
   const questionStep = new Visit<boolean>('question');
   const page = $derived(visits.shown);
@@ -181,7 +182,8 @@
     }
     // Keep the sample walkthrough on its bishop sacrifice at both Engine depths.
     const example = game.source === 'sample' && saved.moments.find((m) => m.san === 'Bxf7+');
-    const first = example || costliestMoment(saved);
+    // A game lost on time while winning wasn't lost by a move: it opens on the summary, which says so.
+    const first = example || (ranOutWinning(game, saved) ? undefined : costliestMoment(saved));
     goto(first ? first.ply : 0, true);
   }
 
@@ -363,21 +365,13 @@
   // Opening a saved line branches from BEFORE the selected move, even when
   // the board shows the resulting position. Back retains both that position
   // and the player's choice of Before or After.
-  function tryLine(path: string[], nextUci?: string): void {
+  function tryLine(path: string[]): void {
     const trial = lineFrom(path);
     if (!trial) return;
     leavePosition();
     branchOpen = false;
-    // From a page over the Review, the line takes the page's place in the browser's history.
-    if (page === 'why') {
-      trialOpener = 'why';
-      trials.takeOver(visits, trial);
-    } else {
-      trialOpener = '';
-      trials.open(trial);
-    }
-    // Only a new move on the Timing board can request a reply. Play from here just restores the position.
-    if (nextUci && variation === trial) trialMove(nextUci);
+    trialOpener = '';
+    trials.open(trial);
   }
 
   /** A line played out from before the selected move, with its moves graded. */
@@ -539,7 +533,7 @@
       // Only the moves go, and the desktop's Engine works out the facts (ADR 0007). No gameId: the
       // Review has no score for a position the game never reached.
       const { label, ...asked } = variation.question(line.moves);
-      await coach.ask({ job: 'why', ...asked, playerSide: game.playerSide, opening: game.opening, ...(question ? { question } : {}) }, question || label);
+      await coach.ask({ job: 'why', ...asked, playerSide: game.playerSide, ...(question ? { question } : {}) }, question || label);
       return;
     }
     const cursor = line.cursor;
@@ -552,7 +546,6 @@
         recentMoves: line.moves.slice(0, cursor - 1).map((m) => m.san),
         playerSide: game.playerSide,
         moveUci: move.uci,
-        opening: game.opening,
         // The desktop quotes the Winning Chances this Review shows, from its graded moves.
         gameId: game.id,
         ...(question ? { question } : {}),
@@ -615,7 +608,7 @@
   );
 
   $effect(() => {
-    threats.follow(!paused && page !== 'why' && (page !== 'switch' || variation.active) && threatSetting.on ? boardFen : null);
+    threats.follow(!paused && (page !== 'switch' || variation.active) && threatSetting.on ? boardFen : null);
   });
 
   const opponentOf = (g: Pick<GameSummary, 'white' | 'black' | 'playerSide'>) => (g.playerSide === 'white' ? g.black : g.white);
@@ -699,19 +692,19 @@
 {:else if game}
   <Scoresheet bind:this={desk} pending={pendingNotice} starting={phase === 'done' ? undefined : starting} begin={phase === 'ready' || offersTry ? begin : undefined} {reviewingOwnSide} {game} review={shown} {line} {variation} {orientation} {boardFen} {shownIndex}
     stored={recorded ? currentLine : undefined} oninspect={inspectGame} {threats}
-    onpick={goto} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} oninsert={playHere} onreply={askForReply} {opponent} onreturn={backToGame}
+    onpick={goto} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onask={why} onflip={() => flipped = !flipped} onskip={defences.length && !variation.active ? switchSides : undefined}
     movable={canPlayOn} {opened} {page} onpage={visit} onclose={() => visits.close()}
     bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
     {coach} {questionStep} writing={(part) => words.state(part)} onwrite={askFor}
   >
-    {#snippet diagram(answers, onwarning, onplay)}
+    {#snippet diagram(onwarning, onplay)}
       <!-- Turning from a decision to its result is not a move: a fresh Board shows it at once. -->
       {#key momentFen}
         <Board fen={boardFen} {orientation} movable={canPlayOn && !opponent.waiting ? 'both' : 'none'}
           refusal={opponent.waiting ? 'Turn off Auto reply to move for both sides.' : undefined}
           lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
-          arrows={coach.arrows.length ? arrows : [...answers, ...arrows]}
+          arrows={arrows}
           highlights={coach.highlights} gradeMark={variation.active ? opponent.isReply(variation.line.lastMove) ? undefined : mark : momentFen ? undefined : mark}
           label="Review board" {onwarning} onmove={onplay} />
       {/key}

@@ -5,7 +5,7 @@ import type { Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import type { MoveGrade } from '../grader.ts';
 import type { PositionScore } from '../position-score.ts';
-import type { CoachJob, GradeCounts, ModelJob, PlayerLevel } from '../protocol.ts';
+import type { CoachJob, GradeCounts, ModelJob } from '../protocol.ts';
 import type { Threat } from '../threat.ts';
 
 export type Brush = 'green' | 'blue' | 'red' | 'yellow';
@@ -45,8 +45,6 @@ export interface CoachRequest {
   lesson?: CoachAsk['lesson'];
   /** Sent with every Coach call during a Lesson (ADR 0012). */
   lessonFocus?: CoachAsk['lessonFocus'];
-  /** Opening or theme, used to pick the relevant slice of the Player Profile. */
-  opening?: string;
   /**
    * The game a Review's Why Question is about: the desktop then scores the positions either side of
    * the move from that Review's graded moves, as the Review shows them.
@@ -88,21 +86,8 @@ export interface GameFacts {
   moments: (GameMoveFact & { better?: { uci: string; san: string } })[];
   /** The moves that stood out on both sides, other than the key moments (see `pickStandouts`). */
   standouts: (GameMoveFact & { only: boolean })[];
-}
-
-/**
- * Who a game's Review speaks to and at what level, from the game's record (#33). Only the desktop
- * sets it, for a Review and a Why Question about a game in the game list.
- */
-export interface GamePitch {
-  /**
-   * The level and rating to pitch at in place of the Player Profile's: the rating the game's record
-   * gives the side the Review follows, and its band. Only when the Player Profile asks for it.
-   */
-  level?: PlayerLevel;
-  rating?: number;
-  /** The owner didn't play this game: its `playerSide` is the side the Review follows, not the Player's. */
-  ownGame?: false;
+  /** The Player lost on time while winning, which the app says above the overview. */
+  ranOutWinning?: boolean;
 }
 
 /** A Coach request with the desktop Engine's facts added. Every chess fact in it comes from the Engine (ADR 0002). */
@@ -170,12 +155,12 @@ export interface CoachAsk {
    * (ADR 0012). The brief's `focus` uses the same names.
    */
   lessonFocus?: { lesson: string; learningGoal: string; keyIdea: string };
-  /** Opening or theme, used to pick the relevant slice of the Player Profile. */
-  opening?: string;
+  /** The opening this game came from, by its moves, for a Player who wishes to hear it. Only the desktop sets it. */
+  openingName?: string;
   /** For a Review's overview: the whole game. */
   game?: GameFacts;
-  /** For a Review, or a Why Question about a game in the game list: who to speak to, at what level (#33). */
-  pitch?: GamePitch;
+  /** The owner didn't play this game: its `playerSide` is the side the Review follows, not the Player's (#33). Only the desktop sets it. */
+  ownGame?: false;
   /** The screen hides the Winning Chances bar (a Lesson or a Puzzle), so the brief leaves them out. */
   hideWinningChances?: boolean;
   /** The side whose Winning Chances the screen's bar names, when it isn't `playerSide` (the Board: White). */
@@ -188,6 +173,8 @@ export interface CoachRawReply {
   moves: string[];
   arrows: { uci: string; brush: Brush }[];
   highlights: string[];
+  /** What the Coach took for a lasting wish in the Player's message (ADR 0031). */
+  wish?: string;
   /** What the call cost, when the Coach reports it. Logged, never shown. */
   usage?: CoachUsage;
 }
@@ -220,4 +207,6 @@ export interface CoachReply {
   engineQuestions: number;
   /** The lines the Engine looked at for this answer, for the Player to play through on the board (ADR 0028). */
   checked?: CheckedLine[];
+  /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep (ADR 0031). */
+  wish?: string;
 }

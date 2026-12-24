@@ -235,7 +235,6 @@
         recentMoves: line.sansUntilCursor(),
         playerSide: solver,
         hideWinningChances: true,
-        ...(lesson?.kind === 'opening' ? { opening: lesson.name } : {}),
       },
       'Hint, please.',
     );
@@ -301,7 +300,6 @@
           playerSide: solver,
           hideWinningChances: true,
           ...(question ? { question } : {}),
-          ...(lesson?.kind === 'opening' ? { opening: lesson.name } : {}),
         },
         question || label,
       );
@@ -323,7 +321,6 @@
         // A Puzzle shows no Winning Chances bar, so the Coach quotes none.
         hideWinningChances: true,
         ...(question ? { question } : {}),
-        ...(lesson?.kind === 'opening' ? { opening: lesson.name } : {}),
       },
       question || `Why is ${answer.san} the answer?`,
     );

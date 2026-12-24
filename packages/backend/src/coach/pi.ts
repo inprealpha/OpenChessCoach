@@ -23,7 +23,7 @@ import {
   type CoachEngine,
   type CoachPort,
 } from './port.ts';
-import { FENCED_REPLY, systemPromptFor, userPrompt } from './prompts.ts';
+import { fencedReply, systemPromptFor, userPrompt } from './prompts.ts';
 
 /** How long a call with the Engine tool may take before it is aborted (matches `RealCoach`). */
 const ENGINE_DEADLINE_MS = 90_000;
@@ -203,7 +203,7 @@ export class PiCoach implements CoachPort {
     const engine = call.engine;
     const systemPrompt =
       systemPromptFor(call) +
-      `\n\n${FENCED_REPLY}`;
+      `\n\n${fencedReply(call.brief)}`;
 
     const customTools = engine ? [buildAskEngineTool(engine)] : [];
     const session = await this.createSession({

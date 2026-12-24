@@ -532,7 +532,8 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   await expect(listed(paired, /^12\. Bg5,/)).toHaveAccessibleName('12. Bg5, Mistake, White’s winning chances: 19%');
   await listed(paired, /^12\. Bg5,/).click();
   await expect(comparison).toContainText(/12\. Bg5\?\s*Mistake\s*19%/);
-  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await paired.getByLabel('Your Why Question').fill('How much did it cost?');
+  await paired.getByLabel('Your Why Question').press('Enter');
   await coachIdle(paired);
   await expect(paired.getByLabel('Coach conversation')).toContainText('Before it, White’s winning chances: 35%. After it, White’s winning chances: 19%.');
 
@@ -682,7 +683,8 @@ test('a Review of a game the Player had as Black names Black’s Winning Chances
   await expect(paired.locator('main')).not.toContainText('White chances');
   await expect(listed(paired, /^11\. Bxf7\+,/)).toHaveAccessibleName('11. Bxf7+, Mistake, Black’s winning chances: 65%');
   await paired.getByRole('button', { name: 'Last position' }).click();
-  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await paired.getByLabel('Your Why Question').fill('What are my winning chances now?');
+  await paired.getByLabel('Your Why Question').press('Enter');
   await coachIdle(paired);
   await expect(paired.getByLabel('Coach conversation')).toContainText('Black’s winning chances');
   await expect(paired.getByLabel('Coach conversation')).not.toContainText('White’s winning chances');
@@ -843,6 +845,27 @@ test('a Review with no key moments says so in a way that fits how the game ended
   // Resigned at move 2, in an equal position: a short game, never "decided".
   await expect(region).toContainText('A short game, with no key moment to walk through. Step through the moves and ask the Coach about any of them.');
   await expect(region).not.toContainText('decided');
+});
+
+test('a game lost on time while winning opens on its summary, which says so', async ({ paired, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  // White gives a knight away at move 4, then wins Black's queen, and loses on time.
+  const pgn = '[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n[Termination "Time forfeit"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 d6 4. Nxe5 dxe5 5. d3 Qg5 6. Bxg5 h6 0-1';
+  const { game } = await desktop.request('games.importPgn', { pgn, playerSide: 'white' });
+  await desktop.request('review.start', { gameId: game.id });
+  await paired.goto(`${app.url}/#/review/${game.id}`);
+  const summary = paired.getByRole('region', { name: 'Game summary' });
+  await expect(summary).toBeVisible({ timeout: 90_000 });
+  await expect(summary.getByText('You were winning when your time ran out.')).toBeVisible();
+  // The key moments are all still there, from the first.
+  await summary.getByRole('listitem').first().getByRole('button').click();
+  await expect(summary).toHaveCount(0);
+  await expect(paired.getByText('You were winning when your time ran out.')).toHaveCount(0);
+  // On a phone the line under the board says it, and leads to the summary.
+  await paired.setViewportSize({ width: 390, height: 664 });
+  await paired.reload();
+  await paired.getByRole('button', { name: 'You were winning when your time ran out.' }).click();
+  await expect(summary.getByText('You were winning when your time ran out.')).toBeVisible();
 });
 
 test.describe('a Review being made', () => {

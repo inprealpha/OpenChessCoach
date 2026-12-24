@@ -3,21 +3,19 @@
 // Player opens: a key moment's explanation, or the overview of the whole game (ADR 0021). What the
 // Coach has written is saved, and reread with no Coach call.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { playSan, playUci } from '@chess-coach/shared/chess';
-import { changesContinuation } from '@chess-coach/shared/reply-comparison';
-import { isSoundGrade } from '@chess-coach/shared/grader';
 import { betterOptions, pickKeyMoments } from '@chess-coach/shared/key-moments';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
-import { gameFacts, namedMoves } from '@chess-coach/shared/overview';
+import { gameFacts, namedMoves, ranOutWinning } from '@chess-coach/shared/overview';
 import { reviewMoveFacts, withReviewFacts } from './review-facts.ts';
 import type { GameDetail, KeyMoment, Review, ReviewOverview, ReviewWords } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
 import { sampleGrades } from './sample-review.ts';
-import { gamePitch } from './game-pitch.ts';
+import { ownersGame } from './game-record.ts';
 import { getGame } from './games.ts';
-import type { EngineCall } from './coach/engine-tool.ts';
+import { getProfile } from './profile.ts';
+import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
 import { THINK_DEEPER_DEADLINE_MS } from './coach/real.ts';
 import { guessTempting, withTempting } from './tempting-moves/ask.ts';
 import type { TemptingMovesService } from './tempting-moves/service.ts';
@@ -59,41 +57,6 @@ export function getReview(db: Db, gameId: number): Review | null {
 }
 
 export { reviewScores } from './review-facts.ts';
-
-/**
- * The Coach can ask for the position after one move, or ask about that move in the original
- * position. Keep the Engine's first reply. When it agrees with the saved line,
- * also look for an already checked Best or Good reply that changes what the
- * saved next move does. Never treat the move suggested by the question as evidence.
- */
-export function checkedRepliesFor(moment: GradedMove, calls: readonly EngineCall[]): NonNullable<KeyMoment['checkedReplies']> {
-  const checked: KeyMoment['checkedReplies'] = [];
-  for (const { question, answer, refused } of calls) {
-    if (!answer || refused || (question.line?.length ?? 0) > 1) continue;
-    const afterMove = question.line?.length === 1;
-    const first = afterMove
-      ? answer.lastMove && playSan(moment.fenBefore, answer.lastMove.san)
-      : answer.move && playUci(moment.fenBefore, answer.move.uci);
-    if (!first || answer.fen !== (afterMove ? first.fenAfter : moment.fenBefore)) continue;
-    if (first.uci !== moment.uci && !moment.candidates.some((c) => c.uci === first.uci)) continue;
-    const answers = afterMove ? answer.candidates : answer.move?.replies;
-    const top = answers?.[0];
-    const reply = top && playUci(first.fenAfter, top.uci);
-    if (!reply || !answers || !top) continue;
-    const saved = moment.candidates.find((c) => c.uci === first.uci)?.pv.slice(1, 3);
-    const extra = saved && saved[0] === reply.uci && isSoundGrade(top.grade)
-      ? answers.slice(1).find((r) => isSoundGrade(r.grade) && changesContinuation(first.fenAfter, saved, r.uci))
-      : undefined;
-    const original = answers.find((r) => r.uci === saved?.[0]);
-    const weaker = original && original.uci !== reply.uci && !isSoundGrade(original.grade)
-      ? { uci: original.uci, grade: original.grade } : undefined;
-    for (const uci of extra ? [reply.uci, extra.uci] : [reply.uci]) {
-      if (checked.some((c) => c.move === first.uci && c.reply === uci)) continue;
-      checked.push({ move: first.uci, reply: uci, ...(weaker ? { weaker } : {}) });
-    }
-  }
-  return checked;
-}
 
 /**
  * A Why Question asked from a Review: the positions either side of the move scored from the
@@ -217,7 +180,7 @@ function saveGrades(db: Db, clock: Clock, game: GameDetail, graded: GradedMove[]
     throw new AppError('engine-unavailable', 'The Engine couldn’t grade the whole game. Start the Review again.');
   }
   const moments = pickKeyMoments(graded, game.playerSide).map(localMoment);
-  const counts = game.source !== 'sample' && gamePitch(db, game).pitch?.ownGame !== false;
+  const counts = game.source !== 'sample' && ownersGame(getProfile(db), game);
   transaction(db, () => {
     // A stale, incomplete Review goes first.
     dropReview(db, game.id);
@@ -294,8 +257,7 @@ async function writeOverview(deps: ReviewDeps, review: Review, signal?: AbortSig
   const { db, coach } = deps;
   const { gameId, moves: graded } = review;
   const game = getGame(db, gameId);
-  const { pitch } = gamePitch(db, game);
-  const facts = gameFacts(game, graded, review.moments.map((m) => graded[m.ply - 1]!));
+  const facts = { ...gameFacts(game, graded, review.moments.map((m) => graded[m.ply - 1]!)), ranOutWinning: ranOutWinning(game, review) };
   const reply = await coach.ask(
     {
       job: 'review-overview',
@@ -303,9 +265,8 @@ async function writeOverview(deps: ReviewDeps, review: Review, signal?: AbortSig
       recentMoves: graded.map((g) => g.san),
       playerSide: game.playerSide,
       candidates: [],
-      opening: game.opening,
       game: facts,
-      ...(pitch ? { pitch } : {}),
+      ...(ownersGame(getProfile(db), game) ? {} : { ownGame: false }),
     },
     () => {},
     signal ? { signal } : {},
@@ -319,11 +280,10 @@ async function explainMoment(deps: ReviewDeps, review: Review, ply: number, sign
   const { db, coach, engine, tempting } = deps;
   const { gameId, moves: graded } = review;
   const game = getGame(db, gameId);
-  const { pitch, maia } = gamePitch(db, game);
   const m = graded[ply - 1]!;
   await coach.assertAvailable();
   // The moves many players would reach for at the moment (ADR 0011), from the game's own moves.
-  const guess = tempting && guessTempting('review-moment', { service: tempting, fen: m.fenBefore, playerSide: game.playerSide, ...maia, history: { startFen: game.startFen, moves: game.moves.slice(0, ply - 1) }, ...(signal ? { signal } : {}) });
+  const guess = tempting && guessTempting('review-moment', { service: tempting, fen: m.fenBefore, playerSide: game.playerSide, rating: knownPlayerMaiaRating(db), history: { startFen: game.startFen, moves: game.moves.slice(0, ply - 1) }, ...(signal ? { signal } : {}) });
   // What the opponent threatened before the move: the brief keeps it only when the Engine's best
   // reply to the move is that threat, so the Coach can say the move left it on.
   const threat = await engine.threat(m.fenBefore);
@@ -335,24 +295,20 @@ async function explainMoment(deps: ReviewDeps, review: Review, ply: number, sign
       playerSide: game.playerSide,
       ...reviewMoveFacts(graded, ply),
       ...(threat ? { threat } : {}),
-      opening: game.opening,
-      ...(pitch ? { pitch } : {}),
+      ...(ownersGame(getProfile(db), game) ? {} : { ownGame: false }),
     },
     guess,
     engine,
   );
   signal?.throwIfAborted();
-  let checkedReplies: KeyMoment['checkedReplies'];
   const reply = await coach.ask(ask, () => {}, {
     ...(signal ? { signal } : {}),
     engine,
     deadlineMs: THINK_DEEPER_DEADLINE_MS,
-    onReviewChecks: (calls) => { checkedReplies = checkedRepliesFor(m, calls); },
   });
   signal?.throwIfAborted();
   const explained: KeyMoment = {
     ...localMoment(m),
-    ...(checkedReplies?.length ? { checkedReplies } : {}),
     explanation: reply.text,
     arrows: reply.arrows,
   };

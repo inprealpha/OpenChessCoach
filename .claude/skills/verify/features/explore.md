@@ -55,7 +55,7 @@ unless it names the Review.
 
 Run `e2e/journeys/explore.spec.ts` for the Review and the other boards.
 
-- Review of game 1: the Review opens on 11. Bxf7+. Turn Auto reply off in Review options. `a3b4` on
+- Review of game 1: the Review opens on 11. Bxf7+. Choose `Try a move`, turn Auto reply off and go back. `a3b4` on
   the board shows the position after axb4, `Back to Review`, and "11. axb4 · Best" (or Good). A reply
   carries the line on; `Previous move` and `First position` walk it. A Why Question about axb4 writes
   one `why` row to `coach_calls` whose brief names axb4. `Back to Review` shows the moment's position

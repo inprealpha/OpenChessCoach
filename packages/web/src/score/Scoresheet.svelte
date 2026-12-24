@@ -1,7 +1,6 @@
 <script lang="ts">
   import { flushSync, tick, untrack, type Snippet } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
-  import { compareReply, replyQuestion } from '@chess-coach/shared/reply-comparison';
   import { REVIEW_REFLECTIONS } from '@chess-coach/shared/coach/types';
   import type { GameDetail, Review } from '@chess-coach/shared/protocol';
   import { scoreAfterPly } from '@chess-coach/shared/position-score';
@@ -15,7 +14,6 @@
   import { api } from '../lib/api.svelte.ts';
   import type { CoachThread } from '../lib/coach.svelte.ts';
   import type { Line } from '../lib/game.svelte.ts';
-  import type { BoardArrow } from '../lib/arrows.ts';
   import { MediaQuery } from 'svelte/reactivity';
   import { ending } from '../lib/ending.ts';
   import { threatSetting, type ThreatView } from '../lib/threat.svelte.ts';
@@ -29,12 +27,12 @@
   import Scores from './Scores.svelte';
   import Summary from './Summary.svelte';
   import TestingMove from './TestingMove.svelte';
-  import WhyFirst from './WhyFirst.svelte';
-  import { chances, checkedPair, continuation, gameInfo, material, notation, options, scoreMoves, value } from './score.ts';
+  import { chances, continuation, gameInfo, material, notation, options, scoreMoves, value } from './score.ts';
   import { boardNote, comparePrompt, recaptureMate, shortMate } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
   import { winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
+  import { RAN_OUT_WINNING, ranOutWinning } from '@chess-coach/shared/overview';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
   import { nextMoment, OVERVIEW } from '../lib/coach-parts.ts';
@@ -46,24 +44,23 @@
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
   import ReviewReturn from '../components/ReviewReturn.svelte';
-  import { whyFirst } from './why-first.ts';
 
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin, threats,
-    onpick, onstep, ongoto, ontry, onmove, oninsert, onreply, opponent, oninspect, stored, onreturn, onask, onflip, onskip, movable, onutility,
+    onpick, onstep, ongoto, ontry, onmove, onreply, opponent, oninspect, stored, onreturn, onask, onflip, onskip, movable, onutility,
     questionStep: questions, writing, onwrite, opened,
     bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
-    shownIndex: number; coach: CoachThread; diagram: Snippet<[BoardArrow[], (text: string) => void, (uci: string) => void]>; conversation: Snippet; pending: Snippet;
+    shownIndex: number; coach: CoachThread; diagram: Snippet<[(text: string) => void, (uci: string) => void]>; conversation: Snippet; pending: Snippet;
     /** While there is no Review: how to start it, or how far it is, where the explanation will be. */
     starting?: Snippet;
     /** What to do now while there is no Review, in the bar at the foot. */
     begin?: Snippet;
     threats: ThreatView;
     onpick: (ply: number, before: boolean) => void; onstep: (step: Step) => void; ongoto: (cursor: number) => void;
-    ontry: (path: string[], uci?: string) => void; onmove: (uci?: string, candidate?: boolean) => void;
-    oninsert: (uci: string) => void; onreply: () => void; opponent: AutoReply; onreturn: () => void;
+    ontry: (path: string[]) => void; onmove: (uci?: string, candidate?: boolean) => void;
+    onreply: () => void; opponent: AutoReply; onreturn: () => void;
     stored: Variation | undefined; oninspect: (cursor?: number) => void;
     onutility: (e: MouseEvent) => void;
     questionStep: Visit<boolean>;
@@ -74,7 +71,7 @@
     bookmark: { ply: number; top: number; pawns: boolean; compare: boolean };
     expanded: boolean; lineExpanded: boolean;
     /** What is open one step above the game. */
-    page?: 'summary' | 'switch' | 'why'; onpage: (page: 'summary' | 'switch' | 'why', source?: string) => void; onclose: () => void;
+    page?: 'summary' | 'switch'; onpage: (page: 'summary' | 'switch', source?: string) => void; onclose: () => void;
     onask: (question: string) => void; onflip: () => void; onskip?: () => void; movable: boolean;
   } = $props();
 
@@ -115,13 +112,6 @@
     && !best.chances.mate && !played.mate && best.chances.short === played.short);
   const boardChange = $derived(!moment && !own && boardNote(review.moves, current, side));
 
-  // A candidate line is context for testing a move. A replay of the
-  // same moves later is a conditional, never a second recommendation.
-  const pairForBest = $derived(checkedPair(moment, first, choices));
-  const flag = $derived(pairForBest?.[0]?.weaker);
-  const mates = $derived(focus?.playedScore.mate !== undefined || focus?.candidates[0]?.score.mate !== undefined);
-  const timing = $derived(!mates && !flag && moment ? (whyFirst(review.moves, current) ?? whyFirst(review.moves, current, { reply: 'played' })) : undefined);
-  const replies = $derived(review.moves[current]?.candidates.map((c) => c.uci) ?? []);
   // Why a move that wasn't sound fails: the Coach's words where it wrote some, else what the board and
   // the Engine's lines show.
   const points = $derived(movePointsStore.of(review, current));
@@ -161,15 +151,12 @@
   $effect(() => {
     if (testing && current !== testing.ply) testingMovesStore.leave();
   });
-  let compareButton = $state<HTMLButtonElement>();
   let trialButton = $state<HTMLButtonElement>();
   let askButton = $state<HTMLButtonElement>();
 
   let menuButton = $state<ReturnType<typeof MenuButton>>();
-  let sampleCard = $state<HTMLDialogElement>();
   export function restoreFocus(source: string): void {
-    const target = source === 'trial' ? trialButton : source === 'why' ? compareButton :
-      source ? document.querySelector<HTMLElement>(source) : undefined;
+    const target = source === 'trial' ? trialButton : source ? document.querySelector<HTMLElement>(source) : undefined;
     // Keep a keyboard launcher in view even if the pane changed size.
     if (target) target.focus();
     else menuButton?.focus();
@@ -206,9 +193,6 @@
   const decision = $derived(reply ? path.moves[retryAt] : path.lastMove);
   const decisionLabel = $derived(decision && moveLabel(decision.fenBefore, decision.san));
   const tried = $derived(reply ? variation.graded[retryAt] : variation.shownGrade);
-  const checked = $derived(own && !stored ? checkedPair(
-    review.moments.find((m) => m.ply === branch?.ply), path.moves[0], tryOptions,
-  ) : undefined);
   // In manual analysis the Player might want to find the reply. Keep it
   // within reach without printing it beside the very check they replayed.
   let revealed = $state.raw<PlayedMove>();
@@ -224,64 +208,18 @@
     revealed = path.lastMove;
     void tick().then(() => document.querySelector<HTMLButtonElement>('.fork .proposed, .fork .played button[tabindex="0"]')?.focus({ preventScroll: true }));
   }
-  const twoReplies = $derived(!hideReply && !opponent.waiting && !end && path.cursor === 1 && path.moves.length <= 2 ? checked : undefined);
-  const questionForReplies = $derived(twoReplies && path.moves[0] && replyQuestion(path.moves[0], twoReplies));
-  const otherLine = $derived.by(() => {
-    const [start, reply] = path.moves;
-    if (!checked || !start || !reply || path.cursor !== 2 || checked[1]?.uci !== reply.uci) return;
-    const saved = tryOptions.find(o => o.moves[0]?.uci === start.uci)?.moves;
-    const previous = saved?.[1], choice = saved?.[2];
-    if (!previous || !choice) return;
-    const trial = compareReply(game.startFen, history.slice(0, -1), previous, choice, reply.uci);
-    if (!trial) return;
-    const setup = `The Review shows ${previous.san} ${choice.san}.`;
-    return trial.kind === 'same' ? `${setup} Would you still play ${trial.answer.san} after ${reply.san}?` : `${setup} ${trial.reason}`;
-  });
-  // The reply that arrived after the choice can be retried. Never replace
-  // a later move that the Player actually entered to offer a comparison.
-  const fourth = $derived(path.moves.length === 4 && opponent.isReply(path.moves[3]));
-  const comparison = $derived.by(() => {
-    const [, reply, choice] = path.moves;
-    if (!checked || (path.moves.length !== 3 && !fourth) || !reply || !choice || !checked.some(r => r.uci === reply.uci)) return;
-    const other = checked.find(r => r.uci !== reply.uci);
-    if (other) return compareReply(game.startFen, history.slice(0, (variation.from ?? 0) + 1), reply, choice, other.uci);
-  });
-  const replay = $derived(!hideReply && path.cursor === 3 ? comparison : undefined);
-  const compareAt = $derived(!hideReply && checked && !end && path.atEnd && !opponent.waiting
-    ? path.cursor === 2 ? 1 : fourth && comparison ? 3 : undefined
-    : undefined);
-  const sameMove = $derived(replay?.kind === 'same' ? replay : undefined);
-
-  function swapReply(): void {
-    if (!sameMove) return;
-    const { alternate, answer } = sameMove;
-    playing = false;
-    ongoto(1);
-    oninsert(alternate.uci);
-    oninsert(answer.uci);
-    if (details) details.scrollTop = 0;
-  }
-
   // The grade names the decision. The score must agree with the board
   // now, including a mate distance that shortened with the reply.
   const evaluated = $derived(!end && variation.shownGrade ? scoreAfterPly([variation.shownGrade], 1) : undefined);
   const mark = $derived(evaluated ? winningChancesFor(evaluated.score, evaluated.pov, side) : undefined);
 
   const asking = $derived(!!questions.shown);
-  let playing = $state(false);
   let ask = $state<HTMLElement>();
   let warning = $state('');
-  let replyOptions = $state<HTMLElement>();
 
   function showWarning(text: string): void {
     warning = text;
     if (text) void tick().then(() => { if (details) details.scrollTop = 0; });
-  }
-
-  function compareReplies(): void {
-    playing = false;
-    if (compareAt) ongoto(compareAt);
-    void tick().then(() => replyOptions?.querySelector('button')?.focus());
   }
 
   let caption = $state<HTMLButtonElement>();
@@ -325,11 +263,7 @@
       if (finish && !hideMove) return finish;
       const trap = recaptureMate(history, history.length);
       if (trap) return trap.text;
-      if (resume && !twoReplies && !replay) return `Play ${turn}’s move or ask for a reply.`;
-      if (twoReplies?.[0]?.weaker) return `The later search found a stronger reply. Compare ${twoReplies[0].label} with ${twoReplies[1]?.label}.`;
-      if (twoReplies) return questionForReplies || 'Two searches found different replies. Play one, then compare.';
-      if (otherLine && !hideMove) return otherLine;
-      if (replay) return replay.kind === 'changed' ? replay.reason : replay.note;
+      if (resume) return `Play ${turn}’s move or ask for a reply.`;
       const response = reply ?? (suggestion ? path.lastMove : undefined);
       if (response) {
         if (history.at(-2)?.san.endsWith('+')) {
@@ -358,6 +292,7 @@
     if (focus) return comparePrompt(focus);
     if (here) return 'This saved Review has no grade for this move. Try a move or ask the Coach about it.';
     if (win) return 'You found a winning combination. Try it again with the next moves hidden.';
+    if (ranOutWinning(game, review)) return RAN_OUT_WINNING;
     if (review.overview) return review.overview.text;
     return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'No key moments. Play a move here or step through the game.';
   });
@@ -378,7 +313,6 @@
   });
 
   function pick(ply: number, pre = true): void {
-    playing = false;
     if (asking) questions.close();
     if (page === 'summary') onclose();
     onpick(ply, pre);
@@ -408,7 +342,6 @@
   }
 
   function summarise(source?: string): void {
-    playing = false;
     if (phone || current) onpage('summary', source);
   }
 
@@ -418,13 +351,11 @@
   }
 
   function step(where: Step): void {
-    playing = false;
     onstep(where);
     if (details) details.scrollTop = 0;
   }
 
   function tryMove(uci: string): void {
-    playing = false;
     if (asking) questions.close();
     onmove(uci, true);
   }
@@ -436,13 +367,11 @@
   }
 
   function startTrial(): void {
-    playing = false;
     hintShown = false;
     onmove();
   }
 
   function retry(): void {
-    playing = false;
     hintShown = false;
     revealed = undefined;
     const at = retryAt;
@@ -453,13 +382,11 @@
   }
 
   function play(uci: string): void {
-    playing = false;
     hintShown = false;
     onmove(uci);
   }
 
   function read(): void {
-    playing = false;
     if (own) lineExpanded = true;
     else expanded = true;
     void tick().then(() => details?.focus({ preventScroll: true }));
@@ -477,14 +404,12 @@
   }
 
   function back(): void {
-    playing = false;
     lineExpanded = false;
     onreturn();
   }
 
   function openQuestion(): void {
     opponent.stop();
-    playing = false;
     flushSync(() => questions.open(true));
     ask?.querySelector('input')?.focus({ preventScroll: true });
   }
@@ -503,29 +428,12 @@
   });
 
   function escape(e: KeyboardEvent): void {
-    if (e.defaultPrevented || e.key !== 'Escape' || page === 'why' || document.querySelector('dialog[open], [role="menu"]')) return;
+    if (e.defaultPrevented || e.key !== 'Escape' || document.querySelector('dialog[open], [role="menu"]')) return;
     if (question) closeQuestion();
     else if (page === 'summary' || (full && !waiting)) closeNote();
     else if (stored) oninspect();
     else if (own) back();
   }
-
-  function autoplay(): void {
-    opponent.stop();
-    if (playing) { playing = false; return; }
-    if (own ? path.atEnd : shownIndex === moves.length) step('first');
-    playing = true;
-  }
-
-  $effect(() => {
-    if (!playing) return;
-    if (phone) { playing = false; return; }
-    const timer = setInterval(() => {
-      if (own ? path.atEnd : shownIndex === moves.length) playing = false;
-      else onstep('next');
-    }, 1150);
-    return () => clearInterval(timer);
-  });
 
   $effect(() => void threatSetting.load());
 
@@ -553,13 +461,7 @@
 {#snippet menu()}
   <MenuButton bind:this={menuButton} text="⋯" label="Review options">
     {#if !own && !waiting && (phone || current)}<button type="button" role="menuitem" onclick={() => summarise()}>{phone ? 'Summary and all moves' : 'Game summary'}</button>{/if}
-    {#if game.source === 'sample' && !own}
-      <button type="button" role="menuitem" onclick={() => sampleCard?.showModal()}>Save sample puzzle…</button>
-    {/if}
     {#if onskip}<button type="button" role="menuitem" onclick={onskip}>Switch sides</button>{/if}
-    {#if !own}
-      <button type="button" role="menuitem" onclick={() => opponent.toggle()}>Auto reply · {opponent.enabled ? 'On' : 'Off'}</button>
-    {/if}
     {#if phone}
       <button type="button" role="menuitem" onclick={onflip}>Flip board</button>
       <button type="button" role="menuitem" onclick={() => threatSetting.toggle()}>Show threat · {threatSetting.on ? 'On' : 'Off'}</button>
@@ -676,9 +578,7 @@
     <button type="button" class="tool" aria-label="Flip board" title="Flip board" onclick={onflip}><Icon name="flip" /></button>
     <ThreatButton view={threats} />
     <div class="stepper">
-      <StepButtons only="back" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
-      <button type="button" class="tool" aria-label={playing ? 'Pause' : 'Play through moves'} onclick={autoplay}><Icon name={playing ? 'pause' : 'play'} /></button>
-      <StepButtons only="on" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
+      <StepButtons onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
     </div>
     {#if !own && here}
       <button type="button" class="tool when" aria-pressed={before} onclick={() => pick(current, true)}>Before</button>
@@ -734,21 +634,13 @@
   {/each}
 {/snippet}
 
-{#snippet whyFirstButton()}
-  {#if timing}
-    <button type="button" class="tool compare" bind:this={compareButton} onclick={() => { playing = false; onpage('why', 'why'); }}>
-      <Icon name="flip" />{timing.now.length === 3 ? `Why ${first?.san} first?` : 'What changes if I wait?'} <Icon name="right" size={15} />
-    </button>
-  {/if}
-{/snippet}
-
 {#snippet explanation()}
   {#if summarising}
     <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} {onskip} onwin={win && !current ? findWin : undefined} testing={testing && review.moves[testing.ply - 1]} ontesting={openTesting} {held}
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
     {#if !choosing}
-      <section class="words" class:paired={!!timing} aria-label="Move comparison">
+      <section class="words" aria-label="Move comparison">
         {#if !phone}
           <div class="point game-move">
             <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
@@ -773,8 +665,7 @@
             <small>{comparable ? 'Also good' : 'Best'}</small>
             <b>{value(best.chances)}</b>
           </div>
-          {#if pairForBest && flag}<p>The Review line gives <b>{pairForBest[0]?.label}</b>. A later search favours <b>{pairForBest[1]?.label}</b>.</p>
-          {:else if explained?.works && !moment?.explanation}<p>{@render marked(explained.works)}</p>
+          {#if explained?.works && !moment?.explanation}<p>{@render marked(explained.works)}</p>
           {:else if !explained && best.moves[1]}<p>One reply to <b>{first.san}</b> is <b>{best.moves[1].label}</b>.</p>{/if}
         {/if}
         {#if more}<p class="more">{more}</p>{/if}
@@ -785,7 +676,7 @@
         arrived={cameForTesting} />
     {/if}
     {#if !choosing}
-      <Lines bind:open={bookmark.compare} bind:pawns={bookmark.pawns} options={choices} panel={details} {side} ontry={tryMove} why={timing ? whyFirstButton : undefined} />
+      <Lines bind:open={bookmark.compare} bind:pawns={bookmark.pawns} options={choices} panel={details} {side} ontry={tryMove} />
       {#if reviewingOwnSide && moment && api.coach.provider !== 'off'}
         <details class="reflection"><summary>Questions to ask about this move</summary>
           {#each REVIEW_REFLECTIONS as question (question)}
@@ -886,34 +777,10 @@
 {/snippet}
 
 {#snippet branchMoves()}
-  {#if twoReplies}
-    <div class="replies" bind:this={replyOptions} role="group" aria-label="Two replies">
-      {#each twoReplies as reply (reply.uci)}
-        <button type="button" class="tool" onclick={() => onmove(reply.uci)}>
-          <i class:check={reply.arrow.kind === 'alt'}></i>{reply.label}
-          <span>{reply.weaker ?? reply.source}</span><Icon name="right" size={15} />
-        </button>
-      {/each}
-    </div>
-  {:else if sameMove && checked && path.moves[1] && path.moves[2]}
-    <div class="replies replay" bind:this={replyOptions} role="group" aria-label="Same move after two replies">
-      {#each checked as r (r.uci)}
-        {@const here = path.moves[1].uci === r.uci}
-        {@const response = here ? path.moves[2].san : sameMove.answer.san}
-        <button type="button" class="tool" aria-current={here ? 'step' : undefined}
-          aria-label={here ? `Step back to ${r.label}, before ${response}` : `Try ${response} after ${r.label}`}
-          onclick={() => here ? ongoto(2) : swapReply()}>
-          <b>{r.label}</b><i></i>{moveLabel(path.moves[2].fenBefore, response)}
-          <span>{here ? 'On board' : 'Try here'}</span><Icon name="right" size={15} />
-        </button>
-      {/each}
-    </div>
-  {:else}
-    <Branch game={hideGameMove ? line.moves.slice(0, history.length) : line.moves} branch={stored ?? variation} {split} inspecting={stored ? path.cursor : undefined} {oninspect}
-      reveal={hideReply ? showReply : undefined}
-      next={stored || hideReply || opponent.waiting || suggestion ? undefined : follow}
-      ongoto={(cursor) => { if (stored) oninspect(); ongoto(cursor); }} onnext={play} />
-  {/if}
+  <Branch game={hideGameMove ? line.moves.slice(0, history.length) : line.moves} branch={stored ?? variation} {split} inspecting={stored ? path.cursor : undefined} {oninspect}
+    reveal={hideReply ? showReply : undefined}
+    next={stored || hideReply || opponent.waiting || suggestion ? undefined : follow}
+    ongoto={(cursor) => { if (stored) oninspect(); ongoto(cursor); }} onnext={play} />
 {/snippet}
 
 {#snippet invitation()}
@@ -952,17 +819,7 @@
     <p role="status">Checking {decisionLabel}…</p>
   {/if}
   {#if !warning}<p class="branch-note">{openNote}</p>{/if}
-  {#if sameMove}
-    {#if sameMove.detail}<p>{sameMove.detail}</p>{/if}
-    <p>Tap the shaded row to step back. Compare how the same move works in each position.</p>
-  {/if}
-  {#if twoReplies}
-    <p>The first reply is in the saved line. The second came up when the Coach checked the position after your move. They may differ in strength.</p>
-  {/if}
   {@render nextMove(false)}
-  {#if compareAt}
-    <button type="button" class="light" onclick={compareReplies}>Compare {compareAt === 3 ? path.moves[2]?.san : 'replies'}</button>
-  {/if}
   {#if stored}
     <p class="readings">Choose a move in Yours to switch back. Playing here starts a new line.</p>
   {:else}
@@ -972,114 +829,88 @@
 
 <svelte:window onkeydown={escape} />
 
-{#if game.source === 'sample'}
-  <!-- A fixed public position. The download never captures the Player's screen or game data. -->
-  <dialog class="sample-card" bind:this={sampleCard} aria-label="Sample puzzle preview" onclose={() => menuButton?.focus()}>
-    <img src="/sample-question.png" alt="Black to move after 11. Bxf7+. Should you take back with the king or the rook?" />
-    <form method="dialog">
-      <button class="secondary">Close</button>
-      <a download="OpenChessCoach-King-or-rook.png" href="/sample-question.png">Save image</a>
-    </form>
-  </dialog>
+<FlipButton keysOnly {onflip} />
+{#if phone}
+  <StepButtons only="keys" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
 {/if}
+<section class="folio" class:full class:question class:own class:ready class:waiting class:small={short.current}
+  style:--visual-height={question && visible ? visible + 'px' : undefined}
+  style:--offset={question ? offset + 'px' : undefined}>
+  {@render heading()}
+  <div class="desk">
+    {#if !phone}
+      <Scores {review} {moves} {game} {current} through={ready || hideReply || hideGameMove ? history.length : through} result={info.result} onpick={pick} onsummary={() => summarise('.record .summary')} {title} />
+    {/if}
 
-{#if page === 'why' && timing}
-  <WhyFirst proof={timing} {replies} {side} onback={onclose} onplay={ontry} />
-{:else}
-  <FlipButton keysOnly {onflip} />
-  {#if phone}
-    <StepButtons only="keys" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
-  {/if}
-  <section class="folio" class:full class:question class:own class:ready class:waiting class:small={short.current}
-    style:--visual-height={question && visible ? visible + 'px' : undefined}
-    style:--offset={question ? offset + 'px' : undefined}>
-    {@render heading()}
-    <div class="desk">
-      {#if !phone}
-        <Scores {review} {moves} {game} {current} through={ready || hideReply || hideGameMove ? history.length : through} result={info.result} onpick={pick} onsummary={() => summarise('.record .summary')} {title} />
+    <div class="centre">
+      {#if !full && !question && !short.current}
+        <Players {game} {trying} side={otherSide(orientation)} {info} {taken} />
       {/if}
-
-      <div class="centre">
-        {#if !full && !question && !short.current}
-          <Players {game} {trying} side={otherSide(orientation)} {info} {taken} />
-        {/if}
-        <div class="diagram" role="group" aria-label="Position" onpointerdown={() => playing = false} onfocusin={() => playing = false}>
-          {@render diagram(twoReplies?.map((r) => r.arrow) ?? [], showWarning, play)}
-        </div>
-        {#if full}
-          {@render turnBar()}
-        {:else if !question && !short.current}
-          <Players {game} {trying} side={orientation} {info} {taken} turn={stamp} before={!own && before && here ? moveNumberOf(here.fenBefore) : undefined} />
-        {/if}
-        {#if !phone}{@render steps()}{/if}
+      <div class="diagram" role="group" aria-label="Position">
+        {@render diagram(showWarning, play)}
       </div>
+      {#if full}
+        {@render turnBar()}
+      {:else if !question && !short.current}
+        <Players {game} {trying} side={orientation} {info} {taken} turn={stamp} before={!own && before && here ? moveNumberOf(here.fenBefore) : undefined} />
+      {/if}
+      {#if !phone}{@render steps()}{/if}
+    </div>
 
-      <div class="commentary" class:desktop={!phone}>
-        {#if !phone}
-          <header class="subject">
-            <h2>{own ? trialTitle : waiting ? 'Review' : summarising ? 'Game summary' : moment ? 'Key moment' : 'Move review'}</h2>
-            {#if own && path.moves[0]}
-              <span>from move {moveNumberOf(path.moves[0].fenBefore)}</span>
-            {:else if !own}
-              {#if index >= 0 && !summarising}<span>{index + 1} / {review.moments.length}</span>{/if}
-              {#if review.moments.length}<div>{@render walk('prev')}{@render walk('next')}</div>{/if}
-            {/if}
-          </header>
-        {/if}
-        {#if !question}
-          {#if ready}
-            {@render invitation()}
-          {:else if phone && !full}
-            {@const shortcut = !own && before && !warning && timing?.now.length === 3 && first && focus?.side === side}
-            {#if own}
-              {@render branchMoves()}
-            {:else}
-              <Ribbon {review} {moves} {through} {current} {shownIndex} onstep={step} onpick={(ply) => pick(ply, review.moments.some((m) => m.ply === ply))} />
-              {@render pair()}
-            {/if}
-            <div class="summary">
-              <button type="button" class="tool caption" aria-expanded="false" bind:this={caption} onclick={read}>
-                <span class:warning={!!warning}>
-                  {openNote}
-                </span>
-                <Icon name="right" size={16} />
-              </button>
-              {#if shortcut}
-                {@render whyFirstButton()}
-              {:else if own && compareAt}
-                <button type="button" class="tool compare" onclick={compareReplies}>Compare {compareAt === 3 ? path.moves[2]?.san : 'replies'}</button>
-              {:else if own}
-                {@render nextMove(true)}
-              {/if}
-            </div>
-          {:else}
-            <div class="detail" id="score-details" role="region" aria-label={own ? 'Your line in detail' : waiting ? 'Review' : summarising ? 'Summary' : 'Move details'} tabindex="-1" bind:this={details}>
-              {#if !own && !waiting}{@render pending()}{/if}
-              {#if warning}<p class="warning">{warning}</p>{/if}
-              {#if own}{@render ownLine()}{:else if starting}{@render starting()}{:else}{@render explanation()}{/if}
-            </div>
+    <div class="commentary" class:desktop={!phone}>
+      {#if !phone}
+        <header class="subject">
+          <h2>{own ? trialTitle : waiting ? 'Review' : summarising ? 'Game summary' : moment ? 'Key moment' : 'Move review'}</h2>
+          {#if own && path.moves[0]}
+            <span>from move {moveNumberOf(path.moves[0].fenBefore)}</span>
+          {:else if !own}
+            {#if index >= 0 && !summarising}<span>{index + 1} / {review.moments.length}</span>{/if}
+            {#if review.moments.length}<div>{@render walk('prev')}{@render walk('next')}</div>{/if}
           {/if}
-          {@render actions()}
-        {/if}
-        {#if !phone || question}
-          <div class="ask-panel" onfocusin={() => { playing = false; opponent.stop(); }} bind:this={ask} class:answered={coach.entries.length !== 0 || !api.coachReady}>
-            {@render conversation()}
+        </header>
+      {/if}
+      {#if !question}
+        {#if ready}
+          {@render invitation()}
+        {:else if phone && !full}
+          {#if own}
+            {@render branchMoves()}
+          {:else}
+            <Ribbon {review} {moves} {through} {current} {shownIndex} onstep={step} onpick={(ply) => pick(ply, review.moments.some((m) => m.ply === ply))} />
+            {@render pair()}
+          {/if}
+          <div class="summary">
+            <button type="button" class="tool caption" aria-expanded="false" bind:this={caption} onclick={read}>
+              <span class:warning={!!warning}>
+                {openNote}
+              </span>
+              <Icon name="right" size={16} />
+            </button>
+            {#if own}
+              {@render nextMove(true)}
+            {/if}
+          </div>
+        {:else}
+          <div class="detail" id="score-details" role="region" aria-label={own ? 'Your line in detail' : waiting ? 'Review' : summarising ? 'Summary' : 'Move details'} tabindex="-1" bind:this={details}>
+            {#if !own && !waiting}{@render pending()}{/if}
+            {#if warning}<p class="warning">{warning}</p>{/if}
+            {#if own}{@render ownLine()}{:else if starting}{@render starting()}{:else}{@render explanation()}{/if}
           </div>
         {/if}
-      </div>
+        {@render actions()}
+      {/if}
+      {#if !phone || question}
+        <div class="ask-panel" onfocusin={() => opponent.stop()} bind:this={ask} class:answered={coach.entries.length !== 0 || !api.coachReady}>
+          {@render conversation()}
+        </div>
+      {/if}
     </div>
-    <!-- After the board, which says the move first. -->
-    <p class="visually-hidden" role="status">{spoken}</p>
-  </section>
-{/if}
+  </div>
+  <!-- After the board, which says the move first. -->
+  <p class="visually-hidden" role="status">{spoken}</p>
+</section>
 
 <style>
-  .sample-card { padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
-  .sample-card::backdrop { background: rgb(0 0 0 / 45%); }
-  .sample-card img { display: block; width: min(420px, 100vw - 64px, 80dvh - 100px); margin: auto; border-radius: 6px; }
-  .sample-card form { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0 0; }
-  .sample-card a { display: flex; align-items: center; padding: 0 14px; background: var(--primary); color: var(--primary-text); border-radius: 8px; text-decoration: none; }
-  .sample-card :is(a, button) { min-height: 44px; font-weight: 600; }
   .folio {
     --edge: clamp(12px, 5vw - 42px, 20px); --head: 54px; --bar: 42px; --foot: 50px;
     --viewport: var(--usable-height);
@@ -1173,7 +1004,6 @@
   .coach-words :global(p) { margin: 0; }
   .point.best { color: var(--accent); border-top: 1px solid var(--line); }
   .compare { scroll-margin: 4px; justify-content: start; height: 44px; width: 100%; border-top: 1px solid var(--line); border-radius: 0; font-size: 15px; gap: 10px; }
-  .compare :global(svg:last-child) { margin-left: auto; }
   .readings { color: var(--muted); font-size: 14px; padding-block: 24px 12px; }
   .start button { min-height: 44px; }
   .reflection button { display: block; width: 100%; min-height: 44px; margin-bottom: 8px; text-align: left; }
@@ -1194,21 +1024,6 @@
   .auto i::before { content: ''; height: 16px; width: 16px; border-radius: 50%; background: var(--bg); }
   .auto[aria-checked="true"] i { background: var(--primary-text); justify-content: end; }
   .auto[aria-checked="true"] i::before { background: var(--primary); }
-  .replies { padding-top: 4px; }
-  .replies button { padding: 0 6px; gap: 10px; height: 46px; width: 100%; border-radius: 0; border-top: 1px solid var(--line); font-size: 18px; font-weight: 710; letter-spacing: -.035em; }
-  .replies button:last-child { border-bottom: 1px solid var(--line); }
-  .replies i { width: 9px; height: 9px; background: var(--arrow-reply); }
-  .replies .check { background: var(--arrow-alt); }
-  .replies span { font-size: 14px; font-weight: 510; margin-left: auto; color: var(--muted); letter-spacing: -.015em; }
-  .replay button { font-size: 16px; gap: 7px; white-space: nowrap; }
-  .replay b { min-width: 30%; text-align: left; }
-  .replay i { height: 1px; width: 7%; background: var(--muted); }
-  .replay :global(svg) { flex: none; }
-  .replay [aria-current] { background: var(--inset); }
-  @media (max-width: 365px) {
-    .replay button { font-size: 14px; padding: 0 3px; gap: 5px; }
-    .replay span { font-size: 13px; }
-  }
   .branch-note { margin-block: 12px; }
   .branch-note + p { margin-block: 8px; }
   .own .detail p { margin-block: 8px; }
@@ -1323,14 +1138,11 @@
       width: auto; padding: 0 var(--edge) 0 12px; border: 0; border-left: 1px solid var(--line);
       font-size: 14px; font-weight: 650; color: var(--accent); text-decoration: underline; text-underline-offset: 3px;
     }
-    .summary .compare :global(svg) { display: none; }
     @container annotation (max-width: 374px) {
       .summary .compare { padding-inline: 10px; }
     }
     .start { display: flex; align-items: center; min-height: var(--pair); padding-inline: var(--edge); border-block: 1px solid var(--line); }
     .detail { padding: 0 var(--edge); }
-    .replies { margin-inline: var(--edge); }
-    .full .replies { margin-inline: 0; }
     .branch-note { margin-block: 8px 0; line-height: 1.3; }
 
     .full {
@@ -1345,11 +1157,6 @@
     .full .mast .change + .done { margin-left: 0; }
     .mast .done { padding: 0 9px; font-weight: 665; }
     .full .detail { container: reading / size; border-top: 1px solid var(--text); padding-top: 8px; mask-image: linear-gradient(black calc(100% - 8px), transparent); }
-    @container reading (max-height: 270px) {
-      .paired { min-height: calc(100% - 54px); }
-      .compare { border: 0; padding-right: 12px; height: auto; min-height: 44px; text-align: left; }
-      .compare :global(svg:first-child) { display: none; }
-    }
     .full .detail > :last-child { margin-bottom: 12px; }
     .full .actions { border-top: 1px solid var(--line); }
     .turn-bar { display: flex; gap: 10px; align-items: center; justify-content: space-between; height: 44px; padding-inline: var(--edge); font-size: 13px; }

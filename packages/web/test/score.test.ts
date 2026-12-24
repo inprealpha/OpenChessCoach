@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest';
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
+import { ranOutWinning } from '@chess-coach/shared/overview';
 import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
-import { chances, checkedPair, continuation, gameInfo, material, options, scoreRows, value } from '../src/score/score.ts';
+import { chances, continuation, gameInfo, material, options, scoreRows, value } from '../src/score/score.ts';
 
 const sample = 'r1b3k1/pppq1rpp/2n5/2R5/3Pp3/4B3/1P3PPP/3Q1RK1 w - - 4 18';
 const assessed = (fen: string, cp: number, ...pv: string[]) =>
@@ -10,7 +11,7 @@ const assessed = (fen: string, cp: number, ...pv: string[]) =>
 const after = playUci(sample, 'd4d5')!.fenAfter;
 const first = gradeFromAnalyses(1, 'd4d5', assessed(sample, -400, 'd1e2', 'c6d4', 'e2c4'), assessed(after, 600, 'd7d6'));
 const second = gradeFromAnalyses(2, 'c6e5', assessed(after, 600, 'd7d6'), assessed(playUci(after, 'c6e5')!.fenAfter, -580, 'd1e2'));
-const turn: KeyMoment = { ...first, arrows: [], betterOptions: [], explanation: '', checkedReplies: [{ move: 'd1e2', reply: 'd7d6' }] };
+const turn: KeyMoment = { ...first, arrows: [], betterOptions: [], explanation: '' };
 const review: Review = { playerSide: 'white', result: '1-0', counted: true, gameId: 23, createdAt: '', moves: [first, second], moments: [turn], overview: null };
 
 it('keeps a move missed by the top candidates, taking its reply from the next search, never the actual reply', () => {
@@ -29,22 +30,9 @@ it('keeps a move missed by the top candidates, taking its reply from the next se
   expect(chances(review, 5, 'white')).toBeUndefined();
 });
 
-it('binds a comparison to the checked position, matching first move, legal reply and available line', () => {
+it('goes on with a saved line only from its own position and moves', () => {
   const lines = options(review, first, 'white');
   const [m, answer] = lines[0]!.moves;
-  expect(checkedPair(turn, m, lines)?.map(o => [o.label, o.source])).toEqual([['18… Nxd4', 'Review line'], ['18… Qd6', 'Coach’s check']]);
-  const warned = (uci: string) => checkedPair({
-    ...turn, checkedReplies: [{ move: 'd1e2', reply: 'd7d6', weaker: { uci, grade: 'Mistake' } }],
-  }, m, lines);
-  expect(warned('c6d4')?.map(o => o.weaker)).toEqual(['Mistake', undefined]);
-  expect(warned('c6e5')?.map(o => o.weaker)).toEqual([undefined, undefined]);
-  expect(checkedPair(undefined, m, lines)).toBeUndefined();
-  expect(checkedPair(turn, first, lines)).toBeUndefined();
-  expect(checkedPair({ ...turn, fenBefore: INITIAL_FEN }, m, lines)).toBeUndefined();
-  for (const reply of ['c6d4', 'e2e3', 'bogus']) {
-    expect(checkedPair({ ...turn, checkedReplies: [{ move: 'd1e2', reply }] }, m, lines)).toBeUndefined();
-  }
-  expect(checkedPair(turn, m, [])).toBeUndefined();
   expect(continuation(lines, [m!, answer!])?.san).toBe('Qc4');
   expect(continuation(lines, [m!, playUci(m!.fenAfter, 'd7d6')!])).toBeUndefined();
   expect(continuation(lines, [{ ...m!, fenBefore: INITIAL_FEN }])).toBeUndefined();
@@ -86,4 +74,25 @@ it('ends a saved continuation at the third occurrence of a position', () => {
     assessed(m.fenBefore, 0, m.uci, ...i === 6 ? ['f6g8', 'e2e4', 'e7e5'] : []), undefined));
   const [option] = options({ ...review, moves }, moves[6]!, 'white');
   expect(option?.moves.map(m => m.san)).toEqual(['Ng1', 'Ng8']);
+});
+
+it('says the Player was winning when their time ran out only for a loss on time in a winning position', () => {
+  const ended = (how: string) => ({ pgn: `[White "Alex"]\n[Termination "${how}"]\n\n1. e4 0-1` });
+  // Black is six pawns up after 18. d5, and after 18… Ne5 too.
+  const lost: Review = { ...review, result: '0-1' };
+  expect([1, 2].map((ply) => chances(lost, ply, 'white')!.percent < 25)).toEqual([true, true]);
+  const black: Review = { ...lost, playerSide: 'black', result: '1-0' };
+  for (const how of ['Time forfeit', 'Sam won on time']) {
+    expect(ranOutWinning(ended(how), black)).toBe(true);
+    // Losing on the board as well, or the one who won.
+    expect(ranOutWinning(ended(how), lost)).toBe(false);
+    expect(ranOutWinning(ended(how), { ...black, result: '0-1' })).toBe(false);
+    // Time against bare king: a draw.
+    expect(ranOutWinning(ended(how), { ...black, result: '1/2-1/2' })).toBe(false);
+  }
+  for (const how of ['Normal', 'Abandoned', 'Sam won by resignation', 'Sam won - game abandoned']) expect(ranOutWinning(ended(how), black)).toBe(false);
+  expect(ranOutWinning({ pgn: '1. e4 0-1' }, black)).toBe(false);
+  // Level until the last move of the game.
+  expect(ranOutWinning(ended('Time forfeit'), { ...black, moves: [{ ...first, playedScore: { cp: 0 } }, second] })).toBe(false);
+  expect(ranOutWinning(ended('Time forfeit'), { ...black, moves: [] })).toBe(false);
 });

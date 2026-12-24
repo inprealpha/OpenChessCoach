@@ -2,7 +2,7 @@
 // must never give control of both colours to the browser.
 import type { Page } from '@playwright/test';
 import { playLine } from '../../packages/shared/src/chess.ts';
-import { board, endWithQf3, expect, fenOf, finishedReview, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
+import { board, expect, fenOf, finishedReview, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const auto = (page: Page) => page.getByRole('switch', { name: 'Auto reply' });
@@ -149,46 +149,6 @@ test('a recapture that loses to mate and a check the other side played', async (
 test.describe('phone trials', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 393, height: 659 } });
 
-  test('Black replies to 14. gxf3 on both the Timing board and the Review board', async ({ paired: p, app }) => {
-    await p.setViewportSize({ width: 390, height: 664 });
-    await start(p, app);
-    await button(p, 'Why axb4 first?').tap();
-    await play(p, 'f7f3', 'Timing board');
-    const before = await fenOf(p);
-    await play(p, 'g2f3', 'Timing board');
-    await expect(auto(p)).toBeChecked();
-    await expect(button(p, 'Your line, 14. gxf3')).toBeVisible();
-    const reply = button(p, /^Your line, 14… /);
-    await expect(reply).toHaveAttribute('aria-current', 'step', { timeout: 18_000 });
-    const answered = await fenOf(p);
-    await button(p, 'Retry').tap();
-    await at(p, before);
-    await play(p, 'g2f3', 'Review board');
-    await at(p, answered);
-  });
-
-  test('Play from here leaves the position alone and manual timing moves stay manual', async ({ paired: p, app }) => {
-    await start(p, app);
-    await button(p, 'Why axb4 first?').tap();
-    const shown = await fenOf(p);
-    await button(p, 'Play from here').tap();
-    await expect(button(p, 'Get reply')).toBeVisible();
-    await at(p, shown);
-    await play(p, 'f7f3', 'Review board');
-    await expect(button(p, 'Your line, 13… Rxf3')).toHaveAttribute('aria-current', 'step');
-    await expect(p.getByText('White to play', { exact: true })).toBeVisible();
-    await button(p, 'Back to Review').tap();
-    await button(p, 'Review options').tap();
-    await p.getByRole('menuitem', { name: 'Auto reply · On' }).tap();
-    await button(p, 'Why axb4 first?').tap();
-    await play(p, 'f7f3', 'Timing board');
-    await play(p, 'g2f3', 'Timing board');
-    await expect(auto(p)).not.toBeChecked();
-    await expect(button(p, 'Your line, 14. gxf3')).toHaveAttribute('aria-current', 'step');
-    await expect(p.getByText('Black to play', { exact: true })).toBeVisible();
-    await expect(button(p, /^Your line, 14… /)).toHaveCount(0);
-  });
-
   test('Try a move starts blind, answers, and lets the Player inspect, continue and retry one turn', async ({ paired: p, app, browserName }) => {
     test.skip(browserName === 'firefox', 'Playwright’s Firefox stops reporting a touch pointer once the app has loaded');
     await p.setViewportSize({ width: 375, height: 635 });
@@ -235,8 +195,9 @@ test.describe('phone trials', () => {
 
   test('the manual switch survives a reload, resuming and interrupted Ask each allow one response', async ({ paired: p, app }) => {
     await start(p, app);
-    await button(p, 'Review options').tap();
-    await p.getByRole('menuitem', { name: 'Auto reply · On' }).tap();
+    // Before any move, so the first one gets no reply.
+    await button(p, 'Try a move').tap();
+    await auto(p).tap();
     await p.reload();
     await at(p, first);
     await play(p, 'a3b4');
@@ -261,21 +222,5 @@ test.describe('phone trials', () => {
     await button(p, 'Your line, 11. axb4').tap();
     await button(p, 'Ask why').tap();
     await expect(p.getByLabel('Your Why Question')).toHaveValue('Can the knight escape?');
-  });
-
-  test('a fourth move played automatically keeps the comparison of the same choice available', async ({ paired: p, app }) => {
-    endWithQf3(app);
-    await start(p, app, 35);
-    await button(p, /^Try Qe2, best/).tap();
-    await button(p, 'Compare replies').tap();
-    await button(p, /Qd6.*Coach’s check/).tap();
-    await play(p, 'e2c4');
-    await button(p, 'Compare Qc4').tap({ timeout: 18_000 });
-    const alternate = await fenOf(p);
-    await expect(square(p, 'c4')).toHaveAccessibleName(/white queen/);
-    await button(p, /Try Qc4 after 18… Nxd4/).tap();
-    await expect(square(p, 'd4')).toHaveAccessibleName(/black knight/);
-    await button(p, /Try Qc4 after 18… Qd6/).tap();
-    await at(p, alternate);
   });
 });

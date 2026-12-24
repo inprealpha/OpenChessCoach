@@ -9,7 +9,10 @@ From **Your games** choose **Review** or **Open Review**. The game list, **Lates
 with or without `?view=score`: there is one Review screen, the [Scoresheet](scoresheet.md), before,
 during and after the Review is made. Choose **Start the Review** for a game without one. Once made,
 it opens before the key moment that lost the most, or on its summary at the start of the game if none
-qualify. **Next moment** goes on to those not opened yet, then back to any before it.
+qualify. A game the Player lost on time while winning opens on its summary too, which starts with "You were winning when your
+time ran out." (on a phone the line under the board says it). It takes a `Termination` of "Time forfeit" (Lichess) or
+"… won on time" (chess.com), and about three pawns or more for the Player both before and after the last move
+(`imported-game.spec.ts`, "a game lost on time while winning"). **Next moment** goes on to those not opened yet, then back to any before it.
 
 **Review options** → **Game summary** (on a phone **Summary and all moves**) opens the region
 `Game summary`: the overview, the key moments and **Switch sides**, on a phone every move too. It
@@ -20,7 +23,7 @@ return to the move that was open. The question in the Ask box stays (`review-dra
 
 - A key moment says the one thing the Player missed, then the better move and how it deals with that,
   in two or three short sentences. It asks the Coach once and gives no general advice
-  (`game-pitch.test.ts`).
+  (`game-record.test.ts`).
 
 - At 360 × 640, check that the whole `Start the Review` button is visible without scrolling.
   With the Coach off, finish a Review, reopen it and check every grade. With a scripted limit, the
@@ -140,9 +143,8 @@ return to the move that was open. The question in the Ask box stays (`review-dra
 - Import a game continuing beyond threefold repetition or the 50-move rule. All moves must
   be graded on reopen. A Why answer describes the draw claim from that move’s history.
   See `packages/backend/test/recorded-games.test.ts`.
-- Who the Review speaks to (#33): at the Player Profile's level, or, with `Pitch each Review at the
-  game’s rating` on in the Player Profile, at the band of the rating the game gives the side the
-  Review follows (the brief's `level` and `rating`; Maia-3 reads the game's ratings too). A game
+- Who the Review speaks to (#33): at the Player Profile's level and rating (the brief's `level`
+  and `rating`), whatever rating the game gives the Player. A game
   from the site the Player's linked account is on that names neither side by that username (a
   friend's games fetched by their username) is someone else's: its briefs have `ownGame: false`,
   the Coach names the sides "White" and "Black", never "you", and `reviews.counted` is 0.

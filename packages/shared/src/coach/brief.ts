@@ -11,6 +11,7 @@ import { isForcing, nullMoveFen } from '../threat.ts';
 import { winningChancesFor } from '../winning-chances.ts';
 import { describeFact, describeOutcome, lineOutcome, landsOpen, moveFacts, openingControl, readLine, worthSaying, type MoveFact, type Previous } from './explain.ts';
 import type { CoachAsk, GameFacts } from './types.ts';
+import { WISH_JOBS } from './wishes.ts';
 
 /** Hard ceiling on the serialised brief, in characters. */
 export const BRIEF_BUDGET = 3500;
@@ -31,7 +32,6 @@ const RECENT_PLIES = 16;
 const MAX_QUESTION = 400;
 const MAX_SUMMARY = 600;
 const MAX_NOTES = 700;
-const MAX_PROFILE_ITEMS = 3;
 /**
  * Longest Lesson learning goal and key idea (ADR 0012). The Lesson data check holds the data to them,
  * and the brief never trims them, so the largest brief still fits its budget (ADR 0004).
@@ -70,7 +70,7 @@ export interface BriefCandidate {
  */
 export interface Brief {
   job: CoachJob;
-  /** Who the explanation is pitched at: the Player Profile's level, or a game's rating's band (#33). */
+  /** Who the explanation is pitched at, from the Player Profile. */
   level: PlayerLevel;
   rating?: number;
   playerSide?: Side;
@@ -86,7 +86,9 @@ export interface Brief {
   /**
    * `side`'s Winning Chances in `fen` and after the move, as the screen shows their numbers ("68%",
    * or a mate such as "White mates in 3"). `side` is the Player's side when the brief has one. Only
-   * the numbers: given the screen's whole label, the Coach copied it into its sentence (#32).
+   * the numbers: given the screen's whole label, the Coach copied it into its sentence (#32). A Why
+   * Question about a move has them only when it asks for a number; otherwise `move.standing` says in
+   * a word who stands better (see `asksForNumbers`).
    */
   winningChances?: { side: Side; before: string; after?: string };
   candidates: BriefCandidate[];
@@ -114,13 +116,16 @@ export interface Brief {
   lesson?: { opening: string; notes: string; popularity: string; isLessonMove?: false };
   /**
    * During a Lesson, on every Coach call: the Lesson, its learning goal and the current part's key
-   * idea, so the Coach stays on the Lesson's point (ADR 0012). The Lesson's aim, never an Engine fact,
-   * and not the Player's Goals (`profile.goals`). A Lesson turn leaves the name out: `lesson.opening`
-   * already gives it. A Lesson turn that keeps the answer back leaves the key idea out too: it can
-   * all but name the Lesson's move, and a Hint is the place for a nudge.
+   * idea, so the Coach stays on the Lesson's point (ADR 0012). The Lesson's aim, never an Engine fact.
+   * A Lesson turn leaves the name out: `lesson.opening` already gives it. A Lesson turn that keeps
+   * the answer back leaves the key idea out too: it can all but name the Lesson's move, and a Hint is
+   * the place for a nudge.
    */
   focus?: { lesson?: string; learningGoal: string; keyIdea?: string };
-  profile?: { goals: string[] };
+  /** How the Player asked to be taught, in their own words, oldest first (ADR 0031). */
+  wishes?: string[];
+  /** With wishes: the opening the game came from. */
+  opening?: string;
   question?: string;
   /** A Lesson turn: what the app has already said about the move, on the screen above the reply. */
   shown?: string;
@@ -141,6 +146,8 @@ export interface Brief {
   game?: {
     opening: string;
     result: string;
+    /** What the result doesn't show about how the game ended. */
+    ending?: string;
     /** Each side's Move Grade counts, as "Best 12, Good 20, Inaccuracy 3, Mistake 2, Blunder 0". */
     grades: { player: string; opponent: string };
     /** The Player's moves the Review's key moments walk through, each with the Engine's best move instead. */
@@ -191,11 +198,12 @@ export function assertBriefWithinBudget(brief: Brief): void {
 
 export interface BriefInput {
   ask: CoachAsk;
-  profile: Pick<PlayerProfile, 'level' | 'rating' | 'goals'>;
+  profile: Pick<PlayerProfile, 'level' | 'rating'>;
+  wishes?: readonly string[];
   summary?: string;
 }
 
-export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
+export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief {
   const hideMoves = ask.job === 'hint';
   const cheap = CHEAP_JOBS.includes(ask.job);
   // A move that isn't the Lesson's, which the Player may try again: like a Hint, the brief keeps
@@ -233,14 +241,12 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
   for (const c of candidates) if (tempting.some((t) => t.uci === c.uci)) c.tempting = true;
   const unlisted = tempting.filter((t) => t.uci !== ask.move?.uci && !candidates.some((c) => c.uci === t.uci));
   const temptingOthers = briefCandidates(ask.fen, unlisted, unlisted.length, (t) => explained(ask.fen, t.uci, t.pv.slice(1), t.score, { moves: hideMoves }), ask.candidates[0]);
-  const rating = ask.pitch?.rating ?? profile.rating;
   const brief: Brief = {
     job: ask.job,
-    // A game's own rating, when the Player Profile asks for it and the game has one (#33).
-    level: ask.pitch?.level ?? profile.level,
-    ...(rating ? { rating } : {}),
+    level: profile.level,
+    ...(profile.rating ? { rating: profile.rating } : {}),
     ...(ask.playerSide ? { playerSide: ask.playerSide } : {}),
-    ...(ask.pitch?.ownGame === false ? { ownGame: false as const } : {}),
+    ...(ask.ownGame === false ? { ownGame: false as const } : {}),
     sideToMove: turnOf(ask.fen),
     fen: ask.fen,
     recentMoves: formatRecent(ask.recentMoves, ask.fen),
@@ -251,13 +257,14 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
   };
   const showChances = !ask.hideWinningChances && ask.job !== 'hint' && ask.job !== 'lesson-turn' && ask.job !== 'review-overview';
   let after: PositionScore | undefined;
+  let forMover = ask.move?.playedScore;
   if (ask.move) {
     const played = playUci(ask.fen, ask.move.uci);
     if (played) {
       // The evaluation and Winning Chances describe the same position. Keep the evaluation
       // in the mover's terms and the original score for the line that includes the move.
       if (showChances) after = ask.positionAfter ?? bestLineScore(played.fenAfter, ask.replies ?? []);
-      const forMover = after && (after.pov === brief.sideToMove ? after.score : negateScore(after.score));
+      if (after) forMover = after.pov === brief.sideToMove ? after.score : negateScore(after.score);
       brief.move = {
         san: played.san,
         uci: played.uci,
@@ -304,7 +311,12 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
     }
   }
   const chances = showChances && winningChancesOf(ask, after);
-  if (chances) brief.winningChances = chances;
+  // Given the numbers, the Coach recites them. Given neither them nor a word for who stands better, it
+  // guessed that from the Move Grade, and told a Player who was winning that the game was lost.
+  const inWords = ask.job === 'why' && !brief.move?.san.endsWith('#') && ![ask.question ?? '', ...(wishes ?? [])].some(asksForNumbers);
+  if (chances && inWords && brief.move && forMover) {
+    brief.move.standing = standingAfter(forMover, brief.sideToMove);
+  } else if (chances) brief.winningChances = chances;
   const threat = threatOf(ask);
   // Kept back, the threat is the move's best reply and no more, as the replies are.
   if (threat) brief.threat = keepBack ? { ...threat, line: '' } : threat;
@@ -336,8 +348,10 @@ export function buildBrief({ ask, profile, summary }: BriefInput): Brief {
     };
   }
   if (ask.game) brief.game = gameBrief(ask.game, ask.playerSide ?? 'white');
-  const slice = profileSlice(profile, ask.opening ?? ask.lesson?.opening);
-  if (slice) brief.profile = slice;
+  if (wishes?.length && WISH_JOBS.includes(ask.job)) {
+    brief.wishes = [...wishes];
+    if (ask.openingName) brief.opening = clip(ask.openingName, MAX_LESSON_NAME);
+  }
   if (ask.question?.trim()) brief.question = clip(ask.question.trim(), MAX_QUESTION);
   if (brief.question && ask.job === 'lesson-turn' && ask.move) {
     const board = boardFacts(ask.fen, ask.move.uci, brief.question);
@@ -361,6 +375,11 @@ function lineBefore(fen: string, pv: readonly string[], better: readonly BriefCa
   const bare = (san: string) => san.replace(/[+#]$/, '');
   const at = plies.findIndex((p, i) => i % 2 === 1 && better.some((b) => b.uci === p.uci || bare(b.san) === bare(p.san)));
   return plies.slice(1, at < 0 ? undefined : at).map((p) => p.san).join(' ');
+}
+
+/** Whether these words of the Player's want a number for how the game stands or what a move cost. */
+export function asksForNumbers(words: string): boolean {
+  return /%|\bper ?cent|\bchances?\b|\bodds\b|\bprobab|\bscores?\b|\bnumbers?\b|\bevals?\b|\bevaluat|\bcentipawns?\b|\bpoints?\b|\bhow (much|many)\b/i.test(words);
 }
 
 /** Who stands better after the Player's move, in a word, from the Engine's score of it. */
@@ -406,10 +425,14 @@ function countsText(counts: GradeCounts): string {
 }
 
 /** The overview's facts about the whole game, for the Player on `playerSide`. */
+/** Without it the Coach says that the Player's Mistakes cost them the game. */
+const RAN_OUT = 'The Player was winning on the board and lost because their time ran out: no move cost them the game. The app says so right above your text, so don\'t say it again.';
+
 function gameBrief(game: GameFacts, playerSide: Side): NonNullable<Brief['game']> {
   return {
     opening: clip(game.opening, MAX_LESSON_NAME),
     result: clip(game.result, 8),
+    ...(game.ranOutWinning ? { ending: RAN_OUT } : {}),
     grades: { player: countsText(game.grades[playerSide]), opponent: countsText(game.grades[otherSide(playerSide)]) },
     moments: game.moments.map((m) => ({
       move: m.label,
@@ -579,27 +602,6 @@ function formatRecent(moves: readonly string[], fen: string): string {
   return parts.join(' ');
 }
 
-/** The parts of the Player Profile that match this opening or theme, and nothing else (ADR 0004). */
-export function profileSlice(
-  profile: Pick<PlayerProfile, 'goals'>,
-  topic: string | undefined,
-): Brief['profile'] | undefined {
-  if (!topic) return undefined;
-  const words = keywords(topic);
-  const matches = (text: string) => keywords(text).some((w) => words.includes(w));
-  const goals = profile.goals.filter(matches).slice(0, MAX_PROFILE_ITEMS).map((g) => clip(g, 100));
-  return goals.length ? { goals } : undefined;
-}
-
-const STOP_WORDS = new Set(['the', 'game', 'defence', 'defense', 'opening', 'system', 'variation', 'learn', 'with', 'and', 'for', 'play', 'better', 'get', 'my', 'a', 'an', 'of', 'to', 'in']);
-
-function keywords(text: string): string[] {
-  return text
-    .toLowerCase()
-    .split(/[^a-z0-9-]+/)
-    .filter((w) => w.length > 2 && !STOP_WORDS.has(w));
-}
-
 function clip(text: string, max: number): string {
   // Never cut a pair of UTF-16 code units in half (an emoji, say): half a pair is not text.
   return text.length <= max ? text : `${text.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '')}…`;
@@ -624,7 +626,6 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   (b) => { b.recentMoves = b.recentMoves.split(' ').slice(-12).join(' '); },
   (b) => { if (b.board) b.board = b.board.slice(0, 3); },
   (b) => { if (b.question) b.question = clip(b.question, 200); },
-  (b) => { delete b.profile; },
   (b) => { delete b.summary; },
   (b) => { delete b.tempting; },
   // Last, the facts on the key moves themselves.

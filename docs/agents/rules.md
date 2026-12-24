@@ -6,7 +6,7 @@ Read the part you are about to change. Each rule is one short sentence. The numb
 
 ## Safety and limits
 
-Tests: `pairing`, `hostile`, `keeps-running`, `limits`, `running` and `counts` in `packages/backend/test/`; `scripts/test/sandbox.test.ts`; `scripts/standalone-smoke.ts`.
+Tests: `pairing`, `hostile`, `keeps-running`, `limits`, `running`, `newest`, `system` and `counts` in `packages/backend/test/`; `scripts/test/sandbox.test.ts`; `scripts/standalone-smoke.ts`.
 
 - Pairing also guards the model that a phone keeps (0001).
 - No request stops the desktop, paired or not. A full disk, locked data or a broken cloudflared is told to the Player, and the app goes on.
@@ -17,6 +17,7 @@ Tests: `pairing`, `hostile`, `keeps-running`, `limits`, `running` and `counts` i
 - The pairing code never reaches a log, a pull request or a comment.
 - The lines in `INSTALL.md` work as written on Windows, macOS and Linux.
 - Usage leaves the desktop only after the Player's yes, as numbers and fixed words. The Player can read all of it first and have it deleted (0029).
+- GitHub is asked for the newest version once a day at most, and told nothing about the Player.
 - A preview runs the branch's code where it can't see the machine's files, secrets or Docker.
 - Everybody who can open the app is offered its source, as the Maia-3 model's licence asks (0011).
 

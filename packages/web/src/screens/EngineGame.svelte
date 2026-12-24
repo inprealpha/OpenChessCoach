@@ -17,8 +17,7 @@
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentFor, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
-  import type { EngineGameRecord } from '@chess-coach/shared/protocol';
-  import { analysisAfter } from '@chess-coach/shared/quick-look';
+  import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
   import { movePoints, whyFails } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -207,7 +206,7 @@
   // The Player's last graded move keeps its symbol through the Engine's reply, unless the reply
   // landed on that square. Stepping through the game's moves, this follows the step shown.
   const mark = $derived.by(() => {
-    if (!game) return undefined;
+    if (!game || !finished) return undefined;
     const moves = line.moves.slice(0, gameCursor);
     for (let i = moves.length - 1; i >= Math.max(0, moves.length - 2); i--) {
       const m = moves[i] as PlayedMove;
@@ -248,7 +247,13 @@
     threats.follow(threatSetting.on && playerToMove && !away ? line.fen : null);
   });
 
-  /** The browser Engine's analysis of the position on the board, for the Winning Chances bar (ADR 0007). */
+  /**
+   * Winning Chances and Move Grades wait until the game is over: after the opponent's move the bar
+   * gave away more than one in three of the turns where something was there to see (ADR 0032). The
+   * Player's own line shows them once they press Analyze.
+   */
+  const barShown = $derived(finished || (variation.active && variation.analyzed));
+  /** The browser Engine's analysis of the position on the board: for the bar, and for the reply that punishes a Blunder (ADR 0007). */
   let analysis = $state<Analysis | null>(null);
   // A drawn game reads level: a repetition or an agreed draw is one the position alone doesn't show.
   const position = $derived(game?.result === '1/2-1/2' && !variation.active ? { score: { cp: 0 }, pov: turnOf(line.fen) } : scoreFromAnalysis(boardFen, analysis));
@@ -260,17 +265,9 @@
       // A search starting over on a position the bar already has doesn't set it back.
       if (boardFen === fen && !(analysis?.fen === fen && analysis.depth > a.depth)) analysis = a;
     };
-    const search = () => void analyse(fen, show).then(show);
-    const m = line.moves.at(-1);
-    if (away || finished || awaitingChoice || !m || turnOf(m.fenBefore) !== game.playerSide) return search();
-    // While the opponent is to answer, the search before the Player's move has usually looked at
-    // that move: enough for the bar and the Move Grade. The Engine is then free for the next position.
-    void analyse(m.fenBefore).then((before) => {
-      if (boardFen !== fen) return;
-      const known = analysisAfter(before, m.uci);
-      if (known) show(known);
-      else search();
-    });
+    if (barShown || awaitingChoice) void analyse(fen, show).then(show);
+    // The search that grades the Player's move is under way while they think.
+    else if (turnOf(line.fen) === game.playerSide) void analyse(line.fen);
   });
 
   void restore();
@@ -608,6 +605,13 @@
   const takenBack = $derived((game?.looks ?? []).flatMap((l) =>
     l.takenBack && l.grade && !line.moves.some((m) => m.fenBefore === l.position && m.uci === l.uci) ? [l.grade] : []));
 
+  /** What is kept about the move the offer is about. */
+  function keepLook(m: PlayedMove, offer: NonNullable<Saved['offer']>, what: Pick<BlunderLook, 'takenBack' | 'told'>): void {
+    const look = lookAt(m);
+    if (look) Object.assign(look, what);
+    else game!.looks = [...(game!.looks ?? []), { position: m.fenBefore, uci: m.uci, at: new Date().toISOString(), grade: offer.grade, ...what }];
+  }
+
   /** What the Player plays as the opponent's best answer, and then what the Engine says to it. */
   async function expect(uci: string): Promise<void> {
     const offer = game?.offer;
@@ -686,6 +690,7 @@
   async function showBetter(): Promise<void> {
     if (!game?.offer?.better || game.offer.shown) return;
     game.offer.shown = true;
+    keepLook(line.lastMove!, game.offer, { told: true });
     sayBetter(game.offer.better);
     // The button goes once it is pressed: the keyboard goes on to the choice beside it.
     await tick();
@@ -697,10 +702,8 @@
     if (!game || !awaitingChoice) return;
     const shown = game.offer?.shown ? game.offer.better : undefined;
     const m = line.lastMove!;
-    const look = lookAt(m);
-    if (look) look.takenBack = true;
     // It was played: it counts after the game, and comes back in Second chances.
-    else if (game.offer) game.looks = [...(game.looks ?? []), { position: m.fenBefore, uci: m.uci, at: new Date().toISOString(), grade: game.offer.grade, takenBack: true }];
+    if (game.offer) keepLook(m, game.offer, { takenBack: true });
     // The Player has another look from the position before the move, wherever they were looking.
     backToGame();
     line.takeBack(1);
@@ -719,6 +722,7 @@
     if (!game || !awaitingChoice) return;
     // The move is behind them, so what they missed no longer spoils a second try.
     const missed = game.offer?.shown ? undefined : game.offer?.better;
+    if (missed) keepLook(line.lastMove!, game.offer!, { told: true });
     delete game.offer;
     awaitingChoice = false;
     coach.drop();
@@ -1040,7 +1044,7 @@
       <div class="board-col">
         <div class="board-and-bar">
           <div class="with-bar">
-            <WinningChancesBar score={unanalyzed ? null : (position?.score ?? null)} pov={position?.pov ?? 'white'} {orientation} waiting={unanalyzed ? 'press Analyze to see them' : undefined} />
+            {#if barShown}<WinningChancesBar score={position?.score ?? null} pov={position?.pov ?? 'white'} {orientation} />{/if}
             <Board
               fen={boardFen}
               {orientation}
@@ -1152,7 +1156,7 @@
             strip={narrow.on && !finished && !awaitingChoice && !variation.active}
             followInPanel={away || (finished && (variation.active || line.cursor < line.moves.length))}
             moves={line.moves}
-            grades={game.grades}
+            grades={finished ? game.grades : undefined}
             cursor={gameCursor}
             ongoto={awaitingChoice ? undefined : pickMove}
             variation={variation.active

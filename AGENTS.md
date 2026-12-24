@@ -2,7 +2,7 @@
 
 - Issues: GitHub Issues on inprealpha/OpenChessCoach (`docs/agents/issue-tracker.md`), with five triage labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix (`docs/agents/triage-labels.md`).
 - Words and decisions: `CONTEXT.md` and `docs/adr/` at the root (`docs/agents/domain.md`).
-- Every rule and the check that enforces it: `docs/agents/rules.md`. Read the rows about the part you change, and add yours there.
+- Every rule and the check that enforces it: `docs/agents/rules.md`. Read the part about what you change, and add yours there in one plain sentence.
 
 ## Rules that shape a design
 
@@ -25,7 +25,11 @@
 
 ## Verifying your work
 
-Read `.claude/skills/verify/SKILL.md` before you call anything done or open a PR: it launches a disposable copy of the app (`npm run verify`), drives it with `coachctl`, and says what evidence a PR needs. A PR that changes what a Player sees has a before-and-after picture of each changed screen, desktop and phone, inline in its description (section 4). The feature map in `.claude/skills/verify/features/` says what proves each feature works.
+Read `.claude/skills/verify/SKILL.md` before you call anything done or open a PR: it launches a disposable copy of the app (`npm run verify`), drives it with `coachctl`, and says what evidence a PR needs. A PR that changes what a Player sees has a before-and-after picture of each changed screen, desktop and phone, inline in its description (section 4). The feature map in `.claude/skills/verify/features.md` says how to reach and drive each feature.
+
+## Writing for agents
+
+Rules, skills, prompts and notes are in plain language that a person can read in one go: short sentences, one idea each. Write down only what the code, a test or a journey can't tell. When you add something, look for something to take out. `scripts/test/agent-docs.test.ts` holds the length of the main ones.
 
 ## Previews
 

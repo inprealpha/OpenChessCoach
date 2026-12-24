@@ -42,9 +42,9 @@
   const SHORT_GAME = 10;
 
   /**
-   * What a Review with no key moments says, for how the game ended for the Player. Key moments
-   * skip moves played once the game was decided, so the text never claims more than "while the
-   * game was still open".
+   * What a Review with no key moments says for how the game ended for the Player, unless the
+   * Coach's overview is there to say it. Key moments skip moves played once the game was decided,
+   * so the text never claims more than "while the game was still open".
    */
   const none = $derived.by(() => {
     if (game.result === (game.playerSide === 'white' ? '1-0' : '0-1')) return 'A clean game: no mistake or blunder from you while the game was still open.';
@@ -87,7 +87,7 @@
         </li>
       {/each}
     </ol>
-  {:else if !onwin}
+  {:else if !onwin && !review.overview}
     <p>{none}</p>
   {/if}
   {#if heldMove && held}

@@ -17,13 +17,11 @@
     pov: Side;
     /** The side at the bottom of the board. */
     orientation: Side;
-    /** Said in place of the percentage while there is no score. */
-    waiting?: string;
     /** The side whose Winning Chances the bar names and reads out; the side at the bottom unless given. */
     names?: Side;
   }
 
-  let { score, pov, orientation, waiting = 'the Engine is thinking', names }: Props = $props();
+  let { score, pov, orientation, names }: Props = $props();
 
   /** The bottom side's share, which fills the bar from its end. */
   const bottom = $derived(score ? winningChancesFor(score, pov, orientation) : null);
@@ -44,7 +42,7 @@
     }
     return ends.map((side) => ({ side, label: winningChancesFor(score, pov, side).short }));
   });
-  const name = $derived(`Winning Chances bar: ${named ? named.text : waiting}`);
+  const name = $derived(`Winning Chances bar: ${named ? named.text : 'the Engine is thinking'}`);
 </script>
 
 <div

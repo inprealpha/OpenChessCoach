@@ -1025,9 +1025,6 @@ test('when the Engine’s reply ends the game while the Player looks back, the b
 });
 
 test.describe('Live Coaching', () => {
-  /** Nothing on the board shows why 1. g4 fails, and no Coach is asked. */
-  const G4 = 'g4 loses nothing, but there is something better.';
-
   /** 2. Ba6 gives the bishop away, and `Show me` answers the question every Blunder brings first. */
   async function blunder(page: Page): Promise<void> {
     await play(page, 'f1a6', BOARD);

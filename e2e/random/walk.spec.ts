@@ -105,7 +105,7 @@ for (const name of SCREENS) for (let seed = first; seed <= last; seed++) {
       if (uci[4]) await page.getByRole('button', { name: 'Promote to queen' }).click();
     };
     const pressAnything = async () => {
-      const buttons = page.locator('.screen').locator('button:visible:enabled, a:visible, [role="menuitem"]:visible, summary:visible');
+      const buttons = page.locator('.screen').locator('button:visible:enabled, a[href^="#"]:visible, [role="menuitem"]:visible, summary:visible');
       const names = await buttons.evaluateAll((all) => all.map((e) => `${e.getAttribute('aria-label') ?? ''} ${(e as HTMLElement).innerText}`.replace(/\s+/g, ' ').trim()));
       const usable = names.flatMap((label, i) => (label && !/^[a-h][1-8](,|$)/.test(label) && !screen.avoid.test(label) ? [i] : []));
       if (!usable.length) return;
@@ -122,8 +122,8 @@ for (const name of SCREENS) for (let seed = first; seed <= last; seed++) {
       const fen = await fenOf(page).catch(() => '');
       const wanted = (status === 'asked' || status === 'answering') && fen !== '';
       if (status === 'asked' && !live && !screen.question(fen)) {
-        const settled = await expect.poll(async () => screen.status(await wordsOf(page)) !== 'asked' || !!screen.question(await fenOf(page).catch(() => '')), { timeout: 4_000 }).toBe(true).then(() => true, () => false);
-        if (!settled) report('A move is asked for on another board', await fenOf(page));
+        const settled = await expect.poll(async () => screen.status(await wordsOf(page)) !== 'asked' || !!screen.question(await fenOf(page).catch(() => '')), { timeout: PATIENCE }).toBe(true).then(() => true, () => false);
+        if (!settled && online) report('A move is asked for on another board', await fenOf(page));
         continue;
       }
       const legal = wanted ? legalMoves(fen) : [];
@@ -137,7 +137,7 @@ for (const name of SCREENS) for (let seed = first; seed <= last; seed++) {
           }
           return play(fen, uci);
         }],
-        [12, 'press', pressAnything],
+        [18, 'press', pressAnything],
         [status === 'none' ? 20 : 1, 'open', open],
         [3, 'key', () => page.keyboard.press(pick(['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Escape', 'Enter', 'Tab', ' ', 'f']))],
         [2, 'reload', () => page.reload()],

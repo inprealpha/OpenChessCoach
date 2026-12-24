@@ -14,7 +14,7 @@ export type Status = 'asked' | 'answering' | 'busy' | 'wrong' | 'over' | 'none';
 
 export interface Question {
   fen: string;
-  /** Moves that work, or the game's own: neither is named or drawn before the question is over. */
+  /** The moves that work: none is named or drawn before the question is over. */
   kept: string[];
 }
 
@@ -65,7 +65,7 @@ async function secondChances(app: AppFixture, random: () => number): Promise<Scr
       : /Checking your move|Getting the answer/.test(text) ? 'busy'
       : /What would you play|Find a better move/.test(text) ? 'asked'
       : /Try again/.test(text) ? 'wrong' : 'none',
-    question: byPlace(mistakes.map((m) => ({ fen: m.fenBefore, kept: [m.candidates[0]!.uci, ...betterOptions(m).map((o) => o.uci), m.uci] }))),
+    question: byPlace(mistakes.map((m) => ({ fen: m.fenBefore, kept: [m.candidates[0]!.uci, ...betterOptions(m).map((o) => o.uci), ...(m.held ? [m.uci] : [])] }))),
     gives: /Show me/,
     avoid: /whole game|Open the Review/,
     solved: async ({ fen }) => {
@@ -102,16 +102,15 @@ function puzzles(app: AppFixture, random: () => number): Screen {
 
 function lessons(random: () => number): Screen {
   const ids = json<{ id: string }[]>('data/lessons/index.json').map((lesson) => lesson.id);
-  const id = ids[Math.floor(random() * ids.length)]!;
-  const lesson = json<LessonData>(`data/lessons/${id}.json`);
+  const all = ids.map((id) => json<LessonData>(`data/lessons/${id}.json`));
   return {
-    open: `#/lesson/${id}`,
+    open: `#/lesson/${ids[Math.floor(random() * ids.length)]!}`,
     status: (text) =>
       !/Decision \d+ of/.test(text) ? 'none'
       : /The Lesson continues with|’s best answer is|You found (White|Black)’s best answer/.test(text) ? 'over'
       : /You played/.test(text) ? (/Try another move/.test(text) ? 'wrong' : 'over')
-      : 'asked',
-    question: byPlace(decisions(lesson).map(({ node }) => ({ fen: node.fen, kept: [node.main] }))),
+      : /^\s*(Hint|Show the (move|best answer))\s*$/m.test(text) ? 'asked' : 'none',
+    question: byPlace(all.flatMap(decisions).map(({ node }) => ({ fen: node.fen, kept: [node.main] }))),
     gives: /Show the (move|best answer)|Continue with/,
     avoid: /Play it out|Puzzles|Back to the Lessons|^Next/,
   };
@@ -149,13 +148,14 @@ const plain = (word: string) => word.replace(/[+#?!]/g, '');
 export function toldIn(text: string, board: string, { fen }: Question, moves: readonly string[], numbered: boolean): string | undefined {
   const turn = Number(fen.split(' ')[5]);
   const white = turnOf(fen) === 'white';
-  // "e2, white pawn selected. You can move to e3, e4." is said of a piece the Player chose.
-  const words = text.replace(/[a-h][1-8], [a-z ]+ selected\.[^.]*\./g, '');
+  // "e2, white pawn selected. You can move to e3, e4." is said of a piece the Player chose, and a move of
+  // the other side's may have the same name.
+  const words = text.replace(/[a-h][1-8], [a-z ]+ selected\.[^.]*\./g, '').replace(white ? /Black (played|replied) \S+/g : /White (played|replied) \S+/g, '');
   const withNumber = [...words.matchAll(white ? /(\d+)\.\s?([^\s.,…]+)/g : /(\d+)(?:…|\.\.\.)\s?([^\s.,…]+)/g)].filter((m) => (numbered ? Number(m[1]) === turn : Number(m[1]) >= turn)).map((m) => plain(m[2]!));
   const all = words.split(/[\s(),;:.…]+/).map(plain);
   // A pawn's move has the name of its square, which the words may only describe.
   const played = [...words.matchAll(/\b(?:plays?|played|is|was|with|found|move|best|answers?) ([a-h][1-8])\b/g)].map((m) => m[1]!);
-  // The other side may have a move of the same name.
+  // The board may wait for the other side's move, which the words then speak of.
   const theirs = board && turnOf(board) !== turnOf(fen) ? legalMoves(board).map((uci) => nameOf(board, uci)) : [];
   return moves.find((uci) => {
     const name = nameOf(fen, uci);

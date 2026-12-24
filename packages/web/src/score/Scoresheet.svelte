@@ -166,7 +166,6 @@
   let askButton = $state<HTMLButtonElement>();
 
   let menuButton = $state<ReturnType<typeof MenuButton>>();
-  let sampleCard = $state<HTMLDialogElement>();
   export function restoreFocus(source: string): void {
     const target = source === 'trial' ? trialButton : source === 'why' ? compareButton :
       source ? document.querySelector<HTMLElement>(source) : undefined;
@@ -255,7 +254,6 @@
   function swapReply(): void {
     if (!sameMove) return;
     const { alternate, answer } = sameMove;
-    playing = false;
     ongoto(1);
     oninsert(alternate.uci);
     oninsert(answer.uci);
@@ -268,7 +266,6 @@
   const mark = $derived(evaluated ? winningChancesFor(evaluated.score, evaluated.pov, side) : undefined);
 
   const asking = $derived(!!questions.shown);
-  let playing = $state(false);
   let ask = $state<HTMLElement>();
   let warning = $state('');
   let replyOptions = $state<HTMLElement>();
@@ -279,7 +276,6 @@
   }
 
   function compareReplies(): void {
-    playing = false;
     if (compareAt) ongoto(compareAt);
     void tick().then(() => replyOptions?.querySelector('button')?.focus());
   }
@@ -378,7 +374,6 @@
   });
 
   function pick(ply: number, pre = true): void {
-    playing = false;
     if (asking) questions.close();
     if (page === 'summary') onclose();
     onpick(ply, pre);
@@ -408,7 +403,6 @@
   }
 
   function summarise(source?: string): void {
-    playing = false;
     if (phone || current) onpage('summary', source);
   }
 
@@ -418,13 +412,11 @@
   }
 
   function step(where: Step): void {
-    playing = false;
     onstep(where);
     if (details) details.scrollTop = 0;
   }
 
   function tryMove(uci: string): void {
-    playing = false;
     if (asking) questions.close();
     onmove(uci, true);
   }
@@ -436,13 +428,11 @@
   }
 
   function startTrial(): void {
-    playing = false;
     hintShown = false;
     onmove();
   }
 
   function retry(): void {
-    playing = false;
     hintShown = false;
     revealed = undefined;
     const at = retryAt;
@@ -453,13 +443,11 @@
   }
 
   function play(uci: string): void {
-    playing = false;
     hintShown = false;
     onmove(uci);
   }
 
   function read(): void {
-    playing = false;
     if (own) lineExpanded = true;
     else expanded = true;
     void tick().then(() => details?.focus({ preventScroll: true }));
@@ -477,14 +465,12 @@
   }
 
   function back(): void {
-    playing = false;
     lineExpanded = false;
     onreturn();
   }
 
   function openQuestion(): void {
     opponent.stop();
-    playing = false;
     flushSync(() => questions.open(true));
     ask?.querySelector('input')?.focus({ preventScroll: true });
   }
@@ -509,23 +495,6 @@
     else if (stored) oninspect();
     else if (own) back();
   }
-
-  function autoplay(): void {
-    opponent.stop();
-    if (playing) { playing = false; return; }
-    if (own ? path.atEnd : shownIndex === moves.length) step('first');
-    playing = true;
-  }
-
-  $effect(() => {
-    if (!playing) return;
-    if (phone) { playing = false; return; }
-    const timer = setInterval(() => {
-      if (own ? path.atEnd : shownIndex === moves.length) playing = false;
-      else onstep('next');
-    }, 1150);
-    return () => clearInterval(timer);
-  });
 
   $effect(() => void threatSetting.load());
 
@@ -553,13 +522,7 @@
 {#snippet menu()}
   <MenuButton bind:this={menuButton} text="⋯" label="Review options">
     {#if !own && !waiting && (phone || current)}<button type="button" role="menuitem" onclick={() => summarise()}>{phone ? 'Summary and all moves' : 'Game summary'}</button>{/if}
-    {#if game.source === 'sample' && !own}
-      <button type="button" role="menuitem" onclick={() => sampleCard?.showModal()}>Save sample puzzle…</button>
-    {/if}
     {#if onskip}<button type="button" role="menuitem" onclick={onskip}>Switch sides</button>{/if}
-    {#if !own}
-      <button type="button" role="menuitem" onclick={() => opponent.toggle()}>Auto reply · {opponent.enabled ? 'On' : 'Off'}</button>
-    {/if}
     {#if phone}
       <button type="button" role="menuitem" onclick={onflip}>Flip board</button>
       <button type="button" role="menuitem" onclick={() => threatSetting.toggle()}>Show threat · {threatSetting.on ? 'On' : 'Off'}</button>
@@ -676,9 +639,7 @@
     <button type="button" class="tool" aria-label="Flip board" title="Flip board" onclick={onflip}><Icon name="flip" /></button>
     <ThreatButton view={threats} />
     <div class="stepper">
-      <StepButtons only="back" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
-      <button type="button" class="tool" aria-label={playing ? 'Pause' : 'Play through moves'} onclick={autoplay}><Icon name={playing ? 'pause' : 'play'} /></button>
-      <StepButtons only="on" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
+      <StepButtons onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
     </div>
     {#if !own && here}
       <button type="button" class="tool when" aria-pressed={before} onclick={() => pick(current, true)}>Before</button>
@@ -736,7 +697,7 @@
 
 {#snippet whyFirstButton()}
   {#if timing}
-    <button type="button" class="tool compare" bind:this={compareButton} onclick={() => { playing = false; onpage('why', 'why'); }}>
+    <button type="button" class="tool compare" bind:this={compareButton} onclick={() => onpage('why', 'why')}>
       <Icon name="flip" />{timing.now.length === 3 ? `Why ${first?.san} first?` : 'What changes if I wait?'} <Icon name="right" size={15} />
     </button>
   {/if}
@@ -972,17 +933,6 @@
 
 <svelte:window onkeydown={escape} />
 
-{#if game.source === 'sample'}
-  <!-- A fixed public position. The download never captures the Player's screen or game data. -->
-  <dialog class="sample-card" bind:this={sampleCard} aria-label="Sample puzzle preview" onclose={() => menuButton?.focus()}>
-    <img src="/sample-question.png" alt="Black to move after 11. Bxf7+. Should you take back with the king or the rook?" />
-    <form method="dialog">
-      <button class="secondary">Close</button>
-      <a download="OpenChessCoach-King-or-rook.png" href="/sample-question.png">Save image</a>
-    </form>
-  </dialog>
-{/if}
-
 {#if page === 'why' && timing}
   <WhyFirst proof={timing} {replies} {side} onback={onclose} onplay={ontry} />
 {:else}
@@ -1003,7 +953,7 @@
         {#if !full && !question && !short.current}
           <Players {game} {trying} side={otherSide(orientation)} {info} {taken} />
         {/if}
-        <div class="diagram" role="group" aria-label="Position" onpointerdown={() => playing = false} onfocusin={() => playing = false}>
+        <div class="diagram" role="group" aria-label="Position">
           {@render diagram(twoReplies?.map((r) => r.arrow) ?? [], showWarning, play)}
         </div>
         {#if full}
@@ -1062,7 +1012,7 @@
           {@render actions()}
         {/if}
         {#if !phone || question}
-          <div class="ask-panel" onfocusin={() => { playing = false; opponent.stop(); }} bind:this={ask} class:answered={coach.entries.length !== 0 || !api.coachReady}>
+          <div class="ask-panel" onfocusin={() => opponent.stop()} bind:this={ask} class:answered={coach.entries.length !== 0 || !api.coachReady}>
             {@render conversation()}
           </div>
         {/if}
@@ -1074,12 +1024,6 @@
 {/if}
 
 <style>
-  .sample-card { padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
-  .sample-card::backdrop { background: rgb(0 0 0 / 45%); }
-  .sample-card img { display: block; width: min(420px, 100vw - 64px, 80dvh - 100px); margin: auto; border-radius: 6px; }
-  .sample-card form { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0 0; }
-  .sample-card a { display: flex; align-items: center; padding: 0 14px; background: var(--primary); color: var(--primary-text); border-radius: 8px; text-decoration: none; }
-  .sample-card :is(a, button) { min-height: 44px; font-weight: 600; }
   .folio {
     --edge: clamp(12px, 5vw - 42px, 20px); --head: 54px; --bar: 42px; --foot: 50px;
     --viewport: var(--usable-height);

@@ -6,9 +6,6 @@ For a saved Review use **Open Review**. A Review opens on its costliest key mome
 Review screen ([what it does and how it is made](review.md)). Compare the saved `reviews` and `coach_calls`
 rows before and after exploring. Only sending a Why Question should add a Coach call.
 
-- From the public sample, choose **Review options → Save sample puzzle…**. Check
-  the anonymous board on a phone, save the PNG and close the preview with Escape.
-  The download matches `public/sample-question.png`. Check that the action is absent on personal games.
 - For a clean win, try `1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0`.
   Choose **Find the win as White**. Check that the board starts after Bxd1 and the move
   list and phone ribbon conceal the continuation until you try it.
@@ -23,7 +20,7 @@ rows before and after exploring. Only sending a Why Question should add a Coach 
   with corner marks on c4 and f7. **Before** returns it.
 - Select 11… Rxf7 in the list. Check for a white bishop on f7. Press → once to see the black
   rook there. Tab leaves the list in one step. Flip with F and check the percentages still
-  name White. **Play through moves** stops when the Player picks up a piece or starts typing.
+  name White.
 - At 11. Bxf7+ open **Compare moves**, closed at first, and check all six rows. The five Engine choices and the move
   played each show one possible reply. **Pawns** changes the table to White's evaluation and
   up to four moves per line. **Win %** restores the Player's Winning Chances. At 980 × 600 opening it
@@ -102,7 +99,7 @@ through yet is, first; it takes some seconds after the Review opens. A second on
 
 ## Try a different order or reply
 
-Turn off **Auto reply** from **Review options** to enter both colours for these checks.
+Choose **Try a move** and turn off **Auto reply** to enter both colours for these checks.
 
 - At 11. Bxf7+ choose **Why axb4 first?** beside the description on the phone. Press Escape,
   check the button has focus and open it again from **Move details**. Check the highlight on Qxf3

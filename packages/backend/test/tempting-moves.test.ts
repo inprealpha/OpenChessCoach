@@ -276,11 +276,11 @@ describe('choosing where the tempting moves come from', () => {
     const requests: TemptingMovesRequest[] = [];
     const service = new TemptingMovesService({ model: { name: 'maia', async suggest(r) { requests.push(r); return { moves: ['g1f3'] }; } } });
     const history = { startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5'] };
-    const guess = { service, history, fen: gamePositions(history.startFen, history.moves).at(-1)!, rating: 800, opponentRating: 960 };
+    const guess = { service, history, fen: gamePositions(history.startFen, history.moves).at(-1)!, rating: 800 };
     for (const job of ['review-moment', 'why', 'hint', 'live', 'lesson-turn'] as const) await guessTempting(job, guess);
     await guessTempting('why', { ...guess, playerSide: 'black' });
     await guessTempting('why', { ...guess, rating: undefined });
-    expect(requests).toEqual([800, 800, 800, 1500].map((rating) => ({ ...history, rating, opponentRating: 960, count: 3 })));
+    expect(requests).toEqual([800, 800, 800, 1500].map((rating) => ({ ...history, rating, count: 3 })));
   });
 
   it('skips predictions until the model is downloaded, then uses Maia-3 with no restart', async () => {
@@ -382,12 +382,12 @@ describe('the rating Maia-3 is given', () => {
     expect(maiaRating({ rating: 600, site: 'chesscom', pool: 'chess_rapid' })).toBe(875);
     expect(maiaRating({ rating: 2500, site: 'chesscom', pool: 'chess_rapid' })).toBe(2815);
     // Pools with no sound conversion, and a rating linked before its pool was recorded: 1500.
-    expect(maiaRating({ rating: 1900, site: 'lichess', pool: 'classical' })).toBe(1500);
-    expect(maiaRating({ rating: 1900, site: 'lichess', pool: 'correspondence' })).toBe(1500);
-    expect(maiaRating({ rating: 1300, site: 'chesscom', pool: 'chess_daily' })).toBe(1500);
-    expect(maiaRating({ rating: 1300, site: 'chesscom', pool: 'chess_bullet' })).toBe(1500);
-    expect(maiaRating({ rating: 1700, site: 'lichess', pool: null })).toBe(1500);
-    expect(maiaRating({ rating: null })).toBe(1500);
+    expect(maiaRating({ rating: 1900, site: 'lichess', pool: 'classical' })).toBeUndefined();
+    expect(maiaRating({ rating: 1900, site: 'lichess', pool: 'correspondence' })).toBeUndefined();
+    expect(maiaRating({ rating: 1300, site: 'chesscom', pool: 'chess_daily' })).toBeUndefined();
+    expect(maiaRating({ rating: 1300, site: 'chesscom', pool: 'chess_bullet' })).toBeUndefined();
+    expect(maiaRating({ rating: 1700, site: 'lichess', pool: null })).toBeUndefined();
+    expect(maiaRating({ rating: null })).toBeUndefined();
   });
 
   it('records the pool and the blitz rating when the Player links an account', async () => {
@@ -518,7 +518,7 @@ describe('the tempting moves in the brief', () => {
       job: 'why' as const, fen, recentMoves: QH5.recentMoves, candidates: [candidate('f1c4')],
       tempting: [candidate('h5f7'), candidate('h5e5'), candidate('h5h7')], question: 'x'.repeat(390),
     };
-    const profile = { level: 'casual' as const, rating: null, goals: [] };
+    const profile = { level: 'casual' as const, rating: null };
     const brief = buildBrief({ ask, profile });
     expect(brief.tempting?.map((t) => t.uci)).toEqual(['h5f7', 'h5e5', 'h5h7']);
     expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);

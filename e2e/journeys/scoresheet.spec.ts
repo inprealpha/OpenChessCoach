@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { playLine } from '../../packages/shared/src/chess.ts';
-import { board, coachIdle, endWithQf3, expect, fenOf, finishedReview, openSummary, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
+import { board, bothSides, coachIdle, endWithQf3, expect, fenOf, finishedReview, openSummary, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
 
 const btn = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const first = 'r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11';
@@ -17,11 +17,6 @@ async function start(page: Page, app: AppFixture) {
   await page.goto(`${app.url}/#/review/1?ply=21`);
   await reviewMade(page);
   await expect(board(page)).toHaveAttribute('data-fen', first);
-}
-
-async function bothSides(page: Page) {
-  await btn(page, 'Review options').click();
-  await page.getByRole('menuitem', { name: 'Auto reply · On' }).click();
 }
 
 async function fits(page: Page) {
@@ -302,23 +297,6 @@ test('open the summary from an ordinary move, step to the start, and stop playba
   await expect(summary).toHaveCount(0);
   await expect(moves.getByRole('button', { name: /^12\. Bg5,/ })).toHaveAttribute('aria-current', 'step');
   await moves.getByRole('button', { name: /^11\. Bxf7/ }).click();
-  await btn(page, 'Play through moves').click();
-  // Selecting a piece must stop the playback timer before the first step.
-  await square(page, 'a3').click();
-  await expect(square(page, 'a3')).toHaveAttribute('aria-pressed', 'true');
-  await expect(btn(page, 'Play through moves')).toBeVisible();
-  await square(page, 'a3').click();
-  await expect(square(page, 'a3')).toHaveAttribute('aria-pressed', 'false');
-  await btn(page, 'Play through moves').click();
-  await page.getByLabel('Your Why Question').fill('Why play Bxf7+?');
-  await expect(btn(page, 'Play through moves')).toBeVisible();
-  expect(await fenOf(page)).toBe(first);
-  await btn(page, 'Play through moves').click();
-  await page.setViewportSize({ width: 390, height: 664 });
-  await expect(caption(page)).toBeVisible();
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(btn(page, 'Play through moves')).toBeVisible();
-  await expect(page.getByLabel('Your Why Question')).toHaveValue('Why play Bxf7+?');
 });
 
 test.describe('reading and playing in a mobile browser', () => {
@@ -626,7 +604,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await btn(page, 'Back to Review').tap();
     await expect(square(page, 'f7')).toHaveAccessibleName(/white bishop/);
     await page.setViewportSize({ width: 1024, height: 768 });
-    for (const key of ['First position', 'Play through moves', 'Last position', 'Before', 'After']) await inside(btn(page, key));
+    for (const key of ['First position', 'Last position', 'Before', 'After']) await inside(btn(page, key));
     await fits(page);
   });
 

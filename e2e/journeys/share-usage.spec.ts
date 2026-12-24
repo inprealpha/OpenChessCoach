@@ -73,7 +73,7 @@ test('while the app has nowhere to send it, nobody is asked and Settings doesnâ€
   await expect(page.getByRole('heading', { name: 'Main menu' })).toBeVisible();
   await expect(page.getByText('Help make the app better')).toHaveCount(0);
   await page.getByRole('link', { name: 'Settings', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Live Coaching' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
   await expect(page.getByText('Help make the app better')).toHaveCount(0);
   // The desktop still counts for its own Player: `npm start -- --counts`.
   await expect.poll(() => app.rows('day_counts')).toMatchObject([{ name: 'screen:menu' }, { name: 'screen:settings' }]);

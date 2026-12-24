@@ -539,7 +539,7 @@
       // Only the moves go, and the desktop's Engine works out the facts (ADR 0007). No gameId: the
       // Review has no score for a position the game never reached.
       const { label, ...asked } = variation.question(line.moves);
-      await coach.ask({ job: 'why', ...asked, playerSide: game.playerSide, opening: game.opening, ...(question ? { question } : {}) }, question || label);
+      await coach.ask({ job: 'why', ...asked, playerSide: game.playerSide, ...(question ? { question } : {}) }, question || label);
       return;
     }
     const cursor = line.cursor;
@@ -552,7 +552,6 @@
         recentMoves: line.moves.slice(0, cursor - 1).map((m) => m.san),
         playerSide: game.playerSide,
         moveUci: move.uci,
-        opening: game.opening,
         // The desktop quotes the Winning Chances this Review shows, from its graded moves.
         gameId: game.id,
         ...(question ? { question } : {}),

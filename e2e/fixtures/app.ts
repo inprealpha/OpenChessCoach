@@ -151,6 +151,12 @@ export async function finishedReview(app: AppFixture, gameId = 1): Promise<void>
   await desktop.close();
 }
 
+/** As when the Player turned Auto reply off before: they move for both sides of a Review. Reloads the page. */
+export async function bothSides(page: Page): Promise<void> {
+  await page.evaluate(() => localStorage.setItem('choice:review-replies', 'manual'));
+  await page.reload();
+}
+
 /** Ends the seeded game with 18. Qf3, a Mistake where Qe2 was best: a key moment with two replies to compare. */
 export function endWithQf3(app: AppFixture): void {
   const { moves } = app.app.db.prepare('SELECT moves FROM games WHERE id = 1').get() as { moves: string };

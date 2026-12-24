@@ -1,17 +1,8 @@
-// Who a game's Review speaks to, and at what level (#33). A game from Lichess or chess.com records
-// each player's rating for that game; with "Pitch each Review at the game's rating" on in the Player
-// Profile, the Coach pitches the game's Review, and Why Questions about it, at the rating of the
-// side the Review follows, and Maia-3 guesses tempting moves at that rating too (ADR 0011). Without
-// one, or with it off, the Player Profile's level and rating apply, as before. A game the owner
-// didn't play is told about as White's or Black's game, never as "you".
-import { otherSide, type Side } from '@chess-coach/shared/chess';
-import type { GamePitch } from '@chess-coach/shared/coach/types';
-import { bandFor } from '@chess-coach/shared/content/lessons';
+// What a game's record says about its players: their ratings, the site and the rating pool, and
+// whether the owner of the app is one of them (#33). A game the owner didn't play is told about as
+// White's or Black's game, never as "you".
 import type { GameDetail, PlayerProfile, RatingSite } from '@chess-coach/shared/protocol';
 import { sideOf } from '@chess-coach/shared/pgn';
-import type { Db } from './db.ts';
-import { getProfile } from './profile.ts';
-import { knownPlayerMaiaRating, maiaRating } from './tempting-moves/rating.ts';
 
 /** What a game's record says about its players' ratings: each side's, the site and the rating pool. */
 export interface GameRatings {
@@ -91,44 +82,4 @@ export function ownersGame(profile: Pick<PlayerProfile, 'ratingSource'>, game: P
   const account = profile.ratingSource;
   if (!account || (game.source !== 'lichess' && game.source !== 'chesscom') || game.source !== account.site) return true;
   return sideOf({ White: game.white, Black: game.black }, account.username) !== undefined;
-}
-
-/**
- * A side's rating on the Lichess blitz scale Maia-3 learned, by ADR 0011's rules for the Profile's
- * rating; undefined for a pool that doesn't convert soundly (bullet, classical, daily…).
- */
-function maiaFor(rating: number, { site, pool }: GameRatings): number | undefined {
-  const blitz = pool === 'blitz' || pool === 'chess_blitz';
-  const sound = blitz || (site === 'lichess' && pool === 'rapid') || (site === 'chesscom' && pool === 'chess_rapid');
-  return sound ? maiaRating({ rating, site, pool, ...(blitz ? { blitz: rating } : {}) }) : undefined;
-}
-
-/** How a game's Review is pitched: its brief's `pitch`, and the ratings Maia-3 is given. */
-export interface GamePitchFor {
-  /** Undefined when the Player Profile's level and rating apply, and the owner played the game. */
-  pitch?: GamePitch;
-  /** The rating of the side the Review follows, and of its opponent, for Maia-3. */
-  maia: { rating: number | undefined; opponentRating?: number };
-}
-
-/** The pitch for a game whose Review follows `side`: its Player's side, or the side a Why Question names. */
-export function gamePitch(db: Db, game: Pick<GameDetail, 'source' | 'pgn' | 'white' | 'black' | 'playerSide'>, side: Side = game.playerSide): GamePitchFor {
-  const profile = getProfile(db);
-  const own = ownersGame(profile, game);
-  const ratings = profile.levelFromGames ? gameRatings(game) : {};
-  const rating = ratings[side];
-  const opponent = ratings[otherSide(side)];
-  // The rating's band, as the popularity tables and the Course read a rating (`bandFor`).
-  const pitch: GamePitch = { ...(rating ? { level: bandFor(profile.level, rating), rating } : {}), ...(own ? {} : { ownGame: false as const }) };
-  // A rating whose pool doesn't convert says nothing Maia-3 can read: the owner's own game then
-  // falls back on the Player Profile's rating, as with the checkbox off, and anyone else's on the
-  // middle of the pool, as ADR 0011 does for such a pool.
-  const maia = rating !== undefined ? maiaFor(rating, ratings) : undefined;
-  const opponentMaia = maia !== undefined && opponent !== undefined ? maiaFor(opponent, ratings) : undefined;
-  return {
-    ...(Object.keys(pitch).length ? { pitch } : {}),
-    maia: maia !== undefined
-      ? { rating: maia, ...(opponentMaia !== undefined ? { opponentRating: opponentMaia } : {}) }
-      : { rating: rating !== undefined && !own ? undefined : knownPlayerMaiaRating(db) },
-  };
 }

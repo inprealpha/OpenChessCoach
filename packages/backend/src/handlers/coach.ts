@@ -3,14 +3,13 @@ import { isValidFen } from '@chess-coach/shared/chess';
 import { AppError } from '../errors.ts';
 import { LEFT_LESSON } from '../counts.ts';
 import { withCoachDeadline } from '../coach/deadline.ts';
-import { gamePitch, type GamePitchFor } from '../game-pitch.ts';
+import { ownersGame } from '../game-record.ts';
 import { findGame } from '../games.ts';
 import { withReviewScores } from '../reviews.ts';
 import { guessTempting, historyFromSans, peopleFrom, withTempting } from '../tempting-moves/ask.ts';
 import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
+import { getProfile } from '../profile.ts';
 import { countToday } from '../usage.ts';
-import type { Side } from '@chess-coach/shared/chess';
-import type { Db } from '../db.ts';
 import type { HandlerMap } from './index.ts';
 
 export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.retry' | 'coach.find'> = {
@@ -34,25 +33,25 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.ret
       await app.coach.assertAvailable();
       signal.throwIfAborted();
       const playerSide = req.playerSide === 'white' || req.playerSide === 'black' ? req.playerSide : undefined;
-      // A Why Question about a game in the game list is pitched as its Review is (#33).
-      const { pitch, maia } = pitchOf(app.db, req.gameId, playerSide);
+      const rating = knownPlayerMaiaRating(app.db);
       const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);
       // The moves many players would reach for (ADR 0011), guessed while the Engine works out the facts.
       const guess = guessTempting(req.job, {
         service: app.temptingMoves,
         fen: req.fen,
         playerSide,
-        ...maia,
+        rating,
         history,
         signal,
       });
-      const facts = withReviewScores(app.db, req.gameId, { ...(await app.desktopEngine.factsFor(req)), ...(pitch ? { pitch } : {}) });
-      // A sample can illustrate an idea. The Coach must name the sides by colour, never as "you".
-      if (req.job === 'why' && typeof req.gameId === 'number' && findGame(app.db, req.gameId)?.source === 'sample') facts.pitch = { ...pitch, ownGame: false };
+      const facts = withReviewScores(app.db, req.gameId, await app.desktopEngine.factsFor(req));
+      // In someone else's game, the sample game included, the Coach names the sides by colour, never as "you" (#33).
+      const game = typeof req.gameId === 'number' ? findGame(app.db, req.gameId) : undefined;
+      if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) facts.ownGame = false;
       const ask = await withTempting(facts, guess, app.desktopEngine);
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
-      const people = peopleFrom({ service: app.temptingMoves, fen: req.fen, playerSide, ...maia, history });
+      const people = peopleFrom({ service: app.temptingMoves, rating, history });
       return app.coach.ask(ask, (text) => delta(text), {
         signal, engine: app.desktopEngine, onStatus: (status) => delta('', status),
         ...(people ? { people } : {}),
@@ -66,12 +65,3 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.ret
     });
   },
 };
-
-/**
- * The pitch of the game a Why Question is about, for the side it asks as, or the Player Profile's
- * when it names no game in the game list.
- */
-function pitchOf(db: Db, gameId: unknown, side: Side | undefined): GamePitchFor {
-  const game = typeof gameId === 'number' ? findGame(db, gameId) : undefined;
-  return game ? gamePitch(db, game, side) : { maia: { rating: knownPlayerMaiaRating(db) } };
-}

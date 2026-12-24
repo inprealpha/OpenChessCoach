@@ -23,7 +23,6 @@
   import type { CoachRequest } from '@chess-coach/shared/coach/types';
   import { canSkip, decisionsMade, LEVEL_NAMES, suggestNext, TRACK_NAMES } from '@chess-coach/shared/content/course';
   import {
-    bandFor,
     BANDS,
     decisionAfter,
     decisions,
@@ -158,8 +157,6 @@
     thinking: 'I want to check what they threaten…',
   };
 
-  /** The Player's band: their level, or the band of their linked rating. It picks the popularity table and the next Lesson. */
-  const band = $derived(bandFor(profile.player.level, profile.player.rating));
   const decisionList = $derived<Decision[]>(lesson ? decisions(lesson) : []);
   const current = $derived<Decision | undefined>(decisionList[step]);
   const node = $derived<LessonNode | undefined>(current?.node);
@@ -167,8 +164,8 @@
   /** The tempting move on the board, while the Player looks for the opponent's best answer to it. */
   const answers = $derived(current?.answers);
   const isOpening = $derived(lesson?.kind === 'opening');
-  /** Popularity at the Player's band, when the games database has enough games for this position. */
-  const popular = $derived(node ? node.popular[band] : []);
+  /** Popularity at the Player's level, when the games database has enough games for this position. */
+  const popular = $derived(node ? node.popular[profile.level] : []);
   /** Whether the Player's move gives checkmate: like the Lesson's move, it is correct, and it ends its part. */
   const mates = $derived(result !== null && !answers && givesMate(result));
   /** Whether the Player's move is right here: see `accepts`. */
@@ -202,7 +199,7 @@
       const l = lessonCatalogue.find((x) => x.id === id);
       if (!l) return [];
       const status = lessonStatus(progress.list, l.id, l.decisions);
-      return [{ ...l, status: status === 'Not started' && canSkip(l, band) ? 'Optional at your level' : status }];
+      return [{ ...l, status: status === 'Not started' && canSkip(l, profile.level) ? 'Optional at your level' : status }];
     }),
   );
   /** Whether the decision on screen is the last of its part, so the part's key idea can show once it is played well. */
@@ -242,7 +239,7 @@
     return [...progress.list.filter((p) => p.lessonId !== id), done];
   });
   /** The Lesson the app suggests next, counting this one as complete (ADR 0012). */
-  const nextLesson = $derived(lesson ? suggestNext(lessonCatalogue, progressAfter, profile.player)?.lesson : undefined);
+  const nextLesson = $derived(lesson ? suggestNext(lessonCatalogue, progressAfter, profile.level)?.lesson : undefined);
   /** The next unfinished Lesson in this one's track, in the course order, whatever its level. */
   const nextInTrack = $derived.by(() => {
     if (!lesson) return undefined;
@@ -419,7 +416,6 @@
           ...(own ? { shown: own } : {}),
         },
         ...lessonFocus(current?.part),
-        ...(lesson.kind === 'opening' ? { opening: lesson.name } : {}),
       },
       typed.trim() ? `${played.san}: ${typed.trim()}` : played.san,
     );
@@ -538,10 +534,9 @@
    * A Lesson hides the Winning Chances bar so it doesn't give the answer away, and so does the Coach.
    * Like every Coach call in a Lesson, a Why Question carries the Lesson's goal and the part's key idea.
    */
-  function whyContext(): Pick<CoachRequest, 'playerSide' | 'opening' | 'hideWinningChances' | 'lessonFocus'> {
+  function whyContext(): Pick<CoachRequest, 'playerSide' | 'hideWinningChances' | 'lessonFocus'> {
     return {
       ...(part ? { playerSide: part.side } : {}),
-      ...(lesson?.kind === 'opening' ? { opening: lesson.name } : {}),
       hideWinningChances: true,
       ...lessonFocus(),
     };
@@ -723,7 +718,7 @@
     <!-- How often players at the Player's level choose each move here, the Player's (or the Lesson's) move in bold. -->
     {#snippet popularity(uci: string)}
       <div class="popular">
-        <h2>What players rated {BANDS[band].label} play here</h2>
+        <h2>What players rated {BANDS[profile.level].label} play here</h2>
         <table aria-label="Move popularity at your level">
           <tbody>
             {#each popular as p (p.uci)}
@@ -888,7 +883,7 @@
                 {#if popular.length}{@render popularity(result.uci)}{/if}
               {:else}
                 <!-- Only the Player's own move: the table would show the Lesson's move. -->
-                {#if mine}<p class="muted small">{mine.percent}% of players rated {BANDS[band].label} play {result.san} here.</p>{/if}
+                {#if mine}<p class="muted small">{mine.percent}% of players rated {BANDS[profile.level].label} play {result.san} here.</p>{/if}
               {/if}
               {#if endsPart && lessonMove}
                 <p class="key-idea"><strong>Key idea:</strong> {part.keyIdea}</p>

@@ -18,7 +18,7 @@ import { guardReply } from '../src/coach/guard.ts';
 import type { CoachRawReply } from '../src/coach/types.ts';
 import { game } from './golden.ts';
 
-const profile = { level: 'casual' as const, rating: null, goals: [] };
+const profile = { level: 'casual' as const, rating: null };
 const g = game('fzjtms6a');
 
 /** A move of the golden game and the Engine's lines after it, as the desktop's Engine grades them. */

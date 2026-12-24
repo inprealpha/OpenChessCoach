@@ -8,7 +8,6 @@ export interface TemptingMovesRequest {
   moves: readonly string[];
   /** The rating of the side to move and of its opponent, when known; Maia-3 reads both. */
   rating?: number;
-  opponentRating?: number;
   /** How many moves to return; 3 by default. */
   count?: number;
   signal?: AbortSignal;

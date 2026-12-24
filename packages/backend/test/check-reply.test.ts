@@ -5,7 +5,6 @@ import { client, instance, rows, reviewed } from './helpers.ts';
 it('judges a reply from the saved Review, not the game continuation or Maia’s ranking', async () => {
   const app = await instance({ seed: 'empty' });
   const c = await client(app);
-  await c.request('profile.update', { levelFromGames: true });
   const { game } = await c.request('games.importPgn', {
     pgn: SEED_GAME_PGN.replace('Rated Classical', 'Rated Blitz'), playerSide: 'white',
   });
@@ -24,7 +23,7 @@ it('judges a reply from the saved Review, not the game continuation or Maia’s 
   predict.mockResolvedValueOnce({ moves: ['g8f7', 'f8f7'] });
   const result = await check(21, 'g8h8');
   expect(predict).toHaveBeenCalledWith(expect.objectContaining({
-    rating: 1645, opponentRating: 1456, count: 2, moves: review.moves.slice(0, 21).map((m) => m.uci),
+    count: 2, moves: review.moves.slice(0, 21).map((m) => m.uci),
   }));
   expect(result).toMatchObject({
     maiaFirst: 'g8f7',

@@ -240,7 +240,7 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
 - The standard header links to Board, Player Profile and Settings. On a desktop it also names the
   same five places as the main menu, with a line under the current one. The Scoresheet
   has the same header, and puts the game's name over its moves. **Review options** holds the
-  summary, Switch sides and Auto reply on both layouts, plus Flip board, Show threat, Lessons,
+  summary and Switch sides on both layouts, plus Flip board, Show threat, Lessons,
   Board, Settings, Player Profile and Main menu on a phone.
 
 - **Lists are ruled, not boxed.** A 2 px ink rule under a section's heading, hairlines between its
@@ -253,7 +253,7 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
 Ask where the Player plays before anything else: their own games are the best thing the app has to
 show. The username gives the rating, and the rating gives the level, so a Player with an account
 answers one question. **I don’t play online** leads to the levels, with the first Lesson and both ways
-to start under them and the optional Goals below. A desktop with no phone paired asks for the phone
+to start under them. A desktop with no phone paired asks for the phone
 last, and says there what came of the username. Both buttons of a question stay in the first screen
 of a phone in Safari, down to 320 × 568.
 

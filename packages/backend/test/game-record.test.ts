@@ -1,25 +1,15 @@
-// A game's Review pitched at the rating its record gives, and a game the owner didn't play told
-// about by colour (#33).
+// What a game's record says about its players, and a game the owner didn't play told about by colour (#33).
 import { describe, expect, it } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { SAMPLE_GAME_PGN } from '@chess-coach/shared/sample-game';
 import { SYSTEM_PROMPT, userPrompt } from '../src/coach/prompts.ts';
-import { gameRatings, ownersGame, pgnHeaders, poolOf } from '../src/game-pitch.ts';
+import { gameRatings, ownersGame, pgnHeaders, poolOf } from '../src/game-record.ts';
 import { updateProfile } from '../src/profile.ts';
-import { FakeTemptingMoves } from '../src/tempting-moves/fake.ts';
-import type { TemptingMovesRequest } from '../src/tempting-moves/port.ts';
-import { TemptingMovesService } from '../src/tempting-moves/service.ts';
 import { client, instance, rows, reviewed } from './helpers.ts';
 
 /** A Lichess game between two named players, with their ratings and a time control. */
 function lichessPgn(white: string, black: string, whiteElo: string, blackElo: string, timeControl = '600+0'): string {
   return `[Event "Rated game"]\n[Site "https://lichess.org/abcd1234"]\n[White "${white}"]\n[Black "${black}"]\n[Result "1-0"]\n[WhiteElo "${whiteElo}"]\n[BlackElo "${blackElo}"]\n[TimeControl "${timeControl}"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0\n`;
-}
-
-/** A fake tempting-moves side that records the ratings Maia-3 would be given. */
-function recordingTempting(): { service: TemptingMovesService; requests: TemptingMovesRequest[] } {
-  const fake = new FakeTemptingMoves();
-  return { service: TemptingMovesService.fake(fake), requests: fake.requests };
 }
 
 function briefs(app: Awaited<ReturnType<typeof instance>>, job: string): Brief[] {
@@ -66,60 +56,13 @@ describe("a game's rating pool", () => {
   });
 });
 
-describe('a Review pitched at the game’s rating', () => {
-  it("uses the Player Profile's level until the Player turns it on, then the game's rating for the side reviewed", async () => {
-    const { service, requests } = recordingTempting();
-    const app = await instance({ temptingMoves: service });
-    const c = await client(app);
-    // The seed's game 1 is the sample game: White 1456, Black 1645, the Player as White.
-    expect((await c.request('profile.update', { level: 'club' })).levelFromGames).toBe(false);
-    await reviewed(c, 1);
-    for (const b of [...briefs(app, 'review-overview'), ...briefs(app, 'review-moment')]) {
-      expect(b.level).toBe('club');
-      expect(b).not.toHaveProperty('rating');
-      expect(b).not.toHaveProperty('ownGame');
-    }
-    // Maia-3 gets the Player Profile's rating, here none linked: the middle of the pool.
-    expect(requests.length).toBeGreaterThan(0);
-    expect(requests.every((r) => r.rating === 1500 && r.opponentRating === 1500)).toBe(true);
-
-    const on = await c.request('profile.update', { levelFromGames: true });
-    expect(on).toMatchObject({ level: 'club', levelFromGames: true });
-    // Black goes wrong at the end, 18… Kh8, so there is a key moment on that side too.
-    const { moves } = rows<{ moves: string }>(app, 'SELECT moves FROM games')[0]!;
-    app.app.db.prepare('UPDATE games SET moves = ?').run([...moves.split(' ').slice(0, 35), 'g8h8'].join(' '));
-    await c.request('games.setSide', { gameId: 1, playerSide: 'black', dropReview: true });
-    app.app.db.prepare('DELETE FROM coach_calls').run();
-    requests.length = 0;
-    await reviewed(c, 1);
-    const pitched = [...briefs(app, 'review-overview'), ...briefs(app, 'review-moment')];
-    expect(pitched.length).toBeGreaterThan(1);
-    // Black's 1645 in this game: casual (1400 to 1799).
-    for (const b of pitched) expect(b).toMatchObject({ level: 'casual', rating: 1645, playerSide: 'black' });
-    // A classical game's rating doesn't convert soundly to Maia-3's blitz scale (ADR 0011): 1500.
-    expect(requests.length).toBeGreaterThan(0);
-    expect(requests.every((r) => r.rating === 1500)).toBe(true);
-  });
-
-  it("gives Maia-3 the game's ratings when they convert, the opponent's too", async () => {
-    const { service, requests } = recordingTempting();
-    const app = await instance({ seed: 'empty', temptingMoves: service });
-    const c = await client(app);
-    await c.request('profile.update', { levelFromGames: true });
-    // A Lichess blitz game, as it is on Maia-3's scale.
-    const { game } = await c.request('games.importPgn', { pgn: lichessPgn('them', 'me', '1410', '1320', '180+2'), playerSide: 'black' });
-    await reviewed(c, game.id);
-    for (const b of briefs(app, 'review-moment')) expect(b).toMatchObject({ level: 'beginner', rating: 1320 });
-    expect(requests.length).toBeGreaterThan(0);
-    for (const r of requests) expect(r).toMatchObject({ rating: 1320, opponentRating: 1410 });
-  });
-
-  it.each([[600, 'beginner'], [2600, 'club']] as const)('keeps Review questions plain but pitches the chess at %i', async (rating, level) => {
+describe('the level a Review is written for', () => {
+  it.each([[600, 'beginner'], [2600, 'club']] as const)('follows a linked rating of %i, and the questions stay plain', async (rating, level) => {
     const app = await instance({ seed: 'empty' });
     const c = await client(app);
-    await c.request('profile.update', { levelFromGames: true });
-    const pgn = lichessPgn('them', 'me', '1500', String(rating));
-    const { game } = await c.request('games.importPgn', { pgn, playerSide: 'black' });
+    updateProfile(app.app.db, { level: 'casual', rating: { site: 'lichess', username: 'me', rating, pool: 'rapid' } });
+    // The rating this game gives the Player is another one: the Review goes by the account's.
+    const { game } = await c.request('games.importPgn', { pgn: lichessPgn('them', 'me', '1500', '1450'), playerSide: 'black' });
     const review = await reviewed(c, game.id);
     const move = review.moves[5]!;
     const question = 'How could I spot their reply?';
@@ -141,18 +84,6 @@ describe('a Review pitched at the game’s rating', () => {
       expect(prompt).toContain('general advice');
       expect(prompt).not.toMatch(/next time|before such a move/);
     }
-  });
-
-  it("pitches a Why Question about the game as its Review, and no other", async () => {
-    const app = await instance();
-    const c = await client(app);
-    await c.request('profile.update', { level: 'club', levelFromGames: true });
-    const fen = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5';
-    await c.request('coach.ask', { job: 'why', fen, recentMoves: [], playerSide: 'white', moveUci: 'd2d4', gameId: 1 });
-    await c.request('coach.ask', { job: 'why', fen, recentMoves: [], playerSide: 'white', moveUci: 'd2d4' });
-    // A game that isn't in the game list is no game to pitch at.
-    await c.request('coach.ask', { job: 'why', fen, recentMoves: [], playerSide: 'white', moveUci: 'd2d4', gameId: 999 });
-    expect(briefs(app, 'why').map((b) => [b.level, b.rating ?? null])).toEqual([['casual', 1456], ['club', null], ['club', null]]);
   });
 });
 

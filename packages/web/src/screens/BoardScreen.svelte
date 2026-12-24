@@ -35,7 +35,7 @@
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
   import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
-  import { choiceOf, foldOpen, rememberChoice } from '../lib/folds.ts';
+  import { choiceOf, rememberChoice } from '../lib/folds.ts';
 
   /** A FEN to open on, from #/board?fen=…. */
   let { fen: openAt }: { fen?: string } = $props();
@@ -59,12 +59,12 @@
     { id: 'moves', name: 'Moves' },
     { id: 'coach', name: 'Coach' },
   ] as const satisfies readonly { id: Tab; name: string }[];
-  /** The panel's tab, remembered on the device; Lines for a Player who had the Engine lines open before the tabs. */
+  /** The panel's tab, remembered on the device. */
   let tab = $state<Tab>(
     choiceOf<Tab>(
       'board-tab',
       TABS.map((t) => t.id),
-      foldOpen('board-lines', false) ? 'lines' : 'moves',
+      'moves',
     ),
   );
   /** An Engine line's moves the board shows while the Player points at one. */

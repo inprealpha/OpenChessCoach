@@ -365,6 +365,9 @@ describe('importing by username', () => {
     expect(rows(app, 'SELECT rating, rating_site, rating_username FROM profile')).toEqual([{ rating: 1612, rating_site: 'lichess', rating_username: 'CoachVerify' }]);
     expect(await c.request('profile.update', { rating: { site: 'chesscom', username: 'coachverify' } })).toMatchObject({ rating: 1488 });
     expect(rows(app, 'SELECT rating, rating_site FROM profile')).toEqual([{ rating: 1488, rating_site: 'chesscom' }]);
+    // The rating gives the level, whatever the Player chose; the choice is back once the account goes.
+    expect(await c.request('profile.update', { level: 'club' })).toMatchObject({ level: 'casual' });
+    expect(await c.request('profile.update', { rating: null })).toMatchObject({ level: 'club', rating: null });
   });
 
   it('keeps the linked account when a new username is unknown, and removes it on request', async () => {

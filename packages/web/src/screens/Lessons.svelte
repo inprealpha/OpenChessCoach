@@ -4,20 +4,14 @@
   // next Lesson only says where to go next. With about sixty Lessons, links at the top jump to a track.
   import { SIDE_NAMES } from '@chess-coach/shared/chess';
   import { decisionsMade, HABITS, LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem, type Suggestion } from '@chess-coach/shared/content/course';
-  import { bandFor, BANDS, COURSE_LEVELS, TRACKS, type Track } from '@chess-coach/shared/content/lessons';
+  import { COURSE_LEVELS, TRACKS, type Track } from '@chess-coach/shared/content/lessons';
   import { lessonCatalogue } from '../lib/content.ts';
   import { lessonProgress, lessonStatus } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
 
   const progress = lessonProgress();
-  /** The Player's band: their level, or the band of their linked rating (ADR 0012). */
-  const band = $derived(bandFor(profile.player.level, profile.player.rating));
-  const suggestion = $derived(suggestNext(lessonCatalogue, progress.list, profile.player));
-  /** A Player who chose a higher level but whose linked rating is under 1400: the beginner Lessons come first for them. */
-  const ratedBeginner = $derived(band === 'beginner' && profile.player.level !== 'beginner' && profile.player.rating !== null);
-  const SITE_NAME = { lichess: 'Lichess', chesscom: 'chess.com' };
-  const ratedOn = $derived(profile.profile?.ratingSource ? SITE_NAME[profile.profile.ratingSource.site] : 'the site you linked');
+  const suggestion = $derived(suggestNext(lessonCatalogue, progress.list, profile.level));
 
   const tracks = TRACKS.map((track) => {
     const items = lessonCatalogue.filter((l) => l.track === track);
@@ -49,8 +43,8 @@
       const p = progress.list.find((x) => x.lessonId === l.id);
       return `You started this Lesson and have made ${decisionsMade(p?.step ?? 0, l.decisions)} of its ${l.decisions} decisions.`;
     }
-    if (band !== 'beginner' && HABITS.has(l.id)) return `${s.why === 'first' ? 'Start here. ' : ''}This is most of what sets stronger players apart.`;
-    if (s.why === 'first') return band !== 'beginner' && l.level !== 'beginner' ? 'Start here. At your level you can skip the beginner Lessons.' : 'Start here.';
+    if (profile.level !== 'beginner' && HABITS.has(l.id)) return `${s.why === 'first' ? 'Start here. ' : ''}This is most of what sets stronger players apart.`;
+    if (s.why === 'first') return profile.level !== 'beginner' && l.level !== 'beginner' ? 'Start here. At your level you can skip the beginner Lessons.' : 'Start here.';
     if (s.why === 'ready') return 'You have done the Lessons it builds on.';
     return 'It comes next in the order of the Lessons.';
   }
@@ -95,9 +89,6 @@
         <p class="muted small">{TRACK_NAMES[s.track].name} · {LEVEL_NAMES[s.level]}{s.kind === 'opening' ? ` · ${about(s)}` : ''}</p>
         {#if s.goal}<p>{s.goal}</p>{/if}
         <p class="why">{because(suggestion)}</p>
-        {#if ratedBeginner && s.level === 'beginner' && suggestion.why !== 'unfinished'}
-          <p class="small">Your rating on {ratedOn} is {BANDS.beginner.label}, so the beginner Lessons come first.</p>
-        {/if}
         <a class="button" href={`#/lesson/${s.id}`}>{suggestion.why === 'unfinished' ? 'Resume' : 'Start'} {s.name}</a>
       {:else}
         <p>You have done every Lesson. Go over any of them again, or practise with <a href="#/puzzles">Puzzles</a>.</p>

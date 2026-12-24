@@ -355,7 +355,7 @@
         : { fen: line.fen, recentMoves: line.sansUntilCursor(), label: 'What are the options in this position?' };
     explained = fen;
     await coach.ask(
-      { job: 'why', ...asked, playerSide: side, hideWinningChances: true, ...(chance.opening ? { opening: chance.opening } : {}), ...(question ? { question } : {}) },
+      { job: 'why', ...asked, playerSide: side, hideWinningChances: true, ...(question ? { question } : {}) },
       question || label,
     );
   }

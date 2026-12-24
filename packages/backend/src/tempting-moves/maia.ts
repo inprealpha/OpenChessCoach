@@ -14,12 +14,12 @@ export class MaiaTemptingMoves implements TemptingMovesPort {
     this.network = new MaiaNetwork(weightsOfOnnx(model));
   }
 
-  async suggest({ signal, rating = DEFAULT_RATING, opponentRating, startFen, moves, count = 3 }: TemptingMovesRequest): Promise<TemptingMoves> {
+  async suggest({ signal, rating = DEFAULT_RATING, startFen, moves, count = 3 }: TemptingMovesRequest): Promise<TemptingMoves> {
     signal?.throwIfAborted();
     // Each guess takes about 35 ms: whatever else the desktop has to answer goes first.
     await new Promise((resolve) => setImmediate(resolve));
     signal?.throwIfAborted();
-    const probabilities = maiaChances(this.network, { startFen, moves, rating, opponentRating });
+    const probabilities = maiaChances(this.network, { startFen, moves, rating });
     return { moves: [...probabilities.keys()].slice(0, count), probabilities };
   }
 }

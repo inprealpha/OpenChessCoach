@@ -29,3 +29,12 @@ it('says how far the line after a wrong try goes before it plays the answer', ()
   // Once it is over there is nothing to keep back.
   expect(answer(mistake, true)).not.toHaveProperty('open');
 });
+
+it('leaves out a threat that comes after the answer in the line, until the position is over', () => {
+  const threat = (at: number) => ({ at, pv: ['d8d4'], score: { cp: -500 } });
+  const further = (at: number, shown = false) => answerTo(mistake, shown ? null : { move: mistake, replies: mistake.replies }, [], 0, { ...NO_REASONS, further: { threat: threat(at), wins: { from: 0, to: 3 } } }).answer.further;
+  // 21... Ne7 comes before 22. Rxh8, 22... Rxh8 after it.
+  expect(further(0)).toMatchObject({ threat: threat(0) });
+  expect(further(2)).toEqual({ wins: { from: 0, to: 3 } });
+  expect(further(2, true)).toMatchObject({ threat: threat(2) });
+});

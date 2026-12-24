@@ -44,7 +44,7 @@ Close an open question or description first.
   Lesson` and `Start the Lesson` otherwise, see `lesson.md`). **The card never changes under the
   Player's finger:** while the first games come in or are looked through it says `Bringing in your games` or `Looking through your
   games` over an empty board, for 20 seconds at most, as tall as the card it becomes, so the rows below stay put.
-  Once it has shown a Lesson or a game left a while ago it stays that way until the menu is opened again. A position found after that shows on the row `Second chances`. The preview skips a finished game,
+  Once it has shown `Your next game`, a Lesson or a game left a while ago it stays that way until the menu is opened again. A position found after that shows on the row `Second chances`. The preview skips a finished game,
   one whose moves cannot be replayed or one without a valid side. Check this also when the
   app closed after the last move but before the result was saved.
 - Whether the Player has games: `games.list` with `limit: 1` from the desktop, else the list this

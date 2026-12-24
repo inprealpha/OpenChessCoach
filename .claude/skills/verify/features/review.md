@@ -77,8 +77,8 @@ return to the move that was open. The question in the Ask box stays (`review-dra
   connection …" and "… rides out a blip with the desktop still up …".)
 - A game with no key moments says why, in words that fit a win ("A clean game: …"), a short game
   the Player didn't win, under 10 of their moves, such as one resigned in the opening ("A short
-  game, with no key moment to walk through: …"), or a longer loss or draw ("You made no Mistake
-  or Blunder while the game was still open, …").
+  game, with no key moment to walk through: …"), or a longer loss or draw ("You made no mistake
+  or blunder while the game was still open, …").
 - The step buttons step from the position on the board: from an open key moment (the position
   before its move) `Next move` plays that move and `Previous move` goes one move back.
 - On a desktop and on a phone the page is one screen tall and never scrolls. Before the Review the

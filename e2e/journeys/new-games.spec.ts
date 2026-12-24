@@ -183,6 +183,32 @@ test.describe('a fresh install', () => {
   });
 });
 
+test('once the menu’s card offers a game it stays, also when one played today arrives', async ({ page, app }) => {
+  await open(page, app);
+  await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+  link(app);
+  site.games = [{ ...LATER, at: Date.now() }];
+  // As if the day's five new positions had been tried.
+  await page.routeWebSocket(/\/ws\b/, (ws) => {
+    const desktop = ws.connectToServer();
+    desktop.onMessage((message) => {
+      const m = JSON.parse(String(message));
+      if (m.data?.today && 'newToday' in m.data) Object.assign(m.data, { newToday: 5, today: { tried: 5, found: 4 } });
+      ws.send(JSON.stringify(m));
+    });
+  });
+  await page.reload();
+  const card = page.getByRole('region', { name: 'Your next game' });
+  await expect(card).toContainText('Done for today');
+  await expect(page.getByRole('region', { name: '1 new game' })).toContainText('newest_rival', { timeout: 10_000 });
+  await expect(card).toContainText('Done for today');
+  // The next time the menu opens, the day has its game.
+  await page.goto(`${app.url}/#/settings`);
+  await page.goto(`${app.url}/#/`);
+  await expect(page.getByRole('region', { name: 'Second chance' })).toBeVisible();
+  await expect(card).toHaveCount(0);
+});
+
 test('an open game list takes in the games that arrive', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/games`);
   const list = paired.getByRole('table', { name: 'Game list' }).getByRole('row');

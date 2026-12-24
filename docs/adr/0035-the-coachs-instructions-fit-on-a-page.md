@@ -30,6 +30,10 @@ On Haiku only:
 
 We also tried only the role, "every fact comes from the brief" and a sentence for the job. On the 110 questions we wrote on, 15 to 18 of its answers were really false, against 10 of the simple version's, mostly "hanging", "undefended" and "wins". It recited percentages in 12 answers nobody had asked for them in. So the four lines on what is true and the line on numbers stay. Most other rules changed nothing we could see: the list of words never to say, the rules for each field of the brief, and saying the same thing twice.
 
+## Added since: whose turn it is
+
+The brief starts before the last move. When that was the opponent's, "What should I do here?" is about the position after it, and nothing said so. In 60 quiet positions from games of players rated 1000 to 1600, Haiku answered about the player's own turn in 4. With one sentence that says whose turn it is, in all 60. Answers that were sound, true and led to a plan strong players follow went from 1 to 41 on Haiku and from 47 to 52 on Opus 5.6 at low effort. Questions about the opponent's move were still answered about that move. Code writes the sentence, and only after a move that wasn't the Player's.
+
 ## What to doubt
 
 The reader of the flags was an AI, and the questions were typed by simulated Players. Codex, Pi and OpenCode get the same instructions and weren't tried. Differences of two or three answers in 110 can be chance.

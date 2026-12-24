@@ -1,13 +1,13 @@
 # Does the app work for players rated 400 to 800?
 
-A one-off measurement, 23 December 2026, before adding the opponents of 400 and 600 (#327). Our opponents began at 800 on Lichess's scale, and so did nearly everything measured before. Scripts and results are kept outside the repository, with the project's evidence (`players-400-to-800`). The bars were written down before looking.
+A one-off measurement, 23 December 2026, before adding the opponents of 400 and 600 (#327). Our opponents began at 800 on Lichess's scale, and so did nearly everything measured before. Scripts and results are kept outside the repository, with the project's evidence (`players-400-to-800`, `chesscom-under-400`). The bars were written down before looking.
 
 ## Short answer
 
 - **It is most players on chess.com, and few on Lichess.** The same number means different strengths on the two sites.
 - **The easiest opponent was too strong for them.** Opponents of 400 and 600 were added.
 - **One number the app told them was wrong.** "Players of your strength" leave something to be taken 5 to 6 times in 40 moves at 400 to 600. The app said 3.3. Corrected, at every rating.
-- **Reading chess.com ratings below 500 stays a guess.** A new conversion was tried and did not clear its bar, so the old one stays.
+- **chess.com ratings under 400 were read wrongly, and now aren't.** Rapid was read about 130 too low and blitz about 100 too high. From 400 to 800 rapid and 400 to 500 blitz the conversion is still a guess.
 - **What the app says about their mistakes holds up as well as it does at 1200.** The Review was not changed.
 
 ## Who is rated 400 to 800?
@@ -48,7 +48,26 @@ Rapid looked about 200 too low, so new rows averaging both readings were written
 | Rapid under 300 | 353 | +0.070 (+0.040 to +0.100) |
 | Blitz 300 to 1000 | 548 | −0.002 (−0.007 to +0.003) |
 
-The bar was missed, so `packages/backend/src/tempting-moves/rating.ts` is unchanged. Under 300 the new rows were clearly better, but that was not the question asked beforehand: it needs a fresh sample of its own.
+The bar was missed, so nothing was changed that day. Under 300 the new rows were clearly better, but that was not the question asked beforehand.
+
+### Under 400, asked again (24 December 2026)
+
+The rows come from the players above: rapid 150 → 580, 300 → 660, 400 → 675, and blitz 150 → 640, 300 → 770. Two fresh samples from 32 other countries tried them. The first (496 people, 3,472 moves) spoke for the rapid rows, but only just among the people drawn at random, and showed that blitz was off too. So a second sample (377 people, all drawn at random, 2,479 moves) judged both, once. The bar for each pool: the players' real moves are likelier than with the old conversion, with the 95% range above zero.
+
+| chess.com, second sample | Moves | New minus old (95% range, by player) | The app said | Likeliest for Maia-3 | It says now |
+| --- | --- | --- | --- | --- | --- |
+| **Rapid 100 to 299** | 876 | **+0.062 (0.041 to 0.082)** | 475 | 619 | 603 |
+| Rapid 300 to 399 | 391 | +0.013 (0.004 to 0.021) | 627 | 785 | 668 |
+| **Blitz 100 to 399** | 721 | **+0.015 (0.002 to 0.028)** | 829 | 729 | 726 |
+
+Both bars were met, so the rows went in. Two checks that don't use those likelihoods agree:
+
+- **Mistakes.** Winning chances given up a move, real players against Maia-3 at the converted level: rapid under 300 gives up 0.153, Maia-3 0.183 before and 0.150 now. Blitz under 400 gives up 0.159, Maia-3 0.132 before and 0.147 now.
+- **The same people in both pools.** For players under 400 in rapid with both ratings settled, the two pools led to levels 274 apart, and now 62.
+
+The blitz gain comes from players under 200. From 200 to 399 neither conversion is better.
+
+37% of active rapid players are under 400. The first opponent offered to most of them is now the 600, where it was anything from 400 to 1000. The 400 can still be chosen.
 
 ## Does Maia-3 play like them?
 
@@ -74,7 +93,7 @@ What a player scores against an opponent of 800. Real: Lichess games against som
 | Real | 19% | 24% | 33% | 43% | 52% |
 | Simulated | 11% (±5) | 16% (±7) | 22% (±9) | 39% (±11) | |
 
-The bar was an opponent they score 35 to 65% against. Below about 650 there was none. Of 697 active chess.com players, by the app's own conversion, 10% are nearest to the 400 and 12% to the 600.
+The bar was an opponent they score 35 to 65% against. Below about 650 there was none. Of 697 active chess.com players, by the conversion the app had then, 10% are nearest to the 400 and 12% to the 600.
 
 **Without the model**, Stockfish stands in at its weakest (skill 0, depth 4) and plays a random move now and then. How often is set so that a simulated player of that rating scores half:
 
@@ -143,8 +162,8 @@ The app also called this "what changes most as players get better". It isn't: fr
 - Whether a Player likes or learns more from an opponent of their own strength was not measured.
 - What the Coach says to a player of this level was not measured.
 - Few people play at 400 on Lichess, and many of them are new accounts on their way to a rating.
-- The chess.com sample leans towards names early in the alphabet and has no Americans.
+- The chess.com samples lean towards names early in the alphabet and have no Americans.
 
 ## Measure again
 
-When Maia-3 changes, or once ChessGoals' comparison covers ratings under 500. The typical numbers: when `play-questions.md` says. A sample of chess.com players and their games takes about 15 minutes through the site's public interface, one request at a time.
+When Maia-3 changes, or once ChessGoals' comparison covers blitz under 500 and rapid under 815. The typical numbers: when `play-questions.md` says. A sample of chess.com players and their games takes about 15 minutes through the site's public interface, one request at a time.

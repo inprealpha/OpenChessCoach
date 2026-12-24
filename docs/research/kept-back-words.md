@@ -42,3 +42,17 @@ The app's own 1,588 sentences after other Lesson moves all pass it, which is whe
 ## Limits
 
 One person's reading. Only Haiku and Opus. Other languages than English are checked for notation only.
+
+## The answer to the next decision
+
+Once the Lesson's move is out, the Coach may compare it with others, and the Engine's lines in the brief ran on into the Lesson's next decision. Counted over all 64 Lessons at depth 16, the lines or facts named that decision's answer at 330 of 372 decisions after "Why not …?" and at 352 of 372 in the comment on a right move.
+
+Now each line stops before that answer. The same positions with and without, answers that name it in notation:
+
+| | Lines run on | Lines stop |
+| --- | --- | --- |
+| "Why not …?", Haiku | 17 of 30 | 3 of 30 |
+| "Why not …?", Opus 5.6, low effort | 17 of 20 | 2 of 20 |
+| Comment on a right move, Haiku | 15 of 30 | 3 of 30 |
+
+The answers still gave the same reasons, at the same length. "The lines show no clear reason" came 6 times in 50 instead of 2. The comments still say in words what a move is about to win ("your bishop can take the rook"), in about half of those 30: that is why the move is good, so it stays.

@@ -51,7 +51,7 @@ The QR code at start and in Settings. Journeys: `pairing`, `phone`, `lan`.
 The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `review-draft`, `own-thought`, `wishes`.
 
 - `coachctl ask-why --fen "<fen>" --move Nf3 --question "…"` asks one, and `coachctl db get coach_calls` shows what the Coach was told, what it answered and what was taken out.
-- `coachctl coach script --reply '{"text":"…","moves":["a2a4"]}'` sets the next answer. A move the Engine didn't give must not reach the board.
+- `coachctl coach script --reply '{"text":"…","arrows":[{"uci":"a2a4","brush":"red"}]}'` sets the next answer. A move the Engine didn't give must not reach the board.
 - `coachctl coach status --unavailable "<why>"` takes the Coach away. `coachctl coach script --limit` acts as if the owner's usage had run out.
 - What the Coach asked the Engine is in `coach_questions`.
 - The Coach offers a Wish only for words that are in the Player's question: script `"wish"` with the same words.

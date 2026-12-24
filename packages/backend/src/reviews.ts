@@ -263,7 +263,7 @@ async function writeOverview(deps: ReviewDeps, review: Review, signal?: AbortSig
     signal ? { signal } : {},
   );
   signal?.throwIfAborted();
-  const overview: ReviewOverview = { text: reply.text, moves: namedMoves(facts, reply.text, reply.moves) };
+  const overview: ReviewOverview = { text: reply.text, moves: namedMoves(facts, reply.text) };
   return saveWords(deps, review, () => db.prepare('UPDATE reviews SET overview = ? WHERE game_id = ?').run(JSON.stringify(overview), gameId));
 }
 

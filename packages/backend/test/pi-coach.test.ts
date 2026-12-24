@@ -69,13 +69,13 @@ describe('PiCoach', () => {
   it('streams prose without leaking the trailing JSON fence, parses structured fields, maps usage, and disposes the session', async () => {
     let disposed = false;
     const finalText =
-      'Bb5 develops the bishop and puts pressure on c6.\n\n```json\n{"moves":["Bb5"],"arrows":[{"uci":"f1b5","brush":"green"}],"highlights":["c6"],"note":"Strong development."}\n```';
+      'Bb5 develops the bishop and puts pressure on c6.\n\n```json\n{"arrows":[{"uci":"f1b5","brush":"green"}],"highlights":["c6"],"note":"Strong development."}\n```';
 
     const coach = new PiCoach({
       createSession: fakePiSession({
         async run(emit) {
           emit({ type: 'message_start' });
-          for (const chunk of ['Bb5 develops ', 'the bishop and puts ', 'pressure on c6.\n\n`', '``json\n{"moves":["Bb5"]}\n```']) {
+          for (const chunk of ['Bb5 develops ', 'the bishop and puts ', 'pressure on c6.\n\n`', '``json\n{"arrows":[]}\n```']) {
             emit({ type: 'message_update', assistantMessageEvent: { type: 'text_delta', delta: chunk } });
           }
           emit({ type: 'message_end' });
@@ -103,7 +103,6 @@ describe('PiCoach', () => {
     expect(deltas.join('')).not.toContain('```');
     expect(deltas.join('').trim()).toBe('Bb5 develops the bishop and puts pressure on c6.');
     expect(reply.text).toBe('Bb5 develops the bishop and puts pressure on c6.');
-    expect(reply.moves).toEqual(['Bb5']);
     expect(reply.arrows).toEqual([{ uci: 'f1b5', brush: 'green' }]);
     expect(reply.highlights).toEqual(['c6']);
     expect(reply.usage).toMatchObject({

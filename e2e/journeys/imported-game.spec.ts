@@ -271,7 +271,15 @@ test('a side change waits for the list and leaves no saved message if another de
   await expect(saved).toHaveCount(0);
 });
 
-test('a game another device deleted leaves the list when the Player deletes it too', async ({ paired, app }) => {
+test('a game another device deleted leaves the list when the Player deletes it too', async ({ page: paired, app }) => {
+  // This device doesn't hear of the deletion, as in the second before it reads the list again.
+  await paired.routeWebSocket(/\/ws\b/, (ws) => {
+    ws.connectToServer().onMessage((m) => {
+      if ((JSON.parse(String(m)) as { event?: { kind: string } }).event?.kind !== 'changed') ws.send(m);
+    });
+  });
+  await paired.goto(`${app.url}/#pair=${app.code}`);
+  await expect(connection(paired)).toHaveText(/Desktop connected/);
   await paired.goto(`${app.url}/#/games`);
   const table = paired.getByRole('table', { name: 'Game list' });
   await table.getByRole('button', { name: /^More: / }).click();
@@ -1059,6 +1067,74 @@ test.describe('a Player with more games than one page', () => {
     await paired.goBack();
     await expect(table.getByRole('row')).toHaveCount(62);
     await expect.poll(() => paired.evaluate(() => window.scrollY)).toBe(scrolled);
+  });
+
+  /** The desktop's answers with games wait here while `holding`, as from a slow computer. `read` counts those that arrived. */
+  async function slowList(page: Page, url: string) {
+    const list = { holding: false, held: [] as (() => void)[], read: 0, release: () => { list.holding = false; for (const send of list.held.splice(0)) send(); } };
+    await page.routeWebSocket(/\/ws\b/, (ws) => {
+      const server = ws.connectToServer();
+      const asked = new Set<string>();
+      ws.onMessage((m) => {
+        const msg = JSON.parse(String(m)) as { id: string; type: string };
+        if (msg.type === 'games.list') asked.add(msg.id);
+        server.send(m);
+      });
+      server.onMessage((m) => {
+        const id = (JSON.parse(String(m)) as { id?: string }).id;
+        if (!id || !asked.has(id)) return ws.send(m);
+        const send = () => { list.read++; ws.send(m); };
+        if (list.holding) list.held.push(send);
+        else send();
+      });
+    });
+    await page.goto(`${url}/#/games`);
+    await page.reload();
+    return list;
+  }
+
+  test('Show more still shows more when another device changes a game at that moment', async ({ paired, app }) => {
+    const list = await slowList(paired, app.url);
+    // Only the desktop's own list has the button, not the one this device kept.
+    const more = paired.getByRole('button', { name: 'Show more' });
+    await expect(more).toBeVisible();
+    list.holding = true;
+    await more.click();
+    await expect.poll(() => list.held.length).toBe(1);
+    const c = await CoachClient.connect(app.url, app.token);
+    try {
+      await c.request('games.delete', { gameId: 61 });
+    } finally {
+      await c.close();
+    }
+    // The change has this screen read its list again before the page it asked for has come.
+    await expect.poll(() => list.held.length).toBe(2);
+    list.release();
+    await expect(paired.getByText('Showing all 60 games.')).toBeVisible();
+  });
+
+  test('a game opened while the list still loads keeps the Player’s place for the way back', async ({ paired, app }) => {
+    const list = await slowList(paired, app.url);
+    const table = paired.getByRole('table', { name: 'Game list' });
+    await paired.getByRole('button', { name: 'Show more' }).click();
+    await expect(paired.getByText('Showing all 61 games.')).toBeVisible();
+    await expect.poll(async () => ((await storedOnDevice(paired, 'games')) as { games: unknown[] }).games.length).toBe(61);
+    list.holding = true;
+    await paired.reload();
+    // The list this device kept shows until the desktop's comes.
+    const last = table.getByRole('link', { name: 'Review: ikatsca, 2013-01-05' });
+    await last.scrollIntoViewIfNeeded();
+    await expect.poll(() => list.held.length).toBeGreaterThan(0);
+    await last.click();
+    await expect(paired.getByRole('heading', { name: 'Review' })).toBeVisible();
+    list.release();
+    // The list the Player left reads the late answer, with nothing on the screen to tell.
+    await paired.waitForTimeout(500);
+    const before = list.read;
+    await paired.goBack();
+    await expect.poll(() => list.read).toBeGreaterThan(before);
+    await expect(paired.getByText('Showing all 61 games.')).toBeVisible();
+    await expect(last).toBeInViewport();
   });
 
   test('left another way than Back, a Review doesn’t take Import more to the old place in the list', async ({ paired, app }) => {

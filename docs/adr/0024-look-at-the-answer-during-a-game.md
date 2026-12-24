@@ -22,7 +22,7 @@ So we decided:
 7. **One record with Second chances.** Once 18 of the Player's last 20 answers were good, wherever they gave them, a game no longer asks. Second chances go on asking in one position out of four, and a game asks again once answers go wrong there.
 8. **The answers come to the desktop with the finished game**, over the same queue as games played away from it. The desktop's Engine judges them again (ADR 0007). A game given up leaves no answers.
 
-9. **A move taken back was still played** (2026-12-24). It counts on the card after the game ("2 moves · 1 Blunder (taken back)") and comes back in Second chances. Before, the card could say "no Mistakes" after a Blunder that was taken back, and Second chances never saw it.
+9. **A move taken back was still played** (2026-12-24). It counts on the card after the game ("2 moves · 1 Blunder (taken back)") and comes back in Second chances from the next day on (ADR 0017). Before, the card could say "no Mistakes" after a Blunder that was taken back, and Second chances never saw it.
 
 ## Considered options
 

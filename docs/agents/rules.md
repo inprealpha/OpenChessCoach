@@ -27,6 +27,7 @@ Tests: `grader`, `maia` in `packages/shared/test/`; `engine-pool`, `tempting-mov
 - Move Grades follow the Lichess formula. No grade is above Best (0002).
 - In verify mode the same position always gets the same evaluation and grade (0006).
 - What the Player waits for is searched before what the app looks through by itself (0007).
+- A position whose Engine breaks off is searched once more, so a Review doesn't fail with it (0007).
 - Maia-3 gives the same moves here as the original model (0011, 0023).
 
 ## What the Coach is told and may say
@@ -35,6 +36,7 @@ Tests: `coach`, `explain`, `engine-tool`, `players-words`, `wishes` in `packages
 
 - A move the Engine didn't give is taken out of the Coach's answer (0002).
 - Every fact in a brief is true on the board and confirmed by an Engine line (0009).
+- A move made in check is explained as the answer to the check. A move that stops guarding a piece names that as the cause (0009).
 - A move or square the Player names is read off the board by code, not by the Coach (0009).
 - When the Player's question names moves, the Engine plays them out before the Coach is asked (0028).
 - The Coach may look at the Engine and Maia-3 three times for a Why Question and twice for a Review moment, within a fixed time (0010, 0028).
@@ -51,6 +53,7 @@ Tests: `reasons`, `prevents`, `puzzle-reason`, `review-words` in `packages/web/t
 
 - A reason comes only from the board and the Engine's line. When they show none, the app says nothing (0009, 0016).
 - An even trade is no loss, a check alone is no reason, and "it develops a piece" is never one.
+- A better move that wins nothing is explained by what it does about the reply (0009).
 - A mate is a reason only within 3 moves (`docs/research/mates-players-find.md`).
 - A threat is left out when the best move allows it too.
 - An opening note names no engine and no grade, in 125 characters at most. What strong players do next is said only where real games were counted (`docs/research/opening-plans.md`).
@@ -60,10 +63,10 @@ Tests: `reasons`, `prevents`, `puzzle-reason`, `review-words` in `packages/web/t
 Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`; `second-chances`, `looks` in `packages/backend/test/`; `second-chances.spec.ts`, `how-common.spec.ts`, `own-thought.spec.ts`.
 
 - They come only from the Player's own games, with no Coach call. Any move graded Best or Good solves one (0016).
-- Before the Player answers, nothing says what was played, or whether they went wrong or held (0016, 0019).
-- After any move, right or wrong, the Player first plays the opponent's best answer. They can take their move back until then (0022).
-- While the Player can still try, the line shown stops before a move that works (0016).
-- New positions and ones that came back take turns, five new ones a day at most. The menu names no number above ten (0016).
+- Before the Player answers, nothing says what was played, or whether they went wrong or held. A held position comes only among mistakes (0016, 0019).
+- After any move, right or wrong, the Player first plays the opponent's best answer. They can take their move back until then. Whether this is asked never depends on the position (0022).
+- While the Player can still try, neither the words nor the line shown give away a move that works (0016).
+- New positions and ones that came back take turns, five new ones a day at most. The menu names no number above ten, and nothing names the day a position comes back (0016).
 - A mistake whose answer the Player has seen isn't asked as new that day (0017).
 - Trying a game's mistakes before its Review doesn't link to the Review until the last is done (0017).
 - The desktop grades again what was tried away from it, and counts it once (0007).
@@ -75,12 +78,13 @@ Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`
 
 Tests: `key-moments`, `testing-move` in `packages/shared/test/`; `games`, `local-review`, `testing-moves` in `packages/backend/test/`; `coach-parts`, `score` in `packages/web/test/`; `scoresheet.spec.ts`, `review-words.spec.ts`, `testing-move.spec.ts`, `how-common.spec.ts`, `imported-game.spec.ts`.
 
-- A Review opens once it is graded, and the Coach writes one part at a time after that (0021).
+- A Review opens once it is graded, and the Coach writes one part at a time after that. A part that fails loses nothing else, and no reason is given twice (0021).
 - Key moments are the Player's own Mistakes and Blunders, five at most (0004).
 - The overview names only moves from the Engine's grades (0002).
 - A key moment says why the move failed, what was better, and one line more at most (0030).
-- A Review names at most one move the Player got right (0027), and asks at most one question about a choice between good moves (0026).
+- A Review names at most one move the Player got right (0027), and asks at most one question about a choice between good moves, with nothing that gives the answer away (0026).
 - A game lost on time while winning says so first, and nothing says that a move lost it.
+- The Ask box invites the Player to say why they moved only on their own mistakes, and nothing waits for the answer (0009).
 
 ## Engine Games
 
@@ -88,7 +92,7 @@ Tests: `opponent` in `packages/shared/test/` and `packages/backend/test/`; `look
 
 - A rated opponent's moves come from Maia-3, never from a language model. Without it the browser's Engine plays, and the form says so (0018, 0023).
 - The next opponent is one strength up or down once the Player is three games ahead or behind. A strength the Player picks stays (0018).
-- Live Coaching says what a mistake allows. Only `Show me` or `Carry on` names the better move (0009).
+- Live Coaching says what a mistake allows. Only `Show me` or `Carry on` names the better move, or any sound move they could still play (0009).
 - It asks the Coach only when the board shows no reason (0009).
 - After a Blunder it asks for the opponent's best answer before it gives anything away, never twice for the same move (0024).
 - A mistake that was taken back still counts (0024).
@@ -98,11 +102,13 @@ Tests: `opponent` in `packages/shared/test/` and `packages/backend/test/`; `look
 
 Tests: `content`, `course` in `packages/shared/test/`; `lesson-engine-1`, `lesson-engine-2`, `lesson-kept-back` in `packages/backend/test/`; `lesson-clue`, `puzzle-reason` in `packages/web/test/`; `lesson.spec.ts`, `puzzles.spec.ts`. CI also builds the Lesson data again and checks new moves deeper.
 
-- Every line is legal, and every position names its open source (0005, 0012).
+- Every line is legal, and every position names its open source. A text without a credit keeps no wording from Wikibooks or Wikipedia (0005, 0012).
 - Every move a Lesson asks for is graded Best or Good (0008, 0012).
 - Every Lesson has a track, a level, a goal and earlier Lessons it builds on. A key idea names none of the moves asked for (0012).
 - Nothing is locked (0012).
 - After another move, neither the app nor the Coach names the Lesson's move, unless the Player did (0012). The same goes for a Puzzle's move (0009).
+- Every Coach call in a Lesson carries the Lesson's goal, and the key idea unless it would give the move away (0012).
+- The Player finds the best answer to a tempting move first, with no Coach call (0022).
 - The app's own words come first, and going on never waits for the Coach (0012).
 
 ## What the app says about the Player

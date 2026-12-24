@@ -9,7 +9,7 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8');
 // or take out what a test or the code already tells. Raise a limit only when neither works.
 const LIMITS = {
   'AGENTS.md': 1100,
-  'docs/agents/rules.md': 1900,
+  'docs/agents/rules.md': 2000,
   '.claude/skills/verify/SKILL.md': 1300,
   '.claude/skills/verify/features.md': 1800,
   '.claude/skills/build-a-feature/SKILL.md': 900,

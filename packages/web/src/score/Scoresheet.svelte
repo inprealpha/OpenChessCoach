@@ -113,7 +113,7 @@
 
   const comparable = $derived(focus?.grade === 'Good' && !!played && !!best && !best.played
     && !best.chances.mate && !played.mate && best.chances.short === played.short);
-  const boardChange = $derived(!moment && !own && boardNote(review.moves, current));
+  const boardChange = $derived(!moment && !own && boardNote(review.moves, current, side));
 
   // A candidate line is context for testing a move. A replay of the
   // same moves later is a conditional, never a second recommendation.
@@ -314,7 +314,7 @@
       if (end) return end;
       if (stored) {
         const at = (variation.from ?? 0) + path.cursor;
-        return boardNote(review.moves, at) ?? (path.lastMove ? comparePrompt(review.moves[at - 1]!) : 'Choose a move in either line to compare.');
+        return boardNote(review.moves, at, side) ?? (path.lastMove ? comparePrompt(review.moves[at - 1]!) : 'Choose a move in either line to compare.');
       }
       if (opponent.waiting) return `${turn} is choosing a reply to ${path.lastMove?.san}.`;
       if (hideReply) return 'Find a way out of check.';

@@ -18,7 +18,7 @@
   import VariationBar from '../components/VariationBar.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import type { BoardArrow } from '../lib/arrows.ts';
-  import { askAbout } from '../lib/ask.ts';
+  import { askAbout, askThought } from '../lib/ask.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
   import { analyseForCoach } from '../lib/engine/engine.svelte.ts';
   import { answerChance, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
@@ -63,6 +63,8 @@
   let ready = 0;
   let moveMs = 0;
   let takenBack: string[] = [];
+  /** The Player's last move here that failed, with what refutes it. */
+  let failed = $state.raw<{ move: { fenBefore: string; san: string; uci: string }; replies: string[] }>();
   /** On a phone the Ask box opens over the words, and the board stays. */
   let asking = $state(false);
   /** Whether what is awaited is the answer itself, asked for with `Show me`. */
@@ -113,6 +115,18 @@
   const before = $derived(line.moves.slice(Math.max(0, root - 2), root));
   /** The Player's own way of solving it and what the Engine does next. */
   const ownLine = $derived(own && answer?.move ? playLine(rootFen, [answer.move.uci, ...answer.replies].slice(0, plies(own.plies))) : []);
+  /**
+   * The Player's own move that went wrong, once the position is over: the one just tried, or the game's.
+   * Only they know why they chose it, so with a Coach the screen asks, once. Any move or line they put on
+   * the board after that is what the next question is about.
+   */
+  const idea = $derived.by(() => {
+    if (status !== 'over' || !solution || !api.coachReady || coach.entries.length || variation.active) return undefined;
+    const theirs = failed ?? (solution.held ? undefined : solution.game);
+    const at = line.moves[root];
+    return theirs && line.cursor === root + 1 && (at?.uci === theirs.move.uci || at?.uci === (answer?.move?.uci ?? solution.best[0])) ? theirs : undefined;
+  });
+  const invite = $derived(idea && `What was your idea with ${idea.move.san}?`);
   const phoneAsking = $derived(narrow.on && asking && status === 'over');
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
   const gameLine = $derived(solution ? playLine(rootFen, [solution.game.move.uci, ...solution.game.replies].slice(0, plies(inGame?.plies))) : []);
@@ -189,6 +203,7 @@
     if (api.state === 'online') void api.request('chances.opened', { position: next.position }).catch(() => undefined);
     chance = next;
     answer = undefined;
+    failed = undefined;
     flipped = false;
     coach.reset();
     explained = null;
@@ -277,6 +292,7 @@
       answer = got;
       if (!got.solution) {
         if (look) show([uci!], 1);
+        if (got.move) failed = { move: got.move, replies: got.replies };
         status = 'wrong';
         return;
       }
@@ -330,6 +346,8 @@
 
   async function why(question: string): Promise<void> {
     if (!chance) return;
+    // The answer is about the move they explain, so that move is on the board with it.
+    if (idea) show([idea.move.uci, ...idea.replies], 1);
     const { label, ...asked } = variation.active
       ? variation.question(line.moves)
       : last && line.cursor > root
@@ -425,6 +443,7 @@
                   <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
                   <p>{#if solution.explained}{solution.explained}{:else}{@render reason()}{/if}</p>
                 {/if}
+                {#if invite}<p><strong>{invite}</strong></p>{/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
                 <p class="muted">{solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : whenBack(solution.backIn, 'This one')}
                   {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
@@ -461,7 +480,8 @@
           </section>
         </div>
         {#if status === 'over'}
-          <AskDock thread={coach} onwhy={why} about={last ? moveLabel(last.fenBefore, last.san) : 'this position'} placeholder={askAbout(last, narrow.on)}
+          <AskDock thread={coach} onwhy={why} about={last ? moveLabel(last.fenBefore, last.san) : 'this position'}
+            placeholder={idea ? askThought(idea.move, narrow.on) : askAbout(last, narrow.on)} {invite}
             onstep={step} next={{ text: 'Next position', short: 'Next', go: nextOne }} bind:asking />
         {:else if learning || status === 'wrong' || status === 'answering'}
           <div class="action-bar">

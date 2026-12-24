@@ -159,7 +159,8 @@ games, ADR 0003; it is the wrong place for this.)
   place, and the place of what the app says about the better move (ADR 0021).
 - **Say the move a question is about.** The Ask box's placeholder names it: "Ask why about 11.
   Bxf7+". On the Player's own Mistake or Blunder in a Review it starts their sentence instead, "I
-  played 11. Bxf7+ because…" ("I played it because…" on a phone, under the move's name): what they
+  played 11. Bxf7+ because…" ("I played it because…" on a phone, under the move's name), and so it
+  does under "What was your idea with Bxf7+?" when a second chance is over: what they
   were thinking is the one thing only they can tell the Coach. Any other question still works,
   nothing waits for an answer, and once they have asked about the move the plain placeholder is back.
 - **No internal names on screen.** No Puzzle ids, no "level 1", no model names where a plain word

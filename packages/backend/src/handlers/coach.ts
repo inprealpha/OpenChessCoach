@@ -1,12 +1,14 @@
 import { MAX_QUESTION_LENGTH, MODEL_JOBS } from '@chess-coach/shared/protocol';
 import { isValidFen } from '@chess-coach/shared/chess';
 import { AppError } from '../errors.ts';
+import { LEFT_LESSON } from '../counts.ts';
 import { withCoachDeadline } from '../coach/deadline.ts';
 import { gamePitch, type GamePitchFor } from '../game-pitch.ts';
 import { findGame } from '../games.ts';
 import { withReviewScores } from '../reviews.ts';
 import { guessTempting, historyFromSans, peopleFrom, withTempting } from '../tempting-moves/ask.ts';
 import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
+import { countToday } from '../usage.ts';
 import type { Side } from '@chess-coach/shared/chess';
 import type { Db } from '../db.ts';
 import type { HandlerMap } from './index.ts';
@@ -15,7 +17,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.ret
   'coach.cancel': async ({ requestId }, { cancelCoach }) => ({ cancelled: cancelCoach?.(requestId) ?? false }),
   'coach.retry': async ({ provider }, { app }) => app.coach.retry(provider),
   'coach.find': async (_req, { app }) => app.coach.lookAgain(),
-  'coach.ask': (req, { app, delta, signal: client }) => {
+  'coach.ask': (req, { app, delta, signal: client, connected }) => {
     const started = Date.now();
     const deadlineMs = app.coach.deadlineFor(req.job);
     return withCoachDeadline(req, client, async (signal) => {
@@ -57,7 +59,11 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.ret
         // Its own time ends just before this request's, so it can still say what it checked.
         ...(deadlineMs ? { deadlineMs: deadlineMs - (Date.now() - started) - 500 } : {}),
       });
-    }, deadlineMs);
+    }, deadlineMs).catch((err: unknown) => {
+      // Still connected: the Player went on, and didn't close the app.
+      if (req.job === 'lesson-turn' && client?.aborted && connected()) countToday(app.db, app.clock, LEFT_LESSON);
+      throw err;
+    });
   },
 };
 

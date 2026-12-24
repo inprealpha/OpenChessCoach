@@ -1,5 +1,6 @@
 // How the Coach's words reach a Review that is already open (ADR 0021).
 import type { Page } from '@playwright/test';
+import { CoachClient } from '../../packages/backend/src/client.ts';
 import { expect, openSummary, reviewMade, test, type AppFixture } from '../fixtures/app.ts';
 
 const comparison = (page: Page) => page.getByRole('region', { name: 'Move comparison' });
@@ -127,3 +128,33 @@ test('at a limit a phone keeps the grades, and the open part comes once the limi
   await expect(saved).toHaveCount(0);
   await expect.poll(async () => JSON.parse((await app.rows<{ moments: string }>('reviews'))[0]!.moments)[1].explanation).toBeTruthy();
 });
+
+for (const [width, height] of [[1280, 800], [390, 664], [320, 568]] as const) {
+  test(`at ${width}px, the opening's last note says what strong players often do next with the Player's side`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height });
+    const client = await CoachClient.connect(app.url, app.token);
+    const moves = '1. e4 c5 2. Nc3 Nc6 3. Nf3 g6 4. Bc4 Bg7 5. d3 d6 6. O-O Nf6 7. Bg5 O-O 8. Qd2 Bg4 9. Ne2 Bxf3 10. gxf3 Qd7 11. Kh1 Ne5 12. Qf4 Nxc4 13. dxc4 Rac8';
+    const { game } = await client.request('games.importPgn', { pgn: `[White "Me"]\n[Black "Pat"]\n[Result "1-0"]\n\n${moves} 1-0`, playerSide: 'white' });
+    await client.close();
+    await page.goto(`${app.url}/#/review/${game.id}?view=score`);
+    await page.getByRole('button', { name: 'Start the Review' }).click();
+    // This game has one key moment, so a phone has no "Next key moment" to wait for.
+    await expect(page.getByRole('button', { name: 'Previous key moment' })).toBeVisible({ timeout: 90_000 });
+    await page.keyboard.press('Home');
+    const forward = page.getByRole('button', { name: 'Next move', exact: true });
+    await forward.click();
+    await expect(page.getByText(/^The most common first move/)).toBeVisible();
+    await expect(page.getByText(/strong players/)).toHaveCount(0);
+    await forward.click();
+    await forward.click();
+    const note = page.getByText('As White, strong players often push the f-pawn to f4 soon.');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${width}.png` });
+    // A phone shows the first two lines, and the rest with a tap.
+    if (width < 980) await page.getByRole('button', { name: /^The Closed Sicilian/ }).click();
+    await expect(note.last()).toBeInViewport({ ratio: 1 });
+    await expect(note.last()).toContainText('The Closed Sicilian.');
+    if (process.env.SHOTS && width < 980) await page.screenshot({ path: `${process.env.SHOTS}/${width}-open.png` });
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByText(/strong players/)).toHaveCount(0);
+  });
+}

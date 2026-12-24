@@ -36,6 +36,11 @@ mistakes again`, or `#/second-chances`.
   through. `Show me` gives the answer, once a move was tried.
 - **Afterwards** the board is free to explore, the game's own move and the best one are named, and
   the Ask box asks the Coach.
+- **The Player's idea.** With a Coach on, the answered position asks `What was your idea with Bg5?`, about the move
+  that just failed or else the game's own, and the Ask box starts the sentence (`why-question.md`). On a phone the button
+  says `Say why`, and the question heads the Ask box. Sending puts that move on the board and asks the Coach about it. It is gone once the Player has asked
+  anything, or steps the board elsewhere. A position they held, solved at once, has no such move, so nothing is asked
+  (`own-thought.spec.ts`).
 - **Playing on.** Solved with a move that leaves the Player a piece or more ahead (and no mate within
   three moves), the position offers `Play on from here` after the reasons. It opens the Engine Game's start form with that position (`engine-game.md`).
 - **One game before its Review** (ADR 0017). `#/review/<gameId>` of a game with no Review says how many

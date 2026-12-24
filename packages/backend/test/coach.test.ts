@@ -78,6 +78,26 @@ describe('the Coach port', () => {
     expect(app.coach.lastBrief).toEqual(brief);
   });
 
+  it('says whose turn it is when the last move was the opponent\'s, so "What should I do here?" is about the Player\'s next move', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const told = async (more: Partial<CoachRequest>) => {
+      await c.request('coach.ask', { ...whyAsk(), question: 'What should I do here?', ...more });
+      return /The board now shows.*/.exec(userPrompt(app.coach.lastBrief!))?.[0];
+    };
+    expect(await told({ playerSide: 'black' })).toBe('The board now shows the position after e4, the opponent\'s move, and it is the Player\'s turn, with Black. If they ask what to do now, answer with one of the "replies". If they ask about e4 or what was better, answer about White\'s move: e4 and the "candidates".');
+    // On the Board nobody has a side, and a friend's Player is never "the Player" (#33).
+    const neither = 'The board now shows the position after e4, and it is Black\'s turn. If they ask what to do now, answer with one of the "replies". If they ask about e4 or what was better, answer about White\'s move: e4 and the "candidates".';
+    expect(await told({ playerSide: undefined })).toBe(neither);
+    // The Player's own move: they ask what they should have played.
+    expect(await told({ playerSide: 'white' })).toBeUndefined();
+    expect(await told({ playerSide: 'black', question: undefined })).toBeUndefined();
+    // After mate there is nothing left to do.
+    expect(await told({ fen: 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2', recentMoves: ['f3', 'e5', 'g4'], moveUci: 'd8h4', playerSide: 'white' })).toBeUndefined();
+    const brief = app.coach.lastBrief!;
+    expect(userPrompt({ ...brief, replies: brief.candidates, ownGame: false })).toMatch(/after Qh4#, and it is White's turn\./);
+  });
+
   it('tells the Coach which move each of the last four answers was about, and the last one nearly whole', async () => {
     const app = await instance();
     const c = await client(app);

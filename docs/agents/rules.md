@@ -93,7 +93,7 @@ Tests: `opponent` in `packages/shared/test/` and `packages/backend/test/`; `look
 - It asks the Coach only when the board shows no reason (0009).
 - After a Blunder it asks for the opponent's best answer before it gives anything away, never twice for the same move (0024).
 - A mistake that was taken back still counts (0024).
-- While a game is on, no Winning Chances bar and no Move Grade shows. They come with the result, or with `Analyze` (0032).
+- While a game is on, no Winning Chances bar and no Move Grade shows. They come with the result, or with `Analyze`. There is no Show threat (0032).
 - "Play on from here" shows only on a second chance solved while winning (0018).
 
 ## Lessons and Puzzles

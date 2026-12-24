@@ -27,15 +27,14 @@
   import Diagram from '../score/Diagram.svelte';
   import MoveList from '../components/MoveList.svelte';
   import StepButtons from '../components/StepButtons.svelte';
-  import ThreatButton from '../components/ThreatButton.svelte';
   import Icon from '../score/Icon.svelte';
   import Mast from '../components/Mast.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
   import { api } from '../lib/api.svelte.ts';
-  import { punishingArrow, threatArrows, type BoardArrow } from '../lib/arrows.ts';
+  import { punishingArrow, type BoardArrow } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { analyse, analyseForCoach, engineStatus, gradeInPlay, threat } from '../lib/engine/engine.svelte.ts';
+  import { analyse, analyseForCoach, engineStatus, gradeInPlay } from '../lib/engine/engine.svelte.ts';
   import { localHint } from '../lib/lesson-clue.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
@@ -52,7 +51,6 @@
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
   import { ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyRight } from '../score/reasons.ts';
-  import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
 
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
@@ -216,9 +214,6 @@
     }
     return undefined;
   });
-  // The Engine's threat, shown while it's the Player's move: finding it is a search of its own
-  // (the opponent's move as if they could move again), which would queue ahead of the Engine's reply.
-  const threats = new ThreatView(threat);
   // The Blunder pause draws the move that punishes the Player's move: the Engine's best reply in
   // the position on the board, from the same search the bar shows (ADR 0007), so it costs nothing.
   const punishing = $derived.by(() => {
@@ -239,13 +234,9 @@
     const best = candidatesFrom(analysis)[0];
     return best ? [{ from: best.uci.slice(0, 2), to: best.uci.slice(2, 4), kind: 'best', label: `Engine’s best: ${best.san}` }] : [];
   });
-  // Hint, Coach and threat arrows are about the position to play from: away from it, and once the
+  // Hint and Coach arrows are about the position to play from: away from it, and once the
   // game is over, the board shows none of them.
-  const arrows = $derived(away ? bestOnLine : finished ? [] : [...threatArrows(threats.threat), ...punishing, ...shownBetter, ...fromCoach, ...(hintArrow ? [hintArrow] : [])]);
-
-  $effect(() => {
-    threats.follow(threatSetting.on && playerToMove && !away ? line.fen : null);
-  });
+  const arrows = $derived(away ? bestOnLine : finished ? [] : [...punishing, ...shownBetter, ...fromCoach, ...(hintArrow ? [hintArrow] : [])]);
 
   /**
    * Winning Chances and Move Grades wait until the game is over: after the opponent's move the bar
@@ -994,8 +985,6 @@
       {/snippet}
       {#snippet tools()}
         {#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the game" onback={leaveLine} />{/if}
-        <!-- Show threat is about the position to play from, so it goes while the Player looks away from it. -->
-        {#if !finished && !away}<ThreatButton view={threats} />{/if}
       {/snippet}
     </Mast>
   {/if}

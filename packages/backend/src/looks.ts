@@ -1,7 +1,8 @@
 // What the Player played as the opponent's best answer, in Second chances (ADR 0022) and after a
 // Blunder in an Engine Game (ADR 0024): one record, which says whether they still need asking.
 import { expecting } from '@chess-coach/shared/chance-answer';
-import { isValidFen, playUci } from '@chess-coach/shared/chess';
+import { isValidFen, playUci, positionKey } from '@chess-coach/shared/chess';
+import { CHANCE_RULES } from '@chess-coach/shared/second-chance';
 import type { BlunderLook } from '@chess-coach/shared/protocol';
 import type { Clock } from './clock.ts';
 import { all, type Db } from './db.ts';
@@ -18,12 +19,21 @@ export function goodAnswers(db: Db): boolean[] {
     ORDER BY at DESC, id DESC LIMIT 50`).map((r) => r.reply_good === 1);
 }
 
+/**
+ * The Player has just met the answer to a position, in a Review or during a game: finding it today would
+ * prove nothing (ADR 0017). A line in the log of tries that is never a first try, so it waits until tomorrow.
+ */
+export function answerSeen(db: Db, fen: string, at: number, held = false): void {
+  db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules) VALUES (?, ?, NULL, NULL, 0, 0, ?, ?)')
+    .run(positionKey(fen), new Date(at).toISOString(), held ? 1 : 0, CHANCE_RULES);
+}
+
 /** Keeps what came with a finished Engine Game. A look that makes no sense is left out: it must not cost the Player their game. */
 export function saveLooks(db: Db, clock: Clock, gameId: number, looks: readonly BlunderLook[] | undefined): void {
   if (!Array.isArray(looks)) return;
   const now = clock.now().getTime();
   for (const look of looks.slice(0, MAX_LOOKS) as (Partial<BlunderLook> | null)[]) {
-    const { position, uci, at, reply, replyMs, takenBack } = look ?? {};
+    const { position, uci, at, reply, replyMs, takenBack, told } = look ?? {};
     const blunder = typeof position === 'string' && isValidFen(position) && typeof uci === 'string' ? playUci(position, uci) : undefined;
     const when = typeof at === 'string' ? Date.parse(at) : NaN;
     if (!blunder || Number.isNaN(when)) continue;
@@ -32,6 +42,8 @@ export function saveLooks(db: Db, clock: Clock, gameId: number, looks: readonly 
       gameId, position!, blunder.uci, new Date(Math.min(when, now)).toISOString(), answer?.uci ?? null,
       answer && Number.isFinite(replyMs) && replyMs! >= 0 ? Math.round(replyMs!) : null, takenBack ? 1 : 0,
     );
+    // They were told the better move, or looked for it themselves after taking theirs back.
+    if (told || takenBack) answerSeen(db, position!, Math.min(when, now));
   }
 }
 

@@ -7,7 +7,7 @@
   // The board is free: a move on it starts a variation, which Back to the Review drops.
   import { onDestroy, tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { otherSide, outcomeOfLine, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+  import { otherSide, outcomeOfLine, playUci, positionKey, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
   import { ranOutWinning } from '@chess-coach/shared/overview';
   import { sideOf } from '@chess-coach/shared/pgn';
@@ -27,6 +27,7 @@
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { keptGames } from '../lib/kept-games.ts';
+  import { chanceSeen } from '../lib/kept-chances.svelte.ts';
   import { forgetReview, keepReview, keptReviews } from '../lib/kept-review.ts';
   import Icon from '../score/Icon.svelte';
   import { narrow } from '../lib/narrow.svelte.ts';
@@ -295,8 +296,8 @@
   $effect(() => {
     const ply = line.cursor;
     const read = phase === 'done' && !paused && !variation.active ? review?.moves[ply - 1] : undefined;
-    if (!read || read.side !== game?.playerSide || !isBadGrade(read.grade) || api.state !== 'online') return;
-    const timer = setTimeout(() => void api.request('chances.seen', { gameId, ply }).catch(() => undefined), READING);
+    if (!read || read.side !== game?.playerSide || !isBadGrade(read.grade) || (api.state !== 'online' && api.state !== 'offline')) return;
+    const timer = setTimeout(() => void chanceSeen(gameId, ply, positionKey(read.fenBefore)), READING);
     return () => clearTimeout(timer);
   });
 
@@ -548,7 +549,7 @@
     return graded && graded.side === game?.playerSide && (graded.grade === 'Mistake' || graded.grade === 'Blunder') ? graded : undefined;
   });
   // The threat in the position on the board, from the desktop's Engine that graded the game (ADR 0007).
-  const threats = new ThreatView(threatOnDesktop, 'analysis');
+  const threats = new ThreatView(threatOnDesktop);
   const momentFen = $derived(beforeMove ? line.lastMove?.fenBefore : undefined);
   /** The game's position on the board: the one before the selected move, or after it. */
   const shownIndex = $derived(momentFen ? line.cursor - 1 : line.cursor);

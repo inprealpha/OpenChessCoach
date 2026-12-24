@@ -9,7 +9,7 @@
   import type { GameDetail, HeldMove, Review } from '@chess-coach/shared/protocol';
   import CoachWriting from '../components/CoachWriting.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
-  import { chances, value, type ScoreMove } from './score.ts';
+  import { change, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
 
   let { game, review, moves, current, through, withMoves, onpick, onwin, testing, ontesting, held, writing, onwrite }: {
@@ -77,8 +77,7 @@
     {@render part('Key moments')}
     <ol>
       {#each review.moments as m (m.ply)}
-        {@const before = chances(review, m.ply - 1, game.playerSide)}
-        {@const after = chances(review, m.ply, game.playerSide)}
+        {@const [before, after] = change(review, m.ply)}
         <li>
           <button type="button" class="moment" aria-current={current === m.ply ? 'step' : undefined} onclick={() => onpick(m.ply)}>
             <strong>{moveLabel(m.fenBefore, m.san)}</strong> <GradeBadge grade={m.grade} />

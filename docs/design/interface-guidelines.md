@@ -126,7 +126,7 @@ defaults below. In the Scoresheet give the selected move and its alternatives ro
 | Element | Default | Why |
 | --- | --- | --- |
 | Review overview | In **Game summary**, with the key moments. It opens by itself at the game's first position | One moment at a time, the whole game one tap away |
-| Key moment | The open one explained, with one number for each move: the Winning Chances it leaves; in the summary one line each: move, Move Grade, what changed ("48% → 35%") | One moment at a time, and no two numbers for one position |
+| Key moment | The open one explained, with one number for each move: the Winning Chances it leaves; in the summary one line each: move, Move Grade, what changed ("49% → 42%") | One moment at a time, and no two numbers for one position |
 | Better moves | The best one as a move button; the others behind **Compare moves**, closed on every screen until the Player opens it, then open for the rest of the visit | The fix, then the choices |
 | One thing more at a key moment | At most one line under the better move (ADR 0030) | Why it failed and what was better come first |
 | Questions for the Player's own key moment | Behind "Questions to ask about this move" | A prompt, not a form |
@@ -149,12 +149,15 @@ games, ADR 0003; it is the wrong place for this.)
 - **One sign convention.** In **Compare moves**, **Win %** names the reviewed side. **Pawns**
   uses White's point of view, even with Black at the bottom. A plus sign favours White on every
   screen (`packages/shared/src/winning-chances.ts`).
+- **Winning Chances are the Player's level's** (ADR 0033): what players of about their rating score
+  from there. Say so where numbers are compared, once: under **Compare moves**, and at the foot of the
+  Board's lines. A mate stays a mate.
 - **A label never repeats inside its value.** "Black's winning chances: 68%" is a label and a value;
   inside a sentence it is "68%". This holds for the Coach's text too: what the Coach brief gives the
   Coach is a value, not a label.
 - **One number for each move.** In an open moment the move played and the best move each have their own
   Winning Chances, once. The best move's number is what the position was worth, so no "before" stands
-  beside it. A summary row, with no best move in it, keeps both ("48% → 35%").
+  beside it. A summary row, with no best move in it, keeps both ("49% → 42%").
 - **One explanation at a time.** The app's own reason is there at once. The Coach's words take its
   place, and the place of what the app says about the better move (ADR 0021).
 - **Say the move a question is about.** The Ask box's placeholder names it: "Ask why about 11.
@@ -362,7 +365,7 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
   Live Coaching switch beside whose move it is. The moves are one line that slides sideways, as under
   a Review's board, with the newest in view. The board keeps its size when a Hint comes.
 - While the game is on there is no Winning Chances bar and no Move Grade (ADR 0032).
-- The header holds Show threat, Flip board and the "⋯ Game" menu (Offer a draw, Resign, New
+- The header holds Flip board and the "⋯ Game" menu (Offer a draw, Resign, New
   game), which opens downwards. Hint stands between the step buttons. The step buttons in the thumb bar, during play and after.
 - The Blunder pause asks **Take the move back, or carry on?** in large type, with the punishing move
   drawn on the board and the Coach's reason whole under it on a phone. Its answers take the
@@ -372,7 +375,7 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 - During play the step buttons and arrow keys show earlier positions while the game waits at its
   latest. A bar at the top of the panel says "Looking at 8. Bb3", where there is room what the
   Engine played meanwhile, and offers Back to the game; the board stays put when the Engine moves.
-  Hint and Show threat go until the Player is back.
+  Hint goes until the Player is back.
 - A move on an earlier position starts the Player's own line. It shows no Move Grades and no Winning
   Chances until the Player presses Analyze in the same bar, which grades it, draws the Engine's best
   move and asks the Coach once.

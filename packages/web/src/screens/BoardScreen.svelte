@@ -120,7 +120,7 @@
   let setupBox = $state<HTMLTextAreaElement>();
   let setupButton = $state<HTMLButtonElement>();
 
-  const threats = new ThreatView(threat, 'analysis');
+  const threats = new ThreatView(threat);
   /**
    * The board's arrows: the threat, then the Lines tab's Engine's best or, on the other tabs, the
    * Coach's, never both, so at most one green arrow shows (guidelines, Arrows and marks). None over

@@ -1,4 +1,5 @@
 // The Player Profile as last seen from the desktop, cached for offline use.
+import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { PlayerLevel, PlayerProfile } from '@chess-coach/shared/protocol';
 import { api } from './api.svelte.ts';
 import { store } from './storage.ts';
@@ -24,6 +25,11 @@ class ProfileState {
   /** The Player's level picks the next Lesson and the popularity tables. */
   get level(): PlayerLevel {
     return this.profile?.level ?? 'beginner';
+  }
+
+  /** Whose games Winning Chances describe. A Profile kept on this device before 0.7 doesn't say. */
+  get lichessRating(): number {
+    return this.profile?.lichessRating ?? RATING_FOR_LEVEL[this.level];
   }
 
   set(p: PlayerProfile): void {

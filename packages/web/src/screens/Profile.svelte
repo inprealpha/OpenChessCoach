@@ -38,7 +38,7 @@
 
   // Reviews, Lessons and Puzzles change the Player Profile, so fetch it fresh on every visit.
   $effect(() => {
-    void api.reconnects;
+    void api.changes;
     if (api.state !== 'online') return;
     void profile.load();
     void api.request('chances.next', {}).then((r) => { rate = r.rate; look = habit(r.answered); }, () => undefined);

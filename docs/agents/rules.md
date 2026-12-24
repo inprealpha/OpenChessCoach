@@ -22,9 +22,9 @@ Tests: `pairing`, `hostile`, `keeps-running`, `limits`, `running` and `counts` i
 
 ## The Engine and Move Grades
 
-Tests: `grader`, `maia` in `packages/shared/test/`; `engine-pool`, `tempting-moves` in `packages/backend/test/`; `board.spec.ts`, `offline.spec.ts`.
+Tests: `grader`, `maia`, `winning-chances` in `packages/shared/test/`; `engine-pool`, `tempting-moves` in `packages/backend/test/`; `board.spec.ts`, `offline.spec.ts`.
 
-- Move Grades follow the Lichess formula. No grade is above Best (0002).
+- Move Grades follow the Lichess formula, and none is above Best (0002). The percentage a Player reads is what players of about their rating score from there (0033).
 - What the Player waits for is searched before what the app looks through by itself (0007).
 - A position whose Engine breaks off is searched once more, so a Review doesn't fail with it (0007).
 
@@ -59,7 +59,7 @@ Tests: `reasons`, `prevents`, `puzzle-reason`, `review-words` in `packages/web/t
 
 ## Second chances
 
-Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`; `second-chances`, `looks` in `packages/backend/test/`; `second-chances.spec.ts`, `how-common.spec.ts`, `own-thought.spec.ts`.
+Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`; `second-chances`, `looks` in `packages/backend/test/`; `second-chances.spec.ts`, `two-devices.spec.ts`, `how-common.spec.ts`, `own-thought.spec.ts`.
 
 - They come only from the Player's own games, with no Coach call. Any move graded Best or Good solves one (0016).
 - Before the Player answers, nothing says what was played, or whether they went wrong or held. A held position comes only among mistakes (0016, 0019).
@@ -67,7 +67,7 @@ Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`
 - While the Player can still try, neither the words nor the line shown give away a move that works (0016).
 - New positions and ones that came back take turns, five new ones a day at most. The menu names no number above ten, and nothing names the day a position comes back (0016).
 - A mistake whose answer the Player has seen isn't asked as new that day (0017).
-- The desktop grades again what was tried away from it, and counts it once (0007).
+- What is done on two devices counts once, at the time it was done, whatever a device's clock says. The desktop grades it again (0007).
 - How many others go wrong is said only beside the Player's own mistake, and only when about half or more do (0027).
 - The Coach asks for the Player's idea once, after the position is over, and nothing waits for the answer (0016).
 - How it works is said on the first five positions only (0016).
@@ -93,7 +93,7 @@ Tests: `opponent` in `packages/shared/test/` and `packages/backend/test/`; `look
 - It asks the Coach only when the board shows no reason (0009).
 - After a Blunder it asks for the opponent's best answer before it gives anything away, never twice for the same move (0024).
 - A mistake that was taken back still counts (0024).
-- While a game is on, no Winning Chances bar and no Move Grade shows. They come with the result, or with `Analyze` (0032).
+- While a game is on, no Winning Chances bar and no Move Grade shows. They come with the result, or with `Analyze`. There is no Show threat (0032).
 - "Play on from here" shows only on a second chance solved while winning (0018).
 
 ## Lessons and Puzzles
@@ -137,6 +137,7 @@ Tests: `accessibility.spec.ts`, `phone.spec.ts`, `new-games.spec.ts`, `frame.spe
 Measure again when Maia-3, the Engine, its depth or the Mistake threshold changes. Each page says how.
 
 - Opponent strengths: `docs/research/human-opponent.md` and `low-ratings.md`.
+- Winning chances: `docs/research/winning-chances.md`.
 - How common a mistake is: `docs/research/how-common-is-a-mistake.md`.
 - How hard a reply is to find: `docs/research/testing-moves.md`.
 - What is typical in the questions about play: `docs/research/play-questions.md`.

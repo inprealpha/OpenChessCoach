@@ -1,6 +1,7 @@
 // Feature map: Engine Game, Live Coaching and Hints.
 import type { Page } from '@playwright/test';
 import { INITIAL_FEN, playUci, turnOf } from '../../packages/shared/src/chess.ts';
+import { RATING_FOR_LEVEL } from '../../packages/shared/src/opponent.ts';
 import { winningChancesFor } from '../../packages/shared/src/winning-chances.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, play, resign, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
@@ -97,7 +98,6 @@ test('a phone keeps the game controls and shows the chosen side and strength eve
   await paired.getByRole('button', { name: 'Hint' }).click();
   const show = paired.getByRole('button', { name: 'Show the move' });
   await expect(show).toBeVisible();
-  await paired.getByRole('button', { name: 'Show threat' }).click();
   for (const [width, height] of [[393, 659], [375, 548], [773, 320], [320, 568]] as const) {
     await paired.setViewportSize({ width, height });
     for (const control of [show, paired.getByRole('button', { name: 'Game options' }), live, paired.getByRole('group', { name: BOARD })]) {
@@ -133,19 +133,6 @@ test('play to resignation, resume after a reload, save and review the game', { t
   await expect(paired.getByRole('button', { name: /^(Move )?1\. e4, (Best|Good|Inaccuracy|Mistake|Blunder)/ })).toBeVisible({ timeout: 90_000 });
   const reviews = await app.rows<{ game_id: number }>('reviews');
   expect(reviews.map((r) => r.game_id)).toContain(saved?.id);
-});
-
-test('with Threat on, the board shows the Engine’s threat on the Player’s move', async ({ paired, app }) => {
-  await startGame(paired, app.url);
-  const button = paired.getByRole('button', { name: 'Threat' });
-  await expect(button).toHaveAttribute('aria-pressed', 'false');
-  await button.click();
-  // After 1.e4 the Engine answers 1...d5 in verify mode, and its pawn attacks e4.
-  await moveAndWaitForReply(paired, 'e2e4', 2);
-  await expect(paired.getByRole('img', { name: /^Threat: / })).toHaveAccessibleName('Threat: Black threatens dxe4 (d5 to e4)');
-  // 2.exd5 takes the pawn and the Engine answers 2...Nf6: the arrow follows, now to the pawn on d5.
-  await moveAndWaitForReply(paired, 'e4d5', 4);
-  await expect(paired.getByRole('img', { name: /^Threat: / })).toHaveAccessibleName('Threat: Black threatens Nxd5 (f6 to d5)');
 });
 
 test('Resign asks first: Keep playing (or Escape) carries on, Yes, resign ends the game', async ({ paired, app }) => {
@@ -210,20 +197,23 @@ test('New game asks first in the middle of a game: Keep playing (or Escape) carr
   expect((await app.rows<{ kind: string }>('games')).filter((g) => g.kind === 'engine')).toHaveLength(0);
 });
 
-test('once the game ends, the board and the controls are cleared: no arrows, no Threat, no empty Coach', async ({ paired, app }) => {
+test('once the game ends, the board and the controls are cleared: no arrows, no empty Coach', async ({ paired, app }) => {
+  // Switched on for the Board, Show threat stays there.
+  await paired.goto(`${app.url}/#/board`);
+  await paired.getByRole('button', { name: 'Show threat' }).click();
   await startGame(paired, app.url);
   // The Coach panel says what it is for before it has anything to say.
   const coach = paired.getByRole('region', { name: 'Coach' });
   await expect(coach).toContainText('The Coach speaks up when a move is a Mistake or Blunder. Press Hint for a nudge.');
-  await paired.getByRole('button', { name: 'Threat' }).click();
   await moveAndWaitForReply(paired, 'e2e4', 2);
   const board = paired.getByRole('group', { name: BOARD });
-  await expect(board.getByRole('img', { name: /^Threat: / })).toHaveCount(1);
+  // Nothing on the screen looks for the opponent's threat in the Player's place (ADR 0032).
+  await expect(paired.getByRole('button', { name: /threat/i })).toHaveCount(0);
+  await expect(board.getByRole('img', { name: /^Threat: / })).toHaveCount(0);
   await resign(paired);
   await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('The Engine won by resignation.');
   await expect(paired.getByRole('link', { name: 'Review this game' })).toBeVisible();
   await expect(board.getByRole('img', { name: /^(Threat: |Arrow )/ })).toHaveCount(0);
-  await expect(paired.getByRole('button', { name: 'Threat' })).toHaveCount(0);
   await expect(coach).toHaveCount(0);
 });
 
@@ -861,7 +851,6 @@ const ITALIAN = ['e2e4', 'e7e5', 'g1f3', 'b8c6'];
 
 test('if the Engine moves while the Player looks back, the board stays put and the bar says what it played', async ({ paired, app }) => {
   await resumeGame(paired, app.url, 'white', ITALIAN);
-  await paired.getByRole('button', { name: 'Threat' }).click();
   const engine = await holdBrowserEngine(paired);
   await play(paired, 'f1c4', BOARD);
   await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('The Engine is thinking');
@@ -880,9 +869,8 @@ test('if the Engine moves while the Player looks back, the board stays put and t
   expect(reply.slice(0, 5)).toEqual([...ITALIAN, 'f1c4']);
   const san = playUci(fenAfter(reply.slice(0, 5)), reply[5] as string)?.san;
   await expect(awayBar(paired)).toContainText(`Looking at 1… e5 · The Engine has played 3… ${san}`);
-  // Away from the position to play from: no Hint, no Show threat and no arrows.
+  // Away from the position to play from: no Hint and no arrows.
   await expect(paired.getByRole('button', { name: 'Hint' })).toHaveCount(0);
-  await expect(paired.getByRole('button', { name: 'Threat' })).toHaveCount(0);
   await expect(board.getByRole('img', { name: /^(Threat: |Arrow |Engine’s best)/ })).toHaveCount(0);
   await expect(paired.getByText('Press Hint for a nudge')).toHaveCount(0);
   // On a phone the bar keeps to one row: which move it is, and the way back.
@@ -896,7 +884,6 @@ test('if the Engine moves while the Player looks back, the board stays put and t
   await expect(board).toHaveAttribute('data-fen', fenAfter(reply));
   await expect(awayBar(paired)).toHaveCount(0);
   await expect(paired.getByRole('button', { name: 'Hint' })).toBeVisible();
-  await expect(board.getByRole('img', { name: /^Threat: / })).toHaveCount(1);
 });
 
 test('a move on an earlier position during play starts the Player’s own line: the game is unchanged and the line shows no Move Grades or Winning Chances', async ({ paired, app }) => {
@@ -1635,7 +1622,7 @@ test('the Winning Chances bar follows a finished Engine Game from the browser En
   try {
     const top = (await desktop.request('engine.analyse', { fen })).lines[0];
     if (!top) throw new Error(`No Engine line for ${fen}`);
-    await expect(bar).toHaveAccessibleName(`Winning Chances bar: ${winningChancesFor(top.score, turnOf(fen), 'white').text}`);
+    await expect(bar).toHaveAccessibleName(`Winning Chances bar: ${winningChancesFor(top.score, turnOf(fen), 'white', { rating: RATING_FOR_LEVEL.casual }).text}`);
   } finally {
     await desktop.close();
   }

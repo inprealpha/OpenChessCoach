@@ -1,11 +1,11 @@
 import type { LessonProgress } from '@chess-coach/shared/protocol';
-import { iso } from '../clock.ts';
+import { iso, madeAt } from '../clock.ts';
 import { all, one } from '../db.ts';
 import { AppError } from '../errors.ts';
 import { getPuzzleStats } from '../profile.ts';
 import type { HandlerMap } from './index.ts';
 
-export const lessonHandlers: HandlerMap<'lessons.progress' | 'lessons.update' | 'puzzles.record'> = {
+export const lessonHandlers: HandlerMap<'lessons.progress' | 'lessons.update' | 'puzzles.record' | 'puzzles.progress'> = {
   'lessons.progress': async (_req, { app }) => ({
     lessons: all<{ lesson_id: string; step: number; completed: number; updated_at: string }>(
       app.db,
@@ -39,14 +39,18 @@ export const lessonHandlers: HandlerMap<'lessons.progress' | 'lessons.update' | 
 
   'puzzles.record': async (req, { app }) => {
     if (!/^[A-Za-z0-9]{3,12}$/.test(String(req.puzzleId))) throw new AppError('bad-request', 'Unknown Puzzle.');
-    // Only a Puzzle's first attempt counts: one tried again, from the missed list or on another device, is not stored.
+    // One made away from the desktop can arrive after a later one, so its own time is what is stored.
+    const at = Number.isFinite(req.at) && Number.isFinite(req.now) ? madeAt(app.clock, req.at!, req.now!).toISOString() : iso(app.clock);
     app.db
-      .prepare(
-        `INSERT INTO puzzle_attempts (puzzle_id, opening, solved, mistakes, attempted_at)
-         SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM puzzle_attempts WHERE puzzle_id = ?)`,
-      )
-      .run(req.puzzleId, String(req.opening).slice(0, 64), req.solved ? 1 : 0, Math.max(0, Number(req.mistakes) || 0), iso(app.clock), req.puzzleId);
+      .prepare('INSERT INTO puzzle_attempts (puzzle_id, opening, solved, mistakes, attempted_at) VALUES (?, ?, ?, ?, ?)')
+      .run(req.puzzleId, String(req.opening).slice(0, 64), req.solved ? 1 : 0, Math.max(0, Number(req.mistakes) || 0), at);
     return getPuzzleStats(app.db);
+  },
+
+  'puzzles.progress': async (_req, { app }) => {
+    // The last attempt at each Puzzle is the one the Map keeps.
+    const last = new Map(all<{ puzzle_id: string; solved: number }>(app.db, 'SELECT puzzle_id, solved FROM puzzle_attempts ORDER BY attempted_at, id').map((r) => [r.puzzle_id, r.solved]));
+    return { done: [...last.keys()], missed: [...last.keys()].filter((id) => !last.get(id)) };
   },
 };
 

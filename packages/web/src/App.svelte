@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { api } from './lib/api.svelte.ts';
   import { lessonCatalogue } from './lib/content.ts';
   import { pageTitle } from './lib/page-title.svelte.ts';
@@ -43,13 +44,19 @@
     void api.reconnects;
     if (api.state === 'online') {
       retryEngine();
-      void profile.load();
       void usage.load();
       void syncOfflineGames();
       void syncLessonProgress();
-      void syncPuzzleProgress();
       void syncChances();
     } else if (api.state === 'offline' && !profile.loaded) void profile.load();
+  });
+
+  $effect(() => {
+    void api.changes;
+    if (api.state !== 'online') return;
+    // First run has saved its answers before its last step, and leads on by itself.
+    if (!untrack(() => needsFirstRun)) void profile.load();
+    void syncPuzzleProgress();
   });
 
   // Opening the app, or linking an account in it, brings in the games played on the site since.

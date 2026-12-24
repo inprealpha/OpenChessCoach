@@ -7,6 +7,7 @@ import { analyse } from '../src/lib/engine/engine.svelte.ts';
 import { Variation } from '../src/lib/variation.svelte.ts';
 import { AutoReply, savedReply } from '../src/score/auto-reply.svelte.ts';
 
+vi.mock('../src/lib/profile.svelte.ts', () => ({ profile: { lichessRating: 1200 } }));
 vi.mock('../src/lib/engine/engine.svelte.ts', () => ({ analyse: vi.fn() }));
 const engine = vi.mocked(analyse);
 

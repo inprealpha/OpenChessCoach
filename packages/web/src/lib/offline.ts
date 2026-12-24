@@ -19,7 +19,7 @@ export async function forgetEngineGame(clientId: string): Promise<void> {
 
 async function send(game: EngineGameRecord): Promise<Receipt> {
   try {
-    const result = await api.request('games.saveEngineGame', { game });
+    const result = await api.request('games.saveEngineGame', { game, now: Date.now() });
     const saved = { id: result.game.id };
     // If even this write fails, the next delivery gets the same receipt.
     await settleGame(game.clientId, saved).catch(() => undefined);

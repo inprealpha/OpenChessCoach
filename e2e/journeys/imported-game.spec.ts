@@ -530,7 +530,8 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   await expect(listed(paired, /^12\. Bg5,/)).toHaveAccessibleName('12. Bg5, Mistake, White’s winning chances: 19%');
   await listed(paired, /^12\. Bg5,/).click();
   await expect(comparison).toContainText(/Mistake\s*19%/);
-  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await paired.getByLabel('Your Why Question').fill('How much did it cost?');
+  await paired.getByLabel('Your Why Question').press('Enter');
   await coachIdle(paired);
   await expect(paired.getByLabel('Coach conversation')).toContainText('Before it, White’s winning chances: 35%. After it, White’s winning chances: 19%.');
 
@@ -678,7 +679,8 @@ test('a Review of a game the Player had as Black names Black’s Winning Chances
   await expect(paired.locator('main')).not.toContainText('White chances');
   await expect(listed(paired, /^11\. Bxf7\+,/)).toHaveAccessibleName('11. Bxf7+, Mistake, Black’s winning chances: 65%');
   await paired.getByRole('button', { name: 'Last position' }).click();
-  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await paired.getByLabel('Your Why Question').fill('What are my winning chances now?');
+  await paired.getByLabel('Your Why Question').press('Enter');
   await coachIdle(paired);
   await expect(paired.getByLabel('Coach conversation')).toContainText('Black’s winning chances');
   await expect(paired.getByLabel('Coach conversation')).not.toContainText('White’s winning chances');

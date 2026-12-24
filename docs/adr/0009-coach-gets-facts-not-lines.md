@@ -87,3 +87,25 @@ Measured on fresh mistakes from real games, with the reason for each written dow
 | explains the better move | 26, 27 | 31, 40 |
 
 Beyond chance are the words, Haiku's main reason in a Review moment and its better move in a Why Question; the rest is not. An earlier round of 53 mistakes on Opus 5.6 told the main reason in 87% before and 84% after. So the answers are a fifth to a third shorter and say about as much of what matters. Whether Players learn more from them is not known.
+
+## Amendment: Winning Chances only when the Player asks for a number
+
+The Coach was told to leave Winning Chances out of an answer unless asked, and it still recited them ("your winning chances went from 82% to 26%"). The screen shows them already, and an unasked percentage takes the place of a reason. So a Why Question about a move has the numbers in its brief only when the question, or a Wish (ADR 0031), asks for one. Otherwise the brief says who stands better in a word, worked out from the Engine's score: "White is winning", "the game is about level".
+
+Measured on 100 mistakes from real games with a question that isn't about numbers (why it was bad, what was better, what the Player was thinking), and on questions written by a model in the voice of ordinary players:
+
+| | before | after |
+| --- | --- | --- |
+| Haiku 5.5: answers with a number nobody asked for, of 100 | 19 | 0 |
+| says why the better move is better | 95 | 96 |
+| really false claims, read by hand | 9 | 5 |
+| words | 66 | 65 |
+| "who's winning now?", "how bad was that?": answered, of 60 | 60 | 60 |
+| wrong about who stands better, of 60 | 1 | 0 |
+
+The false claims are within chance. Opus 5.6 at low effort never recited the numbers before (0 of 40), and answers as well after (20 ordinary questions and 20 about who stands better).
+
+- **A word, not nothing.** With the numbers simply left out, the Coach guessed who stood better from the Move Grade, and told a Player at 94% that the game was lost.
+- **A word list finds the questions about numbers**, not the Coach: percent, chances, odds, score, eval, points, how much, how many. It found 39 of 40 new ones. A question it misses is answered with the word.
+- **Not a firmer instruction.** One more sentence in the prompt left the numbers in 5 of 100 answers and made every answer about 5 words longer.
+- Questions about a position with no move, key moments and Live Coaching are unchanged.

@@ -1272,7 +1272,7 @@ test('a line the Player asks about is checked first, and a tap plays it out on t
   await expect(paired.getByRole('button', { name: /Move 2\. Qh5, / })).toBeVisible();
 });
 
-test('the Coach quotes the Winning Chances the bar shows either side of the move', async ({ paired, app }) => {
+test('asked for the numbers, the Coach quotes the Winning Chances the bar shows either side of the move', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/board`);
   for (const uci of MOVES.slice(0, 5)) await play(paired, uci);
   await expect(paired.getByRole('button', { name: /Move 3\. Bc4, / })).toBeVisible();
@@ -1283,7 +1283,15 @@ test('the Coach quotes the Winning Chances the bar shows either side of the move
   await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 54%');
   await paired.getByRole('button', { name: 'Last position' }).click();
 
+  // Asked only why, it isn't given them: the bar already shows them.
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await coachIdle(paired);
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Bc4 is graded Good.');
+  await expect(paired.getByLabel('Coach conversation')).not.toContainText('winning chances');
+
+  const box = paired.getByLabel('Your Why Question');
+  await box.fill('How did the winning chances change?');
+  await box.press('Enter');
   await coachIdle(paired);
   // The fake Coach repeats the brief's Winning Chances word for word, as the real Coach is told to.
   await expect(paired.getByLabel('Coach conversation')).toContainText('Bc4 is graded Good. Before it, White’s winning chances: 54%. After it, White’s winning chances: 54%.');
@@ -1295,7 +1303,8 @@ test('the Coach quotes the Winning Chances the bar shows either side of the move
   await paired.getByRole('button', { name: 'Previous move' }).click();
   await expect(bar).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 54%');
   await paired.getByRole('button', { name: 'Last position' }).click();
-  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await box.fill('How did the winning chances change?');
+  await box.press('Enter');
   await coachIdle(paired);
   const said = /Bc5 is graded \w+\. Before it, White’s winning chances: 54%\. After it, White’s winning chances: (\d+)%\./;
   await expect(paired.getByLabel('Coach conversation')).toContainText(said);

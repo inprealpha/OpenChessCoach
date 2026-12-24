@@ -87,7 +87,9 @@ export interface Brief {
   /**
    * `side`'s Winning Chances in `fen` and after the move, as the screen shows their numbers ("68%",
    * or a mate such as "White mates in 3"). `side` is the Player's side when the brief has one. Only
-   * the numbers: given the screen's whole label, the Coach copied it into its sentence (#32).
+   * the numbers: given the screen's whole label, the Coach copied it into its sentence (#32). A Why
+   * Question about a move has them only when it asks for a number; otherwise `move.standing` says in
+   * a word who stands better (see `asksForNumbers`).
    */
   winningChances?: { side: Side; before: string; after?: string };
   candidates: BriefCandidate[];
@@ -257,13 +259,14 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
   };
   const showChances = !ask.hideWinningChances && ask.job !== 'hint' && ask.job !== 'lesson-turn' && ask.job !== 'review-overview';
   let after: PositionScore | undefined;
+  let forMover = ask.move?.playedScore;
   if (ask.move) {
     const played = playUci(ask.fen, ask.move.uci);
     if (played) {
       // The evaluation and Winning Chances describe the same position. Keep the evaluation
       // in the mover's terms and the original score for the line that includes the move.
       if (showChances) after = ask.positionAfter ?? bestLineScore(played.fenAfter, ask.replies ?? []);
-      const forMover = after && (after.pov === brief.sideToMove ? after.score : negateScore(after.score));
+      if (after) forMover = after.pov === brief.sideToMove ? after.score : negateScore(after.score);
       brief.move = {
         san: played.san,
         uci: played.uci,
@@ -310,7 +313,12 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     }
   }
   const chances = showChances && winningChancesOf(ask, after);
-  if (chances) brief.winningChances = chances;
+  // Given the numbers, the Coach recites them. Given neither them nor a word for who stands better, it
+  // guessed that from the Move Grade, and told a Player who was winning that the game was lost.
+  const inWords = ask.job === 'why' && !brief.move?.san.endsWith('#') && ![ask.question ?? '', ...(wishes ?? [])].some(asksForNumbers);
+  if (chances && inWords && brief.move && forMover) {
+    brief.move.standing = standingAfter(forMover, brief.sideToMove);
+  } else if (chances) brief.winningChances = chances;
   const threat = threatOf(ask);
   // Kept back, the threat is the move's best reply and no more, as the replies are.
   if (threat) brief.threat = keepBack ? { ...threat, line: '' } : threat;
@@ -371,6 +379,11 @@ function lineBefore(fen: string, pv: readonly string[], better: readonly BriefCa
   const bare = (san: string) => san.replace(/[+#]$/, '');
   const at = plies.findIndex((p, i) => i % 2 === 1 && better.some((b) => b.uci === p.uci || bare(b.san) === bare(p.san)));
   return plies.slice(1, at < 0 ? undefined : at).map((p) => p.san).join(' ');
+}
+
+/** Whether these words of the Player's want a number for how the game stands or what a move cost. */
+export function asksForNumbers(words: string): boolean {
+  return /%|\bper ?cent|\bchances?\b|\bodds\b|\bprobab|\bscores?\b|\bnumbers?\b|\bevals?\b|\bevaluat|\bcentipawns?\b|\bpoints?\b|\bhow (much|many)\b/i.test(words);
 }
 
 /** Who stands better after the Player's move, in a word, from the Engine's score of it. */

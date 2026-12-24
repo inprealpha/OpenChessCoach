@@ -64,7 +64,7 @@ describe('the Coach\'s instructions', () => {
         move: { uci: 'g1f3', san: 'Nf3', grade: 'Blunder', playedScore: { cp: -120 } },
         candidates: [{ uci: 'e4d5', san: 'exd5', score: { cp: 40 }, pv: ['e4d5', 'd8d5'] }],
         replies: [{ uci: 'd5e4', san: 'dxe4', score: { cp: 120 }, pv: ['d5e4'] }],
-        question: 'Why not Nf3?',
+        question: 'Why not Nf3, and how did my winning chances change?',
         lesson: { lessonId: 'scandinavian', opening: 'Scandinavian Defence', notes: 'Take back on d5.', popularity: [{ san: 'exd5', percent: 80 }] },
         opening: 'Scandinavian Defence',
       },

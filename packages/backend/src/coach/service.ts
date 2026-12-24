@@ -280,7 +280,7 @@ export class CoachService {
   async ask(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions = {}): Promise<CoachReply> {
     const provider = this.provider;
     let soFar: (() => CoachReply | undefined) | undefined;
-    return withCoachDeadline(ask, options.signal, async (signal) => {
+    return withCoachDeadline(options.signal, async (signal) => {
       await this.assertAvailable();
       signal.throwIfAborted();
       this.assertProvider(provider);
@@ -307,7 +307,7 @@ export class CoachService {
     const coachName = this.coach.name;
     const brief = this.brief(ask);
     const settings = getSettings(this.db);
-    const model = modelFor(settings, ask.job);
+    const model = modelFor(settings);
     const { engine, signal } = options;
     // The tool's Engine searches end with the call: when the client cancels, and once the Coach is done or stopped.
     const stop = new AbortController();
@@ -391,11 +391,9 @@ export class CoachService {
     // Moves the Engine's answers gave the Coach count as Engine output; a move it made up is still stripped.
     const guarded = guardReply(brief, raw, tool?.moves, keptBack(ask));
     this.log(coachName, ask, model, brief, raw, guarded.stripped, tool?.calls);
-    // It gave the better move away. The app says its own words when no Coach answers (ADR 0015).
-    if (!guarded.text) throw new AppError('coach-error', 'The Coach’s answer gave the better move away.');
     const wish = offeredWish(raw.wish, ask.question, settings.wishes);
     if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask, guarded.text);
-    if (!brief.hideMoves) onText(guarded.text);
+    onText(guarded.text);
     return {
       text: guarded.text,
       arrows: guarded.arrows,

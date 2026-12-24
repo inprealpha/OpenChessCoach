@@ -130,6 +130,23 @@ export class CoachThread {
     this.entries = [...this.entries, { id: nextEntry++, from: 'coach', text, streaming: false }];
   }
 
+  /** Says what `find` comes up with, and until then shows that something is coming. The Player may move on first: then it says nothing. */
+  async sayFound(find: () => Promise<string>): Promise<string> {
+    const id = nextEntry++;
+    const controller = new AbortController();
+    this.entries = [...this.entries, { id, from: 'coach', text: '', streaming: true }];
+    this.pending.set(controller, [id]);
+    controller.signal.addEventListener('abort', () => this.pending.delete(controller));
+    try {
+      const text = await find();
+      const { aborted } = controller.signal;
+      this.entries = this.entries.flatMap((e) => (e.id !== id ? [e] : aborted ? [] : [{ ...e, text, streaming: false }]));
+      return text;
+    } finally {
+      this.pending.delete(controller);
+    }
+  }
+
   /** Shows why something the Player asked for failed, such as an error from the desktop's Engine. */
   sayError(err: unknown): void {
     const text = err instanceof ApiError ? err.message : 'Something went wrong. Try again.';
@@ -147,16 +164,7 @@ export class CoachThread {
    * answered, and the error shows in their place. When the desktop couldn't be reached they stay with
    * that error until it is back.
    */
-  ask(ask: CoachRequest, playerText?: string): Promise<CoachReply | undefined> {
-    return this.answer(playerText, ask, () => Promise.resolve(undefined));
-  }
-
-  /** Says what `find` finds, with no Coach call, and asks the Coach only when it finds nothing. */
-  async sayOrAsk(find: () => Promise<string | undefined>, ask: CoachRequest): Promise<string | undefined> {
-    return (await this.answer(undefined, ask, find))?.text;
-  }
-
-  private async answer(playerText: string | undefined, ask: CoachRequest, find: () => Promise<string | undefined>): Promise<CoachReply | undefined> {
+  async ask(ask: CoachRequest, playerText?: string): Promise<CoachReply | undefined> {
     const said: Entry | undefined = playerText ? { id: nextEntry++, from: 'player', text: playerText, streaming: false } : undefined;
     if (said) this.entries = [...this.entries, said];
     const entry: Entry = { id: nextEntry++, from: 'coach', text: '', streaming: true };
@@ -175,14 +183,10 @@ export class CoachThread {
     this.failed = false;
     const delay = setTimeout(() => update((current) => ({
       ...current,
-      status: ask.job === 'hint' ? 'Still waiting. A local Hint will appear shortly.' : 'Still waiting for the Coach. You can cancel and ask again.',
+      status: 'Still waiting for the Coach. You can cancel and ask again.',
     })), 4_500);
     try {
-      const found = await find().catch(() => undefined);
-      if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
-      const reply: CoachReply = found
-        ? { text: found, arrows: [], highlights: [], stripped: 0, model: '', engineQuestions: 0 }
-        : await api.request('coach.ask', { ...ask, threadId: this.threadId }, (_text, status) => {
+      const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (_text, status) => {
         // Ignore all text deltas, including those sent by an older desktop before validation.
         if (status !== undefined) update((current) => ({ ...current, status }));
       }, undefined, controller.signal);

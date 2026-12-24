@@ -14,11 +14,11 @@ import {
   TRIM_STEPS,
   type Brief,
 } from '../src/coach/brief.ts';
-import { allowedMoves, guardReply, HINT_FALLBACK } from '../src/coach/guard.ts';
+import { allowedMoves, guardReply } from '../src/coach/guard.ts';
 import type { CoachAsk, CoachRawReply, GameFacts } from '../src/coach/types.ts';
 import { MAX_KEY_MOMENTS, MAX_STANDOUTS, pickKeyMoments } from '../src/key-moments.ts';
 import { gameFacts } from '../src/overview.ts';
-import { INITIAL_FEN, legalMoves, playLine, playUci, turnOf } from '../src/chess.ts';
+import { legalMoves, playUci, turnOf } from '../src/chess.ts';
 import { scoreAfterPly } from '../src/position-score.ts';
 import { nullMoveFen, type Threat } from '../src/threat.ts';
 import { winningChancesFor } from '../src/winning-chances.ts';
@@ -157,11 +157,8 @@ describe('the Coach brief', () => {
       lessonFocus,
     };
     const { lesson: _name, ...goalAndIdea } = lessonFocus;
-    // A Hint is asked before the move, in the position.
-    for (const job of ['hint', 'why'] as const) {
-      const brief = buildBrief({ ask: { ...ask, job, ...(job === 'hint' ? { move: undefined, replies: undefined } : {}) }, profile });
-      expect(brief.focus, job).toEqual(lessonFocus);
-    }
+    // Asked about a move, or before one, in the position.
+    for (const from of [ask, { ...ask, move: undefined, replies: undefined }]) expect(buildBrief({ ask: { ...from, job: 'why' }, profile }).focus).toEqual(lessonFocus);
     // A Lesson turn names the Lesson in lesson.opening already, so its focus doesn't repeat it.
     const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] };
     expect(buildBrief({ ask: { ...ask, lesson }, profile }).focus).toEqual(goalAndIdea);
@@ -216,7 +213,6 @@ describe('the Coach brief', () => {
     expect(other.replies?.every((r) => r.line === '')).toBe(true);
     expect(lessonMove.focus).toEqual({ learningGoal: 'Play the first moves of the Italian Game.', keyIdea: 'Aim the bishop at f7.' });
     expect(other.focus).toEqual({ learningGoal: 'Play the first moves of the Italian Game.' });
-    expect(other.hideMoves).toBe(false);
     // Neither the Engine's best move nor any other of its moves in the position is allowed: a reply
     // that shows one has it stripped, while the move and the replies may still be drawn.
     const best = m.candidates.find((c) => c.uci !== m.uci) as Candidate;
@@ -292,9 +288,9 @@ describe('the Coach brief', () => {
       const afterMove: CoachAsk = { ...base, lessonFocus, threat: { ...someThreat(base.fen), uci: best.uci, pv: best.pv } };
       const inPosition: CoachAsk = { ...afterMove, move: undefined, replies: undefined, threat: someThreat(base.fen) };
       for (const ask of [afterMove, inPosition]) {
-        for (const job of ['lesson-turn', 'hint', 'why'] as const) {
-          // A Hint keeps only the tempting moves the Engine lists; a Lesson turn gets none.
-          const extra = job === 'lesson-turn' ? { lesson } : job === 'hint' ? { tempting: base.candidates.slice(0, 3) } : { asked, tempting: unlisted.slice(2) };
+        for (const job of ['lesson-turn', 'why'] as const) {
+          // A Lesson turn gets no tempting moves.
+          const extra = job === 'lesson-turn' ? { lesson } : { asked, tempting: unlisted.slice(2) };
           const brief = buildBrief({ ask: { ...ask, job, ...extra }, profile: profile, summary: 'y'.repeat(5000) });
           out.push({ where: `${job} ${base.fen}${ask.move ? '' : ' (position)'}`, brief });
         }
@@ -554,110 +550,25 @@ describe('the Coach brief', () => {
     expect(brief.recentMoves).toBe('1. e4 e5 2. Bc4 Nc6 3. Nf3 Bc5');
   });
 
-  it('names no moves in a Hint’s facts, and trims the facts last to keep a brief in budget', () => {
-    // Puzzle Hzxlt: Bxf7+ mates in 2; a Hint may say so, but not with the moves.
-    const fen = 'r2qkb1r/ppp2pp1/2np1n1p/4p3/2B1P3/1QP2b1P/PP1P1PP1/RNB1R1K1 w kq - 0 9';
-    const pv = ['c4f7', 'e8e7', 'b3e6'];
-    const ask: CoachAsk = { job: 'hint', fen, recentMoves: [], playerSide: 'white', candidates: [{ uci: 'c4f7', san: 'Bxf7+', score: { mate: 2 }, pv }] };
-    const hint = buildBrief({ ask, profile });
-    expect(hint.candidates[0]?.result).toBe('White mates in 2');
-    expect(buildBrief({ ask: { ...ask, job: 'why' }, profile }).candidates[0]?.result).toContain('(Bxf7+');
-    // A brief made too big by a long question and summary still fits once facts are trimmed.
+  it('trims the facts last to keep a brief made too big by a long question and summary in budget', () => {
     const big = buildBrief({ ask: { ...longGameAsk(), question: 'x'.repeat(2000) }, profile, summary: 'y'.repeat(5000) });
     expect(briefSize(big)).toBeLessThanOrEqual(BRIEF_BUDGET);
   });
 
-  it('never gives Live Coaching the better move, on every Mistake and Blunder of the golden games', () => {
-    let checked = 0;
-    let shortened = 0;
-    for (const g of golden.games) {
-      for (const [i, m] of g.moves.entries()) {
-        if (m.grade !== 'Mistake' && m.grade !== 'Blunder') continue;
-        const replies = g.moves[i + 1]?.candidates ?? [];
-        const ask: CoachAsk = {
-          job: 'live',
-          fen: m.fenBefore,
-          recentMoves: g.moves.slice(0, i).map((x) => x.san),
-          playerSide: m.side,
-          move: { uci: m.uci, san: m.san, grade: m.grade, playedScore: m.playedScore },
-          candidates: m.candidates,
-          replies,
-        };
-        const brief = buildBrief({ ask, profile });
-        const where = `${g.site} ply ${m.ply}`;
-        expect(brief.candidates, where).toEqual([]);
-        // The Player's moves in each reply's line stop before one they should have played instead.
-        const better = buildBrief({ ask: { ...ask, job: 'why' }, profile }).candidates.filter((c) => c.grade === 'Best' || c.grade === 'Good');
-        expect(better.length, where).toBeGreaterThan(0);
-        for (const [k, r] of (brief.replies ?? []).entries()) {
-          const line = r.line.split(' ').filter(Boolean);
-          const own = line.filter((_, n) => n % 2 === 0).map((san) => san.replace(/[+#]$/, ''));
-          for (const b of better) expect(own, `${where} ${r.san}`).not.toContain(b.san.replace(/[+#]$/, ''));
-          if (line.length < Math.min(5, replies[k]?.pv.length ?? 0) - 1) shortened++;
-          // What takes a reply back is a move of the Player's too: said only with the line that shows it.
-          if (!line.length) expect(r.does ?? '', `${where} ${r.san}`).not.toContain('takes back the');
-        }
-        // Its facts name no move of the line either.
-        expect(brief.move?.result ?? '', where).not.toContain('(');
-        expect(guardReply(brief, { text: '', arrows: [{ uci: m.candidates[0]!.uci, brush: 'green' }], highlights: [] }), where).toMatchObject({ arrows: [] });
-        checked++;
-      }
-    }
-    expect(checked).toBeGreaterThan(5);
-    expect(shortened).toBeGreaterThan(0);
-  });
-
-  it('tells Live Coaching who takes a reply back, so a trade isn’t told as a lost piece, unless that is the better move', () => {
-    // From a Lichess game: 20. Bd5 Bxd5 21. cxd5, where f4 was better.
-    const fen = '2kr1r2/ppp4p/2npb1q1/6p1/2P3P1/PPB1P2P/4QPB1/R4RK1 w - - 1 20';
-    const best = { uci: 'f2f4', san: 'f4', score: { cp: 226 }, pv: ['f2f4', 'e6d7'] };
-    const ask: CoachAsk = {
-      job: 'live', fen, recentMoves: [], playerSide: 'white', move: { uci: 'g2d5', san: 'Bd5', grade: 'Blunder', playedScore: { cp: 39 } }, candidates: [best],
-      replies: [{ uci: 'e6d5', san: 'Bxd5', score: { cp: -39 }, pv: ['e6d5', 'c4d5', 'c6e7', 'a1d1'] }],
-    };
-    const [reply] = buildBrief({ ask, profile }).replies ?? [];
-    expect(reply?.does).toContain("White's pawn on c4 takes back the bishop");
-    expect(reply?.line).toBe('cxd5 Ne7 Rad1');
-    // With a knight on c3 that should have gone to d5 itself, it takes back there: neither the line nor the fact says so.
-    const knight = fen.replace('PPB1P2P', 'PPN1P2P');
-    const nd5 = { uci: 'c3d5', san: 'Nd5', score: { cp: 226 }, pv: ['c3d5'] };
-    const kept = buildBrief({ ask: { ...ask, fen: knight, candidates: [nd5], replies: [{ uci: 'e6d5', san: 'Bxd5', score: { cp: -39 }, pv: ['e6d5', 'c3d5'] }] }, profile }).replies?.[0];
-    expect(kept).toMatchObject({ line: '', does: "takes White's bishop on d5" });
-  });
-
-  it('tells Live Coaching what kind of chance a move passes up, only when it loses nothing itself', () => {
+  it('tells the Coach in a Lesson what kind of chance another move passes up, only when it loses nothing itself', () => {
     // Puzzle Hzxlt: Bxf7+ mates in 2, and a3 is a quiet move instead.
     const fen = 'r2qkb1r/ppp2pp1/2np1n1p/4p3/2B1P3/1QP2b1P/PP1P1PP1/RNB1R1K1 w kq - 0 9';
     const candidates: CoachAsk['candidates'] = [{ uci: 'c4f7', san: 'Bxf7+', score: { mate: 2 }, pv: ['c4f7', 'e8e7', 'b3e6'] }];
-    const ask: CoachAsk = { job: 'live', fen, recentMoves: [], playerSide: 'white', move: { uci: 'a2a3', san: 'a3', grade: 'Blunder', playedScore: { cp: 0 } }, candidates, replies: [] };
+    const lesson = { lessonId: 'mates', opening: 'Mates', notes: '', popularity: [], isLessonMove: false };
+    const ask: CoachAsk = { job: 'lesson-turn', lesson, fen, recentMoves: [], playerSide: 'white', move: { uci: 'a2a3', san: 'a3', grade: 'Blunder', playedScore: { cp: 0 } }, candidates, replies: [] };
     const brief = buildBrief({ ask, profile });
     expect(brief.move?.missed).toBe('a forced mate');
     expect(JSON.stringify(brief)).not.toMatch(/Bxf7|c4f7|Qe6/);
-    expect(buildBrief({ ask: { ...ask, job: 'why' }, profile }).move).not.toHaveProperty('missed');
+    expect(buildBrief({ ask: { ...ask, job: 'why', lesson: undefined }, profile }).move).not.toHaveProperty('missed');
     // Qb6 gives the queen away: that is the reason, not the mate it missed.
     const lost = buildBrief({ ask: { ...ask, move: { uci: 'b3b6', san: 'Qb6', grade: 'Blunder', playedScore: { cp: -900 } }, replies: [{ uci: 'a7b6', san: 'axb6', score: { cp: 900 }, pv: ['a7b6'] }] }, profile });
     expect(lost.move?.result).toBe('White loses a queen');
     expect(lost.move).not.toHaveProperty('missed');
-  });
-
-  it('keeps Live Coaching and Hint briefs short: facts only on the move, the best move and the best reply', () => {
-    const g = game('i425hmuv');
-    const m = g.moves[20] as (typeof g.moves)[number]; // 11. Bxf7+
-    const ask: CoachAsk = {
-      job: 'live',
-      fen: m.fenBefore,
-      recentMoves: [],
-      playerSide: 'white',
-      move: { uci: m.uci, san: m.san, grade: m.grade, playedScore: m.playedScore },
-      candidates: m.candidates,
-      replies: g.moves[21]?.candidates ?? [],
-    };
-    for (const job of ['live', 'hint'] as const) {
-      const brief = buildBrief({ ask: { ...ask, job }, profile });
-      expect(brief.candidates.slice(1).every((c) => !c.does && !c.result), job).toBe(true);
-      expect(brief.replies?.slice(1).every((r) => !r.does), job).toBe(true);
-    }
-    expect(buildBrief({ ask, profile }).move?.does).toContain("takes Black's pawn on f7");
   });
 });
 
@@ -805,94 +716,6 @@ describe('the Coach-move guard', () => {
     expect(guardReply(exd5, reply({ arrows: [{ uci: 'd5e4', brush: 'red' }] })).arrows).toEqual([]);
   });
 
-  describe('a Hint’s words', () => {
-    const hint = (fen: string, uci: string, san: string) =>
-      buildBrief({ ask: { job: 'hint', fen, recentMoves: [], candidates: [{ uci, san, score: { cp: 500 }, pv: [uci] }] }, profile });
-    const said = (b: Brief, text: string) => guardReply(b, reply({ text }));
-    // The rook takes on g7 with check: 1. Rxg7+.
-    const rook = hint('6k1/6p1/8/8/8/8/8/K5R1 w - - 0 1', 'g1g7', 'Rxg7+');
-    // The pawn takes on e8 and promotes with mate: 1. fxe8=Q#.
-    const pawn = hint('4r2k/5Ppp/8/8/8/8/8/K7 w - - 0 1', 'f7e8q', 'fxe8=Q#');
-
-    it('rejects an imaginary target and a future attack that is already on the board', () => {
-      const fen = playLine(INITIAL_FEN, ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6']).at(-1)!.fenAfter;
-      const position = hint(fen, 'h5f7', 'Qxf7#');
-      expect(said(position, 'The knight will attack your queen.').text).toBe(HINT_FALLBACK);
-      expect(said(position, 'Look at the king on f7.').text).toBe(HINT_FALLBACK);
-      expect(said(position, 'Look at the black pawn on f2.').text).toBe(HINT_FALLBACK);
-      expect(said(position, 'There is a mate on f2.').text).toBe(HINT_FALLBACK);
-      const correct = 'Your queen is under attack. Can you find a check?';
-      expect(said(position, correct).text).toBe(correct);
-    });
-
-    it('that name a move, in SAN or UCI, become the fallback, and the guard says why', () => {
-      for (const text of ['Play Rxg7+ now.', 'Rxg7 wins.', 'Look at Rg7!', 'Try g1g7.', 'G1-G7 is strong.', 'Rxg7# would be nice']) {
-        const out = said(rook, text);
-        expect(out.text, text).toBe(HINT_FALLBACK);
-        expect(out.stripped).toEqual(['text names Rxg7+, which a Hint keeps back']);
-      }
-      for (const text of ['fxe8=Q# ends it.', 'What about fxe8=Q?', 'fxe8Q', 'Play f7e8q.', 'xe8=Q#, fe8=Q']) expect(said(pawn, text).text, text).toBe(HINT_FALLBACK);
-    });
-
-    it('that name another legal move are kept back too, and so is castling', () => {
-      expect(said(rook, 'A king move like Kb2 changes nothing.').text).toBe(HINT_FALLBACK);
-      const castle = hint('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', 'a1a8', 'Rxa8+');
-      expect(said(castle, 'Not O-O yet.').text).toBe(HINT_FALLBACK);
-      expect(said(castle, 'Not 0-0-0 yet.').text).toBe(HINT_FALLBACK);
-    });
-
-    it('may say where pieces stand: a square alone names no move, unless it is the Engine’s pawn move', () => {
-      for (const text of ['Your king on a1 is safe; the pawn on g7 guards the king.', 'The g-file matters.']) expect(said(rook, text).text).toBe(text);
-      const start = hint(INITIAL_FEN, 'e2e4', 'e4');
-      expect(said(start, 'Aim for e4.').text).toBe(HINT_FALLBACK);
-      // d4 is a legal pawn move, but not one of the Engine's in the brief: a square, then.
-      expect(said(start, 'Think about the d4 square.').text).toBe('Think about the d4 square.');
-    });
-
-    it('that say the move in words or with a figurine are kept back too (the Verdict on #74)', () => {
-      // The bishop on e4 can take the knight on c6: 1. Bxc6.
-      const bishop = hint('6k1/8/2n5/8/4B3/8/8/K7 w - - 0 1', 'e4c6', 'Bxc6');
-      for (const text of ['The bishop can take the knight on c6.', 'Try ♗xc6.', 'Try ♝xc6!', 'Your bishops eye c6, so use them.', 'Take the knight on c6.']) {
-        expect(said(bishop, text).text, text).toBe(HINT_FALLBACK);
-      }
-      // A piece and a square it can go to: 1. Nf5.
-      const knight = hint('6k1/8/8/8/8/4N3/8/K7 w - - 0 1', 'e3f5', 'Nf5');
-      expect(said(knight, 'Bring the knight to f5.').text).toBe(HINT_FALLBACK);
-      // The piece it would take and its square, with a word for taking, whoever takes: 1. Rxc6.
-      const rookTakes = hint('6k1/8/2n5/8/8/8/8/K1R5 w - - 0 1', 'c1c6', 'Rxc6+');
-      expect(said(rookTakes, 'You can capture the knight on c6.').text).toBe(HINT_FALLBACK);
-      // A pawn named in words: "the c-pawn".
-      expect(said(hint('6k1/8/8/8/8/8/2P5/K7 w - - 0 1', 'c2c4', 'c4'), 'Push the c-pawn to c4.').text).toBe(HINT_FALLBACK);
-    });
-
-    it('say castling in words only when castling is legal', () => {
-      const castle = hint('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', 'a1a8', 'Rxa8+');
-      for (const text of ['Time to castle.', 'Castling would help.']) expect(said(castle, text).text, text).toBe(HINT_FALLBACK);
-      expect(said(rook, 'Your king has already castled away from danger.').text).toBe('Your king has already castled away from danger.');
-    });
-
-    it('may name a piece where it stands, but not a square a piece of that kind could go to', () => {
-      // The Player's own bishop on c6: no bishop moves to c6, so this says where it stands.
-      const own = hint('6k1/8/2B5/8/8/8/8/K7 w - - 0 1', 'c6d5', 'Bd5');
-      expect(said(own, 'Watch the bishop on c6.').text).toBe('Watch the bishop on c6.');
-      // Black's bishop on c6, which the Player's bishop on e4 can take: the same words could tell the
-      // Player to take it, so the general Hint is said instead. A false alarm costs a Hint its detail,
-      // never the answer.
-      const theirs = hint('6k1/8/2b5/8/4B3/8/8/K7 w - - 0 1', 'e4c6', 'Bxc6');
-      expect(said(theirs, 'Watch the bishop on c6.').text).toBe(HINT_FALLBACK);
-      // No square, no move: the prompt keeps such words out.
-      expect(said(theirs, 'Think about the piece on the long diagonal.').text).toBe('Think about the piece on the long diagonal.');
-      // A square and a piece in different sentences name no move together.
-      expect(said(theirs, 'The bishop is strong. Look at c6.').text).toBe('The bishop is strong. Look at c6.');
-    });
-
-    it('pass when they name nothing, and other jobs may still name moves', () => {
-      expect(said(rook, 'The black king is short of squares, and a file is open.').text).toBe('The black king is short of squares, and a file is open.');
-      const why = buildBrief({ ask: { job: 'why', fen: '6k1/6p1/8/8/8/8/8/K5R1 w - - 0 1', recentMoves: [], candidates: [{ uci: 'g1g7', san: 'Rxg7+', score: { cp: 500 }, pv: ['g1g7'] }] }, profile });
-      expect(guardReply(why, reply({ text: 'Rxg7+ wins a pawn with check.' })).text).toBe('Rxg7+ wins a pawn with check.');
-    });
-  });
-
   it('lets the Coach draw a move the Player asked about, but not the Engine’s line after it', () => {
     // 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4, and the Player asks about 4. Nxe5: 4… Qg5 5. Bxf7+ Kd8 6. Ng4.
     const fen = 'r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
@@ -914,12 +737,5 @@ describe('the Coach-move guard', () => {
     const out = guardReply(overview, reply({ arrows: [{ uci: 'c4f7', brush: 'red' }], highlights: ['f7'] }));
     expect(out).toMatchObject({ arrows: [], highlights: [] });
     expect(out.stripped).toEqual(['arrow c4f7: an overview draws no arrows']);
-  });
-
-  it('strips every arrow from a Hint', () => {
-    const hint = buildBrief({ ask: { ...ask, job: 'hint' }, profile });
-    const best = hint.candidates[0]?.uci as string;
-    const out = guardReply(hint, reply({ arrows: [{ uci: best, brush: 'green' }], highlights: ['e4'] }));
-    expect(out).toMatchObject({ arrows: [], highlights: [] });
   });
 });

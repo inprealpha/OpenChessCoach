@@ -1,11 +1,8 @@
 import { AppError } from './errors.ts';
 import {
   COACH_PROVIDERS,
-  modelJobOf,
-  type CoachJob,
   type CoachQuality,
   type CoachSelection,
-  type ModelJob,
   type Settings,
   type SettingsPatch,
 } from '@chess-coach/shared/protocol';
@@ -13,30 +10,22 @@ import { MAX_WISH_LENGTH, MAX_WISHES, tidyWish } from '@chess-coach/shared/coach
 import { all, one, transaction, type Db } from './db.ts';
 
 /**
- * The Coach quality presets for Claude: the model each Coach job uses under each choice in Settings.
- * Hints and Live Coaching stay on Haiku in every preset, because they must answer quickly. A Review's
- * overview has no model of its own: it runs on the Review moments' model in every preset (`modelJobOf`).
+ * The Coach quality presets for Claude: the model of every Coach job under each choice in Settings.
  *
  * Every model is a family alias (`haiku`, `sonnet`, `opus`), never a fixed version. The alias goes
  * to the Claude Agent SDK, and the Claude Code it bundles maps it to the newest model of that family
  * it knows. So keeping `@anthropic-ai/claude-agent-sdk` current in `packages/backend/package.json`
  * is what keeps the Coach on the latest models; nothing here needs to change when a model ships.
  */
-export const COACH_QUALITY_MODELS: Record<CoachQuality, Record<ModelJob, string>> = {
-  thrifty: { 'review-moment': 'haiku', why: 'haiku', 'lesson-turn': 'haiku', hint: 'haiku', live: 'haiku' },
-  balanced: { 'review-moment': 'sonnet', why: 'sonnet', 'lesson-turn': 'sonnet', hint: 'haiku', live: 'haiku' },
-  best: { 'review-moment': 'opus', why: 'opus', 'lesson-turn': 'opus', hint: 'haiku', live: 'haiku' },
-};
+export const COACH_QUALITY_MODELS: Record<CoachQuality, string> = { thrifty: 'haiku', balanced: 'sonnet', best: 'opus' };
 
-/** The model a Coach job runs on. `'default'` tells Codex, Pi or OpenCode to use its own configured default model. */
-export function modelFor({ coachProvider, quality }: Settings, job: CoachJob): string {
-  return coachProvider === 'claude' ? COACH_QUALITY_MODELS[quality][modelJobOf(job)] : 'default';
+/** The model the Coach runs on. `'default'` tells Codex, Pi or OpenCode to use its own configured default model. */
+export function modelFor({ coachProvider, quality }: Settings): string {
+  return coachProvider === 'claude' ? COACH_QUALITY_MODELS[quality] : 'default';
 }
 
 /**
- * Best: Opus for Reviews, Why Questions and Lessons (the owner's choice for 0.5.0), and Haiku for
- * Live Coaching and Hints, which was measured good enough for the two short jobs
- * (docs/research/hint-and-live-coaching-models.md).
+ * Best, so Opus: the owner's choice for 0.5.0.
  */
 const DEFAULT_SETTINGS: Settings = {
   coachProvider: 'claude',

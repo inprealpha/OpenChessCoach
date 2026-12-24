@@ -209,7 +209,8 @@ h1:focus { outline: none; }
   .board-screen .head-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .board-screen .board-layout { height: var(--frame-h); align-items: stretch; }
   .board-screen .side { min-height: 0; height: var(--frame-h); gap: 0.6rem; }
-  .board-screen .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 0.15rem; }
+  /* A long list of moves gives way before the Coach's words do, or their last line is cut. */
+  .board-screen .panel-body { flex: 1 1000 auto; min-height: 0; overflow-y: auto; padding-right: 0.15rem; }
   .board-screen .side > .coach { flex: 0 1 auto; max-height: 60%; min-height: 0; }
   /* Large text can leave less space for words than a phone does. Keep the
      buttons' names and the move stamp, and switch to the phone icons. */

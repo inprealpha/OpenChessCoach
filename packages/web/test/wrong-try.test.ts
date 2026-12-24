@@ -3,7 +3,7 @@ import type { GradedMove } from '@chess-coach/shared/analysis';
 import { playUci, turnOf } from '@chess-coach/shared/chess';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { pawnIn } from '@chess-coach/shared/second-chance-why';
-import { whyTryFails } from '../src/lib/wrong-try.ts';
+import { whatIsLeft, whyTryFails } from '../src/lib/wrong-try.ts';
 
 // Second chances of real games, tried by Maia-3, with the desktop's answers: the better moves never come with them.
 function said(fen: string, uci: string, cp: number, winLoss: number, line: string, rest: Partial<SecondChanceAnswer> = {}) {
@@ -76,4 +76,14 @@ it('says "loses nothing" only when nothing goes in the whole line', () => {
   const fen = '2kr2r1/1pp1bp1p/p1q2n1R/3p4/6PQ/2P1P3/PP3PP1/RNB1K1N1 w Q - 3 17';
   const line = 'd5d4 g1f3 c6e4 b1d2 f6h7 d2e4 e7h4 f3h4 g8g4 h4f3 g4e4 c3d4 f7f5 c1d2 h7f6 g2g3 f6g4';
   expect(said(fen, 'h6h7', 44, 0.3, line).why).toEqual([]);
+});
+
+it('gives Live Coaching the reply where nothing shows a reason, and never a question', () => {
+  // From Maia-3's games: 4... f5 5. d4 wins nothing at once, and 8. b3 only leaves a pawn.
+  const left = (fen: string, uci: string, cp: number, winLoss: number, line: string, best: { uci: string; san: string; cp: number; line: string }) =>
+    whatIsLeft({ ...playUci(fen, uci)!, ply: 1, side: turnOf(fen), grade: 'Mistake', winLoss, playedScore: { cp }, candidates: [{ uci: best.uci, san: best.san, score: { cp: best.cp }, pv: best.line.split(' ') }] }, line.split(' '), {});
+  expect(left('r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 5 4', 'f7f5', -177, 0.17, 'd2d4 e5d4 c3d5 f5e4', { uci: 'g8f6', san: 'Nf6', cp: -19, line: 'g8f6 d2d3 h7h6 c3d5' }))
+    .toBe('White’s best reply is 5. d4. Black went from level to worse.');
+  expect(left('r1bqkb1r/2p2ppp/2p2n2/pp2p3/4P3/2NP1N2/PPP2PPP/R1BQ1RK1 w kq - 0 8', 'b2b3', 43, 0.11, 'f6d7 a2a4 b5b4 c3e2 c8a6 f1e1 c6c5 c1b2', { uci: 'f3e5', san: 'Nxe5', cp: 162, line: 'f3e5 f6d7 c1f4 d7e5 f4e5 f7f6 e5g3 b5b4' }))
+    .toBe('b3 misses a chance to win a pawn. White went from better to level.');
 });

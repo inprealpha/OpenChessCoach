@@ -5,6 +5,7 @@ import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess'
 import type { Score } from '@chess-coach/shared/engine';
 import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
+import { whatIsLeft } from '../src/lib/wrong-try.ts';
 import { explainMove, ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyAnswerFails, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
@@ -321,8 +322,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
       for (const [i, m] of g.moves.entries()) {
         const line = g.moves[i + 1]?.candidates[0]?.pv;
         if ((m.grade !== 'Mistake' && m.grade !== 'Blunder') || !line) continue;
-        const text = [...[false, true].flatMap((found) => whatItAllows(m, line, savedPoints(m, line).game, found) ?? []), whatItMisses(m, line)?.slice(m.san.length) ?? ''].join(' ').trim();
-        if (!text) continue;
+        const text = [...[false, true].flatMap((found) => whatItAllows(m, line, savedPoints(m, line).game, found) ?? []), whatItMisses(m, line)?.slice(m.san.length) ?? '', whatIsLeft(m, line, savedPoints(m, line).game).replace(`${m.san} `, '')].join(' ').trim();
         said++;
         const best = m.candidates[0]!;
         for (const c of m.candidates) {

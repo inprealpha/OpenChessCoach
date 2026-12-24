@@ -660,7 +660,7 @@ export class OpenCodeCoach implements CoachPort {
       if (!answer.text.trim() || containsInternalText(answer.text)) {
         throw new Error('OpenCode did not return a readable answer.');
       }
-      if (!call.brief.hideMoves) onText(answer.text);
+      onText(answer.text);
       return answer;
     } catch (err) {
       if (inst?.server.exited?.aborted) throw new CoachUnavailableError(STOPPED);

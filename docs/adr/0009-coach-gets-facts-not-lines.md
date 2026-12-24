@@ -10,7 +10,7 @@ A wrong fact is worse than none, because the Coach repeats it with confidence. E
 
 ## Consequences
 
-- The layer adds no Engine searches: it reads the lines the brief already has, in a few milliseconds. Live Coaching and Hints, which must stay short, get facts only on the move, the Engine's best move and its best reply (Live Coaching no longer gets the best move: see the last amendment).
+- The layer adds no Engine searches: it reads the lines the brief already has, in a few milliseconds. (Live Coaching and Hints no longer call the Coach: see the last two amendments.)
 - A Why Question that names a move the Engine didn't list ("Why not Nxe5?") is the one place the desktop searches for the layer: it grades that move, at most two of them, so the brief has its line and facts beside the candidates, marked `asked`.
 - Each fact is typed and names its pieces and squares, so it can later be drawn on the board as well as said.
 - Facts are tested on real positions: the Lichess puzzles' own solutions and the golden games (`packages/shared/test/explain.test.ts`), including a check that quiet, sound moves in real games get no tactical claim at all, and every failure the adversarial reviews found.
@@ -109,3 +109,21 @@ The false claims are within chance. Opus 5.6 at low effort never recited the num
 - **A word list finds the questions about numbers**, not the Coach: percent, chances, odds, score, eval, points, how much, how many. It found 39 of 40 new ones. A question it misses is answered with the word.
 - **Not a firmer instruction.** One more sentence in the prompt left the numbers in 5 of 100 answers and made every answer about 5 words longer.
 - Questions about a position with no move, key moments and Live Coaching are unchanged.
+
+## Amendment: Live Coaching no longer asks the Coach
+
+Where neither the board nor the Engine's line showed why a move failed, Live Coaching asked the Coach (#246). The brief held no reason either, and the instructions told the Coach to end with a short question about the reply, so most of those texts were a quiz: "What do you think Bb5 is preparing?" The Player had just been told that something was wrong and was asked to say what.
+
+- **The app says the rest too.** After `whatItAllows` and `whatItMisses` come the reasons a wrong try in a Second chance gets (`whyTryFails`): what the reply takes, a pawn that was there to win, or that nothing is lost but there is something better. Where they are silent, or would name a sound move, it is the reply. Then where that leaves the Player: "White went from better to level."
+- **Measured** on 40 fresh Mistakes and Blunders from Maia-3's games, each one's point written down before any text was read: 11 faulty texts with the Coach on Haiku, 14 without a Coach, 6 this way, in 14 words instead of 18. One reader, an AI, looking for faults only.
+- **This reverses "Silence was tried and dropped" above.** That rested on an AI judge of usefulness, and in this project such a judge matched the owner's own blind picks no better than a coin. It also compared the Coach with the reply's name alone.
+- **The Coach job `live` is gone**, with its brief and instructions. Live Coaching costs no Coach call and works the same with the Coach off.
+
+## Amendment: the app gives the Hint itself
+
+A Hint was a Coach call on Haiku. Read as a player would, about half of them gave the move away or said only "Look at every check, capture and threat". A Hint has one job: to say what to look at. The board and the Engine's line show that.
+
+- **What a Hint says**, the first of these that applies: you are in check; you can force mate; something can be taken; a check does something; a piece of yours needs saving; two of theirs can be attacked at once; what the move goes after or stops; and, for a quiet move, the piece, pawn or file it is about (`packages/web/src/lib/hint.ts`).
+- **It never names the move or the square it goes to.** The guard that took moves out of the Coach's Hints is gone with them.
+- **Measured** on three sets of 40 fresh positions, each one's point written down before any text was read. On the last set 2 of the app's 40 Hints were faulty; the mark was 6. The Coach had 21 faulty on each of the two sets it was read on. That was before its instructions were shortened (ADR 0035), after which it gave the move away less often (1 in 30); its Hints weren't read again, because the app's are nearly faultless, free and instant. One reader, an AI, who also wrote the rules (`docs/research/hints.md`).
+- **The Coach job `hint` is gone**, with its brief, instructions and guard. A Hint costs no Coach call, shows at once and is the same with the Coach off. Every quality now has one model.

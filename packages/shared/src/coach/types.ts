@@ -5,7 +5,7 @@ import type { Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import type { MoveGrade } from '../grader.ts';
 import type { PositionScore } from '../position-score.ts';
-import type { CoachJob, GradeCounts, ModelJob } from '../protocol.ts';
+import type { CoachJob, GradeCounts, ClientJob } from '../protocol.ts';
 import type { Threat } from '../threat.ts';
 
 export type Brush = 'green' | 'blue' | 'red' | 'yellow';
@@ -29,7 +29,7 @@ export interface Arrow {
  */
 export interface CoachRequest {
   /** A Review's overview is never asked for by a client: the desktop makes it from its own Review. */
-  job: ModelJob;
+  job: ClientJob;
   /** Follow-up questions in the same thread share a short summary, never the full history. */
   threadId?: string;
   /** The position under discussion: before the move, if there is one. */
@@ -141,8 +141,8 @@ export interface CoachAsk {
     popularity: { san: string; percent: number }[];
     /**
      * Whether the move is the one the Lesson teaches at this decision. When it is not, the Player
-     * may try again, so the brief keeps back the Lesson's move and the Engine's best move, as a
-     * Hint keeps back every move: no candidates, no notes, and only the move's own popularity.
+     * may try again, so the brief keeps back the Lesson's move and the Engine's best move:
+     * no candidates, no notes, and only the move's own popularity.
      * A client that doesn't send it gets the brief as before.
      */
     isLessonMove?: boolean;
@@ -152,7 +152,7 @@ export interface CoachAsk {
     shown?: string;
   };
   /**
-   * During a Lesson, on every Coach call (a Lesson turn, a Hint, a Why Question): the Lesson's name,
+   * During a Lesson, on every Coach call (a Lesson turn, a Why Question): the Lesson's name,
    * its learning goal and the current part's key idea, so the Coach stays on the Lesson's point
    * (ADR 0012). The brief's `focus` uses the same names. `next` is the answer to the Lesson's next
    * decision, in SAN: the brief's lines stop before it, and the brief never holds it.

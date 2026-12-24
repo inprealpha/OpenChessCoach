@@ -6,12 +6,10 @@ import { containsInternalText, lastingWish } from '../src/coach/parse.ts';
 import { SYSTEM_PROMPT, systemPromptFor, userPrompt } from '../src/coach/prompts.ts';
 
 const engine = { questionsLeft: 3 } as Parameters<typeof systemPromptFor>[0]['engine'];
-const brief = (more: Partial<Brief>): Brief => ({ job: 'why', level: 'casual', sideToMove: 'white', fen: 'f', recentMoves: '', candidates: [], maxWords: 90, hideMoves: false, ...more });
+const brief = (more: Partial<Brief>): Brief => ({ job: 'why', level: 'casual', sideToMove: 'white', fen: 'f', recentMoves: '', candidates: [], maxWords: 90, ...more });
 const lesson = { opening: 'Italian Game', notes: '', popularity: '' };
 
 const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; tool?: boolean }> = {
-  'a Hint': { brief: brief({ job: 'hint', hideMoves: true }) },
-  'Live Coaching': { brief: brief({ job: 'live' }) },
   'a Review’s overview': { brief: brief({ job: 'review-overview' }) },
   'a Review moment': { brief: brief({ job: 'review-moment' }), tool: true },
   'a Lesson turn': { brief: brief({ job: 'lesson-turn', lesson }) },
@@ -32,7 +30,7 @@ describe('the Coach’s instructions', () => {
 
   it('keep the better move back only while the Player may still find it', () => {
     const keepsBack = Object.entries(CALLS).filter(([, call]) => instructions(call).includes('The Player may still try another move')).map(([name]) => name);
-    expect(keepsBack).toEqual(['Live Coaching', 'a Lesson turn after another move']);
+    expect(keepsBack).toEqual(['a Lesson turn after another move']);
   });
 
   it('call the sides White and Black only in a game that isn’t the Player’s', () => {

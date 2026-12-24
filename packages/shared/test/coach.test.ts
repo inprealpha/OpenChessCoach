@@ -429,6 +429,7 @@ describe('the Coach brief', () => {
         if (!shown.after) return;
         const ask: CoachAsk = {
           job: 'why',
+          question: 'How did my winning chances change?',
           fen: m.fenBefore,
           recentMoves: [],
           playerSide: 'white',
@@ -460,7 +461,7 @@ describe('the Coach brief', () => {
     const ask = longGameAsk(56, 'wab4h6cl');
     const after = scoreAfterPly(game('wab4h6cl').moves, 57);
     if (!after) throw new Error('fixture too short');
-    const brief = buildBrief({ ask: { ...ask, job: 'why', positionAfter: after }, profile });
+    const brief = buildBrief({ ask: { ...ask, job: 'why', question: 'How did my winning chances change?', positionAfter: after }, profile });
     expect(brief.candidates[0]).toMatchObject({ san: 'Qxg6', evaluation: 'M3' });
     expect(brief.winningChances?.after).toBe('White mates in 2');
     expect(brief.move?.evaluationAfter).toBe('M2');
@@ -470,7 +471,7 @@ describe('the Coach brief', () => {
     const mate = buildBrief({ ask: { ...longGameAsk(44, 'c1n2u39k'), job: 'why' }, profile });
     expect(mate.winningChances?.after).toBe('White has checkmated');
     expect(mate.move?.evaluationAfter).toBe('M0');
-    const unfinished = buildBrief({ ask: { ...longGameAsk(56, 'wab4h6cl'), job: 'why' }, profile });
+    const unfinished = buildBrief({ ask: { ...longGameAsk(56, 'wab4h6cl'), job: 'why', question: 'How did my winning chances change?' }, profile });
     expect(unfinished.winningChances?.after).toBeUndefined();
     expect(unfinished.move?.evaluationAfter).toBe('M3');
   });
@@ -480,7 +481,7 @@ describe('the Coach brief', () => {
     const g = game('i425hmuv');
     const m = g.moves[1]!;
     expect(m.side).toBe('black');
-    const ask: CoachAsk = { job: 'why', fen: m.fenBefore, recentMoves: ['e4'], move: { uci: m.uci, san: m.san, grade: m.grade, playedScore: m.playedScore }, candidates: m.candidates, replies: g.moves[2]!.candidates };
+    const ask: CoachAsk = { job: 'why', question: 'How did my winning chances change?', fen: m.fenBefore, recentMoves: ['e4'], move: { uci: m.uci, san: m.san, grade: m.grade, playedScore: m.playedScore }, candidates: m.candidates, replies: g.moves[2]!.candidates };
     const best = m.candidates[0]!;
     const brief = buildBrief({ ask: { ...ask, chancesSide: 'white' }, profile });
     const white = brief.winningChances;
@@ -492,6 +493,41 @@ describe('the Coach brief', () => {
     expect(buildBrief({ ask: { ...ask, chancesSide: 'white' }, profile }).playerSide).toBeUndefined();
     // Where a screen doesn't say, the side to move's, as before.
     expect(buildBrief({ ask, profile }).winningChances?.side).toBe('black');
+  });
+
+  it('has the numbers in a Why Question only when the Player asks for one, and otherwise a word for who stands better', () => {
+    const ask: CoachAsk = { ...longGameAsk(), job: 'why' };
+    const briefFor = (question?: string, wishes?: string[]) => buildBrief({ ask: { ...ask, ...(question ? { question } : {}) }, profile, ...(wishes ? { wishes } : {}) });
+    for (const question of [undefined, 'why was that bad?', 'what should i have played', 'i wanted to win the pawn', 'am i cooked or nah', "who's winning now?"]) {
+      const brief = briefFor(question);
+      expect(brief, question).not.toHaveProperty('winningChances');
+      expect(brief.move?.standing, question).toMatch(/^(White|Black) is (better|winning)$|^the game is about level$/);
+    }
+    for (const question of ['what are my winning chances now?', 'how many percent did it cost', 'whats the eval', 'how much worse is it?', 'am i above 50%?', 'how many points did i drop']) {
+      const brief = briefFor(question);
+      expect(brief.winningChances, question).toBeDefined();
+      expect(brief.move, question).not.toHaveProperty('standing');
+    }
+    // A Wish about the numbers holds for every question (ADR 0031); any other Wish doesn't bring them back.
+    expect(briefFor('why was that bad?', ['tell me how my winning chances changed']).winningChances).toBeDefined();
+    expect(briefFor('why was that bad?', ['short answers please'])).not.toHaveProperty('winningChances');
+    // Where the screen hides the bar, not even the word: it could give the answer away.
+    const hidden = buildBrief({ ask: { ...ask, hideWinningChances: true }, profile });
+    expect(hidden).not.toHaveProperty('winningChances');
+    expect(hidden.move).not.toHaveProperty('standing');
+    // A key moment is as it was: its card shows the same numbers.
+    expect(buildBrief({ ask: longGameAsk(), profile }).winningChances).toBeDefined();
+  });
+
+  it('says who stands better from the score the bar shows, whoever moved', () => {
+    const at = (cp: number, side: 'white' | 'black') => {
+      const m = game('i425hmuv').moves[side === 'white' ? 0 : 1]!;
+      const ask: CoachAsk = { job: 'why', fen: m.fenBefore, recentMoves: [], move: { uci: m.uci, san: m.san, grade: 'Mistake', playedScore: { cp: 0 } }, candidates: m.candidates, positionAfter: { score: { cp }, pov: 'white' } };
+      return buildBrief({ ask, profile }).move?.standing;
+    };
+    expect([at(600, 'white'), at(600, 'black')]).toEqual(['White is winning', 'White is winning']);
+    expect([at(-150, 'white'), at(-150, 'black')]).toEqual(['Black is better', 'Black is better']);
+    expect(at(10, 'black')).toBe('the game is about level');
   });
 
   it('carries only the Winning Chances in the position when there is no move, for the side to move', () => {
@@ -631,6 +667,12 @@ function overviewAsk(id: string, playerSide: 'white' | 'black' = 'white', game: 
 }
 
 describe('a Review overview’s brief', () => {
+  it('says that no move lost a game the Player lost on time while winning', () => {
+    const ask = overviewAsk('i425hmuv');
+    expect(buildBrief({ ask, profile }).game?.ending).toBeUndefined();
+    expect(buildBrief({ ask: { ...ask, game: { ...ask.game!, ranOutWinning: true } }, profile }).game?.ending).toContain('no move cost them the game');
+  });
+
   it('carries both sides’ Move Grade counts, the key moments and the standout moves, and no position facts', () => {
     const brief = buildBrief({ ask: overviewAsk('i425hmuv'), profile });
     expect(brief.game).toEqual({

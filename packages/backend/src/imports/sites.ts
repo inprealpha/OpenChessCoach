@@ -276,6 +276,8 @@ async function lichessGames(opts: SiteOptions, username: string, since: number, 
         unreadable++;
         return;
       }
+      // Lichess writes "Time forfeit" for a player who left the game too, whose clock never ran out.
+      if (g.status === 'timeout') parsed.headers.Termination = 'Abandoned';
       const time = g.createdAt ?? Date.parse(headerDate(parsed.headers) ?? '');
       handed.add(g.id);
       batch.push({ site: 'lichess', sourceId: g.id, game: parsed, finished: !ongoing, time: Number.isFinite(time) ? time : 0 });

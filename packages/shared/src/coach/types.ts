@@ -86,6 +86,8 @@ export interface GameFacts {
   moments: (GameMoveFact & { better?: { uci: string; san: string } })[];
   /** The moves that stood out on both sides, other than the key moments (see `pickStandouts`). */
   standouts: (GameMoveFact & { only: boolean })[];
+  /** The Player lost on time while winning, which the app says above the overview. */
+  ranOutWinning?: boolean;
 }
 
 /** A Coach request with the desktop Engine's facts added. Every chess fact in it comes from the Engine (ADR 0002). */
@@ -153,6 +155,8 @@ export interface CoachAsk {
    * (ADR 0012). The brief's `focus` uses the same names.
    */
   lessonFocus?: { lesson: string; learningGoal: string; keyIdea: string };
+  /** The opening this game came from, by its moves, for a Player who wishes to hear it. Only the desktop sets it. */
+  openingName?: string;
   /** For a Review's overview: the whole game. */
   game?: GameFacts;
   /** The owner didn't play this game: its `playerSide` is the side the Review follows, not the Player's (#33). Only the desktop sets it. */
@@ -169,6 +173,8 @@ export interface CoachRawReply {
   moves: string[];
   arrows: { uci: string; brush: Brush }[];
   highlights: string[];
+  /** What the Coach took for a lasting wish in the Player's message (ADR 0031). */
+  wish?: string;
   /** What the call cost, when the Coach reports it. Logged, never shown. */
   usage?: CoachUsage;
 }
@@ -201,4 +207,6 @@ export interface CoachReply {
   engineQuestions: number;
   /** The lines the Engine looked at for this answer, for the Player to play through on the board (ADR 0028). */
   checked?: CheckedLine[];
+  /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep (ADR 0031). */
+  wish?: string;
 }

@@ -113,8 +113,12 @@ export class EngineTool implements CoachEngine {
     return this.answered >= this.maxQuestions || this.calls.length >= this.maxCalls || this.engineLeft <= 0 || Date.now() - this.started >= (this.options.askWithinMs ?? LIMITS.review.askWithinMs);
   }
 
+  private get engineBudget(): number {
+    return this.options.engineMs ?? LIMITS.review.engineMs;
+  }
+
   private get engineLeft(): number {
-    return (this.options.engineMs ?? LIMITS.review.engineMs) - this.engineMs;
+    return this.engineBudget - this.engineMs;
   }
 
   async ask(question: EngineQuestion): Promise<{ text: string; refused: boolean }> {
@@ -162,6 +166,8 @@ export class EngineTool implements CoachEngine {
       return refuse(`The Engine couldn’t answer this question (${err instanceof Error ? err.message : String(err)}). Answer from the brief and the Engine's answers so far.`);
     } finally {
       this.engineMs += Date.now() - started;
+      // A timer can end a millisecond early by the clock: a search it stopped has used up the time.
+      if (late.aborted) this.engineMs = Math.max(this.engineMs, this.engineBudget);
     }
   }
 

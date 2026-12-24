@@ -11,7 +11,7 @@ import { winningChancesFor } from '@chess-coach/shared/winning-chances';
 // The bar's own function on the Board and in Engine Games, so the test compares with the screen.
 import { scoreFromAnalysis } from '../../web/src/lib/position-score.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
-import { REPLY_SCHEMA, SYSTEM_PROMPT } from '../src/coach/prompts.ts';
+import { replySchema, SYSTEM_PROMPT } from '../src/coach/prompts.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { CoachLimitError, type CoachPort } from '../src/coach/port.ts';
 import { CoachRouter } from '../src/coach/router.ts';
@@ -83,7 +83,7 @@ describe('the Coach port', () => {
     const before = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
     const bc4 = playSan(before, 'Bc4');
     if (!bc4) throw new Error('bad fixture');
-    await c.request('coach.ask', { job: 'why', fen: before, recentMoves: ['e4', 'e5', 'Nf3', 'Nc6'], moveUci: bc4.uci });
+    await c.request('coach.ask', { job: 'why', fen: before, recentMoves: ['e4', 'e5', 'Nf3', 'Nc6'], moveUci: bc4.uci, question: 'How did my winning chances change?' });
     const [call] = rows<{ brief: string; raw_reply: string }>(app, 'SELECT brief, raw_reply FROM coach_calls');
     expect(JSON.parse(call?.brief ?? '{}').winningChances).toEqual({ side: 'white', before: await numbersAt(before), after: await numbersAt(bc4.fenAfter) });
     // The fake Coach repeats them, so journeys show what the real Coach is told.
@@ -97,9 +97,9 @@ describe('the Coach port', () => {
     const before = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
     const e5 = playSan(before, 'e5');
     if (!e5) throw new Error('bad fixture');
-    await c.request('coach.ask', { job: 'why', fen: before, recentMoves: ['e4'], moveUci: e5.uci, chancesSide: 'white' });
+    await c.request('coach.ask', { job: 'why', fen: before, recentMoves: ['e4'], moveUci: e5.uci, question: 'How did my winning chances change?', chancesSide: 'white' });
     // A side that isn't one is dropped, so the brief falls back to the side to move.
-    await c.request('coach.ask', { job: 'why', fen: before, recentMoves: ['e4'], moveUci: e5.uci, chancesSide: 'purple' as 'white' });
+    await c.request('coach.ask', { job: 'why', fen: before, recentMoves: ['e4'], moveUci: e5.uci, question: 'How did my winning chances change?', chancesSide: 'purple' as 'white' });
     const [board, odd] = rows<{ brief: string; raw_reply: string }>(app, 'SELECT brief, raw_reply FROM coach_calls ORDER BY id');
     const brief = JSON.parse(board?.brief ?? '{}');
     expect(brief.winningChances).toEqual({ side: 'white', before: await numbersAt(before), after: await numbersAt(e5.fenAfter) });
@@ -123,7 +123,7 @@ describe('the Coach port', () => {
     for (const { fen, san } of cases) {
       const played = playSan(fen, san);
       if (!played) throw new Error(`${san} is not legal`);
-      await c.request('coach.ask', { job: 'why', fen, recentMoves: [], moveUci: played.uci });
+      await c.request('coach.ask', { job: 'why', fen, recentMoves: [], moveUci: played.uci, question: 'How did my winning chances change?' });
     }
     const said = rows<{ brief: string }>(app, 'SELECT brief FROM coach_calls ORDER BY id').map((r) => JSON.parse(r.brief).winningChances?.after);
     const shown = await Promise.all(cases.map(async ({ fen, san }) => barAt(playSan(fen, san)?.fenAfter ?? '')));
@@ -140,9 +140,9 @@ describe('the Coach port', () => {
     const lesson = { lessonId: 'back-rank-mate', opening: 'Back-rank mate', notes: '', popularity: [] };
     await c.request('coach.ask', { job: 'hint', fen, recentMoves: [], playerSide: 'white' });
     await c.request('coach.ask', { job: 'lesson-turn', fen, recentMoves: [], playerSide: 'white', moveUci: rd8.uci, lesson });
-    await c.request('coach.ask', { job: 'why', fen, recentMoves: [], playerSide: 'white', moveUci: rd8.uci, hideWinningChances: true });
+    await c.request('coach.ask', { job: 'why', fen, recentMoves: [], playerSide: 'white', moveUci: rd8.uci, question: 'How did my winning chances change?', hideWinningChances: true });
     // The same Why Question on the Board, which shows the bar, still carries them.
-    await c.request('coach.ask', { job: 'why', fen, recentMoves: [], playerSide: 'white', moveUci: rd8.uci });
+    await c.request('coach.ask', { job: 'why', fen, recentMoves: [], playerSide: 'white', moveUci: rd8.uci, question: 'How did my winning chances change?' });
     const briefs = rows<{ job: string; brief: string; raw_reply: string }>(app, 'SELECT job, brief, raw_reply FROM coach_calls ORDER BY id');
     expect(briefs.map((r) => [r.job, JSON.parse(r.brief).winningChances])).toEqual([
       ['hint', undefined],
@@ -182,6 +182,7 @@ describe('the Coach port', () => {
         playerSide: game.playerSide,
         moveUci: move.uci,
         gameId: game.id,
+        question: 'How did my winning chances change?',
       });
     }
     expect(briefs('why')).toEqual(plies.map(card));
@@ -221,6 +222,7 @@ describe('the Coach port', () => {
     const c = await client(app);
     const forged = {
       ...whyAsk(),
+      question: 'How did my winning chances change?',
       move: { uci: 'e2e4', san: 'e4', grade: 'Blunder', playedScore: { cp: -900 } },
       candidates: [{ uci: 'h2h4', san: 'h4', score: { cp: 500 }, pv: ['h2h4'] }],
       replies: [{ uci: 'a7a5', san: 'a5', score: { cp: 0 }, pv: ['a7a5'] }],
@@ -529,7 +531,7 @@ describe('the Coach port', () => {
     expect(toRawReply('', structured).text).toBe('e4 takes the centre.');
     expect(toRawReply('Streamed text. ', { ...structured, text: '' }).text).toBe('Streamed text.');
     expect(toRawReply('', undefined).text).toBe('');
-    expect(REPLY_SCHEMA.required).toContain('text');
+    expect((replySchema({ job: 'why' } as Brief) as { required: string[] }).required).toContain('text');
   });
 
   it('keeps the claude.ai account\'s connectors out of real Coach calls', async () => {

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
+import { ranOutWinning } from '@chess-coach/shared/overview';
 import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
 import { chances, continuation, gameInfo, material, options, scoreRows, value } from '../src/score/score.ts';
 
@@ -73,4 +74,25 @@ it('ends a saved continuation at the third occurrence of a position', () => {
     assessed(m.fenBefore, 0, m.uci, ...i === 6 ? ['f6g8', 'e2e4', 'e7e5'] : []), undefined));
   const [option] = options({ ...review, moves }, moves[6]!, 'white');
   expect(option?.moves.map(m => m.san)).toEqual(['Ng1', 'Ng8']);
+});
+
+it('says the Player was winning when their time ran out only for a loss on time in a winning position', () => {
+  const ended = (how: string) => ({ pgn: `[White "Alex"]\n[Termination "${how}"]\n\n1. e4 0-1` });
+  // Black is six pawns up after 18. d5, and after 18… Ne5 too.
+  const lost: Review = { ...review, result: '0-1' };
+  expect([1, 2].map((ply) => chances(lost, ply, 'white')!.percent < 25)).toEqual([true, true]);
+  const black: Review = { ...lost, playerSide: 'black', result: '1-0' };
+  for (const how of ['Time forfeit', 'Sam won on time']) {
+    expect(ranOutWinning(ended(how), black)).toBe(true);
+    // Losing on the board as well, or the one who won.
+    expect(ranOutWinning(ended(how), lost)).toBe(false);
+    expect(ranOutWinning(ended(how), { ...black, result: '0-1' })).toBe(false);
+    // Time against bare king: a draw.
+    expect(ranOutWinning(ended(how), { ...black, result: '1/2-1/2' })).toBe(false);
+  }
+  for (const how of ['Normal', 'Abandoned', 'Sam won by resignation', 'Sam won - game abandoned']) expect(ranOutWinning(ended(how), black)).toBe(false);
+  expect(ranOutWinning({ pgn: '1. e4 0-1' }, black)).toBe(false);
+  // Level until the last move of the game.
+  expect(ranOutWinning(ended('Time forfeit'), { ...black, moves: [{ ...first, playedScore: { cp: 0 } }, second] })).toBe(false);
+  expect(ranOutWinning(ended('Time forfeit'), { ...black, moves: [] })).toBe(false);
 });

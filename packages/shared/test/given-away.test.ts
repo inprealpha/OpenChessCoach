@@ -21,7 +21,7 @@ function ask(fen: string, move: string, reply: string, better: string): CoachAsk
     lesson: { lessonId: 'x', opening: 'A Lesson', notes: '', popularity: [], isLessonMove: false, answer: better },
   };
 }
-const said = (a: CoachAsk, text: string) => guardReply(buildBrief({ ask: a, profile }), { text, moves: [], arrows: [], highlights: [] }, [], keptBack(a));
+const said = (a: CoachAsk, text: string) => guardReply(buildBrief({ ask: a, profile }), { text, arrows: [], highlights: [] }, [], keptBack(a));
 
 const start = ask(INITIAL_FEN, 'g2g4', 'e7e5', 'e2e4');
 const lesson = {

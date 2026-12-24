@@ -511,25 +511,24 @@ describe('the tempting moves in the brief', () => {
 });
 
 describe('the move guard and the tempting moves', () => {
-  it('accepts a tempting move the Engine graded, names its line but never draws it, and strips a made-up move', async () => {
+  it('draws a tempting move the Engine graded, but never its line or a made-up move', async () => {
     const app = await instance();
     const c = await client(app);
     await c.request('coach.ask', QH5);
     const trap = (app.coach.lastBrief?.tempting ?? []).find((t) => t.line);
     expect(trap).toBeDefined();
     const reply = buildBriefReply(app.coach.lastBrief!, trap!);
-    expect(reply.moves).toEqual(expect.arrayContaining([trap!.uci]));
     expect(reply.arrows.map((a) => `${a.from}${a.to}`)).toEqual([trap!.uci]);
-    expect(reply.stripped).toEqual(["move a2a3 is not in the Engine's output", `arrow ${reply.lineMove} is not in the Engine's output`]);
+    expect(reply.stripped).toEqual([`arrow ${reply.lineMove} is not in the Engine's output`, "arrow a2a3 is not in the Engine's output"]);
   });
 });
 
-/** Runs the guard on a reply that shows a tempting move, the first move of its line (also as an arrow), and a made-up move. */
+/** Runs the guard on a reply that shows a tempting move, the first move of its line, and a made-up move. */
 function buildBriefReply(brief: Brief, trap: BriefCandidate) {
   const afterTrap = playUci(brief.fen, trap.uci)!.fenAfter;
   const lineMove = playSan(afterTrap, trap.line.split(' ')[0]!)!.uci;
   const guarded = guardReply(brief, {
-    text: 'x', moves: [trap.uci, lineMove, 'a2a3'], arrows: [{ uci: trap.uci, brush: 'red' }, { uci: lineMove, brush: 'yellow' }], highlights: [],
+    text: 'x', arrows: [{ uci: trap.uci, brush: 'red' }, { uci: lineMove, brush: 'yellow' }, { uci: 'a2a3', brush: 'yellow' }], highlights: [],
   });
   return { ...guarded, lineMove };
 }

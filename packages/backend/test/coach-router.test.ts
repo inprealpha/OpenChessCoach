@@ -31,7 +31,7 @@ function stubPort(
     },
     async ask(_call: CoachCall, onText: (d: string) => void): Promise<CoachRawReply> {
       onText(replyText);
-      return { text: replyText, moves: [], arrows: [], highlights: [] };
+      return { text: replyText, arrows: [], highlights: [] };
     },
     watch(fn) {
       listener = fn;
@@ -61,7 +61,7 @@ describe('CoachRouter', () => {
         await new Promise<void>((resume) => { finish = resume; resolve(); });
         if (result === 'limit') throw new CoachLimitError('limited', new Date(app.clock.now().getTime() + 2_500));
         if (result === 'refused') throw new CoachUnavailableError('Please sign in.');
-        return { text: 'Old answer.', moves: [], arrows: [], highlights: [] };
+        return { text: 'Old answer.', arrows: [], highlights: [] };
       };
     });
     const old = c.request('coach.ask', question, (t) => deltas.push(t));
@@ -94,7 +94,7 @@ describe('CoachRouter', () => {
       calls.push(call);
       await new Promise<void>((resolve) => call.signal?.addEventListener('abort', () => resolve()));
       show('Late answer.');
-      return { text: 'Late answer.', moves: [], arrows: [], highlights: [] };
+      return { text: 'Late answer.', arrows: [], highlights: [] };
     };
     const ask = service.ask({ ...question, job: 'why', candidates: [] }, (s) => deltas.push(s), { deadlineMs: 20 });
     await expect(ask).rejects.toMatchObject({ code: 'coach-error' });

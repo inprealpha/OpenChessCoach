@@ -330,8 +330,8 @@ export class CoachService {
     // When the Coach runs out of time or turns, the Player still gets what the Engine found.
     const soFar = (): CoachReply | undefined => {
       const answer = why ? tool?.calls.findLast((c) => c.answer)?.answer : undefined;
-      const { text, moves } = answer ? plainAnswer(answer) : { text: '', moves: [] };
-      return text ? { text: `${RAN_OUT} ${text}`, model: 'local', moves, arrows: [], highlights: [], stripped: 0, engineQuestions: tool!.questions, checked: tool!.checked } : undefined;
+      const text = answer && plainAnswer(answer);
+      return text ? { text: `${RAN_OUT} ${text}`, model: 'local', arrows: [], highlights: [], stripped: 0, engineQuestions: tool!.questions, checked: tool!.checked } : undefined;
     };
     onSoFar(soFar);
     const startedAtVersion = this.version;
@@ -396,7 +396,6 @@ export class CoachService {
     onText(guarded.text);
     return {
       text: guarded.text,
-      moves: guarded.moves,
       arrows: guarded.arrows,
       highlights: guarded.highlights,
       stripped: guarded.stripped.length,

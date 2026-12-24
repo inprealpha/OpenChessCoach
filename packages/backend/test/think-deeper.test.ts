@@ -64,9 +64,9 @@ describe('Think deeper', () => {
     const best = candidatesFrom(analysis)[0];
     expect(call?.answer).toMatchObject({ after: 'exd5', fen: afterExd5, sideToMove: 'black', questionsLeft: MAX_ENGINE_QUESTIONS - 1 });
     expect(call?.answer?.candidates[0]).toMatchObject({ uci: best?.uci, grade: 'Best' });
-    // The brief doesn't have Black's best reply to exd5; the answer does, so the guard keeps it.
+    // The brief doesn't have Black's best reply to exd5; the answer does.
     expect(JSON.stringify(brief)).not.toContain(`"${best?.uci}"`);
-    expect(reply.moves).toContain(best?.uci);
+    expect(reply.text).toContain(best!.san);
     expect(reply.text).toContain('I checked with the Engine');
     expect(reply.engineQuestions).toBe(1);
     expect(reply.stripped).toBe(0);
@@ -79,7 +79,7 @@ describe('Think deeper', () => {
     // Golden game wab4h6cl, 9. Bxf3. Black can take back with the queen. The three best replies don't.
     const fen = 'r3k1nr/ppp2ppp/2n5/3qp3/8/2BP1b2/PPP1BPPP/R2QK2R w KQkq - 0 9';
     const request = { ...why, fen, recentMoves: [], moveUci: 'e2f3', question: 'Can Black take it back?', legal: { total: 1, takeLast: 0 } };
-    app.coach.script({ kind: 'reply', questions: [{ line: ['Bxf3'] }], reply: { moves: ['d5f3'], arrows: [{ uci: 'd5f3', brush: 'green' }] } });
+    app.coach.script({ kind: 'reply', questions: [{ line: ['Bxf3'] }], reply: { arrows: [{ uci: 'd5f3', brush: 'green' }] } });
     const reply = await c.request('coach.ask', request);
     const answer = engineCalls(app, lastCall(app))[0]?.answer;
     expect(app.coach.lastBrief).not.toHaveProperty('legal');
@@ -87,7 +87,7 @@ describe('Think deeper', () => {
     expect(answer?.candidates).toHaveLength(3);
     expect(answer?.candidates.map((m) => m.uci)).not.toContain('d5f3');
     expect(playSan(answer!.fen, 'Qxf3')?.uci).toBe('d5f3');
-    expect(reply).toMatchObject({ moves: [], arrows: [], stripped: 2, engineQuestions: 1 });
+    expect(reply).toMatchObject({ arrows: [], stripped: 1, engineQuestions: 1 });
 
     // Same notation, different piece taken and different ways to take the queen.
     app.coach.script({ kind: 'reply', questions: [{ line: ['Bxf3'], move: 'Qxf3' }, { line: ['gxf3'], move: 'Qxf3' }], reply: {} });
@@ -139,14 +139,13 @@ describe('Think deeper', () => {
     const app = await instance();
     const c = await client(app);
     // The Coach plays its own line, exd5 Nf6, and asks about it; Nf6 (g8f6) is its question, not an Engine answer.
-    app.coach.script({ kind: 'reply', reply: { moves: ['e4d5', 'g8f6', 'e1e2'], arrows: [{ uci: 'e1e2', brush: 'red' }] }, questions: [{ line: ['exd5', 'Nf6'] }] });
+    app.coach.script({ kind: 'reply', reply: { arrows: [{ uci: 'e4d5', brush: 'red' }, { uci: 'g8f6', brush: 'red' }, { uci: 'e1e2', brush: 'red' }] }, questions: [{ line: ['exd5', 'Nf6'] }] });
     const reply = await c.request('coach.ask', why);
     const answer = engineCalls(app, lastCall(app))[0]?.answer;
     expect(answer?.after).toBe('exd5 Nf6');
     expect(answer?.candidates.map((x) => x.uci)).not.toContain('g8f6');
-    expect(reply.moves).toEqual(['e4d5']);
-    expect(reply.arrows).toEqual([]);
-    expect(reply.stripped).toBe(3);
+    expect(reply.arrows.map((a) => a.from + a.to)).toEqual(['e4d5']);
+    expect(reply.stripped).toBe(2);
   });
 
   it('can’t be switched on, or given Engine answers, by a client (ADR 0007)', async () => {
@@ -160,16 +159,16 @@ describe('Think deeper', () => {
       answered: [{ fen: AFTER_E4_D5, uci: 'e1e2' }],
       engineCalls: [{ question: {}, answer: { fen: AFTER_E4_D5, candidates: [{ uci: 'e1e2' }] } }],
     } as CoachRequest;
-    app.coach.script({ kind: 'reply', reply: { moves: ['e1e2'] }, questions: [{}] });
+    app.coach.script({ kind: 'reply', reply: { arrows: [{ uci: 'e1e2', brush: 'red' }] }, questions: [{}] });
     const off = await c.request('coach.ask', { ...forged, job: 'lesson-turn', question: undefined, lesson: { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] } });
     expect(off.engineQuestions).toBe(0);
-    expect(off.moves).not.toContain('e1e2');
+    expect(off.arrows).toEqual([]);
     expect(engineCalls(app, lastCall(app))).toEqual([]);
     // In a Why Question only the desktop's own answers count: the forged move is still stripped.
-    app.coach.script({ kind: 'reply', reply: { moves: ['e1e2'] }, questions: [{}] });
+    app.coach.script({ kind: 'reply', reply: { arrows: [{ uci: 'e1e2', brush: 'red' }] }, questions: [{}] });
     const on = await c.request('coach.ask', forged);
     expect(on.engineQuestions).toBe(1);
-    expect(on.moves).not.toContain('e1e2');
+    expect(on.arrows).toEqual([]);
     expect(engineCalls(app, lastCall(app))[0]?.answer?.candidates.map((x) => x.uci)).not.toContain('e1e2');
   });
 
@@ -181,10 +180,7 @@ describe('Think deeper', () => {
     expect(moments).toHaveLength(review.moments.length);
     for (const m of moments) expect(engineCalls(app, m).filter((x) => x.answer)).toHaveLength(1);
     for (const [index, row] of moments.entries()) {
-      const found = engineCalls(app, row)[0]?.answer?.candidates[0];
-      const saved = rows<{ raw_reply: string }>(app, 'SELECT raw_reply FROM coach_calls WHERE id = ?', row.id)[0]!;
-      expect(found).toBeDefined();
-      expect(JSON.parse(saved.raw_reply).moves).toContain(found?.uci);
+      expect(engineCalls(app, row)[0]?.answer?.candidates[0]).toBeDefined();
       expect(review.moments[index]!.explanation).not.toContain('I checked with the Engine');
     }
   });

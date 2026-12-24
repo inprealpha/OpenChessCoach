@@ -137,7 +137,7 @@ function withAnswer(reply: CoachRawReply, answer: EngineAnswer): CoachRawReply {
   const text = answer.move
     ? `${reply.text} I checked ${shown.san} with the Engine after ${answer.after}: it is graded ${shown.grade}.`
     : `${reply.text} I checked with the Engine: after ${answer.after}, its best move is ${shown.san}.`;
-  return { ...reply, text, moves: reply.moves.includes(shown.uci) ? reply.moves : [...reply.moves, shown.uci] };
+  return { ...reply, text };
 }
 
 /** Facts that say what a move doesn't do, or what it risks: true, but no reason to play it. */
@@ -157,11 +157,9 @@ export function templateReply(brief: Brief): CoachRawReply {
     (c) => c.uci !== best?.uci && c.uci !== brief.move?.uci && (brief.job !== 'review-moment' || isSoundGrade(c.grade)),
   );
   const reply = brief.replies?.[0];
-  const moves: string[] = [];
   const arrows: CoachRawReply['arrows'] = [];
   const add = (c: BriefCandidate | { uci: string } | undefined, brush: 'green' | 'blue' | 'red' | 'yellow') => {
-    if (!c || moves.includes(c.uci)) return;
-    moves.push(c.uci);
+    if (!c || arrows.some((a) => a.uci === c.uci)) return;
     arrows.push({ uci: c.uci, brush });
   };
   let text: string;
@@ -208,10 +206,7 @@ export function templateReply(brief: Brief): CoachRawReply {
         text = `${who}${move.san} was ${GRADE_WORDS[move.grade]}.`;
         add(move, move.grade === 'Best' ? 'green' : move.grade === 'Good' ? 'blue' : 'red');
       } else text = best ? `${side} could play ${best.san}${reviewReason(best)}.` : `${side} to move.`;
-      if (reply) {
-        text += ` ${SIDE_NAMES[otherSide(brief.sideToMove)]} can reply with ${reply.san}${reviewReason(reply)}.`;
-        moves.push(reply.uci);
-      }
+      if (reply) text += ` ${SIDE_NAMES[otherSide(brief.sideToMove)]} can reply with ${reply.san}${reviewReason(reply)}.`;
       if (move && best && best.uci !== move.uci) text += ` Instead, ${side} could play ${best.san}${reviewReason(best)}.`;
       add(best, 'green');
       add(alt, 'blue');
@@ -259,9 +254,8 @@ export function templateReply(brief: Brief): CoachRawReply {
     text += brief.move
       ? ` ${brief.move.san} leaves ${side}'s threat ${brief.threat.san} on.`
       : ` Watch out: ${side} threatens ${brief.threat.san}.`;
-    if (!moves.includes(brief.threat.uci)) moves.push(brief.threat.uci);
   }
-  return { text, moves, arrows, highlights: [] };
+  return { text, arrows, highlights: [] };
 }
 
 /** The brief's Winning Chances, with their numbers word for word, as a key moment shows them. */
@@ -279,7 +273,7 @@ function chances(brief: Brief): string {
  */
 function overviewReply(brief: Brief): CoachRawReply {
   const game = brief.game;
-  if (!game) return { text: 'This Review has no game to give an overview of.', moves: [], arrows: [], highlights: [] };
+  if (!game) return { text: 'This Review has no game to give an overview of.', arrows: [], highlights: [] };
   const named = (ms: readonly BriefGameMove[]) => ms.map((m) => `${m.move} (${m.grade})`).join(', ');
   const yours = game.standouts.filter((m) => m.by === brief.playerSide);
   const theirs = game.standouts.filter((m) => m.by !== brief.playerSide);
@@ -291,6 +285,5 @@ function overviewReply(brief: Brief): CoachRawReply {
   else text += ` None of ${side ? `${side}'s` : 'your'} moves was a key moment.`;
   if (yours.length) text += ` ${your} moves that stood out: ${named(yours)}.`;
   if (theirs.length) text += ` ${opponent} moves that stood out: ${named(theirs)}.`;
-  const moves = [...game.moments, ...game.standouts].map((m) => m.uci);
-  return { text, moves: [...new Set(moves)].slice(0, 8), arrows: [], highlights: [] };
+  return { text, arrows: [], highlights: [] };
 }

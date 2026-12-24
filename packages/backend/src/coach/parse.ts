@@ -6,11 +6,11 @@ const BRUSHES = new Set<Brush>(['green', 'blue', 'red', 'yellow']);
 /** Raw prompts, thinking tags and serialized reply objects are never Coach prose.
  * Apply before truncating: a marker at the end can identify an echo whose prefix looks safe. */
 export function containsInternalText(text: string): boolean {
-  return /\bBrief\s*:|You are the Coach in a chess app|<\/?(?:think|thinking|reasoning|analysis)>|<same plain-language explanation>|\x60\x60\x60|[{}]|"(?:text|candidates|sideToMove|hideMoves|maxWords|fen|job)"\s*:/i.test(text);
+  return /\bBrief\s*:|You are the Coach in a chess app|<\/?(?:think|thinking|reasoning|analysis)>|<same plain-language explanation>|\x60\x60\x60|[{}]|"(?:text|candidates|sideToMove|maxWords|fen|job)"\s*:/i.test(text);
 }
 
 function emptyReply(text: string): CoachRawReply {
-  return { text, moves: [], arrows: [], highlights: [] };
+  return { text, arrows: [], highlights: [] };
 }
 
 /** Coerces a provider's structured JSON object into a `CoachRawReply`, falling back to streamed text. */
@@ -18,7 +18,6 @@ export function toRawReply(value: unknown, fallbackText: string): CoachRawReply 
   if (!value || typeof value !== 'object') return emptyReply(fallbackText);
   const o = value as Record<string, unknown>;
   const text = typeof o.text === 'string' && o.text.trim() ? o.text : fallbackText;
-  const moves = Array.isArray(o.moves) ? o.moves.filter((m): m is string => typeof m === 'string') : [];
   const arrows = Array.isArray(o.arrows)
     ? o.arrows
         .filter((a): a is Record<string, unknown> => !!a && typeof a === 'object')
@@ -26,7 +25,7 @@ export function toRawReply(value: unknown, fallbackText: string): CoachRawReply 
         .map((a) => ({ uci: a.uci as string, brush: a.brush as Brush }))
     : [];
   const highlights = Array.isArray(o.highlights) ? o.highlights.filter((h): h is string => typeof h === 'string') : [];
-  return { text, moves, arrows, highlights, ...lastingWish(o) };
+  return { text, arrows, highlights, ...lastingWish(o) };
 }
 
 /**

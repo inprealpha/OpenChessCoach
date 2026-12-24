@@ -169,18 +169,16 @@ describe('the move guard with the Engine tool’s answers', () => {
     ask: { job: 'why', fen: m.fenBefore, recentMoves: [], candidates: m.candidates, move: { uci: m.uci, san: m.san, grade: m.grade, playedScore: m.playedScore }, replies },
     profile,
   });
-  const reply = (r: Partial<CoachRawReply>): CoachRawReply => ({ text: 'x', moves: [], arrows: [], highlights: [], ...r });
+  const reply = (r: Partial<CoachRawReply>): CoachRawReply => ({ text: 'x', arrows: [], highlights: [], ...r });
   // The Coach asks about the position two moves into the game's line, and about the move in the brief's own position.
   const deepAnswer: EngineAnswer = engineAnswer(placeQuestion(m.fenBefore, { line: [m.san, next.san] }), deep.candidates, undefined, 2);
   const rootAnswer = engineAnswer(placeQuestion(m.fenBefore, { move: asked.san }), m.candidates, { move: asked, replies }, 1);
   // A move only the deep answer has: the Engine's best move there, which the brief can't contain.
   const deepBest = deep.candidates.map((c) => c.uci).find((uci) => !brief.candidates.some((c) => c.uci === uci) && !brief.replies?.some((r) => r.uci === uci)) ?? '';
 
-  it('keeps a move only the Engine’s answer has, and draws it only in the position on the board', () => {
+  it('draws a move only the Engine’s answer has, and only in the position on the board', () => {
     expect(deepBest).not.toBe('');
-    expect(guardReply(brief, reply({ moves: [deepBest] })).moves).toEqual([]);
-    const out = guardReply(brief, reply({ moves: [deepBest], arrows: [{ uci: deepBest, brush: 'blue' }] }), answerMoves(deepAnswer));
-    expect(out.moves).toEqual([deepBest]);
+    const out = guardReply(brief, reply({ arrows: [{ uci: deepBest, brush: 'blue' }] }), answerMoves(deepAnswer));
     // Deeper in a line, the board doesn't show the position it is played in.
     expect(out.arrows).toEqual([]);
     // The move asked about in the brief's own position may be drawn.
@@ -193,15 +191,13 @@ describe('the move guard with the Engine tool’s answers', () => {
     const answered = answerMoves(deepAnswer);
     expect(answered.some((a) => a.uci === next.uci && a.fen === next.fenBefore)).toBe(false);
     const madeUp = 'a1a8';
-    const out = guardReply(brief, reply({ moves: [madeUp, next.uci], arrows: [{ uci: madeUp, brush: 'red' }] }), answered);
-    expect(out.moves).not.toContain(madeUp);
+    const out = guardReply(brief, reply({ arrows: [{ uci: madeUp, brush: 'red' }] }), answered);
     expect(out.arrows).toEqual([]);
-    expect(out.stripped).toContain(`move ${madeUp} is not in the Engine's output`);
     expect(out.stripped).toContain(`arrow ${madeUp} is not in the Engine's output`);
   });
 
   it('accepts nothing from an answer whose move isn’t legal where it says it is played', () => {
-    expect(guardReply(brief, reply({ moves: ['a1a8'] }), [{ fen: m.fenBefore, uci: 'a1a8' }]).moves).toEqual([]);
+    expect(guardReply(brief, reply({ arrows: [{ uci: 'a1a8', brush: 'red' }] }), [{ fen: m.fenBefore, uci: 'a1a8' }]).arrows).toEqual([]);
   });
 });
 

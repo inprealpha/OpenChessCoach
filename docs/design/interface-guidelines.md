@@ -118,7 +118,8 @@ and their username also gives the level. The phone comes last.
 
 **Review.** On a desktop the moves and the graph stand on the left, the board in the middle and the
 explanation on the right. On a phone the moves and the explanation stand under the board, and the whole
-explanation is one button that opens the details with the board still in play. A key moment shows the
+explanation is one button that opens the details with the board still in play. A Review opens at the key moment
+that cost the most. A key moment shows the
 position before the move, because that is where the Player decides. **‹ Review** brings the Player back
 from everything opened there, to the same position with an unsent question kept.
 

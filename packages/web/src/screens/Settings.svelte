@@ -1,6 +1,7 @@
 <script lang="ts">
   // The Coach and, for Claude, its quality, Live Coaching, pairing (QR code, pairing code and reset)
   // and the away-from-home tunnel.
+  import { tick } from 'svelte';
   import {
     COACH_QUALITIES,
     type CoachProvider,
@@ -33,6 +34,7 @@
   let outcome = $state<{ card: Card; text: string; failed: boolean } | null>(null);
   let confirmReset = $state(false);
   let wish = $state('');
+  let wishesHeading = $state<HTMLElement>();
 
   const code = $derived(pairing ? pairingCode(pairing.pairUrl) : '');
   const canCopy = typeof navigator !== 'undefined' && Boolean(navigator.clipboard);
@@ -153,11 +155,18 @@
     }
   }
 
+  /** Add and Delete go or are switched off once pressed: the keyboard's place moves to the card's name, and stays in the field. */
+  async function keepWishes(wishes: string[]): Promise<boolean> {
+    await update('wishes', { wishes });
+    if (outcome?.failed) return false;
+    await tick();
+    if (document.activeElement?.id !== 'wish') wishesHeading?.focus({ preventScroll: true });
+    return true;
+  }
+
   async function addWish(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (!settings || !wish.trim()) return;
-    await update('wishes', { wishes: withWish(settings.wishes, wish) });
-    if (!outcome?.failed) wish = '';
+    if (settings && wish.trim() && (await keepWishes(withWish(settings.wishes, wish)))) wish = '';
   }
 
   async function shareUsage(yes: boolean): Promise<void> {
@@ -279,14 +288,14 @@
 
       {#if settings.coachProvider !== 'off' || settings.wishes.length}
         <section class="card" aria-label="How the Coach teaches you">
-          <h2>How the Coach teaches you</h2>
+          <h2 tabindex="-1" bind:this={wishesHeading}>How the Coach teaches you</h2>
           <p class="small">Say it as you would to a person, such as “short answers please” or “show me the plan too”. The Coach goes by it in Reviews and when you ask.</p>
           {#if settings.wishes.length}
             <ul class="wishes">
               {#each settings.wishes as line (line)}
                 <li>
                   <span>{line}</span>
-                  <button type="button" class="secondary" aria-label="Delete “{line}”" onclick={() => update('wishes', { wishes: settings!.wishes.filter((w) => w !== line) })}>Delete</button>
+                  <button type="button" class="secondary" aria-label="Delete “{line}”" onclick={() => keepWishes(settings!.wishes.filter((w) => w !== line))}>Delete</button>
                 </li>
               {/each}
             </ul>
@@ -458,6 +467,7 @@
   .option { padding: 9px 0; border-bottom: 1px solid var(--line); }
   .option > span { flex: 1; }
   .option strong { font-size: 1.0625rem; line-height: 1.24; letter-spacing: -.025em; font-weight: 665; }
+  h2:focus { outline: none; }
   .wishes { list-style: none; margin: 0; padding: 0; }
   .wishes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); }
   .wishes button, .add button { margin: 0; flex: none; }

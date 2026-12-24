@@ -130,6 +130,12 @@
     } else log.scrollTop = log.scrollHeight;
   });
 
+  /** The buttons go once one is pressed. A focused box would open the on-screen keyboard on a touch screen. */
+  function justThisTime(id: number): void {
+    void thread.answerWish(id, false);
+    (matchMedia('(pointer: coarse)').matches ? log : whyInput)?.focus({ preventScroll: true });
+  }
+
   async function submit(e: SubmitEvent): Promise<void> {
     e.preventDefault();
     if (!available || thread.busy || !onwhy || closed) return;
@@ -209,7 +215,7 @@
           <div class="wish" role="group" aria-label="Always answer like this?">
             <p>Always answer like this? <q>{text}</q></p>
             <button type="button" class="secondary" disabled={state === 'saving'} onclick={() => thread.answerWish(entry.id, true)}>Always</button>
-            <button type="button" class="secondary" disabled={state === 'saving'} onclick={() => thread.answerWish(entry.id, false)}>Just this time</button>
+            <button type="button" class="secondary" disabled={state === 'saving'} onclick={() => justThisTime(entry.id)}>Just this time</button>
           </div>
         {:else}
           <p class="note wish" class:error role="status">
@@ -221,7 +227,7 @@
   {/snippet}
   {#if !boxOnly}
   <div class="log-wrap" class:blank={!fill && !thread.entries.length}>
-    <div class="log" class:docked={canExpand && !readingReply} bind:this={log} role="log" aria-live="polite" aria-label="Coach conversation">
+    <div class="log" class:docked={canExpand && !readingReply} bind:this={log} role="log" aria-live="polite" aria-label="Coach conversation" tabindex="-1">
       {#if earlier.length}
         <details class="earlier">
           <summary>Earlier ({earlier.length})</summary>

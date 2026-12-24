@@ -31,6 +31,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 664 
       expect(await kept()).toBeUndefined();
       await offer.getByRole('button', { name: 'Just this time' }).click();
       await expect(offer).toHaveCount(0);
+      await expect(page.getByRole('textbox', { name: 'Your Why Question' })).toBeFocused();
       expect(await kept()).toBeUndefined();
 
       await app.script({ kind: 'reply', reply: { text: 'White has the first move.', wish: WISH } });
@@ -49,6 +50,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 664 
       await expect(card(page).getByRole('listitem')).toHaveCount(2);
       await button(page, `Delete “${WISH}”`).click();
       await expect(card(page).getByRole('listitem')).toHaveText([/show me the plan too/]);
+      // The button went with its line: the keyboard goes on from the card.
+      await expect(card(page).getByRole('heading')).toBeFocused();
       expect(JSON.parse((await kept())!)).toEqual(['show me the plan too']);
     });
   });

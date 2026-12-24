@@ -436,7 +436,6 @@ A PR that changes what a Player sees checks these, at 1280 by 800, 390 by 844 an
       the docked Ask button opens and focuses the box in one tap.
 - [ ] On the phone Scoresheet tap the description, scroll the details and play a move.
       **‹ Review** returns to the same details. **Done** restores the board size.
-      See the [Scoresheet checks](../../.claude/skills/verify/features/scoresheet.md).
 - [ ] A legal move on a board for exploring a position steps the recorded line or plays as a
       variation. The board explains a refusal.
 - [ ] Check for duplicate numbers, moves and labels. When a move identifies a row, a decision

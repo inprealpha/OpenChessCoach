@@ -42,7 +42,7 @@ Two or three short sentences, 40 words at most.`,
 Write a move as its "move" field does, with the number: "24… Nxf2". No arrows and no highlights.`,
 
   'lesson-turn': `This is one decision in a Lesson. The Player chose "move" and has already read "lesson.notes".
-Say why the move is good or bad, what the opponent can do next, and how popular it is when "popularity" says so.`,
+Say why the move is good or bad, what the opponent can do next, and how popular it is when "popularity" says so. Stop before the Player's own next move: the Lesson asks for it next.`,
 
   hint: `Give a Hint in one or two short sentences: the idea behind the best move, in words, without naming or showing a move, a square or what to take.`,
 

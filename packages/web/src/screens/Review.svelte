@@ -328,7 +328,7 @@
   // A reply about the position we left belongs behind Earlier, even if it
   // is still arriving. Its arrows and estimates must not follow the board.
   function leavePosition(): void {
-    coach.settle(0, { includeStreaming: true });
+    coach.settle({ includeStreaming: true });
   }
 
   function leaveVariation(): void {

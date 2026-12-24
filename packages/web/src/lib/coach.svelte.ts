@@ -49,24 +49,18 @@ export class CoachThread {
    */
   private annotating = 0;
 
-  /** Where the messages said from now on begin: what `settle` can put away later. */
-  mark(): number {
-    return nextEntry;
-  }
-
   /**
-   * Puts messages away, behind "Earlier", with the board's arrows: for when the board leaves what
-   * they were about (Back to the game, from the `mark` taken as the variation began), or the Player
-   * dismisses the answer (all of them). A reply still arriving stays in view by default.
+   * Puts the conversation away, behind "Earlier", with the board's arrows: for when the board leaves
+   * what it was about, or the Player dismisses an answer. A reply still arriving stays in view.
    */
-  settle(from = 0, { includeStreaming = false } = {}): void {
-    this.fold(from, includeStreaming);
+  settle({ includeStreaming = false } = {}): void {
+    this.fold(includeStreaming);
     this.clearAnnotations();
   }
 
   /** Fold the conversation without leaving the position its arrows and question belong to. */
-  fold(from = 0, includeStreaming = false): void {
-    this.entries = this.entries.map((e) => (e.id >= from && (includeStreaming || !e.streaming) && !e.putAway ? { ...e, putAway: true } : e));
+  fold(includeStreaming = false): void {
+    this.entries = this.entries.map((e) => ((includeStreaming || !e.streaming) && !e.putAway ? { ...e, putAway: true } : e));
   }
 
   reset(): void {

@@ -11,11 +11,14 @@
     headline,
     moves,
     grades,
+    takenBack = [],
   }: {
     headline: string;
     /** Full moves played, as a game's move numbers count them. */
     moves: number;
     grades: (MoveGrade | undefined)[];
+    /** The Move Grades of the moves the Player took back: played all the same. */
+    takenBack?: MoveGrade[];
   } = $props();
 
   /** The Move Grades worth a look, the worst first. */
@@ -24,15 +27,17 @@
     { grade: 'Mistake', one: 'Mistake', many: 'Mistakes' },
     { grade: 'Inaccuracy', one: 'Inaccuracy', many: 'Inaccuracies' },
   ];
+  const bad = $derived([...grades, ...takenBack].filter((g) => KINDS.some((k) => k.grade === g)));
   const tally = $derived(
-    KINDS.map((k) => ({ ...k, n: grades.filter((g) => g === k.grade).length }))
+    KINDS.map((k) => ({ ...k, n: bad.filter((g) => g === k.grade).length }))
       .filter((k) => k.n)
       .map((k) => `${k.n} ${k.n === 1 ? k.one : k.many}`),
   );
+  const back = $derived(!takenBack.length ? '' : takenBack.length === bad.length ? ' (taken back)' : ` (${takenBack.length} taken back)`);
 </script>
 
 <p class="headline">{headline}</p>
-<p class="muted">{moves} {moves === 1 ? 'move' : 'moves'} · {tally.length ? tally.join(', ') : 'no Mistakes'}</p>
+<p class="muted">{moves} {moves === 1 ? 'move' : 'moves'} · {tally.length ? tally.join(', ') : 'no Mistakes'}{back}</p>
 
 <style>
   p { margin: 0; }

@@ -79,6 +79,7 @@ npm run verify -- --seed default
 C="npm run -s coachctl --"
 $C screenshot --route "#/second-chances" --width 390 --height 844
 $C db get second_chances
+$C days --file games.pgn --names <name>   # a month of sittings without a browser (SKILL.md, section 3)
 ```
 
 `second-chances.spec.ts` covers the whole path at 1280, 390 and 320 px, with the desktop and without it, and playing on from 1. e4 e5

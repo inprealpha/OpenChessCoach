@@ -1,9 +1,9 @@
 // Imported Games and Engine Games, stored side by side in one table.
 import { randomUUID } from 'node:crypto';
 import { INITIAL_FEN, isValidFen, playLine, type Side } from '@chess-coach/shared/chess';
-import { makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, splitPgn, withPgnResult, type ParsedGame } from '@chess-coach/shared/pgn';
+import { makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, splitPgn, type ParsedGame } from '@chess-coach/shared/pgn';
 import { nextOpponent, OPPONENT_RATINGS, opponentName, scoreFor, type NextOpponent } from '@chess-coach/shared/opponent';
-import type { EngineGameRecord, GameDetail, GameSource, GameSummary, PgnResolution, PgnsImported, ResponseBody } from '@chess-coach/shared/protocol';
+import type { EngineGameRecord, GameDetail, GameSource, GameSummary, PgnsImported, ResponseBody } from '@chess-coach/shared/protocol';
 import { SAMPLE_GAME_PGN, SAMPLE_GAME_SIDE } from '@chess-coach/shared/sample-game';
 import { type Clock, iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
@@ -169,55 +169,19 @@ function insertRow(db: Db, clock: Clock, g: InsertGame): number {
   return Number(info.lastInsertRowid);
 }
 
-// The same moves can be played twice. Check known site IDs first, then matching
-// names and dates. Ask before saving a separate game or correcting a result.
-function matchingGame(db: Db, game: ParsedGame, playerSide: Side | undefined): ResponseBody<'games.importPgn'> | undefined {
+/** The saved copy of this game: the same site id, or the same moves and result with nothing that contradicts it. */
+function savedCopy(db: Db, game: ParsedGame): GameSummary | undefined {
   const key = siteIdentity(game.headers, 'pgn', '');
   const rows = all<GameRow>(db, `${SELECT}
     WHERE g.source IN ('pgn','lichess','chesscom') AND g.start_fen = ? AND g.moves = ? ORDER BY g.id`,
     game.startFen, game.moves.join(' '));
-  const possible = rows.flatMap((row) => {
+  const match = rows.find((row) => {
     const headers = pgnHeaders(row.pgn);
     const other = siteIdentity(headers, row.source, row.source_id);
-    if (key && other && key !== other) return [];
-    const compatible = !differentPlayersOrDate(headers, game.headers) && (!playerSide || row.player_side === playerSide);
-    return [{ row, linked: key && key === other, compatible }];
+    if (key && other) return key === other;
+    return row.result === game.result && !differentPlayersOrDate(headers, game.headers);
   });
-  const linked = possible.find((m) => m.linked);
-  const samePlayers = possible.filter((m) => m.compatible);
-  const matches = samePlayers.filter((m) => m.row.result === game.result);
-  const match = linked ?? matches[0] ?? samePlayers[0] ?? possible[0];
-  if (!match) return;
-  const summary = toSummary(match.row);
-  if ((linked && summary.result === game.result) || (!linked && matches.length === 1)) {
-    return { game: summary, duplicate: true };
-  }
-  const canCorrect = summary.result !== game.result && match.compatible && (linked !== undefined || samePlayers.length === 1);
-  return {
-    game: summary,
-    duplicate: true,
-    conflict: {
-      result: game.result,
-      canCorrect,
-      canSeparate: !linked,
-    },
-  };
-}
-
-/** Update only the result. Keep the original tags and annotations and verify the exact
- * starting position and moves still agree with the grades already saved. */
-export function correctResult(db: Db, gameId: number, result: string): GameSummary {
-  const row = gameRow(db, gameId);
-  try {
-    const pgn = withPgnResult(row.pgn, result);
-    const game = parseSinglePgn(pgn);
-    if (game.result !== result || game.startFen !== row.start_fen || game.moves.join(' ') !== row.moves) throw new PgnImportError();
-    db.prepare('UPDATE games SET pgn = ?, result = ? WHERE id = ?').run(pgn, result, gameId);
-  } catch (err) {
-    if (!(err instanceof PgnImportError)) throw err;
-    throw new AppError('invalid-pgn', 'The original PGN could not be corrected safely. The game is unchanged.');
-  }
-  return toSummary(gameRow(db, gameId));
+  return match && toSummary(match);
 }
 
 /** Reads one finished game, with errors written for the Player. */
@@ -239,14 +203,11 @@ function readFinished(pgn: string): ParsedGame {
   return game;
 }
 
-export function importPgn(db: Db, clock: Clock, pgn: string, playerSide: Side | undefined, resolution?: PgnResolution): ResponseBody<'games.importPgn'> {
+export function importPgn(db: Db, clock: Clock, pgn: string, playerSide: Side | undefined): ResponseBody<'games.importPgn'> {
   const game = readFinished(pgn);
   if (playerSide !== undefined && playerSide !== 'white' && playerSide !== 'black') throw new AppError('bad-request', 'Pick White or Black.');
-  const match = matchingGame(db, game, playerSide);
-  if (resolution && (!match || resolution.gameId !== match.game.id || resolution.previousResult !== match.game.result)) {
-    throw new AppError('needs-confirm', 'The saved game changed. Check the PGN and import it again.');
-  }
-  if (match && !(match.conflict?.canSeparate && resolution?.action === 'separate')) return match;
+  const saved = savedCopy(db, game);
+  if (saved) return { game: saved, duplicate: true };
   const side = playerSide ?? playersSide(playerNames(db), game.headers);
   if (!side) throw new AppError('needs-side', 'Which side did you play in this game?');
   return insertPasted(db, clock, pgn, game, side);
@@ -258,7 +219,7 @@ export const READ_AT_ONCE = 20;
 /**
  * Imports the finished games of a PGN that holds several, each as if pasted alone. Nothing is
  * imported while the Player still has to say which names are theirs. Pasting it again is safe: a
- * game already saved counts as a duplicate, and one that needs a decision is left to the Player.
+ * game already saved counts as a duplicate.
  */
 export async function importPgns(db: Db, clock: Clock, pgn: string, names: string[] | undefined, progress: (done: number, total: number) => void): Promise<ResponseBody<'games.importPgns'>> {
   const pgns = splitPgn(pgn);
@@ -279,7 +240,7 @@ export async function importPgns(db: Db, clock: Clock, pgn: string, names: strin
       leave(index, pgnHeaders(one), err.message);
     }
   }
-  const unknown = readable.filter((g) => !g.side && !matchingGame(db, g.game, undefined));
+  const unknown = readable.filter((g) => !g.side && !savedCopy(db, g.game));
   if (!names && unknown.length) {
     const asked = namesIn(unknown.map((g) => g.game.headers));
     if (asked.length) return { ask: { names: asked, known: readable.length - unknown.length } };
@@ -289,9 +250,7 @@ export async function importPgns(db: Db, clock: Clock, pgn: string, names: strin
       progress(i, readable.length);
       await breathe();
     }
-    const match = matchingGame(db, game, undefined);
-    if (match?.conflict) leave(index, game.headers, 'A saved game has the same moves but other details. Import this one on its own to compare them.');
-    else if (match) done.duplicates++;
+    if (savedCopy(db, game)) done.duplicates++;
     else if (side) {
       insertPasted(db, clock, one, game, side);
       done.imported++;

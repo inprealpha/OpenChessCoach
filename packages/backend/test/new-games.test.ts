@@ -341,34 +341,6 @@ it('works from chess.com’s monthly archives too', async () => {
   expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 2, count: 3 });
 });
 
-it('never undoes a result the Player corrected, nor lists that game twice or as new', async () => {
-  const pasted: Played = { id: 'pasted01', at: NOW - 2 * DAY };
-  const arrives: Played = { id: 'arrives1', at: NOW - DAY, moves: '1. d4 d5 2. c4 e6' };
-  const site = lichess([pasted, arrives]);
-  const app = await instance({ seed: 'empty', fetch: site.fetch });
-  const c = await client(app);
-  const correct = async (g: Played, result: string) => {
-    const pgn = line(g).pgn.replaceAll('1-0', result);
-    const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
-    return c.request('games.importPgn', { pgn, resolution: { gameId: game.id, action: 'correct', previousResult: game.result } });
-  };
-  const saved = () => rows<{ id: number; result: string }>(app, 'SELECT id, result FROM games ORDER BY played_at');
-
-  // One the Player pasted and corrected before the site is ever asked.
-  const { game } = await c.request('games.importPgn', { pgn: line(pasted).pgn, playerSide: 'white' });
-  await correct(pasted, '0-1');
-  link(app);
-  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 1, count: 1, games: [{ opponent: 'rival-arrives1', result: '1-0' }] });
-  expect(saved()).toMatchObject([{ id: game.id, result: '0-1' }, { result: '1-0' }]);
-
-  // One that arrived by itself and was corrected here; the site hands it over again next time.
-  await correct(arrives, '1/2-1/2');
-  app.clock.advance(5 * MINUTE);
-  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 0, count: 1, games: [{ result: '1/2-1/2' }] });
-  expect(exports(site)).toHaveLength(2);
-  expect(saved()).toMatchObject([{ id: game.id, result: '0-1' }, { result: '1/2-1/2' }]);
-});
-
 describe('the past year, for the Player’s rating', () => {
   const past = [{ id: 'ancient1', at: NOW - 400 * DAY }, { id: 'inayear1', at: NOW - 300 * DAY }, { id: 'inayear2', at: NOW - 60 * DAY }, { id: 'recent01', at: NOW - DAY }];
   const fetched = async (c: Awaited<ReturnType<typeof client>>) => expect.poll(async () => (await c.request('play.rating', {})).fetching).toBe(false);

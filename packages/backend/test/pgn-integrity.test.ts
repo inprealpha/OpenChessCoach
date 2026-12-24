@@ -1,7 +1,5 @@
 import { expect, it } from 'vitest';
-import type { PgnResolution } from '@chess-coach/shared/protocol';
-import { parseSinglePgn } from '@chess-coach/shared/pgn';
-import { client, instance, rows, reviewed } from './helpers.ts';
+import { client, instance, rows } from './helpers.ts';
 
 it.each(['lichess', 'chesscom'] as const)('recognises a %s game via its site id in either import order, preserving its saved id', async (site) => {
   const app = await instance({ seed: 'empty' });
@@ -21,25 +19,18 @@ it.each(['lichess', 'chesscom'] as const)('recognises a %s game via its site id 
   expect(rows(reverse, 'SELECT id FROM games')).toHaveLength(3);
 });
 
-it('repairs a wrong legacy winner in place only on confirmation, keeping grades and invalidating stale explanations', async () => {
+it('counts the same game once, and another game with the same moves as its own', async () => {
   const app = await instance({ seed: 'empty' });
   const c = await client(app);
-  const pgn = '[White "A"]\n[Result "0-1"]\n\n1. f3 e5 {Keep my comment} 2. g4 Qh4# 0-1';
-  const { game } = await c.request('games.importPgn', { pgn, playerSide: 'white' });
-  const gameId = game.id;
-  const review = await reviewed(c, gameId);
-  // A record from a previous build, with a decisive board and the opposite winner.
-  app.app.db.prepare("UPDATE games SET result='1-0', pgn=? WHERE id=?").run(pgn.replaceAll('0-1', '1-0'), gameId);
-  const pending = await c.request('games.importPgn', { pgn });
-  expect(pending.conflict).toMatchObject({ canCorrect: true, result: '0-1' });
-  expect((await c.request('games.get', { gameId })).result).toBe('1-0');
-  const resolution: PgnResolution = { gameId, action: 'correct', previousResult: '1-0' };
-  expect(await c.request('games.importPgn', { pgn, resolution })).toMatchObject({ corrected: true, game: { id: gameId, result: '0-1', hasReview: true } });
-  const corrected = await c.request('games.get', { gameId });
-  expect(corrected.pgn).toContain('Keep my comment');
-  expect(parseSinglePgn(corrected.pgn).result).toBe('0-1');
-  const saved = (await c.request('review.get', { gameId })).review!;
-  expect(saved).toMatchObject({ overview: null, result: '0-1', commentaryPending: true });
-  expect(saved.moves).toEqual(review.moves);
-  await expect(c.request('games.importPgn', { pgn, resolution })).rejects.toMatchObject({ code: 'needs-confirm' });
+  const pgn = (white: string, black: string, result: string, more = '') => `[White "${white}"]\n[Black "${black}"]\n${more}\n1. d4 d5 2. c4 e6 ${result}`;
+  const paste = (text: string) => c.request('games.importPgn', { pgn: text, playerSide: 'white' });
+  const { game } = await paste(pgn('Alex', 'Sam', '1-0', '[Date "2026.01.02"]\n'));
+  // Told less, or with a comment: still that game.
+  expect(await paste(pgn('Alex', 'Sam', '1-0'))).toMatchObject({ duplicate: true, game: { id: game.id } });
+  expect(await paste('1. d4 {Queen’s Gambit} d5 2. c4 e6 1-0')).toMatchObject({ duplicate: true, game: { id: game.id } });
+  // Another opponent, another day or another result: another game, and the first stays as it was.
+  expect(await paste(pgn('Alex', 'Kim', '1-0'))).toMatchObject({ duplicate: false });
+  expect(await paste(pgn('Alex', 'Sam', '1-0', '[Date "2026.01.03"]\n'))).toMatchObject({ duplicate: false });
+  expect(await paste(pgn('Alex', 'Sam', '0-1', '[Date "2026.01.02"]\n'))).toMatchObject({ duplicate: false });
+  expect(rows<{ result: string }>(app, 'SELECT result FROM games ORDER BY id').map((g) => g.result)).toEqual(['1-0', '1-0', '1-0', '0-1']);
 });

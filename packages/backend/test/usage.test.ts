@@ -1,4 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import { practiceDay } from '@chess-coach/shared/second-chance';
 import type { DayOfUse } from '@chess-coach/shared/usage';
 import { serveLocally, type LocalService } from '../../../scripts/usage-service/local.ts';
 import { handlers } from '../src/handlers/index.ts';
@@ -118,6 +120,28 @@ it('has everything deleted when the Player stops, also when the service is away 
   expect(days()[0]!.id).not.toBe(id);
 });
 
+it('counts the Coach’s answers in a Lesson, and those the Player went on without', async () => {
+  const { app, c, days, usage } = await shared();
+  await c.request('usage.share', { share: true });
+  const turn = { fen: INITIAL_FEN, recentMoves: [], playerSide: 'white' as const, moveUci: 'e2e4', lesson: { lessonId: 'fork', opening: 'Forks', notes: '', popularity: [], isLessonMove: true } };
+  await c.request('coach.ask', { job: 'lesson-turn', ...turn });
+  const waits = vi.spyOn(app.app.context.coach, 'ask').mockImplementation(() => new Promise(() => {}));
+  // The first request of a new connection, so its id is 1.
+  for (const job of ['lesson-turn', 'why'] as const) {
+    const other = await client(app);
+    const left = other.request('coach.ask', { job, ...turn });
+    left.catch(() => undefined);
+    await expect.poll(() => waits.mock.calls.length).toBeGreaterThan(0);
+    waits.mockClear();
+    expect(await other.request('coach.cancel', { requestId: '1' })).toEqual({ cancelled: true });
+    await expect(left).rejects.toMatchObject({ code: 'cancelled' });
+  }
+  await usage.send();
+  expect(days()[0]!.counts).toMatchObject({ lessonWords: 2, lessonWordsLeft: 1, questions: 0 });
+  app.clock.advance(DAY);
+  expect(usage.day(practiceDay(app.clock.now().getTime()), 'x').counts).toMatchObject({ lessonWords: 0, lessonWordsLeft: 0 });
+});
+
 it('says the Coach is off when the app was started without one, whatever is saved', async () => {
   const app = await instance({ coachPort: new CoachRouter({ providers: {}, initial: 'off', lockedOff: true }) });
   const { today } = await (await client(app)).request('usage.get', {});
@@ -134,4 +158,23 @@ it('counts a request that failed because of a fault, not one that was refused', 
   await c.request('usage.share', { share: true });
   await usage.send();
   expect(days()[0]!.failed).toEqual({ 'profile.get': 1 });
+});
+
+it('leaves a request alone that the closing app cuts off', async () => {
+  const { app: i, c } = await shared();
+  let started!: () => void;
+  const running = new Promise<void>((resolve) => { started = resolve; });
+  let fail!: (err: Error) => void;
+  const cut = vi.spyOn(handlers, 'profile.get').mockImplementation(() => new Promise((_, reject) => { fail = reject; started(); }));
+  const faults: unknown[] = [];
+  const onFault = (err: unknown) => void faults.push(err);
+  process.on('unhandledRejection', onFault);
+  void c.request('profile.get', {}).catch(() => undefined);
+  await running;
+  await i.app.close();
+  fail(new Error('The Engine stopped.'));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  process.off('unhandledRejection', onFault);
+  cut.mockRestore();
+  expect(faults).toEqual([]);
 });

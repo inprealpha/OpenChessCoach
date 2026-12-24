@@ -73,8 +73,8 @@ Who a Lesson is for: beginner or intermediate. Not the Player's own level (begin
 _Avoid_: Difficulty, stage
 
 **Learning goal**:
-What a Lesson teaches, in one or two sentences on what the Player can do afterwards. The Lesson's aim, not a Goal, which is the Player's own.
-_Avoid_: Objective
+What a Lesson teaches, in one or two sentences on what the Player can do afterwards.
+_Avoid_: Objective, target
 
 **Prior knowledge**:
 The Lessons a Player should know before a Lesson. It decides the order of the suggestions; it never locks a Lesson.
@@ -108,7 +108,7 @@ Among moves that are equally sound, the one players of the opponent's level most
 _Avoid_: Trappy move, practical chance
 
 **Player Profile**:
-A structured, terse record of the Player's current level, how often they go wrong, Goals and Lesson progress, which the Coach consults only as far as the task needs.
+A structured, terse record of the Player's current level, how often they go wrong and Lesson progress, which the Coach consults only as far as the task needs.
 _Avoid_: Memory, weakness profile, player model
 
 **Wish**:
@@ -118,7 +118,3 @@ _Avoid_: Teaching style, learning preference
 **Play question**:
 Something a Player wonders about their own play across their games ("Am I worse with Black?"), which the desktop answers by counting them. The answer starts from what is typical and is never stored.
 _Avoid_: Insight, statistic, weakness report
-
-**Goal**:
-Something the Player has said they want to achieve, such as learning a particular opening.
-_Avoid_: Objective, target

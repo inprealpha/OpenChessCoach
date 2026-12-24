@@ -32,7 +32,6 @@ const RECENT_PLIES = 16;
 const MAX_QUESTION = 400;
 const MAX_SUMMARY = 600;
 const MAX_NOTES = 700;
-const MAX_PROFILE_ITEMS = 3;
 /**
  * Longest Lesson learning goal and key idea (ADR 0012). The Lesson data check holds the data to them,
  * and the brief never trims them, so the largest brief still fits its budget (ADR 0004).
@@ -71,7 +70,7 @@ export interface BriefCandidate {
  */
 export interface Brief {
   job: CoachJob;
-  /** Who the explanation is pitched at: the Player Profile's level, or a game's rating's band (#33). */
+  /** Who the explanation is pitched at, from the Player Profile. */
   level: PlayerLevel;
   rating?: number;
   playerSide?: Side;
@@ -115,13 +114,12 @@ export interface Brief {
   lesson?: { opening: string; notes: string; popularity: string; isLessonMove?: false };
   /**
    * During a Lesson, on every Coach call: the Lesson, its learning goal and the current part's key
-   * idea, so the Coach stays on the Lesson's point (ADR 0012). The Lesson's aim, never an Engine fact,
-   * and not the Player's Goals (`profile.goals`). A Lesson turn leaves the name out: `lesson.opening`
-   * already gives it. A Lesson turn that keeps the answer back leaves the key idea out too: it can
-   * all but name the Lesson's move, and a Hint is the place for a nudge.
+   * idea, so the Coach stays on the Lesson's point (ADR 0012). The Lesson's aim, never an Engine fact.
+   * A Lesson turn leaves the name out: `lesson.opening` already gives it. A Lesson turn that keeps
+   * the answer back leaves the key idea out too: it can all but name the Lesson's move, and a Hint is
+   * the place for a nudge.
    */
   focus?: { lesson?: string; learningGoal: string; keyIdea?: string };
-  profile?: { goals: string[] };
   /** How the Player asked to be taught, in their own words, oldest first (ADR 0031). */
   wishes?: string[];
   /** With wishes: the opening the game came from. */
@@ -196,7 +194,7 @@ export function assertBriefWithinBudget(brief: Brief): void {
 
 export interface BriefInput {
   ask: CoachAsk;
-  profile: Pick<PlayerProfile, 'level' | 'rating' | 'goals'>;
+  profile: Pick<PlayerProfile, 'level' | 'rating'>;
   wishes?: readonly string[];
   summary?: string;
 }
@@ -239,14 +237,12 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
   for (const c of candidates) if (tempting.some((t) => t.uci === c.uci)) c.tempting = true;
   const unlisted = tempting.filter((t) => t.uci !== ask.move?.uci && !candidates.some((c) => c.uci === t.uci));
   const temptingOthers = briefCandidates(ask.fen, unlisted, unlisted.length, (t) => explained(ask.fen, t.uci, t.pv.slice(1), t.score, { moves: hideMoves }), ask.candidates[0]);
-  const rating = ask.pitch?.rating ?? profile.rating;
   const brief: Brief = {
     job: ask.job,
-    // A game's own rating, when the Player Profile asks for it and the game has one (#33).
-    level: ask.pitch?.level ?? profile.level,
-    ...(rating ? { rating } : {}),
+    level: profile.level,
+    ...(profile.rating ? { rating: profile.rating } : {}),
     ...(ask.playerSide ? { playerSide: ask.playerSide } : {}),
-    ...(ask.pitch?.ownGame === false ? { ownGame: false as const } : {}),
+    ...(ask.ownGame === false ? { ownGame: false as const } : {}),
     sideToMove: turnOf(ask.fen),
     fen: ask.fen,
     recentMoves: formatRecent(ask.recentMoves, ask.fen),
@@ -342,8 +338,6 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     };
   }
   if (ask.game) brief.game = gameBrief(ask.game, ask.playerSide ?? 'white');
-  const slice = profileSlice(profile, ask.opening ?? ask.lesson?.opening);
-  if (slice) brief.profile = slice;
   if (wishes?.length && WISH_JOBS.includes(ask.job)) {
     brief.wishes = [...wishes];
     if (ask.openingName) brief.opening = clip(ask.openingName, MAX_LESSON_NAME);
@@ -589,27 +583,6 @@ function formatRecent(moves: readonly string[], fen: string): string {
   return parts.join(' ');
 }
 
-/** The parts of the Player Profile that match this opening or theme, and nothing else (ADR 0004). */
-export function profileSlice(
-  profile: Pick<PlayerProfile, 'goals'>,
-  topic: string | undefined,
-): Brief['profile'] | undefined {
-  if (!topic) return undefined;
-  const words = keywords(topic);
-  const matches = (text: string) => keywords(text).some((w) => words.includes(w));
-  const goals = profile.goals.filter(matches).slice(0, MAX_PROFILE_ITEMS).map((g) => clip(g, 100));
-  return goals.length ? { goals } : undefined;
-}
-
-const STOP_WORDS = new Set(['the', 'game', 'defence', 'defense', 'opening', 'system', 'variation', 'learn', 'with', 'and', 'for', 'play', 'better', 'get', 'my', 'a', 'an', 'of', 'to', 'in']);
-
-function keywords(text: string): string[] {
-  return text
-    .toLowerCase()
-    .split(/[^a-z0-9-]+/)
-    .filter((w) => w.length > 2 && !STOP_WORDS.has(w));
-}
-
 function clip(text: string, max: number): string {
   // Never cut a pair of UTF-16 code units in half (an emoji, say): half a pair is not text.
   return text.length <= max ? text : `${text.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '')}…`;
@@ -634,7 +607,6 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   (b) => { b.recentMoves = b.recentMoves.split(' ').slice(-12).join(' '); },
   (b) => { if (b.board) b.board = b.board.slice(0, 3); },
   (b) => { if (b.question) b.question = clip(b.question, 200); },
-  (b) => { delete b.profile; },
   (b) => { delete b.summary; },
   (b) => { delete b.tempting; },
   // Last, the facts on the key moves themselves.

@@ -299,6 +299,8 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device): void 
       .catch((err: unknown) => {
         if (err instanceof AppError) send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: err.code, message: err.message });
         else {
+          // Cut off because the app is closing: no fault, and the database may be closed by now.
+          if (context.stopping.aborted) return;
           countToday(context.db, context.clock, `failed:${type}`);
           context.log(`Request ${type} failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
           send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: 'internal', message: 'Something went wrong on the desktop.' });
@@ -343,7 +345,7 @@ async function handleHttp(context: AppContext, options: AppOptions, req: Incomin
       const result = context.pairing.pair(String(body.code ?? ''), name);
       context.log(`Paired a new device (${name}).`);
       // A screen showing the QR code, such as first run's phone step, says when the phone has paired.
-      context.broadcast({ kind: 'device-paired', phone: phoneStatus(context.db, context.clock) });
+      context.broadcast({ kind: 'device-paired', phone: phoneStatus(context.db) });
       json(res, 200, result);
     } catch (err) {
       if (err instanceof PairingRefused) json(res, 401, { error: err.message });

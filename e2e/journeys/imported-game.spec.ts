@@ -479,9 +479,10 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   const summary = await openSummary(paired);
   const moments = summary.getByRole('listitem');
   const count = await moments.count();
-  expect(count).toBeGreaterThanOrEqual(3);
-  expect(count).toBeLessThanOrEqual(5);
-  for (let i = 0; i < count; i++) await expect(moments.nth(i)).toContainText(/Inaccuracy|Mistake|Blunder/);
+  // Its two Mistakes; its two Inaccuracies are marked in the moves alone.
+  expect(count).toBe(2);
+  for (let i = 0; i < count; i++) await expect(moments.nth(i)).toContainText('Mistake');
+  await expect(listed(paired, /^18\. d5, Inaccuracy/)).toHaveCount(1);
 
   const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
   expect(calls.filter((c) => c.job === 'review-moment')).toHaveLength(count);
@@ -503,9 +504,10 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   await moments.first().getByRole('button').click();
   await expect(summary).toHaveCount(0);
   await expect(paired.getByRole('heading', { name: 'Key moment' })).toBeVisible();
-  // The open moment gives each move one number: what it leaves the Player with.
+  // One number for the move played and one for the best: the table has the rest.
   await expect(comparison).toContainText(/Mistake\s*35%/);
   await expect(comparison).not.toContainText('→');
+  await paired.getByRole('button', { name: 'Compare moves', exact: true }).click();
   await expect(comparison.getByRole('button', { name: 'Try axb4, best move' })).toBeVisible();
   await expect(compared.first()).toHaveAccessibleName(/^Try 11\. axb4, best\./);
   await expect(compared.filter({ hasText: 'Ng5' })).toContainText('44%');
@@ -529,7 +531,7 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   // graded 12. Bg5 (-3.88), not the next search's, one ply deeper.
   await expect(listed(paired, /^12\. Bg5,/)).toHaveAccessibleName('12. Bg5, Mistake, White’s winning chances: 19%');
   await listed(paired, /^12\. Bg5,/).click();
-  await expect(comparison).toContainText(/Mistake\s*19%/);
+  await expect(comparison).toContainText(/12\. Bg5\?\s*Mistake\s*19%/);
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
   await expect(paired.getByLabel('Coach conversation')).toContainText('Before it, White’s winning chances: 35%. After it, White’s winning chances: 19%.');
@@ -537,7 +539,7 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   // Reopen: the saved Review comes back on its costliest key moment with no Coach call and no Engine run.
   const asked = (await app.rows('coach_calls')).length;
   await paired.reload();
-  await expect(comparison).toContainText(/Mistake\s*19%/);
+  await expect(comparison).toContainText(/12\. Bg5\?\s*Mistake\s*19%/);
   await expect((await openSummary(paired)).getByRole('listitem')).toHaveCount(count);
   expect(await app.rows('coach_calls')).toHaveLength(asked);
   expect((await app.rows('graded_moves')).length).toBe(48);
@@ -563,7 +565,7 @@ test.describe('a Review’s overview', () => {
 
     // Every move the overview names is a link to its place in the game, the opponent's too.
     const links = summary.getByRole('button', { name: /^Go to move / });
-    await expect(links).toHaveText(['9… d5', '11. Bxf7+', '12. Bg5', '18. d5', '24. Bxc5']);
+    await expect(links).toHaveText(['9… d5', '11. Bxf7+', '12. Bg5']);
     const board = paired.getByRole('group', { name: 'Review board' });
     await summary.getByRole('button', { name: 'Go to move 9… d5, Best' }).click();
     await expect(board.getByRole('img', { name: 'Best on d5' })).toBeVisible();
@@ -580,7 +582,7 @@ test.describe('a Review’s overview', () => {
     await reviewReady(paired);
     await paired.getByRole('button', { name: 'First position' }).click();
     await expect(paired.getByRole('region', { name: 'Game summary' })).toHaveText(text ?? '');
-    await expect(paired.getByRole('region', { name: 'Game summary' }).getByRole('button', { name: /^Go to move / })).toHaveCount(5);
+    await expect(paired.getByRole('region', { name: 'Game summary' }).getByRole('button', { name: /^Go to move / })).toHaveCount(3);
     expect(await app.rows('coach_calls')).toHaveLength(calls.length);
   });
 });
@@ -673,7 +675,9 @@ test('a Review of a game the Player had as Black names Black’s Winning Chances
   app.app.db.prepare(`UPDATE games SET player_side = 'black'`).run();
   await paired.goto(`${app.url}/#/review/1`);
   await paired.getByRole('button', { name: 'Start the Review' }).click();
-  await reviewReady(paired);
+  // Black made no Mistake or Blunder, so it opens on its summary, at the start of the game.
+  await expect(paired.getByRole('region', { name: 'Game summary' })).toContainText('A clean game', { timeout: 90_000 });
+  await listed(paired, /^16… Nc6,/).click();
   await expect(paired.locator('main')).toContainText('Black chances');
   await expect(paired.locator('main')).not.toContainText('White chances');
   await expect(listed(paired, /^11\. Bxf7\+,/)).toHaveAccessibleName('11. Bxf7+, Mistake, Black’s winning chances: 65%');
@@ -822,7 +826,7 @@ test('a game set up from a position numbers its moves from that position', async
 });
 
 test('a Review with no key moments says so in a way that fits how the game ended', async ({ paired, app }) => {
-  // The Player was White, played the Engine's moves and resigned early: no Inaccuracy or worse.
+  // The Player was White, played the Engine's moves and resigned early: no Mistake or Blunder.
   await paired.goto(`${app.url}/#/games`);
   await paired.getByLabel('PGN', { exact: true }).fill('[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n\n1. e4 e5 2. Nf3 Nc6 0-1');
   await paired.getByRole('button', { name: 'Import PGN' }).click();

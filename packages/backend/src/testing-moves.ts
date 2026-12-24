@@ -11,10 +11,11 @@ import { movePoints } from '@chess-coach/shared/second-chance-why';
 import { answersOf, hardest, MIN_WRONG, RARE, soundMoves, type Answers, type SoundMove, type TestedMove, type TestingMove } from '@chess-coach/shared/testing-move';
 import { one, type Db } from './db.ts';
 import { AppError } from './errors.ts';
-import { gamePitch, gameRatings } from './game-pitch.ts';
+import { gameRatings } from './game-record.ts';
 import { getGame } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
 import { getReview } from './reviews.ts';
+import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
 
 /** How many of the opponent's likeliest answers the Player's own next move is looked at after. */
@@ -99,7 +100,6 @@ export async function findTestingMove(app: Desktop, game: GameDetail, moves: rea
 /** What players of both sides' levels do in the positions of one game. */
 class People {
   private readonly rating: number;
-  private readonly opponent: number;
   private readonly guesses = new Map<string, { uci: string; share: number }[]>();
   private readonly seen = new Map<string, Analysis>();
   private readonly app: Desktop;
@@ -108,9 +108,7 @@ class People {
   constructor(app: Desktop, game: GameDetail) {
     this.app = app;
     this.game = game;
-    const { maia } = gamePitch(app.db, game);
-    this.rating = maia.rating ?? gameRatings(game)[game.playerSide] ?? DEFAULT_RATING;
-    this.opponent = maia.opponentRating ?? this.rating;
+    this.rating = knownPlayerMaiaRating(app.db) ?? gameRatings(game)[game.playerSide] ?? DEFAULT_RATING;
   }
 
   /** Whether enough players go wrong after `uci` for it to be a testing move; undefined without Maia-3. */
@@ -155,8 +153,7 @@ class People {
     const key = moves.join(' ');
     const known = this.guesses.get(key);
     if (known) return known;
-    const [rating, opponentRating] = line.length % 2 ? [this.opponent, this.rating] : [this.rating, this.opponent];
-    const guess = await this.app.temptingMoves.suggestMaia({ startFen: this.game.startFen, moves, rating, opponentRating, signal: this.app.stopping });
+    const guess = await this.app.temptingMoves.suggestMaia({ startFen: this.game.startFen, moves, rating: this.rating, signal: this.app.stopping });
     if (!guess?.probabilities) return undefined;
     const usual = [...guess.probabilities].map(([uci, share]) => ({ uci, share })).filter((r) => r.share >= RARE).sort((a, b) => b.share - a.share);
     this.guesses.set(key, usual);

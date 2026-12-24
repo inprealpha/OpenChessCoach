@@ -34,7 +34,7 @@ the AGPL asks, is at <https://github.com/inprealpha/OpenChessCoach>, and the app
 
 ## Chess pieces
 
-The app's knight icon, the welcome page and sample puzzle images use the **cburnett** pieces by
+The app's knight icon and the welcome page use the **cburnett** pieces by
 Colin M.L. Burnett, as distributed with Lichess (<https://github.com/lichess-org/lila>),
 licensed GPL-2.0-or-later.
 

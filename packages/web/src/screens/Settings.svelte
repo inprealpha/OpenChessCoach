@@ -21,7 +21,7 @@
   import { usage } from '../lib/usage.svelte.ts';
 
   /** A card on this screen, where the outcome of a change made in it is shown. */
-  type Card = 'pairing' | 'tunnel' | 'live' | 'provider' | 'quality' | 'usage' | 'wishes';
+  type Card = 'pairing' | 'tunnel' | 'provider' | 'quality' | 'usage' | 'wishes';
 
   let settings = $state<Settings | null>(null);
   let predictions = $state<TemptingMovesStatus | null>(null);
@@ -313,19 +313,6 @@
         </section>
       {/if}
 
-      <section class="card" aria-label="Live Coaching">
-        <h2>Live Coaching</h2>
-        <label class="check">
-          <input
-            type="checkbox"
-            checked={settings.liveCoachingDefault}
-            onchange={(e) => update('live', { liveCoachingDefault: (e.currentTarget as HTMLInputElement).checked })}
-          />
-          Live Coaching on by default in Engine Games
-        </label>
-        <p class="muted small">After a Mistake or Blunder you can take the move back.{settings.coachProvider === 'off' ? ' With the Coach off, the Engine says what it allows.' : ''}</p>
-        {@render said('live')}
-      </section>
       {#if usage.sharing?.available}
         <section class="card" aria-label="Help make the app better">
           <h2>Help make the app better</h2>

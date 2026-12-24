@@ -6,7 +6,7 @@ import type { GameSource, PlayQuestionAnswer } from '@chess-coach/shared/protoco
 import type { Side } from '@chess-coach/shared/chess';
 import { all, one, type Db } from './db.ts';
 import { AppError } from './errors.ts';
-import { gameRatings, ownersGame, pgnHeaders } from './game-pitch.ts';
+import { gameRatings, ownersGame, pgnHeaders } from './game-record.ts';
 import { getGame, headerDate } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
 import { getProfile } from './profile.ts';

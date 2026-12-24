@@ -127,7 +127,8 @@ defaults below. In the Scoresheet give the selected move and its alternatives ro
 | --- | --- | --- |
 | Review overview | In **Game summary**, with the key moments. It opens by itself at the game's first position | One moment at a time, the whole game one tap away |
 | Key moment | The open one explained, with one number for each move: the Winning Chances it leaves; in the summary one line each: move, Move Grade, what changed ("48% → 35%") | One moment at a time, and no two numbers for one position |
-| Better moves | The best one as a move button; the others in **Compare moves** | The fix, then the choices |
+| Better moves | The best one as a move button; the others behind **Compare moves**, closed on every screen until the Player opens it, then open for the rest of the visit | The fix, then the choices |
+| One thing more at a key moment | At most one line under the better move (ADR 0030) | Why it failed and what was better come first |
 | Questions for the Player's own key moment | Behind "Questions to ask about this move" | A prompt, not a form |
 | Evaluations (+0.65) | Show beside Board lines. In Compare moves, choose Pawns | Keep Winning Chances first |
 | Engine lines | Show the top line on the Board and the others behind More lines | Keep the first move in sight |
@@ -151,14 +152,15 @@ games, ADR 0003; it is the wrong place for this.)
 - **A label never repeats inside its value.** "Black's winning chances: 68%" is a label and a value;
   inside a sentence it is "68%". This holds for the Coach's text too: what the Coach brief gives the
   Coach is a value, not a label.
-- **Explain the change.** Keep the before and after percentages together. Use the paragraph to
-  explain the move's consequence. A comparison row gives the result for that particular line.
-- **A question to take along, once.** Where the app's own reason has a question that fits it, "Before
-  a move like this, ask: What is this piece guarding?" stands under it, once in a game for each kind, at the mistake
-  that cost most.
+- **One number for each move.** In an open moment the move played and the best move each have their own
+  Winning Chances, once. The best move's number is what the position was worth, so no "before" stands
+  beside it. A summary row, with no best move in it, keeps both ("48% → 35%").
+- **One explanation at a time.** The app's own reason is there at once. The Coach's words take its
+  place, and the place of what the app says about the better move (ADR 0021).
 - **Say the move a question is about.** The Ask box's placeholder names it: "Ask why about 11.
   Bxf7+". On the Player's own Mistake or Blunder in a Review it starts their sentence instead, "I
-  played 11. Bxf7+ because…" ("I played it because…" on a phone, under the move's name): what they
+  played 11. Bxf7+ because…" ("I played it because…" on a phone, under the move's name), and so it
+  does under "What was your idea with Bxf7+?" when a second chance is over: what they
   were thinking is the one thing only they can tell the Coach. Any other question still works,
   nothing waits for an answer, and once they have asked about the move the plain placeholder is back.
 - **No internal names on screen.** No Puzzle ids, no "level 1", no model names where a plain word
@@ -220,7 +222,8 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
 ## Navigation and the main menu
 
 - Lead with one position to play: the unfinished Engine Game, a second chance that is due, or the
-  next Lesson. The diagram links to where play resumes.
+  next Lesson. The diagram links to where play resumes. Once the card shows a Lesson or a game it stays that way while
+  the menu is open: nothing changes under a finger about to press.
 - Under it, one ruled row for each thing to do: **Second chances**, **Lessons**, **Puzzles**, **Play a
   game** and **Your games**. Never a row that only opens another list. Each says in one line what is
   waiting there (how many positions today, the next Lesson's name), and doesn't repeat the card above: while
@@ -237,7 +240,7 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
 - The standard header links to Board, Player Profile and Settings. On a desktop it also names the
   same five places as the main menu, with a line under the current one. The Scoresheet
   has the same header, and puts the game's name over its moves. **Review options** holds the
-  summary, Switch sides and Auto reply on both layouts, plus Flip board, Show threat, Lessons,
+  summary and Switch sides on both layouts, plus Flip board, Show threat, Lessons,
   Board, Settings, Player Profile and Main menu on a phone.
 
 - **Lists are ruled, not boxed.** A 2 px ink rule under a section's heading, hairlines between its
@@ -250,7 +253,7 @@ the Player asks (Threat, a hovered Engine line, a Why Question).
 Ask where the Player plays before anything else: their own games are the best thing the app has to
 show. The username gives the rating, and the rating gives the level, so a Player with an account
 answers one question. **I don’t play online** leads to the levels, with the first Lesson and both ways
-to start under them and the optional Goals below. A desktop with no phone paired asks for the phone
+to start under them. A desktop with no phone paired asks for the phone
 last, and says there what came of the username. Both buttons of a question stay in the first screen
 of a phone in Safari, down to 320 × 568.
 
@@ -268,8 +271,8 @@ first key moment. With no moments, start at the game's initial position, on its 
   game's last position, which says which game this is. The card that starts the
   Review stands where the explanation will be, on a phone under the board, in the first screen. While the Review is made, that
   card says how far it is and streams what the Coach writes.
-- **Game summary.** The Coach's overview, then the key moments as one-line rows, then **Switch
-  sides**. A phone adds every move of the game. It shows at the game's first position, and from
+- **Game summary.** The Coach's overview, then the key moments as one-line rows, the
+  hardest move the Player got right where there is one, then **Switch sides**. A phone adds every move of the game. It shows at the game's first position, and from
   **Review options** at any move, over the same board; picking a move goes there. Name it
   **Summary and all moves** on a phone.
 - **Switch sides.** The opponent's reply to the key moment being read, answered on a board of its own.
@@ -337,6 +340,7 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
 - Once the game has its Review, end with what the Coach wrote about the move, not a second explanation.
 - Say on the main menu how many positions are waiting today. When none are, say when the next one comes back. No streaks, points or reminders.
   Then list where to go next in ruled rows, as the main menu does.
+- Say how it works on the first five positions, then stop. After that the screen has the question, the board and what the Player did.
 
 ### Lesson
 

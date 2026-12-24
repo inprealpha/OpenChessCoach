@@ -5,10 +5,15 @@
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { overviewSegments, RAN_OUT_WINNING, ranOutWinning } from '@chess-coach/shared/overview';
+  import { negateScore } from '@chess-coach/shared/grader';
   import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
   import type { GameDetail, HeldMove, Review } from '@chess-coach/shared/protocol';
+  import { leftToTake, repliesTo } from '@chess-coach/shared/second-chance-why';
   import CoachWriting from '../components/CoachWriting.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
+  import { habitCount, practisesHabit } from '../lib/habit.ts';
+  import { profile } from '../lib/profile.svelte.ts';
+  import { store } from '../lib/storage.ts';
   import { chances, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
 
@@ -36,6 +41,18 @@
     const segments = overviewSegments(o.text, o.moves);
     const linked = new Set(segments.flatMap((p) => (p.move ? [p.move.ply] : [])));
     return { segments, unlinked: o.moves.filter((m) => !linked.has(m.ply)) };
+  });
+
+  let rating = $state<number | null>(null);
+  void store.get<number | null>('opponentScaleRating').then((r) => (rating = r ?? null), () => undefined);
+  /** How many of the key moments left something to take (ADR 0034): the list right above it. */
+  const habit = $derived.by(() => {
+    if (!practisesHabit(rating, profile.level)) return '';
+    const left = review.moments.filter((m) => {
+      const move = review.moves[m.ply - 1];
+      return move && leftToTake(move.fenBefore, move.uci, { pv: repliesTo(review.moves, m.ply), score: negateScore(move.playedScore) });
+    });
+    return habitCount(left.length, review.moments.length, true);
   });
 
   const heldMove = $derived(held && review.moves[held.ply - 1]);
@@ -89,6 +106,7 @@
         </li>
       {/each}
     </ol>
+    {#if habit}<p>{habit}</p>{/if}
   {:else if !onwin}
     <p>{none}</p>
   {/if}

@@ -531,6 +531,15 @@ const ENDINGS = [
     headline: 'Draw by threefold repetition.',
     summary: '4 moves · 1 Blunder, 2 Mistakes, 1 Inaccuracy',
   },
+  {
+    // 2. Ba6 Nxa6 3. Qg4 Bxg4: a bishop and a queen left to take, which the card counts (ADR 0034).
+    moves: ['e2e4', 'd7d5', 'f1a6', 'b8a6', 'd1g4', 'c8g4'],
+    playerGrades: ['Inaccuracy', 'Blunder', 'Mistake'],
+    resign: true,
+    headline: 'The Engine won by resignation.',
+    summary: '3 moves · 1 Blunder, 1 Mistake, 1 Inaccuracy',
+    habit: 'Both of your mistakes left something to take.',
+  },
 ] as const;
 
 /** How the end-of-game card's text is set: the app's fonts, a wider one, and the wider one with the result and the summary forced onto two lines each. */
@@ -571,6 +580,7 @@ for (const [width, height] of [[390, 664], [402, 714], [440, 790], [390, 844]] a
         for (const part of [
           status.getByText(ending.headline),
           status.getByText(ending.summary),
+          ...('habit' in ending ? [status.getByText(ending.habit)] : []),
           card.getByRole('link', { name: 'Review this game' }),
           card.getByRole('button', { name: 'New game' }),
         ]) {
@@ -1319,7 +1329,20 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByText(/Ba6 puts/)).toBeHidden();
   });
 
+  test('a Review’s summary counts the key moments that left something to take', async ({ paired, app }) => {
+    // 2. Ba6 Nxa6 3. Qg4 Bxg4.
+    await putGameOnDevice(paired, app.url, 'white', ['e2e4', 'd7d5', 'f1a6', 'b8a6', 'd1g4', 'c8g4', 'b1c3', 'd5d4'], ['Best', undefined, 'Blunder', undefined, 'Mistake', undefined, 'Good']);
+    await resign(paired);
+    await paired.getByRole('link', { name: 'Review this game' }).click();
+    await paired.getByRole('button', { name: 'Start the Review' }).click();
+    await paired.getByRole('button', { name: /^Game summary/ }).first().click();
+    await expect(paired.getByRole('region', { name: 'Game summary' }).getByText('Both left something to take.')).toBeVisible();
+  });
+
   test('a Blunder taken back still counts after the game, and comes back in Second chances', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/engine-game`);
+    // The habit asked for before the game (ADR 0034) is counted after it.
+    await expect(paired.getByText('Before you let go of a piece: what can they take?')).toBeVisible();
     await startGame(paired, app.url);
     await moveAndWaitForReply(paired, 'e2e4', 2);
     await blunder(paired);
@@ -1327,6 +1350,7 @@ test.describe('Live Coaching', () => {
     await moveAndWaitForReply(paired, 'e4d5', 4);
     await resign(paired);
     await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('2 moves · 1 Blunder (taken back)');
+    await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Your mistake left something to take.');
     await paired.goto(`${app.url}/#/second-chances`);
     await expect.poll(async () => (await app.rows<{ data: string }>('second_chances')).map((c) => (JSON.parse(c.data) as { uci: string }).uci)).toContain('f1a6');
   });

@@ -19,7 +19,7 @@
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentFor, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import type { EngineGameRecord } from '@chess-coach/shared/protocol';
   import { analysisAfter } from '@chess-coach/shared/quick-look';
-  import { movePoints, whyFails } from '@chess-coach/shared/second-chance-why';
+  import { leftToTake, movePoints, whyFails } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
@@ -37,6 +37,7 @@
   import { punishingArrow, threatArrows, type BoardArrow } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
   import { analyse, analyseForCoach, engineStatus, gradeInPlay, threat } from '../lib/engine/engine.svelte.ts';
+  import { HABIT, habitCount, practisesHabit } from '../lib/habit.ts';
   import { localHint } from '../lib/lesson-clue.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
@@ -604,9 +605,32 @@
   /** The question already asked about a Blunder, in this game. */
   const lookAt = (m: PlayedMove) => game?.looks?.findLast((l) => l.position === m.fenBefore && l.uci === m.uci);
 
-  /** The Move Grades of the moves taken back, unless the same move was played again and kept. */
+  /** The moves taken back, unless the same move was played again and kept. */
   const takenBack = $derived((game?.looks ?? []).flatMap((l) =>
-    l.takenBack && l.grade && !line.moves.some((m) => m.fenBefore === l.position && m.uci === l.uci) ? [l.grade] : []));
+    l.takenBack && l.grade && !line.moves.some((m) => m.fenBefore === l.position && m.uci === l.uci) ? [{ fen: l.position, uci: l.uci, grade: l.grade }] : []));
+
+  /** After the game, how many of the Player's Mistakes and Blunders left something to take (ADR 0034). */
+  let habitLine = $state('');
+  $effect(() => {
+    habitLine = '';
+    const playing = game;
+    if (!playing?.result || !practisesHabit(ownRating, profile.level)) return;
+    const mistakes = [
+      ...line.moves.flatMap((m, i) => {
+        const grade = playing.grades[i];
+        return grade && isBadGrade(grade) && turnOf(m.fenBefore) === playing.playerSide ? [{ fen: m.fenBefore, uci: m.uci }] : [];
+      }),
+      ...takenBack,
+    ];
+    let current = true;
+    void Promise.all(mistakes.map(async ({ fen, uci }) => {
+      const after = playUci(fen, uci)?.fenAfter;
+      // The search that graded the move, mostly.
+      const reply = after ? (await analyse(after)).lines[0] : undefined;
+      return Boolean(reply && leftToTake(fen, uci, reply));
+    })).then((left) => { if (current) habitLine = habitCount(left.filter(Boolean).length, left.length); }, () => undefined);
+    return () => (current = false);
+  });
 
   /** What the Player plays as the opponent's best answer, and then what the Engine says to it. */
   async function expect(uci: string): Promise<void> {
@@ -1032,7 +1056,7 @@
         </div>
         <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne ? '' : ` You are about ${ownRating} there.`}</p>
       </fieldset>
-      <p class="muted">{(from ? playerFirst(from) : side === 'white') ? 'You move first.' : 'Your opponent moves first.'} Use Hint for help.</p>
+      <p class="muted">{(from ? playerFirst(from) : side === 'white') ? 'You move first.' : 'Your opponent moves first.'} {#if practisesHabit(ownRating, profile.level)}<strong>{HABIT}</strong>{:else}Use Hint for help.{/if}</p>
       <button type="submit">{from ? 'Play on' : 'Start the Engine Game'}</button>
     </form>
   {:else}
@@ -1102,7 +1126,7 @@
           <div class="card game-status" class:ended={finished} data-outcome={game.result ? outcomeOf(game) : undefined}>
             <div class="live" role="status" aria-live="polite" aria-label="Game status">
               {#if game.result}
-                <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} {takenBack} />
+                <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} takenBack={takenBack.map((m) => m.grade)} habit={habitLine} />
               {:else if asking}
                 <p class="turn"><strong>What does {SIDE_NAMES[otherSide(game.playerSide)]} play now?</strong></p>
                 <p>{game.offer?.san} is a Blunder. Play {SIDE_NAMES[otherSide(game.playerSide)]}’s best answer on the board.</p>
@@ -1205,7 +1229,7 @@
   }
   .options { clear: both; }
   .opponent { padding-top: 12px; }
-  .opponent strong { color: var(--text); }
+  .setup p strong { color: var(--text); }
   .setup label:has(input) {
     display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer;
     border-bottom: 1px solid var(--line); font-weight: 530; letter-spacing: -.025em;
@@ -1359,7 +1383,7 @@
     /* The end-of-game card whole in the first screen, down to a 390×664 iPhone in Safari, with room
        to spare when a wider font wraps the result and the summary onto two lines each: its lines
        closer together, and on a short phone the board smaller. Tap targets keep their size. */
-    .engine-game:has(.game-status.ended) { --panel-room: 15rem; }
+    .engine-game:has(.game-status.ended) { --panel-room: 15.25rem; }
     .game-status.ended, .game-status.ended > .live { gap: 0.35rem; }
     .game-status.ended .end-actions { margin-top: 0.2rem; }
   }

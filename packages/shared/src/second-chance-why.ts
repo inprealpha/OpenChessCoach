@@ -215,6 +215,19 @@ export function repliesTo(moves: readonly GradedMove[], ply: number): string[] {
   return after ?? m?.candidates.find((c) => c.uci === m.uci)?.pv.slice(1) ?? [];
 }
 
+/**
+ * Whether the opponent's best reply to a Mistake or Blunder is a capture that wins two pawns or more,
+ * counted from the move itself so an even trade is none, or a capture that mates. Read by hand on real
+ * games, 92 of 100 it names left something to take; of 100 it passes over, 7 did (ADR 0034).
+ */
+export function leftToTake(fen: string, uci: string, reply: ScoredLine): boolean {
+  const plies = readLine(fen, [uci, ...reply.pv]);
+  const answer = plies[1];
+  if (!answer?.captured) return false;
+  const outcome = lineOutcome(answer.side, plies);
+  return Boolean(outcome.mate && outcome.mate.by === answer.side) || (reply.score.mate ?? 0) > 0 || outcome.gain >= 2;
+}
+
 /** What the saved lines alone show, with no search: no threats, which take one each. */
 export function savedPoints(m: GradedMove, replies: string[]): MovePoints {
   const best = m.candidates[0];

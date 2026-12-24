@@ -53,11 +53,8 @@ describe('the start-up messages', () => {
     expect(defaultDataDir()).toBe('/home/test/.local/share/ai-chess-coach');
   });
 
-  it('includes only the known provider and issue, never a private path or raw input, in a support summary', () => {
-    const line = supportSummary(['--coach', 'pi', '--data-dir', 'private', '--host', '192.168.1.1'], 'startup-failed');
-    expect(line).toContain('Coach requested: pi | Issue: startup-failed');
-    expect(line).not.toMatch(/private|192\.168/);
-    expect(supportSummary(['--coach=secret'])).toContain('Coach requested: unspecified');
+  it('names only the version, the system and the issue in a support summary', () => {
+    expect(supportSummary('startup-failed')).toMatch(/^OpenChessCoach \d[\w.-]+ \| (Windows|macOS|Linux) [\d.]+ \w+ \| Node [\d.]+ \| Issue: startup-failed\n$/);
   });
 
   it("gives each system Claude Code's own install command", () => {

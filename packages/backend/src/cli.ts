@@ -6,7 +6,7 @@ import { nodeTooOld, quietSqliteWarning } from './runtime.ts';
 // Support needs no provider, port, pairing code or access to the Player's data.
 const args = process.argv.slice(2);
 if (args.includes('--support')) {
-  process.stdout.write(supportSummary(args));
+  process.stdout.write(supportSummary());
   process.exit(0);
 }
 

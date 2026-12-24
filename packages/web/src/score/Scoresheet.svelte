@@ -606,6 +606,11 @@
   {/if}
 {/snippet}
 
+{#snippet whose(chance: ReturnType<typeof winningChancesFor>)}
+  <!-- After the opponent's move the better one leaves the Player less, which needs their colour beside the number. -->
+  <b>{focus?.side === side || chance.mate ? '' : `${player} `}{value(chance)}</b>
+{/snippet}
+
 {#snippet pair()}
   {#if focus && played}
     <div class="pair" class:single={!first || !best || best.played}>
@@ -650,7 +655,7 @@
           <div class="point game-move">
             <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
             <small>{focus.grade}</small>
-            <b>{value(played)}</b>
+            {@render whose(played)}
           </div>
         {/if}
         {#if words}<p>{@render marked(words)}</p>{/if}
@@ -668,7 +673,7 @@
             <button type="button" class="tool" data-trial="best" onclick={() => tryMove(first!.uci)}
               aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best move'}`}>{first.label}{comparable ? '' : '!'}</button>
             <small>{comparable ? 'Also good' : 'Best'}</small>
-            <b>{value(best.chances)}</b>
+            {@render whose(best.chances)}
           </div>
           {#if explained?.works && !moment?.explanation}<p>{@render marked(explained.works)}</p>{/if}
         {/if}

@@ -42,7 +42,7 @@
       {:else}
         <span>Move</span><span>Reply</span>
       {/if}
-      <span>{pawns ? 'White' : unit}</span>
+      <span>{pawns ? 'White' : SIDE_NAMES[side]}</span>
     </div>
     {#each options as option (option.moves[0]!.uci)}
       {@const first = option.moves[0]!}

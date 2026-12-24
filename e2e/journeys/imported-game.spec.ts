@@ -690,6 +690,11 @@ test('a Review of a game the Player had as Black names Black’s Winning Chances
   await expect(paired.locator('main')).toContainText('Black chances');
   await expect(paired.locator('main')).not.toContainText('White chances');
   await expect(listed(paired, /^11\. Bxf7\+,/)).toHaveAccessibleName('11. Bxf7+, Mistake, Black’s winning chances: 58%');
+  // On the opponent's move the better one leaves Black less, so the number says whose it is.
+  await listed(paired, /^11\. Bxf7\+,/).click();
+  const comparison = paired.getByRole('region', { name: 'Move comparison' });
+  await expect(comparison).toContainText('Black 58%');
+  await expect(comparison).toContainText('Black 51%');
   await paired.getByRole('button', { name: 'Last position' }).click();
   await paired.getByLabel('Your Why Question').fill('What are my winning chances now?');
   await paired.getByLabel('Your Why Question').press('Enter');

@@ -49,11 +49,11 @@ The Player asking the Coach why a move or position is good or bad, or saying why
 _Avoid_: Explain request, query
 
 **Live Coaching**:
-A Mistake or Blunder in an Engine Game answered while the game is on: the Player hears what it allows and may take it back. After a Blunder they first play the opponent's best answer themselves. The Coach says it, or without a Coach the app does, from checked facts. Optional.
+A Mistake or Blunder in an Engine Game answered while the game is on: the Player hears what it allows and may take it back. After a Blunder they first play the opponent's best answer themselves. The app says it, from checked facts, with no Coach call. Optional.
 _Avoid_: Real-time analysis, commentary
 
 **Hint**:
-A nudge from the Coach towards a good move, offered only in Engine Games and Lessons.
+What to look at before choosing a move, without naming the move. The app says it, from the board and the Engine's line, with no Coach call. Offered in Engine Games, Puzzles and Lessons.
 _Avoid_: Tip, suggestion, assist
 
 **Lesson**:

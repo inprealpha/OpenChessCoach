@@ -316,14 +316,21 @@ export function whatItAllows(m: GradedMove, replies: readonly string[], further:
   if (!best) return undefined;
   const { why: all, cost } = whyWrong(m, replies, chanceMissed(m), soon ? further : rest);
   const why = found && cost ? [cost] : all;
-  const sound = m.candidates.filter((c) => c.uci !== m.uci && isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c === best, givesMate: false, queenOrRookEnding: isQueenOrRookEnding(playUci(m.fenBefore, c.uci)?.fenAfter ?? m.fenBefore) }).grade));
-  const bare = (s: string) => s.replace(/[+#]/g, '');
-  // "The knight on f3" is where a piece stands, not the pawn move f3.
-  const names = (s: string) => bare(s).replace(/ on [a-h][1-8]\b/g, '').split(/[\s(),.…]+/).some((word) => sound.some((c) => bare(c.san) === word));
+  const names = namesSound(m);
   const said = why
     .filter((s) => !onlyMisses(m, s))
     .map((s) => (names(s) ? s.replace(/ \([^)]*\)/, '') : s));
   return said.length && !said.some(names) ? said.join(' ') : undefined;
+}
+
+/** Whether words name a sound move the Player could still play in place of `m`. */
+export function namesSound(m: GradedMove): (words: string) => boolean {
+  const best = m.candidates[0];
+  if (!best) return () => false;
+  const sound = m.candidates.filter((c) => c.uci !== m.uci && isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c === best, givesMate: false, queenOrRookEnding: isQueenOrRookEnding(playUci(m.fenBefore, c.uci)?.fenAfter ?? m.fenBefore) }).grade));
+  const bare = (s: string) => s.replace(/[+#]/g, '');
+  // "The knight on f3" is where a piece stands, not the pawn move f3.
+  return (s) => bare(s).replace(/ on [a-h][1-8]\b/g, '').split(/[\s(),.…]+/).some((word) => sound.some((c) => bare(c.san) === word));
 }
 
 /** The chance a Mistake or a Blunder missed, without the move that takes it: why it is one where `whatItAllows` shows nothing. */

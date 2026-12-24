@@ -6,7 +6,7 @@ const BRUSHES = new Set<Brush>(['green', 'blue', 'red', 'yellow']);
 /** Raw prompts, thinking tags and serialized reply objects are never Coach prose.
  * Apply before truncating: a marker at the end can identify an echo whose prefix looks safe. */
 export function containsInternalText(text: string): boolean {
-  return /\bBrief\s*:|You are the Coach in a chess learning app|Rules you must follow:|<\/?(?:think|thinking|reasoning|analysis)>|<same plain-language explanation>|\x60\x60\x60|[{}]|"(?:text|candidates|sideToMove|hideMoves|maxWords|fen|job)"\s*:/i.test(text);
+  return /\bBrief\s*:|You are the Coach in a chess app|<\/?(?:think|thinking|reasoning|analysis)>|<same plain-language explanation>|\x60\x60\x60|[{}]|"(?:text|candidates|sideToMove|hideMoves|maxWords|fen|job)"\s*:/i.test(text);
 }
 
 function emptyReply(text: string): CoachRawReply {
@@ -26,8 +26,16 @@ export function toRawReply(value: unknown, fallbackText: string): CoachRawReply 
         .map((a) => ({ uci: a.uci as string, brush: a.brush as Brush }))
     : [];
   const highlights = Array.isArray(o.highlights) ? o.highlights.filter((h): h is string => typeof h === 'string') : [];
-  const wish = typeof o.wish === 'string' && o.wish.trim() ? o.wish : undefined;
-  return { text, moves, arrows, highlights, ...(wish ? { wish } : {}) };
+  return { text, moves, arrows, highlights, ...lastingWish(o) };
+}
+
+/**
+ * The wish the Coach copied from the Player's message, unless it also copied words that limit it to
+ * this answer. Haiku copies both well, and judges badly whether a wish is meant to last (ADR 0031).
+ */
+export function lastingWish({ wish, onlyNow }: { wish?: unknown; onlyNow?: unknown }): { wish?: string } {
+  const said = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
+  return said(wish) && !said(onlyNow) ? { wish } : {};
 }
 
 /**

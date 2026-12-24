@@ -268,8 +268,8 @@ of a phone in Safari, down to 320 × 568.
 Use the Doop sketches for [desktop](https://doop.design/c/vDAxpNHVfJ?frame=2y-gQjhUEm) and
 [phone](https://doop.design/c/vDAxpNHVfJ?frame=ntHQFdl-mj). The game list, Latest game, the
 sample and the finished Engine Game link to it: `#/review/<gameId>`, the one screen for a game
-before, during and after its Review. Once grading and the Coach's explanations are ready, open the
-first key moment. With no moments, start at the game's initial position, on its summary.
+before, during and after its Review. Once the game is graded, open the
+key moment that cost most. With no moments, start at the game's initial position, on its summary.
 
 - **Before the Review.** The same board, moves and controls, without grades. The board opens on the
   game's last position, which says which game this is. The card that starts the

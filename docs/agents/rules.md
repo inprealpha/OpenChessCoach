@@ -76,14 +76,14 @@ Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`
 
 ## Reviews
 
-Tests: `key-moments`, `testing-move` in `packages/shared/test/`; `games`, `local-review`, `testing-moves` in `packages/backend/test/`; `coach-parts`, `score` in `packages/web/test/`; `scoresheet.spec.ts`, `review-words.spec.ts`, `testing-move.spec.ts`, `how-common.spec.ts`, `imported-game.spec.ts`.
+Tests: `key-moments`, `testing-move` in `packages/shared/test/`; `games`, `local-review`, `opening-moment`, `testing-moves` in `packages/backend/test/`; `coach-parts`, `score` in `packages/web/test/`; `scoresheet.spec.ts`, `review-words.spec.ts`, `testing-move.spec.ts`, `how-common.spec.ts`, `imported-game.spec.ts`.
 
-- A Review opens once it is graded, and the Coach writes one part at a time after that. A part that fails loses nothing else, and no reason is given twice (0021).
+- A Review opens once graded, on the mistake that cost most against people. The Coach then writes one part at a time: one that fails loses nothing else, and no reason is given twice (0021).
 - Key moments are the Player's own Mistakes and Blunders, five at most (0004).
 - A key moment says why the move failed, what was better, and one line more at most (0030).
 - A Review names at most one move the Player got right (0027), and asks at most one question about a choice between good moves, with nothing that gives the answer away (0026).
 - A game lost on time while winning says so first, and nothing says that a move lost it.
-- The Ask box invites the Player to say why they moved only on their own mistakes, and nothing waits for the answer (0009).
+- The Ask box asks why the Player moved only on their own mistakes, and nothing waits (0009).
 
 ## Engine Games
 

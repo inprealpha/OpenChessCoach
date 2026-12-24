@@ -5,7 +5,7 @@
 // turn in an opening and in a Theme, and a Lesson turn on a move that isn't the Lesson's). It checks only structure, so the verdict doesn't flip when the Coach
 // words something differently:
 //   - every move a reply shows is legal and came from the Engine (the move guard, ADR 0002), the
-//     briefed threat included, where the guard plays it, and with Think deeper on the Engine's
+//     briefed threat included, where the guard plays it, and the Engine's
 //     answers to the Coach's questions (ADR 0010);
 //   - every piece move named in the text appears in the brief or those answers, so it came from
 //     the Engine, the game or the bundled Lesson notes;
@@ -55,7 +55,7 @@ interface CoachCallRecord {
   job: CoachJob;
   brief: Brief;
   raw: CoachRawReply;
-  /** With Think deeper on, the Engine's answers to the Coach's questions in the call. */
+  /** The Engine's answers to the Coach's questions in the call. */
   answers?: EngineAnswer[];
 }
 
@@ -287,7 +287,7 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
     out.push({ job: 'review-moment', reply: { text: m.explanation, arrows: [], highlights: [], stripped: 0, model: '', engineQuestions: 0 } });
   }
 
-  // Think deeper (ADR 0010): a Why Question the brief alone doesn't settle, so the Coach may ask the Engine.
+  // Asking the Engine (ADR 0010): a Why Question the brief alone doesn't settle, so the Coach may ask the Engine.
   out.push({
     job: 'why',
     reply: await client.request('coach.ask', {

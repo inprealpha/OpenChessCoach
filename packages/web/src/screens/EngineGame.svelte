@@ -1,8 +1,8 @@
 <script lang="ts">
   // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like a
   // person where this device or the desktop has the model for it, and is the browser's Engine
-  // otherwise. Live Coaching speaks up only on a Mistake or Blunder: it says what the move allows,
-  // from the board and the Engine's line, with no Coach call. After a
+  // otherwise. Live Coaching speaks up only on a Blunder: it says what the move allows, from the
+  // board and the Engine's line, with no Coach call. After a
   // Blunder the Player first plays the opponent's best answer themselves (ADR 0024). They may take
   // the move back and look for a better one, which shows only when they ask or carry on. Hint gives
   // the idea first and the Engine's move second. The game in progress survives a reload. During
@@ -181,10 +181,7 @@
   const coachIntro = $derived.by(() => {
     if (!game || away || (narrow.on && line.moves.length)) return undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
-    if (!api.coachReady) return 'After a Mistake or Blunder you can take the move back. Press Hint for a nudge.';
-    return narrow.on
-      ? 'The Coach flags Mistakes and Blunders. Press Hint for a nudge.'
-      : 'The Coach speaks up when a move is a Mistake or Blunder. Press Hint for a nudge.';
+    return 'The game stops only at a Blunder, and you can take it back. Smaller mistakes wait until the end. Press Hint for a nudge.';
   });
   /** The Player's own line before Analyze: it shows no Move Grades or Winning Chances, and the Engine searches only for the game. */
   const unanalyzed = $derived(variation.active && !variation.analyzed);
@@ -499,7 +496,7 @@
     // Live Coaching needs no Coach: the board and the Engine's line give the reason then.
     const g = playing.live ? await Promise.race([grading, fine]) : undefined;
     if (!goesOn()) return;
-    if (g && isBadGrade(g.grade) && playing.live) return offerTakeback(ply, m, g);
+    if (g?.grade === 'Blunder' && playing.live) return offerTakeback(ply, m, g);
     // A grade that comes after the opponent's move is kept too.
     void grading.then(() => (goesOn() ? persist() : undefined));
     await engineMove();
@@ -515,8 +512,8 @@
   }
 
   /**
-   * Live Coaching offers a Mistake or Blunder back, and says what is wrong with it, from the
-   * board and the Engine's line. The Coach isn't asked: where they show no reason, it had none either.
+   * Live Coaching offers a Blunder back, and says what is wrong with it, from the board and the
+   * Engine's line. The Coach isn't asked: where they show no reason, it had none either.
    */
   async function offerTakeback(ply: number, m: PlayedMove, g: GradedMove): Promise<void> {
     if (!game) return;
@@ -570,7 +567,7 @@
    * the Engine's line show why it fails, so there is something to find, and once for the same move.
    */
   async function questionFor(m: PlayedMove, g: GradedMove): Promise<{ comment: string; asks: { found: string } } | undefined> {
-    if (g.grade !== 'Blunder' || !asksReply || legalMoves(m.fenAfter).length < 2 || lookAt(m)) return undefined;
+    if (!asksReply || legalMoves(m.fenAfter).length < 2 || lookAt(m)) return undefined;
     const found = await findings(g).catch(() => undefined);
     const comment = found && whatItAllows(g, found.pv, found.further);
     return comment ? { comment, asks: { found: whatItAllows(g, found.pv, found.further, true) ?? comment } } : undefined;
@@ -635,7 +632,7 @@
   /** On the desktop while the browser's Engine is still being downloaded, as the Move Grade then is. */
   const search = (fen: string, multiPv?: number): Promise<Analysis> => (engineStatus.ready ? analyse(fen, undefined, multiPv) : analyseForCoach(fen));
 
-  /** What the Engine's line and a few searches of one line each find in it; undefined where they can't tell why a Mistake fails. */
+  /** What the Engine's line and a few searches of one line each find in it; undefined where they can't tell why the move fails. */
   async function findings(g: GradedMove): Promise<{ pv: string[]; further: LinePoint } | undefined> {
     const best = g.candidates[0];
     const score = negateScore(g.playedScore);
@@ -645,7 +642,7 @@
     return { pv, further: await whyFails(search, g.fenBefore, g.uci, { pv, score }, best) };
   }
 
-  /** Why a Mistake fails, or the most that can be said. */
+  /** Why the move fails, or the most that can be said. */
   async function whatWentWrong(g: GradedMove): Promise<string> {
     const found = await findings(g).catch(() => undefined);
     return found

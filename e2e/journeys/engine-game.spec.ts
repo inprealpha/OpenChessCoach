@@ -204,7 +204,7 @@ test('once the game ends, the board and the controls are cleared: no arrows, no 
   await startGame(paired, app.url);
   // The Coach panel says what it is for before it has anything to say.
   const coach = paired.getByRole('region', { name: 'Coach' });
-  await expect(coach).toContainText('The Coach speaks up when a move is a Mistake or Blunder. Press Hint for a nudge.');
+  await expect(coach).toContainText('The game stops only at a Blunder, and you can take it back. Smaller mistakes wait until the end. Press Hint for a nudge.');
   await moveAndWaitForReply(paired, 'e2e4', 2);
   const board = paired.getByRole('group', { name: BOARD });
   // Nothing on the screen looks for the opponent's threat in the Player's place (ADR 0032).
@@ -311,14 +311,15 @@ test('the opponent answers without waiting for a search, unless the move may be 
 });
 
 test('while the browser’s Engine is still downloading, the desktop grades the move and the game goes on', async ({ page, app }) => {
-  personLikeMoves(app, ['e7e5']);
+  personLikeMoves(app, ['d7d5', 'b7a6']);
   await page.context().route('**/engine/*.wasm', () => undefined);
   await page.goto(`${app.url}/#pair=${app.code}`);
   await expect(page.getByText(/Desktop connected/).first()).toBeVisible();
   await startGame(page, app.url, 'White', 'About 1800');
-  await play(page, 'g2g4', BOARD);
+  await moveAndWaitForReply(page, 'e2e4', 2);
+  await play(page, 'f1a6', BOARD);
   await page.getByRole('button', { name: 'Carry on' }).click();
-  await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
+  await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(4);
   await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Your move');
 });
 
@@ -1024,15 +1025,18 @@ test('when the Engine’s reply ends the game while the Player looks back, the b
 });
 
 test.describe('Live Coaching', () => {
-  /** Nothing on the board shows why 1. g4 fails, and no Coach is asked. */
-  const G4 = 'g4 loses nothing, but there is something better.';
-
   /** 2. Ba6 gives the bishop away, and `Show me` answers the question every Blunder brings first. */
   async function blunder(page: Page): Promise<void> {
     await play(page, 'f1a6', BOARD);
     await expect(page.getByRole('status', { name: 'Game status' })).toContainText('What does Black play now?');
     await page.getByRole('button', { name: 'Show me' }).click();
     await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Take the move back, or carry on?');
+  }
+
+  /** Their last 20 answers in Second chances were good, so a game no longer asks for one. */
+  function alwaysFindsIt(app: AppFixture): void {
+    const add = app.app.db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, reply, reply_good) VALUES ('made up', '2026-01-02T10:00:00.000Z', 'e2e4', 'Best', 1, 0, 'e7e5', 1)");
+    for (let i = 0; i < 20; i++) add.run();
   }
 
   test('after a Blunder the Player plays the opponent’s best answer before they are told why it fails', async ({ paired, app }) => {
@@ -1115,30 +1119,15 @@ test.describe('Live Coaching', () => {
   });
 
   test('a Player who nearly always finds the answer isn’t asked for it in a game', async ({ paired, app }) => {
-    const add = app.app.db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, reply, reply_good) VALUES ('made up', '2026-01-02T10:00:00.000Z', 'e2e4', 'Best', 1, 0, 'e7e5', 1)");
-    for (let i = 0; i < 20; i++) add.run();
+    alwaysFindsIt(app);
     await startGame(paired, app.url);
     await moveAndWaitForReply(paired, 'e2e4', 2);
     await play(paired, 'f1a6', BOARD);
     await expect(paired.getByLabel('Coach conversation')).toContainText('Ba6 puts the bishop where Black’s knight can take it.');
     await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Take the move back, or carry on?');
   });
-  test('a Mistake gets one comment and can be taken back; a Best move gets none', async ({ paired, app }) => {
-    await startGame(paired, app.url);
-    await play(paired, 'g2g4', BOARD);
-    await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
-    await coachIdle(paired);
-    await expect(paired.getByLabel('Coach conversation')).toContainText(G4);
 
-    await paired.getByRole('button', { name: 'Take the move back' }).click();
-    await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-fen', INITIAL_FEN);
-    await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: GRADE_SYMBOL })).toHaveCount(0);
-
-    await moveAndWaitForReply(paired, 'e2e4', 2);
-    expect(await app.rows('coach_calls')).toHaveLength(0);
-  });
-
-  test('after a Mistake the better move shows only when the Player asks, and taking the move back keeps it hidden', async ({ paired, app }) => {
+  test('after a Blunder the better move shows only when the Player asks, and taking the move back keeps it hidden', async ({ paired, app }) => {
     await startGame(paired, app.url);
     await moveAndWaitForReply(paired, 'e2e4', 2);
     // Ba6 gives the bishop away; the better move is exd5.
@@ -1194,7 +1183,7 @@ test.describe('Live Coaching', () => {
     expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 
-  test('without a Coach a Mistake still stops the game, says what it allows and keeps the better move back', async ({ paired, app }) => {
+  test('without a Coach a Blunder still stops the game, says what it allows and keeps the better move back', async ({ paired, app }) => {
     await paired.request.post(`${app.url}/__verify/coach/status`, { headers: { authorization: `Bearer ${app.token}` }, data: { unavailable: 'The Coach is off for this test.' } });
     await startGame(paired, app.url);
     await expect(paired.getByRole('checkbox', { name: 'Live Coaching in this game' })).toBeChecked();
@@ -1236,7 +1225,7 @@ test.describe('Live Coaching', () => {
     expect(seen).not.toContain('to choose a Coach');
   });
 
-  test('a Mistake that only misses a chance is told what there was to win, with no Coach call and without the move', async ({ paired, app }) => {
+  test('a Blunder that only misses a chance is told what there was to win, with no Coach call and without the move', async ({ paired, app }) => {
     // Black has put a knight where White's own can take it.
     await paired.goto(`${app.url}/#/engine-game?side=white&moves=d2d4+g8f6+b1c3+f6e4`);
     await paired.getByRole('button', { name: 'Play on' }).click();
@@ -1348,7 +1337,8 @@ test.describe('Live Coaching', () => {
   test('once the game ends, nothing the Coach said during play is left in the panel', async ({ paired, app }) => {
     await paired.setViewportSize({ width: 402, height: 714 });
     await startGame(paired, app.url);
-    await play(paired, 'g2g4', BOARD);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await blunder(paired);
     await coachIdle(paired);
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await expect(paired.getByLabel('Coach conversation')).toContainText('Move taken back. Have another look.');
@@ -1356,16 +1346,16 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('The Engine won by resignation.');
     // The card says how the game went, and the thumb bar keeps only the steps.
     await expect(paired.getByRole('region', { name: 'Coach' })).toHaveCount(0);
-    await expect(paired.getByText(/Move taken back|g4 loses nothing/)).toHaveCount(0);
+    await expect(paired.getByText(/Move taken back|Ba6 puts/)).toHaveCount(0);
     await expect(paired.getByRole('link', { name: 'Review this game' })).toBeInViewport({ ratio: 1 });
     await paired.reload();
     await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('The Engine won by resignation.');
-    await expect(paired.getByText(/Move taken back|g4 loses nothing/)).toHaveCount(0);
+    await expect(paired.getByText(/Move taken back|Ba6 puts/)).toHaveCount(0);
   });
 
   // Safari's visible area on current iPhones too: a short panel must still show the choice, not the move list under it.
   for (const [width, height] of [[402, 714], [440, 790]] as const) {
-    test(`on an iPhone at ${width}×${height}, the choice to take a Mistake back shows in the panel`, async ({ paired, app }) => {
+    test(`on an iPhone at ${width}×${height}, the choice to take a Blunder back shows in the panel`, async ({ paired, app }) => {
       await paired.setViewportSize({ width, height });
       // A few moves in, so the move list under the choice has rows to scroll to.
       await startGame(paired, app.url);
@@ -1382,7 +1372,7 @@ test.describe('Live Coaching', () => {
     });
   }
 
-  test('during the choice to take a Mistake back, the board stays on the move it is about and the choice stays in view', async ({ paired, app }) => {
+  test('during the choice to take a Blunder back, the board stays on the move it is about and the choice stays in view', async ({ paired, app }) => {
     // Found by the independent review (R7, R7b): a tap on the move list looked back and scrolled the
     // choice out of view, and a look back taken while the move was graded kept the board away from it.
     await paired.setViewportSize({ width: 390, height: 664 });
@@ -1416,41 +1406,24 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('button', { name: 'Carry on' })).toBeInViewport({ ratio: 1 });
   });
 
-  test('on a phone, the choice to take a Mistake back is on screen without scrolling', async ({ paired, app }) => {
-    await paired.setViewportSize({ width: 390, height: 844 });
-    await startGame(paired, app.url);
-    await play(paired, 'g2g4', BOARD);
-    const status = paired.getByRole('status', { name: 'Game status' });
-    await expect(status).toContainText('Take the move back, or carry on?');
-    await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeInViewport();
-    await expect(paired.getByRole('button', { name: 'Carry on' })).toBeInViewport();
-    expect(await paired.evaluate(() => window.scrollY)).toBe(0);
-    // The Coach's comment is docked at the foot of the screen, with at least its first line on
-    // screen however long the reply is, and the board stays in view above it.
-    await coachIdle(paired);
-    await expect(paired.getByLabel('Coach conversation')).toContainText(G4);
-    const comment = (await paired.getByLabel('Coach conversation').boundingBox())!;
-    expect(comment.y + 24).toBeLessThanOrEqual(844);
-    await expect(paired.getByRole('group', { name: BOARD })).toBeInViewport();
-  });
-
   test('the takeback offer survives a reload, and the Engine waits for the Player’s choice', async ({ paired, app }) => {
     await startGame(paired, app.url);
-    await play(paired, 'g2g4', BOARD);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await blunder(paired);
     await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
     await coachIdle(paired);
 
     await paired.reload();
     await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Take the move back, or carry on?');
     await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
-    await expect(paired.getByLabel('Coach conversation')).toContainText(G4);
+    await expect(paired.getByLabel('Coach conversation')).toContainText('Ba6 puts the bishop where');
     // Long enough for the Engine to have replied if it were going to.
     await paired.waitForTimeout(1500);
-    await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(1);
+    await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(3);
     expect(await app.rows('coach_calls')).toHaveLength(0);
 
     await paired.getByRole('button', { name: 'Carry on' }).click();
-    await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
+    await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(4);
     await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Your move');
     // Once answered, the offer stays answered after another reload.
     await paired.reload();
@@ -1458,18 +1431,21 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('button', { name: 'Take the move back' })).toHaveCount(0);
   });
 
-  test('the Player can take a Mistake back or ask for the better move before the reason is found', async ({ page: paired, app }) => {
+  test('the Player can take a Blunder back or ask for the better move before the reason is found', async ({ page: paired, app }) => {
+    // They nearly always find the opponent's answer, so nothing is asked before the choice.
+    alwaysFindsIt(app);
+    personLikeMoves(app, ['d7d5']);
     // The desktop searches while the browser's Engine is still on its way: it grades the move, and then looks no further.
     await paired.context().route('**/engine/*.wasm', () => undefined);
     const engine = app.app.context.desktopEngine;
     const analyse = engine.analyse.bind(engine);
     let release = (): void => undefined;
     let held = Promise.resolve();
-    // The first search after g4 grades it, and the next one looks for the reason.
+    // The first search after Ba6 grades it, and the next one looks for the reason.
     let graded = true;
     const hold = (): void => void ((graded = false), (held = new Promise((resolve) => (release = resolve))));
     engine.analyse = async (fen, ...rest) => {
-      if (fen === fenAfter(['g2g4'])) {
+      if (fen === fenAfter(['e2e4', 'd7d5', 'f1a6'])) {
         if (graded) await held;
         graded = true;
       }
@@ -1477,37 +1453,38 @@ test.describe('Live Coaching', () => {
     };
     await paired.goto(`${app.url}/#pair=${app.code}`);
     await expect(paired.getByText(/Desktop connected/).first()).toBeVisible();
-    await startGame(paired, app.url);
+    await startGame(paired, app.url, 'White', 'About 1800');
+    await moveAndWaitForReply(paired, 'e2e4', 2);
     const status = paired.getByRole('status', { name: 'Game status' });
     const conversation = paired.getByLabel('Coach conversation');
 
     hold();
-    await play(paired, 'g2g4', BOARD);
+    await play(paired, 'f1a6', BOARD);
     await expect(status).toContainText('Take the move back, or carry on?');
-    await expect(conversation).not.toContainText('g4');
+    await expect(conversation).not.toContainText('Ba6');
     await paired.getByRole('button', { name: 'Take the move back' }).click();
-    await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-fen', INITIAL_FEN);
+    await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-fen', fenAfter(['e2e4', 'd7d5']));
     await expect(paired.getByRole('button', { name: 'Hint' })).toBeEnabled();
     release();
     await expect(conversation).toContainText('Move taken back. Have another look.');
     // Long enough for a late reason to have shown if it were going to.
     await paired.waitForTimeout(1500);
-    await expect(conversation).not.toContainText('g4');
+    await expect(conversation).not.toContainText('Ba6');
 
     hold();
-    await play(paired, 'g2g4', BOARD);
+    await play(paired, 'f1a6', BOARD);
     await paired.getByRole('button', { name: 'Show me' }).click();
-    const better = conversation.getByText('The better move was e4.');
+    const better = conversation.getByText('The better move was exd5');
     await expect(better).toBeVisible();
     release();
     // The reason goes where it was asked for, above the better move, which stays.
-    await expect(conversation).toContainText(new RegExp(`${G4}\\s+The better move was e4\\.`));
+    await expect(conversation).toContainText(/White loses a bishop.*\s+The better move was exd5/);
     expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 
-  test('switched off for this game, a Mistake is still graded but the Coach says nothing', async ({ paired, app }) => {
+  for (const live of [true, false]) test(`with Live Coaching ${live ? 'on' : 'off'}, a Mistake goes by unmentioned until the game is over`, async ({ paired, app }) => {
     await startGame(paired, app.url);
-    await paired.getByRole('checkbox', { name: 'Live Coaching in this game' }).uncheck();
+    if (!live) await paired.getByRole('checkbox', { name: 'Live Coaching in this game' }).uncheck();
     await moveAndWaitForReply(paired, 'g2g4', 2);
     const grades = async () => ((await storedOnDevice(paired, 'engineGame')) as { grades: unknown[] }).grades;
     await expect.poll(async () => (await grades())[0]).toBe('Mistake');
@@ -1518,6 +1495,8 @@ test.describe('Live Coaching', () => {
       await expect(paired.getByRole('button', { name: 'Move 1. g4', exact: true })).toBeVisible();
       await expect(paired.getByLabel(/^Winning Chances bar/)).toHaveCount(0);
       await expect(symbols).toHaveCount(0);
+      await expect(paired.getByRole('button', { name: 'Take the move back' })).toHaveCount(0);
+      await expect(paired.getByRole('main')).not.toContainText(/a Mistake|better move was|best reply/);
     };
     await quiet();
     for (let i = 0; i < 3; i++) await paired.keyboard.press('ArrowLeft');

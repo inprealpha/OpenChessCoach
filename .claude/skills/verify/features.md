@@ -90,7 +90,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 `#/engine-game`. Journeys: `engine-game`, `offline`.
 
 - `coachctl play --moves "e4 Nf3" --resign` plays one.
-- 1. g4 is a Mistake. 1. e4 d5 2. Ba6 is a Blunder, which is asked about first: `b8a6` is the answer.
+- 1. g4 is a Mistake, and passes without a word until the game is over. 1. e4 d5 2. Ba6 is a Blunder, which is asked about first: `b8a6` is the answer.
 - The game waits while the Player looks back or tries a line of their own. Nothing grades that line until `Analyze`.
 - In verify mode the browser's Engine plays the opponent, so its replies repeat. `holdBrowserEngine` in `engine-game.spec.ts` makes it wait.
 - The same game open in two tabs becomes two games as soon as both have moved.

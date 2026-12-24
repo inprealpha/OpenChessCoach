@@ -18,6 +18,9 @@ mistakes again`, or `#/second-chances`.
   gives two in a day's five, its earlier move comes first, because the later position shows it.
 - **The question.** The position before the Player's move, facing the Player's side, with the opponent and
   the opening. It doesn't say what was played, how big the mistake was, or what the answer is.
+- **How it works is said at first only.** On the first five positions a Player ever tries (`everTried` in
+  `chances.next`), the screen says that more than one move may work, that they may have played it well, that a move can be taken
+  back, and that the answer comes after a move. After that these lines are gone, and so is the bar at the foot until there is something to press.
 - **The best answer** (ADR 0022). After the Player's move, right or wrong, the screen says `Now play Black's best answer.` and the
   opponent's pieces move. `Take it back` returns to the question, and nothing is recorded. The answer brings the
   verdict, which says whether it was the best one, as good, or what the opponent has instead. The `chance_tries` row keeps
@@ -48,7 +51,7 @@ mistakes again`, or `#/second-chances`.
 - **Opened and left.** A position on the board adds a `chance_opens` row, once a day; the main menu and Learn add none.
   `npm start -- --counts --data-dir <the run's data folder>` prints four weeks of numbers, with those left without a move.
 - **Read in the Review.** A second on a Mistake or Blunder of the Player's in a Review adds a `chance_tries` row
-  with `first` 0 and no grade: the position waits until tomorrow. A second chance from a reviewed
+  with `first` 0 and no grade: the position waits until tomorrow. So does the one held move a Review names. A second chance from a reviewed
   game ends with the Coach's text for that move, with no new row in `coach_calls`.
 - **What to look for.** From ten mistakes on, `Player Profile` and the end of the day's positions say in
   how many of them the best answer was a check or a capture, when that is at least a third.

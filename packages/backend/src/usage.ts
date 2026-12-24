@@ -91,7 +91,7 @@ export class Usage {
       id, day, app: this.#version, system: systemOf(process.platform),
       coach: this.#coach(),
       linked: Boolean(getProfile(this.#db).ratingSource),
-      phone: phoneStatus(this.#db, this.#clock).paired,
+      phone: phoneStatus(this.#db).paired,
       counts, screens: Object.fromEntries(screens),
       last: (screens.at(-1)?.[0] as Screen | undefined) ?? null,
       failed: Object.fromEntries(named('failed:')),

@@ -151,6 +151,12 @@ export async function finishedReview(app: AppFixture, gameId = 1): Promise<void>
   await desktop.close();
 }
 
+/** Ends the seeded game with 18. Qf3, a Mistake where Qe2 was best: a key moment with two replies to compare. */
+export function endWithQf3(app: AppFixture): void {
+  const { moves } = app.app.db.prepare('SELECT moves FROM games WHERE id = 1').get() as { moves: string };
+  app.app.db.prepare('UPDATE games SET moves = ? WHERE id = 1').run([...moves.split(' ').slice(0, 34), 'd1f3'].join(' '));
+}
+
 /** Waits until the Review is made: it opens on its costliest key moment. */
 export async function reviewMade(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Next key moment' })).toBeVisible({ timeout: 90_000 });

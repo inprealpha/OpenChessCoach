@@ -656,8 +656,6 @@ describe('a Review overview’s brief', () => {
       moments: [
         { move: '11. Bxf7+', uci: 'c4f7', by: 'white', grade: 'Mistake', better: 'axb4', betterUci: 'a3b4' },
         { move: '12. Bg5', uci: 'c1g5', by: 'white', grade: 'Mistake', better: 'Ng5', betterUci: 'f3g5' },
-        { move: '18. d5', uci: 'd4d5', by: 'white', grade: 'Inaccuracy', better: 'Qe2', betterUci: 'd1e2' },
-        { move: '24. Bxc5', uci: 'e3c5', by: 'white', grade: 'Inaccuracy', better: 'Qxd5', betterUci: 'd1d5' },
       ],
       standouts: [{ move: '9… d5', uci: 'd7d5', by: 'black', grade: 'Best', only: true }],
     });
@@ -670,7 +668,8 @@ describe('a Review overview’s brief', () => {
   it('counts the Player’s Move Grades as the Player’s, whichever side they had', () => {
     const brief = buildBrief({ ask: overviewAsk('i425hmuv', 'black'), profile });
     expect(brief.game?.grades.player).toBe('Best 14, Good 9, Inaccuracy 1, Mistake 0, Blunder 0');
-    expect(brief.game?.moments.map((m) => m.move)).toEqual(['16… Nc6']);
+    // Black's 16… Nc6 was an Inaccuracy: no key moment.
+    expect(brief.game?.moments).toEqual([]);
   });
 
   it('stays within its budget for a long game, and for the most moves and longest names it can hold', () => {
@@ -884,7 +883,7 @@ describe('the Coach-move guard', () => {
   it('lets a Review’s overview name only the game moves its brief lists, and draw nothing', () => {
     const overview = buildBrief({ ask: overviewAsk('i425hmuv'), profile });
     // The key moments, each one's better move and the standout move; nothing else, not even a legal game move.
-    expect([...allowedMoves(overview)].sort()).toEqual(['a3b4', 'c1g5', 'c4f7', 'd1d5', 'd1e2', 'd4d5', 'd7d5', 'e3c5', 'f3g5'].sort());
+    expect([...allowedMoves(overview)].sort()).toEqual(['a3b4', 'c1g5', 'c4f7', 'd7d5', 'f3g5'].sort());
     const out = guardReply(overview, reply({ moves: ['c4f7', 'd7d5', 'e2e4', 'g1f3'], arrows: [{ uci: 'c4f7', brush: 'red' }], highlights: ['f7'] }));
     expect(out.moves).toEqual(['c4f7', 'd7d5']);
     expect(out).toMatchObject({ arrows: [], highlights: [] });

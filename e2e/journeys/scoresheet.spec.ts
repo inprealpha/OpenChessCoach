@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { playLine } from '../../packages/shared/src/chess.ts';
-import { board, coachIdle, expect, fenOf, finishedReview, openSummary, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
+import { board, coachIdle, endWithQf3, expect, fenOf, finishedReview, openSummary, play, reviewMade, square, test, type AppFixture } from '../fixtures/app.ts';
 
 const btn = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const first = 'r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - - 0 11';
@@ -210,12 +210,9 @@ test('return from a comparison, change moments and explore another move without 
   await compare(page);
   await btn(page, 'Next moment').click();
   await expect(page.getByText('Ng5 attacks Black’s pawn on e4 and Black’s rook on f7.')).toBeVisible();
-  await btn(page, 'Next moment').click();
-  await btn(page, 'Next moment').click();
-  await expect(page.getByRole('region', { name: 'Move details' }).getByText(/Bxc5 takes the knight while the queens are still facing each other/)).toBeVisible();
   await btn(page, /, Show the move played$/).click();
   const after = await fenOf(page);
-  await btn(page, /^Try Qxd5, best move/).click();
+  await btn(page, /^Try Ng5, best move/).click();
   await expect(board(page)).not.toHaveAttribute('data-fen', after);
   await btn(page, 'Back to Review').click();
   await expect(board(page)).toHaveAttribute('data-fen', after);
@@ -224,7 +221,7 @@ test('return from a comparison, change moments and explore another move without 
   await ask.fill('Could I still take the knight?');
   await openSummary(page);
   await expect(ask).toHaveValue('Could I still take the knight?');
-  await btn(page, /^Back to 24\. Bxc5/).click();
+  await btn(page, /^Back to 12\. Bg5/).click();
   await expect(ask).toHaveValue('Could I still take the knight?');
   expect(await fenOf(page)).toBe(after);
   expect(await app.rows('coach_calls')).toEqual(calls);
@@ -543,6 +540,7 @@ test.describe('reading and playing in a mobile browser', () => {
   });
 
   test('a dot opens its own move, and either Engine reply can be played without a new search by the Coach', async ({ paired: page, app }) => {
+    endWithQf3(app);
     await start(page, app);
     await bothSides(page);
     const saved = await app.rows('reviews');
@@ -552,7 +550,10 @@ test.describe('reading and playing in a mobile browser', () => {
     await page.touchscreen.tap(hit.x + hit.width / 2, hit.y + hit.height - 9);
     await expect(moment).toHaveAttribute('aria-current', 'step');
     await expect(square(page, 'f7')).toHaveAccessibleName(/black rook/);
-    await btn(page, 'Next key moment').tap();
+    // 18. Qf3, the third key moment.
+    await page.goto(`${app.url}/#/games`);
+    await page.goto(`${app.url}/#/review/1?ply=35`);
+    await reviewMade(page);
     const before = await fenOf(page);
     await btn(page, /^Try Qe2, best/).tap();
     const comparison = page.getByRole('group', { name: 'Two replies' });
@@ -787,6 +788,10 @@ test('with the Coach off, every mistake says why it fails and what the better mo
     await btn(page, 'Previous key moment').click();
     await inside(btn(page, /^Black plays Qd5, threatening exf3/));
     await fits(page);
+    // Nobody to ask, so nothing at the foot offers it.
+    await inside(btn(page, 'Try a move'));
+    await expect(btn(page, 'Ask why')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Coach off/ })).toHaveCount(0);
 
     const pgn = '[White "Legal"]\n[Black "Black"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0';
     const { game } = await client.request('games.importPgn', { pgn, playerSide: 'black' });

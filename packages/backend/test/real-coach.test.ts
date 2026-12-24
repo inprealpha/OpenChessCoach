@@ -1,5 +1,5 @@
 // What the real Coach hands the Claude Agent SDK, checked with a stand-in for the SDK's query:
-// no tools but the Engine's, and only with Think deeper on, with ceilings on its time and output
+// no tools but the Engine's, and only where it may ask, with ceilings on its time and output
 // (ADR 0001, ADR 0010). No real model is called.
 import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -51,7 +51,7 @@ function fakeQuery(seen: Options[], delayMs: number | 'never' = 0): typeof query
 }
 
 describe('the real Coach', () => {
-  it('has no tools at all with Think deeper off', async () => {
+  it('has no tools at all without the Engine', async () => {
     const seen: Options[] = [];
     const reply = await new RealCoach({ query: fakeQuery(seen) }).ask({ job: 'why', model: 'haiku', brief }, () => {});
     expect(reply.text).toBe('Develop a knight.');
@@ -64,7 +64,7 @@ describe('the real Coach', () => {
     expect(seen[0]?.systemPrompt).not.toContain('ask_engine');
   });
 
-  it('has only the Engine tool with Think deeper on, a turn per question, and a ceiling on each response', async () => {
+  it('has only the Engine tool when it may ask, a turn per question, and a ceiling on each response', async () => {
     const seen: Options[] = [];
     await new RealCoach({ query: fakeQuery(seen) }).ask({ job: 'why', model: 'haiku', brief, engine }, () => {});
     const options = seen[0];

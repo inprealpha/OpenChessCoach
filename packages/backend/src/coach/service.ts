@@ -1,4 +1,4 @@
-// Runs one Coach call: fresh brief, budget check, the Engine tool with Think deeper on, Coach
+// Runs one Coach call: fresh brief, budget check, the Engine tool, Coach
 // port, move guard.
 import { moveLabel, moveNumberOf } from '@chess-coach/shared/chess';
 import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, keptBack, type Brief } from '@chess-coach/shared/coach/brief';
@@ -29,7 +29,7 @@ export function checkingText(n: number): string {
 /** What a Coach call may use besides its ask. */
 export interface AskOptions {
   signal?: AbortSignal;
-  /** The desktop's Engine, which the Coach may ask with Think deeper on (ADR 0010). */
+  /** The desktop's Engine, which the Coach may ask (ADR 0010). */
   engine?: EngineService;
   /** Hears what the Coach is doing while no text streams, such as asking the Engine. */
   onStatus?: (status: string) => void;
@@ -274,8 +274,8 @@ export class CoachService {
   }
 
   /**
-   * Asks the Coach. Every Engine fact in `ask` comes from the desktop's Engine (ADR 0007). With
-   * Think deeper on, a Why Question or a Review moment may also ask `options.engine` while it answers (ADR 0010).
+   * Asks the Coach. Every Engine fact in `ask` comes from the desktop's Engine (ADR 0007).
+   * A Why Question or a Review moment may also ask `options.engine` while it answers (ADR 0010).
    */
   async ask(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions = {}): Promise<CoachReply> {
     const provider = this.provider;

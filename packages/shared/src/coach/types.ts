@@ -203,7 +203,7 @@ export interface CoachReply {
   /** How many things the guard removed. */
   stripped: number;
   model: string;
-  /** How many questions the Coach asked the Engine while it answered, with Think deeper on (ADR 0010). */
+  /** How many questions the Coach asked the Engine while it answered (ADR 0010). */
   engineQuestions: number;
   /** The lines the Engine looked at for this answer, for the Player to play through on the board (ADR 0028). */
   checked?: CheckedLine[];

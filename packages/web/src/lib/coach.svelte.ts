@@ -16,7 +16,7 @@ export interface Entry {
   error?: boolean;
   /** The desktop couldn't be reached, or a question it never got: both go once the desktop is back. */
   offline?: boolean;
-  /** How many questions the Coach asked the Engine for this reply, with Think deeper on. */
+  /** How many questions the Coach asked the Engine for this reply. */
   engineQuestions?: number;
   /** The lines the Engine looked at for this reply, from the position it was asked in. */
   checked?: { fen: string; lines: CheckedLine[] };

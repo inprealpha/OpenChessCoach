@@ -1,6 +1,6 @@
 // The fake Coach for CI, tests and verify mode (ADR 0006). It replays recorded replies keyed
 // by request, falls back to a deterministic reply built from the brief, and can be scripted to
-// return any reply, including a move the Engine never suggested. With Think deeper on it asks the
+// return any reply, including a move the Engine never suggested. When it has the Engine it asks the
 // desktop's Engine one question, or the scripted ones (ADR 0010). It names a tempting move that
 // fails, as the real Coach is told to (ADR 0011). The backend records every brief it receives in
 // the coach_calls table.
@@ -13,9 +13,9 @@ import { GRADE_WORDS, isSoundGrade } from '@chess-coach/shared/grader';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 
 export type ScriptedReply =
-  /** With Think deeper on, `questions` are what the fake Coach asks the Engine before it answers. */
+  /** `questions` are what the fake Coach asks the Engine before it answers. */
   | { kind: 'reply'; reply: Partial<CoachRawReply>; questions?: EngineQuestion[] }
-  /** The Coach fails, after asking the Engine `questions` first with Think deeper on. */
+  /** The Coach fails, after asking the Engine `questions` first. */
   | { kind: 'limit'; questions?: EngineQuestion[] }
   | { kind: 'unavailable'; questions?: EngineQuestion[] }
   /** With the Engine, the call runs into its deadline. */

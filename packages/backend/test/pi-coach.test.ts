@@ -115,7 +115,7 @@ describe('PiCoach', () => {
     });
   });
 
-  it('wires Think deeper ask_engine custom tool and suppresses thinking-aloud before tool calls', async () => {
+  it('wires the ask_engine custom tool and suppresses thinking-aloud before tool calls', async () => {
     const asked: EngineQuestion[] = [];
     const engine: CoachEngine = {
       maxQuestions: 2, questionsLeft: 2,

@@ -129,7 +129,7 @@ ADR 0007). Move Grades use the Lichess formula (Best, Good, Inaccuracy, Mistake,
   comes from the browser Engine's best line for the position shown (the same as `Engine line 1`,
   ADR 0007), follows `◀ ▶ ⏮ ⏭` with no Coach call, and works with the desktop off. Where beside
   the board doesn't fit (a phone), it lies above the board, as wide as the board, the bottom side
-  filling from the left. It also shows in Engine Games, never in Reviews, Lessons or Puzzles
+  filling from the left. It also shows in Engine Games that are over, never in Reviews, Lessons or Puzzles
   (`packages/web/src/components/WinningChancesBar.svelte`; `offline.spec.ts` reads it with the
   desktop off).
 - `Show threat` (a toggle, `aria-pressed`, off by default and remembered on the device) draws a

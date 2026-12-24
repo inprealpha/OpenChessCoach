@@ -359,6 +359,7 @@ on every edge. Keep the status bar background opaque and subtract the keyboard o
   current position Hint stands between the step buttons until a take-back choice is needed, and the
   Live Coaching switch beside whose move it is. The moves are one line that slides sideways, as under
   a Review's board, with the newest in view. The board keeps its size when a Hint comes.
+- While the game is on there is no Winning Chances bar and no Move Grade (ADR 0032).
 - The header holds Show threat, Flip board and the "⋯ Game" menu (Offer a draw, Resign, New
   game), which opens downwards. Hint stands between the step buttons. The step buttons in the thumb bar, during play and after.
 - The Blunder pause asks **Take the move back, or carry on?** in large type, with the punishing move

@@ -360,6 +360,8 @@ html.page-scrolls .board-screen .action-bar { position: sticky; bottom: 0; z-ind
 }
 /* Beside the board, the bar takes its own width rather than the board's. */
 @media (min-width: 821px) {
+  /* An Engine Game has no bar until it is over. */
+  .board-and-bar > .with-bar:not(:has(.wc-bar)) { grid-template-columns: minmax(0, var(--board-max)); }
   /* Reserve room for the panel before letting a large board fill its column. */
   .board-layout:has(.wc-bar) { grid-template-columns: minmax(0, calc(var(--board-max) + var(--wc-bar-width) + var(--wc-bar-gap))) minmax(min(21.5rem, 55%), 1fr); }
 }

@@ -35,11 +35,13 @@ own there, which `Analyze` grades.
   position: another click only brings the arrow back. The first Hint's words name no move: they
   arrive once the guard has checked them, and one that names a move becomes the general Hint (see
   `puzzles.md`).
-- The list `Moves`: each of the Player's moves carries its Move Grade (`Move 1. g4, Mistake`),
-  whether Live Coaching is on or off, the move that ends the game included (`Move 2… Qh4#, Best`).
-- The Player's last graded move carries its Move Grade symbol on the square it landed on (an
-  image named like `Mistake on g4`; none for Good), and keeps it through the Engine's reply
-  unless the reply lands on that square. The symbol follows the browser's Move Grade.
+- While the game is on, nothing says how it stands or which move was bad (ADR 0032): no Winning
+  Chances bar, no Move Grade in the list `Moves` (`Move 1. g4`), no symbol on the board, also when
+  looking back and after a reload. The moves are graded all the same, for Live Coaching and the end.
+- Once it is over, each of the Player's moves in the list carries its Move Grade (`Move 1. g4, Mistake`),
+  the move that ends the game included (`Move 2… Qh4#, Best`), and the board shows the symbol of the
+  Player's last move up to the step shown (an image named like `Mistake on g4`; none for Good),
+  unless the opponent's reply landed on that square.
 - The opponent answers as soon as it is known that the move won't be offered back: at once with
   Live Coaching off, and for a move the Engine's lines before it already hold; after a
   quick look otherwise. The Move Grade may then come after the answer. While the browser's Engine
@@ -79,8 +81,8 @@ own there, which `Analyze` grades.
   the screen), so its comment shows with the board in view. While Live Coaching offers to take a
   Mistake back, a dashed crimson arrow shows the Engine's punishing reply. On a phone the
   introduction to Live Coaching and Hints gives way to the move list after the first move.
-- The meter `Winning Chances bar: …` beside the board (see `board-and-engine.md`), with the
-  Player's side at the bottom, from the browser Engine's analysis of the position on the board.
+- Once the game is over, the meter `Winning Chances bar: …` beside the board (see `board-and-engine.md`),
+  with the Player's side at the bottom, from the browser Engine's analysis of the position on the board.
 - `Show threat` starts off and remembers the Player's choice on the device. On the Player's turn
   the browser's Engine shows a threat with a dashed crimson arrow (see `board-and-engine.md`).
 - `Game options` → `Offer a draw`: the Engine agrees ("Draw agreed.") only when it is a piece or more behind or
@@ -147,7 +149,7 @@ own there, which `Analyze` grades.
   the list `Variation from …`); the game's moves and its saved record are unchanged, and the
   Engine's reply to the game still comes. The bar says "Your own line", on a desktop with where it
   branched ("Your own line after 1… e5", "Your own line from the start"), with `Analyze` and
-  `Back to the game`. Until `Analyze` the line shows no Move Grades and no Winning Chances (the meter reads `Winning Chances bar: press Analyze to see them`), and
+  `Back to the game`. Until `Analyze` the line shows no Move Grades and no Winning Chances bar, and
   the browser's Engine searches none of its positions, so the game's search never waits behind
   them. `Analyze` grades the line's moves (and those played on it afterwards), draws the
   Engine's best move in orange (`Engine’s best: …`), brings the bar back, and asks the Coach one
@@ -183,15 +185,14 @@ position. To have the Engine reply while the Player looks back, the journeys hol
 ## Proof
 
 - With the browser's Engine held, 1. e4 is graded and answered; with Live Coaching off, 2. Ke2 is
-  answered first and gets its Move Grade once the Engine goes on. With the Engine's file
-  never arriving, 1. g4 still reads `Move 1. g4, Mistake` and the game goes on (`engine-game.spec.ts`).
+  answered first and is graded once the Engine goes on (the grade is kept on the device). With the Engine's file
+  never arriving, 1. g4 is still offered back and the game goes on (`engine-game.spec.ts`).
 - `board-keyboard.spec.ts` plays e4 from the keyboard. After the Engine's d5 the focus is still
   on e4. Tab reaches Live Coaching then the move list. Home and → there step to 1. e4. Playing
   1… e5 from the keyboard starts a variation. Tab reaches Analyze then Back to the game.
   Enter returns to the game and the device's saved moves are still `e2e4 d7d5`.
-- After 1.g4 the move list reads `Move 1. g4, Mistake`, with Live Coaching on or off, and the
-  `Engine Game board` shows the image `Mistake on g4`; after taking it back and playing 1.e4 it
-  shows `Best on e4` once the Engine has replied.
+- After 1.g4 the move list reads `Move 1. g4` with Live Coaching on or off, with no bar and no symbol on the
+  board; once the game is over `Move 1. g4, Mistake` and the image `Mistake on g4` ("switched off for this game …").
 - After 1.g4 with Live Coaching on, the Coach panel shows one comment and `coach_calls` has exactly one `live` call; after
   1.e4 (Best) there is none.
 - After `Game options` → `Resign` → `Yes, resign`: "The Engine won by resignation." and a `games` row with `source: engine`.
@@ -202,10 +203,10 @@ position. To have the Engine reply while the Player looks back, the journeys hol
   twice end the game "Draw by threefold repetition." (`engine-game.spec.ts`). A queen up after
   3. Qxg5, the knight shuffle's 7. Ng1 reads `Move 7. Ng1, Blunder` and the bar
   `White’s winning chances: 50%`; `$C review` of that game lists 7. Ng1 as a key moment.
-- The Winning Chances bar reads `White’s winning chances: 53%` at the start as White, then the
-  desktop Engine's verdict on the position after 1. e4 and the Engine's reply; as Black it names
+- After 1. e4, the reply and a resignation, the Winning Chances bar gives the desktop Engine's verdict
+  on the last position; as Black it names
   Black and Black fills it from the bottom (`engine-game.spec.ts`, "the Winning Chances bar
-  follows an Engine Game …").
+  follows a finished Engine Game …").
 - During play, ← shows the position before the last move ("Looking at 1. e4"), `First position`
   the start ("Looking at the start"), the game's own 1. e4 played there steps forward rather than
   branching, and End brings the game back, with its move list and saved moves unchanged ("an
@@ -222,8 +223,8 @@ position. To have the Engine reply while the Player looks back, the journeys hol
   reply mates instead, the board shows the final position and the bar is gone ("when the Engine’s
   reply ends the game while the Player looks back, the board shows how it ended").
 - 2. d4 exd4 played on the position after 1… e5 shows "Your own line after 1… e5",
-  `Variation move 2. d4` with no Move Grade, no grade symbol and the meter
-  `Winning Chances bar: press Analyze to see them`; no search of those positions reached the
+  `Variation move 2. d4` with no Move Grade, no grade symbol and no
+  Winning Chances bar; no search of those positions reached the
   browser's Engine, `coach_calls` is empty, and the saved game still holds its six moves ("a move
   on an earlier position during play starts the Player’s own line: …"). After `Analyze`: both
   moves graded, one `Engine’s best: …` arrow, the bar's percentage, "Why exd4?" in the Coach

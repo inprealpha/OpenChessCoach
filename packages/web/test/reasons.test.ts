@@ -5,7 +5,8 @@ import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess'
 import type { Score } from '@chess-coach/shared/engine';
 import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
-import { explainMove, ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyAnswerFails, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { explainMove } from '../src/score/explain-move.ts';
+import { ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyAnswerFails, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
@@ -204,10 +205,10 @@ it('counts a rook given up on the way to what the line wins', () => {
   expect(whyRight(fen, 'c8c4', line, { cp: 278 }, { wins: { from: 4, to: 9 } }).why).toEqual(['In the Engine’s line, Black wins a rook for a knight with 24… Bxc4.']);
 });
 
-it('gives no reason for a capture that is taken back at a loss', () => {
+it('says how a capture that is taken back at a loss wins a pawn in the end', () => {
   // 17… Nxc3 18. Qxc3 Qxh4: the queen can take the knight, and the knight on h4 goes for it.
   const fen = 'r1b3k1/p1pp1pp1/1p1b1q1p/4r3/nP1Q3N/N1PBP3/P4PPP/2KR3R b - - 5 17';
-  expect(whyRight(fen, 'a4c3', ['d4c3', 'f6h4', 'a3c4', 'e5e8', 'c4d6', 'c7d6', 'g2g3', 'h4e7'], { cp: 154 }).why).toEqual([]);
+  expect(whyRight(fen, 'a4c3', ['d4c3', 'f6h4', 'a3c4', 'e5e8', 'c4d6', 'c7d6', 'g2g3', 'h4e7'], { cp: 154 }).why).toEqual(['Nxc3 wins a pawn (17… Nxc3 18. Qxc3 Qxh4).']);
 });
 
 it('says nothing when nothing shows why a move fails', () => {

@@ -22,6 +22,7 @@
   import { analyseForCoach } from '../lib/engine/engine.svelte.ts';
   import { answerChance, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
+  import { winsPawn } from '@chess-coach/shared/second-chance-why';
   import { gradeMark } from '../lib/grades.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
@@ -29,7 +30,8 @@
   import { whyTryFails } from '../lib/wrong-try.ts';
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
-  import { ownMove, whatWasExpected, whyRight, whyWrong } from '../score/reasons.ts';
+  import { whyItFails } from '../score/explain-move.ts';
+  import { ownMove, whatWasExpected, whyRight } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them (ADR 0017). */
   let { gameId, first }: {
@@ -90,12 +92,21 @@
   /** The move that goes wrong here: the game's own or, where that was sound, the one most players at this level make. */
   const failing = $derived(solution?.held?.trap ?? solution?.game);
   // What the best move gives stands above the game's move, and below the usual mistake.
-  const inGame = $derived(failing ? whyWrong(failing.move, failing.replies, answer?.chance, failing.further, solution?.held ? 'hidden' : 'shown') : undefined);
+  const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, solution?.held ? 'hidden' : 'shown', winsPawn(rootFen, solution?.best ?? []) >= 0) : undefined);
   /** What a sound move is compared with. */
   const against = $derived(failing && { uci: failing.move.uci, replies: failing.replies });
-  const best = $derived(solution ? whyRight(rootFen, solution.best[0]!, solution.best.slice(1), solution.bestScore, solution.bestFurther, against) : undefined);
+  /** What the best move threatens and stops: all of it where the Player found it, and otherwise what the game's move doesn't. */
+  const bestFurther = $derived.by(() => {
+    if (!solution || answer?.move?.uci !== solution.best[0]) return solution?.bestFurther;
+    // The two come with lines of their own, and `wins` counts along this one.
+    const { threat, stops } = answer.further;
+    return { ...solution.bestFurther, ...(threat && { threat }), ...(stops && { stops }) };
+  });
+  const best = $derived(solution ? whyRight(rootFen, solution.best[0]!, solution.best.slice(1), solution.bestScore, bestFurther, against) : undefined);
   /** The Player's own way of solving it, when it isn't the best move. */
   const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore, answer.further, against) : undefined);
+  /** Where the game stands is said of the move that changed it, below, and here only for want of a reason. */
+  const told = ({ why, now }: { why: string[]; now: string }) => (why.length ? why.join(' ') : now);
   /** The move that failed is on the board, not one further into the line after it. */
   const onTry = $derived(line.cursor === root + 1);
   /** Found while winning: the rest of the game is practice too, against an opponent of the Player's level. */
@@ -441,8 +452,8 @@
                 </p>
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
                 <!-- Why the Player's move works comes first: on a phone the rest is a scroll away. -->
-                {#if own}<p>{[...own.why, own.now].join(' ')}</p>{/if}
-                {#if best && !(solution.held ? !best.why.length : solution.explained || (own && !best.why.length))}<p>{#if own}<b class="san">{bestLine[0]?.san}</b>{/if}{(own ? ' ' : '') + [...best.why, best.now].join(' ')}</p>{/if}
+                {#if own}<p>{told(own)}</p>{/if}
+                {#if best && !(solution.held ? !best.why.length : solution.explained || (own && !best.why.length))}<p>{#if own}<b class="san">{bestLine[0]?.san}</b>{/if}{(own ? ' ' : '') + told(best)}</p>{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
                   <p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}

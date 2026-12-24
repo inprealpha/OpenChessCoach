@@ -848,3 +848,21 @@ export function pieces(roles: readonly Role[]): string {
 function list(items: readonly string[]): string {
   return items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : (items[0] ?? '');
 }
+
+/** A piece the long-range piece on `square` attacks, with a dearer one or the king right behind it on the same line. */
+export function pinnedBy(fen: string, square: string): { piece: PieceAt; behind: PieceAt } | undefined {
+  const { board } = positionFromFen(fen);
+  const from = parseSquare(square) as number;
+  const by = board.get(from);
+  if (!by || !['bishop', 'rook', 'queen'].includes(by.role)) return undefined;
+  const reach = attacks(by, from, board.occupied);
+  for (const sq of reach.intersect(board[otherSide(by.color)])) {
+    const piece = board.get(sq)!;
+    for (const far of attacks(by, from, board.occupied.without(sq)).diff(reach).intersect(ray(from, sq)).intersect(board[piece.color])) {
+      const behind = board.get(far)!;
+      if (piece.role === 'pawn' || piece.role === 'king' || rank(behind.role) <= rank(piece.role) || rank(behind.role) <= rank(by.role)) continue;
+      return { piece: { side: piece.color, role: piece.role, square: makeSquare(sq) }, behind: { side: behind.color, role: behind.role, square: makeSquare(far) } };
+    }
+  }
+  return undefined;
+}

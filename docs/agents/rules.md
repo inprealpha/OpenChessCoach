@@ -49,12 +49,12 @@ Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes
 
 ## Reasons the app gives without the Coach
 
-Tests: `reasons`, `prevents`, `puzzle-reason`, `review-words` in `packages/web/test/`; `second-chance-why` in `packages/backend/test/`.
+Tests: `reasons`, `explain-move`, `prevents`, `puzzle-reason`, `review-words` in `packages/web/test/`; `second-chance-why` in `packages/backend/test/`.
 
 - A reason comes only from the board and the Engine's line. When they show none, the app says nothing (0009, 0016).
 - An even trade is no loss, a check alone is no reason, and "it develops a piece" is never one.
-- A better move that wins nothing is explained by what it does about the reply (0009).
-- A mate is a reason only within 3 moves (`docs/research/mates-players-find.md`).
+- A better move that wins nothing is explained by what it does about the reply, or for its own pieces (0009).
+- A mate longer than 3 moves is named with its first move only (`docs/research/mates-players-find.md`).
 - A threat is left out when the best move allows it too.
 - An opening note names no engine and no grade, in 125 characters at most. What strong players do next is said only where real games were counted (`docs/research/opening-plans.md`).
 

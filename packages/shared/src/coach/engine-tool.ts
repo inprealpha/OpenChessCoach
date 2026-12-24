@@ -106,7 +106,8 @@ export class QuestionError extends Error {}
  * later in the line. Grading Nb5 on this board would answer a different question.
  */
 export function questionMove(fen: string, san: string): PlayedMove | undefined {
-  const move = playSan(fen, san.trim());
+  // Typed in small letters, "bxf7" is also how people write the bishop's move.
+  const move = playSan(fen, san.trim()) ?? (/^bx/.test(san) ? playSan(fen, `B${san.slice(1)}`) : undefined);
   return san.includes('x') && !move?.san.includes('x') ? undefined : move;
 }
 
@@ -263,7 +264,7 @@ function lineNamed(fen: string, question: string): string[] {
   let current = fen;
   let rest = question;
   for (const san of sansIn(question, { pushes: true })) {
-    const at = rest.replaceAll('0', 'O').indexOf(san);
+    const at = rest.replaceAll('0', 'O').toLowerCase().indexOf(san.toLowerCase());
     if (line.length && INSTEAD.test(rest.slice(0, at))) break;
     const move = questionMove(current, san);
     if (!move) break;

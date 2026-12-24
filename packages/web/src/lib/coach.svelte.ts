@@ -181,7 +181,7 @@ export class CoachThread {
       const found = await find().catch(() => undefined);
       if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
       const reply: CoachReply = found
-        ? { text: found, moves: [], arrows: [], highlights: [], stripped: 0, model: '', engineQuestions: 0 }
+        ? { text: found, arrows: [], highlights: [], stripped: 0, model: '', engineQuestions: 0 }
         : await api.request('coach.ask', { ...ask, threadId: this.threadId }, (_text, status) => {
         // Ignore all text deltas, including those sent by an older desktop before validation.
         if (status !== undefined) update((current) => ({ ...current, status }));

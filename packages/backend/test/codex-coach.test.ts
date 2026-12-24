@@ -60,7 +60,6 @@ describe('CodexCoach', () => {
     } = {};
     const finalJson = JSON.stringify({
       text: 'Bb5 develops cleanly and pressures c6.',
-      moves: ['Bb5', 'Bc4'],
       arrows: [{ uci: 'f1b5', brush: 'green' }],
       highlights: ['c6'],
     });
@@ -89,7 +88,6 @@ describe('CodexCoach', () => {
     expect(coach.supportsEngineTool).toBe(false);
     expect(deltas.join('')).toBe('Bb5 develops cleanly and pressures c6.');
     expect(reply.text).toBe('Bb5 develops cleanly and pressures c6.');
-    expect(reply.moves).toEqual(['Bb5', 'Bc4']);
     expect(reply.arrows).toEqual([{ uci: 'f1b5', brush: 'green' }]);
     expect(reply.highlights).toEqual(['c6']);
     expect(reply.usage).toMatchObject({

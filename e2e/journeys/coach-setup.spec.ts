@@ -8,7 +8,7 @@ import { connection, expect, phoneLater, test } from '../fixtures/app.ts';
 const port = (provider: CoachProvider) => ({
   name: provider, provider, supportsEngineTool: false,
   status: async () => ({ state: 'ready', provider }),
-  ask: async () => ({ text: `This is ${PROVIDER_LABELS[provider]}.`, moves: [], arrows: [], highlights: [] }),
+  ask: async () => ({ text: `This is ${PROVIDER_LABELS[provider]}.`, arrows: [], highlights: [] }),
 }) as CoachPort;
 
 const signedIn: CoachProvider[] = [];

@@ -374,7 +374,7 @@ test('a slow Coach can be cancelled without exposing drafts or resending the que
     if (++calls > 1) return normal(call, show);
     show('Brief: draft');
     await new Promise<void>((resolve) => call.signal?.addEventListener('abort', () => { aborted = true; resolve(); }));
-    return { text: 'Late answer.', moves: [], arrows: [], highlights: [] };
+    return { text: 'Late answer.', arrows: [], highlights: [] };
   };
   await paired.goto(`${app.url}/#/board`);
   await play(paired, 'e2e4');
@@ -1354,7 +1354,7 @@ test('a question the desktop refuses shows its error and stays in the box, not a
 test('a Coach move the Engine never suggested is stripped before it reaches the board', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/board`);
   await play(paired, 'e2e4');
-  await app.script({ kind: 'reply', reply: { text: 'Push the h-pawn.', moves: ['h7h5'], arrows: [{ uci: 'h7h5', brush: 'red' }], highlights: [] } });
+  await app.script({ kind: 'reply', reply: { text: 'Push the h-pawn.', arrows: [{ uci: 'h7h5', brush: 'red' }], highlights: [] } });
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
   await expect(paired.getByLabel('Coach conversation')).toContainText('Push the h-pawn.');

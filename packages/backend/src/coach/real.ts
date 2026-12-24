@@ -252,7 +252,6 @@ export function toRawReply(streamed: string, structured: unknown): CoachRawReply
   const text = typeof data.text === 'string' && data.text.trim() ? data.text.trim() : streamed.trim();
   return {
     text,
-    moves: Array.isArray(data.moves) ? data.moves.filter((m) => typeof m === 'string') : [],
     arrows: Array.isArray(data.arrows) ? data.arrows.filter((a) => typeof a?.uci === 'string') : [],
     highlights: Array.isArray(data.highlights) ? data.highlights.filter((h) => typeof h === 'string') : [],
     ...lastingWish(data),

@@ -271,7 +271,15 @@ test('a side change waits for the list and leaves no saved message if another de
   await expect(saved).toHaveCount(0);
 });
 
-test('a game another device deleted leaves the list when the Player deletes it too', async ({ paired, app }) => {
+test('a game another device deleted leaves the list when the Player deletes it too', async ({ page: paired, app }) => {
+  // This device doesn't hear of the deletion, as in the second before it reads the list again.
+  await paired.routeWebSocket(/\/ws\b/, (ws) => {
+    ws.connectToServer().onMessage((m) => {
+      if ((JSON.parse(String(m)) as { event?: { kind: string } }).event?.kind !== 'changed') ws.send(m);
+    });
+  });
+  await paired.goto(`${app.url}/#pair=${app.code}`);
+  await expect(connection(paired)).toHaveText(/Desktop connected/);
   await paired.goto(`${app.url}/#/games`);
   const table = paired.getByRole('table', { name: 'Game list' });
   await table.getByRole('button', { name: /^More: / }).click();

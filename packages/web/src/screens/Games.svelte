@@ -37,6 +37,9 @@
   let revision = 0;
   let request = 0;
   let loadingMore = $state(false);
+  /** Taken once, so a list left while it still loads can't use up the place kept for the next one. */
+  let place = returnTo;
+  returnTo = { shown: 0, scrollY: 0 };
   /** Where the list came from: the desktop, this device's copy while the desktop is away, or not loaded yet. */
   let listFrom = $state<'desktop' | 'device' | null>(null);
   let readable = $state<number[]>([]);
@@ -116,8 +119,8 @@
 
   /** Back from a Review: scrolls to where the list was. Opened to import, it stays at the username. */
   async function restoreScroll(): Promise<void> {
-    const y = returnTo.scrollY;
-    returnTo = { shown: 0, scrollY: 0 };
+    const y = place.scrollY;
+    place = { shown: 0, scrollY: 0 };
     if (!y || startImport) return;
     await tick();
     window.scrollTo(0, y);
@@ -129,7 +132,7 @@
   /** Rereads the games shown (at least a page), plus `added` new ones that join the top of the list. */
   async function refresh(added = 0): Promise<void> {
     const ticket = ++request;
-    wanted = Math.max(GAMES_PAGE_SIZE, Math.max(wanted, untrack(() => games.length)) + added, returnTo.shown);
+    wanted = Math.max(GAMES_PAGE_SIZE, Math.max(wanted, untrack(() => games.length)) + added, place.shown);
     // A sleeping desktop must not hide an available list behind a network timeout.
     const cached = await keptGames();
     if (ticket !== request) return;

@@ -76,6 +76,9 @@ export class CoachLimitError extends Error {
 /** The Coach can't be reached at all, for example because Claude Code is logged out. */
 export class CoachUnavailableError extends Error {}
 
+/** The desktop can't connect to the provider: often it has no internet. The next question may get through. */
+export class CoachUnreachedError extends Error {}
+
 /** A Coach call reached its deadline and was stopped. */
 export class CoachDeadlineError extends Error {
   constructor(ms: number) {

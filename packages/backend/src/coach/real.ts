@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { checkClaude, findClaude, refusedLogin } from '../claude-check.ts';
 import { THINK_DEEPER_DEADLINE_MS } from './deadline.ts';
 import { extractPartialJsonText, toRawReply } from './parse.ts';
-import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachEngine, type CoachPort, type FalseWords, type ProofCall } from './port.ts';
+import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachCall, type CoachEngine, type CoachPort, type FalseWords, type ProofCall } from './port.ts';
 import { PROOF_SCHEMA, PROOFREADER, replySchema, systemPromptFor, userPrompt } from './prompts.ts';
 
 /** Turns without the Engine: the answer, and a retry of its structured output. */
@@ -219,6 +219,7 @@ export class RealCoach implements CoachPort {
   private assertGoesOn(message: SDKMessage): void {
     const stop = callStopped(message);
     if (stop?.state === 'limit') throw new CoachLimitError('Your Claude usage limit has been reached.', stop.resetsAt);
+    if (stop?.state === 'unreached') throw new CoachUnreachedError('No connection to Claude.');
     if (stop?.state === 'refused') {
       // Remembered, so the Coach stays unavailable rather than looking ready to the next Player.
       this.refused = stop.message;
@@ -227,11 +228,21 @@ export class RealCoach implements CoachPort {
   }
 }
 
-/** Whether a message from Claude ends the call: the usage limit is reached, or Claude turned the login down. */
-function callStopped(message: SDKMessage): { state: 'refused'; message: string } | { state: 'limit'; resetsAt?: Date } | undefined {
+/**
+ * Claude Code tries a lost connection again after about 0.5, 1, 2, 5 and 9 seconds and so on, for minutes, and says
+ * nothing. Four failures take about four seconds: longer than a hiccup, and a Player is waiting.
+ */
+const CONNECTION_TRIES = 4;
+
+/** Whether a message from Claude ends the call: the usage limit is reached, Claude turned the login down, or it can't be reached. */
+function callStopped(message: SDKMessage): { state: 'refused'; message: string } | { state: 'unreached' } | { state: 'limit'; resetsAt?: Date } | undefined {
   if (message.type === 'rate_limit_event' && message.rate_limit_info.status === 'rejected') {
     const resets = message.rate_limit_info.resetsAt;
     return { state: 'limit', ...(resets ? { resetsAt: new Date(resets * 1000) } : {}) };
+  }
+  // Without a status nothing answered, except where Claude did connect and only the answer is slow.
+  if (message.type === 'system' && message.subtype === 'api_retry') {
+    return message.error_status === null && !message.no_response && message.attempt >= CONNECTION_TRIES ? { state: 'unreached' } : undefined;
   }
   if (message.type !== 'assistant' || !message.error) return undefined;
   if (message.error === 'rate_limit') return { state: 'limit' };

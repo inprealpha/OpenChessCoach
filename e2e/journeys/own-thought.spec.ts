@@ -160,6 +160,8 @@ test.describe('with a game where the Player was winning', () => {
     await page.goto(`${app.url}/#/lessons`);
     await expect(page.getByRole('heading', { name: 'Lessons', level: 1 })).toBeVisible();
     await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(at)}`);
+    // Without a reload, a position already on the board stays there.
+    await page.reload();
     await tryMove(page, 'c1e3', 'f6e5');
     await expect(page.getByText('Be3 works.')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Second chance' }).locator('.words')).toContainText(/(?<!c3 )c3 threatens cxd4/);

@@ -23,6 +23,8 @@ it('needs no Coach where a piece is simply taken, and one where it is taken back
 
 it('needs no Coach for a mate: given, forced, missed or stopped', () => {
   expect(plain(AFTER_D5, 'b1c3', true, 'd5e4', {}, { mate: 4 })).toBe(true);
+  // Too far off for the app to say so.
+  expect(plain(AFTER_D5, 'b1c3', false, 'd5e4', {}, { mate: -12 })).toBe(false);
   expect(plain(AFTER_D5, 'b1c3', false, 'd5e4', { chance: 'mate' })).toBe(true);
   expect(plain(AFTER_D5, 'b1c3', false, 'd5e4', { chance: 'material' })).toBe(false);
   expect(plain(AFTER_D5, 'b1c3', true, 'd5e4', { further: { stops: { pv: ['d8d1'], score: { mate: 1 } } } })).toBe(true);

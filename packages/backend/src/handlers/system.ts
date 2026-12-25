@@ -79,7 +79,7 @@ export const systemHandlers: HandlerMap<
     const next = updateSettings(app.db, req);
     if (next.coachProvider !== before.coachProvider) {
       await app.coach.switchProvider(next.coachProvider);
-    }
+    } else if (next.quality !== before.quality) await app.coach.announce();
     // Asked for while it is on but stopped, as "Connect another way" does after a failure: try again.
     const stopped = ['off', 'error'].includes(app.tunnel.state().status);
     if (next.tunnelEnabled && (!before.tunnelEnabled || (req.tunnelEnabled === true && stopped))) {

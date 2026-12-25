@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { MIGRATIONS, openDb } from '../src/db.ts';
-import type { Settings } from '@chess-coach/shared/protocol';
+import type { Settings, SettingsPatch } from '@chess-coach/shared/protocol';
 import { chooseStartupCoach, getSettings, modelFor, updateSettings } from '../src/settings.ts';
 import { client, instance } from './helpers.ts';
 
@@ -75,6 +75,21 @@ describe('Coach quality', () => {
     expect(modelFor(await c.request('settings.update', { quality: 'thrifty' }))).toBe('haiku');
     // Every other Coach runs on its own default model, whatever Claude's quality is.
     for (const coachProvider of ['codex', 'pi', 'opencode'] as const) expect(modelFor(await c.request('settings.update', { coachProvider }))).toBe('default');
+  });
+
+  it('says to every device when the chosen Coach leaves a Lesson at its note: Haiku, and every model nobody measured', async () => {
+    const c = await client(await instance({ seed: 'empty' }));
+    const quiet = async (patch: SettingsPatch): Promise<boolean> => {
+      const before = c.events.length;
+      await c.request('settings.update', patch);
+      await expect.poll(() => c.events.length).toBeGreaterThan(before);
+      const last = c.events.findLast((e) => e.kind === 'coach-status');
+      return last?.kind === 'coach-status' && last.status.quiet === true;
+    };
+    expect(await quiet({ quality: 'balanced' })).toBe(false);
+    expect(await quiet({ quality: 'thrifty' })).toBe(true);
+    expect(await quiet({ quality: 'best' })).toBe(false);
+    expect(await quiet({ coachProvider: 'codex' })).toBe(true);
   });
 
   it('stores only the settings the Player changed, so an untouched one follows its default', async () => {

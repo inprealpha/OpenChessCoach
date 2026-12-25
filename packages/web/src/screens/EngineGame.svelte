@@ -542,14 +542,19 @@
       });
       return void whyBetter(offer, g).catch(() => undefined);
     }
-    const own = told ?? whatWentWrong(g);
+    const keep = async (words: string): Promise<void> => {
+      // Answered by now, or asked about another move.
+      if (game !== playing || game.offer !== offer) return;
+      offer.comment = words;
+      await persist();
+    };
+    const own = Promise.resolve(told ?? whatWentWrong(g));
+    // Kept while the Coach writes, so a reload still says why.
+    void own.then((words) => (offer.comment ? undefined : keep(words)));
     const late = new Promise<undefined>((done) => setTimeout(() => done(undefined), COACH_MS));
     const comment = await coach.sayFound(async () => (await Promise.race([coachs, late])) ?? own);
     void whyBetter(offer, g).catch(() => undefined);
-    // Answered by now, or asked about another move.
-    if (game !== playing || game.offer !== offer) return;
-    offer.comment = comment;
-    await persist();
+    await keep(comment);
   }
 
   /** Why the better move is better, with a few searches more, while the Player reads what theirs allows. */

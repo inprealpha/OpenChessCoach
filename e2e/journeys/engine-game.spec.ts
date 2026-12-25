@@ -1262,7 +1262,7 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByText(/exd5/)).toHaveCount(0);
   });
 
-  test('a Coach that takes long keeps nobody waiting, and never replaces what the Player has read', async ({ paired, app }) => {
+  test('a Coach that is still writing when the Player answers is waited for, and not for long', async ({ paired, app }) => {
     const allows = 'Black’s knight can take it. White loses a bishop';
     let answer = (): void => undefined;
     const ask = app.coach.ask.bind(app.coach);
@@ -1275,19 +1275,23 @@ test.describe('Live Coaching', () => {
     await moveAndWaitForReply(paired, 'e2e4', 2);
     await blunder(paired);
     const said = paired.getByLabel('Coach conversation');
-    await expect(said).toContainText(allows);
+    await expect(said).toContainText('Looking at why…');
+    await expect(said).not.toContainText(allows, { timeout: 1 });
     answer();
-    await expect.poll(() => app.rows('coach_calls')).toHaveLength(1);
-    await expect(said).toContainText(allows);
-    await expect(paired.getByText(COACHS)).toHaveCount(0);
+    await expect(said).toContainText(COACHS);
+    await expect(said).not.toContainText(allows);
+    // The same move again gets the same words.
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    await play(paired, 'f1a6', BOARD);
+    await expect(said).toContainText(COACHS);
 
-    // Where nothing is asked first, the app speaks after six seconds.
+    // One that never comes: the app speaks itself.
     alwaysFindsIt(app);
     await paired.reload();
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await play(paired, 'd1g4', BOARD);
     await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Take the move back, or carry on?');
-    await expect(said).toContainText('White loses a queen', { timeout: 12_000 });
+    await expect(said).toContainText('White loses a queen', { timeout: 20_000 });
   });
 
   test('without a Coach a Blunder still stops the game, says what it allows and keeps the better move back', async ({ paired, app }) => {

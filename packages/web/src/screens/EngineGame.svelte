@@ -514,6 +514,9 @@
     return askInPlay({ job: 'live-coaching', fen: m.fenBefore, recentMoves: [], playerSide: game!.playerSide, moveUci: m.uci });
   }
 
+  /** What the Coach is writing about the Blunder that is asked about. */
+  let coming: InPlay | undefined;
+
   /** Live Coaching offers a Blunder back, and says what is wrong with it. */
   async function offerTakeback(ply: number, m: PlayedMove, g: GradedMove): Promise<void> {
     if (!game) return;
@@ -539,6 +542,7 @@
     if (wasAway) void statusInView();
     askedAt = performance.now();
     const offer = game.offer;
+    coming = coachs;
     if (question) {
       void coachs?.words.then(async (words) => {
         // Nobody waits while the Player looks for the answer. What they have read already is never replaced.
@@ -623,7 +627,11 @@
       const expected = await expecting(search, { move: { ply: line.moves.length, fenAfter: m.fenAfter }, replies }, uci);
       const best = playUci(m.fenAfter, replies[0] ?? '')?.san;
       if (game?.offer !== offer || !offer.asks) return;
-      if (expected && best) offer.comment = `${whatWasExpected(expected, best, SIDE_NAMES[turnOf(m.fenAfter)])} ${ownMove(m.san, [expected.san, best], expected.san === best ? offer.asks.found : offer.comment!)}`;
+      if (expected && best) {
+        const { found } = offer.asks;
+        checking = false;
+        return await tell(whatWasExpected(expected, best, SIDE_NAMES[turnOf(m.fenAfter)]), (why) => ownMove(m.san, [expected.san, best], why ?? (expected.san === best ? found : offer.comment!)));
+      }
     } catch {
       // The Engine broke off: the reason is still known.
     } finally {
@@ -632,11 +640,26 @@
     if (game?.offer === offer) await tell();
   }
 
-  /** The reason kept back while the Player looked for the answer. */
-  async function tell(): Promise<void> {
-    if (!game?.offer?.asks) return;
-    delete game.offer.asks;
-    coach.say(game.offer.comment!);
+  /** The reason kept back while the Player looked for the answer, in the Coach's words if it is still writing them, after `answered`. */
+  async function tell(answered = '', reason = (why?: string) => why ?? game!.offer!.comment!): Promise<void> {
+    const offer = game?.offer;
+    if (!offer?.asks) return;
+    const say = (why?: string) => `${answered} ${reason(why)}`.trim();
+    const own = say();
+    // A question makes its own look, so the last one is this move's.
+    const look = game!.looks!.at(-1)!;
+    delete offer.asks;
+    // Kept while the Coach writes, so a reload still says why.
+    offer.comment = own;
+    await persist();
+    const comment = await coach.sayFound(async () => {
+      const words = await coming?.inTime();
+      if (!words) return own;
+      look.reason = words;
+      return say(words);
+    }, answered);
+    if (game?.offer !== offer) return;
+    offer.comment = comment;
     await persist();
   }
 
@@ -1165,7 +1188,7 @@
         {#if !finished && !variation.active && !(awaitingChoice && narrow.on)}<CoachPanel thread={coach} own empty={coachIntro} />{/if}
         {#if !finished && awaitingChoice}
           <div class="action-bar choices">
-            {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? tell : showBetter}>Show me</button>{/if}
+            {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? () => tell() : showBetter}>Show me</button>{/if}
             <button type="button" onclick={carryOn}>Carry on</button>
             <button type="button" class="primary" onclick={takeBack}><Icon name="retry" /> Take the move back</button>
           </div>

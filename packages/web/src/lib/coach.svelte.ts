@@ -6,6 +6,7 @@ import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { api, ApiError } from './api.svelte.ts';
 import { withWish } from '@chess-coach/shared/coach/wishes';
+import { LOOKING } from './in-play.ts';
 import { randomId } from './random-id.ts';
 
 export interface Entry {
@@ -132,11 +133,11 @@ export class CoachThread {
     this.entries = [...this.entries, { id: nextEntry++, from: 'coach', text, streaming: false }];
   }
 
-  /** Says what `find` comes up with, and until then shows that something is coming. The Player may move on first: then it says nothing. */
-  async sayFound(find: () => Promise<string>): Promise<string> {
+  /** Says what `find` comes up with, and until then `known` and that something is coming. The Player may move on first: then it says nothing. */
+  async sayFound(find: () => Promise<string>, known = ''): Promise<string> {
     const id = nextEntry++;
     const controller = new AbortController();
-    this.entries = [...this.entries, { id, from: 'coach', text: 'Looking at why…', streaming: true }];
+    this.entries = [...this.entries, { id, from: 'coach', text: `${known} ${LOOKING}`.trim(), streaming: true }];
     this.pending.set(controller, [id]);
     controller.signal.addEventListener('abort', () => this.pending.delete(controller));
     try {

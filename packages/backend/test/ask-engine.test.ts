@@ -1,7 +1,7 @@
 // Asking the Engine: the Coach may ask the desktop's Engine while it answers a Why Question
 // or a Review moment, a few times at most, and the move guard accepts what the
 // Engine's answers gave it and nothing a client sends.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { candidatesFrom } from '@chess-coach/shared/analysis';
 import { playSan } from '@chess-coach/shared/chess';
 import { MAX_ENGINE_QUESTIONS, MAX_REVIEW_MOMENT_QUESTIONS, type EngineAnswer } from '@chess-coach/shared/coach/engine-tool';
@@ -261,6 +261,21 @@ describe('Asking the Engine', () => {
     expect(unread.shown).toBeUndefined();
     expect(userPrompt(unread)).not.toContain('"shown"');
     expect(userPrompt(unread)).toContain('end with the better move');
+  });
+
+  it('waits at a Why Question for what the Review is still writing about the move', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const { moments, moves } = await c.request('review.start', { gameId: 1 });
+    const m = moments[0]!;
+    const ask = app.coach.ask.bind(app.coach);
+    vi.spyOn(app.coach, 'ask').mockImplementationOnce(async (...call) => {
+      await new Promise((done) => setTimeout(done, 2000));
+      return ask(...call);
+    });
+    const written = c.request('review.explain', { gameId: 1, ply: m.ply });
+    await c.request('coach.ask', { job: 'why', fen: m.fenBefore, moveUci: moves[m.ply - 1]!.uci, recentMoves: [], gameId: 1, playerSide: 'white', question: 'why was that bad?' });
+    expect(app.coach.lastBrief).toMatchObject({ job: 'why', shown: (await written).moments[0]!.explanation });
   });
 
   it('tells the Player while the Coach asks the Engine, and stops the searches once the Coach is done', async () => {

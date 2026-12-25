@@ -76,6 +76,8 @@
   let failed = $state.raw<{ move: { fenBefore: string; san: string; uci: string }; replies: string[] }>();
   /** Of three moves to judge, those the Player says lose something, in UCI. */
   let marked = $state.raw<string[]>([]);
+  /** The verdict has only just come: on a phone the way on stands where Check stood, and a second tap there would skip it. */
+  let justJudged = $state(false);
   /** On a phone the Ask box opens over the words, and the board stays. */
   let asking = $state(false);
   /** Whether what is awaited is the answer itself, asked for with `Show me`. */
@@ -314,6 +316,8 @@
     const about = chance!;
     notice = '';
     status = 'over';
+    justJudged = true;
+    setTimeout(() => (justJudged = false), 400);
     const wrong = three!.find((m) => losesSomething(m) !== marked.includes(m.move.uci));
     if (wrong) {
       showAnswered(wrong, 0);
@@ -488,7 +492,7 @@
 {/snippet}
 
 {#if chance}
-  <section class="screen board-screen chances" bind:this={screen}>
+  <section class="screen board-screen chances" class:just-judged={justJudged} bind:this={screen}>
     <Mast title="Second chances" back={gameId ? { href: '#/games', text: 'Games' } : { href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More', text: '⋯' }} onflip={() => (flipped = !flipped)}>
       {#snippet line()}<p class="head-line">{others ? 'Move' : `${chance?.opponent} · move`} {where}</p>{/snippet}
       {#snippet tools()}{#if status === 'over' && variation.active}<VariationBar place="header" back="Undo" label="Back to the position" onback={() => variation.leave()} />{/if}{/snippet}
@@ -666,6 +670,7 @@
   .words + .rows { border-top: 1px solid var(--text); border-bottom: 0; }
   .gap { display: grid; place-items: center; padding: 0 0.7rem; height: 1.85rem; margin-left: 0.35rem; border-radius: 6px; background: var(--accent); color: var(--accent-text); font-weight: 760; }
   .gap.busy { opacity: 0.55; }
+  .just-judged :global(.dock button) { pointer-events: none; }
   .words { padding-top: 0.8rem; }
   .words :global(p) { margin: 0 0 0.6rem; font-size: 0.97rem; line-height: 1.36; text-wrap: pretty; }
   .words :global(.lead) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin-bottom: 0.4rem; font-size: clamp(1.3rem, 5.8vw, 1.7rem); line-height: 1.1; letter-spacing: -.05em; }

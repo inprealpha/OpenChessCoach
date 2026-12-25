@@ -5,7 +5,7 @@ For a Player below 1400, other people's positions in Second chances show three m
 `data-prep/three-moves.ts` picks them from the moves that Maia-3 gives 3 in 100 or more at the position's level:
 
 - **Loses something**: costs at least 26 points of winning chance in 100, and material is gone once the Engine's line comes to rest, or it is mate. A move that only misses a chance is never shown: nobody could point at what it loses.
-- **Safe**: costs at most 14, and nothing is gone.
+- **Safe**: costs at most 14, and nothing is gone, also not later in the five half-moves the app shows. The last part was added a day later: of 600 safe moves, 11 lost a pawn or more there after a quiet first answer, beside the words "wins nothing". Their 10 positions no longer ask it, so 390 do.
 - Everything between, and a losing move the app has no reason for, is left out.
 
 None, one, two and all three lose something in 1, 3, 3 and 1 of every eight positions, as if each were decided by the toss of a coin.

@@ -278,10 +278,10 @@ describe('choosing where the tempting moves come from', () => {
     const service = new TemptingMovesService({ model: { name: 'maia', async suggest(r) { requests.push(r); return { moves: ['g1f3'] }; } } });
     const history = { startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5'] };
     const guess = { service, history, fen: gamePositions(history.startFen, history.moves).at(-1)!, rating: 800 };
-    for (const job of ['review-moment', 'why', 'hint', 'live', 'lesson-turn'] as const) await guessTempting(job, guess);
+    for (const job of ['review-moment', 'why', 'lesson-turn'] as const) await guessTempting(job, guess);
     await guessTempting('why', { ...guess, playerSide: 'black' });
     await guessTempting('why', { ...guess, rating: undefined });
-    expect(requests).toEqual([800, 800, 800, 1500].map((rating) => ({ ...history, rating, count: 3 })));
+    expect(requests).toEqual([800, 800, 1500].map((rating) => ({ ...history, rating, count: 3 })));
   });
 
   it('skips predictions until the model is downloaded, then uses Maia-3 with no restart', async () => {
@@ -449,36 +449,17 @@ describe('the tempting moves in the brief', () => {
     expect((app.coach.lastBrief?.tempting ?? []).map((t) => t.san)).not.toContain('Qxf7+');
   });
 
-  it('go to Why Questions, Review moments and Hints, never to Live Coaching or Lesson turns', async () => {
+  it('go to Why Questions and Review moments, never to Lesson turns', async () => {
     const app = await instance();
     const c = await client(app);
-    await c.request('coach.ask', { ...QH5, job: 'hint' });
-    await c.request('coach.ask', { ...QH5, job: 'live', moveUci: 'h5f7' });
+    await c.request('coach.ask', QH5);
+    await c.request('coach.ask', { ...QH5, job: 'lesson-turn', moveUci: 'h5f7', lesson: { lessonId: 'scholars-mate', opening: 'Mates', notes: '', popularity: [] } });
     expect(app.coach.lastBrief?.tempting).toBeUndefined();
     expect(app.coach.lastBrief?.move?.tempting).toBeUndefined();
     const review = await reviewed(c, 1);
     expect(review.moments.length).toBeGreaterThan(0);
     const jobs = rows<{ job: string }>(app, 'SELECT c.job FROM coach_tempting t JOIN coach_calls c ON c.id = t.call_id').map((r) => r.job);
-    expect(new Set(jobs)).toEqual(new Set(['hint', 'review-moment']));
-  });
-
-  it('give a Hint only those the Engine already lists, with no search of their own', async () => {
-    const app = await instance();
-    const c = await client(app);
-    const engine = app.app.context.desktopEngine;
-    let searched = 0;
-    const gradeAsked = engine.gradeAsked.bind(engine);
-    engine.gradeAsked = (...args) => {
-      searched++;
-      return gradeAsked(...args);
-    };
-    await c.request('coach.ask', { ...QH5, job: 'hint' });
-    expect(searched).toBe(0);
-    expect(app.coach.lastBrief?.tempting).toBeUndefined();
-    const [logged] = rows<{ moves: string }>(app, 'SELECT moves FROM coach_tempting');
-    const listed = new Set(app.coach.lastBrief?.candidates.map((x) => x.uci));
-    const marked = app.coach.lastBrief?.candidates.filter((x) => x.tempting).map((x) => x.uci) ?? [];
-    expect(marked).toEqual((JSON.parse(logged!.moves) as string[]).filter((uci) => listed.has(uci)));
+    expect(new Set(jobs)).toEqual(new Set(['why', 'review-moment']));
   });
 
   it("are left out when it isn't the Player's turn: they describe the Player's level", async () => {
@@ -490,7 +471,7 @@ describe('the tempting moves in the brief', () => {
     expect(rows(app, 'SELECT * FROM coach_tempting')).toEqual([]);
   });
 
-  it.each(['missing', 'corrupt'])('keeps Hint and Why working when a previously verified model becomes %s, then recovers locally', async (failure) => {
+  it.each(['missing', 'corrupt'])('keeps the Coach working when a previously verified model becomes %s, then recovers locally', async (failure) => {
     const { asset, data } = fakeAsset();
     const downloader = new ModelDownloader({ dir: tempDir(), asset, fetch: server(data).fetch, retryDelaysMs: [] });
     await downloader.attempt();
@@ -501,7 +482,7 @@ describe('the tempting moves in the brief', () => {
     await c.request('settings.update', { coachProvider: 'opencode' });
     if (failure === 'missing') rmSync(downloader.path);
     else writeFileSync(downloader.path, Buffer.alloc(data.length));
-    for (const job of ['hint', 'why', 'review-moment'] as const) {
+    for (const job of ['why', 'review-moment'] as const) {
       const reply = await c.request('coach.ask', { ...QH5, job });
       expect(reply.text.length).toBeGreaterThan(0);
       expect((await c.request('hello', { client: 'test' })).temptingMoves).toMatchObject({ model: 'failed', source: 'off' });
@@ -511,7 +492,8 @@ describe('the tempting moves in the brief', () => {
     writeFileSync(downloader.path, data);
     expect(await c.request('tempting.retry', {})).toMatchObject({ model: 'ready', source: 'maia' });
     await c.request('coach.ask', QH5);
-    expect(maia.calls).toBe(1);
+    // Once for this position and once for the reply the app looks at first.
+    expect(maia.calls).toBe(2);
     expect(rows(app, 'SELECT source, moves, usage FROM coach_tempting')).toEqual([{ source: 'maia', moves: '["h5f7"]', usage: null }]);
   });
 

@@ -15,6 +15,7 @@ import { savingProblem } from './errors.ts';
 import { firewallAdvice, isLoopbackHost, systemPromptWarning } from './firewall.ts';
 import { pairUrl, qrTerminal } from './network.ts';
 import type { NewPosition } from './new-positions.ts';
+import { isNewer, LATEST_RELEASE } from './newest.ts';
 import { checkOpenCode } from './opencode-check.ts';
 import { defaultDataDir } from './paths.ts';
 import { checkPi } from './pi-check.ts';
@@ -46,7 +47,7 @@ Options:
   --background        Keep running without this terminal. Start it again to open the app
   --stop              Stop the app that is running
   --counts            Print how much you used the app in the last weeks: numbers only, sent nowhere
-  --support           Print a safe support summary (add --coach to name your choice)
+  --support           Print a safe support summary
   --version, -v       Show the version
   --help, -h          Show this help
 `;
@@ -80,7 +81,9 @@ async function main(): Promise<void> {
 
   // One copy per data folder: starting the app again opens the one that is running.
   const running = await runningInstance(dataDir);
-  if (running) return openAgain(running, options.open);
+  // Not an older one: whoever starts a newer version, by the line that updates the app for example, wants that.
+  const replaced = running && isNewer(appVersion(), running.version) && (await stopInstance(running));
+  if (running && !replaced) return openAgain(running, options.open);
   if (options.background) return startWithoutTerminal(dataDir, options.background, options.open);
   const folder = await claimOrFind(dataDir);
   if (!folder) throw new Error('Another copy of OpenChessCoach has your games open and doesn’t answer. Restart this desktop, then start the app again.');
@@ -134,6 +137,7 @@ async function main(): Promise<void> {
     temptingMoves,
     newPositions: newPositions.positions as unknown as NewPosition[],
     usageAddress: usageAddress(),
+    latestRelease: LATEST_RELEASE,
     log,
     onEvent: (event) => {
       // Printed where only the owner looks, never into the file a copy without a terminal writes.

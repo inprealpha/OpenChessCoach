@@ -34,11 +34,10 @@ it('tells the Coach the wishes in Reviews and Why Questions, and in nothing else
   const c = await client(app);
   await c.request('settings.update', { wishes: ['show me the plan too'] });
   await c.request('coach.ask', why);
-  await c.request('coach.ask', { ...why, job: 'hint', moveUci: undefined, question: undefined });
-  await c.request('coach.ask', { ...why, job: 'live', question: undefined });
+  await c.request('coach.ask', { ...why, job: 'lesson-turn', question: undefined, lesson: { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] } });
   await reviewed(c, 1);
   const { briefs } = app.coach;
-  expect([...new Set(briefs.map((b) => b.job))].sort()).toEqual(['hint', 'live', 'review-moment', 'review-overview', 'why']);
+  expect([...new Set(briefs.map((b) => b.job))].sort()).toEqual(['lesson-turn', 'review-moment', 'review-overview', 'why']);
   for (const b of briefs) expect(b.wishes).toEqual(b.job === 'why' || b.job === 'review-moment' ? ['show me the plan too'] : undefined);
 });
 
@@ -52,7 +51,7 @@ it('changes the Coach’s instructions only for a Player with wishes, and asks f
   await c.request('coach.ask', why);
   const typed = app.coach.lastBrief!;
   expect(replySchema(typed)).toHaveProperty('properties.wish');
-  expect(systemPromptFor({ brief: typed })).not.toContain('how they want to be taught');
+  expect(userPrompt(typed)).not.toContain('how they want to be taught');
   await c.request('settings.update', { wishes: ['no arrows'] });
   await c.request('coach.ask', { ...why, question: undefined });
   const kept = app.coach.lastBrief!;

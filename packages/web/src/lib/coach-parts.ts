@@ -5,10 +5,10 @@ import type { KeyMoment, Review } from '@chess-coach/shared/protocol';
 /** A key moment by its ply, or the overview of the whole game: no move has ply 0. */
 export const OVERVIEW = 0;
 
-/** Where a Review opens: the key moment that lost the most, the first of them when some are level. */
-export function costliestMoment(review: Pick<Review, 'moments' | 'moves'>): KeyMoment | undefined {
+/** Where a Review opens: the key moment the desktop chose, or else the one that lost the most, the first of them when some are level. */
+export function openingMoment(review: Pick<Review, 'moments' | 'moves'>): KeyMoment | undefined {
   const cost = (m: KeyMoment) => review.moves[m.ply - 1]?.winLoss ?? 0;
-  return review.moments.reduce<KeyMoment | undefined>((most, m) => (most && cost(most) >= cost(m) ? most : m), undefined);
+  return review.moments.find((m) => m.first) ?? review.moments.reduce<KeyMoment | undefined>((most, m) => (most && cost(most) >= cost(m) ? most : m), undefined);
 }
 
 /** Where Next goes from a move: on through the game to a key moment not opened yet, then back to any before it. */

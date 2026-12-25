@@ -1,6 +1,6 @@
 # After a Blunder in an Engine Game, the Player looks for the opponent's answer first
 
-After a Mistake or Blunder, Live Coaching says why the move fails and offers it back (ADR 0009). Second chances ask the Player to play the opponent's best answer before they hear the verdict (ADR 0022), because most big mistakes fall to a move the Player finds from the other side. During a game that step is worth more: the position is their own, and they can still take the move back.
+After a Blunder, Live Coaching says why the move fails and offers it back (ADR 0009). Second chances ask the Player to play the opponent's best answer before they hear the verdict (ADR 0022), because most big mistakes fall to a move the Player finds from the other side. During a game that step is worth more: the position is their own, and they can still take the move back.
 
 A game is also where a question is most in the way. We counted how often it would stop one, on 2026 Lichess games, for one side of the board:
 
@@ -13,8 +13,8 @@ A game is also where a question is most in the way. We counted how often it woul
 
 So we decided:
 
-1. **Only a Blunder is asked about.** A Mistake says why at once, as before. The game already stopped for both, so the question adds no stop, only a step inside some of them.
-2. **Only where the board and the Engine's line show why it fails.** There is then something to find, the reason is ready when the Player has answered, and the Coach is never asked. The numbers above are the most it can come to.
+1. **Only a Blunder stops the game** (2026-12-24). A Mistake waits: it counts on the card after the game, and the Player looks for the better move then (ADR 0017). Until then both stopped it, and nothing was left to find afterwards.
+2. **Only where the board and the Engine's line show why it fails.** There is then something to find, and the reason is ready when the Player has answered. The numbers above are the most it can come to.
 3. **The way on is one press, before any answer**: `Take the move back`, `Carry on`, or `Show me` for the answer.
 4. **It says that the move is a Blunder.** In a second chance that would give the verdict away. Here the stop has already said it.
 5. **The answer isn't played.** The game stays where it was, with the answer drawn as an arrow and the reason beside it. A Player who found it hears only what it costs.
@@ -26,6 +26,7 @@ So we decided:
 
 ## Considered options
 
+- **Stop at Mistakes too, as before, or never stop** (2026-12-24). In 540 whole simulated games at 700, 1000 and 1400 we counted the costly mistakes that got a try of the Player's own before the app named the better move, in 30 minutes of play, tries and Review. Stopping at Blunders only gave as many as stopping at both (0.93 times, 0.84 to 1.03), with 3 to 4 stops a game instead of 5 to 6, and left something to find after 7 to 8 games in 10 instead of none. Never stopping gave 0.60 times (0.55 to 0.67): a move taken back is a try too, and a quick one. This takes every stopped Player to take the move back. If only half do, stopping at Blunders only is ahead of both.
 - **Ask after Mistakes too.** More than four stops with a question in 31 to 38% of games below 1500.
 - **Ask on moves that were fine as well**, as Second chances do. It would stop every move of the game.
 - **Play the answer on the board and go on from there.** The opponent would then play the Engine's best move, not its own (ADR 0018).

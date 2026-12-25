@@ -27,7 +27,8 @@ async function callFor(request: CoachRequest, tools = true): Promise<{ call: Coa
 describe('the first look at a Why Question', () => {
   it('plays out the line the Player names before the Coach is asked, and leaves it two questions', async () => {
     const { call, reply } = await callFor(ask('What if I play exd5, they take back Qxd5 and I go Nc3?'));
-    const looked = JSON.parse(call.looked!) as EngineAnswer;
+    const [looked, ...more] = JSON.parse(call.looked!) as EngineAnswer[];
+    expect(more).toEqual([]);
     expect(looked).toMatchObject({ after: 'exd5 Qxd5', taken: 'White has taken a pawn; Black has taken a pawn', move: { san: 'Nc3' } });
     expect(looked).not.toHaveProperty('questionsLeft');
     expect(call.engine?.maxQuestions).toBe(MAX_ENGINE_QUESTIONS);
@@ -38,15 +39,38 @@ describe('the first look at a Why Question', () => {
 
   it('says what people play after a move, and how the Engine grades it', async () => {
     const { call } = await callFor(ask('If I play Nf3, what will my opponent play?'));
-    const looked = JSON.parse(call.looked!) as EngineAnswer;
-    expect(looked.after).toBe('Nf3');
-    expect(looked.likely?.[0]).toMatchObject({ san: 'dxe4', percent: 50, grade: 'Best' });
+    const [looked] = JSON.parse(call.looked!) as EngineAnswer[];
+    expect(looked?.after).toBe('Nf3');
+    expect(looked?.likely?.[0]).toMatchObject({ san: 'dxe4', percent: 50, grade: 'Best' });
     expect(systemPromptFor(call)).toContain('"likely"');
   });
 
-  it('is left out when the question names no move, or only the one the brief explains', async () => {
-    expect((await callFor(ask('What should my plan be?'))).call.looked).toBeUndefined();
-    expect((await callFor(ask('Why is Nf3 bad?', { moveUci: 'g1f3' }))).call.looked).toBeUndefined();
+  it('is at the best reply and the better move when the question names no other', async () => {
+    const after = async (request: CoachRequest) => (JSON.parse((await callFor(request)).call.looked!) as EngineAnswer[]).map((l) => [l.after, l.move?.san]);
+    expect(await after(ask('Why is Nf3 bad?', { moveUci: 'g1f3' }))).toEqual([['Nf3', 'dxe4'], ['exd5', undefined]]);
+    expect(await after(ask('What should my plan be?'))).toEqual([['exd5', undefined]]);
+  });
+
+  it('leaves a follow-up alone unless it names a line', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const spy = vi.spyOn(app.coach, 'ask');
+    for (const question of ['Why is Nf3 bad?', 'I still don’t see it', 'What if I play exd5 and they answer Qxd5?']) await c.request('coach.ask', ask(question, { moveUci: 'g1f3', threadId: 't' }));
+    expect(spy.mock.calls.map(([call]) => call.looked && (JSON.parse(call.looked) as EngineAnswer[]).length)).toEqual([2, undefined, 1]);
+  });
+
+  it('is done while the Player still types, so the question itself searches nothing', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const spy = vi.spyOn(app.coach, 'ask');
+    const { question, ...about } = ask('Why is Nf3 bad?', { moveUci: 'g1f3' });
+    await c.request('coach.prepare', about);
+    expect(spy).not.toHaveBeenCalled();
+    const search = vi.spyOn(await (app.app.context.desktopEngine as unknown as { engine: Promise<Engine> }).engine, 'analyse');
+    await c.request('coach.ask', { ...about, question: question! });
+    expect(JSON.parse(spy.mock.calls[0]![0].looked!)).toHaveLength(2);
+    expect(search).not.toHaveBeenCalled();
+    await expect(c.request('coach.prepare', { ...about, job: 'lesson-turn' })).rejects.toMatchObject({ code: 'bad-request' });
   });
 
   it('reaches a Coach that takes no tool, which then has the line but nothing to ask', async () => {
@@ -80,8 +104,10 @@ describe('a Coach that can’t finish its answer', () => {
     const reply = await c.request('coach.ask', ask('What if I play exd5, they take back Qxd5 and I go Nc3?'));
     expect(reply.text).toMatch(/^The Coach couldn’t finish its answer, but this much was checked\. After exd5 Qxd5, Nc3 is the best move\. The best reply is \S+/);
     expect(reply).toMatchObject({ model: 'local', arrows: [], checked: [{ moves: ['e4d5', 'd8d5', 'b1c3', expect.any(String)] }] });
-    // With nothing checked there is nothing to give, so the Player is told it failed.
-    await expect(c.request('coach.ask', ask('What should my plan be?'))).rejects.toThrow(/The Coach/);
+    // With nothing checked there is nothing to give, so the Player is told it failed: a follow-up names no line.
+    vi.mocked(app.coach.ask).mockResolvedValueOnce({ text: 'Take the pawn.', arrows: [], highlights: [] });
+    await c.request('coach.ask', ask('What should my plan be?', { threadId: 't' }));
+    await expect(c.request('coach.ask', ask('And then?', { threadId: 't' }))).rejects.toThrow(/The Coach/);
   });
 });
 

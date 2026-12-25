@@ -13,11 +13,11 @@ import { winningChancesFor } from '@chess-coach/shared/winning-chances';
 // The bar's own function on the Board and in Engine Games, so the test compares with the screen.
 import { scoreFromAnalysis } from '../../web/src/lib/position-score.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
-import { replySchema, userPrompt } from '../src/coach/prompts.ts';
+import { userPrompt } from '../src/coach/prompts.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { CoachLimitError, type CoachPort } from '../src/coach/port.ts';
 import { CoachRouter } from '../src/coach/router.ts';
-import { RealCoach, toRawReply } from '../src/coach/real.ts';
+import { RealCoach } from '../src/coach/real.ts';
 import { client, instance, rows, reviewed } from './helpers.ts';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -65,6 +65,38 @@ describe('the Coach port', () => {
     expect(JSON.parse(call?.stripped ?? '[]')).toHaveLength(1);
   });
 
+  it('shows a Why answer sentence by sentence, and never takes back what it showed', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const text = 'It hangs a pawn. After 1… e5 Black is fine! Play 1. Nf3 instead.';
+    app.coach.script({ kind: 'reply', reply: { text } });
+    const deltas: string[] = [];
+    expect((await c.request('coach.ask', whyAsk(), (t) => t && deltas.push(t))).text).toBe(text);
+    expect(deltas).toEqual(['It hangs a pawn.', ' After 1… e5 Black is fine!', ' Play 1. Nf3 instead.']);
+  });
+
+  it.each([
+    ['its instructions leak into it', { text: 'It hangs a pawn here. So {"job": "why"} it was bad. Yes.' }, ['It hangs a pawn here.']],
+    ['they are at its start', { text: 'Brief: here. It hangs a pawn. Yes.' }, []],
+  ])('shows nothing more of a Why answer once %s', async (_, reply, seen) => {
+    const app = await instance();
+    const c = await client(app);
+    app.coach.script({ kind: 'reply', reply });
+    const deltas: string[] = [];
+    await expect(c.request('coach.ask', whyAsk(), (t) => t && deltas.push(t))).rejects.toMatchObject({ code: 'coach-error' });
+    expect(deltas).toEqual(seen);
+  });
+
+  it('keeps a wrong Lesson move’s answer back until all of it is checked', async () => {
+    const app = await instance();
+    const c = await client(app);
+    app.coach.script({ kind: 'reply', reply: { text: 'That loosens your king. The Lesson plays b4 here.' } });
+    const deltas: string[] = [];
+    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [], isLessonMove: false, answer: 'b2b4' };
+    await c.request('coach.ask', { job: 'lesson-turn', fen: START, recentMoves: [], playerSide: 'white', moveUci: 'g2g4', lesson }, (t) => t && deltas.push(t));
+    expect(deltas).toEqual([LESSON_FALLBACK]);
+  });
+
   it('records the brief the backend sent, within budget', async () => {
     const app = await instance();
     const c = await client(app);
@@ -76,6 +108,26 @@ describe('the Coach port', () => {
     expect(brief).toMatchObject({ job: 'why', level: 'casual', fen: START, question: 'Why e4?', move: { san: 'e4' } });
     expect(brief).not.toHaveProperty('evaluation');
     expect(app.coach.lastBrief).toEqual(brief);
+  });
+
+  it('says whose turn it is when the last move was the opponent\'s, so "What should I do here?" is about the Player\'s next move', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const told = async (more: Partial<CoachRequest>) => {
+      await c.request('coach.ask', { ...whyAsk(), question: 'What should I do here?', ...more });
+      return /The board now shows.*/.exec(userPrompt(app.coach.lastBrief!))?.[0];
+    };
+    expect(await told({ playerSide: 'black' })).toBe('The board now shows the position after e4, the opponent\'s move, and it is the Player\'s turn, with Black. If they ask what to do now, answer with one of the "replies". If they ask about e4 or what was better, answer about White\'s move: e4 and the "candidates".');
+    // On the Board nobody has a side, and a friend's Player is never "the Player" (#33).
+    const neither = 'The board now shows the position after e4, and it is Black\'s turn. If they ask what to do now, answer with one of the "replies". If they ask about e4 or what was better, answer about White\'s move: e4 and the "candidates".';
+    expect(await told({ playerSide: undefined })).toBe(neither);
+    // The Player's own move: they ask what they should have played.
+    expect(await told({ playerSide: 'white' })).toBeUndefined();
+    expect(await told({ playerSide: 'black', question: undefined })).toBeUndefined();
+    // After mate there is nothing left to do.
+    expect(await told({ fen: 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2', recentMoves: ['f3', 'e5', 'g4'], moveUci: 'd8h4', playerSide: 'white' })).toBeUndefined();
+    const brief = app.coach.lastBrief!;
+    expect(userPrompt({ ...brief, replies: brief.candidates, ownGame: false })).toMatch(/after Qh4#, and it is White's turn\./);
   });
 
   it('tells the Coach which move each of the last four answers was about, and the last one nearly whole', async () => {
@@ -158,26 +210,24 @@ describe('the Coach port', () => {
     expect(said).toEqual(await Promise.all(cases.map(async ({ fen, san }) => numbersAt(playSan(fen, san)?.fenAfter ?? ''))));
   });
 
-  it('leaves Winning Chances out where the screen hides the bar: Hints, Lesson turns, and Why Questions in a Lesson or a Puzzle', async () => {
+  it('leaves Winning Chances out where the screen hides the bar: Lesson turns, and Why Questions in a Lesson or a Puzzle', async () => {
     const app = await instance();
     const c = await client(app);
     const fen = 'r5k1/p4ppp/qp6/8/8/1P1R4/P1B2PPP/3R2K1 w - - 0 3';
     const rd8 = playSan(fen, 'Rd8+');
     if (!rd8) throw new Error('bad fixture');
     const lesson = { lessonId: 'back-rank-mate', opening: 'Back-rank mate', notes: '', popularity: [] };
-    await c.request('coach.ask', { job: 'hint', fen, recentMoves: [], playerSide: 'white' });
     await c.request('coach.ask', { job: 'lesson-turn', fen, recentMoves: [], playerSide: 'white', moveUci: rd8.uci, lesson });
     await c.request('coach.ask', { job: 'why', fen, recentMoves: [], playerSide: 'white', moveUci: rd8.uci, question: 'How did my winning chances change?', hideWinningChances: true });
     // The same Why Question on the Board, which shows the bar, still carries them.
     await c.request('coach.ask', { job: 'why', fen, recentMoves: [], playerSide: 'white', moveUci: rd8.uci, question: 'How did my winning chances change?' });
     const briefs = rows<{ job: string; brief: string; raw_reply: string }>(app, 'SELECT job, brief, raw_reply FROM coach_calls ORDER BY id');
     expect(briefs.map((r) => [r.job, JSON.parse(r.brief).winningChances])).toEqual([
-      ['hint', undefined],
       ['lesson-turn', undefined],
       ['why', undefined],
       ['why', { side: 'white', before: 'White mates in 2', after: 'White mates in 1' }],
     ]);
-    for (const r of briefs.slice(0, 3)) expect(JSON.parse(r.raw_reply).text).not.toMatch(/winning chances|mates in/);
+    for (const r of briefs.slice(0, 2)) expect(JSON.parse(r.raw_reply).text).not.toMatch(/winning chances|mates in/);
   });
 
   it('quotes the Review’s Winning Chances from its graded moves, in each key moment and in a Why Question asked from the Review', async () => {
@@ -221,14 +271,13 @@ describe('the Coach port', () => {
     await c.request('settings.update', { quality: 'balanced' });
     const ask = whyAsk();
     await c.request('coach.ask', ask);
-    await c.request('coach.ask', { ...ask, job: 'live' });
-    await c.request('coach.ask', { ...ask, job: 'hint' });
+    await c.request('settings.update', { quality: 'thrifty' });
+    await c.request('coach.ask', ask);
     expect(rows<{ job: string; model: string }>(app, 'SELECT job, model FROM coach_calls ORDER BY id')).toEqual([
       { job: 'why', model: 'sonnet' },
-      { job: 'live', model: 'haiku' },
-      { job: 'hint', model: 'haiku' },
+      { job: 'why', model: 'haiku' },
     ]);
-    expect(app.coach.models).toEqual(['sonnet', 'haiku', 'haiku']);
+    expect(app.coach.models).toEqual(['sonnet', 'haiku']);
   });
 
   it('reports a usage limit and an unavailable Coach in plain language', async () => {
@@ -308,7 +357,7 @@ describe('the Coach port', () => {
     expect(app.coach.lastBrief).not.toHaveProperty('threat');
   });
 
-  it('tells the Coach what the key moves do, and in Live Coaching only those', async () => {
+  it('tells the Coach what the key moves do', async () => {
     const app = await instance();
     const c = await client(app);
     // 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5: Black's best reply Qg5 attacks the knight and the g2 pawn at once.
@@ -318,13 +367,6 @@ describe('the Coach port', () => {
     const why = app.coach.lastBrief;
     expect(why?.move?.does).toContain("takes Black's pawn on e5");
     expect(why?.candidates.slice(1).some((x) => x.does)).toBe(true);
-    // Live Coaching must stay short: facts only on the move and the best reply, and never the better move.
-    await c.request('coach.ask', { job: 'live', ...ask });
-    const live = app.coach.lastBrief;
-    expect(live?.move?.does).toContain("takes Black's pawn on e5");
-    expect(live?.candidates).toEqual([]);
-    expect(live?.replies?.[0]?.does).toBeTruthy();
-    expect(live?.replies?.slice(1).every((x) => !x.does)).toBe(true);
   });
 
   it('grades and explains a move the Player’s Why Question names when the Engine didn’t list it, and lets the Coach show it', async () => {
@@ -445,13 +487,13 @@ describe('the Coach port', () => {
     const forced = await c.request('coach.ask', { job: 'why', fen, recentMoves: ['e4', 'd5'], playerSide: 'white', moveUci: 'e4d5' });
     expect(forced).toMatchObject({ arrows: [], stripped: 1 });
 
-    // Live Coaching after 1. g4 d5 2. f3: f3 defends g4, and the Engine's best reply is no longer Bxg4.
+    // After 1. g4 d5 2. f3, f3 defends g4, and the Engine's best reply is no longer Bxg4.
     const g4 = 'rnbqkbnr/ppp1pppp/8/3p4/6P1/8/PPPPPP1P/RNBQKBNR w KQkq - 0 2';
     expect((await c.request('engine.threat', { fen: g4 })).threat).toMatchObject({ san: 'Bxg4' });
-    const live = await c.request('coach.ask', { job: 'live', fen: g4, recentMoves: ['g4', 'd5'], playerSide: 'white', moveUci: 'f2f3' });
+    const met = await c.request('coach.ask', { job: 'why', fen: g4, recentMoves: ['g4', 'd5'], playerSide: 'white', moveUci: 'f2f3' });
     expect(app.coach.lastBrief?.replies?.[0]?.uci).not.toBe('c8g4');
     expect(app.coach.lastBrief).not.toHaveProperty('threat');
-    expect(live.text).not.toMatch(/Bxg4|threat/);
+    expect(met.text).not.toMatch(/threat/);
   });
 
   it('never tells the Coach a threat after a move that ends the game: Rxd8# in the Back-rank mate Lesson', async () => {
@@ -539,9 +581,6 @@ describe('the Coach port', () => {
   it('lets no client have words that give the better move away while the Player may still find it', async () => {
     const app = await instance();
     const c = await client(app);
-    const text = 'g4 opens your king. Put your pawn on e4 instead.';
-    app.coach.script({ kind: 'reply', reply: { text } });
-    await expect(c.request('coach.ask', { job: 'live', fen: START, recentMoves: [], playerSide: 'white', moveUci: 'g2g4' })).rejects.toMatchObject({ code: 'coach-error' });
     // The Lesson's own move, one the Engine doesn't list, sent with the move that was played.
     app.coach.script({ kind: 'reply', reply: { text: 'The Lesson plays b4 here.' } });
     const turn = { job: 'lesson-turn' as const, fen: START, recentMoves: [], playerSide: 'white' as const, moveUci: 'g2g4', lesson: { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [], isLessonMove: false, answer: 'b2b4' } };
@@ -549,15 +588,22 @@ describe('the Coach port', () => {
     expect(app.coach.lastBrief && JSON.stringify(app.coach.lastBrief)).not.toMatch(/b2b4|"answer"/);
     await expect(c.request('coach.ask', { ...turn, lesson: { ...turn.lesson, answer: 5 as unknown as string } })).rejects.toMatchObject({ code: 'bad-request' });
     // The log keeps what the Coach said, and why it was refused.
-    expect(rows<{ stripped: string }>(app, 'SELECT * FROM coach_calls').map((r) => JSON.parse(r.stripped))).toEqual([['text gives e4 away, which the Player may still find'], ['text gives b4 away, which the Player may still find']]);
+    expect(rows<{ stripped: string }>(app, 'SELECT * FROM coach_calls').map((r) => JSON.parse(r.stripped))).toEqual([['text gives b4 away, which the Player may still find']]);
   });
 
-  it('reads the real Coach\'s explanation from its structured output when nothing was streamed', () => {
-    const structured = { text: 'e4 takes the centre.', arrows: [], highlights: [] };
-    expect(toRawReply('', structured).text).toBe('e4 takes the centre.');
-    expect(toRawReply('Streamed text. ', { ...structured, text: '' }).text).toBe('Streamed text.');
-    expect(toRawReply('', undefined).text).toBe('');
-    expect((replySchema({ job: 'why' } as Brief) as { required: string[] }).required).toContain('text');
+  it('says why a Blunder in a game fails only on the best model, and only for a move the desktop’s Engine finds bad', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const turn = { job: 'live-coaching' as const, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', recentMoves: [], playerSide: 'white' as const, moveUci: 'f1a6' };
+    app.coach.script({ kind: 'reply', reply: { text: 'The knight takes your bishop.' } });
+    expect((await c.request('coach.ask', turn)).text).toBe('The knight takes your bishop.');
+    expect(app.coach.lastBrief).toMatchObject({ job: 'live-coaching', move: { san: 'Ba6', grade: 'Blunder' } });
+    await expect(c.request('coach.ask', { ...turn, moveUci: 'e4d5' })).rejects.toMatchObject({ code: 'bad-request' });
+    for (const quality of ['balanced', 'thrifty'] as const) {
+      await c.request('settings.update', { quality });
+      await expect(c.request('coach.ask', turn)).rejects.toMatchObject({ code: 'coach-unavailable' });
+    }
+    expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(1);
   });
 
   it('keeps the claude.ai account\'s connectors out of real Coach calls', async () => {
@@ -566,7 +612,7 @@ describe('the Coach port', () => {
       sent = options;
       return (async function* () {})();
     }) as unknown as typeof query;
-    const brief: Brief = { job: 'why', level: 'casual', sideToMove: 'white', fen: START, recentMoves: '', candidates: [], maxWords: 120, hideMoves: false };
+    const brief: Brief = { job: 'why', level: 'casual', sideToMove: 'white', fen: START, recentMoves: '', candidates: [], maxWords: 120 };
     await new RealCoach({ query: fakeQuery }).ask({ job: 'why', model: 'haiku', brief }, () => {});
     expect(sent?.mcpServers).toEqual({});
     expect(sent?.env?.ENABLE_CLAUDEAI_MCP_SERVERS).toBe('false');
@@ -664,7 +710,7 @@ describe('the Coach port', () => {
     expect(app.coach.lastBrief?.candidates.length).toBeGreaterThan(0);
   });
 
-  it('carries a Lesson’s focus from the request into the brief of a Lesson turn, a Hint and a Why Question', async () => {
+  it('carries a Lesson’s focus from the request into the brief of a Lesson turn and a Why Question', async () => {
     const app = await instance();
     const c = await client(app);
     const lessonFocus = {
@@ -678,8 +724,6 @@ describe('the Coach port', () => {
     expect(app.coach.lastBrief?.focus).toEqual({ learningGoal: lessonFocus.learningGoal, keyIdea: lessonFocus.keyIdea });
     // The fake Coach names the key idea, so Player journeys see the focus reached the Coach.
     expect(turn.text).toContain(`Key idea: ${lessonFocus.keyIdea}`);
-    await c.request('coach.ask', { job: 'hint', fen: START, recentMoves: [], playerSide: 'white', lessonFocus });
-    expect(app.coach.lastBrief?.focus).toEqual(lessonFocus);
     await c.request('coach.ask', { ...whyAsk(), hideWinningChances: true, lessonFocus });
     expect(app.coach.lastBrief?.focus).toEqual(lessonFocus);
     // Outside a Lesson there is none.

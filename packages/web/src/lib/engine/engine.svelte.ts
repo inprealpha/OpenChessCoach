@@ -1,8 +1,8 @@
 // One Engine for the whole app, with a cache so each position is analysed once.
 import { gradeFromAnalyses, type GameSoFar, type GradedMove } from '@chess-coach/shared/analysis';
 import { positionKey, recordedGameStatus } from '@chess-coach/shared/chess';
-import type { Analysis, PlayOptions } from '@chess-coach/shared/engine';
-import { noMistake } from '@chess-coach/shared/quick-look';
+import { MOST_NODES, type Analysis, type PlayOptions } from '@chess-coach/shared/engine';
+import { noBlunder } from '@chess-coach/shared/quick-look';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { EngineCrashed } from '@chess-coach/shared/uci-engine';
 import { api } from '../api.svelte.ts';
@@ -163,7 +163,7 @@ export function analyse(fen: string, onProgress?: (a: Analysis) => void, multiPv
   if (!hit) {
     const asked: Search = { following: [], result: Promise.resolve({ fen, depth: 0, lines: [] }) };
     if (recordedGameStatus(fen, 1) !== 'ended') {
-      asked.result = search((e) => e.analyse(fen, { multiPv, depth: api.engine.depth }, (soFar) => {
+      asked.result = search((e) => e.analyse(fen, { multiPv, depth: api.engine.depth, nodes: MOST_NODES }, (soFar) => {
         asked.soFar = soFar;
         for (const f of asked.following) f(soFar);
       }));
@@ -201,12 +201,12 @@ export function threatOnDesktop(fen: string): Promise<Threat | undefined> {
  * Grades a move the Engine way: the analyses before and after it, nothing else (ADR 0002). The one
  * after is needed only for a move the one before didn't list. With the game so far, a move that
  * repeats a position a third time is graded as the draw it is. `onFine` is called as soon as the
- * move can't turn out a Mistake or Blunder any more.
+ * move can't turn out a Blunder any more.
  */
 export async function gradeMove(ply: number, fenBefore: string, uci: string, fenAfter: string, game?: GameSoFar, onFine?: () => void): Promise<GradedMove> {
-  const before = await analyse(fenBefore, onFine && ((soFar) => { if (noMistake(uci, soFar, undefined, game)) onFine(); }));
+  const before = await analyse(fenBefore, onFine && ((soFar) => { if (noBlunder(uci, soFar, undefined, game)) onFine(); }));
   const listed = before.lines.some((l) => l.pv[0] === uci);
-  const after = listed ? undefined : await analyse(fenAfter, onFine && ((soFar) => { if (noMistake(uci, before, soFar, game)) onFine(); }));
+  const after = listed ? undefined : await analyse(fenAfter, onFine && ((soFar) => { if (noBlunder(uci, before, soFar, game)) onFine(); }));
   return gradeFromAnalyses(ply, uci, before, after, game);
 }
 
@@ -214,12 +214,17 @@ export async function gradeMove(ply: number, fenBefore: string, uci: string, fen
  * Grades the Player's move in an Engine Game: in the browser, or on the desktop while the browser's
  * Engine is still being downloaded, so the first move away from home doesn't wait for it (ADR 0007).
  * The desktop grades a position on its own, so a game that has repeated one already waits for the browser.
+ * A Review takes no grade from a browser, so the desktop looks at the move meanwhile, after all that
+ * anybody waits for: the Review is there when the game ends.
  */
 export async function gradeInPlay(ply: number, fenBefore: string, uci: string, fenAfter: string, game: GameSoFar, onFine: () => void): Promise<GradedMove> {
   const here = gradeMove(ply, fenBefore, uci, fenAfter, game, onFine);
   const positions = [game.startFen, ...game.moves.map((m) => m.fenAfter)].map(positionKey);
   const repeated = positions.some((p, i) => positions.indexOf(p) !== i);
-  if (engineStatus.ready || api.state !== 'online' || repeated) return here;
+  if (engineStatus.ready || api.state !== 'online' || repeated) {
+    if (api.state === 'online') void api.request('engine.grade', { fen: fenBefore, uci, ply, ahead: true }).catch(() => undefined);
+    return here;
+  }
   return Promise.any([here, api.request('engine.grade', { fen: fenBefore, uci, ply }).then((r) => r.move)]);
 }
 
@@ -243,7 +248,7 @@ export function gradeForCoach(ply: number, fenBefore: string, uci: string, fenAf
   );
 }
 
-/** The Engine's lines for Coach work, such as a Hint: from the desktop unless it can't be reached (ADR 0007). */
+/** The Engine's lines for Coach work: from the desktop unless it can't be reached (ADR 0007). */
 export function analyseForCoach(fen: string): Promise<Analysis> {
   return desktopFirst(api.state === 'online', () => api.request('engine.analyse', { fen }), () => analyse(fen));
 }

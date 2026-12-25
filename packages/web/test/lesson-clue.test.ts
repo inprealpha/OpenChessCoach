@@ -2,30 +2,12 @@ import { expect, it } from 'vitest';
 import { gradeMove } from '@chess-coach/shared/grader';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { playUci, turnOf } from '@chess-coach/shared/chess';
-import { afterOtherMove, lessonClue, localHint, namesLessonMove } from '../src/lib/lesson-clue.ts';
+import { afterOtherMove, lessonClue, namesLessonMove } from '../src/lib/lesson-clue.ts';
 
 function mistake(fen: string, uci: string, cp: number): GradedMove {
   const grade = gradeMove({ best: { cp: 0 }, played: { cp }, isTopMove: false, givesMate: false, queenOrRookEnding: false });
   return { ...playUci(fen, uci)!, ply: 1, side: turnOf(fen), candidates: [], playedScore: { cp }, ...grade };
 }
-
-// The first Lesson, two moves on: Black's king attacks the knight on g8.
-const attacked = '6N1/pp4kp/3p4/8/8/2P4K/PP6/8 w - - 1 45';
-
-it('hints at the piece that can be taken when the move saves it', () => {
-  expect(localHint(attacked, 'Ne7')).toBe('Hint · Your opponent could take one of your pieces. Which one, and where is it safe?');
-});
-
-it('hints at a quiet move when no piece of the Player’s is at risk, or the move leaves it there', () => {
-  const quiet = 'Hint · Look beyond checks and captures. Can a quiet move improve your position?';
-  expect(localHint('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'Nf3')).toBe(quiet);
-  expect(localHint(attacked, 'b4')).toBe(quiet);
-});
-
-it('hints at checks and captures first', () => {
-  expect(localHint('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', 'Ra8#')).toContain('leaves the king no escape');
-  expect(localHint('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1', 'exd5')).toContain('Look at your captures');
-});
 
 it('says first that the piece just moved can be taken, before what the opponent’s last move took', () => {
   // The first Lesson: Black's knight has just taken a rook on g8, and Nxg8+ takes it back for nothing.
@@ -51,7 +33,7 @@ it('says what a poor move allows, and never names the move that was better', () 
   // Black has no check or capture to ask about.
   expect(afterOtherMove(mistake('8/8/8/8/8/6kp/P7/6K1 w - - 1 58', 'g1h1', -900), [], {})).toBe('After Kh1, what does Black want to play next? Look for the move that helps them most.');
   // With nothing the board or the line confirms, a question about the move.
-  expect(afterOtherMove(mistake(attacked, 'b2b4', -400), [], {})).toMatch(/\?/);
+  expect(afterOtherMove(mistake('6N1/pp4kp/3p4/8/8/2P4K/PP6/8 w - - 1 45', 'b2b4', -400), [], {})).toMatch(/\?/);
 });
 
 it('sends a Player who names the Lesson’s move in their own words back to play it', () => {

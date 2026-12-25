@@ -1,5 +1,5 @@
 // A Coach receives a brief and returns structured data. Only CoachService publishes
-// the completed, checked explanation to clients. Adapter callbacks are internal.
+// checked words to clients. What an adapter streams is internal, and only the start of its reply's text.
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import type { EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRawReply } from '@chess-coach/shared/coach/types';
@@ -10,9 +10,9 @@ export interface CoachCall {
   model: string;
   brief: Brief;
   signal?: AbortSignal;
-  /** With Think deeper on, the desktop's Engine, which the Coach may ask while it answers (ADR 0010). */
+  /** The desktop's Engine, which the Coach may ask while it answers (ADR 0010). */
   engine?: CoachEngine;
-  /** What the app already asked the Engine about the line the Player's question names, as JSON for the Coach to read (ADR 0028). */
+  /** What the app already asked the Engine for a Why Question, as JSON for the Coach to read (ADR 0028). */
   looked?: string;
   /** Whether the Engine's answers say what people at the Player's level mostly play. */
   people?: boolean;
@@ -36,7 +36,7 @@ export interface CoachPort {
   readonly name: 'real' | 'codex' | 'pi' | 'opencode' | 'fake' | 'off';
   /** Which Coach backend this port talks to, when it is a real provider. */
   readonly provider?: CoachSelection;
-  /** Whether this backend supports Think deeper (`ask_engine` tool). Defaults to true when omitted. */
+  /** Whether this backend can ask the Engine mid-answer (the `ask_engine` tool). Defaults to true when omitted. */
   readonly supportsEngineTool?: boolean;
   ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply>;
   status(): Promise<CoachStatus>;

@@ -13,14 +13,13 @@
   import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleData } from '@chess-coach/shared/content/puzzles';
   import Board from '../components/Board.svelte';
   import AskDock from '../components/AskDock.svelte';
-  import CoachPanel from '../components/CoachPanel.svelte';
   import MoveRow from '../components/MoveRow.svelte';
   import Icon from '../score/Icon.svelte';
   import Mast from '../components/Mast.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import { api } from '../lib/api.svelte.ts';
-  import { CoachThread } from '../lib/coach.svelte.ts';
-  import { localHint } from '../lib/lesson-clue.ts';
+  import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
+  import { hintFor } from '../lib/hint.ts';
   import { lessonCatalogue, loadPuzzles } from '../lib/content.ts';
   import { loadContent } from '../lib/load-content.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -59,7 +58,6 @@
   let summary = $state<HTMLElement | undefined>();
   /** The step of the Puzzle the Hint was given at: the button then reads Show the solution, until the next move to find. */
   let hintedAt = $state<number | null>(null);
-  let hintButton = $state<HTMLButtonElement>();
   const line = new Line();
   const coach = new CoachThread();
   /** The Player's own moves from a position of the finished Puzzle; its solution never changes. */
@@ -250,38 +248,17 @@
     }
   }
 
-  /**
-   * A nudge towards the move to find: the Coach's Hint job, whose facts the desktop's Engine works out. Its reply
-   * names and draws no move: the guard strips every move, arrow and square, and a text that names a move becomes a
-   * general Hint (`namedMove` in shared/coach/guard.ts). Pressed again for the same move, it shows the solution.
-   */
+  /** A nudge towards the move to find, from the Puzzle's own line. Pressed again for the same move, it shows the solution. */
   async function hint(): Promise<void> {
-    if (!puzzle || status !== 'solving' || busy || coach.busy) return;
+    if (!puzzle || status !== 'solving' || busy) return;
     if (hinted) {
       await showSolution();
       return;
     }
     hintedAt = index;
     forgetReason();
-    if (!api.coachReady) {
-      // Use the Puzzle's own line. A local clue belongs to this decision
-      // and disappears with it, leaving the solution's moves in view.
-      feedback = localHint(line.fen, playUci(line.fen, puzzle.moves[index]!)!.san);
-      return;
-    }
-    await coach.ask(
-      {
-        job: 'hint',
-        fen: line.fen,
-        recentMoves: line.sansUntilCursor(),
-        playerSide: solver,
-        hideWinningChances: true,
-      },
-      'Hint, please.',
-    );
-    // The button was disabled while the Coach answered, which drops the focus: it is Show the solution now.
-    await tick();
-    if (document.activeElement === document.body) hintButton?.focus();
+    // It belongs to this decision and disappears with it, leaving the solution's moves in view.
+    feedback = hintFor(line.fen, puzzle.moves.slice(index));
   }
 
   async function showSolution(): Promise<void> {
@@ -328,43 +305,22 @@
     line.goTo(cursor);
   }
 
-  async function why(question: string): Promise<void> {
-    if (!puzzle) return;
-    if (variation.active) {
-      // About the Player's own variation: only the moves go, and the desktop's Engine works out the facts (ADR 0007).
-      const { label, ...asked } = variation.question(line.moves);
-      explained = variation.fen;
-      await coach.ask(
-        {
-          job: 'why',
-          ...asked,
-          playerSide: solver,
-          hideWinningChances: true,
-          ...(question ? { question } : {}),
-        },
-        question || label,
-      );
-      return;
-    }
-    // The answer as the board shows it: the solution's move, or another mate the Player found on the last move.
+  /** The Player's own variation, or the answer as the board shows it: the solution's move, or another mate the Player found on the last move. */
+  function whyAbout(): WhyAsk | undefined {
+    // A Puzzle shows no Winning Chances bar, so the Coach quotes none.
+    const about = { playerSide: solver, hideWinningChances: true };
+    if (variation.active) return { ...variation.question(line.moves), ...about };
     const [setup, answer] = line.moves;
-    if (!setup || !answer) return;
+    return setup && answer && { fen: setup.fenAfter, recentMoves: [setup.san], moveUci: answer.uci, ...about, label: `Why is ${answer.san} the answer?` };
+  }
+
+  async function why(question: string): Promise<void> {
+    const about = whyAbout();
+    if (!puzzle || !about) return;
     // The answer is about the Puzzle's position: show it, so the Coach's arrows start on its pieces.
-    line.goTo(1);
-    explained = line.fen;
-    await coach.ask(
-      {
-        job: 'why',
-        fen: setup.fenAfter,
-        recentMoves: [setup.san],
-        playerSide: solver,
-        moveUci: answer.uci,
-        // A Puzzle shows no Winning Chances bar, so the Coach quotes none.
-        hideWinningChances: true,
-        ...(question ? { question } : {}),
-      },
-      question || `Why is ${answer.san} the answer?`,
-    );
+    if (!variation.active) line.goTo(1);
+    explained = variation.active ? variation.fen : line.fen;
+    await coach.why(about, question);
   }
 </script>
 
@@ -431,13 +387,13 @@
         <Board
           fen={boardFen}
           orientation={flipped ? otherSide(solver) : solver}
-          movable={busy || (status === 'solving' && coach.busy) ? 'none' : finished ? 'both' : status === 'solving' ? solver : 'none'}
+          movable={busy ? 'none' : finished ? 'both' : status === 'solving' ? solver : 'none'}
           lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
           arrows={explained === boardFen ? coach.arrows : []}
           highlights={explained === boardFen ? coach.highlights : []}
           gradeMark={variation.active ? variation.mark : undefined}
           onmove={finished ? explore : onmove}
-          refusal={busy ? 'One moment: the moves are being played.' : 'One moment: the Coach is giving a Hint.'}
+          refusal="One moment: the moves are being played."
           label="Puzzle board"
         />
         </div>
@@ -465,13 +421,12 @@
           <p class="muted small credit">From a real game in the Lichess puzzle database (CC0).</p>
         </div>
         {#if finished}
-          <AskDock thread={coach} onwhy={why} about={asked ? moveLabel(asked.fenBefore, asked.san) : 'this position'} placeholder={askPlaceholder}
+          <AskDock thread={coach} onwhy={why} {whyAbout} about={asked ? moveLabel(asked.fenBefore, asked.san) : 'this position'} placeholder={askPlaceholder}
             onstep={step} next={{ text: 'Next Puzzle', short: 'Next', go: nextPuzzle }} bind:asking />
         {:else}
           <!-- The Hint, with no Ask box: the answer is still to find. -->
-          {#if coach.busy || coach.entries.length}<CoachPanel thread={coach} />{/if}
           <div class="action-bar">
-            <button type="button" class="hint" bind:this={hintButton} onclick={hint} disabled={busy || coach.busy}><Icon name="bulb" /> {hinted ? 'Show the solution' : 'Hint'}</button>
+            <button type="button" class="hint" onclick={hint} disabled={busy}><Icon name="bulb" /> {hinted ? 'Show the solution' : 'Hint'}</button>
           </div>
         {/if}
       </div>
@@ -489,10 +444,8 @@
   .action-bar { border-top: 1px solid var(--line); }
   .reason:empty { display: none; }
   .credit { margin: 0; }
-  /* On a phone the Hint, or why a move fails, takes the place of the credit line. A Hint has room for four lines. */
+  /* On a phone, why a move fails takes the place of the credit line. */
   @media (max-width: 820px) {
-    .side:has(.action-bar) > :global(.coach:not(.reading) .log) { max-height: 5.8em; }
-    .side:has(.action-bar):has(> :global(.coach .entry)) .credit { display: none; }
     .side:has(.reason:not(:empty)) .credit { display: none; }
     .side:has(.hint) .panel-body { flex: 0 1 auto; }
     .action-bar { margin-top: auto; }

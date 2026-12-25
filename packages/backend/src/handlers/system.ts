@@ -5,6 +5,7 @@ import { systemPromptWarning } from '../firewall.ts';
 import { pairUrl, qrSvg } from '../network.ts';
 import { phoneStatus } from '../phone.ts';
 import { getSettings, updateSettings } from '../settings.ts';
+import { aboutDesktop } from '../support.ts';
 import type { HandlerMap } from './index.ts';
 
 export const systemHandlers: HandlerMap<
@@ -17,6 +18,7 @@ export const systemHandlers: HandlerMap<
     const name = req.deviceName;
     if (typeof name === 'string' && name !== device.name && isPhoneOrTablet(name)) app.pairing.rename(device.id, name);
     const coachProviders = app.coach.listProviders();
+    const newer = app.newest.newer();
     return {
       protocol: PROTOCOL_VERSION,
       version: app.version,
@@ -26,6 +28,8 @@ export const systemHandlers: HandlerMap<
       ...(coachProviders ? { coachProviders } : {}),
       temptingMoves: app.temptingMoves.status(),
       ...(app.stop ? { canStop: true } : {}),
+      about: aboutDesktop(),
+      ...(newer ? { newer } : {}),
     };
   },
 

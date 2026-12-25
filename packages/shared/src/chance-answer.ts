@@ -106,7 +106,7 @@ export async function reasonsFor(analyse: Analyse, mistake: KnownMistake, tried:
   const { fenBefore } = mistake;
   const best = mistake.candidates[0]!;
   const fails = ({ move, replies }: TriedMove) => whyFails(analyse, fenBefore, move.uci, { pv: replies, score: negateScore(move.playedScore) }, best);
-  const works = ({ move, replies }: TriedMove) => whyWorks(analyse, fenBefore, { pv: [move.uci, ...replies], score: move.playedScore }, (mistake.held?.trap.move ?? (mistake.level === undefined ? mistake : undefined))?.fenAfter);
+  const works = ({ move, replies }: TriedMove) => whyWorks(analyse, fenBefore, { pv: [move.uci, ...replies], score: move.playedScore });
   const sound = !!tried && isSoundGrade(tried.move.grade);
   const further = !tried ? {} : await (sound ? works : fails)(tried);
   if (tried && !sound) return { ...NO_REASONS, further };

@@ -1,8 +1,8 @@
-// Runs one Coach call: fresh brief, budget check, the Engine tool with Think deeper on, Coach
+// Runs one Coach call: fresh brief, budget check, the Engine tool, Coach
 // port, move guard.
 import { moveLabel, moveNumberOf } from '@chess-coach/shared/chess';
 import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, keptBack, type Brief } from '@chess-coach/shared/coach/brief';
-import { ENGINE_TOOL_JOBS, firstLook, maxEngineQuestions, plainAnswer } from '@chess-coach/shared/coach/engine-tool';
+import { ENGINE_TOOL_JOBS, firstLooks, maxEngineQuestions, plainAnswer } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import { offeredWish } from '@chess-coach/shared/coach/wishes';
 import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
@@ -16,7 +16,7 @@ import type { EngineService } from '../engine/service.ts';
 import { getSettings, modelFor } from '../settings.ts';
 import { historyFromSans } from '../tempting-moves/ask.ts';
 import { withCoachDeadline } from './deadline.ts';
-import { containsInternalText } from './parse.ts';
+import { containsInternalText, wholeSentences } from './parse.ts';
 import { engineLimits, EngineTool, type AskPeople, type EngineCall } from './engine-tool.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachPort } from './port.ts';
 import { CoachRouter, PROVIDER_LABELS } from './router.ts';
@@ -29,7 +29,7 @@ export function checkingText(n: number): string {
 /** What a Coach call may use besides its ask. */
 export interface AskOptions {
   signal?: AbortSignal;
-  /** The desktop's Engine, which the Coach may ask with Think deeper on (ADR 0010). */
+  /** The desktop's Engine, which the Coach may ask (ADR 0010). */
   engine?: EngineService;
   /** Hears what the Coach is doing while no text streams, such as asking the Engine. */
   onStatus?: (status: string) => void;
@@ -274,13 +274,13 @@ export class CoachService {
   }
 
   /**
-   * Asks the Coach. Every Engine fact in `ask` comes from the desktop's Engine (ADR 0007). With
-   * Think deeper on, a Why Question or a Review moment may also ask `options.engine` while it answers (ADR 0010).
+   * Asks the Coach. Every Engine fact in `ask` comes from the desktop's Engine (ADR 0007).
+   * A Why Question or a Review moment may also ask `options.engine` while it answers (ADR 0010).
    */
   async ask(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions = {}): Promise<CoachReply> {
     const provider = this.provider;
     let soFar: (() => CoachReply | undefined) | undefined;
-    return withCoachDeadline(ask, options.signal, async (signal) => {
+    return withCoachDeadline(options.signal, async (signal) => {
       await this.assertAvailable();
       signal.throwIfAborted();
       this.assertProvider(provider);
@@ -296,6 +296,14 @@ export class CoachService {
   }
 
   /**
+   * Whether the Coach may say why a Blunder fails during a game: only on Opus, the one model that
+   * was better at it than the app's own words (ADR 0009).
+   */
+  get speaksInGames(): boolean {
+    return modelFor(this.settings()) === 'opus';
+  }
+
+  /**
    * How long a request for `job` may take in all, when longer than usual: a Why Question whose
    * lines the Engine plays out first needs more time than one answered from its brief.
    */
@@ -307,29 +315,23 @@ export class CoachService {
     const coachName = this.coach.name;
     const brief = this.brief(ask);
     const settings = getSettings(this.db);
-    const model = modelFor(settings, ask.job);
-    const { engine, signal } = options;
+    const model = modelFor(settings);
+    const { signal } = options;
     // The tool's Engine searches end with the call: when the client cancels, and once the Coach is done or stopped.
     const stop = new AbortController();
     const cancel = () => stop.abort();
     signal?.addEventListener('abort', cancel, { once: true });
     const why = ask.job === 'why';
     const canAsk = this.coach.supportsEngineTool !== false;
-    // A Why Question on every model and every Coach: one that takes no tool still gets the first look
-    // at the question's own line (ADR 0028). A Review moment not on Haiku, where asking added false claims (ADR 0010).
-    const tool =
-      engine && !ask.move?.draw && (why || (canAsk && !model.includes('haiku'))) && ENGINE_TOOL_JOBS.includes(ask.job)
-        ? new EngineTool(engine, brief.fen, {
-            signal: stop.signal,
-            onQuestion: (n) => options.onStatus?.(checkingText(n)),
-            maxQuestions: maxEngineQuestions(ask.job),
-            ...engineLimits(ask.job),
-            ...(why && options.people ? { people: options.people } : {}),
-          })
-        : undefined;
+    // A Why Question on every model and every Coach: one that takes no tool still gets what the app
+    // looks at first (ADR 0028). A Review moment not on Haiku, where asking added false claims (ADR 0010).
+    const tool = why || (canAsk && !model.includes('haiku')) ? this.engineTool(ask, options, stop.signal) : undefined;
+    // What the Coach has written so far, and the sentences of it the Player has seen, which stay as they are.
+    let written = '';
+    let shown = '';
     // When the Coach runs out of time or turns, the Player still gets what the Engine found.
     const soFar = (): CoachReply | undefined => {
-      const answer = why ? tool?.calls.findLast((c) => c.answer)?.answer : undefined;
+      const answer = why && !shown ? tool?.calls.findLast((c) => c.answer)?.answer : undefined;
       const text = answer && plainAnswer(answer);
       return text ? { text: `${RAN_OUT} ${text}`, model: 'local', arrows: [], highlights: [], stripped: 0, engineQuestions: tool!.questions, checked: tool!.checked } : undefined;
     };
@@ -337,9 +339,12 @@ export class CoachService {
     const startedAtVersion = this.version;
     let raw;
     try {
-      const line = tool && why && ask.question ? firstLook(brief.fen, ask.question, ask.move?.uci, ask.playerSide) : undefined;
-      const looked = line && (await tool!.ask(line)).refused === false ? tool!.calls.at(-1)?.answer : undefined;
-      const { questionsLeft: _, ...seen } = looked ?? {};
+      if (tool && why) await this.lookFirst(tool, ask);
+      const looked = tool?.calls.flatMap(({ answer }) => {
+        if (!answer) return [];
+        const { questionsLeft: _, ...seen } = answer;
+        return [seen];
+      }) ?? [];
       signal?.throwIfAborted();
       raw = await this.coach.ask(
         {
@@ -347,13 +352,19 @@ export class CoachService {
           model,
           brief,
           ...(signal ? { signal } : {}),
-          ...(looked ? { looked: JSON.stringify(seen) } : {}),
+          ...(looked.length ? { looked: JSON.stringify(looked) } : {}),
           ...(why && options.people ? { people: true } : {}),
           ...(tool && canAsk ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
         },
-        // Provider deltas can contain the input, tool chatter or an answer later refused.
-        // Clients only see our own progress messages and the checked answer below.
-        () => {},
+        // Another provider's deltas can contain the input or tool chatter, and a Lesson's answer is
+        // checked as a whole. Those are shown once they are complete and checked, below.
+        why && provider === 'claude' ? (delta) => {
+          written += delta;
+          const whole = containsInternalText(written) ? '' : wholeSentences(written);
+          if (whole.length <= shown.length) return;
+          onText(whole.slice(shown.length));
+          shown = whole;
+        } : () => {},
       );
       signal?.throwIfAborted();
     } catch (err) {
@@ -380,7 +391,7 @@ export class CoachService {
       stop.abort();
       signal?.removeEventListener('abort', cancel);
     }
-    if (containsInternalText(raw.text)) {
+    if (containsInternalText(raw.text) || !raw.text.startsWith(shown)) {
       this.log(coachName, ask, model, brief, null, [], tool?.calls);
       throw new AppError('coach-error', 'The Coach returned an unreadable answer. Try asking again.');
     }
@@ -391,11 +402,9 @@ export class CoachService {
     // Moves the Engine's answers gave the Coach count as Engine output; a move it made up is still stripped.
     const guarded = guardReply(brief, raw, tool?.moves, keptBack(ask));
     this.log(coachName, ask, model, brief, raw, guarded.stripped, tool?.calls);
-    // It gave the better move away. The app says its own words when no Coach answers (ADR 0015).
-    if (!guarded.text) throw new AppError('coach-error', 'The Coach’s answer gave the better move away.');
     const wish = offeredWish(raw.wish, ask.question, settings.wishes);
     if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask, guarded.text);
-    if (!brief.hideMoves) onText(guarded.text);
+    onText(guarded.text.slice(shown.length));
     return {
       text: guarded.text,
       arrows: guarded.arrows,
@@ -408,10 +417,39 @@ export class CoachService {
     };
   }
 
+  /** The desktop's Engine for one Coach call, or none where the job has no use for it. */
+  private engineTool(ask: CoachAsk, { engine, onStatus, people }: AskOptions, signal?: AbortSignal): EngineTool | undefined {
+    if (!engine || ask.move?.draw || !ENGINE_TOOL_JOBS.includes(ask.job)) return undefined;
+    return new EngineTool(engine, ask.fen, {
+      ...(signal ? { signal } : {}),
+      onQuestion: (n) => onStatus?.(checkingText(n)),
+      maxQuestions: maxEngineQuestions(ask.job),
+      ...engineLimits(ask.job),
+      ...(ask.job === 'why' && people ? { people } : {}),
+    });
+  }
+
+  private async lookFirst(tool: EngineTool, ask: CoachAsk): Promise<void> {
+    await Promise.all(firstLooks(ask, this.threads.has(this.threadOf(ask) ?? '')).map((look) => tool.ask(look)));
+  }
+
+  /**
+   * Looks for a Why Question that is still being typed, so that its answer needn't wait: the Engine
+   * remembers what it searched. The Coach isn't asked.
+   */
+  async prepare(ask: CoachAsk, options: AskOptions): Promise<void> {
+    const tool = this.engineTool(ask, options, options.signal);
+    if (tool) await this.lookFirst(tool, ask);
+  }
+
+  private threadOf(ask: CoachAsk): string | undefined {
+    return ask.threadId ? `${this.provider}:${ask.threadId}` : undefined;
+  }
+
   /** Builds and checks the brief exactly as a Coach call would. */
   brief(ask: CoachAsk): Brief {
     try {
-      const thread = ask.threadId ? `${this.provider}:${ask.threadId}` : undefined;
+      const thread = this.threadOf(ask);
       const { wishes } = getSettings(this.db);
       const brief = buildBrief({
         ask: wishes.length ? { ...ask, ...openingOf(ask) } : ask,

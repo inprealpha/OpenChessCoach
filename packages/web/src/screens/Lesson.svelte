@@ -45,13 +45,14 @@
   import { lessonArrows, lessonHighlights } from '../lib/arrows.ts';
   import { askAbout } from '../lib/ask.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { CoachThread } from '../lib/coach.svelte.ts';
+  import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
   import { loadContent } from '../lib/load-content.svelte.ts';
   import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeCount, gradeMark } from '../lib/grades.ts';
-  import { lessonClue, localHint, namesLessonMove } from '../lib/lesson-clue.ts';
+  import { lessonClue, namesLessonMove } from '../lib/lesson-clue.ts';
+  import { hintFor } from '../lib/hint.ts';
   import { sayOfOtherMove } from '../lib/other-move.ts';
   import { lessonProgress, lessonStatus, saveLessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
@@ -86,7 +87,6 @@
   let dock = $state<ReturnType<typeof AskDock>>();
   /** On a phone, the question has the panel. */
   let asking = $state(false);
-  let hintButton = $state<HTMLButtonElement>();
   let doneCard = $state<HTMLElement>();
   let panelBody = $state<HTMLElement>();
   // On iOS the keyboard pans and shortens only the visual viewport. Keep both the position and
@@ -121,7 +121,6 @@
   /** The Lesson's move once shown, so Show the move says it once per decision. */
   let shownMove: { fen: string; arrow: { from: string; to: string; brush: 'green' } } | null = null;
   /** A Hint in flight: a second click while it is answered does nothing. */
-  let hinting = false;
   /** The Move Grade of the Player's first try at each decision played this time, for the summary at the end. */
   let firstGrades = $state<Record<number, MoveGrade>>({});
   /** The decisions where Show the move came before the Player's first try: the summary counts them apart. */
@@ -499,38 +498,25 @@
     }
   }
 
-  async function hint(): Promise<void> {
-    if (!node || phase !== 'decide' || hinting || grading) return;
+  function hint(): void {
+    if (!node || phase !== 'decide' || grading) return;
     // Show the move once per decision: another click (after Try another move, say) brings the
     // arrow back, with no new line.
     if (shownMove?.fen === node.fen) {
       hintArrow = shownMove.arrow;
       return;
     }
-    hinting = true;
     hintLevel++;
-    try {
-      if (hintLevel === 1) {
-        if (answers) coach.say(answerClue);
-        else if (api.coachReady) {
-          await coach.ask({ job: 'hint', fen: node.fen, recentMoves: line.sansUntilCursor(), ...(part ? { playerSide: part.side } : {}), ...lessonFocus() }, 'Hint, please.');
-          // The button was disabled while the Coach answered, which drops the focus: it is Show the move now.
-          await tick();
-          if (document.activeElement === document.body) hintButton?.focus();
-        } else {
-          coach.say(localHint(node.fen, node.mainSan));
-        }
-        return;
-      }
-      // The Lesson's move, which the Engine grades Best or Good (ADR 0008), never another move the
-      // Engine likes as well: the Player would then be told it isn't the one the Lesson teaches.
-      hintArrow = { from: node.main.slice(0, 2), to: node.main.slice(2, 4), brush: 'green' };
-      shownMove = { fen: node.fen, arrow: hintArrow };
-      if (!(step in firstGrades)) shownFirst[step] = true;
-      coach.say(answers ? `${them}’s best answer is ${node.mainSan}.` : `The Lesson’s move here is ${node.mainSan}.`);
-    } finally {
-      hinting = false;
+    if (hintLevel === 1) {
+      coach.say(answers ? answerClue : hintFor(node.fen, part?.mainLine.slice(node.ply) ?? [node.main]));
+      return;
     }
+    // The Lesson's move, which the Engine grades Best or Good (ADR 0008), never another move the
+    // Engine likes as well: the Player would then be told it isn't the one the Lesson teaches.
+    hintArrow = { from: node.main.slice(0, 2), to: node.main.slice(2, 4), brush: 'green' };
+    shownMove = { fen: node.fen, arrow: hintArrow };
+    if (!(step in firstGrades)) shownFirst[step] = true;
+    coach.say(answers ? `${them}’s best answer is ${node.mainSan}.` : `The Lesson’s move here is ${node.mainSan}.`);
   }
 
   /**
@@ -599,35 +585,18 @@
     return '';
   });
 
-  async function why(question: string): Promise<void> {
-    if (phase === 'done' && variation.active) {
-      // About the Player's own variation: only the moves go, and the desktop's Engine works out the facts (ADR 0007).
-      const { label, ...asked } = variation.question(line.moves);
-      await coach.ask({ job: 'why', ...asked, ...whyContext(), ...(question ? { question } : {}) }, question || label);
-      return;
-    }
+  /** The Player's own variation on the finished Lesson, the move on the board (the Player's, or the Lesson's once shown), or the position. */
+  function whyAbout(): WhyAsk {
+    if (phase === 'done' && variation.active) return { ...variation.question(line.moves), ...whyContext() };
     const cursor = line.cursor;
     const move = line.moves[cursor - 1];
-    // About the move on the board: the Player's, or the Lesson's once shown.
-    const asked = phase === 'shown' && node ? { uci: node.main, label: `Why ${node.mainSan}?` } : result ? { uci: result.uci, label: `Why is ${result.san} ${GRADE_WORDS[result.grade]}?` } : undefined;
-    if ((phase === 'feedback' || phase === 'shown') && asked && move) {
-      await coach.ask(
-        {
-          job: 'why',
-          fen: move.fenBefore,
-          recentMoves: line.moves.slice(0, cursor - 1).map((m) => m.san),
-          ...whyContext(),
-          moveUci: asked.uci,
-          ...(question ? { question } : {}),
-        },
-        question || asked.label,
-      );
-    } else {
-      await coach.ask(
-        { job: 'why', fen: line.fen, recentMoves: line.sansUntilCursor(), ...whyContext(), ...(question ? { question } : {}) },
-        question || 'What are the ideas in this position?',
-      );
-    }
+    const asked = phase === 'shown' && node ? { moveUci: node.main, label: `Why ${node.mainSan}?` } : phase === 'feedback' && result ? { moveUci: result.uci, label: `Why is ${result.san} ${GRADE_WORDS[result.grade]}?` } : undefined;
+    if (asked && move) return { fen: move.fenBefore, recentMoves: line.moves.slice(0, cursor - 1).map((m) => m.san), ...whyContext(), ...asked };
+    return { fen: line.fen, recentMoves: line.sansUntilCursor(), ...whyContext(), label: 'What are the ideas in this position?' };
+  }
+
+  async function why(question: string): Promise<void> {
+    await coach.why(whyAbout(), question);
   }
 
   /**
@@ -947,7 +916,7 @@
                to type; Why Questions follow the Move Grade, once the answer is no longer kept back. -->
           {#if phase === 'decide'}
             <div class="action-bar">
-              <button type="button" class="hint" bind:this={hintButton} onclick={hint} disabled={coach.busy || grading}><Icon name="bulb" /> {hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
+              <button type="button" class="hint" onclick={hint} disabled={coach.busy || grading}><Icon name="bulb" /> {hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
             </div>
           {:else if otherMove}
             <div class="action-bar">
@@ -955,11 +924,11 @@
               <button type="button" class="primary" onclick={retry}><Icon name="retry" /> Try another move</button>
             </div>
           {:else if phase !== 'done'}
-            <AskDock bind:this={dock} thread={coach} onwhy={why} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
+            <AskDock bind:this={dock} thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
               ask={offersWhyNot && tried ? { text: `Why not ${tried.san}?`, go: () => void whyNot(), disabled: coach.busy } : undefined}
               next={{ text: 'Continue', go: () => void next(), disabled: advancing }} bind:asking boxOnly />
           {:else}
-            <AskDock thread={coach} onwhy={why} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
+            <AskDock thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
               onstep={variation.active ? stepVariation : undefined}
               next={nextLesson ? { text: `Your next Lesson: ${nextLesson.name}`, short: 'Next Lesson', href: `#/lesson/${nextLesson.id}` } : { text: 'All Lessons', href: '#/lessons' }} bind:asking />
           {/if}

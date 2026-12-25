@@ -28,7 +28,7 @@
   import { narrow } from '../lib/narrow.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
-  import { CoachThread } from '../lib/coach.svelte.ts';
+  import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { analyse, gradeMove, threat } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -243,34 +243,26 @@
     coach.clearAnnotations();
   }
 
+  /** The move on the board, or the position before any. The Coach quotes White's Winning Chances, as the bar and the lines show them (#52). */
+  function whyAbout(): WhyAsk {
+    if (variation.active) return { ...variation.question(line.moves), chancesSide: BOARD_SIDE };
+    const cursor = line.cursor;
+    const move = line.moves[cursor - 1];
+    if (!move) return { fen: line.fen, recentMoves: [], chancesSide: BOARD_SIDE, label: 'What are the options in this position?' };
+    const grade = grades[cursor - 1];
+    return {
+      fen: move.fenBefore,
+      recentMoves: line.moves.slice(0, cursor - 1).map((m) => m.san),
+      moveUci: move.uci,
+      chancesSide: BOARD_SIDE,
+      label: grade ? `Why is ${move.san} ${GRADE_WORDS[grade]}?` : `Why ${move.san}?`,
+    };
+  }
+
   async function why(question: string): Promise<void> {
     // The answer takes the Coach tab's room; the tab the Player picked stays their choice next time.
     tab = 'coach';
-    if (variation.active) {
-      // Only the moves go: the desktop's Engine works out the facts (ADR 0007).
-      const { label, ...asked } = variation.question(line.moves);
-      await coach.ask({ job: 'why', ...asked, chancesSide: BOARD_SIDE, ...(question ? { question } : {}) }, question || label);
-      return;
-    }
-    const cursor = line.cursor;
-    const move = line.moves[cursor - 1];
-    if (move) {
-      const grade = grades[cursor - 1];
-      await coach.ask(
-        {
-          job: 'why',
-          // The Coach quotes White's Winning Chances, as the bar and the lines show them (#52).
-          chancesSide: BOARD_SIDE,
-          fen: move.fenBefore,
-          recentMoves: line.moves.slice(0, cursor - 1).map((m) => m.san),
-          moveUci: move.uci,
-          ...(question ? { question } : {}),
-        },
-        question || (grade ? `Why is ${move.san} ${GRADE_WORDS[grade]}?` : `Why ${move.san}?`),
-      );
-    } else {
-      await coach.ask({ job: 'why', fen: line.fen, recentMoves: [], chancesSide: BOARD_SIDE, ...(question ? { question } : {}) }, question || 'What are the options in this position?');
-    }
+    await coach.why(whyAbout(), question);
   }
 
   /** A fresh line from a start position and its moves, shown from its first position on a fresh Board, so it doesn't slide. */
@@ -554,6 +546,7 @@
         thread={coach}
         bind:question={questionDraft}
         onwhy={why}
+        {whyAbout}
         online={showChecked}
         placeholder={askAbout(shownLast, narrow.on)}
       >

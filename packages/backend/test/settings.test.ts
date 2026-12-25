@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { MIGRATIONS, openDb } from '../src/db.ts';
-import { MODEL_JOBS, type Settings } from '@chess-coach/shared/protocol';
+import type { Settings } from '@chess-coach/shared/protocol';
 import { chooseStartupCoach, getSettings, modelFor, updateSettings } from '../src/settings.ts';
 import { client, instance } from './helpers.ts';
 
@@ -66,18 +66,15 @@ describe('Coach quality', () => {
     expect(chooseStartupCoach(again)).toBe('claude');
   });
 
-  it('uses Opus for the explaining jobs on Best, the default, Sonnet on Balanced, and Haiku for everything on Thrifty and for the quick jobs', async () => {
+  it('uses Opus on Best, the default, Sonnet on Balanced and Haiku on Thrifty', async () => {
     const c = await client(await instance({ seed: 'empty' }));
     const best = await c.request('settings.get', {});
     expect(best).toMatchObject({ coachProvider: 'claude', quality: 'best' });
-    const models = (s: Settings) => [...MODEL_JOBS, 'review-overview' as const].map((job) => modelFor(s, job));
-    expect(models(best)).toEqual(['opus', 'opus', 'opus', 'haiku', 'haiku', 'opus']);
-    expect(models(await c.request('settings.update', { quality: 'balanced' }))).toEqual(['sonnet', 'sonnet', 'sonnet', 'haiku', 'haiku', 'sonnet']);
-    expect(models(await c.request('settings.update', { quality: 'thrifty' }))).toEqual(Array(6).fill('haiku'));
+    expect(modelFor(best)).toBe('opus');
+    expect(modelFor(await c.request('settings.update', { quality: 'balanced' }))).toBe('sonnet');
+    expect(modelFor(await c.request('settings.update', { quality: 'thrifty' }))).toBe('haiku');
     // Every other Coach runs on its own default model, whatever Claude's quality is.
-    for (const coachProvider of ['codex', 'pi', 'opencode'] as const) {
-      expect(models(await c.request('settings.update', { coachProvider }))).toEqual(Array(6).fill('default'));
-    }
+    for (const coachProvider of ['codex', 'pi', 'opencode'] as const) expect(modelFor(await c.request('settings.update', { coachProvider }))).toBe('default');
   });
 
   it('stores only the settings the Player changed, so an untouched one follows its default', async () => {

@@ -7,6 +7,7 @@ import { importGames, type ImportCounts } from '../imports/import-games.ts';
 import { lookForNewGames, newGames, stopLooking } from '../imports/new-games.ts';
 import { coachWriting, dropReview, explainReview, getReview, reviewInProgress, startReview } from '../reviews.ts';
 import { judgeLooks } from '../looks.ts';
+import { readMoves } from '../player-level.ts';
 import { lookThrough } from '../second-chances.ts';
 import type { HandlerMap } from './index.ts';
 
@@ -116,6 +117,7 @@ export const gameHandlers: HandlerMap<
   'games.saveEngineGame': async (req, { app }) => {
     const saved = saveEngineGame(app.db, app.clock, onOurClock(app.clock, req.game, req.now));
     void judgeLooks(app);
+    void readMoves(app);
     // Its worst moment is one tap away, so the search for it starts now.
     void lookThrough(app, saved.game.id);
     return saved;
@@ -125,7 +127,7 @@ export const gameHandlers: HandlerMap<
   // connection leaves it to finish and be saved, and asking again joins it. It stops only when
   // the desktop app does.
   'review.start': async (req, { app, progress }) =>
-    startReview({ db: app.db, clock: app.clock, engine: app.desktopEngine }, Number(req.gameId), progress, app.stopping),
+    startReview({ db: app.db, clock: app.clock, engine: app.desktopEngine, tempting: app.temptingMoves }, Number(req.gameId), progress, app.stopping),
 
   // The Coach's words outlive the request in the same way: they are paid for, so they are saved.
   'review.explain': async (req, { app }) => {

@@ -4,7 +4,7 @@
   // stays; with the Coach off there is nobody to ask, so it isn't there. On a desktop the Coach is
   // docked under the button that goes on.
   import { tick } from 'svelte';
-  import type { CoachThread } from '../lib/coach.svelte.ts';
+  import type { CoachThread, WhyAsk } from '../lib/coach.svelte.ts';
   import { api } from '../lib/api.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import type { Step } from '../lib/variation.svelte.ts';
@@ -15,6 +15,8 @@
   interface Props {
     thread: CoachThread;
     onwhy: (question: string) => void | Promise<void>;
+    /** What a question asked now is about. */
+    whyAbout: () => WhyAsk | undefined;
     /** The move a question is about, or "this position". */
     about: string;
     placeholder: string;
@@ -31,7 +33,7 @@
     /** On a desktop the screen shows the conversation itself, under what the Player played. */
     boxOnly?: boolean;
   }
-  let { thread, onwhy, about, placeholder, onstep, invite, ask, next, asking = $bindable(false), boxOnly = false }: Props = $props();
+  let { thread, onwhy, whyAbout, about, placeholder, onstep, invite, ask, next, asking = $bindable(false), boxOnly = false }: Props = $props();
 
   let root = $state<HTMLElement>();
   let askButton = $state<HTMLButtonElement>();
@@ -76,13 +78,13 @@
 <div class="dock" class:open={narrow.on && asking} bind:this={root}>
   {#if !narrow.on}
     <div class="action-bar">{@render wayOn('href' in next ? next.short ?? next.text : next.text)}</div>
-    <CoachPanel {thread} {onwhy} {placeholder} {boxOnly} steps={onstep ? steps : undefined} />
+    <CoachPanel {thread} {onwhy} {whyAbout} {placeholder} {boxOnly} steps={onstep ? steps : undefined} />
   {:else if asking}
     <header>
       <h2>{invite ?? `Ask about ${about}`}</h2>
       <button type="button" aria-label="Close question" onclick={close}><Icon name="close" /></button>
     </header>
-    <CoachPanel {thread} {onwhy} {placeholder} fill />
+    <CoachPanel {thread} {onwhy} {whyAbout} {placeholder} fill />
   {:else}
     <div class="action-bar">
       {#if ask}
@@ -101,6 +103,8 @@
   .dock.open { flex: 1 1 auto; border-top-color: var(--text); }
   .dock > :global(.coach) { border: 0; border-radius: 0; background: var(--bg); padding: 0.25rem var(--panel-pad, 0.75rem) 0.6rem; }
   .dock > :global(.coach > header.idle) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  /* The way on above it is the one main button. */
+  .action-bar + :global(.coach button[type=submit]) { background: var(--inset); color: var(--text); }
   .open > :global(.coach) { flex: 1 1 auto; min-height: 0; }
   header { flex: none; display: flex; align-items: center; justify-content: space-between; padding-left: 0.75rem; }
   h2 { margin: 0; font-size: 1.05rem; font-weight: 720; }

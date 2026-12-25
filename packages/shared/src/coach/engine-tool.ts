@@ -9,13 +9,14 @@ import type { CoachJob } from '../protocol.ts';
 import { GRADE_WORDS, negateScore } from '../grader.ts';
 import { briefCandidates, explained, type BriefCandidate, type Facts } from './brief.ts';
 import { readLine } from './explain.ts';
+import type { CoachAsk } from './types.ts';
 
-/** The Coach jobs that may ask the Engine. Hints and Live Coaching must stay short; Lessons have their own notes. */
+/** The Coach jobs that may ask the Engine. Lessons have their own notes. */
 export const ENGINE_TOOL_JOBS: readonly CoachJob[] = ['why', 'review-moment'];
 /** How many questions one Coach answer may ask the Engine. A question past it is refused, and the Coach answers. */
 export const MAX_ENGINE_QUESTIONS = 3;
 /**
- * A Review's key moment asks fewer: with Think deeper on by default, every Review asks for each of
+ * A Review's key moment asks fewer: every Review asks for each of
  * its moments, while a Why Question is the Player's own deeper study (#32).
  */
 export const MAX_REVIEW_MOMENT_QUESTIONS = 2;
@@ -290,6 +291,23 @@ export function firstLook(fen: string, question: string, moveUci?: string, playe
   const line = played && after.length > from.length ? [played.san, ...after] : from;
   if (!line.length || (line.length === 1 && line[0] === played?.san)) return undefined;
   return line.length === 1 ? { line } : { line: line.slice(0, -1), move: line.at(-1)! };
+}
+
+/**
+ * What the app asks the Engine before the Coach answers a Why Question, so that the Coach seldom has
+ * to ask, and the Player waits for one turn of it and not two (ADR 0028): the line the question
+ * names, or else what the best reply to the move leads to, and what the better move leads to. A
+ * follow-up is most often about what was said, so there only a named line.
+ */
+export function firstLooks({ fen, question, move, playerSide, candidates, replies }: CoachAsk, followUp = false): EngineQuestion[] {
+  const named = question ? firstLook(fen, question, move?.uci, playerSide) : undefined;
+  if (named || followUp) return named ? [named] : [];
+  const [best] = candidates;
+  const reply = replies?.[0];
+  return [
+    ...(move && reply ? [{ line: [move.san], move: reply.san }] : []),
+    ...(best && best.uci !== move?.uci ? [{ line: [best.san] }] : []),
+  ];
 }
 
 /** A line the Engine looked at for an answer, for the Player to read and to play through on the board. */

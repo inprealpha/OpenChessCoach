@@ -20,8 +20,8 @@
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
   import { askAbout, askThought } from '../lib/ask.ts';
-  import { CoachThread } from '../lib/coach.svelte.ts';
-  import { costliestMoment, partsToAsk } from '../lib/coach-parts.ts';
+  import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
+  import { openingMoment, partsToAsk } from '../lib/coach-parts.ts';
   import { CoachWords } from '../lib/coach-words.svelte.ts';
   import { threatOnDesktop } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -174,7 +174,7 @@
     // Keep the sample walkthrough on its bishop sacrifice at both Engine depths.
     const example = game.source === 'sample' && saved.moments.find((m) => m.san === 'Bxf7+');
     // A game lost on time while winning wasn't lost by a move: it opens on the summary, which says so.
-    const first = example || (ranOutWinning(game, saved) ? undefined : costliestMoment(saved));
+    const first = example || (ranOutWinning(game, saved) ? undefined : openingMoment(saved));
     goto(first ? first.ply : 0, true);
   }
 
@@ -303,7 +303,7 @@
     return () => clearTimeout(timer);
   });
 
-  /** Shows a Review being made until it is done, then opens its costliest key moment. */
+  /** Shows a Review being made until it is done, then opens the key moment that cost most. */
   async function follow(r: ReviewRun): Promise<void> {
     run = r;
     error = '';
@@ -328,7 +328,7 @@
   // A reply about the position we left belongs behind Earlier, even if it
   // is still arriving. Its arrows and estimates must not follow the board.
   function leavePosition(): void {
-    coach.settle(0, { includeStreaming: true });
+    coach.settle({ includeStreaming: true });
   }
 
   function leaveVariation(): void {
@@ -505,30 +505,27 @@
     return sideOf({ White: game.white, Black: game.black }, account.username) === game.playerSide;
   });
 
-  async function why(question: string): Promise<void> {
-    if (variation.active && game) {
-      // Only the moves go, and the desktop's Engine works out the facts (ADR 0007). No gameId: the
-      // Review has no score for a position the game never reached.
-      const { label, ...asked } = variation.question(line.moves);
-      await coach.ask({ job: 'why', ...asked, playerSide: game.playerSide, ...(question ? { question } : {}) }, question || label);
-      return;
-    }
+  /** The move on the board, in the game or in the variation shown. */
+  function whyAbout(): WhyAsk | undefined {
+    if (!game) return undefined;
+    // No gameId: the Review has no score for a position the game never reached.
+    if (variation.active) return { ...variation.question(line.moves), playerSide: game.playerSide };
     const cursor = line.cursor;
     const move = line.moves[cursor - 1];
-    if (!move || !game) return;
-    await coach.ask(
-      {
-        job: 'why',
-        fen: move.fenBefore,
-        recentMoves: line.moves.slice(0, cursor - 1).map((m) => m.san),
-        playerSide: game.playerSide,
-        moveUci: move.uci,
-        // The desktop quotes the Winning Chances this Review shows, from its graded moves.
-        gameId: game.id,
-        ...(question ? { question } : {}),
-      },
-      question || `Why ${move.san}?`,
-    );
+    return move && {
+      fen: move.fenBefore,
+      recentMoves: line.moves.slice(0, cursor - 1).map((m) => m.san),
+      playerSide: game.playerSide,
+      moveUci: move.uci,
+      // The desktop quotes the Winning Chances this Review shows, from its graded moves.
+      gameId: game.id,
+      label: `Why ${move.san}?`,
+    };
+  }
+
+  async function why(question: string): Promise<void> {
+    const about = whyAbout();
+    if (about) await coach.why(about, question);
   }
 
   /**
@@ -686,6 +683,7 @@
         bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
         onrestore={restoreDraft}
         onwhy={why}
+        {whyAbout}
         online={showChecked}
         placeholder={ownMistake ? askThought(ownMistake, narrow.on) : askAbout(askedMove, narrow.on)}
         closed={askedMove || variation.active ? undefined : 'Choose a move to ask why about it'} />

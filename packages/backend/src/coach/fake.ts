@@ -1,6 +1,6 @@
 // The fake Coach for CI, tests and verify mode (ADR 0006). It replays recorded replies keyed
 // by request, falls back to a deterministic reply built from the brief, and can be scripted to
-// return any reply, including a move the Engine never suggested. With Think deeper on it asks the
+// return any reply, including a move the Engine never suggested. When it has the Engine it asks the
 // desktop's Engine one question, or the scripted ones (ADR 0010). It names a tempting move that
 // fails, as the real Coach is told to (ADR 0011). The backend records every brief it receives in
 // the coach_calls table.
@@ -13,9 +13,9 @@ import { GRADE_WORDS, isSoundGrade } from '@chess-coach/shared/grader';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 
 export type ScriptedReply =
-  /** With Think deeper on, `questions` are what the fake Coach asks the Engine before it answers. */
+  /** `questions` are what the fake Coach asks the Engine before it answers. */
   | { kind: 'reply'; reply: Partial<CoachRawReply>; questions?: EngineQuestion[] }
-  /** The Coach fails, after asking the Engine `questions` first with Think deeper on. */
+  /** The Coach fails, after asking the Engine `questions` first. */
   | { kind: 'limit'; questions?: EngineQuestion[] }
   | { kind: 'unavailable'; questions?: EngineQuestion[] }
   /** With the Engine, the call runs into its deadline. */
@@ -94,9 +94,9 @@ export class FakeCoach implements CoachPort {
     if (scripted?.kind === 'unavailable') throw new CoachUnavailableError('Claude Code is not logged in on the desktop.');
     const recording = this.recordings[recordingKey(call.brief)];
     let base = recording ?? templateReply(call.brief);
-    if (call.looked) base = withAnswer(base, JSON.parse(call.looked) as EngineAnswer);
-    else if (call.engine) {
-      const questions = (scripted?.kind === 'reply' ? scripted.questions : undefined) ?? defaultQuestions(call.brief);
+    for (const seen of call.looked ? (JSON.parse(call.looked) as EngineAnswer[]) : []) base = withAnswer(base, seen);
+    if (call.engine) {
+      const questions = (scripted?.kind === 'reply' ? scripted.questions : undefined) ?? (call.looked ? [] : defaultQuestions(call.brief));
       for (const q of questions) {
         const { text, refused } = await call.engine.ask(q);
         // Keep the tool move for the guard, without appending a search log
@@ -152,6 +152,8 @@ function reviewReason(option: BriefCandidate): string {
 
 /** A deterministic reply that only uses moves from the brief, in the glossary's words. */
 export function templateReply(brief: Brief): CoachRawReply {
+  // Says nothing unless scripted, so the app's own words show, as they do without a Coach.
+  if (brief.job === 'live-coaching') return { text: '', arrows: [], highlights: [] };
   const best = brief.candidates[0];
   const alt = brief.candidates.find(
     (c) => c.uci !== best?.uci && c.uci !== brief.move?.uci && (brief.job !== 'review-moment' || isSoundGrade(c.grade)),
@@ -166,20 +168,6 @@ export function templateReply(brief: Brief): CoachRawReply {
   switch (brief.job) {
     case 'review-overview':
       return overviewReply(brief);
-    case 'hint':
-      text = brief.threat
-        ? 'First see what your opponent threatens, and find the move that deals with it while keeping your pieces working.'
-        : 'Look at which of your pieces is doing the least, and find the move that brings it into the game while keeping your king safe.';
-      return { text, arrows: [], highlights: [] };
-    case 'live': {
-      // What the move allows, and never the better move, which the brief keeps back.
-      text = `${brief.move?.san ?? 'That move'} is graded ${brief.move?.grade ?? 'Mistake'}.${chances(brief)}`;
-      if (reply) text += ` ${SIDE_NAMES[otherSide(brief.sideToMove)]} can answer ${reply.san}${reviewReason(reply)}.`;
-      if (brief.move?.missed) text += ` It passes up ${brief.move.missed}.`;
-      if (brief.move) add(brief.move, 'red');
-      add(reply, 'yellow');
-      break;
-    }
     case 'lesson-turn': {
       const popular = brief.lesson?.popularity ? ` Players at your level play: ${brief.lesson.popularity}.` : '';
       const grade = brief.move?.grade ?? 'Good';

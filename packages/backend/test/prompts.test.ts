@@ -3,20 +3,27 @@
 import { describe, expect, it } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { containsInternalText, lastingWish } from '../src/coach/parse.ts';
-import { SYSTEM_PROMPT, systemPromptFor, userPrompt } from '../src/coach/prompts.ts';
+import { replySchema, SYSTEM_PROMPT, systemPromptFor, userPrompt } from '../src/coach/prompts.ts';
 
 const engine = { questionsLeft: 3 } as Parameters<typeof systemPromptFor>[0]['engine'];
-const brief = (more: Partial<Brief>): Brief => ({ job: 'why', level: 'casual', sideToMove: 'white', fen: 'f', recentMoves: '', candidates: [], maxWords: 90, hideMoves: false, ...more });
+const brief = (more: Partial<Brief>): Brief => ({ job: 'why', level: 'casual', sideToMove: 'white', fen: 'f', recentMoves: '', candidates: [], maxWords: 90, ...more });
 const lesson = { opening: 'Italian Game', notes: '', popularity: '' };
 
+const reply = { san: 'Nxa6', uci: 'b8a6', evaluation: '+3.40', grade: 'Best', line: 'exd5 Qxd5', does: 'takes the bishop' } as const;
+const blunder = brief({
+  job: 'live-coaching', playerSide: 'white', rating: 900, replies: [reply],
+  move: { san: 'Ba6', uci: 'f1a6', grade: 'Blunder', evaluationAfter: '-3.40', does: 'attacks b7' },
+  candidates: [{ ...reply, san: 'exd5', line: 'Qxd5 Nc3', evaluation: '+0.40' }],
+});
+
 const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; tool?: boolean }> = {
-  'a Hint': { brief: brief({ job: 'hint', hideMoves: true }) },
-  'Live Coaching': { brief: brief({ job: 'live' }) },
   'a Review’s overview': { brief: brief({ job: 'review-overview' }) },
   'a Review moment': { brief: brief({ job: 'review-moment' }), tool: true },
   'a Lesson turn': { brief: brief({ job: 'lesson-turn', lesson }) },
   'a Lesson turn after another move': { brief: brief({ job: 'lesson-turn', lesson: { ...lesson, isLessonMove: false } }) },
+  'a Blunder in a game': { brief: blunder },
   'a Why Question': { brief: brief({ question: 'why?' }), people: true, tool: true },
+  'the longest first question, after the opponent’s move': { brief: brief({ question: 'why?', playerSide: 'black', move: { san: 'e4' } as Brief['move'], replies: [{ san: 'e5' }] as Brief['replies'] }), people: true, tool: true },
   'the longest Why Question': { brief: brief({ question: 'why?', summary: 's', ownGame: false, wishes: ['w'] }), looked: 'l', people: true, tool: true },
 };
 
@@ -32,7 +39,14 @@ describe('the Coach’s instructions', () => {
 
   it('keep the better move back only while the Player may still find it', () => {
     const keepsBack = Object.entries(CALLS).filter(([, call]) => instructions(call).includes('The Player may still try another move')).map(([name]) => name);
-    expect(keepsBack).toEqual(['Live Coaching', 'a Lesson turn after another move']);
+    expect(keepsBack).toEqual(['a Lesson turn after another move']);
+  });
+
+  it('give the Engine’s lines after a Blunder in a game, and nothing the app read off them', () => {
+    const said = userPrompt(blunder);
+    for (const line of ['The Player has white and a rating of about 900.', 'Ba6 (Blunder)', 'Nxa6 exd5 Qxd5', 'exd5 Qxd5 Nc3 (+0.40)']) expect(said).toContain(line);
+    expect(said).not.toMatch(/takes the bishop|attacks b7/);
+    expect(replySchema(blunder)).toMatchObject({ required: ['text'] });
   });
 
   it('call the sides White and Black only in a game that isn’t the Player’s', () => {

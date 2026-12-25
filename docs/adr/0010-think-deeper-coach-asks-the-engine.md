@@ -1,49 +1,30 @@
-# Think deeper: the Coach can ask the Engine while it answers
+# The Coach can ask the Engine while it answers
 
-The brief (ADR 0004, ADR 0009) covers the position, the Engine's best moves, the move under discussion and the replies to it. A Player studying a position often wants more: what an alternative leads to two moves later, or why the natural-looking move fails. Without more Engine facts the Coach either says nothing about these or works the chess out itself, which ADR 0002 forbids. So the Player can turn on **Think deeper** in Settings. In a Why Question or a Review key moment, the Coach then gets one tool, `ask_engine`. It names a position by a line of SAN moves from the brief's position, and optionally one move there. The desktop's Engine answers with what a brief would say: its best moves there with their Move Grades, lines, `does` and `result`, and for the move its Move Grade against the Engine's best, its line, its facts and the Engine's replies. For a line, it also says what the line's last move does, as the brief says what the Player's move does, so the Coach never has to work that out from the facts on the moves after it. The answer is built by the same code that builds the brief (`packages/shared/src/coach/engine-tool.ts`), so the Coach reads the Engine's verdicts and never a raw line it has to interpret.
+The brief covers the position, the best moves, the move under discussion and the replies to it (ADR 0009). A Player often wants more: what an alternative leads to two moves later, or why the natural move fails. Without more facts the Coach says nothing about these, or works the chess out itself, which ADR 0002 forbids.
 
-## How it relates to the earlier decisions
+So the Coach gets one tool, `ask_engine`. It names a position by a line of moves from the brief's position, and one move there if it likes. The desktop's Engine answers in the words of a brief: the best moves with their Move Grades, lines, `does` and `result` (`packages/shared/src/coach/engine-tool.ts`).
 
-- **ADR 0001 (one owner, the owner's own Claude login, no general tools).** The tool is an in-process MCP server inside the backend. It runs nothing, reads no file and opens no connection; it can only call the backend's `EngineService`. The Coach still has no built-in tools (`tools: []`), no other MCP server (`strictMcpConfig`), and no settings from disk, and only this tool's exact name is allowed to run.
-- **ADR 0002 (the Engine judges, the Coach explains).** Every answer is the Engine's judgement. The move guard now counts a move from the backend's own answers in that call as Engine output. A move played in the board's own position (the brief's position, or after the move) may be drawn; a move deeper in a line may only be named, as with an asked move's line. The moves of a line the Coach sends are its question, not the Engine's answer, so they are not accepted unless an answer also has them. A move the Coach makes up is stripped as before. (Since ADR 0035 the Coach sends no list of moves, so only its arrows are checked this way.)
-- **ADR 0004 (lean Coach calls).** The brief and its budget are unchanged, and every call still starts fresh. The tool only adds tokens inside the one call, and a cap bounds them: at most 3 answered questions per answer. On a first question the Coach is told to ask at least once: told only to ask when the brief falls short, the latest Haiku never asked in the first 10 positions, because the brief always looks complete to it. On a follow-up (the brief has a summary), asking is the Coach's call, since the thread may already have covered it. A question past the cap is refused with a message telling the Coach to answer from what it has, so the Player still gets an answer. A question with an illegal move, or one the Engine can't answer, is refused with the reason and doesn't use up a question; up to 2 such refusals have turns of their own, so they can't leave the Coach without a turn to answer in. Text the Coach writes before asking the Engine is thinking aloud: the Player never sees it and the reply never keeps it. While a question runs, the Coach panel says so ("The Coach is checking with the Engine (question 1)…"), and the answer streams as soon as the Coach's turn moves on to it, or as soon as no question is left to ask. When a call ends, cancelled or stopped at its deadline, the Engine searches its questions started are stopped or dropped, so the shared desktop Engine never works for an answer nobody reads. Two more ceilings bound a call that goes wrong: every Coach response, with the tool or without, may have at most 8,000 output tokens, and an answer with the tool at most 90 seconds, after which the call stops and the Player is told to ask again or turn Think deeper off. A Review's key moments share three minutes for the tool: each gets the smaller of 90 seconds and what is left, the moments after that answer from the brief alone, and a moment that runs out of time answers once more from the brief alone rather than failing. Normal answers stay under 4,000 output tokens and 25 seconds; in the comparison, one answer ran away to 130,000 output tokens over ten minutes, the model repeating itself until its own limit, twice. Hints, Live Coaching and Lesson turns never get the tool: Hints and Live Coaching must stay short, and Lesson turns are judged against their own notes and Move Grades (ADR 0008). Think deeper is off by default.
-- **ADR 0007 (the backend computes every Engine fact).** Only the backend builds the tool, from its own Engine, and only when the setting stored on the desktop is on. A client can't switch it on for one request, and nothing a client sends adds to the moves the guard accepts. The tests send a forged setting and forged answers and check that both are ignored.
-- **ADR 0009 (facts, not lines).** The answers carry the same `does` and `result` facts, under the same three rules, so the tool can't say anything the brief couldn't. The tool adds Engine searches, which the brief avoids: one search for the position, and one more for a move the Engine didn't list.
+This began as "Think deeper", a switch in Settings. A Player couldn't weigh it, so it is no setting any more. ADR 0028 added the first look that the app takes itself, what people play, and the limits that hold today. The text before 24 December 2026, with all its numbers, is in git: `git show 166ba7b2:docs/adr/0010-think-deeper-coach-asks-the-engine.md`.
 
-## Consequences
+## Who gets it
 
-- Answers with Think deeper on take longer and use more of the owner's Claude limits. The Settings screen says so, and says the setting is meant for deeper study.
-- **Think deeper makes answers more complete, not more accurate, on every model measured.** The Coach answered a fixed set of 25 positions (20 for tuning, 5 held out) with it off and on, from the same brief; Opus judges checked every claim with the Engine at depth 18, without knowing which mode wrote which answer. With the final code (one Sonnet group of 5 positions left unjudged):
+- **A Why Question**, on every model.
+- **A key moment of a Review**, on every model but Haiku. There it made answers fuller and added false claims: 9 without it and 14 with it, over 25 positions. The Coach asks only when the brief doesn't show the main reason.
+- **Never a Lesson turn**, which is judged against the Lesson's own notes.
 
-  | Off → on | Haiku (25) | Sonnet (20) | Opus (25) |
-  |---|---|---|---|
-  | False claims | 9 → 14 | 2 → 3 | 3 → 5 |
-  | Answers with a false claim | 9 → 8 | 2 → 3 | 2 → 5 |
-  | Answers missing the main reason | 3 → 2 | 1 → 0 | 3 → 0 |
-  | Question fully answered | 18 → 18 | 13 → 18 | 17 → 20 |
-  | Median time per answer | 10.7 → 15.1 s | 6.3 → 9.8 s | 14.9 → 15.4 s |
-  | Median input tokens (mostly cached) | 3,900 → 11,000 | 3,850 → 10,650 | 3,850 → 10,850 |
+## What it may do
 
-  The same answers judged twice moved by up to 3 out of 20, so only the larger differences mean much. Before the last fix, Sonnet's false claims doubled with the tool on (6 → 12): it described the last move of its own question line from the facts on the moves after it, and added up material over that line. Giving that move its own facts (`lastMove`) and telling the Coach that facts belong to their own move brought Sonnet back to level. Most remaining false claims, in both modes, are the Coach's own wording: a reply called forced when it is only best, or material added up over a line.
-- On Haiku, Think deeper added false claims (9 → 14 over 25 positions) while making answers fuller, so it keeps working there, but the Think deeper card in Settings says so whenever Why Questions or Reviews run on Haiku, as with the Thrifty preset (the owner's call). Balanced and Best, on Sonnet and Opus, show no warning.
-- The questions and the Engine's answers are logged with each Coach call (the `coach_questions` table), also when the call ends at the usage limit or with the Coach unavailable, and the Coach panel says how many questions an answer asked.
-- The real-Coach check makes one Why Question with Think deeper on, and accepts moves from the Engine's answers exactly as the guard does.
-- The fake Coach asks one question, or scripted ones, so verify mode and the tests exercise the tool end to end.
+- **It reads chess positions and nothing else.** It opens no file and no connection, and it is the only tool the Coach has (ADR 0001).
+- **Every answer is the Engine's judgement** (ADR 0002). A move from an answer may be drawn when it is played on the board the Player sees. The moves of the Coach's own question aren't an answer.
+- **Only the desktop builds it** (ADR 0007). Nothing a client sends turns it on or adds a move.
+- **Code holds it to its limits**, not the prompt. Once an answer ran to 130,000 tokens over ten minutes, so every answer also has a limit on its length and its time. A question past the limit is refused, and the Coach answers from what it has.
+- **What the Coach writes outside its reply is thinking aloud.** The Player never sees it.
 
-## Amendment: on by default (#32)
+## What we measured
 
-The Coach explains better with the Engine at hand, so Think deeper is now on by default. Installs that stored "off" get the new default once: saving any setting stored every setting until now, so a stored "off" was almost always the old default rather than a choice, and the two can't be told apart. From now on only the settings a Player changes are stored, so a later default change needs no such reset. A Player who turns it off again keeps it off. To keep the cost down now that every Review uses it:
+On 25 positions, with every claim checked by the Engine at depth 18, the tool made answers more complete and not more accurate. Questions answered in full went from 13 to 18 of 20 on Sonnet and from 17 to 20 of 25 on Opus, for about 7,000 more input tokens, mostly cached.
 
-- A Review's key moment may ask at most 2 questions (a Why Question still 3), and asking there is the Coach's call: it asks when the brief's facts don't show the main reason for the Move Grade or why the better move is better. The Review's shared three minutes for the tool are unchanged. (Gone since ADR 0021: each moment has the call's own 90 seconds.) A Why Question still asks at least once, as it is the Player's own deeper study.
-- Hints, Live Coaching and Lesson turns still never get the tool.
-- The Haiku warning on the Think deeper card stays: on Haiku the tool made answers fuller but added false claims. Whether Haiku is good enough for Hints and Live Coaching is measured separately (#34).
+Two things came out of that:
 
-## Amendment: it follows the Coach quality, and is no setting of its own
-
-Think deeper had a card in Settings with a switch, a note on its cost, its limits and a warning that it can add mistakes on Haiku. A Player can't weigh that, and the measurements above already answer it. So the Coach may ask the Engine on every model but Haiku: always on Balanced and Best, never on Thrifty. For a Player on Thrifty who had it on, answers get quicker and a little shorter, with fewer false claims in the comparison above.
-
-The model for each job went the same way: the Coach quality is the one choice, and the desktop stores it instead of five models. An update turns models picked by hand into the closest quality. Codex, Pi and OpenCode run on their own default model, which a Player sets there.
-
-## Amendment: in a Why Question, on every model
-
-ADR 0028 lets the Coach ask in a Why Question on Haiku too, after a first look the app takes itself, and gives the answers what people play. Measured on 122 new questions, that gave fuller answers with fewer false claims than the tool as it was here. "Every model but Haiku" above still holds for a Review's key moments.
+- **The line's last move gets its own facts.** Without them the Coach described it from the facts of the moves after it, and its false claims doubled.
+- **A brief always looks complete to Haiku.** Told to ask only when it falls short, it never asked. So it was told to ask at least once, until the app itself looked first (ADR 0028).

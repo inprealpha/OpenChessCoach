@@ -26,7 +26,7 @@ Tests: `pairing`, `hostile`, `keeps-running`, `limits`, `running`, `newest`, `sy
 Tests: `grader`, `maia`, `winning-chances` in `packages/shared/test/`; `engine-pool`, `tempting-moves` in `packages/backend/test/`; `board.spec.ts`, `offline.spec.ts`.
 
 - Move Grades follow the Lichess formula, and none is above Best (0002). The percentage a Player reads is what players of about their rating score from there (0033).
-- What the Player waits for is searched before what the app looks through by itself (0007).
+- What the Player waits for is searched first, and no search takes over a few seconds (0007).
 - A position whose Engine breaks off is searched once more, so a Review doesn't fail with it (0007).
 
 ## What the Coach is told and may say

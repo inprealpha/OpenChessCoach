@@ -19,12 +19,19 @@ export interface Analysis {
   lines: EngineLine[];
 }
 
+/**
+ * The most positions one search looks at before it gives what it has: one to three seconds. In some
+ * games that are already won, one position costs up to a hundred times the usual search at the same
+ * depth, and the opponent's move or a whole Review waited for it (ADR 0007).
+ */
+export const MOST_NODES = 3_000_000;
+
 export interface AnalyseOptions {
   /** Number of candidate lines. */
   multiPv: number;
   /** Fixed search depth. Verify mode and tests always set this. */
   depth?: number;
-  /** Node limit, used for quick Engine Game replies. */
+  /** Node limit; with a depth, the search ends at whichever comes first. */
   nodes?: number;
   /** Time limit in milliseconds. */
   movetime?: number;
@@ -61,6 +68,8 @@ export interface Engine {
   /** How many positions of a whole game it searches at a time; 1 when absent. */
   readonly lanes?: number;
   analyse(fen: string, options: AnalyseOptions, onProgress?: (partial: Analysis) => void): Promise<Analysis>;
+  /** Somebody waits for a search that was asked for with less hurry: it goes ahead in the queue. */
+  hurry?(fen: string, multiPv: number, waiting: Waiting): void;
   bestMove(fen: string, options: PlayOptions): Promise<string>;
   /**
    * The opponent's threat: their best move if they could move now, from a search of the position

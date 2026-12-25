@@ -61,17 +61,18 @@ function stockfish(build: Build): { init: InitEngine; engine: string } {
 
 async function load(build: Build, threads: number): Promise<UciEngine> {
   const { init, engine } = stockfish(build);
-  // The build prints a banner while loading, and its loader replaces the global fetch; keep
-  // stdout clean for coachctl's JSON and put fetch back.
+  // The build prints a banner while loading, and its loader takes the global fetch away; keep stdout
+  // clean for coachctl's JSON, and put fetch back at once, as others may need it while this loads.
   const log = console.log;
   const globalFetch = globalThis.fetch;
   console.log = () => undefined;
   let sf: StockfishModule;
   try {
-    sf = await init(engine);
+    const loading = init(engine);
+    globalThis.fetch = globalFetch;
+    sf = await loading;
   } finally {
     console.log = log;
-    globalThis.fetch = globalFetch;
   }
   let handler: ((line: string) => void) | undefined;
   sf.listener = (line) => handler?.(line);

@@ -285,6 +285,32 @@ it('looks through the game the Player is waiting for before the others', async (
   expect(order.indexOf(10)).toBeLessThanOrEqual(1);
 });
 
+it('grades the newest games ahead of their Review, after everything anybody waits for, and saves none', async () => {
+  const app = await instance();
+  const c = await client(app);
+  app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  const { desktopEngine } = app.app.context;
+  vi.spyOn(desktopEngine, 'lanes').mockResolvedValue(2);
+  const ahead: string[] = [];
+  const analyse = desktopEngine.analyse.bind(desktopEngine);
+  vi.spyOn(desktopEngine, 'analyse').mockImplementation((fen, lines, signal, waiting) => {
+    if (waiting === 'nobody') ahead.push(fen);
+    return analyse(fen, lines, signal, waiting);
+  });
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  const { moves } = await c.request('games.get', { gameId: 1 });
+  const fens = [INITIAL_FEN, ...playLine(INITIAL_FEN, moves).map((m) => m.fenAfter)];
+  await vi.waitFor(() => expect(new Set(ahead)).toEqual(new Set([...ahead, ...fens])), { timeout: 30_000 });
+  expect(rows(app, 'SELECT * FROM reviews')).toEqual([]);
+  // A move of a game that is still played, which its Review will ask about.
+  ahead.length = 0;
+  await c.request('engine.grade', { fen: INITIAL_FEN, uci: 'h2h4', ahead: true });
+  expect(ahead).toEqual([INITIAL_FEN, playUci(INITIAL_FEN, 'h2h4')!.fenAfter]);
+  await c.request('engine.grade', { fen: INITIAL_FEN, uci: 'h2h4' });
+  expect(ahead).toHaveLength(2);
+});
+
 it('offers the biggest mistake while the rest of the game is still being looked through', async () => {
   const app = await instance();
   const c = await client(app);

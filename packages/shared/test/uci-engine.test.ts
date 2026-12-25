@@ -99,6 +99,17 @@ describe('playing a move', () => {
     t.line('bestmove a1d1');
     await Promise.all([first, second, play]);
   });
+  it('ends a search at a depth or a number of positions, whichever comes first', async () => {
+    const t = transport(true);
+    const engine = new UciEngine(t, { threads: 1, deterministic: false });
+    await engine.whenReady();
+    const search = engine.analyse(INITIAL_FEN, { depth: 14, multiPv: 5, nodes: 3_000_000 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(t.sent.at(-1)).toBe('go depth 14 nodes 3000000');
+    t.line('bestmove e2e4');
+    await search;
+  });
+
   /** An Engine that answers every search with 1… e5 and records the positions it is given. */
   function recording(): { engine: UciEngine; positions: string[] } {
     const positions: string[] = [];

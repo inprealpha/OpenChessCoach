@@ -290,6 +290,7 @@ it('grades the newest games ahead of their Review, after everything anybody wait
   const c = await client(app);
   app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
   const { desktopEngine } = app.app.context;
+  vi.spyOn(desktopEngine, 'lanes').mockResolvedValue(2);
   const ahead: string[] = [];
   const analyse = desktopEngine.analyse.bind(desktopEngine);
   vi.spyOn(desktopEngine, 'analyse').mockImplementation((fen, lines, signal, waiting) => {

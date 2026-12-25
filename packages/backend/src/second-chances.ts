@@ -375,6 +375,8 @@ function scanSoon(app: AppContext, ids: readonly number[], first = false): Secon
  * Engine remembers it (engine/service.ts): no Review is saved that the Player didn't ask for.
  */
 async function gradeAhead(app: AppContext): Promise<void> {
+  // A single Engine, as in verify mode, takes work in the order it comes, so this would be in the Player's way.
+  if (await app.desktopEngine.lanes() < 2) return;
   for (const { id } of ownGames(app.db).filter((g) => !g.hasReview).slice(0, GRADED_AHEAD)) {
     if (running.has(app) || app.stopping.aborted) return;
     const { moves, startFen } = getGame(app.db, id);

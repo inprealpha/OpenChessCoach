@@ -5,6 +5,7 @@ import type { Pairing, Device } from '../pairing.ts';
 import type { CoachService } from '../coach/service.ts';
 import type { EngineService } from '../engine/service.ts';
 import type { EngineConfig } from '../server.ts';
+import type { NewPositions } from '../new-positions.ts';
 import type { TemptingMovesService } from '../tempting-moves/service.ts';
 import type { TunnelManager } from '../tunnel.ts';
 import type { NewestVersion } from '../newest.ts';
@@ -45,6 +46,8 @@ export interface AppContext {
   stopping: AbortSignal;
   /** The moves a Player would reach for, from Maia-3 or the verify-mode fake (ADR 0011). */
   temptingMoves: TemptingMovesService;
+  /** Other people's positions for Second chances. */
+  newPositions: NewPositions;
   log: (line: string) => void;
   /** Ends the app, when it runs without a terminal to end it in. */
   stop?: () => void;

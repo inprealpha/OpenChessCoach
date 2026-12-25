@@ -10,8 +10,12 @@ import { isDecided } from './key-moments.ts';
 const DAY_STARTS = 4;
 /** Days until a position comes back, by how many times in a row it was solved at the first try. */
 export const RETURN_DAYS = [1, 3, 10] as const;
-/** Solved at the first try this many times in a row, on different days: it stops coming back. */
+/** Solved at the first try this many times in a row, on different days: it is fixed. */
 export const FIXED_AFTER = RETURN_DAYS.length;
+/** Asked on this many days, a position makes room for one the Player hasn't seen, fixed or not. */
+const ASKED_AT_MOST = 3;
+/** About ten minutes of positions: with fewer of the Player's own waiting, other people's fill the day up to this. */
+export const ENOUGH = 8;
 /** New positions offered a day before the Player asks for more. */
 export const NEW_PER_DAY = 5;
 /** Players at this rating almost never find a sound move here: a lesson for a stronger player. */
@@ -28,8 +32,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 6: so do missed chances to win something.
  * 7: what came back and what is new take turns.
  * 8: a better move the Player was told, or left to find, during the game waits until the next day.
+ * 9: so do other people's positions, and nothing is asked on a fourth day.
  */
-export const CHANCE_RULES = 8;
+export const CHANCE_RULES = 9;
 
 /** The latest answers for the opponent that say whether a Player still needs asking, and how many of them must be good. */
 const ANSWERS = 20;
@@ -66,7 +71,9 @@ export interface Schedule {
   /** First tries in a row, latest last, that were sound. */
   streak: number;
   fixed: boolean;
-  /** When it is offered again: null for a position never tried, or one that is fixed. */
+  /** It won't come back: it is fixed, or was asked often enough. */
+  done: boolean;
+  /** When it is offered again: null for a position never tried, or one that is done. */
   due: number | null;
 }
 
@@ -98,11 +105,11 @@ export function isFirst(before: readonly Try[], at: number): boolean {
 
 /**
  * Whether reading the answer changes when a position comes back. It doesn't when it is waiting for
- * another day already, or is fixed.
+ * another day already, or no longer comes back.
  */
 export function readingCounts(tries: readonly Try[], held: boolean, now: number): boolean {
-  const { due, fixed } = schedule(tries, held);
-  return !fixed && (due === null || due <= now || isOpen(tries, now));
+  const { due, done } = schedule(tries, held);
+  return !done && (due === null || due <= now || isOpen(tries, now));
 }
 
 /** The same move within this time is one try, sent or counted again because an answer got lost on the way. */
@@ -130,11 +137,12 @@ export function schedule(tries: readonly Try[], held = false): Schedule {
   const last = firsts.at(-1);
   let streak = 0;
   for (let i = firsts.length - 1; i >= 0 && firsts[i]!.sound; i--) streak++;
-  if (streak >= FIXED_AFTER || (held && streak > 0 && streak === firsts.length)) return { streak, fixed: true, due: null };
+  if (streak >= FIXED_AFTER || (held && streak > 0 && streak === firsts.length)) return { streak, fixed: true, done: true, due: null };
+  if (firsts.length >= ASKED_AT_MOST) return { streak, fixed: false, done: true, due: null };
   // A Player who has just read the answer, here or in the game's Review, can't show they know it today.
   const seen = tries.findLast((t) => t.shown || !t.first);
   const due = Math.max(last ? practiceDay(last.at, RETURN_DAYS[streak]) : 0, seen ? practiceDay(seen.at, 1) : 0);
-  return { streak, fixed: false, due: due || null };
+  return { streak, fixed: false, done: false, due: due || null };
 }
 
 /**
@@ -165,6 +173,8 @@ export interface Waiting {
   inReach: boolean;
   /** The Player played a sound move here, where many at their rating don't (ADR 0019). */
   held?: boolean;
+  /** From other people's games, for players of about this rating. It is asked once. */
+  level?: number | undefined;
 }
 
 /** Players at the Player's rating go wrong here at least this often: a position worth holding (ADR 0019). */
@@ -210,13 +220,17 @@ export interface Today<T> {
 }
 
 /**
- * The next position: the one left after a wrong move, then one that has come back and a new one in
- * turns, until the day's share of new ones is done (or on, with `more`). With all that came back
- * first, a Player who stops after ten minutes met nothing new from the second week on (ADR 0016).
+ * The next position: the one left after a wrong move, then in turns one that has come back, a new one
+ * until the day's share is done (or on, with `more`), and one from other people's games while the day
+ * has less than about ten minutes (ADR 0016). With all that came back first, a Player who stops after
+ * ten minutes met nothing new from the second week on.
  * `asked` comes first while it is still to be tried.
+ * With `own` it is never one of other people's, but those done today count.
  * With `inOrder`, new ones keep the order they are in and have no daily share.
  */
-export function chooseToday<T extends Waiting>(known: readonly T[], now: number, { more = false, asked, inOrder = false }: { more?: boolean; asked?: string; inOrder?: boolean } = {}): Today<T> {
+export function chooseToday<T extends Waiting>(all: readonly T[], now: number, { more = false, asked, inOrder = false, own = false }: { more?: boolean; asked?: string | undefined; inOrder?: boolean; own?: boolean } = {}): Today<T> {
+  const known = all.filter((e) => e.level === undefined);
+  const others = all.filter((e) => e.level !== undefined);
   const plans = new Map(known.map((e) => [e, schedule(e.tries, e.held)]));
   const dueAt = (e: T) => plans.get(e)!.due;
   const last = (e: T) => e.tries.at(-1)?.at ?? 0;
@@ -224,20 +238,26 @@ export function chooseToday<T extends Waiting>(known: readonly T[], now: number,
   const due = known.filter((e) => dueAt(e) !== null && dueAt(e)! <= now).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
   // Going wrong twice in one position is rare and certain, so it comes first (ADR 0016).
   const start = practiceDay(now);
-  const triedToday = (e: T) => !!e.tries[0]?.first && e.tries[0].at >= start;
+  const triedToday = (e: Waiting) => !!e.tries[0]?.first && e.tries[0].at >= start;
   const newToday = known.filter(triedToday).length;
-  const today = known.flatMap((e) => e.tries.filter((t) => t.first && t.at >= start));
+  const othersToday = others.filter(triedToday).length;
+  const today = all.flatMap((e) => e.tries.filter((t) => t.first && t.at >= start));
   const untried = known.filter((e) => !e.tries.length && e.inReach);
   // Planned with the new ones tried today still in it, so the order stays the same as the day goes on.
   const fresh = inOrder ? untried : mix([...known].filter((e) => untried.includes(e) || triedToday(e))
     .sort((a, b) => b.times - a.times || b.worth - a.worth), now).filter((e) => !e.tries.length);
   // Left after a wrong move: still the Player's to put right, today.
-  const open = known.find((e) => isOpen(e.tries, now));
+  const open = (own ? known : all).find((e) => isOpen(e.tries, now));
   const back = inOrder ? undefined : due[0];
   const unseen = inOrder || more || newToday < NEW_PER_DAY ? fresh[0] : undefined;
-  const backsTurn = today.length - newToday <= newToday;
-  const next = (asked === undefined ? undefined : [...due, ...fresh].find((e) => e.position === asked))
-    ?? open ?? (backsTurn ? back ?? unseen : unseen ?? back);
+  const other = !own && (more || today.length < ENOUGH) ? others.find((e) => !e.tries.length) : undefined;
+  // Whoever had the fewest turns today; the Player's own come before other people's.
+  const [turn] = [
+    { next: back, had: today.length - newToday - othersToday },
+    { next: unseen, had: newToday },
+    { next: other, had: othersToday },
+  ].filter((t) => t.next).sort((a, b) => a.had - b.had);
+  const next = (asked === undefined ? undefined : [...due, ...fresh].find((e) => e.position === asked)) ?? open ?? turn?.next;
   const waiting = known.flatMap((e) => (dueAt(e) !== null && dueAt(e)! > now ? [dueAt(e)!] : []));
   return {
     next,

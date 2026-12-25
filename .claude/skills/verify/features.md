@@ -83,6 +83,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 - The desktop finds them while idle, in the 40 newest games. `coachctl db get second_chances` lists them.
 - The Player answers twice: their own move, then the opponent's best answer. The verdict comes after the second.
 - The clock stands still in verify mode. `packages/backend/test/second-chances.test.ts` moves the days on, and `coachctl days` plays a month of them (SKILL.md, section 3).
+- Verify mode has other people's positions only with `npm run verify` or `newPositions` in a test's options.
 - `Play on from here` needs a position that is won. The seeded ones aren't: `second-chances.spec.ts` has one.
 
 ## Engine Game

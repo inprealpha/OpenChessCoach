@@ -421,11 +421,13 @@ async function days(flags: Flags): Promise<Result> {
   const file = str(flags, 'file');
   const names = str(flags, 'names')?.split(',').map((n) => n.trim());
   if (!file || !names) throw new CtlError('No games given.', 'Pass --file games.pgn --names "<the Player\'s names, comma-separated>".');
+  const perDay = Number(flags['per-day'] ?? 1);
+  if (!(perDay >= 0 && perDay <= 1000)) throw new CtlError('--per-day is not a number from 0 to 1000.', 'Pass for example: --per-day 0.5');
   const options = {
     games: oldestFirst(readFileSync(resolve(file), 'utf8')),
     names,
     start: count(flags, 'start', 20, 10_000),
-    perDay: count(flags, 'per-day', 1, 1000),
+    perDay,
     days: count(flags, 'days', 30, 1000),
     positions: count(flags, 'positions', 8, 1000),
     found: count(flags, 'found', 50, 100),
@@ -666,7 +668,7 @@ ${TARGET_HELP}`,
 Lives through days of Second chances as a Player, without a browser (verify mode only). The Player
 has --start games on the first day and --per-day more each day after it, does up to --positions
 second chances a day, and finds a sound move at once in --found of 100. The same input gives the
-same days. Prints each day's sitting (n: new, b: came back) and what is left waiting, and exits 1
+same days. Prints each day's sitting (n: new, b: came back, o: other people's) and what is left waiting, and exits 1
 when the desktop refused the best move, accepted the mistake, gave the answer away or asked twice.
 ${TARGET_HELP}`,
     run: days,

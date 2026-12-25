@@ -40,7 +40,7 @@ The QR code at start and in Settings. Journeys: `pairing`, `phone`, `lan`.
 
 ## Board
 
-`open the Board` under Paste a PGN in Games, `#/board`, or `#/board?fen=<FEN>`. Journeys: `board`, `board-keyboard`.
+`open the Board` under Paste a PGN in Games, or `#/board`. For a position, press `Set up a position`. Journeys: `board`, `board-keyboard`.
 
 - To see a threat: 1. e4 e5 2. Qh5 Nc6 3. Bc4 with `Show threat` on. To see a mate: 1. f3 e5 2. g4.
 - The Board always names White's winning chances, also after a flip.

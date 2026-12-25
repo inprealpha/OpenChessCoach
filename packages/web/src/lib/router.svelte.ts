@@ -1,4 +1,4 @@
-// A tiny hash router: #/menu, #/lesson/italian-game, #/review/12, #/board?fen=… ...
+// A tiny hash router: #/menu, #/lesson/italian-game, #/review/12?ply=9 ...
 import { tick } from 'svelte';
 import { parseRoute, type Route } from './route.ts';
 
@@ -173,7 +173,7 @@ class Router {
   go(path: string): void {
     location.hash = `#/${path}`;
   }
-  /** Changes the address in place, with no new step in the history: a screen dropping a link it has opened. */
+  /** Changes the address in place, with no new step in the history: a screen that takes the place of the one showing. */
   replace(path: string): void {
     history.replaceState(history.state, '', `#/${path}`);
     this.#address = location.hash;

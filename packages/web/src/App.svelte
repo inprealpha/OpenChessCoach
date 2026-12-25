@@ -204,7 +204,7 @@
   {:else if route.name === 'first-run' || (needsFirstRun && route.name === '')}
     <FirstRun />
   {:else if route.name === 'board'}
-    <BoardScreen fen={route.query.fen} />
+    <BoardScreen />
   {:else if route.name === 'profile'}
     <Profile />
   {:else if route.name === 'settings'}

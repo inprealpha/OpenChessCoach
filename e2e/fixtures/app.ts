@@ -268,3 +268,10 @@ export function storedOnDevice(page: Page, key: string): Promise<unknown> {
     key,
   );
 }
+
+/** Sets up a pasted FEN or PGN on the Board. */
+export async function setUpBoard(page: Page, text: string): Promise<void> {
+  await page.getByRole('button', { name: 'Set up a position' }).click();
+  await page.getByRole('textbox', { name: /a FEN .* or a PGN/ }).fill(text);
+  await page.getByRole('button', { name: 'Set up', exact: true }).click();
+}

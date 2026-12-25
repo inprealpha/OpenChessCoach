@@ -1,13 +1,13 @@
 <script lang="ts">
   // A free board: play moves for both sides, see each Move Grade and the Engine's candidates, and
   // ask the Coach a Why Question about any move or position. The Player can set up any position
-  // from a FEN, or a game from its PGN, and #/board?fen=… opens on a position. A move played after
+  // from a FEN, or a game from its PGN. A move played after
   // stepping back, where the line goes on, starts a variation, so the rest of the line is kept.
   // The panel's tabs follow the guidelines' Board recipe (#52): Lines (the Engine's lines, each move
   // a button that previews it on the board; the best line's first move drawn as the green arrow),
   // Moves (with variations) and Coach (the conversation, with the Ask box docked under every tab).
-  import { tick, untrack } from 'svelte';
-  import { conversationOn, keepConversation, keepDraft, readDraft } from '../lib/board-draft.ts';
+  import { tick } from 'svelte';
+  import { keepConversation, keepDraft, keptConversation, readDraft } from '../lib/board-draft.ts';
   import type { Analysis } from '@chess-coach/shared/engine';
   import { INITIAL_FEN, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
   import { GRADE_WORDS, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
@@ -31,21 +31,15 @@
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { analyse, gradeMove, threat } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
-  import { router } from '../lib/router.svelte.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { scoreFromAnalysis } from '../lib/position-score.ts';
   import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
   import { choiceOf, rememberChoice } from '../lib/folds.ts';
 
-  /** A FEN to open on, from #/board?fen=…. */
-  let { fen: openAt }: { fen?: string } = $props();
-  /** The link the Board last opened, until it drops it from the address. */
-  let opened = untrack(() => openAt);
-
   let questionDraft = $state('');
   const line = new Line();
   /** What was said on this Board before the Player left it. */
-  const left = conversationOn(opened);
+  const left = keptConversation();
   const coach = left?.thread ?? new CoachThread();
   /** Moves played from an earlier position of the line, which keeps its own moves. */
   const variation = new Variation();
@@ -282,13 +276,6 @@
     orientation = chosenOrientation = otherSide(orientation);
   }
 
-  /** Drops a link's ?fen= from the address once the board no longer shows it, so a reload doesn't bring it back. */
-  function leaveLink(): void {
-    if (!openAt) return;
-    opened = undefined;
-    router.replace('board');
-  }
-
   /** New board asks first when it would clear moves, as New game does in an Engine Game. */
   function askNewBoard(): void {
     if (line.moves.length || variation.active || questionDraft.trim()) confirmingNew = true;
@@ -345,7 +332,6 @@
     start();
     orientation = chosenOrientation;
     setupNote = '';
-    leaveLink();
   }
 
   /** Sets up a pasted FEN or PGN; on a mistake, says what's wrong and leaves the board as it was. */
@@ -385,22 +371,11 @@
   }
 
   async function submitSetUp(): Promise<void> {
-    if (!setUp(setupText)) return;
-    leaveLink();
-    await closeSetUp();
+    if (setUp(setupText)) await closeSetUp();
   }
 
-  /** Opens a link's FEN, or the form with it and its error, focused, when it can't be read. */
-  async function openLink(fen: string): Promise<void> {
-    if (setUp(fen)) return;
-    settingUp = true;
-    setupText = fen;
-    await tick();
-    setupBox?.focus();
-  }
-
-  function resume(link?: string): void {
-    const draft = readDraft(link);
+  function resume(): void {
+    const draft = readDraft();
     if (draft) {
       try {
         // Recreate the line by legal moves. Never trust stored positions or a
@@ -425,27 +400,17 @@
         start();
       }
     }
-    if (link) void openLink(link);
-    else newBoard();
+    newBoard();
   }
-  resume(opened);
-  $effect(() => {
-    const fen = openAt;
-    if (fen === opened) return;
-    opened = fen;
-    untrack(() => {
-      coach.reset();
-      resume(fen);
-    });
-  });
+  resume();
   $effect(() => {
     if (settingUp && setupError) return;
     const moves = (l: Line) => ({ moves: l.moves.map((m) => m.uci), cursor: l.cursor });
     const stored = keepDraft({
-      link: openAt, startFen: line.startFen, ...moves(line), grades, question: questionDraft,
+      startFen: line.startFen, ...moves(line), grades, question: questionDraft,
       orientation, chosen: chosenOrientation, variation: variation.active ? moves(variation.line) : undefined,
     });
-    keepConversation({ link: openAt, thread: coach, tab });
+    keepConversation({ thread: coach, tab });
     tabOnly = !stored && Boolean(line.moves.length || variation.active || questionDraft);
   });
 </script>

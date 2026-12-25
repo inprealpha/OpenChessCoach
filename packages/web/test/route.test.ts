@@ -1,4 +1,4 @@
-// The hash router's reading of a link: a screen, its parameters and, for #/board?fen=…, a query.
+// The hash router's reading of a link: a screen, its parameters and a query.
 import { describe, expect, it } from 'vitest';
 import { parseRoute } from '../src/lib/route.ts';
 
@@ -11,11 +11,8 @@ describe('reading a link into a route', () => {
     expect(parseRoute('')).toEqual({ name: '', params: [], query: {} });
   });
 
-  it('reads the Board’s ?fen= whichever way the spaces are written', () => {
-    expect(parseRoute(`#/board?fen=${encodeURIComponent(FEN)}`)).toEqual({ name: 'board', params: [], query: { fen: FEN } });
-    expect(parseRoute(`#/board?fen=${FEN.replaceAll(' ', '+')}`).query.fen).toBe(FEN);
-    // Lichess writes "_" between a FEN's fields; the FEN reader takes that as it is.
-    expect(parseRoute(`#/board?fen=${FEN.replaceAll(' ', '_')}`).query.fen).toBe(FEN.replaceAll(' ', '_'));
+  it('reads the position a game plays on from, whichever way its spaces are written', () => {
+    for (const spaces of ['%20', '+']) expect(parseRoute(`#/engine-game?fen=${FEN.replaceAll(' ', spaces)}`)).toEqual({ name: 'engine-game', params: [], query: { fen: FEN } });
   });
 
   it('opens the pairing link (#pair=CODE) at the root, with no query', () => {

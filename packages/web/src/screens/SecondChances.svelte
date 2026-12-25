@@ -3,7 +3,8 @@
   // The board never says what was played there until the Player asks or finds something better. A move
   // that fails shows the reply that refutes it, and the position comes back another day. Before the
   // verdict, on any move, the Player plays the opponent's best answer. Away from the
-  // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts).
+  // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts). Why the
+  // Player's own move works or fails, the Coach says when it is there in time, and otherwise the app.
   import { onDestroy, tick } from 'svelte';
   import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
@@ -27,6 +28,7 @@
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
+  import { isPlain } from '../lib/own-move.ts';
   import { whyTryFails } from '../lib/wrong-try.ts';
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
@@ -46,6 +48,8 @@
   let found = $state.raw<SecondChances>();
   let chance = $state.raw<SecondChance | null>(null);
   let answer = $state.raw<SecondChanceAnswer>();
+  /** Why the Player's own move works or fails, in the Coach's words, or that they are on their way. */
+  let coachs = $state<{ waiting: boolean; words?: string }>({ waiting: false });
   let status = $state<'loading' | 'solving' | 'answering' | 'checking' | 'wrong' | 'over' | 'none'>('loading');
   let error = $state('');
   /** Why another position is on the board than the one the Player was solving. */
@@ -226,6 +230,7 @@
     if (api.state === 'online') void api.request('chances.opened', { position: next.position }).catch(() => undefined);
     chance = next;
     answer = undefined;
+    coachs = { waiting: false };
     failed = undefined;
     flipped = false;
     coach.reset();
@@ -315,6 +320,7 @@
       waiting = await waitingTries();
       if (gone || chance !== asked) return;
       answer = got;
+      void askWhy(got);
       if (!got.solution) {
         if (look) show([uci!], 1);
         if (got.move) failed = { move: got.move, replies: got.replies };
@@ -338,6 +344,21 @@
       error = err instanceof ApiError ? err.message : 'That move could not be checked. Try it again.';
     }
     await focusBoard();
+  }
+
+  /** How long the Player waits for the Coach's sentence before the app says its own. */
+  const COACH_MS = 6000;
+
+  /** Has the Coach say why the Player's own move works or fails. What has been read is never replaced. */
+  async function askWhy(about: SecondChanceAnswer): Promise<void> {
+    coachs = { waiting: false };
+    const { move } = about;
+    if (!move || !api.coachReady || api.state !== 'online' || isPlain(about) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
+    coachs = { waiting: true };
+    const late = new Promise<undefined>((done) => setTimeout(() => done(undefined), COACH_MS));
+    const asked = api.request('coach.ask', { job: 'second-chance', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci }).catch(() => undefined);
+    const words = (await Promise.race([asked, late]))?.text;
+    if (answer === about) coachs = { waiting: false, ...(words ? { words } : {}) };
   }
 
   async function again(): Promise<void> {
@@ -416,6 +437,9 @@
 <!-- Why the move that goes wrong here does. -->
 {#snippet reason()}{inGame ? [...inGame.why, inGame.now].join(' ') : ''}{/snippet}
 
+<!-- Why the Player's own move works or fails: the Coach's words, or the app's. -->
+{#snippet whyOwn(apps: string)}{#if coachs.waiting}<span class="muted">Looking at why…</span>{:else}{coachs.words ?? apps}{/if}{/snippet}
+
 <!-- What the Player expected the opponent to answer, next to what the Engine answers. -->
 {#snippet looked()}
   {#if answer?.expected && answer.move}
@@ -459,8 +483,8 @@
                 </p>
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
                 <!-- Why the Player's move works comes first: on a phone the rest is a scroll away. -->
-                {#if own}<p>{told(own)}</p>{/if}
-                {#if best && !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds)}{@const san = bestLine[0]!.san}{@const words = told(best)}<p>{#if own}<b class="san">{san}</b>{words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}{:else}{words}{/if}</p>{/if}
+                {#if own}<p>{@render whyOwn(told(own))}</p>{/if}
+                {#if best && ((!own && (coachs.waiting || coachs.words)) || !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds))}{@const san = bestLine[0]!.san}{@const words = told(best)}<p>{#if own}<b class="san">{san}</b>{words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}{:else if answer?.sound}{@render whyOwn(words)}{:else}{words}{/if}</p>{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
                   <p>{#if others}{:else if answer?.repeated}You played it in the game too.{:else}You played {solution.game.move.san} in the game, which works{answer?.sound ? ' too' : ''}.{/if}
@@ -486,8 +510,7 @@
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   <p>
                     {@render looked()}
-                    {untold((answer.expected?.san === bestAnswer ? punished?.cost : undefined) ?? (ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '')))}
-                    {punished?.now}
+                    {@render whyOwn([untold((answer.expected?.san === bestAnswer ? punished?.cost : undefined) ?? (ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? ''))), punished?.now].join(' '))}
                     {#if answer.repeated}<span class="muted">You played this in the game too.</span>{/if}
                   </p>
                 </div>

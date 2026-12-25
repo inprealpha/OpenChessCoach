@@ -3,6 +3,7 @@
 // the Coach's questions in that call. Anything else is stripped. A Lesson's words don't
 // give away the move the Player may still find (`givenAway`).
 import { playUci, positionKey } from '../chess.ts';
+import { saidInPlay } from '../protocol.ts';
 import { threatFen, type Brief } from './brief.ts';
 import type { EngineMove } from './engine-tool.ts';
 import { givenAway } from './given-away.ts';
@@ -100,7 +101,7 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
   // Engine's own line. A Lesson's words are replaced when they give away what the Player may still find.
   const leak = kept.length ? givenAway(raw.text, brief, kept) : undefined;
   if (leak) stripped.push(`text gives ${leak} away, which the Player may still find`);
-  // In a game the app has words of its own to put there.
-  const instead = brief.job === 'live-coaching' ? '' : LESSON_FALLBACK;
+  // In play the app has words of its own to put there.
+  const instead = saidInPlay(brief.job) ? '' : LESSON_FALLBACK;
   return { text: leak ? instead : raw.text, arrows, highlights, stripped };
 }

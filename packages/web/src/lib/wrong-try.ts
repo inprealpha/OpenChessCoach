@@ -1,7 +1,7 @@
 // What is said after a wrong move in a Second chance, while the Player may still try again. Where the
 // reasons of a Review end at "In the Engine's line …" or at the reply's name, this says what the reply
-// takes and where that leaves the Player, that nothing was lost, or nothing at all: the arrow and the
-// row of moves show the reply already. Measured on Maia-3's wrong moves: docs/research/wrong-tries.md.
+// takes and where that leaves the Player, or nothing at all: the arrow and the row of moves show the
+// reply already. Measured on Maia-3's wrong moves: docs/research/wrong-tries.md.
 import { SIDE_NAMES } from '@chess-coach/shared/chess';
 import { describeOutcome, lineOutcome, readLine, type LinePly } from '@chess-coach/shared/coach/explain';
 import type { GradedMove } from '@chess-coach/shared/analysis';
@@ -11,8 +11,6 @@ import { chanceIn, pawnIn, type LinePoint } from '@chess-coach/shared/second-cha
 import { bestReply, namesSound, whyWrong, type Reasons } from '../score/reasons.ts';
 import { atRest, behind, down, ROLES } from './material-down.ts';
 
-/** How long the line must be, at least, and nothing go in all of it, for "nothing is lost" to be said. */
-const SAFE_PLIES = 8;
 const BAD: readonly string[] = ['worse', 'losing'];
 
 export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, open }: Pick<SecondChanceAnswer, 'replies' | 'chance' | 'pawn' | 'further' | 'open'>): Reasons {
@@ -36,7 +34,6 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
   // Far less than that by the score: the captures aren't over where the line comes to rest, or something makes up for them.
   const borneOut = rest !== undefined && (m.playedScore.cp === undefined || behind(m.side, rest) + m.playedScore.cp / 100 <= 1.5);
   const now = short && borneOut && lost > 0 && standsAt[0] !== standsAt[1] && BAD.includes(standsAt[1]) ? `${name} went from ${standsAt[0]} to ${standsAt[1]}, ${short}.` : said.now;
-  const level = !BAD.includes(standsAt[1]) && staysEven(m, plies);
   /** Said whether or not the Player found the reply. */
   const always = (words: string): Reasons => ({ ...said, why: [words], cost: words, now });
   // A pawn that the score doesn't miss: it comes back, or something else makes up for it.
@@ -49,11 +46,10 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
     const taken = back?.capturedAt === reply.to && (open === undefined || open > 1);
     const takes = `${SIDE_NAMES[reply.side]}’s ${reply.role} takes the ${reply.captured} on ${reply.capturedAt}${taken ? `, and ${name} takes back` : ''}.`;
     if (lost > 0) return { ...said, why: [takes], cost: missed && now === said.now ? `${name} loses a pawn.` : '', now: missed ? now : said.now };
-    if (!pawn && !(level && lost <= 0)) return { ...said, why: [takes], cost: '', now };
+    if (!pawn) return { ...said, why: [takes], cost: '', now };
   }
   if (pawn && lost >= 0) return always(`${m.san} misses a chance to win a pawn.`);
-  // "White is still better, but by much less" would say the same again.
-  return level && lost <= 0 ? { ...always(`${m.san} loses nothing, but there is something better.`), now: standsAt[0] === standsAt[1] ? '' : now } : { ...said, now };
+  return { ...said, now };
 }
 
 /**
@@ -66,12 +62,6 @@ export function whatIsLeft(m: GradedMove, replies: readonly string[], further: L
   const { why, now } = whyTryFails(m, { replies: [...replies], chance, further, ...(!chance && pawnIn(m) ? { pawn: true } : {}) });
   const said = why.join(' ');
   return [said && !namesSound(m)(said) ? said : bestReply(m, replies), now].filter(Boolean).join(' ');
-}
-
-/** Whether the Player is never short of anything at a quiet moment of the line that they had before the move. */
-function staysEven(m: GradedMove, plies: readonly LinePly[]): boolean {
-  const quiet = plies.filter((p, i) => !p.captured && !plies[i + 1]?.captured);
-  return plies.length >= SAFE_PLIES && quiet.length > 0 && quiet.every((p) => behind(m.side, p.fenAfter) <= behind(m.side, m.fenBefore));
 }
 
 /** "Black loses the knight on e2 a few moves on.": only a piece the Player sees where it is taken. */

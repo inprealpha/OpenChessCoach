@@ -353,7 +353,7 @@
     const { move } = about;
     if (!move || !api.coachReady || isPlain(about) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
     coachs = { waiting: true };
-    const words = await coachInTime({ job: 'second-chance', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci });
+    const words = await coachInTime({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci });
     if (answer === about) coachs = { waiting: false, ...(words ? { words } : {}) };
   }
 
@@ -506,7 +506,7 @@
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   <p>
                     {@render looked()}
-                    {@render whyOwn([untold((answer.expected?.san === bestAnswer ? punished?.cost : undefined) ?? (ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? ''))), punished?.now].join(' '))}
+                    {@render whyOwn([untold((answer.expected?.san === bestAnswer && punished?.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '')), punished?.now].join(' '))}
                     {#if answer.repeated}<span class="muted">You played this in the game too.</span>{/if}
                   </p>
                 </div>

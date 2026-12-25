@@ -177,7 +177,7 @@ for (const width of [1280, 390]) {
       { uci: mistake.uci, reply: replies[0], reply_good: 1, taken_back: `${best.uci} ${mistake.uci}`, rules: CHANCE_RULES },
       { uci: best.uci, reply: poor, reply_good: 0, taken_back: '' },
     ]);
-    expect((await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job !== 'second-chance')).toEqual([]);
+    expect((await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job !== 'try')).toEqual([]);
   });
 }
 
@@ -206,7 +206,7 @@ test.describe('why the Player’s own move works or fails', () => {
     await expect(words).toContainText(WORKS);
     // The game's move is still explained.
     await expect(words).toContainText(`${mistake.san}`);
-    expect(await jobs(app)).toEqual(['second-chance', 'second-chance']);
+    expect(await jobs(app)).toEqual(['try', 'try']);
   });
 
   test('a sentence that gives the better move away is never shown: the app says its own', async ({ paired: page, app }) => {
@@ -214,7 +214,7 @@ test.describe('why the Player’s own move works or fails', () => {
     await app.script({ kind: 'reply', reply: { text: `Playing ${best.san} was better.` } });
     await tryMove(page, mistake.uci);
     await expect(words).toContainText(/went from|is still/);
-    expect(await jobs(app)).toEqual(['second-chance']);
+    expect(await jobs(app)).toEqual(['try']);
     await expect(words).not.toContainText(best.san);
   });
 
@@ -542,7 +542,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByText(/players at your level go wrong here, most often with /)).toBeInViewport();
     await expect(page.getByRole('group', { name: 'The usual mistake' })).toBeVisible();
     await expect(page.getByText('You got it right in the game and again now. It won’t come back.')).toBeVisible();
-    expect((await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job !== 'second-chance')).toEqual([]);
+    expect((await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job !== 'try')).toEqual([]);
   });
 }
 

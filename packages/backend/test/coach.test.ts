@@ -610,7 +610,7 @@ describe('the Coach port', () => {
   it('says in a Second chance why any move works or fails, and names a better one only after a move that works', async () => {
     const app = await instance();
     const c = await client(app);
-    const turn = { job: 'second-chance' as const, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', recentMoves: [], playerSide: 'white' as const, moveUci: 'f1a6' };
+    const turn = { job: 'try' as const, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', recentMoves: [], playerSide: 'white' as const, moveUci: 'f1a6' };
     const text = 'Taking the pawn with exd5 was better.';
     for (const [moveUci, said] of [['f1a6', ''], ['e4d5', text]] as const) {
       app.coach.script({ kind: 'reply', reply: { text } });
@@ -626,7 +626,7 @@ describe('the Coach port', () => {
     const app = await instance();
     const c = await client(app);
     // The Lesson's move here is a3, which isn't among the Engine's best.
-    const turn = { job: 'lesson-try' as const, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', recentMoves: [], playerSide: 'white' as const, moveUci: 'f1a6', lesson: { opening: 'A Lesson', notes: '', answer: 'a2a3' } };
+    const turn = { job: 'try' as const, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', recentMoves: [], playerSide: 'white' as const, moveUci: 'f1a6', lesson: { opening: 'A Lesson', notes: '', answer: 'a2a3' } };
     for (const [text, said] of [['The knight takes your bishop for free.', 'The knight takes your bishop for free.'], ['Pushing your pawn to a3 was better.', ''], ['Taking the pawn with exd5 was better.', '']] as const) {
       app.coach.script({ kind: 'reply', reply: { text } });
       expect((await c.request('coach.ask', turn)).text).toBe(said);

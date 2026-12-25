@@ -791,7 +791,7 @@ test('a poor move that isn’t the Lesson’s gets the app’s own words, which 
   await expect(paired.getByText(`Decision 2 of ${steps.length}`)).toBeVisible();
   await expect(paired.getByRole('group', { name: boardName })).toHaveAttribute('data-fen', steps[1]!.node.fen);
   // The Coach was asked for its one sentence and had none, and showing the Lesson's move costs no call.
-  expect(sent.map((f) => f.job)).toEqual(['lesson-try']);
+  expect(sent.map((f) => f.job)).toEqual(['try']);
 });
 
 test('with nothing typed, the Coach says why a move that fails does, unless it gives a move away or comes late', async ({ paired, app }) => {
@@ -829,7 +829,7 @@ test('with nothing typed, the Coach says why a move that fails does, unless it g
   answer();
   await expect.poll(async () => (await app.rows('coach_calls')).length).toBe(3);
   await expect(choice).not.toContainText('Too late.');
-  expect(sent.map((f) => f.job)).toEqual(['lesson-try', 'lesson-try', 'lesson-try']);
+  expect(sent.map((f) => f.job)).toEqual(['try', 'try', 'try']);
 });
 
 test('a Coach that gives the Lesson’s move away is not heard', async ({ paired, app }) => {

@@ -250,7 +250,7 @@ test('once the game ends, the board and the controls are cleared: no arrows, no 
   await resign(paired);
   await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('The Engine won by resignation.');
   await expect(paired.getByRole('link', { name: 'Review this game' })).toBeVisible();
-  await expect(board.getByRole('img', { name: /^(Threat: |Arrow )/ })).toHaveCount(0);
+  await expect(board.getByRole('img', { name: /^(Threat: |Reply: |Arrow )/ })).toHaveCount(0);
   await expect(coach).toHaveCount(0);
 });
 
@@ -940,7 +940,7 @@ test('if the Engine moves while the Player looks back, the board stays put and t
   await expect(awayBar(paired)).toContainText(`Looking at 1… e5 · The Engine has played 3… ${san}`);
   // Away from the position to play from: no Hint and no arrows.
   await expect(paired.getByRole('button', { name: 'Hint' })).toHaveCount(0);
-  await expect(board.getByRole('img', { name: /^(Threat: |Arrow |Engine’s best)/ })).toHaveCount(0);
+  await expect(board.getByRole('img', { name: /^(Threat: |Reply: |Arrow |Engine’s best)/ })).toHaveCount(0);
   await expect(paired.getByText('Press Hint for a nudge')).toHaveCount(0);
   // On a phone the bar keeps to one row: which move it is, and the way back.
   await paired.setViewportSize({ width: 390, height: 664 });
@@ -1068,7 +1068,7 @@ test.describe('Live Coaching', () => {
     const status = paired.getByRole('status', { name: 'Game status' });
     const said = paired.getByLabel('Coach conversation');
     const board = paired.getByRole('group', { name: BOARD });
-    const threat = board.getByRole('img', { name: 'Threat: Black answers Nxa6 (b8 to a6)' });
+    const threat = board.getByRole('img', { name: 'Reply: Black answers Nxa6 (b8 to a6)' });
     await play(paired, 'f1a6', BOARD);
     // Neither the words nor the board give the answer away, a reload included, and going on stays one press away.
     for (const reloaded of [false, true]) {
@@ -1162,6 +1162,7 @@ test.describe('Live Coaching', () => {
     await expect.poll(async () => JSON.stringify(await storedOnDevice(paired, 'engineGame'))).toContain('knight can take it');
     // Saved already, with the Coach's sentence still awaited.
     const said = paired.getByLabel('Coach conversation');
+    await expect(said).toContainText('Looking at why…');
     await expect(said).not.toContainText('Ba6 puts', { timeout: 1 });
     await paired.reload();
     await expect(said).toContainText('Ba6 puts the bishop where Black’s knight can take it. White loses a bishop');
@@ -1179,7 +1180,7 @@ test.describe('Live Coaching', () => {
     const showMe = paired.getByRole('button', { name: 'Show me' });
     // What the move allows, in words and on the board; not what was better.
     await expect(said).toContainText('Ba6 puts the bishop where Black’s knight can take it. White loses a bishop.');
-    await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Threat: Black answers Nxa6 (b8 to a6)' })).toHaveCount(1);
+    await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Reply: Black answers Nxa6 (b8 to a6)' })).toHaveCount(1);
     await expect(said).not.toContainText('exd5');
     await expect(best).toHaveCount(0);
 
@@ -1293,7 +1294,7 @@ test.describe('Live Coaching', () => {
     const said = paired.getByLabel('Coach conversation');
     const allows = 'Ba6 puts the bishop where Black’s knight can take it. White loses a bishop';
     await expect(said).toContainText(allows);
-    await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Threat: Black answers Nxa6 (b8 to a6)' })).toHaveCount(1);
+    await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Reply: Black answers Nxa6 (b8 to a6)' })).toHaveCount(1);
     await expect(paired.getByText(/exd5/)).toHaveCount(0);
     await paired.reload();
     await expect(said).toContainText(allows);

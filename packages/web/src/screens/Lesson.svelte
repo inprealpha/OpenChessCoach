@@ -392,7 +392,7 @@
       if (asks) own = null;
       const [apps, coachs] = await Promise.all([
         sayOfOtherMove(g, lastReply).catch(() => lessonClue(g, lastReply)),
-        asks ? coachInTime({ job: 'lesson-try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, lesson: { opening: lesson.name, notes: '', answer: node.main } }) : undefined,
+        asks ? coachInTime({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, lesson: { opening: lesson.name, notes: '', answer: node.main } }) : undefined,
       ]);
       // The Player has gone on meanwhile.
       if (at !== tries) return;

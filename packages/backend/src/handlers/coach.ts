@@ -68,7 +68,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       const { ask, people } = await askOf(app, req, signal);
       // The desktop's Engine sees no Blunder: then there is nothing for the Coach to explain.
       if (req.job === 'live-coaching' && !(ask.move && isBadGrade(ask.move.grade))) throw new AppError('bad-request', 'The move is not a Blunder.');
-      if ((req.job === 'second-chance' || req.job === 'lesson-try') && !ask.move) throw new AppError('bad-request', 'There is no move to explain.');
+      if (req.job === 'try' && !ask.move) throw new AppError('bad-request', 'There is no move to explain.');
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
       return app.coach.ask(ask, (text) => delta(text), {

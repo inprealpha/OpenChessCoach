@@ -136,7 +136,7 @@ export class CoachThread {
   async sayFound(find: () => Promise<string>): Promise<string> {
     const id = nextEntry++;
     const controller = new AbortController();
-    this.entries = [...this.entries, { id, from: 'coach', text: '', streaming: true }];
+    this.entries = [...this.entries, { id, from: 'coach', text: 'Looking at why…', streaming: true }];
     this.pending.set(controller, [id]);
     controller.signal.addEventListener('abort', () => this.pending.delete(controller));
     try {

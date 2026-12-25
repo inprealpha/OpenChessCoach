@@ -44,13 +44,9 @@ it('says that the piece the reply attacks is lost, where it is', () => {
   expect(bishop.why).toEqual(['White plays f4, which attacks Black’s bishop on e5.', 'Black loses the bishop.']);
 });
 
-it('tells a move that only lets something better go from one that loses, and else says nothing', () => {
+it('gives no reason where the board shows none, and never that a move loses nothing', () => {
   const quiet = said('rnbqkbnr/pp1p3p/5pp1/2p2N2/8/2P5/PP2PPPP/RNBQKB1R w KQkq - 0 6', 'f5h4', 8, 0.25, 'd7d5 g2g3 c8e6 f1g2 b8c6 e1g1 g6g5 h4f3 d8d7 b2b4');
-  expect(quiet).toMatchObject({ why: ['Nh4 loses nothing, but there is something better.'], now: 'White went from better to level.' });
-  const wins = said('r3kb1r/1bqnppp1/p2p1n1p/1p1P4/1P6/P1N1BNP1/2PQ1P1P/R3KB1R b KQkq - 0 12', 'd7b6', -14, 0.45, 'e3b6 c7b6 a3a4 b5a4 f1e2 e7e6 c3a4 b6c7 d5e6 f7e6');
-  expect(wins.cost).toBe('Nb6 loses nothing, but there is something better.');
-  // Still better, only by less: that is what "something better" says already.
-  expect(said('rnbqkbnr/pp1p3p/5pp1/2p2N2/8/2P5/PP2PPPP/RNBQKB1R w KQkq - 0 6', 'f5h4', 150, 0.12, 'd7d5 g2g3 c8e6 f1g2 b8c6 e1g1 g6g5 h4f3 d8d7 b2b4')).toMatchObject({ why: ['Nh4 loses nothing, but there is something better.'], now: '' });
+  expect(quiet).toMatchObject({ why: [], now: 'White went from better to level.' });
   const worse = said('r2qkbnr/ppp2ppp/3p4/3Ppb2/8/P4N2/1PPP1PPP/RNBQK2R w KQkq - 1 7', 'c2c3', -190, 0.24, 'f5d3 c3c4 f8e7 d1a4 e8f8 a4b3 e5e4 f3d4 e7f6');
   expect(worse).toMatchObject({ why: [], now: 'White was worse already, and this makes it worse.' });
 });
@@ -83,13 +79,6 @@ it('leaves out a count that is far worse than the score', () => {
   // The count stops in the middle of the exchanges on f7 and g7: Black is two pawns behind by the score, not eight.
   const { now } = said('r4rk1/pq3pp1/2pbpn2/1p4Np/3P4/2PB2P1/PPQ2P1P/R4RK1 b - - 2 16', 'g7g6', -186, 0.25, 'd3g6 f7g6 c2g6 b7g7 g6g7 g8g7 g5e6 g7f7 e6f8 a7a5 a2a4 d6f8 f1e1 f8d6 e1e2');
   expect(now).toBe('Black went from level to worse.');
-});
-
-it('says "loses nothing" only when nothing goes in the whole line', () => {
-  // Level for eight plies, and then the rook on h7 has cost White the exchange.
-  const fen = '2kr2r1/1pp1bp1p/p1q2n1R/3p4/6PQ/2P1P3/PP3PP1/RNB1K1N1 w Q - 3 17';
-  const line = 'd5d4 g1f3 c6e4 b1d2 f6h7 d2e4 e7h4 f3h4 g8g4 h4f3 g4e4 c3d4 f7f5 c1d2 h7f6 g2g3 f6g4';
-  expect(said(fen, 'h6h7', 44, 0.3, line).why).toEqual([]);
 });
 
 it('gives Live Coaching the reply where nothing shows a reason, and never a question', () => {

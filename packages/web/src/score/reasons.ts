@@ -219,10 +219,10 @@ function toARest(fen: string, line: readonly string[]): number {
   return end;
 }
 
-/** Nothing but checks while the Engine calls it even: a draw that can't be avoided. */
-function endlessChecks(replies: readonly { san: string }[], score: Score): boolean {
+/** Nothing but checks while the Engine calls it even: a draw that can't be avoided. The Engine's line may stop after two, with the king back where it was. */
+function endlessChecks(replies: readonly LinePly[], score: Score): boolean {
   const checks = replies.filter((_, i) => i % 2 === 0).slice(0, 3);
-  return score.cp === 0 && checks.length === 3 && checks.every((r) => r.san.endsWith('+'));
+  return score.cp === 0 && checks.every((r) => r.san.endsWith('+')) && (checks.length === 3 || (checks.length === 2 && replies[3]?.to === replies[1]!.from));
 }
 
 function change(side: Side, before: number, after: number): string {

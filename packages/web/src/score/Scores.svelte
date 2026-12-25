@@ -103,6 +103,7 @@
   header, .key, .summary { display: flex; align-items: center; gap: 9px; }
   header { border-bottom: 2px solid currentColor; }
   header h2 { margin: 0 auto 0 0; font-size: 18px; }
+  header b { white-space: nowrap; }
   .summary { border-top: 1px solid var(--text); }
   button { padding: 0; border-radius: 0; background: none; color: var(--text); font-size: 14px; }
   button:hover { background: var(--inset); }

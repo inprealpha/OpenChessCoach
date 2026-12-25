@@ -52,8 +52,8 @@ export function whyItFails(m: GradedMove, replies: readonly string[], chance: Se
   const cost = tried.cost && !tried.why.includes(tried.cost) ? [tried.cost] : [];
   // A chance missed has been said better above.
   if (chance && tried.why[0]?.startsWith(`${m.san} misses `)) return said;
-  // That it loses nothing, a trade without a cost and what was gone already say nothing about a mistake.
-  if (!tried.why.length || (!cost.length && !down && tried.why.some((s) => / loses nothing, | takes back\.$|^After the trade, /.test(s)))) return said;
+  // A trade without a cost and what was gone already say nothing about a mistake.
+  if (!tried.why.length || (!cost.length && !down && tried.why.some((s) => / takes back\.$|^After the trade, /.test(s)))) return said;
   return { ...tried, why: [...tried.why, ...cost], now: cost.length && down ? said.now : tried.now };
 }
 

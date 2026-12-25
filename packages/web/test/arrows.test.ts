@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { playUci } from '@chess-coach/shared/chess';
 import type { Arrow } from '@chess-coach/shared/coach/types';
-import { ARROW_LOOK, bestLineArrow, coachArrows, drawOrder, legendOf, lessonArrows, lessonHighlights, punishingArrow, threatArrows } from '../src/lib/arrows.ts';
+import { bestLineArrow, coachArrows, drawOrder, legendOf, lessonArrows, lessonHighlights, punishingArrow, threatArrows } from '../src/lib/arrows.ts';
 
 const arrow = (uci: string, brush: Arrow['brush']): Arrow => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), brush });
 
@@ -77,10 +77,9 @@ describe('one arrow colour per meaning', () => {
     expect(legendOf([])).toEqual([]);
   });
 
-  it('marks the punishing reply as a threat, dashed', () => {
+  it('marks the reply to a Blunder as a reply, which may threaten nothing', () => {
     const [a] = punishingArrow('d8h4', 'Qh4#', 'black');
-    expect(a).toEqual({ from: 'd8', to: 'h4', kind: 'threat', label: 'Threat: Black answers Qh4# (d8 to h4)' });
-    expect(ARROW_LOOK.threat.dashed).toBe(true);
+    expect(a).toEqual({ from: 'd8', to: 'h4', kind: 'reply', label: 'Reply: Black answers Qh4# (d8 to h4)' });
     expect(punishingArrow(undefined, undefined, 'black')).toEqual([]);
   });
 });

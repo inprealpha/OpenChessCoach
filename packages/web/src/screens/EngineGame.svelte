@@ -207,10 +207,10 @@
     return undefined;
   });
   // The Blunder pause draws the move that punishes the Player's move: the Engine's best reply in
-  // the position on the board, from the same search the bar shows, so it costs nothing.
+  // the line that the words are about.
   const punishing = $derived.by(() => {
-    if (!awaitingChoice || asking || !game || !analysis || analysis.fen !== line.fen) return [];
-    const reply = candidatesFrom(analysis)[0];
+    if (!awaitingChoice || asking || !game?.offer?.reply) return [];
+    const reply = playUci(line.fen, game.offer.reply);
     return punishingArrow(reply?.uci, reply?.san, otherSide(game.playerSide));
   });
   /** The better move the Player missed, once they press Show me. */
@@ -234,7 +234,7 @@
    * Player's own line shows them once they press Analyze.
    */
   const barShown = $derived(finished || (variation.active && variation.analyzed));
-  /** The browser Engine's analysis of the position on the board: for the bar, and for the reply that punishes a Blunder. */
+  /** The browser Engine's analysis of the position on the board: for the bar. */
   let analysis = $state<Analysis | null>(null);
   // A drawn game reads level: a repetition or an agreed draw is one the position alone doesn't show.
   const position = $derived(game?.result === '1/2-1/2' && !variation.active ? { score: { cp: 0 }, pov: turnOf(line.fen) } : scoreFromAnalysis(boardFen, analysis));
@@ -246,7 +246,7 @@
       // A search starting over on a position the bar already has doesn't set it back.
       if (boardFen === fen && !(analysis?.fen === fen && analysis.depth > a.depth)) analysis = a;
     };
-    if (barShown || awaitingChoice) void analyse(fen, show).then(show);
+    if (barShown) void analyse(fen, show).then(show);
     // The search that grades the Player's move is under way while they think.
     else if (turnOf(line.fen) === game.playerSide) void analyse(line.fen);
   });
@@ -549,6 +549,7 @@
       });
       return void whyBetter(offer, g).catch(() => undefined);
     }
+    void lineAfter(g).then(({ pv: [reply] }) => { if (reply) offer.reply = reply; }).catch(() => undefined);
     const keep = async (words: string): Promise<void> => {
       // Answered by now, or asked about another move.
       if (game !== playing || game.offer !== offer) return;
@@ -584,11 +585,11 @@
    * Blunders fall to a move they would find from the other side. Only where the board and
    * the Engine's line show why it fails, so there is something to find, and once for the same move.
    */
-  async function questionFor(m: PlayedMove, g: GradedMove): Promise<{ comment: string; asks: { found: string } } | undefined> {
+  async function questionFor(m: PlayedMove, g: GradedMove): Promise<{ comment: string; reply: string; asks: { found: string } } | undefined> {
     if (!asksReply || legalMoves(m.fenAfter).length < 2 || lookAt(m)) return undefined;
     const found = await findings(g).catch(() => undefined);
     const comment = found && whatItAllows(g, found.pv, found.further);
-    return comment ? { comment, asks: { found: whatItAllows(g, found.pv, found.further, true) ?? comment } } : undefined;
+    return comment ? { comment, reply: found!.pv[0]!, asks: { found: whatItAllows(g, found.pv, found.further, true) ?? comment } } : undefined;
   }
 
   /** The question already asked about a Blunder, in this game. */
@@ -620,7 +621,7 @@
     if (look) Object.assign(look, { reply: uci, ...(askedAt === undefined ? {} : { replyMs: Math.round(performance.now() - askedAt) }) });
     checking = true;
     try {
-      const replies = (await search(m.fenAfter)).lines[0]?.pv ?? [];
+      const replies = offer.reply ? [offer.reply] : [];
       const expected = await expecting(search, { move: { ply: line.moves.length, fenAfter: m.fenAfter }, replies }, uci);
       const best = playUci(m.fenAfter, replies[0] ?? '')?.san;
       if (game?.offer !== offer || !offer.asks) return;

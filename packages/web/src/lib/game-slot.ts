@@ -32,7 +32,7 @@ export interface Saved {
    * `asks` holds the comment back while the Player looks for the opponent's best answer:
    * `found` is what is said instead of `comment` when they find it.
    */
-  offer?: { san: string; grade: MoveGrade; comment?: string; better?: BetterMove; shown?: true; asks?: { found: string } };
+  offer?: { san: string; grade: MoveGrade; reply?: string; comment?: string; better?: BetterMove; shown?: true; asks?: { found: string } };
   /** The Blunders after which the Player was asked for the opponent's best answer, each with why it fails: the same move again gets the same reason. And every move taken back. */
   looks?: (BlunderLook & { grade?: MoveGrade; reason?: string })[];
   startedAt: string;

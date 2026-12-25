@@ -137,7 +137,7 @@ test('play to resignation, resume after a reload, save and review the game', { t
 });
 
 test('the desktop looks at each move while the game is played, so the Review and the next opponent have little to wait for', async ({ paired, app }) => {
-  const sent: { type: string; uci?: string; moves?: string[] }[] = [];
+  const sent: { type: string; uci?: string; ahead?: boolean; moves?: string[] }[] = [];
   paired.on('websocket', (ws) => ws.on('framesent', (f) => sent.push(JSON.parse(String(f.payload)))));
   await paired.reload();
   await startGame(paired, app.url);

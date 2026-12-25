@@ -1,4 +1,4 @@
-// The hardest move the Player got right in a game (ADR 0027). The desktop finds it once the Review is
+// The hardest move the Player got right in a game. The desktop finds it once the Review is
 // open; until it arrives, and away from the desktop, the Review says nothing about it.
 import { positionKey } from '@chess-coach/shared/chess';
 import type { HeldMove, Review } from '@chess-coach/shared/protocol';

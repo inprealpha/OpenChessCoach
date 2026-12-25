@@ -26,7 +26,7 @@ export interface AppContext {
   clock: Clock;
   pairing: Pairing;
   coach: CoachService;
-  /** The desktop's Engine, for Reviews, Lesson turns and every Coach brief (ADR 0007). */
+  /** The desktop's Engine, for Reviews, Lesson turns and every Coach brief. */
   desktopEngine: EngineService;
   verify: boolean;
   /** Verify runs may put several simulated providers behind the same router. */
@@ -44,7 +44,7 @@ export interface AppContext {
   revalidate: () => void;
   /** Aborted when the app closes, for work that outlives its request, such as a Review. */
   stopping: AbortSignal;
-  /** The moves a Player would reach for, from Maia-3 or the verify-mode fake (ADR 0011). */
+  /** The moves a Player would reach for, from Maia-3 or the verify-mode fake. */
   temptingMoves: TemptingMovesService;
   /** Other people's positions for Second chances. */
   newPositions: NewPositions;

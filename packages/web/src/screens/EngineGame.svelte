@@ -3,7 +3,7 @@
   // a person where this device or the desktop has the model for it, and is the browser's Engine
   // otherwise. Live Coaching speaks up only on a Blunder: the Coach says why it fails when it is
   // there in time, and otherwise the app does, from the board and the Engine's line. After a Blunder the Player first plays the
-  // opponent's best answer themselves (ADR 0024). They may take the move back and look for a better
+  // opponent's best answer themselves. They may take the move back and look for a better
   // one, which shows only when they ask or carry on. Hint gives the idea first and the Engine's move
   // second. The game in progress survives a reload. During play the steps look back at earlier
   // positions while the game waits at its latest, and a move there starts the Player's own line,
@@ -206,7 +206,7 @@
     return undefined;
   });
   // The Blunder pause draws the move that punishes the Player's move: the Engine's best reply in
-  // the position on the board, from the same search the bar shows (ADR 0007), so it costs nothing.
+  // the position on the board, from the same search the bar shows, so it costs nothing.
   const punishing = $derived.by(() => {
     if (!awaitingChoice || asking || !game || !analysis || analysis.fen !== line.fen) return [];
     const reply = candidatesFrom(analysis)[0];
@@ -229,11 +229,11 @@
 
   /**
    * Winning Chances and Move Grades wait until the game is over: after the opponent's move the bar
-   * gave away more than one in three of the turns where something was there to see (ADR 0032). The
+   * gave away more than one in three of the turns where something was there to see. The
    * Player's own line shows them once they press Analyze.
    */
   const barShown = $derived(finished || (variation.active && variation.analyzed));
-  /** The browser Engine's analysis of the position on the board: for the bar, and for the reply that punishes a Blunder (ADR 0007). */
+  /** The browser Engine's analysis of the position on the board: for the bar, and for the reply that punishes a Blunder. */
   let analysis = $state<Analysis | null>(null);
   // A drawn game reads level: a repetition or an agreed draw is one the position alone doesn't show.
   const position = $derived(game?.result === '1/2-1/2' && !variation.active ? { score: { cp: 0 }, pov: turnOf(line.fen) } : scoreFromAnalysis(boardFen, analysis));
@@ -430,7 +430,7 @@
 
   /**
    * Analyze on the Player's own line during play: the browser Engine grades its moves and draws its
-   * best move (ADR 0007), as on the finished game's board.
+   * best move, as on the finished game's board.
    */
   async function analyze(): Promise<void> {
     variation.analyze();
@@ -509,7 +509,7 @@
   /** How long the Player waits for the Coach's sentence on a Blunder before the app says its own. */
   const COACH_MS = 6000;
 
-  /** Why the Blunder fails, in the Coach's words (ADR 0009). Nothing where the app says it itself, without a Coach on Opus. */
+  /** Why the Blunder fails, in the Coach's words. Nothing where the app says it itself, without a Coach on Opus. */
   async function coachOn(m: PlayedMove): Promise<string | undefined> {
     if (!game || !api.coachReady) return undefined;
     const asked: CoachRequest = { job: 'live-coaching', fen: m.fenBefore, recentMoves: [], playerSide: game.playerSide, moveUci: m.uci };
@@ -583,7 +583,7 @@
 
   /**
    * After a Blunder the Player looks for the opponent's best answer before they are told it: most
-   * Blunders fall to a move they would find from the other side (ADR 0024). Only where the board and
+   * Blunders fall to a move they would find from the other side. Only where the board and
    * the Engine's line show why it fails, so there is something to find, and once for the same move.
    */
   async function questionFor(m: PlayedMove, g: GradedMove): Promise<{ comment: string; asks: { found: string } } | undefined> {
@@ -600,7 +600,7 @@
   const takenBack = $derived((game?.looks ?? []).flatMap((l) =>
     l.takenBack && l.grade && !line.moves.some((m) => m.fenBefore === l.position && m.uci === l.uci) ? [l.grade] : []));
 
-  /** The saved game's id while a Mistake or Blunder that mattered is left in it, whose better move the Player wasn't told and hasn't looked for (ADR 0017). */
+  /** The saved game's id while a Mistake or Blunder that mattered is left in it, whose better move the Player wasn't told and hasn't looked for. */
   const worstToTry = $derived(finished && !saveFailed && saved && typeof saved === 'object' && line.moves.some((m, i) => {
     const grade = game?.grades[i];
     return grade && isBadGrade(grade) && !game?.decided?.[i] && !game?.looks?.some((l) => l.position === m.fenBefore && (l.told || l.takenBack));

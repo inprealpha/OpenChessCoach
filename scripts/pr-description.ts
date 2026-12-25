@@ -1,4 +1,4 @@
-// Checks on a PR's description, for the labels `.github/workflows/pr-labels.yml` sets (ADR 0006):
+// Checks on a PR's description, for the labels `.github/workflows/pr-labels.yml` sets:
 //   no-evidence        the Evidence section is empty
 //   no-testing-record  the "How this was made" section doesn't say which model made the change,
 //                      how it was tested (at least one ticked box) and what was not tested
@@ -6,10 +6,10 @@
 //   unproven           the "Done means" section has a check that isn't ticked, or none at all
 // HTML comments never count, so the template's own hints are not an answer.
 //
-// And whether an agent may merge a PR (ADR 0014): only what the owner approved (the merge-approved
+// And whether an agent may merge a PR: only what the owner approved (the merge-approved
 // label on every issue it closes), with green CI on its head commit, no protected path and no missing
-// record. A failed real-Coach check goes to the owner, and so does a Coach change without a passing one
-// (ADR 0015). Anything else waits for the owner.
+// record. A failed real-Coach check goes to the owner, and so does a Coach change without a passing one.
+// Anything else waits for the owner.
 //
 //   node scripts/pr-description.ts < body.md     print the labels the PR needs, one per line,
 //                                                 and what is missing to stderr
@@ -141,7 +141,7 @@ function checkPassed(runs: readonly (string | null)[] | undefined): boolean {
   return runs?.find((c) => c !== 'skipped' && c !== 'neutral') === 'success';
 }
 
-/** Whether an agent may merge the PR (ADR 0014), with the reason for each rule. */
+/** Whether an agent may merge the PR, with the reason for each rule. */
 export function mergeDecision(f: PrFacts): MergeDecision {
   const met: string[] = [];
   const problems: string[] = [];

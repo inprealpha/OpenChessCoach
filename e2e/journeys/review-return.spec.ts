@@ -182,7 +182,7 @@ test.describe('on a phone', () => {
     await expect(p).toHaveURL(/#\/games$/);
   });
 
-  // WebKit crashed here while the app added its steps with `pushState` (docs/agents/rules.md).
+  // WebKit crashed here while the app added its steps with `pushState`.
   test('two steps above the Review, a step back and a reload', { tag: '@browsers' }, async ({ paired: p, app }) => {
     await enter(p, app);
     const prior = await fenOf(p);

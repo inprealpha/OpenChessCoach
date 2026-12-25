@@ -1,7 +1,7 @@
 <script lang="ts">
-  // A Review of one game: the desktop's Engine grades every move (ADR 0007) and picks the key moments,
+  // A Review of one game: the desktop's Engine grades every move and picks the key moments,
   // and the Review opens. The Coach then writes about what the Player opens, with the next part read
-  // ahead (ADR 0021). What it wrote is saved, and reopens with no Coach call.
+  // ahead. What it wrote is saved, and reopens with no Coach call.
   // This screen owns the game, its Review and the position on the board. The Scoresheet draws them,
   // before the Review is made too, with the card that starts it where the explanation will be.
   // The board is free: a move on it starts a variation, which Back to the Review drops.
@@ -293,7 +293,7 @@
   }
 
   // Having read what they should have played, the Player can't be asked for it today as if it were
-  // new (ADR 0017). A move stepped over on the way to another isn't read.
+  // new. A move stepped over on the way to another isn't read.
   const READING = 1000;
   $effect(() => {
     const ply = line.cursor;
@@ -547,7 +547,7 @@
     const graded = variation.active || !reviewingOwnSide || asked ? undefined : review?.moves[line.cursor - 1];
     return graded && graded.side === game?.playerSide && (graded.grade === 'Mistake' || graded.grade === 'Blunder') ? graded : undefined;
   });
-  // The threat in the position on the board, from the desktop's Engine that graded the game (ADR 0007).
+  // The threat in the position on the board, from the desktop's Engine that graded the game.
   const threats = new ThreatView(threatOnDesktop);
   const momentFen = $derived(beforeMove ? line.lastMove?.fenBefore : undefined);
   /** The game's position on the board: the one before the selected move, or after it. */

@@ -5,7 +5,7 @@ description: Prove a change works in the running OpenChessCoach before calling i
 
 # Verify a change in the running app
 
-A PR merges on evidence from the running app, not on a claim that it is done (ADR 0006). Follow the five sections in order. The words are in `CONTEXT.md`.
+A PR merges on evidence from the running app, not on a claim that it is done. Follow the five sections in order. The words are in `CONTEXT.md`.
 
 ## Tests: once per commit
 

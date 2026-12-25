@@ -20,7 +20,7 @@ class LongestFirst extends BaseSequencer {
   }
 }
 
-// Golden tests of the pure chess logic and protocol tests against verify-mode instances (ADR 0006).
+// Golden tests of the pure chess logic and protocol tests against verify-mode instances.
 export default defineConfig({
   test: {
     include: ['packages/*/test/**/*.test.ts', 'scripts/test/**/*.test.ts'],

@@ -190,7 +190,7 @@
       <YourRating account={p.ratingSource} rating={p.rating} />
 
       <!-- One number over many games, and nothing about change: the rating above notices that sooner. A
-           few games can't show in which opening, or against which kind of move, a Player is weak (ADR 0016). -->
+           few games can't show in which opening, or against which kind of move, a Player is weak. -->
       <section class="card" aria-label="Your mistakes">
         <h2>Your mistakes</h2>
         {#if rate}

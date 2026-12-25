@@ -5,7 +5,7 @@ function absolute(value: string | undefined): string | undefined {
   return value && isAbsolute(value) ? value : undefined;
 }
 
-/** The owner's data folder, which holds the one SQLite file (ADR 0003).
+/** The owner's data folder, which holds the one SQLite file.
  * An empty or relative environment setting must never make saves depend on the launch folder.
  * An explicit --data-dir still supports a relative path.
  */

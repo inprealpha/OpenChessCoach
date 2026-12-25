@@ -1,5 +1,5 @@
 // Second chances: positions from the Player's own games where they played a Mistake or Blunder,
-// offered again on later days until they find a sound move on their own (ADR 0016). Everything
+// offered again on later days until they find a sound move on their own. Everything
 // here is worked out from the Engine's grades and a log of tries: no Coach call, no diagnosis.
 import type { GradedMove } from './analysis.ts';
 import type { Side } from './chess.ts';
@@ -20,14 +20,14 @@ export const ENOUGH = 8;
 export const NEW_PER_DAY = 5;
 /** Players at this rating almost never find a sound move here: a lesson for a stronger player. */
 export const MIN_REACH = 0.1;
-/** The first, quick look keeps any move that gives up this much for a proper search: it kept 368 of 412 Mistakes and Blunders (ADR 0016). */
+/** The first, quick look keeps any move that gives up this much for a proper search: it kept 368 of 412 Mistakes and Blunders. */
 export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
 
 /**
  * Goes up whenever second chances teach differently, so answers from before and after are never
- * compared as if they were alike. 2: held positions among the mistakes, Show me after a try (ADR 0019).
+ * compared as if they were alike. 2: held positions among the mistakes, Show me after a try.
  * 3: a day's new positions come from different games.
- * 4: the Player plays the opponent's best answer before the verdict (ADR 0022).
+ * 4: the Player plays the opponent's best answer before the verdict.
  * 5: plainly punished mistakes count double.
  * 6: so do missed chances to win something.
  * 7: what came back and what is new take turns.
@@ -45,7 +45,7 @@ const THEN_EVERY = 4;
 /**
  * Whether the Player is asked for the opponent's best answer in the position after `turn` others.
  * `good` is about their latest answers, newest first. It never depends on the position: being asked
- * says nothing about the move (ADR 0022).
+ * says nothing about the move.
  */
 export function asksReply(good: readonly boolean[], turn: number): boolean {
   const last = good.slice(0, ANSWERS);
@@ -54,7 +54,7 @@ export function asksReply(good: readonly boolean[], turn: number): boolean {
 
 /**
  * The same during an Engine Game, after a Blunder: a Player who nearly always finds the answer isn't
- * stopped for it at all, and Second chances go on checking that they still do (ADR 0024).
+ * stopped for it at all, and Second chances go on checking that they still do.
  */
 export const asksReplyInPlay = (good: readonly boolean[]): boolean => asksReply(good, 1);
 
@@ -148,7 +148,7 @@ export function schedule(tries: readonly Try[], held = false): Schedule {
 /**
  * How much a new position is worth the Player's time: the winning chance the move cost, times how
  * often players at their rating find a sound move there (Maia-3; a half when it isn't on this
- * desktop). The size of a mistake says nothing about whether it is within reach (ADR 0016). Two `plain`
+ * desktop). The size of a mistake says nothing about whether it is within reach. Two `plain`
  * kinds count double: what the opponent punishes with a capture or a check that wins something, and a
  * missed chance to win something. Players 300 points stronger make those a quarter to a third less
  * often, and quiet mistakes a tenth.
@@ -171,13 +171,13 @@ export interface Waiting {
   worth: number;
   /** Not too hard for nearly every player of the Player's strength (MIN_REACH). */
   inReach: boolean;
-  /** The Player played a sound move here, where many at their rating don't (ADR 0019). */
+  /** The Player played a sound move here, where many at their rating don't. */
   held?: boolean;
   /** From other people's games, for players of about this rating. It is asked once. */
   level?: number | undefined;
 }
 
-/** Players at the Player's rating go wrong here at least this often: a position worth holding (ADR 0019). */
+/** Players at the Player's rating go wrong here at least this often: a position worth holding. */
 export const DANGER = 0.35;
 /** One new position in this many is one the Player held, so none says there is a mistake to find. */
 const HELD_EVERY = 3;
@@ -224,7 +224,7 @@ export interface Today<T> {
 /**
  * The next position: the one left after a wrong move, then in turns one that has come back, a new one
  * until the day's share is done (or on, with `more`), and one from other people's games while the day
- * has less than about ten minutes (ADR 0016). With all that came back first, a Player who stops after
+ * has less than about ten minutes. With all that came back first, a Player who stops after
  * ten minutes met nothing new from the second week on.
  * `asked` comes first while it is still to be tried.
  * With `own` it is never one of other people's, but those done today count.
@@ -238,7 +238,7 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const last = (e: T) => e.tries.at(-1)?.at ?? 0;
   // Back in the order they were tried, which keeps two of one game in the game's order.
   const due = known.filter((e) => dueAt(e) !== null && dueAt(e)! <= now).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
-  // Going wrong twice in one position is rare and certain, so it comes first (ADR 0016).
+  // Going wrong twice in one position is rare and certain, so it comes first.
   const start = practiceDay(now);
   const triedToday = (e: Waiting) => !!e.tries[0]?.first && e.tries[0].at >= start;
   const newToday = known.filter(triedToday).length;
@@ -304,7 +304,7 @@ export interface Answered {
 /**
  * What to look for before the next move, in the Player's own numbers. Not a diagnosis: about half
  * of everyone's mistakes are answered by a check or a capture, against one in six of their sound
- * moves (ADR 0017). Null while there are too few mistakes, or when theirs mostly aren't.
+ * moves. Null while there are too few mistakes, or when theirs mostly aren't.
  */
 export function habit({ mistakes, forcing }: Answered): string | null {
   if (mistakes < HABIT_MISTAKES || forcing * 3 < mistakes) return null;

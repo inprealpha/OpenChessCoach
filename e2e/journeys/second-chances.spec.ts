@@ -1,4 +1,4 @@
-// Feature map: Second chances, the Player's own mistakes again on later days (ADR 0016).
+// Feature map: Second chances, the Player's own mistakes again on later days.
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { Page } from '@playwright/test';
@@ -16,7 +16,7 @@ import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 
 const DAY = 86_400_000;
 
-/** Gives up: the answer is there only after a move of the Player's own (ADR 0019). */
+/** Gives up: the answer is there only after a move of the Player's own. */
 async function giveUp(page: Page, app: AppFixture, uci?: string) {
   await expect(page.getByRole('button', { name: 'Show me' })).toHaveCount(0);
   await tryMove(page, uci ?? (await answerTo(app, await fenOf(page))).uci);
@@ -95,7 +95,7 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();
     // The reason is read without scrolling, on the smallest phone too.
     await expect(page.locator('.words p').nth(1)).toBeInViewport({ ratio: 1 });
-    // No day is named: with many waiting, what is due tomorrow is asked weeks later (ADR 0016).
+    // No day is named: with many waiting, what is due tomorrow is asked weeks later.
     await expect(page.getByText('This one will be back.')).toBeVisible();
     expect(await app.rows('chance_tries')).toMatchObject([{ first: 1, repeated: 1 }, { first: 0, repeated: 0, uci: mistake.candidates[0]!.uci }]);
 

@@ -1,4 +1,4 @@
-// The one question a Review asks about a choice the Player got right (ADR 0026).
+// The one question a Review asks about a choice the Player got right.
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 import { legalMoves, playLine, playUci } from '../../packages/shared/src/chess.ts';
 import { soundMoves } from '../../packages/shared/src/testing-move.ts';

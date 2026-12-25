@@ -1,4 +1,4 @@
-// Second chances (ADR 0016): the desktop looks through the Player's recent games for their Mistakes
+// Second chances: the desktop looks through the Player's recent games for their Mistakes
 // and Blunders with the Engine alone, and offers those positions again until the Player finds a
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
 import type { GradedMove } from '@chess-coach/shared/analysis';
@@ -327,7 +327,7 @@ export async function answerChance(app: AppContext, { position, uci, at, look }:
   const mistakes = other ? [other.known] : rows.map(mistakeIn);
   const mistake = mistakeFor(mistakes, uci);
   const from = rows[mistakes.indexOf(mistake)];
-  // Graded here, even when the device has done it already: the desktop's Engine is the one that counts (ADR 0007).
+  // Graded here, even when the device has done it already: the desktop's Engine is the one that counts.
   const analyse = (fen: string, multiPv?: number) => desktopEngine.analyse(fen, multiPv, signal);
   const tried: TriedMove | null = uci === null ? null
     : uci === mistake.uci ? { move: mistake, replies: mistake.replies }
@@ -512,7 +512,7 @@ function sideUnchanged(db: Db, game: GameDetail): boolean {
 }
 
 /**
- * The Player's sound moves where players of their rating often go wrong (ADR 0019): the moves Maia-3
+ * The Player's sound moves where players of their rating often go wrong: the moves Maia-3
  * expects of them, graded by the Engine. A quick search says where to look, as for mistakes, and only
  * the most dangerous get the search that counts. Null without Maia-3 on this desktop.
  */

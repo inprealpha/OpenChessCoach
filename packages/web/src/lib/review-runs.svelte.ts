@@ -24,7 +24,7 @@ export async function desktopBack(): Promise<void> {
 }
 
 export class ReviewRun {
-  /** Moves graded on the desktop's Engine. The Coach's words aren't waited for (ADR 0021). */
+  /** Moves graded on the desktop's Engine. The Coach's words aren't waited for. */
   progress = $state({ done: 0, total: 0 });
   /** True while the connection to the desktop is down: the Review goes on once it is back. */
   interrupted = $state(false);
@@ -40,7 +40,7 @@ export class ReviewRun {
   }
 
   /**
-   * The Player tries the game's mistakes before the Review tells them (ADR 0017), so nothing is open to
+   * The Player tries the game's mistakes before the Review tells them, so nothing is open to
    * follow: the Coach writes about all of it meanwhile, for the tries and the Review they come back to.
    */
   async writeAhead(): Promise<void> {

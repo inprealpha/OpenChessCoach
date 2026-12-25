@@ -1,6 +1,6 @@
 // What the real Coach hands the Claude Agent SDK, checked with a stand-in for the SDK's query:
-// no tools but the Engine's, and only where it may ask, with ceilings on its time and output
-// (ADR 0001, ADR 0010). No real model is called.
+// no tools but the Engine's, and only where it may ask, with ceilings on its time and output.
+// No real model is called.
 import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

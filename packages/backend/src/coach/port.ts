@@ -10,9 +10,9 @@ export interface CoachCall {
   model: string;
   brief: Brief;
   signal?: AbortSignal;
-  /** The desktop's Engine, which the Coach may ask while it answers (ADR 0010). */
+  /** The desktop's Engine, which the Coach may ask while it answers. */
   engine?: CoachEngine;
-  /** What the app already asked the Engine for a Why Question, as JSON for the Coach to read (ADR 0028). */
+  /** What the app already asked the Engine for a Why Question, as JSON for the Coach to read. */
   looked?: string;
   /** Whether the Engine's answers say what people at the Player's level mostly play. */
   people?: boolean;
@@ -52,7 +52,7 @@ export interface CoachPort {
   /** Whether this backend can ask the Engine mid-answer (the `ask_engine` tool). Defaults to true when omitted. */
   readonly supportsEngineTool?: boolean;
   ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply>;
-  /** Names what is false in an answer. Only a Coach this was measured with has it (ADR 0036). */
+  /** Names what is false in an answer. Only a Coach this was measured with has it. */
   proofread?(call: ProofCall): Promise<FalseWords[]>;
   status(): Promise<CoachStatus>;
   /** Recheck local login or restart a stopped service without repeating a model call. */
@@ -73,7 +73,7 @@ export class CoachLimitError extends Error {
 /** The Coach can't be reached at all, for example because Claude Code is logged out. */
 export class CoachUnavailableError extends Error {}
 
-/** A Coach call reached its deadline and was stopped (ADR 0010). */
+/** A Coach call reached its deadline and was stopped. */
 export class CoachDeadlineError extends Error {
   constructor(ms: number) {
     super(`thinking deeper took longer than ${Math.round(ms / 1000)} seconds, so it stopped. Ask again.`);

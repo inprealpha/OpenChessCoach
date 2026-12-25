@@ -62,7 +62,7 @@
   let level = $state<PlayerLevel>(
     draft.level && (PLAYER_LEVELS as readonly string[]).includes(draft.level) ? draft.level : (profile.profile?.level ?? 'beginner'),
   );
-  /** Where the Lessons start for the level chosen above: a casual or club Player skips the beginner ones (ADR 0012). */
+  /** Where the Lessons start for the level chosen above: a casual or club Player skips the beginner ones. */
   const firstLesson = $derived(suggestNext(lessonCatalogue, profile.profile?.lessons ?? [], level)?.lesson);
   let site = $state<RatingSite | ''>(draft.site === 'lichess' || draft.site === 'chesscom' ? draft.site : '');
   let username = $state(typeof draft.username === 'string' ? draft.username : '');

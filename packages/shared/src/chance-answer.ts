@@ -1,5 +1,5 @@
 // The answer to a move tried in a second chance. The desktop works it out from its database, and a
-// device away from the desktop from the copy it keeps, so both say the same (ADR 0016).
+// device away from the desktop from the copy it keeps, so both say the same.
 import { gradeFromAnalyses, type GradedMove } from './analysis.ts';
 import { outcomeOf, playLine, playUci } from './chess.ts';
 import type { Analysis } from './engine.ts';
@@ -12,7 +12,7 @@ import { chanceIn, movePoints, pawnIn, whyFails, whyWorks, type Analyse, type Li
 /** The Player's own mistake as the desktop's Engine graded it, with its line after the move. */
 export interface KnownMistake extends GradedMove {
   replies: string[];
-  /** Only for a sound move, played where many at the Player's rating go wrong (ADR 0019). */
+  /** Only for a sound move, played where many at the Player's rating go wrong. */
   held?: Held;
   /** From other people's games, for players of about this rating: the move is the best one, and `held` the trap when there is one. */
   level?: number;
@@ -62,7 +62,7 @@ export function gradeTried(mistake: KnownMistake, uci: string, after: Analysis):
 
 /**
  * The Player's own answer for the opponent. Any that is as good as the best one, give or take an
- * Inaccuracy, will do: the Engine's choice among equals is no reason to say no (ADR 0022).
+ * Inaccuracy, will do: the Engine's choice among equals is no reason to say no.
  */
 export async function expecting(analyse: Analyse, { move, replies }: { move: Pick<GradedMove, 'ply' | 'fenAfter'>; replies: readonly string[] }, uci: string): Promise<TriedMove['expected']> {
   const played = playUci(move.fenAfter, uci);

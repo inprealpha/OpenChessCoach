@@ -1,4 +1,4 @@
-// Pairing (ADR 0001): a secret pairing code buys a long-lived device token, and every
+// Pairing: a secret pairing code buys a long-lived device token, and every
 // WebSocket connection must present a valid token. Resetting revokes every token and the code.
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { type Clock, iso } from './clock.ts';

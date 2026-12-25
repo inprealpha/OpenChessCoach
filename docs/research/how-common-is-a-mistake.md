@@ -1,10 +1,10 @@
 # How common is a mistake?
 
-A one-off measurement, 23 December 2026, before the app said how many players at the Player's level go wrong too (#305, ADR 0027). Scripts and results are kept outside the repository, with the project's evidence (`how-common`). The bars were written down before looking.
+A one-off measurement, 23 December 2026, before the app said how many players at the Player's level go wrong too (#305). Scripts and results are kept outside the repository, with the project's evidence (`how-common`). The bars were written down before looking.
 
 ## The question
 
-Maia-3 says which moves players of a rating are likely to make, and the Engine which of those are Mistakes or Blunders. Together they give an **estimate**: the share that goes wrong. ADR 0019 already uses it. Here it stands beside a mistake the Player made, and that is a trap: positions where somebody went wrong are harder than their estimate says, so an estimate that is right on average can be wrong there.
+Maia-3 says which moves players of a rating are likely to make, and the Engine which of those are Mistakes or Blunders. Together they give an **estimate**: the share that goes wrong. Second chances already used it for held positions. Here it stands beside a mistake the Player made, and that is a trap: positions where somebody went wrong are harder than their estimate says, so an estimate that is right on average can be wrong there.
 
 So the test takes positions that several players of one rating reached, picks a player who went wrong, and counts **the others**.
 
@@ -32,7 +32,7 @@ The line is `0.05 + 0.85 × estimate`. Where the app speaks, by rating group: 80
 
 On whole games it speaks at 28% of the mistakes, about one a game.
 
-**Later in the game** no two players share a position, so the others can't be counted. What can be checked is whether the plain estimate holds as well as it does early, in the 9,902 positions of 520 whole games behind ADR 0019. It does. Where the estimate was 0.47 or more, the player went wrong this often:
+**Later in the game** no two players share a position, so the others can't be counted. What can be checked is whether the plain estimate holds as well as it does early, in the 9,902 positions of 520 whole games behind held positions. It does. Where the estimate was 0.47 or more, the player went wrong this often:
 
 | Moves | Estimate | Went wrong | Positions |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ By rating group, where 65% was said: 67% at 800 to 1000, 67% at 1100 to 1300, 70
 
 ## Next to somebody who held
 
-ADR 0019's words for held positions came from 509 games and were too high. A first try at better ones, "About 7 in 10" for the highest estimates, came from 105 positions and didn't survive the fresh ones either. On those, next to a player who made a move graded Best or Good:
+The first words for held positions came from 509 games and were too high. A first try at better ones, "About 7 in 10" for the highest estimates, came from 105 positions and didn't survive the fresh ones either. On those, next to a player who made a move graded Best or Good:
 
 | Estimate | Was said | The others went wrong | Positions | Says now |
 | --- | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ The measurement judged moves with its own Engine. So the app's own function (`ho
 | About 7 in 10 | 73% (62 to 82) | 28 |
 | At least 8 in 10 | 82% (73 to 90) | 21 |
 
-The desktop has graded at depth 16 since, with several Engines of one thread each (ADR 0007). The estimate rests on the quick look, which is still depth 10 on one thread: worked out again on 2,400 of the positions, it is the same on every one.
+The desktop has graded at depth 16 since, with several Engines of one thread each. The estimate rests on the quick look, which is still depth 10 on one thread: worked out again on 2,400 of the positions, it is the same on every one.
 
 It takes 50 ms in the middle of the range, a quarter of a second for 95 in 100 and half a second at most, on one core. It runs beside the searches for the reason, which take longer, so a mistake opens as fast as before.
 

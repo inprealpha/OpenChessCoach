@@ -1,4 +1,4 @@
-// What a Review says the Player got right (ADR 0027): of the positions they held, the hardest one,
+// What a Review says the Player got right: of the positions they held, the hardest one,
 // where about half of the players at their level go wrong. Second chances finds those anyway, so this
 // only waits for it to look through the game. No Coach call.
 import { isSoundGrade } from '@chess-coach/shared/grader';

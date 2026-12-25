@@ -11,7 +11,7 @@ Ask for a preview when trying the change says more than pictures: a screen, a fl
 
 The owner gets the link by Telegram within a few minutes. Every push refreshes it, and closing the PR takes it down. Where previews aren't set up, a comment on the PR says so: send before and after pictures instead.
 
-**The pairing code is private.** A link that holds it goes only to the owner's terminal or Telegram, never into a PR, a comment, a commit, a log or a chat (ADR 0001).
+**The pairing code is private.** A link that holds it goes only to the owner's terminal or Telegram, never into a PR, a comment, a commit, a log or a chat.
 
 ## Prepare a machine
 

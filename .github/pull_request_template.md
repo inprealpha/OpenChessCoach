@@ -1,4 +1,4 @@
-<!-- A PR merges on evidence from the running app, not on a claim that it is done (ADR 0006).
+<!-- A PR merges on evidence from the running app, not on a claim that it is done.
 Open it as a draft; mark it ready for review when CI is green and the evidence is complete. -->
 
 ## What changed
@@ -57,4 +57,4 @@ comment, or the "preview" label. Optional lines: "Preview seed: empty" (or many-
 "Preview coach: real" when the Coach is the change (it spends the owner's Claude usage). -->
 
 <!-- New or changed Lesson text (data/lesson-sources/): say who compared it with the owner's books
-and found no copied or closely followed wording, examples or order (ADR 0012). -->
+and found no copied or closely followed wording, examples or order. -->

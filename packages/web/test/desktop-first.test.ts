@@ -1,4 +1,4 @@
-// Coach work uses the desktop's Engine, and the browser's only when the desktop can't be reached (ADR 0007).
+// Coach work uses the desktop's Engine, and the browser's only when the desktop can't be reached.
 import { describe, expect, it } from 'vitest';
 import { desktopFirst } from '../src/lib/engine/desktop-first.ts';
 

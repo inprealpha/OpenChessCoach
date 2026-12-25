@@ -25,7 +25,7 @@ export interface Arrow {
 
 /**
  * What a client sends when it wants the Coach: the position and the moves played, never Engine
- * findings. The desktop's Engine computes every fact in the brief (ADR 0007).
+ * findings. The desktop's Engine computes every fact in the brief.
  */
 export interface CoachRequest {
   /** A Review's overview is never asked for by a client: the desktop makes it from its own Review. */
@@ -43,7 +43,7 @@ export interface CoachRequest {
   question?: string;
   /** Lesson context: bundled notes and how often players at the Player's level choose each move. */
   lesson?: CoachAsk['lesson'];
-  /** Sent with every Coach call during a Lesson (ADR 0012). */
+  /** Sent with every Coach call during a Lesson. */
   lessonFocus?: CoachAsk['lessonFocus'];
   /**
    * The game a Review's Why Question is about: the desktop then scores the positions either side of
@@ -75,7 +75,7 @@ export interface GameMoveFact {
 
 /**
  * A Review's overview: the whole game from the Review's own graded moves, not one position. Every
- * move in it was graded by the desktop's Engine (ADR 0007), and only the desktop sets it.
+ * move in it was graded by the desktop's Engine, and only the desktop sets it.
  */
 export interface GameFacts {
   opening: string;
@@ -90,7 +90,7 @@ export interface GameFacts {
   ranOutWinning?: boolean;
 }
 
-/** A Coach request with the desktop Engine's facts added. Every chess fact in it comes from the Engine (ADR 0002). */
+/** A Coach request with the desktop Engine's facts added. Every chess fact in it comes from the Engine. */
 export interface CoachAsk {
   job: CoachJob;
   /** Follow-up questions in the same thread share a short summary, never the full history. */
@@ -112,8 +112,8 @@ export interface CoachAsk {
   asked?: Candidate[];
   /**
    * The scores the screen shows for `fen` and for the position after `move` when they aren't the
-   * Engine's best line there: a Review scores each position with the graded move that led to it
-   *. Only the desktop sets them.
+   * Engine's best line there: a Review scores each position with the graded move that led to it.
+   * Only the desktop sets them.
    */
   positionBefore?: PositionScore;
   positionAfter?: PositionScore;
@@ -144,8 +144,8 @@ export interface CoachAsk {
   };
   /**
    * During a Lesson, on every Coach call (a Lesson turn, a Why Question): the Lesson's name,
-   * its learning goal and the current part's key idea, so the Coach stays on the Lesson's point
-   * (ADR 0012). The brief's `focus` uses the same names. `next` is the answer to the Lesson's next
+   * its learning goal and the current part's key idea, so the Coach stays on the Lesson's point.
+   * The brief's `focus` uses the same names. `next` is the answer to the Lesson's next
    * decision, in SAN: the brief's lines stop before it, and the brief never holds it.
    */
   lessonFocus?: { lesson: string; learningGoal: string; keyIdea: string; next?: string };
@@ -168,7 +168,7 @@ export interface CoachRawReply {
   text: string;
   arrows: { uci: string; brush: Brush }[];
   highlights: string[];
-  /** What the Coach took for a lasting wish in the Player's message (ADR 0031). */
+  /** What the Coach took for a lasting wish in the Player's message. */
   wish?: string;
   /** What the call cost, when the Coach reports it. Logged, never shown. */
   usage?: CoachUsage;
@@ -196,10 +196,10 @@ export interface CoachReply {
   /** How many things the guard removed. */
   stripped: number;
   model: string;
-  /** How many questions the Coach asked the Engine while it answered (ADR 0010). */
+  /** How many questions the Coach asked the Engine while it answered. */
   engineQuestions: number;
-  /** The lines the Engine looked at for this answer, for the Player to play through on the board (ADR 0028). */
+  /** The lines the Engine looked at for this answer, for the Player to play through on the board. */
   checked?: CheckedLine[];
-  /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep (ADR 0031). */
+  /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep. */
   wish?: string;
 }

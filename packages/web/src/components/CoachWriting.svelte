@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One quiet line where the Coach's words will be. The Review is readable without them (ADR 0021).
+  // One quiet line where the Coach's words will be. The Review is readable without them.
   import { api } from '../lib/api.svelte.ts';
 
   let { state, about, onretry }: { state?: 'writing' | 'failed'; about: string; onretry: () => void } = $props();

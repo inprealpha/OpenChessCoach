@@ -1,6 +1,6 @@
 # What can a rating say about getting better?
 
-A one-off measurement, 23 December 2026, before building "Your rating" (ADR 0025). Scripts and results are kept outside the repository, with the project's evidence (`rating-progress`). They hold no player's name.
+A one-off measurement, 23 December 2026, before building "Your rating". Scripts and results are kept outside the repository, with the project's evidence (`rating-progress`). They hold no player's name.
 
 ## The games
 

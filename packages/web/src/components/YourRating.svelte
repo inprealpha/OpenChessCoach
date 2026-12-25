@@ -1,6 +1,6 @@
 <script lang="ts">
   // Whether the Player is getting better, by the rating of their own account over a year, beside how
-  // far luck alone moves such a rating (ADR 0025). A bad week is shown for what it usually is.
+  // far luck alone moves such a rating. A bad week is shown for what it usually is.
   import type { PlayerProfile } from '@chess-coach/shared/protocol';
   import type { RatingStory } from '@chess-coach/shared/rating';
   import { api } from '../lib/api.svelte.ts';

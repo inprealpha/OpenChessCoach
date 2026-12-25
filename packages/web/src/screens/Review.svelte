@@ -311,7 +311,9 @@
     try {
       const made = await r.done;
       if (run !== r) return;
-      showReview(made, !review);
+      // Somebody who asks about the last move meanwhile stays there, with the answer or the words half typed.
+      const asks = Boolean(drafts[draftKey]?.trim()) || coach.entries.some((e) => e.from === 'player' && !e.putAway);
+      showReview(made, !review && !asks);
     } catch (err) {
       if (run !== r) return;
       error = droppedConnection(err)

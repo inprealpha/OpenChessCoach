@@ -765,7 +765,7 @@
       {#if movable}
         <button type="button" class={waiting ? 'light' : 'primary'} bind:this={trialButton} onclick={startTrial}>Try a move</button>
       {:else}
-        <button type="button" class="primary" onclick={() => pick(current)}>Before</button>
+        <button type="button" class={waiting ? 'light' : 'primary'} onclick={() => pick(current)}>Before</button>
       {/if}
     {:else}
       {#if movable}

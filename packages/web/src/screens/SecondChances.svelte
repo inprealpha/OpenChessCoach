@@ -389,7 +389,7 @@
   function whyAbout(): WhyAsk {
     const about = { playerSide: side, hideWinningChances: true, ...(others ? { othersMoves: root } : {}) };
     if (variation.active) return { ...variation.question(line.moves), ...about };
-    if (last && line.cursor > root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, label: `Why ${last.san}?` };
+    if (last && line.cursor > root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, ...(coachs.words && last.fenBefore === answer?.move?.fenBefore && last.uci === answer.move.uci ? { shown: coachs.words } : {}), label: `Why ${last.san}?` };
     return { fen: line.fen, recentMoves: line.sansUntilCursor(), ...about, label: 'What are the options in this position?' };
   }
 
@@ -565,6 +565,7 @@
       <p role="status">Finding a position…</p>
     {:else if gameId && found.scan.running}
       <p role="status">Your desktop is looking through this game for moves worth another try. This doesn’t use the Coach.</p>
+      <div class="button-row"><a class="button secondary" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a></div>
     {:else if gameId}
       <p>{ofGame}</p>
       <div class="button-row"><a class="button" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a><a class="button secondary" href="#/engine-game">Play a game</a></div>

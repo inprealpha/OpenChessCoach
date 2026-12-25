@@ -207,6 +207,18 @@ test.describe('why the Player’s own move works or fails', () => {
     // The game's move is still explained.
     await expect(words).toContainText(`${mistake.san}`);
     expect(await jobs(app)).toEqual(['try', 'try']);
+    // "I don't get the last part" is about that sentence, so the Coach has to know it.
+    const question = page.getByRole('textbox', { name: 'Your Why Question' });
+    await question.fill('I don’t get the last part.');
+    await question.press('Enter');
+    await expect.poll(() => app.coach.lastBrief).toMatchObject({ job: 'why', shown: WORKS });
+    await coachIdle(page);
+    // It is about that move only.
+    await page.getByRole('button', { name: 'Previous move' }).first().click();
+    await question.fill('And here?');
+    await question.press('Enter');
+    await expect.poll(() => app.coach.lastBrief?.question).toBe('And here?');
+    expect(app.coach.lastBrief).not.toHaveProperty('shown');
   });
 
   test('a sentence that gives the better move away is never shown: the app says its own', async ({ paired: page, app }) => {
@@ -492,6 +504,8 @@ test('the first mistake can be tried while the desktop still looks through the r
   await giveUp(page, app);
   await page.getByRole('button', { name: /^Next( position)?$/ }).click();
   await expect(page.getByText('Your desktop is looking through this game for moves worth another try.')).toBeVisible();
+  // On a slow desktop this can take a while: there is a way on.
+  await expect(page.getByRole('link', { name: 'Open the Review' })).toBeVisible();
   release();
   await expect(board(page)).toHaveAccessibleName('Second chance board');
   const second = await answerTo(app, await fenOf(page));

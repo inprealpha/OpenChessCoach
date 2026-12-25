@@ -16,7 +16,7 @@ import { COMPARES_BELOW } from '@chess-coach/shared/second-chance';
 import { NewPositions, type NewPosition } from '../packages/backend/src/new-positions.ts';
 import { EnginePool } from '../packages/backend/src/engine/pool.ts';
 import { DESKTOP_ENGINE } from '../packages/backend/src/engine/service.ts';
-import { atRest, behind } from '../packages/web/src/lib/material-down.ts';
+import { atRest, behind, staysBehind } from '../packages/web/src/lib/material-down.ts';
 import { whatItLoses } from '../packages/web/src/lib/wrong-try.ts';
 
 /** What a move costs decides, clear of a Mistake's 0.2 on both sides, as in new-positions.ts. */
@@ -53,7 +53,9 @@ async function look(engine: EnginePool, { game, best, likely }: Graded): Promise
     const rest = atRest(fenAfter, replies);
     // A move that only misses a chance loses nothing anybody could point at, and a pawn given for something is no loss to ask about.
     const gone = (score.mate !== undefined && score.mate > 0) || (rest !== undefined && behind(side, rest) > behind(side, fen));
-    const kind = gone && grades.every((g) => g.winLoss >= LOSES && isBadGrade(g.grade)) ? 'loses' : !gone && rest && grades.every((g) => g.winLoss <= SAFE && !isBadGrade(g.grade)) ? 'safe' : 'unclear';
+    // Nobody is told that a move loses nothing beside a line that shows something taken for good.
+    const lost = gone || staysBehind(side, fen, fenAfter, replies, 5);
+    const kind = gone && grades.every((g) => g.winLoss >= LOSES && isBadGrade(g.grade)) ? 'loses' : !lost && rest && grades.every((g) => g.winLoss <= SAFE && !isBadGrade(g.grade)) ? 'safe' : 'unclear';
     out.push({ uci, share, after: [replies.join(' '), score.mate === undefined ? score.cp : `#${score.mate}`], kind });
   }
   return out;

@@ -966,6 +966,18 @@ test.describe('other people’s positions', () => {
     expect((await asked())[0]).toMatchObject({ othersMoves: expect.stringMatching(/^\d+\./), recentMoves: expect.not.stringMatching(/\S+ \S+ \S+ \S+/) });
   });
 
+  test('a double tap on the answer doesn’t skip the verdict', async ({ paired: page, app }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await setUp(page);
+    await page.goto(`${app.url}/#/second-chances`);
+    const box = (await page.getByRole('button', { name: 'None of them' }).boundingBox())!;
+    await page.mouse.dblclick(box.x + box.width * 0.8, box.y + box.height / 2, { delay: 40 });
+    await expect(page.getByText(/ right\.$/)).toBeVisible();
+    await expect(source(page)).toBeVisible();
+    await next(page);
+    await expect(page.getByRole('button', { name: 'None of them' })).toBeVisible();
+  });
+
   test('ask the Coach about the move that was judged, also with the answer to it on the board', async ({ paired: page, app }) => {
     await setUp(page);
     await page.goto(`${app.url}/#/second-chances`);

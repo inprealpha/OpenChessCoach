@@ -76,6 +76,8 @@ export interface Brief {
   sideToMove: Side;
   fen: string;
   recentMoves: string;
+  /** The moves before those, when other people played them. */
+  othersMoves?: string;
   move?: { san: string; uci: string; grade: MoveGrade; evaluationAfter: string; does?: string; result?: string; draw?: string; missed?: Missed; standing?: string };
   /**
    * `side`'s Winning Chances in `fen` and after the move, as the screen shows their numbers ("68%",
@@ -244,7 +246,7 @@ export function buildBrief({ ask: full, profile, summary, wishes }: BriefInput):
     ...(ask.ownGame === false ? { ownGame: false as const } : {}),
     sideToMove: turnOf(ask.fen),
     fen: ask.fen,
-    recentMoves: formatRecent(ask.recentMoves, ask.fen),
+    ...movesPlayed(ask),
     candidates,
     maxWords: MAX_WORDS[ask.job],
   };
@@ -569,12 +571,20 @@ function linesSan(fen: string, ucis: readonly string[]): string {
   return sans.join(' ');
 }
 
-function formatRecent(moves: readonly string[], fen: string): string {
-  const recent = moves.slice(-RECENT_PLIES).map((m) => clip(m, 8));
+/** The latest moves, with other people's apart from the Player's own. */
+function movesPlayed({ recentMoves, othersMoves = 0, fen }: CoachAsk): Pick<Brief, 'recentMoves' | 'othersMoves'> {
+  const own = recentMoves.slice(othersMoves).slice(-RECENT_PLIES);
+  const others = recentMoves.slice(0, othersMoves).slice(own.length - RECENT_PLIES);
+  return { recentMoves: numbered(own, fen), ...(othersMoves ? { othersMoves: numbered(own.length < RECENT_PLIES ? others : [], fen, own.length) } : {}) };
+}
+
+/** The moves with their numbers. `later` is how many were played between them and `fen`. */
+function numbered(moves: readonly string[], fen: string, later = 0): string {
+  const recent = moves.map((m) => clip(m, 8));
   const fullmove = Number(fen.split(' ')[5] ?? '1');
   const blackToMove = turnOf(fen) === 'black';
   // Number the moves backwards from the current position.
-  let ply = (fullmove - 1) * 2 + (blackToMove ? 1 : 0) - recent.length;
+  let ply = (fullmove - 1) * 2 + (blackToMove ? 1 : 0) - later - recent.length;
   const parts: string[] = [];
   for (const san of recent) {
     const moveNo = Math.floor(ply / 2) + 1;
@@ -603,7 +613,10 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   (b) => { b.candidates.forEach((c) => { if (!c.asked) c.line = c.line.split(' ').slice(0, 2).join(' '); }); },
   (b) => { if (b.threat) b.threat.line = b.threat.line.split(' ').slice(0, 2).join(' '); },
   (b) => { if (b.replies) b.replies = b.replies.slice(0, 2); },
-  (b) => { b.recentMoves = b.recentMoves.split(' ').slice(-12).join(' '); },
+  (b) => {
+    b.recentMoves = b.recentMoves.split(' ').slice(-12).join(' ');
+    if (b.othersMoves) b.othersMoves = b.othersMoves.split(' ').slice(-12).join(' ');
+  },
   (b) => { if (b.board) b.board = b.board.slice(0, 3); },
   (b) => { if (b.question) b.question = clip(b.question, 200); },
   (b) => { delete b.summary; },

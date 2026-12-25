@@ -877,6 +877,19 @@ test.describe('other people’s positions', () => {
     await expect.poll(() => searched).toContain(start);
   });
 
+  test('are other people’s work for the Coach too: only what the Player tried is theirs', async ({ paired: page, app }) => {
+    await setUp(page);
+    await page.goto(`${app.url}/#/second-chances`);
+    const { uci } = known(await fenOf(page));
+    await tryMove(page, uci);
+    await expect(source(page)).toBeVisible();
+    await page.getByRole('textbox', { name: 'Your Why Question' }).fill('How did I end up in this position?');
+    await page.keyboard.press('Enter');
+    const asked = async () => (await app.rows<{ job: string; brief: string }>('coach_calls')).filter((c) => c.job === 'why').map((c) => JSON.parse(c.brief));
+    await expect.poll(async () => (await asked()).length).toBe(1);
+    expect((await asked())[0]).toMatchObject({ othersMoves: expect.stringMatching(/^\d+\./), recentMoves: expect.not.stringMatching(/\S+ \S+ \S+ \S+/) });
+  });
+
   test('go on without the desktop, which hears of them later', async ({ paired: page, app }) => {
     await setUp(page);
     await page.goto(`${app.url}/#/second-chances`);

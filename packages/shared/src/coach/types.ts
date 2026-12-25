@@ -36,6 +36,8 @@ export interface CoachRequest {
   fen: string;
   /** SAN moves that led to `fen`. The brief keeps only the most recent. */
   recentMoves: string[];
+  /** How many of them, from the first on, other people played: the Player met the position after those. */
+  othersMoves?: number;
   playerSide?: Side;
   /** The move under discussion, in UCI, played from `fen`. */
   moveUci?: string;
@@ -99,6 +101,8 @@ export interface CoachAsk {
   fen: string;
   /** SAN moves that led to `fen`. The brief keeps only the most recent. */
   recentMoves: string[];
+  /** How many of them, from the first on, other people played. */
+  othersMoves?: number;
   playerSide?: Side;
   /** The move under discussion, played from `fen`. */
   move?: { uci: string; san: string; grade: MoveGrade; playedScore: Score; draw?: string };

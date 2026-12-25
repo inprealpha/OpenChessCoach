@@ -241,6 +241,7 @@ export class EngineService {
       fen: req.fen,
       recentMoves: Array.isArray(req.recentMoves) ? req.recentMoves.filter((m) => typeof m === 'string') : [],
       candidates: [],
+      ...(Number.isInteger(req.othersMoves) && req.othersMoves! > 0 ? { othersMoves: req.othersMoves } : {}),
       ...(req.threadId ? { threadId: req.threadId } : {}),
       ...(req.playerSide === 'white' || req.playerSide === 'black' ? { playerSide: req.playerSide } : {}),
       ...(question ? { question } : {}),

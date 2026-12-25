@@ -1,20 +1,18 @@
-# Maia-3 proposes the moves a Player would reach for; the Engine still judges them
+# Maia-3 says which moves people would play; the Engine still judges them
 
-A Player often goes wrong with the obvious move, the one that jumps out at a glance. To warn about it, the Coach has to know which move that is. The Engine can't tell: it ranks moves by strength, not by how tempting they look.
+The Engine ranks moves by strength. It can't tell which move a person would play. For that the app needs something that has watched people.
 
 Maia-3 is a neural network trained only to predict human moves (CSSLab, University of Toronto). On real Lichess moves made in 1 to 3 seconds it guessed them better than Haiku, Sonnet, Opus and Maia2 (`docs/research/human-move-prediction.md`). When the quick move was a mistake, Maia-3's first guess was that move 41% of the time, and its first three held it 69% of the time. Opus managed 25% and 54%. Its smallest model was as good as its largest.
 
-So the smallest one, 5M, proposes the moves, and the Engine grades each one before the Coach talks about it. ADR 0002 is unchanged.
+So the app uses the smallest one, 5M, and the Engine grades each move before anything is said about it. ADR 0002 is unchanged.
 
 The text before 24 December 2026, with every table, is in git: `git show 166ba7b2:docs/adr/0011-maia-proposes-the-moves-a-player-would-reach-for.md`.
 
 ## In the Coach
 
-- **Why Questions and a Review's key moments get up to three tempting moves**, only when it is the Player's turn. A Lesson turn gets none: it already has how often players choose each move (ADR 0005).
-- The Coach calls one "a move many players would reach for here". It never says that this Player will play it, or how it was picked.
-- When a brief is too long, these moves are cut first.
+When a Player asks why and the app or the Coach looks at a position with the Engine (ADR 0028), the answer says which moves people at the Player's level play there, and how many of them do. That is all the Coach gets from Maia-3.
 
-With them, the real Coach named the move the player had actually made in 7 of 12 answers instead of 4, with no more errors of its own (18 positions, on Sonnet).
+Until 25 December 2026 it also got up to three "tempting moves" with every Why Question and every key moment, graded and explained. The evidence was 18 positions on Sonnet. In 240 later answers Opus named one of them 3 times. Without them, 120 answers on Opus and 120 on Haiku missed the point as often as before (54 of 240 both times), and fewer said something false (37 against 48). So they went.
 
 ## What Maia-3 reads
 
@@ -26,7 +24,7 @@ With them, the real Coach named the move the player had actually made in 7 of 12
 
 - On the desktop, in a few milliseconds a position, with our own small runner (ADR 0023). It costs no Coach call.
 - The desktop downloads the model in the background from a file we host, pinned by address, size and SHA-256.
-- Without it the Coach answers without tempting moves. No other service is asked instead, because that would send a position to a provider the Player didn't choose.
+- Without it the Coach isn't told what people play. No other service is asked instead, because that would send a position to a provider the Player didn't choose.
 - Verify mode uses a fixed list of moves, so a run always gives the same result (ADR 0006).
 
 ## Licence

@@ -153,16 +153,14 @@ it('forgets a game\'s mistakes when it is deleted or the Player turns out to be 
   expect(rows(app, 'SELECT * FROM game_scans')).toEqual([]);
 });
 
-it('uses Maia-3 on this desktop only, never the web, to judge what is within reach', async () => {
+it('uses Maia-3 on this desktop to judge what is within reach', async () => {
   const app = await instance();
   const c = await client(app);
   app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
   const { temptingMoves } = app.app.context;
-  const remote = vi.spyOn(temptingMoves, 'suggest');
   vi.spyOn(temptingMoves, 'suggestMaia').mockResolvedValue({ moves: ['c1g5'], probabilities: new Map([['c1g5', 1]]) } as never);
   await c.request('chances.next', {});
   await scanIdle(app.app.context);
-  expect(remote).not.toHaveBeenCalled();
   expect(rows<{ reach: number }>(app, 'SELECT reach FROM second_chances').every((r) => r.reach === 0)).toBe(true);
 });
 

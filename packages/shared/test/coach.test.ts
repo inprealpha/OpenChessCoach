@@ -262,10 +262,9 @@ describe('the Coach brief', () => {
   });
 
   /**
-   * The largest brief of every Lesson job: every field the client sends at its limit, and for a Hint
-   * and a Why Question, the tempting moves they get (ADR 0011). In the long game’s late moment, and at
-   * 15... Bxe4 in game xd9vkd47, where the fully trimmed brief is largest over the golden moves (or
-   * all but tied with the largest, for a Why Question in the position).
+   * The largest brief of every Lesson job: every field the client sends at its limit. In the long
+   * game’s late moment, and at 15... Bxe4 in game xd9vkd47, where the fully trimmed brief is largest over
+   * the golden moves (or all but tied with the largest, for a Why Question in the position).
    */
   function largestLessonBriefs(lessonFocus: NonNullable<CoachAsk['lessonFocus']>, isLessonMove?: boolean): { where: string; brief: Brief }[] {
     const lesson = {
@@ -279,18 +278,16 @@ describe('the Coach brief', () => {
     const out: { where: string; brief: Brief }[] = [];
     for (const base of [longGameAsk(), longGameAsk(29, 'xd9vkd47')]) {
       const best = base.replies?.[0] as Candidate;
-      // Moves the Engine didn't list, each with a full line: two the Why Question names, three tempting ones.
-      const unlisted = legalMoves(base.fen)
+      // Two moves the Why Question names that the Engine didn't list, each with a full line.
+      const asked = legalMoves(base.fen)
         .filter((uci) => uci !== base.move?.uci && !base.candidates.some((c) => c.uci === uci))
-        .slice(0, 5)
+        .slice(0, 2)
         .map((uci) => ({ uci, san: '', score: { cp: -300 }, pv: [uci, ...someLine((playUci(base.fen, uci) as { fenAfter: string }).fenAfter, 8)] }));
-      const asked = unlisted.slice(0, 2);
       const afterMove: CoachAsk = { ...base, lessonFocus, threat: { ...someThreat(base.fen), uci: best.uci, pv: best.pv } };
       const inPosition: CoachAsk = { ...afterMove, move: undefined, replies: undefined, threat: someThreat(base.fen) };
       for (const ask of [afterMove, inPosition]) {
         for (const job of ['lesson-turn', 'why'] as const) {
-          // A Lesson turn gets no tempting moves.
-          const extra = job === 'lesson-turn' ? { lesson } : { asked, tempting: unlisted.slice(2) };
+          const extra = job === 'lesson-turn' ? { lesson } : { asked };
           const brief = buildBrief({ ask: { ...ask, job, ...extra }, profile: profile, summary: 'y'.repeat(5000) });
           out.push({ where: `${job} ${base.fen}${ask.move ? '' : ' (position)'}`, brief });
         }

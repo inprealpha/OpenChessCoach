@@ -7,12 +7,6 @@ import { packWeights, weightsOfOnnx } from '@chess-coach/shared/maia/weights';
 import { MaiaTemptingMoves } from './maia.ts';
 import type { TemptingMoves, TemptingMovesPort, TemptingMovesRequest } from './port.ts';
 
-export interface TemptingMovesResult extends TemptingMoves {
-  source: TemptingMovesStatus['source'];
-  /** How long the guess took, for the Coach call log. */
-  ms: number;
-}
-
 export interface LocalModel {
   downloader: ModelDownloader;
   /** Loads the checked model file; by default Maia-3. */
@@ -61,21 +55,6 @@ export class TemptingMovesService {
       }
     }
     return this.status();
-  }
-
-  async suggest(req: TemptingMovesRequest): Promise<TemptingMovesResult> {
-    const started = Date.now();
-    try {
-      const model = this.model ?? await this.ready();
-      if (model) {
-        const { moves } = await model.suggest(req);
-        return { moves, source: model.name, ms: Date.now() - started };
-      }
-    } catch (err) {
-      if (req.signal?.aborted) throw err;
-      this.switchOff(err);
-    }
-    return { moves: [], source: 'off', ms: Date.now() - started };
   }
 
   status(): TemptingMovesStatus {

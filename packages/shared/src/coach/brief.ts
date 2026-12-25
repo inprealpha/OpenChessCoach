@@ -58,8 +58,6 @@ export interface BriefCandidate {
   result?: string;
   /** The Player's question names this move. When the Engine didn't list it, it comes after the candidates. */
   asked?: true;
-  /** Many players at the Player's level would reach for this move here (ADR 0011). */
-  tempting?: true;
 }
 
 /**
@@ -80,7 +78,7 @@ export interface Brief {
   sideToMove: Side;
   fen: string;
   recentMoves: string;
-  move?: { san: string; uci: string; grade: MoveGrade; evaluationAfter: string; does?: string; result?: string; draw?: string; tempting?: true; missed?: Missed; standing?: string };
+  move?: { san: string; uci: string; grade: MoveGrade; evaluationAfter: string; does?: string; result?: string; draw?: string; missed?: Missed; standing?: string };
   /**
    * `side`'s Winning Chances in `fen` and after the move, as the screen shows their numbers ("68%",
    * or a mate such as "White mates in 3"). `side` is the Player's side when the brief has one. Only
@@ -90,12 +88,6 @@ export interface Brief {
    */
   winningChances?: { side: Side; before: string; after?: string };
   candidates: BriefCandidate[];
-  /**
-   * The tempting moves the Engine didn't list (ADR 0011): moves many players at the Player's level
-   * would reach for in `fen`, each graded and explained against the Engine's best move as the
-   * candidates are. The tempting moves among the candidates and the move are marked `tempting`.
-   */
-  tempting?: BriefCandidate[];
   replies?: BriefCandidate[];
   /**
    * What `by`, the side not to move in `fen`, would play if it were their move: a forcing move the
@@ -225,12 +217,6 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
   // it, and Best would all but say that it is the one.
   // A poor one's line stops at the reply, as the move's own does.
   candidates.push(...extra.map((c) => ({ ...(!keepBack ? c : isSoundGrade(c.grade) ? { uci: c.uci, san: c.san, grade: 'Good' as const, evaluation: '', line: '' } : { ...c, line: c.line.split(' ')[0] ?? '' }), asked: true as const })));
-  // The tempting moves (ADR 0011): marked among the candidates and on the move, the rest listed
-  // apart, graded against the Engine's best move as the candidates are.
-  const tempting = keepBack ? [] : (ask.tempting ?? []);
-  for (const c of candidates) if (tempting.some((t) => t.uci === c.uci)) c.tempting = true;
-  const unlisted = tempting.filter((t) => t.uci !== ask.move?.uci && !candidates.some((c) => c.uci === t.uci));
-  const temptingOthers = briefCandidates(ask.fen, unlisted, unlisted.length, (t) => explained(ask.fen, t.uci, t.pv.slice(1), t.score), ask.candidates[0]);
   const brief: Brief = {
     job: ask.job,
     level: profile.level,
@@ -241,7 +227,6 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     fen: ask.fen,
     recentMoves: formatRecent(ask.recentMoves, ask.fen),
     candidates,
-    ...(temptingOthers.length ? { tempting: temptingOthers } : {}),
     maxWords: keepBack && !ask.question?.trim() ? OTHER_MOVE_WORDS : MAX_WORDS[ask.job],
   };
   const showChances = !ask.hideWinningChances && (ask.job === 'why' || ask.job === 'review-moment');
@@ -263,7 +248,6 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
           ? { draw: ask.move.draw }
           : explained(ask.fen, played.uci, line, ask.move.playedScore, keepBack ? { moves: true, mateDetails: true } : {},
             best && best.uci !== played.uci ? { other: { uci: best.uci, line: best.pv.slice(1) } } : {})),
-        ...(tempting.some((t) => t.uci === played.uci) ? { tempting: true as const } : {}),
       };
       const missed = keepBack && !isSoundGrade(ask.move.grade) && !brief.move.result ? missedBy(ask) : undefined;
       // A mate that only takes longer now isn't missed.
@@ -356,7 +340,7 @@ function stopBefore(brief: Brief, next: string): void {
     const [moves] = /\(.*\)/.exec(move.result ?? '') ?? [];
     if (moves?.slice(1, -1).split(' ').slice(1).some(isNext)) move.result = move.result?.replace(/ \(.*$/, '');
   };
-  for (const c of [...brief.candidates, ...(brief.tempting ?? [])]) stop(c, 1);
+  for (const c of brief.candidates) stop(c, 1);
   for (const r of brief.replies ?? []) stop(r, 0);
   stop(brief.move, 1);
   stop(brief.threat, 0);
@@ -599,9 +583,6 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   // The facts about the weaker alternatives go first: the best moves, the move and the moves the Player asked about matter most.
   (b) => { b.candidates.slice(2).forEach((c) => { if (!c.asked) delete c.does; }); b.replies?.slice(1).forEach((r) => delete r.does); },
   (b) => { b.candidates.slice(1).forEach((c) => { if (!c.asked) { delete c.does; delete c.result; } }); },
-  // The tempting moves the Engine didn't list: their lines short, then their facts but the result.
-  (b) => { b.tempting?.forEach((t) => { t.line = t.line.split(' ').slice(0, 2).join(' '); }); },
-  (b) => { b.tempting?.forEach((t) => delete t.does); },
   (b) => { if (b.summary) b.summary = b.summary.split(' | ').at(-1)!; },
   (b) => { if (b.lesson) b.lesson.notes = clip(b.lesson.notes, 300); },
   (b) => { b.candidates.forEach((c) => { if (!c.asked) c.line = c.line.split(' ').slice(0, 2).join(' '); }); },
@@ -611,7 +592,6 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   (b) => { if (b.board) b.board = b.board.slice(0, 3); },
   (b) => { if (b.question) b.question = clip(b.question, 200); },
   (b) => { delete b.summary; },
-  (b) => { delete b.tempting; },
   // Last, the facts on the key moves themselves.
   (b) => { b.replies?.forEach((r) => delete r.does); b.candidates.forEach((c) => { delete c.does; delete c.result; }); },
   (b) => { if (b.move) { delete b.move.does; delete b.move.result; } },

@@ -94,6 +94,11 @@ export class CoachRouter implements CoachPort {
     return target.ask(call, onText);
   }
 
+  get proofread(): CoachPort['proofread'] {
+    const target = this.current;
+    return target?.proofread?.bind(target);
+  }
+
   async status(): Promise<CoachStatus> {
     const provider = this.active;
     if (provider === 'off') return { state: 'unavailable', provider, reason: this.offReason() };

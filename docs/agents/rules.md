@@ -31,7 +31,7 @@ Tests: `grader`, `maia`, `winning-chances` in `packages/shared/test/`; `engine-p
 
 ## What the Coach is told and may say
 
-Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes` in `packages/shared/test/`; `coach`, `game-record`, `prompts`, `investigate`, `tempting-moves`, `real-coach`, `wishes` in `packages/backend/test/`. How a real Coach writes shows only in the real-coach-check skill.
+Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes` in `packages/shared/test/`; `coach`, `game-record`, `prompts`, `investigate`, `tempting-moves`, `real-coach`, `second-reading`, `wishes` in `packages/backend/test/`. How a real Coach writes shows only in the real-coach-check skill.
 
 - A move the Engine didn't give is taken out of the Coach's answer (0002).
 - Every fact in a brief is true on the board and confirmed by an Engine line (0009).
@@ -44,7 +44,7 @@ Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes
 - Briefs and answers have a size limit. A follow-up keeps the last answer nearly whole (0004).
 - The Coach gives winning chances only when the Player asks for a number (0009).
 - Moves that tempt people reach the Coach only with their grade, for Why Questions and Review moments (0011).
-- A Review moment says what the Player missed and how the better move deals with it, in 40 words at most.
+- On Opus each Review moment is read again before it shows. Words found false go, none are added (0036).
 - The app keeps nothing the Coach concludes about the Player (0020). It keeps a Wish in the Player's own words, after their yes, eight at most (0031).
 - The Coach thinks at the effort it was measured at, whatever Claude Code is set to.
 

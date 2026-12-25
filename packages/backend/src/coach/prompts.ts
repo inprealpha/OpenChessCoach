@@ -150,6 +150,51 @@ export function userPrompt(brief: Brief, looked?: string): string {
   ].filter(Boolean).join('\n\n');
 }
 
+/** Who reads a key moment's explanation again before the Player does (ADR 0036). */
+export const PROOFREADER = 'You check what a chess coach is about to tell a player.';
+
+/** The second reading: Stockfish's facts, what it answers to the moves the text names, and the text. */
+export function proofPrompt(brief: Brief, answers: string, text: string): string {
+  const { maxWords: _words, level: _level, ...facts } = brief;
+  return `A chess coach wrote the text below for a player. Read it before the player does, and find what is false.
+
+A strong engine has checked the position. The facts are right: trust them, not your own look at the board.
+
+Take each thing the text says about the board, a move, what follows, or who stands better, and hold it against the facts. It is false when
+- a move it relies on is answered in a way that makes it untrue, such as a piece it "keeps" that is taken next
+- it says that something is new, forced, safe, guarded, attacked or level, and it isn't
+- it tells the player they were right about something they were wrong about.
+Leaving something out is fine, and so is rounding, or a sound move that isn't the engine's first.
+
+For each false thing give
+- why: what the facts show instead, in one sentence
+- out: the words to take out, copied exactly. Take as few as you can, so that what is left still reads well and is true.
+Most texts have nothing false. Then the list is empty.
+
+Facts:
+${JSON.stringify(facts)}
+
+More from the engine, about the moves in the text:
+${answers}
+
+The text:
+"""
+${text}
+"""`;
+}
+
+export const PROOF_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['false'],
+  properties: {
+    false: {
+      type: 'array',
+      items: { type: 'object', additionalProperties: false, required: ['why', 'out'], properties: { why: { type: 'string' }, out: { type: 'string' } } },
+    },
+  },
+} as const;
+
 /** JSON schema for the structured part of every reply. There is no field for an evaluation (ADR 0002). */
 const REPLY_SCHEMA = {
   type: 'object',

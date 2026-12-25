@@ -135,6 +135,8 @@
    */
   const idea = $derived.by(() => {
     if (status !== 'over' || !solution || !api.coachReady || coach.entries.length || variation.active) return undefined;
+    // Found after a wrong try: the screen is about the move that works, and so is the Ask box.
+    if (failed && answer?.sound) return undefined;
     const theirs = failed ?? (solution.held || others ? undefined : solution.game);
     const at = line.moves[root];
     return theirs && line.cursor === root + 1 && (at?.uci === theirs.move.uci || at?.uci === (answer?.move?.uci ?? solution.best[0])) ? theirs : undefined;
@@ -458,7 +460,7 @@
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
                 <!-- Why the Player's move works comes first: on a phone the rest is a scroll away. -->
                 {#if own}<p>{told(own)}</p>{/if}
-                {#if best && !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds)}<p>{#if own}<b class="san">{bestLine[0]?.san}</b>{/if}{(own ? ' ' : '') + told(best)}</p>{/if}
+                {#if best && !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds)}{@const san = bestLine[0]!.san}{@const words = told(best)}<p>{#if own}<b class="san">{san}</b>{words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}{:else}{words}{/if}</p>{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
                   <p>{#if others}{:else if answer?.repeated}You played it in the game too.{:else}You played {solution.game.move.san} in the game, which works{answer?.sound ? ' too' : ''}.{/if}

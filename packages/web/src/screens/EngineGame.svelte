@@ -175,7 +175,9 @@
   // decision still gets the whole row, with no steps.
   const switchByTurn = $derived(narrow.on && !finished && !away && !awaitingChoice);
   const coachIntro = $derived.by(() => {
-    if (!game || away || awaitingChoice || (narrow.on && line.moves.length)) return undefined;
+    if (!game || away || awaitingChoice) return undefined;
+    // On a phone the switch says the rest once the game is on.
+    if (narrow.on && line.moves.length) return game.live ? 'The game stops only at a Blunder.' : undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
     return 'The game stops only at a Blunder, and you can take it back. Smaller mistakes wait until the end. Press Hint for a nudge.';
   });

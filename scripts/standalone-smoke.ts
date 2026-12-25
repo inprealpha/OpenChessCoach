@@ -99,7 +99,9 @@ function installer(uninstall: boolean, refusal?: RegExp, cwd = work, zip = archi
     return;
   }
   if (run.status !== 0) throw new Error(`Installer exited ${run.status}. ${run.stderr.slice(-500)}`);
-  if (run.stdout.includes('Waiting for Windows')) console.log('✓ Folder rename succeeded after a temporary lock.');
+  for (const what of ['folder', 'shortcut']) {
+    if (run.stdout.includes(`Waiting for Windows to release the ${what}`)) console.log(`✓ Went on after a temporary lock of the ${what}.`);
+  }
   assert.equal(existsSync(launcher), !uninstall);
   assert.equal(existsSync(installDir), !uninstall);
   assert(run.stdout.includes(appVersion()), 'Missing build on installer receipt');
@@ -297,6 +299,15 @@ try {
   assert(existsSync(join(dataDir, 'coach.sqlite')), 'Removal deleted the database');
   installer(false);
   await checkRetainedReview(probe, id);
+  if (testWinSystem) {
+    // Windows' own search has held the icon at the moment it was to go: it is held here until two seconds after the app's files went.
+    spawn('powershell.exe', ['-NoProfile', '-Command',
+      "$dirs = { @(Get-ChildItem -LiteralPath $env:OCC_WORK -Directory).Count }; $before = & $dirs; " +
+        "$held = [IO.File]::Open((Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenChessCoach.lnk'), 'Open', 'Read', 'Read'); " +
+        'while ((& $dirs) -ge $before) { Start-Sleep -Milliseconds 50 }; Start-Sleep 2; $held.Dispose()'],
+    { env: { ...process.env, OCC_WORK: work }, stdio: 'ignore' });
+    await delay(5_000);
+  }
   installer(true);
   await pastedLine();
   console.log('The standalone check passed without system Node.js.');

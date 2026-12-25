@@ -78,21 +78,24 @@ function Stop-App {
   }
 }
 
-function Move-AppFolder([string]$Source, [string]$Destination) {
-  # Windows can hold a handle briefly after the launcher exits. Retry the
-  # rename only, for up to five seconds, including when restoring a backup.
+function Invoke-OnceReleased([string]$What, [scriptblock]$Do) {
+  # Windows, its search or a virus scanner can hold a file or folder briefly. Try for up to five seconds.
   for ($attempt = 0; ; $attempt++) {
     try {
-      [IO.Directory]::Move($Source, $Destination)
+      & $Do
       return
     } catch {
       # Win32 access denied, sharing violation, or lock violation.
       $code = $_.Exception.GetBaseException().HResult -band 0xffff
       if ($code -notin 5, 32, 33 -or $attempt -ge 20) { throw }
-      if ($attempt -eq 0) { Write-Host 'Waiting for Windows to release the folder...' }
+      if ($attempt -eq 0) { Write-Host "Waiting for Windows to release the $What..." }
       Start-Sleep -Milliseconds 250
     }
   }
+}
+
+function Move-AppFolder([string]$Source, [string]$Destination) {
+  Invoke-OnceReleased 'folder' { [IO.Directory]::Move($Source, $Destination) }
 }
 
 function Move-ExistingInstall([string]$Destination) {
@@ -127,8 +130,13 @@ if ($Uninstall) {
   if (-not $NoShortcut -and (Test-Path -LiteralPath $ShortcutPath)) {
     $sc = (New-Object -ComObject WScript.Shell).CreateShortcut($ShortcutPath)
     if ($sc.WorkingDirectory -eq $InstallDir -and $sc.Description -eq 'OpenChessCoach') {
-      Remove-Item -LiteralPath $ShortcutPath -Force
-      Write-Host 'Removed the Start Menu shortcut.'
+      try {
+        Invoke-OnceReleased 'shortcut' { [IO.File]::Delete($ShortcutPath) }
+        Write-Host 'Removed the Start Menu shortcut.'
+      } catch {
+        # The app is gone already: finish the rest.
+        Write-Warning "Windows could not remove the Start Menu shortcut. Delete it yourself: $ShortcutPath"
+      }
     }
   }
   if (-not $NoPath -and $OwnPath) {

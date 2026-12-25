@@ -815,22 +815,19 @@ test('with nothing typed, the Coach says why a move that fails does, unless it g
   await expect(choice).not.toContainText('g8');
   await again.click();
 
-  let answer = (): void => undefined;
-  const ask = app.coach.ask.bind(app.coach);
-  app.coach.ask = async (...call) => {
-    await new Promise<void>((done) => (answer = done));
-    return ask(...call);
-  };
-  await app.script({ kind: 'reply', reply: { text: 'Too late.' } });
+  let stopped = false;
+  app.coach.ask = (call) => new Promise((_done, fail) => call.signal!.addEventListener('abort', () => {
+    stopped = true;
+    fail(new Error('stopped'));
+  }));
   await play(paired, 'f6g4', board);
   await expect(choice).toContainText('Looking at why…');
   // What asked for the move does not stay beside the wait.
   await expect(paired.getByLabel('Coach conversation').getByText('Try another move.').last()).toBeHidden({ timeout: 2000 });
   await expect(again).toBeEnabled();
   await expect(choice).toContainText(APPS, { timeout: 12_000 });
-  answer();
-  await expect.poll(async () => (await app.rows('coach_calls')).length).toBe(3);
-  await expect(choice).not.toContainText('Too late.');
+  // Nobody reads it any more, so it doesn't go on writing.
+  await expect.poll(() => stopped).toBe(true);
   expect(sent.map((f) => f.job)).toEqual(['try', 'try', 'try']);
 });
 

@@ -13,7 +13,6 @@
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
   import { expecting } from '@chess-coach/shared/chance-answer';
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
-  import type { CoachRequest } from '@chess-coach/shared/coach/types';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { isDecided } from '@chess-coach/shared/key-moments';
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
@@ -43,7 +42,7 @@
   import { gradeMark } from '../lib/grades.ts';
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { COACH_MS } from '../lib/in-play.ts';
+  import { askInPlay, type InPlay } from '../lib/in-play.ts';
   import { levelAway, saveFinishedEngineGame, syncOfflineGames } from '../lib/offline.ts';
   import { startReview } from '../lib/review-runs.svelte.ts';
   import { maiaOnDevice } from '../lib/maia/on-device.svelte.ts';
@@ -511,11 +510,8 @@
   }
 
   /** Why the Blunder fails, in the Coach's words. Nothing where the app says it itself, without a Coach on Opus. */
-  async function coachOn(m: PlayedMove): Promise<string | undefined> {
-    if (!game || !api.coachReady) return undefined;
-    const asked: CoachRequest = { job: 'live-coaching', fen: m.fenBefore, recentMoves: [], playerSide: game.playerSide, moveUci: m.uci };
-    const reply = await api.request('coach.ask', asked).catch(() => undefined);
-    return reply?.text || undefined;
+  function coachOn(m: PlayedMove): InPlay {
+    return askInPlay({ job: 'live-coaching', fen: m.fenBefore, recentMoves: [], playerSide: game!.playerSide, moveUci: m.uci });
   }
 
   /** Live Coaching offers a Blunder back, and says what is wrong with it. */
@@ -544,7 +540,7 @@
     askedAt = performance.now();
     const offer = game.offer;
     if (question) {
-      void coachs?.then(async (words) => {
+      void coachs?.words.then(async (words) => {
         // Nobody waits while the Player looks for the answer. What they have read already is never replaced.
         if (!words || game?.offer !== offer || !offer.asks) return;
         offer.comment = offer.asks.found = lookAt(m)!.reason = words;
@@ -562,8 +558,7 @@
     const own = Promise.resolve(told ?? whatWentWrong(g));
     // Kept while the Coach writes, so a reload still says why.
     void own.then((words) => (offer.comment ? undefined : keep(words)));
-    const late = new Promise<undefined>((done) => setTimeout(() => done(undefined), COACH_MS));
-    const comment = await coach.sayFound(async () => (await Promise.race([coachs, late])) ?? own);
+    const comment = await coach.sayFound(async () => (await coachs?.inTime()) ?? own);
     void whyBetter(offer, g).catch(() => undefined);
     await keep(comment);
   }

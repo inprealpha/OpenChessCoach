@@ -7,7 +7,7 @@ import { EngineCancelled, type Engine } from '@chess-coach/shared/engine';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
 import { pairDevice } from '../src/client.ts';
 import type { CoachCall, CoachPort } from '../src/coach/port.ts';
-import { CALLS_AT_ONCE, COACH_LIMITS, CoachService } from '../src/coach/service.ts';
+import { CALLS_AT_ONCE, COACH_LIMITS, CoachService, REVIEW_CALLS_AT_ONCE } from '../src/coach/service.ts';
 import { DB_FILE } from '../src/db.ts';
 import { client, instance, rows } from './helpers.ts';
 
@@ -88,6 +88,29 @@ describe('the most the app spends on the Coach', () => {
     const [a, b] = [await client(app), await client(app)];
     await Promise.all(Array.from({ length: 20 }, (_, i) => (i % 2 ? a : b).request('coach.ask', why(i))));
     expect(seen).toEqual({ calls: 20, now: 0, most: CALLS_AT_ONCE });
+  });
+
+  it('a Review that writes ahead leaves room for a question, and goes on when it can', async () => {
+    const ends: (() => void)[] = [];
+    const { seen, coachPort } = counting(() => new Promise<void>((done) => ends.push(done)));
+    const app = await instance({ coachPort });
+    const service = new CoachService(app.app.db, app.clock, coachPort);
+    const ask = (job: CoachAsk['job'], n: number) => service.ask({ job, fen: POSITIONS[n]!, recentMoves: [], candidates: [] }, () => undefined);
+    const asked = [0, 1, 2, 3, 4].map((n) => ask('review-moment', n));
+    await vi.waitFor(() => expect(seen.now).toBe(REVIEW_CALLS_AT_ONCE));
+    asked.push(ask('why', 5));
+    await vi.waitFor(() => expect(seen.now).toBe(CALLS_AT_ONCE));
+    // The second question waits behind two moments. The place that comes free is for a question only.
+    asked.push(ask('why', 6));
+    await new Promise((done) => setTimeout(done, 50));
+    expect(seen.calls).toBe(CALLS_AT_ONCE);
+    ends[REVIEW_CALLS_AT_ONCE]!();
+    await vi.waitFor(() => expect(seen.calls).toBe(CALLS_AT_ONCE + 1));
+    const finish = setInterval(() => ends.forEach((end) => end()), 5);
+    await Promise.all(asked);
+    clearInterval(finish);
+    expect(seen).toMatchObject({ calls: 7, now: 0, most: CALLS_AT_ONCE });
+    service.close();
   });
 
   it('a cancelled question frees its turn, waiting or not', async () => {

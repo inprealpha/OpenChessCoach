@@ -53,7 +53,7 @@
   import { gradeCount, gradeMark } from '../lib/grades.ts';
   import { lessonClue, namesLessonMove } from '../lib/lesson-clue.ts';
   import { hintFor } from '../lib/hint.ts';
-  import { coachInTime } from '../lib/in-play.ts';
+  import { askInPlay } from '../lib/in-play.ts';
   import { sayOfOtherMove } from '../lib/other-move.ts';
   import { lessonProgress, lessonStatus, saveLessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
@@ -395,7 +395,7 @@
       const asks = api.coachReady && !found && !typed.trim() && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter);
       const [apps, coachs] = await Promise.all([
         sayOfOtherMove(g, lastReply).catch(() => lessonClue(g, lastReply)),
-        asks ? coachInTime({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, lesson: { opening: lesson.name, notes: '', answer: node.main } }) : undefined,
+        asks ? askInPlay({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, lesson: { opening: lesson.name, notes: '', answer: node.main } }).inTime() : undefined,
       ]);
       // The Player has gone on meanwhile.
       if (at !== tries) return;

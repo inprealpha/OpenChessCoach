@@ -9,7 +9,7 @@ import type { Options, query } from '@anthropic-ai/claude-agent-sdk';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { ENGINE_TOOL_NAME, RealCoach, COACH_OUTPUT_TOKENS } from '../src/coach/real.ts';
 import { EXPIRED_FIX } from '../src/claude-check.ts';
-import { CoachUnavailableError } from '../src/coach/port.ts';
+import { CoachUnavailableError, CoachUnreachedError } from '../src/coach/port.ts';
 import { EngineTool } from '../src/coach/engine-tool.ts';
 import type { EngineService } from '../src/engine/service.ts';
 import type { CoachEngine } from '../src/coach/port.ts';
@@ -176,6 +176,15 @@ describe('the real Coach', () => {
     ]);
     expect(deltas).toEqual(['It hangs a pawn.']);
     expect(reply).toMatchObject({ text: 'It hangs a pawn.', arrows: [{ uci: 'e2e4', brush: 'red' }] });
+  });
+
+  it('ends the call when nothing answers four times, but waits for a slow Claude', async () => {
+    const retry = (attempt: number, more = {}) => ({ type: 'system', subtype: 'api_retry', attempt, max_retries: 10, retry_delay_ms: 500, error_status: null, error: 'unknown', ...more });
+    const four = (more = {}) => [1, 2, 3, 4].map((n) => retry(n, more));
+    await expect(ask([...four(), result])).rejects.toThrow(CoachUnreachedError);
+    for (const goesOn of [four().slice(0, 3), four({ error_status: 529 }), four({ no_response: { waited_ms: 9000, retry_wait_ms: 9000 } })]) {
+      expect((await ask([...goesOn, result])).reply.text).toBe('Develop a knight.');
+    }
   });
 
   it('takes what Claude said when it filled in nothing', async () => {

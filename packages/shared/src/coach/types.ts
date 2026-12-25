@@ -43,6 +43,8 @@ export interface CoachRequest {
   moveUci?: string;
   /** The Player's question or typed answer. */
   question?: string;
+  /** The Coach's sentence about the move that the screen shows, so that "I don't get the last part" has a last part. */
+  shown?: string;
   /** Lesson context: its bundled notes. */
   lesson?: CoachAsk['lesson'];
   /** Sent with every Coach call during a Lesson. */
@@ -155,7 +157,7 @@ export interface CoachAsk {
   openingName?: string;
   /** For a Review's overview: the whole game. */
   game?: GameFacts;
-  /** What the Review has already told the Player about the move. Only the desktop sets it. */
+  /** What the Player has just read about the move, for the Coach not to say again and to know what "that" is. In a Review the desktop sets it. */
   shown?: string;
   /** The owner didn't play this game: its `playerSide` is the side the Review follows, not the Player's (#33). Only the desktop sets it. */
   ownGame?: false;

@@ -1,13 +1,11 @@
-// The tempting moves (ADR 0011): Maia-3's input and output, its parity with the original model, the
+// Maia-3's guesses (ADR 0011): its input and output, its parity with the original model, the
 // model download, local-only predictions, and what the desktop reports.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { INITIAL_FEN, playSan, playUci } from '@chess-coach/shared/chess';
-import { BRIEF_BUDGET, briefSize, buildBrief, type Brief, type BriefCandidate } from '@chess-coach/shared/coach/brief';
-import { guardReply } from '@chess-coach/shared/coach/guard';
+import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import { gamePositions, maiaChances } from '@chess-coach/shared/maia/maia';
 import { MaiaNetwork } from '@chess-coach/shared/maia/network';
 import { PACKED_NAME, packWeights, unpackWeights, weightsOfOnnx } from '@chess-coach/shared/maia/weights';
@@ -15,11 +13,11 @@ import { defaultDataDir } from '../src/paths.ts';
 import { MAIA3_5M, ModelDownloader, type ModelAsset } from '../src/tempting-moves/download.ts';
 import { FakeTemptingMoves } from '../src/tempting-moves/fake.ts';
 import { MaiaTemptingMoves } from '../src/tempting-moves/maia.ts';
-import type { TemptingMovesPort, TemptingMovesRequest } from '../src/tempting-moves/port.ts';
+import type { TemptingMovesPort } from '../src/tempting-moves/port.ts';
 import { TemptingMovesService } from '../src/tempting-moves/service.ts';
-import { guessTempting, historyFromSans } from '../src/tempting-moves/ask.ts';
+import { historyFromSans } from '../src/tempting-moves/ask.ts';
 import { knownPlayerMaiaRating, maiaRating } from '../src/tempting-moves/rating.ts';
-import { client, instance, rows, reviewed } from './helpers.ts';
+import { client, instance, rows } from './helpers.ts';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -263,7 +261,7 @@ function side(name: TemptingMovesPort['name'], answer: string[] | Error) {
   return s;
 }
 
-describe('choosing where the tempting moves come from', () => {
+describe('where the guesses come from', () => {
   const req = { startFen: INITIAL_FEN, moves: [] };
 
   async function readyDownloader() {
@@ -273,35 +271,24 @@ describe('choosing where the tempting moves come from', () => {
     return d;
   }
 
-  it("asks once per question, at the Player's rating or 1500, and only on the Player's turn", async () => {
-    const requests: TemptingMovesRequest[] = [];
-    const service = new TemptingMovesService({ model: { name: 'maia', async suggest(r) { requests.push(r); return { moves: ['g1f3'] }; } } });
-    const history = { startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5'] };
-    const guess = { service, history, fen: gamePositions(history.startFen, history.moves).at(-1)!, rating: 800 };
-    for (const job of ['review-moment', 'why', 'lesson-turn'] as const) await guessTempting(job, guess);
-    await guessTempting('why', { ...guess, playerSide: 'black' });
-    await guessTempting('why', { ...guess, rating: undefined });
-    expect(requests).toEqual([800, 800, 1500].map((rating) => ({ ...history, rating, count: 3 })));
-  });
-
   it('skips predictions until the model is downloaded, then uses Maia-3 with no restart', async () => {
     const { asset, data } = fakeAsset();
     const downloader = new ModelDownloader({ dir: tempDir(), asset, fetch: server(data).fetch, retryDelaysMs: [] });
     const maia = side('maia', ['e2e4']);
     const service = new TemptingMovesService({ local: { downloader, load: async () => maia } });
-    expect(await service.suggest(req)).toMatchObject({ moves: [], source: 'off' });
+    expect(await service.shares(req)).toEqual([]);
     expect(service.status()).toMatchObject({ source: 'off', model: 'missing' });
 
     await downloader.attempt();
-    expect(await service.suggest(req)).toMatchObject({ moves: ['e2e4'], source: 'maia' });
+    expect(await service.shares(req)).toMatchObject([{ uci: 'e2e4' }]);
     expect(service.status()).toMatchObject({ source: 'maia', model: 'ready' });
   });
 
   it('switches off a failed local model without delegating prediction', async () => {
     const maia = side('maia', new Error('the runtime crashed'));
     const service = new TemptingMovesService({ local: { downloader: await readyDownloader(), load: async () => maia } });
-    expect(await service.suggest(req)).toMatchObject({ moves: [], source: 'off' });
-    expect(await service.suggest(req)).toMatchObject({ moves: [], source: 'off' });
+    expect(await service.shares(req)).toEqual([]);
+    expect(await service.shares(req)).toEqual([]);
     expect(maia.calls).toBe(1);
     expect(service.status()).toMatchObject({ source: 'off', model: 'failed' });
   });
@@ -314,7 +301,7 @@ describe('choosing where the tempting moves come from', () => {
     });
     expect(await service.suggestMaia(req, { skipColdStart: true })).toBeUndefined();
     expect(loads).toBe(0);
-    await service.suggest(req);
+    await service.shares(req);
     expect(await service.suggestMaia(req, { skipColdStart: true })).toMatchObject({ moves: ['e2e4'] });
     expect(loads).toBe(1);
     expect(maia.calls).toBe(2);
@@ -332,21 +319,21 @@ describe('choosing where the tempting moves come from', () => {
     const service = new TemptingMovesService({
       local: { downloader: await readyDownloader(), load: () => Promise.reject(new Error('not a model')) },
     });
-    expect(await service.suggest(req)).toMatchObject({ moves: [], source: 'off' });
+    expect(await service.shares(req)).toEqual([]);
     expect(service.status().model).toBe('failed');
   });
 
   it('gives no moves rather than an error when an injected test model fails', async () => {
     const lines: string[] = [];
     const service = new TemptingMovesService({ model: side('fake', new Error('model failed')), log: (l) => lines.push(l) });
-    expect(await service.suggest(req)).toMatchObject({ moves: [], source: 'off' });
+    expect(await service.shares(req)).toEqual([]);
     expect(lines.join('\n')).toContain('model failed');
   });
 
   it('uses the fixed fake in verify mode, with no model and no network', async () => {
     const service = TemptingMovesService.fake();
     expect(service.status()).toEqual({ source: 'fake', model: 'off', detail: 'verify mode uses fixed moves' });
-    expect((await service.suggest(req)).source).toBe('fake');
+    expect(await service.shares({ startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5', 'd1h5', 'b8c6'] })).toMatchObject([{ uci: 'h5e5' }, { uci: 'h5f7' }, { uci: 'h5h7' }]);
   });
 });
 
@@ -362,14 +349,14 @@ describe('the fixed fake', () => {
 });
 
 describe('what the desktop reports', () => {
-  it('says where the tempting moves come from in hello, which coachctl doctor shows', async () => {
+  it('says where the guesses come from in hello, which coachctl doctor shows', async () => {
     const app = await instance();
     const hello = await (await client(app)).request('hello', { client: 'test' });
     expect(hello.temptingMoves).toEqual({ source: 'fake', model: 'off', detail: 'verify mode uses fixed moves' });
   });
 });
 
-// ---------- Part B: the tempting moves in Coach calls ----------
+// ---------- Part B: what Maia-3 is asked ----------
 
 describe('the rating Maia-3 is given', () => {
   it('prefers the blitz rating, converts only the pools that convert soundly, and gives 1500 otherwise', () => {
@@ -421,56 +408,9 @@ describe("the game Maia-3 reads, from a client's moves", () => {
   });
 });
 
-// After 1. e4 e5 2. Qh5 Nc6, White to move: the fake suggests Qxe5+, Qxf7+ and Qxh7.
 const QH5 = { job: 'why' as const, fen: gamePositions(INITIAL_FEN, ['e2e4', 'e7e5', 'd1h5', 'b8c6']).at(-1)!, recentMoves: ['e4', 'e5', 'Qh5', 'Nc6'], playerSide: 'white' as const };
 
-describe('the tempting moves in the brief', () => {
-  it('are graded by the Engine, marked on its candidates and listed after them when it didn\'t list them', async () => {
-    const app = await instance();
-    const c = await client(app);
-    await c.request('coach.ask', { ...QH5, question: 'What should I play?' });
-    const brief = app.coach.lastBrief!;
-    const all = [...brief.candidates.filter((x) => x.tempting), ...(brief.tempting ?? [])];
-    expect(all.map((t) => t.san).sort()).toEqual(['Qxe5+', 'Qxf7+', 'Qxh7']);
-    // Each one the Engine didn't list has its Move Grade, its line and what it does.
-    for (const t of brief.tempting ?? []) {
-      expect(brief.candidates.some((x) => x.uci === t.uci)).toBe(false);
-      expect(t).toMatchObject({ grade: expect.any(String), line: expect.any(String), evaluation: expect.any(String) });
-    }
-    // Qxf7+ gives the queen away: a Blunder, which the fake Coach names as a trap.
-    expect(all.find((t) => t.san === 'Qxf7+')?.grade).toBe('Blunder');
-  });
-
-  it("marks the move itself when it's one many players reach for", async () => {
-    const app = await instance();
-    const c = await client(app);
-    await c.request('coach.ask', { ...QH5, moveUci: 'h5f7' });
-    expect(app.coach.lastBrief?.move).toMatchObject({ san: 'Qxf7+', tempting: true });
-    expect((app.coach.lastBrief?.tempting ?? []).map((t) => t.san)).not.toContain('Qxf7+');
-  });
-
-  it('go to Why Questions and Review moments, never to Lesson turns', async () => {
-    const app = await instance();
-    const c = await client(app);
-    await c.request('coach.ask', QH5);
-    await c.request('coach.ask', { ...QH5, job: 'lesson-turn', moveUci: 'h5f7', lesson: { lessonId: 'scholars-mate', opening: 'Mates', notes: '', popularity: [] } });
-    expect(app.coach.lastBrief?.tempting).toBeUndefined();
-    expect(app.coach.lastBrief?.move?.tempting).toBeUndefined();
-    const review = await reviewed(c, 1);
-    expect(review.moments.length).toBeGreaterThan(0);
-    const jobs = rows<{ job: string }>(app, 'SELECT c.job FROM coach_tempting t JOIN coach_calls c ON c.id = t.call_id').map((r) => r.job);
-    expect(new Set(jobs)).toEqual(new Set(['why', 'review-moment']));
-  });
-
-  it("are left out when it isn't the Player's turn: they describe the Player's level", async () => {
-    const app = await instance();
-    const c = await client(app);
-    await c.request('coach.ask', { ...QH5, playerSide: 'black' });
-    expect(app.coach.lastBrief?.tempting).toBeUndefined();
-    expect(app.coach.lastBrief?.candidates.some((x) => x.tempting)).toBe(false);
-    expect(rows(app, 'SELECT * FROM coach_tempting')).toEqual([]);
-  });
-
+describe('a Why Question while Maia-3 is away', () => {
   it.each(['missing', 'corrupt'])('keeps the Coach working when a previously verified model becomes %s, then recovers locally', async (failure) => {
     const { asset, data } = fakeAsset();
     const downloader = new ModelDownloader({ dir: tempDir(), asset, fetch: server(data).fetch, retryDelaysMs: [] });
@@ -488,48 +428,10 @@ describe('the tempting moves in the brief', () => {
       expect((await c.request('hello', { client: 'test' })).temptingMoves).toMatchObject({ model: 'failed', source: 'off' });
     }
     expect(maia.calls).toBe(0);
-    expect(rows(app, 'SELECT * FROM coach_tempting')).toEqual([]);
     writeFileSync(downloader.path, data);
     expect(await c.request('tempting.retry', {})).toMatchObject({ model: 'ready', source: 'maia' });
     await c.request('coach.ask', QH5);
-    // Once for this position and once for the reply the app looks at first.
-    expect(maia.calls).toBe(2);
-    expect(rows(app, 'SELECT source, moves, usage FROM coach_tempting')).toEqual([{ source: 'maia', moves: '["h5f7"]', usage: null }]);
-  });
-
-  it('leave the brief within its budget, and are the first thing dropped from a full one', () => {
-    const fen = QH5.fen;
-    const candidate = (uci: string) => ({ uci, san: uci, score: { cp: 0 }, pv: [uci] });
-    const ask = {
-      job: 'why' as const, fen, recentMoves: QH5.recentMoves, candidates: [candidate('f1c4')],
-      tempting: [candidate('h5f7'), candidate('h5e5'), candidate('h5h7')], question: 'x'.repeat(390),
-    };
-    const profile = { level: 'casual' as const, rating: null, lichessRating: 1200 };
-    const brief = buildBrief({ ask, profile });
-    expect(brief.tempting?.map((t) => t.uci)).toEqual(['h5f7', 'h5e5', 'h5h7']);
-    expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);
+    // For the reply the app looks at first.
+    expect(maia.calls).toBe(1);
   });
 });
-
-describe('the move guard and the tempting moves', () => {
-  it('draws a tempting move the Engine graded, but never its line or a made-up move', async () => {
-    const app = await instance();
-    const c = await client(app);
-    await c.request('coach.ask', QH5);
-    const trap = (app.coach.lastBrief?.tempting ?? []).find((t) => t.line);
-    expect(trap).toBeDefined();
-    const reply = buildBriefReply(app.coach.lastBrief!, trap!);
-    expect(reply.arrows.map((a) => `${a.from}${a.to}`)).toEqual([trap!.uci]);
-    expect(reply.stripped).toEqual([`arrow ${reply.lineMove} is not in the Engine's output`, "arrow a2a3 is not in the Engine's output"]);
-  });
-});
-
-/** Runs the guard on a reply that shows a tempting move, the first move of its line, and a made-up move. */
-function buildBriefReply(brief: Brief, trap: BriefCandidate) {
-  const afterTrap = playUci(brief.fen, trap.uci)!.fenAfter;
-  const lineMove = playSan(afterTrap, trap.line.split(' ')[0]!)!.uci;
-  const guarded = guardReply(brief, {
-    text: 'x', arrows: [{ uci: trap.uci, brush: 'red' }, { uci: lineMove, brush: 'yellow' }, { uci: 'a2a3', brush: 'yellow' }], highlights: [],
-  });
-  return { ...guarded, lineMove };
-}

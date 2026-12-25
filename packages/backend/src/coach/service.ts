@@ -79,8 +79,6 @@ const STOPPING_MS = 10_000;
 export const MAX_LOGGED_CALLS = 500;
 /** Clears the questions of Coach calls older than the oldest one kept (the parameter), through the index on call_id. */
 export const QUESTION_CLEANUP = 'DELETE FROM coach_questions WHERE call_id < ?';
-/** The same for the tempting moves logged with each call (ADR 0011). */
-export const TEMPTING_CLEANUP = 'DELETE FROM coach_tempting WHERE call_id < ?';
 
 export class CoachService {
   private readonly db: Db;
@@ -482,13 +480,6 @@ export class CoachService {
     const { lastInsertRowid } = this.db
       .prepare('INSERT INTO coach_calls (coach, job, model, brief, raw_reply, stripped, at) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(coach, ask.job, model, JSON.stringify(brief), raw ? JSON.stringify(raw) : null, JSON.stringify(stripped), iso(this.clock));
-    // Where the tempting moves came from (ADR 0011).
-    const t = ask.temptingFrom;
-    if (t) {
-      this.db
-        .prepare('INSERT INTO coach_tempting (call_id, source, moves, ms) VALUES (?, ?, ?, ?)')
-        .run(lastInsertRowid, t.source, JSON.stringify(t.moves), t.ms);
-    }
     const question = this.db.prepare('INSERT INTO coach_questions (call_id, question, answer, refused, ms) VALUES (?, ?, ?, ?, ?)');
     for (const c of engineCalls) {
       question.run(lastInsertRowid, JSON.stringify(c.question), c.answer ? JSON.stringify(c.answer) : null, c.refused ?? null, c.ms);
@@ -500,7 +491,6 @@ export class CoachService {
     if (trimmed.changes) {
       const oldest = this.db.prepare('SELECT MIN(id) AS id FROM coach_calls').get() as { id: number };
       this.db.prepare(QUESTION_CLEANUP).run(oldest.id);
-      this.db.prepare(TEMPTING_CLEANUP).run(oldest.id);
     }
   }
 }

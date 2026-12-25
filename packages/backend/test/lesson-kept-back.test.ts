@@ -124,11 +124,11 @@ async function nextNamed(lesson: LessonData): Promise<string[]> {
       moveUci: node.main,
       lessonFocus: { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea, next: next.node.mainSan },
     });
-    const { candidates, tempting = [], replies = [], threat, move } = buildBrief({ ask, profile });
+    const { candidates, replies = [], threat, move } = buildBrief({ ask, profile });
     const bare = (san: string) => san.replace(/[+#]$/, '');
     const players = (line: string, from: 0 | 1) => line.split(' ').filter((_, at) => at % 2 === from).map(bare);
-    const coming = [...[...candidates, ...tempting].flatMap((c) => players(c.line, 1)), ...[...replies, ...(threat ? [threat] : [])].flatMap((r) => players(r.line, 0))];
-    const results = [move, ...candidates, ...tempting, ...replies].flatMap((m) => /\((.*)\)/.exec(m?.result ?? '')?.[1]?.split(' ').slice(1).map(bare) ?? []);
+    const coming = [...candidates.flatMap((c) => players(c.line, 1)), ...[...replies, ...(threat ? [threat] : [])].flatMap((r) => players(r.line, 0))];
+    const results = [move, ...candidates, ...replies].flatMap((m) => /\((.*)\)/.exec(m?.result ?? '')?.[1]?.split(' ').slice(1).map(bare) ?? []);
     if ([...coming, ...results].includes(bare(next.node.mainSan))) found.push(`${next.node.mainSan} after ${node.mainSan}`);
   }
   return found;

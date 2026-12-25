@@ -438,6 +438,8 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE chance_tries ADD COLUMN level INTEGER;
   `,
+  // The Coach is no longer told which moves are tempting (ADR 0011).
+  'DROP TABLE IF EXISTS coach_tempting;',
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -468,7 +470,6 @@ export const READABLE_TABLES = [
   'game_levels',
   'coach_calls',
   'coach_questions',
-  'coach_tempting',
   'rating_pools',
 ] as const;
 

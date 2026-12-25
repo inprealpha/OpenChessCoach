@@ -30,3 +30,8 @@ On the 52 games also graded with one thread at depth 15, that missed 83 where th
 
 - What the Player waits for (a try, a Coach question) goes first, then the Review they asked for, then the games the desktop looks through by itself. Those always leave one Engine free, and a Review may use them all.
 - Each Engine takes about 200 MB. They start with the work and end after five minutes without any.
+
+## Nothing waits for one position, and the Review is ready at the end (2026-12-24)
+
+- **A search ends at its depth or after three million positions, whichever comes first.** That is one to three seconds. In some games that were already won, one position cost ten to a hundred times the usual search: up to 53 seconds with several threads and 16 on the desktop. The opponent's move waited for it, and so did a whole Review. Of 748 positions from games of players around 1200, 43 go over the limit in a browser with several threads and 9 on the desktop. The search gets to depth 12 or more there. The desktop's grades were all the same with the limit. In the browser 3 of 39 moves changed between a Mistake and no Mistake, as often as when the same search without the limit is run twice (2 of 26).
+- **The desktop looks at each move of an Engine Game while it is played**, after everything anybody waits for. It takes no grade from the browser, so without this it searched the whole game again once the Review was asked for: 10 to 13 seconds in four games, and under 2 with it in thirteen. The newest three games of the Player's own are graded ahead in the same way. Nothing is saved from this: a Review exists only once somebody asks for it. An older imported game still takes its 10 to 20 seconds, with its own mistakes to try meanwhile (ADR 0017).

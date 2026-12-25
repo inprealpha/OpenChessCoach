@@ -6,7 +6,7 @@ import { INITIAL_FEN, isValidFen, playLine, playUci, recordedGameStatus, sansIn,
 import { questionMove } from '@chess-coach/shared/coach/engine-tool';
 import { movesInWords } from '@chess-coach/shared/coach/players-words';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
-import { EngineCancelled, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
+import { EngineCancelled, MOST_NODES, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { AppError } from '../errors.ts';
 
@@ -24,6 +24,8 @@ const SWEEP_DEPTH = 10;
 /** A Coach question that asks for a longer look: this many plies more than the usual depth, over fewer lines. */
 const DEEPER_BY = 4;
 const DEEPER_LINES = 2;
+/** A longer look may take longer than MOST_NODES. */
+const DEEPER_NODES = 4 * MOST_NODES;
 /** How many moves a Why Question may name for the brief, each costing one search when it isn't a candidate. */
 const MAX_ASKED = 2;
 
@@ -102,8 +104,6 @@ function lessonFocusOf(value: unknown): NonNullable<CoachAsk['lessonFocus']> {
 export class EngineService {
   private engine: Promise<Engine> | undefined;
   private readonly cache = new Map<string, Promise<Analysis>>();
-  /** The cached searches still going on for a whole game: they can be last in the queue. */
-  private readonly unhurried = new Set<Promise<Analysis>>();
   private readonly start: () => Promise<Engine>;
   readonly settings: EngineSettings;
 
@@ -140,18 +140,18 @@ export class EngineService {
     const key = multiPv === this.settings.multiPv ? fen : `${fen}|${multiPv}`;
     const hit = this.cache.get(key);
     // The search may be another request's, and stop when that one is cancelled: this one still wants it.
-    // One that can still be far back in the queue is not worth the Player's wait: it is searched again.
-    if (hit && !(waiting === 'player' && this.unhurried.has(hit))) return hit.catch((err: unknown) => {
-      if (signal?.aborted || !(err instanceof EngineCancelled)) throw err;
-      return this.analyse(fen, multiPv, signal, waiting);
-    });
+    // It can also be far back in the queue.
+    if (hit) {
+      void this.engine?.then((e) => e.hurry?.(fen, multiPv, waiting), () => undefined);
+      return hit.catch((err: unknown) => {
+        if (signal?.aborted || !(err instanceof EngineCancelled)) throw err;
+        return this.analyse(fen, multiPv, signal, waiting);
+      });
+    }
     // A cancelled search rejects, and the catch below takes it out of the cache.
     const analysis = this.get().then((e) => e.analyse(fen, { multiPv, depth: this.settings.depth, waiting, ...(signal ? { signal } : {}) }));
     this.cache.set(key, analysis);
-    if (waiting !== 'player') this.unhurried.add(analysis);
-    analysis
-      .catch(() => this.cache.get(key) === analysis && this.cache.delete(key))
-      .finally(() => this.unhurried.delete(analysis));
+    analysis.catch(() => this.cache.get(key) === analysis && this.cache.delete(key));
     if (this.cache.size > CACHE_SIZE) this.cache.delete(this.cache.keys().next().value as string);
     return analysis;
   }
@@ -164,7 +164,7 @@ export class EngineService {
     if (!isValidFen(fen)) throw new AppError('bad-request', 'The position is not valid.');
     if (recordedGameStatus(fen, 1) === 'ended') return { fen, depth: 0, lines: [] };
     const engine = await this.get();
-    return engine.analyse(fen, { multiPv: DEEPER_LINES, depth: this.settings.depth + DEEPER_BY, ...(signal ? { signal } : {}) });
+    return engine.analyse(fen, { multiPv: DEEPER_LINES, depth: this.settings.depth + DEEPER_BY, nodes: DEEPER_NODES, ...(signal ? { signal } : {}) });
   }
 
   /**
@@ -188,14 +188,14 @@ export class EngineService {
   }
 
   /** Grades every move of a game, reporting each position as it is analysed. */
-  async gradeGame(moves: readonly string[], startFen = INITIAL_FEN, onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<GradedMove[]> {
+  async gradeGame(moves: readonly string[], startFen = INITIAL_FEN, onProgress?: (done: number, total: number) => void, signal?: AbortSignal, waiting: Waiting = 'review'): Promise<GradedMove[]> {
     const lanes = await this.lanes();
     // The shared grader drives any Engine; this one answers from the cache.
     const cached: Engine = {
       lanes,
       analyse: (fen) => {
         if (signal?.aborted) return Promise.reject(new AppError('cancelled', 'The Review was cancelled.'));
-        return this.analyse(fen, undefined, undefined, 'review');
+        return this.analyse(fen, undefined, undefined, waiting);
       },
       bestMove: () => Promise.reject(new Error('not used')),
       threat: (fen) => this.threat(fen),

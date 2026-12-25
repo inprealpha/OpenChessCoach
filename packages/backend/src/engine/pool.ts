@@ -5,7 +5,7 @@
 import { fork, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { EngineCancelled, type AnalyseOptions, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
+import { EngineCancelled, MOST_NODES, type AnalyseOptions, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 
 interface Job {
@@ -104,6 +104,13 @@ export class EnginePool implements Engine {
     });
   }
 
+  hurry(fen: string, multiPv: number, waiting: Waiting): void {
+    for (const job of this.queue) {
+      if (job.fen === fen && job.options.multiPv === multiPv && ORDER.indexOf(waiting) < ORDER.indexOf(job.waiting)) job.waiting = waiting;
+    }
+    this.pump();
+  }
+
   /** The jobs that can be searched now, in their order. */
   private due(): Job[] {
     const free = this.lanes - this.searching.size;
@@ -149,7 +156,7 @@ export class EnginePool implements Engine {
     this.searching.set(worker, waiting);
     try {
       const answer = reply(worker);
-      worker.send({ fen, options });
+      worker.send({ fen, options: { nodes: MOST_NODES, ...options } });
       const msg = await answer;
       this.idle.push(worker);
       if (signal?.aborted) throw new EngineCancelled();
@@ -158,8 +165,9 @@ export class EnginePool implements Engine {
     } finally {
       this.searching.delete(worker);
       signal?.removeEventListener('abort', stop);
-      // One that ended is not among the idle, so the next search starts another.
-      this.pump();
+      // One that ended is not among the idle, so the next search starts another. Not at once: a Review
+      // asks for its next position when it has this one, and would find the background in its place.
+      setImmediate(() => this.pump());
     }
   }
 

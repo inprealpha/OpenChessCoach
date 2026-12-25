@@ -26,7 +26,7 @@ Tests: `pairing`, `hostile`, `keeps-running`, `limits`, `running`, `newest`, `sy
 Tests: `grader`, `maia`, `winning-chances` in `packages/shared/test/`; `engine-pool`, `tempting-moves` in `packages/backend/test/`; `board.spec.ts`, `offline.spec.ts`.
 
 - Move Grades follow the Lichess formula, and none is above Best (0002). The percentage a Player reads is what players of about their rating score from there (0033).
-- What the Player waits for is searched before what the app looks through by itself (0007).
+- What the Player waits for is searched first, and no search takes over a few seconds (0007).
 - A position whose Engine breaks off is searched once more, so a Review doesn't fail with it (0007).
 
 ## What the Coach is told and may say
@@ -92,7 +92,7 @@ Tests: `opponent`, `player-level` in `packages/shared/test/` and `packages/backe
 
 - A rated opponent's moves come from Maia-3, never from a language model. Without it the browser's Engine plays, and the form says so (0018, 0023).
 - The next opponent follows the Player's level, read from moves and results and never shown. A pick stays while the screen is open (0018).
-- Live Coaching says what a Blunder allows: on Opus the Coach, else the app. Only `Show me` or `Carry on` names a sound move they could still play (0009).
+- Live Coaching says what a Blunder allows: on Opus the Coach, else the app. Only `Show me` or `Carry on` names a sound move still open (0009).
 - A Hint says what to look at, never the move or its square. It never asks the Coach (0009).
 - After a Blunder it asks for the opponent's best answer before it gives anything away, never twice for the same move (0024).
 - A mistake that was taken back still counts (0024).

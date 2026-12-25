@@ -35,6 +35,16 @@ function counted(side: Side, fen: string): { short: Role[]; over: Role[]; by: nu
 /** By how many pawns' worth `side` is behind in a position; below 0 when it is ahead. */
 export const behind = (side: Side, fen: string): number => counted(side, fen).by;
 
+/**
+ * Whether `side` has less than before a move within the first `shown` half-moves of its line, and never
+ * gets it back: also where the opponent's first answer is a quiet one, and the line is at rest before it.
+ */
+export function staysBehind(side: Side, before: string, after: string, replies: readonly string[], shown: number): boolean {
+  const lines = [after, ...readLine(after, replies).map((p) => p.fenAfter)].map((fen) => behind(side, fen) > behind(side, before));
+  const last = lines.lastIndexOf(false);
+  return last < shown - 1 && lines.length > shown;
+}
+
 /** What `side` is short of once the captures and checks of the line are over: "a rook down for a bishop". Less than `least` pawns' worth goes unsaid. */
 export function down(side: Side, fen: string, replies: readonly string[], least = 2): string | undefined {
   const at = atRest(fen, replies);

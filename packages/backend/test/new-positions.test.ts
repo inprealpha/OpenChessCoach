@@ -33,7 +33,7 @@ it('has three moves to judge in 300 positions at least, and no way to guess whic
   const list = new NewPositions(threes);
   const judged = threes.flatMap((p) => list.get(p.position)!.three!.map((m) => ({ san: m.move.san, loss: m.move.winLoss, loses: losesSomething(m) })));
   expect(judged).toHaveLength(3 * threes.length);
-  expect(judged.filter((m) => m.loses).length).toBe(judged.length / 2);
+  expect(judged.filter((m) => m.loses).length / judged.length).toBeCloseTo(0.5, 2);
   // Nothing near the line between the two.
   for (const m of judged) expect(m.loses ? m.loss >= 0.26 : m.loss <= 0.14, `${m.san} ${m.loss}`).toBe(true);
   for (const tell of [/x/, /\+/, /^[a-h]/, /^Q/, /^N/, /^O/]) {

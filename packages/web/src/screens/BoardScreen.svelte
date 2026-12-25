@@ -7,7 +7,7 @@
   // a button that previews it on the board; the best line's first move drawn as the green arrow),
   // Moves (with variations) and Coach (the conversation, with the Ask box docked under every tab).
   import { tick, untrack } from 'svelte';
-  import { keepDraft, readDraft } from '../lib/board-draft.ts';
+  import { conversationOn, keepConversation, keepDraft, readDraft } from '../lib/board-draft.ts';
   import type { Analysis } from '@chess-coach/shared/engine';
   import { INITIAL_FEN, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
   import { GRADE_WORDS, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
@@ -44,7 +44,9 @@
 
   let questionDraft = $state('');
   const line = new Line();
-  const coach = new CoachThread();
+  /** What was said on this Board before the Player left it. */
+  const left = conversationOn(opened);
+  const coach = left?.thread ?? new CoachThread();
   /** Moves played from an earlier position of the line, which keeps its own moves. */
   const variation = new Variation();
   /** The position on the board: the line's, or the variation's. */
@@ -61,7 +63,7 @@
   ] as const satisfies readonly { id: Tab; name: string }[];
   /** The panel's tab, remembered on the device. */
   let tab = $state<Tab>(
-    choiceOf<Tab>(
+    TABS.find((t) => t.id === left?.tab)?.id ?? choiceOf<Tab>(
       'board-tab',
       TABS.map((t) => t.id),
       'moves',
@@ -274,7 +276,6 @@
     grades = [];
     questionDraft = '';
     asked.length = 0;
-    coach.reset();
   }
 
   function flip(): void {
@@ -340,6 +341,7 @@
 
   function newBoard(): void {
     confirmingNew = false;
+    coach.reset();
     start();
     orientation = chosenOrientation;
     setupNote = '';
@@ -355,6 +357,7 @@
       setupError = e instanceof Error ? e.message : String(e);
       return false;
     }
+    coach.reset();
     start(p);
     // A position is seen from the side to move, as a Puzzle is; a game from White's side.
     orientation = p.moves.length ? 'white' : turnOf(p.startFen);
@@ -418,6 +421,7 @@
         }
         return;
       } catch {
+        coach.reset();
         start();
       }
     }
@@ -429,7 +433,10 @@
     const fen = openAt;
     if (fen === opened) return;
     opened = fen;
-    untrack(() => resume(fen));
+    untrack(() => {
+      coach.reset();
+      resume(fen);
+    });
   });
   $effect(() => {
     if (settingUp && setupError) return;
@@ -438,6 +445,7 @@
       link: openAt, startFen: line.startFen, ...moves(line), grades, question: questionDraft,
       orientation, chosen: chosenOrientation, variation: variation.active ? moves(variation.line) : undefined,
     });
+    keepConversation({ link: openAt, thread: coach, tab });
     tabOnly = !stored && Boolean(line.moves.length || variation.active || questionDraft);
   });
 </script>

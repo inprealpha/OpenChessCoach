@@ -434,6 +434,37 @@ test('an answer shows sentence by sentence, and what was shown stays when the re
   await expect(log).toContainText('e4 is graded');
 });
 
+test('a Player who leaves while the Coach answers finds the answer when they come back', async ({ paired, app }) => {
+  const normal = app.coach.ask.bind(app.coach);
+  let calls = 0;
+  let answer = () => {};
+  app.coach.ask = async (call, show) => {
+    calls++;
+    await new Promise<void>((resolve) => (answer = resolve));
+    return normal(call, show);
+  };
+  await paired.goto(`${app.url}/#/board`);
+  await play(paired, 'e2e4');
+  await paired.getByRole('textbox', { name: 'Your Why Question' }).fill('Why e4?');
+  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await expect.poll(() => calls).toBe(1);
+  await paired.goto(`${app.url}/#/games`);
+  await expect(paired.getByRole('heading', { name: 'Your games', exact: true })).toBeVisible();
+  answer();
+  await paired.goto(`${app.url}/#/board`);
+  const log = paired.getByRole('log', { name: 'Coach conversation' });
+  await expect(log).toContainText('You: Why e4?');
+  await expect(log).toContainText('e4 is graded');
+  expect(calls).toBe(1);
+  // A new board begins a new conversation, also after leaving.
+  await newBoard(paired);
+  await expect(log).not.toContainText('e4 is graded');
+  await paired.goto(`${app.url}/#/games`);
+  await paired.goto(`${app.url}/#/board`);
+  await expect(paired.getByRole('textbox', { name: 'Your Why Question' })).toBeVisible();
+  await expect(log).not.toContainText('e4 is graded');
+});
+
 test('asking the Coach opens the Coach tab, where the answer takes the panel’s room', async ({ paired, app }) => {
   await paired.setViewportSize({ width: 900, height: 800 });
   await paired.goto(`${app.url}/#/board`);
@@ -1251,6 +1282,8 @@ test('a Why Question about a move the Engine didn’t list gets that move graded
 test('the Engine looks at a Why Question before the Coach answers, on Thrifty too', async ({ paired, app }) => {
   const ask = async (): Promise<void> => {
     await paired.goto(`${app.url}/#/board`);
+    // The second time in a new conversation: the Board keeps the one before.
+    await paired.reload();
     for (const uci of ['e2e4', 'e7e5', 'd1h5']) await play(paired, uci);
     await expect(paired.getByRole('button', { name: /Move 2\. Qh5, / })).toBeVisible();
     await paired.getByRole('button', { name: 'Ask the Coach why' }).click();

@@ -78,7 +78,7 @@ const NOT_THEIR_GAME = `The Player didn't play this game. Call the sides White a
 
 const OTHERS_MOVES = `The Player was shown this position, and plays on from it. Other people played the game before: "othersMoves" are theirs. Say "White" and "Black" about those moves, never "you". "recentMoves" are what the Player has tried since.`;
 
-const FOLLOW_UP = `This is a follow-up. Answer the Player's new question directly, in about 40 words unless they want more. Don't repeat what you already said: if they still don't see it, or ask "then what?", say what happens next or give the reason another way.
+const FOLLOW_UP = `This is a follow-up. Answer the Player's new question directly. One or two short sentences are enough unless they want more. Don't repeat what you already said: if they still don't see it, or ask "then what?", say what happens next or give the reason another way.
 "summary" is the conversation so far, with the move each answer was about, and "move" is the one on the board now. If the Player comes back to an earlier answer, say what it said and which move it was about, even if the brief no longer covers it.
 "My other move" is one they played or named themselves, not one that only you or the brief named.`;
 
@@ -86,7 +86,7 @@ const FOLLOW_UP = `This is a follow-up. Answer the Player's new question directl
 const BETTER_MOVE = `After a mistake, end with the better move and how it solves exactly that problem: "Kc7 was better: it still guards b7."`;
 
 /** A Why Question at a key moment of a Review, under what the Review says about it. */
-const ALREADY_READ = `The Player has just read "shown" about this move. Don't say it again, in other words either. One or two short sentences are enough. If they only ask why, add the one thing it leaves out, such as what happens next in the line. If it leaves nothing out, say in one short sentence that this is the whole reason.`;
+const ALREADY_READ = `The Player has just read "shown" about this move. Don't say it again, in other words either. If they only ask why, add the one thing it leaves out, such as what happens next in the line. If it leaves nothing out, say in one short sentence that this is the whole reason.`;
 
 /** The Player said how they want to be taught. */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.

@@ -60,6 +60,12 @@ describe('the Coach’s instructions', () => {
     for (const b of [tried, found]) expect(replySchema(b)).toMatchObject({ required: ['text'] });
   });
 
+  it('give a Why Question one length, first or later, under a Review or not', () => {
+    for (const more of [{}, { shown: 'r' }, { summary: 's' }, { summary: 's', shown: 'r' }]) {
+      expect(userPrompt(brief({ question: 'why?', ...more })).match(/\d+ words|sentences are enough/g)).toHaveLength(1);
+    }
+  });
+
   it('call the sides White and Black only in a game that isn’t the Player’s', () => {
     expect(userPrompt(brief({ ownGame: false }))).toContain('Call the sides White and Black');
     expect(userPrompt(brief({}))).not.toContain('White and Black');

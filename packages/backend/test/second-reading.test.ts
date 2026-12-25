@@ -59,7 +59,7 @@ describe('a Review', () => {
   it('shows a key moment without what was false in it, and keeps both in the log', async () => {
     const { app, c, calls, text, said } = await read(async () => found(', and nothing guards it'));
     expect(said).toContain('The bishop is lost. Another move was better: it guards the bishop.');
-    expect(calls.mock.calls[0]![0]).toMatchObject({ model: 'opus' });
+    expect(calls.mock.calls[0]![0]).toMatchObject({ model: 'sonnet' });
     expect(calls.mock.calls[0]![0].prompt).toContain('More from the engine, about the moves in the text:\nAfter ');
     const logged = rows<{ raw_reply: string }>(app, "SELECT raw_reply FROM coach_calls WHERE job = 'review-moment'").map((r) => JSON.parse(r.raw_reply));
     expect(logged).toContainEqual(expect.objectContaining({ text, takenOut: [', and nothing guards it'] }));
@@ -74,7 +74,7 @@ describe('a Review', () => {
     expect(said).toContain(text);
   });
 
-  it('is not read again on Haiku, which can’t tell what is false', async () => {
+  it('is not read again when Haiku wrote it', async () => {
     const { calls, text, said } = await read(async () => found(', and nothing guards it'), 'thrifty');
     expect(calls).not.toHaveBeenCalled();
     expect(said).toContain(text);

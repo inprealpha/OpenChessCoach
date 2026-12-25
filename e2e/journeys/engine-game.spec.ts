@@ -492,19 +492,22 @@ test('throwing a won game into a threefold repetition is a Blunder, and the draw
   await expect(paired.getByRole('meter', { name: /^Winning Chances bar/ })).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 50%');
 });
 
-test('the move that ends the game gets its Move Grade too', async ({ paired, app }) => {
+test('the move that ends the game gets its Move Grade too', async ({ page, app }) => {
   // 1. f3 e5 2. g4: the Player, as Black, mates with Qh4.
-  await resumeGame(paired, app.url, 'black', ['f2f3', 'e7e5', 'g2g4']);
-  // While that move is still graded, nobody is thinking.
+  // While that move is still graded, nobody is thinking. Neither Engine is there from the start: the position before the mate is searched as soon as it shows.
+  await page.context().route('**/engine/*.wasm', () => undefined);
   const engine = engineGate(app);
   engine.hold();
-  await play(paired, 'd8h4', BOARD);
-  await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Checkmate. Black wins.');
+  await page.goto(`${app.url}/#pair=${app.code}`);
+  await expect(page.getByText(/Desktop connected/).first()).toBeVisible();
+  await resumeGame(page, app.url, 'black', ['f2f3', 'e7e5', 'g2g4']);
+  await play(page, 'd8h4', BOARD);
+  await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Checkmate. Black wins.');
   engine.release();
-  await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('You won by checkmate.');
-  await expect(paired.getByRole('button', { name: 'Move 2… Qh4#, Best' })).toBeVisible();
-  await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Best on h4' })).toBeVisible();
-  await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('2 moves · no Mistakes');
+  await expect(page.getByRole('status', { name: 'Game status' })).toContainText('You won by checkmate.');
+  await expect(page.getByRole('button', { name: 'Move 2… Qh4#, Best' })).toBeVisible();
+  await expect(page.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Best on h4' })).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Game status' })).toContainText('2 moves · no Mistakes');
 });
 
 test('the end-of-game card sums the game up in one line: the Move Grades that need a look, the worst first', async ({ paired, app }) => {

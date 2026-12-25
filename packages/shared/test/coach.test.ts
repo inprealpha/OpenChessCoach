@@ -1,4 +1,4 @@
-// The Coach brief budget (ADR 0004) and the Coach-move guard (ADR 0002), each proven to fail on
+// The Coach brief budget and the Coach-move guard, each proven to fail on
 // a deliberately broken input.
 import { describe, expect, it } from 'vitest';
 import type { Candidate } from '../src/analysis.ts';
@@ -519,7 +519,7 @@ describe('the Coach brief', () => {
       expect(brief.winningChances, question).toBeDefined();
       expect(brief.move, question).not.toHaveProperty('standing');
     }
-    // A Wish about the numbers holds for every question (ADR 0031); any other Wish doesn't bring them back.
+    // A Wish about the numbers holds for every question; any other Wish doesn't bring them back.
     expect(briefFor('why was that bad?', ['tell me how my winning chances changed']).winningChances).toBeDefined();
     expect(briefFor('why was that bad?', ['short answers please'])).not.toHaveProperty('winningChances');
     // Where the screen hides the bar, not even the word: it could give the answer away.

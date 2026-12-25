@@ -1,7 +1,7 @@
-// Why a second chance fails or works when neither move wins anything at once (ADR 0016): what the
+// Why a second chance fails or works when neither move wins anything at once: what the
 // first move of a line threatens, what the line wins a few moves later, and which threat a sound move
-// stops. The facts of ADR 0009 stop at the first quiet move, and most mistakes are punished by one.
-// Everything here is an Engine line, counted as ADR 0009 counts it. A threat is the Engine's best line
+// stops. The facts in coach/explain.ts stop at the first quiet move, and most mistakes are punished by one.
+// Everything here is an Engine line, counted as coach/explain.ts counts it. A threat is the Engine's best line
 // when the other side passes, so it is searched for, never guessed. They come with the answer to a
 // try (chance-answer.ts), never before it: comparing with the better move would tell what it is.
 import type { GradedMove } from './analysis.ts';
@@ -47,7 +47,7 @@ const THREAT_MOVES = 2;
 const LATEST_PLY = 9;
 /** Plies the line must go on for after material is won, to show it stays won. */
 const STAYS_PLIES = 3;
-/** Material swings below this, in pawns, are left unsaid, as in ADR 0009. */
+/** Material swings below this, in pawns, are left unsaid, as in coach/explain.ts. */
 const MIN_GAIN = 2;
 
 /** From this score on, in centipawns, scores hardly grow with material, so they can't confirm a count: only that it stays does. */
@@ -95,7 +95,7 @@ async function threatIn(analyse: Analyse, fen: string): Promise<ScoredLine | und
 
 /**
  * Where a line wins material for the side that starts it, at once or after quiet moves. The exchange
- * that wins it counts as ADR 0009 counts one, and from then on the side is never less than that much
+ * that wins it counts as in coach/explain.ts, and from then on the side is never less than that much
  * up at a quiet moment, to the line's end. For a line that answers a move, `played` is that move and
  * the position before it: taking back what it took wins nothing.
  */

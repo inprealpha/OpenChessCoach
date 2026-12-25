@@ -84,7 +84,7 @@ describe('standout moves', () => {
   });
 
   it('holds to the Engine’s facts on every golden game: no new Move Grade, at most eight, never a decided position', () => {
-    // There is no Brilliant: an only move is graded Best, the top of the Move Grades (ADR 0002).
+    // There is no Brilliant: an only move is graded Best, the top of the Move Grades.
     expect(MOVE_GRADES[0]).toBe('Best');
     for (const g of golden.games) {
       const picked = pickStandouts(g.moves);

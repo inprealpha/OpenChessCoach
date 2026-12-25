@@ -1,4 +1,4 @@
-// The second reading of a key moment's explanation (ADR 0036): it only ever takes words out, and an
+// The second reading of a key moment's explanation: it only ever takes words out, and an
 // explanation never waits long or gets lost because of it.
 import { describe, expect, it, vi } from 'vitest';
 import { INITIAL_FEN, playSan } from '@chess-coach/shared/chess';

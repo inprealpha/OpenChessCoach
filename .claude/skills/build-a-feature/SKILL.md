@@ -5,7 +5,7 @@ description: Build a feature the owner has discussed and agreed, from "go ahead"
 
 # Build a feature
 
-The owner wants to trust the result without reading the code (ADR 0006), and lets you merge what they approved (ADR 0014). So put the effort into running the change, not into reading it.
+The owner wants to trust the result without reading the code, and lets you merge what they approved. So put the effort into running the change, not into reading it.
 
 ## 1. Pick the track from the owner's words
 

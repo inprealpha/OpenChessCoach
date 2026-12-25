@@ -1,6 +1,6 @@
 // What a Player means when they say why they chose a move, read off the board: the other moves their
 // words name, and who attacks and guards the pieces and squares they name. The Coach checks the
-// Player's words against these, never against its own reading of the board (ADR 0009).
+// Player's words against these, never against its own reading of the board.
 import { attacks, ray } from 'chessops/attacks';
 import type { Chess } from 'chessops/chess';
 import type { Role } from 'chessops/types';

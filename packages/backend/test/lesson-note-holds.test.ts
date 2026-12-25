@@ -3,7 +3,7 @@
 // The board checks of the notes (material, guards, the only legal move) are in
 // packages/shared/test/note-claims.test.ts; this is the one kind of claim only the Engine can judge:
 // the note's move holds, and every other legal move loses. "Loses" is the Lesson grades' own line:
-// graded Mistake or Blunder against the note's move, on the Lichess formula (ADR 0002).
+// graded Mistake or Blunder against the note's move, on the Lichess formula.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { legalMoves, outcomeOf, playUci, uciToSan } from '@chess-coach/shared/chess';

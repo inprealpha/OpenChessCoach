@@ -1,5 +1,5 @@
 // The same Stockfish builds the browser uses, run under Node: single-threaded for coachctl, the
-// tests, verify mode and each of the desktop's Engines (pool.ts, ADR 0007), so a position gets the
+// tests, verify mode and each of the desktop's Engines (pool.ts), so a position gets the
 // same evaluation in both places, and multi-threaded for the scripts that prepare data.
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';

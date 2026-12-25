@@ -1,6 +1,6 @@
 // Why a move fails or works, in a sentence or two and with no Coach call: what the reply does, what
-// the Engine's line wins, and how the position changed. These are the facts the Coach is given
-// (ADR 0009), said to the Player: each is left out unless the board and the Engine's line confirm it.
+// the Engine's line wins, and how the position changed. These are the facts the Coach is given,
+// said to the Player: each is left out unless the board and the Engine's line confirm it.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { isLegalUci, isQueenOrRookEnding, legalMoves, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
 import { describeFact, describeOutcome, guardsOf, lineOutcome, materialOver, moveFacts, readLine, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
@@ -351,7 +351,7 @@ const SOON = 2;
 /**
  * What a Mistake or a Blunder allows, for Live Coaching: undefined when the board and the line show
  * nothing worth saying, or only a chance it missed. The Player may take the move back, so a sound
- * move they could play in its place is never named, not even inside the line (ADR 0009). Once they
+ * move they could play in its place is never named, not even inside the line. Once they
  * `found` the reply themselves, only what it costs is said, where that is known.
  */
 export function whatItAllows(m: GradedMove, replies: readonly string[], further: LinePoint, found = false): string | undefined {

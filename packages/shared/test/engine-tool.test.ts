@@ -1,4 +1,4 @@
-// The Engine as the Coach's tool (ADR 0010): its answers say what a brief says, and the move
+// The Engine as the Coach's tool: its answers say what a brief says, and the move
 // guard accepts what they gave the Coach and nothing it made up. Each rule is proven against a
 // deliberately broken input, on real games graded by Stockfish (the golden fixtures).
 import { describe, expect, it } from 'vitest';

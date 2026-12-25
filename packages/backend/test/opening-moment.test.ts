@@ -1,4 +1,4 @@
-// The key moment a Review opens on: what a mistake cost against people, not only what the Engine says (ADR 0021).
+// The key moment a Review opens on: what a mistake cost against people, not only what the Engine says.
 import { expect, it, vi } from 'vitest';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { getGame } from '../src/games.ts';

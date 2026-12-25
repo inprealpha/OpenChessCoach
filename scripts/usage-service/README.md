@@ -1,6 +1,6 @@
 # The usage service
 
-It receives a day of use at a time from Players who agreed to share it ([ADR 0029](../../docs/adr/0029-ask-before-telling-anyone-how-the-app-is-used.md)), and shows the owner what the days say. It runs on Cloudflare's free plan, which allows 100,000 requests and 100,000 rows written a day. An install in use sends at most one request every two minutes. Over the limit, requests fail until midnight UTC and nothing is charged.
+It receives a day of use at a time from Players who agreed to share it, and shows the owner what the days say. It runs on Cloudflare's free plan, which allows 100,000 requests and 100,000 rows written a day. An install in use sends at most one request every two minutes. Over the limit, requests fail until midnight UTC and nothing is charged.
 
 Until it is set up and its address is in the app, no Player is asked and nothing is sent.
 

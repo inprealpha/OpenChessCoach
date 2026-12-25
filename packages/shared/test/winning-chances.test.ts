@@ -1,5 +1,5 @@
 // Golden tests of Winning Chances on real Lichess positions: the percentage the Player reads is what
-// players of their rating score from there (ADR 0033).
+// players of their rating score from there.
 import { describe, expect, it } from 'vitest';
 import { INITIAL_FEN, turnOf } from '../src/chess.ts';
 import { matePhrase, winningChancesFor } from '../src/winning-chances.ts';

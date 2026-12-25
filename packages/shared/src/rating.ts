@@ -1,5 +1,5 @@
 // Am I getting better? Answered by the rating of the Player's own account, and by how far luck alone
-// moves such a rating (ADR 0025). A cleverer reading of the same games follows later results no better
+// moves such a rating. A cleverer reading of the same games follows later results no better
 // than the site's own number, so that number is what is shown. docs/research/rating-progress.md has the
 // measurements behind every constant here.
 import type { RatingSite } from './protocol.ts';

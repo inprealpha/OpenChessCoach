@@ -1,4 +1,4 @@
-// The fake tempting moves, for verify mode and tests (ADR 0006): a fixed rule, so a position always
+// The fake tempting moves, for verify mode and tests: a fixed rule, so a position always
 // gets the same moves, and no model or network. Only the obvious moves: captures, the biggest piece
 // taken first, then checks, each in the move generator's order; a quiet position has none.
 import { isCheck, legalMoves, piecesOf, playUci } from '@chess-coach/shared/chess';

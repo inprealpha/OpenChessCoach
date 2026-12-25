@@ -1,5 +1,5 @@
 // Feature map: how many players at the Player's level go wrong, next to a mistake in a Review or a second
-// chance, and once in a Review next to the hardest move the Player got right (ADR 0027).
+// chance, and once in a Review next to the hardest move the Player got right.
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 import { legalMoves, playLine, playUci } from '../../packages/shared/src/chess.ts';
 import type { AppFixture } from '../fixtures/app.ts';

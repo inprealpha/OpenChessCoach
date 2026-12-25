@@ -158,7 +158,7 @@ async function readJson<T>(res: Response, alive: () => void): Promise<T> {
   return JSON.parse(text) as T;
 }
 
-/** A Player's rating on a site, with the pool it is from and, for Maia-3 (ADR 0011), their blitz rating there. */
+/** A Player's rating on a site, with the pool it is from and, for Maia-3, their blitz rating there. */
 export interface SiteRating {
   rating: number;
   /** The site's name for the pool `rating` is from, such as "rapid" or "chess_daily". */

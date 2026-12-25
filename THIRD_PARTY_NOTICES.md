@@ -27,9 +27,9 @@ Science Lab, University of Toronto: <https://github.com/CSSLab/maia3>, weights a
 from the paper "Chessformer: A Unified Architecture for Chess Modeling" (Monroe, Eilender, Chalmers,
 Tang and Anderson, ICLR 2026). Maia-3's code is licensed under the GNU Affero General Public License,
 version 3 (AGPL-3.0), and its weights carry no other licence, so OpenChessCoach treats them as
-AGPL-3.0 too (ADR 0011). The app downloads them after install, converted to ONNX by
-`data-prep/maia3-onnx-export.py`, and gives paired devices a copy with its weights rounded to 8 bits
-(ADR 0023). It does not include Maia-3's code. The source of OpenChessCoach, as
+AGPL-3.0 too. The app downloads them after install, converted to ONNX by
+`data-prep/maia3-onnx-export.py`, and gives paired devices a copy with its weights rounded to 8 bits.
+It does not include Maia-3's code. The source of OpenChessCoach, as
 the AGPL asks, is at <https://github.com/inprealpha/OpenChessCoach>, and the app's Settings link to it.
 
 ## Chess pieces
@@ -57,7 +57,7 @@ The app bundles Latin WOFF2 files from Fontsource. Both faces are under the SIL 
 | --- | --- | --- | --- |
 | Lesson positions and lines | `data/lesson-sources/`, `data/lessons/` | [Lichess puzzle database](https://database.lichess.org/#puzzles) and [games database](https://database.lichess.org/) (each part names its puzzle or game), and [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) for the opening lines | CC0 1.0 |
 | Lesson positions from Wikibooks and Wikipedia | `data/lesson-sources/`, `data/lessons/` | [Wikibooks, Chess/Tactics](https://en.wikibooks.org/wiki/Chess/Tactics) and [Chess/The Endgame](https://en.wikibooks.org/wiki/Chess/The_Endgame) (king and rook, pawn endings); Wikipedia's articles on [forks](https://en.wikipedia.org/wiki/Fork_(chess)), [back-rank mate](https://en.wikipedia.org/wiki/Back-rank_checkmate), the [Opera Game](https://en.wikipedia.org/wiki/Opera_Game), the [Lucena position](https://en.wikipedia.org/wiki/Lucena_position) and the [Philidor position](https://en.wikipedia.org/wiki/Philidor_position); each part names its page | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), Wikibooks and Wikipedia contributors |
-| The texts earlier Lessons adapted from Wikibooks and Wikipedia, kept to check that no Lesson text reuses them without credit (ADR 0012) | `data/open-texts.json` | [Wikibooks, Chess Opening Theory](https://en.wikibooks.org/wiki/Chess_Opening_Theory), Chess/Tactics and Chess/The Endgame, and the Wikipedia articles above; each text names its page | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), Wikibooks and Wikipedia contributors. Shared under the same licence. |
+| The texts earlier Lessons adapted from Wikibooks and Wikipedia, kept to check that no Lesson text reuses them without credit | `data/open-texts.json` | [Wikibooks, Chess Opening Theory](https://en.wikibooks.org/wiki/Chess_Opening_Theory), Chess/Tactics and Chess/The Endgame, and the Wikipedia articles above; each text names its page | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), Wikibooks and Wikipedia contributors. Shared under the same licence. |
 | How often players at each level choose each move | `data/lesson-stats.json`, `data/lessons/` | [Lichess games database](https://database.lichess.org/), rated games from January 2013, July 2014, January 2015 and June 2015 | CC0 1.0 |
 | Puzzles | `data/puzzles.json`, `data/theme-puzzles.json` | [Lichess puzzle database](https://database.lichess.org/#puzzles) | CC0 1.0 |
 | Positions to try between the Player's own | `data/new-positions.json` | [Lichess games database](https://database.lichess.org/), rated games of October and November 2026 | CC0 1.0 |

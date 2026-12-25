@@ -1,5 +1,5 @@
 // The Player Profile: structured facts the app records itself at no Claude cost. Nothing the
-// Coach concludes about the Player is kept (ADR 0004, ADR 0020).
+// Coach concludes about the Player is kept.
 import { PLAYER_LEVELS, type PlayerProfile, type PuzzleStats, type RatingSite } from '@chess-coach/shared/protocol';
 import { bandFor } from '@chess-coach/shared/content/lessons';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
@@ -50,7 +50,7 @@ export function getPuzzleStats(db: Db): PuzzleStats {
 export interface ProfilePatch {
   level?: string;
   onboarded?: boolean;
-  /** `pool` and `blitz` are for Maia-3 (ADR 0011): the Player Profile shows only `rating`. */
+  /** `pool` and `blitz` are for Maia-3: the Player Profile shows only `rating`. */
   rating?: { site: RatingSite; username: string; rating: number | null; pool?: string; blitz?: number } | null;
 }
 

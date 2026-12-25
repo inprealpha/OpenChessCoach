@@ -86,7 +86,7 @@ export async function stopLooking(app: AppContext): Promise<void> {
 const past = new WeakMap<AppContext, { done: Promise<void>; stop: AbortController }>();
 
 /**
- * Brings in the linked account's games of the past year, which a rating is judged over (ADR 0025),
+ * Brings in the linked account's games of the past year, which a rating is judged over,
  * and says whether that is still going on. Once they are in, or while the site is left alone, it asks
  * nothing. A run that breaks off carries on from there the next time.
  */
@@ -226,7 +226,7 @@ function summary(app: AppContext, id: number) {
   return game;
 }
 
-/** Positions in a game still to try again (ADR 0016), or null while it hasn't been looked through. */
+/** Positions in a game still to try again, or null while it hasn't been looked through. */
 function moments({ db }: AppContext, id: number): number | null {
   if (!one(db, 'SELECT 1 FROM game_scans WHERE game_id = ?', id)) return null;
   return one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM second_chances WHERE game_id = ? AND COALESCE(reach, 1) >= ?

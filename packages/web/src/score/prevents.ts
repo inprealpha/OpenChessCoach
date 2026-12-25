@@ -1,6 +1,6 @@
 // Why a better move is better when it wins nothing itself: what it does about the reply that punishes
 // the move it is compared with. Read off the board, and said only where the Engine's line after the
-// better move doesn't lose the piece after all (ADR 0009). That a move develops a piece is left out:
+// better move doesn't lose the piece after all. That a move develops a piece is left out:
 // it is true of many moves and seldom why this one was better.
 import { isLegalUci, legalMoves, piecesOf, SIDE_NAMES } from '@chess-coach/shared/chess';
 import { nullMoveFen } from '@chess-coach/shared/threat';

@@ -1,6 +1,6 @@
-// The checks on a PR's description behind the no-evidence, no-testing-record, no-spec and unproven labels
-// (ADR 0006): the template as shipped earns all four, a filled-in description earns none, and comments
-// never count. And the merge decision (ADR 0014): an agent merges only what the owner approved and the
+// The checks on a PR's description behind the no-evidence, no-testing-record, no-spec and unproven labels:
+// the template as shipped earns all four, a filled-in description earns none, and comments
+// never count. And the merge decision: an agent merges only what the owner approved and the
 // Verdict passed, and every rule that fails says why on its own.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -267,7 +267,7 @@ describe('reading a PR from GitHub', () => {
     expect(args[0]).toBe('api');
     const path = args.find((a) => a.startsWith('repos/')) ?? '';
     const page = Number(/[?&]page=(\d+)/.exec(path)?.[1] ?? 1);
-    if (path.includes('/contents/')) return '# Owner only\ndocs/adr/\n';
+    if (path.includes('/contents/')) return '# Owner only\ndata/lessons/\n';
     if (path.includes('/files?')) return JSON.stringify(files.slice((page - 1) * 100, page * 100));
     if (path.includes('/check-runs?')) return JSON.stringify({ check_runs: [{ name: 'Checks', conclusion: 'success', started_at: '1' }, { name: 'Checks', conclusion: 'failure', started_at: '2' }] });
     if (path.includes('/status?')) return JSON.stringify({ statuses: [{ context: 'real Coach', state: 'success', description: 'fine' }] });
@@ -284,8 +284,8 @@ describe('reading a PR from GitHub', () => {
   });
 
   it('finds a protected path on a later page, and under the old name of a renamed file', () => {
-    expect(readFacts(7, fake([...many, { filename: 'docs/adr/0001.md' }])).protectedFiles).toEqual(['docs/adr/0001.md']);
-    expect(readFacts(7, fake([{ filename: 'old.md', previous_filename: 'docs/adr/0002.md' }])).protectedFiles).toEqual(['docs/adr/0002.md']);
+    expect(readFacts(7, fake([...many, { filename: 'data/lessons/pins.json' }])).protectedFiles).toEqual(['data/lessons/pins.json']);
+    expect(readFacts(7, fake([{ filename: 'old.md', previous_filename: 'data/lessons/forks.json' }])).protectedFiles).toEqual(['data/lessons/forks.json']);
   });
 
   it('fails rather than decide on a file list GitHub cut short', () => {

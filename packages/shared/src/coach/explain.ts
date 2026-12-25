@@ -1,7 +1,7 @@
 // The explainability layer between the Engine and the Coach. A raw Engine line shows best play
 // from both sides and hides the why: what a move takes or attacks, what it leaves to be taken, and
 // what its line wins or loses. This reads those facts off the board and the Engine's own lines, so
-// the Coach explains them instead of working them out from a string of moves (ADR 0002, ADR 0009).
+// the Coach explains them instead of working them out from a string of moves.
 // Every fact is the board as it stands or what happens in an Engine line, and one that could be
 // beside the point (a piece that can be taken, an attack) is kept only when the line takes that
 // piece: a wrong or idle fact is worse than none, because the Coach repeats it. Each fact names its
@@ -215,7 +215,7 @@ function tally(side: Side, line: readonly LinePly[]): Pick<LineOutcome, 'gains' 
 
 /**
  * Whether a line's outcome is worth telling the Coach: a mate, or at least a piece's worth of
- * material that stands and that the Engine's score agrees with (ADR 0009). `fen` is where the line
+ * material that stands and that the Engine's score agrees with. `fen` is where the line
  * starts and `score` the Engine's score of it, from `o.side`'s point of view. Scores grow slower than
  * material, so the score need only lean the same way beyond the material already on the board.
  */

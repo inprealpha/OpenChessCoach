@@ -11,7 +11,7 @@ export async function answerTo(app: AppFixture, fen: string): Promise<GradedMove
   return JSON.parse(row!.data) as GradedMove;
 }
 
-/** Plays a move in a second chance, then an answer for the opponent, which every try asks for (ADR 0022). */
+/** Plays a move in a second chance, then an answer for the opponent, which every try asks for. */
 export async function tryMove(page: Page, uci: string, reply?: string): Promise<void> {
   await play(page, uci);
   await expect(page.getByText(/^Now play (White|Black)’s best answer\.$/)).toBeInViewport();

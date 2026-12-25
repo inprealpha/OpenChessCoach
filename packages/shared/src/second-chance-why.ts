@@ -6,7 +6,7 @@
 // try (chance-answer.ts), never before it: comparing with the better move would tell what it is.
 import type { GradedMove } from './analysis.ts';
 import { isCheck, isLegalUci, isValidFen, outcomeOf, turnOf, type Side } from './chess.ts';
-import { lineOutcome, readLine, worthSaying, type LineOutcome, type LinePly } from './coach/explain.ts';
+import { lineOutcome, readLine, VALUE, worthSaying, type LineOutcome, type LinePly } from './coach/explain.ts';
 import type { Analysis, Score } from './engine.ts';
 import { GRADE_THRESHOLDS, negateScore, winningChances } from './grader.ts';
 import { isForcing, nullMoveFen } from './threat.ts';
@@ -53,14 +53,17 @@ const MIN_GAIN = 2;
 /** From this score on, in centipawns, scores hardly grow with material, so they can't confirm a count: only that it stays does. */
 const DECISIVE = 700;
 
-const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+const LETTERS: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 
 /** `side`'s material minus the other side's, in pawns. */
 function balance(fen: string, side: Side, counted = /[a-z]/i): number {
   let total = 0;
-  for (const c of fen.split(' ')[0]!) if (counted.test(c)) total += (VALUE[c.toLowerCase()] ?? 0) * ((c < 'a') === (side === 'white') ? 1 : -1);
+  for (const c of fen.split(' ')[0]!) if (counted.test(c)) total += (LETTERS[c.toLowerCase()] ?? 0) * ((c < 'a') === (side === 'white') ? 1 : -1);
   return total;
 }
+
+/** Pieces from the biggest down. */
+const biggest = (roles: LineOutcome['gains']) => [...roles].sort((a, b) => VALUE[b] - VALUE[a]);
 
 const takes = (p: LinePly | undefined) => !!p && (!!p.captured || !!p.promotion);
 
@@ -126,7 +129,7 @@ async function firstThreat(analyse: Analyse, fen: string, line: ScoredLine): Pro
     const threat = await threatIn(analyse, move.fenAfter);
     if (!threat) continue;
     // A piece that took something and is taken back carries nothing out.
-    if (move.captured && plies[at + 1]?.capturedAt === move.to && threat.pv[0]!.startsWith(move.to)) continue;
+    if (move.captured && plies[at + 1]?.capturedAt === move.to && threat.pv.some((uci, i) => i < 4 && uci.startsWith(move.to))) continue;
     // The line's own score is what the side gets without a free move.
     if (winningChances(threat.score) - winningChances(line.score) < GRADE_THRESHOLDS.Inaccuracy) continue;
     // Playable a move earlier with the same result: the move didn't make the threat.
@@ -147,6 +150,15 @@ async function pays(analyse: Analyse, fen: string, uci: string): Promise<boolean
   const score = negateScore(reply.score);
   const o = lineOutcome(move.side, readLine(fen, [uci, ...reply.pv]), score);
   return o.gain > 0 && worthSaying(o, fen, score);
+}
+
+/** Whether a quiet `threat` of `fen`, played in `after`, still takes what it goes for: what the other side wins meanwhile makes up for it, which isn't stopping it. */
+async function takesLater(analyse: Analyse, fen: string, after: string, threat: ScoredLine): Promise<boolean> {
+  const [move] = readLine(after, [threat.pv[0]!]);
+  const [prize] = biggest(threatOutcome(fen, threat)?.gains ?? []);
+  if (!move || !prize || isForcing(move.san) || outcomeOf(move.fenAfter)) return false;
+  const line = readLine(move.fenAfter, (await analyse(move.fenAfter, 1)).lines[0]?.pv ?? []);
+  return line.slice(0, LATEST_PLY).some((p, i) => p.side === move.side && p.captured === prize && line[i + 1]?.capturedAt !== p.to);
 }
 
 /**
@@ -191,7 +203,7 @@ export async function whyWorks(analyse: Analyse, fen: string, line: ScoredLine, 
   const wins = winsLater(fen, line);
   const [threat, danger] = await Promise.all([firstThreat(analyse, fen, line), threatIn(analyse, fen)]);
   // A check puts every threat off for a move, which isn't stopping it.
-  const allows = async (after: string) => pays(analyse, after, danger!.pv[0]!);
+  const allows = async (after: string) => (await pays(analyse, after, danger!.pv[0]!)) || (await takesLater(analyse, fen, after, danger!));
   // A threat that the move which failed stops as well is no difference between the two.
   const stops = danger && !isCheck(move.fenAfter) && !(await allows(move.fenAfter)) && (!wrong || await allows(wrong)) ? danger : undefined;
   const own = threat?.at === 0 && !(wrong && (await threatIn(analyse, wrong))?.pv[0] === threat.pv[0]);
@@ -207,22 +219,25 @@ export function chanceIn(m: GradedMove): 'mate' | 'material' | null {
   return outcome.mate ? 'mate' : 'material';
 }
 
-/** How far past the pawn the Engine's line must keep it. */
-const KEEPS_PLIES = 8;
+/**
+ * Whether the Engine's score of a line from `fen` bears out that `side` comes out a pawn ahead in it: it
+ * stands a pawn better than the material on the board. With less, the pawn mostly comes back, or the other
+ * side has enough for it: played on with Stockfish, 12 of 124 such pawns were not won, against 31 of 186 without this.
+ */
+const worthAPawn = (fen: string, side: Side, { cp }: Score): boolean => cp === undefined || cp / 100 - balance(fen, side) >= 1;
 
 /** Whether the best line soon wins a pawn, or wins one back, and keeps it: too little for `chanceIn`, but often all that a Mistake let go. */
 export const pawnIn = (m: GradedMove): boolean => winsPawn(m.fenBefore, m.candidates[0]?.pv ?? [], m.candidates[0]?.score) >= 0;
 
-/** The place in a line of the capture that wins the side that starts it a pawn, soon and for good; -1 where none does. */
+/** The place in a line of the capture that wins the side that starts it a pawn, soon and to the line's end; -1 where none does. */
 export function winsPawn(fen: string, line: readonly string[], score?: Score): number {
   const plies = readLine(fen, line);
   const side = turnOf(fen);
   const start = balance(fen, side);
-  // A pawn ahead and still worse: the other side has enough for it, and often takes it back later.
-  if (start >= 0 && (score?.cp ?? 0) < 0) return -1;
+  if (score && !worthAPawn(fen, side, score)) return -1;
   const first = plies.findIndex((p) => p.side === side && takes(p));
   if (first < 0 || first >= 2 * THREAT_MOVES + 1) return -1;
-  const after = plies.filter((p, i) => i >= first && i < first + KEEPS_PLIES && !takes(plies[i + 1]) && (i === first || !takes(p) || !takes(plies[i - 1]) || p.side === side));
+  const after = plies.filter((p, i) => i >= first && !takes(plies[i + 1]) && (i === first || !takes(p) || !takes(plies[i - 1]) || p.side === side));
   // Two pieces for a rook count as a pawn more, and are no pawn.
   const pieces = (at: string) => balance(at, side, /[nbrq]/i);
   if (after.length < STAYS_PLIES || pieces(after[0]!.fenAfter) !== pieces(fen)) return -1;

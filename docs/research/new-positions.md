@@ -1,0 +1,38 @@
+# Positions from other people's games, for Second chances
+
+Made in December 2026 (scripts and marks: `new-positions-in-practice` in the project's evidence, outside the repository), for the last amendment of ADR 0016. All games are public Lichess games of October and November 2026, rated, 3 minutes a side or longer, both players rated 700 to 1950.
+
+## How they were picked
+
+One position is drawn from each game, before looking at what was played: from move 8 on, not in check, neither side winning clearly. Maia-3 says which moves players of 800, 1000, 1200, 1400, 1600 and 1800 are likely to choose there, and the Engine what those cost. Then `data-prep/new-positions.ts` grades each position with the app's own desktop Engine and keeps:
+
+- **With a trap**: the move most often played wrongly costs at least 26 points of winning chance in 100. A Mistake starts at 20. The margin is there because a move graded right at that line stops being a Mistake in a deeper search for one position in seven.
+- **Without one**: no move that 5 in 100 or more would play costs more than 14 points, and most of what they play is sound.
+
+Each position without a trap was chosen for looking like one that has one: the same number of pieces, captures and checks, as much under attack, the same side to move.
+
+| Rated about | 800 | 1000 | 1200 | 1400 | 1600 | 1800 | All |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Positions | 166 | 230 | 266 | 212 | 182 | 112 | 1,168 |
+
+At every level half have a trap, whichever side moves. In each four in a row two do: by chance alone, one first evening in 128 would have had no trap at all, or nothing else.
+
+## What was checked
+
+| Mark, written down first | Result |
+| --- | --- |
+| Graded again two plies deeper, 49 of 50 stay right | 100 of 100 |
+| Enough for a year at three a day: 1,095 | 1,168, from the nearest level first, then the next |
+| Less than 100 KB on a phone | 37 KB for a week: the phone keeps 21, the rest stays on the desktop (243 KB in the download, compressed) |
+| Whose move it is, or how far on the Player is, doesn't tell a trap within 10 points | 50 in 100 for both sides; 49 to 51 for each half of a level |
+| No more words than for one of the Player's own | 137 for question and answer together on average, 176 for the Player's own |
+
+**Can they be told apart by a rule of thumb?** The best single one, how many checks there are, is right for 57 pairs in 100. A small model that sees all thirteen measures of the board (how many captures, what is attacked, who is ahead) is right for 62 positions in 100. Some of that is what the Player should learn to see.
+
+"About a third go wrong here" is Maia-3's estimate for players of that rating, not a count of what happened in games.
+
+A Player who does all eight a day and never plays gets through the set in about five months. Then the screen asks for games of their own, as it did before.
+
+## Making more
+
+`node data-prep/new-positions.ts <positions.jsonl> <graded.jsonl>` takes positions with the moves that led to them and how likely each move is, keeps what it has graded, and writes `data/new-positions.json`. When the Engine, its depth or the grades change, run it again with an empty second file, then with `--check`. A trap the app no longer grades as a Mistake is left out while the app runs.

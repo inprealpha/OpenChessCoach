@@ -183,6 +183,8 @@ export interface SecondChance {
   tried: number;
   /** After a move, whichever it is, the Player also plays the opponent's best answer (ADR 0022). */
   asksReply: boolean;
+  /** From other people's games, for players of about this rating; `gameId` is 0 and there is no opponent. */
+  level?: number;
 }
 
 /** What the Player did in a second chance before they heard the verdict, stored as it happened (ADR 0022). */
@@ -260,6 +262,8 @@ export interface SecondChanceAnswer {
     bestFurther: SoundPoint;
     alsoSound: string[];
     fixed: boolean;
+    /** It won't come back: it is fixed, or was asked often enough. */
+    done: boolean;
   } | null;
 }
 
@@ -573,8 +577,10 @@ export interface RequestMap {
    * answer to, the costliest first: everything counted is then about that game alone, and
    * `scan.total` is 0 for a game that isn't theirs to learn from. With `position`, that one first
    * while it is still to be tried: what the menu showed is what opens, whatever was found since.
+   * Other people's positions take turns with the Player's, up to about ten minutes a day, unless only
+   * their `own` are asked for.
    */
-  'chances.next': { req: { more?: boolean; gameId?: number; position?: string }; res: SecondChances };
+  'chances.next': { req: { more?: boolean; gameId?: number; position?: string; own?: boolean }; res: SecondChances };
   /** This second chance is on the board. The desktop only counts it, once a day. */
   'chances.opened': { req: { position: string }; res: Record<string, never> };
   /** The Player read, in a game's Review, what they should have played at `ply`. `at` as in `chances.answer`. */

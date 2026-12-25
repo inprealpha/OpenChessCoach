@@ -1,8 +1,8 @@
-// The fake Coach for CI, tests and verify mode (ADR 0006). It replays recorded replies keyed
+// The fake Coach for CI, tests and verify mode. It replays recorded replies keyed
 // by request, falls back to a deterministic reply built from the brief, and can be scripted to
 // return any reply, including a move the Engine never suggested. When it has the Engine it asks the
-// desktop's Engine one question, or the scripted ones (ADR 0010). It names a tempting move that
-// fails, as the real Coach is told to (ADR 0011). The backend records every brief it receives in
+// desktop's Engine one question, or the scripted ones. It names a tempting move that
+// fails, as the real Coach is told to. The backend records every brief it receives in
 // the coach_calls table.
 import type { Brief, BriefCandidate, BriefGameMove } from '@chess-coach/shared/coach/brief';
 import type { EngineAnswer, EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
@@ -187,13 +187,13 @@ export function templateReply(brief: Brief): CoachRawReply {
       const verdict = sound ? 'a sound choice' : 'not the best idea here';
       text = `What are your options here? You chose ${brief.move?.san ?? 'a move'}, graded ${grade}, which is ${verdict}.${chances(brief)} The Engine's top choice is ${best?.san ?? 'unclear'}.${popular}`;
       if (reply) text += ` Your opponent's main option next is ${reply.san}.`;
-      // The Lesson's key idea, so journeys see the focus reached the Coach (ADR 0012).
+      // The Lesson's key idea, so journeys see the focus reached the Coach.
       const idea = brief.focus?.keyIdea;
       if (idea) text += ` Key idea: ${idea}${/[.!?…]$/.test(idea) ? '' : '.'}`;
       text += grade === 'Best' || grade === 'Good' ? ' Let\'s continue the Lesson.' : ' Try another move.';
       // Arrows for the move and the reply only: an arrow for another move for the Player would stay
       // on the board, and may point at the answer to the Lesson's next decision. The words above
-      // may still name the Engine's top choice (ADR 0012).
+      // may still name the Engine's top choice.
       if (brief.move) add(brief.move, sound ? 'green' : 'red');
       add(reply, 'yellow');
       break;

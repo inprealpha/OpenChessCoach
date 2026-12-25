@@ -1,4 +1,4 @@
-// Asking the Engine (ADR 0010): the Coach may ask the desktop's Engine while it answers a Why Question
+// Asking the Engine: the Coach may ask the desktop's Engine while it answers a Why Question
 // or a Review moment, a few times at most, and the move guard accepts what the
 // Engine's answers gave it and nothing a client sends.
 import { describe, expect, it } from 'vitest';
@@ -6,12 +6,13 @@ import { candidatesFrom } from '@chess-coach/shared/analysis';
 import { playSan } from '@chess-coach/shared/chess';
 import { MAX_ENGINE_QUESTIONS, MAX_REVIEW_MOMENT_QUESTIONS, type EngineAnswer } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRequest } from '@chess-coach/shared/coach/types';
+import { userPrompt } from '../src/coach/prompts.ts';
 import { EngineTool } from '../src/coach/engine-tool.ts';
 import { checkingText, QUESTION_CLEANUP } from '../src/coach/service.ts';
 import type { EngineService } from '../src/engine/service.ts';
 import { TemptingMovesService } from '../src/tempting-moves/service.ts';
 import { AppError } from '../src/errors.ts';
-import { THINK_DEEPER_DEADLINE_MS } from '../src/coach/real.ts';
+import { THINK_DEEPER_DEADLINE_MS } from '../src/coach/deadline.ts';
 import { client, instance, reviewed, rows } from './helpers.ts';
 
 // 1. e4 d5: 2. Nf3?? leaves e4 to dxe4. The Engine's best is exd5, and Black's best reply to it Qxd5.
@@ -147,7 +148,7 @@ describe('Asking the Engine', () => {
     expect(reply.stripped).toBe(2);
   });
 
-  it('can’t be switched on, or given Engine answers, by a client (ADR 0007)', async () => {
+  it('can’t be switched on, or given Engine answers, by a client', async () => {
     const app = await instance();
     const c = await client(app);
     // A Lesson turn never asks the Engine: a client claiming it may, or sending answers of its own, changes nothing.
@@ -238,6 +239,26 @@ describe('Asking the Engine', () => {
     expect(saved.moves).toHaveLength(48);
     expect((await c.request('review.explain', part)).moments[0]!.explanation).not.toBe('');
     expect(rows(app, "SELECT * FROM coach_calls WHERE job = 'review-moment'")).toHaveLength(2);
+  });
+
+  it('knows at a Why Question what the Review has just said about the move', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const { moments, moves } = await c.request('review.start', { gameId: 1 });
+    const [first, other] = moments as [typeof moments[0], typeof moments[0]];
+    const { explanation } = (await c.request('review.explain', { gameId: 1, ply: first!.ply })).moments[0]!;
+    const why = async (m: typeof first) => {
+      await c.request('coach.ask', { job: 'why', fen: m!.fenBefore, moveUci: moves[m!.ply - 1]!.uci, recentMoves: [], gameId: 1, playerSide: 'white', question: 'why was that bad?' });
+      return app.coach.lastBrief!;
+    };
+    expect(explanation).not.toBe('');
+    const brief = await why(first);
+    expect(brief.shown).toBe(explanation);
+    expect(userPrompt(brief)).toContain('has just read "shown"');
+    // Nothing is written about this one yet.
+    const unread = await why(other);
+    expect(unread.shown).toBeUndefined();
+    expect(userPrompt(unread)).not.toContain('"shown"');
   });
 
   it('tells the Player while the Coach asks the Engine, and stops the searches once the Coach is done', async () => {

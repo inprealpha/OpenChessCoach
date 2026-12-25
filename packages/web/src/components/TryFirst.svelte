@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Before a Review explains a game's mistakes, the Player can look for better moves themselves
-  // (ADR 0017); the button that takes them there is in the bar below. Shows once the desktop has found some, and nothing when there are none to try.
+  // Before a Review explains a game's mistakes, the Player can look for better moves themselves;
+  // the button that takes them there is in the bar below. Shows once the desktop has found some, and nothing when there are none to try.
   import { onDestroy } from 'svelte';
   import type { SecondChances } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';

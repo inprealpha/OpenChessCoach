@@ -1,5 +1,5 @@
 // Whether the app's own words about the Player's move in a Second chance say it all, so the Coach
-// needn't be asked (ADR 0009): a mate, or a piece that is simply taken and not taken back.
+// needn't be asked: a mate, or a piece that is simply taken and not taken back.
 import { outcomeOf } from '@chess-coach/shared/chess';
 import { readLine } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';

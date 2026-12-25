@@ -1,5 +1,5 @@
 // Play questions: what a Player wonders about themselves across their games, such as "Do I throw
-// away won games?" (ADR 0020). The answer is counted from their own games and started from how far players
+// away won games?". The answer is counted from their own games and started from how far players
 // really differ, so a gap that luck explains is never told as a trait. No Coach call, and no answer is
 // kept: it is counted again each time, so it can't outlive the games it came from.
 import { GRADE_THRESHOLDS } from './grader.ts';

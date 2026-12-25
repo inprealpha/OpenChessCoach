@@ -1,7 +1,8 @@
-// The real Coach: Claude through the Claude Agent SDK, on the owner's own Claude Code login
-// (ADR 0001). It has no built-in tools, no file access, no MCP servers of its own or from the
+// The real Coach: Claude through the Claude Agent SDK, on the owner's own Claude Code login. Never the
+// Messages API with that login's token: Anthropic's terms don't allow an app to handle it.
+// It has no built-in tools, no file access, no MCP servers of its own or from the
 // claude.ai account's connectors, and no settings from disk. Its only possible tool is the
-// desktop's Engine, as an in-process MCP server (ADR 0010).
+// desktop's Engine, as an in-process MCP server.
 import { createSdkMcpServer, query, tool, type McpServerConfig, type Options, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
 import { MAX_QUESTION_PLIES } from '@chess-coach/shared/coach/engine-tool';
@@ -9,6 +10,7 @@ import { z } from 'zod';
 import { saidInPlay, type CoachJob, type CoachStatus } from '@chess-coach/shared/protocol';
 import { tmpdir } from 'node:os';
 import { checkClaude, findClaude, refusedLogin } from '../claude-check.ts';
+import { THINK_DEEPER_DEADLINE_MS } from './deadline.ts';
 import { extractPartialJsonText, toRawReply } from './parse.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachEngine, type CoachPort, type FalseWords, type ProofCall } from './port.ts';
 import { PROOF_SCHEMA, PROOFREADER, replySchema, systemPromptFor, userPrompt } from './prompts.ts';
@@ -22,16 +24,14 @@ const REPLY_TOOL = 'StructuredOutput';
 /** The tool's full name, the only tool the Coach may call. */
 export const ENGINE_TOOL_NAME = `mcp__${ENGINE_SERVER}__${ENGINE_TOOL}`;
 /**
- * Ceilings far above any normal answer (under 4,000 output tokens and 25 seconds in the off/on
- * comparison, ADR 0010): one answer ran away to 130,000 output tokens over ten minutes, repeating
- * itself until the model's own limit, twice. The output ceiling holds for every Coach call; the
- * deadline for a call with the Engine tool, which also waits on the Engine.
+ * A ceiling far above any normal answer (under 4,000 output tokens and 25 seconds in the off/on
+ * comparison): one answer ran away to 130,000 output tokens over ten minutes, repeating
+ * itself until the model's own limit, twice.
  */
 export const COACH_OUTPUT_TOKENS = 8000;
-export const THINK_DEEPER_DEADLINE_MS = 90_000;
 /**
  * How much Claude thinks before a reply, the level each was measured at. A Player who asks why waits
- * for the answer, and at low effort it is as good and there sooner (ADR 0028). At the highest level,
+ * for the answer, and at low effort it is as good and there sooner. At the highest level,
  * which the owner may export for their own coding, four of four explanations on Haiku were still
  * unfinished at the deadline. During a game the sentence has to be there within seconds.
  */
@@ -101,6 +101,8 @@ export class RealCoach implements CoachPort {
       strictMcpConfig: true,
       settingSources: [],
       persistSession: false,
+      // Without a title Claude Code makes a second request for each call, to name the session.
+      title: 'Coach',
       cwd: tmpdir(),
       env: {
         ...process.env,
@@ -110,6 +112,9 @@ export class RealCoach implements CoachPort {
         CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(COACH_OUTPUT_TOKENS),
         // In the environment, not `effort`: a level the owner exports for their own coding outranks that option.
         CLAUDE_CODE_EFFORT_LEVEL: effort,
+        // Each call is about its own position, so what it stores is hardly ever read again. On a Claude
+        // plan Claude Code would store it for an hour, at 1.6 times the price of five minutes.
+        FORCE_PROMPT_CACHING_5M: '1',
       },
       abortController: abort,
       ...(this.claudePath ? { pathToClaudeCodeExecutable: this.claudePath } : {}),

@@ -2,7 +2,7 @@
 // move swapped (a null move) and the opponent's best move there is the threat. It counts only when
 // it is forcing (a capture, a check or a promotion) and would cost the side to move at least an
 // Inaccuracy's worth of winning chances, by the Grader's thresholds, so a threat is never shown or
-// briefed when it doesn't matter (ADR 0002). The forcing rule is there because a free move is worth
+// briefed when it doesn't matter. The forcing rule is there because a free move is worth
 // more than an Inaccuracy in the opening on its own: from the start position, letting Black play
 // 1...e5 for free costs White 0.14 winning chances, and that is a tempo, not a threat.
 import { isCheck, isValidFen, outcomeOf, turnOf, uciToSan, type Side } from './chess.ts';

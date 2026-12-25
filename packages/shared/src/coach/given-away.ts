@@ -1,4 +1,4 @@
-// Whether a Coach's words give away the move the Player may still find (ADR 0002), after a Lesson move
+// Whether a Coach's words give away the move the Player may still find, after a Lesson move
 // that isn't the Lesson's or after a Blunder in a game. How it was measured, and on what: docs/research/kept-back-words.md.
 import { piecesOf, playUci, turnOf } from '../chess.ts';
 import type { Brief } from './brief.ts';

@@ -2,7 +2,7 @@
   // How an Engine Game ended, on its end-of-game card: the result, then one line with the moves
   // played and the Move Grades that need a look ("12 moves · 1 Mistake, 1 Inaccuracy"), short
   // enough that the card's actions stay in a phone's first screen. It only counts the Move Grades
-  // the game already has (ADR 0002): a move that never got one isn't counted, and nothing is judged
+  // the game already has: a move that never got one isn't counted, and nothing is judged
   // anew. It sits in the status region; the card's actions (Review this game, New game) follow it
   // outside, in EngineGame.svelte.
   import type { MoveGrade } from '@chess-coach/shared/grader';

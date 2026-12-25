@@ -1,4 +1,4 @@
-// The Coach port through the protocol seam (ADR 0002, ADR 0004).
+// The Coach port through the protocol seam.
 import { describe, expect, it } from 'vitest';
 import type { Options, query } from '@anthropic-ai/claude-agent-sdk';
 import type { CoachRequest } from '@chess-coach/shared/coach/types';
@@ -293,7 +293,7 @@ describe('the Coach port', () => {
     await expect(c.request('coach.ask', ask)).rejects.toMatchObject({ code: 'coach-unavailable', message: expect.stringContaining('not logged in') });
   });
 
-  it('builds the brief from the desktop Engine’s facts and ignores any a client sends (ADR 0007)', async () => {
+  it('builds the brief from the desktop Engine’s facts and ignores any a client sends', async () => {
     const app = await instance();
     const c = await client(app);
     const forged = {
@@ -636,6 +636,23 @@ describe('the Coach port', () => {
     expect(sent?.env?.PATH).toBe(process.env.PATH);
   });
 
+  it('pays for nothing beside the answer: no session title, and nothing stored for an hour', async () => {
+    const sent: (Options | undefined)[] = [];
+    const fakeQuery = (({ options }: { options?: Options }) => {
+      sent.push(options);
+      return (async function* () {})();
+    }) as unknown as typeof query;
+    const coach = new RealCoach({ query: fakeQuery });
+    const brief: Brief = { job: 'why', level: 'casual', sideToMove: 'white', fen: START, recentMoves: '', candidates: [], maxWords: 120 };
+    await coach.ask({ job: 'why', model: 'haiku', brief }, () => {});
+    await coach.proofread({ model: 'haiku', prompt: '' }).catch(() => {});
+    expect(sent).toHaveLength(2);
+    for (const options of sent) {
+      expect(options?.title).toBeTruthy();
+      expect(options?.env?.FORCE_PROMPT_CACHING_5M).toBe('1');
+    }
+  });
+
   it('refuses an illegal position or move before calling the Coach', async () => {
     const app = await instance();
     const c = await client(app);
@@ -660,7 +677,7 @@ describe('the Coach port', () => {
     });
     await expect(c.request('coach.ask', { ...whyAsk(), question: 3 as never })).rejects.toMatchObject({ code: 'bad-request' });
     expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(0);
-    // At the limit it goes through whole: the brief keeps every character of it (ADR 0004).
+    // At the limit it goes through whole: the brief keeps every character of it.
     const longest = `Why e4 ${'and not d4 '.repeat(40)}`.slice(0, 300);
     await c.request('coach.ask', { ...whyAsk(), question: longest });
     const [call] = rows<{ brief: string }>(app, 'SELECT brief FROM coach_calls');

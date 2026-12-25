@@ -24,7 +24,7 @@ function engineFiles(): Plugin {
   };
 }
 
-/** Copies the Stockfish WebAssembly builds next to the app (ADR 0003). */
+/** Copies the Stockfish WebAssembly builds next to the app. */
 function stockfish(): Plugin {
   const copy = () => {
     const out = join(import.meta.dirname, 'public', 'engine');

@@ -24,7 +24,7 @@
 #                    same check first.
 # Progress goes to stderr. The last line on stdout is one JSON object:
 #   {"ok":true,"runId":"run-…","port":8790,"coach":"fake","pairPath":"/#pair=CODE","commit":"…","doctor":{"ok":true,"failed":[]}}
-# pairPath holds the pairing code: it goes only to the owner, never anywhere public (ADR 0001). It is
+# pairPath holds the pairing code: it goes only to the owner, never anywhere public. It is
 # there only when ok is true; a failure stops its run and reports only what failed.
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

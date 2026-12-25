@@ -1,4 +1,4 @@
-// Bundled Lesson data (ADR 0005, ADR 0008, ADR 0012). Every position and line comes from open data:
+// Bundled Lesson data. Every position and line comes from open data:
 // Lichess's chess-openings, puzzle and games databases (CC0), or Wikibooks and Wikipedia pages
 // (CC BY-SA 4.0). Explanations are written for OpenChessCoach; a text kept from Wikibooks or
 // Wikipedia carries its credit. Opening Lessons add move popularity by rating band from the Lichess
@@ -15,11 +15,11 @@ export const WIKIBOOKS_LICENCE_URL = 'https://creativecommons.org/licenses/by-sa
 export const LICHESS_LICENCE = 'CC0 1.0';
 export const LICHESS_LICENCE_URL = 'https://creativecommons.org/publicdomain/zero/1.0/';
 
-/** The four tracks of the course (ADR 0012), in the order the Learn screen shows them. */
+/** The four tracks of the course, in the order the Learn screen shows them. */
 export const TRACKS = ['themes', 'endgames', 'openings', 'thinking'] as const;
 export type Track = (typeof TRACKS)[number];
 
-/** The course's levels, easiest first. Advanced is future work (docs/course-outline.md). */
+/** The course's levels, easiest first. Advanced is future work. */
 export const COURSE_LEVELS = ['beginner', 'intermediate'] as const;
 export type CourseLevel = (typeof COURSE_LEVELS)[number];
 
@@ -67,7 +67,7 @@ export interface LessonPart {
   text?: string;
   /** Present when `text` is kept from Wikibooks or Wikipedia. */
   textCredit?: Credit;
-  /** What this position teaches, in one line (ADR 0012). Shown once the part is played, never before. */
+  /** What this position teaches, in one line. Shown once the part is played, never before. */
   keyIdea: string;
   /** Where the position and the line come from. */
   credit: Credit;
@@ -108,10 +108,10 @@ export interface LessonData {
   id: string;
   name: string;
   kind: LessonKind;
-  /** Where the Lesson sits in the course (ADR 0012). */
+  /** Where the Lesson sits in the course. */
   track: Track;
   level: CourseLevel;
-  /** What the Player can do afterwards, in one or two plain sentences (ADR 0012). */
+  /** What the Player can do afterwards, in one or two plain sentences. */
   goal: string;
   /** Ids of the Lessons a Player should know first. Nothing is locked: this only orders the suggestions. */
   priorKnowledge: string[];
@@ -177,7 +177,7 @@ export function decisionAfter(list: readonly Pick<Decision, 'partIndex'>[], step
 }
 
 /**
- * The ADR 0008 Engine check: every move the Player is asked to find is graded Best or Good at
+ * The Engine check: every move the Player is asked to find is graded Best or Good at
  * `depth`, so a Player who plays the book move is never told it was a Mistake. Returns the moves
  * graded worse, and any tempting move that is no Mistake although the Lesson plays another.
  */
@@ -209,7 +209,7 @@ const KIND_TRACKS: Record<LessonKind, readonly Track[]> = {
 };
 
 /**
- * The ADR 0005, 0008 and 0012 check: every line legal, every position credited, every kept text
+ * The data check: every line legal, every position credited, every kept text
  * credited, and the goal, prior knowledge and key ideas in place. Pass `ids` (every Lesson id) to
  * check that the prior knowledge names real Lessons. Returns the problems found.
  */
@@ -275,7 +275,7 @@ function validatePart(lesson: LessonData, part: LessonPart, index: number): stri
   else if (part.keyIdea.length > MAX_KEY_IDEA) problems.push(`${name}: the key idea is longer than ${MAX_KEY_IDEA} characters`);
   else {
     // The screen hides the key idea until the part is played, and the Coach sees it with a Why
-    // Question before then, which must not give the move away (ADR 0012).
+    // Question before then, which must not give the move away.
     // Also written another way: without its capture sign (Nf7 for Nxf7), or castling with zeros (0-0).
     const names = (written: string) => new RegExp(`(?<![\\w-])${written.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(part.keyIdea);
     const named = [...(part.tempting ? [part.tempting.answer] : []), ...part.nodes.filter((n) => n.decision)]
@@ -354,7 +354,7 @@ export function checkPositionCredit(credit: Credit | undefined): boolean {
   );
 }
 
-/** A text the Lessons adapted from Wikibooks or Wikipedia before ADR 0012 (`data/open-texts.json`). */
+/** A text the Lessons adapted from Wikibooks or Wikipedia before all text was written fresh (`data/open-texts.json`). */
 export interface OpenText {
   url: string;
   text: string;
@@ -379,7 +379,7 @@ function wordRuns(text: string): Set<string> {
 }
 
 /**
- * The ADR 0012 credit check: a Lesson text without a credit must not keep wording from the earlier
+ * The credit check: a Lesson text without a credit must not keep wording from the earlier
  * Wikibooks and Wikipedia texts. Returns a problem for each uncredited text that shares a run of
  * words with one of them.
  */

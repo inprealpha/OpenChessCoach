@@ -24,13 +24,13 @@ export interface Entry {
   checked?: { fen: string; lines: CheckedLine[] };
   /** While it streams: what the Coach is doing meanwhile, such as asking the Engine. */
   status?: string;
-  /** A way of being taught the Player asked for in this message, to keep if they say yes (ADR 0031), and what came of it. */
+  /** A way of being taught the Player asked for in this message, to keep if they say yes, and what came of it. */
   wish?: { text: string; state: 'asked' | 'saving' | 'kept' | 'failed'; error?: string };
   /** Put away: the Coach panel folds it behind "Earlier". */
   putAway?: boolean;
 }
 
-/** What a Why Question on a screen is about: a move or a position, which the desktop's Engine works out the facts for (ADR 0007). */
+/** What a Why Question on a screen is about: a move or a position, which the desktop's Engine works out the facts for. */
 export interface WhyAsk extends Omit<CoachRequest, 'job' | 'question'> {
   /** What the Coach panel shows the Player asked, when they typed nothing. */
   label: string;
@@ -174,7 +174,7 @@ export class CoachThread {
   }
 
   /**
-   * Asks the Coach. The desktop's Engine works out the facts from the position and move (ADR 0007).
+   * Asks the Coach. The desktop's Engine works out the facts from the position and move.
    * If the call fails, the Player's words are taken back out of the conversation: they were never
    * answered, and the error shows in their place. When the desktop couldn't be reached they stay with
    * that error until it is back. The desktop sends an answer sentence by sentence, each checked first:

@@ -1,4 +1,4 @@
-// Feature map: Your rating, in the Player Profile (ADR 0025).
+// Feature map: Your rating, in the Player Profile.
 import type { Page } from '@playwright/test';
 import { expect, test, type AppFixture } from '../fixtures/app.ts';
 import { updateProfile } from '../../packages/backend/src/profile.ts';

@@ -1,4 +1,4 @@
-# Labels a PR for the reviews it needs (ADR 0006), from lists read off the base branch so
+# Labels a PR for the reviews it needs, from lists read off the base branch so
 # a PR can't exempt itself by editing them:
 #   protected-path  touches a path in .github/protected-paths.txt: the owner reviews it before merging
 #   touches-coach   touches a path in .github/coach-paths.txt: worth a real-Coach check before a
@@ -7,8 +7,8 @@
 #   no-testing-record  the PR description doesn't say how it was made, how it was tested and what wasn't
 #   no-spec         the PR description closes no issue, so there is nothing agreed to prove
 #   unproven        the PR description's "Done means" section has a check that isn't ticked
-#                   (all four from scripts/pr-description.ts; an agent never merges a PR with one, ADR 0014)
-# It posts no "real Coach" status: that appears only when someone runs the check (ADR 0015).
+#                   (all four from scripts/pr-description.ts, an agent never merges a PR with one)
+# It posts no "real Coach" status: that appears only when someone runs the check.
 # pull_request_target, so a PR from a fork gets its labels too: the job runs the base
 # branch's workflow and code with a token that can write them, and never checks out the PR's code.
 # Keep it that way: only the PR's file list and description, read through the API, come from the PR.

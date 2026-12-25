@@ -1,12 +1,12 @@
-// The real-Coach check (ADR 0006). It needs a Coach login (ADR 0001), so it runs on a
-// machine that has one and never in CI (ADR 0015). It starts a verify-mode instance with the real Coach in place of the fake one, makes one call of every Coach
+// The real-Coach check. It needs a Coach login, so it runs on a
+// machine that has one and never in CI. It starts a verify-mode instance with the real Coach in place of the fake one, makes one call of every Coach
 // job through the protocol (a Review's overview and key moments through a Review of the seeded game),
-// and Lesson calls that carry a Lesson's focus as the Lesson screen sends them (ADR 0012: a Lesson
+// and Lesson calls that carry a Lesson's focus as the Lesson screen sends them (a Lesson
 // turn in an opening and in a Theme, and a Lesson turn on a move that isn't the Lesson's). It checks only structure, so the verdict doesn't flip when the Coach
 // words something differently:
-//   - every move a reply shows is legal and came from the Engine (the move guard, ADR 0002), the
+//   - every move a reply shows is legal and came from the Engine (the move guard), the
 //     briefed threat included, where the guard plays it, and the Engine's
-//     answers to the Coach's questions (ADR 0010);
+//     answers to the Coach's questions;
 //   - every piece move named in the text appears in the brief or those answers, so it came from
 //     the Engine, the game or the bundled Lesson notes;
 //   - a Lesson turn on a move that isn't the Lesson's neither names nor shows the Lesson's move;
@@ -152,7 +152,7 @@ export class RecordingCoach implements CoachPort {
   }
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
-    // What the app looked at first counts as an answer too (ADR 0028).
+    // What the app looked at first counts as an answer too.
     const answers: EngineAnswer[] = call.looked ? (JSON.parse(call.looked) as EngineAnswer[]) : [];
     const engine = call.engine && recordAnswers(call.engine, answers);
     const raw = await this.inner.ask({ ...call, model: this.model, ...(engine ? { engine } : {}) }, onText);
@@ -186,7 +186,7 @@ const ITALIAN_AFTER_ND4 = 'r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w 
 
 /**
  * One call of every Coach job, the way the web app makes them: the position and the move only.
- * The instance's own Engine works out the facts (ADR 0007).
+ * The instance's own Engine works out the facts.
  */
 async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]> {
   const out: Received[] = [];
@@ -223,7 +223,7 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
   });
 
   // Lesson turns, each with its Lesson's learning goal and the part's key idea, as every Coach call
-  // in a Lesson carries them (ADR 0012). First the Italian Game's 3.Bc4, with its bundled notes.
+  // in a Lesson carries them. First the Italian Game's 3.Bc4, with its bundled notes.
   const readLesson = (id: string) => JSON.parse(readFileSync(new URL(`data/lessons/${id}.json`, root), 'utf8')) as LessonData;
   const focusOf = (lesson: LessonData, part: LessonPart | undefined) => ({ lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part?.keyIdea ?? '' });
   /** A part's first decision, and the moves played before it from the part's position, as the Lesson screen sends them. */
@@ -293,7 +293,7 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
     out.push({ job: 'review-moment', reply: { text: m.explanation, arrows: [], highlights: [], stripped: 0, model: '', engineQuestions: 0 } });
   }
 
-  // Asking the Engine (ADR 0010): a Why Question the brief alone doesn't settle, so the Coach may ask the Engine.
+  // Asking the Engine: a Why Question the brief alone doesn't settle, so the Coach may ask the Engine.
   out.push({
     job: 'why',
     reply: await client.request('coach.ask', {

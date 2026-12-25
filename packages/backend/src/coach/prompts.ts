@@ -1,5 +1,5 @@
 // The Coach's instructions, in words a person can read once and follow. Changing this file touches
-// the Coach, so the PR needs the real-Coach check (ADR 0006).
+// the Coach, so the PR needs the real-Coach check.
 import { otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { isSoundGrade } from '@chess-coach/shared/grader';
@@ -79,7 +79,10 @@ const FOLLOW_UP = `This is a follow-up. Answer the Player's new question directl
 "summary" is the conversation so far, with the move each answer was about, and "move" is the one on the board now. If the Player comes back to an earlier answer, say what it said and which move it was about, even if the brief no longer covers it.
 "My other move" is one they played or named themselves, not one that only you or the brief named.`;
 
-/** The Player said how they want to be taught (ADR 0031). */
+/** A Why Question at a key moment of a Review, under what the Review says about it. */
+const ALREADY_READ = `The Player has just read "shown" about this move. Don't say it again, in other words either. If they only ask why, add the one thing it leaves out, such as what happens next in the line. If it leaves nothing out, say in one short sentence that this is the whole reason.`;
+
+/** The Player said how they want to be taught. */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.
 - If they want something more, such as the plan, add a sentence for it.
 - If they want it short, write 30 words in all: what the reply takes, and the better move.
@@ -95,12 +98,12 @@ const noticesWish = (brief: Brief): boolean => brief.job === 'why' && Boolean(br
 const NOTICE_WISH = `Last, look at "question" once more. If any part of it says how the Player wants to be taught or answered, such as "shorter please", "show the lines", "best move first" or "compare me with others", copy that part into "wish", in their words. If they also say that it is only for now, such as "just this once" or "explain this one", copy those words into "onlyNow".
 "wish" is null when they only ask about this position ("what's my plan here?", "what happens after Nd4?"), or when "wishes" already says it.`;
 
-/** The Coach may ask the Engine itself, when it wants to (ADR 0010). Pushier words made it ask more and not explain better. */
+/** The Coach may ask the Engine itself, when it wants to. Pushier words made it ask more and not explain better. */
 export function engineToolPrompt(maxQuestions: number): string {
   return `You also have Stockfish, a strong chess engine, as the tool ask_engine. Whether you use it is up to you, at most ${maxQuestions} times. The answers read like the brief, and you may use their moves and facts in the same way.`;
 }
 
-/** What the app has already asked the Engine for this question (ADR 0028). */
+/** What the app has already asked the Engine for this question. */
 const LOOKED = `After the brief comes "looked": one or two positions after it that matter for this question, checked by the engine. Read them like the brief.`;
 const LIKELY = `"likely" is what people at this level mostly play there. Say "most people here play", without a percentage. It doesn't mean the move is good.`;
 
@@ -129,7 +132,7 @@ function whoseTurn({ job, question, move, replies, playerSide, ownGame, sideToMo
 
 /**
  * In play the Coach reads the Engine's lines and nothing else: with the whole brief
- * its sentence missed the point three times as often (ADR 0009).
+ * its sentence missed the point three times as often.
  */
 function linesOf({ fen, playerSide, rating, move, replies = [], candidates }: Brief): string {
   const line = (c: { san: string; line: string }) => `${c.san} ${c.line}`.trim();
@@ -148,6 +151,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
     job,
     otherMove && KEEP_BACK,
     brief.ownGame === false && NOT_THEIR_GAME,
+    brief.job === 'why' && brief.shown && ALREADY_READ,
     brief.wishes && WISHES,
     whoseTurn(brief),
     `Brief:\n${JSON.stringify(brief)}`,
@@ -156,7 +160,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
   ].filter(Boolean).join('\n\n');
 }
 
-/** Who reads a key moment's explanation again before the Player does (ADR 0036). */
+/** Who reads a key moment's explanation again before the Player does. */
 export const PROOFREADER = 'You check what a chess coach is about to tell a player.';
 
 /** The second reading: Stockfish's facts, what it answers to the moves the text names, and the text. */
@@ -201,7 +205,7 @@ export const PROOF_SCHEMA = {
   },
 } as const;
 
-/** JSON schema for the structured part of every reply. There is no field for an evaluation (ADR 0002). */
+/** JSON schema for the structured part of every reply. There is no field for an evaluation. */
 const REPLY_SCHEMA = {
   type: 'object',
   additionalProperties: false,

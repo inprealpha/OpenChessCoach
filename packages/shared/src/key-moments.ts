@@ -1,4 +1,4 @@
-// Picks the key moments of a graded game for a Review, at most five (ADR 0004), and the moves that
+// Picks the key moments of a graded game for a Review, at most five, and the moves that
 // stood out on both sides for the Review's overview.
 import type { GradedMove } from './analysis.ts';
 import { isQueenOrRookEnding, outcomeOf, playUci, type Side } from './chess.ts';
@@ -10,7 +10,7 @@ export const MAX_KEY_MOMENTS = 5;
 /** Winning chances beyond this mean the game was already decided. */
 export const DECIDED = 0.9;
 
-/** Up to three sound alternatives, best first. A high rank alone needn't mean a good move (ADR 0002). */
+/** Up to three sound alternatives, best first. A high rank alone needn't mean a good move. */
 export function betterOptions(move: GradedMove): KeyMoment['betterOptions'] {
   const best = move.candidates[0];
   if (!best) return [];
@@ -51,7 +51,7 @@ export function pickKeyMoments(moves: readonly GradedMove[], playerSide: Side): 
     .sort((a, b) => a.ply - b.ply);
 }
 
-/** The most standout moves a Review's overview is told about (ADR 0004). */
+/** The most standout moves a Review's overview is told about. */
 export const MAX_STANDOUTS = 8;
 
 /** A move that stood out in a game, and why: a Mistake or Blunder, or the only good move. */
@@ -84,7 +84,7 @@ function isRecapture(move: GradedMove, previous: GradedMove | undefined): boolea
 }
 
 /**
- * The moves that stood out on both sides, from the Engine's facts alone (ADR 0002): every Mistake
+ * The moves that stood out on both sides, from the Engine's facts alone: every Mistake
  * and Blunder, and every Best move where every other move the Engine listed was much worse (a
  * Mistake's worth of winning chance or more), skipping recaptures and moves played once the game
  * was decided, and the moves at `except` (the key moments, which a Review already lists). At most

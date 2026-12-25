@@ -1,4 +1,4 @@
-// Which Lesson the app suggests next (ADR 0012): nothing is locked, the suggestion only orders what
+// Which Lesson the app suggests next: nothing is locked, the suggestion only orders what
 // to do first. Each rule of suggestNext, on a small made-up catalogue in course order.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

@@ -1,4 +1,4 @@
-// The service that receives days of use from Players who agreed to share them (ADR 0029), as a
+// The service that receives days of use from Players who agreed to share them, as a
 // Cloudflare Worker with a D1 database. It keeps what `readDay` lets through and nothing about the
 // request, such as the address it came from. The owner opens the same address in a browser to read it.
 import { isUsageId, readDay, type DayOfUse } from '@chess-coach/shared/usage';

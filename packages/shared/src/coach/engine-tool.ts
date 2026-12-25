@@ -1,7 +1,7 @@
-// The Engine as a tool the Coach may ask while it answers (ADR 0010). The Coach names a position by
+// The Engine as a tool the Coach may ask while it answers. The Coach names a position by
 // a line of moves from its brief's position, and optionally one move there; the desktop's Engine
 // answers with what a brief would say about them: Move Grades, lines and the explainability layer's
-// facts, so the Coach still never works the chess out itself (ADR 0002, ADR 0009). This file turns the Engine's lines into that answer.
+// facts, so the Coach still never works the chess out itself. This file turns the Engine's lines into that answer.
 import type { Candidate } from '../analysis.ts';
 import { legalMoves, moveLabel, outcomeOf, piecesOf, playSan, playUci, SIDE_NAMES, sansIn, turnOf, type PlayedMove, type Side } from '../chess.ts';
 import type { CoachJob } from '../protocol.ts';
@@ -10,7 +10,10 @@ import { briefCandidates, explained, type BriefCandidate, type Facts } from './b
 import { readLine } from './explain.ts';
 import type { CoachAsk } from './types.ts';
 
-/** The Coach jobs that may ask the Engine, on every model. Why not the others: ADR 0010. */
+/**
+ * The Coach jobs that may ask the Engine, on every model. In a Lesson turn it told the Player their own
+ * next move more often and explained no better. When a game stops at a Blunder it was asked once in 45.
+ */
 export const ENGINE_TOOL_JOBS: readonly CoachJob[] = ['why', 'review-moment'];
 /** How many questions one Coach answer may ask the Engine. A question past it is refused, and the Coach answers. */
 export const MAX_ENGINE_QUESTIONS = 3;
@@ -63,7 +66,7 @@ interface BoardFacts {
   over?: string;
 }
 
-/** A move Maia-3 expects from players at the level of the side to move, which the Engine then graded (ADR 0011). */
+/** A move Maia-3 expects from players at the level of the side to move, which the Engine then graded. */
 export type LikelyMove = BriefCandidate & {
   /** How many players in a hundred would choose it. */
   percent: number;
@@ -278,7 +281,7 @@ function lineNamed(fen: string, question: string): string[] {
 /**
  * The first thing to ask the Engine for a Player's question, by plain code: the line of moves the
  * question names, from the brief's position or from after the move it is about. The Coach reads
- * the answer before it decides whether to ask more (ADR 0028). Undefined when the question names
+ * the answer before it decides whether to ask more. Undefined when the question names
  * no move, only the move the brief already explains, or one either side could mean.
  */
 export function firstLook(fen: string, question: string, moveUci?: string, playerSide?: Side): EngineQuestion | undefined {
@@ -294,7 +297,7 @@ export function firstLook(fen: string, question: string, moveUci?: string, playe
 
 /**
  * What the app asks the Engine before the Coach answers a Why Question, so that the Coach seldom has
- * to ask, and the Player waits for one turn of it and not two (ADR 0028): the line the question
+ * to ask, and the Player waits for one turn of it and not two: the line the question
  * names, or else what the best reply to the move leads to, and what the better move leads to. A
  * follow-up is most often about what was said, so there only a named line.
  */

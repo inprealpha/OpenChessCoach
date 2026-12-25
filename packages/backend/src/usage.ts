@@ -1,5 +1,5 @@
-// Sends how a day went, in numbers, to the people who make the app, for a Player who said yes
-// (ADR 0029). Nothing is sent before that, and nothing at all while the app has no address to send to.
+// Sends how a day went, in numbers, to the people who make the app, for a Player who said yes.
+// Nothing is sent before that, and nothing at all while the app has no address to send to.
 import { randomUUID } from 'node:crypto';
 import type { CoachSelection } from '@chess-coach/shared/protocol';
 import { practiceDay } from '@chess-coach/shared/second-chance';

@@ -36,7 +36,7 @@
   import { RAN_OUT_WINNING, ranOutWinning } from '@chess-coach/shared/overview';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
-  import { nextMoment, OVERVIEW } from '../lib/coach-parts.ts';
+  import { nextMoment, openingMoment, OVERVIEW } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
   import { heldMovesStore } from '../lib/held-moves.svelte.ts';
   import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
@@ -101,6 +101,8 @@
   const through = $derived(!current && win ? win.ply - 1 : undefined);
   const moment = $derived(review.moments.find((m) => m.ply === current));
   const ownMoments = $derived(reviewingOwnSide ? review.moments.map((m) => m.ply).filter((ply) => review.moves[ply - 1]?.side === side) : []);
+  /** The Review opens on it, wherever it stands in the count. */
+  const worst = $derived(review.moments.length > 1 && moment?.ply === openingMoment(review)?.ply);
   const index = $derived(review.moments.findIndex((m) => m.ply === current));
   const prev = $derived(review.moments.findLast((m) => m.ply < current));
   const next = $derived(nextMoment(review.moments, current, opened) ?? (current ? undefined : review.moments[0]));
@@ -118,7 +120,7 @@
   // the Engine's lines show.
   const points = $derived(movePointsStore.of(review, current));
   const explained = $derived(focus && explainMove(review.moves, current, points));
-  // The checked reason is there at once. The Coach's words say the same and more, so they take its place (ADR 0021).
+  // The checked reason is there at once. The Coach's words say the same and more, so they take its place.
   const reason = $derived(moment?.explanation || explained?.fails || undefined);
   /** The mistake most players at this level make too. Known once all of the Player's own key moments have been looked at. */
   const commonest = $derived.by(() => {
@@ -127,21 +129,21 @@
     return all.every((m) => m.known) ? all.reduce<typeof all[number] | undefined>((most, m) => (m.common > (most?.common ?? 0) ? m : most), undefined) : undefined;
   });
   /**
-   * One line more, at most, beside why the move failed and what was better (ADR 0030). A second kind
+   * One line more, at most, beside why the move failed and what was better. A second kind
    * of line goes after this one, for where it says nothing, and not beside it.
    */
   const more = $derived(commonest?.ply === current ? wentWrongToo(commonest.common) : undefined);
   $effect(() => {
     if (!own && api.state === 'online') void movePointsStore.ask(review, [...(explained ? [current] : []), ...ownMoments]);
   });
-  /** Asked once a game, on one of the Player's own sound moves (ADR 0026). */
+  /** Asked once a game, on one of the Player's own sound moves. */
   const testing = $derived(reviewingOwnSide ? testingMovesStore.of(review) : undefined);
   $effect(() => {
     if (!reviewingOwnSide || starting || !review.createdAt || api.state !== 'online') return;
     void testingMovesStore.ask(review);
     void heldMovesStore.ask(review);
   });
-  /** Said once a game, about the hardest move the Player got right (ADR 0027). */
+  /** Said once a game, about the hardest move the Player got right. */
   const held = $derived(reviewingOwnSide ? heldMovesStore.of(review) : undefined);
   const praise = $derived(held?.ply === current && !reason ? {
     usual: `${goWrongWhereHeld(held.danger)}, most often with ${held.trap.move.san}.`,
@@ -752,7 +754,7 @@
         <div class="moments" role="group" aria-label="Key moments">
           {@render walk('prev')}
           <span>
-            {index >= 0 ? 'Moment' : 'Moments'}
+            {worst ? 'Worst' : index >= 0 ? 'Moment' : 'Moments'}
             <b>{index >= 0 ? `${index + 1} / ${review.moments.length}` : review.moments.length}</b>
           </span>
           {@render walk('next')}
@@ -867,7 +869,7 @@
     <div class="commentary" class:desktop={!phone}>
       {#if !phone}
         <header class="subject">
-          <h2>{own ? trialTitle : waiting ? 'Review' : summarising ? 'Game summary' : moment ? 'Key moment' : 'Move review'}</h2>
+          <h2>{own ? trialTitle : waiting ? 'Review' : summarising ? 'Game summary' : worst ? 'Worst moment' : moment ? 'Key moment' : 'Move review'}</h2>
           {#if own && path.moves[0]}
             <span>from move {moveNumberOf(path.moves[0].fenBefore)}</span>
           {:else if !own}

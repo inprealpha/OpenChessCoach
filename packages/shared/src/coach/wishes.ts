@@ -1,4 +1,4 @@
-// How the Player asked to be taught, in their own words (ADR 0031). The Coach may notice such a wish in
+// How the Player asked to be taught, in their own words. The Coach may notice such a wish in
 // a message; only the Player's yes, or their own typing in Settings, keeps it.
 import type { CoachJob } from '../protocol.ts';
 

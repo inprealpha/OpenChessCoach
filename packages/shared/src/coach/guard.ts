@@ -1,6 +1,6 @@
-// The Coach move guard (ADR 0002): before a Coach reply reaches any client, every arrow is checked
+// The Coach move guard: before a Coach reply reaches any client, every arrow is checked
 // against the Engine's candidates in that call's brief, and the answers the desktop's Engine gave
-// the Coach's questions in that call (ADR 0010). Anything else is stripped. A Lesson's words don't
+// the Coach's questions in that call. Anything else is stripped. A Lesson's words don't
 // give away the move the Player may still find (`givenAway`).
 import { playUci, positionKey } from '../chess.ts';
 import { saidInPlay } from '../protocol.ts';
@@ -42,7 +42,7 @@ export function allowedMoves(brief: Brief): Set<string> {
 /**
  * The moves the Engine's answers to the Coach's questions gave it that are played on the board the
  * Player sees: the brief's position, or after the move. Only those may be drawn. Only the backend's
- * own tool fills `answered`, never a client (ADR 0007), and a line the Coach asked about is its
+ * own tool fills `answered`, never a client, and a line the Coach asked about is its
  * question, not an answer: its moves aren't in it.
  */
 export function answeredMoves(brief: Brief, answered: readonly EngineMove[]): Set<string> {
@@ -98,7 +98,7 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
     : [...new Set(raw.highlights)].filter((s) => SQUARE.test(s) && !arrows.some((a) => a.to === s)).slice(0, MAX_HIGHLIGHTS);
 
   // An unlisted arrow is stripped above and the words stay: most often they follow the
-  // Engine's own line. A Lesson's words are replaced when they give away what the Player may still find (ADR 0002).
+  // Engine's own line. A Lesson's words are replaced when they give away what the Player may still find.
   const leak = kept.length ? givenAway(raw.text, brief, kept) : undefined;
   if (leak) stripped.push(`text gives ${leak} away, which the Player may still find`);
   // In play the app has words of its own to put there.

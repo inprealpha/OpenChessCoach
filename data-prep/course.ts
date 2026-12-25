@@ -1,6 +1,6 @@
-// The course order (ADR 0012): every Lesson id, in the order the app suggests them. The Learn
-// screen groups them by track and level and keeps this order inside each group. The plan behind it,
-// with each Lesson's learning goal and prior knowledge, is docs/course-outline.md.
+// The course order: every Lesson id, in the order the app suggests them. The Learn
+// screen groups them by track and level and keeps this order inside each group. It mixes the tracks,
+// so no two Lessons in a row are of one kind for long, and each comes after its prior knowledge.
 export const COURSE: string[] = [
   'attack-and-defend',
   'check',

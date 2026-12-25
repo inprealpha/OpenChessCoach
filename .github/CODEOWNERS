@@ -1,10 +1,8 @@
 # Generated from .github/protected-paths.txt by scripts/protected-paths.ts. Do not edit by hand.
 # GitHub cannot enforce these yet: agents open PRs under the owner's own account.
-/docs/adr/ @inprealpha
 /CONTEXT.md @inprealpha
 /AGENTS.md @inprealpha
 /CLAUDE.md @inprealpha
-/docs/agents/ @inprealpha
 /packages/backend/src/pairing.ts @inprealpha
 /packages/backend/src/server.ts @inprealpha
 /packages/backend/src/tunnel.ts @inprealpha
@@ -18,7 +16,6 @@
 /data/lesson-stats.json @inprealpha
 /data/puzzles.json @inprealpha
 /data/theme-puzzles.json @inprealpha
-/docs/course-outline.md @inprealpha
 /data-prep/ @inprealpha
 /.github/ @inprealpha
 /scripts/protected-paths.ts @inprealpha

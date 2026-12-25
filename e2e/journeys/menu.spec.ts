@@ -326,7 +326,7 @@ test('Settings and the Player Profile open from the icons in the top right of ev
   }
 });
 
-test('Settings offer the source code, as the AGPL of the Maia-3 model asks (ADR 0011)', async ({ paired, app }) => {
+test('Settings offer the source code, as the AGPL of the Maia-3 model asks', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/settings`);
   const about = paired.getByRole('region', { name: 'About' });
   await expect(about.getByRole('link', { name: 'Source code' })).toHaveAttribute('href', 'https://github.com/inprealpha/OpenChessCoach');
@@ -343,7 +343,7 @@ test.describe('on a phone', () => {
     for (const name of THINGS_TO_DO.slice(1)) {
       await expect(choice(paired, name)).toBeInViewport({ ratio: 1 });
     }
-    for (const description of ['Find the move in a real game.', 'Play the Engine at your level.', '1 game to go over.']) {
+    for (const description of ['Find the move in a real game.', 'Play the Engine at your level.', '1 game so far.']) {
       await expect(menu(paired).getByText(description, { exact: true })).toBeInViewport({ ratio: 1 });
     }
     const importMore = menu(paired).getByRole('link', { name: 'Import more' });

@@ -1,4 +1,4 @@
-// Other people's positions in Second chances (ADR 0016): new boards to look for danger on, near the
+// Other people's positions in Second chances: new boards to look for danger on, near the
 // Player's level, half with a trap and half without. They come graded by the desktop's Engine
 // (data-prep/new-positions.ts), never count as the Player's mistakes, and are asked once.
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';

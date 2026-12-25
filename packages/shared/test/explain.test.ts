@@ -1,5 +1,5 @@
 // Golden tests of the explainability layer on real Lichess positions: each fact the Coach is given
-// must be true on the board and confirmed by the line, because the Coach repeats it (ADR 0002).
+// must be true on the board and confirmed by the line, because the Coach repeats it.
 // The lines are the Lichess puzzles' own solutions, so no Engine runs here.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

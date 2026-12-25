@@ -1,8 +1,8 @@
 <script lang="ts">
-  // Second chances (ADR 0016): positions where the Player went wrong in their own games, one at a time.
+  // Second chances: positions where the Player went wrong in their own games, one at a time.
   // The board never says what was played there until the Player asks or finds something better. A move
   // that fails shows the reply that refutes it, and the position comes back another day. Before the
-  // verdict, on any move, the Player plays the opponent's best answer (ADR 0022). Away from the
+  // verdict, on any move, the Player plays the opponent's best answer. Away from the
   // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts). Why the
   // Player's own move works or fails, the Coach says when it is there in time, and otherwise the app.
   import { onDestroy, tick } from 'svelte';
@@ -35,7 +35,7 @@
   import { whyItFails } from '../score/explain-move.ts';
   import { ownMove, whatWasExpected, whyRight } from '../score/reasons.ts';
 
-  /** Only this game's positions, the costliest first, before its Review explains them (ADR 0017). */
+  /** Only this game's positions, the costliest first, before its Review explains them. */
   let { gameId, first }: {
     gameId?: number;
     /** The position the menu showed: it opens, whatever the desktop has found since. */
@@ -139,6 +139,8 @@
    */
   const idea = $derived.by(() => {
     if (status !== 'over' || !solution || !api.coachReady || coach.entries.length || variation.active) return undefined;
+    // Found after a wrong try: the screen is about the move that works, and so is the Ask box.
+    if (failed && answer?.sound) return undefined;
     const theirs = failed ?? (solution.held || others ? undefined : solution.game);
     const at = line.moves[root];
     return theirs && line.cursor === root + 1 && (at?.uci === theirs.move.uci || at?.uci === (answer?.move?.uci ?? solution.best[0])) ? theirs : undefined;
@@ -347,7 +349,7 @@
   /** How long the Player waits for the Coach's sentence before the app says its own. */
   const COACH_MS = 6000;
 
-  /** Has the Coach say why the Player's own move works or fails (ADR 0009). What has been read is never replaced. */
+  /** Has the Coach say why the Player's own move works or fails. What has been read is never replaced. */
   async function askWhy(about: SecondChanceAnswer): Promise<void> {
     coachs = { waiting: false };
     const { move } = about;
@@ -482,7 +484,7 @@
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
                 <!-- Why the Player's move works comes first: on a phone the rest is a scroll away. -->
                 {#if own}<p>{@render whyOwn(told(own))}</p>{/if}
-                {#if best && ((!own && (coachs.waiting || coachs.words)) || !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds))}<p>{#if own}<b class="san">{bestLine[0]?.san}</b> {told(best)}{:else if answer?.sound}{@render whyOwn(told(best))}{:else}{told(best)}{/if}</p>{/if}
+                {#if best && ((!own && (coachs.waiting || coachs.words)) || !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds))}{@const san = bestLine[0]!.san}{@const words = told(best)}<p>{#if own}<b class="san">{san}</b>{words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}{:else if answer?.sound}{@render whyOwn(words)}{:else}{words}{/if}</p>{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
                   <p>{#if others}{:else if answer?.repeated}You played it in the game too.{:else}You played {solution.game.move.san} in the game, which works{answer?.sound ? ' too' : ''}.{/if}

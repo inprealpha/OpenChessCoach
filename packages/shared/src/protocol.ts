@@ -181,13 +181,13 @@ export interface SecondChance {
   games: number;
   /** Earlier days on which the Player tried it. */
   tried: number;
-  /** After a move, whichever it is, the Player also plays the opponent's best answer (ADR 0022). */
+  /** After a move, whichever it is, the Player also plays the opponent's best answer. */
   asksReply: boolean;
   /** From other people's games, for players of about this rating; `gameId` is 0 and there is no opponent. */
   level?: number;
 }
 
-/** What the Player did in a second chance before they heard the verdict, stored as it happened (ADR 0022). */
+/** What the Player did in a second chance before they heard the verdict, stored as it happened. */
 export interface Look {
   /** What they played as the opponent's best answer, in UCI. */
   reply: string;
@@ -304,21 +304,21 @@ export interface KeptChances {
 
 /**
  * The longest Why Question (or typed Lesson answer) the desktop accepts, in characters. It fits the
- * brief whole: the brief keeps up to 400 characters of a question inside its budget (ADR 0004).
+ * brief whole: the brief keeps up to 400 characters of a question inside its budget.
  */
 export const MAX_QUESTION_LENGTH = 300;
 
 /** The Coach jobs a client may ask for. */
 export type ClientJob = 'review-moment' | 'why' | 'lesson-turn' | 'live-coaching' | 'second-chance';
 export const CLIENT_JOBS: readonly ClientJob[] = ['review-moment', 'why', 'lesson-turn', 'live-coaching', 'second-chance'];
-/** One sentence about the move just played, which the Player waits for: from the Engine's lines alone, on Opus only (ADR 0009). */
+/** One sentence about the move just played, which the Player waits for: from the Engine's lines alone, on Opus only. */
 export const saidInPlay = (job: CoachJob): boolean => job === 'live-coaching' || job === 'second-chance';
 /**
  * Every Coach job. A Review's overview is the desktop's own: no client asks for it.
  */
 export type CoachJob = ClientJob | 'review-overview';
 
-/** One choice that sets the Claude model of every Coach job, and whether the Coach may ask the Engine (ADR 0010). */
+/** One choice that sets the Claude model of every Coach job, and whether the Coach may ask the Engine. */
 export type CoachQuality = 'thrifty' | 'balanced' | 'best';
 export const COACH_QUALITIES: readonly CoachQuality[] = ['thrifty', 'balanced', 'best'];
 
@@ -346,7 +346,7 @@ export interface Settings {
   quality: CoachQuality;
   liveCoachingDefault: boolean;
   tunnelEnabled: boolean;
-  /** How the Player asked the Coach to teach them, in their own words, oldest first (ADR 0031). */
+  /** How the Player asked the Coach to teach them, in their own words, oldest first. */
   wishes: string[];
 }
 
@@ -363,7 +363,7 @@ export interface CoachStatus {
   retryable?: boolean;
   /** Plain-language reason when the Coach can't be used. */
   reason?: string;
-  /** Below a Lesson's note this Coach says something false too often, so it speaks there only when asked (ADR 0012). */
+  /** Below a Lesson's note this Coach says something false too often, so it speaks there only when asked. */
   quiet?: boolean;
 }
 
@@ -426,7 +426,7 @@ export interface EngineGameRecord {
   termination: string;
   startedAt: string;
   finishedAt: string;
-  /** The Blunders after which the Player was asked for the opponent's best answer (ADR 0024), and every move taken back. */
+  /** The Blunders after which the Player was asked for the opponent's best answer, and every move taken back. */
   looks?: BlunderLook[];
 }
 
@@ -496,10 +496,10 @@ export interface RequestMap {
     res: PlayerProfile;
   };
 
-  /** A question a Player asks about their own play, answered from the games they have now (ADR 0020). */
+  /** A question a Player asks about their own play, answered from the games they have now. */
   'play.answer': { req: { topic: PlayTopic }; res: PlayQuestionAnswer };
 
-  /** Whether the Player is getting better, by their own ratings, the one to show first first (ADR 0025). `fetching`: their games of the past year are on their way. */
+  /** Whether the Player is getting better, by their own ratings, the one to show first first. `fetching`: their games of the past year are on their way. */
   'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };
 
   'games.importPgn': {
@@ -552,12 +552,12 @@ export interface RequestMap {
 
   /**
    * Grades every move on the desktop's Engine (sending progress), picks the key moments and saves the
-   * Review (ADR 0007). It asks the Coach nothing.
+   * Review. It asks the Coach nothing.
    */
   'review.start': { req: { gameId: number }; res: Review };
   /**
-   * The Coach's words on the key moment at `ply`, or its overview of the whole game without one
-   * (ADR 0021). Words already saved come back with no Coach call.
+   * The Coach's words on the key moment at `ply`, or its overview of the whole game without one.
+   * Words already saved come back with no Coach call.
    */
   'review.explain': { req: { gameId: number; ply?: number }; res: ReviewWords };
   /** The saved Review, if any; `beingMade` when the desktop is making it right now, for whichever request asked. */
@@ -566,13 +566,13 @@ export interface RequestMap {
   'review.points': { req: { gameId: number; ply: number }; res: MovePoints & { common?: number } };
   /**
    * Of the sound moves the Player could choose from at one point of the game, the one that is hardest
-   * to answer (ADR 0026). Worked out once, after the Review has opened; null when the game has none,
+   * to answer. Worked out once, after the Review has opened; null when the game has none,
    * or without Maia-3 on this desktop.
    */
   'review.testing': { req: { gameId: number }; res: { testing: TestingMove | null } };
   /**
    * The hardest position the Player held in their own game, where about half of the players at their
-   * level go wrong (ADR 0027). The answer comes once Second chances has looked through the game; null
+   * level go wrong. The answer comes once Second chances has looked through the game; null
    * when there is none, in someone else's game, or without Maia-3 on this desktop.
    */
   'review.held': { req: { gameId: number }; res: { held: HeldMove | null } };
@@ -642,7 +642,7 @@ export interface RequestMap {
   'tempting.retry': { req: Record<string, never>; res: TemptingMovesStatus };
   'tempting.status': { req: Record<string, never>; res: TemptingMovesStatus };
   'settings.update': { req: SettingsPatch; res: Settings };
-  /** Sharing how much the app is used (ADR 0029): the Player's answer, and what a day of it says. */
+  /** Sharing how much the app is used: the Player's answer, and what a day of it says. */
   'usage.get': { req: Record<string, never>; res: UsageSharing };
   'usage.share': { req: { share: boolean }; res: UsageSharing };
   'usage.opened': { req: { screen: Screen }; res: Record<string, never> };
@@ -680,7 +680,7 @@ export type ErrorCode =
 export type ServerMessage =
   | { v: number; id: string; type: 'result'; ok: true; data: unknown }
   | { v: number; id: string; type: 'error'; ok: false; code: ErrorCode; message: string }
-  /** A chunk of Coach text for request `id`. `status`: what the Coach is doing while no text streams, such as asking the Engine (ADR 0010). */
+  /** A chunk of Coach text for request `id`. `status`: what the Coach is doing while no text streams, such as asking the Engine. */
   | { v: number; id: string; type: 'coach.delta'; text: string; status?: string }
   /**
    * How far the desktop has got with request `id`, for example grading a game for a Review or

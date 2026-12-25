@@ -27,7 +27,7 @@ function check(req: CoachRequest): void {
   }
 }
 
-/** The request with the desktop Engine's facts (ADR 0007), and what people play after a line from its position. */
+/** The request with the desktop Engine's facts, and what people play after a line from its position. */
 async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
   const rating = knownPlayerMaiaRating(app.db);
   const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);

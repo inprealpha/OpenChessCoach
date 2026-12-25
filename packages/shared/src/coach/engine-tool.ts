@@ -1,8 +1,7 @@
-// The Engine as a tool the Coach can ask while it answers, when the Player turns on "Think
-// deeper" (ADR 0010). The Coach names a position by a line of moves from its brief's position,
-// and optionally one move there; the desktop's Engine answers with what a brief would say about
-// them: Move Grades, lines and the explainability layer's facts, so the Coach still never works
-// the chess out itself (ADR 0002, ADR 0009). This file turns the Engine's lines into that answer.
+// The Engine as a tool the Coach may ask while it answers (ADR 0010). The Coach names a position by
+// a line of moves from its brief's position, and optionally one move there; the desktop's Engine
+// answers with what a brief would say about them: Move Grades, lines and the explainability layer's
+// facts, so the Coach still never works the chess out itself (ADR 0002, ADR 0009). This file turns the Engine's lines into that answer.
 import type { Candidate } from '../analysis.ts';
 import { legalMoves, moveLabel, outcomeOf, piecesOf, playSan, playUci, SIDE_NAMES, sansIn, turnOf, type PlayedMove, type Side } from '../chess.ts';
 import type { CoachJob } from '../protocol.ts';
@@ -11,7 +10,7 @@ import { briefCandidates, explained, type BriefCandidate, type Facts } from './b
 import { readLine } from './explain.ts';
 import type { CoachAsk } from './types.ts';
 
-/** The Coach jobs that may ask the Engine. Lessons have their own notes. */
+/** The Coach jobs that may ask the Engine, on every model. Why not the others: ADR 0010. */
 export const ENGINE_TOOL_JOBS: readonly CoachJob[] = ['why', 'review-moment'];
 /** How many questions one Coach answer may ask the Engine. A question past it is refused, and the Coach answers. */
 export const MAX_ENGINE_QUESTIONS = 3;

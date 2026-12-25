@@ -38,7 +38,7 @@ function engineCalls(app: Awaited<ReturnType<typeof instance>>, row: CallRow | u
 const lastCall = (app: Awaited<ReturnType<typeof instance>>) => rows<CallRow>(app, 'SELECT id, job FROM coach_calls ORDER BY id DESC LIMIT 1')[0];
 
 describe('Asking the Engine', () => {
-  it('on Haiku is for Why Questions only: a Review asking added false claims there, so on Thrifty it keeps to the brief', async () => {
+  it('is open to every model, Haiku included, for a Why Question and for a key moment', async () => {
     const app = await instance();
     const c = await client(app);
     await c.request('settings.update', { quality: 'thrifty' });
@@ -46,7 +46,7 @@ describe('Asking the Engine', () => {
     await reviewed(c, 1);
     const moments = rows<CallRow>(app, "SELECT id, job FROM coach_calls WHERE job = 'review-moment'");
     expect(moments.length).toBeGreaterThan(0);
-    for (const m of moments) expect(engineCalls(app, m)).toEqual([]);
+    for (const m of moments) expect(engineCalls(app, m).filter((x) => x.answer)).toHaveLength(1);
   });
 
   it('lets a Why Question ask the desktop’s Engine, and keeps a move only the Engine’s answer has', async () => {
@@ -184,7 +184,7 @@ describe('Asking the Engine', () => {
     }
   });
 
-  it(`lets a Review's key moment ask at most ${MAX_REVIEW_MOMENT_QUESTIONS} questions, and only when the brief falls short (#32)`, async () => {
+  it(`lets a Review's key moment ask at most ${MAX_REVIEW_MOMENT_QUESTIONS} questions (#32)`, async () => {
     const app = await instance();
     const c = await client(app);
     // The overview first, which has no tool; then the first key moment asks about its position again and again.

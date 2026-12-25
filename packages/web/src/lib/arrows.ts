@@ -97,14 +97,14 @@ export function bestLineArrow(fen: string, analysis: Pick<Analysis, 'fen' | 'lin
 }
 
 /**
- * The move that punishes a Blunder or Mistake: the opponent's best reply, dashed like a threat,
- * so the Blunder pause shows on the board what the move gives away.
+ * The opponent's best reply to a Blunder, during the pause after it. Not a threat: where the move only
+ * missed a chance, the reply threatens nothing.
  */
 export function punishingArrow(uci: string | undefined, san: string | undefined, side: Side): BoardArrow[] {
   if (!uci || !san) return [];
   const from = uci.slice(0, 2);
   const to = uci.slice(2, 4);
-  return [{ from, to, kind: 'threat', label: `Threat: ${SIDE_NAMES[side]} answers ${san} (${from} to ${to})` }];
+  return [{ from, to, kind: 'reply', label: `Reply: ${SIDE_NAMES[side]} answers ${san} (${from} to ${to})` }];
 }
 
 /**

@@ -67,11 +67,11 @@ Trust the engine's lines, not your own look at the board, and say only what they
 
 /** A Lesson turn with something typed. */
 const LESSON_WORDS = `This is one decision in a Lesson. The Player chose "move", typed "question", and has already read "lesson.notes" or "shown".
-Answer what they typed first. If it is a reason, say what is true about it on this board and what it missed. If they don't know a word, explain it. Then say what the move does here, and the opponent's best answer.
+Answer what they typed first. If it is a reason, say what is true about it on this board and what it missed. If they don't know a word, explain it. Then say what the move does here, and the opponent's best reply, by name: "Black's reply is Nd4", never "the answer is Nd4".
 Three to six short sentences.`;
 
 /** In a Lesson the Player may try again. The app asks after another move only when something was typed. */
-const KEEP_BACK = `The Player may still try another move, so the brief leaves out the better one. Don't name it, draw it or hint at it, and don't say which piece to move.`;
+const KEEP_BACK = `The Player may still try another move, so the brief leaves out the better one. Don't name it, draw it or hint at it, and don't say which piece to move. If they ask for it, say that a button below shows it.`;
 
 const NOT_THEIR_GAME = `The Player didn't play this game. Call the sides White and Black, never "you".`;
 

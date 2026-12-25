@@ -10,13 +10,17 @@ import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { SEED_GAME_PGN } from '../src/verify/seed.ts';
 
 describe('the desktop’s Engine', () => {
-  it('loads each Stockfish build once per process, whatever the thread count', async () => {
+  it('loads each Stockfish build once per process, whatever the thread count, and leaves fetch alone meanwhile', async () => {
+    const { fetch } = globalThis;
     const [single, multi] = [createNodeEngine(1), createNodeEngine(2)];
     expect(createNodeEngine(1)).toBe(single);
     expect(createNodeEngine(3)).toBe(multi);
     expect(createNodeEngine(4)).toBe(multi);
     expect(multi).not.toBe(single);
+    // Stockfish's loader sets it to null, and a request may be made before the Engine is ready.
+    expect(globalThis.fetch).toBe(fetch);
     await Promise.all([single, multi]);
+    expect(globalThis.fetch).toBe(fetch);
   });
 
   it('gives a repeated search the same answer, whatever it searched before', async () => {

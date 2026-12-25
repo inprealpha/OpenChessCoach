@@ -434,6 +434,10 @@ export const MIGRATIONS: string[] = [
     moves TEXT NOT NULL
   );
   `,
+  // Other people's positions in Second chances: the rating they are for, null for the Player's own.
+  `
+  ALTER TABLE chance_tries ADD COLUMN level INTEGER;
+  `,
   // The Coach is no longer told which moves are tempting (ADR 0011).
   'DROP TABLE IF EXISTS coach_tempting;',
 ];

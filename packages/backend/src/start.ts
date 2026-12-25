@@ -14,6 +14,7 @@ import { countsReport } from './counts.ts';
 import { savingProblem } from './errors.ts';
 import { firewallAdvice, isLoopbackHost, systemPromptWarning } from './firewall.ts';
 import { pairUrl, qrTerminal } from './network.ts';
+import type { NewPosition } from './new-positions.ts';
 import { isNewer, LATEST_RELEASE } from './newest.ts';
 import { checkOpenCode } from './opencode-check.ts';
 import { defaultDataDir } from './paths.ts';
@@ -26,6 +27,7 @@ import { chooseStartupCoach } from './settings.ts';
 import { ModelDownloader } from './tempting-moves/download.ts';
 import { TemptingMovesService } from './tempting-moves/service.ts';
 import { usageAddress } from './usage.ts';
+import newPositions from '../../../data/new-positions.json' with { type: 'json' };
 
 const COMMAND = startCommand();
 const inBackground = process.env[IN_BACKGROUND] === '1';
@@ -133,6 +135,7 @@ async function main(): Promise<void> {
     version: appVersion(),
     engine: { depth: 14, multiPv: 5, singleThread: false },
     temptingMoves,
+    newPositions: newPositions.positions as unknown as NewPosition[],
     usageAddress: usageAddress(),
     latestRelease: LATEST_RELEASE,
     log,

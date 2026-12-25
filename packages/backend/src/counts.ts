@@ -18,7 +18,7 @@ const WEEKS = 4;
 
 /**
  * Games are counted on the day they were played, or brought in where the game doesn't say; a second
- * chance once a day; a Lesson on the day it was last worked on; `aboutMistakes` are Why Questions
+ * chance once a day, and only the Player's own; a Lesson on the day it was last worked on; `aboutMistakes` are Why Questions
  * about the Player's own.
  */
 export type WeekCounts = { days: number } & Record<CountName, number>;
@@ -39,7 +39,7 @@ export function countsBetween(db: Db, from: string, to: string): WeekCounts {
   const n = (sql: string) => one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM ${sql}`, from, to)!.n;
   const day = (at: string) => practiceDay(Date.parse(at));
   const chanceDays = (sql: string) => all<{ position: string; at: string }>(db, sql, from, to).map((r) => `${day(r.at)} ${r.position}`);
-  const tried = new Set(chanceDays(`SELECT position, at FROM chance_tries WHERE uci IS NOT NULL AND ${between('at')}`));
+  const tried = new Set(chanceDays(`SELECT position, at FROM chance_tries WHERE uci IS NOT NULL AND level IS NULL AND ${between('at')}`));
   // A try made away from the desktop comes without its opening.
   const opened = new Set([...chanceDays(`SELECT position, at FROM chance_opens WHERE ${between('at')}`), ...tried]);
   const done = [
@@ -58,8 +58,8 @@ export function countsBetween(db: Db, from: string, to: string): WeekCounts {
     engineGames: n(`games WHERE kind = 'engine' AND ${between('imported_at')}`),
     chances: opened.size,
     left: opened.size - tried.size,
-    firstTries: n(`chance_tries WHERE first = 1 AND uci IS NOT NULL AND ${between('at')}`),
-    found: n(`chance_tries WHERE first = 1 AND grade IN ('Best', 'Good') AND ${between('at')}`),
+    firstTries: n(`chance_tries WHERE first = 1 AND uci IS NOT NULL AND level IS NULL AND ${between('at')}`),
+    found: n(`chance_tries WHERE first = 1 AND grade IN ('Best', 'Good') AND level IS NULL AND ${between('at')}`),
     lessonsFinished: n(`lesson_progress WHERE completed = 1 AND ${between('updated_at')}`),
     lessonsPartWay: n(`lesson_progress WHERE completed = 0 AND ${between('updated_at')}`),
     // A call the Player left isn't in the log.

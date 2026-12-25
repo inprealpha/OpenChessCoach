@@ -10,6 +10,7 @@ import { CHANCE_RULES } from '../../packages/shared/src/second-chance.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { INITIAL_FEN, legalMoves, playLine, playUci } from '../../packages/shared/src/chess.ts';
 import { answerFirstRun, board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { NewPositions, type NewPosition } from '../../packages/backend/src/new-positions.ts';
 import { answerTo, tryMove, type ChanceRow } from '../fixtures/second-chances.ts';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 
@@ -516,6 +517,24 @@ test('how it works is said on the first five positions only', async ({ paired: p
   await expect(page.getByRole('button', { name: 'Show me' })).toBeInViewport();
 });
 
+test('missed on three days, a position is let go, and the screen says so', async ({ paired: page, app }) => {
+  await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+  await page.goto(`${app.url}/#/second-chances`);
+  await page.reload();
+  const start = await fenOf(page);
+  for (const [day, said] of ['This one will be back.', 'This one will be back.', 'That was your third go. It won’t come back.'].entries()) {
+    if (day) app.clock.advance(DAY);
+    await page.reload();
+    await expect.poll(() => fenOf(page)).toBe(start);
+    await giveUp(page, app);
+    await expect(page.getByText(said)).toBeVisible();
+  }
+  app.clock.advance(30 * DAY);
+  await page.reload();
+  await expect(board(page)).toBeVisible();
+  expect(await fenOf(page)).not.toBe(start);
+});
+
 test('a mistake the Review has just explained waits until tomorrow', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/review/1?view=score`);
   await page.getByRole('button', { name: 'Start the Review' }).click();
@@ -540,9 +559,9 @@ test('a game that changes while its position is on the board makes way for the n
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-/** Waits until this device keeps the Player's two positions, and the app itself, for when the desktop is away. */
-async function readyToLeave(page: Page): Promise<void> {
-  await expect.poll(async () => ((await storedOnDevice(page, 'chances')) as KeptChances | null)?.positions.length, { timeout: 40_000 }).toBe(2);
+/** Waits until this device keeps the positions, two of the Player's own, and the app itself, for when the desktop is away. */
+async function readyToLeave(page: Page, positions = 2): Promise<void> {
+  await expect.poll(async () => ((await storedOnDevice(page, 'chances')) as KeptChances | null)?.positions.length, { timeout: 40_000 }).toBe(positions);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
@@ -724,6 +743,73 @@ test('a device that keeps nothing says how to change that, and a new pairing tak
   await app.stop();
   await page.goto(`${app.url}/#/second-chances`);
   await expect(page.getByText('Open the app once while it’s on, and your next positions stay on this device')).toBeVisible();
+});
+
+test.describe('other people’s positions', () => {
+  const newPositions = JSON.parse(readFileSync(new URL('../../data/new-positions.json', import.meta.url), 'utf8')).positions as NewPosition[];
+  const list = new NewPositions(newPositions);
+  const known = (fen: string) => list.get(fen.split(' ').slice(0, 4).join(' '))!.known;
+  const next = (page: Page) => page.getByRole('button', { name: /^Next( position)?$/ }).click();
+  const source = (page: Page) => page.getByText('From somebody else’s game on Lichess.');
+  test.use({ seed: 'empty', appOptions: { newPositions } });
+
+  for (const width of [1280, 390, 320]) {
+    test(`at ${width}px, a Player with no games has some to try, and hears only afterwards where they are from`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
+      await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
+      await page.goto(`${app.url}/#/second-chances`);
+      const seen = { trap: 0, none: 0 };
+      for (let i = 0; i < 8; i++) {
+        await expect(board(page)).toHaveAccessibleName('Second chance board');
+        const start = await fenOf(page);
+        const { uci, held } = known(start);
+        const best = playUci(start, uci)!.san;
+        await expect(page.getByText(best, { exact: false })).toHaveCount(0);
+        await expect(source(page)).toHaveCount(0);
+        await expect(page.getByText(/your game|the game|Lichess/)).toHaveCount(0);
+        if (held && !seen.trap) {
+          await tryMove(page, held.trap.move.uci);
+          await expect(page.getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 });
+          await expect(source(page)).toHaveCount(0);
+          await page.getByRole('button', { name: 'Try again' }).click();
+        }
+        await tryMove(page, uci);
+        await expect(page.getByText(`${best} works.`)).toBeInViewport();
+        if (held) await expect(page.getByText(/players rated about 800 go wrong here, most often with/)).toContainText(playUci(start, held.trap.move.uci)!.san);
+        else await expect(page.getByText('No trap here: players rated about 800 usually play a move that works.')).toBeVisible();
+        await expect(source(page)).toBeVisible();
+        await expect(page.getByText(/in the game|will be back|won’t come back/)).toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
+        seen[held ? 'trap' : 'none']++;
+        await next(page);
+        if (i < 7) await expect.poll(() => fenOf(page)).not.toBe(start);
+      }
+      expect(Math.min(seen.trap, seen.none)).toBeGreaterThan(0);
+      await expect(page.getByText(/^You found 7 of today’s 8 positions at the first try\./)).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Import your games' })).toBeVisible();
+    });
+  }
+
+  test('go on without the desktop, which hears of them later', async ({ paired: page, app }) => {
+    await page.goto(`${app.url}/#/second-chances`);
+    await readyToLeave(page, 21);
+    await page.goto(`${app.url}/#/second-chances`);
+    const { port } = app.app;
+    await app.stop({ keepData: true });
+    await page.reload();
+    await expect(connection(page)).toHaveText(/Desktop offline/);
+    const start = await fenOf(page);
+    await tryMove(page, known(start).uci);
+    await expect(source(page)).toBeVisible();
+    await expect(page.getByText('Saved on this device until your desktop is back.')).toBeVisible();
+    await next(page);
+    await expect.poll(() => fenOf(page)).not.toBe(start);
+    const back = await startVerifyInstance({ dataDir: app.dataDir, port, newPositions });
+    try {
+      await expect.poll(() => back.app.db.prepare('SELECT level, first FROM chance_tries').all(), { timeout: 30_000 }).toEqual([{ level: 800, first: 1 }]);
+    } finally {
+      await back.stop({ keepData: true });
+    }
+  });
 });
 
 test.describe('with no games', () => {

@@ -222,7 +222,7 @@ export function chanceIn(m: GradedMove): 'mate' | 'material' | null {
 /**
  * Whether the Engine's score of a line from `fen` bears out that `side` comes out a pawn ahead in it: it
  * stands a pawn better than the material on the board. With less, the pawn mostly comes back, or the other
- * side has enough for it: played on, 14 of 135 such pawns were not won, against 31 of 186 without this.
+ * side has enough for it: played on with Stockfish, 12 of 124 such pawns were not won, against 31 of 186 without this.
  */
 const worthAPawn = (fen: string, side: Side, { cp }: Score): boolean => cp === undefined || cp / 100 - balance(fen, side) >= 1;
 

@@ -90,7 +90,7 @@ So Second chances has three kinds, in one queue with no new screen or setting:
 - **They take turns**: one that came back, a new one of the Player's own, one from other people's games. The Player's own come first, and other people's stop once eight positions were tried that day, about ten minutes. When little of the Player's own waits, other people's fill the eight. A Player with no games yet gets eight on their first evening.
 - **Nothing is asked on a fourth day.** The third is the last, fixed or not. Other people's are asked once.
 - **Half have a trap**: a move that players of that rating often play and that costs a Mistake or more. In the other half none of the usual moves loses much. The question is the same as ever and doesn't say which it is. After the answer the screen does, and names the source.
-- **They are never the Player's mistakes**: not in the mistake rate, in what is fixed, in the play questions, the Profile or the counts of use. The main menu shows only the Player's own.
+- **They are never the Player's mistakes**: not in the mistake rate, in what is fixed, in the play questions, the Profile or the counts of use. The main menu's card shows only the Player's own; its line under Second chances counts both.
 
 **In the app,** 30 days of eight positions with four Players' real games (none new, 3, 14 and 42 a week): three new, three that came back and two of other people's a sitting, where it was four and four. Nobody met one of other people's twice or one of their own a fourth time. For the Player with 14 games a week 46 waited to come back on day 30 instead of 97. **Simulated** over 90 days, 116 instead of 274, asked 14 days late instead of 19.
 

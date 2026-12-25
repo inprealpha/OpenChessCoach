@@ -251,6 +251,17 @@ describe('the Coach brief', () => {
     expect(buildBrief({ ask: silent, profile })).not.toHaveProperty('board');
   });
 
+  it('checks what the Player says about the board, in their first Why Question about a move', () => {
+    const fen = '3k3r/1pp1b1pp/p2pp1q1/4pn2/4N2P/P1PP2P1/1P3PK1/R2QR3 w - - 1 21';
+    const ask: CoachAsk = {
+      job: 'why', fen, recentMoves: [], playerSide: 'white', candidates: [], replies: [],
+      move: { uci: 'd1a4', san: 'Qa4', grade: 'Mistake', playedScore: { cp: 0 } },
+      question: 'I played Qa4 because it attacks the pawn on a6 and nothing is guarding it',
+    };
+    expect(buildBrief({ ask, profile }).board?.[1]).toBe("a6: Black's pawn, attacked by the queen on a4, guarded by the pawn on b7 (before the move: Black's pawn, attacked by nothing, guarded by the pawn on b7)");
+    expect(buildBrief({ ask, profile, summary: 'The Coach said that b7 guards it.' })).not.toHaveProperty('board');
+  });
+
   it('keeps a Lesson turn that keeps the answer back within its budget, with its learning goal whole and no key idea', () => {
     const lessonFocus = { lesson: 'Italian Game', learningGoal: 'g'.repeat(MAX_LEARNING_GOAL), keyIdea: 'k'.repeat(MAX_KEY_IDEA) };
     for (const { where, brief } of largestLessonBriefs(lessonFocus, false)) {

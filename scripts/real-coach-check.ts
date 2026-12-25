@@ -200,6 +200,9 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
   const nf3 = uciOf(AFTER_E4_D5, 'Nf3');
   out.push({ job: 'why', reply: await client.request('coach.ask', { job: 'why', fen: AFTER_E4_D5, recentMoves: ['e4', 'd5'], playerSide: 'white', moveUci: nf3, question: 'Why is this a mistake?' }) });
 
+  // A Blunder in a game, in the same position.
+  out.push({ job: 'live-coaching', reply: await client.request('coach.ask', { job: 'live-coaching', fen: AFTER_E4_D5, recentMoves: [], playerSide: 'white', moveUci: uciOf(AFTER_E4_D5, 'Ba6') }) });
+
   // A Why Question about that position, with no move: Black's threat dxe4 is legal there only after a pass.
   out.push({ job: 'why', reply: await client.request('coach.ask', { job: 'why', fen: AFTER_E4_D5, recentMoves: ['e4', 'd5'], playerSide: 'white', question: 'What are the options in this position?' }) });
 

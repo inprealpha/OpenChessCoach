@@ -1,5 +1,6 @@
 import { MAX_QUESTION_LENGTH, CLIENT_JOBS } from '@chess-coach/shared/protocol';
 import { isValidFen } from '@chess-coach/shared/chess';
+import { isBadGrade } from '@chess-coach/shared/grader';
 import { AppError } from '../errors.ts';
 import { LEFT_LESSON } from '../counts.ts';
 import { withCoachDeadline } from '../coach/deadline.ts';
@@ -28,6 +29,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.ret
       if (req.question && req.question.trim().length > MAX_QUESTION_LENGTH) {
         throw new AppError('bad-request', `A question can be at most ${MAX_QUESTION_LENGTH} characters.`);
       }
+      if (req.job === 'live-coaching' && !app.coach.speaksInGames) throw new AppError('coach-unavailable', 'The app says this itself.');
       const provider = app.coach.provider;
       // Check the Coach can answer before spending the Engine's time on the facts.
       await app.coach.assertAvailable();
@@ -49,6 +51,8 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.cancel' | 'coach.ret
       const game = typeof req.gameId === 'number' ? findGame(app.db, req.gameId) : undefined;
       if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) facts.ownGame = false;
       const ask = await withTempting(facts, guess, app.desktopEngine, signal);
+      // The desktop's Engine sees no Blunder: then there is nothing for the Coach to explain.
+      if (req.job === 'live-coaching' && !(facts.move && isBadGrade(facts.move.grade))) throw new AppError('bad-request', 'The move is not a Blunder.');
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
       const people = peopleFrom({ service: app.temptingMoves, rating, history });

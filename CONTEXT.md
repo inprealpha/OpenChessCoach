@@ -49,7 +49,7 @@ The Player asking the Coach why a move or position is good or bad, or saying why
 _Avoid_: Explain request, query
 
 **Live Coaching**:
-A Blunder in an Engine Game answered while the game is on: the Player plays the opponent's best answer, hears what the move allows and may take it back. A Mistake waits until the game is over. The app says it, from checked facts, with no Coach call. Optional.
+A Blunder in an Engine Game answered while the game is on: the Player plays the opponent's best answer, hears what the move allows and may take it back. A Mistake waits until the game is over. The Coach says it on its best model, and otherwise the app does, from checked facts. Optional.
 _Avoid_: Real-time analysis, commentary
 
 **Hint**:

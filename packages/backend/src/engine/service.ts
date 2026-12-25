@@ -251,7 +251,8 @@ export class EngineService {
     // The opponent's threat in the position: it reuses the analysis of `fen` and costs one
     // more search, after the null move. After a move, the brief keeps it only when the Engine's
     // best reply to the move is that threat.
-    const threat = this.threat(req.fen, signal);
+    // During a game the replies say it, and the search would only make the Player wait.
+    const threat = req.job === 'live-coaching' ? undefined : this.threat(req.fen, signal);
     if (req.moveUci) {
       const [{ move, replies }, found] = await Promise.all([this.grade(req.fen, req.moveUci, 1, signal), threat]);
       const asked = await this.askedIn(ask, move.candidates, move.uci, signal);

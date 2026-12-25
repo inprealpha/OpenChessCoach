@@ -86,7 +86,8 @@ describe('the real Coach', () => {
       const coach = new RealCoach({ query: fakeQuery(seen) });
       await coach.ask({ job: 'lesson-turn', model: 'haiku', brief }, () => {});
       await coach.ask({ job: 'why', model: 'haiku', brief, engine }, () => {});
-      expect(seen.map((options) => options.env?.CLAUDE_CODE_EFFORT_LEVEL)).toEqual(['medium', 'medium']);
+      await coach.ask({ job: 'live-coaching', model: 'opus', brief }, () => {});
+      expect(seen.map((options) => options.env?.CLAUDE_CODE_EFFORT_LEVEL)).toEqual(['medium', 'medium', 'low']);
     } finally {
       vi.unstubAllEnvs();
     }

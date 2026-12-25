@@ -33,6 +33,8 @@ export const THINK_DEEPER_DEADLINE_MS = 90_000;
  * were still unfinished at the deadline.
  */
 export const COACH_EFFORT = 'medium';
+/** During a game the sentence has to be there within seconds, and was measured at this level. */
+export const LIVE_EFFORT = 'low';
 
 /** The desktop's Engine as an in-process MCP server with one tool. It reads no files and opens no connections. */
 function engineServer(engine: CoachEngine): McpServerConfig {
@@ -90,7 +92,7 @@ export class RealCoach implements CoachPort {
   }
 
   /** What every call to Claude shares: no tools, no settings from disk, the owner's login. */
-  private callOptions(abort: AbortController): Options {
+  private callOptions(abort: AbortController, effort = COACH_EFFORT): Options {
     return {
       tools: [],
       allowedTools: [],
@@ -106,7 +108,7 @@ export class RealCoach implements CoachPort {
         // A ceiling on each response, so an answer that runs away can't spend the owner's limits.
         CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(COACH_OUTPUT_TOKENS),
         // In the environment, not `effort`: a level the owner exports for their own coding outranks that option.
-        CLAUDE_CODE_EFFORT_LEVEL: COACH_EFFORT,
+        CLAUDE_CODE_EFFORT_LEVEL: effort,
       },
       abortController: abort,
       ...(this.claudePath ? { pathToClaudeCodeExecutable: this.claudePath } : {}),
@@ -129,7 +131,7 @@ export class RealCoach implements CoachPort {
     const stream = this.query({
       prompt: userPrompt(call.brief, call.looked),
       options: {
-        ...this.callOptions(abort),
+        ...this.callOptions(abort, call.job === 'live-coaching' ? LIVE_EFFORT : COACH_EFFORT),
         model: call.model,
         systemPrompt: systemPromptFor(call),
         // No built-in tools, and no MCP servers but the Engine's: the Engine tool is the only one allowed to run.

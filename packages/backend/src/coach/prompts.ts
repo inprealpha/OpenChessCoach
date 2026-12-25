@@ -6,7 +6,7 @@ import type { CoachJob } from '@chess-coach/shared/protocol';
 import type { CoachCall } from './port.ts';
 
 /** What the Coach is told on every call. */
-export const SYSTEM_PROMPT = `You are the Coach in a chess app, sitting beside the Player.
+const TRUE = `You are the Coach in a chess app, sitting beside the Player.
 
 A strong engine has checked the position. The brief says what it found, and it is right. Explain it in short, plain sentences.
 
@@ -14,7 +14,9 @@ What is true
 - Every chess fact you state and every move you name comes from the brief. "does" says what a move does on the board, and "result" what it leads to.
 - Say that a piece is lost, hanging, unguarded or safe only if the brief says so.
 - Taking a piece isn't winning it. If the other side takes back, say so, and call an even swap a trade.
-- If a piece could already be taken before the move, the move didn't cause that.
+- If a piece could already be taken before the move, the move didn't cause that.`;
+
+export const SYSTEM_PROMPT = `${TRUE}
 
 What to say
 - Find the one reason that matters most and leave out the rest, even when it is true. After a mistake, the reason is usually what the best reply does and what you lose by it.
@@ -44,6 +46,10 @@ Write a move as its "move" field does, with the number: "24… Nxf2". No arrows 
 
   'lesson-turn': `This is one decision in a Lesson. The Player chose "move" and has already read "lesson.notes".
 Say why the move is good or bad, what the opponent can do next, and how popular it is when "popularity" says so. Stop before the Player's own next move: the Lesson asks for it next.`,
+
+  'live-coaching': `The Player has just played a Blunder in a game against the computer, and may take it back and look for a better move.
+Tell them in one or two short sentences, at most 20 words, the one main reason the move is bad: what it lets the other side do, or what kind of chance it misses.
+Trust the engine's lines, not your own look at the board, and say only what they show. If the trouble was there before the move, don't say that the move caused it. Never name or hint at the move they should have played. Speak to "you", in plain words.`,
 };
 
 /** A Lesson turn with something typed. */
@@ -97,6 +103,7 @@ const LIKELY = `"likely" is what people at this level mostly play there. Say "mo
 
 /** The Coach's instructions for a call. */
 export function systemPromptFor({ brief, looked, people, engine }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine'>): string {
+  if (brief.job === 'live-coaching') return TRUE;
   return [
     SYSTEM_PROMPT,
     engine && engineToolPrompt(engine.questionsLeft, { job: brief.job, followUp: brief.summary !== undefined, looked: looked !== undefined }),
@@ -117,8 +124,21 @@ function whoseTurn({ job, question, move, replies, playerSide, ownGame, sideToMo
   return `The board now shows the position after ${now}. If they ask what to do now, answer with one of the "replies". If they ask about ${san} or what was better, answer about ${SIDE_NAMES[sideToMove]}'s move: ${san} and the "candidates".`;
 }
 
+/**
+ * After a Blunder in a game the Coach reads the Engine's lines and nothing else: with the whole brief
+ * its sentence missed the point three times as often (ADR 0009).
+ */
+function linesOf({ fen, playerSide, rating, move, replies = [], candidates }: Brief): string {
+  const line = (c: { san: string; line: string }) => `${c.san} ${c.line}`.trim();
+  return `Position (FEN): ${fen}
+The Player has ${playerSide}${rating ? ` and a rating of about ${rating}` : ''}.
+The Player's move: ${move!.san} (${move!.grade}). After it the best answers, with what follows: ${replies.map(line).join('; or ')}.
+The engine's best moves before it, with what follows and the score in pawns for the Player: ${candidates.map((c) => `${line(c)} (${c.evaluation})`).join('; ')}. The Player's move scores ${move!.evaluationAfter}.`;
+}
+
 /** What this call asks for, and the brief. */
 export function userPrompt(brief: Brief, looked?: string): string {
+  if (brief.job === 'live-coaching') return `${linesOf(brief)}\n\n${JOBS['live-coaching']}`;
   const otherMove = brief.lesson?.isLessonMove === false;
   const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : brief.job !== 'lesson-turn' ? JOBS[brief.job] : brief.question ? LESSON_WORDS : otherMove ? OTHER_LESSON_MOVE : JOBS['lesson-turn'];
   return [
@@ -164,6 +184,8 @@ const WISH_FIELDS = {
 
 /** The reply's schema, with the field for a wish only where the Player typed something. */
 export function replySchema(brief: Brief): object {
+  // Nothing is drawn, and each second counts.
+  if (brief.job === 'live-coaching') return { ...REPLY_SCHEMA, required: ['text'], properties: { text: REPLY_SCHEMA.properties.text } };
   if (!noticesWish(brief)) return REPLY_SCHEMA;
   return { ...REPLY_SCHEMA, required: [...REPLY_SCHEMA.required, 'wish', 'onlyNow'], properties: { ...REPLY_SCHEMA.properties, ...WISH_FIELDS } };
 }

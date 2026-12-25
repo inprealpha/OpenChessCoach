@@ -1,8 +1,8 @@
 <script lang="ts">
   // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like
   // a person where this device or the desktop has the model for it, and is the browser's Engine
-  // otherwise. The game never asks the Coach. Live Coaching speaks up only on a Blunder: it says what
-  // the move allows, from the board and the Engine's line. After a Blunder the Player first plays the
+  // otherwise. Live Coaching speaks up only on a Blunder: the Coach says why it fails when it is
+  // there in time, and otherwise the app does, from the board and the Engine's line. After a Blunder the Player first plays the
   // opponent's best answer themselves (ADR 0024). They may take the move back and look for a better
   // one, which shows only when they ask or carry on. Hint gives the idea first and the Engine's move
   // second. The game in progress survives a reload. During play the steps look back at earlier
@@ -13,6 +13,7 @@
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
   import { expecting } from '@chess-coach/shared/chance-answer';
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+  import type { CoachRequest } from '@chess-coach/shared/coach/types';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
@@ -472,7 +473,6 @@
       if (game === playing) thinking = false;
       return;
     }
-    // Live Coaching needs no Coach: the board and the Engine's line give the reason then.
     const g = playing.live ? await Promise.race([grading, fine]) : undefined;
     if (!goesOn()) return;
     if (g?.grade === 'Blunder' && playing.live) return offerTakeback(ply, m, g);
@@ -490,13 +490,24 @@
     return g;
   }
 
-  /**
-   * Live Coaching offers a Blunder back, and says what is wrong with it, from the board and the
-   * Engine's line. The Coach isn't asked: where they show no reason, it had none either.
-   */
+  /** How long the Player waits for the Coach's sentence on a Blunder before the app says its own. */
+  const COACH_MS = 6000;
+
+  /** Why the Blunder fails, in the Coach's words (ADR 0009). Nothing where the app says it itself, without a Coach on Opus. */
+  async function coachOn(m: PlayedMove): Promise<string | undefined> {
+    if (!game || !api.coachReady) return undefined;
+    const asked: CoachRequest = { job: 'live-coaching', fen: m.fenBefore, recentMoves: [], playerSide: game.playerSide, moveUci: m.uci };
+    const reply = await api.request('coach.ask', asked).catch(() => undefined);
+    return reply?.text || undefined;
+  }
+
+  /** Live Coaching offers a Blunder back, and says what is wrong with it. */
   async function offerTakeback(ply: number, m: PlayedMove, g: GradedMove): Promise<void> {
     if (!game) return;
     const playing = game;
+    const told = lookAt(m)?.reason;
+    const coachs = told ? undefined : coachOn(m);
+    const late = new Promise<undefined>((done) => setTimeout(() => done(undefined), COACH_MS));
     const question = await questionFor(m, g);
     if (game !== playing || game.result) return;
     // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
@@ -516,8 +527,17 @@
     if (wasAway) void statusInView();
     askedAt = performance.now();
     const offer = game.offer;
-    if (question) return void whyBetter(offer, g).catch(() => undefined);
-    const comment = await coach.sayFound(async () => lookAt(m)?.reason ?? whatWentWrong(g));
+    if (question) {
+      void coachs?.then(async (words) => {
+        // Nobody waits while the Player looks for the answer. What they have read already is never replaced.
+        if (!words || game?.offer !== offer || !offer.asks) return;
+        offer.comment = offer.asks.found = lookAt(m)!.reason = words;
+        await persist();
+      });
+      return void whyBetter(offer, g).catch(() => undefined);
+    }
+    const own = told ?? whatWentWrong(g);
+    const comment = await coach.sayFound(async () => (await Promise.race([coachs, late])) ?? own);
     void whyBetter(offer, g).catch(() => undefined);
     // Answered by now, or asked about another move.
     if (game !== playing || game.offer !== offer) return;

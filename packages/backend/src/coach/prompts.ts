@@ -23,8 +23,8 @@ What to say
 - maxWords is the most you may write. Less is better.
 - Answer in the language the Player writes in.
 
-First write your answer as plain text, without headings or lists. Then fill in:
-- text: the same answer, word for word.
+Fill in:
+- text: your answer, without headings or lists.
 - arrows: at most 3, as "uci" writes the moves. Green for the better move, red for the mistake, blue for another choice, yellow for a reply.`;
 
 /** What each job asks for. */
@@ -81,24 +81,20 @@ const noticesWish = (brief: Brief): boolean => brief.job === 'why' && Boolean(br
 const NOTICE_WISH = `Last, look at "question" once more. If any part of it says how the Player wants to be taught or answered, such as "shorter please", "show the lines", "best move first" or "compare me with others", copy that part into "wish", in their words. If they also say that it is only for now, such as "just this once" or "explain this one", copy those words into "onlyNow".
 "wish" is null when they only ask about this position ("what's my plan here?", "what happens after Nd4?"), or when "wishes" already says it.`;
 
-/** The Coach may ask the Engine itself (ADR 0010). */
-export function engineToolPrompt(maxQuestions: number, { job = 'why', followUp = false, looked = false }: { job?: CoachJob; followUp?: boolean; looked?: boolean } = {}): string {
-  // Told only to ask when the brief falls short, Haiku never asks on a first question (ADR 0010).
-  const when = looked || followUp || job === 'review-moment'
-    ? `Use it only when you can't answer without it, at most ${maxQuestions} times.`
-    : `Use it at least once and at most ${maxQuestions} times before you answer.`;
-  return `You can look further with the tool ask_engine. ${when} Check any move or line the Player asks about that the brief doesn't have. The answers read like the brief, and you may use their moves and facts in the same way.`;
+/** The Coach may ask the Engine itself (ADR 0010). The app has looked first, so that it seldom has to. */
+export function engineToolPrompt(maxQuestions: number): string {
+  return `You can look further with the tool ask_engine. Use it only when you can't answer without it, at most ${maxQuestions} times. Check any move or line the Player asks about that the brief doesn't have. The answers read like the brief, and you may use their moves and facts in the same way.`;
 }
 
-/** The app has already played out the moves the Player's question names (ADR 0028). */
-const LOOKED = `After the brief comes "looked": the position after the moves the Player's question names, checked by the engine. Read it like the brief.`;
+/** What the app has already asked the Engine for this question (ADR 0028). */
+const LOOKED = `After the brief comes "looked": one or two positions after it that matter for this question, checked by the engine. Read them like the brief.`;
 const LIKELY = `"likely" is what people at this level mostly play there. Say "most people here play", without a percentage. It doesn't mean the move is good.`;
 
 /** The Coach's instructions for a call. */
-export function systemPromptFor({ brief, looked, people, engine }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine'>): string {
+export function systemPromptFor({ looked, people, engine }: Pick<CoachCall, 'looked' | 'people' | 'engine'>): string {
   return [
     SYSTEM_PROMPT,
-    engine && engineToolPrompt(engine.questionsLeft, { job: brief.job, followUp: brief.summary !== undefined, looked: looked !== undefined }),
+    engine && engineToolPrompt(engine.questionsLeft),
     looked && LOOKED,
     (looked || engine) && people && LIKELY,
   ].filter(Boolean).join('\n\n');

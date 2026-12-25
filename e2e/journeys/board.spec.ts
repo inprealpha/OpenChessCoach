@@ -396,6 +396,45 @@ test('a slow Coach can be cancelled without exposing drafts or resending the que
   expect(calls).toBe(2);
 });
 
+test('an answer shows sentence by sentence, and what was shown stays when the rest never comes', async ({ paired, app }) => {
+  const normal = app.coach.ask.bind(app.coach);
+  let goOn = () => {};
+  let breakOff = () => {};
+  let looks = 0;
+  const { coach } = app.app.context;
+  const look = coach.prepare.bind(coach);
+  coach.prepare = (...args) => (looks++, look(...args));
+  app.coach.ask = async (_call, show) => {
+    show('It takes the centre. And th');
+    await new Promise<void>((resolve) => (goOn = resolve));
+    show('en your bishop is free. So');
+    await new Promise<void>((_, reject) => (breakOff = () => reject(new Error('gone'))));
+    return { text: '', arrows: [], highlights: [] };
+  };
+  await paired.goto(`${app.url}/#/board`);
+  await play(paired, 'e2e4');
+  const question = paired.getByRole('textbox', { name: 'Your Why Question' });
+  const log = paired.getByRole('log', { name: 'Coach conversation' });
+  // The desktop looks as soon as the Player types, and asks the Coach only when they are done.
+  await question.pressSequentially('Why e4?');
+  await expect.poll(() => looks).toBe(1);
+  await question.press('Enter');
+  const answer = log.locator('.from-coach').last();
+  await expect(answer).toHaveText('It takes the centre.▍');
+  await expect(coachPanel(paired).getByRole('status').first()).toHaveText('Answering…');
+  goOn();
+  await expect(answer).toHaveText('It takes the centre. And then your bishop is free.▍');
+  breakOff();
+  await expect(log).toContainText('The Coach couldn’t answer.');
+  await expect(answer).toHaveText('It takes the centre. And then your bishop is free.');
+  await expect(log).toContainText('You: Why e4?');
+  // The question is back in the box, to ask again.
+  await expect(question).toHaveValue('Why e4?');
+  app.coach.ask = normal;
+  await question.press('Enter');
+  await expect(log).toContainText('e4 is graded');
+});
+
 test('asking the Coach opens the Coach tab, where the answer takes the panel’s room', async ({ paired, app }) => {
   await paired.setViewportSize({ width: 900, height: 800 });
   await paired.goto(`${app.url}/#/board`);
@@ -1227,7 +1266,7 @@ test('a Why Question names a tempting move that fails, graded by the Engine (ADR
   expect(logged?.source).toBe('fake');
 });
 
-test('the Coach asks the Engine while it answers a Why Question, on Thrifty too', async ({ paired, app }) => {
+test('the Engine looks at a Why Question before the Coach answers, on Thrifty too', async ({ paired, app }) => {
   const ask = async (): Promise<void> => {
     await paired.goto(`${app.url}/#/board`);
     for (const uci of ['e2e4', 'e7e5', 'd1h5']) await play(paired, uci);
@@ -1237,22 +1276,22 @@ test('the Coach asks the Engine while it answers a Why Question, on Thrifty too'
   };
   const model = async () => (await app.rows<{ model: string }>('coach_calls')).at(-1)?.model;
   await ask();
-  // The fake Coach asks what the Engine plays after its best move, and names the answer.
+  // The app looks at the reply to Qh5 and at the better move, and the fake Coach names what it found.
   const conversation = paired.getByLabel('Coach conversation');
   await expect(conversation).toContainText('I checked with the Engine: after');
   await expect(conversation).toContainText('Checked with the Engine:');
   const questions = await app.rows<{ question: string; answer: string }>('coach_questions');
-  expect(questions).toHaveLength(1);
+  expect(questions.map((q) => JSON.parse(q.question))).toEqual([{ line: ['Qh5'], move: 'd6' }, { line: ['Nf3'] }]);
   expect(JSON.parse(questions[0]?.answer ?? '{}')).toMatchObject({ sideToMove: 'black', questionsLeft: 2 });
   expect(await model()).toBe('opus');
 
-  // On Haiku it asks as well (ADR 0028).
+  // On Haiku as well (ADR 0028).
   await paired.goto(`${app.url}/#/settings`);
   await paired.getByRole('radio', { name: /^Thrifty/ }).check();
   await expect(paired.getByRole('group', { name: 'Coach quality' }).getByRole('status')).toHaveText('Saved.');
   await ask();
   await expect.poll(model).toBe('haiku');
-  expect(await app.rows('coach_questions')).toHaveLength(2);
+  expect(await app.rows('coach_questions')).toHaveLength(4);
 });
 
 test('a line the Player asks about is checked first, and a tap plays it out on the board', async ({ paired, app }) => {

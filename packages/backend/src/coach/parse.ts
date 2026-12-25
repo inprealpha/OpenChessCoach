@@ -9,6 +9,14 @@ export function containsInternalText(text: string): boolean {
   return /\bBrief\s*:|You are the Coach in a chess app|<\/?(?:think|thinking|reasoning|analysis)>|<same plain-language explanation>|\x60\x60\x60|[{}]|"(?:text|candidates|sideToMove|maxWords|fen|job)"\s*:/i.test(text);
 }
 
+/** The sentences of an answer still being written that are complete: up to the last full stop with something after it. "24." and "24…" belong to a move. */
+export function wholeSentences(text: string): string {
+  const start = text.trimStart();
+  let end = 0;
+  for (const word of start.matchAll(/\S+(?=\s)/g)) if (/[.!?…]["”’)]*$/.test(word[0]) && !/^\(?\d+[.…]+$/.test(word[0])) end = word.index + word[0].length;
+  return start.slice(0, end);
+}
+
 function emptyReply(text: string): CoachRawReply {
   return { text, arrows: [], highlights: [] };
 }

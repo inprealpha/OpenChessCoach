@@ -153,7 +153,7 @@ export class RecordingCoach implements CoachPort {
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     // What the app looked at first counts as an answer too (ADR 0028).
-    const answers: EngineAnswer[] = call.looked ? [JSON.parse(call.looked) as EngineAnswer] : [];
+    const answers: EngineAnswer[] = call.looked ? (JSON.parse(call.looked) as EngineAnswer[]) : [];
     const engine = call.engine && recordAnswers(call.engine, answers);
     const raw = await this.inner.ask({ ...call, model: this.model, ...(engine ? { engine } : {}) }, onText);
     this.calls.push({ job: call.job, brief: call.brief, raw, ...(call.engine || call.looked ? { answers } : {}) });

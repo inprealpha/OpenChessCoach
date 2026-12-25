@@ -46,3 +46,21 @@ What it costs: on a quiet machine a median of 14.4 seconds on Haiku against 14.5
 - No real Player has used this. The measurements say the answers are righter and more to the point, not that anybody plays better.
 - A Why Question adds a few searches on the desktop's one Engine, so other work there waits a little longer.
 - Questions about no position, such as how to practise endgames, use no Engine at all.
+
+## Amendment: the app always looks first, and an answer shows as it is written
+
+A Player who asked why waited 8 to 14 seconds in front of nothing (24 December 2026, one question at a time). Only 1 of them went into writing. The rest was the Engine's facts, starting Claude, and above all a round in which the Coach asked the Engine what the app could have looked up itself. Then it often wrote its answer twice, once as text and once in the reply.
+
+So for a Why Question:
+
+1. **The app looks at what the Coach used to ask.** The line the question names, or else where the best reply leads and where the better move leads. A follow-up gets only a named line. The Coach may still look once or twice itself, and now does so in 1 of 40 answers on Opus instead of 29. It is no longer told to ask at least once.
+2. **It looks while the Player types** (`coach.prepare`). The Engine remembers its searches, so the question finds them done. The Coach isn't called for it.
+3. **The Coach writes its answer once**, in the reply, and thinks at low effort.
+4. **Claude's answer shows sentence by sentence.** Before each new sentence the check for leaked instructions runs over all the text so far. A sentence that was shown never changes: if the rest fails, it stays, with a line that says so. A Lesson's answer is checked as a whole, because one word can give the move away, so it shows when it is complete. So do answers from Codex, OpenCode and Pi, whose text can hold tool chatter.
+
+On Opus 5.6, for a move that is graded already, the first sentence stood there after 2.2 seconds (median of 30 other questions): 20 within 3 seconds, 27 within 5. The whole answer took 3.7 seconds, where 12 other questions took 10.3 before. An answer costs 2 to 4 cents, less than before.
+
+The answers didn't get worse. The marks were written before the runs, and every claim a judge called false was read by hand with the version hidden. On Opus 5.6, over 87 typed questions, the accepted main reason was made 36 times of 47 against 38, and 1 answer had a false claim against 3. On Haiku it was 17 against 18, and false claims in 30 of 147 answers against 25. That is within the mark of 2 more in 40, but Haiku may have got a little worse.
+
+- **Keep Claude's program running between questions.** It would save about 0.9 seconds more, for 240 MB of memory and a second way to start a call. Not worth it yet.
+- **Medium effort, as before.** On Opus fewer first sentences came within 5 seconds (15 of 20 against 17). On Haiku it made no fewer false claims.

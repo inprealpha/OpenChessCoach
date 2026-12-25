@@ -14,6 +14,8 @@ export interface Entry {
   text: string;
   streaming: boolean;
   error?: boolean;
+  /** Why the answer stops after `text`, which stays. */
+  brokeOff?: string;
   /** The desktop couldn't be reached, or a question it never got: both go once the desktop is back. */
   offline?: boolean;
   /** How many questions the Coach asked the Engine for this reply. */
@@ -26,6 +28,12 @@ export interface Entry {
   wish?: { text: string; state: 'asked' | 'saving' | 'kept' | 'failed'; error?: string };
   /** Put away: the Coach panel folds it behind "Earlier". */
   putAway?: boolean;
+}
+
+/** What a Why Question on a screen is about: a move or a position, which the desktop's Engine works out the facts for (ADR 0007). */
+export interface WhyAsk extends Omit<CoachRequest, 'job' | 'question'> {
+  /** What the Coach panel shows the Player asked, when they typed nothing. */
+  label: string;
 }
 
 let nextEntry = 1;
@@ -152,11 +160,25 @@ export class CoachThread {
     if (this.entries.some((e) => e.offline)) this.entries = this.entries.filter((e) => !e.offline);
   }
 
+  /** Asks about the move or position a screen shows, in the Player's words if they typed any. */
+  async why({ label, ...asked }: WhyAsk, question: string): Promise<CoachReply | undefined> {
+    return this.ask({ job: 'why', ...asked, ...(question ? { question } : {}) }, question || label);
+  }
+
+  /** The Player begins to type a question about this: the desktop's Engine looks meanwhile, so that they wait less. */
+  prepare(ask: WhyAsk | undefined): void {
+    if (!ask || !api.coachReady) return;
+    const { label: _, ...asked } = ask;
+    // Only a head start: whatever fails here, the question itself tells.
+    api.request('coach.prepare', { job: 'why', ...asked, threadId: this.threadId }).catch(() => undefined);
+  }
+
   /**
    * Asks the Coach. The desktop's Engine works out the facts from the position and move (ADR 0007).
    * If the call fails, the Player's words are taken back out of the conversation: they were never
    * answered, and the error shows in their place. When the desktop couldn't be reached they stay with
-   * that error until it is back.
+   * that error until it is back. The desktop sends an answer sentence by sentence, each checked first:
+   * one that has been shown stays, whatever happens to the rest.
    */
   async ask(ask: CoachRequest, playerText?: string): Promise<CoachReply | undefined> {
     const said: Entry | undefined = playerText ? { id: nextEntry++, from: 'player', text: playerText, streaming: false } : undefined;
@@ -180,9 +202,8 @@ export class CoachThread {
       status: 'Still waiting for the Coach. You can cancel and ask again.',
     })), 4_500);
     try {
-      const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (_text, status) => {
-        // Ignore all text deltas, including those sent by an older desktop before validation.
-        if (status !== undefined) update((current) => ({ ...current, status }));
+      const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (text, status) => {
+        update((current) => ({ ...current, text: current.text + text, ...(status !== undefined ? { status } : {}) }));
       }, undefined, controller.signal);
       if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
       update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, engineQuestions: reply.engineQuestions, ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}), ...(reply.wish ? { wish: { text: reply.wish, state: 'asked' } } : {}) }));
@@ -194,8 +215,9 @@ export class CoachThread {
     } catch (err) {
       const message = err instanceof ApiError ? err.message : 'The Coach couldn’t answer.';
       const offline = isOffline(err);
-      update((current) => ({ ...current, text: message, streaming: false, status: undefined, error: true, offline }));
-      if (said) this.entries = this.entries.flatMap((e) => (e.id !== said.id ? [e] : offline ? [{ ...e, offline }] : []));
+      const begun = this.entries.some((e) => e.id === entry.id && e.text);
+      update((current) => ({ ...current, streaming: false, status: undefined, ...(begun ? { brokeOff: message } : { text: message, error: true, offline }) }));
+      if (said && !begun) this.entries = this.entries.flatMap((e) => (e.id !== said.id ? [e] : offline ? [{ ...e, offline }] : []));
       if (call === this.calls) this.failed = true;
       return undefined;
     } finally {

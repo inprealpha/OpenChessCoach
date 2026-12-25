@@ -1,6 +1,7 @@
 // The one command the owner runs (ADR 0001): checks Coach backends (Claude, Codex, Pi, OpenCode), serves the
 // app on the LAN, prints a QR code that pairs a phone, and opens the desktop browser already paired.
 import { spawn } from 'node:child_process';
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { join, resolve } from 'node:path';
 import { checkClaude } from './claude-check.ts';
 import { systemClock } from './clock.ts';
@@ -268,6 +269,8 @@ async function startWithoutTerminal(dataDir: string, from: 'terminal' | 'icon', 
 }
 
 async function stop(dataDir: string): Promise<void> {
+  // Node gives each address of "localhost" 250 ms. A busy computer needs more, and the app would seem to be stopped.
+  setDefaultAutoSelectFamilyAttemptTimeout(3_000);
   const running = await runningInstance(dataDir);
   if (!running) process.stdout.write('OpenChessCoach is not running.\n');
   else if (await stopInstance(running)) process.stdout.write('OpenChessCoach has stopped.\n');

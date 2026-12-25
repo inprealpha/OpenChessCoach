@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { homedir, tmpdir, userInfo } from 'node:os';
 import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -14,6 +15,9 @@ import { appVersion } from '../packages/backend/src/runtime.ts';
 import { pairingCodeOf, runningInstance } from '../packages/backend/src/running.ts';
 import { CoachClient, pairDevice } from '../packages/backend/src/client.ts';
 import { parseShasums, sha256File } from './build-standalone.ts';
+
+// Node gives each address of "localhost" 250 ms. GitHub's Mac needs more while its browser opens.
+setDefaultAutoSelectFamilyAttemptTimeout(5_000);
 
 const win = process.platform === 'win32';
 const mac = process.platform === 'darwin';

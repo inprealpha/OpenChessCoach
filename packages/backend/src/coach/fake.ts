@@ -234,21 +234,7 @@ export function templateReply(brief: Brief): CoachRawReply {
       break;
     }
   }
-  // The tempting moves (ADR 0011): the move itself, when many players reach for it, or the first
-  // tempting move that fails, as a move many players would reach for here.
-  if (brief.job === 'why' || brief.job === 'review-moment') {
-    if (brief.move?.draw) text = `${brief.move.san} is graded ${brief.move.grade}. ${brief.move.draw}`;
-    const trap = [...brief.candidates.filter((c) => c.tempting), ...(brief.tempting ?? [])].find(
-      (t) => t.uci !== brief.move?.uci && t.grade !== 'Best' && t.grade !== 'Good',
-    );
-    if (brief.move?.tempting && brief.job === 'why') text += ` Many players would reach for ${brief.move.san} here.`;
-    else if (trap) {
-      if (brief.job === 'why') text += ` Many players would reach for ${trap.san} here, but it is graded ${trap.grade}.`;
-      else text += ` ${trap.san} may look tempting.`;
-      if (trap.does) text += ` It ${trap.does}.`;
-      add(trap, 'red');
-    }
-  }
+  if ((brief.job === 'why' || brief.job === 'review-moment') && brief.move?.draw) text = `${brief.move.san} is graded ${brief.move.grade}. ${brief.move.draw}`;
   // The threat, by the side that makes it: in the position, as the board's Threat arrow names
   // it, or after a move that left it on, as the Engine's best reply.
   if (brief.threat) {

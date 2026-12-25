@@ -85,7 +85,7 @@ The one idea a part of a Lesson shows, in a line. It never names a move the Play
 _Avoid_: Takeaway, moral
 
 **Tempting move**:
-A natural-looking move that many players would reach for and that often goes wrong. The Coach can warn of one. A part of a Lesson can start with one on the board: the Player plays the opponent's best answer to it before choosing their own move.
+A natural-looking move that many players would reach for and that often goes wrong. A part of a Lesson can start with one on the board: the Player plays the opponent's best answer to it before choosing their own move.
 
 **Theme**:
 A recurring pattern that wins material, gives mate or saves a game, such as a fork, a pin, a back-rank mate or a perpetual check, taught in a Lesson and practised in Puzzles. The Themes Track starts with the basics every Theme builds on: attack and defence, check, and mate.

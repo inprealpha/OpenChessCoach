@@ -565,6 +565,30 @@ it('keeps what the Player expected the opponent to answer, and says no to a good
   expect((await c.request('chances.keep', {})).positions.map((k) => k.chance.asksReply)).toEqual([false, true]);
 });
 
+it('searches the expected answer while it still works out the reasons', async () => {
+  const { app, c } = await scanned();
+  const { position } = (await c.request('chances.next', {})).chance!;
+  const known = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position)[0]!.data);
+  const reply = playUci(known.fenAfter, legalMoves(known.fenAfter).find((m) => m !== known.replies[0])!)!;
+  const engine = app.app.context.desktopEngine;
+  const search = engine.analyse.bind(engine);
+  // The reasons' searches wait until the answer's own has started: one after the other, that never comes.
+  let started = () => {};
+  const asked = new Promise<void>((resolve) => (started = resolve));
+  let held = 0;
+  vi.spyOn(engine, 'analyse').mockImplementation(async (fen, ...rest) => {
+    if (fen === reply.fenAfter) started();
+    else if (fen !== known.fenAfter) {
+      held++;
+      await asked;
+    }
+    return search(fen, ...rest);
+  });
+  const look = { takenBack: [], moveMs: 1, replyMs: 1, reply: reply.uci };
+  expect((await c.request('chances.answer', { position, uci: known.uci, look })).expected).toMatchObject({ uci: reply.uci });
+  expect(held).toBeGreaterThan(0);
+});
+
 it('asks everyone at first, and goes back to always asking once answers go wrong again', () => {
   const answers = (good: number, bad: number) => [...Array<boolean>(bad).fill(false), ...Array<boolean>(good).fill(true)];
   const turns = [1, 2, 3, 4, 5, 6, 7, 8];

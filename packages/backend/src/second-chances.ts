@@ -334,10 +334,12 @@ export async function answerChance(app: AppContext, { position, uci, at, look }:
     : await desktopEngine.grade(mistake.fenBefore, uci, mistake.ply, signal).then((g) => ({ move: g.move, replies: g.replies[0]?.pv ?? [] }));
   // A try made away has been explained there already.
   const over = !tried || isSoundGrade(tried.move.grade);
-  const [why, common] = at === undefined
-    ? await Promise.all([reasonsFor(analyse, mistake, tried), over && from && !mistake.held ? howCommon(app, getGame(db, from.game_id), mistake, signal) : undefined])
-    : [NO_REASONS, undefined];
-  if (tried && look) tried.expected = await expecting(analyse, tried, look.reply);
+  const [why, common, expected] = await Promise.all([
+    at === undefined ? reasonsFor(analyse, mistake, tried) : NO_REASONS,
+    at === undefined && over && from && !mistake.held ? howCommon(app, getGame(db, from.game_id), mistake, signal) : undefined,
+    tried && look ? expecting(analyse, tried, look.reply) : undefined,
+  ]);
+  if (tried && expected) tried.expected = expected;
   // A desktop waking from sleep reads what a device asked hours ago. Its Player has long had an answer
   // there, and the device sends that try with its own time.
   if (!connected()) throw new AppError('cancelled', 'The connection closed before that move was checked.');

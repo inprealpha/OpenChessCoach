@@ -1,0 +1,24 @@
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+27 f3 first 4933 all 6291 [ (question 1)…@419, (question 2)…@419]
+  READ: Your pawn on f3 blocks your own queen's path to h5, so Black's knight gets away and jumps to f4, near your king. Qxh5 was better: it simply takes that knight and wins a piece.
+  SAYS: f3 missed a free knight, and it blocked your queen's path to h5. Now Black's knight can jump to f4 and join the attack on your king. Qxh5 was better: it simply wins that knight.
+
+29 Qe1 first 4718 all 6314 [ (question 1)…@298, (question 2)…@298]
+  READ: Your queen could have taken the bishop on d6, and Black has no recapture in the best line. After Qe1, Black's queen takes your h3 pawn instead. Qxd6 was better: it wins a bishop, and your queen can then drop back to h2.
+  SAYS: Qe1 attacks Black's queen, but she simply takes your undefended h3 pawn and stays close to your king, with ...Ng3 coming next. Qxd6 was better: it takes a bishop, and after ...Qxh3 you have Qh2, offering a queen trade.
+
+55 Bc1 first 4950 all 6453 [ (question 1)…@312, (question 2)…@312]
+  READ: After Nd3, you trade bishop for knight, and Black's rook lands on d3. It hits your knight and the c3 pawn together, so the pawn falls. Nb3 was better: the knight is already away, and the b2 bishop still guards c3.
+  SAYS: Bc1 took your bishop away from guarding the c3 pawn. Black plays Nd3, and after you trade bishop for knight, the rook lands on d3 and takes that pawn next. Nb3 was better: your bishop stays on b2 and still guards c3.
+
+57 Bb3 first 4373 all 7615 [ (question 1)…@380, (question 2)…@380]
+  READ: After the knight check on f4, your king moves and Black's rook lands on d3, attacking your undefended c3 pawn. Nb3 was better: it opens your c1 bishop's path, so Nf4+ would simply lose the knight to Bxf4.
+  SAYS: Bb3 lets Black play Nf4+. Your knight on d2 blocks your c1 bishop, so it can't take on f4. After Kf1, Rd3 brings the rook in too, and your advantage is gone.
+
+Nb3 was better: it opens the bishop's path, so Nf4+ just loses a knight to Bxf4.
+
+59 Kg3 first 2035 all 3631 [ (question 1)…@437, (question 2)…@437]
+  READ: The knight jumps to e2 with check, attacking your king and the bishop on c1 at once. You move the king, and it takes the bishop. Kf1 was better: it also escapes the check, and if the knight goes to e2, your king takes it.
+  SAYS: Kg3 lets the knight fork you: Ne2+ checks your king and attacks your bishop on c1. You must move the king, and then Black takes the bishop. Kf1 was better: the knight has no check on e2 there, so the bishop isn't lost.
+the Coach's answers cost: opus 10 for $0.34

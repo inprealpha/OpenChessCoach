@@ -1,0 +1,22 @@
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+27 f3 first 4897 all 6405 [ (question 1)…@556, (question 2)…@556]
+  READ: Your queen could already take the knight on h5. After f3, that knight jumps away to f4 and joins the attack on your king. Qxh5 was better: it takes the knight before it can move, and you win a piece.
+  SAYS: Taking the knight on f4 doesn't fix it. After Bxf4, Black plays Qb6+ first, and once you deal with the check, Black's bishop takes back on f4. The trade is even, but Black's queen and bishop are now both active against your king.
+
+29 Qe1 first 4680 all 6003 [ (question 1)…@399, (question 2)…@399]
+  READ: After Qe1, Black's queen takes your h3 pawn and lands right beside your king. Qxd6 was better: it takes the bishop on d6, and your queen can then drop back to h2 to help your king.
+  SAYS: Because Black's other pieces join in. After Qxh3 Qf2, Black plays Ng3, and when you defend with Qg2, Bc5+ checks your king. That check comes from the very bishop Qxd6 would have removed.
+
+55 Bc1 first 4951 all 6519 [ (question 1)…@492, (question 2)…@492]
+  READ: After Nd3, Bxd3 Rxd3, the rook hits your knight and the c3 pawn together. The knight moves, and Rxc3 takes the pawn. Nb3 was better: the knight is already out of the way, and the bishop on b2 still guards c3.
+  SAYS: You can't sidestep the trade. On c1 your bishop has no defender, and Nd3 attacks it. If you play Bb3 instead of taking the knight, Black simply plays Nxc1 and wins the bishop.
+
+57 Bb3 first 5320 all 7885 [ (question 1)…@383, (question 2)…@383]
+  READ: After Bb3, Black's knight checks on f4, then the rook comes to d3 and your advantage is gone. Nb3 was better: it opens your c1 bishop's path, so if the knight checks on f4, you simply take it.
+  SAYS: Your bishop was guarding d3 from c2. Moving it to b3 gave up that square, which is why Black's rook can settle there. Nb3 was better: it keeps the bishop on c2, still covering d3.
+
+59 Kg3 first 3522 all 5189 [ (question 1)…@480, (question 2)…@480]
+  READ: The knight checks again on e2, attacking your king and your bishop on c1 together. Your king moves, and the knight takes the bishop. Kf1 was better: it also gets out of check, and if the knight goes to e2, your king takes it.
+  SAYS: Nothing defends your bishop on c1, so you can't take the knight back. It isn't finished there either: after Bd5, it takes your pawn on a2 too, and Black is winning.
+the Coach's answers cost: opus 10 for $0.35

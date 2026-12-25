@@ -1,0 +1,18 @@
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+15 exd4 first 6198 all 7607 [ (question 1)…@298, (question 2)…@298]
+  READ: After dxe4, Black's pawn hits your knight on f3. When it jumps to e5, Black's knight takes your d4 pawn. Nxd4 was better: it wins the same pawn, and your knight is no longer on f3 to be hit.
+  SAYS: What comes next is the problem: both your centre pawns are gone, and you got only one pawn for them. If you then play Bc4 to attack, Black answers Be6 and blocks your bishop.
+
+33 Qg1 first 2498 all 3746 [ (question 1)…@373, (question 2)…@373]
+  READ: Your queen stopped guarding e2, so the rook lands there with check and Black's attack ends in mate. Re1 was better: the queen stays on d1, where it still guards e2.
+  SAYS: After Re2+ you have only two legal moves. Blocking with Qf2 allows Qxf2 mate at once. After Kf1, Black plays Rae8, bringing the other rook into the attack, and you can only delay mate.
+
+35 Qh2 first 3439 all 4947 [ (question 1)…@389, (question 2)…@389]
+  READ: After Qh2, Black's rook checks on e2, and the attack down the e-file ends in checkmate. Rh2 was better: it clears h1, so your king can step there after the rook check. You're still losing, but you can play on.
+  SAYS: After Re2+ Kf1, Black gives up a rook with Re1+. You take it, but Qxe1+ brings the queen in with check. Your king must go to g2, and the other rook lands on e2 with mate.
+
+43 Rf2 first 4616 all 6044 [ (question 1)…@398, (question 2)…@398]
+  READ: After you block with the rook, the queen drops to h1 and it's checkmate: your own rook on f2 blocks your king in. Kg1 was better: it also gets out of check, and there's no mate next move.
+  SAYS: Your rook does attack the queen from f2, but it never gets to take it. It's Black's turn, and the queen leaves f3 with checkmate, so the game ends first.
+the Coach's answers cost: opus 8 for $0.22

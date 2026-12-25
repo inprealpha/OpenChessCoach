@@ -1,0 +1,18 @@
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+15 exd4 first 3593 all 5325 [ (question 1)…@298, (question 2)…@298]
+  READ: After dxe4, Black's pawn attacks your knight on f3. When it jumps to e5, Black's knight takes your d4 pawn. Nxd4 was better: it wins back the same pawn and moves the knight off f3 first.
+  SAYS: After exd4, Black plays dxe4 and the pawn hits your knight on f3. When the knight moves to e5, Black's knight takes your d4 pawn. Nxd4 was better: it wins the pawn back and takes your knight off f3, so dxe4 no longer hits it.
+
+33 Qg1 first 2656 all 4078 [ (question 1)…@386, (question 2)…@386]
+  READ: Your queen stopped guarding e2, so Black's rook goes there with check, and it leads to forced mate. Re1 was better: your queen stays on d1, where it still guards e2.
+  SAYS: Your queen left d1, so it stopped guarding e2. Now Black plays Re2+, and the attack on your king leads to forced mate. Re1 was better: the queen still guards e2, and your rook attacks the undefended rook on e3.
+
+35 Qh2 first 3768 all 5305 [ (question 1)…@372, (question 2)…@372]
+  READ: After Qh2, Black checks with Re2+, your king has to go to f1, and mate soon follows. Rh2 was better: it frees h1, so your king can hide there after Re2+. You're still losing, but you avoid that quick mate.
+  SAYS: Qh2 lets Black play Re2+, and your king gets mated: Kf1 Re1+, Rxe1 Qxe1+, Kg2 Re2#. You were already losing, but Rh2 was better: after Re2+ your king can go to h1, so there's no quick mate.
+
+43 Rf2 first 3758 all 5188 [ (question 1)…@390, (question 2)…@390]
+  READ: After Rf2, the queen goes to h1 and it's checkmate: your own rook on f2 blocks your king in. Kg1 was better: it also gets out of check, and it avoids that mate, though Black can still take the h3 pawn.
+  SAYS: Rf2 blocks the check, but it allows Qh1, which is checkmate: your own rook on f2 blocks your king in. Kg1 was better: Black is still winning, but your king steps out of the check and there's no immediate mate.
+the Coach's answers cost: opus 8 for $0.31

@@ -1,4 +1,4 @@
-// ADR 0001: nobody without the pairing code reaches the backend, over the LAN or the tunnel.
+// Nobody without the pairing code reaches the backend, over the LAN or the tunnel.
 import { describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { CLOSE_UNAUTHORISED, PROTOCOL_VERSION } from '@chess-coach/shared/protocol';

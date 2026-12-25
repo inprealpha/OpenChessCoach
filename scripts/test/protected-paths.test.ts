@@ -10,8 +10,8 @@ describe('path lists', () => {
     expect(readFileSync(new URL('../../.github/CODEOWNERS', import.meta.url), 'utf8')).toBe(codeowners(protectedList));
   });
 
-  it('protects the decisions, pairing, licensing, CI and the verify skill', () => {
-    const files = ['docs/adr/0001-one-owner-per-install.md', 'CONTEXT.md', 'packages/backend/src/pairing.ts', 'data/lessons/italian-game.json', '.github/workflows/ci.yml', '.github/CODEOWNERS', '.claude/skills/verify/SKILL.md', 'packages/web/src/App.svelte', 'README.md'];
+  it('protects the agent instructions, pairing, licensing, CI and the verify skill', () => {
+    const files = ['AGENTS.md', 'CONTEXT.md', 'packages/backend/src/pairing.ts', 'data/lessons/italian-game.json', '.github/workflows/ci.yml', '.github/CODEOWNERS', '.claude/skills/verify/SKILL.md', 'packages/web/src/App.svelte', 'README.md'];
     expect(matching(files, protectedList)).toEqual(files.slice(0, 7));
   });
 
@@ -32,6 +32,6 @@ describe('a path list entry', () => {
     expect(matches('packages/web/src/test/a.ts', 'packages/*/test/')).toBe(false);
     expect(matches('packages/web/testing/a.ts', 'packages/*/test/')).toBe(false);
     expect(matches('docs/a.md', 'docs/*.md')).toBe(true);
-    expect(matches('docs/adr/a.md', 'docs/*.md')).toBe(false);
+    expect(matches('docs/releasing/a.md', 'docs/*.md')).toBe(false);
   });
 });

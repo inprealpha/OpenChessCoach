@@ -7,7 +7,7 @@
 #   bash scripts/sandbox/instabox.sh status [--box NAME]
 # up prints the link, with the pairing code in it, and ends with one JSON line. The link goes only to
 # the owner (--notify sends it with telegram-notify, or with TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID
-# in CI), never into a PR or anywhere public (ADR 0001). In GitHub Actions, whose logs are public,
+# in CI), never into a PR or anywhere public. In GitHub Actions, whose logs are public,
 # the link is never printed, the JSON line has no link, and a failure reports only what failed.
 # The branch's code runs inside a bubble on the box (preview.sh --sandbox), which sees none of the
 # box's other files, Secrets or programs, so the box can be shared with other work and keep its

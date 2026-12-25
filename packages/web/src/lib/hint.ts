@@ -1,5 +1,5 @@
 // A Hint: what on the board the Engine's move is about, and never the move. Read off the board, the
-// Engine's line and what `whyWorks` finds in it, so it needs no Coach and shows at once (ADR 0009).
+// Engine's line and what `whyWorks` finds in it, so it needs no Coach and shows at once.
 import { legalMoves, otherSide, piecesOf, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
 import { attackedBy, guardsOf, VALUE, lineOutcome, loosePieces, moveFacts, readLine, type LinePly } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';

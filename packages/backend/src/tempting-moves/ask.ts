@@ -1,5 +1,4 @@
-// What people at the Player's level play, by Maia-3 on the desktop, for the Engine's answers to the Coach
-// (ADR 0011, ADR 0028).
+// What people at the Player's level play, by Maia-3 on the desktop, for the Engine's answers to the Coach.
 import { INITIAL_FEN, playSan, positionKey } from '@chess-coach/shared/chess';
 import type { AskPeople } from '../coach/engine-tool.ts';
 import { DEFAULT_RATING } from './port.ts';

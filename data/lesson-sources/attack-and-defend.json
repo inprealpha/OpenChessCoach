@@ -10,7 +10,7 @@
  ],
  "goal": "You can see which pieces each side attacks, take a piece that is left undefended, and save an attacked piece by moving it, guarding it, blocking the attack or taking the attacker.",
  "priorKnowledge": [],
- "intro": "A piece is attacked when an enemy piece could capture it on the next move. It is guarded, or defended, when one of your own pieces could take back if it were captured. Be careful if nothing guards it or if the attacker is worth less, like a pawn attacking a knight. In this Lesson you take pieces your opponent leaves undefended and try four ways to save your own. You can move the piece away, guard it, block the attack or take the attacker.",
+ "intro": "A piece is attacked when an enemy piece could capture it on the next move. It is guarded, or defended, when one of your own pieces could take back if it were captured. Be careful if nothing guards it or if the attacker is worth less, like a pawn attacking a knight. In this Lesson you take pieces your opponent leaves undefended and try four ways to save your own.",
  "parts": [
   {
    "title": "A knight takes your rook",

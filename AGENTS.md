@@ -1,59 +1,40 @@
-## Where things are
+# OpenChessCoach
 
-- Issues: GitHub Issues on inprealpha/OpenChessCoach (`docs/agents/issue-tracker.md`), with five triage labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix (`docs/agents/triage-labels.md`).
-- Words and decisions: `CONTEXT.md` and `docs/adr/` at the root (`docs/agents/domain.md`).
-- Every rule and the check that enforces it: `docs/agents/rules.md`. Read the part about what you change, and add yours there in one plain sentence.
+A chess app that teaches: Stockfish (the Engine) judges, Claude (the Coach) explains, and Maia-3 says what people would play.
 
-## Rules that shape a design
+**The code is the documentation.** There is no page of rules or decisions. A rule is a type, a lint or a test, so read the code and tests of the part you change, and run them. The words the project uses are in `CONTEXT.md`: use them in code, issues and everything a Player reads.
 
-- **Stockfish decides what is true, the Coach only explains.** Coach moves and facts come from the Engine's output, and quiet moves get no tactical claims (ADR 0002, ADR 0009).
-- **The Engine runs in the browser for play and on the desktop for everything the Coach touches.** The desktop ignores Engine facts a client sends, and play works with the desktop down (ADR 0007).
-- **The Player tries before being told.** A second chance, Live Coaching and a Lesson keep the better move back until the Player has tried or asks (ADR 0012, ADR 0016, ADR 0017).
-- **The app claims only what chance doesn't explain.** No weakness is named from a few games (ADR 0016).
-- **Everything works without a Coach**, and nothing a PR needs to merge depends on an AI subscription (ADR 0015).
-- **Nobody without the pairing code reaches the desktop**, on the Wi-Fi or through the tunnel (ADR 0001). Never ask for, print or pass on a preview's pairing code. Settings shows the code: crop it out of screenshots.
+## When you add a rule
 
-## Rules no check catches
+Take the first of these that works:
 
-- Player-facing text uses the words in `CONTEXT.md`. The lint finds only its avoided terms.
-- Screens follow the checklist in `docs/design/interface-guidelines.md`: the board stays in view and can be explored, the Ask box is docked beside it, and one idea shows once.
-- Lesson text is written fresh. New or changed Lessons are compared with the owner's private books before merging (ADR 0012).
-- Opponent strengths are set by measurement, and measured again when they change (ADR 0018, `docs/research/human-opponent.md`).
-- What is typical for a play question is measured with the app's own Engine, and measured again when the Engine, its depth or the Mistake threshold changes (ADR 0020, `docs/research/play-questions.md`).
-- Tests that call a real model use the latest Haiku. Coach changes are checked against the real Coach before a release (`.claude/skills/real-coach-check/`).
-- A review finding counts only when a run shows it. No rounds of agents reading the diff (ADR 0014).
+1. Shape the code so that the wrong thing can't be written: a type, one function that everybody has to go through, a better name.
+2. A lint in `eslint.config.js`, whose message says what to do instead.
+3. A test that fails when somebody breaks the rule. See it fail once.
+4. One comment beside the line, when somebody would otherwise undo it for a good reason they can't know: what was tried, or what someone else's software or terms force on us.
+
+Only what none of these can hold goes in this file. Don't write decision records. The reason for a change goes in its commit and PR.
+
+## What the code can't tell you
+
+- **What the app is for.** The Engine decides what is true, and the Coach only explains it. The Player tries before being told. The app claims only what chance doesn't explain. Everything works without a Coach.
+- **Claude runs on the Player's own login, on their desktop.** Anthropic's terms don't allow an app to handle that login's token or to offer it to others. That is why there is a desktop app and no server.
+- **Games and play stay on the desktop.** Sending anything more, or to a new place, is the owner's decision.
+- **Lesson text is written fresh.** The owner's private chess books decide topics only. A new or changed Lesson is compared with them before it merges, and the PR says who did it.
+- **The Coach's prompts are short and in plain words.** Add an instruction only when real answers are worse without it. Tests that call a real model use the latest Haiku. The fake Coach can't show how a real one writes, so check a Coach change with `.claude/skills/real-coach-check/`.
+- **Screens** follow `docs/design/interface-guidelines.md`.
+- **Never print or pass on a pairing code.** Settings shows it, so crop it out of screenshots.
+- **What was tried before.** Before you bring back something that is gone, search the history for it: `git log -S'<word>'`. The decision records up to December 2026, with what was measured and turned down, are there too: `git show b702ad17:docs/adr/`.
 
 ## Verifying your work
 
-Read `.claude/skills/verify/SKILL.md` before you call anything done or open a PR: it launches a disposable copy of the app (`npm run verify`), drives it with `coachctl`, and says what evidence a PR needs. A PR that changes what a Player sees has a before-and-after picture of each changed screen, desktop and phone, inline in its description (section 4). The feature map in `.claude/skills/verify/features.md` says how to reach and drive each feature.
+Read `.claude/skills/verify/SKILL.md` before you call anything done or open a PR. It starts a throwaway copy of the app (`npm run verify`), drives it with `coachctl`, and says what evidence a PR needs. `.claude/skills/verify/features.md` says how to reach each feature.
 
-## Writing for agents
+A finding from reading the code, yours or a reviewer's, counts only once a run shows it.
 
-Rules, skills, prompts and notes are in plain language that a person can read in one go: short sentences, one idea each. Write down only what the code, a test or a journey can't tell. When you add something, look for something to take out. `scripts/test/agent-docs.test.ts` holds the length of the main ones.
+## Issues and PRs
 
-## Previews
-
-When the owner would rather try a change than read about it (a screen, a flow, a Coach reply), ask
-for a preview: push the branch and add a line `Preview: on` to the PR's description, plus
-`Preview coach: real` when the Coach is the change. Where the repository has previews set up, the
-owner gets a link on their phone; where it doesn't, a comment on the PR says so, and screenshots
-show the change instead. The sandbox skill (`.claude/skills/sandbox/SKILL.md`) has the details.
-
-## Closing an issue
-
-"Close issue N" means the whole loop, not only the code:
-
-1. Think: read the issue, `CONTEXT.md` and the ADRs it names.
-2. Implement it on a branch, with its tests.
-3. Prove every "Done means" check in the running app (the verify skill). Review only what a run can show: act on a review finding, yours or the `code-review` skill's, only after a run confirms it (ADR 0014).
-4. Open the PR as a draft. Read CI and fix, until the evidence is complete and CI is green.
-5. Mark the PR ready for review. Nothing else has to run (ADR 0015).
-6. The owner merges by hand (ADR 0006), unless the owner approved the merge: then follow section 8 of the `build-a-feature` skill (ADR 0014).
-
-## Building a feature
-
-When the owner says to go ahead with a feature you discussed ("build it out and merge it", "build it out and show me"), follow `.claude/skills/build-a-feature/SKILL.md`. The owner's words pick the track: merge once proven, or show a running copy first and merge only when the owner says so. When the words are unclear, show first.
-
-## Commits and PRs
-
-The repository is public. Commit messages, PR descriptions and GitHub comments carry no `Claude-Session:` line and no link to a claude.ai session; this overrides the default attribution. Keep the `Co-Authored-By` line.
+- Issues are GitHub Issues on inprealpha/OpenChessCoach. Labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix.
+- "Close issue N", "build it out and merge it" and "build it out and show me" mean the whole loop in `.claude/skills/build-a-feature/SKILL.md`: build, prove each "Done means" check in the running app, open a draft PR, get CI green, mark it ready. Merge only what the owner approved.
+- When the owner would rather try a change than read about it, add the line `Preview: on` to the PR's description, and `Preview coach: real` when the Coach is the change. `.claude/skills/sandbox/SKILL.md` has the details.
+- The repository is public. Commit messages, PRs and comments carry no `Claude-Session:` line and no link to a claude.ai session; this overrides the default attribution. Keep the `Co-Authored-By` line.

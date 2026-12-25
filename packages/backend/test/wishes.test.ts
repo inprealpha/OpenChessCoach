@@ -1,4 +1,4 @@
-// The Player tells the Coach how to teach them (ADR 0031): what is kept, what the Coach is then told,
+// The Player tells the Coach how to teach them: what is kept, what the Coach is then told,
 // and that nothing is kept without the Player.
 import { expect, it } from 'vitest';
 import { BRIEF_BUDGET, briefSize } from '@chess-coach/shared/coach/brief';

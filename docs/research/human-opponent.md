@@ -71,4 +71,4 @@ At first it moved by 200 after three more wins than losses. Since 24 December 20
 - **The simulated players convert won positions less well than people**: 61% against 77% for the real players, in a separate measurement the same day. Against the Stockfish settings a real Player may score a little higher than the table says.
 - No person has played these opponents for this measurement.
 - Maia-3 doesn't resign, doesn't run short of time and doesn't know it repeats a position.
-- The ratings are Lichess blitz. The app converts a chess.com rating (ADR 0011).
+- The ratings are Lichess blitz. The app converts a chess.com rating.

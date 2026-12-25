@@ -1,6 +1,6 @@
 <script lang="ts">
   // Play it out: after an endgame Lesson the Player takes the Lesson's position against the Engine
-  // at full strength and has to mate, or promote a pawn, on their own (ADR 0008).
+  // at full strength and has to mate, or promote a pawn, on their own.
   import { otherSide, outcomeOfLine, piecesOf, SIDE_NAMES, turnOf } from '@chess-coach/shared/chess';
   import type { LessonData, PlayOut } from '@chess-coach/shared/content/lessons';
   import Mast from '../components/Mast.svelte';

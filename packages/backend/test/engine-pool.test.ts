@@ -1,4 +1,4 @@
-// The desktop's Engines side by side (ADR 0007). Verify mode and most tests use the one in-process Engine.
+// The desktop's Engines side by side. Verify mode and most tests use the one in-process Engine.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import { EngineCancelled, type Waiting } from '@chess-coach/shared/engine';

@@ -1,4 +1,4 @@
-// The desktop's Engine (ADR 0007).
+// The desktop's Engine.
 import { describe, expect, it, vi } from 'vitest';
 import { INITIAL_FEN, outcomeOfLine, playLine } from '@chess-coach/shared/chess';
 import { EngineCancelled, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
@@ -113,8 +113,8 @@ describe('the desktop’s Engine', () => {
   });
 
   it('grades a slower mate the Engine sees Good, and keeps the floor when it can’t see the mate', async () => {
-    // Ra8 mates at once; Kf6 still mates in 4 and the Engine sees it, so nothing is given away
-    // (ADR 0002). With the queen, Kg5 still mates in 5, but at verify depth the Engine reports
+    // Ra8 mates at once; Kf6 still mates in 4 and the Engine sees it, so nothing is given away.
+    // With the queen, Kg5 still mates in 5, but at verify depth the Engine reports
     // +10.12, not a mate, so the material floor still applies: the floor only steps aside for a
     // mate the Engine reports.
     const service = new EngineService(() => createNodeEngine(), VERIFY_ENGINE);

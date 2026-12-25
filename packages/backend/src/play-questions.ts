@@ -1,4 +1,4 @@
-// Play questions (ADR 0020): what a Player wonders about themselves, counted from their own games on the
+// Play questions: what a Player wonders about themselves, counted from their own games on the
 // desktop. The answer is worked out each time it is asked for and never kept, so new games change it
 // and nothing here can go stale. No Coach call, no upload.
 import { ABOUT, answerTopic, PLAY_TOPICS, type LookedGame, type PlayedGame, type PlayRecord, type PlayTopic } from '@chess-coach/shared/play-questions';

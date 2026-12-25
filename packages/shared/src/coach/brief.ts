@@ -1,4 +1,4 @@
-// Builds the compact, fresh brief every Coach call starts from (ADR 0004).
+// Builds the compact, fresh brief every Coach call starts from.
 import { boardFacts } from './players-words.ts';
 import type { Candidate } from '../analysis.ts';
 import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
@@ -33,8 +33,8 @@ const MAX_QUESTION = 400;
 const MAX_SUMMARY = 1500;
 const MAX_NOTES = 700;
 /**
- * Longest Lesson learning goal and key idea (ADR 0012). The Lesson data check holds the data to them,
- * and the brief never trims them, so the largest brief still fits its budget (ADR 0004).
+ * Longest Lesson learning goal and key idea. The Lesson data check holds the data to them,
+ * and the brief never trims them, so the largest brief still fits its budget.
  */
 export const MAX_LEARNING_GOAL = 240;
 export const MAX_KEY_IDEA = 140;
@@ -59,7 +59,7 @@ export interface BriefCandidate {
 
 /**
  * Everything the Coach sees. Every chess judgement in it comes from the Engine:
- * there is deliberately no field for the Coach's own evaluation (ADR 0002).
+ * there is deliberately no field for the Coach's own evaluation.
  */
 export interface Brief {
   job: CoachJob;
@@ -103,17 +103,17 @@ export interface Brief {
   lesson?: { opening: string; notes: string; popularity: string; isLessonMove?: false };
   /**
    * During a Lesson, on every Coach call: the Lesson, its learning goal and the current part's key
-   * idea, so the Coach stays on the Lesson's point (ADR 0012). The Lesson's aim, never an Engine fact.
+   * idea, so the Coach stays on the Lesson's point. The Lesson's aim, never an Engine fact.
    * A Lesson turn leaves the name out: `lesson.opening` already gives it. A Lesson turn that keeps
    * the answer back leaves the key idea out too: it can all but name the Lesson's move.
    */
   focus?: { lesson?: string; learningGoal: string; keyIdea?: string };
-  /** How the Player asked to be taught, in their own words, oldest first (ADR 0031). */
+  /** How the Player asked to be taught, in their own words, oldest first. */
   wishes?: string[];
   /** With wishes: the opening the game came from. */
   opening?: string;
   question?: string;
-  /** A Lesson turn: what the app has already said about the move, on the screen above the reply. */
+  /** What the Player has already read about the move, on the screen above the reply: in a Lesson, or at a Review's key moment. */
   shown?: string;
   /**
    * A Lesson turn with a question, or a first Why Question: what the board shows, after the move, about the
@@ -170,12 +170,12 @@ export function briefSize(brief: Brief): number {
 export class BriefTooLargeError extends Error {
   readonly size: number;
   constructor(size: number) {
-    super(`Coach brief is ${size} characters, over the ${BRIEF_BUDGET}-character budget (ADR 0004)`);
+    super(`Coach brief is ${size} characters, over the ${BRIEF_BUDGET}-character budget`);
     this.size = size;
   }
 }
 
-/** The ADR 0004 check: throws when a brief is over budget. The backend runs it before every Coach call. */
+/** Throws when a brief is over budget. The backend runs it before every Coach call. */
 export function assertBriefWithinBudget(brief: Brief): void {
   const size = briefSize(brief);
   if (size > BRIEF_BUDGET) throw new BriefTooLargeError(size);
@@ -305,6 +305,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     brief.wishes = [...wishes];
     if (ask.openingName) brief.opening = clip(ask.openingName, MAX_LESSON_NAME);
   }
+  if (ask.shown) brief.shown = clip(ask.shown, MAX_NOTES);
   if (ask.question?.trim()) brief.question = clip(ask.question.trim(), MAX_QUESTION);
   if (brief.question && ask.move && (ask.job === 'lesson-turn' || (ask.job === 'why' && !summary?.trim()))) {
     const board = boardFacts(ask.fen, ask.move.uci, brief.question);
@@ -430,7 +431,7 @@ export function threatFen(brief: { fen: string; move?: { uci: string } | undefin
  * The opponent's threat as the Engine found it, legal where it would be played. Without a move it
  * is the threat in `fen`. After a move it stays only when the Engine's best reply to the move is
  * still that forcing move, with the Engine's line after it, so the brief states as an Engine fact
- * that the move left the threat on; otherwise the move dealt with it and the Coach isn't told (ADR 0002).
+ * that the move left the threat on; otherwise the move dealt with it and the Coach isn't told.
  */
 function threatOf(ask: CoachAsk): Brief['threat'] {
   if (!ask.threat) return undefined;

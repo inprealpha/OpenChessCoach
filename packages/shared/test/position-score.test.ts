@@ -1,6 +1,6 @@
 // One number per Review position: the move list, a key moment and the Coach's brief all
-// read the score of a position from the same graded move, the one its Move Grade was computed from
-// (ADR 0002), so they never disagree.
+// read the score of a position from the same graded move, the one its Move Grade was computed from,
+// so they never disagree.
 import { describe, expect, it } from 'vitest';
 import { gradeFromAnalyses } from '../src/analysis.ts';
 import { playLine } from '../src/chess.ts';

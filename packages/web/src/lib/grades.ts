@@ -27,7 +27,7 @@ export interface GradeMark {
 
 /**
  * The mark for a graded move, or nothing when the move has no Move Grade yet. Only a Move Grade the
- * Engine gave is ever drawn (ADR 0002); the board leaves Good moves unmarked.
+ * Engine gave is ever drawn; the board leaves Good moves unmarked.
  */
 export function gradeMark(move: { uci: string } | undefined, grade: MoveGrade | undefined): GradeMark | undefined {
   if (!move || !grade) return undefined;

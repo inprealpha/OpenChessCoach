@@ -31,7 +31,7 @@
   import PlayOut from './screens/PlayOut.svelte';
   import { newGames } from './lib/new-games.svelte.ts';
   import { syncOfflineGames } from './lib/offline.ts';
-  import { isScreen } from '@chess-coach/shared/usage';
+  import { isScreen, SCREENS } from '@chess-coach/shared/usage';
   import { usage } from './lib/usage.svelte.ts';
   import { syncChances } from './lib/kept-chances.svelte.ts';
   import { syncLessonProgress } from './lib/lesson-progress.svelte.ts';
@@ -140,28 +140,12 @@
     usage.opened(screen);
   });
 
-  /** Each screen's name in the page title, so tabs, history and screen readers tell them apart. */
-  const TITLES: Record<string, string> = {
-    'first-run': 'Welcome',
-    board: 'Board',
-    profile: 'Player Profile',
-    settings: 'Settings',
-    lessons: 'Lessons',
-    lesson: 'Lesson',
-    'play-out': 'Play it out',
-    puzzles: 'Puzzles',
-    games: 'Your games',
-    'second-chances': 'Second chances',
-    review: 'Review',
-    'engine-game': 'Engine Game',
-  };
   /** The screen's name, or what it shows: "Lesson: Italian Game", or a Review's game (`titleFrom`). */
   function screenTitle(): string | undefined {
     if (api.state === 'unpaired') return 'Pair this device';
-    if (needsFirstRun && route.name === '') return TITLES['first-run'];
+    if (needsFirstRun && route.name === '') return SCREENS['first-run'];
     if (pageTitle.text) return pageTitle.text;
-    // Own names only: `#/constructor` must not find Object's.
-    const name = Object.hasOwn(TITLES, route.name) ? TITLES[route.name] : undefined;
+    const name = isScreen(route.name) && route.name !== 'menu' ? SCREENS[route.name] : undefined;
     const lesson = (route.name === 'lesson' || route.name === 'puzzles') && lessonCatalogue.find((l) => l.id === route.params[0]);
     return lesson ? `${name}: ${lesson.name}` : name;
   }

@@ -1,7 +1,7 @@
-// Second chances with or without the desktop (ADR 0003). While the desktop is there, it chooses the
+// Second chances with or without the desktop. While the desktop is there, it chooses the
 // positions and grades the moves. This device keeps the next positions with the Engine's answers, so
 // the Player can go on without it, and sends the tries once it is back. The desktop grades them again
-// and has the last word (ADR 0007).
+// and has the last word.
 import { alreadyGraded, answerTo, expecting, gradeTried, mistakeFor, NO_REASONS, reasonsFor } from '@chess-coach/shared/chance-answer';
 import { playUci } from '@chess-coach/shared/chess';
 import type { KeptChance, KeptChances, LoggedTry, Look, RequestBody, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';

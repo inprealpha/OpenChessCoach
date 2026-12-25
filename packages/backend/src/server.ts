@@ -1,4 +1,4 @@
-// One port serves the built web app, the pairing endpoint and the WebSocket (ADR 0001).
+// One port serves the built web app, the pairing endpoint and the WebSocket.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { WebSocketServer, type WebSocket } from 'ws';
@@ -61,7 +61,7 @@ export interface AppOptions {
   engineStarter?: () => Promise<Engine>;
   /** Sees every event broadcast to clients, for example to print a new QR code. */
   onEvent?: (event: ServerEvent) => void;
-  /** Where the moves a Player would reach for come from (ADR 0011); the fixed fake by default. */
+  /** Where the moves a Player would reach for come from; the fixed fake by default. */
   temptingMoves?: TemptingMovesService;
   /** Other people's positions for Second chances; none by default. */
   newPositions?: readonly NewPosition[];
@@ -187,7 +187,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     }
     const device = pairing.verify(url.searchParams.get('token'));
     if (!device) {
-      // Refused before the upgrade, whichever route the connection came by (ADR 0001).
+      // Refused before the upgrade, whichever route the connection came by.
       socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
       socket.destroy();
       return;
@@ -371,7 +371,7 @@ function tokenOf(ws: WebSocket): string | undefined {
 }
 
 async function handleHttp(context: AppContext, options: AppOptions, req: IncomingMessage, res: ServerResponse): Promise<void> {
-  // Cross-origin isolation lets Stockfish run multi-threaded where the browser allows it (ADR 0003).
+  // Cross-origin isolation lets Stockfish run multi-threaded where the browser allows it.
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
   res.setHeader('X-Content-Type-Options', 'nosniff');

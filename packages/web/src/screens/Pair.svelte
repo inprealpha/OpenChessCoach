@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Shown to a device without a valid token: it is refused until it pairs (ADR 0001).
+  // Shown to a device without a valid token: it is refused until it pairs.
   import { api } from '../lib/api.svelte.ts';
 
   let code = $state('');

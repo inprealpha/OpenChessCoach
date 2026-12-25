@@ -1,4 +1,4 @@
-// A Review's overview of the whole game: the facts its brief is built from (ADR 0004), and where
+// A Review's overview of the whole game: the facts its brief is built from, and where
 // its text names the game's moves, so the screen can link each one to its place in the game and
 // the desktop can tell which moves the overview named.
 import type { GradedMove } from './analysis.ts';
@@ -79,7 +79,7 @@ export function ranOutWinning(game: Pick<GameDetail, 'pgn'>, review: Pick<Review
 }
 
 /**
- * The whole game for the overview's brief, from the Review's own graded moves (ADR 0004): each
+ * The whole game for the overview's brief, from the Review's own graded moves: each
  * side's Move Grade counts, the key moments with the Engine's best move instead, and the other
  * moves that stood out on both sides. No move's full analysis.
  */

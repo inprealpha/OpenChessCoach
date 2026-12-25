@@ -9,7 +9,7 @@ import { testingMoveOf } from '../testing-moves.ts';
 import type { HandlerMap } from './index.ts';
 
 /**
- * The searches behind the reasons a Review gives without the Coach (ADR 0016), and how common the
+ * The searches behind the reasons a Review gives without the Coach, and how common the
  * Player's mistake is at their level: a few of one line each, when the move is opened.
  */
 export const movePointHandlers: HandlerMap<'review.points' | 'review.testing' | 'review.held'> = {

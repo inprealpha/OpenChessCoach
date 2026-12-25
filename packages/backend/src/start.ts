@@ -1,4 +1,4 @@
-// The one command the owner runs (ADR 0001): checks Coach backends (Claude, Codex, Pi, OpenCode), serves the
+// The one command the owner runs: checks Coach backends (Claude, Codex, Pi, OpenCode), serves the
 // app on the LAN, prints a QR code that pairs a phone, and opens the desktop browser already paired.
 import { spawn } from 'node:child_process';
 import { join, resolve } from 'node:path';

@@ -60,7 +60,7 @@ test('an Engine Game played offline is saved when the desktop comes back', { tag
     await page.goto(`${app.url}/#/board`);
     await expect(page.getByRole('region', { name: 'Coach' })).toContainText('Coach unavailable');
     await expect(page.getByRole('button', { name: 'Ask the Coach why' })).toBeDisabled();
-    // The Winning Chances bar comes from the browser Engine, so it works with the desktop off (ADR 0007).
+    // The Winning Chances bar comes from the browser Engine, so it works with the desktop off.
     await expect(page.getByRole('meter', { name: /^Winning Chances bar/ })).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 53%');
 
     await page.goto(`${app.url}/#/engine-game`);

@@ -68,7 +68,7 @@ export function threatArrows(threat: ShownThreat | null | undefined): BoardArrow
 /**
  * A Review's arrows for one graded move: the move played, in ink, and the Engine's best in vermilion;
  * one best-move arrow when they are the same move. Drawn only from what the Review already carries, so
- * they cost no Engine time (ADR 0002).
+ * they cost no Engine time.
  */
 export function reviewArrows(move: GradedMove | undefined): BoardArrow[] {
   if (!move) return [];
@@ -123,7 +123,7 @@ export function legendOf(arrows: readonly BoardArrow[]): ArrowKind[] {
 /**
  * A Lesson's Coach arrows: the move on the board (`played`) and the opponent's moves, never another
  * move for the Player, who plays `player`. Even the Engine's top choice may be the answer to the
- * Lesson's next decision. Only the arrows: the Coach's words may still name other moves (ADR 0012).
+ * Lesson's next decision. Only the arrows: the Coach's words may still name other moves.
  */
 export function lessonArrows<A extends { from: string; to: string }>(arrows: readonly A[], fen: string, played: string | undefined, player: Side): A[] {
   const theirs = new Set(piecesOf(fen).filter((p) => p.color !== player).map((p) => p.square));

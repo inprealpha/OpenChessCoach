@@ -1,4 +1,4 @@
-// The Maia-3 model file, downloaded in the background after the app starts (ADR 0011): from a pinned
+// The Maia-3 model file, downloaded in the background after the app starts: from a pinned
 // address, resumed after an interruption, checked against its SHA-256 before it is ever loaded, and
 // retried a few times. The app skips predictions until the local model is ready.
 import { createHash } from 'node:crypto';

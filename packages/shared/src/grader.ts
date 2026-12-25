@@ -1,4 +1,4 @@
-// Move Grades from winning chances, the way Lichess judges moves (ADR 0002).
+// Move Grades from winning chances, the way Lichess judges moves.
 // A move's rank among the Engine's candidates never enters the grade.
 import type { Score } from './engine.ts';
 
@@ -13,7 +13,7 @@ export const GRADE_THRESHOLDS = { Inaccuracy: 0.1, Mistake: 0.2, Blunder: 0.3 } 
 /**
  * The material floor: a move that gives up this many centipawns or more against the best move is
  * at least a Mistake, even when the game is already decided and the winning chance barely moves.
- * Lichess's formula alone would call hanging a piece a queen down Good (ADR 0002, 2026-10-13 note).
+ * Lichess's formula alone would call hanging a piece a queen down Good.
  * A move after which the Engine still reports a forced mate gives nothing away, however much
  * later the mate comes, so the floor leaves it to the formula, as Lichess does. So does one played
  * when the Engine already mates its side whatever it plays. A mate beyond the

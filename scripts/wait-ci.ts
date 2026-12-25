@@ -1,6 +1,6 @@
 // Waits for a PR's CI on its head commit, and only CI: never for the real-Coach check or a preview.
 //
-// Those run only when someone asks (ADR 0015) and can take long, and a command that waits for every
+// Those run only when someone asks and can take long, and a command that waits for every
 // check, such as `gh pr checks --watch`, waits for them too. This script waits until the required CI
 // checks have run and every other CI check has finished, skipping those two, and gives up after a time limit. A Claude Code hook (.claude/hooks/no-watch-all-checks.ts)
 // stops sessions from running the wait-for-everything command.

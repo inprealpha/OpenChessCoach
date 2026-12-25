@@ -1,4 +1,4 @@
-// The way through a Review's key moments, and which parts the Coach is asked for along it (ADR 0021).
+// The way through a Review's key moments, and which parts the Coach is asked for along it.
 // Only this file decides either.
 import type { KeyMoment, Review } from '@chess-coach/shared/protocol';
 

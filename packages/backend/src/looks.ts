@@ -1,5 +1,5 @@
-// What the Player played as the opponent's best answer, in Second chances (ADR 0022) and after a
-// Blunder in an Engine Game (ADR 0024): one record, which says whether they still need asking.
+// What the Player played as the opponent's best answer, in Second chances and after a
+// Blunder in an Engine Game: one record, which says whether they still need asking.
 import { expecting } from '@chess-coach/shared/chance-answer';
 import { isValidFen, playUci, positionKey } from '@chess-coach/shared/chess';
 import { CHANCE_RULES } from '@chess-coach/shared/second-chance';
@@ -21,7 +21,7 @@ export function goodAnswers(db: Db): boolean[] {
 
 /**
  * The Player has just met the answer to a position, in a Review or during a game: finding it today would
- * prove nothing (ADR 0017). A line in the log of tries that is never a first try, so it waits until tomorrow.
+ * prove nothing. A line in the log of tries that is never a first try, so it waits until tomorrow.
  */
 export function answerSeen(db: Db, fen: string, at: number, held = false): void {
   db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules) VALUES (?, ?, NULL, NULL, 0, 0, ?, ?)')
@@ -49,7 +49,7 @@ export function saveLooks(db: Db, clock: Clock, gameId: number, looks: readonly 
 
 const judging = new WeakMap<AppContext, Promise<void>>();
 
-/** Judges the answers this desktop's Engine hasn't looked at yet: it is the one that counts, not the device's (ADR 0007). */
+/** Judges the answers this desktop's Engine hasn't looked at yet: it is the one that counts, not the device's. */
 export function judgeLooks(app: AppContext): Promise<void> {
   const work = (judging.get(app) ?? Promise.resolve()).then(() => judge(app)).catch((err: unknown) => {
     // They wait for the next game.

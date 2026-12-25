@@ -1,4 +1,4 @@
-// Stockfish compiled to WebAssembly, running in a Web Worker so the board never freezes (ADR 0003).
+// Stockfish compiled to WebAssembly, running in a Web Worker so the board never freezes.
 import type { EngineBuild } from './engine-files.ts';
 import { UciEngine, type UciEngineOptions } from '@chess-coach/shared/uci-engine';
 

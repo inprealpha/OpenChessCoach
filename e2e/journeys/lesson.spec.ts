@@ -2,7 +2,7 @@
 // Engine moves first), a Theme, an endgame (several parts, then a play-out) and a way of thinking
 // during a game. One Coach call per decision, every main-line move graded Best or Good, progress
 // survives a reload, and the catalogue shows progress from the database. The catalogue's four tracks
-// and the Player's next Lesson (ADR 0012), which finishing a Lesson moves on; the intro's goal, the
+// and the Player's next Lesson, which finishing a Lesson moves on; the intro's goal, the
 // Lessons it builds on and How moves are written; the Lesson's learning goal and the current part's
 // key idea sent with every Coach call. Every other Lesson's data is checked without a browser:
 // content.test.ts (legal, credited, goals and key ideas) and lesson-engine-*.test.ts (every move Best
@@ -75,7 +75,7 @@ for (const id of ['caro-kann', 'pins', 'queen-mate']) {
 
     await paired.goto(`${app.url}/#/lesson/${id}`);
     await expect(paired.getByRole('heading', { name: lesson.name })).toBeVisible();
-    // A text kept from Wikibooks or Wikipedia keeps its credit; one written for OpenChessCoach has none (ADR 0012).
+    // A text kept from Wikibooks or Wikipedia keeps its credit; one written for OpenChessCoach has none.
     const about = paired.getByRole('region', { name: 'About this Lesson' });
     if (lesson.intro.credit) await expect(about.getByRole('link', { name: lesson.intro.credit.source })).toBeVisible();
     else await expect(about).not.toContainText('Text adapted from');
@@ -113,7 +113,7 @@ for (const id of ['caro-kann', 'pins', 'queen-mate']) {
       await expect(paired.getByLabel('Coach conversation')).toContainText('What are your options here?');
       await play(paired, node.main, boardName);
       await expect(paired.getByRole('region', { name: 'Your choice' })).toContainText(`You played ${node.mainSan}`);
-      // The Engine check (ADR 0008): the move the Lesson teaches is never graded worse than Good.
+      // The Engine check: the move the Lesson teaches is never graded worse than Good.
       await expect(paired.getByRole('region', { name: 'Your choice' }).getByTitle(/^Move Grade: (Best|Good)$/)).toBeVisible();
       // Once the part's last decision is played well, its key idea sums it up; not before.
       const lastOfPart = steps[i + 1]?.partIndex !== steps[i]!.partIndex;
@@ -359,7 +359,7 @@ test('on a phone, a Theme Lesson keeps the Move Grade and Continue under the boa
   await expect(paired.getByRole('button', { name: /^Continue/ })).toBeInViewport();
   await expect(paired.getByRole('group', { name: boardName })).toBeInViewport({ ratio: 0.9 });
   // The position keeps its credit, now further down, and so does a text kept from Wikibooks or
-  // Wikipedia (ADR 0005, ADR 0012: CC BY-SA text is credited).
+  // Wikipedia (CC BY-SA text is credited).
   const position = paired.getByRole('region', { name: 'Position' });
   await expect(position.getByRole('link', { name: part.credit.source }).first()).toBeVisible();
   await expect(position.getByRole('link', { name: part.credit.licence }).first()).toBeVisible();
@@ -511,7 +511,7 @@ test('the Lesson intro says what the Player will learn and links the Lessons it 
   const prior = index.find((l) => l.id === lesson.priorKnowledge[0])!;
   const item = builtOn.getByRole('listitem').filter({ has: paired.getByRole('link', { name: prior.name, exact: true }) });
   await expect(item.getByRole('link')).toHaveAttribute('href', `#/lesson/${prior.id}`);
-  // The seed's Player is casual: a beginner Lesson counts as known for them (ADR 0012), so it is optional, not one to do first.
+  // The seed's Player is casual: a beginner Lesson counts as known for them, so it is optional, not one to do first.
   await expect(item).toContainText(canSkip(prior, SEED_LEVEL) ? 'Optional at your level' : 'Not started');
   await expect(about).not.toContainText('do those first');
   // Never a gate: the Lesson starts whether or not the Player has done what it builds on.
@@ -534,7 +534,7 @@ test('every Coach call in a Lesson carries the Lesson’s learning goal and the 
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
 
-  // The page sends it with a Lesson turn and a Why Question alike (ADR 0012).
+  // The page sends it with a Lesson turn and a Why Question alike.
   const focus = { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea, next: next.node.mainSan };
   expect(sent.map((f) => f.job)).toEqual(['lesson-turn', 'why']);
   expect(sent.map((f) => f.lessonFocus)).toEqual([focus, focus]);
@@ -711,7 +711,7 @@ test('the Ask box names the move the Player just played, and shows only once the
   await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
   await paired.getByRole('button', { name: 'Start the Lesson' }).click();
   const ask = paired.getByLabel('Your Why Question');
-  // While the Player decides there is no Ask box, so nothing can name the Lesson's move (ADR 0012).
+  // While the Player decides there is no Ask box, so nothing can name the Lesson's move.
   await expect(paired.getByText('What are your options here?')).toBeVisible();
   await expect(ask).toHaveCount(0);
   await play(paired, first!.node.main, boardName);

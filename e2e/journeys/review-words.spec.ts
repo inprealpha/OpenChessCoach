@@ -1,4 +1,4 @@
-// How the Coach's words reach a Review that is already open (ADR 0021).
+// How the Coach's words reach a Review that is already open.
 import type { Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { expect, openSummary, reviewMade, test, type AppFixture } from '../fixtures/app.ts';

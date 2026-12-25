@@ -1,8 +1,8 @@
 <script lang="ts">
-  // Second chances (ADR 0016): positions where the Player went wrong in their own games, one at a time.
+  // Second chances: positions where the Player went wrong in their own games, one at a time.
   // The board never says what was played there until the Player asks or finds something better. A move
   // that fails shows the reply that refutes it, and the position comes back another day. Before the
-  // verdict, on any move, the Player plays the opponent's best answer (ADR 0022). Away from the
+  // verdict, on any move, the Player plays the opponent's best answer. Away from the
   // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts).
   import { onDestroy, tick } from 'svelte';
   import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
@@ -33,7 +33,7 @@
   import { whyItFails } from '../score/explain-move.ts';
   import { ownMove, whatWasExpected, whyAnswerFails, whyRight } from '../score/reasons.ts';
 
-  /** Only this game's positions, the costliest first, before its Review explains them (ADR 0017). */
+  /** Only this game's positions, the costliest first, before its Review explains them. */
   let { gameId, first }: {
     gameId?: number;
     /** The position the menu showed: it opens, whatever the desktop has found since. */

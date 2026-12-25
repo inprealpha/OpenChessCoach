@@ -1,4 +1,4 @@
-// Which key moment a Review opens on: the mistake that really cost the Player most (ADR 0021). A mistake
+// Which key moment a Review opens on: the mistake that really cost the Player most. A mistake
 // most opponents wouldn't punish costs less than the Engine says.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { winningChances } from '@chess-coach/shared/grader';

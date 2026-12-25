@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The Lessons (ADR 0012): the Player's next Lesson first, then the four tracks, each by level in
+  // The Lessons: the Player's next Lesson first, then the four tracks, each by level in
   // the course order, with each Lesson's progress from the Player Profile. Nothing is locked: the
   // next Lesson only says where to go next. With about sixty Lessons, links at the top jump to a track.
   import { SIDE_NAMES } from '@chess-coach/shared/chess';

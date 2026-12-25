@@ -188,7 +188,7 @@ export function threat(fen: string): Promise<Threat | undefined> {
   return findThreat((f, multiPv) => analyse(f, undefined, multiPv), fen);
 }
 
-/** The opponent's threat for a Review: from the desktop's Engine, which graded the game, unless it can't be reached (ADR 0007). */
+/** The opponent's threat for a Review: from the desktop's Engine, which graded the game, unless it can't be reached. */
 export function threatOnDesktop(fen: string): Promise<Threat | undefined> {
   return desktopFirst(
     api.state === 'online',
@@ -198,7 +198,7 @@ export function threatOnDesktop(fen: string): Promise<Threat | undefined> {
 }
 
 /**
- * Grades a move the Engine way: the analyses before and after it, nothing else (ADR 0002). The one
+ * Grades a move the Engine way: the analyses before and after it, nothing else. The one
  * after is needed only for a move the one before didn't list. With the game so far, a move that
  * repeats a position a third time is graded as the draw it is. `onFine` is called as soon as the
  * move can't turn out a Blunder any more.
@@ -212,7 +212,7 @@ export async function gradeMove(ply: number, fenBefore: string, uci: string, fen
 
 /**
  * Grades the Player's move in an Engine Game: in the browser, or on the desktop while the browser's
- * Engine is still being downloaded, so the first move away from home doesn't wait for it (ADR 0007).
+ * Engine is still being downloaded, so the first move away from home doesn't wait for it.
  * The desktop grades a position on its own, so a game that has repeated one already waits for the browser.
  * A Review takes no grade from a browser, so the desktop looks at the move meanwhile, after all that
  * anybody waits for: the Review is there when the game ends. `onDesktop` hears its grade, which is
@@ -243,7 +243,7 @@ export async function analyseMove(ply: number, fenBefore: string, uci: string, f
 
 /**
  * Grades a move for Coach work, such as a Lesson turn: on the desktop's Engine, so the Move Grade
- * matches the facts the Coach is given (ADR 0007), and in the browser when the desktop can't be reached.
+ * matches the facts the Coach is given, and in the browser when the desktop can't be reached.
  */
 export function gradeForCoach(ply: number, fenBefore: string, uci: string, fenAfter: string): Promise<GradedMove> {
   return desktopFirst(
@@ -253,7 +253,7 @@ export function gradeForCoach(ply: number, fenBefore: string, uci: string, fenAf
   );
 }
 
-/** The Engine's lines for Coach work: from the desktop unless it can't be reached (ADR 0007). */
+/** The Engine's lines for Coach work: from the desktop unless it can't be reached. */
 export function analyseForCoach(fen: string): Promise<Analysis> {
   return desktopFirst(api.state === 'online', () => api.request('engine.analyse', { fen }), () => analyse(fen));
 }

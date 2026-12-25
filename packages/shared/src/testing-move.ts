@@ -1,6 +1,7 @@
-// The testing move (ADR 0026): among moves that are equally sound, the one players of the opponent's
+// The testing move: among moves that are equally sound, the one players of the opponent's
 // level most often answer wrongly. Maia-3 says which answers they play and the Engine says which of
-// those are wrong; neither shows it alone. The numbers were measured on public Lichess games.
+// those are wrong; neither shows it alone. The numbers were measured on public
+// Lichess games (docs/research/testing-moves.md).
 import type { TriedMove } from './chance-answer.ts';
 import type { GradedMove } from './analysis.ts';
 import { gradeMove, isSoundGrade, winningChances } from './grader.ts';
@@ -106,8 +107,8 @@ export function hardest<T extends SoundMove & Answers & { ownDanger?: number }>(
 }
 
 /**
- * How many in ten go wrong: what happened in real games where Maia-3 and the Engine expected `wrong`
- * (ADR 0026). A little more than expected where few do, and a little less where most do.
+ * How many in ten go wrong: what happened in real games where Maia-3 and the Engine expected `wrong`.
+ * A little more than expected where few do, and a little less where most do.
  */
 export function inTen(wrong: number): number {
   return Math.round(10 * (0.09 + 0.81 * wrong));

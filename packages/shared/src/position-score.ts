@@ -1,7 +1,7 @@
 // The score of a position in a Review: one number per position, read by the Winning Chances bar,
 // the Winning Chances graph and the key moments alike, so they never disagree.
-// A position reached by a graded move takes the score that move's Move Grade was computed from
-// (ADR 0002): no new data and no Engine run (ADR 0007).
+// A position reached by a graded move takes the score that move's Move Grade was computed from:
+// no new data and no Engine run.
 import type { GradedMove } from './analysis.ts';
 import { outcomeOf, turnOf, type Side } from './chess.ts';
 import type { Score } from './engine.ts';

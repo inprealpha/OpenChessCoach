@@ -8,7 +8,7 @@ description: Check a PR or a release candidate that touches the Coach against th
 CI uses the fake Coach, so nothing in it shows what a real model says. A PR that touches a path in `.github/coach-paths.txt` gets the label `touches-coach`.
 
 - **Before a release**, run this check when a PR since the last release has that label.
-- **On a PR**, run it when you have a login for it. An agent merges a Coach PR only with a passing check (ADR 0014). The owner can merge without (ADR 0015).
+- **On a PR**, run it when you have a login for it. An agent merges a Coach PR only with a passing check. The owner can merge without.
 
 A run makes 15 small calls, on Claude with the latest Haiku. OpenCode without a login uses a free model, which may keep what it is sent. Only the seeded game and Lessons are sent, and those are public.
 

@@ -1,9 +1,9 @@
-// The Engine and Maia-3 as the Coach's one tool (ADR 0010, ADR 0028). Each
+// The Engine and Maia-3 as the Coach's one tool. Each
 // Coach call gets its own, bound to its brief's position. It holds the call to its limits in code,
 // whatever the model asks for: a number of questions, a number of calls, time on the Engine and time
 // in all. A question asked twice is answered from memory. It keeps every move its answers gave, which
 // the move guard then accepts as Engine output. A client never reaches it: only the backend builds
-// it, from its own Engine (ADR 0007). It reads chess positions and nothing else.
+// it, from its own Engine. It reads chess positions and nothing else.
 import { candidatesFrom, type Candidate } from '@chess-coach/shared/analysis';
 import { playUci, positionKey } from '@chess-coach/shared/chess';
 import {

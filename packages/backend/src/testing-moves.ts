@@ -1,4 +1,4 @@
-// The one question a Review asks about a choice the Player got right (ADR 0026): of these equally
+// The one question a Review asks about a choice the Player got right: of these equally
 // sound moves, which is hardest to answer? Maia-3 on this desktop and the Engine's quick look find it
 // after the Review has opened, one short search at a time, so whatever the Player asks for comes first.
 // No Coach call.

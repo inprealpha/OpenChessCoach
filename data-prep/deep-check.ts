@@ -1,7 +1,7 @@
 // The deep Lesson check (#28): a stricter pass over the moves a Lesson asks for, run only in
 // data-prep and only on the moves a change adds, so it costs nothing in the app or at runtime.
 //
-// The Engine check (engine-check.ts, ADR 0008) grades each move at depths 10, 14 and 16, the
+// The Engine check (engine-check.ts) grades each move at depths 10, 14 and 16, the
 // depths the app grades at. That is enough to catch a move that loses material, but not one that is only a
 // little worse than the best move: in a quiet position the gap between Good and an Inaccuracy is
 // about half a pawn, and a shallow search's score moves by that much from one depth to the next.
@@ -10,7 +10,7 @@
 // Inaccuracy, since one more ply could tip it over.
 //
 // In endgames with 7 pieces or fewer the Engine is the wrong judge: it scores a slower win as worse
-// than a faster one, and the 300-centipawn floor (ADR 0002) can call a move that keeps the win a
+// than a faster one, and the 300-centipawn floor can call a move that keeps the win a
 // Mistake. There the tablebase decides: a move passes when it keeps the best result the position
 // has (a win stays a win, a draw stays a draw), however long it takes.
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';

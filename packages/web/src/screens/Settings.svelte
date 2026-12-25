@@ -414,7 +414,7 @@
     <p class="small links"><a href={`https://github.com/inprealpha/OpenChessCoach/issues/new?template=bug.yml&version=${encodeURIComponent(about)}`} target="_blank" rel="noreferrer">Report it on GitHub</a></p>
   </section>
   <!-- Shown even when the desktop can't be reached: the AGPL asks that everyone using the app over
-       a network, on the Wi-Fi or through the tunnel, is offered its source (ADR 0011). -->
+       a network, on the Wi-Fi or through the tunnel, is offered its source. -->
   <section class="card about" aria-label="About">
     <h2>About OpenChessCoach</h2>
     <p class="small">

@@ -31,11 +31,11 @@ export function checkingText(n: number): string {
 /** What a Coach call may use besides its ask. */
 export interface AskOptions {
   signal?: AbortSignal;
-  /** The desktop's Engine, which the Coach may ask (ADR 0010). */
+  /** The desktop's Engine, which the Coach may ask. */
   engine?: EngineService;
   /** Hears what the Coach is doing while no text streams, such as asking the Engine. */
   onStatus?: (status: string) => void;
-  /** What people play after a line, for the Engine's answers to a Why Question (ADR 0028). */
+  /** What people play after a line, for the Engine's answers to a Why Question. */
   people?: AskPeople;
   /** With the Engine, a shorter deadline than the Coach's own, when a Review has less time left. */
   deadlineMs?: number;
@@ -43,7 +43,7 @@ export interface AskOptions {
 
 /** A Why Question with the Engine's help: its questions end by 20 seconds (`engineLimits`), then the Coach answers. */
 const WHY_DEADLINE_MS = 45_000;
-/** The models that may add a word to a Lesson's note without being asked: what they said was measured to be true (ADR 0012). */
+/** The models that may add a word to a Lesson's note without being asked: what they said was measured to be true. */
 const NOTE_MODELS = ['opus', 'sonnet'];
 /** Before what the Engine found, when the Coach couldn't finish its answer. */
 const RAN_OUT = 'The Coach couldn’t finish its answer, but this much was checked.';
@@ -68,7 +68,7 @@ function summaryOf(turns: readonly Turn[]): string {
 const LIMIT_WAIT_MS = 15 * 60_000;
 /**
  * The most the app spends of the owner's own limits, however many devices ask and whatever goes wrong
- * in one of them: an answer every 30 seconds for an hour, and more than a day of steady use (ADR 0004).
+ * in one of them: an answer every 30 seconds for an hour, and more than a day of steady use.
  */
 export const COACH_LIMITS = [
   { calls: 120, ms: 60 * 60_000, per: 'an hour' },
@@ -276,8 +276,8 @@ export class CoachService {
   }
 
   /**
-   * Asks the Coach. Every Engine fact in `ask` comes from the desktop's Engine (ADR 0007).
-   * A Why Question or a Review moment may also ask `options.engine` while it answers (ADR 0010).
+   * Asks the Coach. Every Engine fact in `ask` comes from the desktop's Engine.
+   * A Why Question or a Review moment may also ask `options.engine` while it answers.
    */
   async ask(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions = {}): Promise<CoachReply> {
     const provider = this.provider;
@@ -299,7 +299,7 @@ export class CoachService {
 
   /**
    * Whether the Coach may say why a Blunder fails during a game: only on Opus, the one model that
-   * was better at it than the app's own words (ADR 0009).
+   * was better at it than the app's own words.
    */
   get speaksInGames(): boolean {
     return modelFor(this.settings()) === 'opus';
@@ -326,7 +326,7 @@ export class CoachService {
     const why = ask.job === 'why';
     const canAsk = this.coach.supportsEngineTool !== false;
     // A Why Question on every model and every Coach: one that takes no tool still gets what the app
-    // looks at first (ADR 0028).
+    // looks at first.
     const tool = why || canAsk ? this.engineTool(ask, options, stop.signal) : undefined;
     // What the Coach has written so far, and the sentences of it the Player has seen, which stay as they are.
     let written = '';
@@ -427,7 +427,7 @@ export class CoachService {
 
   /**
    * Has a key moment's explanation read once more, and takes what is false out of `reply`. Only on
-   * Opus, the one model that was good at it (ADR 0036). Gives the words taken out. When it fails or
+   * Opus, the one model that was good at it. Gives the words taken out. When it fails or
    * takes too long, the explanation stays as it is.
    */
   private async readAgain(ask: CoachAsk, brief: Brief, reply: CoachReply, { engine, signal }: AskOptions, provider: CoachSelection): Promise<string[]> {
@@ -496,7 +496,7 @@ export class CoachService {
   }
 
   /**
-   * Follow-ups are carried by a short summary, never the full history (ADR 0004). Each part names the
+   * Follow-ups are carried by a short summary, never the full history. Each part names the
    * move it was about: the Player asks about one move, then another, and what was true on one board
    * isn't on the next.
    */

@@ -15,7 +15,7 @@ const byId = (id: string) => lessons.find((l) => l.id === id) as LessonData;
 
 /**
  * Claims the checker finds false in today's Lessons, kept until the owner fixes the Lesson text
- * (changed Lesson text needs the owner's comparison with the private books, ADR 0012). Each entry is
+ * (changed Lesson text needs the owner's comparison with the private books). Each entry is
  * "<lesson id> part <n> <where>: <the claim's words>", with a comment saying why it is false. A claim
  * the checker reads wrongly is a checker bug: fix note-claims.ts instead of listing it here.
  *

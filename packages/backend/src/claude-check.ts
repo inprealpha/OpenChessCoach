@@ -1,5 +1,5 @@
 // Checks that Claude Code is installed and logged in, since the Coach runs on the owner's
-// own Claude Code login (ADR 0001).
+// own Claude Code login.
 import { execFile } from 'node:child_process';
 import { accessSync, constants, existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';

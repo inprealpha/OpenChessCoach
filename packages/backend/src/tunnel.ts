@@ -1,4 +1,4 @@
-// Away-from-home access through a Cloudflare quick tunnel (ADR 0001). Off by default. Pairing
+// Away-from-home access through a Cloudflare quick tunnel. Off by default. Pairing
 // applies exactly as on the LAN: the tunnel only forwards to the same port.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { chmodSync, createWriteStream, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';

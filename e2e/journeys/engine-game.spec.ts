@@ -10,7 +10,7 @@ const BOARD = 'Engine Game board';
 /** A Move Grade symbol on the board, named like "Mistake on g4". */
 const GRADE_SYMBOL = /^(Best|Inaccuracy|Mistake|Blunder) on [a-h][1-8]$/;
 
-// Nothing on the screen says that the browser's Engine has searched while a game is on (ADR 0032), so its Worker is counted.
+// Nothing on the screen says that the browser's Engine has searched while a game is on, so its Worker is counted.
 test.beforeEach(({ page }) => page.addInitScript(() => {
   const w = window as unknown as { asked: number; answered: number };
   w.asked = w.answered = 0;
@@ -244,7 +244,7 @@ test('once the game ends, the board and the controls are cleared: no arrows, no 
   await expect(coach).toContainText('The game stops only at a Blunder, and you can take it back. Smaller mistakes wait until the end. Press Hint for a nudge.');
   await moveAndWaitForReply(paired, 'e2e4', 2);
   const board = paired.getByRole('group', { name: BOARD });
-  // Nothing on the screen looks for the opponent's threat in the Player's place (ADR 0032).
+  // Nothing on the screen looks for the opponent's threat in the Player's place.
   await expect(paired.getByRole('button', { name: /threat/i })).toHaveCount(0);
   await expect(board.getByRole('img', { name: /^Threat: / })).toHaveCount(0);
   await resign(paired);
@@ -508,7 +508,7 @@ test('the end-of-game card sums the game up in one line: the Move Grades that ne
   await putGameOnDevice(paired, app.url, 'white', moves, ['Mistake', undefined, 'Blunder', undefined, undefined, undefined, 'Blunder', undefined, 'Inaccuracy']);
   await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Your move');
   await resign(paired);
-  // Only the Move Grades the game has are counted (ADR 0002); nothing is judged anew.
+  // Only the Move Grades the game has are counted; nothing is judged anew.
   await expect(paired.getByRole('status', { name: 'Game status' })).toHaveText('The Engine won by resignation. 5 moves · 2 Blunders, 1 Mistake, 1 Inaccuracy');
 });
 
@@ -1592,7 +1592,7 @@ test.describe('Live Coaching', () => {
     const grades = async () => ((await storedOnDevice(paired, 'engineGame')) as { grades: unknown[] }).grades;
     await expect.poll(async () => (await grades())[0]).toBe('Mistake');
     await moveAndWaitForReply(paired, 'e2e4', 4);
-    // Nothing on the screen says that something is there to see (ADR 0032), a look back and a reload included.
+    // Nothing on the screen says that something is there to see, a look back and a reload included.
     const symbols = paired.getByRole('group', { name: BOARD }).getByRole('img', { name: GRADE_SYMBOL });
     const quiet = async () => {
       await expect(paired.getByRole('button', { name: 'Move 1. g4', exact: true })).toBeVisible();
@@ -1669,7 +1669,7 @@ test('the Winning Chances bar follows a finished Engine Game from the browser En
   await startGame(paired, app.url);
   await moveAndWaitForReply(paired, 'e2e4', 2);
   await resign(paired);
-  // The same verdict as the desktop's Engine on the same position (ADR 0007: one Engine build).
+  // The same verdict as the desktop's Engine on the same position (one Engine build).
   const fen = await fenOf(paired, BOARD);
   const desktop = await CoachClient.connect(app.url, app.token);
   try {

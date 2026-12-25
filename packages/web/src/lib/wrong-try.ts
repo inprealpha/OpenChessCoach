@@ -53,7 +53,7 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
 /**
  * Live Coaching's words where `whatItAllows` and `whatItMisses` have none: what `whyTryFails` says, or
  * else the reply, and where that leaves the Player. No Coach is asked: with no reason on the board it
- * filled the gap with a quiz (ADR 0009).
+ * filled the gap with a quiz.
  */
 export function whatIsLeft(m: GradedMove, replies: readonly string[], further: LinePoint): string {
   const chance = chanceIn(m);

@@ -131,7 +131,7 @@ describe('the new positions of a day', () => {
   });
 });
 
-describe('positions the Player held (ADR 0019)', () => {
+describe('positions the Player held', () => {
   const day = 86_400_000;
   const now = Date.UTC(2026, 11, 23, 12);
   const at = (position: string, held: boolean, tries: Try[] = []) => ({ position, game: Number(position.split(' ')[1]) + (held ? 100 : 0), ply: 20, held, tries, times: held ? 0 : 1, worth: 0.2, inReach: true });

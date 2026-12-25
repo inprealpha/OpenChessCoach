@@ -38,7 +38,7 @@ export function toRawReply(value: unknown, fallbackText: string): CoachRawReply 
 
 /**
  * The wish the Coach copied from the Player's message, unless it also copied words that limit it to
- * this answer. Haiku copies both well, and judges badly whether a wish is meant to last (ADR 0031).
+ * this answer. Haiku copies both well, and judges badly whether a wish is meant to last.
  */
 export function lastingWish({ wish, onlyNow }: { wish?: unknown; onlyNow?: unknown }): { wish?: string } {
   const said = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';

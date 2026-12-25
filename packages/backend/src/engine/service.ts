@@ -240,6 +240,7 @@ export class EngineService {
       ...(question ? { question } : {}),
       ...(req.lesson !== undefined ? { lesson: lessonOf(req.lesson) } : {}),
       ...(req.lessonFocus !== undefined ? { lessonFocus: lessonFocusOf(req.lessonFocus) } : {}),
+      ...(typeof req.shown === 'string' && req.shown ? { shown: plainText(req.shown) } : {}),
       ...(req.hideWinningChances === true ? { hideWinningChances: true } : {}),
       ...(req.chancesSide === 'white' || req.chancesSide === 'black' ? { chancesSide: req.chancesSide } : {}),
     };

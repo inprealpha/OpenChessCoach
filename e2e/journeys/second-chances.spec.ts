@@ -791,6 +791,10 @@ test.describe('other people’s positions', () => {
       await expect(page.getByRole('link', { name: 'Import your games' })).toBeVisible();
       await page.goto(`${app.url}/#/`);
       await expect(row).toContainText('Your mistakes come back here.');
+      // A first game, with no mistake in it: the day's score stays.
+      importPgn(app.app.db, app.clock, '[White "Owner"]\n[Black "marta_k"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 1-0', 'white');
+      await page.goto(`${app.url}/#/second-chances`);
+      await expect(page.getByText('You found 7 of today’s 8 positions at the first try. No Mistakes or Blunders are waiting in your last games.')).toBeVisible();
     });
   }
 

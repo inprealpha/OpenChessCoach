@@ -559,7 +559,7 @@
       <div class="button-row"><button type="button" onclick={askMore}>Keep going</button><a class="button secondary" href="#/">Main menu</a></div>
     {:else}
       {#if found.backIn !== null && look}<p>{look}</p>{/if}
-      <p>{found.backIn !== null ? `${today} Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
+      <p>{today} {found.backIn !== null ? `Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
       <ul class="ways">
         {#each WAYS as way (way.href)}
           <li><a href={way.href}><span class="piece"><Piece role={way.role} /></span><span><b>{way.name}</b><span class="muted">{way.text}</span></span><Icon name="right" size={19} /></a></li>

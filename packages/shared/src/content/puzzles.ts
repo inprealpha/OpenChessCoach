@@ -1,5 +1,5 @@
 // Bundled Puzzles: a subset of the CC0 Lichess puzzle database, filtered to the Lesson
-// catalogue's openings and Themes and to beginner-to-club ratings (ADR 0005, ADR 0008).
+// catalogue's openings and Themes and to beginner-to-club ratings.
 import { playUci } from '../chess.ts';
 import type { PlayerLevel } from '../protocol.ts';
 

@@ -5,7 +5,7 @@ import { quietSqliteWarning } from './packages/backend/src/runtime.ts';
 quietSqliteWarning();
 process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ''} --disable-warning=ExperimentalWarning`.trim();
 
-// The Player journeys (ADR 0006). Each test starts its own verify-mode instance in-process
+// The Player journeys. Each test starts its own verify-mode instance in-process
 // (fake Coach, fake clock, Engine at a fixed depth), so tests never share state.
 // The web app is built first when it has no build or a source changed since (globalSetup).
 export default defineConfig({

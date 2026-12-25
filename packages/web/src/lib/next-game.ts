@@ -1,5 +1,5 @@
 // After the day's second chances the main menu offers a game, unless the Player has played today:
-// their games are where new second chances come from (ADR 0016).
+// their games are where new second chances come from.
 import type { GameSummary, SecondChances } from '@chess-coach/shared/protocol';
 import { ENOUGH, NEW_PER_DAY, practiceDay } from '@chess-coach/shared/second-chance';
 import type { Saved } from './game-slot.ts';

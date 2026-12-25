@@ -1,6 +1,5 @@
-// Feature map: Board and Engine, Why Question. ADR 0002: the Engine judges, the Coach explains;
-// ADR 0006: the Engine is deterministic in verify mode; ADR 0007: the browser and the desktop run
-// the same Engine build.
+// Feature map: Board and Engine, Why Question. The Engine judges and the Coach explains.
+// In verify mode the Engine is deterministic, and the browser and the desktop run the same build.
 import type { Locator, Page } from '@playwright/test';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 import { INITIAL_FEN, playUci } from '../../packages/shared/src/chess.ts';
@@ -96,7 +95,7 @@ function asShown(analysis: Analysis): { depth: string; lines: string[] } {
 
 test('the browser Engine shows the same lines as the desktop Engine for golden positions', async ({ paired, app }) => {
   // A real Lichess game from the golden fixtures, checked at the start, mid-opening with Black to
-  // move, after castling, and after a pawn break (ADR 0007: one Engine build in both places).
+  // move, after castling, and after a pawn break (one Engine build in both places).
   const golden = game('iinnkv77');
   const checkpoints = [0, 7, 16, 23];
   const desktop = await CoachClient.connect(app.url, app.token);
@@ -1268,7 +1267,7 @@ test('the Engine looks at a Why Question before the Coach answers, on Thrifty to
   expect(JSON.parse(questions[0]?.answer ?? '{}')).toMatchObject({ sideToMove: 'black', questionsLeft: 2 });
   expect(await model()).toBe('opus');
 
-  // On Haiku as well (ADR 0028).
+  // On Haiku as well.
   await paired.goto(`${app.url}/#/settings`);
   await paired.getByRole('radio', { name: /^Thrifty/ }).check();
   await expect(paired.getByRole('group', { name: 'Coach quality' }).getByRole('status')).toHaveText('Saved.');
@@ -1438,7 +1437,7 @@ test.describe('when the Engine can’t start', () => {
     await page.getByRole('button', { name: 'Start the Engine Game' }).click();
     await play(page, 'e2e4', 'Engine Game board');
     await expect(page.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(2);
-    // The move is graded too, which shows once the game is over (ADR 0032).
+    // The move is graded too, which shows once the game is over.
     await resign(page);
     await expect(page.getByRole('button', { name: /^Move 1\. e4, / })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);

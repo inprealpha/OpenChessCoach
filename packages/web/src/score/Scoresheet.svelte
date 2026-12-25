@@ -118,7 +118,7 @@
   // the Engine's lines show.
   const points = $derived(movePointsStore.of(review, current));
   const explained = $derived(focus && explainMove(review.moves, current, points));
-  // The checked reason is there at once. The Coach's words say the same and more, so they take its place (ADR 0021).
+  // The checked reason is there at once. The Coach's words say the same and more, so they take its place.
   const reason = $derived(moment?.explanation || explained?.fails || undefined);
   /** The mistake most players at this level make too. Known once all of the Player's own key moments have been looked at. */
   const commonest = $derived.by(() => {
@@ -127,21 +127,21 @@
     return all.every((m) => m.known) ? all.reduce<typeof all[number] | undefined>((most, m) => (m.common > (most?.common ?? 0) ? m : most), undefined) : undefined;
   });
   /**
-   * One line more, at most, beside why the move failed and what was better (ADR 0030). A second kind
+   * One line more, at most, beside why the move failed and what was better. A second kind
    * of line goes after this one, for where it says nothing, and not beside it.
    */
   const more = $derived(commonest?.ply === current ? wentWrongToo(commonest.common) : undefined);
   $effect(() => {
     if (!own && api.state === 'online') void movePointsStore.ask(review, [...(explained ? [current] : []), ...ownMoments]);
   });
-  /** Asked once a game, on one of the Player's own sound moves (ADR 0026). */
+  /** Asked once a game, on one of the Player's own sound moves. */
   const testing = $derived(reviewingOwnSide ? testingMovesStore.of(review) : undefined);
   $effect(() => {
     if (!reviewingOwnSide || starting || !review.createdAt || api.state !== 'online') return;
     void testingMovesStore.ask(review);
     void heldMovesStore.ask(review);
   });
-  /** Said once a game, about the hardest move the Player got right (ADR 0027). */
+  /** Said once a game, about the hardest move the Player got right. */
   const held = $derived(reviewingOwnSide ? heldMovesStore.of(review) : undefined);
   const praise = $derived(held?.ply === current && !reason ? {
     usual: `${goWrongWhereHeld(held.danger)}, most often with ${held.trap.move.san}.`,

@@ -1,4 +1,4 @@
-// The one question a Review asks about a choice the Player got right (ADR 0026). The desktop works it
+// The one question a Review asks about a choice the Player got right. The desktop works it
 // out once the Review is open; until it arrives, and away from the desktop, there is no question.
 import type { Review } from '@chess-coach/shared/protocol';
 import type { TestingMove } from '@chess-coach/shared/testing-move';

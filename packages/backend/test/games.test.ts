@@ -821,7 +821,7 @@ describe('Reviews', () => {
     const calls = rows<{ job: string; model: string; brief: string; stripped: string }>(app, 'SELECT job, model, brief, stripped FROM coach_calls ORDER BY id');
     expect(calls.map((r) => r.job)).toEqual(['review-overview', 'review-moment', 'review-moment']);
     expect(calls[0]?.model).toBe('opus');
-    // Its recorded brief: Move Grade counts for both sides, the key moments and the standout moves, within its budget (ADR 0004).
+    // Its recorded brief: Move Grade counts for both sides, the key moments and the standout moves, within its budget.
     const brief = JSON.parse(calls[0]?.brief as string) as Brief;
     expect(calls[0]?.brief.length).toBeLessThanOrEqual(BRIEF_BUDGET);
     expect(brief.game).toMatchObject({
@@ -867,7 +867,7 @@ describe('Reviews', () => {
     expect(words.overview).toEqual(overview.overview);
   });
 
-  it('keeps the recorded overview brief of a long game within its budget (ADR 0004)', async () => {
+  it('keeps the recorded overview brief of a long game within its budget', async () => {
     const app = await instance({ seed: 'empty' });
     const c = await client(app);
     // The longest golden game: 67 plies of a real Lichess game.
@@ -977,7 +977,7 @@ describe('Reviews', () => {
     expect(review.counted).toBe(false);
   });
 
-  it('grades on the desktop’s Engine exactly as the shared grader does at the same depth (ADR 0007)', async () => {
+  it('grades on the desktop’s Engine exactly as the shared grader does at the same depth', async () => {
     const app = await instance(REAL_ENGINE);
     const c = await client(app);
     const game = await c.request('games.get', { gameId: 1 });

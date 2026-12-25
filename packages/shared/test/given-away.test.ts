@@ -1,4 +1,4 @@
-// ADR 0002: what the Coach says while the Player may still find the better move never gives it away,
+// What the Coach says while the Player may still find the better move never gives it away,
 // and what is true and gives nothing away goes through. Most sentences are real Coach answers
 // (docs/research/kept-back-words.md).
 import { describe, expect, it } from 'vitest';

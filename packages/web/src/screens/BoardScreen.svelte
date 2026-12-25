@@ -80,7 +80,7 @@
   let boards = $state(0);
   /** The Move Grade of the move that reached the position on the board, on the square it landed on. */
   const mark = $derived(variation.active ? variation.mark : gradeMark(line.lastMove, grades[line.cursor - 1]));
-  /** The browser Engine's verdict on the position shown, for the Winning Chances bar (ADR 0007). */
+  /** The browser Engine's verdict on the position shown, for the Winning Chances bar. */
   const position = $derived(scoreFromAnalysis(boardFen, analysis));
   /** The move already sent to the Engine at each ply, so each move is graded once. */
   const asked: string[] = [];

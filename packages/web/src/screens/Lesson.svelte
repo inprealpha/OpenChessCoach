@@ -1,6 +1,6 @@
 <script lang="ts">
   // A Lesson: an opening, or worked examples of a Theme, an endgame or a way of thinking, in one or
-  // more parts. The intro says what the Player will learn and which Lessons it builds on (ADR 0012).
+  // more parts. The intro says what the Player will learn and which Lessons it builds on.
   // At each of the Player's decisions the Coach asks "what are your options here?", the Engine grades
   // the chosen move, the app shows how often players at the Player's level choose each move (openings
   // only), and the Coach explains. One Coach call per decision. Every Coach call carries the Lesson's
@@ -12,11 +12,11 @@
   // without giving the answer away. The Coach's arrows show
   // no move for the Player but the one on the board: another may be the next decision's answer.
   // Where a part has a tempting move, the board shows it played and the Player first plays the
-  // opponent's best answer to it, as in a second chance (ADR 0022). That needs no Coach: the answer's
+  // opponent's best answer to it, as in a second chance. That needs no Coach: the answer's
   // note says what it does. Where the Lesson takes any sound move, one that isn't its own is right too.
   // "How moves are written" explains the move notation the Lesson's texts use, for a beginner.
   // Once the Lesson is complete its final board is free: a move on it starts a variation, which Back
-  // to the Lesson drops. Not before: the next decision's answer stays kept back (ADR 0012).
+  // to the Lesson drops. Not before: the next decision's answer stays kept back.
   import { tick } from 'svelte';
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { isCheck, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES } from '@chess-coach/shared/chess';
@@ -191,7 +191,7 @@
   const thinkingExample = $derived(lesson ? (THINKING[lesson.id] ?? KIND_THINKING[lesson.kind]) : '');
   /**
    * The Lessons this one builds on, with how far the Player got in each. Nothing is locked: they are
-   * links, not a gate. One below the Player's level counts as known (ADR 0012), so it is optional.
+   * links, not a gate. One below the Player's level counts as known, so it is optional.
    */
   const builtOn = $derived(
     (lesson?.priorKnowledge ?? []).flatMap((id) => {
@@ -237,7 +237,7 @@
     const done = { lessonId: id, step: decisionList.length, completed: true, updatedAt: new Date().toISOString() };
     return [...progress.list.filter((p) => p.lessonId !== id), done];
   });
-  /** The Lesson the app suggests next, counting this one as complete (ADR 0012). */
+  /** The Lesson the app suggests next, counting this one as complete. */
   const nextLesson = $derived(lesson ? suggestNext(lessonCatalogue, progressAfter, profile.level)?.lesson : undefined);
   /** The next unfinished Lesson in this one's track, in the course order, whatever its level. */
   const nextInTrack = $derived.by(() => {
@@ -248,7 +248,7 @@
     return lessonCatalogue.slice(at + 1).find((l) => l.track === track && !finished.has(l.id));
   });
 
-  /** The Lesson's learning goal and the part's key idea, sent with every Coach call during the Lesson (ADR 0012). */
+  /** The Lesson's learning goal and the part's key idea, sent with every Coach call during the Lesson. */
   function lessonFocus(p: LessonPart | undefined = part): Pick<CoachRequest, 'lessonFocus'> {
     if (!lesson || !p) return {};
     // The desktop ends the Engine's lines before the next decision's answer.
@@ -259,7 +259,7 @@
   /**
    * Whether a move is right at this decision: the one the Lesson teaches, a checkmate, which is as good,
    * or any sound move where the Lesson takes them all. An answer for the opponent that is about as good
-   * as the best one is always right (ADR 0022).
+   * as the best one is always right.
    */
   function accepts(move: GradedMove): boolean {
     return move.uci === node?.main || (!answers && givesMate(move)) || ((!!answers || !!lesson?.anySound) && isSoundGrade(move.grade));
@@ -513,7 +513,7 @@
       coach.say(answers ? answerClue : hintFor(node.fen, part?.mainLine.slice(node.ply) ?? [node.main]));
       return;
     }
-    // The Lesson's move, which the Engine grades Best or Good (ADR 0008), never another move the
+    // The Lesson's move, which the Engine grades Best or Good, never another move the
     // Engine likes as well: the Player would then be told it isn't the one the Lesson teaches.
     hintArrow = { from: node.main.slice(0, 2), to: node.main.slice(2, 4), brush: 'green' };
     shownMove = { fen: node.fen, arrow: hintArrow };
@@ -535,7 +535,7 @@
 
   /**
    * What the Player's own move missed, once the Lesson's move is out. The question names both moves, so
-   * the desktop's Engine gives the Coach the facts on each (ADR 0009); "playing" makes e4 a move, not a square.
+   * the desktop's Engine gives the Coach the facts on each; "playing" makes e4 a move, not a square.
    */
   async function whyNot(): Promise<void> {
     if (!node || !tried || !offersWhyNot || coach.busy) return;
@@ -603,7 +603,7 @@
 
   /**
    * The Ask box names the move `why` asks about: the move just played on the board (the Player's, or the Lesson's once
-   * shown), or the variation's move once the Lesson is complete. Never the Lesson's next move (ADR 0012): the box
+   * shown), or the variation's move once the Lesson is complete. Never the Lesson's next move: the box
    * shows only once the decision's move is on the board.
    */
   const askedMove = $derived(phase === 'done' ? (variation.active ? variation.line.lastMove : undefined) : phase === 'feedback' || phase === 'shown' ? line.lastMove : undefined);

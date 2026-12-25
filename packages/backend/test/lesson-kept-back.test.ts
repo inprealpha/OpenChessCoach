@@ -1,4 +1,4 @@
-// ADR 0012: after a move that isn't the Lesson's, the Player may try again, so the brief keeps the
+// After a move that isn't the Lesson's, the Player may try again, so the brief keeps the
 // Lesson's move back. This walks every decision of every Lesson, plays other moves (the Engine's best
 // one that isn't the Lesson's, and moves the Engine doesn't list, which are often poor), builds the
 // brief as the desktop does for that turn, and looks for the Lesson's move anywhere in it: by its

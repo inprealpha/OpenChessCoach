@@ -2,7 +2,7 @@
 // finished Lesson, a solved Puzzle, a finished Engine Game, the Board after stepping back), on a
 // line of its own that never changes the game's. It branches from one position of the game, and
 // Back to the game drops it. The browser's Engine grades each of its moves on screen, as it does in
-// play (ADR 0007); a Why Question about one sends only the moves, and the desktop's Engine works
+// play; a Why Question about one sends only the moves, and the desktop's Engine works
 // out the Coach's facts. A variation started during an Engine Game waits for Analyze before it is
 // graded: until then the Engine's searches are the game's own.
 import type { GameSoFar, GradedMove } from '@chess-coach/shared/analysis';

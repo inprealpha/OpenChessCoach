@@ -1,6 +1,6 @@
 <script lang="ts">
   // Of a few equally sound moves, which is hardest to answer? The Player picks one first, then sees
-  // how many go wrong after each, and how (ADR 0026).
+  // how many go wrong after each, and how.
   import { onMount, tick } from 'svelte';
   import { otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { inTen, type TestingMove } from '@chess-coach/shared/testing-move';

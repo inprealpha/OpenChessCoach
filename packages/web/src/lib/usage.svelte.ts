@@ -1,4 +1,4 @@
-// Sharing how much the app is used (ADR 0029): the Player's answer, which the desktop keeps for all
+// Sharing how much the app is used: the Player's answer, which the desktop keeps for all
 // their devices, and a note to the desktop of each screen opened.
 import type { Screen, UsageSharing } from '@chess-coach/shared/usage';
 import { api } from './api.svelte.ts';

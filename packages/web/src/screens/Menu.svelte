@@ -99,7 +99,7 @@
   /** The last Engine Game on this device; undefined until it has been read. */
   let lastHere = $state.raw<Saved | null>();
 
-  /** A position where the Player went wrong, ready to try again: their own game comes before a Lesson (ADR 0016). */
+  /** A position where the Player went wrong, ready to try again: their own game comes before a Lesson. */
   let found = $state.raw<SecondChance | null>(null);
   /** The first answer about a position is in: until then the card offers nothing, so it never changes under the Player's finger. */
   let looked = $state(false);

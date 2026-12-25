@@ -1,4 +1,4 @@
-// Golden tests of Move Grades on real Lichess positions (ADR 0002, ADR 0006).
+// Golden tests of Move Grades on real Lichess positions.
 import { describe, expect, it } from 'vitest';
 import { gradeFromAnalyses } from '../src/analysis.ts';
 import { INITIAL_FEN, playLine } from '../src/chess.ts';

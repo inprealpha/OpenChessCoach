@@ -1,6 +1,6 @@
-// Reviews: the desktop Engine's grades for every move (ADR 0007) and its key moments, at most five, saved as
+// Reviews: the desktop Engine's grades for every move and its key moments, at most five, saved as
 // soon as the last move is graded. The Coach's words come after, one call at a time, for what the
-// Player opens: a key moment's explanation, or the overview of the whole game (ADR 0021). What the
+// Player opens: a key moment's explanation, or the overview of the whole game. What the
 // Coach has written is saved, and reread with no Coach call.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { betterOptions, pickKeyMoments } from '@chess-coach/shared/key-moments';
@@ -19,7 +19,7 @@ import { openingMoment } from './opening-moment.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
 import { getProfile } from './profile.ts';
 import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
-import { THINK_DEEPER_DEADLINE_MS } from './coach/real.ts';
+import { THINK_DEEPER_DEADLINE_MS } from './coach/deadline.ts';
 import type { TemptingMovesService } from './tempting-moves/service.ts';
 import type { CoachService } from './coach/service.ts';
 import type { EngineService } from './engine/service.ts';
@@ -62,7 +62,7 @@ export { reviewScores } from './review-facts.ts';
 
 /**
  * A Why Question asked from a Review: the positions either side of the move scored from the
- * desktop's own graded moves, as the Review's bar and key moments score them (ADR 0007).
+ * desktop's own graded moves, as the Review's bar and key moments score them.
  * Any other ask, or a move this game's Review didn't grade, comes back unchanged.
  */
 export function withReviewScores(db: Db, gameId: unknown, ask: CoachAsk): CoachAsk {
@@ -75,11 +75,11 @@ export interface ReviewDeps {
   clock: Clock;
   coach: CoachService;
   engine: EngineService;
-  /** The moves many players would reach for at each key moment (ADR 0011); none without it. */
+  /** The moves many players would reach for at each key moment; none without it. */
   tempting?: TemptingMovesService;
 }
 
-/** What grading a game needs: never the Coach (ADR 0021). */
+/** What grading a game needs: never the Coach. */
 type GradingDeps = Pick<ReviewDeps, 'db' | 'clock' | 'engine' | 'tempting'>;
 
 /** A Review being graded, the requests waiting for it, and how far it has got, for a request that joins late. */
@@ -116,8 +116,8 @@ export function dropReview(db: Db, gameId: number): void {
 }
 
 /**
- * Grades the whole game on the desktop's Engine (ADR 0007) and saves it. These grades are the record
- * that counts, even where an Engine Game showed others. It never waits for the Coach (ADR 0021).
+ * Grades the whole game on the desktop's Engine and saves it. These grades are the record
+ * that counts, even where an Engine Game showed others. It never waits for the Coach.
  * A request for a Review that is already being made joins that one rather than making a second,
  * so a double click saves one Review. A request that joins late
  * first hears how far the Review has got. Only `signal` stops a Review: a request that goes away

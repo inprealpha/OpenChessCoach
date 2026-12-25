@@ -1,6 +1,6 @@
 // On the Player's own Mistake the Ask box invites the one thing only they know: why they chose the move,
 // in a Review and once a second chance is over.
-// What they say is an ordinary Why Question about that move (ADR 0009).
+// What they say is an ordinary Why Question about that move.
 import type { Page } from '@playwright/test';
 import { moveLabel } from '../../packages/shared/src/chess.ts';
 import { board, coachIdle, expect, fenOf, reviewMade, test } from '../fixtures/app.ts';

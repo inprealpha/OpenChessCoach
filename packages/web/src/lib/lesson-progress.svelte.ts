@@ -1,7 +1,7 @@
 // The Player's Lesson progress for a screen that shows it: the cached Player Profile's at first, then
 // the desktop's, asked afresh whenever the desktop can be reached. Progress saved while the desktop
 // can't be reached is kept on this device, shown in the lists with the rest, and sent to the desktop
-// once it is back (ADR 0003: the desktop's database stays the single source of truth).
+// once it is back (the desktop's database stays the single source of truth).
 import { decisionsMade } from '@chess-coach/shared/content/course';
 import type { LessonProgress } from '@chess-coach/shared/protocol';
 import { api } from './api.svelte.ts';

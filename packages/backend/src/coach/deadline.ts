@@ -2,6 +2,9 @@ import type { CoachReply } from '@chess-coach/shared/coach/types';
 import { AppError } from '../errors.ts';
 import { CoachDeadlineError } from './port.ts';
 
+/** A Coach call with the Engine tool, which also waits on the Engine. A usual answer takes under 25 seconds. */
+export const THINK_DEEPER_DEADLINE_MS = 90_000;
+
 /** An interactive request includes the time spent waiting for the Engine and checking the login.
  * Background Review calls can supply their own budget. A slow adapter that ignores cancellation
  * must never hold the request open or save late answers. */

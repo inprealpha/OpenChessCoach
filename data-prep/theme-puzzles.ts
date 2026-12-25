@@ -1,6 +1,6 @@
 // Picks the Puzzles for the theme and endgame Lessons from the CC0 Lichess puzzle database: each
 // Lesson's Lichess themes, beginner-to-club ratings, spread across the rating range, leaving out the
-// positions and games the Lessons already use. Re-runnable; writes data/theme-puzzles.json (ADR 0008).
+// positions and games the Lessons already use. Re-runnable; writes data/theme-puzzles.json.
 //
 // Usage: node data-prep/theme-puzzles.ts <lichess_db_puzzle.csv | lichess_db_puzzle.csv.zst> [--keep-existing]
 // --keep-existing keeps the Puzzles already in data/theme-puzzles.json (those whose Lesson still has

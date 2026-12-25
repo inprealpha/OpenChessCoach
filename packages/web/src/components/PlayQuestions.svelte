@@ -1,5 +1,5 @@
 <script lang="ts">
-  // What a Player wonders about their own play, answered from their games (ADR 0020). The desktop counts
+  // What a Player wonders about their own play, answered from their games. The desktop counts
   // an answer when its question is opened; nothing here is kept.
   import { untrack } from 'svelte';
   import { PLAY_TOPICS, QUESTIONS, type PlayTopic } from '@chess-coach/shared/play-questions';

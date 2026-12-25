@@ -1,4 +1,4 @@
-// The rating Maia-3 is given (ADR 0011). It learned from Lichess blitz games, so it reads a rating on
+// The rating Maia-3 is given. It learned from Lichess blitz games, so it reads a rating on
 // that scale. The Player Profile shows the Player's rating from Lichess or chess.com, from the first
 // pool they have played (rapid first); the desktop also records which pool that is and their blitz
 // rating there. Maia-3 gets, in order:

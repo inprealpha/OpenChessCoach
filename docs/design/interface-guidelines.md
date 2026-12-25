@@ -36,7 +36,7 @@ While a move is still to find, the Game row ends in a gap ("11. ?").
 ## Exploring a position
 
 - A Lesson in progress is the exception to principle 2. No free board, Move Grade or arrow may show a move
-  the Lesson will still ask for (ADR 0012).
+  the Lesson will still ask for.
 - The recorded game never changes. A move beside it starts a **variation**, and one press leads back to
   the position the Player left.
 - Where a move isn't allowed, one line beside the board says why ("It's the Engine's move").
@@ -46,8 +46,8 @@ While a move is still to find, the Game row ends in a gap ("11. ?").
 
 - What stands open is what the Player needs for this decision. The rest is behind a `<details>` or a
   button that says in a few words what is inside.
-- A key moment says why the move failed and what was better. At most one line more stands under it
-  (ADR 0030). Other good moves wait behind **Compare moves**.
+- A key moment says why the move failed and what was better. At most one line more stands under it.
+  Other good moves wait behind **Compare moves**.
 - One key moment shows at a time. The others are one line each, in the game's summary.
 - Of the Coach's messages the latest shows, and the earlier ones are one tap away.
 - A lasting choice, such as an open section, is kept in `localStorage` and read before the first paint.
@@ -56,11 +56,11 @@ While a move is still to find, the Game row ends in a gap ("11. ?").
 
 - **Say whose number it is.** In a Review it is the side the Review follows, also on a flipped board. On
   the Board's lines it is White.
-- **One number for each move**: the Winning Chances it leaves. They are for players of the Player's level
-  (ADR 0033), and the screen says so once where numbers are compared.
+- **One number for each move**: the Winning Chances it leaves. They are for players of the Player's level,
+  and the screen says so once where numbers are compared.
 - **Pawns** (+0.65) are for who asks for them. A plus always favours White.
 - **One explanation at a time.** The app's own reason is there at once, and the Coach's words take its
-  place (ADR 0021).
+  place.
 - **The Ask box names the move it asks about.** On the Player's own mistake it starts their sentence: "I
   played 11. Bxf7+ because…". What they were thinking is the one thing only they can tell the Coach.
 - **No internal names**: no Puzzle ids, no levels by number, no model names.
@@ -131,7 +131,7 @@ Review until they are done, because it would give them away.
 **Lesson.** The decision, then what the Player played and what there is to say about it. The board stays
 where it is from one decision to the next.
 
-**Engine Game.** During play there are no Winning Chances and no Move Grades (ADR 0032). After a Blunder
+**Engine Game.** During play there are no Winning Chances and no Move Grades. After a Blunder
 the game stops, says what the move allows and draws it. What was better shows only when asked for:
 taking the move back is a second try, not a copy. Looking back at earlier moves never changes the game. The finished game
 leads with the Player's worst moment.

@@ -305,6 +305,7 @@
   // The native modal starts on the queen and keeps Tab in the choices. Close it too if the
   // position or the rules change before the Player chooses.
   $effect(() => {
+    // eslint-disable-next-line no-restricted-properties -- It asks for the rest of the move being made.
     if (promotion) chooser?.showModal();
     else chooser?.close();
   });

@@ -1,6 +1,6 @@
 # What do ordinary players score from a position?
 
-A one-off measurement, 24 December 2026, before changing the percentage a Player reads (ADR 0033). Scripts, plan and full tables are kept outside the repository, with the project's evidence (`true-winning-chances`). The marks were written down before looking.
+A one-off measurement, 24 December 2026, before changing the percentage a Player reads. Scripts, plan and full tables are kept outside the repository, with the project's evidence (`true-winning-chances`). The marks were written down before looking.
 
 ## Method
 
@@ -65,7 +65,7 @@ No group of the new number is over 5 for certain, four of the old one's are. Aft
 
 200 games of 1 November that nobody had analysed, players from 800 to 1399, half blitz and half rapid, graded by the app's own code at a Review's depth. A Mistake or Blunder counts when the Engine's line leaves the player three points of material or more worse than the best line, or mated. Mark: in at least 1 game in 5 one is never mentioned because the game was decided.
 
-In 15 of 200 games (18 moves). Nine were on the losing side, already eight pawns down or more; six on the winning side, where a mate was missed and the game won all the same. So the rule for key moments stays. In 42 games more than five Mistakes and Blunders were left, so that the cheapest weren't key moments: that is the limit of five (ADR 0004).
+In 15 of 200 games (18 moves). Nine were on the losing side, already eight pawns down or more; six on the winning side, where a mate was missed and the game won all the same. So the rule for key moments stays. In 42 games more than five Mistakes and Blunders were left, so that the cheapest weren't key moments: that is the limit of five.
 
 What the numbers look like beside a grade, at the 597 key moments: a Mistake takes off 6 points in the middle case (12 before), a Blunder 14 (26 before).
 

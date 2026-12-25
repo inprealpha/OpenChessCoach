@@ -1,5 +1,5 @@
-// The ADR 0008 Engine check on every Lesson, at the depth verify mode grades at, on the desktop's
-// Engine that grades Lesson moves in the app (ADR 0007). The Lesson journeys walk one Lesson of each
+// The Engine check on every Lesson, at the depth verify mode grades at, on the desktop's
+// Engine that grades Lesson moves in the app. The Lesson journeys walk one Lesson of each
 // kind in the browser; this covers every decision of every Lesson. data-prep/engine-check.ts adds
 // the desktop's depth.
 //

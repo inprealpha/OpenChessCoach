@@ -1,5 +1,5 @@
 // Drives any Stockfish build over the UCI protocol: the WebAssembly Worker in the browser and the
-// same builds under Node on the backend (ADR 0007), so both grade a position the same way.
+// same builds under Node on the backend, so both grade a position the same way.
 import { AnalysisCollector, EngineCancelled, type AnalyseOptions, type Analysis, type Engine, type PlayOptions } from './engine.ts';
 import { findThreat, type Threat } from './threat.ts';
 

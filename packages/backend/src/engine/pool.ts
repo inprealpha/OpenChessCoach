@@ -1,4 +1,4 @@
-// Several single-threaded Engines side by side for the desktop's work (ADR 0007): each searches its
+// Several single-threaded Engines side by side for the desktop's work: each searches its
 // own position, so a whole game is graded several positions at a time, and a position gets the same
 // evaluation whatever was searched before it. What the Player waits for goes first, and one Engine is
 // never taken for the games nobody waits for, so a try or a Hint is as quick while they are looked through.

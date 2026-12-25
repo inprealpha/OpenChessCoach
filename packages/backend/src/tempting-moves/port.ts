@@ -1,5 +1,5 @@
 // The tempting moves port: the moves a Player would reach for in a position, the obvious ones that
-// may be good or may be a mistake. The Engine grades them and the Coach explains them (ADR 0011).
+// may be good or may be a mistake. The Engine grades them and the Coach explains them.
 // The app uses Maia-3 on the desktop, or a fixed fake in verify mode.
 
 export interface TemptingMovesRequest {

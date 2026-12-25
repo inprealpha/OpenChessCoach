@@ -1,4 +1,4 @@
-// Asking the Engine (ADR 0010): the Coach may ask the desktop's Engine while it answers a Why Question
+// Asking the Engine: the Coach may ask the desktop's Engine while it answers a Why Question
 // or a Review moment, a few times at most, and the move guard accepts what the
 // Engine's answers gave it and nothing a client sends.
 import { describe, expect, it } from 'vitest';
@@ -11,7 +11,7 @@ import { checkingText, QUESTION_CLEANUP } from '../src/coach/service.ts';
 import type { EngineService } from '../src/engine/service.ts';
 import { TemptingMovesService } from '../src/tempting-moves/service.ts';
 import { AppError } from '../src/errors.ts';
-import { THINK_DEEPER_DEADLINE_MS } from '../src/coach/real.ts';
+import { THINK_DEEPER_DEADLINE_MS } from '../src/coach/deadline.ts';
 import { client, instance, reviewed, rows } from './helpers.ts';
 
 // 1. e4 d5: 2. Nf3?? leaves e4 to dxe4. The Engine's best is exd5, and Black's best reply to it Qxd5.
@@ -147,7 +147,7 @@ describe('Asking the Engine', () => {
     expect(reply.stripped).toBe(2);
   });
 
-  it('can’t be switched on, or given Engine answers, by a client (ADR 0007)', async () => {
+  it('can’t be switched on, or given Engine answers, by a client', async () => {
     const app = await instance();
     const c = await client(app);
     // A Lesson turn never asks the Engine: a client claiming it may, or sending answers of its own, changes nothing.

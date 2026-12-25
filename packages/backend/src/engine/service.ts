@@ -1,4 +1,4 @@
-// The desktop's Engine (ADR 0007): it grades games for Reviews, grades Lesson turns, and computes
+// The desktop's Engine: it grades games for Reviews, grades Lesson turns, and computes
 // every Engine fact in a Coach brief, so the Coach move guard checks the Coach against facts the
 // backend produced, never facts a client sent. Each position is analysed once.
 import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type GradedMove } from '@chess-coach/shared/analysis';
@@ -15,12 +15,12 @@ export interface EngineSettings {
   multiPv: number;
 }
 
-/** What the desktop grades with. Deeper than a browser, as it searches several positions at a time (ADR 0007). */
+/** What the desktop grades with. Deeper than a browser, as it searches several positions at a time. */
 export const DESKTOP_ENGINE: EngineSettings = { depth: 16, multiPv: 5 };
 
 const CACHE_SIZE = 2000;
-/** A tenth of the time of a Review's search (ADR 0016). What is typical for a play question was measured at this depth, on one thread (ADR 0020). */
-const SWEEP_DEPTH = 10;
+/** A tenth of the time of a Review's search. What is typical for a play question was measured at this depth, on one thread. */
+export const SWEEP_DEPTH = 10;
 /** A Coach question that asks for a longer look: this many plies more than the usual depth, over fewer lines. */
 const DEEPER_BY = 4;
 const DEEPER_LINES = 2;
@@ -50,7 +50,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 /**
  * A client's text for the brief: control characters become spaces, and half of a UTF-16 pair is
  * replaced. JSON writes either as a 6-character escape, and the brief never trims a Lesson's focus,
- * so a forged one could otherwise push a brief over its budget (ADR 0004).
+ * so a forged one could otherwise push a brief over its budget.
  */
 const plainText = (text: string): string => text.replace(/\p{Cc}/gu, ' ').toWellFormed();
 
@@ -86,7 +86,7 @@ function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
 }
 
 /**
- * A client's Lesson focus (ADR 0012): three strings, copied alone, which the brief clips. It is
+ * A client's Lesson focus: three strings, copied alone, which the brief clips. It is
  * Lesson text from the client, never an Engine fact.
  */
 function lessonFocusOf(value: unknown): NonNullable<CoachAsk['lessonFocus']> {
@@ -207,7 +207,7 @@ export class EngineService {
 
   /**
    * A quick look over a whole game: one line at depth 10 per position, about a tenth of the work of
-   * a Review's search. It finds where to look, never the grade that counts (ADR 0016). With `seen`,
+   * a Review's search. It finds where to look, never the grade that counts. With `seen`,
    * a position looked at before isn't searched again, for several moves from the same one.
    */
   async sweep(moves: readonly string[], startFen: string, signal: AbortSignal, seen?: Map<string, Analysis>, waiting: Waiting = 'nobody'): Promise<GradedMove[]> {
@@ -229,7 +229,7 @@ export class EngineService {
 
   /**
    * Turns a client's Coach request into a full ask with the Engine's facts. Anything a client
-   * sends besides the position and the moves played is ignored (ADR 0007). `signal` drops the searches
+   * sends besides the position and the moves played is ignored. `signal` drops the searches
    * of a request nobody waits for any more.
    */
   async factsFor(req: CoachRequest, signal?: AbortSignal): Promise<CoachAsk> {

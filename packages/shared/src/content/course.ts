@@ -1,4 +1,4 @@
-// The course across the four tracks (ADR 0012): the catalogue entry of each Lesson, and which
+// The course across the four tracks: the catalogue entry of each Lesson, and which
 // Lesson the app suggests next. Nothing is locked; the suggestion only orders what to do first.
 import type { Side } from '../chess.ts';
 import type { LessonProgress, PlayerLevel } from '../protocol.ts';
@@ -47,7 +47,7 @@ export function knownLevels(level: PlayerLevel): readonly CourseLevel[] {
 /**
  * The habits of looking at both sides' forcing moves before every move. Leaving something to take, and
  * missing what the opponent leaves, make up most of what separates players of 1500 from players of
- * 1800, as they do at 900, so no Player skips these, and they come before the Lessons at the Player's own level (ADR 0012).
+ * 1800, as they do at 900, so no Player skips these, and they come before the Lessons at the Player's own level.
  */
 export const HABITS: ReadonlySet<string> = new Set(['threats', 'blunder-check', 'checks-captures-threats']);
 

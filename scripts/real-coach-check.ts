@@ -389,8 +389,8 @@ async function run(args: RealCoachArgs): Promise<Verdict> {
   const { startVerifyInstance } = await import('../packages/backend/src/verify/instance.ts');
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   const fake = new FakeCoach({ chunkDelayMs: 0 });
-  // The first two calls are about a Blunder just played, where the fake Coach says nothing by itself.
-  for (let i = 0; i < 2; i++) fake.script({ kind: 'reply', reply: { text: 'The knight takes your bishop.' } });
+  // The first three calls are about a Blunder just played, where the fake Coach says nothing by itself.
+  for (let i = 0; i < 3; i++) fake.script({ kind: 'reply', reply: { text: 'The knight takes your bishop.' } });
   const created: { coach: CoachPort; close?: () => void | Promise<void> } = args.fake
     ? { coach: fake }
     : await createProviderCoach(args.provider);

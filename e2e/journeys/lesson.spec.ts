@@ -120,7 +120,8 @@ for (const id of ['caro-kann', 'pins', 'queen-mate']) {
       if (lastOfPart) await expect(paired.getByRole('region', { name: 'Your choice' })).toContainText(`Key idea: ${part.keyIdea}`);
       else await expect(paired.getByRole('region', { name: 'Your choice' }).getByText('Key idea:', { exact: true })).toHaveCount(0);
       await coachIdle(paired);
-      expect(await lessonCalls()).toBe(i + 1);
+      // The Coach has a word on every move but a checkmate, after which nothing is left to say.
+      expect(await lessonCalls()).toBe(steps.slice(0, i + 1).filter((s) => !s.node.mainSan.endsWith('#')).length);
       if (i === 0) {
         // A Why Question about the choice: the Coach answers, again with no Winning Chances.
         await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
@@ -154,7 +155,6 @@ for (const id of ['caro-kann', 'pins', 'queen-mate']) {
       step: steps.length,
       completed: 1,
     });
-    expect(await lessonCalls()).toBe(steps.length);
 
     await paired.goto(`${app.url}/#/lessons`);
     await expect(paired.getByRole('link', { name: `${lesson.name}: Complete` })).toBeVisible();
@@ -1210,11 +1210,11 @@ test('a checkmate other than the Lesson’s move counts as correct and ends the 
   await expect(choice).toContainText(`You played ${san}`);
   await expect(choice).toContainText('Checkmate!');
   // Treated as the Lesson's move: no "not the one this Lesson is teaching", no Try another move,
-  // the part's key idea, and the Coach gets the whole brief.
+  // and the part's key idea. The Coach has nothing to add to a checkmate.
   await expect(choice).not.toContainText('not the one this Lesson is teaching');
   await expect(paired.getByRole('button', { name: 'Try another move' })).toHaveCount(0);
   await expect(choice).toContainText(`Key idea: ${part.keyIdea}`);
-  expect(sent.filter((f) => f.job === 'lesson-turn').map((f) => f.lesson?.isLessonMove)).toEqual([true]);
+  expect(sent).toEqual([]);
   await paired.getByRole('button', { name: 'Continue', exact: true }).click();
 
   // The Lesson is complete, with the Player's own checkmate on the board, and on a phone its card

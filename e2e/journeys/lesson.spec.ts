@@ -790,8 +790,46 @@ test('a poor move that isn’t the Lesson’s gets the app’s own words, which 
   await go.click();
   await expect(paired.getByText(`Decision 2 of ${steps.length}`)).toBeVisible();
   await expect(paired.getByRole('group', { name: boardName })).toHaveAttribute('data-fen', steps[1]!.node.fen);
-  // With nothing typed, neither the move nor showing the Lesson's costs a Coach call.
-  expect(sent).toEqual([]);
+  // The Coach was asked for its one sentence and had none, and showing the Lesson's move costs no call.
+  expect(sent.map((f) => f.job)).toEqual(['lesson-try']);
+});
+
+test('with nothing typed, the Coach says why a move that fails does, unless it gives a move away or comes late', async ({ paired, app }) => {
+  const board = 'Attack and defence Lesson board';
+  const choice = paired.getByRole('region', { name: 'Your choice' });
+  const again = paired.getByRole('button', { name: 'Try another move' });
+  const APPS = 'Ng4+ misses a chance to win a knight.';
+  await paired.goto(`${app.url}/#/lesson/attack-and-defend`);
+  const sent = await watchCoachAsks(paired);
+  const SAID = 'This check wins nothing, because the king just steps away.';
+  await app.script({ kind: 'reply', reply: { text: SAID } });
+  await play(paired, 'f6g4', board);
+  await expect(choice).toContainText(SAID);
+  await expect(choice).not.toContainText(APPS);
+  await again.click();
+  await expect(choice).toHaveCount(0);
+
+  await app.script({ kind: 'reply', reply: { text: 'Your knight could take the one on g8.' } });
+  await play(paired, 'f6g4', board);
+  await expect(choice).toContainText(APPS);
+  await expect(choice).not.toContainText('g8');
+  await again.click();
+
+  let answer = (): void => undefined;
+  const ask = app.coach.ask.bind(app.coach);
+  app.coach.ask = async (...call) => {
+    await new Promise<void>((done) => (answer = done));
+    return ask(...call);
+  };
+  await app.script({ kind: 'reply', reply: { text: 'Too late.' } });
+  await play(paired, 'f6g4', board);
+  await expect(choice).toContainText('Looking at why…');
+  await expect(again).toBeEnabled();
+  await expect(choice).toContainText(APPS, { timeout: 12_000 });
+  answer();
+  await expect.poll(async () => (await app.rows('coach_calls')).length).toBe(3);
+  await expect(choice).not.toContainText('Too late.');
+  expect(sent.map((f) => f.job)).toEqual(['lesson-try', 'lesson-try', 'lesson-try']);
 });
 
 test('a Coach that gives the Lesson’s move away is not heard', async ({ paired, app }) => {

@@ -17,6 +17,7 @@ const blunder = brief({
 });
 
 const tried = brief({ ...blunder, job: 'second-chance' });
+const inLesson = brief({ ...blunder, job: 'lesson-try' });
 const found = brief({ ...tried, move: { ...tried.move!, san: 'exd5', uci: 'e4d5', grade: 'Good' } });
 
 const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; tool?: boolean }> = {
@@ -26,6 +27,7 @@ const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; t
   'a Lesson turn after another move': { brief: brief({ job: 'lesson-turn', question: 'it guards b4', lesson: { ...lesson, isLessonMove: false } }) },
   'a Blunder in a game': { brief: blunder },
   'a try that fails in a Second chance': { brief: tried },
+  'a try that fails in a Lesson': { brief: inLesson },
   'a try that works in a Second chance': { brief: found },
   'a Why Question': { brief: brief({ question: 'why?' }), people: true, tool: true },
   'the longest first question, after the opponent’s move': { brief: brief({ question: 'why?', playerSide: 'black', move: { san: 'e4' } as Brief['move'], replies: [{ san: 'e5' }] as Brief['replies'] }), people: true, tool: true },
@@ -54,10 +56,10 @@ describe('the Coach’s instructions', () => {
     expect(replySchema(blunder)).toMatchObject({ required: ['text'] });
   });
 
-  it('keep quiet about the better move after a Second chance that fails, and ask what a move that works does', () => {
-    expect(userPrompt(tried)).toContain('Never name or hint at the move they should have played');
+  it('keep quiet about the better move after a try that fails, and ask what a move that works does', () => {
+    for (const b of [tried, inLesson]) expect(userPrompt(b)).toContain('Never name or hint at the move they should have played');
     expect(userPrompt(found)).toContain('the one main reason the move is good');
-    for (const b of [tried, found]) expect(replySchema(b)).toMatchObject({ required: ['text'] });
+    for (const b of [tried, inLesson, found]) expect(replySchema(b)).toMatchObject({ required: ['text'] });
   });
 
   it('call the sides White and Black only in a game that isn’t the Player’s', () => {

@@ -44,7 +44,7 @@ const STATUS_CONTEXT = 'real Coach';
 export const CHECK_MODEL = 'haiku';
 const SLACK = 1.25;
 /** The most words for each job: what its instructions ask for, and room for a hard position. */
-const MAX_WORDS: Record<CoachJob, number> = { 'review-overview': 90, 'review-moment': 60, why: 80, 'lesson-turn': 90, 'live-coaching': 25, 'second-chance': 25 };
+const MAX_WORDS: Record<CoachJob, number> = { 'review-overview': 90, 'review-moment': 60, why: 80, 'lesson-turn': 90, 'live-coaching': 25, 'second-chance': 25, 'lesson-try': 25 };
 /**
  * Avoided terms that mean the Coach stepped out of its role: a refusal, or talk about itself as an
  * AI or about "the user". That is a structural failure, not a wording slip, so these fail the check.
@@ -204,6 +204,9 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
 
   // The same Blunder as a try in a Second chance.
   out.push({ job: 'second-chance', reply: await client.request('coach.ask', { job: 'second-chance', fen: AFTER_E4_D5, recentMoves: [], playerSide: 'white', moveUci: uciOf(AFTER_E4_D5, 'Ba6') }) });
+
+  // And as a try in a Lesson.
+  out.push({ job: 'lesson-try', reply: await client.request('coach.ask', { job: 'lesson-try', fen: AFTER_E4_D5, recentMoves: [], playerSide: 'white', moveUci: uciOf(AFTER_E4_D5, 'Ba6'), lesson: { opening: 'A Lesson', notes: '', answer: uciOf(AFTER_E4_D5, 'exd5') } }) });
 
   // Why Question: 2.Nf3?? after 1.e4 d5, a Blunder.
   const nf3 = uciOf(AFTER_E4_D5, 'Nf3');
@@ -386,8 +389,8 @@ async function run(args: RealCoachArgs): Promise<Verdict> {
   const { startVerifyInstance } = await import('../packages/backend/src/verify/instance.ts');
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   const fake = new FakeCoach({ chunkDelayMs: 0 });
-  // The first two calls are about a Blunder just played, where the fake Coach says nothing by itself.
-  for (let i = 0; i < 2; i++) fake.script({ kind: 'reply', reply: { text: 'The knight takes your bishop.' } });
+  // The first three calls are about a Blunder just played, where the fake Coach says nothing by itself.
+  for (let i = 0; i < 3; i++) fake.script({ kind: 'reply', reply: { text: 'The knight takes your bishop.' } });
   const created: { coach: CoachPort; close?: () => void | Promise<void> } = args.fake
     ? { coach: fake }
     : await createProviderCoach(args.provider);

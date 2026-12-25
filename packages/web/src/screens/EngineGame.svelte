@@ -42,6 +42,7 @@
   import { gradeMark } from '../lib/grades.ts';
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { COACH_MS } from '../lib/in-play.ts';
   import { levelAway, saveFinishedEngineGame, syncOfflineGames } from '../lib/offline.ts';
   import { startReview } from '../lib/review-runs.svelte.ts';
   import { maiaOnDevice } from '../lib/maia/on-device.svelte.ts';
@@ -505,9 +506,6 @@
     if (!counts) keep(g);
     return g;
   }
-
-  /** How long the Player waits for the Coach's sentence on a Blunder before the app says its own. */
-  const COACH_MS = 6000;
 
   /** Why the Blunder fails, in the Coach's words. Nothing where the app says it itself, without a Coach on Opus. */
   async function coachOn(m: PlayedMove): Promise<string | undefined> {

@@ -260,14 +260,14 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
   };
   out.push({ job: 'lesson-turn', reply: await client.request('coach.ask', forkTurn) });
 
-  // The same decision with a move that isn't the Lesson's: the Player may try again, so the brief
+  // The same decision with a move that isn't the Lesson's and a thought about it: the Player may try again, so the brief
   // keeps the Lesson's move back and the reply must not give it away.
   const other = legalMoves(fork.node.fen).find((uci) => uci !== fork.node.main);
   if (!other || !forkTurn.lesson) throw new Error('The Forks Lesson’s first decision has no other move.');
   out.push({
     job: 'lesson-turn',
     keptBack: [{ uci: fork.node.main, san: fork.node.mainSan }],
-    reply: await client.request('coach.ask', { ...forkTurn, moveUci: other, lesson: { ...forkTurn.lesson, isLessonMove: false } }),
+    reply: await client.request('coach.ask', { ...forkTurn, moveUci: other, question: 'I thought this was safe', lesson: { ...forkTurn.lesson, isLessonMove: false } }),
   });
 
   // Review: the seeded Imported Game, graded on the instance. The overview is one review-overview

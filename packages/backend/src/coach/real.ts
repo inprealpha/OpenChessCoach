@@ -10,8 +10,8 @@ import type { CoachJob, CoachStatus } from '@chess-coach/shared/protocol';
 import { tmpdir } from 'node:os';
 import { checkClaude, findClaude, refusedLogin } from '../claude-check.ts';
 import { extractPartialJsonText, toRawReply } from './parse.ts';
-import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachEngine, type CoachPort } from './port.ts';
-import { replySchema, systemPromptFor, userPrompt } from './prompts.ts';
+import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachEngine, type CoachPort, type FalseWords, type ProofCall } from './port.ts';
+import { PROOF_SCHEMA, PROOFREADER, replySchema, systemPromptFor, userPrompt } from './prompts.ts';
 
 /** Turns without the Engine: the answer, and a retry of its structured output. */
 const BASE_TURNS = 3;
@@ -93,7 +93,7 @@ export class RealCoach implements CoachPort {
   }
 
   /** What every call to Claude shares: no tools, no settings from disk, the owner's login. */
-  private callOptions(abort: AbortController, job: CoachJob): Options {
+  private callOptions(abort: AbortController, effort: string): Options {
     return {
       tools: [],
       allowedTools: [],
@@ -109,7 +109,7 @@ export class RealCoach implements CoachPort {
         // A ceiling on each response, so an answer that runs away can't spend the owner's limits.
         CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(COACH_OUTPUT_TOKENS),
         // In the environment, not `effort`: a level the owner exports for their own coding outranks that option.
-        CLAUDE_CODE_EFFORT_LEVEL: effortFor(job),
+        CLAUDE_CODE_EFFORT_LEVEL: effort,
       },
       abortController: abort,
       ...(this.claudePath ? { pathToClaudeCodeExecutable: this.claudePath } : {}),
@@ -132,7 +132,7 @@ export class RealCoach implements CoachPort {
     const stream = this.query({
       prompt: userPrompt(call.brief, call.looked),
       options: {
-        ...this.callOptions(abort, call.job),
+        ...this.callOptions(abort, effortFor(call.job)),
         model: call.model,
         systemPrompt: systemPromptFor(call),
         // No built-in tools, and no MCP servers but the Engine's: the Engine tool is the only one allowed to run.
@@ -164,13 +164,7 @@ export class RealCoach implements CoachPort {
           if (now.length > text.length) onText(now.slice(text.length));
           text = now;
         }
-        const stop = callStopped(message);
-        if (stop?.state === 'limit') throw new CoachLimitError('Your Claude usage limit has been reached.', stop.resetsAt);
-        if (stop?.state === 'refused') {
-          // Remembered, so the Coach stays unavailable rather than looking ready to the next Player.
-          this.refused = stop.message;
-          throw new CoachUnavailableError(stop.message);
-        }
+        this.assertGoesOn(message);
         if (message.type === 'result') {
           if (message.subtype !== 'success') throw new Error(`The Coach stopped early (${message.subtype}).`);
           if (message.is_error) throw new Error(message.result || 'The Coach returned an error.');
@@ -197,6 +191,34 @@ export class RealCoach implements CoachPort {
     if (late) throw new CoachDeadlineError(deadlineMs);
     const reply = toRawReply(structured, prose ?? '');
     return { ...reply, text: (text || reply.text).trim(), ...(usage ? { usage } : {}) };
+  }
+
+  async proofread({ model, prompt, signal }: ProofCall): Promise<FalseWords[]> {
+    const abort = new AbortController();
+    signal?.addEventListener('abort', () => abort.abort(), { once: true });
+    const options = {
+      ...this.callOptions(abort, 'low'),
+      model,
+      systemPrompt: PROOFREADER,
+      maxTurns: BASE_TURNS,
+      outputFormat: { type: 'json_schema' as const, schema: PROOF_SCHEMA as unknown as Record<string, unknown> },
+    };
+    for await (const message of this.query({ prompt, options })) {
+      this.assertGoesOn(message);
+      if (message.type === 'result' && message.subtype === 'success') return (message.structured_output as { false: FalseWords[] }).false;
+    }
+    throw new Error('The second reading stopped early.');
+  }
+
+  /** Ends the call when Claude refuses it. */
+  private assertGoesOn(message: SDKMessage): void {
+    const stop = callStopped(message);
+    if (stop?.state === 'limit') throw new CoachLimitError('Your Claude usage limit has been reached.', stop.resetsAt);
+    if (stop?.state === 'refused') {
+      // Remembered, so the Coach stays unavailable rather than looking ready to the next Player.
+      this.refused = stop.message;
+      throw new CoachUnavailableError(stop.message);
+    }
   }
 }
 

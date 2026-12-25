@@ -58,13 +58,7 @@ const LESSON_WORDS = `This is one decision in a Lesson. The Player chose "move",
 Answer what they typed first. If it is a reason, say what is true about it on this board and what it missed. If they don't know a word, explain it. Then say what the move does here, and the opponent's best answer.
 Three to six short sentences.`;
 
-/** A Lesson turn after a move that isn't the Lesson's, with nothing typed. */
-const OTHER_LESSON_MOVE = `This is one decision in a Lesson. The Player chose "move", which isn't the move the Lesson teaches, and has already read "shown".
-Say the one thing they didn't see, as something that happens: "The queen takes your bishop, and nothing guards it." If the move is graded Best or Good, say what it does instead.
-Then ask one short question they can answer by looking at the board, from what the Lesson teaches.
-Two or three short sentences, 40 words at most.`;
-
-/** In a Lesson the Player may try again. */
+/** In a Lesson the Player may try again. The app asks after another move only when something was typed. */
 const KEEP_BACK = `The Player may still try another move, so the brief leaves out the better one. Don't name it, draw it or hint at it, and don't say which piece to move.`;
 
 const NOT_THEIR_GAME = `The Player didn't play this game. Call the sides White and Black, never "you".`;
@@ -72,6 +66,9 @@ const NOT_THEIR_GAME = `The Player didn't play this game. Call the sides White a
 const FOLLOW_UP = `This is a follow-up. Answer the Player's new question directly, in about 40 words unless they want more. Don't repeat what you already said: if they still don't see it, or ask "then what?", say what happens next or give the reason another way.
 "summary" is the conversation so far, with the move each answer was about, and "move" is the one on the board now. If the Player comes back to an earlier answer, say what it said and which move it was about, even if the brief no longer covers it.
 "My other move" is one they played or named themselves, not one that only you or the brief named.`;
+
+/** A Why Question at a key moment of a Review, under what the Review says about it. */
+const ALREADY_READ = `The Player has just read "shown" about this move. Don't say it again, in other words either. If they only ask why, add the one thing it leaves out, such as what happens next in the line. If it leaves nothing out, say in one short sentence that this is the whole reason.`;
 
 /** The Player said how they want to be taught (ADR 0031). */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.
@@ -89,9 +86,9 @@ const noticesWish = (brief: Brief): boolean => brief.job === 'why' && Boolean(br
 const NOTICE_WISH = `Last, look at "question" once more. If any part of it says how the Player wants to be taught or answered, such as "shorter please", "show the lines", "best move first" or "compare me with others", copy that part into "wish", in their words. If they also say that it is only for now, such as "just this once" or "explain this one", copy those words into "onlyNow".
 "wish" is null when they only ask about this position ("what's my plan here?", "what happens after Nd4?"), or when "wishes" already says it.`;
 
-/** The Coach may ask the Engine itself (ADR 0010). The app has looked first, so that it seldom has to. */
+/** The Coach may ask the Engine itself, when it wants to (ADR 0010). Pushier words made it ask more and not explain better. */
 export function engineToolPrompt(maxQuestions: number): string {
-  return `You can look further with the tool ask_engine. Use it only when you can't answer without it, at most ${maxQuestions} times. Check any move or line the Player asks about that the brief doesn't have. The answers read like the brief, and you may use their moves and facts in the same way.`;
+  return `You also have Stockfish, a strong chess engine, as the tool ask_engine. Whether you use it is up to you, at most ${maxQuestions} times. The answers read like the brief, and you may use their moves and facts in the same way.`;
 }
 
 /** What the app has already asked the Engine for this question (ADR 0028). */
@@ -137,11 +134,12 @@ The engine's best moves before it, with what follows and the score in pawns for 
 export function userPrompt(brief: Brief, looked?: string): string {
   if (brief.job === 'live-coaching') return `${linesOf(brief)}\n\n${JOBS['live-coaching']}`;
   const otherMove = brief.lesson?.isLessonMove === false;
-  const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : brief.job !== 'lesson-turn' ? JOBS[brief.job] : brief.question ? LESSON_WORDS : otherMove ? OTHER_LESSON_MOVE : JOBS['lesson-turn'];
+  const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : brief.job !== 'lesson-turn' ? JOBS[brief.job] : brief.question || otherMove ? LESSON_WORDS : JOBS['lesson-turn'];
   return [
     job,
     otherMove && KEEP_BACK,
     brief.ownGame === false && NOT_THEIR_GAME,
+    brief.job === 'why' && brief.shown && ALREADY_READ,
     brief.wishes && WISHES,
     whoseTurn(brief),
     `Brief:\n${JSON.stringify(brief)}`,
@@ -149,6 +147,51 @@ export function userPrompt(brief: Brief, looked?: string): string {
     noticesWish(brief) && NOTICE_WISH,
   ].filter(Boolean).join('\n\n');
 }
+
+/** Who reads a key moment's explanation again before the Player does (ADR 0036). */
+export const PROOFREADER = 'You check what a chess coach is about to tell a player.';
+
+/** The second reading: Stockfish's facts, what it answers to the moves the text names, and the text. */
+export function proofPrompt(brief: Brief, answers: string, text: string): string {
+  const { maxWords: _words, level: _level, ...facts } = brief;
+  return `A chess coach wrote the text below for a player. Read it before the player does, and find what is false.
+
+A strong engine has checked the position. The facts are right: trust them, not your own look at the board.
+
+Take each thing the text says about the board, a move, what follows, or who stands better, and hold it against the facts. It is false when
+- a move it relies on is answered in a way that makes it untrue, such as a piece it "keeps" that is taken next
+- it says that something is new, forced, safe, guarded, attacked or level, and it isn't
+- it tells the player they were right about something they were wrong about.
+Leaving something out is fine, and so is rounding, or a sound move that isn't the engine's first.
+
+For each false thing give
+- why: what the facts show instead, in one sentence
+- out: the words to take out, copied exactly. Take as few as you can, so that what is left still reads well and is true.
+Most texts have nothing false. Then the list is empty.
+
+Facts:
+${JSON.stringify(facts)}
+
+More from the engine, about the moves in the text:
+${answers}
+
+The text:
+"""
+${text}
+"""`;
+}
+
+export const PROOF_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['false'],
+  properties: {
+    false: {
+      type: 'array',
+      items: { type: 'object', additionalProperties: false, required: ['why', 'out'], properties: { why: { type: 'string' }, out: { type: 'string' } } },
+    },
+  },
+} as const;
 
 /** JSON schema for the structured part of every reply. There is no field for an evaluation (ADR 0002). */
 const REPLY_SCHEMA = {

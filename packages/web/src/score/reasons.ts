@@ -217,6 +217,8 @@ function endlessChecks(replies: readonly { san: string }[], score: Score): boole
 function change(side: Side, before: number, after: number): string {
   const [from, to] = [standing(before), standing(after)];
   const name = SIDE_NAMES[side];
+  // "From winning to better" sounds like a gain.
+  if (from === 'winning' && to === 'better') return `${name} is still better, but no longer winning.`;
   if (from !== to) return `${name} went from ${from} to ${to}.`;
   if (to === 'level') return `The game is still about level, but a small edge went from ${name} to ${SIDE_NAMES[otherSide(side)]}.`;
   return after > 0 ? `${name} is still ${to}, but by much less.` : `${name} was ${from} already, and this makes it worse.`;

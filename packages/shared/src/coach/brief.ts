@@ -23,9 +23,6 @@ export const MAX_WORDS: Record<CoachJob, number> = {
   'live-coaching': 25,
 };
 
-/** A Lesson turn after a move that isn't the Lesson's, with nothing typed: what goes wrong, and what to look for. */
-const OTHER_MOVE_WORDS = 50;
-
 const MAX_CANDIDATES = 5;
 const MAX_REPLIES = 3;
 const LINE_PLIES = 5;
@@ -116,7 +113,7 @@ export interface Brief {
   /** With wishes: the opening the game came from. */
   opening?: string;
   question?: string;
-  /** A Lesson turn: what the app has already said about the move, on the screen above the reply. */
+  /** What the Player has already read about the move, on the screen above the reply: in a Lesson, or at a Review's key moment. */
   shown?: string;
   /**
    * A Lesson turn with a question, or a first Why Question: what the board shows, after the move, about the
@@ -228,7 +225,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     fen: ask.fen,
     recentMoves: formatRecent(ask.recentMoves, ask.fen),
     candidates,
-    maxWords: keepBack && !ask.question?.trim() ? OTHER_MOVE_WORDS : MAX_WORDS[ask.job],
+    maxWords: MAX_WORDS[ask.job],
   };
   const showChances = !ask.hideWinningChances && (ask.job === 'why' || ask.job === 'review-moment');
   let after: PositionScore | undefined;
@@ -308,6 +305,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     brief.wishes = [...wishes];
     if (ask.openingName) brief.opening = clip(ask.openingName, MAX_LESSON_NAME);
   }
+  if (ask.shown) brief.shown = clip(ask.shown, MAX_NOTES);
   if (ask.question?.trim()) brief.question = clip(ask.question.trim(), MAX_QUESTION);
   if (brief.question && ask.move && (ask.job === 'lesson-turn' || (ask.job === 'why' && !summary?.trim()))) {
     const board = boardFacts(ask.fen, ask.move.uci, brief.question);

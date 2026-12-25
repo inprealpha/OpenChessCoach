@@ -175,7 +175,9 @@
   // decision still gets the whole row, with no steps.
   const switchByTurn = $derived(narrow.on && !finished && !away && !awaitingChoice);
   const coachIntro = $derived.by(() => {
-    if (!game || away || awaitingChoice || (narrow.on && line.moves.length)) return undefined;
+    if (!game || away || awaitingChoice) return undefined;
+    // On a phone the switch says the rest once the game is on.
+    if (narrow.on && line.moves.length) return game.live ? 'The game stops only at a Blunder.' : undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
     return 'The game stops only at a Blunder, and you can take it back. Smaller mistakes wait until the end. Press Hint for a nudge.';
   });
@@ -477,8 +479,6 @@
     const g = playing.live ? await Promise.race([grading, fine]) : undefined;
     if (!goesOn()) return;
     if (g?.grade === 'Blunder' && playing.live) return offerTakeback(ply, m, g);
-    // A grade that comes after the opponent's move is kept too.
-    void grading.then(() => (goesOn() ? persist() : undefined));
     await engineMove();
   }
 
@@ -489,11 +489,20 @@
       void api.request('opponent.heard', { moves: [...line.moves.slice(0, ply - 1).map((l) => l.uci), m.uci] }).catch(() => undefined);
     }
     // With the moves before it, so a move that repeats a position a third time is graded as a draw.
-    const g = await gradeInPlay(ply, m.fenBefore, m.uci, m.fenAfter, { startFen: line.startFen, moves: line.moves.slice(0, ply - 1) }, onFine);
-    if (game && game === playing && !game.result) {
+    let counts = false;
+    const keep = (g: GradedMove): void => {
+      if (!game || game !== playing || line.moves[ply - 1]?.fenAfter !== m.fenAfter) return;
       game.grades[ply - 1] = g.grade;
       (game.decided ??= [])[ply - 1] = isDecided(g);
-    }
+      // A game that is over is saved once.
+      if (!game.result) void persist();
+    };
+    // The desktop's is the Review's, so the end of the game says the same, also when it comes a moment later.
+    const g = await gradeInPlay(ply, m.fenBefore, m.uci, m.fenAfter, { startFen: line.startFen, moves: line.moves.slice(0, ply - 1) }, onFine, (theirs) => {
+      counts = true;
+      keep(theirs);
+    });
+    if (!counts) keep(g);
     return g;
   }
 

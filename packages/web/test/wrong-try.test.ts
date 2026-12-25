@@ -52,7 +52,7 @@ it('tells a move that only lets something better go from one that loses, and els
   // Still better, only by less: that is what "something better" says already.
   expect(said('rnbqkbnr/pp1p3p/5pp1/2p2N2/8/2P5/PP2PPPP/RNBQKB1R w KQkq - 0 6', 'f5h4', 150, 0.12, 'd7d5 g2g3 c8e6 f1g2 b8c6 e1g1 g6g5 h4f3 d8d7 b2b4')).toMatchObject({ why: ['Nh4 loses nothing, but there is something better.'], now: '' });
   const worse = said('r2qkbnr/ppp2ppp/3p4/3Ppb2/8/P4N2/1PPP1PPP/RNBQK2R w KQkq - 1 7', 'c2c3', -190, 0.24, 'f5d3 c3c4 f8e7 d1a4 e8f8 a4b3 e5e4 f3d4 e7f6');
-  expect(worse).toMatchObject({ why: [], now: 'White went from level to worse.' });
+  expect(worse).toMatchObject({ why: [], now: 'White was worse already, and this makes it worse.' });
 });
 
 it('says that a pawn was there to win, or to win back, and not that it is a pawn’s worth of anything else', () => {
@@ -97,7 +97,7 @@ it('gives Live Coaching the reply where nothing shows a reason, and never a ques
   const left = (fen: string, uci: string, cp: number, winLoss: number, line: string, best: { uci: string; san: string; cp: number; line: string }) =>
     whatIsLeft({ ...playUci(fen, uci)!, ply: 1, side: turnOf(fen), grade: 'Mistake', winLoss, playedScore: { cp }, candidates: [{ uci: best.uci, san: best.san, score: { cp: best.cp }, pv: best.line.split(' ') }] }, line.split(' '), {});
   expect(left('r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 5 4', 'f7f5', -177, 0.17, 'd2d4 e5d4 c3d5 f5e4', { uci: 'g8f6', san: 'Nf6', cp: -19, line: 'g8f6 d2d3 h7h6 c3d5' }))
-    .toBe('White’s best reply is 5. d4. Black went from level to worse.');
+    .toBe('White’s best reply is 5. d4. Black was worse already, and this makes it worse.');
   expect(left('r1bqkb1r/2p2ppp/2p2n2/pp2p3/4P3/2NP1N2/PPP2PPP/R1BQ1RK1 w kq - 0 8', 'b2b3', 43, 0.11, 'f6d7 a2a4 b5b4 c3e2 c8a6 f1e1 c6c5 c1b2', { uci: 'f3e5', san: 'Nxe5', cp: 162, line: 'f3e5 f6d7 c1f4 d7e5 f4e5 f7f6 e5g3 b5b4' }))
     .toBe('b3 misses a chance to win a pawn. White went from better to level.');
 });

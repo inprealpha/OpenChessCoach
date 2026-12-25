@@ -21,7 +21,7 @@ it('says what the board shows, without the moves of the line', () => {
 it('says where the reply leaves the Player when the move only misses the chance, not what the chance was', () => {
   const mate = wrong('r1bqk2r/bpp2p1p/p2p1p2/4p2Q/P1B1P2n/2PP4/1P1N1PPP/R3K2R w KQkq - 0 12', 'c4f7', { cp: -207 }, { uci: 'h5f7', san: 'Qxf7#', score: { mate: 1 }, pv: ['h5f7'] });
   expect(whyNotThePuzzleMove(mate, ['e8e7', 'h5h4', 'e7f7', 'f2f4', 'h7h5', 'h1f1'], {}, 'Qxf7#')).toBe('Black’s best reply is 12… Ke7. After it White is worse, a bishop down for a pawn.');
-  const level = wrong('rnb1k2r/pp3ppp/1q3B2/2bp4/8/2N2N2/PPP2PPP/R2QKB1R b KQkq - 0 8', 'b6f6', { cp: -84 }, { uci: 'c5f2', san: 'Bxf2+', score: { mate: 2 }, pv: ['c5f2', 'e1e2', 'b6e3'] });
+  const level = wrong('rnb1k2r/pp3ppp/1q3B2/2bp4/8/2N2N2/PPP2PPP/R2QKB1R b KQkq - 0 8', 'b6f6', { cp: -20 }, { uci: 'c5f2', san: 'Bxf2+', score: { mate: 2 }, pv: ['c5f2', 'e1e2', 'b6e3'] });
   expect(whyNotThePuzzleMove(level, ['c3d5', 'f6e6', 'd1e2'], {}, 'Bxf2+')).toBe('White’s best reply is 9. Nxd5. After it the game is only level.');
   const better = wrong('r7/1b2NQbk/p6q/1p2B3/8/7P/PPP3P1/5R1K b - - 2 27', 'a8f8', { cp: 127 }, { uci: 'h6h3', san: 'Qxh3+', score: { mate: 2 }, pv: ['h6h3', 'e5h2', 'h3g2'] });
   expect(whyNotThePuzzleMove(better, ['h1h2', 'b7g2'], {}, 'Qxh3+')).toBe('White’s best reply is 28. Kh2. After it Black is still better, but there is a stronger move.');

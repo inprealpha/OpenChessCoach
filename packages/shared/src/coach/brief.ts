@@ -188,33 +188,53 @@ export interface BriefInput {
   summary?: string;
 }
 
-export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief {
-  // A move that isn't the Lesson's, which the Player may try again: the brief keeps
-  // the answer back, so it has none of the Engine's moves in the position, only the move and the
-  // replies to it. Nor anything of the Engine's lines past the replies: the Lesson's move is often
-  // still the Player's best move a move later, and the guard checks moves, not text.
-  const keepBack = ask.lesson?.isLessonMove === false;
+/**
+ * The ask for a Lesson turn on a move that isn't the Lesson's, while the Player may try again. What
+ * could give the answer away leaves the ask here, before anything is written, so the brief can't say it:
+ * the Engine's moves, the Lesson's note and key idea, the other moves' popularity and all replies but
+ * the best. What stays of the Engine's best move never says which move it is.
+ */
+function withoutTheAnswer(ask: CoachAsk, lesson: NonNullable<CoachAsk['lesson']>) {
+  const played = ask.move && playUci(ask.fen, ask.move.uci)?.san;
+  const known: CoachAsk = {
+    ...ask,
+    candidates: [],
+    ...(ask.replies ? { replies: ask.replies.slice(0, 1) } : {}),
+    lesson: { ...lesson, notes: '', popularity: lesson.popularity.filter((p) => p.san === played) },
+    ...(ask.lessonFocus ? { lessonFocus: { ...ask.lessonFocus, keyIdea: '' } } : {}),
+  };
+  return { ask: known, gradeAgainst: ask.candidates[0], missed: missedBy(ask) };
+}
+
+/** The Player's next move is often the Lesson's, so with the answer kept back every line stops before it. */
+function stopAfterTheReply(brief: Brief): void {
+  for (const c of brief.candidates) c.line = c.line.split(' ')[0] ?? '';
+  for (const reply of brief.replies ?? []) reply.line = '';
+  if (brief.threat) brief.threat.line = '';
+}
+
+export function buildBrief({ ask: full, profile, summary, wishes }: BriefInput): Brief {
+  const kept = full.lesson?.isLessonMove === false ? withoutTheAnswer(full, full.lesson) : undefined;
+  const ask = kept?.ask ?? full;
+  const withheld: Withheld = kept ? { moves: true, mateDetails: true } : {};
   // The move's own candidate line can differ from the line after the move: the move's facts come from the latter.
-  const best = keepBack ? undefined : ask.candidates[0];
+  const best = ask.candidates[0];
   const line = ask.replies?.[0]?.pv ?? [];
   const plies = ask.job === 'live-coaching' ? LIVE_PLIES : LINE_PLIES;
-  const candidates = keepBack
-    ? []
-    : briefCandidates(ask.fen, ask.candidates, MAX_CANDIDATES, (c, i) =>
-        c.uci === ask.move?.uci ? {} : explained(ask.fen, c.uci, c.pv.slice(1), c.score, {},
-          i === 0 && ask.move ? { other: { uci: ask.move.uci, line }, recommended: true } : {}),
-        best, plies);
+  const candidates = briefCandidates(ask.fen, ask.candidates, MAX_CANDIDATES, (c, i) =>
+    c.uci === ask.move?.uci ? {} : explained(ask.fen, c.uci, c.pv.slice(1), c.score, {},
+      i === 0 && ask.move ? { other: { uci: ask.move.uci, line }, recommended: true } : {}),
+    best, plies);
   // The moves the Player's question names: marked among the candidates, or added after them,
   // graded against the Engine's best move as the candidates are.
   // Kept back in a Lesson, they are the only candidates: the Player found them without help.
   const asked = ask.asked ?? [];
   for (const c of candidates) if (asked.some((a) => a.uci === c.uci)) c.asked = true;
   const others = asked.filter((a) => !candidates.some((c) => c.uci === a.uci));
-  const extra = briefCandidates(ask.fen, others, others.length, (a) => explained(ask.fen, a.uci, a.pv.slice(1), a.score, keepBack ? { moves: true, mateDetails: true } : {}), ask.candidates[0]);
+  const extra = briefCandidates(ask.fen, others, others.length, (a) => explained(ask.fen, a.uci, a.pv.slice(1), a.score, withheld), kept ? kept.gradeAgainst : best);
   // A sound one is for the Player to try: what it does would explain the Lesson's move before they play
   // it, and Best would all but say that it is the one.
-  // A poor one's line stops at the reply, as the move's own does.
-  candidates.push(...extra.map((c) => ({ ...(!keepBack ? c : isSoundGrade(c.grade) ? { uci: c.uci, san: c.san, grade: 'Good' as const, evaluation: '', line: '' } : { ...c, line: c.line.split(' ')[0] ?? '' }), asked: true as const })));
+  candidates.push(...extra.map((c) => ({ ...(kept && isSoundGrade(c.grade) ? { uci: c.uci, san: c.san, grade: 'Good' as const, evaluation: '', line: '' } : c), asked: true as const })));
   const brief: Brief = {
     job: ask.job,
     level: profile.level,
@@ -244,21 +264,19 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
         evaluationAfter: formatScore(forMover ?? ask.move.playedScore),
         ...(ask.move.draw
           ? { draw: ask.move.draw }
-          : explained(ask.fen, played.uci, line, ask.move.playedScore, keepBack ? { moves: true, mateDetails: true } : {},
+          : explained(ask.fen, played.uci, line, ask.move.playedScore, withheld,
             best && best.uci !== played.uci ? { other: { uci: best.uci, line: best.pv.slice(1) } } : {})),
       };
-      const missed = keepBack && !isSoundGrade(ask.move.grade) && !brief.move.result ? missedBy(ask) : undefined;
+      const missed = !isSoundGrade(ask.move.grade) && !brief.move.result ? kept?.missed : undefined;
       // A mate that only takes longer now isn't missed.
       if (missed && !(missed === 'a forced mate' && standing(winningChances(ask.move.playedScore)) === 'winning')) brief.move.missed = missed;
       // Kept back with no line to read, the Coach guessed who stands better from the Move Grade alone.
-      if (keepBack) brief.move.standing = standingAfter(ask.move.playedScore, brief.sideToMove);
+      if (kept) brief.move.standing = standingAfter(ask.move.playedScore, brief.sideToMove);
       // The replies say what they do; what the line leads to is the move's result.
       if (ask.replies?.length) {
-        brief.replies = briefCandidates(played.fenAfter, ask.replies, keepBack ? 1 : MAX_REPLIES, (r) =>
-          explained(played.fenAfter, r.uci, r.pv.slice(1), undefined, { nextMove: keepBack }, { previous: { fen: ask.fen, uci: played.uci } }),
+        brief.replies = briefCandidates(played.fenAfter, ask.replies, MAX_REPLIES, (r) =>
+          explained(played.fenAfter, r.uci, r.pv.slice(1), undefined, { nextMove: Boolean(kept) }, { previous: { fen: ask.fen, uci: played.uci } }),
           undefined, plies);
-        // Kept back, a reply is the opponent's move alone: the line after it is the Player's next moves.
-        if (keepBack) for (const r of brief.replies) r.line = '';
       }
     }
   }
@@ -270,33 +288,30 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     brief.move.standing = standingAfter(forMover, brief.sideToMove);
   } else if (chances) brief.winningChances = chances;
   const threat = threatOf(ask);
-  // Kept back, the threat is the move's best reply and no more, as the replies are.
-  if (threat) brief.threat = keepBack ? { ...threat, line: '' } : threat;
+  if (threat) brief.threat = threat;
+  if (kept) stopAfterTheReply(brief);
   if (ask.lesson) {
-    // Kept back, the notes and the other moves' popularity would name the Lesson's move.
-    const popular = keepBack ? ask.lesson.popularity.filter((p) => p.san === brief.move?.san) : ask.lesson.popularity;
     brief.lesson = {
       opening: clip(ask.lesson.opening, MAX_LESSON_NAME),
-      notes: keepBack ? '' : clip(ask.lesson.notes, MAX_NOTES),
-      popularity: popular
+      notes: clip(ask.lesson.notes, MAX_NOTES),
+      popularity: ask.lesson.popularity
         .slice(0, 5)
         // A move in SAN is at most 7 characters (exd8=Q+); a longer name from the client is clipped.
         .map((p) => `${clip(p.san, 8)} ${Math.round(p.percent)}%`)
         .join(', '),
-      ...(keepBack ? { isLessonMove: false as const } : {}),
+      ...(kept ? { isLessonMove: false as const } : {}),
     };
     // The Lesson's own note is what the screen shows after its move.
-    if (keepBack && ask.lesson.shown) brief.shown = clip(ask.lesson.shown, MAX_NOTES);
+    if (kept && ask.lesson.shown) brief.shown = clip(ask.lesson.shown, MAX_NOTES);
   }
   const focus = ask.lessonFocus;
-  // Kept back, the key idea goes too: it is often one step from the Lesson's move.
-  const keyIdea = keepBack ? '' : (focus?.keyIdea.trim() ?? '');
+  const keyIdea = focus?.keyIdea.trim() ?? '';
   if (focus && (focus.learningGoal.trim() || keyIdea)) {
     const name = clip(focus.lesson.trim(), MAX_LESSON_NAME);
     brief.focus = {
       ...(brief.lesson?.opening === name ? {} : { lesson: name }),
       learningGoal: clip(focus.learningGoal.trim(), MAX_LEARNING_GOAL),
-      ...(keepBack ? {} : { keyIdea: clip(keyIdea, MAX_KEY_IDEA) }),
+      ...(keyIdea ? { keyIdea: clip(keyIdea, MAX_KEY_IDEA) } : {}),
     };
   }
   if (focus?.next) stopBefore(brief, focus.next);

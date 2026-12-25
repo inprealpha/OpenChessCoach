@@ -19,7 +19,9 @@ import { withCoachDeadline } from './deadline.ts';
 import { containsInternalText, wholeSentences } from './parse.ts';
 import { engineLimits, EngineTool, type AskPeople, type EngineCall } from './engine-tool.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachPort } from './port.ts';
+import { proofPrompt } from './prompts.ts';
 import { CoachRouter, PROVIDER_LABELS } from './router.ts';
+import { answersTo, SECOND_READING_MS, takeOut } from './second-reading.ts';
 
 /** How the Coach panel says the Coach is asking the Engine, numbered so the Player sees it move on. */
 export function checkingText(n: number): string {
@@ -401,20 +403,48 @@ export class CoachService {
     }
     // Moves the Engine's answers gave the Coach count as Engine output; a move it made up is still stripped.
     const guarded = guardReply(brief, raw, tool?.moves, keptBack(ask));
-    this.log(coachName, ask, model, brief, raw, guarded.stripped, tool?.calls);
-    const wish = offeredWish(raw.wish, ask.question, settings.wishes);
-    if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask, guarded.text);
-    onText(guarded.text.slice(shown.length));
-    return {
+    const reply: CoachReply = {
       text: guarded.text,
       arrows: guarded.arrows,
       highlights: guarded.highlights,
       stripped: guarded.stripped.length,
       model,
       engineQuestions: tool?.questions ?? 0,
+    };
+    // Out of time from here on, the Player gets it as it was written.
+    onSoFar(() => reply);
+    const takenOut = await this.readAgain(ask, brief, reply, options, provider);
+    this.log(coachName, ask, model, brief, takenOut.length ? { ...raw, takenOut } : raw, guarded.stripped, tool?.calls);
+    const wish = offeredWish(raw.wish, ask.question, settings.wishes);
+    if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask, reply.text);
+    onText(reply.text.slice(shown.length));
+    return {
+      ...reply,
       ...(why && tool?.checked.length ? { checked: tool.checked } : {}),
       ...(why && wish ? { wish } : {}),
     };
+  }
+
+  /**
+   * Has a key moment's explanation read once more, and takes what is false out of `reply`. Only on
+   * Opus, the one model that was good at it (ADR 0036). Gives the words taken out. When it fails or
+   * takes too long, the explanation stays as it is.
+   */
+  private async readAgain(ask: CoachAsk, brief: Brief, reply: CoachReply, { engine, signal }: AskOptions, provider: CoachSelection): Promise<string[]> {
+    const { coach } = this;
+    if (ask.job !== 'review-moment' || reply.model !== 'opus' || !engine || !coach.proofread) return [];
+    const late = AbortSignal.timeout(SECOND_READING_MS);
+    const stop = signal ? AbortSignal.any([signal, late]) : late;
+    try {
+      const answers = await answersTo(brief, reply.text, (fen) => engine.analyse(fen, 2, stop));
+      await this.spend(provider);
+      const read = takeOut(reply.text, await coach.proofread({ model: reply.model, prompt: proofPrompt(brief, answers, reply.text), signal: stop }));
+      reply.text = read.text;
+      return read.out;
+    } catch {
+      if (signal?.aborted) throw new AppError('cancelled', 'Coach request cancelled.');
+      return [];
+    }
   }
 
   /** The desktop's Engine for one Coach call, or none where the job has no use for it. */

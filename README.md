@@ -55,7 +55,7 @@ The app starts without one, and sends nothing to a Coach until you choose it. Se
 | Pi | [Pi](https://pi.dev/) with a model | Only with a small practice model |
 | OpenCode | [OpenCode](https://opencode.ai/docs/) with a model. Some are free, with limits. | Not yet |
 
-**What it costs.** With Claude, a month of 12 games, 4 Lessons and 10 questions comes to $5 to $7 at list prices on **Best**, and about 20 cents on **Thrifty**, by our own measurement in December 2026. You pay that with an API key, which Claude Code uses whenever `ANTHROPIC_API_KEY` is set. With a Claude plan it [counts towards your plan’s limits](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan). We haven’t measured the others.
+**What it costs.** With Claude, a month of 12 games, 4 Lessons and 10 questions comes to $6 to $9 at list prices on **Best**, and about 20 cents on **Thrifty**, by our own measurement in December 2026. You pay that with an API key, which Claude Code uses whenever `ANTHROPIC_API_KEY` is set. With a Claude plan it [counts towards your plan’s limits](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan). We haven’t measured the others.
 
 Stockfish judges the moves. The Coach explains them, and can be wrong: try its line on the board.
 

@@ -624,6 +624,8 @@ test('Blunder check: the Player plays the opponent’s best answer to a tempting
   await coachIdle(paired);
   await next.click();
   for (const { node, answers } of steps.slice(2)) {
+    // Continue saves the Lesson before it shows the next position.
+    await expect.poll(() => fenOf(paired, boardName)).toBe(node.fen);
     await play(paired, node.main, boardName);
     await expect(choice).toContainText(`You played ${node.mainSan}`);
     // An answer for the opponent stands alone, without what the Player said about an earlier move.

@@ -152,6 +152,19 @@ for (const phone of [false, true]) test(`a line the Coach checked opens beside t
   await expect(board(page)).toHaveAttribute('data-fen', first);
 });
 
+test('on a phone a long answer begins under the whole question', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await start(page, app);
+  await btn(page, 'Ask why').click();
+  await app.script({ kind: 'reply', reply: { text: 'The bishop on b4 is attacked by nothing yet. '.repeat(6).trim() } });
+  await page.getByLabel('Your Why Question').fill('why was that bad?');
+  await page.keyboard.press('Enter');
+  await coachIdle(page);
+  const log = page.getByRole('log', { name: 'Coach conversation' });
+  await expect.poll(() => log.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  await expect(log.locator('.entry.from-player')).toBeInViewport({ ratio: 0.99 });
+});
+
 test('change moments and explore another move without editing the Review', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await start(page, app);

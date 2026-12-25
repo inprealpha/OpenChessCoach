@@ -244,7 +244,7 @@ test.describe('why the Player’s own move works or fails', () => {
     await expect(words).toContainText(`${mistake.san}`);
     await expect(words).toContainText('Looking at why…');
     await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled();
-    await expect(words).toContainText(/went from|is still/, { timeout: 12_000 });
+    await expect(words).toContainText(/went from|is still/, { timeout: 20_000 });
     // Nobody reads it any more, so it doesn't go on writing.
     await expect.poll(() => writing).toBe(0);
     // A try before the sentence for the last one is there: only the new one is written about.

@@ -147,6 +147,22 @@ describe('the opponent on the desktop', () => {
     expect(knownPlayerMaiaRating(app.app.db)).toBe(1700);
   });
 
+  it('goes by the level the Player picks, at once, and by the games after that', async () => {
+    const app = await instance({ temptingMoves: withModel(CHANCES) });
+    const c = await client(app);
+    const offered = async () => offeredOpponent((await c.request('opponent.info', {})).level).strength;
+    for (const n of [1, 2, 3]) await c.request('games.saveEngineGame', { game: playedGame(n) });
+    const before = await offered();
+    await c.request('profile.update', { level: 'beginner' });
+    const picked = await c.request('opponent.info', {});
+    expect(picked.level.games).toEqual([]);
+    expect(await offered()).toBeLessThan(before);
+    // Saving the same level again isn't picking it.
+    await c.request('games.saveEngineGame', { game: playedGame(4) });
+    await c.request('profile.update', { level: 'beginner' });
+    expect((await c.request('opponent.info', {})).level.games).toHaveLength(1);
+  });
+
   it('goes by the results without the model, and leaves playing on and the Engine at full strength out', async () => {
     const app = await instance();
     const c = await client(app);

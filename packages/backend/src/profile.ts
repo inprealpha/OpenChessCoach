@@ -3,9 +3,12 @@
 import { PLAYER_LEVELS, type PlayerProfile, type PuzzleStats, type RatingSite } from '@chess-coach/shared/protocol';
 import { bandFor } from '@chess-coach/shared/content/lessons';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
-import { all, one, type Db } from './db.ts';
+import { all, one, setMeta, type Db } from './db.ts';
 import { AppError } from './errors.ts';
 import { lichessRating } from './tempting-moves/rating.ts';
+
+/** The meta key: the last game there was when the Player picked their level. They know better than the games before it. */
+export const LEVEL_PICKED_AFTER = 'level_picked_after';
 
 interface ProfileRow {
   onboarded: number;
@@ -57,7 +60,8 @@ export interface ProfilePatch {
 export function updateProfile(db: Db, patch: ProfilePatch): PlayerProfile {
   if (patch.level !== undefined) {
     if (!(PLAYER_LEVELS as readonly string[]).includes(patch.level)) throw new AppError('bad-request', 'Pick Beginner, Casual or Club.');
-    db.prepare('UPDATE profile SET level = ? WHERE id = 1').run(patch.level);
+    const changed = db.prepare('UPDATE profile SET level = ? WHERE id = 1 AND level <> ?').run(patch.level, patch.level).changes;
+    if (changed) setMeta(db, LEVEL_PICKED_AFTER, String(one<{ id: number | null }>(db, 'SELECT MAX(id) AS id FROM games')?.id ?? 0));
   }
   if (patch.onboarded !== undefined) db.prepare('UPDATE profile SET onboarded = ? WHERE id = 1').run(patch.onboarded ? 1 : 0);
   if (patch.rating !== undefined) {

@@ -1,7 +1,7 @@
 // The shared board is one stop between its tools and its panel. The keyboard can play a
 // whole move there, even after a flip, without asking the step buttons to change position.
 import { INITIAL_FEN, playUci } from '../../packages/shared/src/chess.ts';
-import { board, expect, fenOf, play, square, storedOnDevice, test } from '../fixtures/app.ts';
+import { board, expect, fenOf, play, setUpBoard, square, storedOnDevice, test } from '../fixtures/app.ts';
 
 test('F belongs to the board, leaving links and typing alone', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/board`);
@@ -146,7 +146,8 @@ test('a click keeps the step keys, then a flip keeps the selected pawn and its c
 
 test('promotion focuses the queen, Escape returns to the pawn and underpromotion returns to the new piece', async ({ paired, app }) => {
   const fen = '8/2P1k2p/8/8/8/8/8/6K1 w - - 0 1';
-  await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(fen)}`);
+  await paired.goto(`${app.url}/#/board`);
+  await setUpBoard(paired, fen);
   const dialog = paired.getByRole('dialog', { name: 'Choose a piece to promote to' });
   const key = (k: string) => paired.keyboard.press(k);
   await paired.getByRole('button', { name: 'Flip board' }).press('Tab');

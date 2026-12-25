@@ -29,16 +29,20 @@ it('offers to keep a wish in the Player’s words, keeps nothing by itself, and 
   expect(await c.request('coach.ask', why)).not.toHaveProperty('wish');
 });
 
-it('tells the Coach the wishes in Reviews and Why Questions, and in nothing else', async () => {
+it('tells the Coach the wishes in Reviews, Why Questions and its sentences in play, and in nothing else', async () => {
   const app = await instance();
   const c = await client(app);
   await c.request('settings.update', { wishes: ['show me the plan too'] });
   await c.request('coach.ask', why);
   await c.request('coach.ask', { ...why, job: 'lesson-turn', question: undefined, lesson: { opening: 'Italian Game', notes: '' } });
   await reviewed(c, 1);
+  app.coach.script({ kind: 'reply', reply: { text: 'Black plays e5.' } });
+  await c.request('coach.ask', { ...why, job: 'try', question: undefined, moveUci: 'g2g4' });
   const { briefs } = app.coach;
-  expect([...new Set(briefs.map((b) => b.job))].sort()).toEqual(['lesson-turn', 'review-moment', 'review-overview', 'why']);
-  for (const b of briefs) expect(b.wishes).toEqual(b.job === 'why' || b.job === 'review-moment' ? ['show me the plan too'] : undefined);
+  // A sentence in play has room for a language, and for nothing else.
+  expect(userPrompt(briefs.at(-1)!)).toContain('If they name a language there, write in it.');
+  expect([...new Set(briefs.map((b) => b.job))].sort()).toEqual(['lesson-turn', 'review-moment', 'review-overview', 'try', 'why']);
+  for (const b of briefs) expect(b.wishes).toEqual(['why', 'review-moment', 'try'].includes(b.job) ? ['show me the plan too'] : undefined);
 });
 
 it('changes the Coach’s instructions only for a Player with wishes, and asks for one only where they typed', async () => {

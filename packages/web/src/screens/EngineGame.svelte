@@ -514,6 +514,9 @@
     return askInPlay({ job: 'live-coaching', fen: m.fenBefore, recentMoves: [], playerSide: game!.playerSide, moveUci: m.uci });
   }
 
+  /** What the Coach is writing about the Blunder that is asked about. */
+  let coming: InPlay | undefined;
+
   /** Live Coaching offers a Blunder back, and says what is wrong with it. */
   async function offerTakeback(ply: number, m: PlayedMove, g: GradedMove): Promise<void> {
     if (!game) return;
@@ -539,6 +542,7 @@
     if (wasAway) void statusInView();
     askedAt = performance.now();
     const offer = game.offer;
+    coming = coachs;
     if (question) {
       void coachs?.words.then(async (words) => {
         // Nobody waits while the Player looks for the answer. What they have read already is never replaced.
@@ -623,7 +627,11 @@
       const expected = await expecting(search, { move: { ply: line.moves.length, fenAfter: m.fenAfter }, replies }, uci);
       const best = playUci(m.fenAfter, replies[0] ?? '')?.san;
       if (game?.offer !== offer || !offer.asks) return;
-      if (expected && best) offer.comment = `${whatWasExpected(expected, best, SIDE_NAMES[turnOf(m.fenAfter)])} ${ownMove(m.san, [expected.san, best], expected.san === best ? offer.asks.found : offer.comment!)}`;
+      if (expected && best) {
+        const { found } = offer.asks;
+        checking = false;
+        return await tell(whatWasExpected(expected, best, SIDE_NAMES[turnOf(m.fenAfter)]), (why) => ownMove(m.san, [expected.san, best], why ?? (expected.san === best ? found : offer.comment!)));
+      }
     } catch {
       // The Engine broke off: the reason is still known.
     } finally {
@@ -632,11 +640,26 @@
     if (game?.offer === offer) await tell();
   }
 
-  /** The reason kept back while the Player looked for the answer. */
-  async function tell(): Promise<void> {
-    if (!game?.offer?.asks) return;
-    delete game.offer.asks;
-    coach.say(game.offer.comment!);
+  /** The reason kept back while the Player looked for the answer, in the Coach's words if it is still writing them, after `answered`. */
+  async function tell(answered = '', reason = (why?: string) => why ?? game!.offer!.comment!): Promise<void> {
+    const offer = game?.offer;
+    if (!offer?.asks) return;
+    const say = (why?: string) => `${answered} ${reason(why)}`.trim();
+    const own = say();
+    // A question makes its own look, so the last one is this move's.
+    const look = game!.looks!.at(-1)!;
+    delete offer.asks;
+    // Kept while the Coach writes, so a reload still says why.
+    offer.comment = own;
+    await persist();
+    const comment = await coach.sayFound(async () => {
+      const words = await coming?.inTime();
+      if (!words) return own;
+      look.reason = words;
+      return say(words);
+    }, answered);
+    if (game?.offer !== offer) return;
+    offer.comment = comment;
     await persist();
   }
 
@@ -1146,7 +1169,7 @@
                  move back above all during play, and once it is over the end-of-game card, whole, also
                  when the finished game is reopened. Steps away from it keep their move in view. -->
             <MoveList
-              strip={narrow.on && !finished && !awaitingChoice && !variation.active}
+              strip={narrow.on && !awaitingChoice && !variation.active}
               followInPanel={away || (finished && (variation.active || line.cursor < line.moves.length))}
               moves={line.moves}
               grades={finished ? game.grades : undefined}
@@ -1165,7 +1188,7 @@
         {#if !finished && !variation.active && !(awaitingChoice && narrow.on)}<CoachPanel thread={coach} own empty={coachIntro} />{/if}
         {#if !finished && awaitingChoice}
           <div class="action-bar choices">
-            {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? tell : showBetter}>Show me</button>{/if}
+            {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? () => tell() : showBetter}>Show me</button>{/if}
             <button type="button" onclick={carryOn}>Carry on</button>
             <button type="button" class="primary" onclick={takeBack}><Icon name="retry" /> Take the move back</button>
           </div>
@@ -1291,8 +1314,8 @@
     .head-line span { white-space: nowrap; }
     .turn strong { font-size: 1.6rem; }
     .engine-game .side.panel > .panel-body { padding-inline: 1.25rem; padding-block: 1.25rem; }
-    /* During play the moves scroll under the status, in a box of their own: the newest one shows, and so does whose move it is. */
-    .engine-game .side.panel .panel-body:not(:has(.ended)) > :global(ol.moves:not(.strip)) { flex: 0 1 auto; min-height: 5.25rem; overflow-y: auto; }
+    /* The moves scroll under the status, in a box of their own: the newest one shows, and so does whose move it is or how the game ended. */
+    .engine-game .side.panel .panel-body > :global(ol.moves:not(.strip)) { flex: 0 1 auto; min-height: 5.25rem; overflow-y: auto; }
   }
   .game-status, .game-status > .live { display: flex; flex-direction: column; gap: 0.45rem; }
   .game-status p { margin: 0; }
@@ -1363,7 +1386,10 @@
     /* The end-of-game card whole in the first screen, down to a 390×664 iPhone in Safari, with room
        to spare when a wider font wraps the result and the summary onto two lines each: its lines
        closer together, and on a short phone the board smaller. Tap targets keep their size. */
-    .engine-game:has(.game-status.ended) { --panel-room: 15rem; }
+    .engine-game:has(.game-status.ended) { --panel-room: 15.6rem; }
+    .engine-game .side.panel > .panel-body:has(.ended) { padding-bottom: 0; }
+    .engine-game .panel-body > .card.game-status.ended { padding-bottom: 0; border-bottom: 0; }
+    .engine-game .ended ~ :global(.strip) { flex: none; }
     .game-status.ended, .game-status.ended > .live { gap: 0.35rem; }
     .game-status.ended .end-actions { margin-top: 0.2rem; }
   }

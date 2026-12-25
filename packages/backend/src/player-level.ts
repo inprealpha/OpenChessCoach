@@ -6,10 +6,14 @@ import { INITIAL_FEN, legalMoves, playLine, turnOf, type PlayedMove, type Side }
 import { OPPONENT_RATINGS, RATING_FOR_LEVEL, scoreFor } from '@chess-coach/shared/opponent';
 import { LEVEL_GAMES, READ_AT, type LevelRecord } from '@chess-coach/shared/player-level';
 import type { PlayerProfile } from '@chess-coach/shared/protocol';
-import { all, type Db } from './db.ts';
+import { all, getMeta, type Db } from './db.ts';
 import { ENGINE_NAME } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
+import { LEVEL_PICKED_AFTER } from './profile.ts';
 import { linkedRating } from './tempting-moves/rating.ts';
+
+/** The last game from before the Player said what level they are, where no rating says it. */
+const pickedAfter = (db: Db, rating: number | null): number => (rating === null ? Number(getMeta(db, LEVEL_PICKED_AFTER) ?? 0) : 0);
 
 interface PlayedGame {
   id: number;
@@ -35,7 +39,7 @@ export function levelRecord(db: Db, profile: Pick<PlayerProfile, 'level' | 'rati
     // A rating from a time control that doesn't convert is still nearer than the middle of a level, and the Player sees it.
     start: linked ?? profile.rating ?? RATING_FOR_LEVEL[profile.level],
     linked: linked !== undefined,
-    games: lastGames(db).reverse().map((g) => ({
+    games: lastGames(db).filter((g) => g.id > pickedAfter(db, profile.rating)).reverse().map((g) => ({
       strength: strengths.get(g.opponent)!,
       score: scoreFor(g.player_side, g.result),
       ...(g.level ? { moves: JSON.parse(g.level) as number[] } : {}),

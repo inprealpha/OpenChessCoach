@@ -821,11 +821,13 @@ test('with nothing typed, the Coach says why a move that fails does, unless it g
     fail(new Error('stopped'));
   }));
   await play(paired, 'f6g4', board);
-  await expect(choice).toContainText('Looking at why…');
+  // Something true is there at once, beside the wait.
+  await expect(choice).toContainText(/Black’s best reply is \S+\. Looking at why…/);
   // What asked for the move does not stay beside the wait.
   await expect(paired.getByLabel('Coach conversation').getByText('Try another move.').last()).toBeHidden({ timeout: 2000 });
   await expect(again).toBeEnabled();
-  await expect(choice).toContainText(APPS, { timeout: 12_000 });
+  await expect(choice).toContainText(APPS, { timeout: 20_000 });
+  await expect(choice).not.toContainText('best reply is');
   // Nobody reads it any more, so it doesn't go on writing.
   await expect.poll(() => stopped).toBe(true);
   expect(sent.map((f) => f.job)).toEqual(['try', 'try', 'try']);

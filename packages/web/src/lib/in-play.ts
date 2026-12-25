@@ -3,14 +3,21 @@
 import type { CoachRequest } from '@chess-coach/shared/coach/types';
 import { api } from './api.svelte.ts';
 
-/** How long the Player waits for the Coach's sentence before the app says its own. */
-export const COACH_MS = 6000;
+/**
+ * How long the Player waits for the Coach's sentence before the app says its own. Claude thinks for 3 to
+ * 8 seconds first. With 6 seconds here one sentence in five came for nothing, and those the app's words
+ * replaced were behind most of what missed the point.
+ */
+export const COACH_MS = 10_000;
 /** A Coach that let the Player wait twice in a row for nothing, as without internet, isn't waited for again for this long. */
 const REST_MS = 5 * 60_000;
 
 let asking: AbortController | undefined;
 let missed = 0;
 let restsUntil = 0;
+
+/** Shown while the sentence is on its way. */
+export const LOOKING = 'Looking at why…';
 
 /** The Coach's sentence, whenever it comes, or nothing: the app then says it itself. */
 export interface InPlay {

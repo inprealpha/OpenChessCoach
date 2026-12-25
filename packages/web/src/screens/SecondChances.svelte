@@ -30,7 +30,7 @@
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
-  import { askInPlay } from '../lib/in-play.ts';
+  import { askInPlay, LOOKING } from '../lib/in-play.ts';
   import { isPlain } from '../lib/own-move.ts';
   import { whyTryFails } from '../lib/wrong-try.ts';
   import Icon from '../score/Icon.svelte';
@@ -482,7 +482,7 @@
 {#snippet reason()}{inGame ? [...inGame.why, inGame.now].join(' ') : ''}{/snippet}
 
 <!-- Why the Player's own move works or fails: the Coach's words, or the app's. -->
-{#snippet whyOwn(apps: string)}{#if coachs.waiting}<span class="muted">Looking at why…</span>{:else}{coachs.words ?? apps}{/if}{/snippet}
+{#snippet whyOwn(apps: string)}{#if coachs.waiting}<span class="muted">{LOOKING}</span>{:else}{coachs.words ?? apps}{/if}{/snippet}
 
 <!-- What the Player expected the opponent to answer, next to what the Engine answers. -->
 {#snippet looked()}
@@ -686,6 +686,8 @@
   .button-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.25rem 0 0.75rem; }
   progress { width: min(100%, 24rem); accent-color: var(--accent); }
   @media (min-width: 821px) {
+    /* Whole above the bar, however long the words are. */
+    .whole { position: sticky; bottom: 0; width: 100%; background: var(--bg); }
     .chances .side.panel > .panel-body { padding-block: 0; }
     .rows { border-top: 1px solid var(--text); margin-top: 0; }
     .words { padding-top: 1.4rem; }

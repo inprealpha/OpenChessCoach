@@ -14,7 +14,7 @@
   "quietMove"
  ],
  "intro": {
-  "text": "When you look for a winning move, you look at checks and captures first. Sometimes none of them works yet, and the winning move is a quiet one: it takes nothing and gives no check, but leaves your opponent with no good answer. In this Lesson your quiet moves shut the enemy king in, so that the next check is mate, or make a threat that cannot be stopped."
+  "text": "When you look for a winning move, you look at checks and captures first. Sometimes none of them works yet, and the winning move is a quiet one: it takes nothing and gives no check, but leaves your opponent with no good answer."
  },
  "parts": [
   {

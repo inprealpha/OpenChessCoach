@@ -1,6 +1,6 @@
 // Builds the compact, fresh brief every Coach call starts from.
 import { boardFacts } from './players-words.ts';
-import type { Candidate } from '../analysis.ts';
+import { missedEnd, type Candidate } from '../analysis.ts';
 import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import { formatScore, gradeMove, isSoundGrade, MOVE_GRADES, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
@@ -142,7 +142,7 @@ export interface Brief {
  * for its Move Grade: what the Engine's best move would have led to, in kind only. Naming the piece
  * would all but name the move.
  */
-export type Missed = 'a forced mate' | 'a chance to win material';
+export type Missed = 'a forced mate' | 'a draw' | 'a chance to win material';
 
 /** A move of the game in a Review overview's brief. */
 export interface BriefGameMove {
@@ -197,7 +197,7 @@ function withoutTheAnswer(ask: CoachAsk, lesson: NonNullable<CoachAsk['lesson']>
     lesson: { ...lesson, notes: '' },
     ...(ask.lessonFocus ? { lessonFocus: { ...ask.lessonFocus, keyIdea: '' } } : {}),
   };
-  return { ask: known, gradeAgainst: ask.candidates[0], missed: missedBy(ask) };
+  return { ask: known, gradeAgainst: ask.candidates[0] };
 }
 
 /** The Player's next move is often the Lesson's, so with the answer kept back every line stops before it. */
@@ -261,9 +261,12 @@ export function buildBrief({ ask: full, profile, summary, wishes }: BriefInput):
           : explained(ask.fen, played.uci, line, ask.move.playedScore, withheld,
             best && best.uci !== played.uci ? { other: { uci: best.uci, line: best.pv.slice(1) } } : {})),
       };
-      const missed = !isSoundGrade(ask.move.grade) && !brief.move.result ? kept?.missed : undefined;
-      // A mate that only takes longer now isn't missed.
-      if (missed && !(missed === 'a forced mate' && standing(winningChances(ask.move.playedScore)) === 'winning')) brief.move.missed = missed;
+      if (kept && !isSoundGrade(ask.move.grade)) {
+        // The end of the game counts for more than whatever the move loses. Material is the reason only where it loses nothing.
+        const end = missedEnd({ fenBefore: ask.fen, candidates: full.candidates, playedScore: ask.move.playedScore });
+        const missed = end ? END_MISSED[end] : brief.move.result || !winsMaterial(full) ? undefined : 'a chance to win material';
+        if (missed) brief.move.missed = missed;
+      }
       // Kept back with no line to read, the Coach guessed who stands better from the Move Grade alone.
       if (kept) brief.move.standing = standingAfter(ask.move.playedScore, brief.sideToMove);
       // The replies say what they do; what the line leads to is the move's result.
@@ -305,7 +308,7 @@ export function buildBrief({ ask: full, profile, summary, wishes }: BriefInput):
   }
   if (focus?.next) stopBefore(brief, focus.next);
   if (ask.game) brief.game = gameBrief(ask.game, ask.playerSide ?? 'white');
-  if (wishes?.length && WISH_JOBS.includes(ask.job)) {
+  if (wishes?.length && (WISH_JOBS.includes(ask.job) || saidInPlay(ask.job))) {
     brief.wishes = [...wishes];
     if (ask.openingName) brief.opening = clip(ask.openingName, MAX_LESSON_NAME);
   }
@@ -361,14 +364,14 @@ function standingAfter(score: Score, side: Side): string {
   return word === 'level' ? 'the game is about level' : `${SIDE_NAMES[chances > 0 ? side : otherSide(side)]} is ${word}`;
 }
 
-/** What the Engine's best move would have led to, when the board and its line confirm it. */
-function missedBy(ask: CoachAsk): Missed | undefined {
+const END_MISSED = { checkmate: 'a forced mate', draw: 'a draw' } as const;
+
+/** Whether the Engine's best move would have won material, when the board and its line confirm it. */
+function winsMaterial(ask: CoachAsk): boolean {
   const best = ask.candidates[0];
-  if (!best || best.uci === ask.move?.uci) return undefined;
+  if (!best || best.uci === ask.move?.uci) return false;
   const o = lineOutcome(turnOf(ask.fen), readLine(ask.fen, best.pv), best.score);
-  if (!worthSaying(o, ask.fen, best.score)) return undefined;
-  if (o.mate) return o.mate.by === o.side ? 'a forced mate' : undefined;
-  return o.gain > 0 ? 'a chance to win material' : undefined;
+  return !o.mate && o.gain > 0 && worthSaying(o, ask.fen, best.score);
 }
 
 /**

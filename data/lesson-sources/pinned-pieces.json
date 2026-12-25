@@ -9,7 +9,7 @@
  "priorKnowledge": [
   "pins"
  ],
- "intro": "A pinned piece is stuck: if it moves, something more valuable behind it is lost. That makes it a good piece to attack. In this Lesson you attack a pinned piece with a pawn, aim more pieces at it than can defend it, and take things it seems to guard but cannot.",
+ "intro": "A pinned piece is stuck: if it moves, something more valuable behind it is lost. That makes it a good piece to attack.",
  "parts": [
   {
    "title": "The knight cannot move",

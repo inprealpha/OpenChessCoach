@@ -18,7 +18,7 @@
   import { api, ApiError } from '../lib/api.svelte.ts';
   import type { BoardArrow } from '../lib/arrows.ts';
   import { askAbout, askThought } from '../lib/ask.ts';
-  import { CoachThread } from '../lib/coach.svelte.ts';
+  import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { analyseForCoach } from '../lib/engine/engine.svelte.ts';
   import { answerChance, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -363,20 +363,19 @@
     shown.goTo({ first: start, previous: shown.cursor - 1, next: shown.cursor + 1, last: shown.moves.length }[to]);
   }
 
+  function whyAbout(): WhyAsk {
+    const about = { playerSide: side, hideWinningChances: true };
+    if (variation.active) return { ...variation.question(line.moves), ...about };
+    if (last && line.cursor > root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, label: `Why ${last.san}?` };
+    return { fen: line.fen, recentMoves: line.sansUntilCursor(), ...about, label: 'What are the options in this position?' };
+  }
+
   async function why(question: string): Promise<void> {
     if (!chance) return;
     // The answer is about the move they explain, so that move is on the board with it.
     if (idea) show([idea.move.uci, ...idea.replies], 1);
-    const { label, ...asked } = variation.active
-      ? variation.question(line.moves)
-      : last && line.cursor > root
-        ? { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, label: `Why ${last.san}?` }
-        : { fen: line.fen, recentMoves: line.sansUntilCursor(), label: 'What are the options in this position?' };
     explained = fen;
-    await coach.ask(
-      { job: 'why', ...asked, playerSide: side, hideWinningChances: true, ...(question ? { question } : {}) },
-      question || label,
-    );
+    await coach.why(whyAbout(), question);
   }
 </script>
 
@@ -504,7 +503,7 @@
           </section>
         </div>
         {#if status === 'over'}
-          <AskDock thread={coach} onwhy={why} about={last ? moveLabel(last.fenBefore, last.san) : 'this position'}
+          <AskDock thread={coach} onwhy={why} {whyAbout} about={last ? moveLabel(last.fenBefore, last.san) : 'this position'}
             placeholder={idea ? askThought(idea.move, narrow.on) : askAbout(last, narrow.on)} {invite}
             onstep={step} next={{ text: 'Next position', short: 'Next', go: nextOne }} bind:asking />
         {:else if learning || status === 'wrong' || status === 'answering'}

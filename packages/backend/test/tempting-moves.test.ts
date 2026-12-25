@@ -492,7 +492,8 @@ describe('the tempting moves in the brief', () => {
     writeFileSync(downloader.path, data);
     expect(await c.request('tempting.retry', {})).toMatchObject({ model: 'ready', source: 'maia' });
     await c.request('coach.ask', QH5);
-    expect(maia.calls).toBe(1);
+    // Once for this position and once for the reply the app looks at first.
+    expect(maia.calls).toBe(2);
     expect(rows(app, 'SELECT source, moves, usage FROM coach_tempting')).toEqual([{ source: 'maia', moves: '["h5f7"]', usage: null }]);
   });
 

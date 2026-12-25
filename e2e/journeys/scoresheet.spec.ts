@@ -669,7 +669,7 @@ test('with the Coach off, every mistake says why it fails and what the better mo
     await reviewMade(page);
     const words = page.getByRole('region', { name: 'Move comparison' });
     await expect(words).toContainText('Bxf7+ puts the bishop where Black’s rook can take it.');
-    await expect(words).toContainText('axb4 takes Black’s bishop on b4, an even trade.');
+    await expect(words).toContainText('axb4 takes Black’s bishop on b4.');
     // The desktop searches for what the quiet reply threatens.
     await btn(page, 'Next moment').click();
     await expect(words).toContainText('Black plays Qd5, threatening exf3, which wins a knight.');

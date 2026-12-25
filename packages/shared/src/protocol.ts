@@ -359,6 +359,8 @@ export interface CoachStatus {
   retryable?: boolean;
   /** Plain-language reason when the Coach can't be used. */
   reason?: string;
+  /** Below a Lesson's note this Coach says something false too often, so it speaks there only when asked (ADR 0012). */
+  quiet?: boolean;
 }
 
 /**

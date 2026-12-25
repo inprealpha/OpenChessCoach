@@ -1191,6 +1191,21 @@ test('a Player who chose Casual and whose linked rating is under 1400 is suggest
   await expect(paired.getByTestId('profile-level')).toHaveText('Beginner');
 });
 
+test('on Thrifty the Coach leaves a right move at the Lesson’s note, and still answers when asked', async ({ paired, app }) => {
+  const lesson = readLesson('caro-kann');
+  const { node } = decisions(lesson)[0]!;
+  await paired.goto(`${app.url}/#/settings`);
+  await paired.getByRole('radio', { name: /^Thrifty/ }).check();
+  await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
+  const sent = await watchCoachAsks(paired, 'Start the Lesson');
+  await play(paired, node.main, `${lesson.name} Lesson board`);
+  await expect(paired.getByRole('region', { name: 'Your choice' })).toContainText(node.notes!.text);
+  await coachIdle(paired);
+  expect(sent).toEqual([]);
+  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await expect.poll(() => sent.map((f) => f.job)).toEqual(['why']);
+});
+
 test('a checkmate other than the Lesson’s move counts as correct and ends the part; on a phone, the next Lesson then shows without scrolling', async ({ paired, app }) => {
   const lesson = readLesson('queen-mate');
   const steps = decisions(lesson);

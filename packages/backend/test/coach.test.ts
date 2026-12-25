@@ -591,6 +591,21 @@ describe('the Coach port', () => {
     expect(rows<{ stripped: string }>(app, 'SELECT * FROM coach_calls').map((r) => JSON.parse(r.stripped))).toEqual([['text gives b4 away, which the Player may still find']]);
   });
 
+  it('says why a Blunder in a game fails only on the best model, and only for a move the desktop’s Engine finds bad', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const turn = { job: 'live-coaching' as const, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', recentMoves: [], playerSide: 'white' as const, moveUci: 'f1a6' };
+    app.coach.script({ kind: 'reply', reply: { text: 'The knight takes your bishop.' } });
+    expect((await c.request('coach.ask', turn)).text).toBe('The knight takes your bishop.');
+    expect(app.coach.lastBrief).toMatchObject({ job: 'live-coaching', move: { san: 'Ba6', grade: 'Blunder' } });
+    await expect(c.request('coach.ask', { ...turn, moveUci: 'e4d5' })).rejects.toMatchObject({ code: 'bad-request' });
+    for (const quality of ['balanced', 'thrifty'] as const) {
+      await c.request('settings.update', { quality });
+      await expect(c.request('coach.ask', turn)).rejects.toMatchObject({ code: 'coach-unavailable' });
+    }
+    expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(1);
+  });
+
   it('keeps the claude.ai account\'s connectors out of real Coach calls', async () => {
     let sent: Options | undefined;
     const fakeQuery = (({ options }: { options?: Options }) => {

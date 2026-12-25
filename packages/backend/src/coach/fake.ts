@@ -152,6 +152,8 @@ function reviewReason(option: BriefCandidate): string {
 
 /** A deterministic reply that only uses moves from the brief, in the glossary's words. */
 export function templateReply(brief: Brief): CoachRawReply {
+  // Says nothing unless scripted, so the app's own words show, as they do without a Coach.
+  if (brief.job === 'live-coaching') return { text: '', arrows: [], highlights: [] };
   const best = brief.candidates[0];
   const alt = brief.candidates.find(
     (c) => c.uci !== best?.uci && c.uci !== brief.move?.uci && (brief.job !== 'review-moment' || isSoundGrade(c.grade)),

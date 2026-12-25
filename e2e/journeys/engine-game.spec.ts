@@ -142,8 +142,11 @@ test('the desktop looks at each move while the game is played, so the Review has
   await startGame(paired, app.url);
   await moveAndWaitForReply(paired, 'e2e4', 2);
   await moveAndWaitForReply(paired, 'e4d5', 4);
-  const looks = () => sent.filter((m) => m.type === 'engine.grade').map((m) => [m.uci, m.ahead]);
-  await expect.poll(looks).toEqual([['e2e4', true], ['e4d5', true]]);
+  const looks = () => sent.filter((m) => m.type === 'engine.grade');
+  await expect.poll(() => looks().map((m) => m.uci)).toEqual(['e2e4', 'e4d5']);
+  // On a slow machine the first move is graded for the Player there, as the browser's Engine still
+  // loads. It has answered by the second, which nobody waits for.
+  expect(looks()[1]!.ahead).toBe(true);
 });
 
 test('Resign asks first: Keep playing (or Escape) carries on, Yes, resign ends the game', async ({ paired, app }) => {

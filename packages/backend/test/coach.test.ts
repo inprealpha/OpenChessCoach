@@ -671,7 +671,7 @@ describe('the Coach port', () => {
     const lessonFocus = { lesson: 'Italian Game', learningGoal: 'Play the first moves of the Italian Game.', keyIdea: 'Take the centre with a pawn.' };
     const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: 'e4 takes the centre and frees the bishop.', popularity: [{ san: 'e4', percent: 60 }, { san: 'a3', percent: 1 }] };
     // 1. a3, where the Lesson teaches 1. e4.
-    const ask: CoachRequest = { job: 'lesson-turn', fen: START, recentMoves: [], playerSide: 'white', moveUci: 'a2a3', lesson: { ...lesson, isLessonMove: false }, lessonFocus };
+    const ask: CoachRequest = { job: 'lesson-turn', fen: START, recentMoves: [], playerSide: 'white', moveUci: 'a2a3', question: 'it guards b4', lesson: { ...lesson, isLessonMove: false }, lessonFocus };
     const reply = await c.request('coach.ask', ask);
     const brief = app.coach.lastBrief as Brief;
     // None of the Engine's moves for White, no notes, only a3's own popularity and no key idea,
@@ -681,10 +681,6 @@ describe('the Coach port', () => {
     expect(brief.move?.san).toBe('a3');
     expect(brief.replies?.length).toBeGreaterThan(0);
     expect(brief.focus).toEqual({ learningGoal: lessonFocus.learningGoal });
-    // One point and a question, not every reply; words of the Player's own get their answer instead.
-    expect(userPrompt(brief)).toContain('40 words at most');
-    expect(userPrompt({ ...brief, question: 'it guards b4' })).not.toContain('40 words at most');
-    expect(userPrompt({ ...brief, lesson: { ...brief.lesson!, isLessonMove: undefined } })).not.toContain('40 words at most');
     // The fake Coach explains a3 and the reply, offers both ways on, and names no other move for
     // White, nor the key idea.
     expect(reply.text).toMatch(/^You chose a3, graded (Best|Good|Inaccuracy|Mistake|Blunder)/);

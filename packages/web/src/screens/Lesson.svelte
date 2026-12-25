@@ -392,8 +392,9 @@
       if (at !== tries) return;
       own = found ? `${found} ${words}` : words;
     }
-    // After a checkmate nothing is left to add, unless the Player typed something. A quiet Coach leaves it at the note.
-    if (!api.coachReady || found || (!typed.trim() && (givesMate(g) || (notes && api.coach.quiet)))) {
+    // With nothing typed, the Coach has something to add only after the Lesson's own move: not after another, nor
+    // a checkmate, and a quiet one leaves it at the note.
+    if (!api.coachReady || found || (!typed.trim() && (!isLessonMove || givesMate(g) || (notes && api.coach.quiet)))) {
       // Nothing comes to follow the decision's prompt, which the move has answered.
       coach.fold();
       heard = coach.entries.at(-1)?.id ?? -1;

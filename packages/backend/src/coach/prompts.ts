@@ -33,6 +33,7 @@ Fill in:
 const JOBS: Record<CoachJob, string> = {
   why: `Answer the Player's question directly, in about 30 words unless they want more.
 If they say what they were thinking, start with that: what was right about it, and what it missed.
+If what they believe about the board is wrong, say so first, plainly. "board" is what is really there after the move.
 After a mistake, end with the better move and how it solves exactly that problem: "Kc7 was better: it still guards b7."`,
 
   'review-moment': `This is one key moment in a Review of a finished game. The Player already sees the board, the move and its Move Grade.

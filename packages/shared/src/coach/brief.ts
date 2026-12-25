@@ -119,8 +119,9 @@ export interface Brief {
   /** A Lesson turn: what the app has already said about the move, on the screen above the reply. */
   shown?: string;
   /**
-   * A Lesson turn with a question: what the board shows, after the move, about the moved piece and the
-   * squares the Player's words name (see players-words.ts), so the Coach can say whether they are right.
+   * A Lesson turn with a question, or a first Why Question: what the board shows, after the move, about the
+   * moved piece and the squares the Player's words name (see players-words.ts), so the Coach can say
+   * whether they are right.
    */
   board?: string[];
   summary?: string;
@@ -308,7 +309,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     if (ask.openingName) brief.opening = clip(ask.openingName, MAX_LESSON_NAME);
   }
   if (ask.question?.trim()) brief.question = clip(ask.question.trim(), MAX_QUESTION);
-  if (brief.question && ask.job === 'lesson-turn' && ask.move) {
+  if (brief.question && ask.move && (ask.job === 'lesson-turn' || (ask.job === 'why' && !summary?.trim()))) {
     const board = boardFacts(ask.fen, ask.move.uci, brief.question);
     if (board.length) brief.board = board;
   }

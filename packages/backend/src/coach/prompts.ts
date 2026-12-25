@@ -23,7 +23,7 @@ What to say
 - Find the one reason that matters most and leave out the rest, even when it is true. After a mistake, the reason is usually what the best reply does and what you lose by it.
 - Say it as your own: "Qe7 was better", not "the engine prefers Qe7". Don't mention the brief.
 - Leave out numbers and percentages unless the Player asks for them.
-- maxWords is the most you may write. Less is better.
+- Less is better.
 - Answer in the language the Player writes in.
 
 Fill in:
@@ -168,7 +168,7 @@ export const PROOFREADER = 'You check what a chess coach is about to tell a play
 
 /** The second reading: Stockfish's facts, what it answers to the moves the text names, and the text. */
 export function proofPrompt(brief: Brief, answers: string, text: string): string {
-  const { maxWords: _words, level: _level, ...facts } = brief;
+  const { level: _level, ...facts } = brief;
   return `A chess coach wrote the text below for a player. Read it before the player does, and find what is false.
 
 A strong engine has checked the position. The facts are right: trust them, not your own look at the board.

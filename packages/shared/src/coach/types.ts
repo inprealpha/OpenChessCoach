@@ -43,7 +43,7 @@ export interface CoachRequest {
   moveUci?: string;
   /** The Player's question or typed answer. */
   question?: string;
-  /** Lesson context: bundled notes and how often players at the Player's level choose each move. */
+  /** Lesson context: its bundled notes. */
   lesson?: CoachAsk['lesson'];
   /** Sent with every Coach call during a Lesson. */
   lessonFocus?: CoachAsk['lessonFocus'];
@@ -127,17 +127,15 @@ export interface CoachAsk {
   threat?: Threat;
   /** The Player's question or typed answer. */
   question?: string;
-  /** Lesson context: bundled notes and how often players at the Player's level choose each move. */
+  /** Lesson context: its bundled notes. */
   lesson?: {
-    lessonId: string;
     /** The Lesson's name: an opening, a Theme or an endgame. */
     opening: string;
     notes: string;
-    popularity: { san: string; percent: number }[];
     /**
      * Whether the move is the one the Lesson teaches at this decision. When it is not, the Player
      * may try again, so the brief keeps back the Lesson's move and the Engine's best move:
-     * no candidates, no notes, and only the move's own popularity.
+     * no candidates and no notes.
      * A client that doesn't send it gets the brief as before.
      */
     isLessonMove?: boolean;

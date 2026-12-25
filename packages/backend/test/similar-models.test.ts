@@ -35,7 +35,7 @@ describe('models similar to Claude’s three', () => {
 });
 
 describe('Codex', () => {
-  const BRIEF: Brief = { job: 'why', level: 'casual', sideToMove: 'white', fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', recentMoves: '1. e4', candidates: [], maxWords: 60 };
+  const BRIEF: Brief = { job: 'why', level: 'casual', sideToMove: 'white', fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', recentMoves: '1. e4', candidates: [] };
 
   function codex(listModels: () => Promise<{ id: string }[]>) {
     const asked: unknown[] = [];

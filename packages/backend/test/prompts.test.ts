@@ -6,8 +6,8 @@ import { containsInternalText, lastingWish } from '../src/coach/parse.ts';
 import { replySchema, SYSTEM_PROMPT, systemPromptFor, userPrompt } from '../src/coach/prompts.ts';
 
 const engine = { questionsLeft: 3 } as Parameters<typeof systemPromptFor>[0]['engine'];
-const brief = (more: Partial<Brief>): Brief => ({ job: 'why', level: 'casual', sideToMove: 'white', fen: 'f', recentMoves: '', candidates: [], maxWords: 90, ...more });
-const lesson = { opening: 'Italian Game', notes: '', popularity: '' };
+const brief = (more: Partial<Brief>): Brief => ({ job: 'why', level: 'casual', sideToMove: 'white', fen: 'f', recentMoves: '', candidates: [], ...more });
+const lesson = { opening: 'Italian Game', notes: '' };
 
 const reply = { san: 'Nxa6', uci: 'b8a6', evaluation: '+3.40', grade: 'Best', line: 'exd5 Qxd5', does: 'takes the bishop' } as const;
 const blunder = brief({

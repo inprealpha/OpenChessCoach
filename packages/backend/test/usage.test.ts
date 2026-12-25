@@ -123,7 +123,7 @@ it('has everything deleted when the Player stops, also when the service is away 
 it('counts the Coach’s answers in a Lesson, and those the Player went on without', async () => {
   const { app, c, days, usage } = await shared();
   await c.request('usage.share', { share: true });
-  const turn = { fen: INITIAL_FEN, recentMoves: [], playerSide: 'white' as const, moveUci: 'e2e4', lesson: { lessonId: 'fork', opening: 'Forks', notes: '', popularity: [], isLessonMove: true } };
+  const turn = { fen: INITIAL_FEN, recentMoves: [], playerSide: 'white' as const, moveUci: 'e2e4', lesson: { opening: 'Forks', notes: '', isLessonMove: true } };
   await c.request('coach.ask', { job: 'lesson-turn', ...turn });
   const waits = vi.spyOn(app.app.context.coach, 'ask').mockImplementation(() => new Promise(() => {}));
   // The first request of a new connection, so its id is 1.

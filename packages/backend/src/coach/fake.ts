@@ -169,13 +169,12 @@ export function templateReply(brief: Brief): CoachRawReply {
     case 'review-overview':
       return overviewReply(brief);
     case 'lesson-turn': {
-      const popular = brief.lesson?.popularity ? ` Players at your level play: ${brief.lesson.popularity}.` : '';
       const grade = brief.move?.grade ?? 'Good';
       const sound = grade === 'Best' || grade === 'Good';
       if (brief.lesson?.isLessonMove === false) {
         // Not the Lesson's move: what it does and what it allows, and never the answer, which the
         // brief keeps back.
-        text = `You chose ${brief.move?.san ?? 'a move'}, graded ${grade}: ${sound ? 'a sound move, but not the one this Lesson is teaching' : 'not the best idea here'}.${popular}`;
+        text = `You chose ${brief.move?.san ?? 'a move'}, graded ${grade}: ${sound ? 'a sound move, but not the one this Lesson is teaching' : 'not the best idea here'}.`;
         if (brief.move?.does) text += ` It ${brief.move.does}.`;
         if (reply) text += ` Your opponent's main option next is ${reply.san}${reply.does ? `, which ${reply.does}` : ''}.`;
         // No key idea: the brief leaves it out, as it can all but name the answer.
@@ -185,7 +184,7 @@ export function templateReply(brief: Brief): CoachRawReply {
         break;
       }
       const verdict = sound ? 'a sound choice' : 'not the best idea here';
-      text = `What are your options here? You chose ${brief.move?.san ?? 'a move'}, graded ${grade}, which is ${verdict}.${chances(brief)} The Engine's top choice is ${best?.san ?? 'unclear'}.${popular}`;
+      text = `What are your options here? You chose ${brief.move?.san ?? 'a move'}, graded ${grade}, which is ${verdict}.${chances(brief)} The Engine's top choice is ${best?.san ?? 'unclear'}.`;
       if (reply) text += ` Your opponent's main option next is ${reply.san}.`;
       // The Lesson's key idea, so journeys see the focus reached the Coach.
       const idea = brief.focus?.keyIdea;

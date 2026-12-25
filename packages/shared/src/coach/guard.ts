@@ -101,5 +101,7 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
   // Engine's own line. A Lesson's words are replaced when they give away what the Player may still find (ADR 0002).
   const leak = kept.length ? givenAway(raw.text, brief, kept) : undefined;
   if (leak) stripped.push(`text gives ${leak} away, which the Player may still find`);
-  return { text: leak ? LESSON_FALLBACK : raw.text, arrows, highlights, stripped };
+  // In a game the app has words of its own to put there.
+  const instead = brief.job === 'live-coaching' ? '' : LESSON_FALLBACK;
+  return { text: leak ? instead : raw.text, arrows, highlights, stripped };
 }

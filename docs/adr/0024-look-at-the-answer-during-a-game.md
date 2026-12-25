@@ -14,7 +14,7 @@ A game is also where a question is most in the way. We counted how often it woul
 So we decided:
 
 1. **Only a Blunder stops the game** (2026-12-24). A Mistake waits: it counts on the card after the game, and the Player looks for the better move then (ADR 0017). Until then both stopped it, and nothing was left to find afterwards.
-2. **Only where the board and the Engine's line show why it fails.** There is then something to find, the reason is ready when the Player has answered, and the Coach is never asked. The numbers above are the most it can come to.
+2. **Only where the board and the Engine's line show why it fails.** There is then something to find, and the reason is ready when the Player has answered. The numbers above are the most it can come to.
 3. **The way on is one press, before any answer**: `Take the move back`, `Carry on`, or `Show me` for the answer.
 4. **It says that the move is a Blunder.** In a second chance that would give the verdict away. Here the stop has already said it.
 5. **The answer isn't played.** The game stays where it was, with the answer drawn as an arrow and the reason beside it. A Player who found it hears only what it costs.

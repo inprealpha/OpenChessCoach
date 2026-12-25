@@ -296,6 +296,14 @@ export class CoachService {
   }
 
   /**
+   * Whether the Coach may say why a Blunder fails during a game: only on Opus, the one model that
+   * was better at it than the app's own words (ADR 0009).
+   */
+  get speaksInGames(): boolean {
+    return modelFor(this.settings()) === 'opus';
+  }
+
+  /**
    * How long a request for `job` may take in all, when longer than usual: a Why Question whose
    * lines the Engine plays out first needs more time than one answered from its brief.
    */

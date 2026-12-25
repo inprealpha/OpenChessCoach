@@ -799,13 +799,18 @@ test.describe('other people’s positions', () => {
   }
 
   test('go on without the desktop, which hears of them later', async ({ paired: page, app }) => {
+    await setUp(page);
     await page.goto(`${app.url}/#/second-chances`);
     await readyToLeave(page, 21);
     await page.goto(`${app.url}/#/second-chances`);
     const { port } = app.app;
     await app.stop({ keepData: true });
+    await page.goto(`${app.url}/#/`);
     await page.reload();
     await expect(connection(page)).toHaveText(/Desktop offline/);
+    const row = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Second chances', exact: true }) });
+    await expect(row).toContainText('8 positions to try today.');
+    await row.getByRole('link').click();
     const start = await fenOf(page);
     await tryMove(page, known(start).uci);
     await expect(source(page)).toBeVisible();

@@ -210,7 +210,7 @@
   const nextLesson = $derived(suggestNext(lessonCatalogue, progress.list, profile.level));
   /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance there, the search for one, or a new game leaves its row out. */
   const choices = $derived(([
-    { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && chances?.scan.total) },
+    { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
       text: nextLesson && (playing || offered || playNext) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },

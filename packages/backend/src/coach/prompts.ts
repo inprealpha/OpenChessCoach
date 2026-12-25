@@ -34,6 +34,8 @@ Fill in:
 const WHY_BAD = `Tell them in one or two short sentences, at most 20 words, the one main reason the move is bad: what it lets the other side do, or what kind of chance it misses.
 Trust the engine's lines, not your own look at the board, and say only what they show. If the trouble was there before the move, don't say that the move caused it. Never name or hint at the move they should have played. Speak to "you", in plain words.`;
 
+const OR_MISSED = 'If the answers win nothing much, the reason is the chance the move misses: say what kind of chance it was.';
+
 /** What each job asks for. */
 const JOBS: Record<CoachJob, string> = {
   why: `Answer the Player's question directly, in about 30 words unless they want more.
@@ -57,7 +59,10 @@ One or two short sentences, 30 words at most. The Lesson asks for the Player's n
 ${WHY_BAD}`,
 
   'second-chance': `The Player went wrong in this position in a game of their own, and has just tried another move, which fails too. They may try again.
-${WHY_BAD} If the answers win nothing much, the reason is the chance the move misses: say what kind of chance it was.`,
+${WHY_BAD} ${OR_MISSED}`,
+
+  'lesson-try': `The Player is in a Lesson and has just tried a move that fails. They may try again.
+${WHY_BAD} ${OR_MISSED}`,
 };
 
 /** In a Second chance, after a move that works. */

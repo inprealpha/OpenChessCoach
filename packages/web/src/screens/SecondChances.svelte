@@ -10,7 +10,7 @@
   import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-  import { habit, losesSomething } from '@chess-coach/shared/second-chance';
+  import { ASKED_AT_MOST, habit, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
   import AskDock from '../components/AskDock.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
@@ -127,6 +127,10 @@
     return positionAfter(game) && playOnLink(game, side);
   });
   const three = $derived(chance?.three);
+  /** The one of them that a question is about, also with the answer to it on the board. */
+  const judged = $derived(status === 'over' && !variation.active && line.cursor > root && line.cursor <= root + 2 ? three?.find((m) => m.move.uci === line.moves[root]?.uci) : undefined);
+  /** What the Ask box is about. */
+  const asked = $derived(judged?.move ?? last);
   const arrows = $derived.by((): BoardArrow[] => {
     if (three && status === 'solving') return three.map(({ move: { uci, san } }) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), kind: marked.includes(uci) ? 'loses' : 'judge', label: `${san}${marked.includes(uci) ? ', marked' : ''}` }));
     if (status !== 'wrong' || !reply || !onTry) return [];
@@ -427,6 +431,7 @@
   function whyAbout(): WhyAsk {
     const about = { playerSide: side, hideWinningChances: true, ...(others ? { othersMoves: root } : {}) };
     if (variation.active) return { ...variation.question(line.moves), ...about };
+    if (judged) return { fen: rootFen, recentMoves: line.moves.slice(0, root).map((m) => m.san), moveUci: judged.move.uci, judged: marked.includes(judged.move.uci) ? 'loses something' : 'loses nothing', ...about, label: `Why ${judged.move.san}?` };
     if (last && line.cursor > root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, label: `Why ${last.san}?` };
     return { fen: line.fen, recentMoves: line.sansUntilCursor(), ...about, label: 'What are the options in this position?' };
   }
@@ -434,7 +439,8 @@
   async function why(question: string): Promise<void> {
     if (!chance) return;
     // The answer is about the move they explain, so that move is on the board with it.
-    if (idea) show([idea.move.uci, ...idea.replies], 1);
+    const explains = idea ?? judged;
+    if (explains) show([explains.move.uci, ...explains.replies], 1);
     explained = fen;
     await coach.why(whyAbout(), question);
   }
@@ -514,9 +520,9 @@
               {#if three}
                 <ThreeMoves {three} {marked} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered} />
                 {#if status === 'over'}
-                  <p class="muted">From somebody else’s game on Lichess. {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
+                  <p class="muted">From somebody else’s game on Lichess. {#if !judgedRight(three, marked) && chance.tried + 1 < ASKED_AT_MOST}It comes back another day. {/if}{#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
                 {:else}
-                  <p class="muted">{notice || `It may be none of them, or all three.${learning ? ` After each one, look at ${SIDE_NAMES[otherSide(side)]}’s checks and captures.` : ''}`}</p>
+                  <p class="muted">{notice || `${chance.tried ? 'You have tried this one before. ' : ''}It may be none of them, or all three.${learning ? ` After each one, look at ${SIDE_NAMES[otherSide(side)]}’s checks and captures.` : ''}`}</p>
                 {/if}
               {:else if status === 'over' && solution}
                 <p class="lead">
@@ -576,8 +582,8 @@
           </section>
         </div>
         {#if status === 'over'}
-          <AskDock thread={coach} onwhy={why} {whyAbout} about={last ? moveLabel(last.fenBefore, last.san) : 'this position'}
-            placeholder={idea ? askThought(idea.move, narrow.on) : askAbout(last, narrow.on)} {invite}
+          <AskDock thread={coach} onwhy={why} {whyAbout} about={asked ? moveLabel(asked.fenBefore, asked.san) : 'this position'}
+            placeholder={idea ? askThought(idea.move, narrow.on) : askAbout(asked, narrow.on)} {invite}
             onstep={step} next={{ text: 'Next position', short: 'Next', go: nextOne }} bind:asking />
         {:else if three}
           <div class="action-bar"><button type="button" class="primary" onclick={judge}>{marked.length ? 'Check' : 'None of them'}</button></div>

@@ -23,6 +23,10 @@ export interface Arrow {
   brush: Brush;
 }
 
+/** The two answers to whether a move loses something, as the Coach reads them. */
+export const JUDGED = ['loses something', 'loses nothing'] as const;
+export type Judged = (typeof JUDGED)[number];
+
 /**
  * What a client sends when it wants the Coach: the position and the moves played, never Engine
  * findings. The desktop's Engine computes every fact in the brief.
@@ -38,6 +42,8 @@ export interface CoachRequest {
   recentMoves: string[];
   /** How many of them, from the first on, other people played: the Player met the position after those. */
   othersMoves?: number;
+  /** The Player was shown the move and said what it does. They didn't play it. */
+  judged?: Judged;
   playerSide?: Side;
   /** The move under discussion, in UCI, played from `fen`. */
   moveUci?: string;
@@ -103,6 +109,7 @@ export interface CoachAsk {
   recentMoves: string[];
   /** How many of them, from the first on, other people played. */
   othersMoves?: number;
+  judged?: Judged;
   playerSide?: Side;
   /** The move under discussion, played from `fen`. */
   move?: { uci: string; san: string; grade: MoveGrade; playedScore: Score; draw?: string };

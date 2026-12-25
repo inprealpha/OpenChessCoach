@@ -14,7 +14,7 @@ export const RETURN_DAYS = [1, 3, 10] as const;
 /** Solved at the first try this many times in a row, on different days: it is fixed. */
 export const FIXED_AFTER = RETURN_DAYS.length;
 /** Asked on this many days, a position makes room for one the Player hasn't seen, fixed or not. */
-const ASKED_AT_MOST = 3;
+export const ASKED_AT_MOST = 3;
 /** About ten minutes of positions: with fewer of the Player's own waiting, other people's fill the day up to this. */
 export const ENOUGH = 8;
 /** New positions offered a day before the Player asks for more. */
@@ -197,8 +197,9 @@ export interface Waiting {
   inReach: boolean;
   /** The Player played a sound move here, where many at their rating don't. */
   held?: boolean;
-  /** From other people's games, for players of about this rating. It is asked once. */
+  /** From other people's games, for players of about this rating. It is asked once, unless `three` were judged wrong. */
   level?: number | undefined;
+  three?: readonly AnsweredMove[] | undefined;
 }
 
 /** Players at the Player's rating go wrong here at least this often: a position worth holding. */
@@ -257,8 +258,9 @@ export interface Today<T> {
 export function chooseToday<T extends Waiting>(all: readonly T[], now: number, { more = false, asked, inOrder = false, own = false }: { more?: boolean; asked?: string | undefined; inOrder?: boolean; own?: boolean } = {}): Today<T> {
   const known = all.filter((e) => e.level === undefined);
   const others = all.filter((e) => e.level !== undefined);
-  const plans = new Map(known.map((e) => [e, schedule(e.tries, e.held)]));
-  const dueAt = (e: T) => plans.get(e)!.due;
+  // Three moves judged right have nothing left to teach, like a held position.
+  const plans = new Map([...known, ...others.filter((e) => e.three)].map((e) => [e, schedule(e.tries, e.held || !!e.three)]));
+  const dueAt = (e: T) => plans.get(e)?.due ?? null;
   const last = (e: T) => e.tries.at(-1)?.at ?? 0;
   // Back in the order they were tried, which keeps two of one game in the game's order.
   const due = known.filter((e) => dueAt(e) !== null && dueAt(e)! <= now).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
@@ -266,7 +268,9 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const start = practiceDay(now);
   const triedToday = (e: Waiting) => !!e.tries[0]?.first && e.tries[0].at >= start;
   const newToday = known.filter(triedToday).length;
-  const othersToday = others.filter(triedToday).length;
+  const othersToday = others.filter((e) => e.tries.some((t) => t.first && t.at >= start)).length;
+  const othersDue = others.filter((e) => dueAt(e) !== null && dueAt(e)! <= now);
+  const othersNew = others.filter((e) => !e.tries.length);
   const today = all.flatMap((e) => e.tries.filter((t) => t.first && t.at >= start));
   const untried = known.filter((e) => !e.tries.length && e.inReach);
   // Planned with the new ones tried today still in it, so the order stays the same as the day goes on.
@@ -276,7 +280,7 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const open = (own ? known : all).find((e) => isOpen(e.tries, now));
   const back = inOrder ? undefined : due[0];
   const unseen = inOrder || more || newToday < NEW_PER_DAY ? fresh[0] : undefined;
-  const other = !own && (more || today.length < ENOUGH) ? others.find((e) => !e.tries.length) : undefined;
+  const other = !own && (more || today.length < ENOUGH) ? othersDue[0] ?? othersNew[0] : undefined;
   // Whoever had the fewest turns today; the Player's own come before other people's.
   const [turn] = [
     { next: back, had: today.length - newToday - othersToday },
@@ -286,8 +290,8 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const next = (asked === undefined ? undefined : [...due, ...fresh].find((e) => e.position === asked)) ?? open ?? turn?.next;
   // As many of other people's as fill the sitting once the Player's own are done.
   const ownLeft = due.length + Math.min(fresh.length, Math.max(0, NEW_PER_DAY - newToday));
-  const othersLeft = others.filter((e) => isOpen(e.tries, now)).length + Math.min(others.filter((e) => !e.tries.length).length, Math.max(0, ENOUGH - today.length - ownLeft));
-  const waiting = known.flatMap((e) => (dueAt(e) !== null && dueAt(e)! > now ? [dueAt(e)!] : []));
+  const othersLeft = others.filter((e) => isOpen(e.tries, now)).length + Math.min(othersDue.length + othersNew.length, Math.max(0, ENOUGH - today.length - ownLeft));
+  const waiting = (own ? known : all).flatMap((e) => (dueAt(e) !== null && dueAt(e)! > now ? [dueAt(e)!] : []));
   return {
     next,
     due: due.length + (known.some((e) => isOpen(e.tries, now)) ? 1 : 0),

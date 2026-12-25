@@ -946,6 +946,26 @@ test.describe('other people’s positions', () => {
     expect((await asked())[0]).toMatchObject({ othersMoves: expect.stringMatching(/^\d+\./), recentMoves: expect.not.stringMatching(/\S+ \S+ \S+ \S+/) });
   });
 
+  test('ask the Coach about the move that was judged, also with the answer to it on the board', async ({ paired: page, app }) => {
+    await setUp(page);
+    await page.goto(`${app.url}/#/second-chances`);
+    const start = await fenOf(page);
+    const three = list.get(start.split(' ').slice(0, 4).join(' '))!.three!;
+    const [first] = three;
+    // Wrong about the first one only.
+    for (const m of three.filter((x) => losesSomething(x) !== (x === first))) await play(page, m.move.uci);
+    await page.getByRole('button', { name: /^(Check|None of them)$/ }).click();
+    await expect(page.getByText('2 of 3 right.')).toBeVisible();
+    await expect.poll(async () => (await fenOf(page)).split(' ')[0]).toBe(playUci(first!.move.fenAfter, first!.replies[0]!)!.fenAfter.split(' ')[0]);
+    const box = page.getByRole('textbox', { name: 'Your Why Question' });
+    await expect(box).toHaveAttribute('placeholder', new RegExp(`${first!.move.san.replace('+', '\\+')}$`));
+    await box.fill('Why was I wrong?');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await app.rows<{ brief: string }>('coach_calls')).map((c) => JSON.parse(c.brief))).toEqual([expect.objectContaining({
+      move: expect.objectContaining({ san: first!.move.san }), judged: losesSomething(first!) ? 'loses nothing' : 'loses something',
+    })]);
+  });
+
   test('go on without the desktop, which hears of them later', async ({ paired: page, app }) => {
     await setUp(page);
     await page.goto(`${app.url}/#/second-chances`);

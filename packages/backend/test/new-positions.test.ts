@@ -65,7 +65,8 @@ it('gives the nearest level first, and leaves out a trap that is no Mistake any 
   expect(list.near(1200, 3, (p) => known.includes(p)).map((p) => p.position)).not.toEqual(expect.arrayContaining([known[0]]));
   const trap = all.find((p) => p.trap)!;
   const harmless = { ...trap, trap: { ...trap.trap!, after: [trap.best[0]![0].split(' ').slice(1).join(' '), trap.best[0]![1]] as [string, number | string] } };
-  expect(new NewPositions([harmless]).near(1200, 1, () => false)).toEqual([]);
+  expect(new NewPositions([trap]).near(1400, 1, () => false)).toHaveLength(1);
+  expect(new NewPositions([harmless]).near(1400, 1, () => false)).toEqual([]);
 });
 
 /** An instance with other people's positions and a Player with the seeded game, looked through. */
@@ -90,7 +91,7 @@ async function sitting(c: Awaited<ReturnType<typeof client>>, found = true): Pro
     const { chance } = await c.request('chances.next', {});
     if (!chance) break;
     const { position, level } = chance;
-    expect(chance.tried === 0 || level === undefined).toBe(true);
+    expect(!!chance.three).toBe(level !== undefined);
     out.push(level === undefined ? 'own' : position);
     if (chance.three) {
       await c.request('chances.judged', { position, losing: said(chance, found) });
@@ -112,7 +113,7 @@ it('fills the day up to eight after the Player’s own, none of them twice', asy
   app.clock.advance(DAY);
   const second = await sitting(c, false);
   expect(second).toHaveLength(8);
-  expect(second.filter((p) => p !== 'own' && first.includes(p))).toEqual([]);
+  expect(new Set(second.filter((p) => p !== 'own')).size).toBe(second.filter((p) => p !== 'own').length);
 });
 
 it('gives a Player with no games something to do on the first evening', async () => {
@@ -125,7 +126,7 @@ it('gives a Player with no games something to do on the first evening', async ()
   expect(await c.request('chances.next', {})).toMatchObject({ others: 0, today: { tried: 8, found: 8 } });
 });
 
-it('asks a Player below the line which of three moves lose something, once, right or wrong', async () => {
+it('asks a Player below the line only which of three moves lose something, and again when they were wrong', async () => {
   const { app, c } = await scanned('empty');
   const first = (await c.request('chances.next', {})).chance!;
   expect(first.three).toHaveLength(3);
@@ -142,6 +143,13 @@ it('asks a Player below the line which of three moves lose something, once, righ
   expect(rows(app, 'SELECT uci, grade, first FROM chance_tries')).toEqual([
     { uci: said(first, false).join(' '), grade: null, first: 1 }, { uci: said(second.chance!, true).join(' '), grade: 'Good', first: 1 },
   ]);
+  await sitting(c);
+  app.clock.advance(DAY);
+  expect((await c.request('chances.keep', {})).positions.filter((k) => k.tries.length).map((k) => k.chance.position)).toContain(first.position);
+  const again = await sitting(c);
+  expect(again[0]).toBe(first.position);
+  expect(new Set(again).size).toBe(8);
+  expect(rows(app, `SELECT first FROM chance_tries WHERE position = '${first.position}'`)).toEqual([{ first: 1 }, { first: 1 }]);
 });
 
 it('asks a stronger Player for a move, as with their own positions', async () => {

@@ -1,7 +1,7 @@
 // Other people's positions in Second chances: new boards to look for danger on, near the
-// Player's level, half with a trap and half without. Most have three moves to
-// judge instead, for a Player below COMPARES_BELOW. They come graded by the desktop's Engine
-// (data-prep/new-positions.ts, data-prep/three-moves.ts), never count as the Player's mistakes, and are asked once.
+// Player's level, half with a trap and half without. A Player below COMPARES_BELOW gets
+// those with three moves to judge, and nothing else. They come graded by the desktop's Engine
+// (data-prep/new-positions.ts, data-prep/three-moves.ts), and never count as the Player's mistakes.
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import type { KnownMistake } from '@chess-coach/shared/chance-answer';
 import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
@@ -68,13 +68,11 @@ export class NewPositions {
   /** The first `count` for a rating, the nearest level first, without those that `skip` says yes to. */
   near(rating: number, count: number, skip: (position: string) => boolean): OtherPosition[] {
     const out: OtherPosition[] = [];
-    // Those with three moves to judge come first for whoever is asked about them.
-    const other = (p: NewPosition) => Number(rating < COMPARES_BELOW && !p.three);
     const far = (p: NewPosition) => Math.abs(p.level - rating);
-    for (const p of [...this.list].sort((a, b) => other(a) - other(b) || far(a) - far(b) || a.level - b.level)) {
+    for (const p of this.list.filter((p) => rating >= COMPARES_BELOW || p.three).sort((a, b) => far(a) - far(b) || a.level - b.level)) {
       if (out.length >= count) break;
-      const one = skip(p.position) ? undefined : this.open(p);
-      if (one) out.push(one);
+      const other = skip(p.position) ? undefined : this.open(p);
+      if (other) out.push(other);
     }
     return out;
   }

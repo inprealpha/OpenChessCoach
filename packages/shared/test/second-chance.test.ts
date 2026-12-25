@@ -213,6 +213,21 @@ describe('other people’s positions', () => {
     expect(chooseToday(known, now + 3_600_000)).toMatchObject({ next: undefined, newToday: 0, fixed: 0, today: { tried: 8, found: 8 } });
   });
 
+  it('come back, before new ones, when three moves to judge were judged wrong, and three times at most', () => {
+    const three = (tries: Try[]) => ({ ...at('other 40', tries, 1200), three: [] });
+    const wrong = (days: number): Try => ({ at: now + days * day, first: true, sound: false, shown: true });
+    const right = (days: number): Try => ({ at: now + days * day, first: true, sound: true });
+    const next = (tries: Try[], days: number) => chooseToday([...others, three(tries)], now + days * day).next!.position;
+    expect(next([wrong(0)], 0)).toBe('other 0');
+    expect(next([wrong(0)], 1)).toBe('other 40');
+    expect(next([right(0)], 30)).toBe('other 0');
+    expect(next([wrong(0), right(1)], 2)).toBe('other 0');
+    expect(next([wrong(0), right(1)], 4)).toBe('other 40');
+    expect(next([wrong(0), wrong(1), wrong(2)], 30)).toBe('other 0');
+    expect(chooseToday([three([wrong(0)])], now)).toMatchObject({ next: undefined, others: 0, backIn: 1 });
+    expect(chooseToday([three([wrong(0)])], now + day, { own: true })).toMatchObject({ next: undefined, due: 0, others: 1, backIn: null });
+  });
+
   it('are left out where only the Player’s own are asked for, even one left after a wrong move', () => {
     const left = at('other 40', [{ at: now - 60_000, first: true, sound: false }], 1200);
     expect(chooseToday([left, ...others], now).next).toBe(left);

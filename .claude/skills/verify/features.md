@@ -102,7 +102,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 
 - The moves to play are in `data/lessons/<id>.json`, under `parts[].mainLine`.
 - The seeded Player is casual, so the beginner Lessons count as known, except three about habits.
-- When the Player plays another move, the Coach isn't told the Lesson's move.
+- When the Player plays another move and has typed something, the Coach isn't told the Lesson's move. With nothing typed, on Best, it gets the Engine's lines and says in one sentence why the move fails; what gives a move away is dropped.
 - With the desktop away the browser's Engine grades the move.
 
 ## Puzzle

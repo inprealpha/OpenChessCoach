@@ -28,6 +28,7 @@
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
+  import { coachInTime } from '../lib/in-play.ts';
   import { isPlain } from '../lib/own-move.ts';
   import { whyTryFails } from '../lib/wrong-try.ts';
   import Icon from '../score/Icon.svelte';
@@ -346,18 +347,13 @@
     await focusBoard();
   }
 
-  /** How long the Player waits for the Coach's sentence before the app says its own. */
-  const COACH_MS = 6000;
-
   /** Has the Coach say why the Player's own move works or fails. What has been read is never replaced. */
   async function askWhy(about: SecondChanceAnswer): Promise<void> {
     coachs = { waiting: false };
     const { move } = about;
-    if (!move || !api.coachReady || api.state !== 'online' || isPlain(about) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
+    if (!move || !api.coachReady || isPlain(about) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
     coachs = { waiting: true };
-    const late = new Promise<undefined>((done) => setTimeout(() => done(undefined), COACH_MS));
-    const asked = api.request('coach.ask', { job: 'second-chance', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci }).catch(() => undefined);
-    const words = (await Promise.race([asked, late]))?.text;
+    const words = await coachInTime({ job: 'second-chance', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci });
     if (answer === about) coachs = { waiting: false, ...(words ? { words } : {}) };
   }
 

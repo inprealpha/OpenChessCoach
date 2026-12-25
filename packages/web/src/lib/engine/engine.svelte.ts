@@ -215,17 +215,22 @@ export async function gradeMove(ply: number, fenBefore: string, uci: string, fen
  * Engine is still being downloaded, so the first move away from home doesn't wait for it (ADR 0007).
  * The desktop grades a position on its own, so a game that has repeated one already waits for the browser.
  * A Review takes no grade from a browser, so the desktop looks at the move meanwhile, after all that
- * anybody waits for: the Review is there when the game ends.
+ * anybody waits for: the Review is there when the game ends. `onDesktop` hears its grade, which is
+ * the one that counts: it looks deeper, and now and then sees a Blunder where the browser saw a Mistake.
  */
-export async function gradeInPlay(ply: number, fenBefore: string, uci: string, fenAfter: string, game: GameSoFar, onFine: () => void): Promise<GradedMove> {
+export async function gradeInPlay(ply: number, fenBefore: string, uci: string, fenAfter: string, game: GameSoFar, onFine: () => void, onDesktop: (g: GradedMove) => void): Promise<GradedMove> {
   const here = gradeMove(ply, fenBefore, uci, fenAfter, game, onFine);
   const positions = [game.startFen, ...game.moves.map((m) => m.fenAfter)].map(positionKey);
   const repeated = positions.some((p, i) => positions.indexOf(p) !== i);
-  if (engineStatus.ready || api.state !== 'online' || repeated) {
-    if (api.state === 'online') void api.request('engine.grade', { fen: fenBefore, uci, ply, ahead: true }).catch(() => undefined);
-    return here;
-  }
-  return Promise.any([here, api.request('engine.grade', { fen: fenBefore, uci, ply }).then((r) => r.move)]);
+  if (api.state !== 'online') return here;
+  const waits = !engineStatus.ready && !repeated;
+  const there = api.request('engine.grade', { fen: fenBefore, uci, ply, ahead: !waits }).then((r) => {
+    if (!repeated) onDesktop(r.move);
+    return r.move;
+  });
+  if (waits) return Promise.any([here, there]);
+  there.catch(() => undefined);
+  return here;
 }
 
 /** A variation can explain the reply even if the move was outside the top

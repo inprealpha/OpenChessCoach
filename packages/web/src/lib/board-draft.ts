@@ -2,6 +2,7 @@
 // and never let a position opened by link overwrite the ordinary Board.
 import type { Side } from '@chess-coach/shared/chess';
 import type { MoveGrade } from '@chess-coach/shared/grader';
+import type { CoachThread } from './coach.svelte.ts';
 
 interface Moves { moves: string[]; cursor: number }
 export interface BoardDraft extends Moves {
@@ -43,7 +44,18 @@ export function keepDraft(draft: BoardDraft): boolean {
   }
 }
 
+interface Conversation { link?: string; thread: CoachThread; tab: string }
+let conversation: Conversation | undefined;
+
+/** The conversation on the Board outlives the screen: the Player can leave while the Coach answers. */
+export function keepConversation(on: Conversation): void {
+  conversation = on;
+}
+
+export const conversationOn = (link?: string): Conversation | undefined => (conversation?.link === link ? conversation : undefined);
+
 export function forgetDrafts(): void {
+  conversation?.thread.reset();
   fallback.clear();
   try {
     sessionStorage.removeItem(key());

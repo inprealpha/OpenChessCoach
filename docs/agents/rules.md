@@ -37,8 +37,8 @@ Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes
 - Every fact in a brief is true on the board and confirmed by an Engine line (0009).
 - A move made in check is explained as the answer to the check. A move that stops guarding a piece names that as the cause (0009).
 - A move or square the Player names is read off the board by code, not by the Coach (0009).
-- While the Player types a Why Question, the Engine already looks at what it needs. App and Coach look three times at most, twice for a Review moment, in a fixed time (0010, 0028).
-- Claude's answer to a Why Question shows sentence by sentence, each once all text so far is checked, and never changes (0028).
+- The Engine looks at a Why Question while the Player types it. App and Coach look three times at most, twice for a Review moment (0010, 0028).
+- Claude's answer to it shows sentence by sentence, each checked first, and never changes (0028).
 - While the Player may still find the better move, the Coach's words never give it away, in any wording. The app's own words take that answer's place (0002, 0012, `docs/research/kept-back-words.md`).
 - The Coach gets a new instruction only when answers are worse without it (0035).
 - Briefs and answers have a size limit. A follow-up keeps the last answer nearly whole (0004).

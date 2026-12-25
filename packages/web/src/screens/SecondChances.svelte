@@ -686,6 +686,8 @@
   .button-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.25rem 0 0.75rem; }
   progress { width: min(100%, 24rem); accent-color: var(--accent); }
   @media (min-width: 821px) {
+    /* Whole above the bar, however long the words are. */
+    .whole { position: sticky; bottom: 0; width: 100%; background: var(--bg); }
     .chances .side.panel > .panel-body { padding-block: 0; }
     .rows { border-top: 1px solid var(--text); margin-top: 0; }
     .words { padding-top: 1.4rem; }

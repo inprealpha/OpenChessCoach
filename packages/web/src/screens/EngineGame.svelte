@@ -1169,7 +1169,7 @@
                  move back above all during play, and once it is over the end-of-game card, whole, also
                  when the finished game is reopened. Steps away from it keep their move in view. -->
             <MoveList
-              strip={narrow.on && !finished && !awaitingChoice && !variation.active}
+              strip={narrow.on && !awaitingChoice && !variation.active}
               followInPanel={away || (finished && (variation.active || line.cursor < line.moves.length))}
               moves={line.moves}
               grades={finished ? game.grades : undefined}
@@ -1314,8 +1314,8 @@
     .head-line span { white-space: nowrap; }
     .turn strong { font-size: 1.6rem; }
     .engine-game .side.panel > .panel-body { padding-inline: 1.25rem; padding-block: 1.25rem; }
-    /* During play the moves scroll under the status, in a box of their own: the newest one shows, and so does whose move it is. */
-    .engine-game .side.panel .panel-body:not(:has(.ended)) > :global(ol.moves:not(.strip)) { flex: 0 1 auto; min-height: 5.25rem; overflow-y: auto; }
+    /* The moves scroll under the status, in a box of their own: the newest one shows, and so does whose move it is or how the game ended. */
+    .engine-game .side.panel .panel-body > :global(ol.moves:not(.strip)) { flex: 0 1 auto; min-height: 5.25rem; overflow-y: auto; }
   }
   .game-status, .game-status > .live { display: flex; flex-direction: column; gap: 0.45rem; }
   .game-status p { margin: 0; }
@@ -1386,7 +1386,10 @@
     /* The end-of-game card whole in the first screen, down to a 390×664 iPhone in Safari, with room
        to spare when a wider font wraps the result and the summary onto two lines each: its lines
        closer together, and on a short phone the board smaller. Tap targets keep their size. */
-    .engine-game:has(.game-status.ended) { --panel-room: 15rem; }
+    .engine-game:has(.game-status.ended) { --panel-room: 15.6rem; }
+    .engine-game .side.panel > .panel-body:has(.ended) { padding-bottom: 0; }
+    .engine-game .panel-body > .card.game-status.ended { padding-bottom: 0; border-bottom: 0; }
+    .engine-game .ended ~ :global(.strip) { flex: none; }
     .game-status.ended, .game-status.ended > .live { gap: 0.35rem; }
     .game-status.ended .end-actions { margin-top: 0.2rem; }
   }

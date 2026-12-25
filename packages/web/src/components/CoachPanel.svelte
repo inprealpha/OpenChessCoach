@@ -110,14 +110,14 @@
     return () => watch.disconnect();
   });
 
-  /** The long entry the log was last scrolled to the start of: left alone after that. */
+  /** The long exchange the log was last scrolled to the start of: left alone after that. */
   let atStart: Element | null = null;
   $effect(() => {
     void thread.entries.length;
     void thread.entries[thread.entries.length - 1]?.text;
-    // The newest entry in view: its end, or its start when it is taller than the log, so a long
-    // answer is read from its first line.
-    // Once at its first line, a long answer stays where the Player scrolls it while it streams.
+    // The newest exchange in view: its end, or its start when it is taller than the log, so a long
+    // answer is read from its first line, under the whole question.
+    // Once there, a long answer stays where the Player scrolls it while it streams.
     const last = [...(log?.querySelectorAll(':scope > .entry') ?? [])].at(-1);
     if (!log || !last) return;
     // Docked on a phone, the newest message stands first.
@@ -127,10 +127,11 @@
       return;
     }
     if (last === atStart) return;
+    const start = last.previousElementSibling?.matches('.entry.from-player') ? last.previousElementSibling : last;
     // With what stands under it: the checked lines, or a wish to keep, never push the answer out of view.
     const end = log.lastElementChild?.getBoundingClientRect().bottom ?? 0;
-    if (end - last.getBoundingClientRect().top > log.clientHeight) {
-      log.scrollTop = last.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
+    if (end - start.getBoundingClientRect().top > log.clientHeight) {
+      log.scrollTop = start.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop;
       atStart = last;
     } else log.scrollTop = log.scrollHeight;
   });

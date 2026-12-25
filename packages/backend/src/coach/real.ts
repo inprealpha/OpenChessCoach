@@ -33,9 +33,9 @@ export const THINK_DEEPER_DEADLINE_MS = 90_000;
  * How much Claude thinks before a reply, the level each was measured at. A Player who asks why waits
  * for the answer, and at low effort it is as good and there sooner (ADR 0028). At the highest level,
  * which the owner may export for their own coding, four of four explanations on Haiku were still
- * unfinished at the deadline.
+ * unfinished at the deadline. During a game the sentence has to be there within seconds.
  */
-const effortFor = (job: CoachJob): string => (job === 'why' ? 'low' : 'medium');
+const effortFor = (job: CoachJob): string => (job === 'why' || job === 'live-coaching' ? 'low' : 'medium');
 
 /** The desktop's Engine as an in-process MCP server with one tool. It reads no files and opens no connections. */
 function engineServer(engine: CoachEngine): McpServerConfig {

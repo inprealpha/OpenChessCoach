@@ -28,9 +28,9 @@ Changing a fact worked. Putting a warning beside a misleading fact did not.
 
 ## Where the app speaks itself
 
-Live Coaching and Hints were Coach calls. The same facts, said by the app, are free, instant and the same without a Coach.
+Hints were Coach calls, and so was Live Coaching. The same facts, said by the app, are free, instant and the same without a Coach.
 
-- **Live Coaching** says what a Blunder allows, and never the better move, because the Player may take the move back and look again. `Show me` and `Carry on` name it. On 40 fresh mistakes the app had 6 faulty texts and the Coach 11.
+- **Live Coaching** says what a Blunder allows, and never the better move, because the Player may take the move back and look again. `Show me` and `Carry on` name it. On Opus the Coach writes the sentence (25 December 2026): on 60 fresh Blunders 3 missed the point, where the app's own words miss 21 to 26 of 60 and Haiku's 26. It reads only the Engine's lines, because with the whole brief it missed 12. While the Player looks for the answer the sentence may take its time. Where they wait, the app speaks after 6 seconds. On other models, and without a Coach, the app says it itself.
 - **A Hint** says what to look at, and never the move or its square. On 40 fresh positions 2 of the app's Hints were faulty, and 21 of the Coach's on 40 earlier ones (`docs/research/hints.md`).
 
 ## What to doubt

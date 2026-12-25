@@ -46,7 +46,7 @@ it('changes the Coach’s instructions only for a Player with wishes, and asks f
   const c = await client(app);
   await c.request('coach.ask', { ...why, question: undefined });
   const plain = app.coach.lastBrief!;
-  expect(systemPromptFor({}) + userPrompt(plain)).not.toMatch(/wish/i);
+  expect(systemPromptFor({ brief: plain }) + userPrompt(plain)).not.toMatch(/wish/i);
   expect(JSON.stringify(replySchema(plain))).not.toContain('wish');
   await c.request('coach.ask', why);
   const typed = app.coach.lastBrief!;

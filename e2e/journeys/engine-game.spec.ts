@@ -142,8 +142,11 @@ test('the desktop looks at each move while the game is played, so the Review has
   await startGame(paired, app.url);
   await moveAndWaitForReply(paired, 'e2e4', 2);
   await moveAndWaitForReply(paired, 'e4d5', 4);
-  const looks = () => sent.filter((m) => m.type === 'engine.grade').map((m) => [m.uci, m.ahead]);
-  await expect.poll(looks).toEqual([['e2e4', true], ['e4d5', true]]);
+  const looks = () => sent.filter((m) => m.type === 'engine.grade');
+  await expect.poll(() => looks().map((m) => m.uci)).toEqual(['e2e4', 'e4d5']);
+  // On a slow machine the first move is graded for the Player there, as the browser's Engine still
+  // loads. It has answered by the second, which nobody waits for.
+  expect(looks()[1]!.ahead).toBe(true);
 });
 
 test('Resign asks first: Keep playing (or Escape) carries on, Yes, resign ends the game', async ({ paired, app }) => {
@@ -1061,7 +1064,6 @@ test.describe('Live Coaching', () => {
     await resign(paired);
     // How long it took isn't known after a reload.
     await expect.poll(() => app.rows('game_looks')).toEqual([expect.objectContaining({ uci: 'f1a6', reply: 'b8a6', reply_good: 1, reply_ms: null, taken_back: 1 })]);
-    expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 
   test('a wrong answer to a Blunder is corrected, and Carry on and Take the move back need no answer', async ({ paired, app }) => {
@@ -1098,7 +1100,6 @@ test.describe('Live Coaching', () => {
     await paired.reload();
     await play(paired, 'f1a6', BOARD);
     await expect(paired.getByLabel('Coach conversation')).toContainText('Ba6 puts the bishop where Black’s knight can take it. White loses a bishop');
-    expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 
   test('a Player who nearly always finds the answer isn’t asked for it in a game', async ({ paired, app }) => {
@@ -1131,7 +1132,7 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByText(/exd5/)).toHaveCount(0);
     await expect(best).toHaveCount(0);
 
-    // The same move again, and this time the Player asks. It still shows after a reload, with no Coach call.
+    // The same move again, and this time the Player asks. It still shows after a reload.
     await play(paired, 'f1a6', BOARD);
     await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
     await coachIdle(paired);
@@ -1145,8 +1146,6 @@ test.describe('Live Coaching', () => {
     }
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await expect(said).toContainText('Move taken back. The better move was exd5.');
-    // The board and the Engine's line showed why both times: the Coach was never asked.
-    expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 
   test('a better move that wins nothing is explained by what it does about the reply', async ({ paired, app }) => {
@@ -1163,13 +1162,73 @@ test.describe('Live Coaching', () => {
     await expect(said).toContainText('Black’s knight can take it');
     await showMe.click();
     await expect(said).toContainText(/The better move was \S+, which guards the pawn on e4\./);
-    expect(await app.rows('coach_calls')).toHaveLength(0);
+  });
+
+  const COACHS = 'The knight on b8 takes your bishop, and you get nothing for it.';
+
+  test('the Coach’s sentence on a Blunder takes the place of the app’s, once the Player has answered', async ({ paired, app }) => {
+    await app.script({ kind: 'reply', reply: { text: COACHS } });
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await play(paired, 'f1a6', BOARD);
+    await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('What does Black play now?');
+    await expect.poll(() => app.rows('coach_calls')).toHaveLength(1);
+    await coachIdle(paired);
+    await expect(paired.getByText(COACHS)).toHaveCount(0);
+    await play(paired, 'b8a6', BOARD);
+    const said = paired.getByLabel('Coach conversation');
+    await expect(said).toContainText(`You found Black’s best answer. ${COACHS}`);
+    await expect(said).not.toContainText('White loses a bishop');
+    // The same move again gets the same words, and no other call.
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    await play(paired, 'f1a6', BOARD);
+    await expect(said).toContainText(COACHS);
+    expect(await app.rows('coach_calls')).toHaveLength(1);
+  });
+
+  test('a Coach’s sentence that gives the better move away is never shown: the app says its own', async ({ paired, app }) => {
+    await app.script({ kind: 'reply', reply: { text: 'Taking the pawn with exd5 was better.' } });
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await play(paired, 'f1a6', BOARD);
+    await expect.poll(() => app.rows('coach_calls')).toHaveLength(1);
+    await paired.getByRole('button', { name: 'Show me' }).click();
+    await expect(paired.getByLabel('Coach conversation')).toContainText('Black’s knight can take it. White loses a bishop');
+    await expect(paired.getByText(/exd5/)).toHaveCount(0);
+  });
+
+  test('a Coach that takes long keeps nobody waiting, and never replaces what the Player has read', async ({ paired, app }) => {
+    const allows = 'Black’s knight can take it. White loses a bishop';
+    let answer = (): void => undefined;
+    const ask = app.coach.ask.bind(app.coach);
+    app.coach.ask = async (...call) => {
+      await new Promise<void>((done) => (answer = done));
+      return ask(...call);
+    };
+    await app.script({ kind: 'reply', reply: { text: COACHS } });
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await blunder(paired);
+    const said = paired.getByLabel('Coach conversation');
+    await expect(said).toContainText(allows);
+    answer();
+    await expect.poll(() => app.rows('coach_calls')).toHaveLength(1);
+    await expect(said).toContainText(allows);
+    await expect(paired.getByText(COACHS)).toHaveCount(0);
+
+    // Where nothing is asked first, the app speaks after six seconds.
+    alwaysFindsIt(app);
+    await paired.reload();
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    await play(paired, 'd1g4', BOARD);
+    await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Take the move back, or carry on?');
+    await expect(said).toContainText('White loses a queen', { timeout: 12_000 });
   });
 
   test('without a Coach a Blunder still stops the game, says what it allows and keeps the better move back', async ({ paired, app }) => {
     await paired.request.post(`${app.url}/__verify/coach/status`, { headers: { authorization: `Bearer ${app.token}` }, data: { unavailable: 'The Coach is off for this test.' } });
     await startGame(paired, app.url);
-    // The game asks the Coach nothing, so it doesn't say that the Coach is away either.
+    // The app has words of its own, so nothing says that the Coach is away.
     await expect(paired.getByRole('region', { name: 'Coach' })).toContainText('The game stops only at a Blunder');
     await expect(paired.getByRole('main')).not.toContainText(/Coach unavailable|The Coach is off/);
     await expect(paired.getByRole('checkbox', { name: 'Live Coaching in this game' })).toBeChecked();
@@ -1217,7 +1276,7 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('button', { name: 'Done' })).toHaveCount(0);
   });
 
-  test('a Blunder that only misses a chance is told what there was to win, with no Coach call and without the move', async ({ paired, app }) => {
+  test('a Blunder that only misses a chance is told what there was to win, without the move', async ({ paired, app }) => {
     // Black has put a knight where White's own can take it.
     await paired.goto(`${app.url}/#/engine-game?side=white&moves=d2d4+g8f6+b1c3+f6e4`);
     await paired.getByRole('button', { name: 'Play on' }).click();
@@ -1229,7 +1288,6 @@ test.describe('Live Coaching', () => {
     // The three answers fit their buttons, on a desktop too.
     await paired.setViewportSize({ width: 1280, height: 800 });
     for (const name of ['Show me', 'Carry on', 'Take the move back']) expect(await paired.getByRole('button', { name }).evaluate((b) => b.scrollWidth - b.clientWidth), name).toBeLessThanOrEqual(0);
-    expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 
   test('Show me still works after a reload, and Carry on names the better move once', async ({ paired, app }) => {
@@ -1245,7 +1303,6 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(4);
     await expect(paired.getByLabel('Coach conversation').getByText(/The better move was exd5/)).toHaveCount(1);
     await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: /Engine’s best|\(best\)/ })).toHaveCount(0);
-    expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 
   for (const [width, height] of [[1280, 800], [390, 844], [390, 664], [320, 568]] as const) {
@@ -1406,7 +1463,6 @@ test.describe('Live Coaching', () => {
     // Long enough for the Engine to have replied if it were going to.
     await paired.waitForTimeout(1500);
     await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(3);
-    expect(await app.rows('coach_calls')).toHaveLength(0);
 
     await paired.getByRole('button', { name: 'Carry on' }).click();
     await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(4);
@@ -1465,7 +1521,6 @@ test.describe('Live Coaching', () => {
     release();
     // The reason goes where it was asked for, above the better move, which stays.
     await expect(conversation).toContainText(/White loses a bishop.*\s+The better move was exd5/);
-    expect(await app.rows('coach_calls')).toHaveLength(0);
   });
 
   for (const live of [true, false]) test(`with Live Coaching ${live ? 'on' : 'off'}, a Mistake goes by unmentioned until the game is over`, async ({ paired, app }) => {

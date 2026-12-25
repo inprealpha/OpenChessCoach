@@ -3,6 +3,7 @@
 // What they say is an ordinary Why Question about that move.
 import type { Page } from '@playwright/test';
 import { moveLabel } from '../../packages/shared/src/chess.ts';
+import { CoachClient } from '../../packages/backend/src/client.ts';
 import { board, coachIdle, expect, fenOf, reviewMade, test } from '../fixtures/app.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
@@ -16,7 +17,8 @@ test('the Ask box starts the Player’s sentence on their own Mistake, and their
   const listed = (name: RegExp) => page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name });
   await page.goto(`${app.url}/#/review/1?view=score`);
   await button(page, 'Start the Review').click();
-  // It opens on the costliest key moment.
+  // It opens on the costliest key moment, and says so there.
+  await expect(page.getByRole('heading', { name: 'Worst moment' })).toBeVisible({ timeout: 90_000 });
   await expect(box(page)).toHaveAttribute('placeholder', 'I played 12. Bg5 because…', { timeout: 90_000 });
   expect(await whyCalls()).toHaveLength(0);
 
@@ -53,6 +55,7 @@ test.describe('on a phone', () => {
     await page.goto(`${app.url}/#/review/1?view=score`);
     await button(page, 'Start the Review').tap();
     await reviewMade(page);
+    await expect(page.getByRole('group', { name: 'Key moments' })).toContainText('Worst');
     await button(page, 'Ask why').tap();
     await expect(page.getByText('Ask about 12. Bg5')).toBeVisible();
     await expect(box(page)).toBeFocused();
@@ -130,5 +133,32 @@ test.describe('with a game where the Player was winning', () => {
     await coachIdle(page);
     const [call] = await app.rows<{ brief: string }>('coach_calls');
     expect(JSON.parse(call!.brief)).toMatchObject({ question: THOUGHT, move: { san: 'Qxh7' } });
+  });
+
+  test('once the right move is found after a wrong one, the Ask box is about the right one', async ({ paired: page, app }) => {
+    const client = await CoachClient.connect(app.url, app.token);
+    await client.request('games.importPgn', { pgn: '1. e4 e5 2. Qh5 Qg5 3. Nf3 Qxh5 0-1', playerSide: 'white' });
+    client.close();
+    await page.goto(`${app.url}/#/second-chances`);
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
+    await tryMove(page, 'h5h7', 'h8h7');
+    await button(page, 'Try again').click();
+    await tryMove(page, 'h5g5');
+    await expect(page.getByText('Qxg5 works.')).toBeVisible();
+    await expect(page.getByText('What was your idea')).toHaveCount(0);
+    await expect(box(page)).toHaveAttribute('placeholder', 'Ask why about 3. Qxg5');
+  });
+
+  test('beside the Player’s own way, the best move is named once', async ({ paired: page, app }) => {
+    const client = await CoachClient.connect(app.url, app.token);
+    await client.request('games.importPgn', { pgn: '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. d4 Nxd4 6. Nxe5 d5 7. exd5 Nxd5 8. Nc3 c6 9. Re1 O-O 10. Nxd5 cxd5 11. Bd3 Qf6 12. Ng4 Bxg4 0-1', playerSide: 'white' });
+    client.close();
+    await page.goto(`${app.url}/#/second-chances`);
+    const at = 'r1b2rk1/pp3ppp/5q2/2bpN3/3n4/3B4/PPP2PPP/R1BQR1K1 w - -';
+    await expect.poll(async () => (await app.rows<{ position: string }>('second_chances')).map((r) => r.position), { timeout: 30_000 }).toContain(at);
+    await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(at)}`);
+    await tryMove(page, 'c1e3', 'f6e5');
+    await expect(page.getByText('Be3 works.')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Second chance' }).locator('.words')).toContainText(/(?<!c3 )c3 threatens cxd4/);
   });
 });

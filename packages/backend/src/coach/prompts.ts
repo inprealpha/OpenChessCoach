@@ -67,6 +67,9 @@ const FOLLOW_UP = `This is a follow-up. Answer the Player's new question directl
 "summary" is the conversation so far, with the move each answer was about, and "move" is the one on the board now. If the Player comes back to an earlier answer, say what it said and which move it was about, even if the brief no longer covers it.
 "My other move" is one they played or named themselves, not one that only you or the brief named.`;
 
+/** A Why Question at a key moment of a Review, under what the Review says about it. */
+const ALREADY_READ = `The Player has just read "shown" about this move. Don't say it again, in other words either. If they only ask why, add the one thing it leaves out, such as what happens next in the line. If it leaves nothing out, say in one short sentence that this is the whole reason.`;
+
 /** The Player said how they want to be taught. */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.
 - If they want something more, such as the plan, add a sentence for it.
@@ -136,6 +139,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
     job,
     otherMove && KEEP_BACK,
     brief.ownGame === false && NOT_THEIR_GAME,
+    brief.job === 'why' && brief.shown && ALREADY_READ,
     brief.wishes && WISHES,
     whoseTurn(brief),
     `Brief:\n${JSON.stringify(brief)}`,

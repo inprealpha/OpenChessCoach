@@ -343,7 +343,7 @@ test.describe('on a phone', () => {
     for (const name of THINGS_TO_DO.slice(1)) {
       await expect(choice(paired, name)).toBeInViewport({ ratio: 1 });
     }
-    for (const description of ['Find the move in a real game.', 'Play the Engine at your level.', '1 game to go over.']) {
+    for (const description of ['Find the move in a real game.', 'Play the Engine at your level.', '1 game so far.']) {
       await expect(menu(paired).getByText(description, { exact: true })).toBeInViewport({ ratio: 1 });
     }
     const importMore = menu(paired).getByRole('link', { name: 'Import more' });

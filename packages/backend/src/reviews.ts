@@ -63,11 +63,14 @@ export { reviewScores } from './review-facts.ts';
 /**
  * A Why Question asked from a Review: the positions either side of the move scored from the
  * desktop's own graded moves, as the Review's bar and key moments score them.
+ * At a key moment also what the Review said about it, for the Coach not to say again.
  * Any other ask, or a move this game's Review didn't grade, comes back unchanged.
  */
 export function withReviewScores(db: Db, gameId: unknown, ask: CoachAsk): CoachAsk {
   if (typeof gameId !== 'number' || !ask.move) return ask;
-  return withReviewFacts(getReview(db, gameId)?.moves ?? [], ask);
+  const review = getReview(db, gameId);
+  const shown = review?.moments.find((m) => m.fenBefore === ask.fen && review.moves[m.ply - 1]?.uci === ask.move?.uci)?.explanation;
+  return withReviewFacts(review?.moves ?? [], shown ? { ...ask, shown } : ask);
 }
 
 export interface ReviewDeps {

@@ -36,7 +36,7 @@
   import { RAN_OUT_WINNING, ranOutWinning } from '@chess-coach/shared/overview';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
-  import { nextMoment, OVERVIEW } from '../lib/coach-parts.ts';
+  import { nextMoment, openingMoment, OVERVIEW } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
   import { heldMovesStore } from '../lib/held-moves.svelte.ts';
   import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
@@ -101,6 +101,8 @@
   const through = $derived(!current && win ? win.ply - 1 : undefined);
   const moment = $derived(review.moments.find((m) => m.ply === current));
   const ownMoments = $derived(reviewingOwnSide ? review.moments.map((m) => m.ply).filter((ply) => review.moves[ply - 1]?.side === side) : []);
+  /** The Review opens on it, wherever it stands in the count. */
+  const worst = $derived(review.moments.length > 1 && moment?.ply === openingMoment(review)?.ply);
   const index = $derived(review.moments.findIndex((m) => m.ply === current));
   const prev = $derived(review.moments.findLast((m) => m.ply < current));
   const next = $derived(nextMoment(review.moments, current, opened) ?? (current ? undefined : review.moments[0]));
@@ -752,7 +754,7 @@
         <div class="moments" role="group" aria-label="Key moments">
           {@render walk('prev')}
           <span>
-            {index >= 0 ? 'Moment' : 'Moments'}
+            {worst ? 'Worst' : index >= 0 ? 'Moment' : 'Moments'}
             <b>{index >= 0 ? `${index + 1} / ${review.moments.length}` : review.moments.length}</b>
           </span>
           {@render walk('next')}
@@ -867,7 +869,7 @@
     <div class="commentary" class:desktop={!phone}>
       {#if !phone}
         <header class="subject">
-          <h2>{own ? trialTitle : waiting ? 'Review' : summarising ? 'Game summary' : moment ? 'Key moment' : 'Move review'}</h2>
+          <h2>{own ? trialTitle : waiting ? 'Review' : summarising ? 'Game summary' : worst ? 'Worst moment' : moment ? 'Key moment' : 'Move review'}</h2>
           {#if own && path.moves[0]}
             <span>from move {moveNumberOf(path.moves[0].fenBefore)}</span>
           {:else if !own}

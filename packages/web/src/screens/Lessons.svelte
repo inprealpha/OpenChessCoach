@@ -119,9 +119,10 @@
           {#each g.items as l (l.id)}
             {@const st = status(l)}
             <li>
-              <a class="item" id={`lesson-${l.id}`} href={`#/lesson/${l.id}`} onclick={rememberCard} aria-label={`${l.name}: ${st}`} aria-describedby={l.goal ? `goal-${l.id}` : undefined}>
+              <a class="item" id={`lesson-${l.id}`} href={`#/lesson/${l.id}`} onclick={rememberCard} aria-label={`${l.name}: ${st}`} aria-describedby={l.goal && l.id !== suggestion?.lesson.id ? `goal-${l.id}` : undefined}>
                 <strong>{l.name}</strong>
-                {#if l.goal}<span class="goal" id={`goal-${l.id}`}>{l.goal}</span>{/if}
+                <!-- The next Lesson's goal stands at the top already. -->
+                {#if l.goal && l.id !== suggestion?.lesson.id}<span class="goal" id={`goal-${l.id}`}>{l.goal}</span>{/if}
                 <span class="foot">
                   <span class="muted small about">{about(l)}</span>
                   {#if l.kind === 'opening'}<span class="muted small side" aria-hidden="true">{SIDE_NAMES[l.side]}</span>{/if}

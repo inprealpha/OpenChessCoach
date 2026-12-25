@@ -31,7 +31,7 @@ import { parseArgs } from 'node:util';
 import { legalMoves, playSan, playUci, sanLine, sansIn } from '@chess-coach/shared/chess';
 import { allowedMoves, answeredMoves, guardReply } from '@chess-coach/shared/coach/guard';
 import { answerMoves, type EngineAnswer, type EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
-import { MAX_WORDS, threatFen, type Brief } from '@chess-coach/shared/coach/brief';
+import { threatFen, type Brief } from '@chess-coach/shared/coach/brief';
 import type { CoachRequest, CoachRawReply, CoachReply } from '@chess-coach/shared/coach/types';
 import type { LessonData, LessonPart } from '@chess-coach/shared/content/lessons';
 import { COACH_PROVIDERS, type CoachJob, type CoachProvider } from '@chess-coach/shared/protocol';
@@ -43,6 +43,8 @@ const STATUS_CONTEXT = 'real Coach';
 /** The model every call in the check uses: Claude Code resolves the alias to the latest Haiku. */
 export const CHECK_MODEL = 'haiku';
 const SLACK = 1.25;
+/** The most words for each job: what its instructions ask for, and room for a hard position. */
+const MAX_WORDS: Record<CoachJob, number> = { 'review-overview': 90, 'review-moment': 60, why: 80, 'lesson-turn': 90, 'live-coaching': 25, 'second-chance': 25 };
 /**
  * Avoided terms that mean the Coach stepped out of its role: a refusal, or talk about itself as an
  * AI or about "the user". That is a structural failure, not a wording slip, so these fail the check.
@@ -119,8 +121,9 @@ export function checkCall(record: CoachCallRecord, reply: CoachReply, terms: rea
   }
 
   const words = reply.text.split(/\s+/).filter(Boolean).length;
-  if (words > brief.maxWords * SLACK) problems.push(`${words} words, over the ${brief.maxWords}-word budget by more than ${Math.round((SLACK - 1) * 100)}%`);
-  else if (words > brief.maxWords) warnings.push(`${words} words, over the ${brief.maxWords}-word budget`);
+  const maxWords = MAX_WORDS[record.job];
+  if (words > maxWords * SLACK) problems.push(`${words} words, over the ${maxWords}-word budget by more than ${Math.round((SLACK - 1) * 100)}%`);
+  else if (words > maxWords) warnings.push(`${words} words, over the ${maxWords}-word budget`);
   if (!reply.text.trim()) problems.push('the reply is empty');
 
   const lower = reply.text.toLowerCase();
@@ -129,7 +132,7 @@ export function checkCall(record: CoachCallRecord, reply: CoachReply, terms: rea
     if (ROLE_BREAK_TERMS.includes(term)) problems.push(`the text uses "${term}", so the Coach broke role`);
     else warnings.push(`the text uses "${term}", which CONTEXT.md says to avoid`);
   }
-  return { job: record.job, words, maxWords: brief.maxWords, problems, warnings };
+  return { job: record.job, words, maxWords, problems, warnings };
 }
 
 /** Wraps a Coach, runs every call on one model and keeps every brief and raw reply. */
@@ -243,7 +246,7 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
       recentMoves: ['e4', 'e5', 'Nf3', 'Nc6'],
       playerSide: 'white',
       moveUci: uciOf(ITALIAN_BEFORE_BC4, 'Bc4'),
-      lesson: { lessonId: lesson.id, opening: lesson.name, notes: node?.notes?.text ?? '', popularity: (node?.popular.casual ?? []).map((p) => ({ san: p.san, percent: p.percent })) },
+      lesson: { opening: lesson.name, notes: node?.notes?.text ?? '' },
       lessonFocus: focusOf(lesson, lesson.parts[0]),
     }),
   });
@@ -258,7 +261,7 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
     recentMoves: fork.recentMoves,
     playerSide: fork.part.side,
     moveUci: fork.node.main,
-    lesson: { lessonId: forks.id, opening: forks.name, notes: fork.node.notes?.text ?? '', popularity: [], isLessonMove: true },
+    lesson: { opening: forks.name, notes: fork.node.notes?.text ?? '', isLessonMove: true },
     lessonFocus: focusOf(forks, fork.part),
   };
   out.push({ job: 'lesson-turn', reply: await client.request('coach.ask', forkTurn) });

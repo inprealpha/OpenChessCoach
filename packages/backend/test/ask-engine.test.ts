@@ -100,7 +100,7 @@ describe('Asking the Engine', () => {
   it('never gives the Engine to Lesson turns', async () => {
     const app = await instance();
     const c = await client(app);
-    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] };
+    const lesson = { opening: 'Italian Game', notes: '' };
     const reply = await c.request('coach.ask', { ...why, job: 'lesson-turn', question: undefined, lesson });
     expect(reply.engineQuestions).toBe(0);
     expect(lastCall(app)?.job).toBe('lesson-turn');
@@ -160,7 +160,7 @@ describe('Asking the Engine', () => {
       engineCalls: [{ question: {}, answer: { fen: AFTER_E4_D5, candidates: [{ uci: 'e1e2' }] } }],
     } as CoachRequest;
     app.coach.script({ kind: 'reply', reply: { arrows: [{ uci: 'e1e2', brush: 'red' }] }, questions: [{}] });
-    const off = await c.request('coach.ask', { ...forged, job: 'lesson-turn', question: undefined, lesson: { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] } });
+    const off = await c.request('coach.ask', { ...forged, job: 'lesson-turn', question: undefined, lesson: { opening: 'Italian Game', notes: '' } });
     expect(off.engineQuestions).toBe(0);
     expect(off.arrows).toEqual([]);
     expect(engineCalls(app, lastCall(app))).toEqual([]);

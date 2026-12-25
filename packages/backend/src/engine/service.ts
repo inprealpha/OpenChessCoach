@@ -57,27 +57,19 @@ const plainText = (text: string): string => text.replace(/\p{Cc}/gu, ' ').toWell
 
 /** A client's Lesson context, checked field by field so a malformed one is refused rather than breaking the brief. */
 function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
-  const isEntry = (p: unknown) => isRecord(p) && typeof p.san === 'string' && typeof p.percent === 'number' && Number.isFinite(p.percent);
   if (
     !isRecord(value) ||
-    typeof value.lessonId !== 'string' ||
     typeof value.opening !== 'string' ||
     typeof value.notes !== 'string' ||
     (value.isLessonMove !== undefined && typeof value.isLessonMove !== 'boolean') ||
     (value.shown !== undefined && typeof value.shown !== 'string') ||
-    (value.answer !== undefined && typeof value.answer !== 'string') ||
-    !Array.isArray(value.popularity) ||
-    !value.popularity.every(isEntry)
+    (value.answer !== undefined && typeof value.answer !== 'string')
   ) {
     throw new AppError('bad-request', 'The Lesson context is not valid.');
   }
-  // A share of games is 0 to 100.
-  const popularity = (value.popularity as { san: string; percent: number }[]).map(({ san, percent }) => ({ san: plainText(san), percent: Math.min(100, Math.max(0, percent)) }));
   return {
-    lessonId: value.lessonId,
     opening: plainText(value.opening),
     notes: plainText(value.notes),
-    popularity,
     // Whether the move is the Lesson's: when it isn't, the brief keeps the answer back.
     ...(typeof value.isLessonMove === 'boolean' ? { isLessonMove: value.isLessonMove } : {}),
     ...(typeof value.shown === 'string' ? { shown: plainText(value.shown) } : {}),

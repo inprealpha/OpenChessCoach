@@ -18,7 +18,7 @@ function ask(fen: string, move: string, reply: string, better: string): CoachAsk
     move: { uci: move, san: played.san, grade: 'Blunder', playedScore: { cp: -400 } },
     candidates: [{ uci: move, san: played.san, score: { cp: -400 }, pv: [move, reply] }],
     replies: [{ uci: reply, san: next.san, score: { cp: 400 }, pv: [reply] }] as unknown as NonNullable<CoachAsk['replies']>,
-    lesson: { lessonId: 'x', opening: 'A Lesson', notes: '', popularity: [], isLessonMove: false, answer: better },
+    lesson: { opening: 'A Lesson', notes: '', isLessonMove: false, answer: better },
   };
 }
 const said = (a: CoachAsk, text: string) => guardReply(buildBrief({ ask: a, profile }), { text, arrows: [], highlights: [] }, [], keptBack(a));

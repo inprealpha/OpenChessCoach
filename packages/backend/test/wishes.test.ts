@@ -34,7 +34,7 @@ it('tells the Coach the wishes in Reviews and Why Questions, and in nothing else
   const c = await client(app);
   await c.request('settings.update', { wishes: ['show me the plan too'] });
   await c.request('coach.ask', why);
-  await c.request('coach.ask', { ...why, job: 'lesson-turn', question: undefined, lesson: { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] } });
+  await c.request('coach.ask', { ...why, job: 'lesson-turn', question: undefined, lesson: { opening: 'Italian Game', notes: '' } });
   await reviewed(c, 1);
   const { briefs } = app.coach;
   expect([...new Set(briefs.map((b) => b.job))].sort()).toEqual(['lesson-turn', 'review-moment', 'review-overview', 'why']);

@@ -15,15 +15,6 @@ import { WISH_JOBS } from './wishes.ts';
 /** Hard ceiling on the serialised brief, in characters. */
 export const BRIEF_BUDGET = 3500;
 
-export const MAX_WORDS: Record<CoachJob, number> = {
-  'review-overview': 90,
-  'review-moment': 110,
-  why: 150,
-  'lesson-turn': 130,
-  'live-coaching': 25,
-  'second-chance': 25,
-};
-
 const MAX_CANDIDATES = 5;
 const MAX_REPLIES = 3;
 const LINE_PLIES = 5;
@@ -99,11 +90,11 @@ export interface Brief {
   /**
    * A Lesson turn's context. `isLessonMove: false` marks a move that isn't the one the Lesson
    * teaches, while the Player may try again: the brief then keeps back the Lesson's move and the
-   * Engine's best move (no candidates, no notes, only the move's own popularity, and nothing of the
+   * Engine's best move (no candidates, no notes, and nothing of the
    * Engine's lines past the replies: no line after a reply or the threat, and a result with no
    * moves), so the Coach explains the move played and what it allows without giving the answer away.
    */
-  lesson?: { opening: string; notes: string; popularity: string; isLessonMove?: false };
+  lesson?: { opening: string; notes: string; isLessonMove?: false };
   /**
    * During a Lesson, on every Coach call: the Lesson, its learning goal and the current part's key
    * idea, so the Coach stays on the Lesson's point. The Lesson's aim, never an Engine fact.
@@ -125,7 +116,6 @@ export interface Brief {
    */
   board?: string[];
   summary?: string;
-  maxWords: number;
   /**
    * A Review's overview: the whole game rather than one position, so `fen` is the final position
    * and there are no candidates. Every move in it was graded by the desktop's Engine; `move` is
@@ -194,16 +184,15 @@ export interface BriefInput {
 /**
  * The ask for a Lesson turn on a move that isn't the Lesson's, while the Player may try again. What
  * could give the answer away leaves the ask here, before anything is written, so the brief can't say it:
- * the Engine's moves, the Lesson's note and key idea, the other moves' popularity and all replies but
+ * the Engine's moves, the Lesson's note and key idea, and all replies but
  * the best. What stays of the Engine's best move never says which move it is.
  */
 function withoutTheAnswer(ask: CoachAsk, lesson: NonNullable<CoachAsk['lesson']>) {
-  const played = ask.move && playUci(ask.fen, ask.move.uci)?.san;
   const known: CoachAsk = {
     ...ask,
     candidates: [],
     ...(ask.replies ? { replies: ask.replies.slice(0, 1) } : {}),
-    lesson: { ...lesson, notes: '', popularity: lesson.popularity.filter((p) => p.san === played) },
+    lesson: { ...lesson, notes: '' },
     ...(ask.lessonFocus ? { lessonFocus: { ...ask.lessonFocus, keyIdea: '' } } : {}),
   };
   return { ask: known, gradeAgainst: ask.candidates[0], missed: missedBy(ask) };
@@ -248,7 +237,6 @@ export function buildBrief({ ask: full, profile, summary, wishes }: BriefInput):
     fen: ask.fen,
     ...movesPlayed(ask),
     candidates,
-    maxWords: MAX_WORDS[ask.job],
   };
   const showChances = !ask.hideWinningChances && (ask.job === 'why' || ask.job === 'review-moment');
   let after: PositionScore | undefined;
@@ -297,11 +285,6 @@ export function buildBrief({ ask: full, profile, summary, wishes }: BriefInput):
     brief.lesson = {
       opening: clip(ask.lesson.opening, MAX_LESSON_NAME),
       notes: clip(ask.lesson.notes, MAX_NOTES),
-      popularity: ask.lesson.popularity
-        .slice(0, 5)
-        // A move in SAN is at most 7 characters (exd8=Q+); a longer name from the client is clipped.
-        .map((p) => `${clip(p.san, 8)} ${Math.round(p.percent)}%`)
-        .join(', '),
       ...(kept ? { isLessonMove: false as const } : {}),
     };
     // The Lesson's own note is what the screen shows after its move.

@@ -29,7 +29,6 @@ const brief: Brief = {
     { san: 'Nc3', uci: 'b1c3', evaluation: '+0.10', grade: 'Inaccuracy', line: 'dxe4 Nxe4' },
   ],
   replies: [{ san: 'dxe4', uci: 'd5e4', evaluation: '+1.20', grade: 'Best', line: 'Ng5' }],
-  maxWords: 40,
 };
 const raw: CoachRawReply = { text: '', arrows: [], highlights: [] };
 const good: CoachReply = {
@@ -69,7 +68,6 @@ describe('the real-Coach check', () => {
       move: undefined,
       replies: undefined,
       candidates: [],
-      maxWords: 90,
       game: {
         opening: 'Italian Game',
         result: '0-1',
@@ -91,8 +89,8 @@ describe('the real-Coach check', () => {
 
   it('warns just over the length budget and fails well over it', () => {
     const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ');
-    expect(check({ text: words(45) })).toMatchObject({ problems: [], warnings: ['45 words, over the 40-word budget'] });
-    expect(check({ text: words(60) }).problems).toEqual(['60 words, over the 40-word budget by more than 25%']);
+    expect(check({ text: words(85) })).toMatchObject({ problems: [], warnings: ['85 words, over the 80-word budget'] });
+    expect(check({ text: words(101) }).problems).toEqual(['101 words, over the 80-word budget by more than 25%']);
   });
 
   it('warns on a term CONTEXT.md says to avoid, and still fails a move the Engine never suggested beside it', () => {
@@ -134,7 +132,7 @@ describe('the real-Coach check', () => {
 
   it('fails a reply that gives away the Lesson’s move the brief keeps back, in its text or arrows', () => {
     // 2. Nf3 was not the Lesson's move, 2. exd5 was: the brief keeps exd5 back.
-    const keptBack: Partial<Brief> = { job: 'lesson-turn', candidates: [], lesson: { opening: 'Scandinavian', notes: '', popularity: '', isLessonMove: false } };
+    const keptBack: Partial<Brief> = { job: 'lesson-turn', candidates: [], lesson: { opening: 'Scandinavian', notes: '', isLessonMove: false } };
     const hidden = [{ uci: 'e4d5', san: 'exd5' }];
     const reply = (r: Partial<CoachReply>) => checkCall({ job: 'lesson-turn', brief: { ...brief, ...keptBack }, raw }, { ...good, arrows: [], ...r }, terms, hidden);
     expect(reply({ text: 'Nf3 leaves the e4 pawn hanging: dxe4 takes it. Try another move.' }).problems).toEqual([]);

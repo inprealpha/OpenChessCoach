@@ -255,10 +255,12 @@ describe('Asking the Engine', () => {
     const brief = await why(first);
     expect(brief.shown).toBe(explanation);
     expect(userPrompt(brief)).toContain('has just read "shown"');
+    expect(userPrompt(brief)).not.toContain('end with the better move');
     // Nothing is written about this one yet.
     const unread = await why(other);
     expect(unread.shown).toBeUndefined();
     expect(userPrompt(unread)).not.toContain('"shown"');
+    expect(userPrompt(unread)).toContain('end with the better move');
   });
 
   it('tells the Player while the Coach asks the Engine, and stops the searches once the Coach is done', async () => {

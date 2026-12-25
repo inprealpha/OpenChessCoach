@@ -194,6 +194,17 @@ describe('other people’s positions', () => {
     expect(sitting(others, { more: true }).kinds).toBe(Array(12).fill('other').join(' '));
   });
 
+  it('are counted for the menu: as many as fill the ten minutes after the Player’s own', () => {
+    const left = (all: ReturnType<typeof at>[]) => chooseToday(all, now, { own: true }).others;
+    expect(left(others)).toBe(8);
+    expect(left([...fresh.slice(0, 2), ...others])).toBe(6);
+    expect(left([...fresh, ...back, ...others])).toBe(0);
+    expect(left(others.slice(0, 3))).toBe(3);
+    // One left after a wrong move is still to be put right.
+    expect(left([at('other 40', [{ at: now - 60_000, first: true, sound: false }], 1200), ...others])).toBe(8);
+    expect(left(sitting(others, {}, 8).known)).toBe(0);
+  });
+
   it('are asked once, and change no count but what today came to', () => {
     const { known } = sitting(others);
     const later = chooseToday(known, now + day);

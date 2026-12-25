@@ -959,22 +959,28 @@ test.describe('a Review being made', () => {
     expect(await app.rows('reviews')).toHaveLength(1);
   });
 
-  test('an answer the Player asked for meanwhile stays when the Review is there', async ({ paired: page, app }) => {
-    const engine = engineGate(app);
-    engine.hold();
-    await page.goto(`${app.url}/#/review/1`);
-    await page.getByRole('button', { name: 'Start the Review' }).click();
-    const last = await fenOf(page);
-    const box = page.getByLabel('Your Why Question');
-    await box.fill('why did it end here?');
-    engine.release();
-    await reviewReady(page);
-    // The words half typed are still about the move on the board, and the key moments are one press away.
-    await expect(box).toHaveValue('why did it end here?');
-    expect(await fenOf(page)).toBe(last);
-    await page.getByRole('button', { name: 'Next moment' }).click();
-    await expect(page.getByRole('heading', { name: /moment$/ })).toBeVisible();
-  });
+  for (const asked of [true, false]) {
+    test(`${asked ? 'a question asked' : 'words half typed'} meanwhile stays on its move when the Review is there`, async ({ paired: page, app }) => {
+      const engine = engineGate(app);
+      engine.hold();
+      await page.goto(`${app.url}/#/review/1`);
+      await page.getByRole('button', { name: 'Start the Review' }).click();
+      const last = await fenOf(page);
+      const box = page.getByLabel('Your Why Question');
+      await box.fill('why did it end here?');
+      if (asked) await box.press('Enter');
+      const words = page.getByLabel('Coach conversation').getByText('why did it end here?');
+      if (asked) await expect(words).toBeVisible();
+      engine.release();
+      await reviewReady(page);
+      // The key moments are one press away.
+      if (asked) await expect(words).toBeVisible();
+      else await expect(box).toHaveValue('why did it end here?');
+      expect(await fenOf(page)).toBe(last);
+      await page.getByRole('button', { name: 'Next moment' }).click();
+      await expect(page.getByRole('heading', { name: /moment$/ })).toBeVisible();
+    });
+  }
 });
 
 test('a double click on "Start the Review" starts one Review and shows no error', async ({ page, app }) => {

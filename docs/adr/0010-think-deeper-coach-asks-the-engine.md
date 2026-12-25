@@ -9,8 +9,11 @@ This began as "Think deeper", a switch in Settings. A Player couldn't weigh it, 
 ## Who gets it
 
 - **A Why Question**, on every model.
-- **A key moment of a Review**, on every model but Haiku. There it made answers fuller and added false claims: 9 without it and 14 with it, over 25 positions. The Coach asks only when the brief doesn't show the main reason.
-- **Never a Lesson turn**, which is judged against the Lesson's own notes.
+- **A key moment of a Review**, on every model since 25 December 2026.
+- **Not a Lesson turn.** The Coach explained a little better with it, but it looked past the reply and then told the Player their own next move: 11 times in 120 answers on Opus, 7 without it.
+- **Not the sentence when a game stops at a Blunder.** Free to ask there, Opus did so once in 45.
+
+It is an offer, never an order: "Whether you use it is up to you".
 
 ## What it may do
 
@@ -28,3 +31,19 @@ Two things came out of that:
 
 - **The line's last move gets its own facts.** Without them the Coach described it from the facts of the moves after it, and its false claims doubled.
 - **A brief always looks complete to Haiku.** Told to ask only when it falls short, it never asked. So it was told to ask at least once, until the app itself looked first (ADR 0028).
+
+### Which words make the Coach use it well
+
+25 December 2026, Opus 5.6 and Haiku 5.5. Four ways to offer the tool were compared with none on 48 old key moments, and the best two with the old words on 96 new key moments and 60 new questions. A reader that didn't know the version marked the answers.
+
+| Opus, new mistakes | "Only when you can't answer without it" (before) | **"It is up to you"** | "Check what the brief doesn't show" |
+| --- | --- | --- | --- |
+| Asks, of 96 key moments | 19 | **32** | 50 |
+| Misses the point or flagged false, of 156 | 30 | **27** | 33 |
+| Really false, read by hand, of 156 | 7 | **8** | 11 |
+| Cents for a key moment | 3.1 | **3.3** | 3.6 |
+
+- **Pushing doesn't help.** The third wording was the best on the old mistakes and the worst on the new ones. 27, 30 and 33 may all be chance: the open words went in because the Coach should be free to look, and they cost nothing.
+- **At a question the Coach seldom asks**, 4 to 9 times in 60, since the app has looked already.
+- **Haiku hardly ever asks**: 6 times in 372 answers under the open words and the pushier ones. So it may now ask at key moments too, and its answers there are as good and as bad as before.
+- **The app looking first at key moments too** was tried and brought nothing on Opus: 18 of 96 missed the point, 13 without.

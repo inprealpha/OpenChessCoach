@@ -78,6 +78,8 @@ const NOT_THEIR_GAME = `The Player didn't play this game. Call the sides White a
 
 const OTHERS_MOVES = `The Player was shown this position, and plays on from it. Other people played the game before: "othersMoves" are theirs. Say "White" and "Black" about those moves, never "you". "recentMoves" are what the Player has tried since.`;
 
+const JUDGED_MOVE = `The app showed the Player "move" and asked whether it loses something. "judged" is what they answered. They didn't play it, so say what it would do. If their answer was wrong, that answer is their mistake, not the move.`;
+
 const FOLLOW_UP = `This is a follow-up. Answer the Player's new question directly. One or two short sentences are enough unless they want more. Don't repeat what you already said: if they still don't see it, or ask "then what?", say what happens next or give the reason another way.
 "summary" is the conversation so far, with the move each answer was about, and "move" is the one on the board now. If the Player comes back to an earlier answer, say what it said and which move it was about, even if the brief no longer covers it.
 "My other move" is one they played or named themselves, not one that only you or the brief named.`;
@@ -159,6 +161,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
     otherMove && KEEP_BACK,
     brief.ownGame === false && NOT_THEIR_GAME,
     brief.othersMoves !== undefined && OTHERS_MOVES,
+    brief.judged && JUDGED_MOVE,
     brief.job === 'why' && brief.shown && ALREADY_READ,
     brief.wishes && WISHES,
     whoseTurn(brief),

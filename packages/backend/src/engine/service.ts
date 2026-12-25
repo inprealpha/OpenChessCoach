@@ -5,7 +5,7 @@ import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type Grad
 import { INITIAL_FEN, isValidFen, playLine, playUci, recordedGameStatus, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
 import { questionMove } from '@chess-coach/shared/coach/engine-tool';
 import { movesInWords } from '@chess-coach/shared/coach/players-words';
-import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
+import { JUDGED, type CoachAsk, type CoachRequest } from '@chess-coach/shared/coach/types';
 import { EngineCancelled, MOST_NODES, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
 import { saidInPlay } from '@chess-coach/shared/protocol';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
@@ -234,6 +234,7 @@ export class EngineService {
       recentMoves: Array.isArray(req.recentMoves) ? req.recentMoves.filter((m) => typeof m === 'string') : [],
       candidates: [],
       ...(Number.isInteger(req.othersMoves) && req.othersMoves! > 0 ? { othersMoves: req.othersMoves } : {}),
+      ...(req.judged && JUDGED.includes(req.judged) ? { judged: req.judged } : {}),
       ...(req.threadId ? { threadId: req.threadId } : {}),
       ...(req.playerSide === 'white' || req.playerSide === 'black' ? { playerSide: req.playerSide } : {}),
       ...(question ? { question } : {}),

@@ -1,11 +1,14 @@
 // Other people's positions in Second chances: new boards to look for danger on, near the
-// Player's level, half with a trap and half without. They come graded by the desktop's Engine
-// (data-prep/new-positions.ts), never count as the Player's mistakes, and are asked once.
+// Player's level, half with a trap and half without. A Player below COMPARES_BELOW gets
+// those with three moves to judge, and nothing else. They come graded by the desktop's Engine
+// (data-prep/new-positions.ts, data-prep/three-moves.ts), and never count as the Player's mistakes.
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import type { KnownMistake } from '@chess-coach/shared/chance-answer';
 import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import type { Analysis, Score } from '@chess-coach/shared/engine';
 import { isBadGrade } from '@chess-coach/shared/grader';
+import type { AnsweredMove } from '@chess-coach/shared/protocol';
+import { COMPARES_BELOW } from '@chess-coach/shared/second-chance';
 
 /** An Engine line as the file keeps it: its moves, and centipawns or "#3". */
 type Line = [string, number | string];
@@ -20,6 +23,8 @@ export interface NewPosition {
   best: Line[];
   /** The Mistake or Blunder those players make there most often, how many of them go wrong at all, and the Engine's line after it. */
   trap?: { uci: string; danger: number; after: Line };
+  /** Three moves those players think of, each with the Engine's line after it. None, two or all of them may lose something. */
+  three?: { uci: string; after: Line }[];
 }
 
 export interface OtherPosition {
@@ -28,23 +33,27 @@ export interface OtherPosition {
   moves: string[];
   /** The best move stands for the game's: nobody in particular went wrong here. */
   known: KnownMistake;
+  three?: AnsweredMove[];
 }
 
 const scoreOf = (kept: number | string): Score => (typeof kept === 'number' ? { cp: kept } : { mate: Number(kept.slice(1)) });
 const analysis = (fen: string, lines: readonly Line[]): Analysis => ({ fen, depth: 0, lines: lines.flatMap(([pv, score]) => (pv ? [{ pv: pv.split(' '), score: scoreOf(score), depth: 0 }] : [])) });
 
 /** Undefined when the app's grades have changed since and the trap is none any more. */
-function read({ level, position, game, best, trap }: NewPosition): OtherPosition | undefined {
+function read({ level, position, game, best, trap, three }: NewPosition): OtherPosition | undefined {
   const moves = game.split(' ');
   const fen = playLine(INITIAL_FEN, moves).at(-1)!.fenAfter;
   const before = analysis(fen, best);
   const ply = moves.length + 1;
   const [first] = before.lines;
   const known: KnownMistake = { ...gradeFromAnalyses(ply, first!.pv[0]!, before, undefined), replies: first!.pv.slice(1), level };
-  if (!trap) return { position, level, moves, known };
-  const wrong = gradeFromAnalyses(ply, trap.uci, before, analysis(playLine(fen, [trap.uci])[0]!.fenAfter, [trap.after]));
-  if (!isBadGrade(wrong.grade)) return undefined;
-  return { position, level, moves, known: { ...known, held: { danger: trap.danger, trap: { move: { ...wrong, candidates: [] }, replies: trap.after[0].split(' ').filter(Boolean) } } } };
+  const graded = ({ uci, after }: { uci: string; after: Line }): AnsweredMove =>
+    ({ move: { ...gradeFromAnalyses(ply, uci, before, analysis(playLine(fen, [uci])[0]!.fenAfter, [after])), candidates: [] }, replies: after[0].split(' ').filter(Boolean) });
+  const other = { position, level, moves, known, ...(three ? { three: three.map(graded) } : {}) };
+  if (!trap) return other;
+  const wrong = graded(trap);
+  if (!isBadGrade(wrong.move.grade)) return undefined;
+  return { ...other, known: { ...known, held: { danger: trap.danger, trap: wrong } } };
 }
 
 /** All there are. Each is read when it is first asked for: a Player meets a few a day. */
@@ -60,7 +69,7 @@ export class NewPositions {
   near(rating: number, count: number, skip: (position: string) => boolean): OtherPosition[] {
     const out: OtherPosition[] = [];
     const far = (p: NewPosition) => Math.abs(p.level - rating);
-    for (const p of [...this.list].sort((a, b) => far(a) - far(b) || a.level - b.level)) {
+    for (const p of this.list.filter((p) => rating >= COMPARES_BELOW || p.three).sort((a, b) => far(a) - far(b) || a.level - b.level)) {
       if (out.length >= count) break;
       const other = skip(p.position) ? undefined : this.open(p);
       if (other) out.push(other);

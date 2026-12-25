@@ -9,8 +9,8 @@ import { isBadGrade, isSoundGrade, negateScore } from '@chess-coach/shared/grade
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
-import type { GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, DANGER, ENOUGH, freshFor, isSameTry, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
+import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, ENOUGH, freshFor, isFirst, isSameTry, judgedTry, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -133,24 +133,31 @@ function entries(db: Db, games: ReadonlySet<number>): Entry[] {
   }));
 }
 
-/** One of other people's positions, asked once. */
+/** One of other people's positions. */
 interface Other extends Waiting {
   level: number;
   from: OtherPosition;
+  /** What a Player below COMPARES_BELOW is asked there. */
+  three?: AnsweredMove[] | undefined;
   tries: LoggedTry[];
 }
 
-/** Other people's positions: those tried today, and the next `count` near the Player's rating. */
+/** Other people's positions: those tried today or coming back, and the next `count` near the Player's rating. */
 function others(app: AppContext, count: number): Other[] {
   const { db, clock, newPositions } = app;
   const start = practiceDay(clock.now().getTime());
   const tries = triesOf(db, 'level IS NOT NULL');
   // One the Player had in a game of their own is theirs.
   const own = new Set(all<{ position: string }>(db, 'SELECT DISTINCT position FROM second_chances').map((r) => r.position));
-  const today = [...tries].flatMap(([position, t]) => (t.at(-1)!.at >= start ? newPositions.get(position) ?? [] : []));
-  const next = newPositions.near(knownPlayerMaiaRating(db) ?? RATING_FOR_LEVEL[getProfile(db).level], count, (p) => tries.has(p) || own.has(p));
-  return [...today, ...next].map((from) => ({
-    position: from.position, from, level: from.level, tries: tries.get(from.position) ?? [], game: 0, ply: from.moves.length + 1, times: 0, worth: 0, inReach: true,
+  const rating = knownPlayerMaiaRating(db) ?? RATING_FOR_LEVEL[getProfile(db).level];
+  const threeOf = (p: OtherPosition | undefined) => (rating < COMPARES_BELOW ? p?.three : undefined);
+  const started = [...tries].flatMap(([position, t]) => {
+    const p = newPositions.get(position);
+    return p && (t.at(-1)!.at >= start || (threeOf(p) && !schedule(t, true).done)) ? p : [];
+  });
+  const next = newPositions.near(rating, count, (p) => tries.has(p) || own.has(p));
+  return [...started, ...next].map((from) => ({
+    position: from.position, from, three: threeOf(from), level: from.level, tries: tries.get(from.position) ?? [], game: 0, ply: from.moves.length + 1, times: 0, worth: 0, inReach: true,
   }));
 }
 
@@ -289,7 +296,7 @@ function asking(db: Db): (ahead?: number) => boolean {
 function chanceOf(db: Db, e: Entry | Other, asks: boolean): SecondChance {
   if ('from' in e) return {
     position: e.position, gameId: 0, ply: e.ply, playerSide: e.from.known.side, startFen: INITIAL_FEN, moves: e.from.moves,
-    opponent: '', opening: '', date: null, games: 1, tried: 0, asksReply: asks, level: e.level,
+    opponent: '', opening: '', date: null, games: 1, tried: e.tries.filter((t) => t.first).length, asksReply: asks, level: e.level, ...(e.three ? { three: e.three } : {}),
   };
   const { game_id, ply } = e.rows[0]!;
   const game = getGame(db, game_id);
@@ -355,6 +362,23 @@ export async function answerChance(app: AppContext, { position, uci, at, look }:
     app.broadcast({ kind: 'chances' });
   }
   return common !== undefined && answer.solution ? { ...answer, solution: { ...answer.solution, common } } : answer;
+}
+
+/** The Player said which of three moves lose something. */
+export function chanceJudged(app: AppContext, { position, losing, at }: RequestMap['chances.judged']['req']): void {
+  const { db, clock } = app;
+  checkTime(at);
+  const other = typeof position === 'string' ? app.newPositions.get(position) : undefined;
+  if (!other?.three) throw new AppError('not-found', 'That position is no longer in your second chances.');
+  if (!Array.isArray(losing) || losing.some((uci) => !other.three!.some((m) => m.move.uci === uci))) throw new AppError('bad-request', 'Those are not the moves to judge.');
+  const when = Math.min(at ?? Infinity, clock.now().getTime());
+  const { uci, sound } = judgedTry(other.three, losing);
+  // Sent again, or tried on another device in the meantime: nobody was asked twice.
+  if (!isFirst((triesOf(db, 'level IS NOT NULL').get(position) ?? []).filter((t) => t.at <= when), when)) return;
+  // Without a grade the answer was read: see `judgedTry`.
+  db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, level) VALUES (?, ?, ?, ?, 1, 0, 0, ?, ?)')
+    .run(position, new Date(when).toISOString(), uci, sound ? 'Good' : null, CHANCE_RULES, other.level);
+  app.broadcast({ kind: 'chances' });
 }
 
 function checkTime(at: number | undefined): void {

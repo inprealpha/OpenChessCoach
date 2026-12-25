@@ -6,7 +6,7 @@ import { CoachClient } from '../../packages/backend/src/client.ts';
 import { importPgn } from '../../packages/backend/src/games.ts';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
 import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
-import { CHANCE_RULES } from '../../packages/shared/src/second-chance.ts';
+import { CHANCE_RULES, losesSomething } from '../../packages/shared/src/second-chance.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { INITIAL_FEN, legalMoves, playLine, playUci } from '../../packages/shared/src/chess.ts';
 import { answerFirstRun, board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, setUp, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
@@ -833,12 +833,64 @@ test.describe('other people’s positions', () => {
   const next = (page: Page) => page.getByRole('button', { name: /^Next( position)?$/ }).click();
   const source = (page: Page) => page.getByText('From somebody else’s game on Lichess.');
   test.use({ seed: 'empty', appOptions: { newPositions } });
+  /** A Player of about 1600, who is asked for a move. */
+  const stronger = (app: AppFixture) => app.app.db.prepare("UPDATE profile SET level = 'club'").run();
+
+  for (const width of [1280, 390, 320]) {
+    test(`at ${width}px, a Player below 1400 says which of three moves lose something`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
+      await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
+      await setUp(page);
+      await page.goto(`${app.url}/#/second-chances`);
+      const moves = page.getByRole('group', { name: 'Moves that lose something' }).getByRole('button');
+      const words = page.getByRole('status').filter({ has: page.getByText(/ right\.$/) });
+      const seen = { loses: 0, safe: 0 };
+      for (let i = 0; i < 8; i++) {
+        await expect(moves).toHaveCount(3);
+        const start = await fenOf(page);
+        const three = list.get(start.split(' ').slice(0, 4).join(' '))!.three!;
+        for (const [n, m] of three.entries()) {
+          await expect(moves.nth(n)).toHaveText(m.move.san);
+          await expect(moves.nth(n)).toBeInViewport({ ratio: 1 });
+        }
+        // Nothing is said before the answer, and no position asks for a move as well.
+        await expect(page.getByText(/right\.$|You missed|Lichess|What would you play/)).toHaveCount(0);
+        const right = i > 0;
+        const marks = three.filter((m) => losesSomething(m) === right).map((m) => m.move);
+        if (!marks.length) await expect(page.getByRole('button', { name: 'None of them' })).toBeInViewport({ ratio: 1 });
+        for (const [n, { uci, san }] of marks.entries()) {
+          // On the board or below it: the same.
+          if (n) await moves.filter({ hasText: san }).first().click();
+          else await play(page, uci);
+          await expect(moves.nth(three.findIndex((m) => m.move.uci === uci))).toHaveAttribute('aria-pressed', 'true');
+          expect(await fenOf(page)).toBe(start);
+        }
+        await page.getByRole('button', { name: marks.length ? 'Check' : 'None of them', exact: true }).click();
+        await expect(words.getByText(right ? 'All three right.' : 'None of 3 right.')).toBeInViewport({ ratio: 1 });
+        for (const m of three) {
+          const loses = losesSomething(m);
+          await expect(words.getByRole('group', { name: `${m.move.san}, ${loses ? 'loses something' : 'safe'}`, exact: true })).toHaveCount(1);
+          seen[loses ? 'loses' : 'safe']++;
+        }
+        await expect(words.getByText(/^You (missed|marked)/)).toHaveCount(right ? 0 : 3);
+        // The answer to the first one they got wrong is played on the board.
+        if (!right) await expect.poll(async () => { const now = await fenOf(page); return three.some((m) => m.replies[0] && playUci(m.move.fenAfter, m.replies[0])!.fenAfter.split(' ')[0] === now.split(' ')[0]); }).toBe(true);
+        await next(page);
+        if (i < 7) await expect.poll(() => fenOf(page)).not.toBe(start);
+      }
+      expect(Math.min(seen.loses, seen.safe)).toBeGreaterThan(4);
+      await expect(page.getByText(/^You found 7 of today’s 8 positions at the first try\./)).toBeVisible();
+      expect((await app.rows<{ level: number; first: number }>('chance_tries')).every((t) => t.level === 800 && t.first === 1)).toBe(true);
+      // No Coach was asked for any of it.
+      expect(await app.rows('coach_calls')).toHaveLength(0);
+    });
+  }
 
   for (const width of [1280, 390, 320]) {
     test(`at ${width}px, a Player with no games has some to try, and hears only afterwards where they are from`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
       await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
       const row = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Second chances', exact: true }) });
       await setUp(page);
+      stronger(app);
       await expect(row).toContainText('8 positions to try today.');
       await row.getByRole('link').click();
       const seen = { trap: 0, none: 0 };
@@ -858,8 +910,8 @@ test.describe('other people’s positions', () => {
         }
         await tryMove(page, uci);
         await expect(page.getByText(`${best} works.`)).toBeInViewport();
-        if (held) await expect(page.getByText(/players rated about 800 go wrong here, most often with/)).toContainText(playUci(start, held.trap.move.uci)!.san);
-        else await expect(page.getByText('No trap here: players rated about 800 usually play a move that works.')).toBeVisible();
+        if (held) await expect(page.getByText(/players rated about 1600 go wrong here, most often with/)).toContainText(playUci(start, held.trap.move.uci)!.san);
+        else await expect(page.getByText('No trap here: players rated about 1600 usually play a move that works.')).toBeVisible();
         await expect(source(page)).toBeVisible();
         await expect(page.getByText(/in the game|will be back|won’t come back/)).toHaveCount(0);
         await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
@@ -885,6 +937,7 @@ test.describe('other people’s positions', () => {
       const sent = JSON.parse(String(f.payload)) as { type?: string; fen?: string };
       if (sent.type === 'engine.analyse') searched.push(sent.fen);
     }));
+    stronger(app);
     await page.goto(`${app.url}/#/second-chances`);
     await page.reload();
     const start = await fenOf(page);
@@ -893,6 +946,7 @@ test.describe('other people’s positions', () => {
 
   test('are other people’s work for the Coach too: only what the Player tried is theirs', async ({ paired: page, app }) => {
     await setUp(page);
+    stronger(app);
     await page.goto(`${app.url}/#/second-chances`);
     const { uci } = known(await fenOf(page));
     await tryMove(page, uci);
@@ -902,6 +956,26 @@ test.describe('other people’s positions', () => {
     const asked = async () => (await app.rows<{ job: string; brief: string }>('coach_calls')).filter((c) => c.job === 'why').map((c) => JSON.parse(c.brief));
     await expect.poll(async () => (await asked()).length).toBe(1);
     expect((await asked())[0]).toMatchObject({ othersMoves: expect.stringMatching(/^\d+\./), recentMoves: expect.not.stringMatching(/\S+ \S+ \S+ \S+/) });
+  });
+
+  test('ask the Coach about the move that was judged, also with the answer to it on the board', async ({ paired: page, app }) => {
+    await setUp(page);
+    await page.goto(`${app.url}/#/second-chances`);
+    const start = await fenOf(page);
+    const three = list.get(start.split(' ').slice(0, 4).join(' '))!.three!;
+    const [first] = three;
+    // Wrong about the first one only.
+    for (const m of three.filter((x) => losesSomething(x) !== (x === first))) await play(page, m.move.uci);
+    await page.getByRole('button', { name: /^(Check|None of them)$/ }).click();
+    await expect(page.getByText('2 of 3 right.')).toBeVisible();
+    await expect.poll(async () => (await fenOf(page)).split(' ')[0]).toBe(playUci(first!.move.fenAfter, first!.replies[0]!)!.fenAfter.split(' ')[0]);
+    const box = page.getByRole('textbox', { name: 'Your Why Question' });
+    await expect(box).toHaveAttribute('placeholder', new RegExp(`${first!.move.san.replace('+', '\\+')}$`));
+    await box.fill('Why was I wrong?');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await app.rows<{ brief: string }>('coach_calls')).map((c) => JSON.parse(c.brief))).toEqual([expect.objectContaining({
+      move: expect.objectContaining({ san: first!.move.san }), judged: losesSomething(first!) ? 'loses nothing' : 'loses something',
+    })]);
   });
 
   test('go on without the desktop, which hears of them later', async ({ paired: page, app }) => {
@@ -918,14 +992,14 @@ test.describe('other people’s positions', () => {
     await expect(row).toContainText('8 positions to try today.');
     await row.getByRole('link').click();
     const start = await fenOf(page);
-    await tryMove(page, known(start).uci);
+    await page.getByRole('button', { name: 'None of them' }).click();
     await expect(source(page)).toBeVisible();
     await expect(page.getByText('Saved on this device until your desktop is back.')).toBeVisible();
     await next(page);
     await expect.poll(() => fenOf(page)).not.toBe(start);
     const back = await startVerifyInstance({ dataDir: app.dataDir, port, newPositions });
     try {
-      await expect.poll(() => back.app.db.prepare('SELECT level, first FROM chance_tries').all(), { timeout: 30_000 }).toEqual([{ level: 800, first: 1 }]);
+      await expect.poll(() => back.app.db.prepare('SELECT level, uci, first FROM chance_tries').all(), { timeout: 30_000 }).toEqual([{ level: 800, uci: '', first: 1 }]);
     } finally {
       await back.stop({ keepData: true });
     }

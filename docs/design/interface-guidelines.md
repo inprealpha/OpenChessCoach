@@ -69,14 +69,14 @@ While a move is still to find, the Game row ends in a gap ("11. ?").
 
 ## Arrows and marks
 
-At most two arrows show by themselves. The rest come when the Player asks.
+At most two arrows show by themselves, or three to judge. The rest come when the Player asks.
 
 | Colour | Means |
 | --- | --- |
-| Navy | The move played |
+| Navy | The move played, or one to judge |
 | Orange | The Engine's best move, or the move the Player asked to be shown |
 | Blue | Another good move |
-| Crimson | A move that went wrong |
+| Crimson | A move that went wrong, or the Player says it does |
 | Crimson, dashed | What the opponent threatens |
 | Green | The opponent's reply |
 

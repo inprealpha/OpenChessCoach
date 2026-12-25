@@ -6,7 +6,7 @@ import { SIDE_NAMES } from '@chess-coach/shared/chess';
 import { describeOutcome, lineOutcome, readLine, type LinePly } from '@chess-coach/shared/coach/explain';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { standing, winningChances } from '@chess-coach/shared/grader';
-import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
+import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, pawnIn, type LinePoint } from '@chess-coach/shared/second-chance-why';
 import { bestReply, namesSound, whyWrong, type Reasons } from '../score/reasons.ts';
 import { atRest, behind, down, ROLES } from './material-down.ts';
@@ -50,6 +50,12 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
   }
   if (pawn && lost >= 0) return always(`${m.san} misses a chance to win a pawn.`);
   return { ...said, now };
+}
+
+/** What one of three moves to judge loses, with no search: its line was picked because something is gone when it comes to rest (data-prep/three-moves.ts). */
+export function whatItLoses({ move, replies }: AnsweredMove): string {
+  const { why, now } = whyTryFails(move, { replies, chance: null, further: {} });
+  return [...why, ...(!why.length || / down\b/.test(now) ? [now] : [])].join(' ');
 }
 
 /**

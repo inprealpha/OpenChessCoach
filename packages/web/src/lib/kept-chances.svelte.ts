@@ -4,8 +4,8 @@
 // and has the last word.
 import { alreadyGraded, answerTo, expecting, gradeTried, mistakeFor, NO_REASONS, reasonsFor } from '@chess-coach/shared/chance-answer';
 import { playUci } from '@chess-coach/shared/chess';
-import type { KeptChance, KeptChances, LoggedTry, Look, RequestBody, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { chooseToday, isFirst, isSameTry, readingCounts, settle } from '@chess-coach/shared/second-chance';
+import type { KeptChance, KeptChances, LoggedTry, Look, RequestBody, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
+import { chooseToday, isFirst, isSameTry, judgedTry, readingCounts, settle } from '@chess-coach/shared/second-chance';
 import { api, ApiError } from './api.svelte.ts';
 import { desktopFirst } from './engine/desktop-first.ts';
 import { analyse } from './engine/engine.svelte.ts';
@@ -20,6 +20,8 @@ interface Kept extends KeptChances {
 interface HeldTry extends LoggedTry {
   position: string;
   look?: Look;
+  /** Which of three moves the Player said lose something. */
+  losing?: string[];
   /** Not a try: the answer was read in this game's Review. */
   read?: { gameId: number; ply: number };
   /** Whether the desktop has it. */
@@ -108,6 +110,19 @@ export async function answerChance(position: string, uci: string | null, look?: 
   });
 }
 
+/** Logs which of a position's three moves the Player said lose something. */
+export async function judgeChance({ position, three }: SecondChance, losing: string[]): Promise<void> {
+  const here = await read();
+  const kept = here?.positions.some((k) => k.chance.position === position);
+  const hold = async (sent: boolean) => {
+    if (kept) await change((tries) => [...tries, { position, losing, ...judgedTry(three!, losing), at: here!.now, first: true, sent }]);
+  };
+  await desktopFirst(api.state === 'online', async () => {
+    await api.request('chances.judged', { position, losing });
+    await hold(true);
+  }, () => hold(false));
+}
+
 /** The Player read in a Review what they should have played: it is no longer new to them today, away from the desktop too. */
 export async function chanceSeen(gameId: number, ply: number, position: string): Promise<void> {
   const here = await read();
@@ -144,6 +159,7 @@ export function syncChances(): Promise<void> {
       if (t.sent) continue;
       try {
         if (t.read) await api.request('chances.seen', { ...t.read, at: t.at });
+        else if (t.losing) await api.request('chances.judged', { position: t.position, losing: t.losing, at: t.at });
         else await api.request('chances.answer', { position: t.position, uci: t.uci, at: t.at, ...(t.look ? { look: t.look } : {}) });
       } catch (err) {
         // The game is gone, or isn't the Player's any more. Anything else waits for the next time.

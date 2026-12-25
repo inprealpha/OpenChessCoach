@@ -10,7 +10,7 @@ import { nullMoveFen } from '@chess-coach/shared/threat';
 import type { ShownThreat } from './threat.svelte.ts';
 
 /** What an arrow means, which picks its colour on every board. */
-export type ArrowKind = 'played' | 'best' | 'alt' | 'threat' | 'wrong' | 'reply' | 'idea';
+export type ArrowKind = 'played' | 'best' | 'alt' | 'threat' | 'wrong' | 'reply' | 'judge' | 'loses';
 
 /** An arrow on the board: what it means and its accessible name. */
 export interface BoardArrow {
@@ -27,12 +27,13 @@ export const ARROW_LOOK: Record<ArrowKind, { color: string; legend: string; dash
   alt: { color: 'var(--arrow-alt)', legend: 'other good move', dashed: false },
   threat: { color: 'var(--arrow-threat)', legend: 'threat', dashed: true },
   wrong: { color: 'var(--arrow-threat)', legend: 'went wrong', dashed: false },
-  idea: { color: 'var(--arrow-idea, var(--arrow-reply))', legend: 'consider', dashed: false },
+  judge: { color: 'var(--arrow-played)', legend: 'to judge', dashed: false },
+  loses: { color: 'var(--arrow-threat)', legend: 'loses something, you say', dashed: false },
   reply: { color: 'var(--arrow-reply)', legend: 'reply', dashed: false },
 };
 
 /** The legend's order: the move played first, as it is drawn on top. */
-export const ARROW_KINDS: readonly ArrowKind[] = ['played', 'best', 'alt', 'threat', 'wrong', 'reply', 'idea'];
+export const ARROW_KINDS: readonly ArrowKind[] = ['played', 'best', 'alt', 'threat', 'wrong', 'reply', 'judge', 'loses'];
 
 /**
  * What the Coach's brushes mean (prompts.ts): green the best move, blue another, red a move that

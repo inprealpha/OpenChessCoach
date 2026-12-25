@@ -35,4 +35,6 @@ A Player who does all eight a day and never plays gets through the set in about 
 
 ## Making more
 
+Run `data-prep/three-moves.ts` afterwards, or a Player below 1400 loses the three moves to judge (three-moves.md).
+
 `node data-prep/new-positions.ts <positions.jsonl> <graded.jsonl>` takes positions with the moves that led to them and how likely each move is, keeps what it has graded, and writes `data/new-positions.json`. When the Engine, its depth or the grades change, run it again with an empty second file, then with `--check`. A trap the app no longer grades as a Mistake is left out while the app runs.

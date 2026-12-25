@@ -1,8 +1,8 @@
-import { answerChance, chanceOpened, chanceSeen, keepChances, nextChance } from '../second-chances.ts';
+import { answerChance, chanceJudged, chanceOpened, chanceSeen, keepChances, nextChance } from '../second-chances.ts';
 import { AppError } from '../errors.ts';
 import type { HandlerMap } from './index.ts';
 
-export const chanceHandlers: HandlerMap<'chances.next' | 'chances.opened' | 'chances.seen' | 'chances.answer' | 'chances.keep'> = {
+export const chanceHandlers: HandlerMap<'chances.next' | 'chances.opened' | 'chances.seen' | 'chances.answer' | 'chances.judged' | 'chances.keep'> = {
   'chances.next': async (req, { app }) => nextChance(app, req),
   'chances.opened': async (req, { app }) => {
     chanceOpened(app, req.position);
@@ -16,5 +16,12 @@ export const chanceHandlers: HandlerMap<'chances.next' | 'chances.opened' | 'cha
     return {};
   },
   'chances.answer': async (req, ctx) => answerChance(ctx.app, req, ctx),
+  'chances.judged': async (req, { app, connected }) => {
+    // As for `chances.seen`: the device sends it again with its own time.
+    await Promise.resolve();
+    if (!connected()) throw new AppError('cancelled', 'The connection closed first.');
+    chanceJudged(app, req);
+    return {};
+  },
   'chances.keep': async (_req, { app }) => keepChances(app),
 };

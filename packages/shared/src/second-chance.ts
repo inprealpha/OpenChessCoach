@@ -5,6 +5,7 @@ import type { GradedMove } from './analysis.ts';
 import type { Side } from './chess.ts';
 import { GRADE_THRESHOLDS, isBadGrade } from './grader.ts';
 import { isDecided } from './key-moments.ts';
+import type { AnsweredMove } from './protocol.ts';
 
 /** A day of practice starts at 4 in the morning, so a late evening is still the same day. */
 const DAY_STARTS = 4;
@@ -33,8 +34,31 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 7: what came back and what is new take turns.
  * 8: a better move the Player was told, or left to find, during the game waits until the next day.
  * 9: so do other people's positions, and nothing is asked on a fourth day.
+ * 10: below COMPARES_BELOW those ask which of three moves lose something.
  */
-export const CHANCE_RULES = 9;
+export const CHANCE_RULES = 10;
+
+/**
+ * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
+ * and more than a look at the one move the Player likes. Above it the mistakes that count lie deeper.
+ */
+export const COMPARES_BELOW = 1400;
+
+/** One of three moves to judge: the two kinds lie far apart (data-prep/three-moves.ts), so the Move Grade tells them. */
+export const losesSomething = ({ move }: AnsweredMove): boolean => isBadGrade(move.grade);
+
+/** Whether the Player said of each move what it does. */
+export const judgedRight = (three: readonly AnsweredMove[], losing: readonly string[]): boolean =>
+  three.every((m) => losesSomething(m) === losing.includes(m.move.uci));
+
+/**
+ * The try to log. All three answers are on the screen after it, so one that isn't right counts as shown:
+ * the position is over either way.
+ */
+export function judgedTry(three: readonly AnsweredMove[], losing: readonly string[]): { uci: string; sound: boolean; shown: boolean } {
+  const sound = judgedRight(three, losing);
+  return { uci: losing.join(' '), sound, shown: !sound };
+}
 
 /** The latest answers for the opponent that say whether a Player still needs asking, and how many of them must be good. */
 const ANSWERS = 20;

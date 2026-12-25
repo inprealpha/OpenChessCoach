@@ -151,6 +151,27 @@ test('the desktop looks at each move while the game is played, so the Review and
   expect(sent.filter((m) => m.type === 'opponent.heard').map((m) => m.moves)).toEqual([['e2e4'], ['e2e4', 'd7d5', 'e4d5']]);
 });
 
+test('the end of a game gives a move the grade its Review will give it: the desktop’s, which looks deeper', async ({ paired, app }) => {
+  // Here it finds that exd5 is a Blunder, which the browser's Engine calls a good move.
+  await paired.routeWebSocket(/\/ws\b/, (ws) => {
+    const desktop = ws.connectToServer();
+    desktop.onMessage((text) => {
+      const reply = JSON.parse(String(text)) as { data?: { move?: { uci?: string; grade?: string } } };
+      if (reply.data?.move?.uci === 'e4d5') reply.data.move.grade = 'Blunder';
+      ws.send(JSON.stringify(reply));
+    });
+  });
+  await paired.reload();
+  await startGame(paired, app.url);
+  // So that it doesn't offer the move back.
+  await paired.getByRole('checkbox', { name: 'Live Coaching in this game' }).uncheck();
+  await moveAndWaitForReply(paired, 'e2e4', 2);
+  await moveAndWaitForReply(paired, 'e4d5', 4);
+  await resign(paired);
+  await expect(paired.getByRole('button', { name: /^(Move )?2\. exd5, Blunder/ })).toBeVisible();
+  await expect(paired.getByRole('link', { name: 'Review this game' })).toBeVisible();
+});
+
 test('Resign asks first: Keep playing (or Escape) carries on, Yes, resign ends the game', async ({ paired, app }) => {
   await startGame(paired, app.url);
   await moveAndWaitForReply(paired, 'e2e4', 2);

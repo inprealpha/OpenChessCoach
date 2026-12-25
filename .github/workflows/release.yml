@@ -1,4 +1,5 @@
-# A prerelease goes to npm's next tag and GitHub Prereleases. Stable builds update latest.
+# Publishes the app to npm and GitHub. Every release, a beta too, becomes the latest one: that is what the
+# install lines in the README fetch.
 #   - On a version tag (v0.2.0): checks the npm package on Windows, macOS and Linux, then publishes
 #     it to npm and creates a GitHub release with the tarball. docs/releasing.md has the steps.
 #   - Run by hand on the default branch (Actions → Release → Run workflow): the same, for the version
@@ -178,11 +179,6 @@ jobs:
             exit 1
           fi
           echo "TAG=v$version" >> "$GITHUB_ENV"
-          if [[ $version == *-* ]]; then
-            echo "NPM_TAG=next" >> "$GITHUB_ENV"
-          else
-            echo "NPM_TAG=latest" >> "$GITHUB_ENV"
-          fi
       - uses: actions/download-artifact@v4
         with:
           name: npm-package
@@ -193,15 +189,20 @@ jobs:
       - name: Publish the checked tarball
         run: |
           npm install -g npm@^11.5.1
-          npm publish "openchesscoach-${TAG#v}.tgz" --access public --tag "$NPM_TAG"
+          npm publish "openchesscoach-${TAG#v}.tgz" --access public --tag latest
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          visibility=--prerelease
-          if [ "$NPM_TAG" = latest ]; then visibility=--latest; fi
+          # What a Player reads, where someone wrote it (docs/releases/). Otherwise the list of merged PRs.
+          written="docs/releases/${TAG#v}.md"
+          if [ -f "$written" ]; then
+            gh release create "$TAG" "openchesscoach-${TAG#v}.tgz" dist-standalone/* \
+              --target "$GITHUB_SHA" --latest --title "OpenChessCoach ${TAG#v}" --notes-file "$written"
+            exit 0
+          fi
           gh release create "$TAG" "openchesscoach-${TAG#v}.tgz" dist-standalone/* \
-            --target "$GITHUB_SHA" "$visibility" --generate-notes --title "OpenChessCoach $TAG" \
+            --target "$GITHUB_SHA" --latest --generate-notes --title "OpenChessCoach $TAG" \
             --notes "Try the sample Review and find the reply to 11.Bxf7+. Run npx openchesscoach@${TAG#v} --coach off with Node.js 22.19+ for account-free play. Claude, Codex, Pi and OpenCode are optional and may charge for explanations. To update, stop the app first and reload open tabs afterward. See docs/releasing.md for the checks and limits."
       - name: Verify public downloads against the files that passed the checks
         shell: bash
@@ -214,12 +215,10 @@ jobs:
             cmp "$2" "$RUNNER_TEMP/occ-download"
           }
           version=${TAG#v}
-          test "$(npm view "openchesscoach@$NPM_TAG" version --prefer-online)" = "$version"
+          test "$(npm view "openchesscoach@latest" version --prefer-online)" = "$version"
           tarball="openchesscoach-$version.tgz"
           check_download "https://registry.npmjs.org/openchesscoach/-/$tarball" "$tarball"
-          urls=("download/$TAG")
-          if [ "$NPM_TAG" = latest ]; then urls+=("latest/download"); fi
-          for route in "${urls[@]}"; do
+          for route in "download/$TAG" latest/download; do
             for file in "$tarball" dist-standalone/*; do
               check_download "https://github.com/$GITHUB_REPOSITORY/releases/$route/${file##*/}" "$file"
             done

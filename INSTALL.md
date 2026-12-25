@@ -20,12 +20,30 @@ Allow it 10 minutes. It downloads about 100 MB, checks it against the release's 
 
 It worked when it says `running: http://localhost:` and a number. Nothing more needs checking.
 
+If it says that an older version is still open, ask your owner to press Ctrl+C in the terminal where it runs. Then run the line again.
+
 ## 2. Tell your owner
 
 - The app is open in their browser. It asks a few questions, and one of them is which Coach to talk to, such as Claude or Codex. It works through what they have already set up for it.
 - If it offers no Coach, none is signed in on this computer. They run `claude` or `codex` in a terminal once and sign in there, then choose **Check again** in the app's Settings. Everything else works without one.
 - Tomorrow, open **OpenChessCoach** from its icon: in Launchpad on a Mac, the Start Menu on Windows or the applications menu on Linux. Name only the one this computer has. No terminal is needed.
 - It keeps running so that their phone can reach it. **Settings → Stop the app** ends it.
+
+## Remove the app
+
+Only when your owner asks. These lines stop the app and remove it with its icon. The games stay.
+
+macOS and Linux:
+
+```sh
+curl -fsSLo /tmp/openchesscoach.sh https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh && bash /tmp/openchesscoach.sh --uninstall
+```
+
+Windows:
+
+```sh
+powershell -ExecutionPolicy Bypass -c "& ([scriptblock]::Create((irm https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.ps1))) -Uninstall"
+```
 
 ## Leave alone
 

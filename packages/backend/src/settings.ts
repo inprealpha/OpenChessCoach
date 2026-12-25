@@ -70,7 +70,7 @@ export function getSettings(db: Db): Settings {
 }
 
 /** On the real desktop, a fresh profile stays local until a Player chooses a Coach.
- * Before 0.6 the only Coach was Claude and nothing said so in the settings. A saved Coach quality or a
+ * Before 1.0 the only Coach was Claude and nothing said so in the settings. A saved Coach quality or a
  * past Coach call shows such an install, and it keeps Claude after the update.
  * --coach off is temporary. No startup fallback silently changes accounts or usage. */
 export function chooseStartupCoach(db: Db, requested?: CoachSelection): CoachSelection {

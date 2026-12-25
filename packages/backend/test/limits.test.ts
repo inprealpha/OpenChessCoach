@@ -80,8 +80,8 @@ describe('the most the app spends on the Coach', () => {
 
   it('runs a few calls at a time, and the others wait their turn', async () => {
     const { seen, coachPort } = counting(async () => {
-      // A call ends only once the others that may run have started, and a while later.
-      await vi.waitFor(() => expect(seen.now % CALLS_AT_ONCE).toBe(0), { timeout: 5000 });
+      // The first calls end only once as many as may run have started, and a while later.
+      await vi.waitFor(() => expect(seen.most).toBeGreaterThanOrEqual(CALLS_AT_ONCE), { timeout: 5000 });
       await new Promise((resolve) => setTimeout(resolve, 200));
     });
     const app = await instance({ coachPort });

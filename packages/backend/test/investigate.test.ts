@@ -161,6 +161,12 @@ describe('the Coach’s limits, whatever it asks for', () => {
     expect((await tool.ask({ line: ['exd5'] })).refused).toBe(true);
   });
 
+  it('leaves out a line that is only the start of another', async () => {
+    const { tool } = toolOn({});
+    for (const line of [['exd5'], ['exd5', 'Qxd5'], ['Nf3']]) await tool.ask({ line });
+    expect(tool.checked.map((c) => c.moves)).toEqual([['e4d5', 'd8d5'], ['g1f3']]);
+  });
+
   it('ends a run of illegal questions, and searches nothing for them', async () => {
     const { tool, searches } = toolOn({});
     const bad: EngineQuestion[] = [{ line: ['Ke7'] }, { line: ['rm -rf /'] }, { move: 'Qxf7#' }, { line: Array<string>(11).fill('Nf3') }, { line: 'exd5' as unknown as string[] }];

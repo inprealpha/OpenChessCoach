@@ -1,6 +1,7 @@
 // The one command the owner runs: checks Coach backends (Claude, Codex, Pi, OpenCode), serves the
 // app on the LAN, prints a QR code that pairs a phone, and opens the desktop browser already paired.
 import { spawn } from 'node:child_process';
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { join, resolve } from 'node:path';
 import { checkClaude } from './claude-check.ts';
 import { systemClock } from './clock.ts';
@@ -81,6 +82,15 @@ async function main(): Promise<void> {
 
   // One copy per data folder: starting the app again opens the one that is running.
   const running = await runningInstance(dataDir);
+  if (running && !running.id) {
+    // A version before 1.0 can't be stopped from here. Opening it would pass for an update that worked.
+    const problem = `OpenChessCoach ${running.version} is still open, so ${appVersion()} can’t start.\n` +
+      'Press Ctrl+C in the terminal where it runs, then start OpenChessCoach again. Your games come with you.';
+    process.stderr.write(`\n✗ ${problem}\n`);
+    if (options.background === 'icon') openBrowser(problemPage(dataDir, problem));
+    process.exitCode = 1;
+    return;
+  }
   // Not an older one: whoever starts a newer version, by the line that updates the app for example, wants that.
   const replaced = running && isNewer(appVersion(), running.version) && (await stopInstance(running));
   if (running && !replaced) return openAgain(running, options.open);
@@ -259,6 +269,8 @@ async function startWithoutTerminal(dataDir: string, from: 'terminal' | 'icon', 
 }
 
 async function stop(dataDir: string): Promise<void> {
+  // Node gives each address of "localhost" 250 ms. A busy computer needs more, and the app would seem to be stopped.
+  setDefaultAutoSelectFamilyAttemptTimeout(3_000);
   const running = await runningInstance(dataDir);
   if (!running) process.stdout.write('OpenChessCoach is not running.\n');
   else if (await stopInstance(running)) process.stdout.write('OpenChessCoach has stopped.\n');

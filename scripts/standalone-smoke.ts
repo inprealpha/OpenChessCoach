@@ -3,8 +3,9 @@
 //   node scripts/standalone-smoke.ts dist-standalone/openchesscoach-<target>.<ext>
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { homedir, tmpdir, userInfo } from 'node:os';
 import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -14,6 +15,9 @@ import { appVersion } from '../packages/backend/src/runtime.ts';
 import { pairingCodeOf, runningInstance } from '../packages/backend/src/running.ts';
 import { CoachClient, pairDevice } from '../packages/backend/src/client.ts';
 import { parseShasums, sha256File } from './build-standalone.ts';
+
+// Node gives each address of "localhost" 250 ms. GitHub's Mac needs more while its browser opens.
+setDefaultAutoSelectFamilyAttemptTimeout(5_000);
 
 const win = process.platform === 'win32';
 const mac = process.platform === 'darwin';
@@ -99,7 +103,9 @@ function installer(uninstall: boolean, refusal?: RegExp, cwd = work, zip = archi
     return;
   }
   if (run.status !== 0) throw new Error(`Installer exited ${run.status}. ${run.stderr.slice(-500)}`);
-  if (run.stdout.includes('Waiting for Windows')) console.log('✓ Folder rename succeeded after a temporary lock.');
+  for (const what of ['folder', 'shortcut']) {
+    if (run.stdout.includes(`Waiting for Windows to release the ${what}`)) console.log(`✓ Went on after a temporary lock of the ${what}.`);
+  }
   assert.equal(existsSync(launcher), !uninstall);
   assert.equal(existsSync(installDir), !uninstall);
   assert(run.stdout.includes(appVersion()), 'Missing build on installer receipt');
@@ -141,12 +147,18 @@ async function pastedLine(): Promise<void> {
     ...process.env, HOME: own, OPENCHESSCOACH_DOWNLOAD_URL: from, XDG_DATA_HOME: '',
     CHESS_COACH_CLAUDE: '', CLAUDECODE: '1', ...(mac || win ? {} : { SHELL: '/bin/bash', DISPLAY: '', WAYLAND_DISPLAY: '' }),
   };
-  const lines = [...readFileSync(new URL('../INSTALL.md', import.meta.url), 'utf8').matchAll(/```sh\r?\n(.+?)\r?\n```/g)].map((m) => m[1]!);
-  assert.equal(lines.length, 2, 'INSTALL.md has one line for macOS and Linux and one for Windows');
-  const line = lines[win ? 1 : 0]!.replace('https://github.com/inprealpha/OpenChessCoach/releases/latest/download', from);
-  assert(line.includes(from), 'INSTALL.md points at the latest release');
-  const say = async (shell: string | true, more = '') => {
-    const child = spawn(line + more, { shell, env, cwd: work, stdio: ['ignore', 'pipe', 'pipe'] });
+  const written = (file: string, after = '') => {
+    const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert(text.includes(after), `${file} has “${after}”`);
+    const lines = [...text.slice(text.indexOf(after)).matchAll(/```sh\r?\n(.+?)\r?\n```/g)].map((m) => m[1]!);
+    const line = lines[win ? 1 : 0]?.replace('https://github.com/inprealpha/OpenChessCoach/releases/latest/download', from);
+    assert(line?.includes(from), `${file} has one line for macOS and Linux and one for Windows, for the latest release`);
+    return line;
+  };
+  const line = written('INSTALL.md');
+  const removal = written('INSTALL.md', '## Remove the app');
+  const say = async (shell: string | true, more = '', said = line) => {
+    const child = spawn(said + more, { shell, env, cwd: work, stdio: ['ignore', 'pipe', 'pipe'] });
     let text = '';
     child.stdout.on('data', (d) => (text += String(d)));
     child.stderr.on('data', (d) => (text += String(d)));
@@ -223,18 +235,19 @@ async function pastedLine(): Promise<void> {
     const third = await running('after the update');
     assert.notEqual(third.id, second.id);
     console.log('✓ The same line updated the running app and started it again.');
+    await say(true, '', removal);
     if (win) {
-      const removed = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(folder, 'install.ps1'), '-Uninstall'], { env, encoding: 'utf8' });
-      assert.equal(removed.status, 0, removed.stderr);
       assert(!shortcut().exists, 'Its icon stayed');
     } else {
-      execFileSync('bash', [join(folder, 'install.sh'), '--uninstall'], { env, stdio: 'pipe' });
       const icon = mac ? join(own, 'Applications', 'OpenChessCoach.app') : join(own, '.local', 'share', 'applications', 'openchesscoach.desktop');
       assert(!existsSync(icon), 'Its icon stayed');
     }
     assert.equal(await runningInstance(data), undefined, 'The removed app still runs');
     assert(existsSync(join(data, 'coach.sqlite')), 'Removal deleted the games');
-    console.log('✓ Removed while running, with its icon. The games stayed.');
+    // A stopped app holds no file open, which only Windows would mind: the README says to stop it before moving the folder.
+    renameSync(data, `${data} moved`);
+    renameSync(`${data} moved`, data);
+    console.log('✓ The line in INSTALL.md removed it while it was running, with its icon. The games stayed.');
   } finally {
     const left = await runningInstance(data);
     if (left) process.kill(left.pid);
@@ -290,6 +303,15 @@ try {
   assert(existsSync(join(dataDir, 'coach.sqlite')), 'Removal deleted the database');
   installer(false);
   await checkRetainedReview(probe, id);
+  if (testWinSystem) {
+    // Windows' own search has held the icon at the moment it was to go: it is held here until two seconds after the app's files went.
+    spawn('powershell.exe', ['-NoProfile', '-Command',
+      "$dirs = { @(Get-ChildItem -LiteralPath $env:OCC_WORK -Directory).Count }; $before = & $dirs; " +
+        "$held = [IO.File]::Open((Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenChessCoach.lnk'), 'Open', 'Read', 'Read'); " +
+        'while ((& $dirs) -ge $before) { Start-Sleep -Milliseconds 50 }; Start-Sleep 2; $held.Dispose()'],
+    { env: { ...process.env, OCC_WORK: work }, stdio: 'ignore' });
+    await delay(5_000);
+  }
   installer(true);
   await pastedLine();
   console.log('The standalone check passed without system Node.js.');

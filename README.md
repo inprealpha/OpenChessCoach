@@ -12,19 +12,33 @@
 
 Nobody has shown yet that it makes you play better, and we don’t claim it.
 
-## Run it from source
+## Install
 
-You need [Node.js 22.19 or newer](https://nodejs.org/en/download). [Download the source](https://github.com/inprealpha/OpenChessCoach/archive/refs/heads/main.zip), extract it, open a terminal in the folder with `package-lock.json` and run these lines one at a time. In Windows PowerShell, write `npm.cmd` if `npm` is blocked.
+This is the 1.0 beta. It brings what it needs, adds an icon and opens in your browser: a 100 MB download.
 
-```sh
-npm ci
-npm run build
-npm start
+**With Claude Code or Codex**, paste this and approve both steps:
+
+```text
+Install OpenChessCoach on this computer by following https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/INSTALL.md
 ```
 
-The first line downloads several hundred MB. The app opens in your browser. Press **Ctrl+C** in the terminal to stop it. Next time, run only the last line. Options go after two dashes, as in `npm start -- --background`, which keeps the app running without the terminal.
+**Or run one line.** On macOS or Linux:
 
-**Coming from 0.5?** Sync games you played offline and stop the old app first. The new one opens the same games. Reload any tab you left open.
+```sh
+curl -fsSLo /tmp/openchesscoach.sh https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.sh && bash /tmp/openchesscoach.sh
+```
+
+In PowerShell on Windows:
+
+```sh
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/inprealpha/OpenChessCoach/releases/latest/download/install.ps1 | iex"
+```
+
+The same line updates it. **Settings → Stop the app** ends it. [One line removes it](https://github.com/inprealpha/OpenChessCoach/blob/main/INSTALL.md#remove-the-app) and leaves your games.
+
+**Coming from 0.5?** Sync games you played offline and stop the old app first. Your games stay. Reload any tab you left open.
+
+With [Node.js 22.19 or newer](https://nodejs.org/en/download), `npx openchesscoach` runs it without installing.
 
 ## Your first evening
 
@@ -73,7 +87,7 @@ On this version:
 
 **Found a bug?** Open **Settings → Something wrong?** If the app doesn’t start, [report it](https://github.com/inprealpha/OpenChessCoach/issues/new/choose) with the line `--support` prints. Reports are public: leave out QR codes, pairing codes, private addresses and pictures of your terminal.
 
-Options: `--port`, `--host` (`127.0.0.1` keeps phones out), `--data-dir`, `--coach`, `--no-open`, `--background`, `--stop`, `--counts` (how much you used it), `--support`, `--version`, `--help`.
+Options: after `openchesscoach` in a terminal, `--port`, `--host` (`127.0.0.1` keeps phones out), `--data-dir`, `--coach`, `--no-open`, `--background`, `--stop`, `--counts` (how much you used it), `--support`, `--version`, `--help`.
 
 ## For contributors
 

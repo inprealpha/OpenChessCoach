@@ -36,7 +36,7 @@
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
   import { whyItFails } from '../score/explain-move.ts';
-  import { ownMove, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { ownMove, whatWasExpected, whyAnswerFails, whyRight } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them. */
   let { gameId, first }: {
@@ -540,7 +540,7 @@
                   {@const { danger, trap } = solution.held}
                   <p>{#if others}{:else if answer?.repeated}You played it in the game too.{:else}You played {solution.game.move.san} in the game, which works{answer?.sound ? ' too' : ''}.{/if}
                     {goWrongWhereHeld(danger, chance.level)}, most often with <b>{trap.move.san}</b>.</p>
-                  <p>{@render reason()}</p>
+                  <p>{whyAnswerFails(trap.move, trap.replies, trap.further, inGame?.why)}</p>
                 {/if}
                 {#if others}
                   {#if !solution.held}<p>No trap here: players rated about {chance.level} usually play a move that works.</p>{/if}

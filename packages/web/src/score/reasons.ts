@@ -336,13 +336,16 @@ export function bestReply(m: GradedMove, replies: readonly string[]): string | u
 
 /**
  * Why the wrong move most players make fails. Where nothing shows it, the reply that proves it and
- * where that leaves them: nobody played it in this game, so nothing "went" anywhere.
+ * where that leaves them: nobody played it in this game, so nothing "went" anywhere. It stands under a
+ * move the Player got right, so a reply is said to answer the other one.
  */
-export function whyAnswerFails(m: GradedMove, replies: readonly string[], further: LinePoint): string {
-  const { why } = whyWrong(m, replies, null, further);
-  if (why.length) return why.join(' ');
+export function whyAnswerFails(m: GradedMove, replies: readonly string[], further: LinePoint, why = whyWrong(m, replies, null, further).why): string {
+  const [reply] = readLine(m.fenAfter, replies);
+  const them = SIDE_NAMES[reply?.side ?? m.side];
+  if (why.length) return why.join(' ').replace(new RegExp(`^${them} plays `), `After ${m.san}, $&`);
   const left = standing(winningChances(m.playedScore));
-  return [bestReply(m, replies), left === 'level' ? 'After it the game is level.' : `After it ${SIDE_NAMES[m.side]} is ${left}.`].filter(Boolean).join(' ');
+  const stands = left === 'level' ? 'the game is level' : `${SIDE_NAMES[m.side]} is ${left}`;
+  return reply ? `After ${m.san}, ${them}’s best reply is ${moveLabel(m.fenAfter, reply.san)}, and ${stands}.` : `After ${m.san}, ${stands}.`;
 }
 
 /** Live Coaching tells of material only when it goes by the reply's next move: later than that, the Player can't see it coming. */

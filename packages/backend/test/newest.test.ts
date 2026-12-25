@@ -99,7 +99,8 @@ it('goes on when the answer can’t be saved', async () => {
 
 it('shows the lines of INSTALL.md, which the release check runs', () => {
   const lines = [...readFileSync(new URL('../../../INSTALL.md', import.meta.url), 'utf8').matchAll(/```sh\r?\n(.+?)\r?\n```/g)].map((m) => m[1]);
-  expect(lines).toEqual([updateLine('linux').line, updateLine('win32').line]);
+  // The two after them remove the app.
+  expect(lines.slice(0, 2)).toEqual([updateLine('linux').line, updateLine('win32').line]);
   expect(updateLine('darwin')).toEqual(updateLine('linux'));
 });
 

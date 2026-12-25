@@ -484,6 +484,9 @@
   /** Every move the Player makes gets its Move Grade. */
   async function grade(ply: number, m: PlayedMove, onFine: () => void): Promise<GradedMove> {
     const playing = game;
+    if (api.state === 'online' && line.startFen === INITIAL_FEN && playing && isRatedOpponent(playing.strength)) {
+      void api.request('opponent.heard', { moves: [...line.moves.slice(0, ply - 1).map((l) => l.uci), m.uci] }).catch(() => undefined);
+    }
     // With the moves before it, so a move that repeats a position a third time is graded as a draw.
     const g = await gradeInPlay(ply, m.fenBefore, m.uci, m.fenAfter, { startFen: line.startFen, moves: line.moves.slice(0, ply - 1) }, onFine);
     if (game && game === playing && !game.result) game.grades[ply - 1] = g.grade;

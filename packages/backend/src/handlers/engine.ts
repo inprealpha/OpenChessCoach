@@ -1,10 +1,11 @@
+import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import { asksReplyInPlay } from '@chess-coach/shared/second-chance';
 import { goodAnswers } from '../looks.ts';
-import { opponentInfo, opponentMove } from '../opponent.ts';
-import { lastGameRead } from '../player-level.ts';
+import { gameSoFar, opponentInfo, opponentMove } from '../opponent.ts';
+import { lastGameRead, readAhead } from '../player-level.ts';
 import type { HandlerMap } from './index.ts';
 
-export const engineHandlers: HandlerMap<'engine.analyse' | 'engine.grade' | 'engine.threat' | 'opponent.info' | 'opponent.move'> = {
+export const engineHandlers: HandlerMap<'engine.analyse' | 'engine.grade' | 'engine.threat' | 'opponent.info' | 'opponent.move' | 'opponent.heard'> = {
   'engine.analyse': async (req, { app, signal }) => app.desktopEngine.analyse(String(req.fen), undefined, signal),
   'engine.grade': async (req, { app, signal }) =>
     app.desktopEngine.grade(String(req.fen), String(req.uci), Number.isInteger(req.ply) && (req.ply as number) > 0 ? (req.ply as number) : 1, signal, req.ahead === true ? 'nobody' : 'player'),
@@ -14,4 +15,8 @@ export const engineHandlers: HandlerMap<'engine.analyse' | 'engine.grade' | 'eng
     return { ...opponentInfo(app.temptingMoves, app.db), asksReply: asksReplyInPlay(goodAnswers(app.db)) };
   },
   'opponent.move': async (req, { app, signal }) => ({ move: await opponentMove(app.temptingMoves, req, signal) }),
+  'opponent.heard': async (req, { app }) => {
+    await readAhead(app, gameSoFar(INITIAL_FEN, req.moves));
+    return {};
+  },
 };

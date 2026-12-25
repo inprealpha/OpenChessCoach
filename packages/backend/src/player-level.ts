@@ -1,7 +1,8 @@
 // What the desktop knows about the Player's level: the linked rating or the level they picked, and
-// their last Engine Games. Maia-3 reads each finished game once, in the background: how likely every
-// move of the Player's is at four ratings. No Coach call.
-import { INITIAL_FEN, legalMoves, playLine, turnOf, type Side } from '@chess-coach/shared/chess';
+// their last Engine Games. Maia-3 reads each game once, in the background: how likely every move of the
+// Player's is at four ratings. It reads while the game is on, so the next opponent is known when it
+// ends. No Coach call.
+import { INITIAL_FEN, legalMoves, playLine, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import { OPPONENT_RATINGS, RATING_FOR_LEVEL, scoreFor } from '@chess-coach/shared/opponent';
 import { LEVEL_GAMES, READ_AT, type LevelRecord } from '@chess-coach/shared/player-level';
 import type { PlayerProfile } from '@chess-coach/shared/protocol';
@@ -67,12 +68,42 @@ async function read(app: AppContext): Promise<void> {
     if (!sums) return;
     app.db.prepare('INSERT OR IGNORE INTO game_levels (game_id, moves) SELECT id, ? FROM games WHERE id = ?').run(JSON.stringify(sums), game.id);
   }
+  readings.delete(app);
+}
+
+/** What Maia-3 said about the moves of the game that is on, by the moves up to and with each. */
+const readings = new WeakMap<AppContext, Map<string, Promise<number[] | undefined>>>();
+
+/** How likely the last of these moves is at each of the four ratings, as logarithms; undefined without Maia-3. */
+function moveReading(app: AppContext, moves: readonly string[]): Promise<number[] | undefined> {
+  const known = readings.get(app) ?? new Map<string, Promise<number[] | undefined>>();
+  readings.set(app, known);
+  const key = moves.join(' ');
+  const reading = known.get(key) ?? (async () => {
+    const logs: number[] = [];
+    for (const rating of READ_AT) {
+      const guess = await app.temptingMoves.suggestMaia({ startFen: INITIAL_FEN, moves: moves.slice(0, -1), rating, signal: app.stopping });
+      if (!guess?.probabilities) return undefined;
+      logs.push(Math.log(Math.max(guess.probabilities.get(moves.at(-1)!) ?? 0, 1e-6)));
+    }
+    return logs;
+  })();
+  known.set(key, reading);
+  // Without the model there is nothing to keep: it may arrive before the game ends.
+  void reading.then((logs) => logs ?? known.delete(key), () => known.delete(key));
+  return reading;
+}
+
+/** Reads the last of these moves, the Player's own, while their game is still on. */
+export async function readAhead(app: AppContext, line: readonly PlayedMove[]): Promise<void> {
+  const last = line.at(-1);
+  if (last && app.temptingMoves.status().source === 'maia' && legalMoves(last.fenBefore).length > 1) await moveReading(app, line.map((m) => m.uci));
 }
 
 /** `LevelGame.moves` for a game; undefined without Maia-3. A move that was taken back counts, and the one played in its place doesn't. */
-async function likelihood({ db, temptingMoves, stopping }: AppContext, game: PlayedGame): Promise<number[] | undefined> {
+async function likelihood(app: AppContext, game: PlayedGame): Promise<number[] | undefined> {
   const first = new Map<string, string>();
-  for (const { position, uci } of all<{ position: string; uci: string }>(db, 'SELECT position, uci FROM game_looks WHERE game_id = ? AND taken_back = 1 ORDER BY id', game.id)) {
+  for (const { position, uci } of all<{ position: string; uci: string }>(app.db, 'SELECT position, uci FROM game_looks WHERE game_id = ? AND taken_back = 1 ORDER BY id', game.id)) {
     if (!first.has(position)) first.set(position, uci);
   }
   const line = playLine(INITIAL_FEN, game.moves ? game.moves.split(' ') : []);
@@ -80,11 +111,9 @@ async function likelihood({ db, temptingMoves, stopping }: AppContext, game: Pla
   for (const [ply, move] of line.entries()) {
     if (turnOf(move.fenBefore) !== game.player_side || legalMoves(move.fenBefore).length < 2) continue;
     const own = first.get(move.fenBefore) ?? move.uci;
-    for (const [i, rating] of READ_AT.entries()) {
-      const guess = await temptingMoves.suggestMaia({ startFen: INITIAL_FEN, moves: line.slice(0, ply).map((m) => m.uci), rating, signal: stopping });
-      if (!guess?.probabilities) return undefined;
-      sums[i]! += Math.log(Math.max(guess.probabilities.get(own) ?? 0, 1e-6));
-    }
+    const logs = await moveReading(app, [...line.slice(0, ply).map((m) => m.uci), own]);
+    if (!logs) return undefined;
+    for (const [i, log] of logs.entries()) sums[i]! += log;
   }
   return sums.map((s) => Math.round(s * 1000) / 1000);
 }

@@ -17,16 +17,18 @@ import {
   type ServerOptions,
 } from '@opencode-ai/sdk/v2';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
-import type { CoachStatus } from '@chess-coach/shared/protocol';
+import type { CoachModels, CoachStatus } from '@chess-coach/shared/protocol';
 import {
   OPENCODE_LOGIN_FIX,
   checkOpenCode,
+  listOpenCodeModels,
   isOpenCodeAuthError,
   isOpenCodeLimitError,
   type OpenCodeCheckResult,
 } from '../opencode-check.ts';
 import { containsInternalText, parseTextAndStructuredReply, toRawReply } from './parse.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
+import { SimilarModels, similarModels } from './similar-models.ts';
 import { fencedReply, replySchema, systemPromptFor, userPrompt } from './prompts.ts';
 
 /** Built-in OpenCode tools disabled on v1 sessions so the Coach remains strictly text-only. */
@@ -172,6 +174,8 @@ export interface OpenCodeCoachOptions {
   opencodePath?: string;
   /** Injected OpenCode instance factory for deterministic tests. */
   createInstance?: (options?: ServerOptions) => Promise<OpenCodeInstanceLike>;
+  /** Injected list of models for deterministic tests. */
+  listModels?: typeof listOpenCodeModels;
   /** Injected local availability check for deterministic tests. */
   checkAuth?: () => Promise<OpenCodeCheckResult>;
 }
@@ -533,6 +537,7 @@ export class OpenCodeCoach implements CoachPort {
   private readonly opencodePath: string | undefined;
   private readonly createInstance: (options?: ServerOptions) => Promise<OpenCodeInstanceLike>;
   private readonly checkAuth: () => Promise<OpenCodeCheckResult>;
+  private readonly similar: SimilarModels;
   private instancePromise: Promise<OpenCodeInstanceLike> | undefined;
   private instance: OpenCodeInstanceLike | undefined;
   private unavailableReason: string | undefined;
@@ -544,6 +549,7 @@ export class OpenCodeCoach implements CoachPort {
     this.createInstance =
       options.createInstance ?? ((opts) => startOpenCodeServer(this.opencodePath, opts));
     this.checkAuth = options.checkAuth ?? (() => checkOpenCode());
+    this.similar = new SimilarModels(async () => similarModels(await (options.listModels ?? listOpenCodeModels)(this.opencodePath)));
   }
 
   watch(listener: () => void): void {
@@ -615,6 +621,10 @@ export class OpenCodeCoach implements CoachPort {
     }
   }
 
+  similarModels(): Promise<CoachModels | undefined> {
+    return this.similar.list();
+  }
+
   async status(): Promise<CoachStatus> {
     const reason = this.stoppedReason ?? this.unavailableReason;
     if (reason) return { state: 'unavailable', provider: 'opencode', retryable: true, reason };
@@ -626,7 +636,7 @@ export class OpenCodeCoach implements CoachPort {
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     const started = Date.now();
     const workingDirectory = mkdtempSync(join(tmpdir(), 'chess-coach-opencode-'));
-    const modelSpec = parseOpenCodeModel(call.model);
+    const modelSpec = parseOpenCodeModel(await this.similar.pick(call.model));
 
     const controller = new AbortController();
     let timedOut = false;

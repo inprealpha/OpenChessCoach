@@ -7,12 +7,13 @@ import {
   getAgentDir,
   ModelRuntime,
   SessionManager,
+  SettingsManager,
   type AgentSessionEvent,
   type ToolDefinition,
 } from '@earendil-works/pi-coding-agent';
 import type { EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
-import type { CoachStatus } from '@chess-coach/shared/protocol';
+import type { CoachModels, CoachStatus } from '@chess-coach/shared/protocol';
 import { PI_LOGIN_FIX, checkPi, isPiAuthError, isPiLimitError, type PiCheckResult } from '../pi-check.ts';
 import { parseTextAndStructuredReply } from './parse.ts';
 import {
@@ -23,6 +24,7 @@ import {
   type CoachEngine,
   type CoachPort,
 } from './port.ts';
+import { SimilarModels, similarModels } from './similar-models.ts';
 import { fencedReply, systemPromptFor, userPrompt } from './prompts.ts';
 
 /** How long a call with the Engine tool may take before it is aborted (matches `RealCoach`). */
@@ -52,6 +54,8 @@ export interface PiSessionRequest {
 export interface PiCoachOptions {
   /** Injected session factory for deterministic tests. */
   createSession?: (req: PiSessionRequest) => Promise<PiSessionLike>;
+  /** Injected models for deterministic tests. */
+  listModels?: () => Promise<CoachModels | undefined>;
   /** Injected local credential check for deterministic tests. */
   checkAuth?: () => Promise<PiCheckResult>;
   /** Override the Engine-tool deadline in tests. */
@@ -137,6 +141,11 @@ export function buildPiToolAllowlist(customTools: ToolDefinition[]): string[] {
   return customTools.map((t) => t.name);
 }
 
+async function listPiModels(): Promise<CoachModels | undefined> {
+  const available = await (await ModelRuntime.create()).getAvailable();
+  return similarModels(available, SettingsManager.create(tmpdir(), getAgentDir()).getDefaultProvider());
+}
+
 async function defaultCreateSession(req: PiSessionRequest): Promise<PiSessionLike> {
   const modelRuntime = await ModelRuntime.create();
   const available = await modelRuntime.getAvailable();
@@ -175,13 +184,19 @@ export class PiCoach implements CoachPort {
 
   private readonly createSession: (req: PiSessionRequest) => Promise<PiSessionLike>;
   private readonly checkAuth: () => Promise<PiCheckResult>;
+  private readonly similar: SimilarModels;
   private readonly deadlineMs: number;
   private unavailableReason: string | undefined;
 
   constructor(options: PiCoachOptions = {}) {
     this.createSession = options.createSession ?? defaultCreateSession;
     this.checkAuth = options.checkAuth ?? (() => checkPi());
+    this.similar = new SimilarModels(options.listModels ?? listPiModels);
     this.deadlineMs = options.deadlineMs ?? ENGINE_DEADLINE_MS;
+  }
+
+  similarModels(): Promise<CoachModels | undefined> {
+    return this.similar.list();
   }
 
   async status(): Promise<CoachStatus> {
@@ -206,8 +221,9 @@ export class PiCoach implements CoachPort {
       `\n\n${fencedReply(call.brief)}`;
 
     const customTools = engine ? [buildAskEngineTool(engine)] : [];
+    const model = await this.similar.pick(call.model);
     const session = await this.createSession({
-      model: call.model,
+      model,
       systemPrompt,
       customTools,
     });
@@ -304,7 +320,7 @@ export class PiCoach implements CoachPort {
             cacheWriteTokens: stats.tokens.cacheWrite ?? 0,
             turns: stats.assistantMessages ?? 1,
             ms: Date.now() - started,
-            models: call.model && call.model !== 'default' ? [call.model] : [session.modelId ?? 'pi'],
+            models: model && model !== 'default' ? [model] : [session.modelId ?? 'pi'],
           }
         : undefined;
 

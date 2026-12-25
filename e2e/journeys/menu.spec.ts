@@ -416,7 +416,7 @@ test('Back returns to the place the Player left a screen at, even when they left
   await expect.poll(() => paired.evaluate(() => scrollY)).toBe(y);
 });
 
-test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, and offers a Coach quality for Claude only', async ({ paired, app }) => {
+test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, and offers a Coach quality where it knows the models', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/settings`);
   const backendCard = paired.getByRole('group', { name: 'Coach backend' });
   const qualityCard = paired.getByRole('group', { name: 'Coach quality' });
@@ -425,8 +425,17 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, an
   await qualityCard.getByRole('radio', { name: /^Thrifty/ }).check();
   await expect(qualityCard.getByRole('status')).toHaveText('Saved.');
 
-  // The others run on their own default model, and only Pi can ask the Engine more while it answers.
-  for (const [name, model, asks] of [['Codex', 'Uses your Codex default model.', false], ['OpenCode', 'Uses your OpenCode default model.', false], ['Pi', 'Uses your Pi default model.', true]] as const) {
+  // Codex lists models like Claude's three. They are chosen apart from Claude's, and the owner's own comes first.
+  await backendCard.getByRole('radio', { name: /^Codex/ }).check();
+  await expect(qualityCard.getByRole('radio')).toHaveCount(4);
+  await expect(qualityCard.getByRole('radio', { name: /^Your own default/ })).toBeChecked();
+  await expect(qualityCard).toContainText('We have only tested Claude’s.');
+  await qualityCard.getByRole('radio', { name: /^Best \(recommended\).*gpt-6-sol/ }).check();
+  await expect(qualityCard.getByRole('status')).toHaveText('Saved.');
+  expect(await app.rows<{ key: string; value: string }>('settings')).toContainEqual({ key: 'otherQuality', value: '"best"' });
+
+  // Without such a list a Coach runs on its own default model. Only Pi can ask the Engine more while it answers.
+  for (const [name, model, asks] of [['OpenCode', 'Uses your OpenCode default model.', false], ['Pi', 'Uses your Pi default model.', true]] as const) {
     const choice = backendCard.getByRole('radio', { name: new RegExp(`^${name}`) });
     await choice.check();
     await expect(backendCard.getByText('Saved.')).toBeVisible();

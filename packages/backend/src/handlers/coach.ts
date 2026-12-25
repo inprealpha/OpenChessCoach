@@ -39,10 +39,14 @@ async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): 
   return { ask, ...(people ? { people } : {}) };
 }
 
-export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.cancel' | 'coach.retry' | 'coach.find'> = {
+export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.cancel' | 'coach.retry' | 'coach.find' | 'coach.models'> = {
   'coach.cancel': async ({ requestId }, { cancelCoach }) => ({ cancelled: cancelCoach?.(requestId) ?? false }),
   'coach.retry': async ({ provider }, { app }) => app.coach.retry(provider),
   'coach.find': async (_req, { app }) => app.coach.lookAgain(),
+  'coach.models': async (_req, { app }) => {
+    const models = await app.coach.similarModels();
+    return models ? { models } : {};
+  },
   'coach.prepare': async (req, { app, signal }) => {
     check(req);
     if (req.job !== 'why') throw new AppError('bad-request', 'Only a Why Question is prepared.');

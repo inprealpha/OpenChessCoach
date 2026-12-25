@@ -5,14 +5,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Codex, type CodexOptions, type ThreadEvent, type ThreadOptions, type TurnOptions } from '@openai/codex-sdk';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
-import type { CoachStatus } from '@chess-coach/shared/protocol';
+import type { CoachModels, CoachStatus } from '@chess-coach/shared/protocol';
 import {
   CODEX_LOGIN_FIX,
   checkCodex,
+  listCodexModels,
   isCodexAuthError,
   isCodexLimitError,
   type CodexCheckResult,
 } from '../codex-check.ts';
+import { SimilarModels, similarModels } from './similar-models.ts';
 import { extractPartialJsonText, parseTextAndStructuredReply } from './parse.ts';
 import { CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 import { replySchema, systemPromptFor, userPrompt } from './prompts.ts';
@@ -47,6 +49,8 @@ export interface CodexCoachOptions {
   codexPath?: string;
   /** Injected Codex client factory for deterministic tests. */
   createClient?: (options?: CodexOptions) => CodexClientLike;
+  /** Injected list of models for deterministic tests. */
+  listModels?: typeof listCodexModels;
   /** Injected local credential check for deterministic tests. */
   checkAuth?: () => Promise<CodexCheckResult>;
 }
@@ -64,6 +68,7 @@ export class CodexCoach implements CoachPort {
   private readonly codexPath: string | undefined;
   private readonly createClient: (options?: CodexOptions) => CodexClientLike;
   private readonly checkAuth: () => Promise<CodexCheckResult>;
+  private readonly similar: SimilarModels;
   private client: CodexClientLike | undefined;
   private unavailableReason: string | undefined;
 
@@ -71,6 +76,7 @@ export class CodexCoach implements CoachPort {
     this.codexPath = options.codexPath;
     this.createClient = options.createClient ?? ((opts) => new Codex(opts));
     this.checkAuth = options.checkAuth ?? (() => checkCodex());
+    this.similar = new SimilarModels(async () => similarModels(await (options.listModels ?? listCodexModels)(this.codexPath)));
   }
 
   private getClient(): CodexClientLike {
@@ -81,6 +87,10 @@ export class CodexCoach implements CoachPort {
       });
     }
     return this.client;
+  }
+
+  similarModels(): Promise<CoachModels | undefined> {
+    return this.similar.list();
   }
 
   async status(): Promise<CoachStatus> {
@@ -99,7 +109,7 @@ export class CodexCoach implements CoachPort {
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     const started = Date.now();
-    const model = call.model.trim();
+    const model = await this.similar.pick(call.model.trim());
     const workingDirectory = mkdtempSync(join(tmpdir(), 'chess-coach-codex-'));
     const threadOptions: ThreadOptions = {
       ...(model && model !== 'default' ? { model } : {}),

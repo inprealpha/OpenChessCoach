@@ -4,6 +4,7 @@
   import { tick } from 'svelte';
   import {
     COACH_QUALITIES,
+    type CoachModels,
     type CoachProvider,
     type CoachProviderInfo,
     type CoachQuality,
@@ -46,7 +47,7 @@
   const QUALITY_TEXT: Record<CoachQuality, { name: string; usage: string; description: string }> = {
     thrifty: { name: 'Thrifty', usage: 'Low usage', description: 'Haiku for everything. Shorter, simpler explanations, and fewer in Lessons.' },
     balanced: { name: 'Balanced', usage: 'Medium', description: 'Sonnet for Reviews, Why Questions and Lessons.' },
-    best: { name: 'Best (recommended)', usage: 'Highest', description: 'Opus for Reviews, Why Questions and Lessons.' },
+    best: { name: 'Best (recommended)', usage: 'Highest', description: 'Opus for Reviews, Why Questions and Lessons. Sonnet checks its Reviews.' },
   };
 
   const activeProvider = $derived(
@@ -54,6 +55,16 @@
       ? api.coachProviders.find((p) => p.provider === settings?.coachProvider) ?? null
       : null,
   );
+  /** The chosen Coach's models that stand in for Claude's three. Null when it has none, and for Claude, whose names are above. */
+  let similar = $state<CoachModels | null>(null);
+  const other = $derived(activeProvider?.available && activeProvider.provider !== 'claude' ? activeProvider.provider : null);
+  $effect(() => {
+    similar = null;
+    if (api.state !== 'online' || !other) return;
+    let gone = false;
+    void api.request('coach.models', {}).then(({ models }) => { if (!gone) similar = models ?? null; }, () => {});
+    return () => { gone = true; };
+  });
   const activeProviderLabel = $derived(activeProvider?.label ?? 'Coach');
 
   const setup: Record<CoachProvider, string> = {
@@ -251,7 +262,7 @@
                 {:else if p.provider === 'claude'}
                   <span class="muted small cost">Installed on your desktop.</span>
                 {:else}
-                  <span class="muted small cost">Uses your {p.label} default model. {p.supportsEngineTool ? '' : 'Only the moves your question names are checked with the Engine.'}</span>
+                  <span class="muted small cost">{similar && settings.coachProvider === p.provider ? '' : `Uses your ${p.label} default model. `}{p.supportsEngineTool ? '' : 'Only the moves your question names are checked with the Engine.'}</span>
                 {/if}
               </span>
             </label>
@@ -285,6 +296,30 @@
           {/each}
           {@render said('quality')}
           <p class="muted small">The Coach checks your Why Questions with the Engine, and on Balanced and Best its Reviews too.</p>
+        </fieldset>
+      {/if}
+
+      {#if other && similar}
+        <fieldset class="card" aria-label="Coach quality">
+          <legend>Coach quality</legend>
+          <label class="option">
+            <input type="radio" name="otherQuality" value="own" checked={settings.otherQuality === 'own'} onchange={() => update('quality', { otherQuality: 'own' })} />
+            <span>
+              <strong>Your own default</strong>
+              <span class="muted small cost">The model you set in {activeProviderLabel}.</span>
+            </span>
+          </label>
+          {#each COACH_QUALITIES as q (q)}
+            <label class="option">
+              <input type="radio" name="otherQuality" value={q} checked={settings.otherQuality === q} onchange={() => update('quality', { otherQuality: q })} />
+              <span>
+                <strong>{QUALITY_TEXT[q].name} <span class="meta">{QUALITY_TEXT[q].usage}</span></strong>
+                <span class="muted small cost">{similar[q]} for everything.</span>
+              </span>
+            </label>
+          {/each}
+          {@render said('quality')}
+          <p class="muted small">These are priced closest to Claude’s Haiku, Sonnet and Opus. We have only tested Claude’s.</p>
         </fieldset>
       {/if}
 

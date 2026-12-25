@@ -19,17 +19,20 @@ import { all, one, transaction, type Db } from './db.ts';
  */
 export const COACH_QUALITY_MODELS: Record<CoachQuality, string> = { thrifty: 'haiku', balanced: 'sonnet', best: 'opus' };
 
-/** The model the Coach runs on. `'default'` tells Codex, Pi or OpenCode to use its own configured default model. */
-export function modelFor({ coachProvider, quality }: Settings): string {
-  return coachProvider === 'claude' ? COACH_QUALITY_MODELS[quality] : 'default';
+/** The model the Coach runs on. Codex, Pi and OpenCode get the quality, and find their own model for it (`CoachCall`). */
+export function modelFor({ coachProvider, quality, otherQuality }: Settings): string {
+  if (coachProvider === 'claude') return COACH_QUALITY_MODELS[quality];
+  return otherQuality === 'own' ? 'default' : otherQuality;
 }
 
 /**
- * Best, so Opus: the owner's choice for 0.5.0.
+ * Best, so Opus: the owner's choice for 0.5.0. Another Coach stays on the model its owner set there
+ * until they choose: none of its models was measured, and they pay for it.
  */
 const DEFAULT_SETTINGS: Settings = {
   coachProvider: 'claude',
   quality: 'best',
+  otherQuality: 'own',
   liveCoachingDefault: true,
   tunnelEnabled: false,
   wishes: [],
@@ -55,10 +58,11 @@ function parseStored(value: string): unknown {
 export function getSettings(db: Db): Settings {
   const stored: Partial<Record<string, unknown>> = {};
   for (const r of all<{ key: string; value: string }>(db, 'SELECT key, value FROM settings')) stored[r.key] = parseStored(r.value);
-  const { coachProvider = DEFAULT_SETTINGS.coachProvider, quality, liveCoachingDefault, tunnelEnabled, wishes } = stored;
+  const { coachProvider = DEFAULT_SETTINGS.coachProvider, quality, otherQuality, liveCoachingDefault, tunnelEnabled, wishes } = stored;
   return {
     coachProvider: isSelection(coachProvider) ? coachProvider : 'off',
     quality: isQuality(quality) ? quality : DEFAULT_SETTINGS.quality,
+    otherQuality: otherQuality === 'own' || isQuality(otherQuality) ? otherQuality : DEFAULT_SETTINGS.otherQuality,
     liveCoachingDefault: (liveCoachingDefault as boolean | undefined) ?? DEFAULT_SETTINGS.liveCoachingDefault,
     tunnelEnabled: (tunnelEnabled as boolean | undefined) ?? DEFAULT_SETTINGS.tunnelEnabled,
     wishes: Array.isArray(wishes) ? wishes.filter((w): w is string => typeof w === 'string') : DEFAULT_SETTINGS.wishes,
@@ -86,6 +90,9 @@ export function updateSettings(db: Db, patch: SettingsPatch): Settings {
   }
   if (patch.quality !== undefined && !isQuality(patch.quality)) {
     throw new AppError('bad-request', 'The Coach quality is Thrifty, Balanced or Best.');
+  }
+  if (patch.otherQuality !== undefined && patch.otherQuality !== 'own' && !isQuality(patch.otherQuality)) {
+    throw new AppError('bad-request', 'The Coach quality is Thrifty, Balanced, Best or your own default model.');
   }
   if (patch.wishes !== undefined) {
     if (!Array.isArray(patch.wishes) || patch.wishes.some((w) => typeof w !== 'string')) throw new AppError('bad-request', 'What you asked for must be a list of lines.');

@@ -320,6 +320,11 @@ export type CoachJob = ClientJob | 'review-overview';
 export type CoachQuality = 'thrifty' | 'balanced' | 'best';
 export const COACH_QUALITIES: readonly CoachQuality[] = ['thrifty', 'balanced', 'best'];
 
+/** The same choice for Codex, Pi and OpenCode, or `own`: the model the owner set there. */
+export type OtherQuality = CoachQuality | 'own';
+/** The model that answers for each quality. */
+export type CoachModels = Record<CoachQuality, string>;
+
 /** Supported Coach backends that can run on the desktop. */
 export const COACH_PROVIDERS = ['claude', 'codex', 'pi', 'opencode'] as const;
 export type CoachProvider = (typeof COACH_PROVIDERS)[number];
@@ -340,8 +345,10 @@ export interface CoachProviderInfo {
 export interface Settings {
   /** Which Coach backend is active on this desktop. */
   coachProvider: CoachSelection;
-  /** Which Claude models the Coach runs on. Codex, Pi and OpenCode use their own default model. */
+  /** Which Claude models the Coach runs on. */
   quality: CoachQuality;
+  /** Which models it runs on with Codex, Pi or OpenCode. */
+  otherQuality: OtherQuality;
   liveCoachingDefault: boolean;
   tunnelEnabled: boolean;
   /** How the Player asked the Coach to teach them, in their own words, oldest first. */
@@ -613,6 +620,8 @@ export interface RequestMap {
   'coach.cancel': { req: { requestId: string }; res: { cancelled: boolean } };
   /** Looks again for the Coaches installed and signed in on the desktop. */
   'coach.find': { req: Record<string, never>; res: CoachProviderInfo[] };
+  /** The models of the chosen Coach that are similar to Claude's three, or none when it isn't known to have them. */
+  'coach.models': { req: Record<string, never>; res: { models?: CoachModels } };
   'coach.retry': { req: { provider: CoachSelection }; res: CoachStatus };
 
   /** The desktop Engine's top lines in a position, for clients without their own Engine. */

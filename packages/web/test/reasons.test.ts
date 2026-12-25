@@ -93,7 +93,7 @@ it('says what the missed chance was, where the better move may be named', () => 
   expect(why('6k1/5ppp/8/8/3n4/8/5PPP/3R2K1 w - - 0 1', 'h2h3', 'd4e6', ['d1d4', 'h7h6', 'h2h3'], { cp: 900 })).toEqual(['h3 misses Rxd4, which wins a knight.']);
   expect(why('6k1/5ppp/8/8/8/n7/5PPP/3R2K1 w - - 0 1', 'h2h3', 'h7h6', ['d1d8'], { mate: 1 })).toEqual(['h3 misses checkmate with Rd8.']);
   // Won a few moves on, after quiet ones.
-  expect(why('r1b1k2r/2p2pp1/p3qn1p/npb5/4P3/3B1N1P/PPPPQ1P1/RNB1K2R b KQkq - 2 13', 'c5a7', 'e4e5', ['f6h5', 'f3d4', 'e6e5', 'd4f3', 'e5e7', 'e1d1', 'h5g3', 'e2e1', 'g3h1', 'e1h1', 'e8g8', 'h1e1', 'a5c4'], { cp: 233 })).toEqual(['Ba7 misses Nh5, which wins a rook for a knight a few moves on.']);
+  expect(why('r1b1k2r/2p2pp1/p3qn1p/npb5/4P3/3B1N1P/PPPPQ1P1/RNB1K2R b KQkq - 2 13', 'c5a7', 'e4e5', ['f6h5', 'f3d4', 'e6e5', 'd4f3', 'e5e7', 'e1d1', 'h5g3', 'e2e1', 'g3h1', 'e1h1', 'e8g8', 'h1e1', 'a5c4'], { cp: 233 })).toEqual(["Ba7 misses Nh5, which in the Engine’s line wins a rook for a knight a few moves on."]);
   // The screen has just said what the best move gives.
   expect(why('6k1/5ppp/8/8/3n4/8/5PPP/3R2K1 w - - 0 1', 'h2h3', 'd4e6', ['d1d4', 'h7h6', 'h2h3'], { cp: 900 }, 'shown')).toEqual(['h3 misses that chance.']);
   expect(why('6k1/5ppp/8/8/8/n7/5PPP/3R2K1 w - - 0 1', 'h2h3', 'h7h6', ['d1d8'], { mate: 1 }, 'shown')).toEqual(['h3 misses that mate.']);
@@ -165,6 +165,23 @@ function reviewed(fen: string, uci: string, after: number, replies: string[], be
 // 25. Bg3 leaves the knight on c3; 25. Ne4 deals with …Nxf2+.
 const knight = reviewed('r5k1/1p2ppbp/2p3p1/8/6n1/PBN5/2P2B1P/3R3K w - - 5 25', 'f2g3', -355, ['g7c3', 'd1d7', 'c3f6', 'g3f4', 'a8a3', 'd7b7'],
   { pv: ['c3e4', 'g4f2', 'e4f2', 'e7e6', 'd1d7', 'a8a3', 'f2e4'], cp: 51 });
+
+it('counts a piece given up on the way to the one that goes later', () => {
+  // 13. Bxf7+ Qxf7 14. Ng6 Ng4 15. Nxh8: the bishop is part of the price.
+  expect(whyRight('r3kb1r/3bqpp1/2p2n1p/pp2p3/2B1P2N/2N3Q1/PPP2PPP/2KR3R w kq b6 0 13', 'c4f7', ['e7f7', 'h4g6', 'f6g4', 'g6h8', 'f7f2', 'g3d3', 'f2e3', 'd3e3', 'g4e3', 'd1d3', 'e3g2'], { cp: 140 }, { wins: { from: 4, to: 6 } }).why.at(-1)).toBe('In the Engine’s line, White wins a rook for a bishop with 15. Nxh8.');
+});
+
+it('says why a piece that could be taken back is lost', () => {
+  // 34. Rxf5 Kxf5 is no trade: the a-pawn runs.
+  const rook = reviewed('5r2/8/6k1/1R5p/P7/2P5/6PK/8 b - - 0 33', 'f8f5', -682, ['b5f5', 'h5h4', 'h2h3', 'g6h6', 'h3h4', 'h6g6'], { pv: ['f8f4', 'a4a5', 'f4h4', 'h2g1', 'h4c4'], cp: -315 });
+  expect(explainMove(rook, 1)!.fails).toBe('Black loses a rook (34. Rxf5). Taking back is even worse.');
+});
+
+it('names what a threat takes for certain, not what else goes in the line', () => {
+  // 7… Qe7 8. Be2 Nxh1: the threat is Qxe5+, and what goes after it is up to White.
+  const threat = { at: 0, pv: ['e7e5', 'f1e2', 'f2h1', 'd2d4', 'e5g3', 'f3g3', 'h1g3', 'e2d3', 'g3h5'], score: { cp: 590 } };
+  expect(whyRight('rnbqk2r/pppp1ppp/1b6/4N3/1P5P/2P2Q2/P2P1nP1/RNB1KB1R b KQkq - 1 7', 'd8e7', ['d2d4', 'f2h1', 'f1c4', 'h8f8'], { cp: 384 }, { threat }).why.at(-1)).toBe('Qe7 threatens Qxe5+, which wins a knight.');
+});
 
 it('explains a mistake in a Review from the saved lines, and says more with the desktop\'s searches', () => {
   // The pawn on a3 goes later in the line, but it isn't what the move costs.

@@ -122,6 +122,8 @@ export function gainsTime(fen: string, best: readonly string[]): string | undefi
   if (!next || !line[0]!.san.endsWith('+')) return undefined;
   const other = loosePieces(fen).map((l) => l.piece).filter((p) => p.side === next.side && p.role !== 'pawn' && p.square !== line[0]!.from).sort((a, b) => worth(b.role) - worth(a.role))[0];
   if (!other || line[1]!.capturedAt === other.square) return undefined;
+  // Another check saves nothing yet: it only puts the question off.
+  if (next.from !== other.square && next.san.endsWith('+')) return undefined;
   const now = next.from === other.square ? next.to : other.square;
   return looseOn(next.fenAfter, now) || !stays(line.slice(2), now) ? undefined : `the ${other.role} on ${other.square}`;
 }

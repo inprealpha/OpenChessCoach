@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { whyRight } from '../src/score/reasons.ts';
 
-const why = (fen: string, [best, ...line]: string[], uci: string, replies: string[]) =>
-  whyRight(fen, best!, line, { cp: 0 }, {}, { uci, replies }).why;
+const why = (fen: string, [best, ...line]: string[], uci: string, replies: string[], cp = 0) =>
+  whyRight(fen, best!, line, { cp }, {}, { uci, replies }).why;
 
 describe('what a better move prevents', () => {
   it('moves the piece the reply would take', () => {
@@ -78,7 +78,7 @@ describe('what a better move takes', () => {
   });
 
   it('shows how a pawn is won that seems to be guarded', () => {
-    expect(why('1rbq1rk1/2ppbpp1/2n2n1p/4p3/N3P3/p2PBN2/BPP2PPP/R2QR1K1 w - - 0 15', ['b2a3', 'e7a3', 'a2f7', 'f8f7', 'a1a3', 'd7d5', 'a3c3', 'd8d6', 'e3c5'], 'b2b3', ['d7d5', 'e4d5']))
+    expect(why('1rbq1rk1/2ppbpp1/2n2n1p/4p3/N3P3/p2PBN2/BPP2PPP/R2QR1K1 w - - 0 15', ['b2a3', 'e7a3', 'a2f7', 'f8f7', 'a1a3', 'd7d5', 'a3c3', 'd8d6', 'e3c5'], 'b2b3', ['d7d5', 'e4d5'], 150))
       .toEqual(['bxa3 wins a pawn (15. bxa3 Bxa3 16. Bxf7+ Rxf7 17. Rxa3).']);
   });
 });

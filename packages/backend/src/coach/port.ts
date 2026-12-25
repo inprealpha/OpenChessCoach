@@ -32,6 +32,19 @@ export interface CoachEngine {
   ask(question: EngineQuestion): Promise<{ text: string; refused: boolean }>;
 }
 
+/** A second reading of an answer (second-reading.ts). */
+export interface ProofCall {
+  model: string;
+  prompt: string;
+  signal?: AbortSignal;
+}
+
+/** What a second reading found false: words of the answer, copied, and what the facts show instead. */
+export interface FalseWords {
+  why: string;
+  out: string;
+}
+
 export interface CoachPort {
   readonly name: 'real' | 'codex' | 'pi' | 'opencode' | 'fake' | 'off';
   /** Which Coach backend this port talks to, when it is a real provider. */
@@ -39,6 +52,8 @@ export interface CoachPort {
   /** Whether this backend can ask the Engine mid-answer (the `ask_engine` tool). Defaults to true when omitted. */
   readonly supportsEngineTool?: boolean;
   ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply>;
+  /** Names what is false in an answer. Only a Coach this was measured with has it (ADR 0036). */
+  proofread?(call: ProofCall): Promise<FalseWords[]>;
   status(): Promise<CoachStatus>;
   /** Recheck local login or restart a stopped service without repeating a model call. */
   retry?(): Promise<void>;

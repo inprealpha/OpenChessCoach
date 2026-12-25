@@ -23,7 +23,7 @@ const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; t
   'a Review’s overview': { brief: brief({ job: 'review-overview' }) },
   'a Review moment': { brief: brief({ job: 'review-moment' }), tool: true },
   'a Lesson turn': { brief: brief({ job: 'lesson-turn', lesson }) },
-  'a Lesson turn after another move': { brief: brief({ job: 'lesson-turn', lesson: { ...lesson, isLessonMove: false } }) },
+  'a Lesson turn after another move': { brief: brief({ job: 'lesson-turn', question: 'it guards b4', lesson: { ...lesson, isLessonMove: false } }) },
   'a Blunder in a game': { brief: blunder },
   'a try that fails in a Second chance': { brief: tried },
   'a try that works in a Second chance': { brief: found },

@@ -187,8 +187,8 @@ test('a poor choice can be retried, and the catalogue shows partial progress', a
   const symbols = board.getByRole('img', { name: /^(Best|Inaccuracy|Mistake|Blunder) on [a-h][1-8]$/ });
   await expect(symbols).toHaveCount(1);
   await expect(symbols).toHaveAccessibleName(/^(Inaccuracy|Mistake|Blunder) on g4$/);
-  // What the Coach says about it stands right under what the Player played.
-  await expect(paired.getByRole('region', { name: 'Your choice' }).getByRole('log', { name: 'Coach conversation' })).toBeInViewport({ ratio: 1 });
+  // What the app says about it stands right under what the Player played.
+  await expect(paired.getByRole('region', { name: 'Your choice' }).getByText('After g4, what does Black want to play next?')).toBeInViewport({ ratio: 1 });
   await paired.getByRole('button', { name: 'Try another move' }).click();
   await expect(symbols).toHaveCount(0);
   await play(paired, 'e2e4', 'Italian Game Lesson board');
@@ -733,6 +733,7 @@ test('the app’s own words keep the answer hidden on a failed Coach call and le
   await paired.goto(`${app.url}/#/lesson/attack-and-defend`);
   await watchCoachAsks(paired);
   await app.script({ kind: 'limit' });
+  await paired.getByLabel('Explain your thinking (optional)').fill('I want to give check.');
   await play(paired, 'f6g4', board);
   const log = paired.getByLabel('Coach conversation');
   const choice = paired.getByRole('region', { name: 'Your choice' });
@@ -751,7 +752,7 @@ test('the app’s own words keep the answer hidden on a failed Coach call and le
   await expect(paired.getByRole('region', { name: 'Your choice' })).toContainText('Before taking an undefended piece');
 });
 
-test('a poor move that isn’t the Lesson’s keeps the answer back, and Continue with the Lesson’s move then shows it with its note', async ({ paired, app }) => {
+test('a poor move that isn’t the Lesson’s gets the app’s own words, which keep the answer back, and Continue with the Lesson’s move then shows it with its note', async ({ paired, app }) => {
   const lesson = readLesson('italian-game');
   const steps = decisions(lesson);
   const { node } = steps[0]!;
@@ -770,12 +771,6 @@ test('a poor move that isn’t the Lesson’s keeps the answer back, and Continu
   if (node.notes) await expect(paired.getByText(node.notes.text)).toHaveCount(0);
   await expect(paired.getByLabel('Your Why Question')).toHaveCount(0);
   await expect(choice.getByText('Key idea:', { exact: true })).toHaveCount(0);
-  await expect(paired.getByLabel('Coach conversation')).toContainText('Try another move, or continue with the Lesson’s move.');
-  // The page says the move isn't the Lesson's, and the desktop's brief keeps the answer back.
-  expect(sent.filter((f) => f.job === 'lesson-turn').map((f) => f.lesson?.isLessonMove)).toEqual([false]);
-  const [brief] = await lessonBriefs(app);
-  expect(brief?.candidates).toEqual([]);
-  expect(brief?.lesson).toMatchObject({ notes: '', isLessonMove: false });
   await expect(paired.getByRole('button', { name: 'Try another move' })).toBeVisible();
 
   // Continue with the Lesson's move shows the move, its note and how often players choose it, before moving on.
@@ -793,14 +788,15 @@ test('a poor move that isn’t the Lesson’s keeps the answer back, and Continu
   await go.click();
   await expect(paired.getByText(`Decision 2 of ${steps.length}`)).toBeVisible();
   await expect(paired.getByRole('group', { name: boardName })).toHaveAttribute('data-fen', steps[1]!.node.fen);
-  // Showing the Lesson's move costs no Coach call.
-  expect(await lessonBriefs(app)).toHaveLength(1);
+  // With nothing typed, neither the move nor showing the Lesson's costs a Coach call.
+  expect(sent).toEqual([]);
 });
 
 test('a Coach that gives the Lesson’s move away is not heard', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/lesson/italian-game`);
   await paired.getByRole('button', { name: 'Start the Lesson' }).click();
   await app.script({ kind: 'reply', reply: { text: 'g4 opens your king. Put your pawn on e4 and take the centre.' } });
+  await paired.getByLabel('Explain your thinking (optional)').fill('I want to push my pawn.');
   await play(paired, 'g2g4', 'Italian Game Lesson board');
   await coachIdle(paired);
   const choice = paired.getByRole('region', { name: 'Your choice' });
@@ -884,13 +880,12 @@ test('a sound move that isn’t the Lesson’s says so plainly, and the Player c
   const choice = paired.getByRole('region', { name: 'Your choice' });
   await expect(choice).toContainText(`You played ${other.san}`);
   await expect(choice.getByTitle(/^Move Grade: (Best|Good)$/)).toBeVisible();
-  // The app says so itself, before the Coach adds to it.
+  // The app says so itself, with no Coach call.
   await expect(choice).toContainText('is a sound move. This Lesson is after another one here.');
   // How often players at the Player's level choose this move, but not the table, which would show the Lesson's.
   await expect(choice).toContainText(`${other.percent}% of players rated ${BANDS.casual.label} play ${other.san} here.`);
   await expect(choice.getByRole('table')).toHaveCount(0);
-  await expect(paired.getByLabel('Coach conversation')).toContainText('a sound move, but not the one this Lesson is teaching');
-  expect((await lessonBriefs(app))[0]?.candidates).toEqual([]);
+  expect(await lessonBriefs(app)).toEqual([]);
   await expect(paired.getByRole('button', { name: 'Continue with the Lesson’s move' })).toBeVisible();
 
   // Try another move: the keyboard carries on from the board.
@@ -903,7 +898,7 @@ test('a sound move that isn’t the Lesson’s says so plainly, and the Player c
   await expect(paired.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
   await expect(paired.getByRole('button', { name: 'Try another move' })).toHaveCount(0);
   // The Lesson's own move gets the whole brief, notes and all.
-  const [, lessonMove] = await lessonBriefs(app);
+  const [lessonMove] = await lessonBriefs(app);
   expect(lessonMove?.candidates.length).toBeGreaterThan(0);
   expect(lessonMove?.lesson).not.toHaveProperty('isLessonMove');
   if (node.notes) expect(lessonMove?.lesson?.notes).toBe(node.notes.text);

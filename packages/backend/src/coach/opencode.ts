@@ -104,6 +104,7 @@ export interface OpenCodeClientLike {
         sessionID: string;
         directory?: string;
         model?: { providerID: string; modelID: string };
+        variant?: string;
         tools?: Record<string, boolean>;
         format?: OutputFormat;
         system?: string;
@@ -141,7 +142,7 @@ export interface OpenCodeV2ClientLike {
   createSession(params: {
     title: string;
     directory: string;
-    model?: { providerID: string; id: string };
+    model?: { providerID: string; id: string; variant?: string };
   }): Promise<{ id: string; model?: { providerID: string; id: string } }>;
   subscribeEvents(signal: AbortSignal): Promise<AsyncIterable<OpenCodeV2Event>>;
   prompt(sessionID: string, text: string, signal: AbortSignal): Promise<void>;
@@ -636,7 +637,8 @@ export class OpenCodeCoach implements CoachPort {
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     const started = Date.now();
     const workingDirectory = mkdtempSync(join(tmpdir(), 'chess-coach-opencode-'));
-    const modelSpec = parseOpenCodeModel(await this.similar.pick(call.model));
+    const { model, effort: variant } = await this.similar.pick(call.model);
+    const modelSpec = parseOpenCodeModel(model);
 
     const controller = new AbortController();
     let timedOut = false;
@@ -661,7 +663,7 @@ export class OpenCodeCoach implements CoachPort {
       if (inst.server.exited?.aborted) onExit();
       inst.server.exited?.addEventListener('abort', onExit, { once: true });
       controller.signal.throwIfAborted();
-      const ctx = { started, workingDirectory, modelSpec, signal: controller.signal, isTimedOut: () => timedOut };
+      const ctx = { started, workingDirectory, modelSpec, variant, signal: controller.signal, isTimedOut: () => timedOut };
       const answer = inst.apiVersion === 'v2'
         ? await this.askV2(inst.v2Client, call, ctx)
         : await this.askV1(inst.client, call, ctx);
@@ -699,6 +701,8 @@ export class OpenCodeCoach implements CoachPort {
       started: number;
       workingDirectory: string;
       modelSpec: { providerID: string; modelID: string } | undefined;
+      /** How hard the model thinks, as OpenCode names it. */
+      variant: string | undefined;
       signal: AbortSignal;
       isTimedOut: () => boolean;
     },
@@ -715,7 +719,7 @@ export class OpenCodeCoach implements CoachPort {
       const created = await client.createSession({
         title: `OpenChessCoach ${call.job}`,
         directory: ctx.workingDirectory,
-        ...(ctx.modelSpec ? { model: { providerID: ctx.modelSpec.providerID, id: ctx.modelSpec.modelID } } : {}),
+        ...(ctx.modelSpec ? { model: { providerID: ctx.modelSpec.providerID, id: ctx.modelSpec.modelID, ...(ctx.variant ? { variant: ctx.variant } : {}) } } : {}),
       });
       sessionID = created.id;
 
@@ -862,6 +866,8 @@ export class OpenCodeCoach implements CoachPort {
       started: number;
       workingDirectory: string;
       modelSpec: { providerID: string; modelID: string } | undefined;
+      /** How hard the model thinks, as OpenCode names it. */
+      variant: string | undefined;
       signal: AbortSignal;
       isTimedOut: () => boolean;
     },
@@ -951,6 +957,7 @@ export class OpenCodeCoach implements CoachPort {
               sessionID,
               directory: ctx.workingDirectory,
               ...(ctx.modelSpec ? { model: ctx.modelSpec } : {}),
+              ...(ctx.variant ? { variant: ctx.variant } : {}),
               format: {
                 type: 'json_schema',
                 schema: replySchema(call.brief) as unknown as Record<string, unknown>,

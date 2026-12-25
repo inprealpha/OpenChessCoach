@@ -47,6 +47,8 @@ export interface PiSessionLike {
 
 export interface PiSessionRequest {
   model: string;
+  /** How hard it thinks, when the app chose the model. */
+  thinkingLevel?: 'medium';
   systemPrompt: string;
   customTools: ToolDefinition[];
 }
@@ -157,6 +159,7 @@ async function defaultCreateSession(req: PiSessionRequest): Promise<PiSessionLik
     modelRuntime,
     resourceLoader,
     ...(model ? { model } : {}),
+    ...(req.thinkingLevel ? { thinkingLevel: req.thinkingLevel } : {}),
     noTools: req.customTools.length > 0 ? 'builtin' : 'all',
     tools: buildPiToolAllowlist(req.customTools),
     customTools: req.customTools,
@@ -221,9 +224,10 @@ export class PiCoach implements CoachPort {
       `\n\n${fencedReply(call.brief)}`;
 
     const customTools = engine ? [buildAskEngineTool(engine)] : [];
-    const model = await this.similar.pick(call.model);
+    const { model, effort } = await this.similar.pick(call.model);
     const session = await this.createSession({
       model,
+      ...(effort ? { thinkingLevel: effort } : {}),
       systemPrompt,
       customTools,
     });

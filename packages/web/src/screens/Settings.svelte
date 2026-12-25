@@ -314,12 +314,12 @@
               <input type="radio" name="otherQuality" value={q} checked={settings.otherQuality === q} onchange={() => update('quality', { otherQuality: q })} />
               <span>
                 <strong>{QUALITY_TEXT[q].name} <span class="meta">{QUALITY_TEXT[q].usage}</span></strong>
-                <span class="muted small cost">{similar[q]} for everything.</span>
+                <span class="muted small cost">{similar[q]} for everything.{similar[q].includes('astra') ? ' Costs twice as much as Opus.' : ''}</span>
               </span>
             </label>
           {/each}
           {@render said('quality')}
-          <p class="muted small">These are priced closest to Claude’s Haiku, Sonnet and Opus. We have only tested Claude’s.</p>
+          <p class="muted small">In general tests these come closest to Claude’s Haiku, Sonnet and Opus. We haven’t tested them as your Coach.</p>
         </fieldset>
       {/if}
 

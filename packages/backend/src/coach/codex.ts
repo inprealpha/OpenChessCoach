@@ -109,10 +109,11 @@ export class CodexCoach implements CoachPort {
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     const started = Date.now();
-    const model = await this.similar.pick(call.model.trim());
+    const { model, effort } = await this.similar.pick(call.model.trim());
     const workingDirectory = mkdtempSync(join(tmpdir(), 'chess-coach-codex-'));
     const threadOptions: ThreadOptions = {
       ...(model && model !== 'default' ? { model } : {}),
+      ...(effort ? { modelReasoningEffort: effort } : {}),
       sandboxMode: 'read-only',
       workingDirectory,
       skipGitRepoCheck: true,

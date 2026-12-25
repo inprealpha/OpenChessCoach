@@ -429,8 +429,8 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, an
   await backendCard.getByRole('radio', { name: /^Codex/ }).check();
   await expect(qualityCard.getByRole('radio')).toHaveCount(4);
   await expect(qualityCard.getByRole('radio', { name: /^Your own default/ })).toBeChecked();
-  await expect(qualityCard).toContainText('We have only tested Claude’s.');
-  await qualityCard.getByRole('radio', { name: /^Best \(recommended\).*gpt-6-sol/ }).check();
+  await expect(qualityCard).toContainText('We haven’t tested them as your Coach.');
+  await qualityCard.getByRole('radio', { name: /^Best \(recommended\).*gpt-6\.3-astra.*twice as much/ }).check();
   await expect(qualityCard.getByRole('status')).toHaveText('Saved.');
   expect(await app.rows<{ key: string; value: string }>('settings')).toContainEqual({ key: 'otherQuality', value: '"best"' });
 

@@ -507,7 +507,6 @@
     const playing = game;
     const told = lookAt(m)?.reason;
     const coachs = told ? undefined : coachOn(m);
-    const late = new Promise<undefined>((done) => setTimeout(() => done(undefined), COACH_MS));
     const question = await questionFor(m, g);
     if (game !== playing || game.result) return;
     // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
@@ -537,6 +536,7 @@
       return void whyBetter(offer, g).catch(() => undefined);
     }
     const own = told ?? whatWentWrong(g);
+    const late = new Promise<undefined>((done) => setTimeout(() => done(undefined), COACH_MS));
     const comment = await coach.sayFound(async () => (await Promise.race([coachs, late])) ?? own);
     void whyBetter(offer, g).catch(() => undefined);
     // Answered by now, or asked about another move.

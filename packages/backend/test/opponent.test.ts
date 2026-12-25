@@ -100,6 +100,21 @@ describe('the opponent on the desktop', () => {
     expect(reads()).toBe(before);
   });
 
+  it('reads the moves while the game is on, so nothing is left to read when it ends', async () => {
+    const app = await instance({ temptingMoves: withModel(CHANCES) });
+    const asked = await likeAt800(app);
+    const c = await client(app);
+    // The first move was taken back, and what the Player played first is what counts.
+    for (const moves of [['f2f3'], ['e2e4'], ['e2e4', 'e7e5', 'g1f3']]) await c.request('opponent.heard', { moves });
+    expect(asked.map((r) => [r.moves.length, r.rating])).toEqual([0, 0, 2].flatMap((ply) => READ_AT.map((at) => [ply, at])));
+    asked.length = 0;
+    await c.request('games.saveEngineGame', { game: playedGame(1, { looks: [{ position: INITIAL_FEN, uci: 'f2f3', at: '2026-01-01T01:00:00.000Z', takenBack: true }] }) });
+    const { level } = await c.request('opponent.info', {});
+    expect(level.games[0]!.moves![1]).toBeCloseTo(-2 + Math.log(0.5), 2);
+    expect(asked.filter((r) => r.rating !== undefined)).toEqual([]);
+    await expect(c.request('opponent.heard', { moves: ['e2e5'] })).rejects.toMatchObject({ code: 'bad-request' });
+  });
+
   it('uses that level wherever the Player has no linked rating', async () => {
     const app = await instance({ temptingMoves: withModel(CHANCES) });
     await likeAt800(app);

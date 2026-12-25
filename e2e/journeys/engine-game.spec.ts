@@ -1125,6 +1125,23 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Take the move back, or carry on?');
   });
 
+  test('a reload while the Coach still writes about a Blunder keeps the reason', async ({ paired, app }) => {
+    alwaysFindsIt(app);
+    let asked = 0;
+    app.coach.ask = () => (asked++, new Promise(() => undefined));
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await play(paired, 'f1a6', BOARD);
+    await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Take the move back, or carry on?');
+    await expect.poll(() => asked).toBe(1);
+    await expect.poll(async () => JSON.stringify(await storedOnDevice(paired, 'engineGame'))).toContain('knight can take it');
+    // Saved already, with the Coach's sentence still awaited.
+    const said = paired.getByLabel('Coach conversation');
+    await expect(said).not.toContainText('Ba6 puts', { timeout: 1 });
+    await paired.reload();
+    await expect(said).toContainText('Ba6 puts the bishop where Black’s knight can take it. White loses a bishop');
+  });
+
   test('after a Blunder the better move shows only when the Player asks, and taking the move back keeps it hidden', async ({ paired, app }) => {
     await startGame(paired, app.url);
     await moveAndWaitForReply(paired, 'e2e4', 2);

@@ -130,9 +130,10 @@ test('play to resignation, resume after a reload, save and review the game', { t
 
   // One press: the Review starts by itself.
   await paired.getByRole('link', { name: 'Review this game' }).click();
-  await expect(paired.getByRole('button', { name: /^(Move )?1\. e4, (Best|Good|Inaccuracy|Mistake|Blunder)/ })).toBeVisible({ timeout: 90_000 });
-  const reviews = await app.rows<{ game_id: number }>('reviews');
-  expect(reviews.map((r) => r.game_id)).toContain(saved?.id);
+  await expect.poll(async () => (await app.rows<{ game_id: number }>('reviews')).map((r) => r.game_id), { timeout: 90_000 }).toContain(saved?.id);
+  // The finished game shows its grades too, so this comes after.
+  await expect(paired).toHaveURL(/#\/review\//);
+  await expect(paired.getByRole('button', { name: /^(Move )?1\. e4, (Best|Good|Inaccuracy|Mistake|Blunder)/ })).toBeVisible();
 });
 
 test('the desktop looks at each move while the game is played, so the Review and the next opponent have little to wait for', async ({ paired, app }) => {

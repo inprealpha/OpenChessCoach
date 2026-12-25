@@ -216,7 +216,7 @@ export class CoachThread {
       const message = err instanceof ApiError ? err.message : 'The Coach couldn’t answer.';
       const offline = isOffline(err);
       const begun = this.entries.some((e) => e.id === entry.id && e.text);
-      update((current) => ({ ...current, streaming: false, status: undefined, ...(begun ? { brokeOff: message } : { text: message, error: true, offline }) }));
+      update((current) => ({ ...current, streaming: false, status: undefined, ...(begun ? { brokeOff: offline ? 'The connection to your desktop was lost, so the answer broke off here. You can ask again.' : message } : { text: message, error: true, offline }) }));
       if (said && !begun) this.entries = this.entries.flatMap((e) => (e.id !== said.id ? [e] : offline ? [{ ...e, offline }] : []));
       if (call === this.calls) this.failed = true;
       return undefined;

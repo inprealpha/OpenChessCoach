@@ -20,7 +20,6 @@ import { DEFAULT_RATING } from './tempting-moves/port.ts';
 import { getProfile } from './profile.ts';
 import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
 import { THINK_DEEPER_DEADLINE_MS } from './coach/real.ts';
-import { guessTempting, withTempting } from './tempting-moves/ask.ts';
 import type { TemptingMovesService } from './tempting-moves/service.ts';
 import type { CoachService } from './coach/service.ts';
 import type { EngineService } from './engine/service.ts';
@@ -277,29 +276,23 @@ async function writeOverview(deps: ReviewDeps, review: Review, signal?: AbortSig
 }
 
 async function explainMoment(deps: ReviewDeps, review: Review, ply: number, signal?: AbortSignal): Promise<ReviewWords> {
-  const { db, coach, engine, tempting } = deps;
+  const { db, coach, engine } = deps;
   const { gameId, moves: graded } = review;
   const game = getGame(db, gameId);
   const m = graded[ply - 1]!;
   await coach.assertAvailable();
-  // The moves many players would reach for at the moment (ADR 0011), from the game's own moves.
-  const guess = tempting && guessTempting('review-moment', { service: tempting, fen: m.fenBefore, playerSide: game.playerSide, rating: knownPlayerMaiaRating(db), history: { startFen: game.startFen, moves: game.moves.slice(0, ply - 1) }, ...(signal ? { signal } : {}) });
   // What the opponent threatened before the move: the brief keeps it only when the Engine's best
   // reply to the move is that threat, so the Coach can say the move left it on.
   const threat = await engine.threat(m.fenBefore);
-  const ask = await withTempting(
-    {
-      job: 'review-moment',
-      fen: m.fenBefore,
-      recentMoves: graded.slice(0, ply - 1).map((g) => g.san),
-      playerSide: game.playerSide,
-      ...reviewMoveFacts(graded, ply),
-      ...(threat ? { threat } : {}),
-      ...(ownersGame(getProfile(db), game) ? {} : { ownGame: false }),
-    },
-    guess,
-    engine,
-  );
+  const ask: CoachAsk = {
+    job: 'review-moment',
+    fen: m.fenBefore,
+    recentMoves: graded.slice(0, ply - 1).map((g) => g.san),
+    playerSide: game.playerSide,
+    ...reviewMoveFacts(graded, ply),
+    ...(threat ? { threat } : {}),
+    ...(ownersGame(getProfile(db), game) ? {} : { ownGame: false }),
+  };
   signal?.throwIfAborted();
   const reply = await coach.ask(ask, () => {}, {
     ...(signal ? { signal } : {}),

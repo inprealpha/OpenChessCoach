@@ -573,8 +573,6 @@ describe('Reviews', () => {
     expect(brief?.candidates.map((c) => [c.san, c.grade])).toEqual([
       ['Ng5', 'Best'], ['axb4', 'Mistake'], ['Ne5', 'Mistake'], ['Bg5', 'Mistake'], ['d5', 'Blunder'],
     ]);
-    expect(brief?.replies?.find(r => r.san === 'Be7')?.does).toContain('blocks the attack on the queen on d8');
-    expect(brief?.candidates[0]?.does).toContain('away from the pawn on e4 and attacks the rook on f7');
     expect(bg5!.explanation).toContain('Bg5 was a mistake.');
     expect(bg5!.explanation).toContain('Be7');
     expect(bg5!.explanation).toContain('Bxe7 Rxe7 trades the two bishops');

@@ -85,6 +85,31 @@ test('an Engine Game played offline is saved when the desktop comes back', { tag
   }
 });
 
+test('an answer cut off by a lost connection says so in words that stay true once the desktop is back', async ({ page, app }) => {
+  const normal = app.coach.ask.bind(app.coach);
+  app.coach.ask = (_call, show) => {
+    show('It takes the centre. And th');
+    return new Promise(() => undefined);
+  };
+  await trackSockets(page);
+  await page.goto(`${app.url}/#pair=${app.code}`);
+  await expect(connection(page)).toHaveText(/Desktop connected/);
+  await page.goto(`${app.url}/#/board`);
+  await play(page, 'e2e4');
+  const question = page.getByRole('textbox', { name: 'Your Why Question' });
+  const log = page.getByRole('log', { name: 'Coach conversation' });
+  await question.fill('Why e4?');
+  await question.press('Enter');
+  await expect(log).toContainText('It takes the centre.▍');
+  await blip(page);
+  await expect(log).toContainText('so the answer broke off here');
+  await expect(connection(page)).toHaveText(/Desktop connected/, { timeout: 30_000 });
+  await expect(log).not.toContainText('can’t be reached');
+  app.coach.ask = normal;
+  await question.press('Enter');
+  await expect(log).toContainText('e4 is graded');
+});
+
 test('games finished away from the desktop count towards the next opponent too', async ({ page }) => {
   const app: VerifyInstance = await startVerifyInstance();
   try {

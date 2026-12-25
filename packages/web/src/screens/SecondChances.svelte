@@ -565,6 +565,7 @@
       <p role="status">Finding a position…</p>
     {:else if gameId && found.scan.running}
       <p role="status">Your desktop is looking through this game for moves worth another try. This doesn’t use the Coach.</p>
+      <div class="button-row"><a class="button secondary" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a></div>
     {:else if gameId}
       <p>{ofGame}</p>
       <div class="button-row"><a class="button" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a><a class="button secondary" href="#/engine-game">Play a game</a></div>

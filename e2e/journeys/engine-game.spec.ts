@@ -1397,6 +1397,8 @@ test.describe('Live Coaching', () => {
     await paired.getByRole('button', { name: 'Show me' }).click();
     await expect(paired.getByText(/Qg4 puts the queen where Black’s bishop can take it/)).toBeInViewport({ ratio: 1 });
     await expect(paired.getByText(/Ba6 puts/)).toBeHidden();
+    // No list from move 1 under the choice.
+    await expect(paired.getByRole('list', { name: 'Moves' })).toHaveCount(0);
   });
 
   /** The game just played has its position in Second chances, but doesn't ask for it today. */
@@ -1497,8 +1499,12 @@ test.describe('Live Coaching', () => {
     const board = paired.getByRole('group', { name: BOARD });
     await expect(awayBar(paired)).toHaveCount(0);
     await expect(board).toHaveAttribute('data-fen', afterBa6);
-    // The move list doesn't look back while the choice waits (tapped where it is, without scrolling to it).
+    // Nothing looks back while the choice waits: not the arrow keys, nor the move list of a wider screen.
+    await paired.keyboard.press('ArrowLeft');
+    await paired.setViewportSize({ width: 1280, height: 800 });
     await paired.getByRole('list', { name: 'Moves' }).getByRole('button', { name: /^Move 1\. e4/ }).dispatchEvent('click');
+    await expect(board).toHaveAttribute('data-fen', afterBa6);
+    await paired.setViewportSize({ width: 390, height: 664 });
     await play(paired, 'e7e5', BOARD);
     await expect(awayBar(paired)).toHaveCount(0);
     await expect(board).toHaveAttribute('data-fen', afterBa6);
@@ -1635,6 +1641,10 @@ test('the first Hint gives the idea with no move, the second shows the Engine’
   await expect(paired.getByRole('img', { name: /^Arrow \w\d to \w\d \(best\)$/ })).toHaveCount(1);
   await expect(conversation).toContainText('The Engine’s move:');
   expect(await app.rows('coach_calls')).toHaveLength(0);
+  // Once they play, the Hint is about a position that is gone.
+  await moveAndWaitForReply(paired, 'e2e4', 2);
+  await expect(conversation.getByText('The Engine’s move:')).toBeHidden();
+  await expect(paired.getByRole('region', { name: 'Coach', exact: true })).toContainText('Press Hint for a nudge.');
 });
 
 test('late in a game a Hint is read whole, however long the list of moves', async ({ paired, app }) => {
@@ -1642,6 +1652,19 @@ test('late in a game a Hint is read whole, however long the list of moves', asyn
   await resumeGame(paired, app.url, 'white', 'c2c4 e7e5 b1c3 g8f6 e2e3 f8c5 g1f3 b8c6 d2d4 e5d4 e3d4 c5d6 c4c5 d6e7 f1d3 e8g8 e1g1 d7d6 c5d6 e7d6 c1g5 d6e7 d3c2 f6g4 d1d3 g7g6 h2h3 e7g5 h3g4 c8g4 f3g5 d8g5 c2d1 g4h3'.split(' '));
   await paired.getByRole('button', { name: 'Hint' }).click();
   await expect(paired.getByLabel('Coach conversation').getByText('Hint · ')).toBeInViewport({ ratio: 0.99 });
+});
+
+test('late in a game the newest move shows in the list, under whose move it is', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 1280, height: 800 });
+  const moves = 'c2c4 e7e5 b1c3 g8f6 e2e3 f8c5 g1f3 b8c6 d2d4 e5d4 e3d4 c5d6 c4c5 d6e7 f1d3 e8g8 e1g1 d7d6 c5d6 e7d6 c1g5 d6e7 d3c2 f6g4 d1d3 g7g6 h2h3 e7g5 h3g4 c8g4 f3g5 d8g5 c2d1 g4h3'.split(' ');
+  await resumeGame(paired, app.url, 'white', moves);
+  const newest = paired.getByRole('list', { name: 'Moves' }).getByRole('button', { name: /Bh3/ });
+  await expect(newest).toBeInViewport({ ratio: 0.99 });
+  await expect(paired.getByRole('status', { name: 'Game status' }).getByText('Your move')).toBeInViewport({ ratio: 0.99 });
+  // A Hint takes room from the list, which moves up with it.
+  await paired.getByRole('button', { name: 'Hint' }).click();
+  await expect(paired.getByLabel('Coach conversation').getByText('Hint · ')).toBeInViewport({ ratio: 0.99 });
+  await expect(newest).toBeInViewport({ ratio: 0.99 });
 });
 
 test('Show the move adds the Engine’s move to the Coach log once per position', async ({ paired, app }) => {

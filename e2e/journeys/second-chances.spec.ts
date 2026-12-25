@@ -492,6 +492,8 @@ test('the first mistake can be tried while the desktop still looks through the r
   await giveUp(page, app);
   await page.getByRole('button', { name: /^Next( position)?$/ }).click();
   await expect(page.getByText('Your desktop is looking through this game for moves worth another try.')).toBeVisible();
+  // On a slow desktop this can take a while: there is a way on.
+  await expect(page.getByRole('link', { name: 'Open the Review' })).toBeVisible();
   release();
   await expect(board(page)).toHaveAccessibleName('Second chance board');
   const second = await answerTo(app, await fenOf(page));

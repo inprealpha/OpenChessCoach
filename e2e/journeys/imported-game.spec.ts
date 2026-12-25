@@ -867,7 +867,7 @@ test('without a Coach, a Review with no key moments says so in a way that fits h
   await expect(region).toBeVisible({ timeout: 90_000 });
   await expect(region.getByRole('listitem')).toHaveCount(0);
   // Resigned at move 2, in an equal position: a short game, never "decided".
-  await expect(region).toContainText('A short game, with no key moment to walk through. Step through the moves and ask the Coach about any of them.');
+  await expect(region).toContainText('A short game, with no key moment to walk through.');
   await expect(region).not.toContainText('decided');
 });
 

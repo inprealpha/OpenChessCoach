@@ -48,8 +48,8 @@
    */
   const none = $derived.by(() => {
     if (game.result === (game.playerSide === 'white' ? '1-0' : '0-1')) return 'A clean game: no mistake or blunder from you while the game was still open.';
-    if (review.moves.filter((m) => m.side === game.playerSide).length < SHORT_GAME) return 'A short game, with no key moment to walk through. Step through the moves and ask the Coach about any of them.';
-    return 'You made no mistake or blunder while the game was still open, so there is no key moment to walk through. Step through the moves and ask the Coach about any of them.';
+    if (review.moves.filter((m) => m.side === game.playerSide).length < SHORT_GAME) return 'A short game, with no key moment to walk through.';
+    return 'You made no mistake or blunder while the game was still open, so there is no key moment to walk through.';
   });
 </script>
 

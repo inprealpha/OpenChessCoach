@@ -447,6 +447,8 @@
     const m = line.play(uci);
     if (!m) return;
     clearHint();
+    // A Hint and the move missed were about positions that are gone now.
+    coach.fold();
     notice = '';
     game.moves = line.moves.map((x) => x.uci);
     const playing = game;
@@ -1142,20 +1144,23 @@
             {/if}
           </div>
           {#if !finished && !away && !switchByTurn && !(awaitingChoice && narrow.on)}{@render liveSwitch()}{/if}
-          <!-- At the game's latest position the panel stays on the game's status: its choice to take a
-               move back above all during play, and once it is over the end-of-game card, whole, also
-               when the finished game is reopened. Steps away from it keep their move in view. -->
-          <MoveList
-            strip={narrow.on && !finished && !awaitingChoice && !variation.active}
-            followInPanel={away || (finished && (variation.active || line.cursor < line.moves.length))}
-            moves={line.moves}
-            grades={finished ? game.grades : undefined}
-            cursor={gameCursor}
-            ongoto={awaitingChoice ? undefined : pickMove}
-            variation={variation.active
-              ? { from: variation.from ?? 0, moves: variation.line.moves, grades: variation.grades, cursor: variation.line.cursor, ongoto: (c) => variation.line.goTo(c) }
-              : undefined}
-          />
+          <!-- On a phone the stop at a Blunder needs the room: a list from the first move says nothing there. -->
+          {#if finished || away || !awaitingChoice || !narrow.on}
+            <!-- At the game's latest position the panel stays on the game's status: its choice to take a
+                 move back above all during play, and once it is over the end-of-game card, whole, also
+                 when the finished game is reopened. Steps away from it keep their move in view. -->
+            <MoveList
+              strip={narrow.on && !finished && !awaitingChoice && !variation.active}
+              followInPanel={away || (finished && (variation.active || line.cursor < line.moves.length))}
+              moves={line.moves}
+              grades={finished ? game.grades : undefined}
+              cursor={gameCursor}
+              ongoto={awaitingChoice ? undefined : pickMove}
+              variation={variation.active
+                ? { from: variation.from ?? 0, moves: variation.line.moves, grades: variation.grades, cursor: variation.line.cursor, ongoto: (c) => variation.line.goTo(c) }
+                : undefined}
+            />
+          {/if}
         </div>
         <!-- Docked at the panel's foot, as beside every other board, with the step buttons either
              side. Away from the latest position Hint is gone, so the panel doesn't suggest it. The
@@ -1290,6 +1295,8 @@
     .head-line span { white-space: nowrap; }
     .turn strong { font-size: 1.6rem; }
     .engine-game .side.panel > .panel-body { padding-inline: 1.25rem; padding-block: 1.25rem; }
+    /* During play the moves scroll under the status, in a box of their own: the newest one shows, and so does whose move it is. */
+    .engine-game .side.panel .panel-body:not(:has(.ended)) > :global(ol.moves:not(.strip)) { flex: 0 1 auto; min-height: 5.25rem; overflow-y: auto; }
   }
   .game-status, .game-status > .live { display: flex; flex-direction: column; gap: 0.45rem; }
   .game-status p { margin: 0; }
@@ -1342,6 +1349,8 @@
     .opening :global(.empty) { font-size: 1rem; line-height: 1.3; color: var(--text); }
     /* Side by side, until large text leaves the switch no room. */
     .playing .game-status > .live { flex: 1 1 min-content; }
+    /* "The Engine is thinking…" on one line beside the switch, so the list under it doesn't jump at every move. */
+    .playing .turn strong { font-size: 1.13rem; }
     .playing .game-status { flex-flow: row wrap; align-items: center; justify-content: space-between; min-height: 44px; }
     .playing .toggle { flex: none; min-height: 44px; font-size: 0.93rem; font-weight: 600; letter-spacing: -0.025em; }
     .playing .toggle i { font-style: normal; }

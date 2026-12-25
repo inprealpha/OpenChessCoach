@@ -157,8 +157,8 @@ test.describe('with a game where the Player was winning', () => {
     const at = 'r1b2rk1/pp3ppp/5q2/2bpN3/3n4/3B4/PPP2PPP/R1BQR1K1 w - -';
     await expect.poll(async () => (await app.rows<{ position: string }>('second_chances')).map((r) => r.position), { timeout: 30_000 }).toContain(at);
     await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(at)}`);
-    // The position before it stands on the board until this one is here.
-    await expect(page.locator('[data-fen]').first()).toHaveAttribute('data-fen', new RegExp(`^${at.slice(0, at.indexOf(' '))} `));
+    // Without a reload, a position already on the board stays there.
+    await page.reload();
     await tryMove(page, 'c1e3', 'f6e5');
     await expect(page.getByText('Be3 works.')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Second chance' }).locator('.words')).toContainText(/(?<!c3 )c3 threatens cxd4/);

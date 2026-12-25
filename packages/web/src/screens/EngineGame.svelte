@@ -14,6 +14,7 @@
   import { expecting } from '@chess-coach/shared/chance-answer';
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
+  import { isDecided } from '@chess-coach/shared/key-moments';
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
@@ -486,7 +487,10 @@
     const playing = game;
     // With the moves before it, so a move that repeats a position a third time is graded as a draw.
     const g = await gradeInPlay(ply, m.fenBefore, m.uci, m.fenAfter, { startFen: line.startFen, moves: line.moves.slice(0, ply - 1) }, onFine);
-    if (game && game === playing && !game.result) game.grades[ply - 1] = g.grade;
+    if (game && game === playing && !game.result) {
+      game.grades[ply - 1] = g.grade;
+      (game.decided ??= [])[ply - 1] = isDecided(g);
+    }
     return g;
   }
 
@@ -559,10 +563,10 @@
   const takenBack = $derived((game?.looks ?? []).flatMap((l) =>
     l.takenBack && l.grade && !line.moves.some((m) => m.fenBefore === l.position && m.uci === l.uci) ? [l.grade] : []));
 
-  /** The saved game's id while a Mistake or Blunder in it is left whose better move the Player wasn't told and hasn't looked for (ADR 0017). */
+  /** The saved game's id while a Mistake or Blunder that mattered is left in it, whose better move the Player wasn't told and hasn't looked for (ADR 0017). */
   const worstToTry = $derived(finished && !saveFailed && saved && typeof saved === 'object' && line.moves.some((m, i) => {
     const grade = game?.grades[i];
-    return grade && isBadGrade(grade) && !game?.looks?.some((l) => l.position === m.fenBefore && (l.told || l.takenBack));
+    return grade && isBadGrade(grade) && !game?.decided?.[i] && !game?.looks?.some((l) => l.position === m.fenBefore && (l.told || l.takenBack));
   }) ? saved.id : null);
 
   /** What is kept about the move the offer is about. */

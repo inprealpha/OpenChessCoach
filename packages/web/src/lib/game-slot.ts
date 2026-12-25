@@ -23,6 +23,8 @@ export interface Saved {
   from?: PlayedBefore;
   moves: string[];
   grades: (MoveGrade | undefined)[];
+  /** Whether each move left the game as won or lost as it was (`isDecided`): such a Mistake is no second chance. */
+  decided?: boolean[];
   live: boolean;
   /**
    * Live Coaching's takeback offer on the last move, while the Player has not yet answered it.

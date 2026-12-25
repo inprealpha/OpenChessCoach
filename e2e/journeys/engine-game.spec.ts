@@ -546,6 +546,20 @@ test('from the end of a game to trying its worst moment is one press, for what t
   await expect(worst).toHaveCount(0);
 });
 
+test('a Mistake that left the game as won as before is nothing to try after it: the Review leads', async ({ paired, app }) => {
+  const won =
+    'd2d4 d7d5 g1f3 c8f5 e2e3 e7e6 f1d3 f5d3 d1d3 g8f6 d3b5 b8c6 b5b7 c6a5 b7b5 a5c6 b5c6 f6d7 f3e5 f8b4 c2c3 b4a5 e5d7 d8d7 c6a8 e8e7 a8h8 e6e5 h8g7 e5d4 e3d4 d7e6 g7e5 e6e5 d4e5 a5c3 b1c3 f7f5 e1g1 e7e6 c1g5 e6e5 f1e1 e5d4 a1d1 d4c5 e1e5 c5c4 e5f5 d5d4';
+  await putGameOnDevice(paired, app.url, 'white', won.split(' '));
+  // Two rooks, a bishop and a knight up, White misses a mate in 4.
+  await play(paired, 'f5f4', BOARD);
+  await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Your move');
+  await gameMenu(paired, 'Resign');
+  await paired.getByRole('button', { name: 'Yes, resign' }).click();
+  await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('1 Mistake');
+  await expect(paired.getByRole('link', { name: 'Review this game' })).not.toHaveClass(/secondary/);
+  await expect(paired.getByRole('link', { name: 'Try your worst moment' })).toHaveCount(0);
+});
+
 /** Ways a game ends, each with the Move Grades that make its summary line long. */
 const ENDINGS = [
   {

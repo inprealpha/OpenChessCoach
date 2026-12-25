@@ -214,6 +214,8 @@ export interface Today<T> {
   due: number;
   fresh: T[];
   newToday: number;
+  /** How many of other people's are still to come today. */
+  others: number;
   today: { tried: number; found: number };
   fixed: number;
   backIn: number | null;
@@ -258,12 +260,16 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
     { next: other, had: othersToday },
   ].filter((t) => t.next).sort((a, b) => a.had - b.had);
   const next = (asked === undefined ? undefined : [...due, ...fresh].find((e) => e.position === asked)) ?? open ?? turn?.next;
+  // As many of other people's as fill the sitting once the Player's own are done.
+  const ownLeft = due.length + Math.min(fresh.length, Math.max(0, NEW_PER_DAY - newToday));
+  const othersLeft = others.filter((e) => isOpen(e.tries, now)).length + Math.min(others.filter((e) => !e.tries.length).length, Math.max(0, ENOUGH - today.length - ownLeft));
   const waiting = known.flatMap((e) => (dueAt(e) !== null && dueAt(e)! > now ? [dueAt(e)!] : []));
   return {
     next,
-    due: due.length + (open ? 1 : 0),
+    due: due.length + (known.some((e) => isOpen(e.tries, now)) ? 1 : 0),
     fresh,
     newToday,
+    others: othersLeft,
     today: { tried: today.length, found: today.filter((t) => t.sound).length },
     fixed: known.filter((e) => plans.get(e)!.fixed).length,
     backIn: waiting.length ? daysUntil(Math.min(...waiting), now) : null,

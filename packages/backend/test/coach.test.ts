@@ -415,7 +415,8 @@ describe('the Coach port', () => {
       const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] };
       await c.request('coach.ask', { ...ask, job, question, ...(job === 'lesson-turn' ? { lesson } : {}) });
       if (!app.coach.lastBrief) throw new Error('no Coach call');
-      const { question: _q, ...brief } = app.coach.lastBrief;
+      // What the board shows on the named squares comes with each question, and isn't meant here.
+      const { question: _q, board: _board, ...brief } = app.coach.lastBrief;
       return brief;
     };
     const plain = await briefFor('Why?');

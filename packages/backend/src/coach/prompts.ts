@@ -33,6 +33,7 @@ Fill in:
 const JOBS: Record<CoachJob, string> = {
   why: `Answer the Player's question directly, in about 30 words unless they want more.
 If they say what they were thinking, start with that: what was right about it, and what it missed.
+If what they believe about the board is wrong, say so first, plainly. "board" is what is really there after the move.
 After a mistake, end with the better move and how it solves exactly that problem: "Kc7 was better: it still guards b7."`,
 
   'review-moment': `This is one key moment in a Review of a finished game. The Player already sees the board, the move and its Move Grade.
@@ -43,8 +44,9 @@ Two or three short sentences, 40 words at most.`,
   'review-overview': `This opens a Review of a whole finished game. In three or four sentences, say how the Player played, where it went wrong, how well the opponent played, and which moves stood out. The Review goes through the key moments next, so don't do that here.
 Write a move as its "move" field does, with the number: "24… Nxf2". No arrows and no highlights.`,
 
-  'lesson-turn': `This is one decision in a Lesson. The Player chose "move" and has already read "lesson.notes".
-Say why the move is good or bad, what the opponent can do next, and how popular it is when "popularity" says so. Stop before the Player's own next move: the Lesson asks for it next.`,
+  'lesson-turn': `This is one decision in a Lesson. The Player found the right move and has already read "lesson.notes".
+Don't repeat the notes. Say the one thing they leave out. Look first at the opponent's best answer: say what it threatens, takes or allows. If it does nothing to the Player, say what goes wrong after another move they might have played. If there are no notes, say what the move does.
+One or two short sentences, 30 words at most. The Lesson asks for the Player's next move right after this, so don't name it or hint at it.`,
 
   'live-coaching': `The Player has just played a Blunder in a game against the computer, and may take it back and look for a better move.
 Tell them in one or two short sentences, at most 20 words, the one main reason the move is bad: what it lets the other side do, or what kind of chance it misses.

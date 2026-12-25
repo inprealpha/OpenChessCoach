@@ -95,10 +95,10 @@ it('gives a Player with no games something to do on the first evening', async ()
   const { c } = await scanned('empty');
   const next = await c.request('chances.next', {});
   expect(next).toMatchObject({ chance: { gameId: 0, level: 800, opponent: '' }, scan: { total: 0 } });
-  // The menu offers the Player's own.
-  expect((await c.request('chances.next', { own: true })).chance).toBeNull();
+  // The menu's card offers only the Player's own; its row says how many of these there are to try.
+  expect(await c.request('chances.next', { own: true })).toMatchObject({ chance: null, due: 0, others: 8 });
   expect(await sitting(c)).toHaveLength(8);
-  expect((await c.request('chances.next', {})).today).toEqual({ tried: 8, found: 8 });
+  expect(await c.request('chances.next', {})).toMatchObject({ others: 0, today: { tried: 8, found: 8 } });
 });
 
 it('gives nothing away, refuses the trap, and explains it as the usual mistake', async () => {
@@ -122,8 +122,8 @@ it('gives nothing away, refuses the trap, and explains it as the usual mistake',
 it('never counts as the Player’s mistakes, in no number', async () => {
   const { app, c, db } = await scanned();
   const about = async () => {
-    // Those done today, and how often this screen has explained itself, are about the evening.
-    const { today: _, everTried: _ever, ...practice } = await c.request('chances.next', { own: true });
+    // Those done today and left for today, and how often this screen has explained itself, are about the evening.
+    const { today: _, others: _others, everTried: _ever, ...practice } = await c.request('chances.next', { own: true });
     return { practice, profile: await c.request('profile.get', {}), questions: await Promise.all(PLAY_TOPICS.map((topic) => c.request('play.answer', { topic }))), weeks: weekCounts(db, app.clock).map(({ days: _days, ...counts }) => counts) };
   };
   const before = await about();

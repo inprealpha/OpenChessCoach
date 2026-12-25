@@ -205,6 +205,8 @@ export interface SecondChances {
   fresh: number;
   /** New positions tried today; past the day's share only `more` offers another. */
   newToday: number;
+  /** Other people's positions still to come today, after the Player's own. A desktop from before these were added doesn't say. */
+  others?: number;
   /** Today's first tries, and how many of them were sound. */
   today: { tried: number; found: number };
   /** Solved at the first try on enough different days. */
@@ -359,6 +361,8 @@ export interface CoachStatus {
   retryable?: boolean;
   /** Plain-language reason when the Coach can't be used. */
   reason?: string;
+  /** Below a Lesson's note this Coach says something false too often, so it speaks there only when asked (ADR 0012). */
+  quiet?: boolean;
 }
 
 /**

@@ -9,7 +9,7 @@ import type { AskPeople } from '../coach/engine-tool.ts';
 import { ownersGame } from '../game-record.ts';
 import { findGame } from '../games.ts';
 import { withReviewScores } from '../reviews.ts';
-import { guessTempting, historyFromSans, peopleFrom, withTempting } from '../tempting-moves/ask.ts';
+import { historyFromSans, peopleFrom } from '../tempting-moves/ask.ts';
 import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
 import { getProfile } from '../profile.ts';
 import { countToday } from '../usage.ts';
@@ -29,23 +29,12 @@ function check(req: CoachRequest): void {
 
 /** The request with the desktop Engine's facts (ADR 0007), and what people play after a line from its position. */
 async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
-  const playerSide = req.playerSide === 'white' || req.playerSide === 'black' ? req.playerSide : undefined;
   const rating = knownPlayerMaiaRating(app.db);
   const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);
-  // The moves many players would reach for (ADR 0011), guessed while the Engine works out the facts.
-  const guess = guessTempting(req.job, {
-    service: app.temptingMoves,
-    fen: req.fen,
-    playerSide,
-    rating,
-    history,
-    ...(signal ? { signal } : {}),
-  });
-  const facts = withReviewScores(app.db, req.gameId, await app.desktopEngine.factsFor(req, signal));
+  const ask = withReviewScores(app.db, req.gameId, await app.desktopEngine.factsFor(req, signal));
   // In someone else's game, the sample game included, the Coach names the sides by colour, never as "you" (#33).
   const game = typeof req.gameId === 'number' ? findGame(app.db, req.gameId) : undefined;
-  if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) facts.ownGame = false;
-  const ask = await withTempting(facts, guess, app.desktopEngine, signal);
+  if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) ask.ownGame = false;
   const people = peopleFrom({ service: app.temptingMoves, rating, history });
   return { ask, ...(people ? { people } : {}) };
 }

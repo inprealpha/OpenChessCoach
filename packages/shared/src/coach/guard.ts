@@ -24,8 +24,7 @@ export interface GuardResult {
 /** The moves the Engine produced for this brief, each legal in the position it belongs to. */
 export function allowedMoves(brief: Brief): Set<string> {
   const allowed = new Set<string>();
-  // The tempting moves are Engine output too: the Engine graded each one in `fen` (ADR 0011).
-  for (const c of [...brief.candidates, ...(brief.tempting ?? [])]) if (playUci(brief.fen, c.uci)) allowed.add(c.uci);
+  for (const c of brief.candidates) if (playUci(brief.fen, c.uci)) allowed.add(c.uci);
   // The opponent's threat, legal where it would be played: after the move, or in `fen` after a pass.
   const from = brief.threat ? threatFen(brief) : undefined;
   if (brief.threat && from && playUci(from, brief.threat.uci)) allowed.add(brief.threat.uci);
@@ -86,7 +85,7 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
     if (brush === 'green' || brush === 'blue') {
       const grade = brief.move?.uci === a.uci
         ? brief.move.grade
-        : [...brief.candidates, ...(brief.tempting ?? []), ...(brief.replies ?? [])].find((c) => c.uci === a.uci)?.grade;
+        : [...brief.candidates, ...(brief.replies ?? [])].find((c) => c.uci === a.uci)?.grade;
       if (grade) brush = grade === 'Best' ? 'green' : grade === 'Good' ? 'blue' : 'red';
     }
     arrows.push({ from: a.uci.slice(0, 2), to: a.uci.slice(2, 4), brush });

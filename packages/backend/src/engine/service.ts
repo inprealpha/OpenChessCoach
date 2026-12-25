@@ -7,6 +7,7 @@ import { questionMove } from '@chess-coach/shared/coach/engine-tool';
 import { movesInWords } from '@chess-coach/shared/coach/players-words';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
 import { EngineCancelled, MOST_NODES, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
+import { saidInPlay } from '@chess-coach/shared/protocol';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { AppError } from '../errors.ts';
 
@@ -251,8 +252,8 @@ export class EngineService {
     // The opponent's threat in the position: it reuses the analysis of `fen` and costs one
     // more search, after the null move. After a move, the brief keeps it only when the Engine's
     // best reply to the move is that threat.
-    // During a game the replies say it, and the search would only make the Player wait.
-    const threat = req.job === 'live-coaching' ? undefined : this.threat(req.fen, signal);
+    // In play the replies say it, and the search would only make the Player wait.
+    const threat = saidInPlay(req.job) ? undefined : this.threat(req.fen, signal);
     if (req.moveUci) {
       const [{ move, replies }, found] = await Promise.all([this.grade(req.fen, req.moveUci, 1, signal), threat]);
       const asked = await this.askedIn(ask, move.candidates, move.uci, signal);

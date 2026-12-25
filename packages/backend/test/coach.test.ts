@@ -607,6 +607,21 @@ describe('the Coach port', () => {
     expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(1);
   });
 
+  it('says in a Second chance why any move works or fails, and names a better one only after a move that works', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const turn = { job: 'second-chance' as const, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', recentMoves: [], playerSide: 'white' as const, moveUci: 'f1a6' };
+    const text = 'Taking the pawn with exd5 was better.';
+    for (const [moveUci, said] of [['f1a6', ''], ['e4d5', text]] as const) {
+      app.coach.script({ kind: 'reply', reply: { text } });
+      expect((await c.request('coach.ask', { ...turn, moveUci })).text).toBe(said);
+    }
+    const { moveUci: _, ...noMove } = turn;
+    await expect(c.request('coach.ask', noMove)).rejects.toMatchObject({ code: 'bad-request' });
+    await c.request('settings.update', { quality: 'balanced' });
+    await expect(c.request('coach.ask', turn)).rejects.toMatchObject({ code: 'coach-unavailable' });
+  });
+
   it('keeps the claude.ai account\'s connectors out of real Coach calls', async () => {
     let sent: Options | undefined;
     const fakeQuery = (({ options }: { options?: Options }) => {

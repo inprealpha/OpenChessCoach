@@ -199,6 +199,9 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
   // A Blunder in a game: 2.Ba6 after 1.e4 d5.
   out.push({ job: 'live-coaching', reply: await client.request('coach.ask', { job: 'live-coaching', fen: AFTER_E4_D5, recentMoves: [], playerSide: 'white', moveUci: uciOf(AFTER_E4_D5, 'Ba6') }) });
 
+  // The same Blunder as a try in a Second chance.
+  out.push({ job: 'second-chance', reply: await client.request('coach.ask', { job: 'second-chance', fen: AFTER_E4_D5, recentMoves: [], playerSide: 'white', moveUci: uciOf(AFTER_E4_D5, 'Ba6') }) });
+
   // Why Question: 2.Nf3?? after 1.e4 d5, a Blunder.
   const nf3 = uciOf(AFTER_E4_D5, 'Nf3');
   out.push({ job: 'why', reply: await client.request('coach.ask', { job: 'why', fen: AFTER_E4_D5, recentMoves: ['e4', 'd5'], playerSide: 'white', moveUci: nf3, question: 'Why is this a mistake?' }) });

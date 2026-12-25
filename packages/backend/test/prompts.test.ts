@@ -16,12 +16,17 @@ const blunder = brief({
   candidates: [{ ...reply, san: 'exd5', line: 'Qxd5 Nc3', evaluation: '+0.40' }],
 });
 
+const tried = brief({ ...blunder, job: 'second-chance' });
+const found = brief({ ...tried, move: { ...tried.move!, san: 'exd5', uci: 'e4d5', grade: 'Good' } });
+
 const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; tool?: boolean }> = {
   'a Review’s overview': { brief: brief({ job: 'review-overview' }) },
   'a Review moment': { brief: brief({ job: 'review-moment' }), tool: true },
   'a Lesson turn': { brief: brief({ job: 'lesson-turn', lesson }) },
   'a Lesson turn after another move': { brief: brief({ job: 'lesson-turn', lesson: { ...lesson, isLessonMove: false } }) },
   'a Blunder in a game': { brief: blunder },
+  'a try that fails in a Second chance': { brief: tried },
+  'a try that works in a Second chance': { brief: found },
   'a Why Question': { brief: brief({ question: 'why?' }), people: true, tool: true },
   'the longest first question, after the opponent’s move': { brief: brief({ question: 'why?', playerSide: 'black', move: { san: 'e4' } as Brief['move'], replies: [{ san: 'e5' }] as Brief['replies'] }), people: true, tool: true },
   'the longest Why Question': { brief: brief({ question: 'why?', summary: 's', ownGame: false, wishes: ['w'] }), looked: 'l', people: true, tool: true },
@@ -47,6 +52,12 @@ describe('the Coach’s instructions', () => {
     for (const line of ['The Player has white and a rating of about 900.', 'Ba6 (Blunder)', 'Nxa6 exd5 Qxd5', 'exd5 Qxd5 Nc3 (+0.40)']) expect(said).toContain(line);
     expect(said).not.toMatch(/takes the bishop|attacks b7/);
     expect(replySchema(blunder)).toMatchObject({ required: ['text'] });
+  });
+
+  it('keep quiet about the better move after a Second chance that fails, and ask what a move that works does', () => {
+    expect(userPrompt(tried)).toContain('Never name or hint at the move they should have played');
+    expect(userPrompt(found)).toContain('the one main reason the move is good');
+    for (const b of [tried, found]) expect(replySchema(b)).toMatchObject({ required: ['text'] });
   });
 
   it('call the sides White and Black only in a game that isn’t the Player’s', () => {

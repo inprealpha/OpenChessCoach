@@ -41,9 +41,9 @@ const lesson = {
   knightTakesKnight: ask('6rk/r6n/p3p3/1p1p1pQN/3P1R2/P1P5/1P4PP/R5K1 b - - 0 31', 'h7f6', 'g5f6', 'h7g5'),
 };
 
-it('after a Blunder in a game, words that give a sound move away are dropped, and the app says its own', () => {
+it.each(['live-coaching', 'second-chance'] as const)('after a move that fails (%s), words that give a sound move away are dropped, and the app says its own', (job) => {
   const fen = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
-  const blunder: CoachAsk = { ...ask(fen, 'f1a6', 'b8a6', 'e4d5'), job: 'live-coaching', lesson: undefined };
+  const blunder: CoachAsk = { ...ask(fen, 'f1a6', 'b8a6', 'e4d5'), job, lesson: undefined };
   blunder.candidates = [{ uci: 'e4d5', san: 'exd5', score: { cp: 40 }, pv: ['e4d5', 'd8d5'] }, ...blunder.candidates];
   expect(said(blunder, 'Black’s knight takes your bishop on a6 for free.')).toMatchObject({ text: 'Black’s knight takes your bishop on a6 for free.', stripped: [] });
   for (const text of ['The knight takes your bishop. exd5 was better.', 'You could have taken the pawn on d5.']) expect(said(blunder, text), text).toMatchObject({ text: '' });

@@ -113,7 +113,7 @@ for (const width of [1280, 390, 320]) {
     if (width < 820) await openQuestion(page);
     await page.getByRole('button', { name: 'Ask the Coach why' }).click();
     await coachIdle(page);
-    expect(await app.rows('coach_calls')).toHaveLength(1);
+    expect((await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job === 'why')).toHaveLength(1);
     if (width < 820) await page.getByRole('button', { name: 'Close question' }).click();
 
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
@@ -177,9 +177,76 @@ for (const width of [1280, 390]) {
       { uci: mistake.uci, reply: replies[0], reply_good: 1, taken_back: `${best.uci} ${mistake.uci}`, rules: CHANCE_RULES },
       { uci: best.uci, reply: poor, reply_good: 0, taken_back: '' },
     ]);
-    expect(await app.rows('coach_calls')).toEqual([]);
+    expect((await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job !== 'second-chance')).toEqual([]);
   });
 }
+
+test.describe('why the Player’s own move works or fails', () => {
+  async function openFirst(page: Page, app: AppFixture) {
+    await page.goto(`${app.url}/#/second-chances?game=1`);
+    await expect(board(page)).toHaveAccessibleName('Second chance board');
+    const mistake = await answerTo(app, await fenOf(page));
+    return { mistake, best: mistake.candidates[0]!, words: page.getByRole('region', { name: 'Second chance' }).locator('.words') };
+  }
+  const jobs = async (app: AppFixture) => (await app.rows<{ job: string }>('coach_calls')).map((c) => c.job);
+
+  test('the Coach says it in place of the app, after a wrong try and after a right one', async ({ paired: page, app }) => {
+    const { mistake, best, words } = await openFirst(page, app);
+    const FAILS = 'Your pieces stay asleep while theirs wake up.';
+    const WORKS = 'Your pieces wake up at last.';
+    await app.script({ kind: 'reply', reply: { text: FAILS } });
+    await tryMove(page, mistake.uci);
+    await expect(words).toContainText(FAILS);
+    await expect(words).not.toContainText(/went from|is still|threatening/);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(words).not.toContainText(FAILS);
+    await app.script({ kind: 'reply', reply: { text: WORKS } });
+    await tryMove(page, best.uci);
+    await expect(words).toContainText(`${best.san} works.`);
+    await expect(words).toContainText(WORKS);
+    // The game's move is still explained.
+    await expect(words).toContainText(`${mistake.san}`);
+    expect(await jobs(app)).toEqual(['second-chance', 'second-chance']);
+  });
+
+  test('a sentence that gives the better move away is never shown: the app says its own', async ({ paired: page, app }) => {
+    const { mistake, best, words } = await openFirst(page, app);
+    await app.script({ kind: 'reply', reply: { text: `Playing ${best.san} was better.` } });
+    await tryMove(page, mistake.uci);
+    await expect(words).toContainText(/went from|is still/);
+    expect(await jobs(app)).toEqual(['second-chance']);
+    await expect(words).not.toContainText(best.san);
+  });
+
+  test('a Coach that takes long: the grade is there at once, the app speaks after six seconds and is not replaced', async ({ paired: page, app }) => {
+    const { mistake, words } = await openFirst(page, app);
+    let answer = (): void => undefined;
+    const ask = app.coach.ask.bind(app.coach);
+    app.coach.ask = async (...call) => {
+      await new Promise<void>((done) => (answer = done));
+      return ask(...call);
+    };
+    await app.script({ kind: 'reply', reply: { text: 'Too late.' } });
+    await tryMove(page, mistake.uci);
+    await expect(words).toContainText(`${mistake.san}`);
+    await expect(words).toContainText('Looking at why…');
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled();
+    await expect(words).toContainText(/went from|is still/, { timeout: 12_000 });
+    answer();
+    await expect.poll(() => jobs(app)).toHaveLength(1);
+    await expect(words).not.toContainText('Too late.');
+  });
+
+  test('without a Coach the app says it, and nothing seems to be missing', async ({ paired: page, app }) => {
+    await page.request.post(`${app.url}/__verify/coach/status`, { headers: { authorization: `Bearer ${app.token}` }, data: { unavailable: 'The Coach is off for this test.' } });
+    await page.reload();
+    const { mistake, words } = await openFirst(page, app);
+    await tryMove(page, mistake.uci);
+    await expect(words).toContainText(/went from|is still/);
+    await expect(page.getByRole('main')).not.toContainText(/Looking at why|The Coach is off/);
+    expect(await jobs(app)).toEqual([]);
+  });
+});
 
 test('the line after a wrong try stops before it plays the answer, until the position is over', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/second-chances?game=1`);
@@ -475,7 +542,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByText(/players at your level go wrong here, most often with /)).toBeInViewport();
     await expect(page.getByRole('group', { name: 'The usual mistake' })).toBeVisible();
     await expect(page.getByText('You got it right in the game and again now. It won’t come back.')).toBeVisible();
-    expect(await app.rows('coach_calls')).toEqual([]);
+    expect((await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job !== 'second-chance')).toEqual([]);
   });
 }
 

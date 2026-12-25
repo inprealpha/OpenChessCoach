@@ -1,0 +1,29 @@
+import { expect, it } from 'vitest';
+import type { GradedMove } from '@chess-coach/shared/analysis';
+import { playUci, turnOf } from '@chess-coach/shared/chess';
+import type { Score } from '@chess-coach/shared/engine';
+import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
+import { isPlain } from '../src/lib/own-move.ts';
+
+const AFTER_D5 = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+
+function plain(fen: string, uci: string, sound: boolean, line: string, rest: Partial<SecondChanceAnswer> = {}, playedScore: Score = { cp: 0 }): boolean {
+  const move: GradedMove = { ...playUci(fen, uci)!, ply: 1, side: turnOf(fen), grade: sound ? 'Good' : 'Blunder', winLoss: 0, playedScore, candidates: [] };
+  return isPlain({ move, sound, replies: line.split(' '), chance: null, further: {}, ...rest });
+}
+
+it('needs no Coach where a piece is simply taken, and one where it is taken back or only a pawn goes', () => {
+  expect(plain(AFTER_D5, 'f1a6', false, 'b8a6 e4d5')).toBe(true);
+  // The queen takes back on g4, so what was lost takes a sentence.
+  expect(plain('rn1qkbnr/ppp1pppp/8/3p4/4P1b1/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', 'h2h3', false, 'g4f3 d1f3')).toBe(false);
+  expect(plain(AFTER_D5, 'b1c3', false, 'd5e4 c3e4')).toBe(false);
+  expect(plain('rn1qkbnr/ppp1pppp/8/3p4/4P1b1/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3', 'd1g4', true, 'g8f6 g4h3')).toBe(true);
+  expect(plain(AFTER_D5, 'e4d5', true, 'd8d5 b1c3')).toBe(false);
+});
+
+it('needs no Coach for a mate: given, forced, missed or stopped', () => {
+  expect(plain(AFTER_D5, 'b1c3', true, 'd5e4', {}, { mate: 4 })).toBe(true);
+  expect(plain(AFTER_D5, 'b1c3', false, 'd5e4', { chance: 'mate' })).toBe(true);
+  expect(plain(AFTER_D5, 'b1c3', false, 'd5e4', { chance: 'material' })).toBe(false);
+  expect(plain(AFTER_D5, 'b1c3', true, 'd5e4', { further: { stops: { pv: ['d8d1'], score: { mate: 1 } } } })).toBe(true);
+});

@@ -5,7 +5,7 @@ import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf,
 import type { Score } from '../engine.ts';
 import { formatScore, gradeMove, isSoundGrade, MOVE_GRADES, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
 import { finishedScore, type PositionScore } from '../position-score.ts';
-import type { CoachJob, GradeCounts, PlayerLevel, PlayerProfile } from '../protocol.ts';
+import { saidInPlay, type CoachJob, type GradeCounts, type PlayerLevel, type PlayerProfile } from '../protocol.ts';
 import { isForcing, nullMoveFen } from '../threat.ts';
 import { winningChancesFor } from '../winning-chances.ts';
 import { describeFact, describeOutcome, lineOutcome, landsOpen, moveFacts, openingControl, readLine, worthSaying, type MoveFact, type Previous } from './explain.ts';
@@ -21,6 +21,7 @@ export const MAX_WORDS: Record<CoachJob, number> = {
   why: 150,
   'lesson-turn': 130,
   'live-coaching': 25,
+  'second-chance': 25,
 };
 
 /** A Lesson turn after a move that isn't the Lesson's, with nothing typed: what goes wrong, and what to look for. */
@@ -29,7 +30,7 @@ const OTHER_MOVE_WORDS = 50;
 const MAX_CANDIDATES = 5;
 const MAX_REPLIES = 3;
 const LINE_PLIES = 5;
-/** After a Blunder in a game the Coach reads the lines alone, so it gets more of them. */
+/** In play the Coach reads the lines alone, so it gets more of them. */
 const LIVE_PLIES = 8;
 const RECENT_PLIES = 16;
 const MAX_QUESTION = 400;
@@ -200,7 +201,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
   // The move's own candidate line can differ from the line after the move: the move's facts come from the latter.
   const best = keepBack ? undefined : ask.candidates[0];
   const line = ask.replies?.[0]?.pv ?? [];
-  const plies = ask.job === 'live-coaching' ? LIVE_PLIES : LINE_PLIES;
+  const plies = saidInPlay(ask.job) ? LIVE_PLIES : LINE_PLIES;
   const candidates = keepBack
     ? []
     : briefCandidates(ask.fen, ask.candidates, MAX_CANDIDATES, (c, i) =>
@@ -320,10 +321,10 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
 /**
  * The moves the Coach's words may not give away, for the guard: after a move that isn't the Lesson's,
  * the Engine's sound ones and the Lesson's own, which the brief doesn't have either. After a Blunder
- * in a game, the sound ones. Empty for every other job.
+ * in a game, or a move that fails in a Second chance, the sound ones. Empty for every other job.
  */
 export function keptBack(ask: CoachAsk): string[] {
-  if (!ask.move || (ask.job !== 'live-coaching' && (ask.job !== 'lesson-turn' || ask.lesson?.isLessonMove !== false))) return [];
+  if (!ask.move || (!(saidInPlay(ask.job) && !isSoundGrade(ask.move.grade)) && (ask.job !== 'lesson-turn' || ask.lesson?.isLessonMove !== false))) return [];
   const sound = briefCandidates(ask.fen, ask.candidates, MAX_CANDIDATES, () => ({})).filter((c) => c.grade === 'Best' || c.grade === 'Good').map((c) => c.uci);
   return [...new Set([...sound, ...(ask.lesson?.answer ? [ask.lesson.answer] : [])])].filter((uci) => uci !== ask.move?.uci);
 }

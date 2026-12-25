@@ -6,7 +6,7 @@ import { createSdkMcpServer, query, tool, type McpServerConfig, type Options, ty
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
 import { MAX_QUESTION_PLIES } from '@chess-coach/shared/coach/engine-tool';
 import { z } from 'zod';
-import type { CoachJob, CoachStatus } from '@chess-coach/shared/protocol';
+import { saidInPlay, type CoachJob, type CoachStatus } from '@chess-coach/shared/protocol';
 import { tmpdir } from 'node:os';
 import { checkClaude, findClaude, refusedLogin } from '../claude-check.ts';
 import { extractPartialJsonText, toRawReply } from './parse.ts';
@@ -35,7 +35,7 @@ export const THINK_DEEPER_DEADLINE_MS = 90_000;
  * which the owner may export for their own coding, four of four explanations on Haiku were still
  * unfinished at the deadline. During a game the sentence has to be there within seconds.
  */
-const effortFor = (job: CoachJob): string => (job === 'why' || job === 'live-coaching' ? 'low' : 'medium');
+const effortFor = (job: CoachJob): string => (job === 'why' || saidInPlay(job) ? 'low' : 'medium');
 
 /** The desktop's Engine as an in-process MCP server with one tool. It reads no files and opens no connections. */
 function engineServer(engine: CoachEngine): McpServerConfig {

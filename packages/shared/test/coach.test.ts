@@ -538,7 +538,9 @@ describe('the Coach brief', () => {
     };
     expect([at(600, 'white'), at(600, 'black')]).toEqual(['White is winning', 'White is winning']);
     expect([at(-150, 'white'), at(-150, 'black')]).toEqual(['Black is better', 'Black is better']);
-    expect(at(10, 'black')).toBe('the game is about level');
+    // Half a pawn is the border: nearly a pawn behind is not "about level".
+    expect([at(10, 'black'), at(-40, 'white')]).toEqual(['the game is about level', 'the game is about level']);
+    expect([at(60, 'black'), at(-90, 'white')]).toEqual(['White is better', 'Black is better']);
   });
 
   it('carries only the Winning Chances in the position when there is no move, for the side to move', () => {

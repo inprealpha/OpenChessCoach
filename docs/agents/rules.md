@@ -67,9 +67,9 @@ Tests: `second-chance`, `chance-answer`, `how-common` in `packages/shared/test/`
 - Before the Player answers, nothing says what was played, or whether they went wrong or held. A held position comes only among mistakes (0016, 0019).
 - After any move the Player first plays the opponent's best answer, and can take theirs back until then. The position never decides whether this is asked (0022).
 - While the Player can still try, neither words nor line give away a move that works (0016).
-- New and returning positions take turns, five new ones a day at most. The menu names no number above ten, and nothing names the day one returns (0016).
+- New and returning positions take turns, five new ones a day at most. The menu names no number above ten, and nothing says when one returns (0016).
 - A mistake whose answer the Player has seen isn't asked as new that day (0017).
-- What is done on two devices counts once, when it was done, whatever a device's clock says. The desktop grades it again (0007).
+- What is done on two devices counts once, when it was done, whatever the clocks say. The desktop grades it again (0007).
 - How many others go wrong is said only beside the Player's own mistake, and only when about half or more do (0027).
 - The Coach asks for the Player's idea once, after the position is over, and nothing waits for the answer (0016).
 - How it works is said on the first five positions only (0016).

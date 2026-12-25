@@ -51,10 +51,10 @@
   import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeCount, gradeMark } from '../lib/grades.ts';
-  import { lessonClue, namesLessonMove } from '../lib/lesson-clue.ts';
+  import { lessonClue, MATE_MISSED, missedWords, namesLessonMove, saysIt } from '../lib/lesson-clue.ts';
   import { hintFor } from '../lib/hint.ts';
-  import { askInPlay } from '../lib/in-play.ts';
-  import { sayOfOtherMove } from '../lib/other-move.ts';
+  import { askInPlay, LOOKING } from '../lib/in-play.ts';
+  import { firstWords, sayOfOtherMove } from '../lib/other-move.ts';
   import { lessonProgress, lessonStatus, saveLessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -76,6 +76,8 @@
   let triedExplained = $state(false);
   /** What is said about the Player's move when it isn't the Lesson's: the Coach's sentence, or the app's own words. Null while the Coach is asked. */
   let own = $state<string | null>('');
+  /** What is said beside the wait, while `own` is null. */
+  let first = $state('');
   /** Counts the moves tried and taken back, so words still being worked out for one never show with another. */
   let tries = 0;
   /** The last of the Coach's words before the Lesson's move was shown or an answer for the opponent played: on a phone they leave with what they were about. */
@@ -392,14 +394,17 @@
     if (!isLessonMove) {
       own = null;
       const at = ++tries;
-      const asks = api.coachReady && !found && !typed.trim() && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter);
+      const missed = missedWords(g);
+      const asks = api.coachReady && !found && missed !== MATE_MISSED && !typed.trim() && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter);
+      first = '';
+      if (asks) void firstWords(g).then((words) => at === tries && (first = words));
       const [apps, coachs] = await Promise.all([
         sayOfOtherMove(g, lastReply).catch(() => lessonClue(g, lastReply)),
         asks ? askInPlay({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, lesson: { opening: lesson.name, notes: '', answer: node.main } }).inTime() : undefined,
       ]);
       // The Player has gone on meanwhile.
       if (at !== tries) return;
-      const words = coachs ?? apps;
+      const words = !coachs ? apps : missed && !saysIt(coachs, missed) ? `${missed} ${coachs}` : coachs;
       own = found ? `${found} ${words}` : words;
     }
     // With nothing typed, the Coach has something to add only after the Lesson's own move: not to its sentence about
@@ -853,7 +858,7 @@
               {:else if lessonMove}
                 <!-- What the app knows itself comes first and at once: the Coach only adds to it. -->
                 {#if result.uci === node.main && node.notes?.text}<p>{node.notes.text}</p>{/if}
-              {:else if own === null}<p class="muted">Looking at why…</p>
+              {:else if own === null}<p>{first} <span class="muted">{LOOKING}</span></p>
               {:else if own}<p>{own}</p>{/if}
               {@render said()}
               {#if lessonMove}{@render whyNotButton()}{/if}

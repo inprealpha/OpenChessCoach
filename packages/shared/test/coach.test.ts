@@ -572,7 +572,7 @@ describe('the Coach brief', () => {
     expect(briefSize(big)).toBeLessThanOrEqual(BRIEF_BUDGET);
   });
 
-  it('tells the Coach in a Lesson what kind of chance another move passes up, only when it loses nothing itself', () => {
+  it('tells the Coach in a Lesson that a checkmate or a draw was there, and of missed material only when the move loses nothing itself', () => {
     // Puzzle Hzxlt: Bxf7+ mates in 2, and a3 is a quiet move instead.
     const fen = 'r2qkb1r/ppp2pp1/2np1n1p/4p3/2B1P3/1QP2b1P/PP1P1PP1/RNB1R1K1 w kq - 0 9';
     const candidates: CoachAsk['candidates'] = [{ uci: 'c4f7', san: 'Bxf7+', score: { mate: 2 }, pv: ['c4f7', 'e8e7', 'b3e6'] }];
@@ -582,10 +582,14 @@ describe('the Coach brief', () => {
     expect(brief.move?.missed).toBe('a forced mate');
     expect(JSON.stringify(brief)).not.toMatch(/Bxf7|c4f7|Qe6/);
     expect(buildBrief({ ask: { ...ask, job: 'why', lesson: undefined }, profile }).move).not.toHaveProperty('missed');
-    // Qb6 gives the queen away: that is the reason, not the mate it missed.
+    // Qb6 gives the queen away, and the checkmate counts for more.
     const lost = buildBrief({ ask: { ...ask, move: { uci: 'b3b6', san: 'Qb6', grade: 'Blunder', playedScore: { cp: -900 } }, replies: [{ uci: 'a7b6', san: 'axb6', score: { cp: 900 }, pv: ['a7b6'] }] }, profile });
     expect(lost.move?.result).toBe('White loses a queen');
-    expect(lost.move).not.toHaveProperty('missed');
+    expect(lost.move?.missed).toBe('a forced mate');
+    // Kd4 draws, and Kd3 lets the pawn through.
+    const ending = '8/8/8/3kp3/8/4K3/8/8 w - - 0 1';
+    const drawn = buildBrief({ ask: { ...ask, fen: ending, move: { uci: 'e3f2', san: 'Kf2', grade: 'Blunder', playedScore: { cp: -600 } }, candidates: [{ uci: 'e3d3', san: 'Kd3', score: { cp: 0 }, pv: ['e3d3', 'e5e4', 'd3e3'] }] }, profile });
+    expect(drawn.move?.missed).toBe('a draw');
   });
 });
 

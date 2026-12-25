@@ -8,7 +8,7 @@ import { withCoachDeadline } from '../coach/deadline.ts';
 import type { AskPeople } from '../coach/engine-tool.ts';
 import { ownersGame } from '../game-record.ts';
 import { findGame } from '../games.ts';
-import { withReviewScores } from '../reviews.ts';
+import { explanationWritten, withReviewScores } from '../reviews.ts';
 import { historyFromSans, peopleFrom } from '../tempting-moves/ask.ts';
 import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
 import { getProfile } from '../profile.ts';
@@ -31,7 +31,9 @@ function check(req: CoachRequest): void {
 async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
   const rating = knownPlayerMaiaRating(app.db);
   const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);
-  const ask = withReviewScores(app.db, req.gameId, await app.desktopEngine.factsFor(req, signal));
+  const facts = await app.desktopEngine.factsFor(req, signal);
+  if (req.job === 'why') await explanationWritten(app.db, req.gameId, req, signal);
+  const ask = withReviewScores(app.db, req.gameId, facts);
   // In someone else's game, the sample game included, the Coach names the sides by colour, never as "you" (#33).
   const game = typeof req.gameId === 'number' ? findGame(app.db, req.gameId) : undefined;
   if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) ask.ownGame = false;

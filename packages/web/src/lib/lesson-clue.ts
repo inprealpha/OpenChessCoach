@@ -1,5 +1,5 @@
 // Local prompts for the move being considered. No provider is needed.
-import type { GradedMove } from '@chess-coach/shared/analysis';
+import { missedEnd, type GradedMove } from '@chess-coach/shared/analysis';
 import { legalMoves, otherSide, piecesOf, SIDE_NAMES, uciToSan, type PlayedMove } from '@chess-coach/shared/chess';
 import { describeFact, loosePieces, moveFacts, openingControl, VALUE, type MoveFact } from '@chess-coach/shared/coach/explain';
 import { movesInWords } from '@chess-coach/shared/coach/players-words';
@@ -24,6 +24,25 @@ export function afterOtherMove(move: GradedMove, replies: readonly string[], fur
   }
   // At the depth of a game the Engine often doesn't see the slower mate that is still there.
   if ((move.candidates[0]?.score.mate ?? 0) > 0 && standing(winningChances(move.playedScore)) === 'winning') return `${move.san} is still winning, but there was a quicker way to checkmate.`;
+  const words = whatElseItDoes(move, replies, further, previous);
+  // The end of the game that the move gives up comes first, unless the words are about it.
+  const missed = missedWords(move);
+  return !missed || saysIt(words, missed) ? words : `${missed} ${words}`;
+}
+
+/** Reason enough to a Player: nothing else that the move does counts beside it. */
+export const MATE_MISSED = 'You had a forced checkmate here.';
+
+/** That a checkmate or a draw was there, never by which move. */
+export function missedWords(move: GradedMove): string | undefined {
+  const end = missedEnd(move);
+  return end && (end === 'checkmate' ? MATE_MISSED : 'You could have made a draw here.');
+}
+
+/** Whether these words say already that the checkmate or the draw was missed. */
+export const saysIt = (words: string, missed: string): boolean => (missed.includes('draw') ? /\bdraw/i : /\b(miss\w*|had|was|were)\b[^.]*\b(check)?mate/i).test(words);
+
+function whatElseItDoes(move: GradedMove, replies: readonly string[], further: LinePoint, previous?: PlayedMove): string {
   const allows = whatItAllows(move, replies, further);
   // The moves of the line, in brackets, go: the Player's own next one is often still the Lesson's move.
   if (allows) return allows.replace(/ \([^()]*\)/g, '');

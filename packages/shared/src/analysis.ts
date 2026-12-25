@@ -1,8 +1,8 @@
 // Grades every move of a game with any Engine implementation.
-import { INITIAL_FEN, isQueenOrRookEnding, outcomeOf, outcomeOfLine, playLine, playUci, positionFromFen, positionKey, recordedGameStatus, SIDE_NAMES, startPositionKey, turnOf, uciToSan, type Outcome, type Side } from './chess.ts';
+import { INITIAL_FEN, isQueenOrRookEnding, outcomeOf, outcomeOfLine, piecesOf, playLine, playUci, positionFromFen, positionKey, recordedGameStatus, SIDE_NAMES, startPositionKey, turnOf, uciToSan, type Outcome, type Side } from './chess.ts';
 import type { Analysis, Engine, Score } from './engine.ts';
 import { numberedMoves } from './engine-lines.ts';
-import { gradeMove, negateScore, type MoveGrade } from './grader.ts';
+import { gradeMove, negateScore, standing, winningChances, type MoveGrade } from './grader.ts';
 import { inLanes } from './lanes.ts';
 
 export interface Candidate {
@@ -28,6 +28,24 @@ export interface GradedMove {
   playedScore: Score;
   /** The Engine's candidates in the position before the move, best first. */
   candidates: Candidate[];
+}
+
+/** With at most this many pieces a score this even is a draw: the endgame tables agree on all 28 such moves in the Lessons. With more, a level game can still be won. */
+const FEW_PIECES = 7;
+const EVEN = 20;
+
+/**
+ * The end of the game that a move gives up: a forced checkmate, or a draw by a side that otherwise loses.
+ * A draw only where it is sure: few pieces, or a line that comes back to a position it had.
+ */
+export function missedEnd({ fenBefore, candidates: [best], playedScore }: Pick<GradedMove, 'fenBefore' | 'candidates' | 'playedScore'>): 'checkmate' | 'draw' | undefined {
+  const now = standing(winningChances(playedScore));
+  if (!best) return undefined;
+  if ((best.score.mate ?? 0) > 0) return now === 'winning' ? undefined : 'checkmate';
+  if (now !== 'losing' || Math.abs(best.score.cp ?? Infinity) > EVEN) return undefined;
+  if (piecesOf(fenBefore).length <= FEW_PIECES) return 'draw';
+  const seen = [fenBefore, ...playLine(fenBefore, best.pv).map((m) => m.fenAfter)].map(positionKey);
+  return best.score.cp === 0 && new Set(seen).size < seen.length ? 'draw' : undefined;
 }
 
 export interface GradeOptions {

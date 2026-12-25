@@ -141,13 +141,14 @@ function whoseTurn({ job, question, move, replies, playerSide, ownGame, sideToMo
  * In play the Coach reads the Engine's lines and nothing else: with the whole brief
  * its sentence missed the point three times as often.
  */
-function linesOf({ fen, playerSide, rating, move, replies = [], candidates }: Brief): string {
+function linesOf({ fen, playerSide, rating, move, replies = [], candidates, wishes }: Brief): string {
   const line = (c: { san: string; line: string }) => `${c.san} ${c.line}`.trim();
   return `Brief:
 Position (FEN): ${fen}
 The Player has ${playerSide}${rating ? ` and a rating of about ${rating}` : ''}.
 The Player's move: ${move!.san} (${move!.grade}). After it the best answers, with what follows: ${replies.map(line).join('; or ')}.
-The engine's best moves before it, with what follows and the score in pawns for the Player: ${candidates.map((c) => `${line(c)} (${c.evaluation})`).join('; ')}. The Player's move scores ${move!.evaluationAfter}.`;
+The engine's best moves before it, with what follows and the score in pawns for the Player: ${candidates.map((c) => `${line(c)} (${c.evaluation})`).join('; ')}. The Player's move scores ${move!.evaluationAfter}.${wishes ? `
+How the Player asked to be taught: ${JSON.stringify(wishes)}. If they name a language there, write in it. The rest is for longer answers.` : ''}`;
 }
 
 /** What this call asks for, and the brief. */

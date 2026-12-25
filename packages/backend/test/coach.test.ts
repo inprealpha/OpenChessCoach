@@ -622,6 +622,21 @@ describe('the Coach port', () => {
     await expect(c.request('coach.ask', turn)).rejects.toMatchObject({ code: 'coach-unavailable' });
   });
 
+  it('says in a Lesson why a move that fails does, and never the Lesson’s own move', async () => {
+    const app = await instance();
+    const c = await client(app);
+    // The Lesson's move here is a3, which isn't among the Engine's best.
+    const turn = { job: 'lesson-try' as const, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', recentMoves: [], playerSide: 'white' as const, moveUci: 'f1a6', lesson: { opening: 'A Lesson', notes: '', answer: 'a2a3' } };
+    for (const [text, said] of [['The knight takes your bishop for free.', 'The knight takes your bishop for free.'], ['Pushing your pawn to a3 was better.', ''], ['Taking the pawn with exd5 was better.', '']] as const) {
+      app.coach.script({ kind: 'reply', reply: { text } });
+      expect((await c.request('coach.ask', turn)).text).toBe(said);
+    }
+    const { moveUci: _, ...noMove } = turn;
+    await expect(c.request('coach.ask', noMove)).rejects.toMatchObject({ code: 'bad-request' });
+    await c.request('settings.update', { quality: 'balanced' });
+    await expect(c.request('coach.ask', turn)).rejects.toMatchObject({ code: 'coach-unavailable' });
+  });
+
   it('keeps the claude.ai account\'s connectors out of real Coach calls', async () => {
     let sent: Options | undefined;
     const fakeQuery = (({ options }: { options?: Options }) => {

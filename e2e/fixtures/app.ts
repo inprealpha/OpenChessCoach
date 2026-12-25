@@ -1,5 +1,7 @@
 // Journey fixtures: a fresh verify-mode instance per test and helpers that drive the web app
 // the way a Player does, by accessible name. Database readback goes through the verify route.
+import type { IncomingMessage } from 'node:http';
+import { subscribe, unsubscribe } from 'node:diagnostics_channel';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { expect, test as base, type Locator, type Page, type Request } from '@playwright/test';
 import { startVerifyInstance, type VerifyInstance, type VerifyOptions } from '../../packages/backend/src/verify/instance.ts';
@@ -82,11 +84,20 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
     const asked = (r: Request) => waiting.add(new URL(r.url()).pathname);
     const answered = (r: Request) => waiting.delete(new URL(r.url()).pathname);
     page.on('request', asked).on('requestfinished', answered).on('requestfailed', answered);
+    // The desktop runs in this process, so Node says what reached it.
+    const reached: string[] = [];
+    const onStart = (message: unknown) => reached.push(`asked ${(message as { request: IncomingMessage }).request.url}`);
+    const onFinish = (message: unknown) => reached.push(`answered ${(message as { request: IncomingMessage }).request.url}`);
+    subscribe('http.server.request.start', onStart);
+    subscribe('http.server.response.finish', onFinish);
     try {
       await page.goto(`${app.url}/#pair=${app.code}`, { timeout: 60_000 });
     } catch (error) {
-      const state = await Promise.race([page.evaluate(() => document.readyState).catch(String), new Promise((done) => setTimeout(() => done('no answer'), 5_000))]);
-      throw new Error(`The app's first page didn't load. ${await desktopSays(app)} The page: ${String(state)}. Still waiting for: ${[...waiting].join(', ') || 'nothing'}.`, { cause: error });
+      const state = await Promise.race([page.evaluate(() => `${document.readyState}, ${location.origin}, ${document.body?.childElementCount} parts`).catch(String), new Promise((done) => setTimeout(() => done('no answer'), 5_000))]);
+      throw new Error(`The app's first page didn't load. ${await desktopSays(app)} The page: ${String(state)}. Still waiting for: ${[...waiting].join(', ') || 'nothing'}. What reached the desktop: ${reached.slice(0, 20).join(', ') || 'nothing'}.`, { cause: error });
+    } finally {
+      unsubscribe('http.server.request.start', onStart);
+      unsubscribe('http.server.response.finish', onFinish);
     }
     page.off('request', asked).off('requestfinished', answered).off('requestfailed', answered);
     await expect(connection(page)).toHaveText(/Desktop connected/);

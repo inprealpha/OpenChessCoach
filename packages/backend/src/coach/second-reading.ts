@@ -1,6 +1,6 @@
 // A second reading of what the Coach wrote about a key moment, before the Player sees it: another call
 // holds it against the Engine's facts and names words that are false. Code takes them out, and nothing
-// is ever added (ADR 0036).
+// is ever added.
 import { outcomeOf, playSan, sanLine } from '@chess-coach/shared/chess';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import type { Analysis, Score } from '@chess-coach/shared/engine';

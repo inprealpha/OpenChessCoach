@@ -1,4 +1,4 @@
-// Grades other people's positions with the desktop's own Engine for Second chances (ADR 0016) and
+// Grades other people's positions with the desktop's own Engine for Second chances and
 // writes data/new-positions.json: half with a trap, half without.
 // How the positions are picked from public Lichess games: docs/research/new-positions.md.
 //

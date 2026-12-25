@@ -1,4 +1,4 @@
-// Feature map: Questions about your play, in the Player Profile (ADR 0020).
+// Feature map: Questions about your play, in the Player Profile.
 import type { Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { expect, test, type AppFixture } from '../fixtures/app.ts';

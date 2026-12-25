@@ -1,7 +1,7 @@
 // Whether the Player last opened or closed each collapsible section, remembered on this device.
 // Read synchronously before the first paint, so nothing jumps, and wrapped so blocked storage only
 // loses the memory, never the screen. Not the offline store (lib/storage.ts), which is
-// asynchronous and holds the pairing token and games (ADR 0003).
+// asynchronous and holds the pairing token and games.
 const PREFIX = 'fold:';
 
 /** Whether the section `name` was left open, or `fallback` when this device never said. */

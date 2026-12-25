@@ -215,7 +215,7 @@ describe('preview-decide.sh', () => {
   });
 });
 
-// The pairing code must never reach a GitHub Actions log, which is public (ADR 0001). A fake instabox
+// The pairing code must never reach a GitHub Actions log, which is public. A fake instabox
 // CLI answers like the real one and records what it was asked to do; the box's answer to the preview
 // is whatever the case puts in it.
 describe('instabox.sh in GitHub Actions', () => {

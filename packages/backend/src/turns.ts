@@ -1,5 +1,5 @@
 // What the Engine's quick look at a game says about each of the Player's own decisions, kept so a
-// play question can count over many games without searching them again (ADR 0020).
+// play question can count over many games without searching them again.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import type { Side } from '@chess-coach/shared/chess';
 import { loosePieces } from '@chess-coach/shared/coach/explain';

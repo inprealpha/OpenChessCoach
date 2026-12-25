@@ -3,19 +3,42 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { INITIAL_FEN, legalMoves, playUci } from '../../packages/shared/src/chess.ts';
+import type { Screen } from '../../packages/shared/src/usage.ts';
 import { board, connection, expect, fenOf, endWithQf3, finishedReview, openSummary, play, resign, reviewMade, square, test } from '../fixtures/app.ts';
 import { listen } from '../fixtures/ear.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
-/** Every screen that opens from its address alone, and words on it once it has loaded. */
-const SCREENS = [
-  ['lessons', 'Your next Lesson'], ['lesson/italian-game', 'What you will learn'], ['puzzles', 'Find the best move for White.'],
-  ['games', 'Your games'], ['profile', 'Your mistakes'], ['settings', 'Coach backend'], ['board', 'Moves'], ['', 'Play a game'],
-] as const;
+/** An address of every screen, and words on it once it has loaded. A new screen doesn't compile until it is here. */
+const SCREENS: Record<Screen, [address: string, words: string] | 'opened by hand below'> = {
+  menu: ['', 'Play a game'],
+  'first-run': 'opened by hand below',
+  lessons: ['lessons', 'Your next Lesson'],
+  lesson: ['lesson/italian-game', 'What you will learn'],
+  'play-out': ['play-out/queen-mate', 'Checkmate the black king.'],
+  puzzles: ['puzzles', 'Find the best move for White.'],
+  'second-chances': 'opened by hand below',
+  'engine-game': ['engine-game', 'Your colour'],
+  games: ['games', 'Your games'],
+  review: 'opened by hand below',
+  board: ['board', 'Moves'],
+  profile: ['profile', 'Your mistakes'],
+  settings: ['settings', 'Coach backend'],
+};
+const ADDRESSES = Object.values(SCREENS).filter((screen) => typeof screen !== 'string');
 
 /** How far the page reaches past the right of the screen. A phone's own `innerWidth` grows with it. */
 async function tooWide(page: Page): Promise<number> {
   return (await page.evaluate(() => document.documentElement.scrollWidth)) - page.viewportSize()!.width;
+}
+
+/** What axe finds to fix on the screen as it stands. */
+async function axe(page: Page, screen: string): Promise<void> {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    // A move's button says "Try axb4, best" where the screen shows "11. axb4!": the same, in words.
+    .options({ rules: { 'label-content-name-mismatch': { enabled: false }, 'heading-order': { enabled: true } } })
+    .analyze();
+  expect.soft(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`)), screen).toEqual([]);
 }
 
 /** Moves the focus to a square with the arrow keys, from the square it is on. */
@@ -45,26 +68,35 @@ for (const look of [
   { name: 'on a light desktop', colorScheme: 'light', viewport: { width: 1200, height: 800 } },
   { name: 'on a dark phone', colorScheme: 'dark', viewport: { width: 390, height: 664 } },
 ] as const) {
+  test.describe('on a fresh install', () => {
+    test.use({ seed: 'empty' });
+
+    test(`axe finds nothing to fix in first run ${look.name}`, async ({ page, app }) => {
+      await page.emulateMedia({ colorScheme: look.colorScheme });
+      await page.setViewportSize(look.viewport);
+      await page.goto(`${app.url}/#pair=${app.code}`);
+      await expect(page.getByRole('group', { name: 'Where do you play?' })).toBeVisible();
+      await axe(page, 'where the Player plays');
+      await page.getByRole('button', { name: 'I don’t play online' }).click();
+      await expect(page.getByRole('radio', { name: /Beginner/ })).toBeVisible();
+      await axe(page, 'the level');
+    });
+  });
+
   test(`axe finds nothing to fix on any screen ${look.name}`, async ({ paired: page, app }) => {
     test.slow();
     await page.emulateMedia({ colorScheme: look.colorScheme });
     await page.setViewportSize(look.viewport);
-    async function check(screen: string): Promise<void> {
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        // A move's button says "Try axb4, best" where the screen shows "11. axb4!": the same, in words.
-        .options({ rules: { 'label-content-name-mismatch': { enabled: false }, 'heading-order': { enabled: true } } })
-        .analyze();
-      expect.soft(violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`)), screen).toEqual([]);
-    }
+    const check = (screen: string) => axe(page, screen);
     async function open(hash: string, ready: string): Promise<void> {
       await page.goto(`${app.url}/#/${hash}`);
       await expect(page.getByText(ready, { exact: true }).filter({ visible: true }).first()).toBeVisible();
       await check(hash);
     }
     await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
-    for (const [hash, ready] of SCREENS) await open(hash, ready);
+    for (const [hash, ready] of ADDRESSES) await open(hash, ready);
 
+    await page.goto(`${app.url}/#/`);
     await page.getByRole('link', { name: 'Choose your move' }).click();
     await expect(board(page)).toBeVisible();
     await check('a second chance');
@@ -316,7 +348,7 @@ test.describe('with text at twice its size on a phone', () => {
   test('no screen is wider than the phone', async ({ paired: page, app }) => {
     await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
     await page.reload();
-    for (const [hash, ready] of SCREENS) {
+    for (const [hash, ready] of ADDRESSES) {
       await page.goto(`${app.url}/#/${hash}`);
       await expect(page.getByText(ready, { exact: true }).filter({ visible: true }).first()).toBeVisible();
       expect.soft(await tooWide(page), hash).toBeLessThanOrEqual(0);

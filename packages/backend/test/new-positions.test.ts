@@ -1,4 +1,4 @@
-// Other people's positions in Second chances (ADR 0016): what ships, and that they change nothing about the Player.
+// Other people's positions in Second chances: what ships, and that they change nothing about the Player.
 import { expect, it } from 'vitest';
 import file from '../../../data/new-positions.json' with { type: 'json' };
 import { INITIAL_FEN, legalMoves, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';

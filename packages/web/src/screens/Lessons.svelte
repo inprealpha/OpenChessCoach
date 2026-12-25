@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The Lessons (ADR 0012): the Player's next Lesson first, then the four tracks, each by level in
+  // The Lessons: the Player's next Lesson first, then the four tracks, each by level in
   // the course order, with each Lesson's progress from the Player Profile. Nothing is locked: the
   // next Lesson only says where to go next. With about sixty Lessons, links at the top jump to a track.
   import { SIDE_NAMES } from '@chess-coach/shared/chess';
@@ -119,9 +119,10 @@
           {#each g.items as l (l.id)}
             {@const st = status(l)}
             <li>
-              <a class="item" id={`lesson-${l.id}`} href={`#/lesson/${l.id}`} onclick={rememberCard} aria-label={`${l.name}: ${st}`} aria-describedby={l.goal ? `goal-${l.id}` : undefined}>
+              <a class="item" id={`lesson-${l.id}`} href={`#/lesson/${l.id}`} onclick={rememberCard} aria-label={`${l.name}: ${st}`} aria-describedby={l.goal && l.id !== suggestion?.lesson.id ? `goal-${l.id}` : undefined}>
                 <strong>{l.name}</strong>
-                {#if l.goal}<span class="goal" id={`goal-${l.id}`}>{l.goal}</span>{/if}
+                <!-- The next Lesson's goal stands at the top already. -->
+                {#if l.goal && l.id !== suggestion?.lesson.id}<span class="goal" id={`goal-${l.id}`}>{l.goal}</span>{/if}
                 <span class="foot">
                   <span class="muted small about">{about(l)}</span>
                   {#if l.kind === 'opening'}<span class="muted small side" aria-hidden="true">{SIDE_NAMES[l.side]}</span>{/if}

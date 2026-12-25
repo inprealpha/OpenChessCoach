@@ -1,14 +1,12 @@
-# Paths only the owner may approve (ADR 0006). CODEOWNERS is generated from this file:
+# Paths only the owner may approve. CODEOWNERS is generated from this file:
 #   node scripts/protected-paths.ts        (rewrite .github/CODEOWNERS)
 #   node scripts/protected-paths.ts --check (CI: fail if they differ)
 # One path per line: a trailing / means everything under that folder.
 
-# Decisions, the glossary and the agent instructions
-docs/adr/
+# The glossary and the agent instructions
 CONTEXT.md
 AGENTS.md
 CLAUDE.md
-docs/agents/
 
 # Pairing and security
 packages/backend/src/pairing.ts
@@ -26,7 +24,6 @@ data/open-texts.json
 data/lesson-stats.json
 data/puzzles.json
 data/theme-puzzles.json
-docs/course-outline.md
 data-prep/
 
 # CI and the checks that judge PRs

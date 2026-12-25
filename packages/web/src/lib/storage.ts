@@ -1,4 +1,4 @@
-// The offline store (ADR 0003): IndexedDB holds the pairing token, the cached game list, an
+// The offline store: IndexedDB holds the pairing token, the cached game list, an
 // Engine Game in progress and the queue of Engine Games finished while the desktop was away.
 import { forgetDrafts } from './board-draft.ts';
 const DB_NAME = 'ai-chess-coach';
@@ -89,7 +89,7 @@ export const store = {
 // Private to one pairing in this browser, so replaced atomically with it, including when this
 // origin is used by a new desktop: the Reviews kept for reading offline, the second chances, the
 // Player's rating on the opponents' scale, what is known about their level, and what older versions kept, which
-// nothing reads now: the opponent to offer next and the practice answers (ADR 0016).
+// nothing reads now: the opponent to offer next and the practice answers.
 const KEPT_REVIEWS = 'saved-reviews';
 /** The Player's second chances kept for when the desktop can't be reached, and the tries it doesn't have yet. */
 export const KEPT_CHANCES = 'chances';

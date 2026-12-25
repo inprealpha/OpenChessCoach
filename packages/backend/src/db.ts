@@ -1,4 +1,4 @@
-// One SQLite file in the owner's data folder is the single source of truth (ADR 0003).
+// One SQLite file in the owner's data folder is the single source of truth.
 import { chmodSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
@@ -149,7 +149,7 @@ export const MIGRATIONS: string[] = [
   );
   `,
   // With Think deeper on, each question the Coach asked the Engine in a Coach call, and the
-  // Engine's answer or why it was refused (ADR 0010).
+  // Engine's answer or why it was refused.
   `
   CREATE TABLE IF NOT EXISTS coach_questions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -162,7 +162,7 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX IF NOT EXISTS coach_questions_call ON coach_questions (call_id);
   `,
   // Where each Coach call's tempting moves came from (Maia-3, Opus or the fake), the moves, how
-  // long the guess took and, for Opus, what it cost (ADR 0011). A job that gets none has no row.
+  // long the guess took and, for Opus, what it cost. A job that gets none has no row.
   `
   CREATE TABLE IF NOT EXISTS coach_tempting (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -175,7 +175,7 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX IF NOT EXISTS coach_tempting_call ON coach_tempting (call_id);
   `,
   // Which pool the Player Profile's rating is from, and the Player's blitz rating on that site, so
-  // Maia-3 gets a rating on the scale it learned (ADR 0011). One row, like the profile.
+  // Maia-3 gets a rating on the scale it learned. One row, like the profile.
   `
   CREATE TABLE IF NOT EXISTS rating_pools (
     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -214,8 +214,8 @@ export const MIGRATIONS: string[] = [
   `,
   // A completed Second look. One first decision per distinct board, across
   // devices and games. Game deletion removes its attempts. A later attempt
-  // still counts as unprompted if the game it followed is deleted. Second chances replaced it
-  // (ADR 0016): nothing reads these two tables now, and a Player's answers in them are kept.
+  // still counts as unprompted if the game it followed is deleted. Second chances replaced it:
+  // nothing reads these two tables now, and a Player's answers in them are kept.
   `
   CREATE TABLE practice_turns (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -245,7 +245,7 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX offers_game ON practice_offers(game_id);
   `,
-  // Second chances (ADR 0016): the games the desktop looked through, the Player's Mistakes and
+  // Second chances: the games the desktop looked through, the Player's Mistakes and
   // Blunders in them, and every answer given. When a position comes back is worked out from its
   // tries, never stored, so the two can't disagree. A deleted game takes its mistakes with it.
   `
@@ -347,7 +347,7 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE chance_tries ADD COLUMN held INTEGER;
   ALTER TABLE chance_tries ADD COLUMN rules INTEGER;
   `,
-  // What the Player did before the verdict (ADR 0022): what they played as the opponent's best answer,
+  // What the Player did before the verdict: what they played as the opponent's best answer,
   // the moves they took back before it, and the time each took. Null where they weren't asked.
   // Whether the answer was good is only kept to save the Engine a search: it follows from the rest.
   `
@@ -358,7 +358,7 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE chance_tries ADD COLUMN reply_ms INTEGER;
   `,
   // What the Engine's quick look said about each of the Player's decisions in a game, so answering a
-  // question about their play is only counting (ADR 0020). No answer is kept.
+  // question about their play is only counting. No answer is kept.
   `
   CREATE TABLE IF NOT EXISTS game_turns (
     game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
@@ -387,8 +387,8 @@ export const MIGRATIONS: string[] = [
   CREATE TABLE IF NOT EXISTS chance_opens (position TEXT NOT NULL, at TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS opens_position ON chance_opens (position);
   `,
-  // The Blunders of an Engine Game after which the Player was asked for the opponent's best answer
-  // (ADR 0024). `reply_good` is null until this desktop's Engine has judged the answer.
+  // The Blunders of an Engine Game after which the Player was asked for the opponent's best answer.
+  // `reply_good` is null until this desktop's Engine has judged the answer.
   `
   CREATE TABLE IF NOT EXISTS game_looks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -402,7 +402,7 @@ export const MIGRATIONS: string[] = [
     taken_back INTEGER NOT NULL
   );
   `,
-  // What a Review asks about a choice the Player got right (ADR 0026). Null: the game has no such
+  // What a Review asks about a choice the Player got right. Null: the game has no such
   // choice. It goes with the Review it was found in.
   `
   CREATE TABLE IF NOT EXISTS testing_moves (
@@ -411,7 +411,7 @@ export const MIGRATIONS: string[] = [
   );
   `,
   // The Coach's notes about the Player and the Move Grades counted by opening are gone from the Player
-  // Profile: what the app says about a Player is counted again from their games (ADR 0020).
+  // Profile: what the app says about a Player is counted again from their games.
   `
   DROP TABLE IF EXISTS review_notes;
   DROP TABLE IF EXISTS coach_notes;
@@ -438,7 +438,7 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE chance_tries ADD COLUMN level INTEGER;
   `,
-  // The Coach is no longer told which moves are tempting (ADR 0011).
+  // The Coach is no longer told which moves are tempting.
   'DROP TABLE IF EXISTS coach_tempting;',
 ];
 

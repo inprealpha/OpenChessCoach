@@ -1,4 +1,4 @@
-// The Player tells the Coach how to teach them (ADR 0031): the Coach asks "Always?" once, a yes is kept
+// The Player tells the Coach how to teach them: the Coach asks "Always?" once, a yes is kept
 // in the Player's own words, and Settings shows every line and deletes it.
 import type { Page } from '@playwright/test';
 import { coachIdle, expect, test } from '../fixtures/app.ts';

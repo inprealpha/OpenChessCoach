@@ -1,6 +1,6 @@
 # Positions from other people's games, for Second chances
 
-Made in December 2026 (scripts and marks: `new-positions-in-practice` in the project's evidence, outside the repository), for the last amendment of ADR 0016. All games are public Lichess games of October and November 2026, rated, 3 minutes a side or longer, both players rated 700 to 1950.
+Made in December 2026 (scripts and marks: `new-positions-in-practice` in the project's evidence, outside the repository), for other people's positions in Second chances. All games are public Lichess games of October and November 2026, rated, 3 minutes a side or longer, both players rated 700 to 1950.
 
 ## How they were picked
 

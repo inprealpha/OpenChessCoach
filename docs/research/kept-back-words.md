@@ -1,6 +1,6 @@
 # Does the Coach give away the move it should keep back?
 
-Live Coaching has since stopped asking the Coach (ADR 0009). The check now stands for Lessons only.
+Live Coaching has since stopped asking the Coach. The check now stands for Lessons only.
 
 December 2026. In Live Coaching, and in a Lesson after a move that isn't the Lesson's, the Player may still find the better move. The brief leaves it out and the guard takes it out of the moves and arrows. This asks whether it comes back in the Coach's words, and whether code can stop that.
 

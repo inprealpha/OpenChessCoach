@@ -1,5 +1,5 @@
 // The Threat button's choice, remembered on the device, and the threat shown for a board's position.
-// Only on the Board and in a Review: in an Engine Game the Player looks for themselves (ADR 0032).
+// Only on the Board and in a Review: in an Engine Game the Player looks for themselves.
 import type { Threat } from '@chess-coach/shared/threat';
 import { isCheck, legalMoves, otherSide, outcomeOf, recordedGameStatus, SIDE_NAMES, turnOf, uciToSan } from '@chess-coach/shared/chess';
 import { store } from './storage.ts';

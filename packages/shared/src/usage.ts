@@ -1,5 +1,5 @@
 // How a day of use is told to the people who make the app, for a Player who agreed to it: numbers and
-// a few fixed words (ADR 0029). The desktop makes a day, the web app shows it, and the service that
+// a few fixed words. The desktop makes a day, the web app shows it, and the service that
 // receives it (scripts/usage-service) reads it with the same rules, so nothing else can get in.
 import { COACH_PROVIDERS, type CoachSelection } from './protocol.ts';
 
@@ -24,7 +24,7 @@ export const COUNTS = {
 export type CountName = keyof typeof COUNTS;
 export const COUNT_NAMES = Object.keys(COUNTS) as CountName[];
 
-/** The app's screens, by the name in the address, with the words the Player knows them by. */
+/** The app's screens, by the name in the address, with the words the Player and the page's title know them by. */
 export const SCREENS = {
   menu: 'Main menu',
   'first-run': 'Welcome',

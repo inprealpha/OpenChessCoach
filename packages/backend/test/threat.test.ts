@@ -1,5 +1,5 @@
 // Golden tests of the threat query on real positions, on the real Engine at verify mode's depth:
-// the shared Engine (the build the browser runs, ADR 0007) and the desktop's Engine give the same
+// the shared Engine (the build the browser runs) and the desktop's Engine give the same
 // answer, and so does the protocol the Review asks it through.
 import { describe, expect, it } from 'vitest';
 import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';

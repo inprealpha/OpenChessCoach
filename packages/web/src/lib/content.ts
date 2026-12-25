@@ -1,4 +1,4 @@
-// Lesson and Puzzle data ship inside the web app, so they can be browsed offline (ADR 0003).
+// Lesson and Puzzle data ship inside the web app, so they can be browsed offline.
 import type { CatalogueItem } from '@chess-coach/shared/content/course';
 import type { LessonData } from '@chess-coach/shared/content/lessons';
 import type { PuzzleFile } from '@chess-coach/shared/content/puzzles';
@@ -6,7 +6,7 @@ import catalogue from '../../../../data/lessons/index.json';
 import openingUrl from '../../../../data/puzzles.json?url';
 import themeUrl from '../../../../data/theme-puzzles.json?url';
 
-/** Every Lesson, in the course's suggested order (ADR 0012). */
+/** Every Lesson, in the course's suggested order. */
 export const lessonCatalogue = catalogue as CatalogueItem[];
 
 // Some browsers remember a failed dynamic import for this document's

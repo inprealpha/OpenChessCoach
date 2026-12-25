@@ -1,4 +1,4 @@
-// A disposable verify-mode instance (ADR 0006): fake Coach, fake clock, fixed-depth Engine,
+// A disposable verify-mode instance: fake Coach, fake clock, fixed-depth Engine,
 // a fresh data folder with seeded data, and a port the OS picks so it never meets the owner's
 // own instance. It counts as ready only after a pairing handshake succeeds.
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -39,7 +39,7 @@ export interface VerifyOptions {
   log?: (line: string) => void;
   /** Use this Coach instead of the fake one: only the desktop real-Coach check does. */
   coachPort?: CoachPort;
-  /** Where the tempting moves come from; the fixed fake by default (ADR 0011). */
+  /** Where the tempting moves come from; the fixed fake by default. */
   temptingMoves?: TemptingMovesService;
   /** Other people's positions for Second chances; none by default, so a test meets the seeded games alone. */
   newPositions?: readonly NewPosition[];

@@ -1,5 +1,5 @@
 // The Engine interface. The browser's Web Worker, for play and board analysis, and the backend's Node
-// builds, for everything the Coach touches, both satisfy it (ADR 0007).
+// builds, for everything the Coach touches, both satisfy it.
 import type { Threat } from './threat.ts';
 
 /** An Engine score from the point of view of the side to move. */
@@ -22,7 +22,7 @@ export interface Analysis {
 /**
  * The most positions one search looks at before it gives what it has: one to three seconds. In some
  * games that are already won, one position costs up to a hundred times the usual search at the same
- * depth, and the opponent's move or a whole Review waited for it (ADR 0007).
+ * depth, and the opponent's move or a whole Review waited for it.
  */
 export const MOST_NODES = 3_000_000;
 

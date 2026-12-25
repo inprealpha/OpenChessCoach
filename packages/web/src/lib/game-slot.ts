@@ -29,7 +29,7 @@ export interface Saved {
   /**
    * Live Coaching's takeback offer on the last move, while the Player has not yet answered it.
    * `better` is the move they missed, kept back until they press Show me (`shown`) or carry on.
-   * `asks` holds the comment back while the Player looks for the opponent's best answer (ADR 0024):
+   * `asks` holds the comment back while the Player looks for the opponent's best answer:
    * `found` is what is said instead of `comment` when they find it.
    */
   offer?: { san: string; grade: MoveGrade; comment?: string; better?: BetterMove; shown?: true; asks?: { found: string } };

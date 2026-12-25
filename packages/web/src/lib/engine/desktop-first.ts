@@ -1,4 +1,4 @@
-// Coach work runs on the desktop's Engine, so its facts match what the Coach is given (ADR 0007).
+// Coach work runs on the desktop's Engine, so its facts match what the Coach is given.
 import type { ErrorCode } from '@chess-coach/shared/protocol';
 
 /** Errors that mean the desktop's Engine can't be reached, so the browser's Engine stands in. */

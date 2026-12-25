@@ -1,4 +1,4 @@
-// What the app offers to keep of a Player's message, and how a kept line joins the others (ADR 0031).
+// What the app offers to keep of a Player's message, and how a kept line joins the others.
 import { describe, expect, it } from 'vitest';
 import { MAX_WISH_LENGTH, offeredWish, withWish } from '../src/coach/wishes.ts';
 

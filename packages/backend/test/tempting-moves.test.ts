@@ -1,4 +1,4 @@
-// Maia-3's guesses (ADR 0011): its input and output, its parity with the original model, the
+// Maia-3's guesses: its input and output, its parity with the original model, the
 // model download, local-only predictions, and what the desktop reports.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';

@@ -1,4 +1,4 @@
-// The Engine check (ADR 0008, ADR 0012): every move the Player is asked to find in a Lesson must be
+// The Engine check: every move the Player is asked to find in a Lesson must be
 // graded Best or Good by the Engine, at the depths of verify mode (10), a browser (14) and the desktop (16),
 // so a Player who plays the move the Lesson teaches is never told it is an Inaccuracy or worse. Run
 // it after changing any Lesson line, passing the ids you changed (all 64 Lessons at every depth take
@@ -77,7 +77,7 @@ for (const id of ids) {
 }
 if (failures.length) {
   console.error(`\n${failures.length} move(s) failed${deep ? ' the deep check' : ', graded worse than Good'}:\n${failures.join('\n')}`);
-  if (deep) console.error('\nCut the line before the move, or show the move instead of asking for it (ADR 0008), then run node data-prep/lessons.ts.');
+  if (deep) console.error('\nCut the line before the move, or show the move instead of asking for it, then run node data-prep/lessons.ts.');
   process.exit(1);
 }
 if (deep && since && !checked) console.error(`No Lesson move changed since ${since}: nothing for the deep check.`);

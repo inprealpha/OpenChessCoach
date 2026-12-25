@@ -193,7 +193,7 @@ async function doctor(flags: Flags): Promise<Result> {
     }
     try {
       await CoachClient.connect(t.url, 'not-a-token').then((c) => c.close());
-      add('pairing-guard', false, 'a connection without a valid token was accepted', 'Pairing is broken: see ADR 0001 and src/server.ts.');
+      add('pairing-guard', false, 'a connection without a valid token was accepted', 'Pairing is broken: see src/server.ts.');
     } catch (err) {
       add('pairing-guard', err instanceof ProtocolError, 'a connection without a valid token is refused');
     }
@@ -203,7 +203,7 @@ async function doctor(flags: Flags): Promise<Result> {
         const hello = await client.request('hello', { client: 'coachctl-doctor' });
         await client.close();
         add('pairing', true, `paired device ${hello.deviceId} connected; Coach ${hello.coach.state}`);
-        // Predictions are optional. A failed local model can be retried in Settings (ADR 0011).
+        // Predictions are optional. A failed local model can be retried in Settings.
         const tempting = hello.temptingMoves;
         add(
           'tempting-moves',
@@ -386,7 +386,7 @@ async function askWhy(flags: Flags): Promise<Result> {
   const m = moveText ? parseMove(fen, moveText) : undefined;
   if (moveText && !m) throw new CtlError(`${moveText} is not legal in ${fen}.`, 'Give the move in SAN (Nf3) or UCI (g1f3) for the --fen position.');
   const question = str(flags, 'question');
-  // The desktop's Engine works out the facts; coachctl sends only the position and the move (ADR 0007).
+  // The desktop's Engine works out the facts; coachctl sends only the position and the move.
   const ask = { job: 'why' as const, fen, recentMoves: [], ...(m ? { moveUci: m.uci } : {}), ...(question ? { question } : {}) };
   const reply = await withClient(t, (c) => c.request('coach.ask', ask));
   return { ok: true, ...(m ? { move: m.san } : {}), reply };

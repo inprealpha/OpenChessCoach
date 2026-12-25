@@ -77,9 +77,9 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await same();
       await button(p, 'Try again').tap();
       await tryMove(p, best.uci);
-      await framed(p, [button(p, 'Say why'), button(p, 'Next position')]);
+      await framed(p, [button(p, 'Ask why'), button(p, 'Next position')]);
       await same();
-      await button(p, 'Say why').tap();
+      await button(p, 'Ask why').tap();
       const ask = p.getByLabel('Your Why Question');
       await framed(p, [ask, button(p, 'Ask the Coach why'), button(p, 'Close question')]);
       await same();
@@ -101,14 +101,19 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
         await button(p, 'Start the Engine Game').tap();
         const live = p.getByRole('checkbox', { name: 'Live Coaching in this game' });
         await framed(p, [button(p, 'Hint')]);
+        await play(p, 'a2a3');
+        // When a game stops stays there to read, once the first words have gone.
+        const says = p.getByRole('region', { name: 'Coach' }).getByText('The game stops only at a Blunder.', { exact: true });
+        await expect(says).toBeInViewport({ ratio: 1 });
         const size = (await board(p).boundingBox())!;
         await live.uncheck();
+        await expect(says).toHaveCount(0);
         for (const [i, move] of ['e2e4', 'd2d3', 'g1f3', 'b1c3', 'f1e2'].entries()) {
           await play(p, move);
-          await expect(board(p)).toHaveAttribute('data-fen', new RegExp(` w .* ${i + 2}$`));
+          await expect(board(p)).toHaveAttribute('data-fen', new RegExp(` w .* ${i + 3}$`));
         }
         const moves = p.getByRole('list', { name: 'Moves' }).getByRole('button');
-        await expect(moves).toHaveCount(10);
+        await expect(moves).toHaveCount(12);
         await expect(moves.last()).toBeInViewport({ ratio: 0.99 });
         expect((await board(p).boundingBox())!).toEqual(size);
         await button(p, 'Hint').tap();

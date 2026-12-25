@@ -5,7 +5,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MAX_ENGINE_QUESTIONS, MAX_REFUSED_QUESTIONS, type EngineAnswer, type EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRequest } from '@chess-coach/shared/coach/types';
 import { EngineTool, type EngineToolOptions } from '../src/coach/engine-tool.ts';
-import { CoachDeadlineError, type CoachCall } from '../src/coach/port.ts';
+import { CoachDeadlineError, CoachUnreachedError, type CoachCall } from '../src/coach/port.ts';
 import { systemPromptFor, userPrompt } from '../src/coach/prompts.ts';
 import { EngineService } from '../src/engine/service.ts';
 import type { Engine } from '@chess-coach/shared/engine';
@@ -95,19 +95,20 @@ describe('the first look at a Why Question', () => {
 
 describe('a Coach that can’t finish its answer', () => {
   it.each([
-    ['runs out of time', new CoachDeadlineError(45_000)],
-    ['keeps asking until its turns are gone', new Error('The Coach stopped early (error_max_turns).')],
-  ])('still gives the Player what was checked when it %s', async (_, failure) => {
+    ['runs out of time', new CoachDeadlineError(45_000), 'The Coach couldn’t finish its answer, but this much was checked.'],
+    ['keeps asking until its turns are gone', new Error('The Coach stopped early (error_max_turns).'), 'The Coach couldn’t finish its answer, but this much was checked.'],
+    ['can’t connect', new CoachUnreachedError(), 'Your desktop can’t reach the Coach. Check its internet connection. The Engine checked this much.'],
+  ])('still gives the Player what was checked when it %s', async (_, failure, opening) => {
     const app = await instance();
     const c = await client(app);
     vi.spyOn(app.coach, 'ask').mockRejectedValue(failure);
     const reply = await c.request('coach.ask', ask('What if I play exd5, they take back Qxd5 and I go Nc3?'));
-    expect(reply.text).toMatch(/^The Coach couldn’t finish its answer, but this much was checked\. After exd5 Qxd5, Nc3 is the best move\. The best reply is \S+/);
+    expect(reply.text).toContain(`${opening} After exd5 Qxd5, Nc3 is the best move. The best reply is `);
     expect(reply).toMatchObject({ model: 'local', arrows: [], checked: [{ moves: ['e4d5', 'd8d5', 'b1c3', expect.any(String)] }] });
     // With nothing checked there is nothing to give, so the Player is told it failed: a follow-up names no line.
     vi.mocked(app.coach.ask).mockResolvedValueOnce({ text: 'Take the pawn.', arrows: [], highlights: [] });
     await c.request('coach.ask', ask('What should my plan be?', { threadId: 't' }));
-    await expect(c.request('coach.ask', ask('And then?', { threadId: 't' }))).rejects.toThrow(/The Coach/);
+    await expect(c.request('coach.ask', ask('And then?', { threadId: 't' }))).rejects.toThrow(/the Coach/i);
   });
 });
 

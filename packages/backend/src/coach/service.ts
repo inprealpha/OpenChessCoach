@@ -18,7 +18,7 @@ import { historyFromSans } from '../tempting-moves/ask.ts';
 import { withCoachDeadline } from './deadline.ts';
 import { containsInternalText, wholeSentences } from './parse.ts';
 import { engineLimits, EngineTool, type AskPeople, type EngineCall } from './engine-tool.ts';
-import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachPort } from './port.ts';
+import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachPort } from './port.ts';
 import { proofPrompt } from './prompts.ts';
 import { CoachRouter, PROVIDER_LABELS } from './router.ts';
 import { answersTo, SECOND_READING_MS, takeOut } from './second-reading.ts';
@@ -53,6 +53,7 @@ const WHY_DEADLINE_MS = 45_000;
 const NOTE_MODELS = ['opus', 'sonnet'];
 /** Before what the Engine found, when the Coach couldn't finish its answer. */
 const RAN_OUT = 'The Coach couldn’t finish its answer, but this much was checked.';
+const UNREACHED = 'Your desktop can’t reach the Coach. Check its internet connection.';
 const MAX_THREADS = 200;
 /** How many of the last answers a follow-up's brief still tells the Coach about. */
 const REMEMBERED_TURNS = 4;
@@ -342,12 +343,12 @@ export class CoachService {
     let written = '';
     let shown = '';
     // When the Coach runs out of time or turns, the Player still gets what the Engine found.
-    const soFar = (): CoachReply | undefined => {
+    const soFar = (opening = RAN_OUT): CoachReply | undefined => {
       const answer = why && !shown ? tool?.calls.findLast((c) => c.answer)?.answer : undefined;
       const text = answer && plainAnswer(answer);
-      return text ? { text: `${RAN_OUT} ${text}`, model: 'local', arrows: [], highlights: [], stripped: 0, engineQuestions: tool!.questions, checked: tool!.checked } : undefined;
+      return text ? { text: `${opening} ${text}`, model: 'local', arrows: [], highlights: [], stripped: 0, engineQuestions: tool!.questions, checked: tool!.checked } : undefined;
     };
-    onSoFar(soFar);
+    onSoFar(() => soFar());
     const startedAtVersion = this.version;
     let raw;
     try {
@@ -395,8 +396,10 @@ export class CoachService {
         throw new AppError('coach-unavailable', err.message);
       }
       if (err instanceof CoachDeadlineError) throw err;
-      const checked = soFar();
+      const unreached = err instanceof CoachUnreachedError;
+      const checked = unreached ? soFar(`${UNREACHED} The Engine checked this much.`) : soFar();
       if (checked) return checked;
+      if (unreached) throw new AppError('coach-error', UNREACHED);
       // SDK failures can include complete prompts, command output or private paths.
       throw new AppError('coach-error', 'The Coach couldn’t answer. Check your connection or choose another Coach in Settings.');
     } finally {

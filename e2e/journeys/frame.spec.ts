@@ -108,6 +108,8 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
         const size = (await board(p).boundingBox())!;
         await live.uncheck();
         await expect(says).toHaveCount(0);
+        // The board takes no move until the opponent has answered.
+        await expect(board(p)).toHaveAttribute('data-fen', / w .* 2$/);
         for (const [i, move] of ['e2e4', 'd2d3', 'g1f3', 'b1c3', 'f1e2'].entries()) {
           await play(p, move);
           await expect(board(p)).toHaveAttribute('data-fen', new RegExp(` w .* ${i + 3}$`));

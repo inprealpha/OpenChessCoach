@@ -10,7 +10,7 @@ CI uses the fake Coach, so nothing in it shows what a real model says. A PR that
 - **Before a release**, run this check when a PR since the last release has that label.
 - **On a PR**, run it when you have a login for it. An agent merges a Coach PR only with a passing check. The owner can merge without.
 
-A run makes 13 small calls, on Claude with the latest Haiku. OpenCode without a login uses a free model, which may keep what it is sent. Only the seeded game and Lessons are sent, and those are public.
+A run makes 12 small calls, on Claude with the latest Haiku. OpenCode without a login uses a free model, which may keep what it is sent. Only the seeded game and Lessons are sent, and those are public.
 
 ## Steps
 

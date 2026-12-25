@@ -798,6 +798,18 @@ test.describe('other people’s positions', () => {
     });
   }
 
+  test('are searched while the Player still thinks, so the verdict needn’t wait', async ({ paired: page, app }) => {
+    const searched: unknown[] = [];
+    page.on('websocket', (ws) => ws.on('framesent', (f) => {
+      const sent = JSON.parse(String(f.payload)) as { type?: string; fen?: string };
+      if (sent.type === 'engine.analyse') searched.push(sent.fen);
+    }));
+    await page.goto(`${app.url}/#/second-chances`);
+    await page.reload();
+    const start = await fenOf(page);
+    await expect.poll(() => searched).toContain(start);
+  });
+
   test('go on without the desktop, which hears of them later', async ({ paired: page, app }) => {
     await setUp(page);
     await page.goto(`${app.url}/#/second-chances`);

@@ -44,8 +44,9 @@ Two or three short sentences, 40 words at most.`,
   'review-overview': `This opens a Review of a whole finished game. In three or four sentences, say how the Player played, where it went wrong, how well the opponent played, and which moves stood out. The Review goes through the key moments next, so don't do that here.
 Write a move as its "move" field does, with the number: "24… Nxf2". No arrows and no highlights.`,
 
-  'lesson-turn': `This is one decision in a Lesson. The Player chose "move" and has already read "lesson.notes".
-Say why the move is good or bad, what the opponent can do next, and how popular it is when "popularity" says so. Stop before the Player's own next move: the Lesson asks for it next.`,
+  'lesson-turn': `This is one decision in a Lesson. The Player found the right move and has already read "lesson.notes".
+Don't repeat the notes. Say the one thing they leave out. Look first at the opponent's best answer: say what it threatens, takes or allows. If it does nothing to the Player, say what goes wrong after another move they might have played. If there are no notes, say what the move does.
+One or two short sentences, 30 words at most. The Lesson asks for the Player's next move right after this, so don't name it or hint at it.`,
 
   'live-coaching': `The Player has just played a Blunder in a game against the computer, and may take it back and look for a better move.
 Tell them in one or two short sentences, at most 20 words, the one main reason the move is bad: what it lets the other side do, or what kind of chance it misses.
@@ -88,9 +89,9 @@ const noticesWish = (brief: Brief): boolean => brief.job === 'why' && Boolean(br
 const NOTICE_WISH = `Last, look at "question" once more. If any part of it says how the Player wants to be taught or answered, such as "shorter please", "show the lines", "best move first" or "compare me with others", copy that part into "wish", in their words. If they also say that it is only for now, such as "just this once" or "explain this one", copy those words into "onlyNow".
 "wish" is null when they only ask about this position ("what's my plan here?", "what happens after Nd4?"), or when "wishes" already says it.`;
 
-/** The Coach may ask the Engine itself (ADR 0010). The app has looked first, so that it seldom has to. */
+/** The Coach may ask the Engine itself, when it wants to (ADR 0010). Pushier words made it ask more and not explain better. */
 export function engineToolPrompt(maxQuestions: number): string {
-  return `You can look further with the tool ask_engine. Use it only when you can't answer without it, at most ${maxQuestions} times. Check any move or line the Player asks about that the brief doesn't have. The answers read like the brief, and you may use their moves and facts in the same way.`;
+  return `You also have Stockfish, a strong chess engine, as the tool ask_engine. Whether you use it is up to you, at most ${maxQuestions} times. The answers read like the brief, and you may use their moves and facts in the same way.`;
 }
 
 /** What the app has already asked the Engine for this question (ADR 0028). */

@@ -41,6 +41,8 @@ export interface AskOptions {
 
 /** A Why Question with the Engine's help: its questions end by 20 seconds (`engineLimits`), then the Coach answers. */
 const WHY_DEADLINE_MS = 45_000;
+/** The models that may add a word to a Lesson's note without being asked: what they said was measured to be true (ADR 0012). */
+const NOTE_MODELS = ['opus', 'sonnet'];
 /** Before what the Engine found, when the Coach couldn't finish its answer. */
 const RAN_OUT = 'The Coach couldn’t finish its answer, but this much was checked.';
 const MAX_THREADS = 200;
@@ -212,10 +214,10 @@ export class CoachService {
     const status = await this.coach.status();
     // Local login checks can outlive a Settings change or a second usage limit.
     if (provider !== this.provider || limit !== this.limits.get(provider)) return this.status();
-    return { ...status, provider };
+    return { ...status, provider, ...(NOTE_MODELS.includes(modelFor(this.settings())) ? {} : { quiet: true }) };
   }
 
-  private async announce(): Promise<CoachStatus> {
+  async announce(): Promise<CoachStatus> {
     const version = ++this.version;
     const status = await this.status();
     if (!this.closed && this.version === version) this.onStatus(status);
@@ -322,8 +324,8 @@ export class CoachService {
     const why = ask.job === 'why';
     const canAsk = this.coach.supportsEngineTool !== false;
     // A Why Question on every model and every Coach: one that takes no tool still gets what the app
-    // looks at first (ADR 0028). A Review moment not on Haiku, where asking added false claims (ADR 0010).
-    const tool = why || (canAsk && !model.includes('haiku')) ? this.engineTool(ask, options, stop.signal) : undefined;
+    // looks at first (ADR 0028).
+    const tool = why || canAsk ? this.engineTool(ask, options, stop.signal) : undefined;
     // What the Coach has written so far, and the sentences of it the Player has seen, which stay as they are.
     let written = '';
     let shown = '';

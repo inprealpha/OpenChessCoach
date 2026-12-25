@@ -20,7 +20,7 @@ const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; t
   'a Review’s overview': { brief: brief({ job: 'review-overview' }) },
   'a Review moment': { brief: brief({ job: 'review-moment' }), tool: true },
   'a Lesson turn': { brief: brief({ job: 'lesson-turn', lesson }) },
-  'a Lesson turn after another move': { brief: brief({ job: 'lesson-turn', lesson: { ...lesson, isLessonMove: false } }) },
+  'a Lesson turn after another move': { brief: brief({ job: 'lesson-turn', question: 'it guards b4', lesson: { ...lesson, isLessonMove: false } }) },
   'a Blunder in a game': { brief: blunder },
   'a Why Question': { brief: brief({ question: 'why?' }), people: true, tool: true },
   'the longest first question, after the opponent’s move': { brief: brief({ question: 'why?', playerSide: 'black', move: { san: 'e4' } as Brief['move'], replies: [{ san: 'e5' }] as Brief['replies'] }), people: true, tool: true },

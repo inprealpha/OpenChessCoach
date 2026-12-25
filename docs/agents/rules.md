@@ -31,7 +31,7 @@ Tests: `grader`, `maia`, `winning-chances` in `packages/shared/test/`; `engine-p
 
 ## What the Coach is told and may say
 
-Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes` in `packages/shared/test/`; `coach`, `game-record`, `prompts`, `investigate`, `tempting-moves`, `real-coach`, `wishes` in `packages/backend/test/`. How a real Coach writes shows only in the real-coach-check skill.
+Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes` in `packages/shared/test/`; `coach`, `game-record`, `prompts`, `investigate`, `tempting-moves`, `real-coach`, `second-reading`, `wishes` in `packages/backend/test/`. How a real Coach writes shows only in the real-coach-check skill.
 
 - A move the Engine didn't give is taken out of the Coach's answer (0002).
 - Every fact in a brief is true on the board and confirmed by an Engine line (0009).
@@ -44,7 +44,7 @@ Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes
 - Briefs and answers have a size limit. A follow-up keeps the last answer nearly whole (0004).
 - The Coach gives winning chances only when the Player asks for a number (0009).
 - Moves that tempt people reach the Coach only with their grade, for Why Questions and Review moments (0011).
-- A Review moment says what the Player missed and how the better move deals with it, in 40 words at most.
+- On Opus each Review moment is read again before it shows. Words found false go, none are added (0036).
 - The app keeps nothing the Coach concludes about the Player (0020). It keeps a Wish in the Player's own words, after their yes, eight at most (0031).
 - The Coach thinks at the effort it was measured at, whatever Claude Code is set to.
 
@@ -110,7 +110,7 @@ Tests: `content`, `course` in `packages/shared/test/`; `lesson-engine-1`, `lesso
 - After another move, neither the app nor the Coach names the Lesson's move, unless the Player did (0012). So with a Puzzle's move (0009). Once a Lesson's move is out, the Coach isn't told the next decision's answer (0012).
 - Every Coach call in a Lesson carries the Lesson's goal, and the key idea unless it would give the move away (0012).
 - The Player finds the best answer to a tempting move first, with no Coach call (0022).
-- The app speaks first, and nobody waits for the Coach. Only Opus and Sonnet add to a right move's note (0012).
+- The app speaks first, and nobody waits for the Coach. Unasked, only Opus and Sonnet speak, after a right move (0012).
 
 ## What the app says about the Player
 

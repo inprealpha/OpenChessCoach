@@ -11,7 +11,10 @@ import { SEED_GAME_PGN } from '../src/verify/seed.ts';
 
 describe('the desktop’s Engine', () => {
   it('loads each Stockfish build once per process, whatever the thread count', async () => {
+    const fetchBefore = globalThis.fetch;
     const [single, multi] = [createNodeEngine(1), createNodeEngine(2)];
+    // Stockfish's loader takes it away, and the rest of the process needs it while a build loads.
+    expect(globalThis.fetch).toBe(fetchBefore);
     expect(createNodeEngine(1)).toBe(single);
     expect(createNodeEngine(3)).toBe(multi);
     expect(createNodeEngine(4)).toBe(multi);

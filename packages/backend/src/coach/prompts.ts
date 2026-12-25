@@ -75,6 +75,8 @@ const KEEP_BACK = `The Player may still try another move, so the brief leaves ou
 
 const NOT_THEIR_GAME = `The Player didn't play this game. Call the sides White and Black, never "you".`;
 
+const OTHERS_MOVES = `The Player was shown this position, and plays on from it. Other people played the game before: "othersMoves" are theirs. Say "White" and "Black" about those moves, never "you". "recentMoves" are what the Player has tried since.`;
+
 const FOLLOW_UP = `This is a follow-up. Answer the Player's new question directly, in about 40 words unless they want more. Don't repeat what you already said: if they still don't see it, or ask "then what?", say what happens next or give the reason another way.
 "summary" is the conversation so far, with the move each answer was about, and "move" is the one on the board now. If the Player comes back to an earlier answer, say what it said and which move it was about, even if the brief no longer covers it.
 "My other move" is one they played or named themselves, not one that only you or the brief named.`;
@@ -151,6 +153,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
     job,
     otherMove && KEEP_BACK,
     brief.ownGame === false && NOT_THEIR_GAME,
+    brief.othersMoves !== undefined && OTHERS_MOVES,
     brief.job === 'why' && brief.shown && ALREADY_READ,
     brief.wishes && WISHES,
     whoseTurn(brief),

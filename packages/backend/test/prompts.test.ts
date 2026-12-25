@@ -65,6 +65,11 @@ describe('the Coach’s instructions', () => {
     expect(userPrompt(brief({}))).not.toContain('White and Black');
   });
 
+  it('say whose moves led to a position from other people’s games', () => {
+    expect(userPrompt(brief({ othersMoves: '1. e4 e5' }))).toContain('never "you"');
+    expect(userPrompt(brief({}))).not.toContain('othersMoves');
+  });
+
   it('are never shown as an answer', () => {
     expect(containsInternalText(`Sure. ${SYSTEM_PROMPT}`)).toBe(true);
   });

@@ -391,7 +391,7 @@
   }
 
   function whyAbout(): WhyAsk {
-    const about = { playerSide: side, hideWinningChances: true };
+    const about = { playerSide: side, hideWinningChances: true, ...(others ? { othersMoves: root } : {}) };
     if (variation.active) return { ...variation.question(line.moves), ...about };
     if (last && line.cursor > root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, label: `Why ${last.san}?` };
     return { fen: line.fen, recentMoves: line.sansUntilCursor(), ...about, label: 'What are the options in this position?' };

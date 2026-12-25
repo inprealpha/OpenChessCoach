@@ -18,7 +18,7 @@ import { allowedMoves, guardReply } from '../src/coach/guard.ts';
 import type { CoachAsk, CoachRawReply, GameFacts } from '../src/coach/types.ts';
 import { MAX_KEY_MOMENTS, MAX_STANDOUTS, pickKeyMoments } from '../src/key-moments.ts';
 import { gameFacts } from '../src/overview.ts';
-import { legalMoves, playUci, turnOf } from '../src/chess.ts';
+import { INITIAL_FEN, playLine, legalMoves, playUci, turnOf } from '../src/chess.ts';
 import { scoreAfterPly } from '../src/position-score.ts';
 import { nullMoveFen, type Threat } from '../src/threat.ts';
 import { winningChancesFor } from '../src/winning-chances.ts';
@@ -83,6 +83,19 @@ describe('the Coach brief', () => {
     expect(theirs).toMatchObject({ level: 'casual', ownGame: false });
     expect(theirs).not.toHaveProperty('rating');
     expect(briefSize(buildBrief({ ask: { ...ask, ownGame: false }, profile, summary: 'y'.repeat(5000) }))).toBeLessThanOrEqual(BRIEF_BUDGET);
+  });
+
+  it('keeps the moves other people played apart from the Player’s own', () => {
+    const recentMoves = ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6'];
+    const fen = playLine(INITIAL_FEN, ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6']).at(-1)!.fenAfter;
+    const moves = (n: number, othersMoves?: number) => { const b = buildBrief({ ask: { job: 'why', fen, recentMoves: recentMoves.slice(-n), candidates: [], ...(othersMoves ? { othersMoves } : {}) }, profile }); return [b.othersMoves, b.recentMoves]; };
+    expect(moves(6)).toEqual([undefined, '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6']);
+    expect(moves(6, 6)).toEqual(['1. e4 e5 2. Nf3 Nc6 3. Bb5 a6', '']);
+    expect(moves(6, 3)).toEqual(['1. e4 e5 2. Nf3', '2... Nc6 3. Bb5 a6']);
+    // Together they are never longer than the moves of the Player's own game.
+    const long = longGameAsk();
+    const b = buildBrief({ ask: { ...long, othersMoves: long.recentMoves.length - 4 }, profile });
+    expect(`${b.othersMoves} ${b.recentMoves}`.split(' ').filter((w) => !/^\d/.test(w))).toHaveLength(16);
   });
 
   it('keeps the last part of the conversation when the brief is too big for all of it', () => {

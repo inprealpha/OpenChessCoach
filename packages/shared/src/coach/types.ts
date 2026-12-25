@@ -153,6 +153,8 @@ export interface CoachAsk {
   openingName?: string;
   /** For a Review's overview: the whole game. */
   game?: GameFacts;
+  /** What the Review has already told the Player about the move. Only the desktop sets it. */
+  shown?: string;
   /** The owner didn't play this game: its `playerSide` is the side the Review follows, not the Player's (#33). Only the desktop sets it. */
   ownGame?: false;
   /** The screen hides the Winning Chances bar (a Lesson or a Puzzle), so the brief leaves them out. */

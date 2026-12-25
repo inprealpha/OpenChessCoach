@@ -12,7 +12,7 @@
   "hangingPiece"
  ],
  "intro": {
-  "text": "A piece is attacked when an enemy piece could capture it on the next move. It is guarded, or defended, when one of your own pieces could take back if it were captured. Be careful if nothing guards it or if the attacker is worth less, like a pawn attacking a knight. In this Lesson you take pieces your opponent leaves undefended and try four ways to save your own. You can move the piece away, guard it, block the attack or take the attacker."
+  "text": "A piece is attacked when an enemy piece could capture it on the next move. It is guarded, or defended, when one of your own pieces could take back if it were captured. Be careful if nothing guards it or if the attacker is worth less, like a pawn attacking a knight. In this Lesson you take pieces your opponent leaves undefended and try four ways to save your own."
  },
  "parts": [
   {

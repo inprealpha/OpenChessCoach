@@ -217,7 +217,7 @@
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
-      text: games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} to go over.` : 'From Lichess, chess.com or a PGN.' },
+      text: games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
   ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext)));
   let decision = $state.raw<Decision>();
 

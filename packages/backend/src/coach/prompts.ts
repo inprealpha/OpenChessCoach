@@ -40,8 +40,7 @@ const OR_MISSED = 'If the answers win nothing much, the reason is the chance the
 const JOBS: Record<CoachJob, string> = {
   why: `Answer the Player's question directly, in about 30 words unless they want more.
 If they say what they were thinking, start with that: what was right about it, and what it missed.
-If what they believe about the board is wrong, say so first, plainly. "board" is what is really there after the move.
-After a mistake, end with the better move and how it solves exactly that problem: "Kc7 was better: it still guards b7."`,
+If what they believe about the board is wrong, say so first, plainly. "board" is what is really there after the move.`,
 
   'review-moment': `This is one key moment in a Review of a finished game. The Player already sees the board, the move and its Move Grade.
 Say the one thing they didn't see, as something that happens: "After the check, the rook takes your bishop." Then say which move was better and how it deals with exactly that: "Kc7 was better: it also gets out of check, and it still guards b7."
@@ -86,8 +85,11 @@ const FOLLOW_UP = `This is a follow-up. Answer the Player's new question directl
 "summary" is the conversation so far, with the move each answer was about, and "move" is the one on the board now. If the Player comes back to an earlier answer, say what it said and which move it was about, even if the brief no longer covers it.
 "My other move" is one they played or named themselves, not one that only you or the brief named.`;
 
+/** Not at a key moment, where the Player has just read it: there two in five answers said it again. */
+const BETTER_MOVE = `After a mistake, end with the better move and how it solves exactly that problem: "Kc7 was better: it still guards b7."`;
+
 /** A Why Question at a key moment of a Review, under what the Review says about it. */
-const ALREADY_READ = `The Player has just read "shown" about this move. Don't say it again, in other words either. If they only ask why, add the one thing it leaves out, such as what happens next in the line. If it leaves nothing out, say in one short sentence that this is the whole reason.`;
+const ALREADY_READ = `The Player has just read "shown" about this move. Don't say it again, in other words either. One or two short sentences are enough. If they only ask why, add the one thing it leaves out, such as what happens next in the line. If it leaves nothing out, say in one short sentence that this is the whole reason.`;
 
 /** The Player said how they want to be taught. */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.
@@ -156,6 +158,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
   const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : brief.job !== 'lesson-turn' ? JOBS[brief.job] : brief.question || otherMove ? LESSON_WORDS : JOBS['lesson-turn'];
   return [
     job,
+    job === JOBS.why && !brief.shown && BETTER_MOVE,
     otherMove && KEEP_BACK,
     brief.ownGame === false && NOT_THEIR_GAME,
     brief.othersMoves !== undefined && OTHERS_MOVES,

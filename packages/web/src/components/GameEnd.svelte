@@ -33,14 +33,15 @@
       .filter((k) => k.n)
       .map((k) => `${k.n} ${k.n === 1 ? k.one : k.many}`),
   );
-  const back = $derived(!takenBack.length ? '' : takenBack.length === bad.length ? ' (taken back)' : ` · ${takenBack.length} taken back`);
+  const back = $derived(!takenBack.length ? '' : takenBack.length === bad.length ? '(taken back)' : `· ${takenBack.length} taken back`);
 </script>
 
 <p class="headline">{headline}</p>
-<p class="muted">{moves} {moves === 1 ? 'move' : 'moves'} · {tally.length ? tally.join(', ') : 'no Mistakes'}{back}</p>
+<p class="muted">{moves} {moves === 1 ? 'move' : 'moves'} · {tally.length ? tally.join(', ') : 'no Mistakes'} <span>{back}</span></p>
 
 <style>
   p { margin: 0; }
+  span { white-space: nowrap; }
   .headline { font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
   /* On a phone the card shares the first screen with the board: the result a little smaller. */
   @media (max-width: 820px) {

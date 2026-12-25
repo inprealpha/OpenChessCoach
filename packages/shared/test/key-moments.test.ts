@@ -1,6 +1,6 @@
 // Golden tests of the key-moment and standout-move pickers on real Lichess games.
 import { describe, expect, it } from 'vitest';
-import { betterOptions, isDecided, MAX_KEY_MOMENTS, MAX_STANDOUTS, pickKeyMoments, pickStandouts } from '../src/key-moments.ts';
+import { betterOptions, isDecided, leftOut, MAX_KEY_MOMENTS, MAX_STANDOUTS, pickKeyMoments, pickStandouts } from '../src/key-moments.ts';
 import { GRADE_THRESHOLDS, isBadGrade, MOVE_GRADES, winningChances } from '../src/grader.ts';
 import { game, golden } from './golden.ts';
 
@@ -24,6 +24,16 @@ describe('key moments', () => {
     expect(picked('i425hmuv', 'white')).toEqual(['21:Bxf7+:Mistake', '23:Bg5:Mistake']);
     expect(picked('xd9vkd47', 'white')).toEqual(['25:f3:Blunder', '41:Qxe3:Blunder']);
     expect(picked('ydbin4d9', 'black')).toEqual(['28:O-O-O:Mistake', '32:Nf6:Blunder']);
+  });
+
+  it('says why the Player’s other Mistakes and Blunders are none, and nothing where there are no others', () => {
+    const { moves } = game('ydbin4d9');
+    const all = pickKeyMoments(moves, 'black');
+    expect(leftOut(moves, 'black', all)).toBe(undefined);
+    expect(leftOut(moves, 'black', all.slice(1))).toBe('Your other Mistake cost less.');
+    expect(leftOut(moves, 'black', [])).toBe('Your 2 other Mistakes and Blunders cost less.');
+    const over = moves.map((m) => ({ ...m, candidates: m.candidates.map((c) => ({ ...c, score: { cp: -2000 } })) }));
+    expect(leftOut(over, 'black', all.slice(0, 1))).toBe('Your other Blunder came when the game was already decided.');
   });
 
   it('picks none in a game with nothing worse than an Inaccuracy', () => {

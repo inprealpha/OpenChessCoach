@@ -31,7 +31,7 @@
   import { chances, continuation, gameInfo, material, notation, options, scoreMoves, value } from './score.ts';
   import { boardNote, recaptureMate, shortMate } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
-  import { winningDecision } from '@chess-coach/shared/key-moments';
+  import { leftOut, winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
   import { RAN_OUT_WINNING, ranOutWinning } from '@chess-coach/shared/overview';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
@@ -128,11 +128,13 @@
     const all = ownMoments.map((ply) => ({ ply, common: movePointsStore.of(review, ply)?.common ?? 0, known: !!movePointsStore.of(review, ply) }));
     return all.every((m) => m.known) ? all.reduce<typeof all[number] | undefined>((most, m) => (m.common > (most?.common ?? 0) ? m : most), undefined) : undefined;
   });
+  /** Said at the last key moment, where the count ends, and in the summary. */
+  const others = $derived(reviewingOwnSide ? leftOut(review.moves, game.playerSide, review.moments) : undefined);
   /**
    * One line more, at most, beside why the move failed and what was better. A second kind
    * of line goes after this one, for where it says nothing, and not beside it.
    */
-  const more = $derived(commonest?.ply === current ? wentWrongToo(commonest.common) : undefined);
+  const more = $derived((current === review.moments.at(-1)?.ply ? others : undefined) ?? (commonest?.ply === current ? wentWrongToo(commonest.common) : undefined));
   $effect(() => {
     if (!own && api.state === 'online') void movePointsStore.ask(review, [...(explained ? [current] : []), ...ownMoments]);
   });
@@ -646,7 +648,7 @@
 
 {#snippet explanation()}
   {#if summarising}
-    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} testing={testing && review.moves[testing.ply - 1]} ontesting={openTesting} {held}
+    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} testing={testing && review.moves[testing.ply - 1]} ontesting={openTesting} {held} {others}
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
     {#if !choosing}

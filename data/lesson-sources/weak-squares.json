@@ -9,7 +9,7 @@
  "priorKnowledge": [
   "pawn-structure"
  ],
- "intro": "A pawn can only move forward. Once the enemy pawns that could attack a square have moved past it or been traded, no enemy pawn can attack that square again, unless one first captures its way onto a neighbouring file. If such a square is in or near your opponent's half, and you can guard a piece there, usually with a pawn, it is an outpost. A knight on an outpost is hard to shift: no pawn can chase it, so the only way to remove it is to trade a piece for it. In this Lesson you find outposts and plan the route that brings a knight to them.",
+ "intro": "A pawn can only move forward. Once the enemy pawns that could attack a square have moved past it or been traded, no enemy pawn can attack that square again, unless one first captures its way onto a neighbouring file. If such a square is in or near your opponent's half, and you can guard a piece there, usually with a pawn, it is an outpost. A knight on an outpost is hard to shift: no pawn can chase it, so the only way to remove it is to trade a piece for it.",
  "parts": [
   {
    "title": "A square for the knight",

@@ -1679,6 +1679,19 @@ test('late in a game the newest move shows in the list, under whose move it is',
   await expect(newest).toBeInViewport({ ratio: 0.99 });
 });
 
+test('once a game is over its last move shows in the list, and so does how it ended', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 1280, height: 800 });
+  await resumeGame(paired, app.url, 'white', 'c2c4 e7e5 b1c3 g8f6 e2e3 f8c5 g1f3 b8c6 d2d4 e5d4 e3d4 c5d6 c4c5 d6e7 f1d3 e8g8 e1g1 d7d6 c5d6 e7d6 c1g5 d6e7 d3c2 f6g4 d1d3 g7g6 h2h3 e7g5 h3g4 c8g4 f3g5 d8g5 c2d1 g4h3'.split(' '));
+  await gameMenu(paired, 'Resign');
+  await paired.getByRole('button', { name: 'Yes, resign' }).click();
+  for (const size of [{ width: 1280, height: 800 }, { width: 1280, height: 640 }, { width: 390, height: 664 }]) {
+    await paired.setViewportSize(size);
+    await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button', { name: /Bh3/ })).toBeInViewport({ ratio: 0.99 });
+    await expect(paired.getByRole('status', { name: 'Game status' })).toBeInViewport({ ratio: 0.99 });
+    await expect(paired.getByRole('button', { name: 'New game' })).toBeInViewport({ ratio: 0.99 });
+  }
+});
+
 test('Show the move adds the Engine’s move to the Coach log once per position', async ({ paired, app }) => {
   await startGame(paired, app.url);
   await paired.getByRole('button', { name: 'Hint' }).click();

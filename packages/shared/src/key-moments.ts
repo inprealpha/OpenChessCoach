@@ -51,6 +51,17 @@ export function pickKeyMoments(moves: readonly GradedMove[], playerSide: Side): 
     .sort((a, b) => a.ply - b.ply);
 }
 
+/** Why the Player's other Mistakes and Blunders are no key moments; undefined without any. */
+export function leftOut(moves: readonly GradedMove[], playerSide: Side, moments: readonly { ply: number }[]): string | undefined {
+  const others = moves.filter((m) => m.side === playerSide && isBadGrade(m.grade) && !moments.some((k) => k.ply === m.ply));
+  if (!others.length) return undefined;
+  const one = others.length === 1;
+  const grade = (['Mistake', 'Blunder'] as const).find((g) => others.every((m) => m.grade === g));
+  const named = one ? `other ${grade}` : `${others.length} other ${grade ? `${grade}s` : 'Mistakes and Blunders'}`;
+  const decided = others.every(isDecided) ? 'came when the game was already decided' : others.some(isDecided) ? 'cost less or came when the game was already decided' : 'cost less';
+  return `Your ${named} ${decided}.`;
+}
+
 /** The most standout moves a Review's overview is told about. */
 export const MAX_STANDOUTS = 8;
 

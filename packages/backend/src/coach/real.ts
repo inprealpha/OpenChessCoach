@@ -101,6 +101,8 @@ export class RealCoach implements CoachPort {
       strictMcpConfig: true,
       settingSources: [],
       persistSession: false,
+      // Without a title Claude Code makes a second request for each call, to name the session.
+      title: 'Coach',
       cwd: tmpdir(),
       env: {
         ...process.env,
@@ -110,6 +112,9 @@ export class RealCoach implements CoachPort {
         CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(COACH_OUTPUT_TOKENS),
         // In the environment, not `effort`: a level the owner exports for their own coding outranks that option.
         CLAUDE_CODE_EFFORT_LEVEL: effort,
+        // Each call is about its own position, so what it stores is hardly ever read again. On a Claude
+        // plan Claude Code would store it for an hour, at 1.6 times the price of five minutes.
+        FORCE_PROMPT_CACHING_5M: '1',
       },
       abortController: abort,
       ...(this.claudePath ? { pathToClaudeCodeExecutable: this.claudePath } : {}),

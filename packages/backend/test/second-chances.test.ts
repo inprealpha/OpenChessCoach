@@ -50,23 +50,27 @@ it('refuses the game\'s own move, keeps the answer back, then says what the game
   expect(await c.request('chances.next', {})).toMatchObject({ backIn: 1 });
 });
 
-it('brings a position back on later days until it is found at once three times', async () => {
+it.each([
+  // Found at once three times: fixed. After a miss, the third day is the last too.
+  [true, [[0, false, 3], [3, false, 10], [10, true, null]], 1],
+  [false, [[1, false, 3], [3, false, null]], 0],
+] as const)('brings a position back on two later days at most, found at once at first: %s', async (found, days, fixedAfter) => {
   const { app, c } = await scanned();
   const { chance } = await c.request('chances.next', {});
   const { position } = chance!;
-  await c.request('chances.answer', { position, uci: null });
-  expect((await c.request('chances.next', {})).chance!.position).not.toBe(position);
+  if (!found) {
+    await c.request('chances.answer', { position, uci: null });
+    expect((await c.request('chances.next', {})).chance!.position).not.toBe(position);
+  }
   const best = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position)[0]!.data).candidates[0].uci;
-  for (const [days, fixed, backIn] of [[1, false, 3], [3, false, 10], [10, true, null]] as const) {
-    app.clock.advance(days * DAY);
-    const back = await c.request('chances.next', {});
-    expect(back.chance).toMatchObject({ position });
-    expect(back.due).toBe(1);
-    expect((await c.request('chances.answer', { position, uci: best })).solution).toMatchObject({ fixed });
+  for (const [later, fixed, backIn] of days) {
+    app.clock.advance(later * DAY);
+    expect((await c.request('chances.next', {})).chance).toMatchObject({ position });
+    expect((await c.request('chances.answer', { position, uci: best })).solution).toMatchObject({ fixed, done: backIn === null });
     expect(await c.request('chances.next', {})).toMatchObject({ backIn });
   }
   app.clock.advance(400 * DAY);
-  expect(await c.request('chances.next', {})).toMatchObject({ due: 0, fixed: 1, fresh: 1 });
+  expect(await c.request('chances.next', {})).toMatchObject({ due: 0, fixed: fixedAfter, fresh: 1 });
 });
 
 it('counts one position from two games once, and offers it first', async () => {

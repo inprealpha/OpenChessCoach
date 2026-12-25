@@ -6,7 +6,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import type { Settings } from '@chess-coach/shared/protocol';
 import { chooseStartupCoach, getSettings, modelFor, updateSettings } from '../src/settings.ts';
-import { withoutLaterTables, client, instance } from './helpers.ts';
+import { client, instance } from './helpers.ts';
 
 const MODELS = { 'review-moment': 'opus', why: 'opus', 'lesson-turn': 'opus', hint: 'haiku', live: 'haiku' };
 const saved = (db: ReturnType<typeof openDb>) => Object.fromEntries((db.prepare('SELECT key, value FROM settings').all() as { key: string; value: string }[]).map((r) => [r.key, r.value]));
@@ -20,11 +20,15 @@ const QUALITY_MIGRATION = `SELECT 'quality'`;
 function before(dir: string, marker: string, setup: (db: ReturnType<typeof openDb>) => void): void {
   const at = MIGRATIONS.findIndex((m) => m.includes(marker));
   if (at < 0) throw new Error(`no migration contains ${marker}`);
-  const old = openDb(dir);
-  setup(old);
-  withoutLaterTables(old);
-  old.prepare('UPDATE schema_version SET version = ?').run(at);
-  old.close();
+  // Made with the migrations up to there, so it has every table and column of its time and none added since.
+  const later = MIGRATIONS.splice(at);
+  try {
+    const old = openDb(dir);
+    setup(old);
+    old.close();
+  } finally {
+    MIGRATIONS.push(...later);
+  }
 }
 
 describe('Coach quality', () => {

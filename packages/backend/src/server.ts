@@ -26,6 +26,7 @@ import { EnginePool } from './engine/pool.ts';
 import { DESKTOP_ENGINE, EngineService } from './engine/service.ts';
 import type { Engine } from '@chess-coach/shared/engine';
 import type { CoachPort } from './coach/port.ts';
+import { NewPositions, type NewPosition } from './new-positions.ts';
 import { TemptingMovesService } from './tempting-moves/service.ts';
 import { TunnelManager, type TunnelStarter } from './tunnel.ts';
 import { countToday, Usage } from './usage.ts';
@@ -62,6 +63,8 @@ export interface AppOptions {
   onEvent?: (event: ServerEvent) => void;
   /** Where the moves a Player would reach for come from (ADR 0011); the fixed fake by default. */
   temptingMoves?: TemptingMovesService;
+  /** Other people's positions for Second chances; none by default. */
+  newPositions?: readonly NewPosition[];
   /** For a start the owner can find and stop again (running.ts). */
   instance?: InstanceKeys & { stop: () => void; background: boolean };
   /** Where a day of use goes for a Player who agreed (usage.ts); nowhere by default. */
@@ -163,6 +166,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     },
     stopping: stopping.signal,
     temptingMoves: options.temptingMoves ?? TemptingMovesService.fake(),
+    newPositions: new NewPositions(options.newPositions ?? []),
     ...(options.instance?.background ? { stop: options.instance.stop } : {}),
   };
 

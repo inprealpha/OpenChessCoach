@@ -81,6 +81,8 @@
   const root = $derived(chance?.moves.length ?? 0);
   const side = $derived(chance?.playerSide ?? 'white');
   const solution = $derived(answer?.solution ?? null);
+  /** From other people's games: the answer says so, and what the game went on with is nobody's to explain. */
+  const others = $derived(chance?.level !== undefined);
   const rootFen = $derived(root ? line.moves[root - 1]?.fenAfter ?? line.startFen : line.startFen);
   const fen = $derived(variation.active ? variation.fen : line.fen);
   const last = $derived(variation.active ? variation.line.lastMove : line.lastMove);
@@ -90,7 +92,7 @@
   /** The Engine's answer to the Player's move, by name. */
   const bestAnswer = $derived(answer?.move ? playLine(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.san : undefined);
   /** The move that goes wrong here: the game's own or, where that was sound, the one most players at this level make. */
-  const failing = $derived(solution?.held?.trap ?? solution?.game);
+  const failing = $derived(solution?.held?.trap ?? (others ? undefined : solution?.game));
   // What the best move gives stands above the game's move, and below the usual mistake.
   const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, solution?.held ? 'hidden' : 'shown', winsPawn(rootFen, solution?.best ?? [], solution?.bestScore) >= 0) : undefined);
   /** What a sound move is compared with. */
@@ -133,7 +135,7 @@
    */
   const idea = $derived.by(() => {
     if (status !== 'over' || !solution || !api.coachReady || coach.entries.length || variation.active) return undefined;
-    const theirs = failed ?? (solution.held ? undefined : solution.game);
+    const theirs = failed ?? (solution.held || others ? undefined : solution.game);
     const at = line.moves[root];
     return theirs && line.cursor === root + 1 && (at?.uci === theirs.move.uci || at?.uci === (answer?.move?.uci ?? solution.best[0])) ? theirs : undefined;
   });
@@ -389,7 +391,7 @@
 {#snippet rows()}
   <div class="rows">
     {#if status === 'over' && solution}
-      {#if !solution.held}{@render row('Game', gameLine, [solution.game.move.uci, ...solution.game.replies], 'The game’s move')}{/if}
+      {#if !solution.held && !others}{@render row('Game', gameLine, [solution.game.move.uci, ...solution.game.replies], 'The game’s move')}{/if}
       {#if own && answer?.move}{@render row('Yours', ownLine, [answer.move.uci, ...answer.replies], 'Your line')}{/if}
       {#if solution.held}{@render row('Trap', trapLine, [solution.held.trap.move.uci, ...solution.held.trap.replies], 'The usual mistake')}{/if}
       {@render row('Best', bestLine, solution.best, 'The best line', true)}
@@ -420,7 +422,7 @@
 {#if chance}
   <section class="screen board-screen chances" bind:this={screen}>
     <Mast title="Second chances" back={gameId ? { href: '#/games', text: 'Games' } : { href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More', text: '⋯' }} onflip={() => (flipped = !flipped)}>
-      {#snippet line()}<p class="head-line">{chance?.opponent} · move {where}</p>{/snippet}
+      {#snippet line()}<p class="head-line">{others ? 'Move' : `${chance?.opponent} · move`} {where}</p>{/snippet}
       {#snippet tools()}{#if status === 'over' && variation.active}<VariationBar place="header" back="Undo" label="Back to the position" onback={() => variation.leave()} />{/if}{/snippet}
     </Mast>
     <div class="board-layout">
@@ -457,21 +459,24 @@
                 {#if best && !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds)}<p>{#if own}<b class="san">{bestLine[0]?.san}</b>{/if}{(own ? ' ' : '') + told(best)}</p>{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
-                  <p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}
-                    {goWrongWhereHeld(danger)}, most often with <b>{trap.move.san}</b>.</p>
+                  <p>{#if others}{:else if answer?.repeated}You played it in the game too.{:else}You played {solution.game.move.san} in the game, which works{answer?.sound ? ' too' : ''}.{/if}
+                    {goWrongWhereHeld(danger, chance.level)}, most often with <b>{trap.move.san}</b>.</p>
                   <p>{whyAnswerFails(trap.move, trap.replies, trap.further, inGame?.why)}</p>
                 {/if}
-                {#if !solution.held}
+                {#if others}
+                  {#if !solution.held}<p>No trap here: players rated about {chance.level} usually play a move that works.</p>{/if}
+                  <p class="muted">From somebody else’s game on Lichess.</p>
+                {:else if !solution.held}
                   <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
                   <p>{#if solution.explained}{solution.explained}{:else}{@render reason()}{/if}</p>
                 {/if}
                 {#if invite}<p><strong>{invite}</strong></p>{/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
-                <p class="muted">{solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : 'This one will be back.'}
-                  {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
+                {#if !others || waiting}<p class="muted">{others ? '' : solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : solution.done ? 'That was your third go. It won’t come back.' : 'This one will be back.'}
+                  {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>{/if}
                 {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
                 <!-- The Review would give away the moves still to try. -->
-                {#if !gameId && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
+                {#if !gameId && !others && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
               {:else if status === 'wrong' && answer?.move}
                 <div>
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
@@ -492,8 +497,8 @@
                 {:else}
                   {#if notice}<p>{notice}</p>{/if}
                   <p class="muted">
-                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
-                    {#if learning}{gameId || chance.tried ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
+                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else if !others}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
+                    {#if learning}{gameId || chance.tried || others ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
                   </p>
                 {/if}
               {/if}
@@ -541,7 +546,7 @@
       <p>{ofGame}</p>
       <div class="button-row"><a class="button" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
     {:else if !found.scan.total}
-      <p>Positions where you went wrong in your own games come back here until you get them right. Import a game or play one first.</p>
+      <p>{today} Positions where you went wrong in your own games come back here. Import a game or play one first.</p>
       <div class="button-row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
     {:else if found.scan.failed && !found.scan.running && !found.fresh && found.backIn === null}
       <p class="error" role="alert">The Engine on your desktop couldn’t look through {found.scan.failed} of your {found.scan.total} games. Restart OpenChessCoach there and try again.</p>

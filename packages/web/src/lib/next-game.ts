@@ -1,15 +1,12 @@
 // After the day's second chances the main menu offers a game, unless the Player has played today:
 // their games are where new second chances come from (ADR 0016).
 import type { GameSummary, SecondChances } from '@chess-coach/shared/protocol';
-import { NEW_PER_DAY, practiceDay } from '@chess-coach/shared/second-chance';
+import { ENOUGH, NEW_PER_DAY, practiceDay } from '@chess-coach/shared/second-chance';
 import type { Saved } from './game-slot.ts';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** About ten minutes of second chances: a Player who has more than that waiting is offered a game too. */
-const ENOUGH = 8;
-
-/** Whether the Player has done the day's positions, or enough of them, and played no game: neither their newest one nor the last Engine Game on this device. */
+/** Whether the Player has done the day's positions, or about ten minutes of them, and played no game: neither their newest one nor the last Engine Game on this device. */
 export function offersGame(
   { chance, newToday, today: { tried } }: Pick<SecondChances, 'chance' | 'newToday' | 'today'>,
   newest: Pick<GameSummary, 'date' | 'source'> | undefined,

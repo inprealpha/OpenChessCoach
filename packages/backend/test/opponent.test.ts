@@ -68,6 +68,16 @@ describe('the opponent on the desktop', () => {
     expect(await c.request('opponent.info', {})).toEqual({ human: true, rating: 1620, asksReply: true, level: { start: 1620, linked: true, games: [] } });
   });
 
+  it('starts from the rating the Player Profile shows, also from a time control that doesn’t convert', async () => {
+    const app = await instance();
+    const c = await client(app);
+    updateProfile(app.app.db, { rating: { site: 'lichess', username: 'Owner', rating: 1200, pool: 'classical' } });
+    const { level } = await c.request('opponent.info', {});
+    expect(level).toEqual({ start: 1200, linked: false, games: [] });
+    expect(offeredOpponent(level)).toEqual({ strength: 1200 });
+    expect((await c.request('profile.get', {})).lichessRating).toBe(1200);
+  });
+
   /** Maia-3 as if the Player were rated 800: their moves are likeliest there. */
   const likeAt800 = async (app: Awaited<ReturnType<typeof instance>>, asked: TemptingMovesRequest[] = []) => {
     app.app.context.temptingMoves.suggestMaia = async (req) => {

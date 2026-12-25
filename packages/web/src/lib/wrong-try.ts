@@ -33,16 +33,22 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
   const short = down(m.side, m.fenAfter, replies, 1);
   const lost = rest === undefined ? 0 : behind(m.side, rest) - behind(m.side, m.fenBefore);
   const standsAt = [standing(Math.min(1, winningChances(m.playedScore) + m.winLoss)), standing(winningChances(m.playedScore))] as const;
-  const now = short && lost > 0 && standsAt[0] !== standsAt[1] && BAD.includes(standsAt[1]) ? `${name} went from ${standsAt[0]} to ${standsAt[1]}, ${short}.` : said.now;
+  // Far less than that by the score: the captures aren't over where the line comes to rest, or something makes up for them.
+  const borneOut = rest !== undefined && (m.playedScore.cp === undefined || behind(m.side, rest) + m.playedScore.cp / 100 <= 1.5);
+  const now = short && borneOut && lost > 0 && standsAt[0] !== standsAt[1] && BAD.includes(standsAt[1]) ? `${name} went from ${standsAt[0]} to ${standsAt[1]}, ${short}.` : said.now;
   const level = !BAD.includes(standsAt[1]) && staysEven(m, plies);
   /** Said whether or not the Player found the reply. */
   const always = (words: string): Reasons => ({ ...said, why: [words], cost: words, now });
+  // A pawn that the score doesn't miss: it comes back, or something else makes up for it.
+  const best = m.candidates[0]?.score.cp;
+  const missed = lost !== 1 || best === undefined || m.playedScore.cp === undefined || best - m.playedScore.cp >= 100;
+  if (!missed && reply?.captured !== 'pawn') return said;
   if (reply?.captured) {
     if (short && !lost && reply.captured !== 'pawn' && BAD.includes(standsAt[1])) return always(`After the trade, ${name} is ${short}.`);
     // The Player's own next move may be the one to find.
     const taken = back?.capturedAt === reply.to && (open === undefined || open > 1);
     const takes = `${SIDE_NAMES[reply.side]}’s ${reply.role} takes the ${reply.captured} on ${reply.capturedAt}${taken ? `, and ${name} takes back` : ''}.`;
-    if (lost > 0) return { ...said, why: [takes], cost: now === said.now ? `${name} loses a pawn.` : '', now };
+    if (lost > 0) return { ...said, why: [takes], cost: missed && now === said.now ? `${name} loses a pawn.` : '', now: missed ? now : said.now };
     if (!pawn && !(level && lost <= 0)) return { ...said, why: [takes], cost: '', now };
   }
   if (pawn && lost >= 0) return always(`${m.san} misses a chance to win a pawn.`);

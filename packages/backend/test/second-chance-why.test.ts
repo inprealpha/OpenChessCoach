@@ -80,6 +80,20 @@ it('calls no threat what the other side can trade off or take first', async () =
   expect(knight.fails.threat).toBeUndefined();
 });
 
+it('calls a threat stopped only when what it goes for stays', async () => {
+  // 34… cxb4 35. Rd1 still wins the knight, though Black has pawns for it.
+  const { best, works } = await look('r7/pp3pk1/6p1/2pBp2p/1P1pP3/P2P4/2Pn2K1/6R1 b - - 1 34', 'a8h8');
+  expect(best.san).toBe('cxb4');
+  expect(works.stops).toBeUndefined();
+});
+
+it('says no threat for a piece that has just been taken back', async () => {
+  // 17. Bxb6 axb6: the bishop that would take the rook on d8 is gone.
+  const { reply, fails } = await look('3r1rk1/p4pbp/1n4p1/4p3/6b1/4BN2/PPP1BPPP/R3R1K1 b - - 1 16', 'f7f5');
+  expect(reply.san).toBe('Bxb6');
+  expect(fails.threat?.at).not.toBe(0);
+});
+
 it('says material goes later only when it stays gone', () => {
   // 18… Rxf5 19. g4 Rff8 20. gxh5: the knight doesn't come back.
   const fen = 'r5k1/pp4pp/n1p5/4br1n/2b5/P1N2PP1/1P2N1BP/R1B1R1K1 w - - 0 19';

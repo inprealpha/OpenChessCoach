@@ -30,6 +30,18 @@ Some people play moves that look 100 points stronger or weaker than their result
 
 With a linked rating the first guess is that rating, and it counts for more. On the half that chose the settings, the game is even 71% of the time when the rating is 100 off the Player's strength in the app (always following the rating: 67%, old rule: 62%). At 50 off, always following it is better (85% against 73%).
 
+## At most 200 from one game to the next
+
+After one game the reading can be 400 away from the last opponent, and the app once went from 1200 to 800 after a single draw. No teacher would. So since 25 December 2026 the opponent changes by at most 200. Tried on 160 of these players the same way, 15 games each:
+
+| Even games | Right pick | Wrong pick | 400 or more off |
+| --- | --- | --- | --- |
+| Any step | 58% | 54% | 45% |
+| At most 200 | 59% | 53% | 42% |
+| Steps of 400 or more, in 100 changes, before | 12 | 24 | 32 |
+
+Only somebody who picked wrongly by 400 or more loses by it: about half a game, the second or third. From the fourth on it is the same. The price is highest for somebody 600 or more below their pick: their second to fourth games are too hard, and 53% of 15 games are even instead of 59%. A step of 400 would cost them less, but it is the jump that looked wrong.
+
 ## Why the app still asks for a level
 
 Because of the first game. Starting everybody at 1200 is 352 off, and a right pick is 120 off. Not asking is better only if about three in four people pick wrong. After one game the pick hardly matters.

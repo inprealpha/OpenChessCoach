@@ -136,6 +136,26 @@ it('does not demand a reply to a final check in a threefold repetition', () => {
   expect(boardNote(moves, moves.length)).toBeUndefined();
 });
 
+it('says what a capture took and whether it is taken back, and counts no gain for taking back', () => {
+  const graded = (moves: string, pvs: Record<number, string> = {}) => line(moves).map((m, i) => ({
+    ...m, side: turnOf(m.fenBefore), ply: i + 1, grade: 'Best', winLoss: 0, playedScore: { cp: 0 },
+    candidates: pvs[i + 1] ? [{ uci: pvs[i + 1]!.slice(0, 4), san: '', score: { cp: 0 }, pv: pvs[i + 1]!.split(' ') }] : [],
+  } satisfies GradedMove));
+  const swap = 'e2e4 d7d5 e4d5 d8d5';
+  const trade = 'exd5 takes Black’s pawn on d5, and Black’s queen on d8 takes back the pawn: an even trade.';
+  expect(boardNote(graded(swap, { 3: 'e4d5 d8d5 b1c3' }), 3)).toBe(trade);
+  // Without a line of its own, the best line at the next move says the same.
+  expect(boardNote(graded(swap, { 4: 'd8d5 b1c3' }), 3)).toBe(trade);
+  // The line from here counts White's queen and not Black's, which has just gone.
+  expect(boardNote(graded('e2e4 d7d6 d2d4 e7e5 d4e5 d6e5 d1d8 e8d8', { 8: 'e8d8 g1f3' }), 8)).toBe('Kxd8 takes the queen that took Black’s queen.');
+  // The same when the other side took on another square.
+  const rook = playLine('r2q1rk1/pp4pp/8/4p3/8/2PR1Q2/PP3PPP/RN4K1 b - - 0 20', ['f8f3', 'd3d8']).map((m, i) => ({
+    ...m, side: turnOf(m.fenBefore), ply: i + 1, grade: 'Best', winLoss: 0, playedScore: { cp: 139 },
+    candidates: i ? [{ uci: 'd3d8', san: 'Rxd8+', score: { cp: 139 }, pv: ['d3d8', 'a8d8', 'g2f3', 'd8d1'] }] : [],
+  } satisfies GradedMove));
+  expect(boardNote(rook, 2)).toBe('Rxd8+ takes Black’s queen on d8, and Black’s rook on a8 takes back the rook.');
+});
+
 it('recognises a forced reply and mate from either side of the check', () => {
   const moves = line('e2e4 e7e5 g1f3 d7d6 f1c4 c8g4 b1c3 g7g6 f3e5 g4d1 c4f7');
   const before: GradedMove = { ...moves[9]!, ply: 10, side: 'black', grade: 'Blunder', playedScore: { mate: -2 }, winLoss: 1, candidates: [] };

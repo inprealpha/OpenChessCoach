@@ -666,6 +666,13 @@ describe('the Coach-move guard', () => {
     expect(out.stripped).toHaveLength(1);
   });
 
+  it('draws no circle where a kept arrow ends', () => {
+    const better = brief.candidates[0]!.uci;
+    const highlights = [better.slice(2, 4), better.slice(0, 2), 'a2', 'a2', 'z9', 'h1'];
+    const out = guardReply(brief, reply({ arrows: [{ uci: better, brush: 'green' }, { uci: 'a1a2', brush: 'red' }], highlights }));
+    expect(out.highlights).toEqual([better.slice(0, 2), 'a2', 'h1']);
+  });
+
   it('allows the Engine’s candidates, the move itself and the replies to it', () => {
     const allowed = allowedMoves(brief);
     for (const c of brief.candidates) expect(allowed.has(c.uci)).toBe(true);

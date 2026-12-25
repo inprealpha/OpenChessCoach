@@ -9,7 +9,7 @@ import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
 import { CHANCE_RULES } from '../../packages/shared/src/second-chance.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { INITIAL_FEN, legalMoves, playLine, playUci } from '../../packages/shared/src/chess.ts';
-import { answerFirstRun, board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { answerFirstRun, board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, setUp, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { NewPositions, type NewPosition } from '../../packages/backend/src/new-positions.ts';
 import { answerTo, tryMove, type ChanceRow } from '../fixtures/second-chances.ts';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
@@ -756,7 +756,10 @@ test.describe('other people’s positions', () => {
   for (const width of [1280, 390, 320]) {
     test(`at ${width}px, a Player with no games has some to try, and hears only afterwards where they are from`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
       await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
-      await page.goto(`${app.url}/#/second-chances`);
+      const row = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Second chances', exact: true }) });
+      await setUp(page);
+      await expect(row).toContainText('8 positions to try today.');
+      await row.getByRole('link').click();
       const seen = { trap: 0, none: 0 };
       for (let i = 0; i < 8; i++) {
         await expect(board(page)).toHaveAccessibleName('Second chance board');
@@ -786,17 +789,28 @@ test.describe('other people’s positions', () => {
       expect(Math.min(seen.trap, seen.none)).toBeGreaterThan(0);
       await expect(page.getByText(/^You found 7 of today’s 8 positions at the first try\./)).toBeVisible();
       await expect(page.getByRole('link', { name: 'Import your games' })).toBeVisible();
+      await page.goto(`${app.url}/#/`);
+      await expect(row).toContainText('Your mistakes come back here.');
+      // A first game, with no mistake in it: the day's score stays.
+      importPgn(app.app.db, app.clock, '[White "Owner"]\n[Black "marta_k"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 1-0', 'white');
+      await page.goto(`${app.url}/#/second-chances`);
+      await expect(page.getByText('You found 7 of today’s 8 positions at the first try. No Mistakes or Blunders are waiting in your last games.')).toBeVisible();
     });
   }
 
   test('go on without the desktop, which hears of them later', async ({ paired: page, app }) => {
+    await setUp(page);
     await page.goto(`${app.url}/#/second-chances`);
     await readyToLeave(page, 21);
     await page.goto(`${app.url}/#/second-chances`);
     const { port } = app.app;
     await app.stop({ keepData: true });
+    await page.goto(`${app.url}/#/`);
     await page.reload();
     await expect(connection(page)).toHaveText(/Desktop offline/);
+    const row = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Second chances', exact: true }) });
+    await expect(row).toContainText('8 positions to try today.');
+    await row.getByRole('link').click();
     const start = await fenOf(page);
     await tryMove(page, known(start).uci);
     await expect(source(page)).toBeVisible();

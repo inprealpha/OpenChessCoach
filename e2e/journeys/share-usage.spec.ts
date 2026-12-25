@@ -87,6 +87,8 @@ test('going on in a Lesson before the Coach’s words arrive is counted, and hea
   await page.getByRole('button', { name: 'Start the Lesson' }).click();
   const choice = page.getByRole('region', { name: 'Your choice' });
   const again = page.getByRole('button', { name: 'Try another move' });
+  const thoughts = page.getByLabel('Explain your thinking (optional)');
+  await thoughts.fill('I want to bring my king closer.');
   await play(page, 'e4d3', 'Back-rank mate Lesson board');
   await expect(choice).toContainText('You played Kxd3');
   await expect.poll(() => app.rows('coach_calls')).toHaveLength(1);
@@ -95,6 +97,7 @@ test('going on in a Lesson before the Coach’s words arrive is counted, and hea
 
   let asked = 0;
   coach.ask = () => new Promise(() => void asked++);
+  await thoughts.fill('I want to bring my king closer.');
   await play(page, 'e4d3', 'Back-rank mate Lesson board');
   await expect.poll(() => asked).toBe(1);
   await again.click();

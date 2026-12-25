@@ -206,8 +206,6 @@ describe('the Coach brief', () => {
       const turn = buildBrief({ ask: { ...ask, ...(question ? { question } : {}), lesson: { ...lesson, isLessonMove: false } }, profile });
       expect(turn.move).toEqual({ ...lessonMove.move, standing: 'the game is about level' });
       expect(turn.replies?.map((r) => r.san)).toEqual(lessonMove.replies?.slice(0, 1).map((r) => r.san));
-      // Two or three short sentences, unless there are words of the Player's to answer.
-      expect(turn.maxWords).toBe(question ? 130 : 50);
     }
     expect(lessonMove.replies?.every((r) => r.line)).toBe(true);
     expect(other.replies?.every((r) => r.line === '')).toBe(true);

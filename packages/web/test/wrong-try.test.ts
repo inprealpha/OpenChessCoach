@@ -71,6 +71,20 @@ it('takes two pieces for a rook for no pawn', () => {
   expect(pawnIn({ ...playUci(fen, 'g5f6')!, ply: 1, side: 'white', grade: 'Blunder', winLoss: 0.3, playedScore: { cp: -1 }, candidates: [best] })).toBe(false);
 });
 
+it('calls it a pawn only where the score shows one too', () => {
+  // 6. dxe5 takes a pawn that comes back: White is as good as level.
+  const fen = 'r2qkb1r/ppp2ppp/2n2n2/3ppb2/3P4/N1P2N2/PP1BPPPP/R2QKB1R w KQkq - 0 6';
+  const pv = 'd4e5 f6g4 a3b5 f8c5 b5d4 f5e4 d2f4 e4f3 e2f3 g4e5 d4c6 e5c6 d1e2 c5e7 e1c1 d8d7 h2h4 e8c8'.split(' ');
+  const m = (cp: number): GradedMove => ({ ...playUci(fen, 'e2e3')!, ply: 1, side: 'white', grade: 'Mistake', winLoss: 0.13, playedScore: { cp: -112 }, candidates: [{ uci: 'd4e5', san: 'dxe5', score: { cp }, pv }] });
+  expect(pawnIn(m(38))).toBe(false);
+});
+
+it('leaves out a count that is far worse than the score', () => {
+  // The count stops in the middle of the exchanges on f7 and g7: Black is two pawns behind by the score, not eight.
+  const { now } = said('r4rk1/pq3pp1/2pbpn2/1p4Np/3P4/2PB2P1/PPQ2P1P/R4RK1 b - - 2 16', 'g7g6', -186, 0.25, 'd3g6 f7g6 c2g6 b7g7 g6g7 g8g7 g5e6 g7f7 e6f8 a7a5 a2a4 d6f8 f1e1 f8d6 e1e2');
+  expect(now).toBe('Black went from level to worse.');
+});
+
 it('says "loses nothing" only when nothing goes in the whole line', () => {
   // Level for eight plies, and then the rook on h7 has cost White the exchange.
   const fen = '2kr2r1/1pp1bp1p/p1q2n1R/3p4/6PQ/2P1P3/PP3PP1/RNB1K1N1 w Q - 3 17';

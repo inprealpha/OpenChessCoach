@@ -353,7 +353,7 @@
     const { move } = about;
     if (!move || !api.coachReady || isPlain(about) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
     coachs = { waiting: true };
-    const words = await coachInTime({ job: 'second-chance', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci });
+    const words = await coachInTime({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci });
     if (answer === about) coachs = { waiting: false, ...(words ? { words } : {}) };
   }
 

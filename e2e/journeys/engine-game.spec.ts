@@ -4,7 +4,7 @@ import { INITIAL_FEN, playUci, turnOf } from '../../packages/shared/src/chess.ts
 import { RATING_FOR_LEVEL } from '../../packages/shared/src/opponent.ts';
 import { winningChancesFor } from '../../packages/shared/src/winning-chances.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { coachIdle, connection, expect, fenOf, gameMenu, play, resign, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, play, resign, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 
 const BOARD = 'Engine Game board';
 /** A Move Grade symbol on the board, named like "Mistake on g4". */
@@ -495,7 +495,12 @@ test('throwing a won game into a threefold repetition is a Blunder, and the draw
 test('the move that ends the game gets its Move Grade too', async ({ paired, app }) => {
   // 1. f3 e5 2. g4: the Player, as Black, mates with Qh4.
   await resumeGame(paired, app.url, 'black', ['f2f3', 'e7e5', 'g2g4']);
+  // While that move is still graded, nobody is thinking.
+  const engine = engineGate(app);
+  engine.hold();
   await play(paired, 'd8h4', BOARD);
+  await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Checkmate. Black wins.');
+  engine.release();
   await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('You won by checkmate.');
   await expect(paired.getByRole('button', { name: 'Move 2… Qh4#, Best' })).toBeVisible();
   await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Best on h4' })).toBeVisible();

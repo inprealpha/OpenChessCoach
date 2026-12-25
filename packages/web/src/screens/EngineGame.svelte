@@ -33,6 +33,7 @@
   import Mast from '../components/Mast.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import WinningChancesBar from '../components/WinningChancesBar.svelte';
+  import { ending } from '../lib/ending.ts';
   import { api } from '../lib/api.svelte.ts';
   import { punishingArrow, type BoardArrow } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
@@ -1109,7 +1110,7 @@
                 <p class="turn"><strong>Take the move back, or carry on?</strong></p>
               {:else}
                 <p class="turn">
-                  <strong>{!thinking ? 'Your move' : engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</strong>
+                  <strong>{!thinking ? 'Your move' : ending(outcomeOfLine(line.startFen, line.moves)) || (engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…')}</strong>
                 </p>
               {/if}
               {#if notice}<p>{notice}</p>{/if}

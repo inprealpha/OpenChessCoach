@@ -25,8 +25,7 @@ What to say
 
 Fill in:
 - text: your answer, without headings or lists.
-- arrows: at most 3, as "uci" writes the moves. Green for the better move, red for the mistake, blue for another choice, yellow for a reply.
-- highlights: at most 3 squares that matter, or none.`;
+- arrows: at most 3, as "uci" writes the moves. Green for the better move, red for the mistake, blue for another choice, yellow for a reply.`;
 
 /** What each job asks for. */
 const JOBS: Record<CoachJob, string> = {

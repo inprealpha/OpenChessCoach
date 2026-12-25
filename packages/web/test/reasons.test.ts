@@ -166,6 +166,11 @@ function reviewed(fen: string, uci: string, after: number, replies: string[], be
 const knight = reviewed('r5k1/1p2ppbp/2p3p1/8/6n1/PBN5/2P2B1P/3R3K w - - 5 25', 'f2g3', -355, ['g7c3', 'd1d7', 'c3f6', 'g3f4', 'a8a3', 'd7b7'],
   { pv: ['c3e4', 'g4f2', 'e4f2', 'e7e6', 'd1d7', 'a8a3', 'f2e4'], cp: 51 });
 
+it('counts a piece given up on the way to the one that goes later', () => {
+  // 13. Bxf7+ Qxf7 14. Ng6 Ng4 15. Nxh8: the bishop is part of the price.
+  expect(whyRight('r3kb1r/3bqpp1/2p2n1p/pp2p3/2B1P2N/2N3Q1/PPP2PPP/2KR3R w kq b6 0 13', 'c4f7', ['e7f7', 'h4g6', 'f6g4', 'g6h8', 'f7f2', 'g3d3', 'f2e3', 'd3e3', 'g4e3', 'd1d3', 'e3g2'], { cp: 140 }, { wins: { from: 4, to: 6 } }).why.at(-1)).toBe('In the Engine’s line, White wins a rook for a bishop with 15. Nxh8.');
+});
+
 it('says why a piece that could be taken back is lost', () => {
   // 34. Rxf5 Kxf5 is no trade: the a-pawn runs.
   const rook = reviewed('5r2/8/6k1/1R5p/P7/2P5/6PK/8 b - - 0 33', 'f8f5', -682, ['b5f5', 'h5h4', 'h2h3', 'g6h6', 'h3h4', 'h6g6'], { pv: ['f8f4', 'a4a5', 'f4h4', 'h2g1', 'h4c4'], cp: -315 });

@@ -184,6 +184,21 @@ function takenAt(plies: readonly LinePly[], wins: { from: number; to: number }, 
   return plies.findIndex((p, i) => i >= wins.from && i < wins.to && p.side === by && (p.captured === taken[0] || !!p.promotion));
 }
 
+/**
+ * What `o`, the exchange at `wins` of a line, comes to with what goes before it and after it, where that is less:
+ * by more than two pawns, or because another piece was given up for the one it names.
+ */
+function inAll(o: LineOutcome, plies: readonly LinePly[], wins: { from: number; to: number }, played: readonly LinePly[] = []): LineOutcome {
+  if (o.promotions?.length) return o;
+  const [taken, paid] = o.gain < 0 ? (['losses', 'gains'] as const) : (['gains', 'losses'] as const);
+  const quiet = plies.findLastIndex((p, i) => i >= wins.to - 1 && !p.captured && !plies[i + 1]?.captured);
+  const sums = [wins.to, quiet + 1].map((end) => materialOver(o.side, [...played, ...plies.slice(0, end)])).filter((x) => x.gain * o.gain > 0);
+  return [o, ...sums].reduce((a, b) => {
+    const less = Math.abs(a.gain) - Math.abs(b.gain);
+    return less > 2 || (less > 0 && b[paid].some((r) => r !== 'pawn') && b[taken].includes(o[taken][0]!)) ? b : a;
+  });
+}
+
 /** Material that goes a few moves on, for `side`, and the move that takes it. `played` is the move the line answers, if it answers one. */
 function laterSentence(fen: string, line: readonly string[], { wins }: LinePoint, side: Side, played: readonly LinePly[] = []): string | undefined {
   const plies = readLine(fen, line);
@@ -192,11 +207,7 @@ function laterSentence(fen: string, line: readonly string[], { wins }: LinePoint
   const at = takenAt(plies, wins, o);
   const move = plies[at];
   if (!move) return undefined;
-  // What goes before it and after it counts where that takes a piece's worth off: a rook given up on the way is part of the price.
-  const quiet = plies.findLastIndex((p, i) => i >= wins.to - 1 && !p.captured && !plies[i + 1]?.captured);
-  const sums = [wins.to, quiet + 1].map((end) => materialOver(side, [...played, ...plies.slice(0, end)])).filter((x) => x.gain * o.gain > 0);
-  const least = [o, ...sums].reduce((a, b) => (Math.abs(a.gain) - Math.abs(b.gain) > 2 ? b : a));
-  const words = capital(describeOutcome(mainly(least), false)).replace(' gives up ', ' loses ');
+  const words = capital(describeOutcome(mainly(inAll(o, plies, wins, played)), false)).replace(' gives up ', ' loses ');
   return sentence(`In the Engine's line, ${words}${at ? ` ${o.gain >= 0 ? 'with' : 'after'} ${moveLabel(plies[at - 1]!.fenAfter, move.san)}` : ''}`);
 }
 
@@ -236,7 +247,7 @@ function passedUp(m: GradedMove): { won: LineOutcome; later?: true } | undefined
   if (!later || later.gain <= 0) return undefined;
   // Taken with the move itself, and not taken back: it isn't "a few moves on".
   const now = !!plies[0]!.captured && later.gains.includes(plies[0]!.captured) && plies[1]?.capturedAt !== plies[0]!.to;
-  return { won: later, ...(now ? {} : { later: true as const }) };
+  return { won: inAll(later, plies, wins), ...(now ? {} : { later: true as const }) };
 }
 
 /**

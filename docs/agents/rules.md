@@ -37,9 +37,9 @@ Tests: `coach`, `explain`, `given-away`, `engine-tool`, `players-words`, `wishes
 - Every fact in a brief is true on the board and confirmed by an Engine line (0009).
 - A move made in check is explained as the answer to the check. A move that stops guarding a piece names that as the cause (0009).
 - A move or square the Player names is read off the board by code, not by the Coach (0009).
-- When the Player's question names moves, the Engine plays them out before the Coach is asked (0028).
+- The Engine looks at a Why Question while the Player types it. App and Coach look three times at most, twice for a Review moment (0010, 0028).
+- Claude's answer to it shows sentence by sentence, each checked first, and never changes (0028).
 - While the Player may still find the better move, the Coach's words never give it away, in any wording. The app's own words take that answer's place (0002, 0012, `docs/research/kept-back-words.md`).
-- The Coach may look at the Engine and Maia-3 three times for a Why Question and twice for a Review moment, within a fixed time (0010, 0028).
 - The Coach gets a new instruction only when answers are worse without it (0035).
 - Briefs and answers have a size limit. A follow-up keeps the last answer nearly whole (0004).
 - The Coach gives winning chances only when the Player asks for a number (0009).
@@ -81,6 +81,7 @@ Tests: `key-moments`, `testing-move` in `packages/shared/test/`; `games`, `local
 - A Review opens once graded, on the mistake that cost most against people. The Coach then writes one part at a time: one that fails loses nothing else, and no reason is given twice (0021).
 - Key moments are the Player's own Mistakes and Blunders, five at most (0004).
 - A key moment says why the move failed, what was better, and one line more at most (0030).
+- An ordinary move that takes something says what it took.
 - A Review names at most one move the Player got right (0027), and asks at most one question about a choice between good moves, with nothing that gives the answer away (0026).
 - A game lost on time while winning says so first, and nothing says that a move lost it.
 - The Ask box asks why the Player moved only on their own mistakes, and nothing waits (0009).
@@ -91,7 +92,7 @@ Tests: `opponent`, `player-level` in `packages/shared/test/` and `packages/backe
 
 - A rated opponent's moves come from Maia-3, never from a language model. Without it the browser's Engine plays, and the form says so (0018, 0023).
 - The next opponent follows the Player's level, read from moves and results and never shown. A pick stays while the screen is open (0018).
-- Live Coaching says what a Blunder allows: the Coach on Opus if there in time, else the app. Only `Show me` or `Carry on` names a sound move they could still play (0009).
+- Live Coaching says what a Blunder allows: on Opus the Coach, else the app. Only `Show me` or `Carry on` names a sound move they could still play (0009).
 - A Hint says what to look at, never the move or its square. It never asks the Coach (0009).
 - After a Blunder it asks for the opponent's best answer before it gives anything away, never twice for the same move (0024).
 - A mistake that was taken back still counts (0024).

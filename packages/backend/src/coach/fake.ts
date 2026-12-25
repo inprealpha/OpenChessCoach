@@ -94,9 +94,9 @@ export class FakeCoach implements CoachPort {
     if (scripted?.kind === 'unavailable') throw new CoachUnavailableError('Claude Code is not logged in on the desktop.');
     const recording = this.recordings[recordingKey(call.brief)];
     let base = recording ?? templateReply(call.brief);
-    if (call.looked) base = withAnswer(base, JSON.parse(call.looked) as EngineAnswer);
-    else if (call.engine) {
-      const questions = (scripted?.kind === 'reply' ? scripted.questions : undefined) ?? defaultQuestions(call.brief);
+    for (const seen of call.looked ? (JSON.parse(call.looked) as EngineAnswer[]) : []) base = withAnswer(base, seen);
+    if (call.engine) {
+      const questions = (scripted?.kind === 'reply' ? scripted.questions : undefined) ?? (call.looked ? [] : defaultQuestions(call.brief));
       for (const q of questions) {
         const { text, refused } = await call.engine.ask(q);
         // Keep the tool move for the guard, without appending a search log

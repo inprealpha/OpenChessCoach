@@ -87,7 +87,7 @@ describe('the real Coach', () => {
       await coach.ask({ job: 'lesson-turn', model: 'haiku', brief }, () => {});
       await coach.ask({ job: 'why', model: 'haiku', brief, engine }, () => {});
       await coach.ask({ job: 'live-coaching', model: 'opus', brief }, () => {});
-      expect(seen.map((options) => options.env?.CLAUDE_CODE_EFFORT_LEVEL)).toEqual(['medium', 'medium', 'low']);
+      expect(seen.map((options) => options.env?.CLAUDE_CODE_EFFORT_LEVEL)).toEqual(['medium', 'low', 'low']);
     } finally {
       vi.unstubAllEnvs();
     }
@@ -136,72 +136,40 @@ describe('the real Coach', () => {
     expect(tool.questions).toBe(3);
   });
 
-  it('never shows the Player what the Coach wrote before asking the Engine', async () => {
-    const delta = (text: string) => ({ type: 'stream_event', parent_tool_use_id: null, event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } } });
-    const model = (() =>
-      (async function* () {
-        yield delta('Let me check Qxf2+ first. ');
-        yield { type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'text', text: 'Let me check Qxf2+ first. ' }, { type: 'tool_use', id: 't1', name: ENGINE_TOOL_NAME, input: {} }] } };
-        yield delta('Nxe5 leaves f2 open.');
-        yield { type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'text', text: 'Nxe5 leaves f2 open.' }] } };
-        // No structured output: the streamed text is the explanation.
-        yield { ...result, structured_output: undefined };
-      })()) as unknown as typeof query;
-    let shown = '';
-    const reply = await new RealCoach({ query: model }).ask({ job: 'why', model: 'haiku', brief, engine }, (d) => (shown += d));
-    expect(shown).toBe('Nxe5 leaves f2 open.');
-    expect(reply.text).toBe('Nxe5 leaves f2 open.');
+  /** What the SDK sends while Claude calls a tool, its input in pieces. */
+  const event = (event: object) => ({ type: 'stream_event', parent_tool_use_id: null, event });
+  const calls = (name: string, ...input: string[]) => [event({ type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 't', name, input: {} } }), ...input.map((partial_json) => event({ type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json } }))];
+  const says = (messages: object[]) => (() => (async function* () { yield* messages; })()) as unknown as typeof query;
+  const ask = async (messages: object[]) => {
+    const deltas: string[] = [];
+    const reply = await new RealCoach({ query: says(messages) }).ask({ job: 'why', model: 'haiku', brief, engine }, (d) => deltas.push(d));
+    return { deltas, reply };
+  };
+
+  it('streams the answer as it is filled in, and nothing Claude says or asks before it', async () => {
+    const text = 'Nxe5 leaves f2 open.';
+    const { deltas, reply } = await ask([
+      event({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Let me check Qxf2+ first. ' } }),
+      ...calls(ENGINE_TOOL_NAME, '{"line":["Qxf2+"],"text":"no"}'),
+      ...calls('StructuredOutput', '{"te', 'xt":"Nxe5 leav', 'es f2 open.","arr', 'ows":[],"highlights":["f2"]}'),
+      { ...result, structured_output: { text, arrows: [], highlights: ['f2'] } },
+    ]);
+    expect(deltas).toEqual(['Nxe5 leav', 'es f2 open.']);
+    expect(reply).toMatchObject({ text, highlights: ['f2'] });
   });
 
-  it('streams the answer as soon as the turn moves on to it, not only once it ends', async () => {
-    const delta = (text: string) => ({ type: 'stream_event', parent_tool_use_id: null, event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } } });
-    const opens = (name: string) => ({ type: 'stream_event', parent_tool_use_id: null, event: { type: 'content_block_start', index: 1, content_block: { type: 'tool_use', id: 't', name, input: {} } } });
-    let shown = '';
-    let shownBeforeTurnEnded = '';
-    const model = (() =>
-      (async function* () {
-        yield delta('Let me check Qxf2+. ');
-        yield opens(ENGINE_TOOL_NAME);
-        yield { type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'tool_use', id: 't1', name: ENGINE_TOOL_NAME, input: {} }] } };
-        yield delta('Nxe5 leaves f2 open.');
-        // The turn's next block is its structured answer: the text before it is the answer, not thinking aloud.
-        yield opens('StructuredOutput');
-        shownBeforeTurnEnded = shown;
-        yield { type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'text', text: 'Nxe5 leaves f2 open.' }, { type: 'tool_use', id: 't2', name: 'StructuredOutput', input: {} }] } };
-        yield { ...result, structured_output: undefined };
-      })()) as unknown as typeof query;
-    const reply = await new RealCoach({ query: model }).ask({ job: 'why', model: 'haiku', brief, engine }, (d) => (shown += d));
-    expect(shownBeforeTurnEnded).toBe('Nxe5 leaves f2 open.');
-    expect(shown).toBe('Nxe5 leaves f2 open.');
-    expect(reply.text).toBe('Nxe5 leaves f2 open.');
+  it('keeps the words it streamed when Claude has to fill in the rest again', async () => {
+    const { deltas, reply } = await ask([
+      ...calls('StructuredOutput', '{"text":"It hangs a pawn.","arrows":7}'),
+      ...calls('StructuredOutput', '{"text":"Other words.","arrows":[]}'),
+      { ...result, structured_output: { text: 'Other words.', arrows: [{ uci: 'e2e4', brush: 'red' }], highlights: [] } },
+    ]);
+    expect(deltas).toEqual(['It hangs a pawn.']);
+    expect(reply).toMatchObject({ text: 'It hangs a pawn.', arrows: [{ uci: 'e2e4', brush: 'red' }] });
   });
 
-  it('streams every turn once no question is left to ask', async () => {
-    const delta = (text: string) => ({ type: 'stream_event', parent_tool_use_id: null, event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } } });
-    const used = { ...engine, exhausted: true };
-    let shown = '';
-    let shownMidTurn = '';
-    const model = (() =>
-      (async function* () {
-        yield { type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'tool_use', id: 't1', name: ENGINE_TOOL_NAME, input: {} }] } };
-        yield delta('Nxe5 ');
-        shownMidTurn = shown;
-        yield delta('leaves f2 open.');
-        yield { type: 'assistant', parent_tool_use_id: null, message: { content: [{ type: 'text', text: 'Nxe5 leaves f2 open.' }] } };
-        yield { ...result, structured_output: undefined };
-      })()) as unknown as typeof query;
-    await new RealCoach({ query: model }).ask({ job: 'why', model: 'haiku', brief, engine: used }, (d) => (shown += d));
-    expect(shownMidTurn).toBe('Nxe5 ');
-  });
-
-  it('asks the Engine at least once on a first question, and only if needed on a follow-up', async () => {
-    const seen: Options[] = [];
-    const coach = new RealCoach({ query: fakeQuery(seen) });
-    await coach.ask({ job: 'why', model: 'haiku', brief, engine }, () => {});
-    await coach.ask({ job: 'why', model: 'haiku', brief: { ...brief, summary: 'Player asked: Why Nf3? Coach said: it drops e4.' }, engine }, () => {});
-    expect(seen[0]?.systemPrompt).toContain('Use it at least once');
-    expect(seen[1]?.systemPrompt).not.toContain('at least once');
-    expect(seen[1]?.systemPrompt).toContain('ask_engine');
+  it('takes what Claude said when it filled in nothing', async () => {
+    expect((await ask([{ ...result, structured_output: undefined, result: 'Develop a knight. ' }])).reply.text).toBe('Develop a knight.');
   });
 });
 

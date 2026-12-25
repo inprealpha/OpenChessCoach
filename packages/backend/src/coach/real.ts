@@ -6,10 +6,10 @@ import { createSdkMcpServer, query, tool, type McpServerConfig, type Options, ty
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
 import { MAX_QUESTION_PLIES } from '@chess-coach/shared/coach/engine-tool';
 import { z } from 'zod';
-import type { CoachStatus } from '@chess-coach/shared/protocol';
+import type { CoachJob, CoachStatus } from '@chess-coach/shared/protocol';
 import { tmpdir } from 'node:os';
 import { checkClaude, findClaude, refusedLogin } from '../claude-check.ts';
-import { lastingWish } from './parse.ts';
+import { extractPartialJsonText, toRawReply } from './parse.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachEngine, type CoachPort } from './port.ts';
 import { replySchema, systemPromptFor, userPrompt } from './prompts.ts';
 
@@ -17,6 +17,8 @@ import { replySchema, systemPromptFor, userPrompt } from './prompts.ts';
 const BASE_TURNS = 3;
 const ENGINE_SERVER = 'engine';
 const ENGINE_TOOL = 'ask_engine';
+/** The Agent SDK's own tool that takes the reply. */
+const REPLY_TOOL = 'StructuredOutput';
 /** The tool's full name, the only tool the Coach may call. */
 export const ENGINE_TOOL_NAME = `mcp__${ENGINE_SERVER}__${ENGINE_TOOL}`;
 /**
@@ -28,13 +30,12 @@ export const ENGINE_TOOL_NAME = `mcp__${ENGINE_SERVER}__${ENGINE_TOOL}`;
 export const COACH_OUTPUT_TOKENS = 8000;
 export const THINK_DEEPER_DEADLINE_MS = 90_000;
 /**
- * How much Claude thinks before a reply, the level the Coach's explanations were measured at. At the
- * highest level, which the owner may export for their own coding, four of four explanations on Haiku
- * were still unfinished at the deadline.
+ * How much Claude thinks before a reply, the level each was measured at. A Player who asks why waits
+ * for the answer, and at low effort it is as good and there sooner (ADR 0028). At the highest level,
+ * which the owner may export for their own coding, four of four explanations on Haiku were still
+ * unfinished at the deadline. During a game the sentence has to be there within seconds.
  */
-export const COACH_EFFORT = 'medium';
-/** During a game the sentence has to be there within seconds, and was measured at this level. */
-export const LIVE_EFFORT = 'low';
+const effortFor = (job: CoachJob): string => (job === 'why' || job === 'live-coaching' ? 'low' : 'medium');
 
 /** The desktop's Engine as an in-process MCP server with one tool. It reads no files and opens no connections. */
 function engineServer(engine: CoachEngine): McpServerConfig {
@@ -92,7 +93,7 @@ export class RealCoach implements CoachPort {
   }
 
   /** What every call to Claude shares: no tools, no settings from disk, the owner's login. */
-  private callOptions(abort: AbortController, effort = COACH_EFFORT): Options {
+  private callOptions(abort: AbortController, job: CoachJob): Options {
     return {
       tools: [],
       allowedTools: [],
@@ -108,7 +109,7 @@ export class RealCoach implements CoachPort {
         // A ceiling on each response, so an answer that runs away can't spend the owner's limits.
         CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(COACH_OUTPUT_TOKENS),
         // In the environment, not `effort`: a level the owner exports for their own coding outranks that option.
-        CLAUDE_CODE_EFFORT_LEVEL: effort,
+        CLAUDE_CODE_EFFORT_LEVEL: effortFor(job),
       },
       abortController: abort,
       ...(this.claudePath ? { pathToClaudeCodeExecutable: this.claudePath } : {}),
@@ -131,7 +132,7 @@ export class RealCoach implements CoachPort {
     const stream = this.query({
       prompt: userPrompt(call.brief, call.looked),
       options: {
-        ...this.callOptions(abort, call.job === 'live-coaching' ? LIVE_EFFORT : COACH_EFFORT),
+        ...this.callOptions(abort, call.job),
         model: call.model,
         systemPrompt: systemPromptFor(call),
         // No built-in tools, and no MCP servers but the Engine's: the Engine tool is the only one allowed to run.
@@ -144,40 +145,24 @@ export class RealCoach implements CoachPort {
         outputFormat: { type: 'json_schema', schema: replySchema(call.brief) as unknown as Record<string, unknown> },
       },
     });
+    // The answer is the first text Claude fills in: it streams, so a later try at the rest can't change it.
+    let filled = '';
     let text = '';
-    // With the Engine tool, a turn's text is held until the turn shows what it is: text the Coach
-    // writes before asking the Engine is thinking aloud, which the Player never sees and the reply
-    // never keeps. Once the turn moves on to its answer, or no question is left to ask, it streams.
-    let held = '';
-    let live = !engine;
-    const show = (delta: string) => {
-      if (!delta) return;
-      text += delta;
-      onText(delta);
-    };
+    let filling = false;
+    let prose = '';
     let structured: unknown;
     let usage: CoachUsage | undefined;
     try {
       for await (const message of stream) {
-        const delta = textDelta(message);
-        if (delta) {
-          if (live) show(delta);
-          else held += delta;
-        }
-        const opened = toolStarted(message);
-        if (engine && opened) {
-          // Asking the Engine: what came before is thinking aloud. Anything else is the answer.
-          if (opened === ENGINE_TOOL_NAME) live = false;
-          else {
-            show(held);
-            live = true;
-          }
-          held = '';
-        }
-        if (engine && message.type === 'assistant' && !message.parent_tool_use_id) {
-          if (!asksEngine(message)) show(held);
-          held = '';
-          live = engine.exhausted;
+        const event = message.type === 'stream_event' && !message.parent_tool_use_id ? message.event : undefined;
+        if (event?.type === 'content_block_start') {
+          filling = !text && event.content_block.type === 'tool_use' && event.content_block.name === REPLY_TOOL;
+          if (filling) filled = '';
+        } else if (filling && event?.type === 'content_block_delta' && event.delta.type === 'input_json_delta') {
+          filled += event.delta.partial_json;
+          const now = extractPartialJsonText(filled);
+          if (now.length > text.length) onText(now.slice(text.length));
+          text = now;
         }
         const stop = callStopped(message);
         if (stop?.state === 'limit') throw new CoachLimitError('Your Claude usage limit has been reached.', stop.resetsAt);
@@ -187,10 +172,10 @@ export class RealCoach implements CoachPort {
           throw new CoachUnavailableError(stop.message);
         }
         if (message.type === 'result') {
-          if (held) show(held);
           if (message.subtype !== 'success') throw new Error(`The Coach stopped early (${message.subtype}).`);
           if (message.is_error) throw new Error(message.result || 'The Coach returned an error.');
           structured = (message as { structured_output?: unknown }).structured_output;
+          prose = message.result;
           usage = {
             inputTokens: message.usage.input_tokens,
             outputTokens: message.usage.output_tokens,
@@ -210,7 +195,8 @@ export class RealCoach implements CoachPort {
       clearTimeout(deadline);
     }
     if (late) throw new CoachDeadlineError(deadlineMs);
-    return { ...toRawReply(text, structured), ...(usage ? { usage } : {}) };
+    const reply = toRawReply(structured, prose ?? '');
+    return { ...reply, text: (text || reply.text).trim(), ...(usage ? { usage } : {}) };
   }
 }
 
@@ -224,38 +210,4 @@ function callStopped(message: SDKMessage): { state: 'refused'; message: string }
   if (message.error === 'rate_limit') return { state: 'limit' };
   const refused = refusedLogin(message.error);
   return refused ? { state: 'refused', message: refused } : undefined;
-}
-
-/** Whether a turn of the Coach's ends by asking the Engine. */
-function asksEngine(message: Extract<SDKMessage, { type: 'assistant' }>): boolean {
-  return message.message.content.some((block) => block.type === 'tool_use' && block.name === ENGINE_TOOL_NAME);
-}
-
-/** The name of a tool the Coach's turn starts calling, as it streams. */
-function toolStarted(message: SDKMessage): string | undefined {
-  if (message.type !== 'stream_event' || message.parent_tool_use_id) return undefined;
-  const event = message.event;
-  return event.type === 'content_block_start' && event.content_block.type === 'tool_use' ? event.content_block.name : undefined;
-}
-
-function textDelta(message: SDKMessage): string | undefined {
-  if (message.type !== 'stream_event' || message.parent_tool_use_id) return undefined;
-  const event = message.event;
-  if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') return event.delta.text;
-  return undefined;
-}
-
-/**
- * Turns the SDK's result into a reply. The explanation comes from the structured output, because
- * with a JSON schema the model often streams no plain text at all; streamed text is the fallback.
- */
-export function toRawReply(streamed: string, structured: unknown): CoachRawReply {
-  const data = (typeof structured === 'object' && structured !== null ? structured : {}) as Partial<CoachRawReply>;
-  const text = typeof data.text === 'string' && data.text.trim() ? data.text.trim() : streamed.trim();
-  return {
-    text,
-    arrows: Array.isArray(data.arrows) ? data.arrows.filter((a) => typeof a?.uci === 'string') : [],
-    highlights: Array.isArray(data.highlights) ? data.highlights.filter((h) => typeof h === 'string') : [],
-    ...lastingWish(data),
-  };
 }

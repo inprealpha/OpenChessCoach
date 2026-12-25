@@ -92,9 +92,10 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
     arrows.push({ from: a.uci.slice(0, 2), to: a.uci.slice(2, 4), brush });
   }
 
+  // An arrow already marks the square it ends on.
   const highlights = brief.game
     ? []
-    : [...new Set(raw.highlights.filter((s) => SQUARE.test(s)))].slice(0, MAX_HIGHLIGHTS);
+    : [...new Set(raw.highlights)].filter((s) => SQUARE.test(s) && !arrows.some((a) => a.to === s)).slice(0, MAX_HIGHLIGHTS);
 
   // An unlisted arrow is stripped above and the words stay: most often they follow the
   // Engine's own line. A Lesson's words are replaced when they give away what the Player may still find (ADR 0002).

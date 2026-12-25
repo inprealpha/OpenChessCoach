@@ -13,11 +13,11 @@ import { winningChancesFor } from '@chess-coach/shared/winning-chances';
 // The bar's own function on the Board and in Engine Games, so the test compares with the screen.
 import { scoreFromAnalysis } from '../../web/src/lib/position-score.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
-import { replySchema, userPrompt } from '../src/coach/prompts.ts';
+import { userPrompt } from '../src/coach/prompts.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { CoachLimitError, type CoachPort } from '../src/coach/port.ts';
 import { CoachRouter } from '../src/coach/router.ts';
-import { RealCoach, toRawReply } from '../src/coach/real.ts';
+import { RealCoach } from '../src/coach/real.ts';
 import { client, instance, rows, reviewed } from './helpers.ts';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -63,6 +63,38 @@ describe('the Coach port', () => {
     const [call] = rows<{ raw_reply: string; stripped: string }>(app, 'SELECT raw_reply, stripped FROM coach_calls');
     expect(JSON.parse(call?.raw_reply ?? '{}').arrows).toContainEqual({ uci: 'h2h4', brush: 'red' });
     expect(JSON.parse(call?.stripped ?? '[]')).toHaveLength(1);
+  });
+
+  it('shows a Why answer sentence by sentence, and never takes back what it showed', async () => {
+    const app = await instance();
+    const c = await client(app);
+    const text = 'It hangs a pawn. After 1… e5 Black is fine! Play 1. Nf3 instead.';
+    app.coach.script({ kind: 'reply', reply: { text } });
+    const deltas: string[] = [];
+    expect((await c.request('coach.ask', whyAsk(), (t) => t && deltas.push(t))).text).toBe(text);
+    expect(deltas).toEqual(['It hangs a pawn.', ' After 1… e5 Black is fine!', ' Play 1. Nf3 instead.']);
+  });
+
+  it.each([
+    ['its instructions leak into it', { text: 'It hangs a pawn here. So {"job": "why"} it was bad. Yes.' }, ['It hangs a pawn here.']],
+    ['they are at its start', { text: 'Brief: here. It hangs a pawn. Yes.' }, []],
+  ])('shows nothing more of a Why answer once %s', async (_, reply, seen) => {
+    const app = await instance();
+    const c = await client(app);
+    app.coach.script({ kind: 'reply', reply });
+    const deltas: string[] = [];
+    await expect(c.request('coach.ask', whyAsk(), (t) => t && deltas.push(t))).rejects.toMatchObject({ code: 'coach-error' });
+    expect(deltas).toEqual(seen);
+  });
+
+  it('keeps a wrong Lesson move’s answer back until all of it is checked', async () => {
+    const app = await instance();
+    const c = await client(app);
+    app.coach.script({ kind: 'reply', reply: { text: 'That loosens your king. The Lesson plays b4 here.' } });
+    const deltas: string[] = [];
+    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [], isLessonMove: false, answer: 'b2b4' };
+    await c.request('coach.ask', { job: 'lesson-turn', fen: START, recentMoves: [], playerSide: 'white', moveUci: 'g2g4', lesson }, (t) => t && deltas.push(t));
+    expect(deltas).toEqual([LESSON_FALLBACK]);
   });
 
   it('records the brief the backend sent, within budget', async () => {
@@ -572,14 +604,6 @@ describe('the Coach port', () => {
       await expect(c.request('coach.ask', turn)).rejects.toMatchObject({ code: 'coach-unavailable' });
     }
     expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(1);
-  });
-
-  it('reads the real Coach\'s explanation from its structured output when nothing was streamed', () => {
-    const structured = { text: 'e4 takes the centre.', arrows: [], highlights: [] };
-    expect(toRawReply('', structured).text).toBe('e4 takes the centre.');
-    expect(toRawReply('Streamed text. ', { ...structured, text: '' }).text).toBe('Streamed text.');
-    expect(toRawReply('', undefined).text).toBe('');
-    expect((replySchema({ job: 'why' } as Brief) as { required: string[] }).required).toContain('text');
   });
 
   it('keeps the claude.ai account\'s connectors out of real Coach calls', async () => {

@@ -45,9 +45,16 @@ describe('the opponent offered next', () => {
   it('stays until the level is well away from it, and then says why', () => {
     expect(offeredOpponent(record(1200, results(1200, '+-', 1150)))).toEqual({ strength: 1200 });
     const next = offeredOpponent(record(1200, results(1200, '--', 700)));
-    expect(next).toEqual({ strength: 800, from: 1200 });
-    expect(whyNextOpponent(next)).toBe('800 should be a more even game for you than 1200.');
+    expect(next).toEqual({ strength: 1000, from: 1200 });
+    expect(whyNextOpponent(next)).toBe('1000 should be a more even game for you than 1200.');
     expect(whyNextOpponent({ strength: 800 })).toBeUndefined();
+  });
+
+  it('changes by 200 at most from one game to the next, and goes on after the next game', () => {
+    const games = results(1200, '=', 500);
+    expect(offeredOpponent(record(1200, games)).strength).toBe(1000);
+    expect(offeredOpponent(record(1200, [...games, ...results(1000, '-', 500)])).strength).toBe(800);
+    expect(offeredOpponent(record(800, results(800, '++', 1800))).strength).toBe(1000);
   });
 
   it('stays within the opponents there are', () => {

@@ -32,7 +32,8 @@ export function levelRecord(db: Db, profile: Pick<PlayerProfile, 'level' | 'rati
   const strengths = new Map(OPPONENT_RATINGS.map((r) => [ENGINE_NAME(r), r]));
   const linked = linkedRating(db, profile);
   return {
-    start: linked ?? RATING_FOR_LEVEL[profile.level],
+    // A rating from a time control that doesn't convert is still nearer than the middle of a level, and the Player sees it.
+    start: linked ?? profile.rating ?? RATING_FOR_LEVEL[profile.level],
     linked: linked !== undefined,
     games: lastGames(db).reverse().map((g) => ({
       strength: strengths.get(g.opponent)!,

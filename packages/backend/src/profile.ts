@@ -24,7 +24,7 @@ export function getProfile(db: Db): PlayerProfile {
     onboarded: row.onboarded === 1,
     level,
     rating: row.rating,
-    lichessRating: lichessRating(db, { level, rating: row.rating, ratingSource }) ?? RATING_FOR_LEVEL[level],
+    lichessRating: lichessRating(db, { level, rating: row.rating, ratingSource }) ?? row.rating ?? RATING_FOR_LEVEL[level],
     ratingSource,
     lessons: all<{ lesson_id: string; step: number; completed: number; updated_at: string }>(
       db,

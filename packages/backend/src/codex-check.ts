@@ -1,8 +1,11 @@
 // Finds the Codex CLI and checks local Codex credentials before starting the Coach.
+import { execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
+import { promisify } from 'node:util';
+import type { ListedModel } from './coach/similar-models.ts';
 import { installDirs } from './claude-check.ts';
 
 export type CodexCheckResult =
@@ -15,6 +18,13 @@ export interface CodexCheckDeps {
   homeDir?: string;
   fileExists?: (path: string) => boolean;
   readFile?: (path: string) => string;
+}
+
+/** The models Codex shows in its own menu. An older Codex can't list them. */
+export async function listCodexModels(path = 'codex'): Promise<ListedModel[]> {
+  const { stdout } = await promisify(execFile)(path, ['debug', 'models'], { timeout: 15_000, maxBuffer: 32 * 1024 * 1024, windowsHide: true });
+  const { models } = JSON.parse(stdout) as { models: { slug: string; visibility?: string }[] };
+  return models.filter((m) => m.visibility === 'list').map((m) => ({ id: m.slug }));
 }
 
 export const CODEX_LOGIN_FIX = 'Run `codex login` in a terminal to sign in with your ChatGPT subscription, or set `OPENAI_API_KEY`.';

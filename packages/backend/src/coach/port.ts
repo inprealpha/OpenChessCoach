@@ -3,10 +3,11 @@
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import type { EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRawReply } from '@chess-coach/shared/coach/types';
-import type { CoachJob, CoachSelection, CoachStatus } from '@chess-coach/shared/protocol';
+import type { CoachJob, CoachModels, CoachSelection, CoachStatus } from '@chess-coach/shared/protocol';
 
 export interface CoachCall {
   job: CoachJob;
+  /** A Claude model. For another Coach a quality, which it turns into one of its models, or `default`. */
   model: string;
   brief: Brief;
   signal?: AbortSignal;
@@ -54,6 +55,8 @@ export interface CoachPort {
   ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply>;
   /** Names what is false in an answer. Only a Coach this was measured with has it. */
   proofread?(call: ProofCall): Promise<FalseWords[]>;
+  /** Its models similar to Claude's three, when it has them. */
+  similarModels?(): Promise<CoachModels | undefined>;
   status(): Promise<CoachStatus>;
   /** Recheck local login or restart a stopped service without repeating a model call. */
   retry?(): Promise<void>;

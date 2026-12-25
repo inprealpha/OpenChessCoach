@@ -88,7 +88,7 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
   const routedCoach = new CoachRouter({
     providers: {
       claude: fakeFor('claude', true),
-      codex: fakeFor('codex', false),
+      codex: { ...fakeFor('codex', false), similarModels: async () => ({ thrifty: 'gpt-6-luna', balanced: 'gpt-6.2-sol', best: 'gpt-6.3-astra' }) },
       pi: fakeFor('pi', true),
       opencode: fakeFor('opencode', false),
     },

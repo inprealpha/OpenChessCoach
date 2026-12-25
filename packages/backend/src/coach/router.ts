@@ -1,6 +1,6 @@
 // Multi-provider Coach router: delegates CoachPort calls to the active provider and lets Settings
 // switch providers live without disrupting in-flight Coach calls.
-import { COACH_PROVIDERS, type CoachProvider, type CoachProviderInfo, type CoachSelection, type CoachStatus } from '@chess-coach/shared/protocol';
+import { COACH_PROVIDERS, type CoachModels, type CoachProvider, type CoachProviderInfo, type CoachSelection, type CoachStatus } from '@chess-coach/shared/protocol';
 import { CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 
 export const PROVIDER_LABELS: Record<CoachProvider, string> = {
@@ -97,6 +97,10 @@ export class CoachRouter implements CoachPort {
   get proofread(): CoachPort['proofread'] {
     const target = this.current;
     return target?.proofread?.bind(target);
+  }
+
+  async similarModels(): Promise<CoachModels | undefined> {
+    return this.current?.similarModels?.();
   }
 
   async status(): Promise<CoachStatus> {

@@ -6,7 +6,7 @@ import { ENGINE_TOOL_JOBS, firstLooks, maxEngineQuestions, plainAnswer } from '@
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import { offeredWish } from '@chess-coach/shared/coach/wishes';
 import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
-import { type CoachJob, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
+import { type CoachJob, type CoachModels, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
 import { all, getMeta, setMeta, type Db } from '../db.ts';
 import { AppError } from '../errors.ts';
@@ -22,6 +22,12 @@ import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachP
 import { proofPrompt } from './prompts.ts';
 import { CoachRouter, PROVIDER_LABELS } from './router.ts';
 import { answersTo, SECOND_READING_MS, takeOut } from './second-reading.ts';
+
+/**
+ * Who reads Opus's explanation of a key moment again. On 240 of them Sonnet took out as much that was
+ * false as Opus did, for 1.6 cents instead of 2.8. Haiku took out what was true.
+ */
+const PROOFREADER_MODEL = 'sonnet';
 
 /** How the Coach panel says the Coach is asking the Engine, numbered so the Player sees it move on. */
 export function checkingText(n: number): string {
@@ -217,6 +223,10 @@ export class CoachService {
     // Local login checks can outlive a Settings change or a second usage limit.
     if (provider !== this.provider || limit !== this.limits.get(provider)) return this.status();
     return { ...status, provider, ...(NOTE_MODELS.includes(modelFor(this.settings())) ? {} : { quiet: true }) };
+  }
+
+  async similarModels(): Promise<CoachModels | undefined> {
+    return this.coach.similarModels?.();
   }
 
   async announce(): Promise<CoachStatus> {
@@ -426,8 +436,8 @@ export class CoachService {
   }
 
   /**
-   * Has a key moment's explanation read once more, and takes what is false out of `reply`. Only on
-   * Opus, the one model that was good at it. Gives the words taken out. When it fails or
+   * Has a key moment's explanation read once more, and takes what is false out of `reply`. Only what
+   * Opus wrote: nothing else was measured. Gives the words taken out. When it fails or
    * takes too long, the explanation stays as it is.
    */
   private async readAgain(ask: CoachAsk, brief: Brief, reply: CoachReply, { engine, signal }: AskOptions, provider: CoachSelection): Promise<string[]> {
@@ -438,7 +448,7 @@ export class CoachService {
     try {
       const answers = await answersTo(brief, reply.text, (fen) => engine.analyse(fen, 2, stop));
       await this.spend(provider);
-      const read = takeOut(reply.text, await coach.proofread({ model: reply.model, prompt: proofPrompt(brief, answers, reply.text), signal: stop }));
+      const read = takeOut(reply.text, await coach.proofread({ model: PROOFREADER_MODEL, prompt: proofPrompt(brief, answers, reply.text), signal: stop }));
       reply.text = read.text;
       return read.out;
     } catch {

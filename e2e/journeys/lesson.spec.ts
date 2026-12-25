@@ -824,6 +824,8 @@ test('with nothing typed, the Coach says why a move that fails does, unless it g
   await app.script({ kind: 'reply', reply: { text: 'Too late.' } });
   await play(paired, 'f6g4', board);
   await expect(choice).toContainText('Looking at why…');
+  // What asked for the move does not stay beside the wait.
+  await expect(paired.getByLabel('Coach conversation').getByText('Try another move.').last()).toBeHidden({ timeout: 2000 });
   await expect(again).toBeEnabled();
   await expect(choice).toContainText(APPS, { timeout: 12_000 });
   answer();

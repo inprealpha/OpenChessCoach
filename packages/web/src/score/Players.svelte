@@ -38,7 +38,7 @@
   {#if turn}
     <span role="status" class="turn">{#if before}<span class="visually-hidden">Before {before} · </span>{/if}{turn}</span>
   {:else if !trying}
-    <div class="event">{game.source === 'sample' ? 'Sample game' : info.event || ''}</div>
+    <div class="event">{game.source === 'sample' ? 'Sample game' : info.event?.replace(/ https?:\S+/, '') /* Lichess ends a tournament's name with its address. */}</div>
   {/if}
 </div>
 <style>

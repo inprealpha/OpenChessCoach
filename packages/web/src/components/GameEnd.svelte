@@ -33,7 +33,7 @@
       .filter((k) => k.n)
       .map((k) => `${k.n} ${k.n === 1 ? k.one : k.many}`),
   );
-  const back = $derived(!takenBack.length ? '' : takenBack.length === bad.length ? ' (taken back)' : ` (${takenBack.length} taken back)`);
+  const back = $derived(!takenBack.length ? '' : takenBack.length === bad.length ? ' (taken back)' : ` · ${takenBack.length} taken back`);
 </script>
 
 <p class="headline">{headline}</p>

@@ -196,7 +196,7 @@
     {/if}
     {#if !quiet && !available}
       <p class="reason">{api.coach.reason ?? 'The Coach is unavailable.'}</p>
-    {:else if empty && !thread.entries.length}
+    {:else if empty && !latest.length}
       <p class="empty">{empty}</p>
     {/if}
   {/if}

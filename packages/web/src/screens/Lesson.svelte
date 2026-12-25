@@ -386,10 +386,13 @@
     // Words that name the Lesson's move need no Coach: the Player found it, and only has to play it.
     // With nothing typed, the Coach says in one sentence why a move that fails does, in place of the app.
     const found = isLessonMove ? undefined : namesLessonMove(node.fen, typed, g.uci, node.main);
+    // The decision's prompt, which the move has answered.
+    coach.fold();
+    heard = coach.entries.at(-1)?.id ?? -1;
     if (!isLessonMove) {
+      own = null;
       const at = ++tries;
       const asks = api.coachReady && !found && !typed.trim() && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter);
-      if (asks) own = null;
       const [apps, coachs] = await Promise.all([
         sayOfOtherMove(g, lastReply).catch(() => lessonClue(g, lastReply)),
         asks ? coachInTime({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, lesson: { opening: lesson.name, notes: '', answer: node.main } }) : undefined,
@@ -401,12 +404,7 @@
     }
     // With nothing typed, the Coach has something to add only after the Lesson's own move: not to its sentence about
     // another, nor after a checkmate, and a quiet one leaves it at the note.
-    if (!api.coachReady || found || (!typed.trim() && (!isLessonMove || givesMate(g) || (notes && api.coach.quiet)))) {
-      // Nothing comes to follow the decision's prompt, which the move has answered.
-      coach.fold();
-      heard = coach.entries.at(-1)?.id ?? -1;
-      return;
-    }
+    if (!api.coachReady || found || (!typed.trim() && (!isLessonMove || givesMate(g) || (notes && api.coach.quiet)))) return;
     // The Coach adds to those words, and nobody has to wait for it: going on drops the call.
     await coach.ask(
       {
@@ -924,7 +922,7 @@
                to type; Why Questions follow the Move Grade, once the answer is no longer kept back. -->
           {#if phase === 'decide'}
             <div class="action-bar">
-              <button type="button" class="hint" onclick={hint} disabled={coach.busy || grading}><Icon name="bulb" /> {hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
+              <button type="button" class="hint" onclick={hint} disabled={coach.busy || grading}>{#if grading}Checking your move…{:else}<Icon name="bulb" /> {hintLevel === 0 ? 'Hint' : 'Show the move'}{/if}</button>
             </div>
           {:else if otherMove}
             <div class="action-bar">

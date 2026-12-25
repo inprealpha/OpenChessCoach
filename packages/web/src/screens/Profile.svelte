@@ -195,7 +195,7 @@
         <h2>Your mistakes</h2>
         {#if rate}
           <p class="rate"><strong data-testid="mistake-rate">{perForty(rate.per40)}</strong> in every 40 moves, over your last {rate.games} games.</p>
-        {:else}
+        {:else if !look}
           <p class="muted">{RATE_AFTER}</p>
         {/if}
         {#if look}<p>{look}</p>{/if}

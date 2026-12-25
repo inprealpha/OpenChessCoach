@@ -23,6 +23,8 @@ test.describe('a Player with no games', () => {
     const prompt = menu(page).getByRole('region', { name: 'Import your games' });
     await expect(prompt).toBeVisible();
     await expect(prompt.getByRole('link', { name: 'Import your games' })).toHaveAttribute('href', '#/games/import');
+    // One filled button leads: the card's.
+    await expect(prompt.getByRole('link', { name: 'Import your games' })).toHaveClass(/secondary/);
     for (const name of THINGS_TO_DO) await expect(choice(page, name)).toBeVisible();
     await expect(menu(page).getByRole('link', { name: 'Import more' })).toHaveCount(0);
     // The next Lesson first, then the things to do, and the import prompt: nothing else.

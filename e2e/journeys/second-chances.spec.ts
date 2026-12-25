@@ -232,21 +232,29 @@ test.describe('why the Player’s own move works or fails', () => {
 
   test('a Coach that takes long: the grade is there at once, the app speaks after six seconds and is not replaced', async ({ paired: page, app }) => {
     const { mistake, words } = await openFirst(page, app);
-    let answer = (): void => undefined;
-    const ask = app.coach.ask.bind(app.coach);
-    app.coach.ask = async (...call) => {
-      await new Promise<void>((done) => (answer = done));
-      return ask(...call);
-    };
-    await app.script({ kind: 'reply', reply: { text: 'Too late.' } });
+    let writing = 0;
+    app.coach.ask = (call) => new Promise((_done, fail) => {
+      writing++;
+      call.signal!.addEventListener('abort', () => {
+        writing--;
+        fail(new Error('stopped'));
+      });
+    });
     await tryMove(page, mistake.uci);
     await expect(words).toContainText(`${mistake.san}`);
     await expect(words).toContainText('Looking at why…');
     await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled();
     await expect(words).toContainText(/went from|is still/, { timeout: 12_000 });
-    answer();
-    await expect.poll(() => jobs(app)).toHaveLength(1);
-    await expect(words).not.toContainText('Too late.');
+    // Nobody reads it any more, so it doesn't go on writing.
+    await expect.poll(() => writing).toBe(0);
+    // A try before the sentence for the last one is there: only the new one is written about.
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await tryMove(page, mistake.uci);
+    await expect.poll(() => writing).toBe(1);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await tryMove(page, mistake.uci);
+    await expect(words).toContainText('Looking at why…');
+    await expect.poll(() => writing).toBe(1);
   });
 
   test('without a Coach the app says it, and nothing seems to be missing', async ({ paired: page, app }) => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { CodexCoach, type CodexClientLike } from '../src/coach/codex.ts';
 import { CoachRouter } from '../src/coach/router.ts';
@@ -67,7 +67,10 @@ describe('Codex', () => {
     const c = await client(app);
     expect(modelFor(await c.request('settings.update', { coachProvider: 'codex' }))).toBe('default');
     expect((await c.request('coach.models', {})).models?.best).toBe('gpt-6.3-astra');
+    const other = await client(app);
     const chosen = await c.request('settings.update', { otherQuality: 'balanced' });
+    // Every device hears it: the Coach says more or less on another model.
+    await vi.waitFor(() => expect(other.events).toContainEqual(expect.objectContaining({ kind: 'coach-status' })));
     expect(modelFor(chosen)).toBe('balanced');
     expect(chosen.quality).toBe('best');
     await expect(c.request('settings.update', { otherQuality: 'cheap' as never })).rejects.toMatchObject({ code: 'bad-request' });

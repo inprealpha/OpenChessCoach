@@ -85,6 +85,8 @@ export const COACH_LIMITS = [
 const STARTED_KEY = 'coach_started';
 /** Each call is a program of its own on the desktop, of 150 MB or more. Further ones wait their turn. */
 export const CALLS_AT_ONCE = 4;
+/** A Review writes ahead of the Player, so it leaves a place for what somebody asked and waits for. */
+export const REVIEW_CALLS_AT_ONCE = CALLS_AT_ONCE - 1;
 /** How long a stopped call keeps its place, for its program to end. */
 const STOPPING_MS = 10_000;
 export const MAX_LOGGED_CALLS = 500;
@@ -171,9 +173,9 @@ export class CoachService {
     this.started = started;
   }
 
-  /** Waits for one of the `CALLS_AT_ONCE` places. Gives what frees it. */
-  private async turn(signal: AbortSignal): Promise<() => void> {
-    while (this.running >= CALLS_AT_ONCE) {
+  /** Waits until fewer than `places` calls are running. Gives what ends its own. */
+  private async turn(signal: AbortSignal, places: number): Promise<() => void> {
+    while (this.running >= places) {
       await new Promise<void>((resolve) => {
         const go = () => {
           this.turns.delete(go);
@@ -191,7 +193,8 @@ export class CoachService {
       if (!taken) return;
       taken = false;
       this.running--;
-      this.turns.values().next().value?.();
+      // All look again, in the order they came: the first may be one that needs more room.
+      for (const go of [...this.turns]) go();
     };
     // A Coach that doesn't stop when told to must not keep its place for good.
     signal.addEventListener('abort', () => setTimeout(free, STOPPING_MS).unref(), { once: true });
@@ -297,7 +300,7 @@ export class CoachService {
       await this.assertAvailable();
       signal.throwIfAborted();
       this.assertProvider(provider);
-      const free = await this.turn(signal);
+      const free = await this.turn(signal, ask.job === 'review-moment' || ask.job === 'review-overview' ? REVIEW_CALLS_AT_ONCE : CALLS_AT_ONCE);
       try {
         await this.spend(provider);
         signal.throwIfAborted();

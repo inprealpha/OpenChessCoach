@@ -28,7 +28,7 @@
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
-  import { coachInTime } from '../lib/in-play.ts';
+  import { askInPlay } from '../lib/in-play.ts';
   import { isPlain } from '../lib/own-move.ts';
   import { whyTryFails } from '../lib/wrong-try.ts';
   import Icon from '../score/Icon.svelte';
@@ -353,7 +353,7 @@
     const { move } = about;
     if (!move || !api.coachReady || isPlain(about) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
     coachs = { waiting: true };
-    const words = await coachInTime({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci });
+    const words = await askInPlay({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci }).inTime();
     if (answer === about) coachs = { waiting: false, ...(words ? { words } : {}) };
   }
 

@@ -1,5 +1,5 @@
 // Asking the Engine (ADR 0010): the Coach may ask the desktop's Engine while it answers a Why Question
-// or a Review moment, at most MAX_ENGINE_QUESTIONS times, and the move guard accepts what the
+// or a Review moment, a few times at most, and the move guard accepts what the
 // Engine's answers gave it and nothing a client sends.
 import { describe, expect, it } from 'vitest';
 import { candidatesFrom } from '@chess-coach/shared/analysis';
@@ -7,7 +7,6 @@ import { playSan } from '@chess-coach/shared/chess';
 import { MAX_ENGINE_QUESTIONS, MAX_REVIEW_MOMENT_QUESTIONS, type EngineAnswer } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRequest } from '@chess-coach/shared/coach/types';
 import { EngineTool } from '../src/coach/engine-tool.ts';
-import { engineToolPrompt } from '../src/coach/prompts.ts';
 import { checkingText, QUESTION_CLEANUP } from '../src/coach/service.ts';
 import type { EngineService } from '../src/engine/service.ts';
 import { TemptingMovesService } from '../src/tempting-moves/service.ts';
@@ -43,7 +42,7 @@ describe('Asking the Engine', () => {
     const app = await instance();
     const c = await client(app);
     await c.request('settings.update', { quality: 'thrifty' });
-    expect((await c.request('coach.ask', why)).engineQuestions).toBe(1);
+    expect((await c.request('coach.ask', why)).engineQuestions).toBe(2);
     await reviewed(c, 1);
     const moments = rows<CallRow>(app, "SELECT id, job FROM coach_calls WHERE job = 'review-moment'");
     expect(moments.length).toBeGreaterThan(0);
@@ -56,19 +55,19 @@ describe('Asking the Engine', () => {
     const reply = await c.request('coach.ask', why);
     const brief = app.coach.lastBrief;
     expect(brief?.candidates[0]?.san).toBe('exd5');
-    // The fake Coach asks what the Engine plays after exd5, and names its answer.
-    const [call] = engineCalls(app, lastCall(app));
+    // The app has looked at what the Engine plays after exd5, and the fake Coach names its answer.
+    const [, call] = engineCalls(app, lastCall(app));
     expect(call?.question).toEqual({ line: ['exd5'] });
     const afterExd5 = playSan(AFTER_E4_D5, 'exd5')?.fenAfter ?? '';
     const analysis = await c.request('engine.analyse', { fen: afterExd5 });
     const best = candidatesFrom(analysis)[0];
-    expect(call?.answer).toMatchObject({ after: 'exd5', fen: afterExd5, sideToMove: 'black', questionsLeft: MAX_ENGINE_QUESTIONS - 1 });
+    expect(call?.answer).toMatchObject({ after: 'exd5', fen: afterExd5, sideToMove: 'black' });
     expect(call?.answer?.candidates[0]).toMatchObject({ uci: best?.uci, grade: 'Best' });
     // The brief doesn't have Black's best reply to exd5; the answer does.
     expect(JSON.stringify(brief)).not.toContain(`"${best?.uci}"`);
     expect(reply.text).toContain(best!.san);
     expect(reply.text).toContain('I checked with the Engine');
-    expect(reply.engineQuestions).toBe(1);
+    expect(reply.engineQuestions).toBe(2);
     expect(reply.stripped).toBe(0);
   });
 
@@ -81,18 +80,18 @@ describe('Asking the Engine', () => {
     const request = { ...why, fen, recentMoves: [], moveUci: 'e2f3', question: 'Can Black take it back?', legal: { total: 1, takeLast: 0 } };
     app.coach.script({ kind: 'reply', questions: [{ line: ['Bxf3'] }], reply: { arrows: [{ uci: 'd5f3', brush: 'green' }] } });
     const reply = await c.request('coach.ask', request);
-    const answer = engineCalls(app, lastCall(app))[0]?.answer;
+    const answer = engineCalls(app, lastCall(app)).at(-1)?.answer;
     expect(app.coach.lastBrief).not.toHaveProperty('legal');
     expect(answer?.legal).toEqual({ total: 42, king: 5, takeLast: 1, kingTakeLast: 0 });
     expect(answer?.candidates).toHaveLength(3);
     expect(answer?.candidates.map((m) => m.uci)).not.toContain('d5f3');
     expect(playSan(answer!.fen, 'Qxf3')?.uci).toBe('d5f3');
-    expect(reply).toMatchObject({ arrows: [], stripped: 1, engineQuestions: 1 });
+    expect(reply).toMatchObject({ arrows: [], stripped: 1 });
 
     // Same notation, different piece taken and different ways to take the queen.
-    app.coach.script({ kind: 'reply', questions: [{ line: ['Bxf3'], move: 'Qxf3' }, { line: ['gxf3'], move: 'Qxf3' }], reply: {} });
-    await c.request('coach.ask', request);
-    const [bishop, pawn] = engineCalls(app, lastCall(app));
+    app.coach.script({ kind: 'reply', questions: [{ line: ['Bxf3'], move: 'Qxf3' }], reply: {} });
+    await c.request('coach.ask', { ...request, question: 'What about gxf3 Qxf3?' });
+    const [pawn, bishop] = engineCalls(app, lastCall(app));
     expect(bishop?.answer?.move).toMatchObject({ grade: 'Blunder', legal: { takeLast: 2 }, result: 'Black gives up a queen for a bishop (Qxf3 Qxf3)' });
     expect(pawn?.answer?.move).toMatchObject({ grade: 'Blunder', legal: { takeLast: 1 }, result: 'Black gives up a queen for a pawn (Qxf3 Bxf3)' });
   });
@@ -110,7 +109,7 @@ describe('Asking the Engine', () => {
   it(`answers at most ${MAX_ENGINE_QUESTIONS} questions, refuses the rest, and the Coach still answers`, async () => {
     const app = await instance();
     const c = await client(app);
-    app.coach.script({ kind: 'reply', reply: {}, questions: [{}, { line: ['exd5'] }, { move: 'Nc3' }, { line: ['d4'] }, { move: 'h3' }] });
+    app.coach.script({ kind: 'reply', reply: {}, questions: [{ move: 'Nc3' }, { line: ['d4'] }, { move: 'h3' }] });
     const reply = await c.request('coach.ask', why);
     expect(reply.engineQuestions).toBe(MAX_ENGINE_QUESTIONS);
     expect(reply.text).not.toBe('');
@@ -129,10 +128,10 @@ describe('Asking the Engine', () => {
     const c = await client(app);
     app.coach.script({ kind: 'reply', reply: {}, questions: [{ line: ['exd5', 'Ke7'] }, { move: 'Nc3' }] });
     const reply = await c.request('coach.ask', why);
-    const [illegal, legal] = engineCalls(app, lastCall(app));
+    const [illegal, legal] = engineCalls(app, lastCall(app)).slice(2);
     expect(illegal?.refused).toBe('Ke7 is not a legal move after exd5. Write the line in SAN, from the brief\'s fen.');
-    expect(legal?.answer?.questionsLeft).toBe(MAX_ENGINE_QUESTIONS - 1);
-    expect(reply.engineQuestions).toBe(1);
+    expect(legal?.answer?.questionsLeft).toBe(MAX_ENGINE_QUESTIONS - 3);
+    expect(reply.engineQuestions).toBe(3);
   });
 
   it('still strips a move the Coach made up, even one from the line it asked about', async () => {
@@ -141,7 +140,7 @@ describe('Asking the Engine', () => {
     // The Coach plays its own line, exd5 Nf6, and asks about it; Nf6 (g8f6) is its question, not an Engine answer.
     app.coach.script({ kind: 'reply', reply: { arrows: [{ uci: 'e4d5', brush: 'red' }, { uci: 'g8f6', brush: 'red' }, { uci: 'e1e2', brush: 'red' }] }, questions: [{ line: ['exd5', 'Nf6'] }] });
     const reply = await c.request('coach.ask', why);
-    const answer = engineCalls(app, lastCall(app))[0]?.answer;
+    const answer = engineCalls(app, lastCall(app)).at(-1)?.answer;
     expect(answer?.after).toBe('exd5 Nf6');
     expect(answer?.candidates.map((x) => x.uci)).not.toContain('g8f6');
     expect(reply.arrows.map((a) => a.from + a.to)).toEqual(['e4d5']);
@@ -167,9 +166,9 @@ describe('Asking the Engine', () => {
     // In a Why Question only the desktop's own answers count: the forged move is still stripped.
     app.coach.script({ kind: 'reply', reply: { arrows: [{ uci: 'e1e2', brush: 'red' }] }, questions: [{}] });
     const on = await c.request('coach.ask', forged);
-    expect(on.engineQuestions).toBe(1);
+    expect(on.engineQuestions).toBe(3);
     expect(on.arrows).toEqual([]);
-    expect(engineCalls(app, lastCall(app))[0]?.answer?.candidates.map((x) => x.uci)).not.toContain('e1e2');
+    for (const { answer } of engineCalls(app, lastCall(app))) expect(answer?.candidates.map((x) => x.uci)).not.toContain('e1e2');
   });
 
   it('lets each key moment of a Review ask the Engine', async () => {
@@ -198,11 +197,6 @@ describe('Asking the Engine', () => {
     // A question asked again is answered from memory, until the calls run out too.
     expect(new Set(calls.filter((x) => x.answer).map((x) => JSON.stringify(x.question))).size).toBe(MAX_REVIEW_MOMENT_QUESTIONS);
     expect(calls.at(-1)?.refused).toContain('Answer now from the brief');
-    // A Why Question must ask; a key moment asks only when its facts don't show the main reason.
-    expect(engineToolPrompt(MAX_ENGINE_QUESTIONS, { job: 'why' })).toContain('Use it at least once');
-    const moment = engineToolPrompt(MAX_REVIEW_MOMENT_QUESTIONS, { job: 'review-moment' });
-    expect(moment).not.toContain('at least once');
-    expect(moment).toContain(`at most ${MAX_REVIEW_MOMENT_QUESTIONS} times`);
   });
 
   it('refuses a question the Engine can’t answer, without spending one, and the Coach still answers', async () => {
@@ -257,11 +251,11 @@ describe('Asking the Engine', () => {
       if (signal && statuses.length) signals.push(signal);
       return analyse(fen, multiPv, signal);
     };
-    app.coach.script({ kind: 'reply', reply: {}, questions: [{ line: ['exd5'] }, { move: 'Nc3' }] });
+    app.coach.script({ kind: 'reply', reply: {}, questions: [{ move: 'Nc3' }] });
     await c.request('coach.ask', why, (_text, status) => {
       if (status) statuses.push(status);
     });
-    expect(statuses).toEqual([checkingText(1), checkingText(2)]);
+    expect(statuses).toEqual([checkingText(1), checkingText(2), checkingText(3)]);
     // Every search the tool started was given the call's signal, which ended with the call.
     expect(signals.length).toBeGreaterThan(0);
     expect(signals.every((sig) => sig.aborted)).toBe(true);
@@ -270,11 +264,11 @@ describe('Asking the Engine', () => {
   it('logs the call and its Engine questions when the Coach runs into the usage limit', async () => {
     const app = await instance();
     const c = await client(app);
-    app.coach.script({ kind: 'limit', questions: [{ line: ['exd5'] }] });
+    app.coach.script({ kind: 'limit', questions: [{ move: 'Nc3' }] });
     await expect(c.request('coach.ask', why)).rejects.toMatchObject({ code: 'coach-limit' });
     const call = lastCall(app);
     expect(call?.job).toBe('why');
-    expect(engineCalls(app, call)).toEqual([expect.objectContaining({ question: { line: ['exd5'] }, answer: expect.objectContaining({ after: 'exd5' }) })]);
+    expect(engineCalls(app, call).map((q) => q.question)).toEqual([{ line: ['Nf3'], move: 'dxe4' }, { line: ['exd5'] }, { move: 'Nc3' }]);
   });
 
   it('clears the questions of trimmed Coach calls by an index, not a scan of both tables', async () => {

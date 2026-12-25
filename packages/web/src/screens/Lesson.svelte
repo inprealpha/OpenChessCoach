@@ -45,7 +45,7 @@
   import { lessonArrows, lessonHighlights } from '../lib/arrows.ts';
   import { askAbout } from '../lib/ask.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { CoachThread } from '../lib/coach.svelte.ts';
+  import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
   import { loadContent } from '../lib/load-content.svelte.ts';
   import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
@@ -585,35 +585,18 @@
     return '';
   });
 
-  async function why(question: string): Promise<void> {
-    if (phase === 'done' && variation.active) {
-      // About the Player's own variation: only the moves go, and the desktop's Engine works out the facts (ADR 0007).
-      const { label, ...asked } = variation.question(line.moves);
-      await coach.ask({ job: 'why', ...asked, ...whyContext(), ...(question ? { question } : {}) }, question || label);
-      return;
-    }
+  /** The Player's own variation on the finished Lesson, the move on the board (the Player's, or the Lesson's once shown), or the position. */
+  function whyAbout(): WhyAsk {
+    if (phase === 'done' && variation.active) return { ...variation.question(line.moves), ...whyContext() };
     const cursor = line.cursor;
     const move = line.moves[cursor - 1];
-    // About the move on the board: the Player's, or the Lesson's once shown.
-    const asked = phase === 'shown' && node ? { uci: node.main, label: `Why ${node.mainSan}?` } : result ? { uci: result.uci, label: `Why is ${result.san} ${GRADE_WORDS[result.grade]}?` } : undefined;
-    if ((phase === 'feedback' || phase === 'shown') && asked && move) {
-      await coach.ask(
-        {
-          job: 'why',
-          fen: move.fenBefore,
-          recentMoves: line.moves.slice(0, cursor - 1).map((m) => m.san),
-          ...whyContext(),
-          moveUci: asked.uci,
-          ...(question ? { question } : {}),
-        },
-        question || asked.label,
-      );
-    } else {
-      await coach.ask(
-        { job: 'why', fen: line.fen, recentMoves: line.sansUntilCursor(), ...whyContext(), ...(question ? { question } : {}) },
-        question || 'What are the ideas in this position?',
-      );
-    }
+    const asked = phase === 'shown' && node ? { moveUci: node.main, label: `Why ${node.mainSan}?` } : phase === 'feedback' && result ? { moveUci: result.uci, label: `Why is ${result.san} ${GRADE_WORDS[result.grade]}?` } : undefined;
+    if (asked && move) return { fen: move.fenBefore, recentMoves: line.moves.slice(0, cursor - 1).map((m) => m.san), ...whyContext(), ...asked };
+    return { fen: line.fen, recentMoves: line.sansUntilCursor(), ...whyContext(), label: 'What are the ideas in this position?' };
+  }
+
+  async function why(question: string): Promise<void> {
+    await coach.why(whyAbout(), question);
   }
 
   /**
@@ -941,11 +924,11 @@
               <button type="button" class="primary" onclick={retry}><Icon name="retry" /> Try another move</button>
             </div>
           {:else if phase !== 'done'}
-            <AskDock bind:this={dock} thread={coach} onwhy={why} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
+            <AskDock bind:this={dock} thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
               ask={offersWhyNot && tried ? { text: `Why not ${tried.san}?`, go: () => void whyNot(), disabled: coach.busy } : undefined}
               next={{ text: 'Continue', go: () => void next(), disabled: advancing }} bind:asking boxOnly />
           {:else}
-            <AskDock thread={coach} onwhy={why} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
+            <AskDock thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
               onstep={variation.active ? stepVariation : undefined}
               next={nextLesson ? { text: `Your next Lesson: ${nextLesson.name}`, short: 'Next Lesson', href: `#/lesson/${nextLesson.id}` } : { text: 'All Lessons', href: '#/lessons' }} bind:asking />
           {/if}

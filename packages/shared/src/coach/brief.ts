@@ -113,7 +113,7 @@ export interface Brief {
   /** With wishes: the opening the game came from. */
   opening?: string;
   question?: string;
-  /** A Lesson turn: what the app has already said about the move, on the screen above the reply. */
+  /** What the Player has already read about the move, on the screen above the reply: in a Lesson, or at a Review's key moment. */
   shown?: string;
   /**
    * A Lesson turn with a question, or a first Why Question: what the board shows, after the move, about the
@@ -305,6 +305,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     brief.wishes = [...wishes];
     if (ask.openingName) brief.opening = clip(ask.openingName, MAX_LESSON_NAME);
   }
+  if (ask.shown) brief.shown = clip(ask.shown, MAX_NOTES);
   if (ask.question?.trim()) brief.question = clip(ask.question.trim(), MAX_QUESTION);
   if (brief.question && ask.move && (ask.job === 'lesson-turn' || (ask.job === 'why' && !summary?.trim()))) {
     const board = boardFacts(ask.fen, ask.move.uci, brief.question);

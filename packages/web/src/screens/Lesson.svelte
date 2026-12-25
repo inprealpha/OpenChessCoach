@@ -372,7 +372,6 @@
     const isLessonMove = accepts(g);
     if (!isLessonMove) tried = g;
     const notes = g.uci === node.main ? (node.notes?.text ?? '') : '';
-    const popularity = popular.map((p) => ({ san: p.san, percent: p.percent }));
     const side = current?.part.side ?? lesson.side;
     // The card has the note on the answer already, so only a wrong one needs words here.
     if (answers) {
@@ -411,10 +410,8 @@
         ...(typed.trim() ? { question: typed.trim() } : {}),
         // When the move isn't the Lesson's, the desktop's brief keeps the answer back (the notes too).
         lesson: {
-          lessonId: lesson.id,
           opening: lesson.name,
           notes,
-          popularity,
           isLessonMove,
           ...(isLessonMove ? {} : { answer: node.main }),
           ...(own ? { shown: own } : {}),

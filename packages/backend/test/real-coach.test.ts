@@ -21,7 +21,6 @@ const brief: Brief = {
   fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
   recentMoves: '',
   candidates: [],
-  maxWords: 150,
 };
 const engine: CoachEngine = { maxQuestions: 3, questionsLeft: 3, maxCalls: 5, exhausted: false, ask: async () => ({ text: '{}', refused: false }) };
 const result = {

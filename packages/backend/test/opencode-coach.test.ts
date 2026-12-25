@@ -25,7 +25,6 @@ const BRIEF: Brief = {
   recentMoves: '1. e4 e5 2. Nf3 Nc6',
   candidates: [{ san: 'Bb5', uci: 'f1b5', evaluation: '+0.30', grade: 'Best', line: 'Bb5 a6 Ba4' }],
   question: 'Why Bb5?',
-  maxWords: 80,
 };
 
 function makeAssistantInfo(overrides: Partial<AssistantMessage> = {}): AssistantMessage {

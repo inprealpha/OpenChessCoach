@@ -51,7 +51,7 @@ describe('the Coach’s brief', () => {
         candidates: [{ uci: 'e4d5', san: 'exd5', score: { cp: 40 }, pv: ['e4d5', 'd8d5'] }],
         replies: [{ uci: 'd5e4', san: 'dxe4', score: { cp: 120 }, pv: ['d5e4'] }],
         question: 'Why not Nf3, and how did my winning chances change?',
-        lesson: { lessonId: 'scandinavian', opening: 'Scandinavian Defence', notes: 'Take back on d5.', popularity: [{ san: 'exd5', percent: 80 }] },
+        lesson: { opening: 'Scandinavian Defence', notes: 'Take back on d5.' },
       },
       profile: { level: 'casual', rating: 1450, lichessRating: 1450 },
       summary: 'Player asked about d5.',

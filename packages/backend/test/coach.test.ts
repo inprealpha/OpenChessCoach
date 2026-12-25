@@ -92,7 +92,7 @@ describe('the Coach port', () => {
     const c = await client(app);
     app.coach.script({ kind: 'reply', reply: { text: 'That loosens your king. The Lesson plays b4 here.' } });
     const deltas: string[] = [];
-    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [], isLessonMove: false, answer: 'b2b4' };
+    const lesson = { opening: 'Italian Game', notes: '', isLessonMove: false, answer: 'b2b4' };
     await c.request('coach.ask', { job: 'lesson-turn', fen: START, recentMoves: [], playerSide: 'white', moveUci: 'g2g4', lesson }, (t) => t && deltas.push(t));
     expect(deltas).toEqual([LESSON_FALLBACK]);
   });
@@ -216,7 +216,7 @@ describe('the Coach port', () => {
     const fen = 'r5k1/p4ppp/qp6/8/8/1P1R4/P1B2PPP/3R2K1 w - - 0 3';
     const rd8 = playSan(fen, 'Rd8+');
     if (!rd8) throw new Error('bad fixture');
-    const lesson = { lessonId: 'back-rank-mate', opening: 'Back-rank mate', notes: '', popularity: [] };
+    const lesson = { opening: 'Back-rank mate', notes: '' };
     await c.request('coach.ask', { job: 'lesson-turn', fen, recentMoves: [], playerSide: 'white', moveUci: rd8.uci, lesson });
     await c.request('coach.ask', { job: 'why', fen, recentMoves: [], playerSide: 'white', moveUci: rd8.uci, question: 'How did my winning chances change?', hideWinningChances: true });
     // The same Why Question on the Board, which shows the bar, still carries them.
@@ -412,7 +412,7 @@ describe('the Coach port', () => {
     const fen = 'r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
     const ask = { job: 'why' as const, fen, recentMoves: [], playerSide: 'white' as const, moveUci: 'e1g1' };
     const briefFor = async (question: string, job: 'why' | 'lesson-turn' = 'why') => {
-      const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] };
+      const lesson = { opening: 'Italian Game', notes: '' };
       await c.request('coach.ask', { ...ask, job, question, ...(job === 'lesson-turn' ? { lesson } : {}) });
       if (!app.coach.lastBrief) throw new Error('no Coach call');
       // What the board shows on the named squares comes with each question, and isn't meant here.
@@ -503,7 +503,7 @@ describe('the Coach port', () => {
     // Decision 4: Black's rook on d8 threatens Rxd1+, and Rxd8# takes it with mate.
     const fen = '3r2k1/p4ppp/qp6/8/8/1P6/P1B2PPP/3R2K1 w - - 0 4';
     expect((await c.request('engine.threat', { fen })).threat).toMatchObject({ san: 'Rxd1+' });
-    const lesson = { lessonId: 'back-rank-mate', opening: 'Back-rank mate', notes: '', popularity: [] };
+    const lesson = { opening: 'Back-rank mate', notes: '' };
     const reply = await c.request('coach.ask', { job: 'lesson-turn', fen, recentMoves: [], playerSide: 'white', moveUci: 'd1d8', lesson });
     expect(app.coach.lastBrief?.move?.san).toBe('Rxd8#');
     expect(app.coach.lastBrief).not.toHaveProperty('threat');
@@ -584,7 +584,7 @@ describe('the Coach port', () => {
     const c = await client(app);
     // The Lesson's own move, one the Engine doesn't list, sent with the move that was played.
     app.coach.script({ kind: 'reply', reply: { text: 'The Lesson plays b4 here.' } });
-    const turn = { job: 'lesson-turn' as const, fen: START, recentMoves: [], playerSide: 'white' as const, moveUci: 'g2g4', lesson: { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [], isLessonMove: false, answer: 'b2b4' } };
+    const turn = { job: 'lesson-turn' as const, fen: START, recentMoves: [], playerSide: 'white' as const, moveUci: 'g2g4', lesson: { opening: 'Italian Game', notes: '', isLessonMove: false, answer: 'b2b4' } };
     expect((await c.request('coach.ask', turn)).text).toBe(LESSON_FALLBACK);
     expect(app.coach.lastBrief && JSON.stringify(app.coach.lastBrief)).not.toMatch(/b2b4|"answer"/);
     await expect(c.request('coach.ask', { ...turn, lesson: { ...turn.lesson, answer: 5 as unknown as string } })).rejects.toMatchObject({ code: 'bad-request' });
@@ -628,7 +628,7 @@ describe('the Coach port', () => {
       sent = options;
       return (async function* () {})();
     }) as unknown as typeof query;
-    const brief: Brief = { job: 'why', level: 'casual', sideToMove: 'white', fen: START, recentMoves: '', candidates: [], maxWords: 120 };
+    const brief: Brief = { job: 'why', level: 'casual', sideToMove: 'white', fen: START, recentMoves: '', candidates: [] };
     await new RealCoach({ query: fakeQuery }).ask({ job: 'why', model: 'haiku', brief }, () => {});
     expect(sent?.mcpServers).toEqual({});
     expect(sent?.env?.ENABLE_CLAUDEAI_MCP_SERVERS).toBe('false');
@@ -643,7 +643,7 @@ describe('the Coach port', () => {
       return (async function* () {})();
     }) as unknown as typeof query;
     const coach = new RealCoach({ query: fakeQuery });
-    const brief: Brief = { job: 'why', level: 'casual', sideToMove: 'white', fen: START, recentMoves: '', candidates: [], maxWords: 120 };
+    const brief: Brief = { job: 'why', level: 'casual', sideToMove: 'white', fen: START, recentMoves: '', candidates: [] };
     await coach.ask({ job: 'why', model: 'haiku', brief }, () => {});
     await coach.proofread({ model: 'haiku', prompt: '' }).catch(() => {});
     expect(sent).toHaveLength(2);
@@ -687,10 +687,10 @@ describe('the Coach port', () => {
   it('refuses a malformed Lesson context before calling the Coach', async () => {
     const app = await instance();
     const c = await client(app);
-    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [{ san: 'e4', percent: 60 }] };
+    const lesson = { opening: 'Italian Game', notes: '' };
     const ask: CoachRequest = { ...whyAsk(), job: 'lesson-turn', lesson };
-    const { popularity: _missing, ...noPopularity } = lesson;
-    for (const bad of [noPopularity, { ...lesson, popularity: [{ san: 'e4' }] }, { ...lesson, notes: 3 }, { ...lesson, isLessonMove: 'no' }, { ...lesson, shown: 3 }, 'Italian Game']) {
+    const { notes: _missing, ...noNotes } = lesson;
+    for (const bad of [noNotes, { ...lesson, notes: 3 }, { ...lesson, isLessonMove: 'no' }, { ...lesson, shown: 3 }, 'Italian Game']) {
       await expect(c.request('coach.ask', { ...ask, lesson: bad as never })).rejects.toMatchObject({ code: 'bad-request' });
     }
     expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(0);
@@ -701,15 +701,15 @@ describe('the Coach port', () => {
     const app = await instance();
     const c = await client(app);
     const lessonFocus = { lesson: 'Italian Game', learningGoal: 'Play the first moves of the Italian Game.', keyIdea: 'Take the centre with a pawn.' };
-    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: 'e4 takes the centre and frees the bishop.', popularity: [{ san: 'e4', percent: 60 }, { san: 'a3', percent: 1 }] };
+    const lesson = { opening: 'Italian Game', notes: 'e4 takes the centre and frees the bishop.' };
     // 1. a3, where the Lesson teaches 1. e4.
     const ask: CoachRequest = { job: 'lesson-turn', fen: START, recentMoves: [], playerSide: 'white', moveUci: 'a2a3', question: 'it guards b4', lesson: { ...lesson, isLessonMove: false }, lessonFocus };
     const reply = await c.request('coach.ask', ask);
     const brief = app.coach.lastBrief as Brief;
-    // None of the Engine's moves for White, no notes, only a3's own popularity and no key idea,
+    // None of the Engine's moves for White, no notes and no key idea,
     // which can all but name the answer; the move, the replies to it and the learning goal stay.
     expect(brief.candidates).toEqual([]);
-    expect(brief.lesson).toEqual({ opening: 'Italian Game', notes: '', popularity: 'a3 1%', isLessonMove: false });
+    expect(brief.lesson).toEqual({ opening: 'Italian Game', notes: '', isLessonMove: false });
     expect(brief.move?.san).toBe('a3');
     expect(brief.replies?.length).toBeGreaterThan(0);
     expect(brief.focus).toEqual({ learningGoal: lessonFocus.learningGoal });
@@ -734,7 +734,7 @@ describe('the Coach port', () => {
     expect(app.coach.lastBrief?.focus).toEqual({ learningGoal: lessonFocus.learningGoal, keyIdea: lessonFocus.keyIdea });
     // Its arrows are the move and the reply: another move for White may be the next decision's answer.
     expect(lessonMove.arrows.filter((a) => a.from[1] === '2' || a.from[1] === '1').map((a) => `${a.from}${a.to}`)).toEqual(['e2e4']);
-    expect(app.coach.lastBrief?.lesson).toEqual({ opening: 'Italian Game', notes: lesson.notes, popularity: 'e4 60%, a3 1%' });
+    expect(app.coach.lastBrief?.lesson).toEqual({ opening: 'Italian Game', notes: lesson.notes });
     await c.request('coach.ask', { ...ask, lesson });
     expect(app.coach.lastBrief?.candidates.length).toBeGreaterThan(0);
   });
@@ -747,7 +747,7 @@ describe('the Coach port', () => {
       learningGoal: 'Play the first moves of the Italian Game and say what each one is for.',
       keyIdea: 'Take the centre with a pawn and bring the pieces out behind it.',
     };
-    const lesson = { lessonId: 'italian-game', opening: 'Italian Game', notes: '', popularity: [] };
+    const lesson = { opening: 'Italian Game', notes: '' };
     const turn = await c.request('coach.ask', { ...whyAsk(), job: 'lesson-turn', question: undefined, lesson, lessonFocus });
     // A Lesson turn's brief names the Lesson in lesson.opening, so its focus doesn't repeat it.
     expect(app.coach.lastBrief?.focus).toEqual({ learningGoal: lessonFocus.learningGoal, keyIdea: lessonFocus.keyIdea });
@@ -773,15 +773,13 @@ describe('the Coach port', () => {
     // Each control character is six characters in JSON, and half of a UTF-16 pair five.
     const forged = (n: number) => '\u0001\ud83d'.repeat(n).slice(0, n);
     const lessonFocus = { lesson: forged(80), learningGoal: forged(MAX_LEARNING_GOAL), keyIdea: forged(MAX_KEY_IDEA) };
-    const lesson = { lessonId: 'italian-game', opening: forged(80), notes: forged(700), popularity: [{ san: forged(8), percent: -Number.MAX_VALUE }] };
+    const lesson = { opening: forged(80), notes: forged(700) };
     await c.request('coach.ask', { ...whyAsk(), job: 'lesson-turn', question: undefined, lesson, lessonFocus });
     const brief = app.coach.lastBrief as Brief;
     const text = JSON.stringify([brief.focus, brief.lesson]);
     expect(text).not.toMatch(/\\u00|\\ud8/);
     // A control character becomes a space and half a pair the replacement character; the brief trims the ends.
     expect(brief.focus?.keyIdea).toBe(' \ufffd'.repeat(MAX_KEY_IDEA / 2).trim());
-    // A share of games is clamped to 0 to 100.
-    expect(brief.lesson?.popularity).toMatch(/ 0%$/);
     const [call] = rows<{ brief: string }>(app, 'SELECT brief FROM coach_calls ORDER BY id DESC LIMIT 1');
     expect(call?.brief.length).toBeLessThanOrEqual(BRIEF_BUDGET);
   });

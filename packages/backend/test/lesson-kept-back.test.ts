@@ -79,7 +79,7 @@ async function walk(lesson: LessonData): Promise<Walk> {
         recentMoves: part.nodes.slice(0, node.ply).map((n) => n.mainSan),
         playerSide: part.side,
         moveUci: uci,
-        lesson: { lessonId: lesson.id, opening: lesson.name, notes: node.notes?.text ?? '', popularity: node.popular.beginner, isLessonMove: false },
+        lesson: { opening: lesson.name, notes: node.notes?.text ?? '', isLessonMove: false },
         lessonFocus: { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea },
       });
       grades.push(ask.move?.grade ?? 'Best');

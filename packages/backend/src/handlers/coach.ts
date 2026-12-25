@@ -1,4 +1,4 @@
-import { MAX_QUESTION_LENGTH, CLIENT_JOBS } from '@chess-coach/shared/protocol';
+import { MAX_QUESTION_LENGTH, CLIENT_JOBS, saidInPlay } from '@chess-coach/shared/protocol';
 import { isValidFen } from '@chess-coach/shared/chess';
 import { isBadGrade } from '@chess-coach/shared/grader';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
@@ -60,7 +60,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
     const deadlineMs = app.coach.deadlineFor(req.job);
     return withCoachDeadline(client, async (signal) => {
       check(req);
-      if (req.job === 'live-coaching' && !app.coach.speaksInGames) throw new AppError('coach-unavailable', 'The app says this itself.');
+      if (saidInPlay(req.job) && !app.coach.speaksInPlay) throw new AppError('coach-unavailable', 'The app says this itself.');
       const provider = app.coach.provider;
       // Check the Coach can answer before spending the Engine's time on the facts.
       await app.coach.assertAvailable();
@@ -68,6 +68,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       const { ask, people } = await askOf(app, req, signal);
       // The desktop's Engine sees no Blunder: then there is nothing for the Coach to explain.
       if (req.job === 'live-coaching' && !(ask.move && isBadGrade(ask.move.grade))) throw new AppError('bad-request', 'The move is not a Blunder.');
+      if (req.job === 'second-chance' && !ask.move) throw new AppError('bad-request', 'There is no move to explain.');
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
       return app.coach.ask(ask, (text) => delta(text), {

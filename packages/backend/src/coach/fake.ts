@@ -7,7 +7,7 @@
 import type { Brief, BriefCandidate, BriefGameMove } from '@chess-coach/shared/coach/brief';
 import type { EngineAnswer, EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRawReply } from '@chess-coach/shared/coach/types';
-import type { CoachStatus } from '@chess-coach/shared/protocol';
+import { saidInPlay, type CoachStatus } from '@chess-coach/shared/protocol';
 import { otherSide, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
 import { GRADE_WORDS, isSoundGrade } from '@chess-coach/shared/grader';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
@@ -153,7 +153,7 @@ function reviewReason(option: BriefCandidate): string {
 /** A deterministic reply that only uses moves from the brief, in the glossary's words. */
 export function templateReply(brief: Brief): CoachRawReply {
   // Says nothing unless scripted, so the app's own words show, as they do without a Coach.
-  if (brief.job === 'live-coaching') return { text: '', arrows: [], highlights: [] };
+  if (saidInPlay(brief.job)) return { text: '', arrows: [], highlights: [] };
   const best = brief.candidates[0];
   const alt = brief.candidates.find(
     (c) => c.uci !== best?.uci && c.uci !== brief.move?.uci && (brief.job !== 'review-moment' || isSoundGrade(c.grade)),

@@ -308,10 +308,10 @@ export class CoachService {
   }
 
   /**
-   * Whether the Coach may say why a Blunder fails during a game: only on Opus, the one model that
-   * was better at it than the app's own words.
+   * Whether the Coach may say why a move just played fails or works, in a game or a Second chance: only on
+   * Opus, the one model that was better at it than the app's own words.
    */
-  get speaksInGames(): boolean {
+  get speaksInPlay(): boolean {
     return modelFor(this.settings()) === 'opus';
   }
 

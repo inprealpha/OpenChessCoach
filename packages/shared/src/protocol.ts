@@ -309,8 +309,10 @@ export interface KeptChances {
 export const MAX_QUESTION_LENGTH = 300;
 
 /** The Coach jobs a client may ask for. */
-export type ClientJob = 'review-moment' | 'why' | 'lesson-turn' | 'live-coaching';
-export const CLIENT_JOBS: readonly ClientJob[] = ['review-moment', 'why', 'lesson-turn', 'live-coaching'];
+export type ClientJob = 'review-moment' | 'why' | 'lesson-turn' | 'live-coaching' | 'second-chance';
+export const CLIENT_JOBS: readonly ClientJob[] = ['review-moment', 'why', 'lesson-turn', 'live-coaching', 'second-chance'];
+/** One sentence about the move just played, which the Player waits for: from the Engine's lines alone, on Opus only. */
+export const saidInPlay = (job: CoachJob): boolean => job === 'live-coaching' || job === 'second-chance';
 /**
  * Every Coach job. A Review's overview is the desktop's own: no client asks for it.
  */

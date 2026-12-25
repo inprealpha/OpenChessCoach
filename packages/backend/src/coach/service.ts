@@ -324,8 +324,8 @@ export class CoachService {
     const why = ask.job === 'why';
     const canAsk = this.coach.supportsEngineTool !== false;
     // A Why Question on every model and every Coach: one that takes no tool still gets what the app
-    // looks at first (ADR 0028). A Review moment not on Haiku, where asking added false claims (ADR 0010).
-    const tool = why || (canAsk && !model.includes('haiku')) ? this.engineTool(ask, options, stop.signal) : undefined;
+    // looks at first (ADR 0028).
+    const tool = why || canAsk ? this.engineTool(ask, options, stop.signal) : undefined;
     // What the Coach has written so far, and the sentences of it the Player has seen, which stay as they are.
     let written = '';
     let shown = '';

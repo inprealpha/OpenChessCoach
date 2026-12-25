@@ -83,9 +83,9 @@ const noticesWish = (brief: Brief): boolean => brief.job === 'why' && Boolean(br
 const NOTICE_WISH = `Last, look at "question" once more. If any part of it says how the Player wants to be taught or answered, such as "shorter please", "show the lines", "best move first" or "compare me with others", copy that part into "wish", in their words. If they also say that it is only for now, such as "just this once" or "explain this one", copy those words into "onlyNow".
 "wish" is null when they only ask about this position ("what's my plan here?", "what happens after Nd4?"), or when "wishes" already says it.`;
 
-/** The Coach may ask the Engine itself (ADR 0010). The app has looked first, so that it seldom has to. */
+/** The Coach may ask the Engine itself, when it wants to (ADR 0010). Pushier words made it ask more and not explain better. */
 export function engineToolPrompt(maxQuestions: number): string {
-  return `You can look further with the tool ask_engine. Use it only when you can't answer without it, at most ${maxQuestions} times. Check any move or line the Player asks about that the brief doesn't have. The answers read like the brief, and you may use their moves and facts in the same way.`;
+  return `You also have Stockfish, a strong chess engine, as the tool ask_engine. Whether you use it is up to you, at most ${maxQuestions} times. The answers read like the brief, and you may use their moves and facts in the same way.`;
 }
 
 /** What the app has already asked the Engine for this question (ADR 0028). */

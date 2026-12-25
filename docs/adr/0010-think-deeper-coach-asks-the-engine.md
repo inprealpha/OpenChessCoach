@@ -10,7 +10,7 @@ This began as "Think deeper", a switch in Settings. A Player couldn't weigh it, 
 
 - **A Why Question**, on every model.
 - **A key moment of a Review**, on every model since 25 December 2026.
-- **Not a Lesson turn.** The Coach explained a little better with it, but it looked past the reply and then told the Player their own next move: 11 times in 120 answers on Opus, 7 without it.
+- **Not a Lesson turn.** The Coach explained a little better with it, but it looked past the reply and then told the Player their own next move: 11 times in 120 answers on Opus, 7 without it. Then the tool was made to stop before the Player's next move. On 120 new turns that gave no better answers (39 missed the point with it and without it), and they came 1.7 seconds later and cost a fifth more. So Lessons do without it.
 - **Not the sentence when a game stops at a Blunder.** Free to ask there, Opus did so once in 45.
 
 It is an offer, never an order: "Whether you use it is up to you".

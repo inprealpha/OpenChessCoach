@@ -231,6 +231,8 @@
     asking = false;
     variation.leave();
     line.reset(next.startFen, next.moves);
+    // One of other people's was never searched here. While the Player thinks is the time for it.
+    if (next.level !== undefined) void analyseForCoach(line.fen).catch(() => undefined);
     ask();
   }
 

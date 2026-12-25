@@ -107,9 +107,9 @@ export function gradeRank(grade: MoveGrade): number {
 
 export type Standing = 'winning' | 'better' | 'level' | 'worse' | 'losing';
 
-/** Winning chances from -1 to 1: about a pawn up is better, about three is winning. */
+/** Winning chances from -1 to 1: half a pawn up is better, about three pawns is winning. */
 export function standing(chances: number): Standing {
   const size = Math.abs(chances);
-  if (size < 0.18) return 'level';
+  if (size < 0.092) return 'level';
   return chances > 0 ? (size < 0.5 ? 'better' : 'winning') : size < 0.5 ? 'worse' : 'losing';
 }

@@ -56,8 +56,13 @@ it('names a draw by endless checks only when the Engine calls it even', () => {
 });
 
 it('never says a side got worse off when it is level', () => {
-  const m = played('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'g2g4', { cp: -90 }, { cp: 90 });
+  const m = played('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'g2g4', { cp: -45 }, { cp: 45 });
   expect(whyWrong(m, ['d7d5']).now).toBe('The game is still about level, but a small edge went from White to Black.');
+});
+
+it('does not make a win let go sound like a gain', () => {
+  const m = played('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'g2g4', { cp: 90 }, { cp: 400 });
+  expect(whyWrong(m, ['d7d5']).now).toBe('White is still better, but no longer winning.');
 });
 
 it('says what a good move does, and only what it gains', () => {

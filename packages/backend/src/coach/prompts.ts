@@ -148,7 +148,7 @@ Position (FEN): ${fen}
 The Player has ${playerSide}${rating ? ` and a rating of about ${rating}` : ''}.
 The Player's move: ${move!.san} (${move!.grade}). After it the best answers, with what follows: ${replies.map(line).join('; or ')}.
 The engine's best moves before it, with what follows and the score in pawns for the Player: ${candidates.map((c) => `${line(c)} (${c.evaluation})`).join('; ')}. The Player's move scores ${move!.evaluationAfter}.${wishes ? `
-How the Player asked to be taught: ${JSON.stringify(wishes)}. If they name a language there, write in it. The rest is for longer answers.` : ''}`;
+How the Player asked to be taught: ${JSON.stringify(wishes)}. If they name a language there, write in it.` : ''}`;
 }
 
 /** What this call asks for, and the brief. */

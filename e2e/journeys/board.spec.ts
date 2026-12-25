@@ -10,7 +10,7 @@ import { RATING_FOR_LEVEL } from '../../packages/shared/src/opponent.ts';
 import { game, PGN_FIXTURES } from '../../packages/shared/test/golden.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { startVerifyInstance, VERIFY_ENGINE } from '../../packages/backend/src/verify/instance.ts';
-import { board, coachIdle, coachPanel, connection, expect, fenOf, play, resign, square, test } from '../fixtures/app.ts';
+import { board, coachIdle, coachPanel, connection, expect, fenOf, play, resign, setUpBoard, square, test } from '../fixtures/app.ts';
 
 const MOVES = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'b2b4'];
 
@@ -764,7 +764,8 @@ test('the best line’s first move is drawn as the Engine’s-best arrow while t
 test('with Black to move, the bar and the Engine lines both give White’s Winning Chances (#52)', async ({ paired, app }) => {
   // The Two Knights after 4. Ng5: Black to move, and the Board turns to Black's side.
   const fen = 'r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4';
-  await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(fen)}`);
+  await paired.goto(`${app.url}/#/board`);
+  await setUpBoard(paired, fen);
   await expect(board(paired, 'Chess board')).toHaveAttribute('data-orientation', 'black');
   await paired.getByRole('tab', { name: 'Lines' }).click();
   const section = paired.getByRole('region', { name: 'Engine lines' });
@@ -1096,7 +1097,8 @@ test('an illegal move is refused on the board', async ({ paired, app }) => {
 test('an illegal move says why when the reason is the Player’s own king: in check, moving into check, or pinned', async ({ paired, app }) => {
   const at = async (fen: string) => {
     await paired.goto(`${app.url}/#/puzzles`);
-    await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(fen)}`);
+    await paired.goto(`${app.url}/#/board`);
+    await setUpBoard(paired, fen);
     await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', fen);
   };
   const status = paired.getByRole('status').filter({ hasText: /king|legal/ });
@@ -1118,7 +1120,8 @@ test('an illegal move says why when the reason is the Player’s own king: in ch
 
 test('the king castles when the Player clicks it and then its own rook, as on Lichess', async ({ paired, app }) => {
   const fen = 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1';
-  await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(fen)}`);
+  await paired.goto(`${app.url}/#/board`);
+  await setUpBoard(paired, fen);
   await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', fen);
   await play(paired, 'e1h1');
   const moves = paired.getByRole('list', { name: 'Moves' }).getByRole('button');
@@ -1132,7 +1135,8 @@ test('the king castles when the Player clicks it and then its own rook, as on Li
   // A king off its starting square doesn't castle: a click on its rook picks the rook up instead.
   const offHome = '4k3/8/8/8/8/8/8/5K1R w - - 0 1';
   await paired.goto(`${app.url}/#/puzzles`);
-  await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(offHome)}`);
+  await paired.goto(`${app.url}/#/board`);
+  await setUpBoard(paired, offHome);
   await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', offHome);
   await square(paired, 'f1').click();
   await square(paired, 'h1').click();
@@ -1204,7 +1208,8 @@ test('a Why Question is answered with Engine moves only, and the brief is record
 
 test('a Why Question about en passant distinguishes the checker from the landing square', async ({ paired, app }) => {
   const fen = '5rk1/pR4pp/2p5/3pP3/4KP2/2P5/P5PP/8 w - d6 0 32';
-  await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(fen)}`);
+  await paired.goto(`${app.url}/#/board`);
+  await setUpBoard(paired, fen);
   await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', fen);
   await paired.getByLabel('Your Why Question').fill('Does exd6 get me out of check?');
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
@@ -1519,15 +1524,9 @@ test.describe('setting up a position', () => {
   // White mates with Rd8.
   const MATE_IN_ONE = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1';
 
-  async function setUp(page: Page, text: string): Promise<void> {
-    await page.getByRole('button', { name: 'Set up a position' }).click();
-    await page.getByRole('textbox', { name: /a FEN .* or a PGN/ }).fill(text);
-    await page.getByRole('button', { name: 'Set up', exact: true }).click();
-  }
-
   test('a pasted FEN becomes the Board’s position, and the Engine reads it', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/board`);
-    await setUp(paired, MATE_IN_ONE);
+    await setUpBoard(paired, MATE_IN_ONE);
     await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', MATE_IN_ONE);
     await expect(paired.getByRole('form', { name: 'Set up a position' })).toHaveCount(0);
     await expect(chancesBar(paired)).toHaveAccessibleName('Winning Chances bar: White mates in 1');
@@ -1542,7 +1541,7 @@ test.describe('setting up a position', () => {
 
   test('a pasted PGN fills the move list from its first position, and the keys step through it', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/board`);
-    await setUp(paired, '[Event "Casual"]\n[White "A"]\n[Black "B"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *');
+    await setUpBoard(paired, '[Event "Casual"]\n[White "A"]\n[Black "B"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *');
     const moves = paired.getByRole('list', { name: 'Moves' }).getByRole('button');
     await expect(moves).toHaveCount(6);
     await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', INITIAL_FEN);
@@ -1557,33 +1556,14 @@ test.describe('setting up a position', () => {
     await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', fenAfter(6));
   });
 
-  test('#/board?fen= opens the Board on that position, from the side to move', async ({ paired, app }) => {
-    await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(MATE_IN_ONE)}`);
-    await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', MATE_IN_ONE);
-    await expect(board(paired, 'Chess board')).toHaveAttribute('data-orientation', 'white');
-    const blackToMove = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
-    await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(blackToMove)}`);
-    await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', blackToMove);
-    await expect(board(paired, 'Chess board')).toHaveAttribute('data-orientation', 'black');
-  });
-
   test('a FEN that isn’t a legal position is refused, and the board stays as it was', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/board`);
     await play(paired, 'e2e4');
     const before = await fenOf(paired, 'Chess board');
-    await setUp(paired, '8/8/8/8 w - - 0 1');
+    await setUpBoard(paired, '8/8/8/8 w - - 0 1');
     await expect(paired.getByRole('form', { name: 'Set up a position' }).getByRole('alert')).toHaveText(/^That FEN isn’t a legal position/);
     await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', before);
     await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(1);
-  });
-
-  test('a #/board?fen= link whose FEN can’t be read opens the form with its error, on the start position', async ({ paired, app }) => {
-    await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent('8/8/8/8 w - - 0 1')}`);
-    const form = paired.getByRole('form', { name: 'Set up a position' });
-    await expect(form.getByRole('alert')).toHaveText(/^That FEN isn’t a legal position/);
-    await expect(form.getByRole('textbox')).toHaveValue('8/8/8/8 w - - 0 1');
-    await expect(form.getByRole('textbox')).toBeFocused();
-    await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', INITIAL_FEN);
   });
 
   test('closing the form, with Set up or Cancel, puts focus back on Set up a position', async ({ paired, app }) => {
@@ -1593,18 +1573,18 @@ test.describe('setting up a position', () => {
     await expect(paired.getByRole('textbox', { name: /a FEN .* or a PGN/ })).toBeFocused();
     await paired.getByRole('button', { name: 'Cancel' }).click();
     await expect(toggle).toBeFocused();
-    await setUp(paired, MATE_IN_ONE);
+    await setUpBoard(paired, MATE_IN_ONE);
     await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', MATE_IN_ONE);
     await expect(toggle).toBeFocused();
     // A screen reader hears what was set up, since the board changed out of sight.
     await expect(paired.getByRole('status').filter({ hasText: /set up/ })).toHaveText('Position set up: White to move.');
-    await setUp(paired, '1. e4 e5 *');
+    await setUpBoard(paired, '1. e4 e5 *');
     await expect(paired.getByRole('status').filter({ hasText: /set up/ })).toHaveText('Game set up at its first position: step through its 2 moves with → and ←.');
   });
 
-  test('New board after a link shows the start position from White’s side, and drops the link from the address', async ({ paired, app }) => {
-    const blackToMove = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
-    await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(blackToMove)}`);
+  test('New board after a set-up shows the start position from White’s side', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/board`);
+    await setUpBoard(paired, 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1');
     await expect(board(paired, 'Chess board')).toHaveAttribute('data-orientation', 'black');
     // The message about an illegal move goes with the position it was about.
     await play(paired, 'e7e4');
@@ -1614,28 +1594,14 @@ test.describe('setting up a position', () => {
     await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', INITIAL_FEN);
     await expect(board(paired, 'Chess board')).toHaveAttribute('data-orientation', 'white');
     await expect(paired.getByText('That move isn’t legal.')).toHaveCount(0);
-    expect(new URL(paired.url()).hash).toBe('#/board');
-    await paired.reload();
-    await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', INITIAL_FEN);
-    // The same link opens its position again, and going on to #/board opens a new board, as it always has.
-    await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(blackToMove)}`);
-    await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', blackToMove);
-    await paired.goto(`${app.url}/#/board`);
-    await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', INITIAL_FEN);
-    await expect(board(paired, 'Chess board')).toHaveAttribute('data-orientation', 'white');
-    // A position set up after a link drops it from the address too.
-    await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent(blackToMove)}`);
-    await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', blackToMove);
-    await setUp(paired, MATE_IN_ONE);
-    await expect(board(paired, 'Chess board')).toHaveAttribute('data-fen', MATE_IN_ONE);
-    expect(new URL(paired.url()).hash).toBe('#/board');
   });
 
   test('a move played on from a dead position gets no Move Grade, and the Board says why', async ({ paired, app }) => {
     const errors: string[] = [];
     paired.on('pageerror', (e) => errors.push(e.message));
     // A king and knight against a king: nobody can mate.
-    await paired.goto(`${app.url}/#/board?fen=${encodeURIComponent('8/8/8/4k3/8/8/4K3/5N2 w - - 0 1')}`);
+    await paired.goto(`${app.url}/#/board`);
+    await setUpBoard(paired, '8/8/8/4k3/8/8/4K3/5N2 w - - 0 1');
     const result = paired.getByRole('status', { name: 'Result' });
     await expect(result).toHaveText('A draw: neither side has enough pieces left to mate. Moves played from here get no Move Grade.');
     await play(paired, 'e2e3');
@@ -1649,7 +1615,7 @@ test.describe('setting up a position', () => {
 
   test('playing the pasted game’s own next move steps to it and keeps the rest of the game', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/board`);
-    await setUp(paired, '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *');
+    await setUpBoard(paired, '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *');
     const moves = paired.getByRole('list', { name: 'Moves' }).getByRole('button');
     await expect(moves).toHaveCount(6);
     await play(paired, 'e2e4');
@@ -1668,7 +1634,7 @@ test.describe('setting up a position', () => {
     await paired.goto(`${app.url}/#/board`);
     await expect(chancesBar(paired)).toHaveAttribute('aria-valuenow', /\d/);
     await recordSearches(paired);
-    await setUp(paired, game);
+    await setUpBoard(paired, game);
     const moves = paired.getByRole('list', { name: 'Moves' }).getByRole('button');
     await expect(moves).toHaveCount(49);
     await holdKey(paired, 'ArrowRight', 40);

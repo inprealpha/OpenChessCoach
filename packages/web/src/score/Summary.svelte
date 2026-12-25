@@ -12,7 +12,7 @@
   import { change, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
 
-  let { game, review, moves, current, through, withMoves, onpick, onwin, testing, ontesting, held, others, writing, onwrite }: {
+  let { game, review, moves, current, through, withMoves, onpick, onwin, testing, ontesting, held, writing, onwrite }: {
     game: GameDetail; review: Review; moves: ScoreMove[]; current: number; through?: number;
     /** The moves aren't beside the board already. */
     withMoves: boolean;
@@ -23,8 +23,6 @@
     testing?: GradedMove; ontesting: () => void;
     /** The hardest move the Player got right. */
     held?: HeldMove;
-    /** Why the Player's other Mistakes and Blunders are no key moments. */
-    others?: string;
     /** Whether the Coach is writing the overview, and asks for it again. */
     writing?: 'writing' | 'failed'; onwrite: () => void;
   } = $props();
@@ -88,7 +86,6 @@
         </li>
       {/each}
     </ol>
-    {#if others}<p>{others}</p>{/if}
   {:else if !onwin && !review.overview}
     <p>{none}</p>
   {/if}

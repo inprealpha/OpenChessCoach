@@ -1,6 +1,6 @@
 // Adds three moves to judge to other people's positions, for a Player below COMPARES_BELOW: moves that
 // players of the level think of, some of which lose something. Run it after data-prep/new-positions.ts.
-// What was counted and read before it shipped: docs/research/three-moves.md.
+// Nobody has shown yet that judging them makes a Player hang fewer pieces, so the app doesn't say it does.
 //
 // Usage: node data-prep/three-moves.ts <graded.jsonl> <moves.jsonl>
 //        The first file is the one new-positions.ts keeps. The second keeps the Engine's answers here.

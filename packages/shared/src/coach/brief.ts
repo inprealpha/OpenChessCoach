@@ -23,9 +23,6 @@ export const MAX_WORDS: Record<CoachJob, number> = {
   'live-coaching': 25,
 };
 
-/** A Lesson turn after a move that isn't the Lesson's, with nothing typed: what goes wrong, and what to look for. */
-const OTHER_MOVE_WORDS = 50;
-
 const MAX_CANDIDATES = 5;
 const MAX_REPLIES = 3;
 const LINE_PLIES = 5;
@@ -228,7 +225,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     fen: ask.fen,
     recentMoves: formatRecent(ask.recentMoves, ask.fen),
     candidates,
-    maxWords: keepBack && !ask.question?.trim() ? OTHER_MOVE_WORDS : MAX_WORDS[ask.job],
+    maxWords: MAX_WORDS[ask.job],
   };
   const showChances = !ask.hideWinningChances && (ask.job === 'why' || ask.job === 'review-moment');
   let after: PositionScore | undefined;

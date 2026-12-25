@@ -1057,6 +1057,8 @@ test.describe('Live Coaching', () => {
       for (const name of ['Show me', 'Carry on', 'Take the move back']) await expect(paired.getByRole('button', { name })).toBeEnabled();
       await expect(threat).toHaveCount(0);
       await expect(paired.getByText(/loses a bishop|Nxa6|exd5/)).toHaveCount(0);
+      // Nor does the panel send them to a Hint button that isn't there now.
+      await expect(paired.getByText('Press Hint for a nudge')).toHaveCount(0);
     }
     const asked = await board.getAttribute('data-fen');
     await play(paired, 'b8a6', BOARD);

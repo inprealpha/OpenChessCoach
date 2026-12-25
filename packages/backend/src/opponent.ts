@@ -2,7 +2,7 @@
 // each comes up as often as people of that rating play it, their mistakes included. No Engine check
 // takes the worst ones out: Maia-3 makes no more of them than people do (docs/research/human-opponent.md).
 // A device that keeps the model does the same itself (packages/web/src/lib/maia/on-device.svelte.ts).
-import { INITIAL_FEN, isValidFen, outcomeOf, playLine } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, isValidFen, outcomeOf, playLine, type PlayedMove } from '@chess-coach/shared/chess';
 import { drawMove, isRatedOpponent, temperature } from '@chess-coach/shared/opponent';
 import type { LevelRecord } from '@chess-coach/shared/player-level';
 import type { Db } from './db.ts';
@@ -15,6 +15,14 @@ import type { TemptingMovesService } from './tempting-moves/service.ts';
 /** Far past any real game, so a client can't ask for an endless replay. */
 const MAX_PLIES = 1000;
 
+/** The moves of a client's game, played out. Refuses what isn't a game. */
+export function gameSoFar(startFen: string, moves: unknown): PlayedMove[] {
+  if (!Array.isArray(moves) || moves.length > MAX_PLIES || !moves.every((m) => typeof m === 'string')) throw new AppError('bad-request', 'The moves of the game are not valid.');
+  const played = playLine(startFen, moves);
+  if (played.length !== moves.length) throw new AppError('bad-request', `Move ${played.length + 1} of that game is not legal.`);
+  return played;
+}
+
 /** The opponent's move after `moves`, or null when Maia-3 isn't ready on this desktop: the browser's Engine then plays. */
 export async function opponentMove(
   temptingMoves: TemptingMovesService,
@@ -25,9 +33,7 @@ export async function opponentMove(
   const { startFen = INITIAL_FEN, moves, rating } = req;
   if (typeof rating !== 'number' || !isRatedOpponent(rating)) throw new AppError('bad-request', 'No opponent has that rating.');
   if (typeof startFen !== 'string' || !isValidFen(startFen)) throw new AppError('bad-request', 'The position the game started from is not valid.');
-  if (!Array.isArray(moves) || moves.length > MAX_PLIES || !moves.every((m) => typeof m === 'string')) throw new AppError('bad-request', 'The moves of the game are not valid.');
-  const played = playLine(startFen, moves);
-  if (played.length !== moves.length) throw new AppError('bad-request', `Move ${played.length + 1} of that game is not legal.`);
+  const played = gameSoFar(startFen, moves);
   if (outcomeOf(played.at(-1)?.fenAfter ?? startFen)) throw new AppError('bad-request', 'That game is over.');
   const guess = await temptingMoves.suggestMaia({ startFen, moves: played.map((m) => m.uci), rating, ...(signal ? { signal } : {}) });
   return (guess?.probabilities && drawMove(guess.probabilities, temperature(rating), random())) ?? null;

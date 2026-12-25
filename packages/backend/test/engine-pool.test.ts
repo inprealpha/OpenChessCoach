@@ -71,6 +71,34 @@ describe('the pool of Engines', () => {
     expect(order.at(-1)).toBe('nobody');
   });
 
+  it('gives what it has for a position that would take minutes', async () => {
+    pool = await EnginePool.start(1);
+    const { depth, lines } = await pool.analyse(INITIAL_FEN, { depth: 60, multiPv: 1 });
+    expect(depth).toBeLessThan(60);
+    expect(lines).toHaveLength(1);
+  });
+
+  it('keeps an Engine that is done for the next position of the same Review', async () => {
+    pool = await EnginePool.start(1);
+    const order: string[] = [];
+    const ask = async (waiting: Waiting, fen: string) => {
+      await pool!.analyse(fen, { ...AT, waiting });
+      order.push(waiting);
+    };
+    const review = (async () => { for (const fen of FENS.slice(0, 4)) await ask('review', fen); })();
+    await Promise.all([review, ask('nobody', FENS[5]!)]);
+    expect(order).toEqual(['review', 'review', 'review', 'review', 'nobody']);
+  });
+
+  it('searches a position sooner once somebody waits for it', async () => {
+    pool = await EnginePool.start(1);
+    const order: number[] = [];
+    const jobs = FENS.slice(0, 5).map((fen, i) => pool!.analyse(fen, { ...AT, waiting: 'nobody' }).then(() => order.push(i)));
+    pool.hurry(FENS[4]!, AT.multiPv, 'review');
+    await Promise.all(jobs);
+    expect(order).toEqual([0, 4, 1, 2, 3]);
+  });
+
   it('cancels a search, waiting or running, and goes on with the next', async () => {
     pool = await EnginePool.start(1);
     const abort = new AbortController();

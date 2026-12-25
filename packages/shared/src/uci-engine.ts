@@ -236,7 +236,7 @@ function positionCommand(fen: string, history: PlayOptions['history']): string {
 }
 
 function goCommand(o: AnalyseOptions): string {
-  if (o.depth) return `go depth ${o.depth}`;
+  if (o.depth) return `go depth ${o.depth}${o.nodes ? ` nodes ${o.nodes}` : ''}`;
   if (o.nodes) return `go nodes ${o.nodes}`;
   return `go movetime ${o.movetime ?? 1000}`;
 }

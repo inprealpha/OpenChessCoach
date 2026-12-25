@@ -1,7 +1,7 @@
 // The desktop's Engine (ADR 0007).
 import { describe, expect, it, vi } from 'vitest';
 import { INITIAL_FEN, outcomeOfLine, playLine } from '@chess-coach/shared/chess';
-import { EngineCancelled, type AnalyseOptions, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
+import { EngineCancelled, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { explained } from '@chess-coach/shared/coach/brief';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
@@ -11,7 +11,10 @@ import { SEED_GAME_PGN } from '../src/verify/seed.ts';
 
 describe('the desktop’s Engine', () => {
   it('loads each Stockfish build once per process, whatever the thread count', async () => {
+    const fetchBefore = globalThis.fetch;
     const [single, multi] = [createNodeEngine(1), createNodeEngine(2)];
+    // Stockfish's loader takes it away, and the rest of the process needs it while a build loads.
+    expect(globalThis.fetch).toBe(fetchBefore);
     expect(createNodeEngine(1)).toBe(single);
     expect(createNodeEngine(3)).toBe(multi);
     expect(createNodeEngine(4)).toBe(multi);
@@ -81,23 +84,19 @@ describe('the desktop’s Engine', () => {
     expect(searches).toBe(2);
   });
 
-  it('searches a position for the Player at once when a whole game’s search of it can still be waiting', async () => {
-    const asked: { waiting: Waiting | undefined; done: () => void }[] = [];
+  it('moves a search up in the queue when somebody waits for it after all', async () => {
+    const hurried: Waiting[] = [];
+    const done: (() => void)[] = [];
     const engine = {
-      analyse: (fen: string, { waiting }: AnalyseOptions) => new Promise<Analysis>((resolve) => asked.push({ waiting, done: () => resolve({ fen, depth: 1, lines: [] }) })),
+      analyse: (fen: string) => new Promise<Analysis>((resolve) => done.push(() => resolve({ fen, depth: 1, lines: [] }))),
+      hurry: (_fen: string, _multiPv: number, waiting: Waiting) => hurried.push(waiting),
     } as unknown as Engine;
     const service = new EngineService(() => Promise.resolve(engine), VERIFY_ENGINE);
-    const scan = service.analyse(INITIAL_FEN, undefined, undefined, 'nobody');
-    const review = service.analyse(INITIAL_FEN, undefined, undefined, 'review');
-    const player = [service.analyse(INITIAL_FEN), service.analyse(INITIAL_FEN)];
-    await vi.waitFor(() => expect(asked.map((a) => a.waiting)).toEqual(['nobody', 'player']));
-    asked[1]!.done();
-    await Promise.all(player);
-    asked[0]!.done();
-    await Promise.all([scan, review]);
-    // From then on it is known.
-    await service.analyse(INITIAL_FEN);
-    expect(asked).toHaveLength(2);
+    const asked = [service.analyse(INITIAL_FEN, undefined, undefined, 'nobody'), service.analyse(INITIAL_FEN, undefined, undefined, 'review'), service.analyse(INITIAL_FEN)];
+    await vi.waitFor(() => expect(hurried).toEqual(['review', 'player']));
+    expect(done).toHaveLength(1);
+    done[0]!();
+    await Promise.all(asked);
   });
 
   it('keeps winning Lesson moves sound at the desktop’s depth and still catches a drawing promotion', async () => {

@@ -218,12 +218,12 @@
             <p class="muted browse">{left} more {left === 1 ? 'Lesson' : 'Lessons'} to try. <a href="#/lessons">Browse the Lessons</a></p>
           {/if}
         {:else}
-          <p class="muted browse">No Lessons started yet. <a href="#/lessons">Browse the Lessons</a></p>
+          <p class="muted browse">No Lesson move found yet. <a href="#/lessons">Browse the Lessons</a></p>
         {/if}
         {#if p.puzzles.attempted}
           <p>Puzzles: {p.puzzles.solved} solved first time out of {p.puzzles.attempted}.</p>
         {:else}
-          <p class="muted">No Puzzles tried yet.</p>
+          <p class="muted">No Puzzle finished yet.</p>
         {/if}
       </section>
     </div>

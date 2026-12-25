@@ -9,7 +9,7 @@ import { saidInPlay, type CoachJob, type GradeCounts, type PlayerLevel, type Pla
 import { isForcing, nullMoveFen } from '../threat.ts';
 import { winningChancesFor } from '../winning-chances.ts';
 import { describeFact, describeOutcome, lineOutcome, landsOpen, moveFacts, openingControl, readLine, worthSaying, type MoveFact, type Previous } from './explain.ts';
-import type { CoachAsk, GameFacts } from './types.ts';
+import type { CoachAsk, GameFacts, Judged } from './types.ts';
 import { WISH_JOBS } from './wishes.ts';
 
 /** Hard ceiling on the serialised brief, in characters. */
@@ -69,6 +69,8 @@ export interface Brief {
   recentMoves: string;
   /** The moves before those, when other people played them. */
   othersMoves?: string;
+  /** What the Player said of the move, which they didn't play. */
+  judged?: Judged;
   move?: { san: string; uci: string; grade: MoveGrade; evaluationAfter: string; does?: string; result?: string; draw?: string; missed?: Missed; standing?: string };
   /**
    * `side`'s Winning Chances in `fen` and after the move, as the screen shows their numbers ("68%",
@@ -232,6 +234,7 @@ export function buildBrief({ ask: full, profile, summary, wishes }: BriefInput):
     level: profile.level,
     ...(profile.rating ? { rating: profile.rating } : {}),
     ...(ask.playerSide ? { playerSide: ask.playerSide } : {}),
+    ...(ask.judged ? { judged: ask.judged } : {}),
     ...(ask.ownGame === false ? { ownGame: false as const } : {}),
     sideToMove: turnOf(ask.fen),
     fen: ask.fen,

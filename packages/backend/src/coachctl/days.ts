@@ -3,6 +3,7 @@
 // that shows in minutes. What a screen says or looks like needs the browser.
 import { createHash } from 'node:crypto';
 import { playLine } from '@chess-coach/shared/chess';
+import { losesSomething } from '@chess-coach/shared/second-chance';
 import { splitPgn } from '@chess-coach/shared/pgn';
 import type { CoachClient } from '../client.ts';
 
@@ -22,7 +23,7 @@ export interface DaysOptions {
 export interface Day {
   day: number;
   games: number;
-  /** The positions in order: n is new, b came back, o is from other people's games. */
+  /** The positions in order: n is new, b came back, o is from other people's games, t is one of those with three moves to judge. */
   sitting: string;
   found: number;
   /** After the sitting: those that wait to come back today, and new ones not tried yet. */
@@ -77,7 +78,7 @@ export async function liveDays(client: CoachClient, advance: (ms: number) => Pro
     let sitting = '';
     let found = 0;
     while (next.chance && seen.size < options.positions) {
-      const { position, gameId, ply, moves, startFen, tried, level } = next.chance;
+      const { position, gameId, ply, moves, startFen, tried, level, three } = next.chance;
       const other = level !== undefined;
       const where = other ? `Day ${day}, other people's ${position}` : `Day ${day}, game ${gameId}, half-move ${ply}`;
       if (seen.has(position)) {
@@ -85,13 +86,17 @@ export async function liveDays(client: CoachClient, advance: (ms: number) => Pro
         break;
       }
       seen.add(position);
-      sitting += other ? 'o' : tried ? 'b' : 'n';
+      sitting += three ? 't' : other ? 'o' : tried ? 'b' : 'n';
       const times = (asked.get(position) ?? 0) + 1;
       asked.set(position, times);
       if (times > (other ? 1 : 3)) problems.push(`${where}: asked on day number ${times}.`);
       await client.request('chances.opened', { position });
       const fen = playLine(startFen, moves).at(-1)?.fenAfter ?? startFen;
-      if (finds(position, day, options.found)) {
+      if (three) {
+        const right = finds(position, day, options.found);
+        await client.request('chances.judged', { position, losing: three.filter((m) => losesSomething(m) === right).map((m) => m.move.uci) });
+        if (right) found++;
+      } else if (finds(position, day, options.found)) {
         const best = (await client.request('engine.analyse', { fen })).lines[0]!.pv[0]!;
         const answer = await client.request('chances.answer', { position, uci: best });
         if (answer.sound) found++;

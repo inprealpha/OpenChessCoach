@@ -185,6 +185,17 @@ export interface SecondChance {
   asksReply: boolean;
   /** From other people's games, for players of about this rating; `gameId` is 0 and there is no opponent. */
   level?: number;
+  /**
+   * Below COMPARES_BELOW the question there is which of these three moves lose something. The answers
+   * come along, so the verdict needs no waiting: a screen says nothing of them before the Player has answered.
+   */
+  three?: AnsweredMove[];
+}
+
+/** A move with the Engine's line that answers it, in UCI. */
+export interface AnsweredMove {
+  move: GradedMove;
+  replies: string[];
 }
 
 /** What the Player did in a second chance before they heard the verdict, stored as it happened. */
@@ -284,7 +295,7 @@ export interface KeptChance {
 }
 
 export interface LoggedTry extends Try {
-  /** Null when the Player asked to see the answer. */
+  /** Null when the Player asked to see the answer. Of `three` moves, those they said lose something. */
   uci: string | null;
 }
 
@@ -604,6 +615,8 @@ export interface RequestMap {
    * among the others, and sending it again changes nothing. `look` is what came before the verdict.
    */
   'chances.answer': { req: { position: string; uci: string | null; at?: number; look?: Look }; res: SecondChanceAnswer };
+  /** Which of a second chance's `three` the Player said lose something, in UCI. `at` as in `chances.answer`. */
+  'chances.judged': { req: { position: string; losing: string[]; at?: number }; res: Record<string, never> };
   /** What this device keeps of the Player's second chances for when the desktop can't be reached. */
   'chances.keep': { req: Record<string, never>; res: KeptChances };
 

@@ -76,6 +76,11 @@ describe('the Coach’s instructions', () => {
     expect(userPrompt(brief({}))).not.toContain('othersMoves');
   });
 
+  it('say that a move the Player only judged wasn’t played', () => {
+    expect(userPrompt(brief({ judged: 'loses nothing' }))).toContain("They didn't play it");
+    expect(userPrompt(brief({}))).not.toContain('judged');
+  });
+
   it('are never shown as an answer', () => {
     expect(containsInternalText(`Sure. ${SYSTEM_PROMPT}`)).toBe(true);
   });

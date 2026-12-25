@@ -3,10 +3,12 @@ import { expect, it } from 'vitest';
 import file from '../../../data/new-positions.json' with { type: 'json' };
 import { INITIAL_FEN, legalMoves, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
 import { isBadGrade } from '@chess-coach/shared/grader';
+import { judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
 import { PLAY_TOPICS } from '@chess-coach/shared/play-questions';
 import { weekCounts } from '../src/counts.ts';
 import { NewPositions, type NewPosition } from '../src/new-positions.ts';
 import { scanIdle } from '../src/second-chances.ts';
+import type { SecondChance } from '@chess-coach/shared/protocol';
 import { client, instance, rows } from './helpers.ts';
 
 const DAY = 86_400_000;
@@ -25,14 +27,29 @@ it('ships enough for a year at three a day, small, each once, with real moves on
   }
 });
 
+it('has three moves to judge in 300 positions at least, and no way to guess which of them lose', () => {
+  const threes = all.filter((p) => p.three);
+  expect(threes.length).toBeGreaterThanOrEqual(300);
+  const list = new NewPositions(threes);
+  const judged = threes.flatMap((p) => list.get(p.position)!.three!.map((m) => ({ san: m.move.san, loss: m.move.winLoss, loses: losesSomething(m) })));
+  expect(judged).toHaveLength(3 * threes.length);
+  expect(judged.filter((m) => m.loses).length).toBe(judged.length / 2);
+  // Nothing near the line between the two.
+  for (const m of judged) expect(m.loses ? m.loss >= 0.26 : m.loss <= 0.14, `${m.san} ${m.loss}`).toBe(true);
+  for (const tell of [/x/, /\+/, /^[a-h]/, /^Q/, /^N/, /^O/]) {
+    const right = judged.filter((m) => tell.test(m.san) === m.loses).length / judged.length;
+    expect(Math.max(right, 1 - right), String(tell)).toBeLessThan(0.65);
+  }
+});
+
 it('hides a trap in half of them, whoever moves, at every level', () => {
   const share = (of: NewPosition[]) => of.filter((p) => p.trap).length / of.length;
   for (const level of new Set(all.map((p) => p.level))) {
     const here = all.filter((p) => p.level === level);
     for (const side of ['white', 'black']) expect(share(here.filter((p) => turnOf(fenOf(p)) === side)), `${level} ${side}`).toBeCloseTo(0.5, 5);
   }
-  // And in about half of what a Player meets on any evening.
-  const near = new NewPositions(all).near(1200, 400, () => false);
+  // And in about half of what a Player who is asked for a move meets on any evening.
+  const near = new NewPositions(all).near(1400, 400, () => false);
   for (let i = 0; i < 400; i += 8) {
     const traps = near.slice(i, i + 8).filter((p) => p.known.held).length;
     expect(traps).toBeGreaterThanOrEqual(2);
@@ -48,7 +65,8 @@ it('gives the nearest level first, and leaves out a trap that is no Mistake any 
   expect(list.near(1200, 3, (p) => known.includes(p)).map((p) => p.position)).not.toEqual(expect.arrayContaining([known[0]]));
   const trap = all.find((p) => p.trap)!;
   const harmless = { ...trap, trap: { ...trap.trap!, after: [trap.best[0]![0].split(' ').slice(1).join(' '), trap.best[0]![1]] as [string, number | string] } };
-  expect(new NewPositions([harmless]).near(1200, 1, () => false)).toEqual([]);
+  expect(new NewPositions([trap]).near(1400, 1, () => false)).toHaveLength(1);
+  expect(new NewPositions([harmless]).near(1400, 1, () => false)).toEqual([]);
 });
 
 /** An instance with other people's positions and a Player with the seeded game, looked through. */
@@ -63,6 +81,9 @@ async function scanned(seed?: 'empty') {
   return { app, c, db: app.app.db };
 }
 
+/** Right about all three moves, or wrong about each. */
+const said = ({ three }: SecondChance, right: boolean) => three!.filter((m) => losesSomething(m) === right).map((m) => m.move.uci);
+
 /** Works through what comes up today: `found` or missed. Whose each one was. */
 async function sitting(c: Awaited<ReturnType<typeof client>>, found = true): Promise<string[]> {
   const out: string[] = [];
@@ -70,8 +91,12 @@ async function sitting(c: Awaited<ReturnType<typeof client>>, found = true): Pro
     const { chance } = await c.request('chances.next', {});
     if (!chance) break;
     const { position, level } = chance;
-    expect(chance.tried === 0 || level === undefined).toBe(true);
+    expect(!!chance.three).toBe(level !== undefined);
     out.push(level === undefined ? 'own' : position);
+    if (chance.three) {
+      await c.request('chances.judged', { position, losing: said(chance, found) });
+      continue;
+    }
     const other = new NewPositions(all).get(position);
     const { solution, sound } = await c.request('chances.answer', { position, uci: found && other ? other.known.uci : null });
     expect(solution).toMatchObject(level === undefined ? {} : { done: true, fixed: false });
@@ -88,7 +113,7 @@ it('fills the day up to eight after the Player’s own, none of them twice', asy
   app.clock.advance(DAY);
   const second = await sitting(c, false);
   expect(second).toHaveLength(8);
-  expect(second.filter((p) => p !== 'own' && first.includes(p))).toEqual([]);
+  expect(new Set(second.filter((p) => p !== 'own')).size).toBe(second.filter((p) => p !== 'own').length);
 });
 
 it('gives a Player with no games something to do on the first evening', async () => {
@@ -101,8 +126,43 @@ it('gives a Player with no games something to do on the first evening', async ()
   expect(await c.request('chances.next', {})).toMatchObject({ others: 0, today: { tried: 8, found: 8 } });
 });
 
+it('asks a Player below the line only which of three moves lose something, and again when they were wrong', async () => {
+  const { app, c } = await scanned('empty');
+  const first = (await c.request('chances.next', {})).chance!;
+  expect(first.three).toHaveLength(3);
+  expect(judgedRight(first.three!, said(first, true))).toBe(true);
+  await expect(c.request('chances.judged', { position: first.position, losing: ['a1a1'] })).rejects.toMatchObject({ code: 'bad-request' });
+  await expect(c.request('chances.judged', { position: 'nowhere', losing: [] })).rejects.toMatchObject({ code: 'not-found' });
+  // Sent twice, as by a device that lost the answer on the way.
+  for (let i = 0; i < 2; i++) await c.request('chances.judged', { position: first.position, losing: said(first, false) });
+  const second = await c.request('chances.next', {});
+  expect(second).toMatchObject({ today: { tried: 1, found: 0 } });
+  expect(second.chance!.position).not.toBe(first.position);
+  await c.request('chances.judged', { position: second.chance!.position, losing: said(second.chance!, true) });
+  expect(await c.request('chances.next', {})).toMatchObject({ today: { tried: 2, found: 1 }, others: 6 });
+  expect(rows(app, 'SELECT uci, grade, first FROM chance_tries')).toEqual([
+    { uci: said(first, false).join(' '), grade: null, first: 1 }, { uci: said(second.chance!, true).join(' '), grade: 'Good', first: 1 },
+  ]);
+  await sitting(c);
+  app.clock.advance(DAY);
+  expect((await c.request('chances.keep', {})).positions.filter((k) => k.tries.length).map((k) => k.chance.position)).toContain(first.position);
+  const again = await sitting(c);
+  expect(again[0]).toBe(first.position);
+  expect(new Set(again).size).toBe(8);
+  expect(rows(app, `SELECT first FROM chance_tries WHERE position = '${first.position}'`)).toEqual([{ first: 1 }, { first: 1 }]);
+});
+
+it('asks a stronger Player for a move, as with their own positions', async () => {
+  const { app, c } = await scanned('empty');
+  app.app.db.prepare("UPDATE profile SET level = 'club'").run();
+  const { chance } = await c.request('chances.next', {});
+  expect(chance).toMatchObject({ level: 1600 });
+  expect(chance).not.toHaveProperty('three');
+});
+
 it('gives nothing away, refuses the trap, and explains it as the usual mistake', async () => {
   const { app, c } = await scanned('empty');
+  app.app.db.prepare("UPDATE profile SET level = 'club'").run();
   const { chance } = await c.request('chances.next', {});
   expect(Object.keys(chance!).sort()).toEqual(['asksReply', 'date', 'gameId', 'games', 'level', 'moves', 'opening', 'opponent', 'playerSide', 'ply', 'position', 'startFen', 'tried']);
   const list = new NewPositions(all);

@@ -21,6 +21,7 @@ export const MAX_WORDS: Record<CoachJob, number> = {
   'review-moment': 110,
   why: 150,
   'lesson-turn': 130,
+  'live-coaching': 25,
 };
 
 /** A Lesson turn after a move that isn't the Lesson's, with nothing typed: what goes wrong, and what to look for. */
@@ -29,6 +30,8 @@ const OTHER_MOVE_WORDS = 50;
 const MAX_CANDIDATES = 5;
 const MAX_REPLIES = 3;
 const LINE_PLIES = 5;
+/** After a Blunder in a game the Coach reads the lines alone, so it gets more of them. */
+const LIVE_PLIES = 8;
 const RECENT_PLIES = 16;
 const MAX_QUESTION = 400;
 const MAX_SUMMARY = 1500;
@@ -205,12 +208,13 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
   // The move's own candidate line can differ from the line after the move: the move's facts come from the latter.
   const best = keepBack ? undefined : ask.candidates[0];
   const line = ask.replies?.[0]?.pv ?? [];
+  const plies = ask.job === 'live-coaching' ? LIVE_PLIES : LINE_PLIES;
   const candidates = keepBack
     ? []
     : briefCandidates(ask.fen, ask.candidates, MAX_CANDIDATES, (c, i) =>
         c.uci === ask.move?.uci ? {} : explained(ask.fen, c.uci, c.pv.slice(1), c.score, {},
           i === 0 && ask.move ? { other: { uci: ask.move.uci, line }, recommended: true } : {}),
-      );
+        best, plies);
   // The moves the Player's question names: marked among the candidates, or added after them,
   // graded against the Engine's best move as the candidates are.
   // Kept back in a Lesson, they are the only candidates: the Player found them without help.
@@ -241,7 +245,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     ...(temptingOthers.length ? { tempting: temptingOthers } : {}),
     maxWords: keepBack && !ask.question?.trim() ? OTHER_MOVE_WORDS : MAX_WORDS[ask.job],
   };
-  const showChances = !ask.hideWinningChances && ask.job !== 'lesson-turn' && ask.job !== 'review-overview';
+  const showChances = !ask.hideWinningChances && (ask.job === 'why' || ask.job === 'review-moment');
   let after: PositionScore | undefined;
   let forMover = ask.move?.playedScore;
   if (ask.move) {
@@ -271,7 +275,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
       if (ask.replies?.length) {
         brief.replies = briefCandidates(played.fenAfter, ask.replies, keepBack ? 1 : MAX_REPLIES, (r) =>
           explained(played.fenAfter, r.uci, r.pv.slice(1), undefined, { nextMove: keepBack }, { previous: { fen: ask.fen, uci: played.uci } }),
-        );
+          undefined, plies);
         // A Review can contrast the two pieces moving away from danger.
         // Each fact stays attached to the line that proves it and trims with it.
         if (ask.job === 'review-moment' && !keepBack) {
@@ -345,13 +349,14 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
 }
 
 /**
- * The moves a Coach call keeps back, for the guard and never for the brief: after a move that isn't the
- * Lesson's, the Engine's sound ones and the Lesson's own. Empty for every other job.
+ * The moves the Coach's words may not give away, for the guard: after a move that isn't the Lesson's,
+ * the Engine's sound ones and the Lesson's own, which the brief doesn't have either. After a Blunder
+ * in a game, the sound ones. Empty for every other job.
  */
 export function keptBack(ask: CoachAsk): string[] {
-  if (!ask.move || ask.job !== 'lesson-turn' || ask.lesson?.isLessonMove !== false) return [];
+  if (!ask.move || (ask.job !== 'live-coaching' && (ask.job !== 'lesson-turn' || ask.lesson?.isLessonMove !== false))) return [];
   const sound = briefCandidates(ask.fen, ask.candidates, MAX_CANDIDATES, () => ({})).filter((c) => c.grade === 'Best' || c.grade === 'Good').map((c) => c.uci);
-  return [...new Set([...sound, ...(ask.lesson.answer ? [ask.lesson.answer] : [])])].filter((uci) => uci !== ask.move?.uci);
+  return [...new Set([...sound, ...(ask.lesson?.answer ? [ask.lesson.answer] : [])])].filter((uci) => uci !== ask.move?.uci);
 }
 
 /** Ends the brief's lines before the Player's move `next`, the answer to the Lesson's next decision. */
@@ -483,12 +488,13 @@ export function briefCandidates(
   max: number,
   explain: (c: Candidate, index: number) => Facts,
   best: Candidate | undefined = candidates[0],
+  plies = LINE_PLIES,
 ): BriefCandidate[] {
   const out: BriefCandidate[] = [];
   for (const [i, c] of candidates.slice(0, max).entries()) {
     const played = playUci(fen, c.uci);
     if (!played || !best) continue;
-    const line = linesSan(played.fenAfter, c.pv.slice(1, LINE_PLIES));
+    const line = linesSan(played.fenAfter, c.pv.slice(1, plies));
     out.push({
       san: played.san,
       uci: played.uci,

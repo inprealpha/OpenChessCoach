@@ -623,6 +623,8 @@ export interface RequestMap {
   'opponent.info': { req: Record<string, never>; res: { human: boolean; rating: number | null; asksReply: boolean; level: LevelRecord } };
   /** A rated opponent's move after these moves (UCI, from the usual start unless told otherwise), or null when the desktop can't give one yet. */
   'opponent.move': { req: { startFen?: string; moves: string[]; rating: number }; res: { move: string | null } };
+  /** The Player's move in an Engine Game, last of the game's moves so far. The desktop reads it for their level, so the next opponent is known when the game ends. */
+  'opponent.heard': { req: { moves: string[] }; res: Record<string, never> };
 
   'settings.get': { req: Record<string, never>; res: Settings };
   'tempting.retry': { req: Record<string, never>; res: TemptingMovesStatus };

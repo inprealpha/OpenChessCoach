@@ -175,7 +175,7 @@
   // decision still gets the whole row, with no steps.
   const switchByTurn = $derived(narrow.on && !finished && !away && !awaitingChoice);
   const coachIntro = $derived.by(() => {
-    if (!game || away || (narrow.on && line.moves.length)) return undefined;
+    if (!game || away || awaitingChoice || (narrow.on && line.moves.length)) return undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
     return 'The game stops only at a Blunder, and you can take it back. Smaller mistakes wait until the end. Press Hint for a nudge.';
   });
@@ -485,6 +485,9 @@
   /** Every move the Player makes gets its Move Grade. */
   async function grade(ply: number, m: PlayedMove, onFine: () => void): Promise<GradedMove> {
     const playing = game;
+    if (api.state === 'online' && line.startFen === INITIAL_FEN && playing && isRatedOpponent(playing.strength)) {
+      void api.request('opponent.heard', { moves: [...line.moves.slice(0, ply - 1).map((l) => l.uci), m.uci] }).catch(() => undefined);
+    }
     // With the moves before it, so a move that repeats a position a third time is graded as a draw.
     const g = await gradeInPlay(ply, m.fenBefore, m.uci, m.fenAfter, { startFen: line.startFen, moves: line.moves.slice(0, ply - 1) }, onFine);
     if (game && game === playing && !game.result) {
@@ -1291,6 +1294,8 @@
   /* No row and no gap of its own while it has nothing to say. */
   .said:empty { position: absolute; }
   .said > :global(.coach) { padding: 0; border: 0; background: none; }
+  /* Nothing said at a stop yet: no empty strip above the buttons. */
+  .engine-game .side.panel > :global(.coach:has(> .log-wrap.blank:only-child)) { padding: 0; border: 0; }
   .engine-game .side .said > :global(.coach:not(.reading) .log) { max-height: none; }
   .engine-game .side .said > :global(.coach:not(.reading) .entry) { line-height: 1.45; }
   .said > :global(.coach .log > :is(.earlier, .from-player)) { display: none; }

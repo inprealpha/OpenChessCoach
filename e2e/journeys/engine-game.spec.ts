@@ -130,13 +130,14 @@ test('play to resignation, resume after a reload, save and review the game', { t
 
   // One press: the Review starts by itself.
   await paired.getByRole('link', { name: 'Review this game' }).click();
-  await expect(paired.getByRole('button', { name: /^(Move )?1\. e4, (Best|Good|Inaccuracy|Mistake|Blunder)/ })).toBeVisible({ timeout: 90_000 });
-  const reviews = await app.rows<{ game_id: number }>('reviews');
-  expect(reviews.map((r) => r.game_id)).toContain(saved?.id);
+  await expect.poll(async () => (await app.rows<{ game_id: number }>('reviews')).map((r) => r.game_id), { timeout: 90_000 }).toContain(saved?.id);
+  // The finished game shows its grades too, so this comes after.
+  await expect(paired).toHaveURL(/#\/review\//);
+  await expect(paired.getByRole('button', { name: /^(Move )?1\. e4, (Best|Good|Inaccuracy|Mistake|Blunder)/ })).toBeVisible();
 });
 
-test('the desktop looks at each move while the game is played, so the Review has little left to grade', async ({ paired, app }) => {
-  const sent: { type: string; uci?: string; ahead?: boolean }[] = [];
+test('the desktop looks at each move while the game is played, so the Review and the next opponent have little to wait for', async ({ paired, app }) => {
+  const sent: { type: string; uci?: string; ahead?: boolean; moves?: string[] }[] = [];
   paired.on('websocket', (ws) => ws.on('framesent', (f) => sent.push(JSON.parse(String(f.payload)))));
   await paired.reload();
   await startGame(paired, app.url);
@@ -147,6 +148,7 @@ test('the desktop looks at each move while the game is played, so the Review has
   // On a slow machine the first move is graded for the Player there, as the browser's Engine still
   // loads. It has answered by the second, which nobody waits for.
   expect(looks()[1]!.ahead).toBe(true);
+  expect(sent.filter((m) => m.type === 'opponent.heard').map((m) => m.moves)).toEqual([['e2e4'], ['e2e4', 'd7d5', 'e4d5']]);
 });
 
 test('Resign asks first: Keep playing (or Escape) carries on, Yes, resign ends the game', async ({ paired, app }) => {
@@ -1055,6 +1057,8 @@ test.describe('Live Coaching', () => {
       for (const name of ['Show me', 'Carry on', 'Take the move back']) await expect(paired.getByRole('button', { name })).toBeEnabled();
       await expect(threat).toHaveCount(0);
       await expect(paired.getByText(/loses a bishop|Nxa6|exd5/)).toHaveCount(0);
+      // Nor does the panel send them to a Hint button that isn't there now.
+      await expect(paired.getByText('Press Hint for a nudge')).toHaveCount(0);
     }
     const asked = await board.getAttribute('data-fen');
     await play(paired, 'b8a6', BOARD);

@@ -156,6 +156,9 @@ test.describe('with a game where the Player was winning', () => {
     await page.goto(`${app.url}/#/second-chances`);
     const at = 'r1b2rk1/pp3ppp/5q2/2bpN3/3n4/3B4/PPP2PPP/R1BQR1K1 w - -';
     await expect.poll(async () => (await app.rows<{ position: string }>('second_chances')).map((r) => r.position), { timeout: 30_000 }).toContain(at);
+    // Second chances reads the address when it opens, so leave it first.
+    await page.goto(`${app.url}/#/lessons`);
+    await expect(page.getByRole('heading', { name: 'Lessons', level: 1 })).toBeVisible();
     await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(at)}`);
     await tryMove(page, 'c1e3', 'f6e5');
     await expect(page.getByText('Be3 works.')).toBeVisible();

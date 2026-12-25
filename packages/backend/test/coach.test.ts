@@ -621,6 +621,23 @@ describe('the Coach port', () => {
     expect(sent?.env?.PATH).toBe(process.env.PATH);
   });
 
+  it('pays for nothing beside the answer: no session title, and nothing stored for an hour', async () => {
+    const sent: (Options | undefined)[] = [];
+    const fakeQuery = (({ options }: { options?: Options }) => {
+      sent.push(options);
+      return (async function* () {})();
+    }) as unknown as typeof query;
+    const coach = new RealCoach({ query: fakeQuery });
+    const brief: Brief = { job: 'why', level: 'casual', sideToMove: 'white', fen: START, recentMoves: '', candidates: [], maxWords: 120 };
+    await coach.ask({ job: 'why', model: 'haiku', brief }, () => {});
+    await coach.proofread({ model: 'haiku', prompt: '' }).catch(() => {});
+    expect(sent).toHaveLength(2);
+    for (const options of sent) {
+      expect(options?.title).toBeTruthy();
+      expect(options?.env?.FORCE_PROMPT_CACHING_5M).toBe('1');
+    }
+  });
+
   it('refuses an illegal position or move before calling the Coach', async () => {
     const app = await instance();
     const c = await client(app);

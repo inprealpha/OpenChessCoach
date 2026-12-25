@@ -36,6 +36,8 @@ const MOVES_WEIGHT = 0.6;
 const MOVES_GAMES = 2;
 /** The opponent changes once the level is this far from it, so it doesn't go back and forth. */
 const CHANGE_AFTER = 125;
+/** Nobody would change more than this after one game, and the games stay about as even. */
+const CHANGE_BY = 200;
 
 const LEVELS = Array.from({ length: 91 }, (_, i) => 300 + 20 * i);
 
@@ -61,11 +63,12 @@ export function readLevel({ start, linked, games }: LevelRecord): number {
   return Math.round(chances.reduce((sum, c, i) => sum + c * LEVELS[i]!, 0) / chances.reduce((sum, c) => sum + c, 0));
 }
 
-/** The opponent to offer: the last one again, or another once the Player's level is well away from it. */
+/** The opponent to offer: the last one again, or one up to 200 away once the Player's level is well away from it. */
 export function offeredOpponent(record: LevelRecord): NextOpponent {
   const last = record.games.at(-1)?.strength;
   if (last === undefined) return { strength: nearestOpponent(record.start) };
   const level = readLevel(record);
-  const strength = Math.abs(level - last) > CHANGE_AFTER ? nearestOpponent(level) : last;
+  const near = Math.max(last - CHANGE_BY, Math.min(last + CHANGE_BY, level));
+  const strength = Math.abs(level - last) > CHANGE_AFTER ? nearestOpponent(near) : last;
   return strength === last ? { strength } : { strength, from: last };
 }

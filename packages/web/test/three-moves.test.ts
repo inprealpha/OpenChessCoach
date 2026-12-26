@@ -6,7 +6,7 @@ import { negateScore, winningChances } from '@chess-coach/shared/grader';
 import { losesSomething } from '@chess-coach/shared/second-chance';
 import { NewPositions, type NewPosition } from '../../backend/src/new-positions.ts';
 import { behind } from '@chess-coach/shared/material-down';
-import { losesLater, staysBehind } from '../../../data-prep/behind-later.ts';
+import { costsMoreThanAPawn, losesLater, staysBehind } from '../../../data-prep/behind-later.ts';
 import { markedForNothing, whatItLoses } from '../src/lib/wrong-try.ts';
 
 const all = (file.positions as unknown as NewPosition[]).filter((p) => p.three);
@@ -18,6 +18,11 @@ it('calls no move safe beside a line that shows something taken for good', () =>
   for (const { move, replies } of moves.filter((m) => !losesSomething(m))) {
     expect(staysBehind(move.side, move.fenBefore, move.fenAfter, replies, 5), `${move.fenBefore} ${move.san}`).toBe(false);
   }
+});
+
+it('calls no move safe that costs more than a pawn: whoever marks it is right', () => {
+  const costly = moves.filter((m) => !losesSomething(m) && costsMoreThanAPawn(m.move.side, m.move.fenBefore, m.move.fenAfter, m.replies));
+  expect(costly.map((m) => `${m.move.fenBefore} ${m.move.san}`)).toEqual([]);
 });
 
 it('calls no move safe that loses a piece later in its line, or that the Engine likes much less once it is played', () => {

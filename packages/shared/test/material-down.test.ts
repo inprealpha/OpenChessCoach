@@ -32,6 +32,11 @@ it('says nothing of a trade, of what the best move loses too, of a forced mate, 
   expect(soundButLoses(nh5, [])).toBeUndefined();
 });
 
+it('never says that a queen was lost where a pawn became one', () => {
+  const ke2 = good('8/8/8/8/1k6/5K2/p7/8 w - - 0 52', 'f3e2', -900, 'f3f4 b4c5 f4f5 a2a1q', -900);
+  expect(soundButLoses(ke2, 'a2a1q e2e3 a1e5 e3f3'.split(' '))).toBeUndefined();
+});
+
 it('is no choice between good moves where one of them gives a piece away', () => {
   expect(soundMoves(nh5, 'white')?.map((m) => m.san)).toEqual(['Rxg6', 'Nh5']);
   expect(soundMoves(nh5, 'white', nh5Line)).toBeUndefined();

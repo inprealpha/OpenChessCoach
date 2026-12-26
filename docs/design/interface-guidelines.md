@@ -157,6 +157,9 @@ Puzzle's move or what it wins. A Hint comes before the solution.
 Colours and sizes come from the tokens in `packages/web/src/app.css`. New work adds a token there, with its
 dark value, instead of a literal colour. Inter is for text and IBM Plex Mono (`--mono`) for small labels.
 
+Type has one scale of sizes and weights, and corners have three roundings (`packages/web/test/type-scale.test.ts`).
+A screen without a board is a `.page`: its name over a thick rule, its sections under thin ones.
+
 ## Checking a screen against these guidelines
 
 A PR that changes what a Player sees checks these at 1280 by 800, 390 by 844 and 390 by 664:

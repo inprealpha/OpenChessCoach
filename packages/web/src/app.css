@@ -29,6 +29,17 @@
   --primary-text: #fffefa;
   --danger: #a12020;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Every size, weight and spacing of type, and every rounded corner (test/type-scale.test.ts).
+     Only the Review's phone layout has sizes of its own, which grow with the room it has. */
+  --type-11: 0.6875rem; --type-12: 0.75rem; --type-13: 0.8125rem; --type-14: 0.875rem; --type-15: 0.9375rem;
+  --type-16: 1rem; --type-18: 1.125rem; --type-20: 1.25rem; --type-23: 1.4375rem;
+  /* A page's name, and beside a board the question to answer or the verdict on it. */
+  --type-title: clamp(1.5625rem, 6.6vw, 2rem);
+  --type-lead: clamp(1.2rem, 5.6vw, 1.7rem);
+  --weight-text: 450; --weight-medium: 530; --weight-strong: 620; --weight-bold: 700; --weight-heavy: 755;
+  --space-text: -0.015em; --space-tight: -0.025em; --space-tighter: -0.04em; --space-tightest: -0.05em; --space-wide: 0.04em;
+  /* What is pressed, what is typed in or opens, and what marks a word. */
+  --round: 13px; --round-field: 8px; --round-chip: 6px;
   /* The board's largest size; it grows on a big screen with the height to show it whole. */
   --board-max: 560px;
   --screen-max: 1100px;
@@ -56,7 +67,8 @@
   --coord-size: 11px;
   font-family: Inter, -apple-system, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.015em;
+  font-weight: var(--weight-text);
+  letter-spacing: var(--space-text);
   -webkit-font-smoothing: antialiased;
   color: var(--text);
   background: var(--bg);
@@ -99,10 +111,10 @@ button, input, select, textarea { font: inherit; letter-spacing: inherit; }
 button, a.button {
   background: var(--primary);
   color: var(--primary-text);
-  font-weight: 605;
-  letter-spacing: -0.021em;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--space-tight);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--round);
   padding: 0.5rem 0.9rem;
   cursor: pointer;
 }
@@ -113,12 +125,12 @@ input, select, textarea {
   background: var(--panel);
   color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--round-field);
   padding: 0.45rem 0.6rem;
 }
 a { color: var(--accent); }
-h1, h2, h3 { letter-spacing: -0.04em; line-height: 1.18; }
-h1 { font-size: 1.55rem; margin: 0.5rem 0 1rem; }
+h1, h2, h3 { letter-spacing: var(--space-tighter); line-height: 1.18; }
+h1 { font-size: var(--type-title); margin: 0; }
 /* A screen opens with the focus on its name (lib/screen-focus.ts), which nobody can press. */
 h1:focus { outline: none; }
 .muted { color: var(--muted); }
@@ -133,18 +145,35 @@ h1:focus { outline: none; }
 @media (max-width: 820px) { .board-layout { grid-template-columns: 1fr; } }
 .side { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 
+/* A page is a screen without a board: its name over a thick rule, and sections under thin ones. */
+.page { max-width: 72rem; padding: clamp(16px, 4vw, 32px); }
+.page.narrow { max-width: 45rem; }
+@media (max-width: 360px) { .page { padding-inline: 12px; } }
+.page > header { padding-bottom: 12px; border-bottom: 2px solid var(--text); }
+.page h1 { font-weight: var(--weight-heavy); letter-spacing: var(--space-tightest); }
+.page :is(h2, legend, .as-heading) {
+  margin: 0; padding: 0 0 10px; border-bottom: 1px solid var(--text);
+  font-size: var(--type-20); line-height: 1.2; font-weight: var(--weight-bold); letter-spacing: var(--space-tighter);
+}
+/* A legend that lays out as a heading does. */
+.page legend { float: left; width: 100%; }
+.page legend + * { clear: both; }
+.page h2:focus { outline: none; }
+.page :is(button, a.button) { min-height: var(--tap); font-size: var(--type-15); }
+@media (max-width: 360px) { .page :is(h2, legend, .as-heading) { font-size: var(--type-18); } }
+
 /* The board frame, on every screen with a board (Board, Engine Game, Lesson, Puzzle, Review):
    a header line, the board with its bar and legend, and the panel, with the Coach's Ask box docked
    at the panel's foot. The board never scrolls away while the Player reads, asks or chooses. */
 .board-screen { padding-block: 0.5rem; container: board-frame / inline-size; }
 .frame-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.8rem; margin: 0 0 0.5rem; min-width: 0; }
-.frame-head h1 { font-size: 1.15rem; margin: 0; }
-.head-line { margin: 0; color: var(--muted); font-size: 0.9rem; min-width: 0; }
+.frame-head h1 { font-size: var(--type-18); margin: 0; }
+.head-line { margin: 0; color: var(--muted); font-size: var(--type-14); min-width: 0; }
 .board-col { min-width: 0; }
 /* The board's tools (Flip board, Show threat, Hint, the game's menu) sit at the end of the header
    line, out of the way of the board's squares; nothing stands between the board and the panel. */
 .frame-tools { margin-left: auto; display: flex; align-items: center; gap: 0.3rem; flex: 0 0 auto; }
-.frame-tools > button, .frame-tools > .menu-button > button { padding: 0.3rem 0.7rem; font-size: 0.9rem; }
+.frame-tools > button, .frame-tools > .menu-button > button { border-radius: var(--round-field); padding: 0.3rem 0.7rem; font-size: var(--type-14); }
 /* A menu in the header line (the Engine Game's ⋯ Game) opens downwards, over the board. */
 .frame-tools .menu-button .menu { top: calc(100% + 0.3rem); bottom: auto; }
 /* The thumb bar: the step buttons either side of the Ask box at the panel's foot, where a thumb
@@ -153,10 +182,10 @@ h1:focus { outline: none; }
 .thumb-row > form { flex: 1 1 auto; min-width: 0; }
 .thumb-row > button.step {
   flex: 0 0 auto; min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.5rem;
-  background: var(--inset); border: 0; color: var(--text); border-radius: 13px;
+  background: var(--inset); border: 0; color: var(--text); border-radius: var(--round);
 }
 .thumb-row > button.step:hover { background: color-mix(in srgb, var(--text) 8%, var(--inset)); }
-.thumb-row form > :is(button, input) { border-radius: 13px; min-height: 2.75rem; }
+.thumb-row form > :is(button, input) { border-radius: var(--round); min-height: 2.75rem; }
 .thumb-row form > input { background: var(--panel); }
 /* Steps alone: wide targets, the way back on the left and the way on on the right. */
 .thumb-row:not(:has(> form)) > button.step { flex: 1 1 0; }
@@ -164,10 +193,10 @@ h1:focus { outline: none; }
 .variation-bar {
   display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem var(--panel-pad, 0.75rem);
   background: color-mix(in srgb, var(--accent) 9%, var(--panel)); border-bottom: var(--hair) solid var(--line);
-  font-size: 0.85rem;
+  font-size: var(--type-14);
 }
 .variation-bar > span { flex: 1 1 auto; min-width: 0; color: var(--muted); }
-.variation-bar > .back { flex: 0 0 auto; padding: 0.3rem 0.8rem; font-size: 0.9rem; }
+.variation-bar > .back { flex: 0 0 auto; padding: 0.3rem 0.8rem; font-size: var(--type-14); }
 /* The panel's content scrolls inside it; the Coach sits at its foot. */
 .panel-body { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; position: relative; }
 .panel-body[hidden] { display: none; }
@@ -223,10 +252,10 @@ h1:focus { outline: none; }
 }
 @media (max-width: 820px) {
   /* Smaller, crisper type on a phone's board screens: the board is the screen, the words serve it. */
-  .board-screen { font-size: 0.875rem; padding-top: 0; }
+  .board-screen { font-size: var(--type-14); padding-top: 0; }
   /* A box to type in keeps 16 px: below that, iOS zooms the page in when it takes the focus. */
-  .screen :is(input, textarea, select) { font-size: 16px; max-width: 100%; }
-  .board-screen h1 { font-size: 1.05rem; }
+  .screen :is(input, textarea, select) { font-size: var(--type-16); max-width: 100%; }
+  .board-screen h1 { font-size: var(--type-16); }
   /* The board edge to edge, as wide as the screen: the biggest squares to tap. */
   .board-screen .board-col { margin-inline: -0.75rem; padding: 0; border-bottom: var(--hair) solid var(--line); }
   .board-screen .board-col .board { border-radius: 0; box-shadow: none; }
@@ -238,8 +267,8 @@ h1:focus { outline: none; }
   .board-screen .frame-head > .head-line { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .board-screen .side > .coach { margin-inline: -0.75rem; box-shadow: 0 -6px 16px rgb(0 0 0 / 12%); }
   .frame-tools { gap: 0.25rem; }
-  .frame-tools > button, .frame-tools > .menu-button > button { min-width: var(--tap); min-height: var(--tap); padding-inline: 0.55rem; font-size: 0.85rem; }
-  .frame-tools button:is(.flip, .threat-button) { border: 0; border-radius: 10px; padding-inline: 0.4rem; }
+  .frame-tools > button, .frame-tools > .menu-button > button { min-width: var(--tap); min-height: var(--tap); padding-inline: 0.55rem; font-size: var(--type-14); }
+  .frame-tools button:is(.flip, .threat-button) { border: 0; border-radius: var(--round-field); padding-inline: 0.4rem; }
   .frame-tools button:is(.flip, .threat-button):not([aria-pressed='true']) { background: none; }
   .frame-tools .threat-button:not([aria-pressed='true']) { color: var(--text); }
   .frame-tools .threat-button .words-long { display: none; }
@@ -271,8 +300,8 @@ h1:focus { outline: none; }
     align-items: center; height: var(--app-head); margin: 0 -0.75rem; padding: 0 0 0 6px; box-shadow: inset 0 calc(-1 * var(--hair)) var(--line);
   }
   /* The padding keeps the tail of a "g" clear of the clipping; the margin takes its room back. */
-  .mast h1 { max-width: 100%; padding-block: 0.15em; margin-block: -0.15em; font-size: 16.5px; line-height: 1.1; font-weight: 755; letter-spacing: -.035em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mast .head-line { max-width: 100%; margin: 0; font-size: 12px; line-height: 1.3; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mast h1 { max-width: 100%; padding-block: 0.15em; margin-block: -0.15em; font-size: var(--type-16); line-height: 1.1; font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mast .head-line { max-width: 100%; margin: 0; font-size: var(--type-12); line-height: 1.3; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .board-screen:has(> .board-layout) > .board-layout {
     flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
     align-items: stretch; gap: 0; container-type: size;
@@ -286,7 +315,7 @@ h1:focus { outline: none; }
   .board-screen .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; mask-image: linear-gradient(black calc(100% - 10px), transparent); }
   .board-screen .side > .coach { flex: 0 0 auto; }
   /* The question about clearing the board needs the room, and comes before any other. */
-  .board-free .side.panel:has(.confirm) > .coach { display: none; }
+  .board-free .side.panel:has(.confirm, .setup) > .coach { display: none; }
   html:has(.board-screen > .board-layout) { overscroll-behavior: none; }
   .board-screen .board-layout > .side.panel {
     --panel-pad: 0.75rem;
@@ -303,7 +332,7 @@ h1:focus { outline: none; }
   .thumb-row button:active:not(:disabled) { filter: brightness(0.9); }
   .thumb-row input { width: 0; }
   .thumb-row form > input::placeholder { color: var(--muted); opacity: 1; }
-  .thumb-row form > button { font-weight: 600; }
+  .thumb-row form > button { font-weight: var(--weight-strong); }
 }
 /* Turn the phone sideways: keep both halves in view, rather than stacking
    the controls a full screen below the position. */
@@ -330,8 +359,8 @@ html.page-scrolls .board-screen .action-bar { position: sticky; bottom: 0; z-ind
 .action-bar :is(button, a.button) {
   /* Large text wraps the bar onto a second row before one button's words reach into the next. */
   flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  min-width: min-content; min-height: 44px; padding: 0 10px; border: 0; border-radius: 13px;
-  background: var(--inset); color: var(--text); font-size: 15px; font-weight: 660; letter-spacing: -.025em; white-space: nowrap;
+  min-width: min-content; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--round);
+  background: var(--inset); color: var(--text); font-size: var(--type-15); font-weight: var(--weight-strong); letter-spacing: var(--space-tight); white-space: nowrap;
 }
 .action-bar :is(button, a.button).primary { flex-grow: 1.6; background: var(--primary); color: var(--primary-text); }
 .action-bar button.step { flex: 0 0 52px; padding: 0; }
@@ -341,7 +370,7 @@ html.page-scrolls .board-screen .action-bar { position: sticky; bottom: 0; z-ind
   .action-bar .step.edge { display: none; }
 }
 @media (hover: hover) { .action-bar :is(button, a.button):not(.primary, :disabled):hover { background: color-mix(in srgb, var(--text) 8%, var(--inset)); } }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem 1rem; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--round-field); padding: 0.75rem 1rem; }
 /* The card's padding is its spacing: its first and last children add no margin of their own. */
 .card > :first-child { margin-top: 0; }
 .card > :last-child { margin-bottom: 0; }
@@ -382,12 +411,12 @@ html.page-scrolls .board-screen .action-bar { position: sticky; bottom: 0; z-ind
   }
   .frame-head:not(.mast) .review-return { grid-area: 1 / 1 / span 2 / 2; justify-self: start; }
   .board-screen .frame-head:not(.mast):has(.review-return) > h1 {
-    grid-area: 1 / 2; align-self: end; text-align: center; font-size: 16px;
+    grid-area: 1 / 2; align-self: end; text-align: center; font-size: var(--type-16);
     max-width: calc(var(--usable-width) - 182px); line-height: 1.1;
   }
   .board-screen .frame-head:not(.mast):has(.review-return) > .head-line {
     grid-area: 2 / 1 / 3 / -1; justify-self: center; align-self: start;
-    max-width: calc(var(--usable-width) - 195px); font-size: 12px; line-height: 1.35;
+    max-width: calc(var(--usable-width) - 195px); font-size: var(--type-12); line-height: 1.35;
   }
   .board-screen .frame-head:not(.mast):has(.review-return) .frame-tools { grid-area: 1 / 3 / span 2; justify-self: end; margin: 0; }
 }

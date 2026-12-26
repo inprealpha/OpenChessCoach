@@ -103,6 +103,6 @@
   .action-bar + :global(.coach button[type=submit]) { background: var(--inset); color: var(--text); }
   .open > :global(.coach) { flex: 1 1 auto; min-height: 0; }
   header { flex: none; display: flex; align-items: center; justify-content: space-between; padding-left: 0.75rem; }
-  h2 { margin: 0; font-size: 1.05rem; font-weight: 720; }
+  h2 { margin: 0; font-size: var(--type-16); font-weight: var(--weight-heavy); }
   header button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; color: var(--text); }
 </style>

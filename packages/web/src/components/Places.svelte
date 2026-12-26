@@ -23,8 +23,8 @@
 
 <style>
   nav { display: flex; align-self: stretch; gap: clamp(.8rem, 2.2vw, 2rem); margin-left: clamp(1rem, 4vw, 4rem); white-space: nowrap; }
-  a { display: flex; align-items: center; color: var(--text); font-size: 15px; font-weight: 530; letter-spacing: normal; text-decoration: none; }
+  a { display: flex; align-items: center; color: var(--text); font-size: var(--type-15); font-weight: var(--weight-medium); letter-spacing: normal; text-decoration: none; }
   a:hover { box-shadow: inset 0 -3px var(--line); text-decoration: none; }
-  a[aria-current] { font-weight: 700; box-shadow: inset 0 -3px var(--text); }
+  a[aria-current] { font-weight: var(--weight-bold); box-shadow: inset 0 -3px var(--text); }
   @media (max-width: 820px) { nav { display: none; } }
 </style>

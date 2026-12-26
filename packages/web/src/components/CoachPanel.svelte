@@ -294,7 +294,7 @@
     position: relative;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--round-field);
     padding: 0.75rem;
     display: flex;
     flex-direction: column;
@@ -303,20 +303,20 @@
   /* Keep the recovery action and any earlier messages legible during an outage. */
   .unavailable .thumb-row > form { opacity: 0.6; filter: grayscale(1); }
   header { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-  header button { font-size: 0.875rem; padding: 0.3rem 0.6rem; }
-  .off { color: var(--muted); font-size: 0.875rem; text-align: center; }
-  .off a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: 600; }
-  h2 { margin: 0; font-size: 1rem; }
-  .status { font-size: 0.8rem; color: var(--muted); margin-left: auto; }
-  .reason { margin: 0; font-size: 0.85rem; }
-  .empty { margin: 0; font-size: 0.9rem; color: var(--muted); }
+  header button { font-size: var(--type-14); padding: 0.3rem 0.6rem; }
+  .off { color: var(--muted); font-size: var(--type-14); text-align: center; }
+  .off a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: var(--weight-strong); }
+  h2 { margin: 0; font-size: var(--type-16); }
+  .status { font-size: var(--type-13); color: var(--muted); margin-left: auto; }
+  .reason { margin: 0; font-size: var(--type-14); }
+  .empty { margin: 0; font-size: var(--type-14); color: var(--muted); }
   .log-wrap { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .log { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; }
   /* Keep the live region ready for the first answer without adding a gap above Ask. */
   .log-wrap.blank { position: absolute; }
-  .earlier { display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9rem; }
+  .earlier { display: flex; flex-direction: column; gap: 0.5rem; font-size: var(--type-14); }
   .earlier[open] { padding-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
-  .earlier summary { cursor: pointer; color: var(--muted); font-size: 0.8rem; }
+  .earlier summary { cursor: pointer; color: var(--muted); font-size: var(--type-13); }
   .earlier > :global(p) { margin-top: 0.4rem; }
   .short { display: none; }
   /* The question and Ask stay together. When four step buttons leave too little
@@ -336,7 +336,7 @@
   /* Docked at the foot of the screen on a phone: the log keeps to a few lines above the Ask box,
      and the box and its button share one row. */
   @media (max-width: 820px) {
-    .coach { gap: 0.3rem; padding: 0.3rem 0.5rem; border-radius: 10px 10px 0 0; }
+    .coach { gap: 0.3rem; padding: 0.3rem 0.5rem; border-radius: var(--round-field) var(--round-field) 0 0; }
     /* Whole lines, so none is cut through. */
     .log { max-height: 2.9em; }
     /* A folded conversation takes one tap row, leaving room for the control above it. */
@@ -346,7 +346,7 @@
     :global(.side.panel) > .coach.reading { flex: 1 1 auto; min-height: 0; }
     .reading header { align-items: center; height: var(--tap); flex: none; }
     .reading .log-wrap, .reading .log { flex: 1 1 auto; max-height: none; }
-    .done { margin-left: auto; color: var(--accent); background: none; font-weight: 600; }
+    .done { margin-left: auto; color: var(--accent); background: none; font-weight: var(--weight-strong); }
     .thumb-row input { min-height: var(--tap); }
     /* A few lines hold one message: the one before it would only show its last words, cut at the top. */
     .log.docked > .entry:has(~ .entry) { display: none; }
@@ -360,13 +360,13 @@
       background: none; border: 0; display: flex; align-items: flex-end; justify-content: flex-end; cursor: pointer;
     }
     .read-all span {
-      padding: 0 0.2rem 0 2.5rem; font-size: 0.85rem; line-height: 1.45; color: var(--muted); text-decoration: underline;
+      padding: 0 0.2rem 0 2.5rem; font-size: var(--type-14); line-height: 1.45; color: var(--muted); text-decoration: underline;
       background: linear-gradient(to right, transparent, var(--bg) 2rem);
     }
     /* Its name and "Coach ready" cost a phone a line: said only while it works or can't. */
     header.idle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    h2 { font-size: 0.85rem; }
-    .status { font-size: 0.75rem; }
+    h2 { font-size: var(--type-14); }
+    .status { font-size: var(--type-12); }
     .thumb-row > form { flex-wrap: nowrap; }
     .thumb-row > form > input { flex-basis: 0; }
     .long { display: none; }
@@ -380,19 +380,19 @@
   .coach.fill .log > :first-child { margin-top: auto; }
   .entry { margin: 0; line-height: 1.45; }
   .entry.from-player { color: var(--muted); }
-  .who { font-weight: 600; margin-right: 0.3rem; }
+  .who { font-weight: var(--weight-strong); margin-right: 0.3rem; }
   .error { color: var(--danger); }
-  .note { margin: 0; font-size: 0.8rem; color: var(--muted); font-style: italic; }
+  .note { margin: 0; font-size: var(--type-13); color: var(--muted); font-style: italic; }
   .checked { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.6rem; }
   .checked button {
     min-height: var(--tap); padding: 0; background: none; border: 0; color: var(--accent); font: inherit; font-style: normal;
     text-align: left; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer;
   }
   .checked span { font-style: normal; }
-  .wish { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; font-size: 0.875rem; }
+  .wish { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; font-size: var(--type-14); }
   div.wish > p { margin: 0; flex: 1 0 100%; overflow-wrap: anywhere; }
   .wish button { min-height: var(--tap); }
-  .wish a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: 600; font-style: normal; }
+  .wish a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: var(--weight-strong); font-style: normal; }
   .cursor { display: inline-block; width: 0.35em; height: 1em; margin-left: 1px; vertical-align: -0.15em; background: currentColor; animation: blink 1s steps(2) infinite; }
   @keyframes blink { to { opacity: 0; } }
   /* The button wraps under the box where both don't fit on one line, so the question has room. */
@@ -400,5 +400,5 @@
   input { flex: 1 1 15rem; min-width: 0; }
   input::placeholder { color: var(--muted); opacity: 1; }
   input:placeholder-shown { text-overflow: ellipsis; }
-  .chars-left { margin: 0; font-size: 0.8rem; color: var(--muted); }
+  .chars-left { margin: 0; font-size: var(--type-13); color: var(--muted); }
 </style>

@@ -61,20 +61,19 @@
 
 <style>
   .card { min-width: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; overflow-wrap: anywhere; }
-  h2 { font-size: 1.25rem; line-height: 1.2; font-weight: 680; letter-spacing: -.036em; margin: 0; padding: 0 0 10px; border-bottom: 1px solid var(--text); }
-  h3 { margin: 0; font-size: 1rem; }
+  h3 { margin: 0; font-size: var(--type-16); }
   ul { margin: 6px 0 0; padding: 0; list-style: none; }
   li { border-bottom: 1px solid var(--line); }
   p { margin: 0 0 6px; }
-  .muted { font-size: .9rem; line-height: 1.4; }
+  .muted { font-size: var(--type-14); line-height: 1.4; }
   h2 + .muted { margin-top: 10px; }
-  button { min-height: var(--tap); background: none; border: 0; border-radius: 0; padding: 0; color: var(--text); font-size: 1rem; }
-  li button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; font-weight: 570; letter-spacing: -.015em; }
+  button { min-height: var(--tap); background: none; border: 0; border-radius: 0; padding: 0; color: var(--text); font-size: var(--type-16); }
+  li button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; font-weight: var(--weight-strong); letter-spacing: var(--space-text); }
   li button :global(svg) { flex: none; color: var(--muted); transition: transform .15s; }
   li button.shown :global(svg) { transform: rotate(90deg); }
   .answer { padding: 0 0 10px; }
-  .answer strong { font-size: 1.15rem; letter-spacing: -.025em; }
-  .answer a { display: inline-flex; align-items: center; min-height: var(--tap); font-size: .9rem; font-weight: 620; color: var(--accent); text-decoration: none; }
+  .answer strong { font-size: var(--type-18); letter-spacing: var(--space-tight); }
+  .answer a { display: inline-flex; align-items: center; min-height: var(--tap); font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }
   .answer a:hover { text-decoration: underline; }
   @media (prefers-reduced-motion: reduce) { li button :global(svg) { transition: none; } }
 </style>

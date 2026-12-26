@@ -225,7 +225,7 @@
   {/if}
 {/snippet}
 
-<section class="screen settings">
+<section class="screen page settings">
   <header><h1>Settings</h1></header>
   {#if api.state !== 'online'}
     <p class="card" role="status">
@@ -466,25 +466,16 @@
 
 <style>
   .settings {
-    max-width: 45rem; padding: clamp(16px, 4vw, 32px); display: grid;
-    grid-template-columns: minmax(0, 1fr); gap: 22px;
+    max-width: 45rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px;
   }
   .column { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
   .settings > :not(.column) { grid-column: 1 / -1; }
   .settings .card { min-width: 0; margin: 0; border: 0; padding: 0; background: none; border-radius: 0; }
-  header, legend, .option strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  header { border-bottom: 2px solid var(--text); padding-bottom: 17px; }
-  h1 { margin: 0; font-size: clamp(25px, 6.6vw, 32px); font-weight: 755; letter-spacing: -.049em; }
-  h2, legend {
-    font-size: 1.25rem; line-height: 1.2; font-weight: 680; letter-spacing: -.036em;
-    padding: 0 0 12px; margin: 0; border-bottom: 1px solid var(--text);
-  }
-  legend { float: left; width: 100%; }
-  legend + * { clear: both; }
+  legend, .option strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   legend + p { margin-top: 0; padding-block: 10px 2px; }
   p, .settings .outcome { margin: 10px 0 0; }
-  .small { font-size: .9rem; line-height: 1.32; }
-  .meta { font: 500 .6875rem/1.35 var(--mono); letter-spacing: .035em; color: var(--muted); text-transform: uppercase; flex: none; }
+  .small { font-size: var(--type-14); line-height: 1.32; }
+  .meta { font: 500 var(--type-11)/1.35 var(--mono); letter-spacing: var(--space-wide); color: var(--muted); text-transform: uppercase; flex: none; }
   .settings label:is(.check, .option) {
     display: flex; width: 100%; gap: 12px; align-items: center; cursor: pointer; min-height: var(--tap);
   }
@@ -492,37 +483,34 @@
   input { cursor: inherit; accent-color: var(--text); margin: 0; width: 20px; height: 20px; flex: none; }
   .settings label.check {
     align-items: start; padding: 15px 0 6px;
-    font-size: .96rem; font-weight: 600; line-height: 1.3; letter-spacing: -.022em; text-wrap: balance;
+    font-size: var(--type-15); font-weight: var(--weight-strong); line-height: 1.3; letter-spacing: var(--space-tight); text-wrap: balance;
   }
   .check + .muted { margin: 0 0 0 32px; }
   .option { padding: 9px 0; border-bottom: 1px solid var(--line); }
   .option > span { flex: 1; }
-  .option strong { font-size: 1.0625rem; line-height: 1.24; letter-spacing: -.025em; font-weight: 665; }
-  h2:focus { outline: none; }
+  .option strong { font-size: var(--type-16); line-height: 1.24; letter-spacing: var(--space-tight); font-weight: var(--weight-bold); }
   .wishes { list-style: none; margin: 0; padding: 0; }
   .wishes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); }
   .wishes button, .add button { margin: 0; flex: none; }
   .add { display: flex; gap: 8px; margin-top: 12px; }
   .settings .add input { flex: 1; min-width: 0; width: auto; height: auto; min-height: var(--tap); cursor: text; }
   .cost { display: block; margin-top: 1px; }
-  .outcome { font-weight: 630; scroll-margin-block: 1rem; }
+  .outcome { font-weight: var(--weight-strong); scroll-margin-block: 1rem; }
   .warning {
     padding: 8px 10px; border-left: 3px solid var(--accent);
     background: color-mix(in srgb, var(--accent) 7%, transparent);
   }
-  .qr { width: min(220px, 100%); margin: 12px 0; background: white; padding: 4px; border-radius: 6px; }
+  .qr { width: min(220px, 100%); margin: 12px 0; background: white; padding: 4px; border-radius: var(--round-chip); }
   .qr :global(svg) { width: 100%; height: auto; display: block; }
   .address { font-family: var(--mono); }
   .card { overflow-wrap: anywhere; }
-  .code { font: 500 1.4rem var(--mono); letter-spacing: .08em; margin: 4px 0 10px; }
+  .code { font: 500 var(--type-23) var(--mono); letter-spacing: var(--space-wide); margin: 4px 0 10px; }
   .link { display: block; margin: 4px 0; }
-  button { min-height: var(--tap); border-radius: 13px; margin-top: 10px; font-size: .9375rem; }
+  button { margin-top: 10px; }
   .links { display: flex; flex-wrap: wrap; column-gap: 20px; margin: 0; }
-  a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: 620; }
+  a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: var(--weight-strong); }
   @media (max-width: 360px) {
-    .settings { padding-inline: 12px; }
-    h2, legend { font-size: 1.125rem; }
-    .option strong { font-size: 1rem; }
+    .option strong { font-size: var(--type-16); }
   }
   @media (min-width: 920px) {
     .settings { max-width: 72rem; grid-template-columns: 1fr 1fr; column-gap: clamp(40px, 5vw, 72px); }

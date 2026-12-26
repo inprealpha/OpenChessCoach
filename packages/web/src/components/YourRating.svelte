@@ -107,24 +107,23 @@
 
 <style>
   .card { min-width: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; overflow-wrap: anywhere; }
-  h2 { font-size: 1.25rem; line-height: 1.2; font-weight: 680; letter-spacing: -.036em; margin: 0; padding: 0 0 10px; border-bottom: 1px solid var(--text); }
   p { margin: 8px 0 0; }
-  .muted { font-size: .9rem; line-height: 1.4; }
-  .now strong { font-size: 2rem; line-height: 1.1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+  .muted { font-size: var(--type-14); line-height: 1.4; }
+  .now strong { font-size: var(--type-title); line-height: 1.1; letter-spacing: var(--space-tighter); font-variant-numeric: tabular-nums; }
   .chart { margin-top: 8px; height: 96px; touch-action: pan-y; }
   svg { display: block; }
   rect { fill: color-mix(in srgb, var(--text) 9%, transparent); }
   polyline { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; }
   line { stroke: var(--muted); stroke-width: 1; }
   circle { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
-  .ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; font-size: .8125rem; }
+  .ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; font-size: var(--type-13); }
   .key::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; background: color-mix(in srgb, var(--text) 9%, transparent); }
   .verdict { margin-top: 12px; }
-  .verdict strong { font-size: 1.15rem; letter-spacing: -.025em; }
+  .verdict strong { font-size: var(--type-18); letter-spacing: var(--space-tight); }
   .verdict + p { margin-top: 4px; }
   .now .muted { margin-left: 4px; }
   ul { margin: 10px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
   li { border-bottom: 1px solid var(--line); }
-  button { min-height: var(--tap); background: none; border: 0; border-radius: 0; padding: 0; color: var(--text); font-size: 1rem; }
-  li button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; font-weight: 570; }
+  button { min-height: var(--tap); background: none; border: 0; border-radius: 0; padding: 0; color: var(--text); font-size: var(--type-16); }
+  li button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; font-weight: var(--weight-strong); }
 </style>

@@ -14,8 +14,8 @@
 </details>
 
 <style>
-  details { font-size: .9rem; line-height: 1.35; }
-  summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-weight: 620; }
+  details { font-size: var(--type-14); line-height: 1.35; }
+  summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-weight: var(--weight-strong); }
   summary::before { content: '+'; width: 1.1em; }
   details[open] summary::before { content: '−'; }
   summary::-webkit-details-marker { display: none; }

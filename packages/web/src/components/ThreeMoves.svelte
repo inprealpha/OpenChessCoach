@@ -64,7 +64,7 @@
 
 <style>
   .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.6rem 0; }
-  .three button { min-height: 52px; font-size: 1.15rem; font-weight: 680; border: 2px solid var(--line); background: none; color: var(--text); }
+  .three button { min-height: 52px; font-size: var(--type-18); font-weight: var(--weight-bold); border: 2px solid var(--line); background: none; color: var(--text); }
   .three button[aria-pressed='true'] { border-color: var(--arrow-threat); background: color-mix(in srgb, var(--arrow-threat) 14%, transparent); }
   .three button[aria-pressed='true']::before { content: '× ' / ''; color: var(--arrow-threat); }
   .judged { border-top: 1px solid var(--line); }

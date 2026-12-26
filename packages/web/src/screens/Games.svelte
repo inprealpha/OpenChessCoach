@@ -478,14 +478,14 @@
 
 <svelte:window onpointerdown={closeMenuOutside} onkeydown={closeMenu} />
 
-<section class="screen games" class:startImport>
-  <div class="heading title">
+<section class="screen page games" class:startImport>
+  <header class="heading title">
     <h1>Your games</h1>
     {#if games.length > 3 && api.state === 'online'}
       <button class="jump" type="button" onclick={() => usernameInput?.focus()}>Fetch</button>
       <button class="jump" type="button" onclick={() => notation?.focus()}>Paste a PGN</button>
     {/if}
-  </div>
+  </header>
 
   <div class="shelf">
     <div class="history" bind:this={history} tabindex="-1">
@@ -539,7 +539,7 @@
                   {g.opponent}{sourceOf(g)}
                   <span class="narrow-only muted">{dateOf(g)} · {g.opening}</span>
                 </td>
-                <td class={outcome(g).split(' ')[0]?.toLowerCase()}>{outcome(g)}</td>
+                <td class={`result ${outcome(g).split(' ')[0]?.toLowerCase()}`}>{outcome(g)}</td>
                 <td class="wide-only">{g.opening}</td>
                 <td class="actions" data-menu-of={g.id}>
                   <a href={`#/review/${g.id}?view=score`} onclick={rememberPlace} aria-label={`${saved ? 'Open saved copy' : g.hasReview ? 'Open Review' : 'Review'}: ${nameOf(g)}`}>{#if saved}Saved copy{:else if g.hasReview}Open<span class="wide-only">&nbsp;Review</span>{:else}Review{/if}</a>
@@ -668,38 +668,42 @@
 </section>
 
 <style>
-  .games { max-width: 1300px; padding: clamp(15px, 3vw, 32px) clamp(12px, 3.5vw, 38px); }
-  h1 { font-size: clamp(20px, 6.1vw, 32px); font-weight: 740; letter-spacing: -.045em; line-height: 1.15; margin: 0 0 16px; }
+  .games { max-width: 1300px; }
   .shelf { display: grid; gap: clamp(28px, 4vw, 60px); grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); }
   .history { min-width: 0; scroll-margin-top: var(--app-head); }
   .history:focus { outline: none; }
   .status { display: flex; flex-wrap: wrap; gap: 6px 14px; overflow-wrap: anywhere; }
-  .status a { font-weight: 650; }
+  .status a { font-weight: var(--weight-bold); }
   .imports, form { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
   form { gap: 10px; }
-  .heading { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid var(--text); min-height: 46px; }
-  h2 { flex: 1; font-size: 20px; font-weight: 700; letter-spacing: -.035em; line-height: 1.18; margin: 0; }
-  .jump { background: none; border: 0; min-height: 44px; padding: 4px 0 4px 5px; color: var(--accent); font-size: 14px; font-weight: 650; }
+  .heading { display: flex; align-items: flex-end; gap: 10px; }
+  .heading:not(.title) { border-bottom: 1px solid var(--text); }
+  .heading h2 { flex: 1; border: 0; }
+  .title { margin-bottom: 20px; }
+  .history > p:first-child { margin-top: 0; }
+  .title h1 { flex: 1; }
+  .jump { background: none; border: 0; margin-block: -8px; padding: 4px 0 4px 5px; color: var(--accent); font-size: var(--type-14); font-weight: var(--weight-bold); }
   .jump:hover { text-decoration: underline; }
-  textarea { width: 100%; font: 16px/1.4 var(--mono); }
-  input, select, form button:not(.jump) { min-height: 44px; font-size: 16px; }
+  textarea { width: 100%; font: var(--type-16)/1.4 var(--mono); }
+  input, select, form button:not(.jump) { min-height: 44px; font-size: var(--type-16); }
   .row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
   .row input { flex: 1; min-width: 0; }
-  .small { font-size: 14px; margin: 0; }
+  .small { font-size: var(--type-14); margin: 0; }
   .summary { margin-block: 8px; }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--type-15); font-variant-numeric: tabular-nums; }
   th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
-  th { font: 500 11.5px var(--mono); letter-spacing: .035em; color: var(--muted); text-transform: uppercase; border-color: var(--text); }
+  th { font: 500 var(--type-12) var(--mono); letter-spacing: var(--space-wide); color: var(--muted); text-transform: uppercase; border-color: var(--text); }
   :is(th,td):first-child { padding-left: 0; }
   :is(th,td):last-child { padding-right: 0; }
   .date { white-space: nowrap; }
   td { overflow-wrap: anywhere; }
-  .opponent { font-weight: 685; }
-  .won { font-weight: 685; }
-  .lost { color: var(--danger); font-weight: 465; }
+  .opponent { font-weight: var(--weight-bold); }
+  .result { min-width: 5.4rem; overflow-wrap: normal; }
+  .won { font-weight: var(--weight-bold); }
+  .lost { color: var(--danger); font-weight: var(--weight-text); }
   .drew { color: var(--muted); }
   .actions { position: relative; white-space: nowrap; text-align: right; overflow-wrap: normal; }
-  .actions a { font-weight: 635; text-decoration: none; }
+  .actions a { font-weight: var(--weight-strong); text-decoration: none; }
   .actions a:hover { text-decoration: underline; }
   .actions .more { margin-left: 5px; padding: 0 4px; line-height: 1.2; min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; color: var(--text); border: none; }
   .menu {
@@ -719,12 +723,12 @@
   .confirm p { margin: 0 0 0.4rem; }
   .refused { margin: 0.2rem 0 0.4rem; }
   .more-games { align-self: center; }
-  fieldset { display: flex; gap: 1rem; border: 1px solid var(--line); border-radius: 8px; }
+  fieldset { display: flex; gap: 1rem; border: 1px solid var(--line); border-radius: var(--round-field); }
   .names { display: block; min-width: 0; }
   .names .list { display: grid; max-height: 240px; overflow-y: auto; }
   .names label { display: flex; align-items: center; gap: 8px; min-height: 44px; overflow-wrap: anywhere; }
   .names input { min-height: unset; width: 18px; height: 18px; flex: none; margin: 2px; }
-  .left { margin: 0 0 12px; padding-left: 20px; font-size: 14px; overflow-wrap: anywhere; }
+  .left { margin: 0 0 12px; padding-left: 20px; font-size: var(--type-14); overflow-wrap: anywhere; }
   .narrow-only { display: none; }
   @media (min-width: 961px) {
     .title .jump { display: none; }
@@ -734,12 +738,12 @@
     .shelf { grid-template-columns: minmax(0, 1fr); }
     .startImport .imports { grid-row: 1; }
   }
+  @media (min-width: 661px) { .result { white-space: nowrap; } }
   /* A phone: the date and opening go under the opponent, so the list never scrolls sideways. */
   @media (max-width: 660px) {
     .wide-only { display: none; }
-    .narrow-only { display: block; font-size: 13px; margin-top: 3px; line-height: 1.24; font-weight: 465; }
-    h2 { font-size: 19px; }
-    table { font-size: 14px; }
+    .narrow-only { display: block; font-size: var(--type-13); margin-top: 3px; line-height: 1.24; font-weight: var(--weight-text); }
+    table { font-size: var(--type-14); }
     .actions a { min-height: 44px; display: inline-flex; align-items: center; }
     .actions .more { min-width: 44px; min-height: 44px; }
     .actions:last-child { width: 105px; }
@@ -748,7 +752,7 @@
     .row input { max-width: 100%; }
     td { padding: 10px 3px; }
     .heading { gap: 6px; }
-    .jump { font-size: 13px; }
+    .jump { font-size: var(--type-13); }
     .actions { padding-right: 0; white-space: normal; }
     .more { margin-left: 0.15rem; }
   }

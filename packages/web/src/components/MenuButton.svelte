@@ -88,7 +88,7 @@
     padding: 0.3rem;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: var(--round);
     box-shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 12px 32px rgb(0 0 0 / 20%);
   }
   .menu :global([role='menuitem']) {
@@ -96,12 +96,12 @@
     padding: 0 0.8rem;
     background: none;
     color: var(--text);
-    font-size: 0.95rem;
-    font-weight: 560;
-    letter-spacing: -.02em;
+    font-size: var(--type-15);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--space-tight);
     text-align: left;
     text-decoration: none;
-    border-radius: 8px;
+    border-radius: var(--round-field);
     min-height: var(--tap);
   }
   .menu :global([role='menuitem']:hover:not(:disabled)) { background: var(--bg); }

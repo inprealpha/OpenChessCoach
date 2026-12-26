@@ -79,31 +79,31 @@
 
 <style>
   section { border-top: 1px solid var(--text); container-type: inline-size; }
-  h2 { margin: 0; font-size: 17px; font-weight: 725; letter-spacing: -.045em; }
-  p { margin: 0 0 6px; font-size: 13px; }
+  h2 { margin: 0; font-size: var(--type-16); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
+  p { margin: 0 0 6px; font-size: var(--type-13); }
   header { display: flex; justify-content: space-between; align-items: center; }
-  header button { display: flex; gap: 5px; align-items: center; min-height: 42px; padding-left: 8px; font-size: 13px; font-weight: 470; color: var(--muted); }
+  header button { display: flex; gap: 5px; align-items: center; min-height: 42px; padding-left: 8px; font-size: var(--type-13); font-weight: var(--weight-text); color: var(--muted); }
   .jump { color: var(--text); font: inherit; letter-spacing: inherit; padding: 0; }
   @container commentary (max-height: 720px) {
     header button { min-height: 38px; }
   }
-  .active { color: var(--text); font-weight: 615; }
+  .active { color: var(--text); font-weight: var(--weight-strong); }
   button { color: var(--text); padding: 0; border-radius: 0; background: none; }
   button:focus-visible { outline-offset: -2px; }
   button:hover { background: var(--inset); }
   .ranks, .option { display: grid; grid-template-columns: 27% 19% minmax(0, 1fr) 45px 18px; align-items: center; column-gap: 4px; }
   .pawns { grid-template-columns: repeat(4, minmax(0, 1fr)) 62px 18px; }
-  .ranks { font: 11px var(--mono); letter-spacing: .035em; text-transform: uppercase; color: var(--muted); height: 26px; border-bottom: 1px solid var(--text); }
+  .ranks { font: var(--type-11) var(--mono); letter-spacing: var(--space-wide); text-transform: uppercase; color: var(--muted); height: 26px; border-bottom: 1px solid var(--text); }
   .ranks span:last-child { grid-column: -4 / -2; text-align: right; }
   .ranks.pawns span:last-child { grid-column: -3 / -2; }
-  .option { width: 100%; min-height: 36px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 490; font-size: 14px; }
+  .option { width: 100%; min-height: 36px; border-bottom: 1px solid var(--line); text-align: left; font-weight: var(--weight-medium); font-size: var(--type-14); }
   .move { display: flex; gap: 6px; align-items: baseline; }
-  small { font-size: 12px; font-weight: 560; }
+  small { font-size: var(--type-12); font-weight: var(--weight-medium); }
   .answer { color: var(--text); }
-  .option span:first-child, b { font-weight: 670; }
-  .option span.long { letter-spacing: -.04em; font-size: 12px; }
+  .option span:first-child, b { font-weight: var(--weight-bold); }
+  .option span.long { letter-spacing: var(--space-tighter); font-size: var(--type-12); }
   .option :global(svg) { color: var(--muted); }
-  b { text-align: right; font-size: 14px; font-weight: 590; }
+  b { text-align: right; font-size: var(--type-14); font-weight: var(--weight-strong); }
   .mate { grid-column: -4 / -2; }
   .bar { height: 7px; background: var(--inset); display: block; position: relative; color: var(--muted); }
   .bar::after { content: ''; position: absolute; width: 1px; inset: -2px auto -2px 50%; background: var(--muted); opacity: .6; }
@@ -118,8 +118,8 @@
     .pawns { grid-template-columns: repeat(4, minmax(0, 1fr)) 49px 14px; }
     .move { gap: 4px; }
     .move.long small { display: none; }
-    .ranks, small { font-size: 10.5px; }
-    .option, b { font-size: 13px; }
+    .ranks, small { font-size: var(--type-11); }
+    .option, b { font-size: var(--type-13); }
   }
   @container commentary (max-height: 720px) {
     .option { min-height: 33px; }

@@ -110,7 +110,7 @@
   .to > :global(svg) { display: inline-block; vertical-align: -.05em; }
   section { padding-top: 14px; }
   p { margin: 0 0 14px; line-height: 1.45; text-wrap: pretty; }
-  .part { margin: 18px 0 0; font-size: 16px; font-weight: 725; letter-spacing: -.035em; }
+  .part { margin: 18px 0 0; font-size: var(--type-16); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
   .part:first-child, div:empty + .part { margin-top: 0; }
   ol { list-style: none; margin: 6px 0 14px; padding: 0; border-top: 1px solid var(--text); }
   li { border-bottom: 1px solid var(--line); }
@@ -118,11 +118,11 @@
   .moment:hover { background: var(--inset); }
   .moment:focus-visible { outline-offset: -2px; }
   .moment[aria-current] { background: var(--inset); }
-  .moment span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .moment span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); }
   .moment strong { flex: none; }
-  .moment span.held { margin: 6px 0; font-weight: 475; line-height: 1.3; }
+  .moment span.held { margin: 6px 0; font-weight: var(--weight-text); line-height: 1.3; }
   /* A move the overview names reads as part of its sentence, marked as something to press. */
   .link { display: inline; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; letter-spacing: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: .15em; }
-  .link[aria-current] { font-weight: 650; }
+  .link[aria-current] { font-weight: var(--weight-bold); }
   :global(html.page-scrolls) .moment { flex-wrap: wrap; padding-block: 8px; }
 </style>

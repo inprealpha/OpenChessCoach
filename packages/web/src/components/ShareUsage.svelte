@@ -42,8 +42,8 @@
 {/if}
 
 <style>
-  .share { border-top: 1px solid var(--line); padding-top: 14px; font-size: .9rem; line-height: 1.35; max-width: 45rem; }
-  h2 { font-size: 1.0625rem; font-weight: 680; letter-spacing: -.03em; margin: 0 0 4px; }
+  .share { border-top: 1px solid var(--line); padding-top: 14px; font-size: var(--type-14); line-height: 1.35; max-width: 45rem; }
+  h2 { font-size: var(--type-16); font-weight: var(--weight-bold); letter-spacing: var(--space-tight); margin: 0 0 4px; }
   p { margin: 0; }
   .answers { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
   .answers button { flex: 1 1 9rem; max-width: 16rem; min-height: var(--tap); }

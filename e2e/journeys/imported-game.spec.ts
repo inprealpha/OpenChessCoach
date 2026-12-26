@@ -449,7 +449,6 @@ test('a Player can tell the Coach what they were thinking at the open Review mom
   await prompt.click();
   expect(await whyCalls()).toHaveLength(0);
   const questions = [
-    'Did I attack too soon?',
     'How could I spot their reply?',
     'I rushed. What did I miss?',
   ] as const;

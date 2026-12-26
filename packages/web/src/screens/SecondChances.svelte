@@ -10,7 +10,7 @@
   import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-  import { ASKED_AT_MOST, habit, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
+  import { ASKED_AT_MOST, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
   import AskDock from '../components/AskDock.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
@@ -225,7 +225,6 @@
     return `You found ${right || 'none'} of today’s ${tried} positions at the first try.`;
   });
 
-  const look = $derived(found ? habit(found.answered) : null);
   /** How it works, on the first few positions only: said every time it was a fifth of the words of a sitting. */
   const learning = $derived((found?.everTried ?? 0) < EXPLAINED);
 
@@ -642,7 +641,6 @@
       <p>{today} That’s enough new positions for today. {found.backIn !== null ? 'The ones you have tried come back over the next days.' : ''}</p>
       <div class="button-row"><button type="button" onclick={askMore}>Keep going</button><a class="button secondary" href="#/">Main menu</a></div>
     {:else}
-      {#if found.backIn !== null && look}<p>{look}</p>{/if}
       <p>{today} {found.backIn !== null ? `Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
       <ul class="ways">
         {#each WAYS as way (way.href)}

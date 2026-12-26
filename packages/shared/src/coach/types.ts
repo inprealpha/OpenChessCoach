@@ -12,7 +12,6 @@ export type Brush = 'green' | 'blue' | 'red' | 'yellow';
 
 /** Ready-made Review prompts are never a report of what the Player was thinking. */
 export const REVIEW_REFLECTIONS: readonly string[] = [
-  'Did I attack too soon?',
   'How could I spot their reply?',
   'I rushed. What did I miss?',
 ];

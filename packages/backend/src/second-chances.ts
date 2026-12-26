@@ -10,7 +10,7 @@ import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, ENOUGH, freshFor, isFirst, isSameTry, judgedTry, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type Answered, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, ENOUGH, freshFor, isFirst, isSameTry, judgedTry, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -190,7 +190,6 @@ export function nextChance(app: AppContext, { more = false, gameId, position, ow
     fresh: fresh.length,
     scan,
     rate: mistakeRate(games.flatMap((g) => counts.get(g.id) ?? [])),
-    answered: answered(known, new Set(games.map((g) => g.id))),
     everTried: everTried(db),
   };
 }
@@ -215,7 +214,6 @@ export function keepChances(app: AppContext): KeptChances {
     })),
     fixed: known.filter((e) => done(e) && schedule(e.tries, e.held).fixed).length,
     games: games.size,
-    answered: answered(known, games),
     everTried: everTried(db),
   };
 }
@@ -229,12 +227,6 @@ export function toTry({ db, clock }: AppContext): { gameId: number; ply: number;
   const now = clock.now().getTime();
   const due = known.filter((e) => (e.tries.length ? (schedule(e.tries).due ?? Infinity) <= now : e.inReach));
   return games.flatMap((id) => due.flatMap((e) => e.rows.filter((r) => r.game_id === id).map((r) => ({ gameId: id, ply: r.ply, position: e.position }))));
-}
-
-/** How many of these games' mistakes the Engine answers with a check, or with a capture that isn't only taking back. */
-function answered(known: readonly Entry[], games: ReadonlySet<number>): Answered {
-  const rows = known.flatMap((e) => (e.held ? [] : e.rows.filter((r) => games.has(r.game_id))));
-  return { mistakes: rows.length, forcing: rows.filter((r) => isForcing(mistakeIn(r))).length };
 }
 
 /**

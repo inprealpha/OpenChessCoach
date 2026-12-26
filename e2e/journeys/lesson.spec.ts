@@ -110,7 +110,7 @@ for (const id of ['caro-kann', 'pins', 'queen-mate']) {
         await expect(position).not.toContainText(part.keyIdea);
       }
       await expect(paired.getByRole('region', { name: 'Your choice' })).toHaveCount(0);
-      await expect(paired.getByLabel('Coach conversation')).toContainText('What are your options here?');
+      await expect(paired.getByLabel('Coach conversation')).toContainText('Play the move you would choose.');
       await play(paired, node.main, boardName);
       await expect(paired.getByRole('region', { name: 'Your choice' })).toContainText(`You played ${node.mainSan}`);
       // The Engine check: the move the Lesson teaches is never graded worse than Good.
@@ -139,8 +139,6 @@ for (const id of ['caro-kann', 'pins', 'queen-mate']) {
     const done = paired.getByRole('region', { name: 'Lesson complete' });
     await expect(done).toBeVisible();
     if (lesson.playOut) await expect(done.getByRole('link', { name: /^Play it out against the Engine/ })).toHaveAttribute('href', `#/play-out/${id}`);
-    // What the Lesson taught, part by part, once it is over.
-    for (const part of lesson.parts) await expect(done.getByRole('list', { name: 'What you learned' })).toContainText(part.keyIdea);
     // The next Lesson is the one the app suggests now this one is complete, not the next in its track.
     const next = suggestNext(index, [finished(id)], SEED_LEVEL)!.lesson;
     await expect(paired.getByRole('link', { name: `Your next Lesson: ${next.name}` })).toHaveAttribute('href', `#/lesson/${next.id}`);
@@ -248,7 +246,7 @@ test('a double click on Start the Lesson shows the first prompt once', async ({ 
   await expect(paired.getByText('Decision 1 of')).toBeVisible();
   // Give a second prompt time to land before checking it did not.
   await paired.waitForTimeout(500);
-  await expect(paired.getByLabel('Coach conversation').getByText('What are your options here?')).toHaveCount(1);
+  await expect(paired.getByLabel('Coach conversation').getByText('Play the move you would choose.')).toHaveCount(1);
 });
 
 test('Show the move names the Lesson’s move in the Coach log once per decision, and the summary counts it apart', async ({ paired, app }) => {
@@ -569,7 +567,6 @@ test('a thinking Lesson, played to the end: each Coach call carries its part’s
   // Once the Lesson is over, a Why Question asks about the position on the board, with no move.
   const done = paired.getByRole('region', { name: 'Lesson complete' });
   await expect(done).toBeVisible();
-  for (const part of lesson.parts) await expect(done.getByRole('list', { name: 'What you learned' })).toContainText(part.keyIdea);
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
 
@@ -714,7 +711,7 @@ test('the Ask box names the move the Player just played, and shows only once the
   await paired.getByRole('button', { name: 'Start the Lesson' }).click();
   const ask = paired.getByLabel('Your Why Question');
   // While the Player decides there is no Ask box, so nothing can name the Lesson's move.
-  await expect(paired.getByText('What are your options here?')).toBeVisible();
+  await expect(paired.getByText('Play the move you would choose.')).toBeVisible();
   await expect(ask).toHaveCount(0);
   await play(paired, first!.node.main, boardName);
   await coachIdle(paired);
@@ -1007,7 +1004,7 @@ test('asking in plain words about the Lesson’s own move sends the Player back 
   await paired.getByLabel('Explain your thinking (optional)').fill('i take the rook. why cant i just play rb8 now?');
   await play(paired, 'e4d3', `${lesson.name} Lesson board`);
   await expect(paired.getByRole('region', { name: 'Your choice' })).toContainText('You thought of Rb8+ yourself, and it is a sound move here. Take this move back and try it.');
-  await expect(paired.getByText('What are your options here?')).toBeHidden();
+  await expect(paired.getByText('Play the move you would choose.')).toBeHidden();
   await coachIdle(paired);
   expect(await lessonBriefs(app)).toEqual([]);
   // Another move's name is a question for the Coach, with the Engine's grade of that move.
@@ -1273,7 +1270,6 @@ test('a checkmate other than the Lesson’s move counts as correct and ends the 
   const done = paired.getByRole('region', { name: 'Lesson complete' });
   await expect(done).toBeFocused();
   await expect(paired.getByRole('link', { name: /^Your next Lesson: / })).toBeInViewport({ ratio: 1 });
-  await expect(done.getByRole('heading', { name: 'What you learned' })).toBeInViewport({ ratio: 1 });
   await expect(paired.getByRole('group', { name: boardName })).toHaveAttribute('data-fen', playUci(node.fen, mate)!.fenAfter);
   await expect(done).toContainText('Your first try at the one decision you played this time:');
   await expect.poll(async () => (await app.rows<{ completed: number }>('lesson_progress'))[0]?.completed).toBe(1);

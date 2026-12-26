@@ -151,7 +151,7 @@ function linesOf({ fen, playerSide, rating, move, replies = [], candidates, wish
 Position (FEN): ${fen}
 The Player has ${playerSide}${rating ? ` and a rating of about ${rating}` : ''}.
 The Player's move: ${move!.san} (${move!.grade}). After it the best answers, with what follows: ${replies.map(line).join('; or ') || 'none, the game is over'}.
-${toldTheMove(candidates) ? `The engine's best moves before it, with what follows and the score in pawns for the Player: ${best.map((c) => `${line(c)} (${c.evaluation})`).join('; ')}. ` : ''}The Player's move scores ${move!.evaluationAfter}.${question ? `
+${toldTheMove(candidates) ? `The engine's best moves before it, with what follows and the score in pawns for the Player: ${best.map((c) => `${line(c)} (${c.evaluation})`).join('; ')}. The Player's move scores ${move!.evaluationAfter}.` : ''}${question ? `
 The Player typed: ${JSON.stringify(question)}${named.length ? `
 Moves they named: ${named.map((c) => `${line(c)} (${c.grade}, ${c.evaluation})`).join('; ')}.` : ''}${board ? `
 On the board after the move: ${board.join('. ')}` : ''}` : ''}${wishes ? `

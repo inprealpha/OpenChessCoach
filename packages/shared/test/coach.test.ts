@@ -526,30 +526,22 @@ describe('a Review overview’s brief', () => {
     expect(buildBrief({ ask: { ...ask, game: { ...ask.game!, ranOutWinning: true } }, profile }).game?.ending).toContain('no move cost them the game');
   });
 
-  it('carries both sides’ Move Grade counts, the key moments and the standout moves, and no position facts', () => {
+  it('carries the moves that turned the game, in its order, and no position facts', () => {
     const brief = buildBrief({ ask: overviewAsk('i425hmuv'), profile });
     expect(brief.game).toEqual({
       opening: 'Italian Game: Giuoco Piano, Greco\'s Attack',
       result: '1-0',
       playerAtTheEnd: 'losing',
-      grades: { player: 'Best 10, Good 10, Inaccuracy 2, Mistake 2, Blunder 0', opponent: 'Best 14, Good 9, Inaccuracy 1, Mistake 0, Blunder 0' },
-      moments: [
-        { move: '11. Bxf7+', uci: 'c4f7', by: 'white', grade: 'Mistake', player: 'level, then worse', better: 'axb4', betterUci: 'a3b4' },
-        { move: '12. Bg5', uci: 'c1g5', by: 'white', grade: 'Mistake', player: 'worse, then losing', better: 'Ng5', betterUci: 'f3g5' },
+      moves: [
+        { move: '9… d5', by: 'black', grade: 'Best', only: true },
+        { move: '11. Bxf7+', by: 'white', grade: 'Mistake', player: 'level, then worse' },
+        { move: '12. Bg5', by: 'white', grade: 'Mistake', player: 'worse, then losing' },
       ],
-      standouts: [{ move: '9… d5', uci: 'd7d5', by: 'black', grade: 'Best', only: true }],
     });
     // The whole game, not one position: no candidates, no move, no Winning Chances of the final position.
     expect(brief).toMatchObject({ job: 'review-overview', candidates: [] });
     expect(brief.move).toBeUndefined();
     expect(brief.winningChances).toBeUndefined();
-  });
-
-  it('counts the Player’s Move Grades as the Player’s, whichever side they had', () => {
-    const brief = buildBrief({ ask: overviewAsk('i425hmuv', 'black'), profile });
-    expect(brief.game?.grades.player).toBe('Best 14, Good 9, Inaccuracy 1, Mistake 0, Blunder 0');
-    // Black's 16… Nc6 was an Inaccuracy: no key moment.
-    expect(brief.game?.moments).toEqual([]);
   });
 
   it('stays within its budget for a long game, and for the most moves and longest names it can hold', () => {
@@ -561,20 +553,17 @@ describe('a Review overview’s brief', () => {
     }
     // The longest golden game, 67 plies, with every move it ever played as a recent move.
     expect(briefSize(buildBrief({ ask: overviewAsk('fzjtms6a'), profile }))).toBeLessThanOrEqual(BRIEF_BUDGET);
-    // Five key moments and eight standout moves, each with the longest SAN, number and better move there is.
+    // Five key moments and eight standout moves, each with the longest SAN and number there is.
     const long = { side: 'black' as const, uci: 'e7d8q', san: 'exd8=Q+', label: '199… exd8=Q+', grade: 'Mistake' as const, stood: { before: 'winning' as const, after: 'losing' as const } };
     const worst: GameFacts = {
       opening: 'O'.repeat(500),
       result: '1/2-1/2',
-      grades: { white: { Best: 300, Good: 300, Inaccuracy: 300, Mistake: 300, Blunder: 300 }, black: { Best: 300, Good: 300, Inaccuracy: 300, Mistake: 300, Blunder: 300 } },
-      moments: Array.from({ length: MAX_KEY_MOMENTS }, (_, i) => ({ ...long, ply: i, better: { uci: 'e7d8q', san: 'exd8=Q+' } })),
-      standouts: Array.from({ length: MAX_STANDOUTS }, (_, i) => ({ ...long, ply: 10 + i, only: true })),
+      moves: Array.from({ length: MAX_KEY_MOMENTS + MAX_STANDOUTS }, (_, i) => ({ ...long, ply: i, only: true })),
     };
     const brief = buildBrief({ ask: overviewAsk('fzjtms6a', 'black', worst), profile });
     expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);
     // It fits whole: nothing about the game was trimmed away.
-    expect(brief.game?.moments).toHaveLength(MAX_KEY_MOMENTS);
-    expect(brief.game?.standouts).toHaveLength(MAX_STANDOUTS);
+    expect(brief.game?.moves).toHaveLength(MAX_KEY_MOMENTS + MAX_STANDOUTS);
   });
 });
 

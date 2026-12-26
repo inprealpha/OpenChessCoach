@@ -123,7 +123,6 @@
   });
   /** The Lesson's move once shown, so Show the move says it once per decision. */
   let shownMove: { fen: string; arrow: { from: string; to: string; brush: 'green' } } | null = null;
-  /** A Hint in flight: a second click while it is answered does nothing. */
   /** The Move Grade of the Player's first try at each decision played this time, for the summary at the end. */
   let firstGrades = $state<Record<number, MoveGrade>>({});
   /** The decisions where Show the move came before the Player's first try: the summary counts them apart. */

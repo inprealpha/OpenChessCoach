@@ -821,14 +821,10 @@ describe('Reviews', () => {
     const calls = rows<{ job: string; model: string; brief: string; stripped: string }>(app, 'SELECT job, model, brief, stripped FROM coach_calls ORDER BY id');
     expect(calls.map((r) => r.job)).toEqual(['review-overview', 'review-moment', 'review-moment']);
     expect(calls[0]?.model).toBe('opus');
-    // Its recorded brief: Move Grade counts for both sides, the key moments and the standout moves, within its budget.
+    // Its recorded brief: the moves that turned the game, within its budget.
     const brief = JSON.parse(calls[0]?.brief as string) as Brief;
     expect(calls[0]?.brief.length).toBeLessThanOrEqual(BRIEF_BUDGET);
-    expect(brief.game).toMatchObject({
-      grades: { player: 'Best 10, Good 10, Inaccuracy 2, Mistake 2, Blunder 0', opponent: 'Best 14, Good 9, Inaccuracy 1, Mistake 0, Blunder 0' },
-      standouts: [{ move: '9… d5', by: 'black', grade: 'Best', only: true }],
-    });
-    expect(brief.game?.moments.map((m) => m.move)).toEqual(['11. Bxf7+', '12. Bg5']);
+    expect(brief.game?.moves.map((m) => m.move)).toEqual(['9… d5', '11. Bxf7+', '12. Bg5']);
     // Every move in the recorded reply came from the brief: the guard stripped nothing.
     expect(JSON.parse(calls[0]?.stripped as string)).toEqual([]);
 
@@ -844,8 +840,8 @@ describe('Reviews', () => {
     const c = await client(app);
     await c.request('games.setSide', { gameId: 1, playerSide: 'black' });
     const review = await reviewed(c, 1);
-    // The fake Coach's template, from the brief for Black: Black's Move Grades are the Player's.
-    expect(review.overview?.text).toMatch(/^Your Move Grades: Best 14, Good 9, Inaccuracy 1, Mistake 0, Blunder 0\./);
+    // The fake Coach's template, from the brief for Black: Black's move is the Player's.
+    expect(review.overview?.text).toMatch(/^Your moves that stood out: 9… d5 \(Best\)\. Your opponent's: 11\. Bxf7\+/);
     expect(review.overview?.moves.map((m) => m.label)).toEqual(['9… d5', '11. Bxf7+', '12. Bg5']);
     const [call] = rows<{ stripped: string }>(app, "SELECT stripped FROM coach_calls WHERE job = 'review-overview'");
     expect(JSON.parse(call?.stripped as string)).toEqual([]);
@@ -878,8 +874,7 @@ describe('Reviews', () => {
     const [call] = rows<{ brief: string }>(app, "SELECT brief FROM coach_calls WHERE job = 'review-overview'");
     expect(call?.brief.length).toBeLessThanOrEqual(BRIEF_BUDGET);
     const brief = JSON.parse(call?.brief as string) as Brief;
-    expect(brief.game?.moments.length).toBeGreaterThan(0);
-    expect(brief.game?.standouts.length).toBeGreaterThan(0);
+    expect(brief.game?.moves.length).toBeGreaterThan(0);
   });
 
   it('tells the Coach that no move lost a game the Player lost on time while winning', async () => {

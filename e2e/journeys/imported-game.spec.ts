@@ -692,7 +692,7 @@ test('a Review of a game the Player had as Black names Black’s Winning Chances
   // Black made no Mistake or Blunder, so it opens on its summary, at the start of the game.
   // The Coach's overview says how the game went, so the app's own line isn't there too.
   const summary = paired.getByRole('region', { name: 'Game summary' });
-  await expect(summary).toContainText('Your Move Grades:', { timeout: 90_000 });
+  await expect(summary).toContainText('Your moves that stood out:', { timeout: 90_000 });
   await expect(summary).not.toContainText('A clean game');
   await listed(paired, /^16… Nc6,/).click();
   await expect(paired.locator('main')).toContainText('Black chances');

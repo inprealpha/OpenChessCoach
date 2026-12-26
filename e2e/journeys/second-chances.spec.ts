@@ -187,6 +187,8 @@ test('the answer named to a best move is the one in the line on the screen, also
   await page.goto(`${app.url}/#/second-chances?game=1`);
   await expect(board(page)).toHaveAccessibleName('Second chance board');
   const start = await fenOf(page);
+  // The scan writes the game's positions again when it ends, over the change below.
+  await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 40_000 }).toBe(1);
   const row = (await app.rows<ChanceRow>('second_chances')).find((r) => start.startsWith(r.position))!;
   const mistake = JSON.parse(row.data) as KnownMistake;
   const best = mistake.candidates[0]!;

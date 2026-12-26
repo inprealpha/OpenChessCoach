@@ -5,7 +5,7 @@ import type { GradedMove } from './analysis.ts';
 import type { KnownMistake } from './chance-answer.ts';
 import { playLine, playUci, type PlayedMove, type Side } from './chess.ts';
 import { GRADE_THRESHOLDS, isBadGrade } from './grader.ts';
-import { betterOptions, isDecided } from './key-moments.ts';
+import { isDecided, soundOptions } from './key-moments.ts';
 import type { AnsweredMove } from './protocol.ts';
 
 /** A day of practice starts at 4 in the morning, so a late evening is still the same day. */
@@ -188,7 +188,7 @@ export function worth(winLoss: number, reach: number | null, plain = false): num
 
 /** Whether a move is one that works in the mistake's position, or has the name of one a few moves later. */
 export function worksIn(mistake: KnownMistake): (move: PlayedMove) => boolean {
-  const ucis = [mistake.candidates[0]?.uci, ...betterOptions(mistake).map((o) => o.uci), ...(mistake.held ? [mistake.uci] : [])];
+  const ucis = [mistake.candidates[0]?.uci, ...soundOptions(mistake).map((o) => o.uci), ...(mistake.held ? [mistake.uci] : [])];
   const works = ucis.flatMap((uci) => (uci && playUci(mistake.fenBefore, uci)) || []);
   const name = (san: string) => san.replace(/[+#]/, '');
   // A king that goes from c8 to d8 later on doesn't show Qd8.

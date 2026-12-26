@@ -10,18 +10,22 @@ export const MAX_KEY_MOMENTS = 5;
 /** Winning chances beyond this mean the game was already decided. */
 export const DECIDED = 0.9;
 
-/** Up to three sound alternatives, best first. A high rank alone needn't mean a good move. */
-export function betterOptions(move: GradedMove): KeyMoment['betterOptions'] {
+/** Every sound alternative the Engine looked at, best first. A high rank alone needn't mean a good move. */
+export function soundOptions(move: GradedMove): GradedMove['candidates'] {
   const best = move.candidates[0];
   if (!best) return [];
-  return move.candidates
-    .filter((c) => {
-      if (c.uci === move.uci) return false;
-      const played = playUci(move.fenBefore, c.uci);
-      if (!played) return false;
-      const givesMate = outcomeOf(played.fenAfter)?.reason === 'checkmate';
-      return isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c.uci === best.uci, givesMate, queenOrRookEnding: isQueenOrRookEnding(played.fenAfter) }).grade);
-    })
+  return move.candidates.filter((c) => {
+    if (c.uci === move.uci) return false;
+    const played = playUci(move.fenBefore, c.uci);
+    if (!played) return false;
+    const givesMate = outcomeOf(played.fenAfter)?.reason === 'checkmate';
+    return isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c.uci === best.uci, givesMate, queenOrRookEnding: isQueenOrRookEnding(played.fenAfter) }).grade);
+  });
+}
+
+/** The ones a screen names: at most three. What the app accepts is `soundOptions`. */
+export function betterOptions(move: GradedMove): KeyMoment['betterOptions'] {
+  return soundOptions(move)
     .slice(0, 3)
     // Evaluations are always from White's point of view, even when the Player had Black.
     .map((c) => ({ uci: c.uci, san: c.san, score: evaluationOf(c.score, move.side) }));

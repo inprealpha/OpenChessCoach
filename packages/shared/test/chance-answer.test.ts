@@ -22,6 +22,11 @@ it('says how far the line after a wrong try goes before it plays the answer', ()
   expect(answer({ ...mistake, replies: ['g8e7', 'a4d7', 'h8h1'] })).not.toHaveProperty('open');
   // Any other move that works counts, and the one that held in the game.
   expect(answer({ ...mistake, candidates: [...mistake.candidates, { uci: 'a4d7', san: 'Qd7', score: { cp: 430 }, pv: ['a4d7'] }], replies: ['g8e7', 'c2b1', 'd8c8', 'a4d7'] }).open).toBe(3);
+  // All of them, not only the three a screen names: 9... Qd6 is the fourth here.
+  const fourth = 'r2qkb1r/ppp1pp1p/5p2/3n1b2/8/1P1P1P2/PBP1N1PP/R2QKB1R b KQkq - 2 9';
+  const sound = [['e7e5', 'e5', -122], ['h8g8', 'Rg8', -106], ['h7h5', 'h5', -95], ['d8d6', 'Qd6', -90]] as const;
+  const four: KnownMistake = { ...mistake, side: 'black', uci: 'd5e3', san: 'Ne3', fenBefore: fourth, fenAfter: playUci(fourth, 'd5e3')!.fenAfter, candidates: sound.map(([uci, san, cp]) => ({ uci, san, score: { cp: -cp }, pv: [uci] })), replies: ['d1d2', 'e3f1', 'h1f1', 'd8d6'] };
+  expect(answer(four).open).toBe(3);
   // So does one of the same name, by a king that stands elsewhere by then.
   const king = '1r6/2Rbkppp/4P3/8/8/1P2B3/1K3PPP/8 b - - 0 27';
   const elsewhere: KnownMistake = { ...mistake, side: 'black', uci: 'e7d6', san: 'Kd6', fenBefore: king, fenAfter: playUci(king, 'e7d6')!.fenAfter, candidates: [{ uci: 'e7e6', san: 'Kxe6', score: { cp: -61 }, pv: ['e7e6'] }], replies: ['c7d7', 'd6e6', 'd7c7'] };

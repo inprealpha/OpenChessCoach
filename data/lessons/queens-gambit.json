@@ -58,31 +58,31 @@
         "uci": "e2e4",
         "san": "e4",
         "percent": 62.9,
-        "games": 430422
+        "games": 683905
        },
        {
         "uci": "d2d4",
         "san": "d4",
         "percent": 21.1,
-        "games": 143991
+        "games": 683905
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 4,
-        "games": 27408
+        "games": 683905
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 2.7,
-        "games": 18283
+        "games": 683905
        },
        {
         "uci": "c2c4",
         "san": "c4",
         "percent": 2.2,
-        "games": 15041
+        "games": 683905
        }
       ],
       "casual": [
@@ -90,31 +90,31 @@
         "uci": "e2e4",
         "san": "e4",
         "percent": 63,
-        "games": 1301896
+        "games": 2066129
        },
        {
         "uci": "d2d4",
         "san": "d4",
         "percent": 24.3,
-        "games": 502914
+        "games": 2066129
        },
        {
         "uci": "c2c4",
         "san": "c4",
         "percent": 3.1,
-        "games": 64057
+        "games": 2066129
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 2.3,
-        "games": 47511
+        "games": 2066129
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 1.8,
-        "games": 37237
+        "games": 2066129
        }
       ],
       "club": [
@@ -122,31 +122,31 @@
         "uci": "e2e4",
         "san": "e4",
         "percent": 57.1,
-        "games": 336533
+        "games": 589860
        },
        {
         "uci": "d2d4",
         "san": "d4",
         "percent": 28.8,
-        "games": 169618
+        "games": 589860
        },
        {
         "uci": "c2c4",
         "san": "c4",
         "percent": 4.5,
-        "games": 26454
+        "games": 589860
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 4.4,
-        "games": 25901
+        "games": 589860
        },
        {
         "uci": "f2f4",
         "san": "f4",
         "percent": 1.1,
-        "games": 6547
+        "games": 589860
        }
       ]
      },
@@ -166,31 +166,31 @@
         "uci": "d7d5",
         "san": "d5",
         "percent": 56.3,
-        "games": 87342
+        "games": 155126
        },
        {
         "uci": "e7e6",
         "san": "e6",
         "percent": 13.2,
-        "games": 20465
+        "games": 155126
        },
        {
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 9.5,
-        "games": 14800
+        "games": 155126
        },
        {
         "uci": "d7d6",
         "san": "d6",
         "percent": 3.8,
-        "games": 5924
+        "games": 155126
        },
        {
         "uci": "e7e5",
         "san": "e5",
         "percent": 2.6,
-        "games": 4052
+        "games": 155126
        }
       ],
       "casual": [
@@ -198,31 +198,31 @@
         "uci": "d7d5",
         "san": "d5",
         "percent": 48.1,
-        "games": 238377
+        "games": 495869
        },
        {
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 18.4,
-        "games": 91199
+        "games": 495869
        },
        {
         "uci": "e7e6",
         "san": "e6",
         "percent": 12.1,
-        "games": 59990
+        "games": 495869
        },
        {
         "uci": "g7g6",
         "san": "g6",
         "percent": 4.5,
-        "games": 22375
+        "games": 495869
        },
        {
         "uci": "c7c5",
         "san": "c5",
         "percent": 3.3,
-        "games": 16515
+        "games": 495869
        }
       ],
       "club": [
@@ -230,31 +230,31 @@
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 35.5,
-        "games": 57560
+        "games": 161923
        },
        {
         "uci": "d7d5",
         "san": "d5",
         "percent": 33.7,
-        "games": 54596
+        "games": 161923
        },
        {
         "uci": "e7e6",
         "san": "e6",
         "percent": 8.9,
-        "games": 14440
+        "games": 161923
        },
        {
         "uci": "c7c5",
         "san": "c5",
         "percent": 4.8,
-        "games": 7786
+        "games": 161923
        },
        {
         "uci": "g7g6",
         "san": "g6",
         "percent": 3.5,
-        "games": 5731
+        "games": 161923
        }
       ]
      }
@@ -271,31 +271,31 @@
         "uci": "c2c4",
         "san": "c4",
         "percent": 32.7,
-        "games": 25757
+        "games": 78834
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 19.7,
-        "games": 15558
+        "games": 78834
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 12.4,
-        "games": 9767
+        "games": 78834
        },
        {
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 12.3,
-        "games": 9704
+        "games": 78834
        },
        {
         "uci": "c1f4",
         "san": "Bf4",
         "percent": 6.9,
-        "games": 5458
+        "games": 78834
        }
       ],
       "casual": [
@@ -303,31 +303,31 @@
         "uci": "c2c4",
         "san": "c4",
         "percent": 46.7,
-        "games": 110483
+        "games": 236749
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 14.7,
-        "games": 34908
+        "games": 236749
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 13.1,
-        "games": 30975
+        "games": 236749
        },
        {
         "uci": "c1f4",
         "san": "Bf4",
         "percent": 6.9,
-        "games": 16354
+        "games": 236749
        },
        {
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 6.5,
-        "games": 15363
+        "games": 236749
        }
       ],
       "club": [
@@ -335,31 +335,31 @@
         "uci": "c2c4",
         "san": "c4",
         "percent": 58.9,
-        "games": 37166
+        "games": 63091
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 20.1,
-        "games": 12685
+        "games": 63091
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 7.5,
-        "games": 4701
+        "games": 63091
        },
        {
         "uci": "c1f4",
         "san": "Bf4",
         "percent": 3.6,
-        "games": 2279
+        "games": 63091
        },
        {
         "uci": "c1g5",
         "san": "Bg5",
         "percent": 3.1,
-        "games": 1945
+        "games": 63091
        }
       ]
      },
@@ -382,31 +382,31 @@
         "uci": "d5c4",
         "san": "dxc4",
         "percent": 38.4,
-        "games": 12779
+        "games": 33290
        },
        {
         "uci": "e7e6",
         "san": "e6",
         "percent": 19.1,
-        "games": 6344
+        "games": 33290
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 14.5,
-        "games": 4834
+        "games": 33290
        },
        {
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 14.5,
-        "games": 4820
+        "games": 33290
        },
        {
         "uci": "e7e5",
         "san": "e5",
         "percent": 2.9,
-        "games": 952
+        "games": 33290
        }
       ],
       "casual": [
@@ -414,31 +414,31 @@
         "uci": "d5c4",
         "san": "dxc4",
         "percent": 26.9,
-        "games": 29603
+        "games": 110173
        },
        {
         "uci": "e7e6",
         "san": "e6",
         "percent": 26,
-        "games": 28612
+        "games": 110173
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 22.4,
-        "games": 24690
+        "games": 110173
        },
        {
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 12.3,
-        "games": 13580
+        "games": 110173
        },
        {
         "uci": "e7e5",
         "san": "e5",
         "percent": 3.6,
-        "games": 3945
+        "games": 110173
        }
       ],
       "club": [
@@ -446,31 +446,31 @@
         "uci": "e7e6",
         "san": "e6",
         "percent": 36.8,
-        "games": 10897
+        "games": 29611
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 35.1,
-        "games": 10395
+        "games": 29611
        },
        {
         "uci": "d5c4",
         "san": "dxc4",
         "percent": 11.2,
-        "games": 3305
+        "games": 29611
        },
        {
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 6.3,
-        "games": 1853
+        "games": 29611
        },
        {
         "uci": "e7e5",
         "san": "e5",
         "percent": 5,
-        "games": 1487
+        "games": 29611
        }
       ]
      }
@@ -487,31 +487,31 @@
         "uci": "e2e3",
         "san": "e3",
         "percent": 33.6,
-        "games": 3165
+        "games": 9414
        },
        {
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 32,
-        "games": 3011
+        "games": 9414
        },
        {
         "uci": "e2e4",
         "san": "e4",
         "percent": 18,
-        "games": 1690
+        "games": 9414
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 7.4,
-        "games": 694
+        "games": 9414
        },
        {
         "uci": "d1a4",
         "san": "Qa4+",
         "percent": 5.6,
-        "games": 531
+        "games": 9414
        }
       ],
       "casual": [
@@ -519,31 +519,31 @@
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 38.8,
-        "games": 11655
+        "games": 30014
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 29.5,
-        "games": 8841
+        "games": 30014
        },
        {
         "uci": "e2e4",
         "san": "e4",
         "percent": 17.6,
-        "games": 5271
+        "games": 30014
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 8.7,
-        "games": 2601
+        "games": 30014
        },
        {
         "uci": "d1a4",
         "san": "Qa4+",
         "percent": 3.9,
-        "games": 1172
+        "games": 30014
        }
       ],
       "club": [
@@ -551,31 +551,31 @@
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 37,
-        "games": 2305
+        "games": 6231
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 24.7,
-        "games": 1541
+        "games": 6231
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 20.5,
-        "games": 1278
+        "games": 6231
        },
        {
         "uci": "e2e4",
         "san": "e4",
         "percent": 15.4,
-        "games": 961
+        "games": 6231
        },
        {
         "uci": "d1a4",
         "san": "Qa4+",
         "percent": 1.5,
-        "games": 93
+        "games": 6231
        }
       ]
      },
@@ -595,31 +595,31 @@
         "uci": "b7b5",
         "san": "b5",
         "percent": 29.6,
-        "games": 1235
+        "games": 4169
        },
        {
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 16.1,
-        "games": 672
+        "games": 4169
        },
        {
         "uci": "e7e6",
         "san": "e6",
         "percent": 12.5,
-        "games": 523
+        "games": 4169
        },
        {
         "uci": "c8e6",
         "san": "Be6",
         "percent": 10.4,
-        "games": 433
+        "games": 4169
        },
        {
         "uci": "b8c6",
         "san": "Nc6",
         "percent": 7.9,
-        "games": 329
+        "games": 4169
        }
       ],
       "casual": [
@@ -627,31 +627,31 @@
         "uci": "b7b5",
         "san": "b5",
         "percent": 26.1,
-        "games": 2247
+        "games": 8601
        },
        {
         "uci": "e7e6",
         "san": "e6",
         "percent": 18,
-        "games": 1552
+        "games": 8601
        },
        {
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 17.2,
-        "games": 1482
+        "games": 8601
        },
        {
         "uci": "c8e6",
         "san": "Be6",
         "percent": 7.5,
-        "games": 641
+        "games": 8601
        },
        {
         "uci": "c8f5",
         "san": "Bf5",
         "percent": 7,
-        "games": 602
+        "games": 8601
        }
       ],
       "club": [
@@ -659,31 +659,31 @@
         "uci": "e7e5",
         "san": "e5",
         "percent": 22.3,
-        "games": 169
+        "games": 759
        },
        {
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 19.9,
-        "games": 151
+        "games": 759
        },
        {
         "uci": "e7e6",
         "san": "e6",
         "percent": 17,
-        "games": 129
+        "games": 759
        },
        {
         "uci": "b7b5",
         "san": "b5",
         "percent": 15.9,
-        "games": 121
+        "games": 759
        },
        {
         "uci": "c8e6",
         "san": "Be6",
         "percent": 6.5,
-        "games": 49
+        "games": 759
        }
       ]
      }
@@ -700,31 +700,31 @@
         "uci": "f1c4",
         "san": "Bxc4",
         "percent": 79.6,
-        "games": 440
+        "games": 553
        },
        {
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 14.1,
-        "games": 78
+        "games": 553
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 3.4,
-        "games": 19
+        "games": 553
        },
        {
         "uci": "d1f3",
         "san": "Qf3",
         "percent": 1.1,
-        "games": 6
+        "games": 553
        },
        {
         "uci": "d1a4",
         "san": "Qa4+",
         "percent": 0.9,
-        "games": 5
+        "games": 553
        }
       ],
       "casual": [
@@ -732,19 +732,19 @@
         "uci": "f1c4",
         "san": "Bxc4",
         "percent": 87.1,
-        "games": 1266
+        "games": 1453
        },
        {
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 7.7,
-        "games": 112
+        "games": 1453
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 3.7,
-        "games": 54
+        "games": 1453
        }
       ],
       "club": [
@@ -752,19 +752,19 @@
         "uci": "f1c4",
         "san": "Bxc4",
         "percent": 93.9,
-        "games": 279
+        "games": 297
        },
        {
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 3.7,
-        "games": 11
+        "games": 297
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 2.4,
-        "games": 7
+        "games": 297
        }
       ]
      },
@@ -784,31 +784,31 @@
         "uci": "e7e6",
         "san": "e6",
         "percent": 37.6,
-        "games": 207
+        "games": 550
        },
        {
         "uci": "b8c6",
         "san": "Nc6",
         "percent": 21.1,
-        "games": 116
+        "games": 550
        },
        {
         "uci": "c8g4",
         "san": "Bg4",
         "percent": 8.9,
-        "games": 49
+        "games": 550
        },
        {
         "uci": "c8f5",
         "san": "Bf5",
         "percent": 6.7,
-        "games": 37
+        "games": 550
        },
        {
         "uci": "f6e4",
         "san": "Ne4",
         "percent": 6.5,
-        "games": 36
+        "games": 550
        }
       ],
       "casual": [
@@ -816,31 +816,31 @@
         "uci": "e7e6",
         "san": "e6",
         "percent": 50,
-        "games": 648
+        "games": 1297
        },
        {
         "uci": "b8c6",
         "san": "Nc6",
         "percent": 13.2,
-        "games": 171
+        "games": 1297
        },
        {
         "uci": "c8f5",
         "san": "Bf5",
         "percent": 12.7,
-        "games": 165
+        "games": 1297
        },
        {
         "uci": "c8g4",
         "san": "Bg4",
         "percent": 5.8,
-        "games": 75
+        "games": 1297
        },
        {
         "uci": "g7g6",
         "san": "g6",
         "percent": 5.2,
-        "games": 68
+        "games": 1297
        }
       ],
       "club": [
@@ -848,31 +848,31 @@
         "uci": "e7e6",
         "san": "e6",
         "percent": 63.2,
-        "games": 86
+        "games": 136
        },
        {
         "uci": "g7g6",
         "san": "g6",
         "percent": 9.6,
-        "games": 13
+        "games": 136
        },
        {
         "uci": "c8f5",
         "san": "Bf5",
         "percent": 7.4,
-        "games": 10
+        "games": 136
        },
        {
         "uci": "b8c6",
         "san": "Nc6",
         "percent": 6.6,
-        "games": 9
+        "games": 136
        },
        {
         "uci": "c8g4",
         "san": "Bg4",
         "percent": 3.7,
-        "games": 5
+        "games": 136
        }
       ]
      }
@@ -889,31 +889,31 @@
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 48.6,
-        "games": 86
+        "games": 177
        },
        {
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 33.3,
-        "games": 59
+        "games": 177
        },
        {
         "uci": "a2a3",
         "san": "a3",
         "percent": 10.7,
-        "games": 19
+        "games": 177
        },
        {
         "uci": "d4d5",
         "san": "d5",
         "percent": 1.1,
-        "games": 2
+        "games": 177
        },
        {
         "uci": "a2a4",
         "san": "a4",
         "percent": 1.1,
-        "games": 2
+        "games": 177
        }
       ],
       "casual": [
@@ -921,31 +921,31 @@
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 44.9,
-        "games": 270
+        "games": 601
        },
        {
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 29.6,
-        "games": 178
+        "games": 601
        },
        {
         "uci": "a2a3",
         "san": "a3",
         "percent": 13.3,
-        "games": 80
+        "games": 601
        },
        {
         "uci": "g1e2",
         "san": "Ne2",
         "percent": 5.7,
-        "games": 34
+        "games": 601
        },
        {
         "uci": "d1b3",
         "san": "Qb3",
         "percent": 1.7,
-        "games": 10
+        "games": 601
        }
       ],
       "club": [
@@ -953,25 +953,25 @@
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 63.8,
-        "games": 104
+        "games": 163
        },
        {
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 27,
-        "games": 44
+        "games": 163
        },
        {
         "uci": "a2a3",
         "san": "a3",
         "percent": 6.1,
-        "games": 10
+        "games": 163
        },
        {
         "uci": "g1e2",
         "san": "Ne2",
         "percent": 3.1,
-        "games": 5
+        "games": 163
        }
       ]
      },
@@ -991,31 +991,31 @@
         "uci": "f8b4",
         "san": "Bb4+",
         "percent": 39.6,
-        "games": 40
+        "games": 101
        },
        {
         "uci": "b8c6",
         "san": "Nc6",
         "percent": 13.9,
-        "games": 14
+        "games": 101
        },
        {
         "uci": "h7h6",
         "san": "h6",
         "percent": 9.9,
-        "games": 10
+        "games": 101
        },
        {
         "uci": "f8e7",
         "san": "Be7",
         "percent": 5.9,
-        "games": 6
+        "games": 101
        },
        {
         "uci": "f8d6",
         "san": "Bd6",
         "percent": 5.9,
-        "games": 6
+        "games": 101
        }
       ],
       "casual": [
@@ -1023,65 +1023,34 @@
         "uci": "f8b4",
         "san": "Bb4+",
         "percent": 24.8,
-        "games": 76
+        "games": 307
        },
        {
         "uci": "f8e7",
         "san": "Be7",
         "percent": 16.6,
-        "games": 51
+        "games": 307
        },
        {
         "uci": "b8c6",
         "san": "Nc6",
         "percent": 12.4,
-        "games": 38
+        "games": 307
        },
        {
         "uci": "a7a6",
         "san": "a6",
         "percent": 11.4,
-        "games": 35
+        "games": 307
        },
        {
         "uci": "f8d6",
         "san": "Bd6",
         "percent": 10.7,
-        "games": 33
+        "games": 307
        }
       ],
-      "club": [
-       {
-        "uci": "c7c5",
-        "san": "c5",
-        "percent": 46.2,
-        "games": 24
-       },
-       {
-        "uci": "f8e7",
-        "san": "Be7",
-        "percent": 23.1,
-        "games": 12
-       },
-       {
-        "uci": "a7a6",
-        "san": "a6",
-        "percent": 19.2,
-        "games": 10
-       },
-       {
-        "uci": "b8c6",
-        "san": "Nc6",
-        "percent": 5.8,
-        "games": 3
-       },
-       {
-        "uci": "f8b4",
-        "san": "Bb4+",
-        "percent": 3.8,
-        "games": 2
-       }
-      ]
+      "club": []
      }
     },
     {
@@ -1092,52 +1061,8 @@
      "mainSan": "O-O",
      "popular": {
       "beginner": [],
-      "casual": [
-       {
-        "uci": "e1g1",
-        "san": "O-O",
-        "percent": 65,
-        "games": 13
-       },
-       {
-        "uci": "b1c3",
-        "san": "Nc3",
-        "percent": 25,
-        "games": 5
-       },
-       {
-        "uci": "b1d2",
-        "san": "Nbd2",
-        "percent": 5,
-        "games": 1
-       },
-       {
-        "uci": "g2g3",
-        "san": "g3",
-        "percent": 5,
-        "games": 1
-       }
-      ],
-      "club": [
-       {
-        "uci": "e1g1",
-        "san": "O-O",
-        "percent": 92.6,
-        "games": 25
-       },
-       {
-        "uci": "c4b5",
-        "san": "Bb5+",
-        "percent": 3.7,
-        "games": 1
-       },
-       {
-        "uci": "b1c3",
-        "san": "Nc3",
-        "percent": 3.7,
-        "games": 1
-       }
-      ]
+      "casual": [],
+      "club": []
      },
      "notes": {
       "text": "5...c5 hits your d4 pawn: this is how Black fights back in the centre. 6.O-O castles kingside first, so your king is safe before lines open. Black often goes on with ...a6 and ...b5 to push your bishop back; the bishop can then step back to b3 or e2."
@@ -1156,26 +1081,7 @@
      "popular": {
       "beginner": [],
       "casual": [],
-      "club": [
-       {
-        "uci": "a7a6",
-        "san": "a6",
-        "percent": 86.4,
-        "games": 19
-       },
-       {
-        "uci": "f8e7",
-        "san": "Be7",
-        "percent": 9.1,
-        "games": 2
-       },
-       {
-        "uci": "b8c6",
-        "san": "Nc6",
-        "percent": 4.5,
-        "games": 1
-       }
-      ]
+      "club": []
      }
     }
    ]

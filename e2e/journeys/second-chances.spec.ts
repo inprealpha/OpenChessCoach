@@ -913,6 +913,35 @@ test.describe('other people’s positions', () => {
     });
   }
 
+  test('answers that may be remembered are told apart from new ones, and nothing is promised once all have been asked', async ({ paired: page, app }) => {
+    const missed = app.app.db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, level) VALUES (?, ?, ?, NULL, 1, 0, 800)');
+    const ago = (days: number) => new Date(app.clock.now().getTime() - days * DAY).toISOString();
+    const three = newPositions.filter((p) => p.three);
+    const judge = async (right: boolean) => {
+      const position = (await fenOf(page)).split(' ').slice(0, 4).join(' ');
+      const marks = list.get(position)!.three!.filter((m) => losesSomething(m) === right).map((m) => m.move.uci);
+      for (const uci of marks) await play(page, uci);
+      await page.getByRole('button', { name: marks.length ? 'Check' : 'None of them', exact: true }).click();
+      await next(page);
+    };
+    await setUp(page);
+    // All of yesterday's missed.
+    for (const p of three.slice(0, 8)) missed.run(p.position, ago(1), 'a1a1');
+    await page.goto(`${app.url}/#/second-chances`);
+    for (let i = 0; i < 8; i++) {
+      await expect(page.getByText('You have tried this one before.')).toHaveCount(i % 2 ? 0 : 1);
+      await judge(i % 2 === 0);
+    }
+    await expect(page.getByText('You found 4 of today’s 8 positions at the first try: 0 of 4 new, and 4 of 4 you had tried before. Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
+
+    // Every position asked three times, but for one that is asked for the third time today.
+    app.app.db.exec('DELETE FROM chance_tries');
+    for (const [i, p] of three.entries()) for (const days of i ? [30, 20, 10] : [30, 20]) missed.run(p.position, ago(days), 'a1a1');
+    await page.reload();
+    await judge(false);
+    await expect(page.getByText('You didn’t find today’s position at the first try. You had tried it before. Nothing left for today. With games of your own, your own mistakes come here too.')).toBeVisible();
+  });
+
   for (const width of [1280, 390, 320]) {
     test(`at ${width}px, a Player with no games has some to try, and hears only afterwards where they are from`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
       await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
@@ -1107,7 +1136,7 @@ for (const [due, more] of [[3, '3'], [30, 'Plenty']] as const) {
       desktop.onMessage((message) => {
         const m = JSON.parse(String(message));
         const day = m.data?.today && 'newToday' in m.data ? m.data : undefined;
-        if (day) Object.assign(day, { newToday: 5, due, today: { tried: 5, found: 4 } });
+        if (day) Object.assign(day, { newToday: 5, due, today: { tried: 5, found: 4, again: { tried: 0, found: 0 } } });
         ws.send(JSON.stringify(m));
       });
     });

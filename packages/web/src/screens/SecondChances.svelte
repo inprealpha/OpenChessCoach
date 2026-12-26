@@ -221,9 +221,17 @@
   const today = $derived.by(() => {
     const { tried, found: right } = found?.today ?? { tried: 0, found: 0 };
     if (!tried) return '';
-    if (tried === 1) return right ? 'You found today’s position at the first try.' : 'You tried one position today, and it will be back.';
-    return `You found ${right || 'none'} of today’s ${tried} positions at the first try.`;
+    if (tried === 1) return `You ${right ? 'found' : 'didn’t find'} today’s position at the first try${triedBefore()}`;
+    return `You found ${right || 'none'} of today’s ${tried} positions at the first try${triedBefore()}`;
   });
+
+  /** The end of that sentence. An answer may be remembered from an earlier day, so those are told apart from new ones. */
+  function triedBefore(): string {
+    const { tried, found: right, again } = found!.today;
+    if (!again.tried) return '.';
+    if (again.tried === tried) return `. You had tried ${tried === 1 ? 'it' : `all ${tried}`} before.`;
+    return `: ${right - again.found} of ${tried - again.tried} new, and ${again.found} of ${again.tried} you had tried before.`;
+  }
 
   /** How it works, on the first few positions only: said every time it was a fifth of the words of a sitting. */
   const learning = $derived((found?.everTried ?? 0) < EXPLAINED);
@@ -232,7 +240,7 @@
   const ofGame = $derived.by(() => {
     const { tried, found: right } = found?.today ?? { tried: 0, found: 0 };
     if (!tried) return 'No move of yours in this game is waiting for another try.';
-    const score = tried === 1 ? (right ? 'You found it at the first try.' : 'You will get another go at that one.') : `You found ${right || 'none'} of ${tried} at the first try.`;
+    const score = tried === 1 ? `You ${right ? 'found' : 'didn’t find'} it at the first try${triedBefore()}` : `You found ${right || 'none'} of ${tried} at the first try${triedBefore()}`;
     return `${score} ${tried === 1 ? whenBack(found!.backIn, 'It') : whenBack(found!.backIn, 'The next one')}`;
   });
 

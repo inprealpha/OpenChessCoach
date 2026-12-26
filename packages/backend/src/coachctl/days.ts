@@ -3,7 +3,7 @@
 // that shows in minutes. What a screen says or looks like needs the browser.
 import { createHash } from 'node:crypto';
 import { playLine } from '@chess-coach/shared/chess';
-import { losesSomething } from '@chess-coach/shared/second-chance';
+import { ASKED_AT_MOST, losesSomething } from '@chess-coach/shared/second-chance';
 import { splitPgn } from '@chess-coach/shared/pgn';
 import type { CoachClient } from '../client.ts';
 
@@ -23,7 +23,7 @@ export interface DaysOptions {
 export interface Day {
   day: number;
   games: number;
-  /** The positions in order: n is new, b came back, o is from other people's games, t is one of those with three moves to judge. */
+  /** The positions in order: n is new, b came back, o is new from other people's games, t is one of those with three moves to judge. */
   sitting: string;
   found: number;
   /** After the sitting: those that wait to come back today, and new ones not tried yet. */
@@ -86,10 +86,10 @@ export async function liveDays(client: CoachClient, advance: (ms: number) => Pro
         break;
       }
       seen.add(position);
-      sitting += three ? 't' : other ? 'o' : tried ? 'b' : 'n';
+      sitting += tried ? 'b' : three ? 't' : other ? 'o' : 'n';
       const times = (asked.get(position) ?? 0) + 1;
       asked.set(position, times);
-      if (times > (other ? 1 : 3)) problems.push(`${where}: asked on day number ${times}.`);
+      if (times > (other && !three ? 1 : ASKED_AT_MOST)) problems.push(`${where}: asked on day number ${times}.`);
       await client.request('chances.opened', { position });
       const fen = playLine(startFen, moves).at(-1)?.fenAfter ?? startFen;
       if (three) {

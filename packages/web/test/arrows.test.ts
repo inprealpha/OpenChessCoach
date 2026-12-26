@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { playUci } from '@chess-coach/shared/chess';
 import type { Arrow } from '@chess-coach/shared/coach/types';
-import { bestLineArrow, coachArrows, drawOrder, legendOf, lessonArrows, lessonHighlights, punishingArrow, threatArrows } from '../src/lib/arrows.ts';
+import { bestLineArrow, coachArrows, drawOrder, hides, legendOf, lessonArrows, lessonHighlights, punishingArrow, threatArrows } from '../src/lib/arrows.ts';
 
 const arrow = (uci: string, brush: Arrow['brush']): Arrow => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), brush });
 
@@ -107,4 +107,17 @@ describe('the Board’s Engine’s-best arrow', () => {
     expect(bestLineArrow(start, null)).toEqual([]);
     expect(bestLineArrow(start, { fen: start, lines: [] })).toEqual([]);
   });
+});
+
+it('finds the arrow that another one runs over, along the same line', () => {
+  const over = (a: string, b: string) => hides({ from: a.slice(0, 2), to: a.slice(2, 4) }, { from: b.slice(0, 2), to: b.slice(2, 4) });
+  expect(over('d1d7', 'd1d2')).toBe(true);
+  expect(over('a1h8', 'c3e5')).toBe(true);
+  expect(over('d2d7', 'd7d2')).toBe(true);
+  // The longer one keeps the middle, and so do two that only meet, go different ways or stand side by side.
+  expect(over('d1d2', 'd1d7')).toBe(false);
+  expect(over('d1d4', 'd4d7')).toBe(false);
+  expect(over('d4d7', 'd4d1')).toBe(false);
+  expect(over('d1d7', 'e1e2')).toBe(false);
+  expect(over('d1d7', 'd1d7')).toBe(false);
 });

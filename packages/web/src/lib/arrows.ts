@@ -115,6 +115,19 @@ export function drawOrder(arrows: readonly BoardArrow[]): BoardArrow[] {
   return [...arrows.filter((a) => a.kind !== 'played'), ...arrows.filter((a) => a.kind === 'played')];
 }
 
+const at = (sq: string): [number, number] => [sq.charCodeAt(0), sq.charCodeAt(1)];
+
+/**
+ * Whether `other` runs over the whole of `arrow`, along the same line: a rook's longer move over its
+ * shorter one, or the same squares the other way round.
+ */
+export function hides(other: Pick<BoardArrow, 'from' | 'to'>, arrow: Pick<BoardArrow, 'from' | 'to'>): boolean {
+  if (other.from === arrow.from && other.to === arrow.to) return false;
+  const [[x1, y1], [x2, y2]] = [at(other.from), at(other.to)];
+  return [arrow.from, arrow.to].map(at).every(([x, y]) =>
+    (x2 - x1) * (y - y1) === (y2 - y1) * (x - x1) && x >= Math.min(x1, x2) && x <= Math.max(x1, x2) && y >= Math.min(y1, y2) && y <= Math.max(y1, y2));
+}
+
 /** The legend under a board: the kinds of arrow on it now, in the legend's order. */
 export function legendOf(arrows: readonly BoardArrow[]): ArrowKind[] {
   const on = new Set(arrows.map((a) => a.kind));

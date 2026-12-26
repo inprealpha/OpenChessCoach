@@ -266,6 +266,24 @@ test.describe('why the Player’s own move works or fails', () => {
     await expect(page.getByRole('main')).not.toContainText(/Looking at why|The Coach is off/);
     expect(await jobs(app)).toEqual([]);
   });
+
+  test('the Coach knows the app’s own words too, when the Player asks about them', async ({ paired: page, app }) => {
+    const { mistake, best, words } = await openFirst(page, app);
+    // Found after a wrong try, so the question is about the move that works.
+    await tryMove(page, mistake.uci);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await app.script({ kind: 'reply', reply: { text: '' } });
+    await tryMove(page, best.uci);
+    await expect(words).toContainText(`${best.san} works.`);
+    await expect(words).not.toContainText('Looking at why…');
+    const question = page.getByRole('textbox', { name: 'Your Why Question' });
+    await question.fill('I don’t get the last part.');
+    await question.press('Enter');
+    await expect.poll(() => app.coach.lastBrief?.job).toBe('why');
+    const { shown } = app.coach.lastBrief!;
+    expect(shown).toBeTruthy();
+    await expect(words).toContainText(shown!);
+  });
 });
 
 test('the line after a wrong try stops before it plays the answer, until the position is over', async ({ paired: page, app }) => {
@@ -886,7 +904,9 @@ test.describe('other people’s positions', () => {
         if (i < 7) await expect.poll(() => fenOf(page)).not.toBe(start);
       }
       expect(Math.min(seen.loses, seen.safe)).toBeGreaterThan(4);
-      await expect(page.getByText(/^You found 7 of today’s 8 positions at the first try\./)).toBeVisible();
+      // The one they missed comes back, so nothing tells them to bring a game first.
+      await expect(page.getByText('You found 7 of today’s 8 positions at the first try. Nothing left for today. The next one comes back tomorrow. With games of your own, your own mistakes come here too.')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Import your games' })).toBeInViewport({ ratio: 1 });
       expect((await app.rows<{ level: number; first: number }>('chance_tries')).every((t) => t.level === 800 && t.first === 1)).toBe(true);
       // No Coach was asked for any of it.
       expect(await app.rows('coach_calls')).toHaveLength(0);

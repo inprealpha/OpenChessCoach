@@ -165,6 +165,9 @@
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
   /** The best move has something of its own to say, next to the Player's: not nothing, and not the same again. */
   const bestAdds = $derived(!own || (!!best?.why.length && best.why.join(' ').replaceAll(bestLine[0]!.san, '') !== own.why.join(' ').replaceAll(answer!.move!.san, '')));
+  const saysBest = $derived(!!solution && !!best && ((!own && (coachs.waiting || !!coachs.words)) || !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds)));
+  /** Why the move that was found works, as the screen says it: the Coach's words, or the app's. */
+  const whyWorks = $derived(coachs.waiting || !answer?.sound ? undefined : coachs.words ?? (own ? told(own) : best && saysBest ? told(best) : undefined));
   const gameLine = $derived(solution ? playLine(rootFen, [solution.game.move.uci, ...solution.game.replies].slice(0, plies(inGame?.plies))) : []);
   /** The Player's move while they look for the answer to it, and that answer while both are checked. */
   const lookLine = $derived(chance?.asksReply && (status === 'answering' || status === 'checking') ? line.moves.slice(root) : []);
@@ -438,7 +441,7 @@
     const about = { playerSide: side, hideWinningChances: true, ...(others ? { othersMoves: root } : {}) };
     if (variation.active) return { ...variation.question(line.moves), ...about };
     if (judged) return { fen: rootFen, recentMoves: line.moves.slice(0, root).map((m) => m.san), moveUci: judged.move.uci, judged: marked.includes(judged.move.uci) ? 'loses something' : 'loses nothing', ...about, label: `Why ${judged.move.san}?` };
-    if (last && line.cursor > root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, ...(coachs.words && last.fenBefore === answer?.move?.fenBefore && last.uci === answer.move.uci ? { shown: coachs.words } : {}), label: `Why ${last.san}?` };
+    if (last && line.cursor > root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, ...(whyWorks && last.fenBefore === answer?.move?.fenBefore && last.uci === answer.move.uci ? { shown: whyWorks } : {}), label: `Why ${last.san}?` };
     return { fen: line.fen, recentMoves: line.sansUntilCursor(), ...about, label: 'What are the options in this position?' };
   }
 
@@ -537,7 +540,7 @@
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
                 <!-- Why the Player's move works comes first: on a phone the rest is a scroll away. -->
                 {#if own}<p>{@render whyOwn(told(own))}</p>{/if}
-                {#if best && ((!own && (coachs.waiting || coachs.words)) || !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds))}{@const san = bestLine[0]!.san}{@const words = told(best)}<p>{#if own}<b class="san">{san}</b>{words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}{:else if answer?.sound}{@render whyOwn(words)}{:else}{words}{/if}</p>{/if}
+                {#if best && saysBest}{@const san = bestLine[0]!.san}{@const words = told(best)}<p>{#if own}<b class="san">{san}</b>{words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}{:else if answer?.sound}{@render whyOwn(words)}{:else}{words}{/if}</p>{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
                   <p>{#if others}{:else if answer?.repeated}You played it in the game too.{:else}You played {solution.game.move.san} in the game, which works{answer?.sound ? ' too' : ''}.{/if}
@@ -629,7 +632,7 @@
       <p>{ofGame}</p>
       <div class="button-row"><a class="button" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
     {:else if !found.scan.total}
-      <p>{today} Positions where you went wrong in your own games come back here. Import a game or play one first.</p>
+      <p>{#if today}{today} Nothing left for today. {whenBack(found.backIn, 'The next one')} With games of your own, your own mistakes come here too.{:else}Positions where you went wrong in your own games come back here. Import a game or play one first.{/if}</p>
       <div class="button-row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
     {:else if found.scan.failed && !found.scan.running && !found.fresh && found.backIn === null}
       <p class="error" role="alert">The Engine on your desktop couldn’t look through {found.scan.failed} of your {found.scan.total} games. Restart OpenChessCoach there and try again.</p>

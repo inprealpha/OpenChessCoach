@@ -87,7 +87,7 @@ const FOLLOW_UP = `This is a follow-up. Answer the Player's new question directl
 /** Not at a key moment, where the Player has just read it: there two in five answers said it again. */
 const BETTER_MOVE = `After a mistake, end with the better move and how it solves exactly that problem: "Kc7 was better: it still guards b7."`;
 
-/** A Why Question right under words about the move: a Review at a key moment, or the Coach on a try in Second chances. */
+/** A Why Question right under words about the move: a Review at a key moment, or the reason a try in Second chances works. */
 const ALREADY_READ = `The Player has just read "shown" about this move. Don't say it again, in other words either. If they only ask why, add the one thing it leaves out, such as what happens next in the line. If it leaves nothing out, say in one short sentence that this is the whole reason.`;
 
 /** The Player said how they want to be taught. */

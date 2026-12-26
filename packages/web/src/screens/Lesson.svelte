@@ -707,7 +707,7 @@
               <tr class:mine={p.uci === uci}>
                 <td>{p.san}</td>
                 <td class="bar"><span style:width={`${p.percent}%`}></span></td>
-                <td>{p.percent}%</td>
+                <td>{Math.round(p.percent)}%</td>
               </tr>
             {/each}
           </tbody>
@@ -866,7 +866,7 @@
                 {#if popular.length}{@render popularity(result.uci)}{/if}
               {:else}
                 <!-- Only the Player's own move: the table would show the Lesson's move. -->
-                {#if mine}<p class="muted small">{mine.percent}% of players rated {BANDS[profile.level].label} play {result.san} here.</p>{/if}
+                {#if mine}<p class="muted small">{Math.round(mine.percent)}% of players rated {BANDS[profile.level].label} play {result.san} here.</p>{/if}
               {/if}
               {#if endsPart && lessonMove}
                 <p class="key-idea"><strong>Key idea:</strong> {part.keyIdea}</p>

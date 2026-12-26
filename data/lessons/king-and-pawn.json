@@ -181,7 +181,7 @@
       "text": "This is the winning set-up: your king on e6 with the pawn just behind it. From here the pawn promotes whatever Black does. Pushing 6.e6 first would throw the win away: after 6...Kf8 Black's king blocks the pawn and holds the draw."
      },
      "wrong": {
-      "e5e6": "This lets Black's king face yours with you to move. Your king can't get through, and the pawn gets stuck."
+      "e5e6": "This puts the pawn two steps from promoting, but Black's king can face yours with you to move. Your king then can't get through."
      }
     }
    ]
@@ -222,7 +222,7 @@
       "text": "The king goes first, heading for d6 and e6. After 62.e5+ instead, Black's king can get in front of the pawn and hold the draw. In the game White found 62.Kd5."
      },
      "wrong": {
-      "e4e5": "This lets the black king step right in front of your pawn and hold it up, so the game is drawn.",
+      "e4e5": "This gives check, but the black king can step right in front of your pawn and hold it up, so the game is drawn.",
       "d4e3": "Your king gives up ground here. The black king gets in front of your pawn and holds the draw."
      }
     },
@@ -253,7 +253,7 @@
       "text": "Black's king on e7 guards d6, e6 and f6, so your king takes the opposition on e5: it faces Black's king with one square between, and Black must move. In the game White pushed 63.e5 here instead, and Black could have held the draw."
      },
      "wrong": {
-      "e4e5": "This lets Black's king stand directly facing yours with you to move. Your king can't force a way through, so it's a draw."
+      "e4e5": "This brings the pawn closer to queening, but Black's king can stand directly facing yours with you to move. Your king can't force a way through, so it's a draw."
      }
     },
     {

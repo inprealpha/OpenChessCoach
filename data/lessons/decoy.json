@@ -53,7 +53,7 @@
       "text": "42.Rxg7 trades the rooks. Black has to take back with the king, because any other move allows mate in one, so the king has to come to g7."
      },
      "wrong": {
-      "f6e4": "The king can be lured into a fork here, but this lets Black's bishop escape and take your f4 pawn.",
+      "f6e4": "This takes a pawn, but it lets Black's bishop escape and take your f4 pawn. The king can be lured into a fork here.",
       "f6h5": "This lets Black trade rooks with check. Then the a-pawn starts running while your knight is far away.",
       "f6e8": "Your knight attacks both rook and bishop, but Black trades rooks with check, and then the bishop gets away.",
       "g1d1": "The king can be lured into a fork here, but this move just lets the attacked bishop retreat to safety.",
@@ -263,7 +263,7 @@
       "text": "26.Rf8+: the rook offers itself with check. The king has only one move: it must take the rook, because g7 and h8 are covered by your queen and f7 by your pawn on e6. Then the king stands on f8."
      },
      "wrong": {
-      "c3c8": "There is a checkmate here, but on c8 your queen can be chased off by the rook coming to d8.",
+      "c3c8": "This attacks the bishop on e8, but your queen leaves the long diagonal. There is a checkmate here that needs it there.",
       "c3c4": "There is a forced checkmate here, but it needs your queen on the long diagonal towards h8, which this move leaves.",
       "g1h1": "There is a checkmate here, but this gives Black's rook time to reach f5 and shield its king.",
       "h2h3": "There is a checkmate here, but this gives Black's queen time to take on e6 and defend the king.",
@@ -338,8 +338,8 @@
       "text": "43.Rxf6 trades rooks on f6. If Black does not take back, the rook on f6 pins the queen to the king and takes it next, so the queen takes on f6. There it stands next to g6, where a rook guarded by your h5 pawn can pin it to the king on d6."
      },
      "wrong": {
-      "g8d8": "This lets Black's king step off the sixth rank, so you can no longer pin the queen to it there.",
-      "h5h6": "Your pawn no longer guards the rook on g6. Black captures there twice and gets two rooks for one.",
+      "g8d8": "This gives check, but it lets Black's king step off the sixth rank, so you can no longer pin the queen to it there.",
+      "h5h6": "This pushes your passed pawn, but it no longer guards the rook on g6. Black captures there twice and gets two rooks for one.",
       "g6g3": "There is a chance to pin the queen to its king. This retreat leaves the queen free to take pawns.",
       "g6g7": "The queen can be pinned to its king here. This move leaves it free to roam and take two pawns."
      }

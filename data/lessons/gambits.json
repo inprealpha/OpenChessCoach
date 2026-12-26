@@ -391,7 +391,7 @@
       "text": "4...d6 attacked the knight with a pawn, so guarding it is no longer enough. 5.Nc4 steps back to a safe square, from where it can later come to e3."
      },
      "wrong": {
-      "e5f3": "Black's f-pawn takes your pawn on e4 and attacks this knight at the same time.",
+      "e5f3": "This gets your knight out of attack, but Black's f-pawn takes your pawn on e4 and attacks the knight again.",
       "d1h5": "Black's g-pawn blocks the check and attacks your queen. Once the queen moves away, Black takes your knight on e5.",
       "f1b5": "Black's c-pawn blocks the check and attacks your bishop, while your knight is attacked too. You can't save both."
      }

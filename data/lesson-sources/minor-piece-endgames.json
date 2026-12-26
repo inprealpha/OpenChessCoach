@@ -69,7 +69,7 @@
     {
      "fen": "6k1/7p/1p4p1/pp6/2bPN3/2P4P/2K3P1/8 b - - 3 33",
      "moves": {
-      "a4": "There is a chance to win a pawn here, but this gives White time to make the pawns safe.",
+      "a4": "This moves your passed pawn on, but it gives White time to make the pawns safe. There is a chance to win a pawn here.",
       "Kf7": "You can win a pawn for free here, but now White's knight can check your king and take one too.",
       "b4": "There is a chance to win a pawn here. This only trades pawns, and White's knight gets back to defend.",
       "Bd5": "White's knight can check your king and attack your bishop at the same time, then take the bishop for free."
@@ -198,7 +198,7 @@
     {
      "fen": "8/8/p3b3/k7/4K3/8/8/8 w - - 0 51",
      "moves": {
-      "Ke5": "The bishop moves away from your king, and Black's king then has time to shut you out of the corner.",
+      "Ke5": "This attacks the bishop, but it simply moves away, and Black's king then has time to shut you out of the corner.",
       "Kd4": "Black's king comes forward and, with the bishop's help, keeps yours out of the corner that would draw."
      }
     },

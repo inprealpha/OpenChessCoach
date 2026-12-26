@@ -1803,7 +1803,7 @@
       "text": "10.O-O castles kingside, towards the h-file. Your king is safe on g1, and your rook comes towards the centre. All the knights and bishops you have left are out. Next, a rook can go to the e-file or the c-file, where your own pawns no longer block it: Re1 or Rc1."
      },
      "wrong": {
-      "c4d5": "This trades off your strong bishop and lets Black's queen take back, landing on a powerful square in the centre."
+      "c4d5": "This takes the knight, but Black's queen takes back and lands on a powerful square in the centre. Your strong bishop is gone."
      }
     }
    ]

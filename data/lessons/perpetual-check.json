@@ -52,7 +52,7 @@
       "text": "19.Qg5+ checks on the open g-file. The king cannot go to f8, where its own rook stands, so it goes to h8. Blocking with the queen on g6 would just give the queen away to your knight."
      },
      "wrong": {
-      "f4h5": "There is a draw here, but this lets the black queen come back to g6 and protect its king.",
+      "f4h5": "This threatens checkmate on g7, but the black queen can come back to g6 and protect its king. There is a draw here.",
       "f1e1": "There is a draw by endless checks here, but this gives Black time to stop them and stay well ahead."
      }
     },
@@ -83,7 +83,7 @@
       "text": "20.Qf6+ checks again, along the diagonal through g7. The king's only square is g8, where it came from."
      },
      "wrong": {
-      "f4h5": "You're losing, but there is a draw by repetition here. This gives Black's queen time to defend from g6.",
+      "f4h5": "This threatens checkmate on g7, but Black's queen can defend from g6 and you're still losing. There is a draw by repetition here.",
       "g5e5": "Black can block with the f-pawn, which also attacks your queen. Your checks stop, and you are still losing.",
       "f1e1": "There is a draw here, but this gives Black time to push the f-pawn, attacking your queen."
      }
@@ -115,7 +115,7 @@
       "text": "21.Qg5+: the same position is back, with Black to move. Black cannot escape the checks, so the position will come back a third time and the game is a draw by repetition. That is how the game ended."
      },
      "wrong": {
-      "f4h5": "There is a draw here, but this move gives Black's queen time to come back and guard the king."
+      "f4h5": "This threatens checkmate on g7, but Black's queen has time to come back and guard the king. There is a draw here."
      }
     }
    ]
@@ -156,7 +156,7 @@
       "text": "43.Rfg7+: the rook from f7 checks on g7, guarded by the other rook. The king cannot take it, and your rook on h7 covers h8, so the king goes to f8."
      },
      "wrong": {
-      "h7g7": "There is a draw by endless checks, but this lets the king hide in the corner, where they run out.",
+      "h7g7": "This gives check, but it lets the king hide in the corner, where your checks run out. There is a draw by endless checks here.",
       "g2g4": "There is a draw by endless checks here, but this gives Black time to trade the queen for both rooks.",
       "f7a7": "Endless checks can save you here, but this gives Black time to swap the queen for both rooks and win."
      }
@@ -219,7 +219,7 @@
       "text": "45.Rfg7+, and round it goes again. The king can only shuttle between g8 and f8, and you can keep checking. The game was drawn by repetition."
      },
      "wrong": {
-      "h7g7": "There is a draw here, but now the king hides in the corner and your rooks have no safe checks."
+      "h7g7": "This gives check, but the king hides in the corner and your rooks have no safe checks. There is a draw here."
      }
     }
    ]

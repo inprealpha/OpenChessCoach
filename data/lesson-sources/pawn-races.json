@@ -40,16 +40,16 @@
     {
      "fen": "8/ppp5/8/PPP5/6p1/6Pp/5k1K/8 w - - 1 53",
      "moves": {
-      "c6": "Black's b-pawn takes this pawn, and the pawns left on c7 and a7 still stop yours from getting through.",
-      "a6": "Black's b-pawn can step past to b6. Your pawns then get stuck, and Black's king is free to take on g3.",
+      "c6": "This attacks the pawn on b7, but that pawn just takes it, and the pawns on c7 and a7 still stop yours from getting through.",
+      "a6": "This attacks the pawn on b7, but that pawn can step past to b6. Your pawns then get stuck, and Black's king is free to take on g3.",
       "Kh1": "This gives Black time to step up with the b-pawn, and then your pawns can't break through anymore."
      }
     },
     {
      "fen": "8/1pp5/1p6/P1P5/6p1/6Pp/5k1K/8 w - - 0 54",
      "moves": {
-      "cxb6": "Black takes back, and after the trades your last pawn on that side is stuck behind the b7 pawn.",
-      "axb6": "Black pushes the c-pawn one square, and both your pawns on that side are blocked. Neither can run to promote.",
+      "cxb6": "This takes a pawn, but after the trades your last queenside pawn is stuck behind b7. You can force a pawn through to queen here.",
+      "axb6": "This takes a pawn, but Black pushes the c-pawn one square and both your pawns on that side are blocked. Neither can run to promote.",
       "a6": "Black's b7 pawn takes this pawn. After a trade on b6, you have no pawn left on that side to promote."
      }
     },
@@ -172,7 +172,7 @@
     {
      "fen": "8/7P/8/1k6/8/p7/3p4/1K6 w - - 0 59",
      "moves": {
-      "h8=Q": "Black's pawn now promotes to a queen with check, so you each have a queen and your winning chances are gone.",
+      "h8=Q": "This makes a new queen, but Black's pawn now promotes to a queen with check, so your winning chances are gone.",
       "Ka2": "This lets Black's d-pawn promote safely. You each get a queen, and the game is level."
      }
     },

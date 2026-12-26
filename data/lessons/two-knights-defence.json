@@ -1065,7 +1065,7 @@
       "text": "5.exd5 took the pawn. Taking back with 5...Nxd5 would let White give up a knight on f7 and chase your king into the open. 5...Na5 attacks the bishop on c4 instead, so White must spend a move saving it."
      },
      "wrong": {
-      "f6d5": "This lets White give up the knight on f7 to drag your king out into the open and chase it."
+      "f6d5": "This takes a pawn, but White can give up the knight on f7 to drag your king into the open and chase it."
      }
     },
     {

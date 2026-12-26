@@ -38,8 +38,8 @@
     {
      "fen": "r2qk2r/ppp2pp1/2np1n1p/3Np2P/4P1b1/3PP3/PPP3P1/R2QKBNR w KQkq - 2 9",
      "moves": {
-      "Be2": "Black's bishop on g4 can be won here, but this move gives it time to retreat to safety.",
-      "Nf3": "Black's g4 bishop can be won here, but your knight now blocks your queen's attack on it.",
+      "Be2": "This attacks the bishop on g4, but gives it time to retreat to safety. That bishop can be won here.",
+      "Nf3": "This shields your queen from the g4 bishop, but it also blocks her attack on that bishop, which can be won here.",
       "Qd2": "Black's g4 bishop can be won here, but from d2 your queen no longer attacks it."
      }
     },
@@ -75,8 +75,8 @@
     {
      "fen": "3r1rk1/p3q1pp/1p6/n2PppN1/4P3/4Q2P/P4PP1/1R2R1K1 b - - 1 24",
      "moves": {
-      "Nc4": "White's knight has only the queen guarding it. After this, she can move to g3 and still protect it.",
-      "fxe4": "Only the queen defends White's knight, and this leaves her free to keep guarding it. The knight can fork your rooks.",
+      "Nc4": "This attacks the queen, the only guard of White's knight, but she can move to g3 and still protect it.",
+      "fxe4": "This takes a pawn, but it leaves White's queen, the knight's only defender, free to keep guarding it. The knight can then fork your rooks.",
       "h6": "This pushes the knight to e6, where it attacks both your rooks. You'll lose a rook for just a knight."
      }
     },
@@ -113,7 +113,7 @@
     {
      "fen": "2rr2k1/5pp1/1p2p3/p3P1P1/P2q4/3Q4/5P2/2R2RK1 w - - 0 25",
      "moves": {
-      "Rxc8": "This leaves your unguarded queen for Black's queen to take, and a rook isn't enough in return.",
+      "Rxc8": "This takes a rook, but it leaves your unguarded queen for Black's queen to take. A rook isn't enough in return.",
       "Qh3": "Black's d8 rook is guarding two pieces, but this move stops attacking Black's queen, leaving it free to take e5.",
       "Qa6": "Black's d8 rook is guarding two pieces, but this leaves Black's queen free to check you and win a rook.",
       "Qb5": "Black's queen can now check your king, take the g5 pawn with another check, and then win your c1 rook.",

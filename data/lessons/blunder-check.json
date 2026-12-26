@@ -295,7 +295,7 @@
       "text": "White could give that knight check right now, so the queen steps off c6 first. On e8 it is safe, and your knight on d5 still attacks the bishop."
      },
      "wrong": {
-      "d5f4": "White's knight can take on a7 with check, attacking your king and queen together. You lose the queen.",
+      "d5f4": "This takes the bishop for free, but White's knight can take on a7 with check, attacking your king and queen together. You lose the queen.",
       "c8b8": "White can bring a rook to the d-file to press on your knight, and you end up losing a pawn.",
       "a7a6": "The knight you attacked can jump to a7 with check, hitting your king and queen together. Your queen is lost."
      }
@@ -336,7 +336,7 @@
       "text": "Taking the pawn at once opens the diagonal from Black's queen on e5 to your knight on c3, and the queen takes that knight for nothing. This check comes first, because on c4 your queen guards the knight on c3."
      },
      "wrong": {
-      "d4c6": "Your knight was blocking the black queen's diagonal. Now the queen can take your unguarded knight on c3.",
+      "d4c6": "This attacks the queen, but your knight was blocking her diagonal. Now she can take your unguarded knight on c3.",
       "c3e4": "Black's knight can take your knight on e4, and you end up losing a knight for just two pawns.",
       "h2h3": "Your pawn no longer guards g3. Black's queen can take the pawn there and attack your king.",
       "g2e4": "Black's knight takes your bishop. If your knight takes back, Black's queen takes it, and you've lost too much."

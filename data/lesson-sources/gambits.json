@@ -180,7 +180,7 @@
     {
      "fen": "rnb1kbnr/ppp3pp/3p1q2/4Np2/3PP3/8/PPP2PPP/RNBQKB1R w KQkq - 0 5",
      "moves": {
-      "Nf3": "Black's f-pawn takes your pawn on e4 and attacks this knight at the same time.",
+      "Nf3": "This gets your knight out of attack, but Black's f-pawn takes your pawn on e4 and attacks the knight again.",
       "Qh5+": "Black's g-pawn blocks the check and attacks your queen. Once the queen moves away, Black takes your knight on e5.",
       "Bb5+": "Black's c-pawn blocks the check and attacks your bishop, while your knight is attacked too. You can't save both."
      }

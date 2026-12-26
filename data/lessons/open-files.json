@@ -83,7 +83,7 @@
       "text": "The rook moves up to c3 to leave c1 free for the other one. From c3 it still holds the file, and your rook on e1 can come to c1 behind it next. Two rooks on one open file back each other up. The rook on c3 can also swing across to g3, towards Black's king."
      },
      "wrong": {
-      "c1c8": "After the rooks are traded, Black's other rook takes over the c-file and reaches c2, joining the queen against g2.",
+      "c1c8": "This attacks the rook on f8, but Black can trade rooks. Black's other rook then reaches c2, joining the queen against g2.",
       "d6f5": "Black can trade bishop for knight, which pulls your queen away from guarding d4. That pawn then falls with check.",
       "d6c8": "There is a chance to attack the king here, but this lets Black take d4 and trade off the queens.",
       "e5e6": "Your pawn was guarding the knight on d6. Now Black can take that knight for free.",

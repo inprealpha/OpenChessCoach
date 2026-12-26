@@ -124,7 +124,7 @@
       "text": "The knight hits back with check. It leaves e5, so your queen on e7 now attacks White's rook on e1, and White has to answer the check first."
      },
      "wrong": {
-      "e8c8": "You can win both White rooks here. Castling instead gives White's queen time to take your knight for free.",
+      "e8c8": "This gets your king out of the centre, but you can win both White rooks here. Instead, White's queen takes your knight for free.",
       "h8f8": "White's rook can take your knight and pin your queen against your king. You lose both for just a rook.",
       "e7f8": "You can win both White rooks here. This retreat instead gives White time to take your knight with check.",
       "e8d7": "White's rook can take your knight and attack your queen. You then lose the queen too, for just a rook.",
@@ -297,7 +297,7 @@
       "text": "The knight goes to e4, a central square that no white pawn can attack. Pushing the a-pawn was also a good move."
      },
      "wrong": {
-      "a7h7": "White's knight can jump to f6 and attack both your rooks at once. You lose a rook for that knight.",
+      "a7h7": "This attacks the knight, but it can jump to f6 and attack both your rooks at once. You lose a rook for that knight.",
       "g8g6": "White's knight can come to f4 and attack this rook. You then have to spend another move getting it safe.",
       "h8h7": "White's knight can jump to f6, attacking your king and rook together. You lose the rook for that knight."
      }
@@ -341,7 +341,7 @@
      },
      "wrong": {
       "e1f1": "Black's knight can take your c3 pawn and attack your rook on a4. You then lose that rook.",
-      "d4e3": "You can break Black's attack here. This lets the queen step back and the rook join it on the g-file.",
+      "d4e3": "This attacks Black's queen, but she can step back to safety, and Black's attack goes on. You can break that attack here.",
       "b4b5": "Black's queen can take your undefended rook on e1 with check, and checkmate soon follows.",
       "e1e3": "Black can give up the rook on f1 to draw your king out, then the queen checkmates on f2.",
       "a4a7": "This leaves your other rook undefended on e1. Black's queen takes it with check, and your king soon gets checkmated.",

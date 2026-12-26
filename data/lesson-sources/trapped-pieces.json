@@ -84,7 +84,7 @@
     {
      "fen": "8/pppn1kpp/5pb1/2p5/2P2P1N/1P5P/P2N2P1/4K3 w - - 3 27",
      "moves": {
-      "Nxg6": "Black's bishop can be trapped here, but this only trades your knight for it, because Black takes back.",
+      "Nxg6": "This takes the bishop, but Black takes your knight back, so it's only a trade. The bishop can be trapped here.",
       "g4": "Black's bishop can be trapped here, but this leaves it free to slip away to c2.",
       "Ndf3": "This lets Black's bishop, which can be trapped here, escape to b1 and go after your a2 pawn.",
       "Kf2": "There is a chance to trap Black's bishop here, but this gives it time to escape to c2.",
@@ -131,7 +131,7 @@
     {
      "fen": "r4rk1/3n1ppp/3p1n2/p7/3NP3/3PPP2/q1PQ3P/1R3RK1 w - - 0 17",
      "moves": {
-      "Nf5": "Black's queen can be trapped here, but your knight no longer guards e6, so the queen can escape there.",
+      "Nf5": "This attacks the pawn on d6, but your knight no longer guards e6. Black's queen can be trapped here, but now it can escape to e6.",
       "Nc6": "There is a chance to trap Black's queen. With your knight off d4, she can get out through e6.",
       "f4": "Black's queen can be trapped here. This gives Black time for a rook to reach b8, making b2 safe for her.",
       "Nb5": "Black's queen is short of squares and can be trapped. Moving this knight away from d4 opens e6 for her.",
@@ -177,13 +177,13 @@
     {
      "fen": "rn2k2r/pp2npbp/2p1b1p1/3pP3/1q3B2/P1N1PN2/1PP1BPPP/R2QK2R b KQkq - 0 10",
      "moves": {
-      "Qxb2": "That pawn is bait. White's knight moves to a4 and your queen is trapped, lost for a rook and pawn."
+      "Qxb2": "This takes a pawn for free, but White's knight moves to a4 and your queen is trapped, lost for a rook and that pawn."
      }
     },
     {
      "fen": "rn2k2r/pp2npbp/1qp1b1p1/3pP3/5B2/P1N1PN2/1PP1BPPP/R2Q1RK1 b kq - 2 11",
      "moves": {
-      "Qxb2": "That pawn is bait. White's knight can jump to the edge and trap your queen, which you lose for a rook.",
+      "Qxb2": "This takes a pawn, but it is bait. White's knight can jump to the edge and trap your queen, which you lose for a rook.",
       "Nf5": "White can push a pawn to attack your knight here, and it ends up going back where it came from."
      }
     }

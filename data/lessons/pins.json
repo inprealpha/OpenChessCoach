@@ -217,7 +217,7 @@
       "text": "1.Ng5: the knight jumps to g5 and attacks the pinned rook a second time. The rook cannot move away, and the king is its only defender, so Black cannot save it."
      },
      "wrong": {
-      "c4f7": "The king takes back, costing your bishop. The rook is pinned, so a second attacker could win it for nothing.",
+      "c4f7": "This takes the rook, but the king takes your bishop in return. The pinned rook can't run away, so it can be won for nothing.",
       "f3e5": "Black's knight can take your knight, so it never gets to win the pinned rook.",
       "d4d5": "Your pawn now blocks your bishop's line to the king. The rook is no longer pinned and can move away."
      }

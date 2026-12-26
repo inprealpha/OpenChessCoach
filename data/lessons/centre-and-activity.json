@@ -161,7 +161,7 @@
       "text": "Now the other knight. On d7 it can move to only 4 squares, because your own pawn on e5 and rook on f8 stand on two of the squares it reaches. On c5 it can move to 7 and attacks the pawn on e4. Your pawn on d6 guards it."
      },
      "wrong": {
-      "d8g5": "Your f4 knight now shields your queen from White's e3 bishop, so a pawn can attack and win the knight.",
+      "d8g5": "This guards your f4 knight, but the knight now shields your queen from White's e3 bishop. A pawn can attack the knight and win it.",
       "c7c6": "White can trade pawns on c6, then take your d6 pawn with the queen, leaving you a pawn down.",
       "g6g5": "This lets White swap the f3 bishop, blocked by its own pawns, for your good c8 bishop, weakening your light squares."
      }

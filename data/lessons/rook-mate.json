@@ -320,7 +320,7 @@
       "text": "90.Rd6 is a waiting move. The rook stays on the d-file, so nothing changes for Black's king, but now Black has to move, and the only square left is f8, facing your king on f6. Any rook move along the d-file that stays out of the king's reach would do the same job."
      },
      "wrong": {
-      "d5e5": "There is a quick checkmate here, but this lets the black king slip away to d7 or d8.",
+      "d5e5": "This gives check, but it lets the black king slip away to d7 or d8. There is a quick checkmate here.",
       "f6g7": "There is a quick checkmate here, but your king stops guarding e7, so the black king escapes from the edge.",
       "d5g5": "There is a quick checkmate here, but your rook leaves the d-file, so the trapped king can get out that way.",
       "d5c5": "There is a fast checkmate here, but this unguards d7 and lets the black king leave the edge."

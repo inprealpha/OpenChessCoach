@@ -158,7 +158,7 @@
       "text": "38.Nf7# checks from f7, and the king is walled in by its own rook and pawns: a smothered mate."
      },
      "wrong": {
-      "h6g8": "There is a checkmate here, with Black's king boxed in by its own pieces. Taking the rook lets it out."
+      "h6g8": "This takes a rook, but it lets out Black's king, which is boxed in by its own pieces. There is a checkmate here."
      }
     }
    ]
@@ -197,7 +197,7 @@
       "text": "33.Qxh7+ is a queen sacrifice that opens the h-file. The king must take, because the knight on e7 guards g8."
      },
      "wrong": {
-      "e7g6": "There is a checkmate here, but moving the knight off e7 lets the black king escape to g8.",
+      "e7g6": "This gives check, but with the knight off e7 the black king can escape to g8. There is a checkmate here.",
       "e4d4": "There is a forced checkmate here, but moving this rook opens the diagonal for Black's queen to defend the king.",
       "g2f3": "There is a forced checkmate here, but this lets Black's knight take on f3, attacking your queen and rook together."
      }
@@ -267,7 +267,7 @@
       "text": "38.Nf6+ checks from f6. From there the knight also covers h7 and e8, squares that matter for the mate. If the king goes to f8 instead, Re8 is mate at once."
      },
      "wrong": {
-      "e1e8": "There is a checkmate here, but this lets the king step up to h7 and escape.",
+      "e1e8": "This gives check, but the king steps up to h7 and escapes. There is a checkmate here.",
       "g4h6": "There is a checkmate here, but this lets the king step to h7, where it also attacks your knight.",
       "g4e5": "There is a forced checkmate here, but this move leaves Black's king free to slip out through h7."
      }
@@ -370,7 +370,7 @@
       "text": "27...Qxc3+ is a queen sacrifice with check. The king cannot step to b1 or c2, because your bishop on g6 covers both, so the pawn on b2 has to take the queen. That opens the diagonal from a3 to c1."
      },
      "wrong": {
-      "c5b5": "There is a checkmate here, but taking this bishop gives White time to clear an escape square for the king.",
+      "c5b5": "This takes a bishop for free, but there is a checkmate here. Now White has time to clear an escape square for the king.",
       "d5d4": "There is a checkmate here, but this lets White's knight attack your queen and free a square for its king."
      }
     },
@@ -401,7 +401,7 @@
       "text": "28...Ba3# brings the bishop to a3, where it checks along the open diagonal. Your other bishop covers b1 and c2, and White's own rook and knight block d1 and d2: this is Boden's Mate."
      },
      "wrong": {
-      "c8c3": "There is a checkmate here, but this move lets the white king escape by stepping to b2."
+      "c8c3": "This takes a pawn with check, but the white king escapes by stepping to b2. There is a checkmate here."
      }
     }
    ]

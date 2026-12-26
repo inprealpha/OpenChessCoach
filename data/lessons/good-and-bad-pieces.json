@@ -47,7 +47,7 @@
       "text": "Six of your pawns stand on dark squares (b4, c5, d4, e3, f2 and h4), so your dark-squared bishop is the bad one. Black's pawns stand mostly on light squares, so the bishop on e7 is Black's good one. 14.Bxe7 trades them: you keep your good bishop on d3, and Black is left with the bishop on c8, shut in by Black's own pawns. Your bishop on g5 is already outside your pawns, so the point here is to trade it for Black's good bishop, not to free it."
      },
      "wrong": {
-      "d3e4": "This gives up your good bishop for a knight. Black's f-pawn takes back and drives your knight from f3.",
+      "d3e4": "This takes a knight, but it costs your good bishop. Black's f-pawn takes back and drives your knight from f3.",
       "c3e4": "A black pawn takes back on e4 and attacks your bishop and knight together. You lose a piece for a pawn.",
       "b4b5": "Your knight on c3 has no guard. Black's knight can take it, attack your queen, and then get away.",
       "d1c2": "Black can trade bishops on g5, then take your pawn there with the knight. That leaves you a pawn down.",
@@ -166,7 +166,7 @@
       "text": "The bishop moved away, so the rook takes the pawn on d5. You are a pawn up, and the bishop on b2, which your own pawn used to block, now reaches all the way to g7."
      },
      "wrong": {
-      "e5h5": "This lets Black push the d-pawn to d4, where it shuts your b2 bishop out of its long diagonal.",
+      "e5h5": "This takes a pawn, but it lets Black push the d-pawn to d4, where it shuts your b2 bishop out of its long diagonal.",
       "a1e1": "This lets Black get your active e5 rook traded off, which eases the pressure on Black's position.",
       "b5a7": "The rook you attack simply steps away, and your knight is left on the edge, far from the action.",
       "b5c3": "Your knight now blocks your own bishop, and Black can push the d-pawn to d4, attacking the knight."
@@ -210,7 +210,7 @@
       "text": "Knights need safe squares near the centre. The pawn chases the knight away from d5, and it cannot come back there while your pawn stands on c4."
      },
      "wrong": {
-      "c2c3": "There is a chance to give your bishops more room here. This leaves Black's d5 knight secure, blocking your d-pawn.",
+      "c2c3": "This guards your d4 pawn, but it leaves Black's d5 knight secure, blocking that pawn.",
       "f3d5": "This trades a bishop for a knight, so you no longer have two bishops to work against Black's knights.",
       "d2g5": "Your bishop stops guarding c3. A knight can jump there, attacking both your rooks, and Black ends up a pawn ahead.",
       "d2b4": "Black's knight can take this bishop. You can take back, but you no longer have your two bishops.",

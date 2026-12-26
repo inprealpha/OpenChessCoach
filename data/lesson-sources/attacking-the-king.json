@@ -82,7 +82,7 @@
     {
      "fen": "r2q1rk1/1p2b1pp/p2p1p2/3npPPQ/4P2P/1P1P4/1P6/R1B2RK1 w - - 0 18",
      "moves": {
-      "exd5": "There's a winning attack on the king, but taking the knight gives Black time to bring out the queen.",
+      "exd5": "This takes a knight for free, but it gives Black time to bring out the queen. There's a winning attack on the king here.",
       "gxf6": "This lets the attacked knight escape by taking back and hitting your queen. Your attack stalls, and you're a piece down."
      }
     },
@@ -157,7 +157,7 @@
     {
      "fen": "rn2kb1r/p3qppp/5n2/1p2p1B1/2B1P3/1Q6/PPP2PPP/R3K2R w KQkq - 0 11",
      "moves": {
-      "Qxb5+": "Black's queen can block the check and attack yours. The queens later come off, and your attack on the king fades."
+      "Qxb5+": "This takes a pawn with check, but Black's queen can block and attack yours. The queens later come off, and your attack on the king fades."
      }
     },
     {
@@ -175,7 +175,7 @@
      "fen": "3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13",
      "moves": {
       "Qa4": "Black's queen can be won here, but this lets her slip away to b4 and force a queen trade.",
-      "Bxf6": "There is a way to win Black's queen here, but this trades off the bishop that is aiming at her.",
+      "Bxf6": "This takes a knight, but Black takes back and your bishop aiming at the queen is gone. There is a way to win her here.",
       "Bxd7+": "There is a queen to win here. After this, Black's rook takes back, and the trades gain only a pawn.",
       "Rd2": "Black's queen can be won here, but this gives Black time to push your g5 bishop into a trade with h6.",
       "Rhe1": "There is a way to win Black's queen here, but this leaves her free to reach b4 and trade herself off.",

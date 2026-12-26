@@ -290,7 +290,7 @@
       "text": "The bishop comes to e4 and attacks the rook on a8 along the long diagonal. Black has to spend a move saving the rook instead of bringing out the knight on b8 and the bishop on c8."
      },
      "wrong": {
-      "e5d6": "Black's undefended corner rook can be attacked. This move ignores it, leaving Black's knight free to come to c5.",
+      "e5d6": "This takes a pawn, but it does nothing about Black's undefended corner rook, which can be attacked here.",
       "b1c3": "Black can trade pawns in the centre, then take on e5 with a knight. That leaves you a pawn down.",
       "d4d5": "Your pawn no longer guards e5 from here. Black can take there, then on f4, breaking up your centre.",
       "d4c5": "Your pawn leaves d4, so it no longer guards e5. Black can take there, and then on f4 too.",

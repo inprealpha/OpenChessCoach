@@ -40,7 +40,7 @@
     {
      "fen": "2r2r1k/p1q1ppR1/5n1p/2p5/2BP2QP/2P5/P2K1P2/6R1 w - - 1 24",
      "moves": {
-      "Qf5": "There is a forced checkmate here, but this gives Black time to take on d4 and start checking your king.",
+      "Qf5": "This moves the queen out of the knight's attack, but Black gets time to take on d4 and start checking your king. There is a forced checkmate here.",
       "Qg3": "Black's knight can jump to e4, checking your king and attacking your queen. You lose the queen for a knight.",
       "Qg2": "There is a forced checkmate here, but this gives Black time to bring a rook to g8 and defend.",
       "Rg8+": "Black keeps taking back on g8, so you give up your queen and both rooks for just two rooks.",
@@ -117,7 +117,7 @@
     {
      "fen": "3rr1k1/3b1ppp/3q1b2/1p2p3/1n6/1P2BN2/3N1PPP/2RQR1K1 w - - 0 27",
      "moves": {
-      "Ne4": "Only the queen guards Black's b4 knight, and that guard can be cut. Here Black simply trades queens instead.",
+      "Ne4": "This attacks Black's queen, but Black simply trades queens. Only that queen guards the b4 knight, and the guard can be cut.",
       "Qe2": "Black's knight can still jump to d3 and attack both your rooks. You lose a rook for a knight.",
       "Bg5": "Your bishop only offers a trade, and Black's knight can soon reach d3, where it attacks both your rooks.",
       "Rc5": "Your rook cuts the queen off from the b4 knight, but nothing attacks that knight, so Black keeps it.",

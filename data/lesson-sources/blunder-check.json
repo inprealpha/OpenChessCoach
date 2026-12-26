@@ -134,7 +134,7 @@
     {
      "fen": "2kr1b1r/ppp1pppp/2q5/1N1n4/5B2/8/PPP1QPPP/R4RK1 b - - 5 13",
      "moves": {
-      "Nxf4": "White's knight can take on a7 with check, attacking your king and queen together. You lose the queen.",
+      "Nxf4": "This takes the bishop for free, but White's knight can take on a7 with check, attacking your king and queen together. You lose the queen.",
       "Kb8": "White can bring a rook to the d-file to press on your knight, and you end up losing a pawn.",
       "a6": "The knight you attacked can jump to a7 with check, hitting your king and queen together. Your queen is lost."
      }
@@ -165,7 +165,7 @@
     {
      "fen": "6k1/2b3p1/2p4p/2n1q3/3Np1b1/2N1P1P1/6BP/5QK1 w - - 0 25",
      "moves": {
-      "Nxc6": "Your knight was blocking the black queen's diagonal. Now the queen can take your unguarded knight on c3.",
+      "Nxc6": "This attacks the queen, but your knight was blocking her diagonal. Now she can take your unguarded knight on c3.",
       "Nxe4": "Black's knight can take your knight on e4, and you end up losing a knight for just two pawns.",
       "h3": "Your pawn no longer guards g3. Black's queen can take the pawn there and attack your king.",
       "Bxe4": "Black's knight takes your bishop. If your knight takes back, Black's queen takes it, and you've lost too much."

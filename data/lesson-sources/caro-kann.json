@@ -64,7 +64,7 @@
     {
      "fen": "rnbqkbnr/pp2pppp/2p5/3p4/3PP3/2N5/PPP2PPP/R1BQKBNR b KQkq - 1 3",
      "moves": {
-      "Nf6": "White's e-pawn can advance and chase this knight back to d7, where it shuts in your bishop on c8.",
+      "Nf6": "This guards your d5 pawn, but White's e-pawn can advance and chase the knight back to d7, where it shuts in your bishop on c8.",
       "c5": "Your c-pawn no longer supports d5, so White wins a pawn there and stays a pawn ahead."
      }
     },

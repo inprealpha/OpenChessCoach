@@ -3,7 +3,7 @@
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
 import { isSoundGrade, winningChances } from '@chess-coach/shared/grader';
-import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
+import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { pawnIn, repliesTo, savedPoints, type LinePoint, type MovePoints } from '@chess-coach/shared/second-chance-why';
 import { whyTryFails } from '../lib/wrong-try.ts';
 import { chanceMissed, LONGEST_MATE, whyRight, whyWrong, type Reasons } from './reasons.ts';
@@ -29,12 +29,15 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
   const replies = points?.replies ?? repliesTo(moves, ply);
   const { game, best: sound } = points ?? savedPoints(m, replies);
   const chance = chanceMissed(m);
-  const { why: fails, now } = whyItFails(m, replies, chance, game, 'named');
-  if (fails.length && fails[0] === longMate(m, replies)) return { fails: fails[0]!, works: '' };
-  // The grade and the chances stand beside it: only what is missing on the board is new.
-  const why = fails.length && / down\b/.test(now) ? [...fails, now] : fails;
+  const { why } = whyItFails(m, replies, chance, game, 'named');
+  if (why.length && why[0] === longMate(m, replies)) return { fails: why[0]!, works: '' };
   const does = whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, { uci: m.uci, replies }).why;
   return { fails: why.join(' '), works: notTwice(m, replies, why, does).join(' ') };
+}
+
+/** Why the wrong move most players make fails; empty where nothing shows it, and then the Review doesn't bring it up. */
+export function whyTrapFails({ move, replies }: AnsweredMove, further: LinePoint): string {
+  return whyItFails(move, replies, chanceMissed(move), further, 'named').why.join(' ');
 }
 
 /**
@@ -48,13 +51,12 @@ export function whyItFails(m: GradedMove, replies: readonly string[], chance: Se
   if (mate && !saysMore(m, said.why)) return { ...said, why: [mate] };
   if (said.why.some((s) => !s.startsWith(IN_THE_LINE))) return said;
   const tried = whyTryFails(m, { replies: [...replies], chance, ...(!chance && pawn ? { pawn: true as const } : {}), further });
-  const down = / down\b/.test(tried.now);
   const cost = tried.cost && !tried.why.includes(tried.cost) ? [tried.cost] : [];
   // A chance missed has been said better above.
   if (chance && tried.why[0]?.startsWith(`${m.san} misses `)) return said;
   // A trade without a cost and what was gone already say nothing about a mistake.
-  if (!tried.why.length || (!cost.length && !down && tried.why.some((s) => / takes back\.$|^After the trade, /.test(s)))) return said;
-  return { ...tried, why: [...tried.why, ...cost], now: cost.length && down ? said.now : tried.now };
+  if (!cost.length && tried.why.every((s) => / takes back\.$|^After the trade, /.test(s))) return said;
+  return { ...tried, why: [...tried.why, ...cost] };
 }
 
 /** Whether `why` says more than that a long mate was missed or allowed: material that goes, or anything at all where the missed mate left the Player worse off as well. */

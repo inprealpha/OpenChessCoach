@@ -7,7 +7,7 @@ import { playUci } from '@chess-coach/shared/chess';
 import type { Analysis } from '@chess-coach/shared/engine';
 import { isBadGrade } from '@chess-coach/shared/grader';
 import type { GameDetail, Review } from '@chess-coach/shared/protocol';
-import { movePoints } from '@chess-coach/shared/second-chance-why';
+import { movePoints, repliesTo } from '@chess-coach/shared/second-chance-why';
 import { answersOf, hardest, MIN_WRONG, RARE, soundMoves, type Answers, type SoundMove, type TestedMove, type TestingMove } from '@chess-coach/shared/testing-move';
 import { one, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -61,7 +61,7 @@ export async function findTestingMove(app: Desktop, game: GameDetail, moves: rea
   const people = new People(app, game);
   const found: { move: GradedMove; tested: TestedMove[]; hardest: TestedMove; by: number }[] = [];
   for (const move of moves) {
-    const sound = soundMoves(move, game.playerSide);
+    const sound = soundMoves(move, game.playerSide, repliesTo(moves, move.ply));
     if (!sound) continue;
     // Most positions stop here: none of the sound moves is hard to answer.
     let any = false;
@@ -90,7 +90,7 @@ export async function findTestingMove(app: Desktop, game: GameDetail, moves: rea
       ply: move.ply,
       moves: tested.map(({ uci, san, wrong }) => ({ uci, san, wrong })).sort((a, b) => (a.san < b.san ? -1 : 1)),
       uci: top.uci,
-      trap: { move: { ...trap.move, candidates: [] }, replies },
+      trap: { move: { ...trap.move, candidates: trap.move.candidates.slice(0, 1) }, replies },
       point,
     };
   }

@@ -17,6 +17,8 @@ it('sees a draw only where it is sure and the move loses', () => {
   expect(missed(PAWN_ENDING, { cp: -9 }, ['e3f3'], { cp: -1000 })).toBe('draw');
   expect(missed(PAWN_ENDING, { cp: -9 }, ['e3f3'], { cp: -30 })).toBeUndefined();
   expect(missed(PERPETUAL, { cp: 0 }, CHECKS, { cp: -800 })).toBe('draw');
+  // The Engine stopped one check short of the same position again (Lesson "Draws", 39. Kxg6).
+  expect(missed('5N1k/5K2/6pp/8/q6P/6P1/8/8 w - - 2 39', { cp: 0 }, ['f8g6', 'h8h7', 'g6f8', 'h7h8'], { cp: -900 })).toBe('draw');
   // Level, with much still to play for.
   expect(missed(PERPETUAL, { cp: 0 }, CHECKS.slice(0, 2), { cp: -800 })).toBeUndefined();
 });

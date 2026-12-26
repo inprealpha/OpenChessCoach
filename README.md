@@ -4,8 +4,8 @@
 
 ![Black to move after 1. f3 e5 2. g4. Find mate in one.](https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/site/og.png)
 
-- **Your mistakes come back.** You look for a better move in a position from your own game. Solve it at the first try on three different days and it is fixed.
-- **A game can stop at a Blunder.** The app says what the move allows, and you can take it back. Smaller mistakes wait until the game is over.
+- **Your mistakes come back.** You look for a better move in a position from your own game, and it comes back on up to two later days.
+- **A game can stop when you give something away.** The app says what the move allows, and you can take it back. Smaller mistakes and missed chances wait until the game is over.
 - **Opponents play like people** rated 400 to 2000 on Lichess.
 - **64 Lessons, and Puzzles from real games**, from your first moves to the end of intermediate level.
 - **Add a Coach if you like**, and ask why about any move. It uses your own Claude, Codex, Pi or OpenCode.
@@ -42,7 +42,7 @@ With [Node.js 22.19 or newer](https://nodejs.org/en/download), `npx openchesscoa
 
 ## Your first evening
 
-Pick your level, or link your Lichess or Chess.com account, and your games of the last 30 days arrive. **Import your games** brings in older ones, or a PGN. No game yet? Choose **Try a sample Review** on the main menu, or play one.
+Type your Lichess or Chess.com username, and your games of the last 30 days arrive. **Import your games** brings in older ones, or a PGN. No games, or only looking? Press **Choose my level instead**, then **Skip to the main menu**. There you can **Try a sample Review** or play a game.
 
 ## Add a Coach
 
@@ -55,7 +55,7 @@ The app starts without one, and sends nothing to a Coach until you choose it. Se
 | Pi | [Pi](https://pi.dev/) with a model | Only with a small practice model |
 | OpenCode | [OpenCode](https://opencode.ai/docs/) with a model. Some are free, with limits. | Not yet |
 
-**What it costs.** With Claude, a month of 12 games, 4 Lessons and 10 questions comes to about $3 to $5 at list prices on **Best**, and about 20 cents on **Thrifty**, by our own measurement in December 2026. On **Best**, ten Second chances add about 6 cents, and a Lesson’s wrong moves about 4 cents. You pay that with an API key, which Claude Code uses whenever `ANTHROPIC_API_KEY` is set. With a Claude plan it [counts towards your plan’s limits](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan). We haven’t measured the others.
+**What it costs.** With Claude, a month of 12 games, 4 Lessons and 10 questions comes to about $3 to $5 at list prices on **Best**, and about 20 cents on **Thrifty**, by our own measurement in December 2026. On **Best**, ten Second chances add about 6 cents, and a Lesson’s wrong moves less than 1 cent, as most of their explanations are written in advance. You pay that with an API key, which Claude Code uses whenever `ANTHROPIC_API_KEY` is set. With a Claude plan it [counts towards your plan’s limits](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan). We haven’t measured the others.
 
 Stockfish judges the moves. The Coach explains them, and can be wrong: try its line on the board.
 

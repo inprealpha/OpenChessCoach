@@ -3,6 +3,8 @@
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, piecesOf, playLine, playUci, positionKey, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import { isSoundGrade } from '@chess-coach/shared/grader';
+import { soundButLoses } from '@chess-coach/shared/material-down';
+import { repliesTo } from '@chess-coach/shared/second-chance-why';
 import { whyRight } from '../score/reasons.ts';
 import { moveTrace } from './move-trace.ts';
 import notes from './opening-notes.json' with { type: 'json' };
@@ -125,6 +127,8 @@ export function boardNote(history: readonly GradedMove[], ply: number, side?: Si
   if (ply === history.length && outcomeOfLine(history[0]!.fenBefore, history)) return;
   const finish = shortMate(history, ply, m);
   if (finish || m.playedScore?.mate === -1) return finish;
+  const loses = m.side === side && soundButLoses(m, repliesTo(history, ply));
+  if (loses) return loses;
   const opening = openingNote(history, ply);
   if (opening) return [opening, side && openingPlan(history, ply, side)].filter(Boolean).join(' ');
   return recaptureMate(history, ply)?.text ?? (m.san.includes('x') ? captureNote(history, ply) : undefined) ?? moveTrace(m, history[ply - 2])?.text;
@@ -138,5 +142,7 @@ function captureNote(history: readonly GradedMove[], ply: number): string | unde
   const lost = prior?.uci.slice(2, 4) === square && on(prior.fenBefore);
   if (lost) return `${m.san} takes the ${on(m.fenBefore)!.role} that took ${SIDE_NAMES[lost.color]}’s ${lost.role}.`;
   const line = m.candidates.find((c) => c.uci === m.uci)?.pv.slice(1) ?? history[ply]?.candidates[0]?.pv ?? [];
-  return whyRight(m.fenBefore, m.uci, line, m.playedScore).why.filter((s) => !prior?.san.includes('x') || !s.includes(' wins ')).join(' ') || undefined;
+  const said = whyRight(m.fenBefore, m.uci, line, m.playedScore).why.filter((s) => !prior?.san.includes('x') || !s.includes(' wins ')).join(' ');
+  // The line is the Engine's: what it takes back, the game may have left.
+  return (history[ply]?.uci === line[0] ? said : said.replace(/ takes back the /, ' can take back the ')) || undefined;
 }

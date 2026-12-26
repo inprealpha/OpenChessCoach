@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { playUci } from '@chess-coach/shared/chess';
 import type { Arrow } from '@chess-coach/shared/coach/types';
-import { bestLineArrow, coachArrows, drawOrder, legendOf, lessonArrows, lessonHighlights, punishingArrow, threatArrows } from '../src/lib/arrows.ts';
+import { bestLineArrow, coachArrows, drawOrder, hides, legendOf, lessonArrows, lessonHighlights, punishingArrow, threatArrows } from '../src/lib/arrows.ts';
 
 const arrow = (uci: string, brush: Arrow['brush']): Arrow => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), brush });
 
@@ -41,13 +41,6 @@ describe('a Lesson’s Coach highlights', () => {
     // King and queen against king: Qg7# or Qd8#. The king's square and a far corner may stay.
     const fen = '6k1/8/5QK1/8/8/8/8/8 w - - 0 1';
     expect(lessonHighlights(['g7', 'd8', 'g8', 'b1'], fen, undefined, 'white')).toEqual(['g8', 'b1']);
-  });
-
-  it('after a move that isn’t the Lesson’s, drop every square the Player could go to when trying again', () => {
-    // The Lesson's move is Nxe5; the Player played Ng5 instead and tries again from the position before it.
-    const node = '4k3/8/8/4p3/8/5N2/8/4K3 w - - 0 1';
-    const after = playUci(node, 'f3g5')!.fenAfter;
-    expect(lessonHighlights(['e5', 'g5', 'f3', 'a8'], after, 'f3g5', 'white', node)).toEqual(['g5', 'f3', 'a8']);
   });
 
   it('keep only the move’s own squares after a check, when the Player’s next move can’t be known', () => {
@@ -107,4 +100,17 @@ describe('the Board’s Engine’s-best arrow', () => {
     expect(bestLineArrow(start, null)).toEqual([]);
     expect(bestLineArrow(start, { fen: start, lines: [] })).toEqual([]);
   });
+});
+
+it('finds the arrow that another one runs over, along the same line', () => {
+  const over = (a: string, b: string) => hides({ from: a.slice(0, 2), to: a.slice(2, 4) }, { from: b.slice(0, 2), to: b.slice(2, 4) });
+  expect(over('d1d7', 'd1d2')).toBe(true);
+  expect(over('a1h8', 'c3e5')).toBe(true);
+  expect(over('d2d7', 'd7d2')).toBe(true);
+  // The longer one keeps the middle, and so do two that only meet, go different ways or stand side by side.
+  expect(over('d1d2', 'd1d7')).toBe(false);
+  expect(over('d1d4', 'd4d7')).toBe(false);
+  expect(over('d4d7', 'd4d1')).toBe(false);
+  expect(over('d1d7', 'e1e2')).toBe(false);
+  expect(over('d1d7', 'd1d7')).toBe(false);
 });

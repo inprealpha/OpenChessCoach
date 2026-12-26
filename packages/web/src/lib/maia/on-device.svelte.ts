@@ -12,7 +12,7 @@ const CACHE = `${CACHES}${PACKED_NAME}`;
 const FILE = '/api/maia';
 
 /** When to ask again for a model the desktop doesn't have yet: it downloads its own just after its first start. */
-const ASK_AGAIN_MS = [60_000, 5 * 60_000, 30 * 60_000];
+const ASK_AGAIN_MS = [10_000, 60_000, 5 * 60_000, 30 * 60_000];
 
 class MaiaOnDevice {
   /** Whether the model is kept on this device and works here. */

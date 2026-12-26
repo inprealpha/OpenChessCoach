@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chooseToday, freshFor, habit, mistakeRate, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
+import type { KnownMistake } from '../src/chance-answer.ts';
+import { chooseToday, freshFor, mistakeRate, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -70,12 +71,6 @@ describe('the mistake rate', () => {
   });
 });
 
-it('says what to look for only from enough mistakes, when they show it', () => {
-  expect(habit({ mistakes: 9, forcing: 9 })).toBeNull();
-  expect(habit({ mistakes: 12, forcing: 3 })).toBeNull();
-  expect(habit({ mistakes: 12, forcing: 6 })).toContain('In 6 of your last 12 mistakes');
-});
-
 describe('the new positions of a day', () => {
   const day = 86_400_000;
   const now = Date.UTC(2026, 11, 23, 12);
@@ -128,6 +123,65 @@ describe('the new positions of a day', () => {
     expect(names(kept)).toEqual(['1/33', '2/40', '3/12', '4/12', '5/12', '1/21', '6/12', '7/12', '1/31']);
     expect(names(kept.slice(0, 5))).toEqual(names(chooseToday(many, now).fresh.slice(0, 5)));
     expect(names(kept.slice(5))).toEqual(names(chooseToday(many.filter((e) => !kept.slice(0, 5).includes(e)), now + day).fresh.slice(0, 5)));
+  });
+});
+
+describe('two positions of one game', () => {
+  const now = Date.UTC(2026, 11, 23, 12);
+  const before = '4k3/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1';
+  /** Black passes with its king, so every move here can be played. */
+  const at = (ply: number, best: string, game: string[], more: Partial<{ game: number; tries: Try[] }> = {}) => ({
+    position: String(ply), game: 1, ply, tries: [] as Try[], times: 1, worth: 1 / ply, inReach: true, ...more,
+    mistake: () => ({ uci: game[0], replies: game.slice(1), fenBefore: before, side: 'white', candidates: [{ uci: best, san: '', score: { cp: 0 }, pv: [best] }] }) as unknown as KnownMistake,
+  });
+  const next = (all: ReturnType<typeof at>[], days = 0, inOrder = false) => chooseToday(all, now + days * 86_400_000, { inOrder }).next?.position;
+  const tried: Try[] = [{ at: now - 1000, first: true, sound: true }];
+
+  it('are not asked on one day when the first shows the answer to the second', () => {
+    const line = ['a2a3', 'e8d8', 'g1f3'];
+    expect(next([at(21, 'e2e4', line, { tries: tried }), at(23, 'g1f3', ['h2h3'])])).toBeUndefined();
+    expect(next([at(21, 'e2e4', line, { tries: tried }), at(23, 'g1f3', ['h2h3'])], 1)).toBe('23');
+    // The best move is shown too, and it can be the same one. The opponent's moves are nobody's answer.
+    expect(next([at(21, 'g1f3', ['a2a3'], { tries: tried }), at(23, 'g1f3', ['h2h3'])])).toBeUndefined();
+    expect(next([at(21, 'e2e4', ['a2a3', 'e8d8'], { tries: tried }), at(23, 'g1f3', ['h2h3'])])).toBe('23');
+    // So is what goes wrong for others, where the Player's own move held.
+    const held = { ...at(21, 'e2e4', ['a2a3'], { tries: tried }), mistake: () => ({ ...at(21, 'e2e4', ['a2a3']).mistake(), held: { danger: 0.5, trap: { move: { uci: 'b2b4' }, replies: ['e8d8', 'g1f3'] } } }) as unknown as KnownMistake };
+    expect(next([held, at(23, 'g1f3', ['h2h3'])])).toBeUndefined();
+    // Another game's line is about other pieces.
+    expect(next([at(21, 'e2e4', line, { tries: tried, game: 2 }), at(23, 'g1f3', ['h2h3'])])).toBe('23');
+  });
+
+  it('are asked in an order that keeps both, before a Review', () => {
+    const [tells, told] = [at(21, 'e2e4', ['a2a3', 'e8d8', 'g1f3']), at(23, 'g1f3', ['h2h3'])];
+    expect(next([tells, told], 0, true)).toBe('23');
+    expect(next([tells, { ...told, tries: tried }], 0, true)).toBe('21');
+  });
+
+  it('are promised before a Review only when they will be asked, whether found or shown', () => {
+    // 25 shows the answer to 27 and 27 to 25; 21 shows 23's, so it comes after it; 29 stands alone.
+    const all = [at(21, 'e2e4', ['a2a3', 'e8d8', 'g1f3']), at(23, 'g1f3', ['h2h3']), at(25, 'b2b3', ['c2c3']), at(27, 'b2b3', ['c2c4']), at(29, 'd2d4', ['h2h4'])];
+    for (const how of [{ sound: true }, { sound: false, shown: true }]) {
+      let left = all;
+      const today = () => chooseToday(left, now, { inOrder: true });
+      const promised = today().fresh.map((e) => e.position);
+      expect(promised).toEqual(['23', '21', '29', '25']);
+      const asked: string[] = [];
+      for (let e = today().next; e; e = today().next) {
+        // What is still to come is right at every step too.
+        expect(today().fresh.map((e) => e.position)).toEqual(promised.slice(asked.length));
+        asked.push(e.position);
+        left = left.map((x) => (x === e ? { ...x, tries: [{ at: now, first: true, ...how }] } : x));
+      }
+      expect(asked).toEqual(promised);
+    }
+  });
+
+  it('keep a move whose squares another piece uses later', () => {
+    // The king stands on d1 by then, and goes to e1. The queen going there would have been the answer.
+    const queen = { ...at(23, 'd1e1', ['h2h3']), mistake: () => ({ ...at(23, 'd1e1', ['h2h3']).mistake(), fenBefore: '4k3/8/8/8/8/8/8/3Q3K w - - 0 1' }) };
+    const line = (fenBefore: string) => ({ ...at(21, 'e2e4', ['d1e1'], { tries: tried }), mistake: () => ({ ...at(21, 'd1c1', ['d1e1']).mistake(), fenBefore }) });
+    expect(next([line('4k3/8/8/8/8/8/8/3K4 w - - 0 1'), queen])).toBe('23');
+    expect(next([line('4k3/8/8/8/8/8/8/3Q3K w - - 0 1'), queen])).toBeUndefined();
   });
 });
 
@@ -194,11 +248,14 @@ describe('other people’s positions', () => {
     expect(sitting(others, { more: true }).kinds).toBe(Array(12).fill('other').join(' '));
   });
 
-  it('are counted for the menu: as many as fill the ten minutes after the Player’s own', () => {
+  it('are counted for the menu: as many as get a turn in the ten minutes', () => {
     const left = (all: ReturnType<typeof at>[]) => chooseToday(all, now, { own: true }).others;
     expect(left(others)).toBe(8);
     expect(left([...fresh.slice(0, 2), ...others])).toBe(6);
-    expect(left([...fresh, ...back, ...others])).toBe(0);
+    expect(left([...fresh, ...back, ...others])).toBe(2);
+    // Five new ones: other people's have four turns between them, not only the three that are left of eight.
+    expect(sitting([...fresh, ...others]).kinds.split(' ').filter((k) => k === 'other')).toHaveLength(4);
+    expect(left([...fresh, ...others])).toBe(4);
     expect(left(others.slice(0, 3))).toBe(3);
     // One left after a wrong move is still to be put right.
     expect(left([at('other 40', [{ at: now - 60_000, first: true, sound: false }], 1200), ...others])).toBe(8);
@@ -209,8 +266,8 @@ describe('other people’s positions', () => {
     const { known } = sitting(others);
     const later = chooseToday(known, now + day);
     expect(later.next!.tries).toEqual([]);
-    expect(later).toMatchObject({ due: 0, fixed: 0, newToday: 0, backIn: null });
-    expect(chooseToday(known, now + 3_600_000)).toMatchObject({ next: undefined, newToday: 0, fixed: 0, today: { tried: 8, found: 8 } });
+    expect(later).toMatchObject({ due: 0, newToday: 0, backIn: null });
+    expect(chooseToday(known, now + 3_600_000)).toMatchObject({ next: undefined, newToday: 0, today: { tried: 8, found: 8 } });
   });
 
   it('come back, before new ones, when three moves to judge were judged wrong, and three times at most', () => {
@@ -226,6 +283,31 @@ describe('other people’s positions', () => {
     expect(next([wrong(0), wrong(1), wrong(2)], 30)).toBe('other 0');
     expect(chooseToday([three([wrong(0)])], now)).toMatchObject({ next: undefined, others: 0, backIn: 1 });
     expect(chooseToday([three([wrong(0)])], now + day, { own: true })).toMatchObject({ next: undefined, due: 0, others: 1, backIn: null });
+  });
+
+  it('are half new ones at least while any are left, and what the day had no room for comes tomorrow', () => {
+    const three = (n: number) => ({ ...at(`missed ${n}`, [{ at: now - day - n * 60_000, first: true, sound: false, shown: true }], 1200), three: [] });
+    const missed = Array.from({ length: 8 }, (_, n) => three(n));
+    const seen = sitting([...missed, ...others]);
+    const asked = seen.known.filter((e) => e.tries.some((t) => t.first && t.at >= practiceDay(now)));
+    expect(asked.filter((e) => e.position.startsWith('missed')).map((e) => e.position)).toEqual(['missed 4', 'missed 5', 'missed 6', 'missed 7']);
+    expect(asked).toHaveLength(8);
+    expect(chooseToday(seen.known, now + 3_600_000)).toMatchObject({ next: undefined, backIn: 1, today: { tried: 8, found: 8, again: { tried: 4, found: 4 } } });
+    // With nothing new left, all of them come.
+    expect(chooseToday(sitting(missed).known, now + 3_600_000).today).toMatchObject({ tried: 8, again: { tried: 8 } });
+  });
+
+  it('give up turns to what the Player missed in a Lesson, which takes none of the Player’s own and is over when found at once', () => {
+    const seen = (n: number, days = 1): Try => ({ at: now - days * day + n * 60_000, first: false, sound: false, shown: true });
+    const missed = Array.from({ length: 8 }, (_, n) => ({ ...at(`lesson ${n}`, [seen(n)]), lesson: 'forks' }));
+    const own = [...fresh, ...back];
+    expect(sitting([...own, ...missed, ...others]).kinds).toBe(sitting([...own, ...others]).kinds.replace('other', 'lesson'));
+    expect(sitting([...missed, ...others]).kinds.split(' ').filter((k) => k === 'lesson')).toHaveLength(4);
+    const only = (tries: Try[], days = 0) => chooseToday([{ ...at('lesson 0', tries), lesson: 'forks' }], now + days * day);
+    expect(only([seen(0, 0)])).toMatchObject({ next: undefined, backIn: 1, due: 0 });
+    expect(only([seen(0), { at: now, first: true, sound: true }], 30)).toMatchObject({ next: undefined, backIn: null });
+    expect(only([seen(0), { at: now, first: true, sound: false }], 1).next).toBeDefined();
+    expect(only([seen(0)]).today.again.tried).toBe(0);
   });
 
   it('are left out where only the Player’s own are asked for, even one left after a wrong move', () => {

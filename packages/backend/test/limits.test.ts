@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INITIAL_FEN, legalMoves, playUci } from '@chess-coach/shared/chess';
 import { EngineCancelled, type Engine } from '@chess-coach/shared/engine';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
+import type { CoachStatus } from '@chess-coach/shared/protocol';
 import { pairDevice } from '../src/client.ts';
 import type { CoachCall, CoachPort } from '../src/coach/port.ts';
 import { CALLS_AT_ONCE, COACH_LIMITS, CoachService, REVIEW_CALLS_AT_ONCE } from '../src/coach/service.ts';
@@ -157,7 +158,9 @@ describe('the most the app spends on the Coach', () => {
     const askAll = async () => { for (;;) await c.request('coach.ask', why(seen.calls)); };
     await expect(askAll()).rejects.toMatchObject({ code: 'coach-limit', message: expect.stringMatching(/at most 120 times in an hour.*Everything else still works/) as string });
     expect(seen.calls).toBe(hour.calls);
-    expect(c.events.at(-1)).toMatchObject({ kind: 'coach-status', status: { state: 'limit-reached' } });
+    // The device says when, on its own clock. Checking earlier can't help, so it isn't offered.
+    const { status } = c.events.at(-1) as { status: CoachStatus };
+    expect(status).toEqual({ state: 'limit-reached', provider: 'claude', reason: expect.any(String) as string, until: new Date(app.clock.now().getTime() + hour.ms).toISOString() });
     // Trying again asks nobody, and neither does a desktop that was started again.
     await c.request('coach.retry', { provider: 'claude' });
     await expect(askAll()).rejects.toMatchObject({ code: 'coach-limit' });

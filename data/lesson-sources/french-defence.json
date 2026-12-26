@@ -47,32 +47,86 @@
     {
      "ply": 9,
      "san": "Qb6",
-     "text": "5.Nf3 defends d4 again. 5...Qb6 lines up behind the c5 pawn, so once that pawn has taken on d4, the queen attacks d4 too. It also hits the pawn on b2, which only the bishop on c1 defends."
+     "text": "5.Nf3 defends d4 again. 5...Qb6 lines up behind the c5 pawn and looks towards d4. It also hits the pawn on b2, which only the bishop on c1 defends."
     },
     {
      "ply": 11,
      "san": "cxd4",
-     "text": "6.Be2 gets ready to castle. 6...cxd4 trades pawns on d4, and after 7.cxd4 White's c-pawn has gone, so from now on only pieces can defend d4. The c-file is also open for your rook later."
+     "text": "6.Be2 gets ready to castle. 6...cxd4 trades pawns on d4, and after 7.cxd4 White's c-pawn has gone, so from now on only pieces can defend d4, and your queen attacks it. The c-file is also open for your rook later."
     },
     {
      "ply": 13,
      "san": "Nge7",
-     "text": "7...Nge7 brings the other knight out. It cannot use f6, which the e5 pawn covers, so it heads for f5, where it will be one more piece aimed at d4."
+     "text": "7...Nge7 brings the other knight out. It cannot use f6, which the e5 pawn covers, so it takes another way towards d4."
     },
     {
      "ply": 15,
      "san": "Nf5",
-     "text": "8.Na3 is on its way to c2 to help d4. 8...Nf5: now three of your pieces attack d4 (both knights and the queen) and only two defend it (the knight on f3 and the queen), so White has to find another defender at once. If White castles at once instead, with 8.O-O, the same move leaves d4 attacked three times and defended twice, and the Engine clearly prefers your side."
+     "text": "8.Na3 is on its way to c2 to help d4. 8...Nf5: now three of your pieces attack d4 (both knights and the queen) and only two defend it (the knight on f3 and the queen), so White has to find another defender at once. If White castles at once instead, with 8.O-O, the same move leaves d4 attacked three times and defended twice."
     },
     {
      "ply": 17,
      "san": "Bd7",
-     "text": "9.Nc2 holds d4 for now, with three defenders against your three attackers, so nothing is won by force yet. 9...Bd7 brings out the bishop that the e6 pawn shut in, and it is one of the Engine's top choices. Hitting the front of the chain at once with 9...f6 was possible, but the Engine rates it about 0.4 of a pawn lower. One reason is that when the lines open, your king is still in the centre and your bishop is still shut in. Finish developing first, then look again at ...f6."
+     "text": "9.Nc2 holds d4 for now, with three defenders against your three attackers, so nothing is won by force yet. 9...Bd7 brings out the bishop that the e6 pawn shut in. Hitting the front of the chain at once with 9...f6 was possible, but when the lines open, your king is still in the centre and your bishop is still shut in. Finish developing first, then look again at ...f6."
     },
     {
      "ply": 19,
      "san": "Rc8",
      "text": "10.O-O puts White's king in safety. 10...Rc8 puts your rook on the c-file, which is open because both c-pawns are gone, lined up behind your knight on c6 against the white knight on c2. Your knights and queen are aimed at d4, your bishop is out and your rook is on the open file, while White's pieces are tied to d4. Your king and kingside still need to catch up. The chain still stands, so keep the pressure on its base and pick the moment for ...f6 with care."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2",
+     "moves": {
+      "Qh4": "White can guard e4 with a bishop, then attack your queen with a knight. She has to move again while White brings out pieces.",
+      "Nf6": "White's e-pawn can advance and attack this knight. You'll keep moving it while White's pawns take more of the centre."
+     }
+    },
+    {
+     "fen": "rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+     "moves": {
+      "Nc6": "White's pawn chain can be put under pressure at its base, but White easily guards it against your lone knight.",
+      "Bb4+": "White blocks the check with a pawn that attacks your bishop. It has to retreat, so you lose time."
+     }
+    },
+    {
+     "fen": "r1b1kbnr/pp3ppp/1qn1p3/2ppP3/3P4/2P2N2/PP2BPPP/RNBQK2R b KQkq - 4 6",
+     "moves": {
+      "Be7": "White can take on c5, and after your bishop takes back, a pawn chases it away. That costs you time.",
+      "c4": "Your pawn stops attacking d4, the base of White's chain. White's pieces are then less tied to guarding it."
+     }
+    },
+    {
+     "fen": "r1b1kbnr/pp3ppp/1qn1p3/3pP3/3P4/5N2/PP2BPPP/RNBQK2R b KQkq - 0 7",
+     "moves": {
+      "Qb4+": "This check wastes time: White brings out a knight to block, then a pawn makes your queen retreat.",
+      "Nxd4": "White's queen takes your knight. If your queen takes back, White's knight on f3 takes her, and you have only a pawn for a knight.",
+      "f6": "This hits the front of White's chain too early: after the pawn trade on e5, there is no pawn on d4 to attack."
+     }
+    },
+    {
+     "fen": "r1b1kb1r/pp2nppp/1qn1p3/3pP3/3P4/N4N2/PP2BPPP/R1BQK2R b KQkq - 2 8",
+     "moves": {
+      "Ng6": "On g6 your knight can be chased by White's h-pawn, and it soon ends up back on e7.",
+      "g6": "White's knight can jump to b5, threatening a check on d6, and your knight gets pushed back to g8."
+     }
+    },
+    {
+     "fen": "r1b1kb1r/pp3ppp/1qn1p3/3pPn2/3P4/5N2/PPN1BPPP/R1BQK2R b KQkq - 4 9",
+     "moves": {
+      "Nfxd4": "White takes back on d4, where the pawn was well guarded. You end up losing a knight for a pawn.",
+      "g6": "This leaves f6 weak. White can chase your f5 knight away with a pawn, then settle a bishop on f6.",
+      "Ncxd4": "White's knight takes back on d4, and you end up a knight down with only two pawns for it."
+     }
+    },
+    {
+     "fen": "r3kb1r/pp1b1ppp/1qn1p3/3pPn2/3P4/5N2/PPN1BPPP/R1BQ1RK1 b kq - 6 10",
+     "moves": {
+      "O-O-O": "Your king is now in the path of White's a- and b-pawns, which can charge forward and chase your queen.",
+      "Bb4": "White's knight on c2 can now trade itself for this bishop, leaving you without your dark-squared bishop.",
+      "g6": "This is too slow. White gets time to push the a- and b-pawns and take space on the queenside."
+     }
     }
    ]
   }

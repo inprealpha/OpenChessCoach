@@ -45,7 +45,7 @@ export interface PlayAnswer {
   verdict: Verdict;
   /** The answer in a few words. */
   answer: string;
-  /** The Player's own numbers, then what they mean. */
+  /** The Player's own numbers and how sure they are. No rule for the next game: rules of thumb teach next to nothing, a position from their own games does. */
   because: string[];
 }
 
@@ -77,6 +77,7 @@ const EARLY = { at1500: -0.926, per100: -0.103, spread: 0.31, clumps: 1.27 };
 
 /** Beyond this a game is decided, and mistakes in it are rare: rates count the moves before that. */
 const OPEN = 0.7;
+/** Every answer says so: a Player who counts their own won games or moves gets a higher number. */
 const open = (t: Turn) => Math.abs(t.before) <= OPEN;
 /**
  * Mistakes that leave something to be taken, as a share of a player's moves: at 1500 (log), how it changes
@@ -101,6 +102,8 @@ const SURE = 0.7;
 const MIN_GAMES = 5;
 const MIN_TURNS = 20;
 const MIN_MISTAKES = 10;
+/** A count over the Player's games says nothing about fewer. */
+const LOOKED_GAMES = 10;
 
 /** The normal distribution's share below `z` (Abramowitz and Stegun 26.2.17, right to 7 decimals). */
 function below(z: number): number {
@@ -184,17 +187,17 @@ export const ABOUT: Partial<Record<PlayTopic, (t: Turn) => boolean>> = {
 /** What is typical, but for pieces left to be taken, was fitted from 1000 to 2200; from 400 on it is as at 1000 (docs/research/low-ratings.md). */
 const clampRating = (rating: number) => Math.min(2200, Math.max(1000, rating));
 const isMistake = (t: Turn) => t.loss >= GRADE_THRESHOLDS.Mistake;
-/** What is missing before a question about the moves can be answered. */
-const waitingFor = ({ looked }: PlayRecord) => {
-  const mistakes = looked.flatMap((g) => g.turns).filter((t) => open(t) && isMistake(t)).length;
-  return `It takes about ${2 * MIN_GAMES} games with ${MIN_MISTAKES} mistakes in them. Yours come to ${count(looked.length, 'game')} and ${count(mistakes, 'mistake')} so far.`;
-};
-
 function openingMoves(record: PlayRecord): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const [early, later] = [turns.filter(ABOUT['opening-moves']!), turns.filter((t) => t.ply > FIRST_MOVES)];
   const [wrong, wrongLater] = [early.filter(isMistake).length, later.filter(isMistake).length];
-  if (early.length < MIN_TURNS || later.length < MIN_TURNS || wrong + wrongLater < MIN_MISTAKES) return few(waitingFor(record));
+  const missing = [
+    [MIN_TURNS - early.length, 'more move by move 10', 'more moves by move 10'],
+    [MIN_TURNS - later.length, 'more move after move 10', 'more moves after move 10'],
+    [MIN_MISTAKES - wrong - wrongLater, 'more mistake'],
+  ] as const;
+  const needs = missing.filter(([n]) => n > 0).map(([n, one, many]) => count(n, one, many));
+  if (needs.length) return few(`Still needed, while the game is open: ${needs.join(', ')}.`);
   const typical = EARLY.at1500 + (EARLY.per100 * (clampRating(record.rating) - 1500)) / 100;
   // Of all the mistakes, how many come early depends only on how often they happen there and later.
   const odds = (early.length / later.length) * Math.exp(typical);
@@ -204,47 +207,46 @@ function openingMoves(record: PlayRecord): PlayAnswer {
   }, EARLY.spread, MATTERS.times);
   const seen = wrong / early.length;
   const expected = (wrongLater / later.length) * Math.exp(typical);
-  const numbers = `You went wrong on ${wrong} of ${count(early.length, 'move')} in the first 10 moves (${percent(seen)}). For a player of your strength, going by the rest of your moves, it would be ${percent(expected)}.`;
+  const numbers = `While the game was open, you went wrong on ${wrong} of your ${early.length} moves up to move 10 (${percent(seen)}). For a player of your strength, going by the rest of your moves, it would be ${percent(expected)}.`;
   if (verdict === 'unsure') return { verdict, answer: UNSURE, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
   return {
     verdict,
     // The numbers beside a "no" can show a gap, so the answer names it before they do.
     answer: { more: 'Yes, more than most.', less: 'No, less than most.', no: seen >= expected * Math.exp(MATTERS.times) ? 'Probably not: it looks like luck.' : 'No more than others do.' }[verdict],
-    because: [numbers, { more: 'A few moves you know well in each opening would help here.', less: 'Your first moves hold up: spend your time elsewhere.', no: 'Learning more opening moves wouldn’t change much.' }[verdict]],
+    because: [numbers],
   };
 }
 
 function wonGames({ looked, rating }: PlayRecord): PlayAnswer {
   const won = looked.filter((g) => g.turns.some(ABOUT['won-games']!));
-  if (won.length < MIN_GAMES) return few(`It takes ${MIN_GAMES} games in which you were winning. You have had ${won.length} in ${count(looked.length, 'game')}.`);
+  if (won.length < MIN_GAMES) return few(`It takes ${MIN_GAMES} games in which you were winning but it wasn’t over yet. You have had ${won.length} in ${count(looked.length, 'game')}.`);
   const typical = Math.min(0.95, WON_GAMES.at1500 + (WON_GAMES.per100 * (clampRating(rating) - 1500)) / 100);
   const seen = mean(won.map((g) => g.score));
   const noise = WON_GAMES.noise / Math.sqrt(won.length);
   const verdict = judge(seenGap(typical - seen, noise), WON_GAMES.spread, MATTERS.points);
-  const numbers = `You were winning at some point in ${count(won.length, 'game')} and scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.`;
+  const numbers = `In ${count(won.length, 'game')} you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.`;
   if (verdict === 'unsure') return { verdict, answer: UNSURE, because: [numbers, 'Players do differ here. More games will settle it.'] };
   return {
     verdict,
     answer: { more: 'Yes, more than most.', less: 'No, you finish better than most.', no: 'No more than others do.' }[verdict],
-    because: [numbers, { more: 'When you are winning, look at every check and capture your opponent has before you move.', less: 'Getting the winning position is what is worth your time.', no: 'It stings more than it costs: everyone at your level lets some go.' }[verdict]],
+    because: [numbers],
   };
 }
 
 function taken(record: PlayRecord): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const left = turns.filter(ABOUT.taken!).length;
-  if (record.looked.length < 2 * MIN_GAMES) return few(waitingFor(record));
+  if (record.looked.length < LOOKED_GAMES) return few(`It takes ${LOOKED_GAMES} games against other people. You have ${record.looked.length} so far.`);
   const { clumps, spread } = TAKEN;
   const typical = typicallyTaken(record.rating);
   const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times);
   const inForty = (share: number) => (40 * share).toFixed(1);
-  const numbers = `In ${count(record.looked.length, 'game')} you left something to be taken ${count(left, 'time')}: ${inForty(left / turns.length)} in every 40 moves. Players of your strength do it ${inForty(typical)} times.`;
+  const numbers = `In ${count(record.looked.length, 'game')} you left something to be taken ${count(left, 'time')}: ${inForty(left / turns.length)} in every 40 moves while the game was open. Players of your strength do it ${inForty(typical)} times.`;
   if (verdict === 'unsure') return { verdict, answer: UNSURE, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
-  const habit = 'Before each move, look at what it leaves, and at what they could take next.';
   return {
     verdict,
     answer: { more: 'Yes, more than most.', less: 'No, less than most.', no: 'As often as others at your level.' }[verdict],
-    because: [numbers, { more: habit, less: 'Looking before you move is a strength: keep it.', no: `It fades as players get better: at 1000 it happens twice as often as at 1800, and at 500 five times. ${habit}` }[verdict]],
+    because: [numbers, ...(verdict !== 'no' ? [] : ['It fades as players get better: at 1000 it happens twice as often as at 1800, and at 500 five times.'])],
   };
 }
 

@@ -1,21 +1,23 @@
 <script lang="ts">
   // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like
   // a person where this device or the desktop has the model for it, and is the browser's Engine
-  // otherwise. Live Coaching speaks up only on a Blunder: the Coach says why it fails when it is
-  // there in time, and otherwise the app does, from the board and the Engine's line. After a Blunder the Player first plays the
+  // otherwise. Live Coaching speaks up only on a Blunder that gives something away: the Coach says why
+  // it fails when it is there in time, and otherwise the app does, from the board and the Engine's
+  // line. After such a Blunder the Player first plays the
   // opponent's best answer themselves. They may take the move back and look for a better
   // one, which shows only when they ask or carry on. Hint gives the idea first and the Engine's move
   // second. The game in progress survives a reload. During play the steps look back at earlier
   // positions while the game waits at its latest, and a move there starts the Player's own line,
   // which shows no Move Grades or Winning Chances until they press Analyze. Once the game is over its
   // board is free: a move on it starts a variation. Back to the game drops either.
+  import { SIGNS, signs } from '../lib/signs.svelte.ts';
   import { onDestroy, tick, untrack } from 'svelte';
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
   import { expecting } from '@chess-coach/shared/chance-answer';
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { isDecided } from '@chess-coach/shared/key-moments';
-  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
+  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
   import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
@@ -54,7 +56,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
-  import { ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { ownMove, whatItAllows, whatWasExpected, whyRight } from '../score/reasons.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { whatIsLeft } from '../lib/wrong-try.ts';
 
@@ -135,8 +137,8 @@
   const opponentNote = $derived.by(() => {
     if (!isRatedOpponent(strength)) return 'The Engine at full strength.';
     if (maiaOnDevice.ready || opponents?.human) return `Plays like a person rated about ${strength} on Lichess.`;
-    const why = api.state === 'online' ? 'Your desktop doesn’t have the model that plays like a person yet.' : 'With your desktop connected, the opponent plays like a person.';
-    return `The Engine, set to about ${strength} on Lichess. ${why}`;
+    if (api.state === 'online') return `The opponent that plays like a person is still being downloaded. Until it is here, the Engine plays, set to about ${strength} on Lichess.`;
+    return `The Engine, set to about ${strength} on Lichess. With your desktop connected, the opponent plays like a person.`;
   });
   let thinking = $state(false);
   let awaitingChoice = $state(false);
@@ -178,9 +180,9 @@
   const coachIntro = $derived.by(() => {
     if (!game || away || awaitingChoice) return undefined;
     // On a phone the switch says the rest once the game is on.
-    if (narrow.on && line.moves.length) return game.live ? 'The game stops only at a Blunder.' : undefined;
+    if (narrow.on && line.moves.length) return game.live ? 'The game stops only when you give something away.' : undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
-    return 'The game stops only at a Blunder, and you can take it back. Smaller mistakes wait until the end. Press Hint for a nudge.';
+    return 'The game stops only when you give something away, and you can take it back. Everything else waits until the end. Press Hint for a nudge.';
   });
   /** The Player's own line before Analyze: it shows no Move Grades or Winning Chances, and the Engine searches only for the game. */
   const unanalyzed = $derived(variation.active && !variation.analyzed);
@@ -213,7 +215,7 @@
     const reply = playUci(line.fen, game.offer.reply);
     return punishingArrow(reply?.uci, reply?.san, otherSide(game.playerSide));
   });
-  /** The better move the Player missed, once they press Show me. */
+  /** The better move the Player missed, once they ask to see it. */
   const shownBetter = $derived.by((): BoardArrow[] => {
     const better = awaitingChoice && game?.offer?.shown ? game.offer.better : undefined;
     return better ? [{ from: better.uci.slice(0, 2), to: better.uci.slice(2, 4), kind: 'best', label: `Engine’s best: ${better.san}` }] : [];
@@ -456,6 +458,21 @@
     if (game === playing && !game.result) await respond(ply, m);
   }
 
+  /**
+   * Whether the game goes on after a Blunder: it only misses a chance that the opponent's last move
+   * had just given, and the answer takes or threatens nothing. A stop asks the Player to look at that
+   * answer, and there is nothing to see; the chance is still theirs to find after the game. The score
+   * alone isn't enough: a piece left hanging for a second time leaves them where they stood, too.
+   */
+  async function nothingGiven(g: GradedMove): Promise<boolean> {
+    const { from } = game!;
+    const stoodAt = line.moves[g.ply - 2]?.fenBefore ?? (from?.moves.length ? positionAfter({ ...from, moves: from.moves.slice(0, -1) }) : undefined);
+    const stood = stoodAt && (await search(stoodAt)).lines[0]?.score;
+    if (!stood || !onlyMissesAChance(negateScore(stood), g.playedScore)) return false;
+    const found = await findings(g);
+    return Boolean(found && !whatItAllows(g, found.pv, found.further));
+  }
+
   /** The latest move's Move Grade, on its way: a game that ends waits for it. */
   let grading: Promise<GradedMove | undefined> = Promise.resolve(undefined);
 
@@ -481,7 +498,12 @@
     }
     const g = playing.live ? await Promise.race([grading, fine]) : undefined;
     if (!goesOn()) return;
-    if (g?.grade === 'Blunder' && playing.live) return offerTakeback(ply, m, g);
+    if (g?.grade === 'Blunder' && playing.live) {
+      const goOn = await nothingGiven(g).catch(() => false);
+      if (!goesOn()) return;
+      // Live Coaching may have been switched off meanwhile.
+      if (!goOn && playing.live) return offerTakeback(ply, m, g);
+    }
     await engineMove();
   }
 
@@ -686,8 +708,8 @@
   async function whatWentWrong(g: GradedMove): Promise<string> {
     const found = await findings(g).catch(() => undefined);
     return found
-      ? whatItAllows(g, found.pv, found.further) ?? whatItMisses(g, found.pv) ?? whatIsLeft(g, found.pv, found.further)
-      : whatToLookAt(g, (await lineAfter(g).catch(() => ({ pv: [] }))).pv);
+      ? whatItAllows(g, found.pv, found.further) ?? whatIsLeft(g, found.pv, found.further)
+      : whatIsLeft(g, (await lineAfter(g).catch(() => ({ pv: [] }))).pv, {});
   }
 
   /** The move the Player missed, from the search that graded theirs, so it costs no other. */
@@ -988,7 +1010,9 @@
   <button type="button" role="menuitem" onclick={offerDraw} disabled={thinking || awaitingChoice}>Offer a draw</button>
   <button type="button" role="menuitem" class="danger" onclick={askResign}>Resign</button>
   <button type="button" role="menuitem" onclick={askNewGame}>New game</button>
+  {@render signsItem()}
 {/snippet}
+{#snippet signsItem()}<button type="button" role="menuitem" onclick={() => signs.show(() => mast?.focus())}>{SIGNS}</button>{/snippet}
 
 {#snippet hintButton()}
   <button type="button" class="hint" onclick={hint} disabled={!playerToMove || coach.busy || hinting}
@@ -1004,7 +1028,7 @@
     <header class="frame-head"><h1>Engine Game</h1></header>
   {:else}
     <Mast bind:this={mast} title={narrow.on ? `You play ${SIDE_NAMES[game.playerSide]}` : 'Engine Game'} name="Engine Game" back={{ href: '#/', text: 'Menu', label: 'Main menu' }}
-      menu={{ label: 'Game options', text: '⋯ Game' }} items={finished ? undefined : gameItems} onflip={() => (flipped = !flipped)}>
+      menu={{ label: 'Game options', text: '⋯ Game' }} items={finished ? signsItem : gameItems} onflip={() => (flipped = !flipped)}>
       {#snippet line()}
         {#if narrow.on}<p class="head-line">Engine strength: {strengthName}</p>
         {:else}<p class="head-line">You play {SIDE_NAMES[game!.playerSide]} · <span>Engine strength: {strengthName}</span></p>{/if}
@@ -1064,7 +1088,7 @@
               fen={boardFen}
               {orientation}
               movable={finished || away ? 'both' : asking && !checking ? otherSide(game.playerSide) : playerToMove ? game.playerSide : 'none'}
-              lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
+              lastMove={shownLast}
               {arrows}
               gradeMark={variation.active ? variation.mark : mark}
               {onmove}
@@ -1188,7 +1212,7 @@
         {#if !finished && !variation.active && !(awaitingChoice && narrow.on)}<CoachPanel thread={coach} own empty={coachIntro} />{/if}
         {#if !finished && awaitingChoice}
           <div class="action-bar choices">
-            {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? () => tell() : showBetter}>Show me</button>{/if}
+            {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? () => tell() : showBetter}>{asking ? `${SIDE_NAMES[otherSide(game.playerSide)]}’s reply` : 'Better move'}</button>{/if}
             <button type="button" onclick={carryOn}>Carry on</button>
             <button type="button" class="primary" onclick={takeBack}><Icon name="retry" /> Take the move back</button>
           </div>
@@ -1325,6 +1349,8 @@
     .choices { gap: 5px; }
     .choices button { gap: 5px; padding-inline: 5px; font-size: 13.5px; }
   }
+  /* The names alone fill the row there. */
+  @media (max-width: 350px) { .choices button > :global(svg) { display: none; } }
   /* No row and no gap of its own while it has nothing to say. */
   .said:empty { position: absolute; }
   .said > :global(.coach) { padding: 0; border: 0; background: none; }

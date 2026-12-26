@@ -1,5 +1,6 @@
 // Adds three moves to judge to other people's positions, for a Player below COMPARES_BELOW: moves that
-// players of the level think of, some of which lose something. Run it after data-prep/new-positions.ts.
+// players of the level think of, some of which lose something. Run it after data-prep/new-positions.ts,
+// and data-prep/taking-back.ts after it.
 // Nobody has shown yet that judging them makes a Player hang fewer pieces, so the app doesn't say it does.
 //
 // Usage: node data-prep/three-moves.ts <graded.jsonl> <moves.jsonl>
@@ -7,17 +8,18 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
-import { INITIAL_FEN, outcomeOf, playLine } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, outcomeOf, playLine, turnOf } from '@chess-coach/shared/chess';
 import type { Score } from '@chess-coach/shared/engine';
-import { isBadGrade } from '@chess-coach/shared/grader';
+import { isBadGrade, negateScore, winningChances } from '@chess-coach/shared/grader';
 import { inLanes } from '@chess-coach/shared/lanes';
 import type { AnsweredMove } from '@chess-coach/shared/protocol';
 import { COMPARES_BELOW } from '@chess-coach/shared/second-chance';
 import { NewPositions, type NewPosition } from '../packages/backend/src/new-positions.ts';
 import { EnginePool } from '../packages/backend/src/engine/pool.ts';
 import { DESKTOP_ENGINE } from '../packages/backend/src/engine/service.ts';
-import { atRest, behind, staysBehind } from '../packages/web/src/lib/material-down.ts';
-import { whatItLoses } from '../packages/web/src/lib/wrong-try.ts';
+import { atRest, behind } from '../packages/shared/src/material-down.ts';
+import { whatItLoses } from '../packages/web/src/lib/what-it-loses.ts';
+import { costsMoreThanAPawn, losesLater, staysBehind } from './behind-later.ts';
 
 /** What a move costs decides, clear of a Mistake's 0.2 on both sides, as in new-positions.ts. */
 const LOSES = 0.26;
@@ -40,10 +42,11 @@ const saysWhat = (m: AnsweredMove) => / loses | can take it\.| takes the | which
 async function look(engine: EnginePool, { game, best, likely }: Graded): Promise<Move[]> {
   const moves = game.split(' ');
   const fen = playLine(INITIAL_FEN, moves).at(-1)!.fenAfter;
+  const side = turnOf(fen);
   const before = { fen, depth: 0, lines: best.map(([pv, score]) => ({ pv: pv.split(' '), score: scoreOf(score), depth: 0 })) };
   const out: Move[] = [];
   for (const [uci, share] of Object.entries(likely)) {
-    const { fenAfter, side } = playLine(fen, [uci])[0]!;
+    const { fenAfter } = playLine(fen, [uci])[0]!;
     if (outcomeOf(fenAfter)) continue;
     const after = await engine.analyse(fenAfter, { ...DESKTOP_ENGINE, multiPv: 1 });
     const { pv, score } = after.lines[0]!;
@@ -54,7 +57,9 @@ async function look(engine: EnginePool, { game, best, likely }: Graded): Promise
     // A move that only misses a chance loses nothing anybody could point at, and a pawn given for something is no loss to ask about.
     const gone = (score.mate !== undefined && score.mate > 0) || (rest !== undefined && behind(side, rest) > behind(side, fen));
     // Nobody is told that a move loses nothing beside a line that shows something taken for good.
-    const lost = gone || staysBehind(side, fen, fenAfter, replies, 5);
+    // The Engine's own best move costs nothing by its grade, so what the search after it says counts too.
+    const cost = winningChances(before.lines[0]!.score) - winningChances(negateScore(score));
+    const lost = gone || cost > SAFE || staysBehind(side, fen, fenAfter, replies, 5) || losesLater(side, fen, fenAfter, replies, negateScore(score)) || costsMoreThanAPawn(side, fen, fenAfter, replies);
     const kind = gone && grades.every((g) => g.winLoss >= LOSES && isBadGrade(g.grade)) ? 'loses' : !lost && rest && grades.every((g) => g.winLoss <= SAFE && !isBadGrade(g.grade)) ? 'safe' : 'unclear';
     out.push({ uci, share, after: [replies.join(' '), score.mate === undefined ? score.cp : `#${score.mate}`], kind });
   }

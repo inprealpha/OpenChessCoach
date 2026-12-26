@@ -1,8 +1,9 @@
 // A Hint: what on the board the Engine's move is about, and never the move. Read off the board, the
 // Engine's line and what `whyWorks` finds in it, so it needs no Coach and shows at once.
-import { legalMoves, otherSide, piecesOf, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+import { isCheck, legalMoves, otherSide, piecesOf, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
 import { attackedBy, guardsOf, VALUE, lineOutcome, loosePieces, moveFacts, readLine, type LinePly } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
+import { leavesChoice } from '@chess-coach/shared/kept-back';
 import type { SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { nullMoveFen } from '@chess-coach/shared/threat';
 
@@ -13,45 +14,62 @@ const MATE_IN = 5;
 export function hintFor(fen: string, line: readonly string[], score?: Score, further: SoundPoint = {}): string {
   const plies = readLine(fen, line);
   const [move] = plies;
-  const clue = !move ? 'Look at every check, capture and threat, for both sides.' : inCheck(fen, move, line) ?? mates(plies, score) ?? takes(fen, move, plies, score) ?? checks(fen, plies, line, further) ?? about(fen, move, line, further) ?? better(fen, move);
+  const clue = !move ? 'Look at every check, capture and threat, for both sides.' : inCheck(fen, move) ?? mates(fen, plies, score) ?? takes(fen, move, plies, score) ?? checks(fen, plies, line, further) ?? about(fen, move, line, further) ?? better(fen, move);
   return `Hint · ${clue}`;
 }
 
-function inCheck(fen: string, move: LinePly, line: readonly string[]): string | undefined {
-  const answer = moveFacts(fen, move.uci, line.slice(1)).find((f) => f.kind === 'answers-check');
-  if (!answer) return undefined;
-  if (legalMoves(fen).length === 1) return 'You’re in check, and only one move gets you out of it.';
-  if (answer.how === 'takes') return 'You’re in check. Can you take the piece that gives it?';
-  return answer.how === 'king' ? 'You’re in check. Step out of it with the king: which square is best for it?' : 'You’re in check. Put something in between: which piece is worth moving there?';
+function inCheck(fen: string, move: LinePly): string | undefined {
+  if (!isCheck(fen)) return undefined;
+  const moves = legalMoves(fen);
+  if (moves.length === 1) return 'You’re in check, and only one move gets you out of it.';
+  if (move.role === 'king' && moves.every((uci) => uci.startsWith(move.from))) return 'You’re in check, and only your king can move. Which square is best for it?';
+  const king = piecesOf(fen).find((p) => p.role === 'king' && p.color === move.side)!;
+  const wayOf = (uci: string) => uci.startsWith(king.square) ? 'move the king' : playUci(fen, uci)!.san.includes('x') ? 'take the piece that gives it' : 'put something in between';
+  const way = wayOf(move.uci);
+  if (!leavesChoice(fen, (uci) => wayOf(uci) === way)) return `You’re in check. You can ${[...new Set(moves.map(wayOf))].sort().join(', ').replace(/, (?!.*, )/, ' or ')}. Which works best here?`;
+  return { 'move the king': 'You’re in check. Step out of it with the king: which square is best for it?', 'take the piece that gives it': 'You’re in check. Can you take the piece that gives it?', 'put something in between': 'You’re in check. Put something in between: which piece is worth moving there?' }[way];
 }
 
-function mates(plies: readonly LinePly[], score: Score | undefined): string | undefined {
+/** Whether `uci` mates within `n` moves whatever the answer, with a check each time after it. A line that ends in mate can hold a poor answer. */
+function forcesMate(fen: string, uci: string, n: number): boolean {
+  const { san, fenAfter } = playUci(fen, uci)!;
+  if (san.endsWith('#')) return true;
+  const answers = n > 1 ? legalMoves(fenAfter) : [];
+  return answers.length > 0 && answers.every((answer) => {
+    const next = playUci(fenAfter, answer)!.fenAfter;
+    return legalMoves(next).some((check) => isCheck(playUci(next, check)!.fenAfter) && forcesMate(next, check, n - 1));
+  });
+}
+
+function mates(fen: string, plies: readonly LinePly[], score: Score | undefined): string | undefined {
   const move = plies[0]!;
   if (move.san.endsWith('#')) return 'Look for a check that leaves the king no escape.';
-  // A Puzzle's or a Lesson's own line has no score, and may end in mate.
+  // A Puzzle's or a Lesson's own line has no score.
   const mate = score ? (score.mate ?? 0) : plies.at(-1)!.san.endsWith('#') && plies.at(-1)!.side === move.side ? (plies.length + 1) / 2 : 0;
-  if (mate <= 0 || mate > MATE_IN) return undefined;
+  if (mate <= 0 || mate > MATE_IN || (!score && !forcesMate(fen, move.uci, mate))) return undefined;
   return move.san.endsWith('+') ? 'You can force checkmate. Look at your checks.' : move.captured ? 'You can force checkmate, and the first move takes something.' : 'You can force checkmate, and the first move isn’t a check. Which of your pieces isn’t helping yet?';
 }
 
 function takes(fen: string, move: LinePly, plies: readonly LinePly[], score: Score | undefined): string | undefined {
   if (!move.captured) return undefined;
   const them = SIDE_NAMES[otherSide(move.side)];
-  if (move.san.endsWith('+')) return 'Look at your checks. One of them takes something too.';
+  if (move.san.endsWith('+')) return `Look at your checks. ${leavesChoice(fen, (uci) => /x.*\+/.test(playUci(fen, uci)!.san)) ? 'More than one of them takes something. Which is best?' : 'One of them takes something too.'}`;
   const kind = move.captured === 'pawn' ? 'pawns' : 'pieces';
   const loose = loosePieces(fen).find((l) => l.piece.square === move.capturedAt);
-  // Pinned or not, a piece that seems to stand guard is what the Player sees.
-  if (loose && !guardsOf(fen, move.capturedAt!, otherSide(move.side)).length && !guardsOf(fen, move.capturedAt!).length) return `Nothing guards one of ${them}’s ${kind}. Which one?`;
-  if (loose?.defended) return `One of ${them}’s ${kind} can be taken by something worth less. Which one?`;
+  // Pinned or not, a piece that seems to stand guard is what the Player sees. One behind the taker guards only once it has taken.
+  if (loose && !guardsOf(fen, move.capturedAt!, otherSide(move.side)).length && !guardsOf(fen, move.capturedAt!).length && !guardsOf(move.fenAfter, move.to, otherSide(move.side)).length) return `Nothing guards one of ${them}’s ${kind}. Which one?`;
+  if (loose?.defended) return move.role !== 'king' && VALUE[move.role] < VALUE[move.captured] ? `One of ${them}’s ${kind} can be taken by something worth less. Which one?` : `One of ${them}’s ${kind} can be taken in more than one way. Which one, and which way is best?`;
   return lineOutcome(move.side, plies, score).gain > 0
     ? `One of ${them}’s ${kind} looks guarded, and you can take it all the same. Which one?`
+    : VALUE[move.role] > VALUE[move.captured] ? `You can take one of ${them}’s ${kind} with something worth more. What could you do after ${them} takes back?`
     : `You can trade off one of ${them}’s ${kind}. Which one bothers you most?`;
 }
 
 function checks(fen: string, [move, , next]: readonly LinePly[], line: readonly string[], further: SoundPoint): string | undefined {
   if (!move?.san.endsWith('+')) return undefined;
   const more = moveFacts(fen, move.uci, line.slice(1)).some((f) => f.kind === 'double-attack' || f.kind === 'attacks' || f.kind === 'skewer');
-  return `Look at your checks. ${more ? 'One of them attacks something else as well.' : next?.from === move.to && next.captured ? 'One of them goes on to take something.' : further.wins ? 'One of them wins something a few moves on.' : 'One of them gains time.'}`;
+  return `Look at your checks. ${more ? 'One of them attacks something else as well.' : next?.from === move.to && next.captured ? 'One of them goes on to take something.' : further.wins ? 'One of them wins something a few moves on.'
+    : `How can ${SIDE_NAMES[otherSide(move.side)]} answer them?`}`;
 }
 
 /** What the move does to a piece: it saves one, attacks one, meets a threat, or starts to win something. */
@@ -90,18 +108,40 @@ function better(fen: string, move: LinePly): string {
   if (move.role === 'pawn') {
     if (theirs[0]) return `Look at ${them}’s ${theirs[0].role} on ${theirs[0].square}. Can one of your pawns challenge it?`;
     if (support) return support;
-    const file = move.to[0]!;
-    return `Look at your pawns ${'abc'.includes(file) ? 'on the queen’s side' : 'de'.includes(file) ? 'in the centre' : 'on the king’s side'}. Which one is worth moving?`;
+    const [files, where] = [['abc', 'on the queen’s side'], ['de', 'in the centre'], ['fgh', 'on the king’s side']].find(([f]) => f!.includes(move.to[0]!))!;
+    const there = piecesOf(fen).filter((p) => p.color === move.side && p.role === 'pawn' && files!.includes(p.square[0]!));
+    if (!leavesChoice(fen, (uci) => there.some((p) => uci.startsWith(p.square)))) return wider(fen, move);
+    return there.length > 1 ? `Look at your pawns ${where}. Which one is worth moving?` : `Look at your pawn on ${move.from}. What can it do?`;
   }
   if (support) return support;
-  if (move.role === 'rook' && move.from[0] !== move.to[0] && !piecesOf(fen).some((p) => p.role === 'pawn' && p.square[0] === move.to[0])) return 'Which file has no pawns on it, and who is using it?';
+  // With hardly a pawn left, every file is open.
+  const open = [...'abcdefgh'].filter((file) => !piecesOf(fen).some((p) => p.role === 'pawn' && p.square[0] === file));
+  if (move.role === 'rook' && move.from[0] !== move.to[0] && open.length <= 4 && open.includes(move.to[0]!)) return 'Which file has no pawns on it, and who is using it?';
   const before = attackedBy(fen, move.from);
   // A piece that stands guarded and is worth no more is under no pressure.
   const hit = theirs.find((p) => !before.includes(p.square) && (VALUE[p.role] > VALUE[move.role] || !guardsOf(move.fenAfter, p.square).length));
   if (hit) return `Look at ${them}’s ${hit.role} on ${hit.square}. How can you put pressure on it?`;
+  if (!leavesChoice(fen, (uci) => uci.startsWith(move.from))) return wider(fen, move);
   if (move.role === 'king') return 'Look at your king. Where would it stand better?';
-  if (moveFacts(fen, move.uci, []).some((f) => f.kind === 'develops')) return 'Which of your pieces is still on its first square? Find it a useful one.';
   return `Look at your ${move.role}${piecesOf(fen).filter((p) => p.color === move.side && p.role === move.role).length > 1 ? ` on ${move.from}` : ''}. Where could it do more?`;
+}
+
+/** Where naming the piece would tell its only move: what the position is about. */
+function wider(fen: string, move: LinePly): string {
+  const them = SIDE_NAMES[otherSide(move.side)];
+  const all = piecesOf(fen);
+  const passed = (side: Side) => all.filter((p) => p.role === 'pawn' && p.color === side && !all.some((q) => q.role === 'pawn' && q.color !== side
+    && Math.abs(q.square.charCodeAt(0) - p.square.charCodeAt(0)) < 2 && (side === 'white' ? q.square[1]! > p.square[1]! : q.square[1]! < p.square[1]!)));
+  if (move.role === 'pawn' && passed(move.side).some((p) => p.square === move.from)) {
+    return passed(otherSide(move.side)).length ? 'Both sides have a passed pawn. How many moves does each need to promote?' : `You have a passed pawn. How can ${them} try to stop it?`;
+  }
+  if (all.every((p) => p.role === 'pawn' || p.role === 'king')) return `If it were ${them}’s turn now, what would ${them} have to play?`;
+  if (move.role === 'pawn' && leavesChoice(fen, (uci) => all.some((p) => p.role === 'pawn' && uci.startsWith(p.square)))) return 'Look at your pawns. Which one is worth moving?';
+  // It stands between the king and a rook that may still castle.
+  const [, , castling] = fen.split(' ');
+  const wings = castling!.replace(move.side === 'white' ? /[^KQ]/g : /[^kq]/g, '').toLowerCase();
+  if (move.from[1] === (move.side === 'white' ? '1' : '8') && [...wings].some((wing) => (wing === 'k' ? 'fg' : 'bcd').includes(move.from[0]!))) return 'Is your king where it should be?';
+  return `Compare the moves you’re thinking of. What would ${them} answer to each?`;
 }
 
 /** A piece or pawn of the Player's with as many attackers as guards, until this move adds a guard or shuts an attacker out. */

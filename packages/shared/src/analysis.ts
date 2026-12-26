@@ -1,5 +1,5 @@
 // Grades every move of a game with any Engine implementation.
-import { INITIAL_FEN, isQueenOrRookEnding, outcomeOf, outcomeOfLine, piecesOf, playLine, playUci, positionFromFen, positionKey, recordedGameStatus, SIDE_NAMES, startPositionKey, turnOf, uciToSan, type Outcome, type Side } from './chess.ts';
+import { INITIAL_FEN, isQueenOrRookEnding, legalMoves, outcomeOf, outcomeOfLine, piecesOf, playLine, playUci, positionFromFen, positionKey, recordedGameStatus, SIDE_NAMES, startPositionKey, turnOf, uciToSan, type Outcome, type Side } from './chess.ts';
 import type { Analysis, Engine, Score } from './engine.ts';
 import { numberedMoves } from './engine-lines.ts';
 import { gradeMove, negateScore, standing, winningChances, type MoveGrade } from './grader.ts';
@@ -36,7 +36,8 @@ const EVEN = 20;
 
 /**
  * The end of the game that a move gives up: a forced checkmate, or a draw by a side that otherwise loses.
- * A draw only where it is sure: few pieces, or a line that comes back to a position it had.
+ * A draw only where it is sure: few pieces, or a line that comes back to a position it had, or would with
+ * one more check, where the Engine stopped just before.
  */
 export function missedEnd({ fenBefore, candidates: [best], playedScore }: Pick<GradedMove, 'fenBefore' | 'candidates' | 'playedScore'>): 'checkmate' | 'draw' | undefined {
   const now = standing(winningChances(playedScore));
@@ -44,8 +45,12 @@ export function missedEnd({ fenBefore, candidates: [best], playedScore }: Pick<G
   if ((best.score.mate ?? 0) > 0) return now === 'winning' ? undefined : 'checkmate';
   if (now !== 'losing' || Math.abs(best.score.cp ?? Infinity) > EVEN) return undefined;
   if (piecesOf(fenBefore).length <= FEW_PIECES) return 'draw';
-  const seen = [fenBefore, ...playLine(fenBefore, best.pv).map((m) => m.fenAfter)].map(positionKey);
-  return best.score.cp === 0 && new Set(seen).size < seen.length ? 'draw' : undefined;
+  if (best.score.cp !== 0) return undefined;
+  const line = [fenBefore, ...playLine(fenBefore, best.pv).map((m) => m.fenAfter)];
+  const end = line.at(-1)!;
+  const seen = new Set(line.map(positionKey));
+  const comesBack = turnOf(end) === turnOf(fenBefore) && legalMoves(end).map((uci) => playUci(end, uci)!).some((m) => m.san.endsWith('+') && seen.has(positionKey(m.fenAfter)));
+  return seen.size < line.length || comesBack ? 'draw' : undefined;
 }
 
 export interface GradeOptions {

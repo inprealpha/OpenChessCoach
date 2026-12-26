@@ -3,20 +3,20 @@
   // more parts. The intro says what the Player will learn and which Lessons it builds on.
   // At each of the Player's decisions the Coach asks "what are your options here?", the Engine grades
   // the chosen move, the app shows how often players at the Player's level choose each move (openings
-  // only), and the Coach explains. One Coach call per decision. Every Coach call carries the Lesson's
+  // only), and the Lesson's own text or the Coach explains. Every Coach call carries the Lesson's
   // learning goal and the part's key idea; the Player sees a key idea only once its part is played.
   // A move that isn't the Lesson's keeps the answer back: the Player may try another move, or
   // continue with the Lesson's move, which then shows with its note before the Lesson moves on. A
-  // move that gives checkmate counts as the Lesson's move, and ends its part. Once the Lesson's move is
-  // out, "Why not …?" asks what the Player's own move missed: only then can the Coach compare the two
-  // without giving the answer away. The Coach's arrows show
+  // move that gives checkmate counts as the Lesson's move, and ends its part. The Coach's arrows show
   // no move for the Player but the one on the board: another may be the next decision's answer.
   // Where a part has a tempting move, the board shows it played and the Player first plays the
   // opponent's best answer to it, as in a second chance. That needs no Coach: the answer's
   // note says what it does. Where the Lesson takes any sound move, one that isn't its own is right too.
-  // "How moves are written" explains the move notation the Lesson's texts use, for a beginner.
+  // "How to read moves and signs" explains the move notation the Lesson's texts use, for a beginner.
   // Once the Lesson is complete its final board is free: a move on it starts a variation, which Back
   // to the Lesson drops. Not before: the next decision's answer stays kept back.
+  import Signs from '../components/Signs.svelte';
+  import { SIGNS } from '../lib/signs.svelte.ts';
   import { tick } from 'svelte';
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { isCheck, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES } from '@chess-coach/shared/chess';
@@ -33,6 +33,7 @@
     type LessonNode,
     type LessonPart,
   } from '@chess-coach/shared/content/lessons';
+  import { LESSON_BUTTONS } from '@chess-coach/shared/lesson-buttons';
   import { GRADE_WORDS, isSoundGrade, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
   import AskDock from '../components/AskDock.svelte';
   import Board from '../components/Board.svelte';
@@ -51,13 +52,14 @@
   import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeCount, gradeMark } from '../lib/grades.ts';
-  import { lessonClue, MATE_MISSED, missedWords, namesLessonMove, saysIt } from '../lib/lesson-clue.ts';
+  import { MATE_MISSED, missedWords, namesLessonMove, saysIt } from '../lib/lesson-clue.ts';
   import { hintFor } from '../lib/hint.ts';
   import { askInPlay, LOOKING } from '../lib/in-play.ts';
-  import { firstWords, sayOfOtherMove } from '../lib/other-move.ts';
+  import { sayOfOtherMove } from '../lib/other-move.ts';
   import { lessonProgress, lessonStatus, saveLessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { pastSecondTap } from '../lib/second-tap.ts';
   import { store } from '../lib/storage.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   let { lessonId }: { lessonId: string } = $props();
@@ -70,14 +72,8 @@
   let resumeStep = $state(0);
   let typed = $state('');
   let result = $state<GradedMove | null>(null);
-  /** The Player's last move at this decision that wasn't the Lesson's, to ask about once the Lesson's is out. */
-  let tried = $state<GradedMove | null>(null);
-  /** The Coach has said what `tried` missed: it is asked once per decision. */
-  let triedExplained = $state(false);
   /** What is said about the Player's move when it isn't the Lesson's: the Coach's sentence, or the app's own words. Null while the Coach is asked. */
   let own = $state<string | null>('');
-  /** What is said beside the wait, while `own` is null. */
-  let first = $state('');
   /** Counts the moves tried and taken back, so words still being worked out for one never show with another. */
   let tries = 0;
   /** The last of the Coach's words before the Lesson's move was shown or an answer for the opponent played: on a phone they leave with what they were about. */
@@ -86,6 +82,8 @@
   let hintArrow = $state<{ from: string; to: string; brush: 'green' } | null>(null);
   let grading = $state(false);
   let advancing = $state(false);
+  /** The Lesson's move has only just come: its Continue stands where the one before it stood, and a second tap there would skip the note. */
+  let justShown = $state(false);
   let board = $state<ReturnType<typeof Board>>();
   let dock = $state<ReturnType<typeof AskDock>>();
   /** On a phone, the question has the panel. */
@@ -123,7 +121,6 @@
   });
   /** The Lesson's move once shown, so Show the move says it once per decision. */
   let shownMove: { fen: string; arrow: { from: string; to: string; brush: 'green' } } | null = null;
-  /** A Hint in flight: a second click while it is answered does nothing. */
   /** The Move Grade of the Player's first try at each decision played this time, for the summary at the end. */
   let firstGrades = $state<Record<number, MoveGrade>>({});
   /** The decisions where Show the move came before the Player's first try: the summary counts them apart. */
@@ -168,14 +165,15 @@
   const isOpening = $derived(lesson?.kind === 'opening');
   /** Popularity at the Player's level, when the games database has enough games for this position. */
   const popular = $derived(node ? node.popular[profile.level] : []);
+  const counted = $derived(popular[0] && `${popular[0].games.toLocaleString()} games`);
   /** Whether the Player's move gives checkmate: like the Lesson's move, it is correct, and it ends its part. */
   const mates = $derived(result !== null && !answers && givesMate(result));
   /** Whether the Player's move is right here: see `accepts`. */
   const lessonMove = $derived(result !== null && accepts(result));
   /** A move that isn't the Lesson's: the answer stays hidden while the Player may try again. */
   const otherMove = $derived(phase === 'feedback' && result !== null && !lessonMove);
-  /** Whether to offer "Why not …?": the Lesson's move is out, and the Player had played another first. */
-  const offersWhyNot = $derived(!answers && tried !== null && !triedExplained && api.coachReady && (phase === 'shown' || (phase === 'feedback' && lessonMove)));
+  /** A right move that isn't the Lesson's own. The note is about the Lesson's board, so it waits until that is shown. */
+  const alsoRight = $derived(phase === 'feedback' && result !== null && lessonMove && !mates && result.uci !== node?.main);
   /** What the Player asked about this decision's move, over the Coach's answer to it. */
   const question = $derived.by(() => {
     const said = coach.entries.filter((e) => e.from === 'player' && (!answers || e.id > heard)).at(-1)?.text;
@@ -214,8 +212,6 @@
   const lastReply = $derived(node && node.ply > 0 ? line.moves[node.ply - 1] : undefined);
   /** A part where the Player changes sides from the part before it, so the board has turned round. */
   const sideChanged = $derived(current !== undefined && current.partIndex > 0 && lesson?.parts[current.partIndex - 1]?.side !== current.part.side);
-  /** The key ideas of every part, for the summary at the end. */
-  const keyIdeas = $derived((lesson?.parts ?? []).map((p) => p.keyIdea));
   /** "5 Best, 1 Good, 2 Mistakes, 1 after Show the move": the Player's first tries, in Move Grade order. */
   const tally = $derived.by(() => {
     const tries = Object.entries(firstGrades)
@@ -328,8 +324,6 @@
     line.reset(d.part.fen, d.answers ? [d.answers.uci] : d.part.mainLine.slice(0, n.ply));
     result = null;
     own = '';
-    tried = null;
-    triedExplained = false;
     heard = -1;
     typed = '';
     hintLevel = 0;
@@ -340,8 +334,8 @@
     const looked = decisionList[s - 1]?.answers;
     if (d.answers) coach.say(`You play ${d.answers.san}. Now play ${SIDE_NAMES[otherSide(d.part.side)]}’s best answer.`);
     else if (looked) coach.say(`You know ${SIDE_NAMES[otherSide(d.part.side)]}’s best answer to ${looked.san}. What do you play?`);
-    else if (lesson.kind === 'opening') coach.say(`Move ${Math.floor(n.ply / 2) + 1}, ${SIDE_NAMES[d.part.side]} to play. What are your options here? Play the move you would choose.`);
-    else coach.say(`${SIDE_NAMES[d.part.side]} to move. What are your options here? Play the move you would choose.`);
+    else if (lesson.kind === 'opening') coach.say(`Move ${n.fen.split(' ')[5]}, ${SIDE_NAMES[d.part.side]} to play. Play the move you would choose.`);
+    else coach.say(`${SIDE_NAMES[d.part.side]} to move. Play the move you would choose.`);
   }
 
   /** Keeps the step to resume from on this device, and saves the progress on the desktop or, while it can't be reached, until it is back. */
@@ -369,11 +363,13 @@
       grading = false;
     }
     result = g;
-    if (!(step in firstGrades)) firstGrades[step] = g.grade;
+    if (!(step in firstGrades)) {
+      firstGrades[step] = g.grade;
+      if (!answers && api.state === 'online') void api.request('lessons.played', { lessonId, startFen: current!.part.fen, moves: current!.part.mainLine.slice(0, node.ply), uci: g.uci }).catch(() => undefined);
+    }
     phase = 'feedback';
     // Any checkmate is as good as the Lesson's move. The notes explain the Lesson's own move only.
     const isLessonMove = accepts(g);
-    if (!isLessonMove) tried = g;
     const notes = g.uci === node.main ? (node.notes?.text ?? '') : '';
     const side = current?.part.side ?? lesson.side;
     // The card has the note on the answer already, so only a wrong one needs words here.
@@ -386,7 +382,7 @@
     // The card says what the app itself knows at once: the Lesson's note after its move, and after
     // another what that one does or allows, never the note, which would give the answer away.
     // Words that name the Lesson's move need no Coach: the Player found it, and only has to play it.
-    // With nothing typed, the Coach says in one sentence why a move that fails does, in place of the app.
+    // Why a likely wrong move fails is written in the Lesson. The Coach says it of the others, and answers what was typed.
     const found = isLessonMove ? undefined : namesLessonMove(node.fen, typed, g.uci, node.main);
     // The decision's prompt, which the move has answered.
     coach.fold();
@@ -395,21 +391,21 @@
       own = null;
       const at = ++tries;
       const missed = missedWords(g);
-      const asks = api.coachReady && !found && missed !== MATE_MISSED && !typed.trim() && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter);
-      first = '';
-      if (asks) void firstWords(g).then((words) => at === tries && (first = words));
+      const question = typed.trim();
+      const written = isSoundGrade(g.grade) ? undefined : node.wrong?.[g.uci];
+      const asks = api.coachReady && !found && (!!question || (!written && missed !== MATE_MISSED && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter)));
       const [apps, coachs] = await Promise.all([
-        sayOfOtherMove(g, lastReply).catch(() => lessonClue(g, lastReply)),
-        asks ? askInPlay({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, lesson: { opening: lesson.name, notes: '', answer: node.main } }).inTime() : undefined,
+        written ?? sayOfOtherMove(g),
+        asks ? askInPlay({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, ...(question ? { question } : {}), lesson: { opening: lesson.name, notes: '', answer: node.main } }).inTime() : undefined,
       ]);
       // The Player has gone on meanwhile.
       if (at !== tries) return;
-      const words = !coachs ? apps : missed && !saysIt(coachs, missed) ? `${missed} ${coachs}` : coachs;
+      const words = !coachs ? `${apps}${asks && question ? ' The Coach couldn’t answer what you typed.' : ''}` : missed && !saysIt(coachs, missed) ? `${missed} ${coachs}` : coachs;
       own = found ? `${found} ${words}` : words;
     }
     // With nothing typed, the Coach has something to add only after the Lesson's own move: not to its sentence about
     // another, nor after a checkmate, and a quiet one leaves it at the note.
-    if (!api.coachReady || found || (!typed.trim() && (!isLessonMove || givesMate(g) || (notes && api.coach.quiet)))) return;
+    if (!isLessonMove || !api.coachReady || (!typed.trim() && (givesMate(g) || (notes && api.coach.quiet)))) return;
     // The Coach adds to those words, and nobody has to wait for it: going on drops the call.
     await coach.ask(
       {
@@ -419,14 +415,7 @@
         playerSide: side,
         moveUci: g.uci,
         ...(typed.trim() ? { question: typed.trim() } : {}),
-        // When the move isn't the Lesson's, the desktop's brief keeps the answer back (the notes too).
-        lesson: {
-          opening: lesson.name,
-          notes,
-          isLessonMove,
-          ...(isLessonMove ? {} : { answer: node.main }),
-          ...(own ? { shown: own } : {}),
-        },
+        lesson: { opening: lesson.name, notes },
         ...lessonFocus(current?.part),
       },
       typed.trim() ? `${played.san}: ${typed.trim()}` : played.san,
@@ -452,16 +441,20 @@
     board?.focus();
   }
 
-  /** Continue with the Lesson's move: the board shows it, with its note, before the Lesson moves on. */
+  /** Go on with the Lesson's move: the board shows it, with its note, before the Lesson moves on. */
   async function showLessonMove(): Promise<void> {
-    if (!node || phase !== 'feedback' || lessonMove) return;
+    if (!node || phase !== 'feedback' || (lessonMove && !alsoRight)) return;
     coach.drop();
     tries++;
     line.takeBack();
     line.play(node.main);
     coach.clearAnnotations();
+    // What the Coach said is about the Player's own move, which has left the board.
+    coach.settle();
     heard = coach.entries.at(-1)?.id ?? -1;
     phase = 'shown';
+    justShown = true;
+    void pastSecondTap().then(() => (justShown = false));
     await tick();
     dock?.focusNext();
   }
@@ -469,7 +462,7 @@
   async function next(): Promise<void> {
     // One Continue per decision: a second click while the first is saving would otherwise read the
     // step the first one has just advanced, and skip a decision.
-    if (!node || !lesson || advancing || !(phase === 'shown' || (phase === 'feedback' && lessonMove))) return;
+    if (!node || !lesson || advancing || justShown || !(phase === 'shown' || (phase === 'feedback' && lessonMove && !alsoRight))) return;
     advancing = true;
     coach.drop();
     const from = step;
@@ -541,37 +534,8 @@
     };
   }
 
-  /**
-   * What the Player's own move missed, once the Lesson's move is out. The question names both moves, so
-   * the desktop's Engine gives the Coach the facts on each; "playing" makes e4 a move, not a square.
-   */
-  async function whyNot(): Promise<void> {
-    if (!node || !tried || !offersWhyNot || coach.busy) return;
-    const { uci, san } = tried;
-    const at = step;
-    const reply = await coach.ask(
-      {
-        job: 'why',
-        fen: node.fen,
-        recentMoves: line.moves.slice(0, node.ply).map((m) => m.san),
-        ...whyContext(),
-        moveUci: uci,
-        question: `Why not ${san}? What did it miss that playing ${node.mainSan} gets?`,
-      },
-      `Why not ${san}?`,
-    );
-    if (at !== step) return;
-    // The board shows the Lesson's move: arrows about the other one would point at moves that aren't there.
-    coach.clearAnnotations();
-    triedExplained = reply !== undefined;
-    await tick();
-    // The button was disabled, then went, which drops the focus: Continue is next.
-    if (document.activeElement === document.body) dock?.focusNext();
-  }
-
   /** A move on the finished Lesson's board: it starts a variation from the final position, or carries on the one shown. */
   function explore(uci: string): void {
-    if (phase !== 'done') return;
     if (variation.play(uci, { cursor: line.cursor, fen: line.fen })) coach.clearAnnotations();
   }
 
@@ -637,11 +601,11 @@
   });
   /** The Coach's highlights, less any square a move of the Player's could go to (`lessonHighlights`). */
   const highlights = $derived(
-    phase === 'done' ? coach.highlights : lessonHighlights(coach.highlights, boardFen, shownLast?.uci, playerSide, otherMove ? node?.fen : undefined),
+    phase === 'done' ? coach.highlights : lessonHighlights(coach.highlights, boardFen, shownLast?.uci, playerSide),
   );
 </script>
 
-<section class="screen" class:overview={phase === 'intro'} class:board-screen={lesson && phase !== 'intro' && part}
+<section class="screen" class:overview={phase === 'intro'} class:board-screen={lesson && phase !== 'intro' && part} class:just-shown={justShown}
   class:composing={!!keyboard}
   style:--visual-height={keyboard ? keyboard.height + 'px' : undefined} style:--offset={keyboard ? keyboard.top + 'px' : undefined}>
   {#if loading.failed}
@@ -658,56 +622,25 @@
     <!-- The notation every Lesson's text uses, in plain words; closed until the Player opens it. -->
     {#snippet notation()}
       <details class="notation">
-        <summary>How moves are written</summary>
-        <p>
-          A square is named by a letter and a number, such as e4. The letters a to h are the files: the columns, from White’s left. The
-          numbers 1 to 8 are the ranks: the rows, counted from White’s side.
-        </p>
-        <dl>
-          <dt>K Q R B N</dt>
-          <dd>king, queen, rook, bishop, knight. A pawn has no letter: e4 is a pawn moving to e4.</dd>
-          <dt>x</dt>
-          <dd>takes: Nxe5 is a knight taking on e5</dd>
-          <dt>Rdd1</dt>
-          <dd>when two pieces of the same kind could go there, a letter or number says which: the rook on the d-file goes to d1</dd>
-          <dt>+</dt>
-          <dd>check</dd>
-          <dt>#</dt>
-          <dd>checkmate</dd>
-          <dt>O-O</dt>
-          <dd>castles kingside, on the king’s side of the board</dd>
-          <dt>O-O-O</dt>
-          <dd>castles queenside, on the queen’s side of the board</dd>
-          <dt>=Q</dt>
-          <dd>a pawn reaches the last rank and becomes a queen</dd>
-          <dt>12.</dt>
-          <dd>White’s 12th move</dd>
-          <dt>12...</dt>
-          <dd>Black’s 12th move</dd>
-        </dl>
+        <summary>{SIGNS}</summary>
+        <Signs />
       </details>
     {/snippet}
     <!-- On a phone the Coach's words on the move are part of the page, whole, and the foot keeps the way on. -->
     {#snippet said()}
       {#if narrow.on ? !asking && (coach.busy || (coach.entries.at(-1)?.id ?? -1) > heard) : coach.entries.length || api.coach.provider !== 'off'}<div class="said">{#if question}<p class="asked">{question}</p>{/if}<CoachPanel thread={coach} standalone /></div>{/if}
     {/snippet}
-    <!-- What the Player's own move missed, now that the Lesson's move is out. On a phone it takes Ask why's place in the bar. -->
-    {#snippet whyNotButton()}
-      {#if offersWhyNot && tried && !narrow.on}
-        <button type="button" class="secondary" onclick={whyNot} disabled={coach.busy}>Why not {tried.san}?</button>
-      {/if}
-    {/snippet}
     <!-- How often players at the Player's level choose each move here, the Player's (or the Lesson's) move in bold. -->
     {#snippet popularity(uci: string)}
       <div class="popular">
-        <h2>What players rated {BANDS[profile.level].label} play here</h2>
+        <h2>What players rated {BANDS[profile.level].label} play here <span class="muted">({counted})</span></h2>
         <table aria-label="Move popularity at your level">
           <tbody>
             {#each popular as p (p.uci)}
               <tr class:mine={p.uci === uci}>
                 <td>{p.san}</td>
                 <td class="bar"><span style:width={`${p.percent}%`}></span></td>
-                <td>{p.percent}%</td>
+                <td>{Math.round(p.percent)}%</td>
               </tr>
             {/each}
           </tbody>
@@ -765,7 +698,7 @@
           {#if lesson.intro.credit}
             <p class="credit small">Text adapted from {@render credited(lesson.intro.credit)}.</p>
           {/if}
-          <!-- An opening has no Position card while it is played, so its one part's text shows here. -->
+          <!-- An opening's first part has no Position card while it is played, so its text shows here. -->
           {#if isOpening && firstPart?.text}
             <p>{firstPart.text}</p>
             {#if firstPart.textCredit}
@@ -787,7 +720,7 @@
             fen={boardFen}
             orientation={part.side}
             movable={phase === 'done' ? 'both' : phase === 'decide' && !grading && !coach.busy ? (answers ? theirSide : part.side) : 'none'}
-            lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
+            lastMove={shownLast}
             {arrows}
             {highlights}
             gradeMark={variation.active ? variation.mark : phase === 'feedback' && result ? gradeMark(line.lastMove, result.grade) : undefined}
@@ -801,7 +734,7 @@
           {#if phase === 'decide'}<CoachPanel thread={coach} />{/if}
           {#if phase === 'done' && variation.active}<VariationBar place="panel" back="Back to the Lesson" onback={backToLesson} />{/if}
           <div class="panel-body" hidden={narrow.on && asking && !otherMove && phase !== 'decide'} bind:this={panelBody} class:feedback={phase === 'feedback' || phase === 'shown'}>
-          {#if !isOpening && phase !== 'done'}
+          {#if (!isOpening || (current?.partIndex ?? 0) > 0) && phase !== 'done'}
             <section class="card" aria-label="Position">
               <h2>{lesson.parts.length > 1 ? `${(current?.partIndex ?? 0) + 1} of ${lesson.parts.length}: ` : ''}{part.title}</h2>
               {#if firstOfPart}
@@ -849,26 +782,25 @@
               {#if answers}
                 {#if lessonMove}
                   <p>{result.uci === node.main ? `You found ${them}’s best answer.` : `Your ${result.san} is a good answer too. The best one is ${node.mainSan}.`}</p>
-                  <p>{node.notes?.text}</p>
+                  {#if !alsoRight}<p>{node.notes?.text}</p>{/if}
                 {:else}
                   <p>{them} has a better answer.</p>
                 {/if}
-              {:else if lessonMove && !mates && result.uci !== node.main}
-                <p>That is safe too. The Lesson plays <strong>{node.mainSan}</strong>. {node.notes?.text}</p>
+              {:else if alsoRight}
+                <p>That is safe too. The Lesson plays <strong>{node.mainSan}</strong>.</p>
               {:else if lessonMove}
                 <!-- What the app knows itself comes first and at once: the Coach only adds to it. -->
                 {#if result.uci === node.main && node.notes?.text}<p>{node.notes.text}</p>{/if}
-              {:else if own === null}<p>{first} <span class="muted">{LOOKING}</span></p>
+              {:else if own === null}<p class="muted">{LOOKING}</p>
               {:else if own}<p>{own}</p>{/if}
               {@render said()}
-              {#if lessonMove}{@render whyNotButton()}{/if}
               {#if lessonMove}
                 {#if popular.length}{@render popularity(result.uci)}{/if}
               {:else}
                 <!-- Only the Player's own move: the table would show the Lesson's move. -->
-                {#if mine}<p class="muted small">{mine.percent}% of players rated {BANDS[profile.level].label} play {result.san} here.</p>{/if}
+                {#if mine}<p class="muted small">{Math.round(mine.percent)}% of players rated {BANDS[profile.level].label} play {result.san} here ({counted}).</p>{/if}
               {/if}
-              {#if endsPart && lessonMove}
+              {#if endsPart && lessonMove && !alsoRight}
                 <p class="key-idea"><strong>Key idea:</strong> {part.keyIdea}</p>
               {/if}
             </section>
@@ -878,7 +810,6 @@
               <p class="lead">{#if answers}{them}’s best answer is <strong>{node.mainSan}</strong>.{:else}The Lesson continues with <strong>{node.mainSan}</strong>, the move it teaches.{/if} {#if ending}<strong>{ending}</strong>{/if}</p>
               {@render said()}
               {#if node.notes?.text}<p>{node.notes.text}</p>{/if}
-              {@render whyNotButton()}
               {#if popular.length}{@render popularity(node.main)}{/if}
               {#if lastOfPart}
                 <p class="key-idea"><strong>Key idea:</strong> {part.keyIdea}</p>
@@ -893,12 +824,6 @@
                 <p>Next: <strong>{nextLesson.name}</strong></p>
               {:else}
                 <p>You have done every Lesson. Go over any of them again, or practise with <a href="#/puzzles">Puzzles</a>.</p>
-              {/if}
-              {#if keyIdeas.length}
-                <h2 id="learned-heading">What you learned</h2>
-                <ul class="learned" aria-labelledby="learned-heading">
-                  {#each keyIdeas as idea, i (i)}<li>{idea}</li>{/each}
-                </ul>
               {/if}
               {#if lesson.playOut || lesson.kind === 'opening' || lesson.puzzleThemes.length || (nextLesson && nextInTrack && nextInTrack.id !== nextLesson.id)}
                 <ul class="more">
@@ -927,17 +852,16 @@
                to type; Why Questions follow the Move Grade, once the answer is no longer kept back. -->
           {#if phase === 'decide'}
             <div class="action-bar">
-              <button type="button" class="hint" onclick={hint} disabled={coach.busy || grading}>{#if grading}Checking your move…{:else}<Icon name="bulb" /> {hintLevel === 0 ? 'Hint' : 'Show the move'}{/if}</button>
+              <button type="button" class="hint" onclick={hint} disabled={coach.busy || grading}>{#if grading}Checking your move…{:else}<Icon name="bulb" /> {hintLevel === 0 ? LESSON_BUTTONS.hint : LESSON_BUTTONS.show}{/if}</button>
             </div>
           {:else if otherMove}
             <div class="action-bar">
-              <button type="button" onclick={showLessonMove} aria-label={answers ? 'Show the best answer' : 'Continue with the Lesson’s move'}>{answers ? 'Best answer' : 'Lesson’s move'}</button>
+              <button type="button" onclick={showLessonMove} aria-label={answers ? 'Show the best answer' : 'Continue with the Lesson’s move'}>{answers ? 'Best answer' : LESSON_BUTTONS.lessonMove}</button>
               <button type="button" class="primary" onclick={retry}><Icon name="retry" /> Try another move</button>
             </div>
           {:else if phase !== 'done'}
             <AskDock bind:this={dock} thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
-              ask={offersWhyNot && tried ? { text: `Why not ${tried.san}?`, go: () => void whyNot(), disabled: coach.busy } : undefined}
-              next={{ text: 'Continue', go: () => void next(), disabled: advancing }} bind:asking boxOnly />
+              next={{ text: LESSON_BUTTONS.next, go: () => void (alsoRight ? showLessonMove() : next()), disabled: advancing }} bind:asking boxOnly />
           {:else}
             <AskDock thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
               onstep={variation.active ? stepVariation : undefined}
@@ -950,11 +874,13 @@
 </section>
 
 <style>
+  .popular h2 span { white-space: nowrap; }
   .title { justify-content: flex-start; }
   .title h1 { margin: 0; }
   .back { margin-left: auto; font-size: 0.9rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); font-weight: 580; text-decoration: none; }
   .back:hover { text-decoration: underline; }
   .action-bar { border-top: 1px solid var(--line); }
+  .just-shown :global(.dock button) { pointer-events: none; }
   /* Under the board: the legend line. On a phone the panel keeps room for the part's title and the
      decision's prompt. */
   .board-screen { --under-board: 2.5rem; --panel-room: 13.75rem; }
@@ -991,7 +917,6 @@
   .key-idea { margin: 0.6rem 0 0; }
   .lead { font-size: clamp(1.15rem, 5vw, 1.4rem); line-height: 1.2; letter-spacing: -.04em; font-weight: 600; }
   .lead strong { font-weight: 780; }
-  .choice > button { align-self: flex-start; }
   /* The Coach on the move just played: its words alone, as part of the page. */
   .asked { margin: 0 0 0.25rem; font-weight: 700; }
   .said > :global(.coach) { padding: 0; border: 0; background: none; }
@@ -1002,18 +927,12 @@
   /* Focused when the Lesson ends, so the keyboard carries on from it: no ring after a click. */
   .done { scroll-margin-top: 0.5rem; }
   .done:focus:not(:focus-visible) { outline: none; }
-  /* How moves are written: one quiet line until opened, then a short two-column list. */
+  /* The list of signs: one quiet line until opened. */
   .notation { font-size: 0.85rem; max-width: 42rem; }
   .notation summary, .began summary { cursor: pointer; color: var(--muted); }
   .notation summary:hover, .began summary:hover { color: var(--text); }
-  .notation p { margin: 0.4rem 0; }
-  .notation dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 0.7rem; margin: 0; }
-  .notation dt { font-weight: 700; white-space: nowrap; }
-  .notation dd { margin: 0; }
   .began { margin: 0.5rem 0; font-size: 0.9rem; }
   .began p { margin: 0.4rem 0 0; }
-  .learned { margin: 0 0 0.6rem; padding-left: 1.2rem; }
-  .learned li { margin: 0.2rem 0; }
   .more { list-style: none; padding: 0; margin: 0.8rem 0 0; border-top: 1px solid var(--text); }
   .more li { border-bottom: 1px solid var(--line); }
   .more a { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: var(--tap); padding-block: 0.4rem; color: var(--text); font-weight: 600; text-decoration: none; }

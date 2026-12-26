@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { board, coachIdle, coachPanel, expect, fenOf, square, test } from '../fixtures/app.ts';
 import { legalMoves } from '../../packages/shared/src/chess.ts';
-import { answerTo } from '../fixtures/second-chances.ts';
+import { answerTo, twoToTry } from '../fixtures/second-chances.ts';
 
 const BARS_SHOWING = 664;
 const FULL_HEIGHT = 844;
@@ -76,7 +76,7 @@ for (const height of [BARS_SHOWING, FULL_HEIGHT]) {
       await expect(button(page, 'Start the Review')).toBeEnabled();
       // Its first page: how the game went, and both ways on in the bar at the foot.
       await expect(page.getByTestId('review-summary')).toContainText('You lost with White');
-      for (const way of [page.getByRole('link', { name: 'Try them first' }), button(page, 'Start the Review')]) {
+      for (const way of [page.getByRole('link', { name: 'Try it first' }), button(page, 'Start the Review')]) {
         await expect(way).toBeInViewport({ ratio: 1, timeout: 60_000 });
       }
       await throughTheBars(page, height);
@@ -105,7 +105,8 @@ for (const height of [BARS_SHOWING, FULL_HEIGHT]) {
     });
 
     test('Second chances', async ({ paired: page, app }) => {
-      await page.goto(`${app.url}/#/second-chances?game=1`);
+      await twoToTry(app);
+      await page.goto(`${app.url}/#/second-chances`);
       await expect(board(page)).toHaveAccessibleName('Second chance board', { timeout: 60_000 });
       const mistake = await answerTo(app, await fenOf(page));
       await throughTheBars(page, height);

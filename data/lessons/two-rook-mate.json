@@ -12,7 +12,7 @@
  "puzzleTags": [],
  "puzzleThemes": [],
  "intro": {
-  "text": "Two rooks can mate a lone king without any help from your own king. They work in turns: one rook guards a rank (a row of the board) so the king cannot step back, and the other gives check on the rank in front of it, which pushes the king one rank nearer the edge. Then the two rooks change jobs. Once the king is on the edge of the board, the next check is mate. The last example shows that a queen can take the place of one of the rooks."
+  "text": "Two rooks can mate a lone king without any help from your own king. They work in turns: one rook guards a rank (a row of the board) so the king cannot step back, and the other gives check on the rank in front of it, which pushes the king one rank nearer the edge. Then the two rooks change jobs. Once the king is on the edge of the board, the next check is mate, if the king cannot take the rook. The last example shows that a queen can take the place of one of the rooks."
  },
  "parts": [
   {
@@ -80,6 +80,9 @@
      },
      "notes": {
       "text": "Now the other rook takes its turn: it moves up to the fifth rank and checks. The rook on h4 guards the fourth rank behind the king, so the king has to go up again."
+     },
+     "wrong": {
+      "h4b4": "This rook still guards the same rank as before, so the black king isn't pushed any closer to the edge."
      }
     },
     {
@@ -292,7 +295,7 @@
       "club": []
      },
      "notes": {
-      "text": "Qd5+, the queen to d5, checks along the fifth rank while the rook guards the fourth, so the king must go up to the sixth. (The Engine also finds a quicker mate here that starts with Rg4+, but taking turns gets there just as surely.)"
+      "text": "Qd5+, the queen to d5, checks along the fifth rank while the rook guards the fourth, so the king must go up to the sixth."
      }
     },
     {

@@ -20,7 +20,8 @@
     clearTimeout(timer);
   });
 
-  const moves = $derived(found?.chance ? Math.max(found.fresh, 1) : 0);
+  // One left after a wrong move is asked again, and isn't new.
+  const moves = $derived(found?.chance ? found.fresh + (found.chance.tried ? 1 : 0) : 0);
   const looking = $derived(!!found?.scan.running && !moves);
 
   $effect(() => {
@@ -35,7 +36,7 @@
       if (gone) return;
       found = got;
       onfound(moves);
-      // Offered from the first one on; the count follows while the desktop looks further.
+      // Offered from the first one on; how many there are is said once the desktop has looked at every move.
       if (got.scan.running) timer = setTimeout(look, 700);
     } catch {
       // The Review doesn't depend on this: without an answer there is only nothing to offer.
@@ -44,7 +45,7 @@
 </script>
 
 {#if moves}
-  <p><strong>{moves === 1 ? 'One of your moves is' : `${moves} of your moves are`} worth another try.</strong>
+  <p><strong>{moves === 1 ? 'One of your moves is' : `${found?.scan.running ? 'Some' : moves} of your moves are`} worth another try.</strong>
     {making ? 'Look for something better meanwhile.' : 'The Review is made meanwhile.'}</p>
 {:else if looking && !making}
   <p class="muted small looking" role="status">Looking for moves of yours worth another try…</p>

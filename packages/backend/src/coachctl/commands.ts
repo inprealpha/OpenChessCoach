@@ -356,6 +356,10 @@ async function review(flags: Flags): Promise<Result> {
     if (existing && !existing.commentaryPending) return { ok: true, reopened: true, coachCalls: 0, overview: overviewOf(existing.overview), moments: summarise(existing.moments) };
     let graded = 0;
     const r = await c.request('review.start', { gameId }, undefined, (done) => (graded = done));
+    // With the Coach off the grades are the whole Review, as on the Player's screen.
+    if (r.commentaryPending && (await c.request('settings.get', {})).coachProvider === 'off') {
+      return { ok: true, reopened: !!existing, positionsGraded: graded, coachCalls: 0, coach: 'off', overview: overviewOf(r.overview), moments: summarise(r.moments) };
+    }
     // A Player's screen asks for each part as it is opened. This reads the whole Review.
     let words: ReviewWords = r;
     let coachCalls = 0;
@@ -643,7 +647,8 @@ ${TARGET_HELP}`,
     help: `Usage: coachctl review --game <id>
 
 Starts the Review: the desktop's Engine grades every move, then the Coach explains each key
-moment. A saved Review is reopened with no Coach call (coachCalls: 0).
+moment. With the Coach off it stops at the grades (coach: off). A Review that is explained already
+is reopened with no Coach call (coachCalls: 0).
 ${TARGET_HELP}`,
     run: review,
   },
@@ -668,7 +673,7 @@ ${TARGET_HELP}`,
 Lives through days of Second chances as a Player, without a browser (verify mode only). The Player
 has --start games on the first day and --per-day more each day after it, does up to --positions
 second chances a day, and finds a sound move at once in --found of 100. The same input gives the
-same days. Prints each day's sitting (n: new, b: came back, o: other people's, t: three moves to judge) and what is left waiting, and exits 1
+same days. Prints each day's sitting (n: new, b: came back, o: new from other people's, t: one of those with three moves to judge) and what is left waiting, and exits 1
 when the desktop refused the best move, accepted the mistake, gave the answer away or asked twice.
 ${TARGET_HELP}`,
     run: days,

@@ -1,9 +1,9 @@
 {
   "note": "Examples for verify mode and the tests. Review of game 1 at the fixed test depth, with White as the selected side. The overview uses the labels from its brief. Each moment starts with the position and uses only moves in its own brief. The live Coach receives no examples or game-specific text.",
   "replies": {
-    "review-overview|3r2k1/ppp2rpp/4b3/2B5/4p3/1P6/5PPP/3q1RK1 w - - 0 25|white|11. Bxf7+ c4f7 Mistake a3b4|12. Bg5 c1g5 Mistake f3g5|9… d5 d7d5 Best only": {
-      "text": "Black had little room for error at 9… d5. The game turned on two choices, 11. Bxf7+ and 12. Bg5. Compare taking the bishop with axb4 on move 11 and moving the knight with Ng5 on move 12.",
-      "moves": ["d7d5", "c4f7", "c1g5", "a3b4", "f3g5"],
+    "review-overview|3r2k1/ppp2rpp/4b3/2B5/4p3/1P6/5PPP/3q1RK1 w - - 0 25|white|9… d5 Best only|11. Bxf7+ Mistake|12. Bg5 Mistake": {
+      "text": "Black had little room for error at 9… d5. The game turned on two choices, 11. Bxf7+ and 12. Bg5.",
+      "moves": ["d7d5", "c4f7", "c1g5"],
       "arrows": [],
       "highlights": []
     },

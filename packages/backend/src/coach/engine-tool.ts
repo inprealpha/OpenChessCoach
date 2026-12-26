@@ -5,11 +5,12 @@
 // the move guard then accepts as Engine output. A client never reaches it: only the backend builds
 // it, from its own Engine. It reads chess positions and nothing else.
 import { candidatesFrom, type Candidate } from '@chess-coach/shared/analysis';
-import { playUci, positionKey } from '@chess-coach/shared/chess';
+import { playUci, positionKey, turnOf, type Side } from '@chess-coach/shared/chess';
 import {
   answerMoves,
   checkedLine,
   engineAnswer,
+  howMany,
   MAX_ENGINE_QUESTIONS,
   MAX_REFUSED_QUESTIONS,
   placeQuestion,
@@ -20,6 +21,7 @@ import {
   type EngineQuestion,
   type PlacedQuestion,
 } from '@chess-coach/shared/coach/engine-tool';
+import { tells } from '@chess-coach/shared/kept-back';
 import type { CoachJob } from '@chess-coach/shared/protocol';
 import type { EngineService } from '../engine/service.ts';
 import type { CoachEngine } from './port.ts';
@@ -42,6 +44,8 @@ export interface EngineToolOptions {
   onQuestion?: (n: number) => void;
   /** The cap for the Coach job (`maxEngineQuestions`). */
   maxQuestions?: number;
+  /** The move `side` is to find next in a Lesson, which no line shown to the Player may tell. */
+  toFind?: { san: string; side: Side };
   /** Maia-3, when it is on this desktop. */
   people?: AskPeople;
   /** How long this call's questions may keep the Engine busy, in all. */
@@ -50,9 +54,6 @@ export interface EngineToolOptions {
   askWithinMs?: number;
 }
 
-/** A likely move must be at least this common to be worth telling, and an answer has at most this many. */
-const LIKELY_SHARE = 0.1;
-const LIKELY_COUNT = 2;
 /**
  * A Player waits for a Why Question's answer, so its questions end early enough to leave time to
  * write it. A Review's moments wait for each other's searches, within the Review's own time.
@@ -102,9 +103,33 @@ export class EngineTool implements CoachEngine {
     return Math.max(0, this.maxQuestions - this.answered);
   }
 
-  /** The lines the Engine looked at, for the Player to play through on the board. A line that is the start of another is left out. */
+  /** What the Engine answered that the Player may see, with its line. */
+  private get showable(): { answer: EngineAnswer; line: CheckedLine }[] {
+    return this.calls.flatMap(({ question, answer }) => {
+      const line = answer && checkedLine(this.fen, question, answer);
+      return line && !this.tells(line) ? [{ answer, line }] : [];
+    });
+  }
+
+  private tells({ moves }: CheckedLine): boolean {
+    const { toFind } = this.options;
+    let fen = this.fen;
+    return !!toFind && moves.some((uci) => {
+      const move = playUci(fen, uci)!;
+      const mover = turnOf(fen);
+      fen = move.fenAfter;
+      return mover === toFind.side && tells(move.san, toFind.san);
+    });
+  }
+
+  /** The last answer the Player may be told as it is, when the Coach has no words of its own. */
+  get lastAnswer(): EngineAnswer | undefined {
+    return this.showable.at(-1)?.answer;
+  }
+
+  /** The lines the Engine looked at, for the Player to play through on the board. One that is the start of another is left out. */
   get checked(): CheckedLine[] {
-    const lines = this.calls.flatMap((c) => (c.answer ? (checkedLine(this.fen, c.question, c.answer) ?? []) : []));
+    const lines = this.showable.map((s) => s.line);
     return lines.filter((l, i) => !lines.some((o, j) => (j < i || o.text !== l.text) && `${o.text} `.startsWith(`${l.text} `)));
   }
 
@@ -181,15 +206,18 @@ export class EngineTool implements CoachEngine {
     // A move the Engine listed is graded as it is, as a brief grades a candidate the Player asks about.
     const graded = async (uci: string): Promise<Candidate> => candidates.find((c) => c.uci === uci) ?? (await this.engine.gradeAsked(placed.fen, uci, signal)).move;
     // Without the Engine's own moves there is nothing to grade a likely move against.
-    const likely = candidates.length ? await Promise.all(people.map(async ({ uci, share }) => ({ move: await graded(uci), percent: Math.round(share * 100) }))) : [];
+    const likely = candidates.length ? await Promise.all(people.map(async ({ uci, playedBy }) => ({ move: await graded(uci), playedBy }))) : [];
     return engineAnswer(placed, candidates, asked && placed.move && { move: candidates.find((c) => c.uci === placed.move?.uci) ?? asked.move, replies: asked.replies }, left, likely);
   }
 
-  /** What people would play in the position. Without Maia-3, or when it fails, the Engine answers alone. */
-  private async peoplePlay(placed: PlacedQuestion, signal: AbortSignal): Promise<{ uci: string; share: number }[]> {
+  /** What many people would play in the position. Without Maia-3, or when it fails, the Engine answers alone. */
+  private async peoplePlay(placed: PlacedQuestion, signal: AbortSignal) {
     const ask = this.options.people;
     if (!ask) return [];
     const guesses = await ask(placed.played.map((m) => m.uci), signal).catch(() => []);
-    return guesses.filter((g) => g.share >= LIKELY_SHARE && playUci(placed.fen, g.uci)).slice(0, LIKELY_COUNT);
+    return guesses.flatMap(({ uci, share }) => {
+      const playedBy = howMany(share);
+      return playedBy && playUci(placed.fen, uci) ? [{ uci, playedBy }] : [];
+    });
   }
 }

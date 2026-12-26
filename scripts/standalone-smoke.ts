@@ -16,8 +16,8 @@ import { pairingCodeOf, runningInstance } from '../packages/backend/src/running.
 import { CoachClient, pairDevice } from '../packages/backend/src/client.ts';
 import { parseShasums, sha256File } from './build-standalone.ts';
 
-// Node gives each address of "localhost" 250 ms. GitHub's Mac needs more while its browser opens.
-setDefaultAutoSelectFamilyAttemptTimeout(5_000);
+// Node gives each address of localhost 250 ms, too little while the icon opens a browser on a busy CI Mac.
+setDefaultAutoSelectFamilyAttemptTimeout(10_000);
 
 const win = process.platform === 'win32';
 const mac = process.platform === 'darwin';

@@ -18,6 +18,7 @@
   import { pairingCode } from '../lib/pairing-code.ts';
   import { router } from '../lib/router.svelte.ts';
   import { onPhoneOrTablet, thisBrowser } from '../lib/this-device.ts';
+  import { coachReason } from '../lib/try-again.ts';
   import CopyLine from '../components/CopyLine.svelte';
   import UsageShared from '../components/UsageShared.svelte';
   import { usage } from '../lib/usage.svelte.ts';
@@ -186,7 +187,7 @@
   async function shareUsage(yes: boolean): Promise<void> {
     try {
       await usage.share(yes);
-      outcome = { card: 'usage', text: yes ? 'Saved. Thank you.' : 'Saved. What you sent is being deleted.', failed: false };
+      outcome = { card: 'usage', text: yes ? 'Saved. Thank you.' : 'Saved. Your desktop now asks for what you sent to be deleted.', failed: false };
     } catch (err) {
       outcome = { card: 'usage', text: err instanceof ApiError ? err.message : 'Could not save.', failed: true };
     }
@@ -234,8 +235,8 @@
   {:else if settings && pairing}
     <div class="column">
       {#if api.coachProviders?.length}
-        <fieldset class="card" aria-label="Coach backend" data-testid="coach-backend-card">
-          <legend>Coach backend</legend>
+        <fieldset class="card" aria-label="Choose a Coach" data-testid="coach-backend-card">
+          <legend>Choose a Coach</legend>
           <p class="small">The Engine works on your devices. Coaching can send positions, moves, questions and relevant Player Profile details to the provider you choose. Its prices, limits and privacy terms apply.</p>
           <label class="option">
             <input type="radio" name="coachProvider" value="off" checked={settings.coachProvider === 'off'}
@@ -262,7 +263,7 @@
                 {:else if p.provider === 'claude'}
                   <span class="muted small cost">Installed on your desktop.</span>
                 {:else}
-                  <span class="muted small cost">{similar && settings.coachProvider === p.provider ? '' : `Uses your ${p.label} default model. `}{p.supportsEngineTool ? '' : 'Only the moves your question names are checked with the Engine.'}</span>
+                  <span class="muted small cost">{similar && settings.coachProvider === p.provider ? '' : `Uses your ${p.label} default model. `}{p.supportsEngineTool ? '' : 'The Engine checks the position first. This Coach can’t ask it for more.'}</span>
                 {/if}
               </span>
             </label>
@@ -270,7 +271,7 @@
           {#if settings.coachProvider !== 'off' && settings.coachProvider === api.coach.provider && !api.coachReady}
             <p class="small warning" role="status">
               Your choice of {activeProviderLabel} is saved. No other Coach will answer.
-              {#if activeProvider?.available}{api.coach.reason}{/if}
+              {#if activeProvider?.available}{coachReason(api.coach)}{/if}
             </p>
           {/if}
           <button type="button" class="secondary" disabled={checking} onclick={checkCoach}>{checking ? 'Checking…' : 'Check again'}</button>
@@ -314,7 +315,7 @@
               <input type="radio" name="otherQuality" value={q} checked={settings.otherQuality === q} onchange={() => update('quality', { otherQuality: q })} />
               <span>
                 <strong>{QUALITY_TEXT[q].name} <span class="meta">{QUALITY_TEXT[q].usage}</span></strong>
-                <span class="muted small cost">{similar[q]} for everything.{similar[q].includes('astra') ? ' Costs twice as much as Opus.' : ''}</span>
+                <span class="muted small cost">{similar[q]} for everything.</span>
               </span>
             </label>
           {/each}

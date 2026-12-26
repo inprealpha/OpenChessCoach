@@ -1,5 +1,6 @@
 // A Review overview's facts, from a real game, and where its text names the game's moves.
 import { describe, expect, it } from 'vitest';
+import { playUci } from '../src/chess.ts';
 import { pickKeyMoments } from '../src/key-moments.ts';
 import { gameFacts, namedMoves, overviewSegments } from '../src/overview.ts';
 import type { OverviewMove } from '../src/protocol.ts';
@@ -63,17 +64,35 @@ describe('the moves an overview’s text names', () => {
 describe('the overview’s facts', () => {
   const g = game('i425hmuv');
   const moments = pickKeyMoments(g.moves, 'white');
-  const facts = gameFacts({ opening: g.opening, result: '0-1' }, g.moves, moments);
+  const facts = gameFacts({ opening: g.opening, result: '0-1', playerSide: 'white' }, g.moves, moments);
 
-  it('counts both sides’ Move Grades and gives each key moment the Engine’s best move instead', () => {
-    expect(facts.grades.white).toEqual({ Best: 10, Good: 10, Inaccuracy: 2, Mistake: 2 });
-    expect(facts.grades.black).toEqual({ Best: 14, Good: 9, Inaccuracy: 1 });
-    expect(facts.moments.map((m) => `${m.label} ${m.grade}, better ${m.better?.san}`)).toEqual([
-      '11. Bxf7+ Mistake, better axb4',
-      '12. Bg5 Mistake, better Ng5',
-    ]);
-    // The other moves that stood out: not the key moments again.
-    expect(facts.standouts.map((m) => `${m.label} ${m.grade}${m.only ? ' only' : ''}`)).toEqual(['9… d5 Best only']);
+  it('lists the key moments and the other moves that stood out once each, in game order', () => {
+    expect(facts.moves.map((m) => `${m.label} ${m.grade}${m.only ? ' only' : ''}`)).toEqual(['9… d5 Best only', '11. Bxf7+ Mistake', '12. Bg5 Mistake']);
+  });
+
+  it('says how the Player stood before and after each move, whoever made it', () => {
+    expect(facts.moves.map((m) => m.stood)).toEqual([{ before: 'level', after: 'level' }, { before: 'level', after: 'worse' }, { before: 'worse', after: 'losing' }]);
+    // The same two moves, for a Player who had Black.
+    const black = gameFacts({ opening: g.opening, result: '0-1', playerSide: 'black' }, g.moves, []);
+    expect(black.moves.filter((m) => m.side === 'white').map((m) => m.stood)).toEqual([{ before: 'level', after: 'better' }, { before: 'better', after: 'winning' }]);
+  });
+
+  it('names the move that settled a game lost through Inaccuracies alone', () => {
+    // The Player, with White, drifts from level to losing without one Mistake.
+    const scores = [0, 0, -80, -80, -170, -170, -330, -330, -340];
+    const drifted = scores.map((cp, i) => {
+      const m = g.moves[i]!, sign = m.side === 'white' ? 1 : -1, before = { cp: sign * (scores[i - 1] ?? 0) };
+      return { ...m, grade: before.cp > sign * cp ? 'Inaccuracy' as const : 'Good' as const, playedScore: { cp: sign * cp }, candidates: [{ ...m.candidates[0]!, score: before }] };
+    });
+    const { moves } = gameFacts({ opening: '', result: '0-1', playerSide: 'white' }, drifted, []);
+    expect(moves.map((m) => [m.ply, m.grade, m.stood])).toEqual([[7, 'Inaccuracy', { before: 'worse', after: 'losing' }]]);
+  });
+
+  it('says how the Player stood when the game stopped, and leaves mate to the result', () => {
+    expect(facts.end).toBe('losing');
+    const mate = playUci('rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2', 'd8h4')!;
+    const mated = gameFacts({ opening: '', result: '0-1', playerSide: 'white' }, [{ ...g.moves[1]!, ...mate }], []);
+    expect(mated.end).toBeUndefined();
   });
 
   it('keeps the moves the text names with their number, and no other', () => {
@@ -85,7 +104,7 @@ describe('the overview’s facts', () => {
   it('never takes a key moment’s better move for the same move played later', () => {
     // The Player plays 14. axb4 later, as a Mistake: the same move as 11. Bxf7+'s better one.
     const axb4 = { ply: 27, side: 'white' as const, uci: 'a3b4', san: 'axb4', label: '14. axb4', grade: 'Mistake' as const, only: false };
-    const withAxb4 = { ...facts, standouts: [...facts.standouts, axb4] };
+    const withAxb4 = { ...facts, moves: [...facts.moves, axb4] };
     expect(namedMoves(withAxb4, 'At 11. Bxf7+, axb4 would have held.').map((m) => m.label)).toEqual(['11. Bxf7+']);
     // Named with its number, it is that move.
     expect(namedMoves(withAxb4, 'Then 14. axb4 lost more.').map((m) => m.label)).toEqual(['14. axb4']);

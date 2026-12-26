@@ -224,7 +224,7 @@ export function chanceIn(m: GradedMove): 'mate' | 'material' | null {
  * stands a pawn better than the material on the board. With less, the pawn mostly comes back, or the other
  * side has enough for it: played on with Stockfish, 12 of 124 such pawns were not won, against 31 of 186 without this.
  */
-const worthAPawn = (fen: string, side: Side, { cp }: Score): boolean => cp === undefined || cp / 100 - balance(fen, side) >= 1;
+export const worthAPawn = (fen: string, side: Side, { cp }: Score): boolean => cp === undefined || cp / 100 - balance(fen, side) >= 1;
 
 /** Whether the best line soon wins a pawn, or wins one back, and keeps it: too little for `chanceIn`, but often all that a Mistake let go. */
 export const pawnIn = (m: GradedMove): boolean => winsPawn(m.fenBefore, m.candidates[0]?.pv ?? [], m.candidates[0]?.score) >= 0;

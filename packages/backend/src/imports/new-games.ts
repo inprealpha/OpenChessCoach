@@ -3,13 +3,13 @@
 // site that fails or limits requests is left alone for longer each time, and asked again later.
 import type { NewGames, PlayerProfile } from '@chess-coach/shared/protocol';
 import { RATING_DAYS } from '@chess-coach/shared/rating';
-import { MIN_REACH } from '@chess-coach/shared/second-chance';
 import { all, getMeta, one, setMeta } from '../db.ts';
 import { AppError, savingProblem } from '../errors.ts';
 import { getGame, importedThrough, setImportedThrough } from '../games.ts';
 import type { AppContext } from '../handlers/index.ts';
 import { getProfile, updateProfile } from '../profile.ts';
 import { followRating } from '../rating.ts';
+import { leftToTry } from '../second-chances.ts';
 import { importGames, type ImportCounts } from './import-games.ts';
 import { fetchRating, isImporting } from './sites.ts';
 
@@ -227,8 +227,6 @@ function summary(app: AppContext, id: number) {
 }
 
 /** Positions in a game still to try again, or null while it hasn't been looked through. */
-function moments({ db }: AppContext, id: number): number | null {
-  if (!one(db, 'SELECT 1 FROM game_scans WHERE game_id = ?', id)) return null;
-  return one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM second_chances WHERE game_id = ? AND COALESCE(reach, 1) >= ?
-    AND position NOT IN (SELECT position FROM chance_tries)`, id, MIN_REACH)!.n;
+function moments(app: AppContext, id: number): number | null {
+  return one(app.db, 'SELECT 1 FROM game_scans WHERE game_id = ?', id) ? leftToTry(app, id) : null;
 }

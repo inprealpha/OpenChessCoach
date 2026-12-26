@@ -4,7 +4,7 @@
  "kind": "opening",
  "track": "openings",
  "level": "beginner",
- "goal": "As Black against the Queen's Gambit, you can hold the centre with the e-pawn on e6, develop, castle, and know which pieces still need to come out.",
+ "goal": "As Black against 1.d4, you can meet the Queen's Gambit with the e-pawn on e6, develop and castle, and bring the bishop from c8 out early when White leaves out c4.",
  "priorKnowledge": [
   "queens-gambit"
  ],
@@ -15,7 +15,7 @@
  ],
  "puzzleThemes": [],
  "intro": {
-  "text": "In the Queen's Gambit Declined, Black answers White's 2.c4 (the c-pawn to c4) with 2...e6 (the e-pawn to e6). The e-pawn backs up the pawn on d5, so Black keeps a pawn in the centre and the bishop on f8 can come out. The cost is the other bishop: the pawn on e6 shuts in the bishop on c8. You develop the pieces on your kingside, the half of the board where your king starts. To develop a knight or bishop is to bring it off its starting square. Then you castle and look for a way to bring that bishop into play."
+  "text": "In the Queen's Gambit Declined, Black answers White's 2.c4 (the c-pawn to c4) with 2...e6 (the e-pawn to e6). The e-pawn backs up the pawn on d5, so Black keeps a pawn in the centre and the bishop on f8 can come out. The cost is the other bishop: the pawn on e6 shuts in the bishop on c8. You develop the pieces on your kingside, the half of the board where your king starts. To develop a knight or bishop is to bring it off its starting square. Then you castle and look for a way to bring that bishop into play. Many White players never play c4. The second part shows what changes for you then."
  },
  "parts": [
   {
@@ -58,31 +58,31 @@
         "uci": "e2e4",
         "san": "e4",
         "percent": 62.9,
-        "games": 430422
+        "games": 683905
        },
        {
         "uci": "d2d4",
         "san": "d4",
         "percent": 21.1,
-        "games": 143991
+        "games": 683905
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 4,
-        "games": 27408
+        "games": 683905
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 2.7,
-        "games": 18283
+        "games": 683905
        },
        {
         "uci": "c2c4",
         "san": "c4",
         "percent": 2.2,
-        "games": 15041
+        "games": 683905
        }
       ],
       "casual": [
@@ -90,31 +90,31 @@
         "uci": "e2e4",
         "san": "e4",
         "percent": 63,
-        "games": 1301896
+        "games": 2066129
        },
        {
         "uci": "d2d4",
         "san": "d4",
         "percent": 24.3,
-        "games": 502914
+        "games": 2066129
        },
        {
         "uci": "c2c4",
         "san": "c4",
         "percent": 3.1,
-        "games": 64057
+        "games": 2066129
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 2.3,
-        "games": 47511
+        "games": 2066129
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 1.8,
-        "games": 37237
+        "games": 2066129
        }
       ],
       "club": [
@@ -122,31 +122,31 @@
         "uci": "e2e4",
         "san": "e4",
         "percent": 57.1,
-        "games": 336533
+        "games": 589860
        },
        {
         "uci": "d2d4",
         "san": "d4",
         "percent": 28.8,
-        "games": 169618
+        "games": 589860
        },
        {
         "uci": "c2c4",
         "san": "c4",
         "percent": 4.5,
-        "games": 26454
+        "games": 589860
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 4.4,
-        "games": 25901
+        "games": 589860
        },
        {
         "uci": "f2f4",
         "san": "f4",
         "percent": 1.1,
-        "games": 6547
+        "games": 589860
        }
       ]
      }
@@ -163,31 +163,31 @@
         "uci": "d7d5",
         "san": "d5",
         "percent": 56.3,
-        "games": 87342
+        "games": 155126
        },
        {
         "uci": "e7e6",
         "san": "e6",
         "percent": 13.2,
-        "games": 20465
+        "games": 155126
        },
        {
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 9.5,
-        "games": 14800
+        "games": 155126
        },
        {
         "uci": "d7d6",
         "san": "d6",
         "percent": 3.8,
-        "games": 5924
+        "games": 155126
        },
        {
         "uci": "e7e5",
         "san": "e5",
         "percent": 2.6,
-        "games": 4052
+        "games": 155126
        }
       ],
       "casual": [
@@ -195,31 +195,31 @@
         "uci": "d7d5",
         "san": "d5",
         "percent": 48.1,
-        "games": 238377
+        "games": 495869
        },
        {
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 18.4,
-        "games": 91199
+        "games": 495869
        },
        {
         "uci": "e7e6",
         "san": "e6",
         "percent": 12.1,
-        "games": 59990
+        "games": 495869
        },
        {
         "uci": "g7g6",
         "san": "g6",
         "percent": 4.5,
-        "games": 22375
+        "games": 495869
        },
        {
         "uci": "c7c5",
         "san": "c5",
         "percent": 3.3,
-        "games": 16515
+        "games": 495869
        }
       ],
       "club": [
@@ -227,36 +227,39 @@
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 35.5,
-        "games": 57560
+        "games": 161923
        },
        {
         "uci": "d7d5",
         "san": "d5",
         "percent": 33.7,
-        "games": 54596
+        "games": 161923
        },
        {
         "uci": "e7e6",
         "san": "e6",
         "percent": 8.9,
-        "games": 14440
+        "games": 161923
        },
        {
         "uci": "c7c5",
         "san": "c5",
         "percent": 4.8,
-        "games": 7786
+        "games": 161923
        },
        {
         "uci": "g7g6",
         "san": "g6",
         "percent": 3.5,
-        "games": 5731
+        "games": 161923
        }
       ]
      },
      "notes": {
       "text": "1...d5, the pawn to d5, meets White's centre pawn with one of your own. It also makes e4 hard for White to play, because your pawn on d5 attacks that square."
+     },
+     "wrong": {
+      "e7e5": "White's d-pawn can simply take this pawn, and you don't win it back. You end up a pawn down."
      }
     },
     {
@@ -271,31 +274,31 @@
         "uci": "c2c4",
         "san": "c4",
         "percent": 32.7,
-        "games": 25757
+        "games": 78834
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 19.7,
-        "games": 15558
+        "games": 78834
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 12.4,
-        "games": 9767
+        "games": 78834
        },
        {
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 12.3,
-        "games": 9704
+        "games": 78834
        },
        {
         "uci": "c1f4",
         "san": "Bf4",
         "percent": 6.9,
-        "games": 5458
+        "games": 78834
        }
       ],
       "casual": [
@@ -303,31 +306,31 @@
         "uci": "c2c4",
         "san": "c4",
         "percent": 46.7,
-        "games": 110483
+        "games": 236749
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 14.7,
-        "games": 34908
+        "games": 236749
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 13.1,
-        "games": 30975
+        "games": 236749
        },
        {
         "uci": "c1f4",
         "san": "Bf4",
         "percent": 6.9,
-        "games": 16354
+        "games": 236749
        },
        {
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 6.5,
-        "games": 15363
+        "games": 236749
        }
       ],
       "club": [
@@ -335,31 +338,31 @@
         "uci": "c2c4",
         "san": "c4",
         "percent": 58.9,
-        "games": 37166
+        "games": 63091
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 20.1,
-        "games": 12685
+        "games": 63091
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 7.5,
-        "games": 4701
+        "games": 63091
        },
        {
         "uci": "c1f4",
         "san": "Bf4",
         "percent": 3.6,
-        "games": 2279
+        "games": 63091
        },
        {
         "uci": "c1g5",
         "san": "Bg5",
         "percent": 3.1,
-        "games": 1945
+        "games": 63091
        }
       ]
      }
@@ -376,31 +379,31 @@
         "uci": "d5c4",
         "san": "dxc4",
         "percent": 38.4,
-        "games": 12779
+        "games": 33290
        },
        {
         "uci": "e7e6",
         "san": "e6",
         "percent": 19.1,
-        "games": 6344
+        "games": 33290
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 14.5,
-        "games": 4834
+        "games": 33290
        },
        {
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 14.5,
-        "games": 4820
+        "games": 33290
        },
        {
         "uci": "e7e5",
         "san": "e5",
         "percent": 2.9,
-        "games": 952
+        "games": 33290
        }
       ],
       "casual": [
@@ -408,31 +411,31 @@
         "uci": "d5c4",
         "san": "dxc4",
         "percent": 26.9,
-        "games": 29603
+        "games": 110173
        },
        {
         "uci": "e7e6",
         "san": "e6",
         "percent": 26,
-        "games": 28612
+        "games": 110173
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 22.4,
-        "games": 24690
+        "games": 110173
        },
        {
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 12.3,
-        "games": 13580
+        "games": 110173
        },
        {
         "uci": "e7e5",
         "san": "e5",
         "percent": 3.6,
-        "games": 3945
+        "games": 110173
        }
       ],
       "club": [
@@ -440,31 +443,31 @@
         "uci": "e7e6",
         "san": "e6",
         "percent": 36.8,
-        "games": 10897
+        "games": 29611
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 35.1,
-        "games": 10395
+        "games": 29611
        },
        {
         "uci": "d5c4",
         "san": "dxc4",
         "percent": 11.2,
-        "games": 3305
+        "games": 29611
        },
        {
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 6.3,
-        "games": 1853
+        "games": 29611
        },
        {
         "uci": "e7e5",
         "san": "e5",
         "percent": 5,
-        "games": 1487
+        "games": 29611
        }
       ]
      },
@@ -484,31 +487,31 @@
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 44.9,
-        "games": 2376
+        "games": 5291
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 15.2,
-        "games": 804
+        "games": 5291
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 13.2,
-        "games": 701
+        "games": 5291
        },
        {
         "uci": "c4d5",
         "san": "cxd5",
         "percent": 11.1,
-        "games": 586
+        "games": 5291
        },
        {
         "uci": "a2a3",
         "san": "a3",
         "percent": 5.8,
-        "games": 309
+        "games": 5291
        }
       ],
       "casual": [
@@ -516,31 +519,31 @@
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 58.2,
-        "games": 16516
+        "games": 28373
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 14.9,
-        "games": 4215
+        "games": 28373
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 10.4,
-        "games": 2958
+        "games": 28373
        },
        {
         "uci": "c4d5",
         "san": "cxd5",
         "percent": 6.6,
-        "games": 1885
+        "games": 28373
        },
        {
         "uci": "a2a3",
         "san": "a3",
         "percent": 5,
-        "games": 1429
+        "games": 28373
        }
       ],
       "club": [
@@ -548,31 +551,31 @@
         "uci": "b1c3",
         "san": "Nc3",
         "percent": 68.9,
-        "games": 8375
+        "games": 12155
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 18.2,
-        "games": 2211
+        "games": 12155
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 5.9,
-        "games": 717
+        "games": 12155
        },
        {
         "uci": "c4d5",
         "san": "cxd5",
         "percent": 3.7,
-        "games": 449
+        "games": 12155
        },
        {
         "uci": "a2a3",
         "san": "a3",
         "percent": 1.7,
-        "games": 204
+        "games": 12155
        }
       ]
      }
@@ -589,31 +592,31 @@
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 40.3,
-        "games": 1246
+        "games": 3089
        },
        {
         "uci": "f8b4",
         "san": "Bb4",
         "percent": 17,
-        "games": 526
+        "games": 3089
        },
        {
         "uci": "d5c4",
         "san": "dxc4",
         "percent": 13.6,
-        "games": 420
+        "games": 3089
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 8.9,
-        "games": 276
+        "games": 3089
        },
        {
         "uci": "b8c6",
         "san": "Nc6",
         "percent": 6.6,
-        "games": 203
+        "games": 3089
        }
       ],
       "casual": [
@@ -621,31 +624,31 @@
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 57.5,
-        "games": 9760
+        "games": 16986
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 11.9,
-        "games": 2015
+        "games": 16986
        },
        {
         "uci": "f8b4",
         "san": "Bb4",
         "percent": 11.6,
-        "games": 1969
+        "games": 16986
        },
        {
         "uci": "c7c5",
         "san": "c5",
         "percent": 5.6,
-        "games": 947
+        "games": 16986
        },
        {
         "uci": "d5c4",
         "san": "dxc4",
         "percent": 4.7,
-        "games": 804
+        "games": 16986
        }
       ],
       "club": [
@@ -653,31 +656,31 @@
         "uci": "g8f6",
         "san": "Nf6",
         "percent": 64.1,
-        "games": 4600
+        "games": 7174
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 16.1,
-        "games": 1157
+        "games": 7174
        },
        {
         "uci": "c7c5",
         "san": "c5",
         "percent": 5.8,
-        "games": 416
+        "games": 7174
        },
        {
         "uci": "f7f5",
         "san": "f5",
         "percent": 4.1,
-        "games": 292
+        "games": 7174
        },
        {
         "uci": "f8b4",
         "san": "Bb4",
         "percent": 3.2,
-        "games": 227
+        "games": 7174
        }
       ]
      },
@@ -697,31 +700,31 @@
         "uci": "c1g5",
         "san": "Bg5",
         "percent": 29.4,
-        "games": 339
+        "games": 1152
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 29,
-        "games": 334
+        "games": 1152
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 15.4,
-        "games": 177
+        "games": 1152
        },
        {
         "uci": "c4d5",
         "san": "cxd5",
         "percent": 9.9,
-        "games": 114
+        "games": 1152
        },
        {
         "uci": "c1f4",
         "san": "Bf4",
         "percent": 5.7,
-        "games": 66
+        "games": 1152
        }
       ],
       "casual": [
@@ -729,31 +732,31 @@
         "uci": "c1g5",
         "san": "Bg5",
         "percent": 39,
-        "games": 3637
+        "games": 9329
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 27,
-        "games": 2522
+        "games": 9329
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 12.2,
-        "games": 1137
+        "games": 9329
        },
        {
         "uci": "c4d5",
         "san": "cxd5",
         "percent": 10.2,
-        "games": 947
+        "games": 9329
        },
        {
         "uci": "c1f4",
         "san": "Bf4",
         "percent": 5.4,
-        "games": 504
+        "games": 9329
        }
       ],
       "club": [
@@ -761,31 +764,31 @@
         "uci": "c1g5",
         "san": "Bg5",
         "percent": 37.9,
-        "games": 1939
+        "games": 5118
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 29.7,
-        "games": 1518
+        "games": 5118
        },
        {
         "uci": "c4d5",
         "san": "cxd5",
         "percent": 16.6,
-        "games": 849
+        "games": 5118
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 7.2,
-        "games": 370
+        "games": 5118
        },
        {
         "uci": "c1f4",
         "san": "Bf4",
         "percent": 5,
-        "games": 254
+        "games": 5118
        }
       ]
      }
@@ -802,31 +805,31 @@
         "uci": "f8e7",
         "san": "Be7",
         "percent": 52,
-        "games": 220
+        "games": 423
        },
        {
         "uci": "f8b4",
         "san": "Bb4",
         "percent": 15.1,
-        "games": 64
+        "games": 423
        },
        {
         "uci": "h7h6",
         "san": "h6",
         "percent": 9.7,
-        "games": 41
+        "games": 423
        },
        {
         "uci": "b8d7",
         "san": "Nbd7",
         "percent": 9,
-        "games": 38
+        "games": 423
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 5.4,
-        "games": 23
+        "games": 423
        }
       ],
       "casual": [
@@ -834,31 +837,31 @@
         "uci": "f8e7",
         "san": "Be7",
         "percent": 60.9,
-        "games": 2310
+        "games": 3792
        },
        {
         "uci": "b8d7",
         "san": "Nbd7",
         "percent": 11.2,
-        "games": 426
+        "games": 3792
        },
        {
         "uci": "f8b4",
         "san": "Bb4",
         "percent": 9.6,
-        "games": 363
+        "games": 3792
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 6.1,
-        "games": 232
+        "games": 3792
        },
        {
         "uci": "d5c4",
         "san": "dxc4",
         "percent": 3.9,
-        "games": 148
+        "games": 3792
        }
       ],
       "club": [
@@ -866,36 +869,39 @@
         "uci": "f8e7",
         "san": "Be7",
         "percent": 63.7,
-        "games": 1082
+        "games": 1698
        },
        {
         "uci": "b8d7",
         "san": "Nbd7",
         "percent": 14.9,
-        "games": 253
+        "games": 1698
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 9.8,
-        "games": 167
+        "games": 1698
        },
        {
         "uci": "f8b4",
         "san": "Bb4",
         "percent": 6.1,
-        "games": 103
+        "games": 1698
        },
        {
         "uci": "d5c4",
         "san": "dxc4",
         "percent": 2.9,
-        "games": 50
+        "games": 1698
        }
       ]
      },
      "notes": {
       "text": "4.Bg5 pins your knight: if the knight moved away, the bishop could take your queen. 4...Be7 steps in between, so the pin is gone, and it gets your king one step closer to castling."
+     },
+     "wrong": {
+      "h7h6": "This attacks the bishop, but White can trade it for your f6 knight. Your g-pawn takes back, leaving your kingside pawns broken up."
      }
     },
     {
@@ -910,31 +916,31 @@
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 40.1,
-        "games": 73
+        "games": 182
        },
        {
         "uci": "e2e3",
         "san": "e3",
         "percent": 26.9,
-        "games": 49
+        "games": 182
        },
        {
         "uci": "g5f6",
         "san": "Bxf6",
         "percent": 12.6,
-        "games": 23
+        "games": 182
        },
        {
         "uci": "c4d5",
         "san": "cxd5",
         "percent": 7.7,
-        "games": 14
+        "games": 182
        },
        {
         "uci": "e2e4",
         "san": "e4",
         "percent": 2.7,
-        "games": 5
+        "games": 182
        }
       ],
       "casual": [
@@ -942,31 +948,31 @@
         "uci": "e2e3",
         "san": "e3",
         "percent": 43,
-        "games": 940
+        "games": 2188
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 33.1,
-        "games": 724
+        "games": 2188
        },
        {
         "uci": "g5f6",
         "san": "Bxf6",
         "percent": 8.3,
-        "games": 182
+        "games": 2188
        },
        {
         "uci": "c4d5",
         "san": "cxd5",
         "percent": 6.5,
-        "games": 142
+        "games": 2188
        },
        {
         "uci": "c4c5",
         "san": "c5",
         "percent": 5.1,
-        "games": 111
+        "games": 2188
        }
       ],
       "club": [
@@ -974,31 +980,31 @@
         "uci": "e2e3",
         "san": "e3",
         "percent": 65.3,
-        "games": 811
+        "games": 1242
        },
        {
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 18.5,
-        "games": 230
+        "games": 1242
        },
        {
         "uci": "c4d5",
         "san": "cxd5",
         "percent": 7.1,
-        "games": 88
+        "games": 1242
        },
        {
         "uci": "g5f6",
         "san": "Bxf6",
         "percent": 5.6,
-        "games": 69
+        "games": 1242
        },
        {
         "uci": "c4c5",
         "san": "c5",
         "percent": 1.6,
-        "games": 20
+        "games": 1242
        }
       ]
      }
@@ -1010,68 +1016,37 @@
      "main": "e8g8",
      "mainSan": "O-O",
      "popular": {
-      "beginner": [
-       {
-        "uci": "e8g8",
-        "san": "O-O",
-        "percent": 36.8,
-        "games": 32
-       },
-       {
-        "uci": "h7h6",
-        "san": "h6",
-        "percent": 23,
-        "games": 20
-       },
-       {
-        "uci": "a7a6",
-        "san": "a6",
-        "percent": 9.2,
-        "games": 8
-       },
-       {
-        "uci": "f6e4",
-        "san": "Ne4",
-        "percent": 6.9,
-        "games": 6
-       },
-       {
-        "uci": "c7c6",
-        "san": "c6",
-        "percent": 5.7,
-        "games": 5
-       }
-      ],
+      "beginner": [],
       "casual": [
        {
         "uci": "e8g8",
         "san": "O-O",
         "percent": 43.9,
-        "games": 474
+        "games": 1080
        },
        {
         "uci": "h7h6",
         "san": "h6",
         "percent": 18,
-        "games": 194
+        "games": 1080
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 11.9,
-        "games": 128
+        "games": 1080
        },
        {
         "uci": "b8d7",
         "san": "Nbd7",
         "percent": 8.3,
-        "games": 90
+        "games": 1080
        },
        {
         "uci": "b7b6",
         "san": "b6",
         "percent": 5.2,
-        "games": 56
+        "games": 1080
        }
       ],
       "club": [
@@ -1079,31 +1054,31 @@
         "uci": "e8g8",
         "san": "O-O",
         "percent": 55.1,
-        "games": 349
+        "games": 633
        },
        {
         "uci": "h7h6",
         "san": "h6",
         "percent": 14.2,
-        "games": 90
+        "games": 633
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 13,
-        "games": 82
+        "games": 633
        },
        {
         "uci": "b8d7",
         "san": "Nbd7",
         "percent": 6.5,
-        "games": 41
+        "games": 633
        },
        {
         "uci": "a7a6",
         "san": "a6",
         "percent": 4.6,
-        "games": 29
+        "games": 633
        }
       ]
      },
@@ -1124,31 +1099,31 @@
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 67.8,
-        "games": 288
+        "games": 425
        },
        {
         "uci": "f1d3",
         "san": "Bd3",
         "percent": 11.5,
-        "games": 49
+        "games": 425
        },
        {
         "uci": "c4d5",
         "san": "cxd5",
         "percent": 4.7,
-        "games": 20
+        "games": 425
        },
        {
         "uci": "c4c5",
         "san": "c5",
         "percent": 4,
-        "games": 17
+        "games": 425
        },
        {
         "uci": "a1c1",
         "san": "Rc1",
         "percent": 3.8,
-        "games": 16
+        "games": 425
        }
       ],
       "club": [
@@ -1156,31 +1131,31 @@
         "uci": "g1f3",
         "san": "Nf3",
         "percent": 78.1,
-        "games": 321
+        "games": 411
        },
        {
         "uci": "a1c1",
         "san": "Rc1",
         "percent": 9,
-        "games": 37
+        "games": 411
        },
        {
         "uci": "f1d3",
         "san": "Bd3",
         "percent": 5.6,
-        "games": 23
+        "games": 411
        },
        {
         "uci": "d1c2",
         "san": "Qc2",
         "percent": 2.4,
-        "games": 10
+        "games": 411
        },
        {
         "uci": "c4d5",
         "san": "cxd5",
         "percent": 2.2,
-        "games": 9
+        "games": 411
        }
       ]
      }
@@ -1192,68 +1167,37 @@
      "main": "b8d7",
      "mainSan": "Nbd7",
      "popular": {
-      "beginner": [
-       {
-        "uci": "h7h6",
-        "san": "h6",
-        "percent": 21.7,
-        "games": 5
-       },
-       {
-        "uci": "b8d7",
-        "san": "Nbd7",
-        "percent": 17.4,
-        "games": 4
-       },
-       {
-        "uci": "c7c5",
-        "san": "c5",
-        "percent": 13,
-        "games": 3
-       },
-       {
-        "uci": "b7b6",
-        "san": "b6",
-        "percent": 13,
-        "games": 3
-       },
-       {
-        "uci": "c7c6",
-        "san": "c6",
-        "percent": 8.7,
-        "games": 2
-       }
-      ],
+      "beginner": [],
       "casual": [
        {
         "uci": "h7h6",
         "san": "h6",
         "percent": 30.9,
-        "games": 102
+        "games": 330
        },
        {
         "uci": "b8d7",
         "san": "Nbd7",
         "percent": 19.1,
-        "games": 63
+        "games": 330
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 15.8,
-        "games": 52
+        "games": 330
        },
        {
         "uci": "c7c5",
         "san": "c5",
         "percent": 9.4,
-        "games": 31
+        "games": 330
        },
        {
         "uci": "b7b6",
         "san": "b6",
         "percent": 8.2,
-        "games": 27
+        "games": 330
        }
       ],
       "club": [
@@ -1261,36 +1205,174 @@
         "uci": "b8d7",
         "san": "Nbd7",
         "percent": 24.2,
-        "games": 64
+        "games": 265
        },
        {
         "uci": "h7h6",
         "san": "h6",
         "percent": 24.2,
-        "games": 64
+        "games": 265
        },
        {
         "uci": "c7c6",
         "san": "c6",
         "percent": 17.4,
-        "games": 46
+        "games": 265
        },
        {
         "uci": "b7b6",
         "san": "b6",
         "percent": 12.5,
-        "games": 33
+        "games": 265
        },
        {
         "uci": "a7a6",
         "san": "a6",
         "percent": 8.3,
-        "games": 22
+        "games": 265
        }
       ]
      },
      "notes": {
       "text": "6...Nbd7 develops your last knight. It goes to d7, not c6, so your c-pawn can still move to c6 or c5. Of your knights and bishops, only the bishop on c8 has not moved yet. One plan is to push the c-pawn to c6, take on c4 with the d-pawn and bring a knight to d5 to trade some pieces, then push the e-pawn to e5 to open the bishop's diagonal. Another is to push the b-pawn to b6 and put the bishop on b7."
+     }
+    }
+   ]
+  },
+  {
+   "title": "When White leaves out c4",
+   "fen": "rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/2N5/PPP1PPPP/R2QKBNR b KQkq - 3 3",
+   "side": "black",
+   "keyIdea": "When White leaves out c4, bring the bishop from c8 out before the e-pawn moves, and watch the pawn on c7.",
+   "text": "You are Black again. The game began 1.d4 d5 2.Bf4 Nf6 3.Nc3, so White's c-pawn is still at home. No white pawn attacks d5, and you don't have to guard it with a pawn yet. Ask what that lets you do first.",
+   "credit": {
+    "source": "Lichess chess-openings",
+    "url": "https://github.com/lichess-org/chess-openings",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "authors": "Lichess contributors"
+   },
+   "mainLine": [
+    "c8f5",
+    "c3b5",
+    "b8a6",
+    "e2e3",
+    "c7c6",
+    "b5c3",
+    "e7e6"
+   ],
+   "nodes": [
+    {
+     "ply": 0,
+     "fen": "rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/2N5/PPP1PPPP/R2QKBNR b KQkq - 3 3",
+     "decision": true,
+     "main": "c8f5",
+     "mainSan": "Bf5",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "3...Bf5 brings out the bishop that was shut in behind e6 in the first part. With no pawn on c4, you have time for it. If White plays 3.e3 instead of 3.Nc3, the same move is good."
+     }
+    },
+    {
+     "ply": 1,
+     "fen": "rn1qkb1r/ppp1pppp/5n2/3p1b2/3P1B2/2N5/PPP1PPPP/R2QKBNR w KQkq - 4 4",
+     "decision": false,
+     "main": "c3b5",
+     "mainSan": "Nb5",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     }
+    },
+    {
+     "ply": 2,
+     "fen": "rn1qkb1r/ppp1pppp/5n2/1N1p1b2/3P1B2/8/PPP1PPPP/R2QKBNR b KQkq - 5 4",
+     "decision": true,
+     "main": "b8a6",
+     "mainSan": "Na6",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "White's knight on b5 and bishop on f4 both attack your pawn on c7, and only your queen guarded it. A knight that takes there gives check and attacks your rook on a8. A knight at the edge often does little, but from a6 yours guards c7."
+     },
+     "wrong": {
+      "e7e5": "White's pawn takes yours on e5 and attacks your knight on f6. You end up a pawn down.",
+      "c7c6": "This attacks the knight, but it jumps to c7 with check and then takes your rook on a8.",
+      "b8c6": "This brings out a knight, but White's knight takes on c7 with check and then takes your rook on a8.",
+      "e7e6": "This makes room for your other bishop, but White's knight takes on c7 with check and attacks your rook too.",
+      "a7a6": "White's knight takes on c7 with check and attacks your rook on a8. If your queen takes it, White's bishop takes her.",
+      "d8d7": "White's knight takes on c7 with check. If your queen takes it, White's bishop takes your queen."
+     }
+    },
+    {
+     "ply": 3,
+     "fen": "r2qkb1r/ppp1pppp/n4n2/1N1p1b2/3P1B2/8/PPP1PPPP/R2QKBNR w KQkq - 6 5",
+     "decision": false,
+     "main": "e2e3",
+     "mainSan": "e3",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     }
+    },
+    {
+     "ply": 4,
+     "fen": "r2qkb1r/ppp1pppp/n4n2/1N1p1b2/3P1B2/4P3/PPP2PPP/R2QKBNR b KQkq - 0 5",
+     "decision": true,
+     "main": "c7c6",
+     "mainSan": "c6",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "5...c6 attacks the knight on b5, so White has to spend a move on it. Your pawn has also left c7, and your knight on a6 still guards that square."
+     },
+     "wrong": {
+      "d8d7": "White's other knight can come to f3 and then to e5, where it attacks your queen, and the queen has to move again.",
+      "f6e4": "White's f-pawn can step forward and attack this knight, which then has to go back.",
+      "a6b4": "This knight was guarding c7. Now White's knight takes there with check, and your king can't castle any more."
+     }
+    },
+    {
+     "ply": 5,
+     "fen": "r2qkb1r/pp2pppp/n1p2n2/1N1p1b2/3P1B2/4P3/PPP2PPP/R2QKBNR w KQkq - 0 6",
+     "decision": false,
+     "main": "b5c3",
+     "mainSan": "Nc3",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     }
+    },
+    {
+     "ply": 6,
+     "fen": "r2qkb1r/pp2pppp/n1p2n2/3p1b2/3P1B2/2N1P3/PPP2PPP/R2QKBNR b KQkq - 1 6",
+     "decision": true,
+     "main": "e7e6",
+     "mainSan": "e6",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "6...e6 opens the way for your other bishop, and then you can castle. This time the pawn shuts nothing in, because your first bishop is already out on f5. If White's bishop takes your knight on a6, your b-pawn takes back."
+     },
+     "wrong": {
+      "b7b5": "This pawn was guarding your pawn on c6. Now a white knight can come to e5 and attack it.",
+      "c6c5": "White's bishop takes your knight on a6. When you take back, White's d-pawn takes on c5, and you are a pawn down."
      }
     }
    ]

@@ -26,7 +26,7 @@ test.describe('a fresh install', () => {
     test('the first steps offer it, and nothing goes to it before the Player says so', { tag: '@browsers' }, async ({ page, app }) => {
       await page.setViewportSize({ width: 390, height: 664 });
       await page.goto(`${app.url}/#pair=${app.code}`);
-      await page.getByRole('button', { name: 'I don’t play online' }).click();
+      await page.getByRole('button', { name: 'Choose my level instead' }).click();
       await page.getByRole('button', { name: 'Skip to the main menu' }).click();
       const step = page.getByRole('region', { name: 'Talk to a Coach' });
       await expect(step.getByRole('heading')).toBeFocused();
@@ -68,5 +68,24 @@ test.describe('Settings', () => {
     await page.getByRole('button', { name: 'Stop OpenChessCoach' }).click();
     await expect(page.getByText('OpenChessCoach has stopped. Open it again from its icon')).toBeVisible();
     expect(stopped).toBe(true);
+  });
+});
+
+test.describe('at a usage limit', () => {
+  // The limit ends at 12:15 UTC. This device is 13 hours ahead, and there it is still the evening before.
+  test.use({ timezoneId: 'Pacific/Auckland', locale: 'en-GB' });
+
+  test('the device says when to ask again, in its own time', async ({ paired: page, app }) => {
+    await page.clock.setFixedTime('2026-01-01T10:50:00Z');
+    await page.goto(`${app.url}/#/board`);
+    await app.script({ kind: 'limit' });
+    const box = page.getByRole('textbox', { name: 'Your Why Question' });
+    await box.fill('who is better?');
+    await box.press('Enter');
+    const said = 'Your Claude usage limit has been reached. Try again tomorrow at 1:15.';
+    await expect(page.getByLabel('Coach conversation')).toContainText(said);
+    await expect(page.getByRole('tabpanel', { name: 'Coach' }).locator('.reason')).toHaveText(said);
+    await page.goto(`${app.url}/#/settings`);
+    await expect(page.getByRole('group', { name: 'Choose a Coach' })).toContainText(said);
   });
 });

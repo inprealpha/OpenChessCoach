@@ -32,7 +32,7 @@ async function people(app: AppFixture): Promise<{ move: GradedMove; hard: string
 }
 
 for (const [size, width, height] of [['a desktop', 1280, 800], ['a phone', 390, 664]] as const) {
-  test(`on ${size}, the Player picks the move they'd least like to face, then sees how many go wrong after each`, { tag: '@browsers' }, async ({ paired: page, app }) => {
+  test(`on ${size}, the Player picks the move that is hardest to answer, then sees how many go wrong after each`, { tag: '@browsers' }, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height });
     const { move, hard } = await people(app);
     await page.goto(`${app.url}/#/review/1`);
@@ -40,11 +40,11 @@ for (const [size, width, height] of [['a desktop', 1280, 800], ['a phone', 390, 
     await expect.poll(async () => (await app.rows('testing_moves')).length, { timeout: 60_000 }).toBe(1);
 
     const summary = await openSummary(page);
-    await summary.getByRole('button', { name: /Which would you least like to face\?$/ }).click();
+    await summary.getByRole('button', { name: /Which move is hardest for Black to answer\?$/ }).click();
     // The board is where the choice was.
     await expect(board(page)).toHaveAttribute('data-fen', move.fenBefore);
     await expect(board(page)).toBeInViewport({ ratio: 1 });
-    const question = page.getByRole('region', { name: 'Which is hardest to answer?' });
+    const question = page.getByRole('region', { name: 'Which move is hardest for Black to answer?' });
     await expect(question.getByRole('heading')).toBeInViewport({ ratio: 0.9 });
     await expect(question.getByRole('button').first()).toBeInViewport({ ratio: 0.9 });
     // Nothing gives the answer away before the Player has chosen.
@@ -53,7 +53,10 @@ for (const [size, width, height] of [['a desktop', 1280, 800], ['a phone', 390, 
     await expect(board(page).locator('.arrows').getByRole('img')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Try [A-Za-z]/ }).filter({ hasNotText: 'position' })).toHaveCount(0);
     await expect(page.getByRole('region', { name: /^(Compare moves|Move comparison)$/ })).toHaveCount(0);
+    const grade = page.locator('.state').filter({ hasText: move.grade });
+    await expect(grade).toHaveCount(0);
     await question.getByRole('button', { name: move.san, exact: true }).click();
+    if (width < 1000) await expect(grade).toHaveCount(1);
 
     const answer = playUci(move.fenBefore, hard)!;
     await expect(question).toContainText(`It’s ${answer.san}`);
@@ -63,7 +66,7 @@ for (const [size, width, height] of [['a desktop', 1280, 800], ['a phone', 390, 
     // Now the Review says the rest again.
     await expect(page.getByRole('region', { name: 'Compare moves' })).toBeAttached();
     // The usual wrong answer, and why it fails, from the Engine's line.
-    const why = question.getByText(/The usual mistake is Q\S+\. .*queen/);
+    const why = question.getByText(/Black’s usual mistake is Q\S+\. .*queen/);
     await expect(why).toBeInViewport();
     await question.getByRole('button', { name: 'Show it on the board' }).click();
     // The move, the usual mistake and what it loses, one step above the game.
@@ -83,5 +86,5 @@ test('without Maia-3 the Review has no such question', async ({ paired: page, ap
   await asked;
   const summary = await openSummary(page);
   await expect(summary.getByRole('heading', { name: 'Key moments' })).toBeVisible();
-  await expect(summary).not.toContainText('least like to face');
+  await expect(summary).not.toContainText('hardest for');
 });

@@ -3,9 +3,10 @@ import { iso, madeAt } from '../clock.ts';
 import { all, one } from '../db.ts';
 import { AppError } from '../errors.ts';
 import { getPuzzleStats } from '../profile.ts';
+import { playedInLesson } from '../second-chances.ts';
 import type { HandlerMap } from './index.ts';
 
-export const lessonHandlers: HandlerMap<'lessons.progress' | 'lessons.update' | 'puzzles.record' | 'puzzles.progress'> = {
+export const lessonHandlers: HandlerMap<'lessons.progress' | 'lessons.update' | 'lessons.played' | 'puzzles.record' | 'puzzles.progress'> = {
   'lessons.progress': async (_req, { app }) => ({
     lessons: all<{ lesson_id: string; step: number; completed: number; updated_at: string }>(
       app.db,
@@ -35,6 +36,11 @@ export const lessonHandlers: HandlerMap<'lessons.progress' | 'lessons.update' | 
         req.lessonId,
       ) as { lesson_id: string; step: number; completed: number; updated_at: string },
     );
+  },
+
+  'lessons.played': async (req, { app, signal }) => {
+    await playedInLesson(app, req, signal);
+    return {};
   },
 
   'puzzles.record': async (req, { app }) => {

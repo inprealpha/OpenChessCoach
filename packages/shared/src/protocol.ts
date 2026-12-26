@@ -2,6 +2,7 @@
 // A future GNOME client uses exactly these messages.
 import type { Candidate, GradedMove } from './analysis.ts';
 import type { Side } from './chess.ts';
+import type { CheckedLine } from './coach/engine-tool.ts';
 import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
@@ -9,14 +10,14 @@ import type { KnownMistake } from './chance-answer.ts';
 import type { LevelRecord } from './player-level.ts';
 import type { PlayAnswer, PlayTopic } from './play-questions.ts';
 import type { RatingStory } from './rating.ts';
-import type { Answered, MistakeRate, Try } from './second-chance.ts';
+import type { MistakeRate, Tally, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { TestingMove } from './testing-move.ts';
 import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 13;
+export const PROTOCOL_VERSION = 15;
 
 // ---------- Domain types ----------
 
@@ -37,8 +38,6 @@ export interface PuzzleStats {
   attempted: number;
   solved: number;
 }
-
-export type GradeCounts = Partial<Record<MoveGrade, number>>;
 
 export interface PlayerProfile {
   /** False until the first-run screen is finished or skipped. */
@@ -98,6 +97,8 @@ export interface GameDetail extends GameSummary {
   /** Moves in UCI from the starting position. */
   moves: string[];
   startFen: string;
+  /** How many moves the Player took back when an Engine Game stopped for them, and didn't play again. */
+  takenBack?: number;
 }
 
 /** A choice made on the current record, checked again by the desktop before changing it. */
@@ -132,7 +133,7 @@ export interface OverviewMove {
 }
 
 /**
- * The Coach's overview of the whole game, which opens a Review: how both sides played and the
+ * The Coach's overview of the whole game, in a Review's game summary: how both sides played and the
  * moves that stood out, built from the Review's own Engine facts.
  */
 export interface ReviewOverview {
@@ -176,7 +177,6 @@ export interface SecondChance {
   moves: string[];
   opponent: string;
   opening: string;
-  date: string | null;
   /** In how many of the Player's games they went wrong in this very position. */
   games: number;
   /** Earlier days on which the Player tried it. */
@@ -185,17 +185,23 @@ export interface SecondChance {
   asksReply: boolean;
   /** From other people's games, for players of about this rating; `gameId` is 0 and there is no opponent. */
   level?: number;
+  /** The id of the Lesson in which the Player missed it; there is no game and no opponent. */
+  lesson?: string;
   /**
-   * Below COMPARES_BELOW the question there is which of these three moves lose something. The answers
+   * Below COMPARES_BELOW the question there is which of these three moves are mistakes. The answers
    * come along, so the verdict needs no waiting: a screen says nothing of them before the Player has answered.
    */
   three?: AnsweredMove[];
+  /** The best move there, where all three are mistakes: shown once they are judged. */
+  works?: AnsweredMove;
 }
 
 /** A move with the Engine's line that answers it, in UCI. */
 export interface AnsweredMove {
   move: GradedMove;
   replies: string[];
+  /** What follows when the first reply takes something and the Player takes back, where `replies` doesn't: their move first. Only one of three moves to judge has it. */
+  back?: string[];
 }
 
 /** What the Player did in a second chance before they heard the verdict, stored as it happened. */
@@ -216,20 +222,16 @@ export interface SecondChances {
   fresh: number;
   /** New positions tried today; past the day's share only `more` offers another. */
   newToday: number;
-  /** Other people's positions still to come today, after the Player's own. A desktop from before these were added doesn't say. */
-  others?: number;
-  /** Today's first tries, and how many of them were sound. */
-  today: { tried: number; found: number };
-  /** Solved at the first try on enough different days. */
-  fixed: number;
+  /** Other people's positions still to come today, in turns with the Player's own. */
+  others: number;
+  /** Today's first tries, and which of them were at positions the Player had tried on an earlier day: those may be remembered. */
+  today: Tally & { again: Tally };
   /** In how many days the next one comes back, by the desktop's clock, if any is waiting. */
   backIn: number | null;
   /** The desktop looking through recent games for mistakes, with no Coach call. */
   scan: { done: number; total: number; running: boolean; failed: number };
   /** How often the Player goes wrong; null while too few games were looked through. */
   rate: MistakeRate | null;
-  /** How the Engine answers the Player's mistakes, over the games looked through. */
-  answered: Answered;
   /** How many different positions the Player has ever tried: the first few come with how it works. */
   everTried: number;
 }
@@ -295,7 +297,7 @@ export interface KeptChance {
 }
 
 export interface LoggedTry extends Try {
-  /** Null when the Player asked to see the answer. Of `three` moves, those they said lose something. */
+  /** Null when the Player asked to see the answer. Of `three` moves, those they said are mistakes. */
   uci: string | null;
 }
 
@@ -304,11 +306,8 @@ export interface KeptChances {
   now: number;
   /** Every position the Player has started on and that still comes back, and a week of new ones. */
   positions: KeptChance[];
-  /** Positions already fixed, which aren't in the list. */
-  fixed: number;
   /** How many of the Player's games there are to learn from. */
   games: number;
-  answered: Answered;
   /** How many different positions the Player has ever tried: the first few come with how it works. */
   everTried: number;
 }
@@ -381,6 +380,8 @@ export interface CoachStatus {
   retryable?: boolean;
   /** Plain-language reason when the Coach can't be used. */
   reason?: string;
+  /** When a limit ends, as an ISO date. The device says it, in its own time. */
+  until?: string;
   /** Below a Lesson's note this Coach says something false too often, so it speaks there only when asked. */
   quiet?: boolean;
 }
@@ -615,17 +616,19 @@ export interface RequestMap {
    * among the others, and sending it again changes nothing. `look` is what came before the verdict.
    */
   'chances.answer': { req: { position: string; uci: string | null; at?: number; look?: Look }; res: SecondChanceAnswer };
-  /** Which of a second chance's `three` the Player said lose something, in UCI. `at` as in `chances.answer`. */
+  /** Which of a second chance's `three` the Player said are mistakes, in UCI. `at` as in `chances.answer`. */
   'chances.judged': { req: { position: string; losing: string[]; at?: number }; res: Record<string, never> };
   /** What this device keeps of the Player's second chances for when the desktop can't be reached. */
   'chances.keep': { req: Record<string, never>; res: KeptChances };
 
   'lessons.progress': { req: Record<string, never>; res: { lessons: LessonProgress[] } };
   'lessons.update': { req: { lessonId: string; step: number; completed: boolean }; res: LessonProgress };
+  /** The Player's first move at a question of a Lesson, after `moves` from `startFen`. One that goes wrong comes back in Second chances. */
+  'lessons.played': { req: { lessonId: string; startFen: string; moves: string[]; uci: string }; res: Record<string, never> };
 
-  /** `at` and `now`, on the device's own clock, are when the Puzzle was finished and when this is sent: the first attempt made counts, whichever arrives first. */
+  /** `at` and `now`, on the device's own clock, are when the Puzzle was finished and when this is sent: the first attempt made counts, whichever arrives first. `solved` means alone: no wrong move, no Hint, not shown. */
   'puzzles.record': { req: { puzzleId: string; opening: string; solved: boolean; mistakes: number; at?: number; now?: number }; res: PuzzleStats };
-  /** The Puzzles finished on any device, and those of them that took a wrong move or the solution the last time. */
+  /** The Puzzles finished on any device, and those of them that took a wrong move, a Hint or the solution the last time. */
   'puzzles.progress': { req: Record<string, never>; res: { done: string[]; missed: string[] } };
 
   /** The desktop Engine's facts for the request, then coach.delta messages, then the guarded reply. */
@@ -701,9 +704,12 @@ export type ErrorCode =
 
 export type ServerMessage =
   | { v: number; id: string; type: 'result'; ok: true; data: unknown }
-  | { v: number; id: string; type: 'error'; ok: false; code: ErrorCode; message: string }
-  /** A chunk of Coach text for request `id`. `status`: what the Coach is doing while no text streams, such as asking the Engine. */
-  | { v: number; id: string; type: 'coach.delta'; text: string; status?: string }
+  | { v: number; id: string; type: 'error'; ok: false; code: ErrorCode; message: string; until?: string }
+  /**
+   * A chunk of Coach text for request `id`. `status`: what the Coach is doing while no text streams, such as asking the Engine.
+   * `checked`: the lines the Engine has looked at, to read while the Coach is still thinking.
+   */
+  | { v: number; id: string; type: 'coach.delta'; text: string; status?: string; checked?: CheckedLine[] }
   /**
    * How far the desktop has got with request `id`, for example grading a game for a Review or
    * fetching games by username. A total of 0 means the total isn't known yet.

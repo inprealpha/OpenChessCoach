@@ -36,7 +36,17 @@ it('leaves out a line that names the Puzzle’s move, even where the Engine neve
   expect(whyNotThePuzzleMove(m, line, threat, 'Rxd1')).not.toContain('Rxd1');
 });
 
-it('says so when the move is as good as the Puzzle’s', () => {
+it('says how a mate starts, and not what comes a few moves on with nothing to lead up to it', () => {
+  const mated = wrong('2kr4/ppp1pp1p/6p1/4B3/2P5/P7/1P2RPPP/1R1r2K1 w - - 1 20', 'b1d1', { mate: -2 }, { uci: 'e2e1', san: 'Re1', score: { cp: 300 }, pv: ['e2e1'] });
+  expect(whyNotThePuzzleMove(mated, ['d8d1', 'e2e1', 'd1e1'], {}, 'Re1')).toBe('Black mates in 2, starting with 20… Rxd1+.');
+  // White gets out of check first, and only then takes the knight.
+  const later = wrong('r1b1k2r/2qp1pp1/pp2p3/3P4/2P3n1/PP1B2QP/1B4P1/R3R1K1 b kq - 2 24', 'c7c5', { cp: -419 }, { uci: 'c7g3', san: 'Qxg3', score: { cp: 300 }, pv: ['c7g3'] });
+  expect(whyNotThePuzzleMove(later, ['g1f1', 'f7f5', 'h3g4', 'f5f4', 'g3f2', 'd7d6', 'b2g7'], { wins: { from: 2, to: 3 } }, 'Qxg3')).toBe('White’s best reply is 25. Kf1. After it Black is losing.');
+});
+
+it('never calls a wrong move as good as the Puzzle’s, however much a quick search likes it', () => {
+  const level = wrong('4k3/7p/4pPp1/ppp1P1P1/1P2P3/P1K5/8/8 b - - 0 43', 'a5b4', { cp: 0 }, { uci: 'a5b4', san: 'axb4+', score: { cp: 0 }, pv: ['a5b4'] });
+  expect(whyNotThePuzzleMove(level, ['a3b4', 'c5c4'], {}, 'cxb4+')).toBe('White’s best reply is 44. axb4. After it the game is level, but there is a stronger move.');
   const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-  expect(whyNotThePuzzleMove(wrong(fen, 'e2e4', { cp: 30 }, { uci: 'd2d4', san: 'd4', score: { cp: 32 }, pv: ['d2d4'] }), ['e7e5'], {}, 'd4')).toBe('It is a sound move, but this Puzzle is after another one.');
+  expect(whyNotThePuzzleMove(wrong(fen, 'e2e4', { cp: 60 }, { uci: 'd2d4', san: 'd4', score: { cp: 62 }, pv: ['d2d4'] }), ['e7e5'], {}, 'd4')).toBe('Black’s best reply is 1… e5. After it White is still better, but there is a stronger move.');
 });

@@ -72,6 +72,12 @@ function without(text: string, out: string): string {
 /** "Rb1 was better." and nothing else: a verdict with no reason teaches less than a reason with a slip in it. */
 const bareVerdicts = (text: string): number => text.match(/(?:^|[.!?] )\S+ (?:was|is) (?:much |far |a lot )?(?:better|stronger|best)\.(?=\s|$)/g)?.length ?? 0;
 
+/** Whether a text starts with the better move, as in "Qd8 was better: it keeps the queens on", so that nothing tells the Player what was wrong with theirs. */
+const startsWithBetter = (text: string): boolean => /^[^.!?:,]{0,60}? (?:was|is) (?:much |far |a lot |even )?(?:better|stronger|best)\b/.test(text);
+
+/** Whether the words taken out were all that `before` said about the Player's own move. */
+export const lostTheReason = (before: string, after: string): boolean => startsWithBetter(after) && !startsWithBetter(before);
+
 /** Takes the false words out. A cut that isn't in the text as written, leaves nothing, or leaves a verdict with no reason isn't made. */
 export function takeOut(text: string, found: readonly FalseWords[]): { text: string; out: string[] } {
   let now = text;

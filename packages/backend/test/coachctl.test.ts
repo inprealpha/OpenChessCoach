@@ -65,6 +65,20 @@ describe('coachctl', () => {
     expect((await ctl('settings', ...target)).json).toMatchObject({ ok: true, settings: { coachProvider: 'claude', quality: 'best' } });
   });
 
+  it('grades a game with the Coach off, and explains it once a Coach is chosen', async () => {
+    const app = await instance();
+    const target = ['--url', app.url, '--token', app.token];
+    const choose = (coachProvider: string) => ctl('request', 'settings.update', '--body', JSON.stringify({ coachProvider }), ...target);
+    await choose('off');
+    const review = () => ctl('review', '--game', '1', ...target);
+    expect((await review()).json).toMatchObject({ ok: true, coach: 'off', coachCalls: 0, positionsGraded: expect.any(Number), moments: expect.arrayContaining([expect.anything()]) });
+    expect((await review()).json).toMatchObject({ ok: true, reopened: true, coach: 'off' });
+    await choose('claude');
+    const explained = (await review()).json;
+    expect(explained).toMatchObject({ ok: true, reopened: true });
+    expect(explained.coachCalls).toBeGreaterThan(0);
+  });
+
   it('sends any request, and passes on why one was refused', async () => {
     const app = await instance();
     const target = ['--url', app.url, '--token', app.token];
@@ -80,8 +94,9 @@ describe('coachctl', () => {
       const app = await instance({ seed: 'empty' });
       return (await ctl('days', '--file', file, '--names', 'bijean', '--days', '2', '--found', found, '--url', app.url, '--token', app.token)).json;
     };
-    expect(await live('0')).toMatchObject({ ok: true, problems: [], days: [{ day: 1, games: 1, sitting: 'nn', found: 0 }, { day: 2, sitting: 'bb', found: 0 }] });
-    expect(await live('100')).toMatchObject({ ok: true, problems: [], days: [{ sitting: 'nn', found: 2 }, { sitting: '', found: 0 }] });
+    // The game's two mistakes have one answer, so each day asks for one of them.
+    expect(await live('0')).toMatchObject({ ok: true, problems: [], days: [{ day: 1, games: 1, sitting: 'n', found: 0 }, { day: 2, sitting: 'b', found: 0 }] });
+    expect(await live('100')).toMatchObject({ ok: true, problems: [], days: [{ sitting: 'n', found: 1 }, { sitting: 'n', found: 1 }] });
   });
 
   it('every command has --help, and errors name the fix', async () => {

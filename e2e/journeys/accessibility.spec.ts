@@ -22,7 +22,7 @@ const SCREENS: Record<Screen, [address: string, words: string] | 'opened by hand
   review: 'opened by hand below',
   board: ['board', 'Moves'],
   profile: ['profile', 'Your mistakes'],
-  settings: ['settings', 'Coach backend'],
+  settings: ['settings', 'Choose a Coach'],
 };
 const ADDRESSES = Object.values(SCREENS).filter((screen) => typeof screen !== 'string');
 
@@ -77,7 +77,7 @@ for (const look of [
       await page.goto(`${app.url}/#pair=${app.code}`);
       await expect(page.getByRole('group', { name: 'Where do you play?' })).toBeVisible();
       await axe(page, 'where the Player plays');
-      await page.getByRole('button', { name: 'I don’t play online' }).click();
+      await page.getByRole('button', { name: 'Choose my level instead' }).click();
       await expect(page.getByRole('radio', { name: /Beginner/ })).toBeVisible();
       await axe(page, 'the level');
     });
@@ -128,6 +128,25 @@ for (const look of [
   });
 }
 
+test('by ear, the Board says which knight moved, also after a jump, and how the game ended', async ({ paired: page, app }) => {
+  const heard = await listen(page);
+  await page.goto(`${app.url}/#/board`);
+  await page.reload();
+  for (const uci of ['g1f3', 'g8f6', 'd2d3', 'd7d6', 'b1d2', 'b8d7']) await play(page, uci);
+  const said = await heard();
+  expect(said).toContain('White knight from b1 to d2.');
+  expect(said).toContain('Black knight from b8 to d7.');
+  await page.getByRole('button', { name: 'First position' }).press('Enter');
+  await expect.poll(async () => (await heard()).at(-1)).toBe('It’s White’s turn.');
+  await page.getByRole('button', { name: 'Last position' }).press('Enter');
+  await expect.poll(async () => (await heard()).at(-1)).toBe('Last move: Black knight from b8 to d7.');
+
+  await page.getByRole('button', { name: 'New board' }).click();
+  await page.getByRole('button', { name: 'Yes, a new board' }).click();
+  for (const uci of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) await play(page, uci);
+  await expect(page.getByText(/^White: king e1.* Checkmate\. Black wins\.$/)).toHaveCount(1);
+});
+
 test('without a mouse or a look at the board, an Engine Game says every move and where the pieces stand', async ({ paired: page, app }) => {
   const heard = await listen(page);
   await page.goto(`${app.url}/#/engine-game`);
@@ -152,7 +171,7 @@ test('without a mouse or a look at the board, an Engine Game says every move and
 
   // Stepping back says which position is on the board, and letting go of a piece doesn't repeat it.
   await page.getByRole('button', { name: 'Previous move' }).press('Enter');
-  await expect.poll(async () => (await heard()).at(-1)).toBe('After White’s pawn to f3.');
+  await expect.poll(async () => (await heard()).at(-1)).toBe('Last move: White pawn to f3.');
   await page.getByRole('button', { name: 'Next move' }).press('Enter');
   await expect.poll(async () => (await heard()).at(-1)).toBe(reply);
   await square(page, 'g2').press('Enter');
@@ -164,11 +183,11 @@ test('without a mouse or a look at the board, an Engine Game says every move and
   await type(page, 'g2g4');
   await expect(status).toContainText('What does Black play now?', { timeout: 60_000 });
   await expect.poll(async () => (await heard()).join(' ')).toContain('What does Black play now? g4 is a Blunder.');
-  await page.getByRole('button', { name: 'Show me' }).press('Enter');
+  await page.getByRole('button', { name: 'Black’s reply' }).press('Enter');
   await expect.poll(async () => (await heard()).join(' ')).toContain('Black can give checkmate with Qh4#.');
   // Every one of the answers goes away once pressed, and none leaves the keyboard at the top of the page.
-  await page.getByRole('button', { name: 'Show me' }).press('Enter');
-  await expect(page.getByRole('button', { name: 'Show me' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Better move' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Better move' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Take the move back' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(status).toContainText('Your move');
@@ -186,7 +205,7 @@ test('on a phone, the reason for a Blunder is said when it comes', async ({ pair
   await play(page, 'f2f3');
   await answered(page);
   await play(page, 'g2g4');
-  await page.getByRole('button', { name: 'Show me' }).click({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Black’s reply' }).click({ timeout: 60_000 });
   await expect.poll(async () => (await heard()).join(' ')).toContain('Black can give checkmate with Qh4#.');
 });
 
@@ -376,7 +395,7 @@ test.describe('with text at twice its size on a phone', () => {
     // Everything the panel says is on the page, not behind a line that scrolls by itself.
     const panel = page.locator('.panel-body').first();
     expect(await panel.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
-    await page.getByRole('button', { name: 'Show me' }).click();
+    await page.getByRole('button', { name: 'Black’s reply' }).click();
     const said = page.getByText('Black can give checkmate with Qh4#.');
     await said.scrollIntoViewIfNeeded();
     await expect(said).toBeInViewport({ ratio: 1 });

@@ -4,7 +4,7 @@
 // desktop's Engine one question, or the scripted ones. It names a tempting move that
 // fails, as the real Coach is told to. The backend records every brief it receives in
 // the coach_calls table.
-import type { Brief, BriefCandidate, BriefGameMove } from '@chess-coach/shared/coach/brief';
+import type { Brief, BriefCandidate } from '@chess-coach/shared/coach/brief';
 import type { EngineAnswer, EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRawReply } from '@chess-coach/shared/coach/types';
 import { saidInPlay, type CoachStatus } from '@chess-coach/shared/protocol';
@@ -33,9 +33,7 @@ export function recordingKey(brief: Brief): string {
   // A shorter game imported from a FEN can end on exactly the same position,
   // including both counters, without ever having played the earlier moves.
   if (brief.job === 'review-overview' && brief.game) {
-    const moves = [...brief.game.moments, ...brief.game.standouts].map((m) =>
-      [m.move, m.uci, m.grade, m.betterUci ?? (m.only ? 'only' : '')].join(' ').trim(),
-    );
+    const moves = brief.game.moves.map((m) => [m.move, m.grade, ...(m.only ? ['only'] : [])].join(' '));
     return [brief.job, brief.fen, brief.playerSide, ...moves].join('|');
   }
   // A move in another game can reach the same diagram yet have different
@@ -152,8 +150,8 @@ function reviewReason(option: BriefCandidate): string {
 
 /** A deterministic reply that only uses moves from the brief, in the glossary's words. */
 export function templateReply(brief: Brief): CoachRawReply {
-  // Says nothing unless scripted, so the app's own words show, as they do without a Coach.
-  if (saidInPlay(brief.job)) return { text: '', arrows: [], highlights: [] };
+  // Answers what was typed. Otherwise it says nothing unless scripted, so the app's own words show, as they do without a Coach.
+  if (saidInPlay(brief.job)) return { text: brief.question ? `You typed something about ${brief.move?.san}, graded ${brief.move?.grade}.` : '', arrows: [], highlights: [] };
   const best = brief.candidates[0];
   const alt = brief.candidates.find(
     (c) => c.uci !== best?.uci && c.uci !== brief.move?.uci && (brief.job !== 'review-moment' || isSoundGrade(c.grade)),
@@ -171,20 +169,8 @@ export function templateReply(brief: Brief): CoachRawReply {
     case 'lesson-turn': {
       const grade = brief.move?.grade ?? 'Good';
       const sound = grade === 'Best' || grade === 'Good';
-      if (brief.lesson?.isLessonMove === false) {
-        // Not the Lesson's move: what it does and what it allows, and never the answer, which the
-        // brief keeps back.
-        text = `You chose ${brief.move?.san ?? 'a move'}, graded ${grade}: ${sound ? 'a sound move, but not the one this Lesson is teaching' : 'not the best idea here'}.`;
-        if (brief.move?.does) text += ` It ${brief.move.does}.`;
-        if (reply) text += ` Your opponent's main option next is ${reply.san}${reply.does ? `, which ${reply.does}` : ''}.`;
-        // No key idea: the brief leaves it out, as it can all but name the answer.
-        text += ' Try another move, or continue with the Lesson’s move.';
-        if (brief.move) add(brief.move, sound ? 'blue' : 'red');
-        add(reply, 'yellow');
-        break;
-      }
       const verdict = sound ? 'a sound choice' : 'not the best idea here';
-      text = `What are your options here? You chose ${brief.move?.san ?? 'a move'}, graded ${grade}, which is ${verdict}.${chances(brief)} The Engine's top choice is ${best?.san ?? 'unclear'}.`;
+      text = `You chose ${brief.move?.san ?? 'a move'}, graded ${grade}, which is ${verdict}.${chances(brief)} The Engine's top choice is ${best?.san ?? 'unclear'}.`;
       if (reply) text += ` Your opponent's main option next is ${reply.san}.`;
       // The Lesson's key idea, so journeys see the focus reached the Coach.
       const idea = brief.focus?.keyIdea;
@@ -254,23 +240,12 @@ function chances(brief: Brief): string {
   return c.after ? ` Before it, ${say(c.before)}. After it, ${say(c.after)}.` : ` ${say(c.before)}.`;
 }
 
-/**
- * A Review's overview from its brief alone: each side's Move Grade counts, where the Player's game
- * went wrong, and the moves that stood out on both sides, each named as the brief writes it.
- */
+/** A Review's overview from its brief alone: each side's moves that stood out, named as the brief writes them. */
 function overviewReply(brief: Brief): CoachRawReply {
   const game = brief.game;
   if (!game) return { text: 'This Review has no game to give an overview of.', arrows: [], highlights: [] };
-  const named = (ms: readonly BriefGameMove[]) => ms.map((m) => `${m.move} (${m.grade})`).join(', ');
-  const yours = game.standouts.filter((m) => m.by === brief.playerSide);
-  const theirs = game.standouts.filter((m) => m.by !== brief.playerSide);
+  const named = (own: boolean) => game.moves.filter((m) => (m.by === brief.playerSide) === own).map((m) => `${m.move} (${m.grade})`).join(', ') || 'none';
   // A game the owner didn't play names both sides by colour (#33).
-  const side = brief.ownGame === false && brief.playerSide ? SIDE_NAMES[brief.playerSide] : undefined;
-  const [your, opponent] = side && brief.playerSide ? [`${side}'s`, `${SIDE_NAMES[otherSide(brief.playerSide)]}'s`] : ['Your', "Your opponent's"];
-  let text = `${your} Move Grades: ${game.grades.player}. ${opponent}: ${game.grades.opponent}.`;
-  if (game.moments.length) text += ` ${your} game went wrong at ${named(game.moments)}.`;
-  else text += ` None of ${side ? `${side}'s` : 'your'} moves was a key moment.`;
-  if (yours.length) text += ` ${your} moves that stood out: ${named(yours)}.`;
-  if (theirs.length) text += ` ${opponent} moves that stood out: ${named(theirs)}.`;
-  return { text, arrows: [], highlights: [] };
+  const [your, theirs] = brief.ownGame === false && brief.playerSide ? [`${SIDE_NAMES[brief.playerSide]}'s`, `${SIDE_NAMES[otherSide(brief.playerSide)]}'s`] : ['Your', "Your opponent's"];
+  return { text: `${your} moves that stood out: ${named(true)}. ${theirs}: ${named(false)}.`, arrows: [], highlights: [] };
 }

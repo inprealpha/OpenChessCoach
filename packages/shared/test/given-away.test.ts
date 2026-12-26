@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { INITIAL_FEN, playUci, turnOf } from '../src/chess.ts';
 import { buildBrief, keptBack } from '../src/coach/brief.ts';
-import { guardReply, LESSON_FALLBACK } from '../src/coach/guard.ts';
+import { guardReply } from '../src/coach/guard.ts';
 import type { CoachAsk } from '../src/coach/types.ts';
 
 const profile = { level: 'casual' as const, rating: null, lichessRating: 1200 };
@@ -14,11 +14,11 @@ function ask(fen: string, move: string, reply: string, better: string): CoachAsk
   const played = playUci(fen, move)!;
   const next = playUci(played.fenAfter, reply)!;
   return {
-    job: 'lesson-turn', fen, recentMoves: [], playerSide: turnOf(fen),
+    job: 'try', fen, recentMoves: [], playerSide: turnOf(fen),
     move: { uci: move, san: played.san, grade: 'Blunder', playedScore: { cp: -400 } },
     candidates: [{ uci: move, san: played.san, score: { cp: -400 }, pv: [move, reply] }],
     replies: [{ uci: reply, san: next.san, score: { cp: 400 }, pv: [reply] }] as unknown as NonNullable<CoachAsk['replies']>,
-    lesson: { opening: 'A Lesson', notes: '', isLessonMove: false, answer: better },
+    lesson: { opening: 'A Lesson', notes: '', answer: better },
   };
 }
 const said = (a: CoachAsk, text: string) => guardReply(buildBrief({ ask: a, profile }), { text, arrows: [], highlights: [] }, [], keptBack(a));
@@ -27,13 +27,10 @@ const start = ask(INITIAL_FEN, 'g2g4', 'e7e5', 'e2e4');
 const lesson = {
   pawnTakesKnight: ask('r1bqkb1r/ppp2ppp/2n5/3pp3/4N3/3B1N2/PPPP1PPP/R1BQK2R b KQkq - 1 6', 'h7h6', 'e4c3', 'd5e4'),
   bishopOut: ask('rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2', 'e2e3', 'c7c5', 'c1f4'),
-  rookTakesPawn: ask('8/3k1p1p/5Rp1/8/5P2/6PK/r6P/8 w - - 6 46', 'g3g4', 'h7h5', 'f6f7'),
   castle: ask('r1bqk2r/ppp2ppp/2n5/3n4/2BP4/5N2/PP1N1PPP/R2QK2R w KQkq - 0 10', 'd1c2', 'd5b6', 'e1g1'),
   queenTakesKnight: ask('r2q1rk1/pb1n1ppp/1p1p4/3Pp1N1/4P3/3B4/PP3PPP/R2Q1RK1 b - - 0 13', 'a7a5', 'g5f3', 'd8g5'),
   otherKnight: ask('r1bqk2r/pppp1ppp/2n2n2/8/2BPP3/5N2/PP1b1PPP/RN1QK2R w KQkq - 0 8', 'f3d2', 'c6d4', 'b1d2'),
-  queenTakesBishop: ask('8/6k1/8/6p1/1Np2p2/2P2P2/3Bq2P/5RK1 b - - 3 47', 'g7h7', 'f1f2', 'e2d2'),
   queenTakesQueen: ask('r5k1/ppq3pp/2n1r3/8/5Q2/P1N5/1P4PP/5R1K w - - 0 26', 'f1g1', 'c7f4', 'f4c7'),
-  queenTakesRook: ask('7r/4krQp/1b2pp2/8/2P5/3P2P1/7P/7K w - - 0 40', 'g7h6', 'h8d8', 'g7h8'),
   pawnTakesPawn: ask('r1bqk2r/pppp1ppp/2n2n2/2b5/2BpP3/2P2N2/PP3PPP/RNBQK2R w KQkq - 0 6', 'e1g1', 'f6e4', 'c3d4'),
   rookTakesEdgePawn: ask('4k3/5R1p/6p1/8/5P2/6PK/r6P/8 w - - 1 47', 'f7c7', 'h7h5', 'f7h7'),
   pawnE6: ask('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', 'c7c5', 'b1c3', 'e7e6'),
@@ -46,40 +43,38 @@ it.each(['live-coaching', 'try'] as const)('after a move that fails (%s), words 
   const blunder: CoachAsk = { ...ask(fen, 'f1a6', 'b8a6', 'e4d5'), job, lesson: undefined };
   blunder.candidates = [{ uci: 'e4d5', san: 'exd5', score: { cp: 40 }, pv: ['e4d5', 'd8d5'] }, ...blunder.candidates];
   expect(said(blunder, 'Black’s knight takes your bishop on a6 for free.')).toMatchObject({ text: 'Black’s knight takes your bishop on a6 for free.', stripped: [] });
-  for (const text of ['The knight takes your bishop. exd5 was better.', 'You could have taken the pawn on d5.']) expect(said(blunder, text), text).toMatchObject({ text: '' });
+  expect(said(blunder, 'The knight takes your bishop. exd5 was better.')).toMatchObject({ text: '' });
 });
 
 describe('what gives the kept-back move away', () => {
   it.each([
     ['g4 leaves your king open. e4 was better, it takes the centre.'],
     ['That weakens your king. Push your king’s pawn two squares to e4 instead.'],
-    ['Compared with that, e4 keeps your king safe.'],
-    ['Try e2-e4.'],
     ['What if your e-pawn went to e4?'],
-    ['Better was ♙e4.'],
-  ])('in notation, as its squares or as a piece and a square: %s', (text) => {
-    expect(said(start, text)).toMatchObject({ text: LESSON_FALLBACK, stripped: ['text gives e4 away, which the Player may still find'] });
+    ['g4 opens your king. Put your pawn on e4 and take the centre.'],
+    ['Compared with that, e4 keeps your king safe.'],
+    ['That loosens your king. The Lesson plays e4 here.'],
+    ['It would be ready to hit the bishop with e4.'],
+  ])('a pawn’s move, which is only a square: %s', (text) => {
+    expect(said(start, text)).toMatchObject({ text: '', stripped: ['text gives e4 away, which the Player may still find'] });
   });
 
   it.each([
-    [lesson.pawnTakesKnight, 'Your pawn move leaves out the d5 pawn. It stands diagonally next to White’s knight on e4 and can capture it.'],
-    [lesson.bishopOut, 'It is a sound move, just not the one this Lesson teaches. This Lesson wants the bishop out to f4 before the e-pawn moves.'],
-    [lesson.rookTakesPawn, 'Your rook on f6 is right beside the f7 pawn, and nothing guards that pawn. Which Black pawn can your rook take now with nothing to recapture?'],
-    [lesson.castle, 'Qc2 is a sound move, but your king is still on e1, so castling is still waiting.'],
-    [lesson.queenTakesKnight, 'It missed the chance to win the knight on g5, and White’s best answer moves that knight to safety.'],
-    [lesson.queenTakesBishop, 'Your queen on e2 stands right beside White’s bishop on d2, with nothing between them, and that bishop was the piece you could have won.'],
-    [lesson.queenTakesRook, 'Your queen on g7 could have taken the rook on h8, and nothing guards that rook.'],
+    [lesson.queenTakesQueen, 'You missed Qxc7. After Kg1 Black takes with Qxf4.'],
     [lesson.otherKnight, 'Taking with the other knight, Nbd2, was better.'],
-    [lesson.knightTakesKnight, 'What if your knight went to g5 instead?'],
+    [lesson.castle, 'Qc2 is a sound move, but your king is still on e1, so castling is still waiting.'],
     [lesson.knightTakesKnight, 'Besser wäre Sg5 gewesen.'],
-  ])('by what it takes, in other words, or in another language', (a, text) => {
-    expect(said(a, text).text, text).toBe(LESSON_FALLBACK);
+  ])('with less than its whole name, by its own word, or in another language: %#', (a, text) => {
+    expect(said(a, text).text, text).toBe('');
   });
 });
 
 describe('what goes through', () => {
   it.each([
+    // Opus's. A check for moves told in other words stopped it, and none that gave a move away.
+    [ask('3Q4/p4ppk/1p5p/8/4q3/1P3P2/2P4P/6RK b - - 0 26', 'e4c2', 'd8f8', 'e4f3'), 'You were already well behind, and taking this pawn misses your one chance to escape with a draw.'],
     [start, 'After g4, Black’s best reply is e5. What do you think that pawn prepares?'],
+    [ask('8/3k4/8/8/3KP3/8/8/8 w - - 0 1', 'd4e5', 'd7e7', 'e4e5'), 'Moving the king to e5 is not the best choice. It keeps the game level.'],
     [start, 'Your pawn on g4 leaves the squares around your king open.'],
     [lesson.pawnTakesKnight, 'White’s best answer is Nc3, and the knight on e4 gets away.'],
     [lesson.queenTakesKnight, 'a5 misses a chance to win a knight. Look again at every check, capture and threat you have.'],
@@ -100,7 +95,7 @@ describe('what goes through', () => {
     const a = ask('rnbqkb1r/pp3ppp/2p1pn2/3p4/3PP3/3B1N2/PPP2PPP/RNBQK2R b KQkq - 0 6', 'f6e4', 'd3e4', 'd5e4');
     const text = 'Your knight takes the pawn on e4, and White’s bishop takes back with Bxe4.';
     expect(said(a, text).text).toBe(text);
-    expect(said(a, 'dxe4 was better.').text).toBe(LESSON_FALLBACK);
+    expect(said(a, 'dxe4 was better.').text).toBe('');
   });
 
   it('a sound move the Player asked about, which the brief then holds', () => {
@@ -109,7 +104,7 @@ describe('what goes through', () => {
   });
 
   it('anything once the answer is out, and in every other job', () => {
-    const found = { ...start, lesson: { ...start.lesson!, isLessonMove: true } };
+    const found = { ...start, job: 'lesson-turn' as const };
     expect(keptBack(found)).toEqual([]);
     expect(keptBack({ ...start, job: 'why' })).toEqual([]);
     expect(said(found, 'e4 is the Lesson’s move.').text).toBe('e4 is the Lesson’s move.');

@@ -24,6 +24,7 @@
   import Puzzles from './screens/Puzzles.svelte';
   import Games from './screens/Games.svelte';
   import Review from './screens/Review.svelte';
+  import SignsDialog from './components/SignsDialog.svelte';
   import ReviewReturn from './components/ReviewReturn.svelte';
   import { Visit } from './lib/visit.svelte.ts';
   import { away as visit } from './lib/away.svelte.ts';
@@ -229,6 +230,7 @@
     <Menu />
   {/if}
 </main>
+<SignsDialog />
 
 <style>
   /* Hide the app's header only once the screen's own navigation is available. */

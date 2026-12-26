@@ -8,16 +8,16 @@ export const COUNTS = {
   games: 'Games played elsewhere and brought in',
   reviews: 'Reviews',
   engineGames: 'Engine Games',
-  chances: 'Second chances opened',
+  chances: 'Your own second chances opened',
   left: '  left without a move',
-  firstTries: '  first tries',
-  found: '  found at the first try',
+  firstTries: '  tried when new or back again',
+  found: '  solved at that first try',
   lessonsFinished: 'Lessons finished',
   lessonsPartWay: 'Lessons stopped partway',
-  lessonWords: 'Coach answers in Lessons',
+  lessonWords: 'Coach answers after the right Lesson move',
   lessonWordsLeft: '  left before they arrived',
   puzzles: 'New Puzzles tried',
-  questions: 'Questions to the Coach',
+  questions: 'Why Questions to the Coach',
   aboutMistakes: '  about your own Mistakes and Blunders',
 } as const;
 
@@ -120,11 +120,11 @@ export function readDay(sent: unknown): DayOfUse | undefined {
 
 /** The counts that stand under another one in `--counts`, for a list where each line stands alone. */
 const WHOLE: Partial<Record<CountName, string>> = {
-  left: 'Second chances left without a move',
-  firstTries: 'Second chances tried for the first time',
-  found: 'Second chances found at the first try',
-  lessonWordsLeft: 'Coach answers in Lessons left before they arrived',
-  aboutMistakes: 'Questions about your own Mistakes and Blunders',
+  left: 'Your own second chances left without a move',
+  firstTries: 'Your own second chances tried when new or back again',
+  found: 'Your own second chances solved at that first try',
+  lessonWordsLeft: 'Coach answers after the right Lesson move left before they arrived',
+  aboutMistakes: 'Why Questions about your own Mistakes and Blunders',
 };
 
 const list = (of: Record<string, number>, name: (key: string) => string) =>

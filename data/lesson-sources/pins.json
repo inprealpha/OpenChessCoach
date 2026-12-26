@@ -8,18 +8,18 @@
  "puzzleThemes": [
   "pin"
  ],
- "goal": "You can pin a piece to a more valuable one behind it, and win material because the pinned piece cannot move away.",
+ "goal": "You can pin a piece to a more valuable one behind it, and win material because the pinned piece can hardly move.",
  "priorKnowledge": [
   "piece-values",
   "check"
  ],
- "intro": "A bishop, rook or queen pins an enemy piece when it attacks that piece and, behind it on the same line, a more valuable one. If the piece behind is the king, the pinned piece is not allowed to leave that line; if it is the queen, moving away would give the queen up. Either way the pinned piece is stuck, so you can attack it again or simply take it.",
+ "intro": "A bishop, rook or queen pins an enemy piece when it attacks that piece and, behind it on the same line, a more valuable one. If the piece behind is the king, the pinned piece is not allowed to leave that line; if it is the queen, moving away would give the queen up. Either way you can often attack it again or simply take it, but check first whether it can take the piece that pins it, or give up the queen for something better.",
  "parts": [
   {
    "title": "A knight attacks your rook",
    "fen": "8/1p6/2n3R1/pk6/8/2K5/8/8 b - - 3 61",
    "side": "white",
-   "keyIdea": "A piece pinned to its king cannot move away, so if nothing guards it, you win it.",
+   "keyIdea": "A knight pinned to its king cannot move at all, so if nothing can guard it, you win it.",
    "text": "From a game played on Lichess. You are White. Black's knight has just jumped to e5, attacking your rook on g6. The black king stands on b5, on the same rank (row) as the knight. Can your rook use that?",
    "url": "https://lichess.org/training/F1Ury",
    "line": "Ne5 Rg5 Kc6 Rxe5",
@@ -33,6 +33,22 @@
      "ply": 3,
      "san": "Rxe5",
      "text": "Black's king has stepped off the row, but it is too late: the knight is still attacked and still undefended, and 63.Rxe5 takes it."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "8/1p6/6R1/pk2n3/8/2K5/8/8 w - - 4 62",
+     "moves": {
+      "Re6": "There is a chance to win the knight with a pin. Here it isn't pinned, so it can simply move away.",
+      "Rg7": "There is a chance to win the knight with a pin. This doesn't pin it, so Black's king has time to move.",
+      "Kd4": "This leaves your rook under attack from the knight, with nothing guarding it. Black can take it for free."
+     }
+    },
+    {
+     "fen": "8/1p6/2k5/p3n1R1/8/2K5/8/8 w - - 6 63",
+     "moves": {
+      "Kd4": "This lets the knight jump to f3, checking your king and attacking your rook at once. You lose the rook."
+     }
     }
    ]
   },
@@ -48,12 +64,22 @@
     {
      "ply": 1,
      "san": "Be4",
-     "text": "34...Be4: the bishop steps to e4, between the two queens, where your queen guards it. It attacks White's queen, and the queen is pinned: it cannot leave the diagonal, because the king on g2 stands behind it on the same line. Its only move is to take the bishop, and then your queen takes it back. White will lose the queen for your bishop."
+     "text": "34...Be4: the bishop steps to e4, between the two queens, where your queen guards it. It attacks White's queen, and the queen is pinned: it cannot leave the diagonal, because the king on g2 stands behind it on the same line. Its only move is to take the bishop. White will lose the queen for your bishop."
     },
     {
      "ply": 3,
      "san": "Qxe4+",
      "text": "White took the bishop, and 35...Qxe4+ takes the queen back with check. You have traded a bishop for a queen."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "7k/p5p1/6bp/3q4/3P4/5QP1/P2R2K1/8 b - - 4 34",
+     "moves": {
+      "Qxf3+": "This only swaps queens, as the king takes back. White's queen stands in line with its king, and can be pinned.",
+      "Qa5": "White's queen can be pinned to its king here, but this move leaves the queen free to move away.",
+      "Qg5": "There is a pin here that wins White's queen, with the king behind it. This move leaves her free."
+     }
     }
    ]
   },
@@ -61,7 +87,7 @@
    "title": "A rook that cannot move",
    "fen": "6k1/pp1n1rpp/2p5/8/2BP4/5N2/P4PPP/6K1 w - - 0 1",
    "side": "white",
-   "keyIdea": "A pinned piece cannot run away, so attack it a second time and win it.",
+   "keyIdea": "A rook pinned on a diagonal cannot move at all, so attack it a second time and win it.",
    "text": "A position from Wikibooks. You are White. Black's rook on f7 is stuck: if it moved, your bishop on c4 would give check to the king on g8. Taking the rook at once with the bishop lets the king take back. Can you win it for free?",
    "url": "https://en.wikibooks.org/wiki/Chess/Tactics",
    "line": "Ng5 Kf8 Bxf7",
@@ -75,6 +101,22 @@
      "ply": 2,
      "san": "Bxf7",
      "text": "The king stepped out of the pin to f8, so next move the rook could leave. But it is attacked twice and guarded once, and 2.Bxf7 takes it first. The king cannot take back, because your knight guards f7."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "6k1/pp1n1rpp/2p5/8/2BP4/5N2/P4PPP/6K1 w - - 0 1",
+     "moves": {
+      "Bxf7+": "This takes the rook, but the king takes your bishop in return. The pinned rook couldn't run away, so it could be won for nothing.",
+      "Ne5": "Black's knight can take your knight, so it never gets to win the pinned rook.",
+      "d5": "Your pawn now blocks your bishop's line to the king. The rook is no longer pinned and can move away."
+     }
+    },
+    {
+     "fen": "5k2/pp1n1rpp/2p5/6N1/2BP4/8/P4PPP/6K1 w - - 2 2",
+     "moves": {
+      "Nxh7+": "Your knight wins a pawn but stops attacking the rook. Now Black gets your bishop in return for that rook."
+     }
     }
    ]
   }

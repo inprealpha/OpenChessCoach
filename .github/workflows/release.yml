@@ -203,7 +203,7 @@ jobs:
           fi
           gh release create "$TAG" "openchesscoach-${TAG#v}.tgz" dist-standalone/* \
             --target "$GITHUB_SHA" --latest --generate-notes --title "OpenChessCoach $TAG" \
-            --notes "Try the sample Review and find the reply to 11.Bxf7+. Run npx openchesscoach@${TAG#v} --coach off with Node.js 22.19+ for account-free play. Claude, Codex, Pi and OpenCode are optional and may charge for explanations. To update, stop the app first and reload open tabs afterward. See docs/releasing.md for the checks and limits."
+            --notes "Open the sample Review at 11.Bxf7+, press After and take the bishop with the king. See what White answers, then press Retry and take it with the rook. Run npx openchesscoach@${TAG#v} --coach off with Node.js 22.19+ for account-free play. Claude, Codex, Pi and OpenCode are optional and may charge for explanations. To update, stop the app first and reload open tabs afterward. See docs/releasing.md for the checks and limits."
       - name: Verify public downloads against the files that passed the checks
         shell: bash
         run: |

@@ -177,12 +177,12 @@ async function main(): Promise<void> {
     process.stdout.write(`\nYour saved Coach, ${PROVIDER_LABELS[active]}, is unavailable. Your choice and models are saved.\n` +
       'Play, Lessons and Engine Reviews still work. See Settings to choose another Coach.\n');
   } else {
-    process.stdout.write(`\nUsing ${PROVIDER_LABELS[active]} as the Coach backend.\n` +
+    process.stdout.write(`\nUsing ${PROVIDER_LABELS[active]} as your Coach.\n` +
       'Coaching may send positions, moves, questions and relevant profile details to your provider and use its limits.\n');
   }
 
   writeInstance({ ...keys, pid: process.pid, port: app.port, url: app.localUrl, lanUrl: app.lanUrl, version: appVersion(), dataDir });
-  // Only once the app is up: the download waits a little more, then runs in the background.
+  // Only once the app is up, in the background.
   temptingMoves.start();
 
   async function printQr(): Promise<void> {

@@ -80,6 +80,8 @@ export function gradeMove(input: GradeInput): GradeResult {
   const stillMates = input.played.mate !== undefined && input.played.mate > 0;
   // Mated whatever they play: a quicker mate gives no material away.
   const matedAnyway = input.best.mate !== undefined && input.best.mate < 0;
+  // But the move after which the other side mates at once isn't "Good" where another one holds on.
+  if (matedAnyway && input.played.mate === -1 && input.best.mate !== -1) return { grade: 'Inaccuracy', winLoss };
   if (!stillMates && !matedAnyway && scoreToCp(input.best) - scoreToCp(input.played) >= MATERIAL_FLOOR_CP) return { grade: 'Mistake', winLoss };
   if (winLoss >= GRADE_THRESHOLDS.Inaccuracy) return { grade: 'Inaccuracy', winLoss };
   return { grade: 'Good', winLoss };
@@ -90,6 +92,14 @@ export function formatScore(score: Score): string {
   if (score.mate !== undefined) return score.mate >= 0 ? `M${score.mate}` : `-M${-score.mate}`;
   const pawns = score.cp / 100;
   return `${pawns >= 0 ? '+' : ''}${pawns.toFixed(2)}`;
+}
+
+/**
+ * Whether a move leaves its side about where it stood `before` the other side's last move: then it
+ * only misses a chance which that move had just given. Never one that lets itself be mated.
+ */
+export function onlyMissesAChance(before: Score, played: Score): boolean {
+  return !(played.mate !== undefined && played.mate < 0) && winningChances(before) - winningChances(played) <= GRADE_THRESHOLDS.Inaccuracy;
 }
 
 export function isBadGrade(grade: MoveGrade): boolean {

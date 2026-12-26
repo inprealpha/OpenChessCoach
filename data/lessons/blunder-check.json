@@ -4,7 +4,7 @@
  "kind": "thinking",
  "track": "thinking",
  "level": "beginner",
- "goal": "Before you play a move, you can find your opponent's best answer to it, captures first, and pick another move when that answer costs you something.",
+ "goal": "Before you play a move, you can find your opponent's best answer to it, checks and captures first, and pick another move when that answer costs you too much.",
  "priorKnowledge": [
   "threats"
  ],
@@ -12,7 +12,7 @@
  "puzzleTags": [],
  "puzzleThemes": [],
  "intro": {
-  "text": "A move can look good and still lose a piece, because it leaves something your opponent can take. A blunder check is a habit for the moment before you play. Picture your move on the board, then find your opponent's best answer: look at their captures first, then at their checks. If that answer wins material from you (your pieces and pawns, counted in points), choose a different move. If it costs you nothing, play your move. In this Lesson you play the best answer yourself before you choose."
+  "text": "A move can look good and still lose a piece, because it leaves something your opponent can take. A blunder check is a habit for the moment before you play. Picture your move on the board, then find your opponent's best answer: look at their checks and captures first. If that answer is mate, choose a different move. Do the same if it costs you more points than you win back, unless you can then give mate. In this Lesson you play the best answer yourself before you choose."
  },
  "parts": [
   {
@@ -66,6 +66,10 @@
      },
      "notes": {
       "text": "The rook moves behind your bishop and guards it too. Now the bishop has two guards, the rook and the f2 pawn, so the pawn is free to move."
+     },
+     "wrong": {
+      "b2b4": "This pawn was guarding your c3 pawn. Now Black's rook can attack c3 and tie your rook to defending it.",
+      "f2f3": "This pawn was the only guard of your bishop on e3. Now Black's rook can take the bishop for free."
      }
     },
     {
@@ -93,6 +97,9 @@
      },
      "notes": {
       "text": "The same pawn move, and now it works. If the rook takes the bishop, your rook on e1 takes back, so Black has to move the rook away."
+     },
+     "wrong": {
+      "e3a7": "Black trades rooks, then plays b6, trapping your bishop on a7. You get only a pawn for it."
      }
     }
    ]
@@ -125,7 +132,7 @@
       "club": []
      },
      "notes": {
-      "text": "Your bishop attacks the queen, but the queen attacks your bishop as well, and it is Black's turn. No white piece guards g2, so the queen takes the bishop for nothing."
+      "text": "No white piece guards g2, so the queen takes your bishop for nothing. Attacking a queen doesn't help when she can simply take the attacker."
      }
     }
    },
@@ -146,6 +153,11 @@
      },
      "notes": {
       "text": "The knight blocks the same diagonal, and your queen on d1 guards it there. If Black's queen takes the knight, your queen takes back: 9 points for 3."
+     },
+     "wrong": {
+      "f2f3": "This shields your rook but brings no piece out. Black's bishop can settle on g7 and press on your queenside.",
+      "f1g2": "Black's queen can take your bishop on g2 for free, because none of your pieces can take back there.",
+      "d1a4": "Black's bishop blocks the check and attacks your queen while your rook on h1 still hangs. That costs you a pawn."
      }
     }
    ]
@@ -178,7 +190,7 @@
       "club": []
      },
      "notes": {
-      "text": "Black's rook takes your rook, and that looks bad. But don't stop there: your other rook on e1 stands behind it on the same file and can take back. Count the whole trade before you decide."
+      "text": "Black's rook takes your rook, and that looks bad. But don't stop there: look down the e-file again, and count the whole trade before you decide."
      }
     }
    },
@@ -200,7 +212,7 @@
       "club": []
      },
      "notes": {
-      "text": "You checked the answer, and the move is good. You take a bishop, Black takes a rook, and then you take a rook."
+      "text": "You checked the answer first, and the move is good. Black's rook takes back, but the trade isn't over yet."
      }
     },
     {
@@ -260,7 +272,7 @@
       "club": []
      },
      "notes": {
-      "text": "The knight takes a pawn and gives check, and from a7 it also attacks your queen on c6. Your king has to move, and then the knight takes the queen: 9 points for the bishop's 3."
+      "text": "The knight takes a pawn and gives check, and from a7 it also attacks your queen on c6. Your king has to move, and then the knight takes the queen. Even after your b-pawn takes the knight back, you have lost 10 points and won 6."
      }
     }
    },
@@ -281,50 +293,59 @@
      },
      "notes": {
       "text": "White could give that knight check right now, so the queen steps off c6 first. On e8 it is safe, and your knight on d5 still attacks the bishop."
+     },
+     "wrong": {
+      "d5f4": "This takes the bishop, but White's knight can take on a7 with check, attacking your king and queen together. You lose the queen.",
+      "c8b8": "White can bring a rook to the d-file to press on your knight, and you end up losing a pawn.",
+      "a7a6": "The knight you attacked can jump to a7 with check, hitting your king and queen together. Your queen is lost."
      }
     }
    ]
   },
   {
    "title": "Now without help",
-   "fen": "6k1/2b3p1/2p4p/2n1q3/3Np1b1/2N1P1P1/6BP/5QK1 w - - 0 25",
-   "side": "white",
-   "keyIdea": "The piece you move may be standing in the way: ask which line it opens.",
-   "text": "Your knight on d4 can take the pawn on c6. This time the board shows no move for you: picture yours, and find Black's best answer before you play it.",
+   "fen": "2r2k1r/1pb2pp1/p2q4/3pp1p1/2n3Q1/2P2N1P/P4PP1/B1R1R2K b - - 3 27",
+   "side": "black",
+   "keyIdea": "You can lose a piece you didn't move: ask what the last move attacks, on the whole board.",
+   "text": "You are Black. Your pawn on e5 was attacking White's queen, and she has just moved to g4. Now the same pawn can attack the knight on f3. This time the board shows no move for you: picture yours, and find White's best answer first.",
    "credit": {
-    "source": "Lichess puzzle database, puzzle 904Xc",
-    "url": "https://lichess.org/training/904Xc",
+    "source": "Lichess puzzle database, puzzle oGRs7",
+    "url": "https://lichess.org/training/oGRs7",
     "licence": "CC0 1.0",
     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
-    "f1c4",
-    "g8h8",
-    "d4c6"
+    "c8e8",
+    "g2g3",
+    "e5e4"
    ],
    "nodes": [
     {
      "ply": 0,
-     "fen": "6k1/2b3p1/2p4p/2n1q3/3Np1b1/2N1P1P1/6BP/5QK1 w - - 0 25",
+     "fen": "2r2k1r/1pb2pp1/p2q4/3pp1p1/2n3Q1/2P2N1P/P4PP1/B1R1R2K b - - 3 27",
      "decision": true,
-     "main": "f1c4",
-     "mainSan": "Qc4+",
+     "main": "c8e8",
+     "mainSan": "Re8",
      "popular": {
       "beginner": [],
       "casual": [],
       "club": []
      },
      "notes": {
-      "text": "Taking the pawn at once opens the diagonal from Black's queen on e5 to your knight on c3, and the queen takes that knight for nothing. This check comes first, because on c4 your queen guards the knight on c3."
+      "text": "The queen on g4 was attacking your rook on c8, and nothing guarded it. Left there without a guard, it would be lost. On e8 it is safe."
+     },
+     "wrong": {
+      "e5e4": "This attacks the knight, but your rook on c8 was already under attack, and White's queen takes it for nothing.",
+      "f7f6": "This guards your pawn on g5, but your rook on c8 was already under attack. White's queen takes it for nothing."
      }
     },
     {
      "ply": 1,
-     "fen": "6k1/2b3p1/2p4p/2n1q3/2QNp1b1/2N1P1P1/6BP/6K1 b - - 1 25",
+     "fen": "4rk1r/1pb2pp1/p2q4/3pp1p1/2n3Q1/2P2N1P/P4PP1/B1R1R2K w - - 4 28",
      "decision": false,
-     "main": "g8h8",
-     "mainSan": "Kh8",
+     "main": "g2g3",
+     "mainSan": "g3",
      "popular": {
       "beginner": [],
       "casual": [],
@@ -333,17 +354,20 @@
     },
     {
      "ply": 2,
-     "fen": "7k/2b3p1/2p4p/2n1q3/2QNp1b1/2N1P1P1/6BP/6K1 w - - 2 26",
+     "fen": "4rk1r/1pb2pp1/p2q4/3pp1p1/2n3Q1/2P2NPP/P4P2/B1R1R2K b - - 0 28",
      "decision": true,
-     "main": "d4c6",
-     "mainSan": "Nxc6",
+     "main": "e5e4",
+     "mainSan": "e4",
      "popular": {
       "beginner": [],
       "casual": [],
       "club": []
      },
      "notes": {
-      "text": "Now you can take the pawn. The diagonal is open again, but if Black's queen takes the knight on c3, your queen takes back."
+      "text": "The same pawn move, and now it doesn't cost you a rook. It attacks the knight, and your rook and your pawn on d5 guard e4. The knight can take your pawn on g5, but then your f-pawn attacks it, and it has no safe square."
+     },
+     "wrong": {
+      "e8e6": "White's knight takes your pawn on g5 and attacks your rook on e6, so the rook has to move again."
      }
     }
    ]

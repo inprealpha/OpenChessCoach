@@ -58,6 +58,10 @@
      },
      "notes": {
       "text": "Kxf6: your king takes the rook on f6. It steps off the bishop's diagonal and wins a rook that nothing defends. Taking the bishop with the knight also stops the check, but it wins far less, because White's rook gets away. Blocking with your rook on c5 or d6 loses that rook, and White's rook on f6 stays safe."
+     },
+     "wrong": {
+      "a2b4": "There is more to win here. This takes a bishop but leaves White's rook free to grab your h6 pawn.",
+      "e7d7": "You can escape check and win material here, but this only escapes. White's rook gets away and starts taking your pawns."
      }
     }
    ]
@@ -107,6 +111,9 @@
      },
      "notes": {
       "text": "Rf4: your rook steps in between, onto f4, where your king and both pawns, on e3 and g3, guard it. The rook now attacks the queen, and the queen cannot step off the f-file: then your rook would attack Black's king on f7, and no player may leave their own king in check. A king move instead would have let the queen take your rook on e4."
+     },
+     "wrong": {
+      "f3e2": "There is a chance to win the black queen here. Instead, this leaves your rook unguarded, and she takes it for free."
      }
     },
     {
@@ -181,6 +188,11 @@
      },
      "notes": {
       "text": "Rxh3# (the # sign means checkmate): your rook slides along the third rank (the row numbered 3) and takes the knight. That ends the check, and now the rook gives check to the king on h1. The king cannot escape: your king covers g1 and g2, and the rook covers h2. It is checkmate."
+     },
+     "wrong": {
+      "f2g3": "There is a checkmate here. This move only gets your king out of check, leaving Black time to regroup.",
+      "f2e2": "There is a checkmate here, but this lets Black check you again, and their king then gets out of the corner.",
+      "f2f3": "There is a checkmate here, but this gives Black time to check you again, so your king must keep running."
      }
     }
    ]
@@ -261,6 +273,10 @@
      },
      "notes": {
       "text": "66...Rb6 was not a check: Black's rook attacks your pawn from behind. 67.Kc8 brings the king next to the pawn, so it is guarded twice, and the king also covers b8, the square where the pawn promotes."
+     },
+     "wrong": {
+      "d8e8": "Black's king can now attack your rook and b7 pawn together. The pawn falls, and the game is a draw.",
+      "d8e7": "This lets Black's king come closer and take your b7 pawn. Without that pawn, you can't win."
      }
     },
     {
@@ -288,6 +304,10 @@
      },
      "notes": {
       "text": "Black checks again from c6, and this time 68.Rc7 blocks it. Your king guards the rook there, and the block offers a trade of rooks: without its rook, Black has nothing left to stop your pawn."
+     },
+     "wrong": {
+      "c8b8": "Your king gets out of check but stands right in front of your pawn, so the pawn can't become a queen.",
+      "c8d8": "Your king no longer guards the pawn's queening square. Black's rook can go to b6 and hold the pawn up."
      }
     },
     {

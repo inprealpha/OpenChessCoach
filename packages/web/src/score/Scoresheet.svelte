@@ -6,6 +6,7 @@
   import { scoreAfterPly } from '@chess-coach/shared/position-score';
   import { winningChancesFor } from '@chess-coach/shared/winning-chances';
   import FlipButton from '../components/FlipButton.svelte';
+  import { SIGNS, signs } from '../lib/signs.svelte.ts';
   import MenuButton from '../components/MenuButton.svelte';
   import Piece from '../components/Piece.svelte';
   import StepButtons from '../components/StepButtons.svelte';
@@ -40,8 +41,7 @@
   import { movePointsStore } from '../lib/move-points.svelte.ts';
   import { heldMovesStore } from '../lib/held-moves.svelte.ts';
   import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
-  import { explainMove } from './explain-move.ts';
-  import { whyAnswerFails } from './reasons.ts';
+  import { explainMove, whyTrapFails } from './explain-move.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
@@ -149,7 +149,7 @@
   const held = $derived(reviewingOwnSide ? heldMovesStore.of(review) : undefined);
   const praise = $derived(held?.ply === current && !reason ? {
     usual: `${goWrongWhereHeld(held.danger)}, most often with ${held.trap.move.san}.`,
-    why: whyAnswerFails(held.trap.move, held.trap.replies, held.trap.further),
+    why: whyTrapFails(held.trap, held.trap.further),
     line: [held.trap.move.uci, ...held.trap.replies.slice(0, 1)],
   } : undefined);
   /** The Player opened the question and hasn't picked: the best move, the grades and the comparison wait. */
@@ -352,7 +352,7 @@
   }
 
   function summarise(source?: string): void {
-    if (phone || current) onpage('summary', source);
+    onpage('summary', source);
   }
 
   function askTheCoach(question: string): void {
@@ -483,6 +483,7 @@
       {#if movable}<button type="button" role="menuitem" onclick={startTrial}>Try this position</button>{/if}
     {/if}
     {#if phone}<a role="menuitem" href="#/profile" onclick={onutility}>Player Profile</a>{/if}
+    <button type="button" role="menuitem" onclick={() => signs.show(() => menuButton?.focus())}>{SIGNS}</button>
     <span class="state">{api.state === 'online' ? 'Desktop connected' : 'Desktop offline'}</span>
   </MenuButton>
 {/snippet}
@@ -1011,7 +1012,8 @@
   .trap { min-height: 40px; margin-block: 8px 16px; }
   .desktop .trap { margin-top: -6px; }
   @media (pointer: coarse) { .trap { min-height: 44px; } }
-  .coach-words:has(:global(p)) { margin-top: -8px; padding-bottom: 14px; }
+  .words > p:has(+ .coach-words :global(p)) { padding-bottom: 4px; }
+  .coach-words:has(:global(p)) { padding-bottom: 14px; }
   .coach-words :global(p) { margin: 0; }
   .point.best { color: var(--accent); border-top: 1px solid var(--line); }
   .compare { scroll-margin: 4px; justify-content: start; height: 44px; width: 100%; border-top: 1px solid var(--line); border-radius: 0; font-size: 15px; gap: 10px; }

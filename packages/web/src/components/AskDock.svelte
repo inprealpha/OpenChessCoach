@@ -24,8 +24,6 @@
     onstep?: (to: Step) => void;
     /** What the screen asks the Player, who answers in the Ask box: on a phone its button is Say why. */
     invite?: string;
-    /** A question the screen asks for the Player, in place of Ask why on a phone. */
-    ask?: { text: string; go: () => void; disabled?: boolean };
     /** The way on, a link where it leaves the screen; `short` is what the bar shows of a long name. */
     next: { text: string; short?: string; disabled?: boolean } & ({ go: () => void } | { href: string });
     /** The Coach has the panel: the screen hides its words. */
@@ -33,7 +31,7 @@
     /** On a desktop the screen shows the conversation itself, under what the Player played. */
     boxOnly?: boolean;
   }
-  let { thread, onwhy, whyAbout, about, placeholder, onstep, invite, ask, next, asking = $bindable(false), boxOnly = false }: Props = $props();
+  let { thread, onwhy, whyAbout, about, placeholder, onstep, invite, next, asking = $bindable(false), boxOnly = false }: Props = $props();
 
   let root = $state<HTMLElement>();
   let askButton = $state<HTMLButtonElement>();
@@ -87,9 +85,7 @@
     <CoachPanel {thread} {onwhy} {whyAbout} {placeholder} fill />
   {:else}
     <div class="action-bar">
-      {#if ask}
-        <button type="button" class="ask" disabled={ask.disabled} onclick={ask.go}>{ask.text}</button>
-      {:else if api.coach.provider !== 'off'}
+      {#if api.coach.provider !== 'off'}
         <button type="button" class="ask" bind:this={askButton} onclick={open}>{invite ? 'Say why' : 'Ask why'}</button>
       {/if}
       {#if onstep}{@render steps('back')}{@render steps('on')}{/if}

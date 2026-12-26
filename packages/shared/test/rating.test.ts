@@ -63,6 +63,13 @@ describe('a rating over a year', () => {
     expect(ratingStory(RAPID, [...finding, ...after])!.then).toBeLessThan(1150);
     expect(ratingStory(RAPID, [...finding, ...after.slice(0, 90)])).toMatchObject({ verdict: 'early', games: 102, needs: 111 });
   });
+  it('never takes a verdict back, or asks for more games, as each game moves the rating less', () => {
+    // 24 points a game at first, 12 in the end.
+    const slowing = Array.from({ length: 200 }, (_, i) => Math.max(12, 24 - Math.floor(i / 8))).reduce<RatedGame[]>((games, step, i) => [...games, { at: NOW - (200 - i) * DAY, rating: (games.at(-1)?.rating ?? 600) + (i % 2 ? step : -step) }], []);
+    const stories = slowing.slice(20).map((_, i) => ratingStory(RAPID, slowing.slice(0, i + 21))!);
+    expect(new Set(stories.map((s) => s.needs))).toEqual(new Set([51]));
+    expect(stories.slice(30).filter((s) => s.verdict === 'early')).toEqual([]);
+  });
   it('compares with a year ago, not with the start of an old account', () => {
     const old = year(300, { seed: 3 }).map((g) => ({ at: g.at - 400 * DAY, rating: g.rating - 600 }));
     expect(ratingStory(RAPID, [...old, ...year(200, { seed: 4 })])!.then).toBeGreaterThan(1350);

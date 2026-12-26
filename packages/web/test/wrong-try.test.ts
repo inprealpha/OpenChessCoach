@@ -21,11 +21,17 @@ it('says what the reply takes, and whether it is taken back', () => {
   expect(said(fen, 'f8d6', -99, 0.21, line).cost).toBe('');
 });
 
-it('says how far behind the Player is where the move is what put them there', () => {
+it('says that the piece is taken back also where a check comes first', () => {
+  // 7. d4 Bxa3 8. Qa4+ Nc6 9. Nxa3: only "takes the bishop" reads as a bishop lost.
+  const m = said('rnb1kbnr/ppp2ppp/1q6/4p3/2P5/B4N2/P2P1PPP/RN1QKB1R w KQkq - 2 7', 'd2d4', -174, 0.22, 'f8a3 d1a4 b8c6 b1a3 e5d4 a3b5 g8f6 a4a3');
+  expect(m.why).toEqual(['Black’s bishop takes the bishop on a3, and White takes back later.']);
+});
+
+it('says what the move cost, and what was missing before it only as that', () => {
   const pawn = said('rnb1kb1r/ppppqppp/7n/4p2Q/2B1P3/5N2/PPPP1PPP/RNB1K2R b KQkq - 5 4', 'g7g6', -184, 0.27, 'h5e5 e7e5 f3e5 d7d6 e5f3 f8g7 d2d4 b8c6 c2c3');
-  expect(pawn.now).toBe('Black went from level to worse, a pawn down.');
+  expect(pawn).toMatchObject({ why: ['White’s queen takes the pawn on e5, and Black takes back.', 'Black loses a pawn.'], cost: 'Black loses a pawn.', now: 'Black went from level to worse.' });
   const trade = said('4r1k1/ppp3pp/8/8/3P2n1/2PKN1PP/PP6/4R3 b - - 0 26', 'g4e3', -263, 0.43, 'e1e3 e8e3 d3e3 g8f7 b2b4 f7e6 e3e4 a7a6 c3c4 c7c6');
-  expect(trade).toMatchObject({ why: ['After the trade, Black is a pawn down.'], cost: 'After the trade, Black is a pawn down.', now: 'Black went from level to worse.' });
+  expect(trade).toMatchObject({ why: ['After the trade, Black is still a pawn down.'], cost: 'After the trade, Black is still a pawn down.', now: 'Black went from level to worse.' });
 });
 
 it('names what goes a few moves on only where the Player can see it', () => {
@@ -35,6 +41,9 @@ it('names what goes a few moves on only where the Player can see it', () => {
   expect(chased.why).toEqual(['White plays Qe5, and Black loses a knight.']);
   const queens = said('8/8/2P5/4pk2/8/8/2n2K2/8 b - - 0 44', 'c2d4', -393, 1.55, 'c6c7 f5g5 c7c8q g5f4 c8d7 f4e4 d7f7 d4f5 f7g6 e4f4', { further: { wins: { from: 2, to: 3 } } });
   expect(queens.why).toEqual(['White’s c-pawn becomes a queen a few moves on.']);
+  // A mate in two let go says more than a threat, or than what goes later.
+  const mate = said('4Qrk1/p1N2ppp/1p6/5b2/2P5/P7/1q3rPP/R3R1K1 w - - 0 20', 'e8c6', -257, 0.7, 'f2f4 c6b5 b2f2 g1h1 f4g4 b5d5 f5e4', { chance: 'mate', further: { threat: { at: 0, pv: ['f5e4', 'e1e4', 'f4e4'], score: { cp: 600 } }, wins: { from: 0, to: 7 } } });
+  expect(mate.why).toEqual(['Qc6 misses a forced mate.']);
   const later = said('rn1qkbnr/p4ppp/4p3/1p1p1b2/P1pP1B2/1PP1PN2/5PPP/RN1QKB1R b KQkq - 0 7', 'b5a4', -273, 0.26, 'b3c4 g8f6 c4c5 f8e7 d1a4 f6d7 c5c6 b8c6 a4c6 e8g8 c6a6 d8b6', { further: { wins: { from: 6, to: 9 } } });
   expect(later.why.join(' ')).not.toMatch(/knight/);
 });

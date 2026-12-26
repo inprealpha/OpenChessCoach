@@ -3,16 +3,15 @@ import type { CheckedLine } from './engine-tool.ts';
 import type { Candidate } from '../analysis.ts';
 import type { Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
-import type { MoveGrade } from '../grader.ts';
+import type { MoveGrade, Standing } from '../grader.ts';
 import type { PositionScore } from '../position-score.ts';
-import type { CoachJob, GradeCounts, ClientJob } from '../protocol.ts';
+import type { CoachJob, ClientJob } from '../protocol.ts';
 import type { Threat } from '../threat.ts';
 
 export type Brush = 'green' | 'blue' | 'red' | 'yellow';
 
 /** Ready-made Review prompts are never a report of what the Player was thinking. */
 export const REVIEW_REFLECTIONS: readonly string[] = [
-  'Did I attack too soon?',
   'How could I spot their reply?',
   'I rushed. What did I miss?',
 ];
@@ -23,8 +22,8 @@ export interface Arrow {
   brush: Brush;
 }
 
-/** The two answers to whether a move loses something, as the Coach reads them. */
-export const JUDGED = ['loses something', 'loses nothing'] as const;
+/** The two answers to whether a move is a mistake, as the Coach reads them. */
+export const JUDGED = ['a mistake', 'no mistake'] as const;
 export type Judged = (typeof JUDGED)[number];
 
 /**
@@ -49,7 +48,7 @@ export interface CoachRequest {
   moveUci?: string;
   /** The Player's question or typed answer. */
   question?: string;
-  /** The Coach's sentence about the move that the screen shows, so that "I don't get the last part" has a last part. */
+  /** The words about the move that the screen shows, the Coach's or the app's, so that "I don't get the last part" has a last part. */
   shown?: string;
   /** Lesson context: its bundled notes. */
   lesson?: CoachAsk['lesson'];
@@ -81,21 +80,21 @@ export interface GameMoveFact {
   /** As a scoresheet writes it: "11. Bxf7+", "24… Nxf2". */
   label: string;
   grade: MoveGrade;
+  /** How the Player stood before and after it, whoever played it. */
+  stood?: { before: Standing; after: Standing };
 }
 
 /**
- * A Review's overview: the whole game from the Review's own graded moves, not one position. Every
- * move in it was graded by the desktop's Engine, and only the desktop sets it.
+ * The whole game for a Review's overview, from the Review's own graded moves. What the key moments
+ * say, such as the better moves, is left out.
  */
 export interface GameFacts {
   opening: string;
   result: string;
-  /** The Move Grade counts of each side's moves. */
-  grades: Record<Side, GradeCounts>;
-  /** The key moments the Review walks through next, each with the Engine's best move instead. */
-  moments: (GameMoveFact & { better?: { uci: string; san: string } })[];
-  /** The moves that stood out on both sides, other than the key moments (see `pickStandouts`). */
-  standouts: (GameMoveFact & { only: boolean })[];
+  /** The key moments, the other moves that stood out on both sides (see `pickStandouts`) and the one that settled the game, in game order. */
+  moves: (GameMoveFact & { only: boolean })[];
+  /** How the Player stood when it stopped, unless mate or a drawn position ended it. */
+  end?: Standing;
   /** The Player lost on time while winning, which the app says above the overview. */
   ranOutWinning?: boolean;
 }
@@ -141,17 +140,8 @@ export interface CoachAsk {
     /** The Lesson's name: an opening, a Theme or an endgame. */
     opening: string;
     notes: string;
-    /**
-     * Whether the move is the one the Lesson teaches at this decision. When it is not, the Player
-     * may try again, so the brief keeps back the Lesson's move and the Engine's best move:
-     * no candidates and no notes.
-     * A client that doesn't send it gets the brief as before.
-     */
-    isLessonMove?: boolean;
-    /** The Lesson's move, in UCI, after another one: the guard keeps it out of the answer, and the brief never holds it. */
+    /** The Lesson's move, in UCI, after another one: the Player may try again, so the guard keeps it out of the answer. */
     answer?: string;
-    /** What the app has already said about a move that isn't the Lesson's, for the Coach not to repeat. */
-    shown?: string;
   };
   /**
    * During a Lesson, on every Coach call (a Lesson turn, a Why Question): the Lesson's name,
@@ -199,6 +189,12 @@ export interface CoachUsage {
   models: string[];
 }
 
+/** Something false the Coach wrote about a move, and what the Engine shows instead. */
+export interface FoundFalse {
+  said: string;
+  because: string;
+}
+
 /** What clients receive: the guarded reply. */
 export interface CoachReply {
   text: string;
@@ -211,6 +207,8 @@ export interface CoachReply {
   engineQuestions: number;
   /** The lines the Engine looked at for this answer, for the Player to play through on the board. */
   checked?: CheckedLine[];
+  /** What was false in it, when that was the whole reason why the Player's move fails and only the better move is left. */
+  lostReason?: FoundFalse[];
   /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep. */
   wish?: string;
 }

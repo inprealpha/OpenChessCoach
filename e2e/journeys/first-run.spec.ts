@@ -16,7 +16,7 @@ test.describe('a fresh install', () => {
     await page.setViewportSize({ width: 390, height: 664 });
     await page.goto(`${app.url}/#pair=${app.code}`);
     const find = page.getByRole('button', { name: 'Find my games' });
-    const none = page.getByRole('button', { name: 'I don’t play online' });
+    const none = page.getByRole('button', { name: 'Choose my level instead' });
     for (const size of [{ width: 390, height: 664 }, { width: 320, height: 568 }]) {
       await page.setViewportSize(size);
       await expect(page.getByRole('group', { name: 'Where do you play?' })).toBeInViewport({ ratio: 1 });
@@ -48,7 +48,7 @@ test.describe('a fresh install', () => {
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
     await expect(page.getByRole('heading', { name: 'Welcome to OpenChessCoach' })).toBeVisible();
-    await page.getByRole('button', { name: 'I don’t play online' }).click();
+    await page.getByRole('button', { name: 'Choose my level instead' }).click();
     // Where to begin names the first Lesson for the level chosen, from the Lessons the app has.
     await expect(page.getByText(`At your level, the first Lesson is ${firstLesson('beginner')}.`)).toBeVisible();
     await page.getByRole('radio', { name: /Club/ }).check();
@@ -346,7 +346,7 @@ test('the first-run level survives a browser reload before finishing', async ({ 
   try {
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);
-    await page.getByRole('button', { name: 'I don’t play online' }).click();
+    await page.getByRole('button', { name: 'Choose my level instead' }).click();
     await page.getByRole('radio', { name: /^Casual:/ }).check();
     await page.reload();
     await expect(connection(page)).toHaveText(/Desktop connected/);

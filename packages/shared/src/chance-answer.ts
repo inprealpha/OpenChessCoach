@@ -6,7 +6,7 @@ import type { Analysis } from './engine.ts';
 import { isBadGrade, isSoundGrade, negateScore } from './grader.ts';
 import { betterOptions } from './key-moments.ts';
 import type { SecondChanceAnswer } from './protocol.ts';
-import { isFirst, schedule, type Try } from './second-chance.ts';
+import { isFirst, schedule, worksIn, type Try } from './second-chance.ts';
 import { chanceIn, movePoints, pawnIn, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
 
 /** The Player's own mistake as the desktop's Engine graded it, with its line after the move. */
@@ -16,6 +16,8 @@ export interface KnownMistake extends GradedMove {
   held?: Held;
   /** From other people's games, for players of about this rating: the move is the best one, and `held` the trap when there is one. */
   level?: number;
+  /** The Player's move in this Lesson, not in a game. */
+  lesson?: string;
 }
 
 export interface Held {
@@ -84,10 +86,8 @@ const bare = (m: GradedMove): GradedMove => {
  * chance they missed is often still there a move later, now and then for a piece that comes from elsewhere.
  */
 function beforeAnswer(mistake: KnownMistake, { move, replies }: TriedMove): number | undefined {
-  const works = [mistake.candidates[0]?.uci, ...betterOptions(mistake).map((o) => o.uci), ...(mistake.held ? [mistake.uci] : [])];
-  const name = (san: string | undefined) => san?.replace(/[+#]/, '');
-  const names = works.map((uci) => uci && name(playUci(mistake.fenBefore, uci)?.san));
-  const at = playLine(move.fenAfter, replies).findIndex((p, i) => i % 2 === 1 && (works.includes(p.uci) || names.includes(name(p.san))));
+  const works = worksIn(mistake);
+  const at = playLine(move.fenAfter, replies).findIndex((p, i) => i % 2 === 1 && works(p));
   return at < 0 ? undefined : at;
 }
 
@@ -126,7 +126,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
   const sound = !!tried && isSoundGrade(tried.move.grade);
   const logged: Try = { at, first: isFirst(tries, at), sound, shown: !tried };
   const { held } = mistake;
-  const plan = schedule([...tries, logged], !!held);
+  const plan = schedule([...tries, logged], !!held || !!mistake.lesson);
   const chance = chanceIn(mistake);
   const open = tried && !sound ? beforeAnswer(mistake, tried) : undefined;
   // A threat that comes later in the line is told with every move before it, the answer included.

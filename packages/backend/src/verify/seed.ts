@@ -4,7 +4,7 @@
 // list.
 import { SAMPLE_GAME_PGN } from '@chess-coach/shared/sample-game';
 import { type FakeClock } from '../clock.ts';
-import type { Db } from '../db.ts';
+import { one, type Db } from '../db.ts';
 import { importPgn } from '../games.ts';
 import { Pairing } from '../pairing.ts';
 import { updateProfile } from '../profile.ts';
@@ -33,6 +33,23 @@ export function manyGamesPgns(count = MANY_GAMES_EXTRA): string[] {
     const result = results[i % 3] as string;
     return `[Event "Casual game"]\n[White "${white}"]\n[Black "${black}"]\n[Result "${result}"]\n[UTCDate "${day}"]\n\n1. ${firstMoves[i % 8]} ${replies[Math.floor(i / 8) % 8]} ${result}\n`;
   });
+}
+
+/** A copy of the seed game that the desktop has looked through already, without its positions. */
+export function copyGame(db: Db): number {
+  const id = one<{ id: number }>(db, 'SELECT max(id) + 1 AS id FROM games')!.id;
+  db.prepare(`INSERT INTO games SELECT ?, kind, source, 'copy ' || ?, pgn, start_fen, moves, white, black, player_side, result, opening, '2001-01-01T00:00:00.000Z', imported_at, date_known
+    FROM games WHERE id = 1`).run(id, id);
+  db.prepare('INSERT INTO game_scans SELECT ?, scanned_at, decisions, mistakes, held FROM game_scans WHERE game_id = 1').run(id);
+  return id;
+}
+
+/**
+ * The seed game's two mistakes have the same answer, so Second chances asks for one of them a day. For
+ * a day with two, the earlier one goes to a game of its own.
+ */
+export function mistakesApart(db: Db): void {
+  db.prepare('UPDATE second_chances SET game_id = ? WHERE ply = 21').run(copyGame(db));
 }
 
 export function seed(db: Db, clock: FakeClock, which: Seed): void {

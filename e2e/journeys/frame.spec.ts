@@ -103,7 +103,7 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
         await framed(p, [button(p, 'Hint')]);
         await play(p, 'a2a3');
         // When a game stops stays there to read, once the first words have gone.
-        const says = p.getByRole('region', { name: 'Coach' }).getByText('The game stops only at a Blunder.', { exact: true });
+        const says = p.getByRole('region', { name: 'Coach' }).getByText('The game stops only when you give something away.', { exact: true });
         await expect(says).toBeInViewport({ ratio: 1 });
         const size = (await board(p).boundingBox())!;
         await live.uncheck();
@@ -133,10 +133,6 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await play(p, 'g2g4');
       await framed(p, [button(p, 'Continue with the Lesson’s move'), button(p, 'Try another move')]);
       await button(p, 'Continue with the Lesson’s move').tap();
-      await framed(p, [button(p, 'Why not g4?'), button(p, 'Continue')]);
-      await button(p, 'Why not g4?').tap();
-      await expect(log).toContainText('g4');
-      // Asked once; then the bar offers the Player's own question.
       await framed(p, [button(p, 'Ask why'), button(p, 'Continue')]);
       await button(p, 'Ask why').tap();
       await framed(p, [p.getByLabel('Your Why Question'), button(p, 'Close question')]);
@@ -148,12 +144,12 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       // The Engine has answered: move 2 is the Player's.
       await expect(board(p)).toHaveAttribute('data-fen', / w .* 2$/);
       await play(p, 'g2g4');
-      // The question a Blunder brings first, and the reason once the Player asks for it: the same three buttons.
-      const choices = ['Show me', 'Carry on', 'Take the move back'].map((name) => button(p, name));
+      // The question a Blunder brings first, and the reason once the Player asks for it: three buttons each time.
+      const choices = (show: string) => [show, 'Carry on', 'Take the move back'].map((name) => button(p, name));
       await expect(p.getByText('What does Black play now?')).toBeInViewport({ ratio: 1 });
-      await framed(p, choices);
-      await button(p, 'Show me').tap();
-      await framed(p, choices);
+      await framed(p, choices('Black’s reply'));
+      await button(p, 'Black’s reply').tap();
+      await framed(p, choices('Better move'));
       // The whole reason, not its first lines.
       await expect(log).toContainText('give checkmate');
       await expect(log).toBeInViewport({ ratio: 1 });

@@ -47,7 +47,7 @@ test('a phone on the desktop’s Wi-Fi address over http can use every screen wi
   await open(page, `${url}/#/lesson/italian-game`, page.getByRole('button', { name: 'Start the Lesson' }), errors);
   await page.getByRole('button', { name: 'Start the Lesson' }).click();
   await expect(page.getByRole('group', { name: 'Italian Game Lesson board' })).toBeVisible();
-  await expect(page.getByLabel('Coach conversation')).toContainText('What are your options here?');
+  await expect(page.getByLabel('Coach conversation')).toContainText('Play the move you would choose.');
 
   await open(page, `${url}/#/puzzles/italian-game`, page.getByRole('region', { name: 'Puzzle' }), errors);
   await expect(page.getByRole('region', { name: 'Puzzle' })).toContainText('Find the best move for');

@@ -10,22 +10,28 @@ const DONE = 'puzzlesDone';
 const MISSED = 'puzzlesMissed';
 /** Done Puzzles this device offers again: it is alone in that until they are done once more. */
 const AGAIN = 'puzzlesAgain';
-/** The Puzzle on the board and the wrong moves in it so far. */
-const WRONG = 'puzzleWrong';
+/** The Puzzle on the board and how it has gone so far. */
+const SO_FAR = 'puzzleSoFar';
 
-/** Wrong moves count from the moment they are played: a phone reloads a page whenever it likes. */
-export function wrongMove(id: string, mistakes: number): Promise<void> {
-  return store.set(WRONG, { id, mistakes }).catch(() => undefined);
+export interface SoFar {
+  mistakes: number;
+  /** The Player had a Hint. */
+  helped: boolean;
 }
 
-export async function mistakesIn(id: string): Promise<number> {
-  const wrong = await store.get<{ id: string; mistakes: number }>(WRONG).catch(() => undefined);
-  return wrong?.id === id ? wrong.mistakes : 0;
+/** Wrong moves and a Hint count from the moment they happen: a phone reloads a page whenever it likes. */
+export function keepSoFar(id: string, soFar: SoFar): Promise<void> {
+  return store.set(SO_FAR, { id, ...soFar }).catch(() => undefined);
+}
+
+export async function soFar(id: string): Promise<SoFar> {
+  const kept = await store.get<SoFar & { id: string }>(SO_FAR).catch(() => undefined);
+  return kept?.id === id ? { mistakes: kept.mistakes, helped: kept.helped } : { mistakes: 0, helped: false };
 }
 
 export async function savePuzzleProgress(attempt: Attempt) {
   const id = attempt.puzzleId;
-  const progress = await editStore([PENDING, DONE, MISSED, AGAIN, WRONG], (get, set) => {
+  const progress = await editStore([PENDING, DONE, MISSED, AGAIN, SO_FAR], (get, set) => {
     const attempts = get<Attempt[]>(PENDING) ?? [];
     set(PENDING, [...attempts, { ...attempt, at: Date.now() }]);
     const done = get<string[]>(DONE) ?? [];
@@ -35,7 +41,7 @@ export async function savePuzzleProgress(attempt: Attempt) {
     set(DONE, done);
     set(MISSED, missed);
     set(AGAIN, (get<string[]>(AGAIN) ?? []).filter((i) => i !== id));
-    set(WRONG, null);
+    set(SO_FAR, null);
     return { done, missed };
   });
   void syncPuzzleProgress();

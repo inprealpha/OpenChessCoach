@@ -153,7 +153,11 @@ it('says what a capture took and whether it is taken back, and counts no gain fo
     ...m, side: turnOf(m.fenBefore), ply: i + 1, grade: 'Best', winLoss: 0, playedScore: { cp: 139 },
     candidates: i ? [{ uci: 'd3d8', san: 'Rxd8+', score: { cp: 139 }, pv: ['d3d8', 'a8d8', 'g2f3', 'd8d1'] }] : [],
   } satisfies GradedMove));
-  expect(boardNote(rook, 2)).toBe('Rxd8+ takes Black’s queen on d8, and Black’s rook on a8 takes back the rook.');
+  expect(boardNote(rook, 2)).toBe('Rxd8+ takes Black’s queen on d8, and Black’s rook on a8 can take back the rook.');
+  // The Engine would take back, and in the game White took the pawn on e5.
+  const left = graded('e2e4 d7d5 e4d5 d8d5 b1c3', { 3: 'e4d5 g8f6 d2d4', 4: 'd8d5 b1c3' });
+  expect(boardNote(graded('e2e4 e7e5 g1f3 d7d5 e4d5 e5e4', { 5: 'e4d5 d8d5 b1c3' }), 5)).toBe(trade.replace('takes back', 'can take back'));
+  expect(boardNote(left, 3)).not.toMatch(/takes back/);
 });
 
 it('recognises a forced reply and mate from either side of the check', () => {
@@ -175,4 +179,15 @@ it('does not steer the Player towards a recapture just because it is legal', () 
   expect(replyNote(trade[20]!, trade[21])).toBe('White took your bishop. Can you take the knight on f3 instead?');
   expect(replyNote(trade[21]!, trade[22])).toBe('Black took your knight. What can take the pawn on f3?');
   expect(replyNote(trade[21]!, moves[11])).toBe('Black took your knight on f3. Is it safe to take back?');
+});
+
+it('says of the Player’s sound move what it loses, before what else it does', () => {
+  const fen = '1k6/5pNp/n5r1/8/8/4B3/P4P1P/2R1K1R1 w - - 1 26';
+  const move = playUci(fen, 'g7h5')!;
+  const m = { ...move, ply: 1, side: 'white', grade: 'Good', winLoss: 0.03, playedScore: { cp: 616 }, candidates: [
+    { uci: 'g1g6', san: 'Rxg6', score: { cp: 659 }, pv: 'g1g6 h7g6 g7e8 a6b4 c1b1 b8c8'.split(' ') },
+    { uci: 'g7h5', san: 'Nh5', score: { cp: 616 }, pv: 'g7h5 g6g1 e1e2 a6b4 a2a3 g1c1 e3c1'.split(' ') },
+  ] } as unknown as GradedMove;
+  expect(boardNote([m], 1, 'white')).toBe('Nh5 loses a rook. White is still far ahead.');
+  expect(boardNote([m], 1, 'black') ?? '').not.toContain('loses');
 });

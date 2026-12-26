@@ -27,7 +27,7 @@
   import { arrivedByChoosing, markChosen } from '../lib/puzzle-choice.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { store } from '../lib/storage.ts';
-  import { mistakesIn, offerAgain, savePuzzleProgress, syncPuzzleProgress, wrongMove } from '../lib/puzzle-progress.ts';
+  import { keepSoFar, offerAgain, savePuzzleProgress, soFar, syncPuzzleProgress } from '../lib/puzzle-progress.ts';
   import { askAbout } from '../lib/ask.ts';
   import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
   import { whatFollows } from '../lib/other-move.ts';
@@ -40,6 +40,8 @@
   let puzzle = $state<PuzzleData | null>(null);
   let index = $state(1);
   let mistakes = $state(0);
+  /** A Hint was given in this Puzzle: it isn't solved without help, and can be tried again. */
+  let helped = false;
   let status = $state<'loading' | 'solving' | 'solved' | 'shown' | 'empty'>('loading');
   let feedback = $state('');
   /** Why the last wrong move fails, once the Engine has looked: it stays while the Player tries again. */
@@ -47,7 +49,7 @@
   /** Counts up whenever the Player goes on, so a reason that comes late is dropped. */
   let looks = 0;
   let busy = $state(false);
-  /** Puzzles this device finished without solving them first time, so they can be tried again. */
+  /** Puzzles this device finished without solving them first time on their own, so they can be tried again. */
   let missed = $state<string[]>([]);
   /** Puzzles this device finished, solved or not. */
   let done = $state<string[]>([]);
@@ -107,9 +109,9 @@
     return { count: ids.length, done: doneOnes, missed: missed.filter((id) => doneOnes.includes(id)) };
   }
 
-  /** "25 Puzzles · 2 done (1 missed)": how big a set is and how far the Player got. */
+  /** "25 Puzzles · 2 done (1 to try again)": how big a set is and how far the Player got. */
   function sizeAndProgress(set: { count: number; done: string[]; missed: string[] }): string {
-    const progress = set.done.length ? ` · ${set.done.length} done${set.missed.length ? ` (${set.missed.length} missed)` : ''}` : '';
+    const progress = set.done.length ? ` · ${set.done.length} done${set.missed.length ? ` (${set.missed.length} to try again)` : ''}` : '';
     return `${set.count} Puzzles${progress}`;
   }
 
@@ -167,7 +169,7 @@
       return;
     }
     puzzle = p;
-    mistakes = await mistakesIn(p.id);
+    ({ mistakes, helped } = await soFar(p.id));
     line.reset(p.fen);
     status = 'solving';
     busy = true;
@@ -193,7 +195,7 @@
     forgetReason();
     if (!correct) {
       mistakes++;
-      void wrongMove(puzzle.id, mistakes);
+      void keepSoFar(puzzle.id, { mistakes, helped });
       void explain(played);
       feedback = `${played.san} is not the move. Try again.`;
       busy = true;
@@ -237,14 +239,14 @@
   async function finish(found: boolean): Promise<void> {
     if (!puzzle) return;
     status = found ? 'solved' : 'shown';
-    feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : 'Solved without a wrong move.') : 'Here is the solution.';
-    const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0, mistakes };
+    feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : helped ? 'Solved with a Hint.' : 'Solved without a wrong move.') : '';
+    const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0 && !helped, mistakes };
     try {
       const progress = await savePuzzleProgress(attempt);
       done = progress.done;
       missed = progress.missed;
     } catch {
-      feedback += ' This device couldn’t save this attempt. Check your storage.';
+      feedback = `${feedback} This device couldn’t save this attempt. Check your storage.`.trim();
     }
   }
 
@@ -256,6 +258,8 @@
       return;
     }
     hintedAt = index;
+    helped = true;
+    void keepSoFar(puzzle.id, { mistakes, helped });
     forgetReason();
     // It belongs to this decision and disappears with it, leaving the solution's moves in view.
     feedback = hintFor(line.fen, puzzle.moves.slice(index));
@@ -356,9 +360,9 @@
         </nav>
       </details>
       <!-- On a phone the set's name is left to screen readers, so the line shares the choice's row; where the count is
-           too wide for what the choice leaves, the missed count goes under it, within the same row. -->
+           too wide for what the choice leaves, the count to try again goes under it, within the same row. -->
       <p id="puzzle-progress" class="muted small">
-        <span class="set-name">{lessonName ?? 'Every Lesson'}:</span> <span class="phrase">{here.done.length ? `${here.done.length} of ${here.count} done` : `${here.count} Puzzles`}{here.missed.length ? '' : '.'}</span>{here.missed.length ? ' ' : ''}{#if here.missed.length}<span class="phrase">({here.missed.length} missed).</span>{/if}
+        <span class="set-name">{lessonName ?? 'Every Lesson'}:</span> <span class="phrase">{here.done.length ? `${here.done.length} of ${here.count} done` : `${here.count} Puzzles`}{here.missed.length ? '' : '.'}</span>{here.missed.length ? ' ' : ''}{#if here.missed.length}<span class="phrase">({here.missed.length} to try again).</span>{/if}
       </p>
     </div>
   {/if}
@@ -372,7 +376,7 @@
       <p>You have done every {lessonName ? `${lessonName} ` : ''}Puzzle.</p>
       <div class="row">
         {#if here.missed.length}
-          <button type="button" onclick={() => tryAgain(here.missed)}>Try the {here.missed.length} you missed again</button>
+          <button type="button" onclick={() => tryAgain(here.missed)}>Try {here.missed.length} of them again</button>
         {/if}
         <button type="button" class="secondary" onclick={() => tryAgain(pool)}>Start {lessonName ? 'these' : 'all the'} Puzzles again</button>
       </div>
@@ -388,7 +392,7 @@
           fen={boardFen}
           orientation={flipped ? otherSide(solver) : solver}
           movable={busy ? 'none' : finished ? 'both' : status === 'solving' ? solver : 'none'}
-          lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
+          lastMove={shownLast}
           arrows={explained === boardFen ? coach.arrows : []}
           highlights={explained === boardFen ? coach.highlights : []}
           gradeMark={variation.active ? variation.mark : undefined}
@@ -410,7 +414,7 @@
                 {/if}
               </div>
             {/if}
-            <p class="lead">
+            <p class="lead" role="status">
               <strong>
                 {#if status === 'solved'}You found the best move for {SIDE_NAMES[solver]}.{:else if status === 'shown'}The solution for {SIDE_NAMES[solver]} is on the board.{:else}Find the best move for {SIDE_NAMES[solver]}.{/if}
               </strong>

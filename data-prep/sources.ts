@@ -48,6 +48,8 @@ export interface Source {
     tempting?: { san: string; answer: string; text: string };
     /** Notes on the Player's moves. `url` names the Wikibooks or Wikipedia page a kept note comes from. */
     notes?: { ply: number; san: string; text: string; url?: string }[];
+    /** Why likely wrong moves fail, by SAN. `fen` is the position they were written for: when `line` changes, they no longer fit and the build says so. */
+    wrong?: { fen: string; moves: Record<string, string> }[];
   }[];
 }
 

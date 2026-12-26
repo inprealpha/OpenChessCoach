@@ -79,6 +79,22 @@ test('a Review opens once it is graded, and the Coach’s words come for what th
   expect((await app.rows<{ job: string }>('coach_calls'))).toHaveLength(3);
 });
 
+for (const height of [664, 844]) {
+  test(`on a phone at 390×${height}, the line about the Coach writing stands below the reason`, { tag: '@browsers' }, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width: 390, height });
+    thinking(app);
+    await make(page, app);
+    await page.getByRole('button', { name: CHECKED }).click();
+    await expect(writing(page)).toBeVisible();
+    const textEnds = await comparison(page).getByText(CHECKED).evaluate((p) => {
+      const text = document.createRange();
+      text.selectNodeContents(p);
+      return text.getBoundingClientRect().bottom;
+    });
+    expect((await writing(page).boundingBox())!.y).toBeGreaterThanOrEqual(textEnds);
+  });
+}
+
 test('leaving a Review while the Coach writes costs nothing, and it is there on return', async ({ paired: page, app }) => {
   const coach = thinking(app);
   await make(page, app);

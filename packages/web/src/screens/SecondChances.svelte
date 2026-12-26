@@ -5,12 +5,13 @@
   // verdict, on any move, the Player plays the opponent's best answer. Away from the
   // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts). Why the
   // Player's own move works or fails, the Coach says when it is there in time, and otherwise the app.
-  // Below COMPARES_BELOW other people's positions ask something else: which of three moves lose something.
+  // Below COMPARES_BELOW other people's positions ask something else: which of three moves are mistakes.
   import { onDestroy, tick } from 'svelte';
   import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
+  import { withoutLines } from '@chess-coach/shared/kept-back';
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-  import { ASKED_AT_MOST, habit, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
+  import { ASKED_AT_MOST, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
   import AskDock from '../components/AskDock.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
@@ -24,19 +25,22 @@
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { analyseForCoach } from '../lib/engine/engine.svelte.ts';
   import { answerChance, judgeChance, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
+  import { lessonCatalogue } from '../lib/content.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { winsPawn } from '@chess-coach/shared/second-chance-why';
   import { gradeMark } from '../lib/grades.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
+  import { pastSecondTap } from '../lib/second-tap.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import { askInPlay, LOOKING } from '../lib/in-play.ts';
+  import { soundButLoses } from '@chess-coach/shared/material-down';
   import { isPlain } from '../lib/own-move.ts';
   import { whyTryFails } from '../lib/wrong-try.ts';
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
   import { whyItFails } from '../score/explain-move.ts';
-  import { ownMove, whatWasExpected, whyAnswerFails, whyRight } from '../score/reasons.ts';
+  import { ownMove, whatWasExpected, whyRight } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them. */
   let { gameId, first }: {
@@ -74,7 +78,7 @@
   let takenBack: string[] = [];
   /** The Player's last move here that failed, with what refutes it. */
   let failed = $state.raw<{ move: { fenBefore: string; san: string; uci: string }; replies: string[] }>();
-  /** Of three moves to judge, those the Player says lose something, in UCI. */
+  /** Of three moves to judge, those the Player says are mistakes, in UCI. */
   let marked = $state.raw<string[]>([]);
   /** The verdict has only just come: on a phone the way on stands where Check stood, and a second tap there would skip it. */
   let justJudged = $state(false);
@@ -94,18 +98,23 @@
   const solution = $derived(answer?.solution ?? null);
   /** From other people's games: the answer says so, and what the game went on with is nobody's to explain. */
   const others = $derived(chance?.level !== undefined);
+  /** The Lesson the Player missed it in, by name. The name often tells the idea (“Pins”), so it waits until the position is over. */
+  const lesson = $derived(chance?.lesson && (lessonCatalogue.find((l) => l.id === chance!.lesson)?.name ?? 'earlier'));
+  const place = $derived(lesson ? 'Lesson' : 'game');
   const rootFen = $derived(root ? line.moves[root - 1]?.fenAfter ?? line.startFen : line.startFen);
   const fen = $derived(variation.active ? variation.fen : line.fen);
   const last = $derived(variation.active ? variation.line.lastMove : line.lastMove);
   /** What the opponent does about a move that fails, drawn on the board and said in words. */
   const reply = $derived(answer?.replies[0]);
-  const punished = $derived(status === 'wrong' && answer?.move ? whyTryFails(answer.move, answer) : undefined);
-  /** The Engine's answer to the Player's move, by name. */
-  const bestAnswer = $derived(answer?.move ? playLine(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.san : undefined);
+  const punished = $derived(answer?.move && !answer.sound ? whyTryFails(answer.move, answer) : undefined);
+  /** The Engine's answer to the Player's move, by name: the one in the line on the screen, where that is the best line. */
+  const bestAnswer = $derived(answer?.move ? playLine(answer.move.fenAfter, (answer.move.uci === solution?.best[0] ? solution.best.slice(1) : answer.replies).slice(0, 1))[0]?.san : undefined);
   /** The move that goes wrong here: the game's own or, where that was sound, the one most players at this level make. */
   const failing = $derived(solution?.held?.trap ?? (others ? undefined : solution?.game));
   // What the best move gives stands above the game's move, and below the usual mistake.
   const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, solution?.held ? 'hidden' : 'shown', winsPawn(rootFen, solution?.best ?? [], solution?.bestScore) >= 0) : undefined);
+  /** Why the move that goes wrong here does. */
+  const whyWrong = $derived(inGame ? [...inGame.why, inGame.now].join(' ') : '');
   /** What a sound move is compared with. */
   const against = $derived(failing && { uci: failing.move.uci, replies: failing.replies });
   /** What the best move threatens and stops: all of it where the Player found it, and otherwise what the game's move doesn't. */
@@ -116,8 +125,13 @@
     return { ...solution.bestFurther, ...(threat && { threat }), ...(stops && { stops }) };
   });
   const best = $derived(solution ? whyRight(rootFen, solution.best[0]!, solution.best.slice(1), solution.bestScore, bestFurther, against) : undefined);
+  /** What is said of a move that works and still gives a piece away. */
+  const loses = $derived.by(() => {
+    const [uci, ...pv] = solution?.best ?? [];
+    return uci && answer?.move && solution ? soundButLoses({ ...answer.move, candidates: [{ uci, san: '', score: solution.bestScore, pv: [uci, ...pv] }] }, answer.replies) : undefined;
+  });
   /** The Player's own way of solving it, when it isn't the best move. */
-  const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore, answer.further, against) : undefined);
+  const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? (loses ? { why: [loses], now: '', plies: 2 } : whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore, answer.further, against)) : undefined);
   /** Where the game stands is said of the move that changed it, below, and here only for want of a reason. */
   const told = ({ why, now }: { why: string[]; now: string }) => (why.length ? why.join(' ') : now);
   /** The move that failed is on the board, not one further into the line after it. */
@@ -165,6 +179,9 @@
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
   /** The best move has something of its own to say, next to the Player's: not nothing, and not the same again. */
   const bestAdds = $derived(!own || (!!best?.why.length && best.why.join(' ').replaceAll(bestLine[0]!.san, '') !== own.why.join(' ').replaceAll(answer!.move!.san, '')));
+  const saysBest = $derived(!!solution && !!best && ((!own && (coachs.waiting || !!coachs.words)) || !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds)));
+  /** Why the move that was found works, as the screen says it: the Coach's words, or the app's. */
+  const whyWorks = $derived(coachs.waiting || !answer?.sound ? undefined : coachs.words ?? (own ? told(own) : best && saysBest ? told(best) : undefined));
   const gameLine = $derived(solution ? playLine(rootFen, [solution.game.move.uci, ...solution.game.replies].slice(0, plies(inGame?.plies))) : []);
   /** The Player's move while they look for the answer to it, and that answer while both are checked. */
   const lookLine = $derived(chance?.asksReply && (status === 'answering' || status === 'checking') ? line.moves.slice(root) : []);
@@ -172,7 +189,9 @@
   /** The line after a move that failed, up to where the Player would play a move that works here: they may still try. */
   const tried = $derived(status === 'wrong' && answer?.move ? [answer.move.uci, ...answer.replies.slice(0, answer.open)] : []);
   /** The moves of that line in brackets go too, once it reaches such a move. */
-  const untold = (words: string) => (answer?.open === undefined ? words : words.replace(/ \([^()]*\)/g, ''));
+  const untold = (words: string) => (answer?.open === undefined ? words : withoutLines(words));
+  /** Why the move that failed does, in the app's words. */
+  const whyFailed = $derived(answer?.move && punished ? [untold((answer.expected?.san === bestAnswer && punished.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished.why.join(' '))), punished.now].join(' ') : '');
   const triedLine = $derived(playLine(rootFen, tried.slice(0, plies(punished?.plies))));
   const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!).filter((m) => m && m.uci !== answer?.move?.uci) : []);
 
@@ -218,19 +237,27 @@
   const today = $derived.by(() => {
     const { tried, found: right } = found?.today ?? { tried: 0, found: 0 };
     if (!tried) return '';
-    if (tried === 1) return right ? 'You found today’s position at the first try.' : 'You tried one position today, and it will be back.';
-    return `You found ${right || 'none'} of today’s ${tried} positions at the first try.`;
+    if (tried === 1) return `You ${right ? 'found' : 'didn’t find'} today’s position at the first try${triedBefore()}`;
+    return `You found ${right || 'none'} of today’s ${tried} positions at the first try${triedBefore()}`;
   });
 
-  const look = $derived(found ? habit(found.answered) : null);
+  /** The end of that sentence. An answer may be remembered from an earlier day, so those are told apart from new ones. */
+  function triedBefore(): string {
+    const { tried, found: right, again } = found!.today;
+    if (!again.tried) return '.';
+    if (again.tried === tried) return `. You had tried ${tried === 1 ? 'it' : `all ${tried}`} before.`;
+    return `: ${right - again.found} of ${tried - again.tried} new, and ${again.found} of ${again.tried} you had tried before.`;
+  }
+
   /** How it works, on the first few positions only: said every time it was a fifth of the words of a sitting. */
   const learning = $derived((found?.everTried ?? 0) < EXPLAINED);
 
   /** The same for one game: what is left goes into the Player's second chances. */
   const ofGame = $derived.by(() => {
     const { tried, found: right } = found?.today ?? { tried: 0, found: 0 };
+    if (!tried && found?.backIn != null) return `You have already looked at your mistakes in this game. ${whenBack(found.backIn, 'The first one')}`;
     if (!tried) return 'No move of yours in this game is waiting for another try.';
-    const score = tried === 1 ? (right ? 'You found it at the first try.' : 'You will get another go at that one.') : `You found ${right || 'none'} of ${tried} at the first try.`;
+    const score = tried === 1 ? `You ${right ? 'found' : 'didn’t find'} it at the first try${triedBefore()}` : `You found ${right || 'none'} of ${tried} at the first try${triedBefore()}`;
     return `${score} ${tried === 1 ? whenBack(found!.backIn, 'It') : whenBack(found!.backIn, 'The next one')}`;
   });
 
@@ -304,7 +331,7 @@
     await focusBoard();
   }
 
-  /** Marks one of the three moves as losing something, or takes the mark off: below the board, or by playing it there. */
+  /** Marks one of the three moves as a mistake, or takes the mark off: below the board, or by playing it there. */
   function mark(uci: string): void {
     const move = three!.find((m) => m.move.uci === playLine(rootFen, [uci])[0]?.uci)?.move.uci;
     notice = move ? '' : 'That isn’t one of the three moves.';
@@ -317,10 +344,12 @@
     notice = '';
     status = 'over';
     justJudged = true;
-    setTimeout(() => (justJudged = false), 400);
+    void pastSecondTap().then(() => (justJudged = false));
     const wrong = three!.find((m) => losesSomething(m) !== marked.includes(m.move.uci));
     if (wrong) {
       showAnswered(wrong, 0);
+      // The desktop never searched it. While the Player reads the verdict is the time for it, or "why?" waits.
+      coach.prepare(whyAbout());
       timer = setTimeout(() => {
         if (chance === about && line.cursor === root + 1 && !variation.active) line.goTo(root + 2);
       }, 900);
@@ -397,7 +426,7 @@
   async function askWhy(about: SecondChanceAnswer): Promise<void> {
     coachs = { waiting: false };
     const { move } = about;
-    if (!move || !api.coachReady || isPlain(about) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
+    if (!move || !api.coachReady || loses || isPlain(about, whyFailed) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
     coachs = { waiting: true };
     const words = await askInPlay({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci }).inTime();
     if (answer === about) coachs = { waiting: false, ...(words ? { words } : {}) };
@@ -435,8 +464,8 @@
   function whyAbout(): WhyAsk {
     const about = { playerSide: side, hideWinningChances: true, ...(others ? { othersMoves: root } : {}) };
     if (variation.active) return { ...variation.question(line.moves), ...about };
-    if (judged) return { fen: rootFen, recentMoves: line.moves.slice(0, root).map((m) => m.san), moveUci: judged.move.uci, judged: marked.includes(judged.move.uci) ? 'loses something' : 'loses nothing', ...about, label: `Why ${judged.move.san}?` };
-    if (last && line.cursor > root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, ...(coachs.words && last.fenBefore === answer?.move?.fenBefore && last.uci === answer.move.uci ? { shown: coachs.words } : {}), label: `Why ${last.san}?` };
+    if (judged) return { fen: rootFen, recentMoves: line.moves.slice(0, root).map((m) => m.san), moveUci: judged.move.uci, judged: marked.includes(judged.move.uci) ? 'a mistake' : 'no mistake', ...about, label: `Why ${judged.move.san}?` };
+    if (last && line.cursor > root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, ...(whyWorks && last.fenBefore === answer?.move?.fenBefore && last.uci === answer.move.uci ? { shown: whyWorks } : {}), label: `Why ${last.san}?` };
     return { fen: line.fen, recentMoves: line.sansUntilCursor(), ...about, label: 'What are the options in this position?' };
   }
 
@@ -456,11 +485,11 @@
 {/snippet}
 
 <!-- One row per line of play, under the board: where the Player's move goes, then what it
-     leads to, then their game's move over the best one. -->
+     leads to, then their game's move and what answers it over the best one. -->
 {#snippet rows()}
   {#if !three}<div class="rows">
     {#if status === 'over' && solution}
-      {#if !solution.held && !others}{@render row('Game', gameLine, [solution.game.move.uci, ...solution.game.replies], 'The game’s move')}{/if}
+      {#if !solution.held && !others}<!-- Not "Game": only its first move was played there. -->{@render row(solution.game.move.grade, gameLine, [solution.game.move.uci, ...solution.game.replies], `The ${place}’s move and the best answer`)}{/if}
       {#if own && answer?.move}{@render row('Yours', ownLine, [answer.move.uci, ...answer.replies], 'Your line')}{/if}
       {#if solution.held}{@render row('Trap', trapLine, [solution.held.trap.move.uci, ...solution.held.trap.replies], 'The usual mistake')}{/if}
       {@render row('Best', bestLine, solution.best, 'The best line', true)}
@@ -471,18 +500,23 @@
         {#if status === 'answering'}<span class="gap"><span class="visually-hidden">The answer goes here</span><span aria-hidden="true">{moveNumberOf(line.fen)}{side === 'white' ? '…' : '.'} ?</span></span>{/if}
       </MoveRow>
     {:else}
-      <MoveRow name="Game" label="The moves before" moves={before}>
+      <MoveRow name={lesson ? 'Moves' : 'Game'} label="The moves before" moves={before}>
         <span class="gap" class:busy={status === 'checking'}><span class="visually-hidden">Your move goes here</span><span aria-hidden="true">{where}{side === 'white' ? '.' : '…'} ?</span></span>
       </MoveRow>
     {/if}
   </div>{/if}
 {/snippet}
 
-<!-- Why the move that goes wrong here does. -->
-{#snippet reason()}{inGame ? [...inGame.why, inGame.now].join(' ') : ''}{/snippet}
+<!-- Words that start with the move they are about. -->
+{#snippet named(san: string, words: string, isBest = false)}<b class:san={isBest}>{san}</b>{words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}{/snippet}
 
 <!-- Why the Player's own move works or fails: the Coach's words, or the app's. -->
 {#snippet whyOwn(apps: string)}{#if coachs.waiting}<span class="muted">{LOOKING}</span>{:else}{coachs.words ?? apps}{/if}{/snippet}
+
+<!-- What the best move does: by its name, unless the words above are about it. -->
+{#snippet whyBest()}
+  {#if best && saysBest}{@const words = told(best)}<p>{#if own || !answer?.sound}{@render named(bestLine[0]!.san, words, true)}{:else}{@render whyOwn(words)}{/if}</p>{/if}
+{/snippet}
 
 <!-- What the Player expected the opponent to answer, next to what the Engine answers. -->
 {#snippet looked()}
@@ -494,7 +528,7 @@
 {#if chance}
   <section class="screen board-screen chances" class:just-judged={justJudged} bind:this={screen}>
     <Mast title="Second chances" back={gameId ? { href: '#/games', text: 'Games' } : { href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More', text: '⋯' }} onflip={() => (flipped = !flipped)}>
-      {#snippet line()}<p class="head-line">{others ? 'Move' : `${chance?.opponent} · move`} {where}</p>{/snippet}
+      {#snippet line()}<p class="head-line">{others ? 'Move' : `${lesson ? 'Lesson' : chance?.opponent} · move`} {where}</p>{/snippet}
       {#snippet tools()}{#if status === 'over' && variation.active}<VariationBar place="header" back="Undo" label="Back to the position" onback={() => variation.leave()} />{/if}{/snippet}
     </Mast>
     <div class="board-layout">
@@ -504,7 +538,7 @@
             {fen}
             orientation={flipped ? otherSide(side) : side}
             movable={status === 'solving' ? side : status === 'answering' ? otherSide(side) : status === 'over' ? 'both' : 'none'}
-            lastMove={last ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) } : undefined}
+            lastMove={last}
             arrows={explained === fen ? coach.arrows : arrows}
             highlights={explained === fen ? coach.highlights : []}
             gradeMark={variation.active ? variation.mark : status === 'wrong' && onTry ? gradeMark(answer?.move ?? undefined, answer?.move?.grade) : undefined}
@@ -522,7 +556,7 @@
             <!-- One region for the whole exchange: a screen reader misses words that arrive in a region of their own. -->
             <div class="words" role="status" aria-atomic="false">
               {#if three}
-                <ThreeMoves {three} {marked} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered} />
+                <ThreeMoves {three} works={chance.works} {marked} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered} />
                 {#if status === 'over'}
                   <p class="muted">From somebody else’s game on Lichess. {#if !judgedRight(three, marked) && chance.tried + 1 < ASKED_AT_MOST}It comes back another day. {/if}{#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
                 {:else}
@@ -533,36 +567,35 @@
                   {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
                 </p>
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
-                <!-- Why the Player's move works comes first: on a phone the rest is a scroll away. -->
+                <!-- The move named above comes first, with its reason: on a phone the rest is a scroll away. The move that goes wrong is named where its reason starts. -->
                 {#if own}<p>{@render whyOwn(told(own))}</p>{/if}
-                {#if best && ((!own && (coachs.waiting || coachs.words)) || !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds))}{@const san = bestLine[0]!.san}{@const words = told(best)}<p>{#if own}<b class="san">{san}</b>{words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}{:else if answer?.sound}{@render whyOwn(words)}{:else}{words}{/if}</p>{/if}
+                {@render whyBest()}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
                   <p>{#if others}{:else if answer?.repeated}You played it in the game too.{:else}You played {solution.game.move.san} in the game, which works{answer?.sound ? ' too' : ''}.{/if}
                     {goWrongWhereHeld(danger, chance.level)}, most often with <b>{trap.move.san}</b>.</p>
-                  <p>{whyAnswerFails(trap.move, trap.replies, trap.further, inGame?.why)}</p>
+                  {#if inGame}<p>{@render named(trap.move.san, whyWrong)}</p>{/if}
                 {/if}
                 {#if others}
                   {#if !solution.held}<p>No trap here: players rated about {chance.level} usually play a move that works.</p>{/if}
-                  <p class="muted">From somebody else’s game on Lichess.</p>
                 {:else if !solution.held}
-                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
-                  <p>{#if solution.explained}{solution.explained}{:else}{@render reason()}{/if}</p>
+                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the {place}{lesson ? ` “${lesson}”` : ''}{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
+                  <p>{solution.explained || whyWrong}</p>
                 {/if}
                 {#if invite}<p><strong>{invite}</strong></p>{/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
-                {#if !others || waiting}<p class="muted">{others ? '' : solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : solution.done ? 'That was your third go. It won’t come back.' : 'This one will be back.'}
-                  {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>{/if}
+                <p class="muted">{others ? 'From somebody else’s game on Lichess.' : lesson && solution.done ? 'It won’t come back.' : solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : solution.done ? 'That was your third go. It won’t come back.' : 'This one will be back.'}
+                  {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
                 {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
                 <!-- The Review would give away the moves still to try. -->
-                {#if !gameId && !others && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
+                {#if !gameId && !others && !lesson && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
               {:else if status === 'wrong' && answer?.move}
                 <div>
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   <p>
                     {@render looked()}
-                    {@render whyOwn([untold((answer.expected?.san === bestAnswer && punished?.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '')), punished?.now].join(' '))}
-                    {#if answer.repeated}<span class="muted">You played this in the game too.</span>{/if}
+                    {@render whyOwn(whyFailed)}
+                    {#if answer.repeated}<span class="muted">You played this in the {place} too.</span>{/if}
                   </p>
                 </div>
               {:else if status === 'answering'}
@@ -575,8 +608,8 @@
                 {:else}
                   {#if notice}<p>{notice}</p>{/if}
                   <p class="muted">
-                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else if !others}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
-                    {#if learning}{gameId || chance.tried || others ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
+                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.scan.running ? '' : found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else if lesson}From a Lesson, where your first move went wrong.{:else if !others}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
+                    {#if learning}{gameId || chance.tried || others || lesson ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
                   </p>
                 {/if}
               {/if}
@@ -627,7 +660,7 @@
       <p>{ofGame}</p>
       <div class="button-row"><a class="button" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
     {:else if !found.scan.total}
-      <p>{today} Positions where you went wrong in your own games come back here. Import a game or play one first.</p>
+      <p>{#if today}{today} Nothing left for today. {whenBack(found.backIn, 'The next one')} With games of your own, your own mistakes come here too.{:else}Positions where you went wrong in your own games come back here. Import a game or play one first.{/if}</p>
       <div class="button-row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
     {:else if found.scan.failed && !found.scan.running && !found.fresh && found.backIn === null}
       <p class="error" role="alert">The Engine on your desktop couldn’t look through {found.scan.failed} of your {found.scan.total} games. Restart OpenChessCoach there and try again.</p>
@@ -636,10 +669,9 @@
       <p role="status">{#if today}{today} Your desktop is looking through more of your games.{:else}Your desktop is looking through your games for positions worth another try: {found.scan.done} of {found.scan.total} done. This doesn’t use the Coach.{/if}</p>
       <progress max={found.scan.total} value={found.scan.done}></progress>
     {:else if found.fresh}
-      <p>{today} That’s enough new positions for today. {found.backIn !== null ? 'The ones you have tried come back over the next days.' : ''}</p>
+      <p>{today} That’s enough new positions for today. {whenBack(found.backIn, 'The next one you have tried')}</p>
       <div class="button-row"><button type="button" onclick={askMore}>Keep going</button><a class="button secondary" href="#/">Main menu</a></div>
     {:else}
-      {#if found.backIn !== null && look}<p>{look}</p>{/if}
       <p>{today} {found.backIn !== null ? `Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
       <ul class="ways">
         {#each WAYS as way (way.href)}

@@ -7,7 +7,7 @@
   import { notation } from '../score/score.ts';
 
   interface Props {
-    /** Short enough for a phone: "Game", "Yours", "Best". */
+    /** Short enough for a phone: "Game" (only what was really played), "Yours", "Best". */
     name: string;
     /** What a screen reader hears for the row. */
     label: string;

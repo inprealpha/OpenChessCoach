@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import { gamePositions, maiaChances } from '@chess-coach/shared/maia/maia';
 import { MaiaNetwork } from '@chess-coach/shared/maia/network';
@@ -232,17 +232,19 @@ describe('the model download', () => {
     await good.attempt();
 
     const srv = server(data);
-    const later = new ModelDownloader({ dir, asset, fetch: srv.fetch, startDelayMs: 60_000 });
+    const later = new ModelDownloader({ dir, asset, fetch: srv.fetch });
     later.start();
     expect(later.state().model).toBe('ready');
     expect(srv.requests).toHaveLength(0);
     await later.stop();
 
     writeFileSync(later.path, 'damaged');
-    const damaged = new ModelDownloader({ dir, asset, fetch: srv.fetch, startDelayMs: 60_000 });
+    const damaged = new ModelDownloader({ dir, asset, fetch: srv.fetch });
     damaged.start();
     expect(damaged.state().model).toBe('missing');
     expect(existsSync(damaged.path)).toBe(false);
+    // Downloaded again at once.
+    await vi.waitFor(() => expect(damaged.state().model).toBe('ready'));
     await damaged.stop();
   });
 });

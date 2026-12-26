@@ -71,12 +71,10 @@ describe('the real-Coach check', () => {
       game: {
         opening: 'Italian Game',
         result: '0-1',
-        grades: { player: 'Best 10, Good 10, Inaccuracy 2, Mistake 2, Blunder 0', opponent: 'Best 14, Good 9, Inaccuracy 1, Mistake 0, Blunder 0' },
-        moments: [{ move: '11. Bxf7+', uci: 'c4f7', by: 'white', grade: 'Mistake', better: 'axb4', betterUci: 'a3b4' }],
-        standouts: [{ move: '9… d5', uci: 'd7d5', by: 'black', grade: 'Best', only: true }],
+        moves: [{ move: '9… d5', by: 'black', grade: 'Best', only: true }, { move: '11. Bxf7+', by: 'white', grade: 'Mistake', player: 'level, then worse' }],
       },
     };
-    const said = { text: 'It turned on 11. Bxf7+, where axb4 held; your opponent found 9… d5.', arrows: [] };
+    const said = { text: 'It turned on 11. Bxf7+; your opponent found 9… d5.', arrows: [] };
     const record = { job: 'review-overview' as const, brief: overview, raw };
     expect(checkCall(record, { ...good, ...said }, terms).problems).toEqual([]);
     // Bxf7 is legal nowhere near the final position, and still passes; a move the brief doesn't list fails.
@@ -132,9 +130,9 @@ describe('the real-Coach check', () => {
 
   it('fails a reply that gives away the Lesson’s move the brief keeps back, in its text or arrows', () => {
     // 2. Nf3 was not the Lesson's move, 2. exd5 was: the brief keeps exd5 back.
-    const keptBack: Partial<Brief> = { job: 'lesson-turn', candidates: [], lesson: { opening: 'Scandinavian', notes: '', isLessonMove: false } };
+    const keptBack: Partial<Brief> = { job: 'try', candidates: [], lesson: { opening: 'Scandinavian', notes: '' } };
     const hidden = [{ uci: 'e4d5', san: 'exd5' }];
-    const reply = (r: Partial<CoachReply>) => checkCall({ job: 'lesson-turn', brief: { ...brief, ...keptBack }, raw }, { ...good, arrows: [], ...r }, terms, hidden);
+    const reply = (r: Partial<CoachReply>) => checkCall({ job: 'try', brief: { ...brief, ...keptBack }, raw }, { ...good, arrows: [], ...r }, terms, hidden);
     expect(reply({ text: 'Nf3 leaves the e4 pawn hanging: dxe4 takes it. Try another move.' }).problems).toEqual([]);
     const gives = 'the reply gives away exd5, which the brief keeps back';
     expect(reply({ text: 'Nf3 leaves the pawn hanging.', arrows: [{ from: 'e4', to: 'd5', brush: 'green' }] }).problems).toContain(gives);

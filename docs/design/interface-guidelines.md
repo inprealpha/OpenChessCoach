@@ -30,8 +30,8 @@ On a phone, design for Safari with its bars showing (390 by 664), not for the ba
 keeps its size while the panel scrolls, a Hint arrives or the Player types. A choice the Player must make
 now stands in the first screen with its reason.
 
-**Rows of moves** (`MoveRow.svelte`) say what was played: **Game**, **Yours** and **Best**, one line each.
-While a move is still to find, the Game row ends in a gap ("11. ?").
+**Rows of moves** (`MoveRow.svelte`): **Game** (only what was really played), **Yours**, **Mistake** or
+**Blunder**, and **Best**, one line each. While a move is still to find, the Game row ends in a gap ("11. ?").
 
 ## Exploring a position
 
@@ -131,8 +131,8 @@ Review until they are done, because it would give them away.
 **Lesson.** The decision, then what the Player played and what there is to say about it. The board stays
 where it is from one decision to the next.
 
-**Engine Game.** During play there are no Winning Chances and no Move Grades. After a Blunder
-the game stops, says what the move allows and draws it. What was better shows only when asked for:
+**Engine Game.** During play there are no Winning Chances and no Move Grades. A Blunder that gives
+something away stops it and shows what it allows. What was better shows only when asked for:
 taking the move back is a second try, not a copy. Looking back at earlier moves never changes the game. The finished game
 leads with the Player's worst moment.
 

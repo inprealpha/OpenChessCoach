@@ -193,7 +193,7 @@ test('once the menu’s card offers a game it stays, also when one played today 
     const desktop = ws.connectToServer();
     desktop.onMessage((message) => {
       const m = JSON.parse(String(message));
-      if (m.data?.today && 'newToday' in m.data) Object.assign(m.data, { newToday: 5, today: { tried: 5, found: 4 } });
+      if (m.data?.today && 'newToday' in m.data) Object.assign(m.data, { newToday: 5, today: { tried: 5, found: 4, again: { tried: 0, found: 0 } } });
       ws.send(JSON.stringify(m));
     });
   });

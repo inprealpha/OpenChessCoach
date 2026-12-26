@@ -5,6 +5,7 @@ import type { SecondChance } from '@chess-coach/shared/protocol';
 import { asksReply, CHANCE_RULES, chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { scanIdle } from '../src/second-chances.ts';
+import { copyGame, mistakesApart } from '../src/verify/seed.ts';
 import { client, instance, rows, reviewed, sentAsleep } from './helpers.ts';
 
 const DAY = 86_400_000;
@@ -20,16 +21,23 @@ async function scanned() {
   return { app, c, db: app.app.db };
 }
 
+/** The same, with its two mistakes in games of their own. */
+async function scannedApart() {
+  const all = await scanned();
+  mistakesApart(all.db);
+  return all;
+}
+
 it('finds the Player\'s Mistakes and Blunders with the Engine alone, and gives nothing away', async () => {
   const { app, c } = await scanned();
   const next = await c.request('chances.next', {});
   expect(rows(app, 'SELECT ply FROM second_chances ORDER BY ply').map((r) => r.ply)).toEqual([21, 23]);
-  expect(next).toMatchObject({ due: 0, fresh: 2, newToday: 0, fixed: 0, backIn: null, rate: null, scan: { done: 1, total: 1, running: false } });
+  expect(next).toMatchObject({ due: 0, fresh: 2, newToday: 0, backIn: null, rate: null, scan: { done: 1, total: 1, running: false } });
   expect(next.chance).toMatchObject({ gameId: 1, playerSide: 'white', games: 1, tried: 0 });
   expect(next.chance!.moves).toHaveLength(next.chance!.ply - 1);
   expect(positionKey(fenOf(next.chance!))).toBe(next.chance!.position);
   // Nothing in the message names the game's move or a better one.
-  expect(Object.keys(next.chance!).sort()).toEqual(['asksReply', 'date', 'gameId', 'games', 'moves', 'opening', 'opponent', 'playerSide', 'ply', 'position', 'startFen', 'tried']);
+  expect(Object.keys(next.chance!).sort()).toEqual(['asksReply', 'gameId', 'games', 'moves', 'opening', 'opponent', 'playerSide', 'ply', 'position', 'startFen', 'tried']);
   expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
   expect(rows(app, 'SELECT * FROM reviews')).toEqual([]);
 });
@@ -52,10 +60,10 @@ it('refuses the game\'s own move, keeps the answer back, then says what the game
 
 it.each([
   // Found at once three times: fixed. After a miss, the third day is the last too.
-  [true, [[0, false, 3], [3, false, 10], [10, true, null]], 1],
-  [false, [[1, false, 3], [3, false, null]], 0],
-] as const)('brings a position back on two later days at most, found at once at first: %s', async (found, days, fixedAfter) => {
-  const { app, c } = await scanned();
+  [true, [[0, false, 3], [3, false, 10], [10, true, null]]],
+  [false, [[1, false, 3], [3, false, null]]],
+] as const)('brings a position back on two later days at most, found at once at first: %s', async (found, days) => {
+  const { app, c } = await scannedApart();
   const { chance } = await c.request('chances.next', {});
   const { position } = chance!;
   if (!found) {
@@ -70,7 +78,7 @@ it.each([
     expect(await c.request('chances.next', {})).toMatchObject({ backIn });
   }
   app.clock.advance(400 * DAY);
-  expect(await c.request('chances.next', {})).toMatchObject({ due: 0, fixed: fixedAfter, fresh: 1 });
+  expect(await c.request('chances.next', {})).toMatchObject({ due: 0, fresh: 1 });
 });
 
 it('counts one position from two games once, and offers it first', async () => {
@@ -127,9 +135,9 @@ it('counts a missed chance to win something double, and a quiet better move once
 });
 
 it('stops at the day\'s share of new positions unless the Player asks for more, and starts again the next day', async () => {
-  const { app, c, db } = await scanned();
-  const add = db.prepare('INSERT INTO second_chances SELECT game_id, ?, ?, win_loss, reach, data FROM second_chances WHERE ply = 21');
-  for (let i = 0; i < NEW_PER_DAY; i++) add.run(100 + i, `made up ${i}`);
+  const { app, c, db } = await scannedApart();
+  const add = db.prepare('INSERT INTO second_chances SELECT ?, ?, ?, win_loss, reach, data FROM second_chances WHERE ply = 21');
+  for (let i = 0; i < NEW_PER_DAY; i++) add.run(copyGame(db), 100 + i, `made up ${i}`);
   for (let i = 0; i < NEW_PER_DAY; i++) await c.request('chances.answer', { position: `made up ${i}`, uci: null });
   expect(await c.request('chances.next', {})).toMatchObject({ chance: null, newToday: NEW_PER_DAY, fresh: 2, due: 0 });
   expect((await c.request('chances.next', { more: true })).chance).not.toBeNull();
@@ -169,7 +177,7 @@ it('uses Maia-3 on this desktop to judge what is within reach', async () => {
 });
 
 it('keeps a position open after a wrong move, until it is solved or shown', async () => {
-  const { app, c } = await scanned();
+  const { app, c } = await scannedApart();
   const { position } = (await c.request('chances.next', {})).chance!;
   const wrong = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position)[0]!.data).uci;
   await c.request('chances.answer', { position, uci: wrong });
@@ -181,7 +189,7 @@ it('keeps a position open after a wrong move, until it is solved or shown', asyn
   expect(next.chance!.position).not.toBe(position);
   const best = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', next.chance!.position)[0]!.data).candidates[0].uci;
   await c.request('chances.answer', { position: next.chance!.position, uci: best });
-  expect((await c.request('chances.next', {})).today).toEqual({ tried: 2, found: 1 });
+  expect((await c.request('chances.next', {})).today).toEqual({ tried: 2, found: 1, again: { tried: 0, found: 0 } });
 });
 
 it('counts a game imported from two places once', async () => {
@@ -242,15 +250,19 @@ it('works on a desktop that ran the 0.6 test build, which had its own migrations
   expect((await c.request('chances.next', {})).fresh).toBe(2);
 });
 
-it('goes through one game from its worst moment on, with nothing new from the others', async () => {
-  const { c } = await scanned();
+it('goes through one game from its worst moment on, and keeps back what it has just shown the answer to', async () => {
+  const { app, c } = await scanned();
   const first = await c.request('chances.next', { gameId: 1 });
-  expect(first).toMatchObject({ fresh: 2, scan: { done: 1, total: 1, running: false }, chance: { ply: 23 } });
-  await c.request('chances.answer', { position: first.chance!.position, uci: null });
-  const second = await c.request('chances.next', { gameId: 1 });
-  expect(second).toMatchObject({ fresh: 1, chance: { ply: 21 }, today: { tried: 1, found: 0 } });
-  await c.request('chances.answer', { position: second.chance!.position, uci: null });
-  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ chance: null, fresh: 0, backIn: 1, today: { tried: 2, found: 0 } });
+  // The other mistake is a move earlier, with the same answer, Ng5, so it isn't promised either.
+  expect(first).toMatchObject({ fresh: 1, scan: { done: 1, total: 1, running: false }, chance: { ply: 23 } });
+  const over = await c.request('chances.answer', { position: first.chance!.position, uci: null });
+  expect(playLine(fenOf(first.chance!), over.solution!.best)[0]!.san).toBe('Ng5');
+  for (const req of [{ gameId: 1 }, {}]) expect(await c.request('chances.next', req)).toMatchObject({ chance: null, fresh: 0, backIn: 1, today: { tried: 1, found: 0 } });
+  app.clock.advance(DAY);
+  const next = await c.request('chances.next', {});
+  expect(next).toMatchObject({ due: 1, fresh: 1, chance: { ply: 23 } });
+  await c.request('chances.answer', { position: next.chance!.position, uci: null });
+  expect(await c.request('chances.next', {})).toMatchObject({ chance: null, fresh: 0 });
 });
 
 it('has nothing to try in the sample game or a friend\'s', async () => {
@@ -313,6 +325,24 @@ it('grades the newest games ahead of their Review, after everything anybody wait
   expect(ahead).toHaveLength(2);
 });
 
+it('asks for a game’s other mistakes when the Player was told the better moves of its worst ones during the game', async () => {
+  const { app, c, db } = await scanned();
+  // The worst five are one mistake over and over, told each time. The better moves of the other two show in none of its lines, nor in each other's.
+  const told = rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE ply = 21')[0]!.data;
+  const mistake = JSON.parse(told) as { candidates: object[] };
+  const other = (uci: string) => JSON.stringify({ ...mistake, candidates: [{ ...mistake.candidates[0], uci, pv: [uci] }] });
+  db.prepare('DELETE FROM second_chances').run();
+  for (let i = 1; i <= NEW_PER_DAY + 2; i++) {
+    const position = `told-${i}`;
+    db.prepare('INSERT INTO second_chances (game_id, ply, position, win_loss, reach, data) VALUES (1, ?, ?, ?, 1, ?)').run(100 + i, position, 1 - i / 10, i <= NEW_PER_DAY ? told : other(i % 2 ? 'h2h3' : 'g2g3'));
+    if (i <= NEW_PER_DAY) db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated) VALUES (?, ?, NULL, NULL, 0, 0)').run(position, app.app.context.clock.now().toISOString());
+  }
+  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ backIn: 1, today: { tried: 0 }, fresh: 2 });
+  // Shown while trying the game, each keeps its place: no more are asked than the Player was promised.
+  db.prepare('UPDATE chance_tries SET first = 1').run();
+  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ chance: null, fresh: 0 });
+});
+
 it('offers the biggest mistake while the rest of the game is still being looked through', async () => {
   const app = await instance();
   const c = await client(app);
@@ -338,7 +368,7 @@ it('offers the biggest mistake while the rest of the game is still being looked 
   const saved = rows<{ ply: number; win_loss: number }>(app, 'SELECT ply, win_loss FROM second_chances ORDER BY win_loss DESC');
   expect(saved.map((r) => r.ply).sort()).toEqual([21, 23]);
   expect(saved[0]!.ply).toBe(asked[0]);
-  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 2, scan: { done: 1, running: false } });
+  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 1, scan: { done: 1, running: false } });
 });
 
 it('saves nothing for a side the Player turned out not to have, even halfway through the game', async () => {
@@ -363,46 +393,27 @@ it('saves nothing for a side the Player turned out not to have, even halfway thr
 });
 
 it('waits a day with a mistake whose answer the Player has read in the Review', async () => {
-  const { app, c } = await scanned();
+  const { app, c } = await scannedApart();
   const position = rows<{ position: string }>(app, 'SELECT position FROM second_chances WHERE ply = 21')[0]!.position;
-  await c.request('chances.seen', { gameId: 1, ply: 21 });
+  await c.request('chances.seen', { gameId: 2, ply: 21 });
   expect(rows(app, 'SELECT * FROM chance_tries')).toEqual([]);
-  await reviewed(c, 1);
-  await c.request('chances.seen', { gameId: 1, ply: 21 });
-  await c.request('chances.seen', { gameId: 1, ply: 21 });
+  await reviewed(c, 2);
+  await c.request('chances.seen', { gameId: 2, ply: 21 });
+  await c.request('chances.seen', { gameId: 2, ply: 21 });
   // The opponent's move and a sound one of the Player's are no mistakes to try again.
-  await c.request('chances.seen', { gameId: 1, ply: 22 });
-  await c.request('chances.seen', { gameId: 1, ply: 1 });
+  await c.request('chances.seen', { gameId: 2, ply: 22 });
+  await c.request('chances.seen', { gameId: 2, ply: 1 });
   expect(rows(app, 'SELECT position, grade, first FROM chance_tries')).toEqual([{ position, grade: null, first: 0 }]);
   expect(await c.request('chances.next', {})).toMatchObject({ fresh: 1, newToday: 0, backIn: 1, today: { tried: 0 }, chance: { ply: 23 } });
-  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 1, chance: { ply: 23 } });
   // Read again on the day it is due, it waits once more; found at once on a later day, it counts.
   app.clock.advance(DAY);
   expect(await c.request('chances.next', {})).toMatchObject({ due: 1, chance: { position, tried: 0 } });
-  await c.request('chances.seen', { gameId: 1, ply: 21 });
+  await c.request('chances.seen', { gameId: 2, ply: 21 });
   expect(await c.request('chances.next', {})).toMatchObject({ due: 0 });
   app.clock.advance(DAY);
   const best = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE ply = 21')[0]!.data).candidates[0].uci;
   await c.request('chances.answer', { position, uci: best });
   expect(await c.request('chances.next', {})).toMatchObject({ backIn: 3 });
-});
-
-it('counts the mistakes answered by a check or a capture that isn\'t only taking back', async () => {
-  const { app, c, db } = await scanned();
-  const { answered } = await c.request('chances.next', {});
-  expect(answered.mistakes).toBe(2);
-  const { ply, data } = rows<{ ply: number; data: string }>(app, 'SELECT ply, data FROM second_chances WHERE ply = 21')[0]!;
-  const count = async (move: object) => {
-    db.prepare('UPDATE second_chances SET data = ? WHERE ply = ?').run(JSON.stringify({ ...JSON.parse(data), ...move }), ply);
-    db.prepare('DELETE FROM second_chances WHERE ply <> ?').run(ply);
-    return (await c.request('chances.next', {})).answered;
-  };
-  const after = '4k3/8/8/3p4/4B3/8/8/4K3 b - - 0 1';
-  // The pawn takes a bishop that had just taken something, then one that hadn't; then a check.
-  expect(await count({ san: 'Bxe4', uci: 'd3e4', fenAfter: after, replies: ['d5e4'] })).toEqual({ mistakes: 1, forcing: 0 });
-  expect(await count({ san: 'Be4', uci: 'd3e4', fenAfter: after, replies: ['d5e4'] })).toEqual({ mistakes: 1, forcing: 1 });
-  expect(await count({ san: 'Kd1', uci: 'c1d1', fenAfter: '4k2r/8/8/8/8/8/8/3K4 b - - 0 1', replies: ['h8h1'] })).toEqual({ mistakes: 1, forcing: 1 });
-  expect(await count({ san: 'Kd1', uci: 'c1d1', fenAfter: '4k2r/8/8/8/8/8/8/3K4 b - - 0 1', replies: ['h8h2'] })).toEqual({ mistakes: 1, forcing: 0 });
 });
 
 it('says what the Coach wrote about the move once the game has its Review, with no new Coach call', async () => {
@@ -421,7 +432,7 @@ it('says what the Coach wrote about the move once the game has its Review, with 
 });
 
 it('opens the position the menu showed, unless it was tried since', async () => {
-  const { app, c } = await scanned();
+  const { app, c } = await scannedApart();
   const top = (await c.request('chances.next', {})).chance!.position;
   const other = rows<{ position: string }>(app, 'SELECT position FROM second_chances').map((r) => r.position).find((p) => p !== top)!;
   expect((await c.request('chances.next', { position: other })).chance!.position).toBe(other);
@@ -433,7 +444,7 @@ it('gives a device what it needs to go on alone: the same choice, and the same a
   const { app, c } = await scanned();
   const { positions, ...rest } = await c.request('chances.keep', {});
   const next = await c.request('chances.next', {});
-  expect(rest).toEqual({ now: app.clock.now().getTime(), fixed: 0, games: 1, answered: next.answered, everTried: 0 });
+  expect(rest).toEqual({ now: app.clock.now().getTime(), games: 1, everTried: 0 });
   const waiting = positions.map((k) => ({ ...k, position: k.chance.position, game: k.chance.gameId, ply: k.chance.ply, times: k.chance.games, inReach: true }));
   expect(chooseToday(waiting, rest.now).next!.chance).toEqual(next.chance);
   expect(positions.map((k) => k.chance.ply).sort()).toEqual([21, 23]);
@@ -459,10 +470,10 @@ it('gives a device what it needs to go on alone: the same choice, and the same a
   expect(searched).toBe(8);
 });
 
-it('keeps a week of new positions and everything started on, and only counts what is fixed', async () => {
-  const { app, c, db } = await scanned();
-  const add = db.prepare('INSERT INTO second_chances SELECT game_id, ?, ?, win_loss, reach, data FROM second_chances WHERE ply = 21');
-  for (let i = 0; i < 40; i++) add.run(100 + i, `made up ${i}`);
+it('keeps a week of new positions and everything started on, and not what is done with', async () => {
+  const { app, c, db } = await scannedApart();
+  const add = db.prepare('INSERT INTO second_chances SELECT ?, ?, ?, win_loss, reach, data FROM second_chances WHERE ply = 21');
+  for (let i = 0; i < 40; i++) add.run(copyGame(db), 100 + i, `made up ${i}`);
   expect((await c.request('chances.keep', {})).positions).toHaveLength(7 * NEW_PER_DAY);
   await c.request('chances.answer', { position: 'made up 39', uci: null });
   const { chance } = await c.request('chances.next', {});
@@ -472,10 +483,9 @@ it('keeps a week of new positions and everything started on, and only counts wha
     await c.request('chances.answer', { position: chance!.position, uci: best });
   }
   const today = await c.request('chances.keep', {});
-  expect(today).toMatchObject({ fixed: 0 });
   expect(today.positions.map((k) => k.tries.length).filter(Boolean).sort()).toEqual([1, 3]);
   app.clock.advance(DAY);
-  expect(await c.request('chances.keep', {})).toMatchObject({ fixed: 1 });
+  expect((await c.request('chances.keep', {})).positions.map((k) => k.chance.position)).not.toContain(chance!.position);
 });
 
 it('takes in tries made away in the order they were made, once each, and grades them itself', async () => {
@@ -657,15 +667,15 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   expect(Object.keys(chance)).toEqual(Object.keys(other));
   const { position: _p, ply: _y, moves: _m, ...same } = other;
   expect(chance).toMatchObject(same);
-  // Before one game's Review only its mistakes are offered.
-  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 2, answered: { mistakes: 2 } });
+  // Before one game's Review only its mistakes are offered: of these two one, as they have the same answer.
+  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 1, chance: { ply: 23 } });
   const wrong = await c.request('chances.answer', { position, uci: known.held.trap.move.uci });
   expect(wrong).toMatchObject({ sound: false, repeated: false, solution: null });
   db.exec('DELETE FROM chance_tries');
   const right = await c.request('chances.answer', { position, uci: known.uci });
   expect(right).toMatchObject({ sound: true, repeated: true, solution: { fixed: true, held: { trap: { move: { uci: known.held.trap.move.uci } } } } });
   expect(right.solution!.held!.danger).toBeGreaterThanOrEqual(0.35);
-  expect(await c.request('chances.next', {})).toMatchObject({ fixed: 1, backIn: null, today: { tried: 1, found: 1 } });
+  expect(await c.request('chances.next', {})).toMatchObject({ backIn: null, today: { tried: 1, found: 1 } });
   expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: CHANCE_RULES }]);
 });
 

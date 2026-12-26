@@ -1,6 +1,6 @@
 # OpenChessCoach
 
-A chess app that teaches: Stockfish (the Engine) judges, Claude (the Coach) explains, and Maia-3 says what people would play.
+A chess app that teaches: Stockfish (the Engine) judges, an optional Coach such as Claude explains, and Maia-3 says what people would play.
 
 **The code is the documentation.** There is no page of rules or decisions. A rule is a type, a lint or a test, so read the code and tests of the part you change, and run them. The words the project uses are in `CONTEXT.md`: use them in code, issues and everything a Player reads.
 

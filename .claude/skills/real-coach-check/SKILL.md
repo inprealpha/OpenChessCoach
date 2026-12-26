@@ -30,7 +30,7 @@ It asks for one of everything the Coach does, and looks at what can be checked b
 
 - Every move and arrow is legal and came from the Engine, and every piece move in the words was in the brief.
 - A Lesson turn after another move doesn't name the Lesson's.
-- No answer is more than a quarter over its length.
+- No answer is more than a quarter over `MAX_WORDS` in the script. That is looser than what the prompt asks for.
 - No answer speaks as "an AI" or "an assistant", or of "the user".
 
 A word the glossary avoids is only a warning.

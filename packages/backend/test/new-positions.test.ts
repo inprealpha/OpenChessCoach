@@ -3,9 +3,11 @@ import { expect, it } from 'vitest';
 import file from '../../../data/new-positions.json' with { type: 'json' };
 import { INITIAL_FEN, legalMoves, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
 import { isBadGrade } from '@chess-coach/shared/grader';
-import { judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
+import { COMPARES_BELOW, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
 import { PLAY_TOPICS } from '@chess-coach/shared/play-questions';
+import { mistakesApart } from '../src/verify/seed.ts';
 import { weekCounts } from '../src/counts.ts';
+import { liveDays } from '../src/coachctl/days.ts';
 import { NewPositions, type NewPosition } from '../src/new-positions.ts';
 import { scanIdle } from '../src/second-chances.ts';
 import type { SecondChance } from '@chess-coach/shared/protocol';
@@ -42,18 +44,17 @@ it('has three moves to judge in 300 positions at least, and no way to guess whic
   }
 });
 
-it('hides a trap in half of them, whoever moves, at every level', () => {
+it('hides a trap in half of them below 1400 and in four of five from there, whoever moves', () => {
   const share = (of: NewPosition[]) => of.filter((p) => p.trap).length / of.length;
   for (const level of new Set(all.map((p) => p.level))) {
     const here = all.filter((p) => p.level === level);
-    for (const side of ['white', 'black']) expect(share(here.filter((p) => turnOf(fenOf(p)) === side)), `${level} ${side}`).toBeCloseTo(0.5, 5);
+    for (const side of ['white', 'black']) expect(share(here.filter((p) => turnOf(fenOf(p)) === side)), `${level} ${side}`).toBeCloseTo(level < COMPARES_BELOW ? 0.5 : 0.8, 5);
   }
-  // And in about half of what a Player who is asked for a move meets on any evening.
-  const near = new NewPositions(all).near(1400, 400, () => false);
+  // And in about as many of what a Player who is asked for a move meets on any evening.
+  const near = new NewPositions(all).near(1450, 400, () => false);
   for (let i = 0; i < 400; i += 8) {
     const traps = near.slice(i, i + 8).filter((p) => p.known.held).length;
-    expect(traps).toBeGreaterThanOrEqual(2);
-    expect(traps).toBeLessThanOrEqual(6);
+    expect(traps).toBeGreaterThanOrEqual(5);
   }
 });
 
@@ -107,6 +108,7 @@ async function sitting(c: Awaited<ReturnType<typeof client>>, found = true): Pro
 
 it('fills the day up to eight after the Player’s own, none of them twice', async () => {
   const { app, c } = await scanned();
+  mistakesApart(app.app.db);
   const first = await sitting(c, false);
   expect(first).toHaveLength(8);
   expect(first.slice(0, 3)).toMatchObject(['own', expect.stringContaining(' '), 'own']);
@@ -114,6 +116,50 @@ it('fills the day up to eight after the Player’s own, none of them twice', asy
   const second = await sitting(c, false);
   expect(second).toHaveLength(8);
   expect(new Set(second.filter((p) => p !== 'own')).size).toBe(second.filter((p) => p !== 'own').length);
+});
+
+it('asks again on another day what went wrong in a Lesson, three times at most', async () => {
+  const { app, c, db } = await scanned('empty');
+  // Decoy, second position: Ne8+ forks after a sacrifice, and Nxe4 lets it go.
+  const [startFen, first, wrong, right] = ['8/pp5k/3b1N2/8/4pP2/8/5P1P/7K b - - 0 42', 'h7g7', 'f6e4', 'f6e8'];
+  const fen = playLine(startFen, [first])[0]!.fenAfter;
+  const played = (uci: string) => c.request('lessons.played', { lessonId: 'decoy', startFen, moves: [first], uci });
+  const lessons = async () => {
+    const out: SecondChance[] = [];
+    for (let i = 0; i < 12; i++) {
+      const { chance } = await c.request('chances.next', {});
+      if (!chance) break;
+      if (chance.lesson) out.push(chance);
+      if (chance.three) await c.request('chances.judged', { position: chance.position, losing: said(chance, true) });
+      else expect((await c.request('chances.answer', { position: chance.position, uci: out.length === 1 && days === 1 ? wrong : right })).solution ?? {}).toMatchObject(days === 3 && chance.lesson ? { done: true, fixed: false } : {});
+      if (days === 1 && chance.lesson) await c.request('chances.answer', { position: chance.position, uci: null });
+    }
+    return out;
+  };
+  let days = 0;
+  await expect(c.request('lessons.played', { lessonId: 'decoy', startFen, moves: ['a1a1'], uci: wrong })).rejects.toMatchObject({ code: 'bad-request' });
+  // A right move leaves nothing behind.
+  await played(right);
+  expect(rows(app, 'SELECT * FROM chance_tries')).toEqual([]);
+  await played(wrong);
+  expect(await lessons()).toEqual([]);
+  app.clock.advance(DAY);
+  days = 1;
+  expect(await lessons()).toMatchObject([{ position: positionKey(fen), lesson: 'decoy', startFen, moves: [first], opponent: '', tried: 0 }]);
+  // The same Lesson again: the answer is on the screen, so the question waits another day.
+  app.clock.advance(DAY);
+  days = 2;
+  await played(right);
+  expect(await lessons()).toEqual([]);
+  app.clock.advance(DAY);
+  expect(await lessons()).toMatchObject([{ tried: 1 }]);
+  // Missed once more on the way, so it comes a third time, and no more.
+  app.clock.advance(3 * DAY);
+  days = 3;
+  expect(await lessons()).toMatchObject([{ tried: 2 }]);
+  app.clock.advance(20 * DAY);
+  expect(await lessons()).toEqual([]);
+  expect(db.prepare('SELECT count(*) AS n FROM lesson_misses').get()).toEqual({ n: 1 });
 });
 
 it('gives a Player with no games something to do on the first evening', async () => {
@@ -126,7 +172,7 @@ it('gives a Player with no games something to do on the first evening', async ()
   expect(await c.request('chances.next', {})).toMatchObject({ others: 0, today: { tried: 8, found: 8 } });
 });
 
-it('asks a Player below the line only which of three moves lose something, and again when they were wrong', async () => {
+it('asks a Player below the line only which of three moves are mistakes, and again when they were wrong', async () => {
   const { app, c } = await scanned('empty');
   const first = (await c.request('chances.next', {})).chance!;
   expect(first.three).toHaveLength(3);
@@ -152,6 +198,13 @@ it('asks a Player below the line only which of three moves lose something, and a
   expect(rows(app, `SELECT first FROM chance_tries WHERE position = '${first.position}'`)).toEqual([{ first: 1 }, { first: 1 }]);
 });
 
+it('gives somebody who misses all of them new ones every day, and coachctl days finds nothing wrong with that', async () => {
+  const { app, c } = await scanned('empty');
+  const { days, problems } = await liveDays(c, async (ms) => app.clock.advance(ms), { games: [], names: [], start: 0, perDay: 0, days: 4, positions: 8, found: 0 });
+  expect(problems).toEqual([]);
+  expect(days.map((d) => d.sitting)).toEqual(['tttttttt', 'btbtbtbt', 'btbtbtbt', 'btbtbtbt']);
+});
+
 it('asks a stronger Player for a move, as with their own positions', async () => {
   const { app, c } = await scanned('empty');
   app.app.db.prepare("UPDATE profile SET level = 'club'").run();
@@ -164,7 +217,7 @@ it('gives nothing away, refuses the trap, and explains it as the usual mistake',
   const { app, c } = await scanned('empty');
   app.app.db.prepare("UPDATE profile SET level = 'club'").run();
   const { chance } = await c.request('chances.next', {});
-  expect(Object.keys(chance!).sort()).toEqual(['asksReply', 'date', 'gameId', 'games', 'level', 'moves', 'opening', 'opponent', 'playerSide', 'ply', 'position', 'startFen', 'tried']);
+  expect(Object.keys(chance!).sort()).toEqual(['asksReply', 'gameId', 'games', 'level', 'moves', 'opening', 'opponent', 'playerSide', 'ply', 'position', 'startFen', 'tried']);
   const list = new NewPositions(all);
   const trapped = list.near(1200, 40, () => false).find((p) => p.known.held)!;
   const { move } = trapped.known.held!.trap;

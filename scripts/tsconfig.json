@@ -7,11 +7,13 @@
     "lib": [
       "ES2023",
       "ES2024.String",
+      "ES2024.Object",
       "DOM"
     ]
   },
   "include": [
     ".",
+    "../data-prep",
     "../playwright.config.ts",
     "../playwright.browsers.config.ts",
     "../vitest.config.ts",

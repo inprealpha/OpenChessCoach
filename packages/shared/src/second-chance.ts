@@ -38,8 +38,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 10: below COMPARES_BELOW those ask which of three moves lose something.
  * 11: other people's that came back take turns with new ones too.
  * 12: a position whose answer another one of its game has just shown waits until the next day.
+ * 13: from COMPARES_BELOW up four of five of other people's positions have a trap, not half.
  */
-export const CHANCE_RULES = 12;
+export const CHANCE_RULES = 13;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,

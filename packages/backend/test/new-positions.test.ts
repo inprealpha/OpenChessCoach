@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import file from '../../../data/new-positions.json' with { type: 'json' };
 import { INITIAL_FEN, legalMoves, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
 import { isBadGrade } from '@chess-coach/shared/grader';
-import { judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
+import { COMPARES_BELOW, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
 import { PLAY_TOPICS } from '@chess-coach/shared/play-questions';
 import { mistakesApart } from '../src/verify/seed.ts';
 import { weekCounts } from '../src/counts.ts';
@@ -44,18 +44,17 @@ it('has three moves to judge in 300 positions at least, and no way to guess whic
   }
 });
 
-it('hides a trap in half of them, whoever moves, at every level', () => {
+it('hides a trap in half of them below 1400 and in four of five from there, whoever moves', () => {
   const share = (of: NewPosition[]) => of.filter((p) => p.trap).length / of.length;
   for (const level of new Set(all.map((p) => p.level))) {
     const here = all.filter((p) => p.level === level);
-    for (const side of ['white', 'black']) expect(share(here.filter((p) => turnOf(fenOf(p)) === side)), `${level} ${side}`).toBeCloseTo(0.5, 5);
+    for (const side of ['white', 'black']) expect(share(here.filter((p) => turnOf(fenOf(p)) === side)), `${level} ${side}`).toBeCloseTo(level < COMPARES_BELOW ? 0.5 : 0.8, 5);
   }
-  // And in about half of what a Player who is asked for a move meets on any evening.
-  const near = new NewPositions(all).near(1400, 400, () => false);
+  // And in about as many of what a Player who is asked for a move meets on any evening.
+  const near = new NewPositions(all).near(1450, 400, () => false);
   for (let i = 0; i < 400; i += 8) {
     const traps = near.slice(i, i + 8).filter((p) => p.known.held).length;
-    expect(traps).toBeGreaterThanOrEqual(2);
-    expect(traps).toBeLessThanOrEqual(6);
+    expect(traps).toBeGreaterThanOrEqual(5);
   }
 });
 

@@ -28,7 +28,7 @@ The first line downloads several hundred MB. The app opens in your browser. Pres
 
 ## Your first evening
 
-Pick your level, or link your Lichess or Chess.com account, and your games of the last 30 days arrive. **Import your games** brings in older ones, or a PGN. No game yet? Choose **Try a sample Review** on the main menu, or play one.
+Type your Lichess or Chess.com username, and your games of the last 30 days arrive. **Import your games** brings in older ones, or a PGN. No games, or only looking? Press **Choose my level instead**, then **Skip to the main menu**. There you can **Try a sample Review** or play a game.
 
 ## Add a Coach
 

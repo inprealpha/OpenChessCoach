@@ -420,7 +420,7 @@ test('Back returns to the place the Player left a screen at, even when they left
 
 test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, and offers a Coach quality where it knows the models', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/settings`);
-  const backendCard = paired.getByRole('group', { name: 'Coach backend' });
+  const backendCard = paired.getByRole('group', { name: 'Choose a Coach' });
   const qualityCard = paired.getByRole('group', { name: 'Coach quality' });
   await expect(backendCard).toBeVisible();
   await expect(backendCard.getByRole('radio', { name: /^Claude/ })).toBeChecked();
@@ -432,7 +432,7 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, an
   await expect(qualityCard.getByRole('radio')).toHaveCount(4);
   await expect(qualityCard.getByRole('radio', { name: /^Your own default/ })).toBeChecked();
   await expect(qualityCard).toContainText('We haven’t tested them as your Coach.');
-  await qualityCard.getByRole('radio', { name: /^Best \(recommended\).*gpt-6\.3-astra.*twice as much/ }).check();
+  await qualityCard.getByRole('radio', { name: /^Best \(recommended\).*gpt-6\.3-astra for everything\.$/ }).check();
   await expect(qualityCard.getByRole('status')).toHaveText('Saved.');
   expect(await app.rows<{ key: string; value: string }>('settings')).toContainEqual({ key: 'otherQuality', value: '"best"' });
 
@@ -444,8 +444,8 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, an
     await expect(qualityCard).toHaveCount(0);
     const option = backendCard.locator('label').filter({ hasText: model });
     await expect(option.getByRole('radio')).toBeChecked();
-    if (asks) await expect(option).not.toContainText('checked with the Engine');
-    else await expect(option).toContainText('Only the moves your question names are checked with the Engine.');
+    if (asks) await expect(option).not.toContainText('ask it for more');
+    else await expect(option).toContainText('The Engine checks the position first. This Coach can’t ask it for more.');
   }
 
   // Persisted in the desktop database and survives a reload.
@@ -453,7 +453,7 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, an
   const providerRow = rows.find((r) => r.key === 'coachProvider');
   expect(JSON.parse(providerRow?.value ?? 'null')).toBe('pi');
   await paired.reload();
-  await expect(paired.getByRole('group', { name: 'Coach backend' }).getByRole('radio', { name: /^Pi/ })).toBeChecked();
+  await expect(paired.getByRole('group', { name: 'Choose a Coach' }).getByRole('radio', { name: /^Pi/ })).toBeChecked();
 
   await backendCard.getByRole('radio', { name: /^Coach off/ }).check();
   await expect(qualityCard).toHaveCount(0);

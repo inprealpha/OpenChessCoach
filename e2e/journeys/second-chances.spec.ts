@@ -457,7 +457,7 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
       // None of it needs a Coach.
       if (width === 320) {
         await page.goto(`${app.url}/#/settings`);
-        await page.getByRole('group', { name: 'Coach backend' }).getByRole('radio', { name: /^Coach off/ }).check();
+        await page.getByRole('group', { name: 'Choose a Coach' }).getByRole('radio', { name: /^Coach off/ }).check();
         await expect.poll(async () => (await app.rows<{ key: string; value: string }>('settings')).find((r) => r.key === 'coachProvider')?.value).toBe('"off"');
       }
       // 2... Qg5 leaves the queen to 3. Qxg5; the game went 3. Nf3 Qxh5.

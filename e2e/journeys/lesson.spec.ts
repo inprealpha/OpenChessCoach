@@ -3,7 +3,7 @@
 // during a game. One Coach call per decision, every main-line move graded Best or Good, progress
 // survives a reload, and the catalogue shows progress from the database. The catalogue's four tracks
 // and the Player's next Lesson, which finishing a Lesson moves on; the intro's goal, the
-// Lessons it builds on and How moves are written; the Lesson's learning goal and the current part's
+// Lessons it builds on and How to read moves and signs; the Lesson's learning goal and the current part's
 // key idea sent with every Coach call. Every other Lesson's data is checked without a browser:
 // content.test.ts (legal, credited, goals and key ideas) and lesson-engine-*.test.ts (every move Best
 // or Good). Goals and key ideas are read from the data, never written here.
@@ -670,21 +670,21 @@ test('on a phone, the catalogue and a Lesson intro fit the screen, with the next
   await expect(paired.getByRole('region', { name: 'About this Lesson' })).toBeVisible();
   expect(await paired.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect(paired.getByRole('button', { name: 'Start the Lesson' })).toBeVisible();
-  // How moves are written, opened, still fits.
-  await paired.getByText('How moves are written', { exact: true }).click();
+  // How to read moves and signs, opened, still fits.
+  await paired.getByText('How to read moves and signs', { exact: true }).click();
   await expect(paired.getByText('takes: Nxe5 is a knight taking on e5')).toBeVisible();
   expect(await paired.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test('How moves are written explains the notation, closed until the Player opens it, in the intro and while playing', async ({ paired, app }) => {
+test('How to read moves and signs explains the notation, closed until the Player opens it, in the intro and while playing', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/lesson/italian-game`);
   const about = paired.getByRole('region', { name: 'About this Lesson' });
-  const help = paired.getByText('How moves are written', { exact: true });
+  const help = paired.getByText('How to read moves and signs', { exact: true });
   const takes = paired.getByText('takes: Nxe5 is a knight taking on e5');
-  await expect(about.getByText('How moves are written', { exact: true })).toBeVisible();
+  await expect(about.getByText('How to read moves and signs', { exact: true })).toBeVisible();
   await expect(takes).toBeHidden();
   await help.click();
-  for (const text of ['The letters a to h are the files', 'king, queen, rook, bishop, knight', 'checkmate', 'castles kingside', 'castles queenside', 'becomes a queen', 'White’s 12th move', 'Black’s 12th move']) {
+  for (const text of ['The letters a to h are the files', 'king, queen, rook, bishop, knight', 'checkmate', 'castles kingside', 'castles queenside', 'becomes a queen', 'White’s 12th move', 'Black’s 12th move', 'Blunder: far worse', 'winning chances']) {
     await expect(about).toContainText(text);
   }
   await expect(takes).toBeVisible();

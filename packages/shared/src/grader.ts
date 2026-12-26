@@ -80,6 +80,8 @@ export function gradeMove(input: GradeInput): GradeResult {
   const stillMates = input.played.mate !== undefined && input.played.mate > 0;
   // Mated whatever they play: a quicker mate gives no material away.
   const matedAnyway = input.best.mate !== undefined && input.best.mate < 0;
+  // But the move after which the other side mates at once isn't "Good" where another one holds on.
+  if (matedAnyway && input.played.mate === -1 && input.best.mate !== -1) return { grade: 'Inaccuracy', winLoss };
   if (!stillMates && !matedAnyway && scoreToCp(input.best) - scoreToCp(input.played) >= MATERIAL_FLOOR_CP) return { grade: 'Mistake', winLoss };
   if (winLoss >= GRADE_THRESHOLDS.Inaccuracy) return { grade: 'Inaccuracy', winLoss };
   return { grade: 'Good', winLoss };

@@ -85,7 +85,7 @@
     {
      "fen": "r1bqnrk1/ppp1n1bp/3p2p1/3Ppp2/2P1P3/2NN1P2/PP2B1PP/R1BQ1RK1 b - - 0 11",
      "moves": {
-      "fxe4": "There is a slow kingside attack to build here. This opens the f-file, so White's rook can challenge yours."
+      "fxe4": "There is a slow kingside attack to build here. If White's f-pawn takes back, the f-file opens for White's rook."
      }
     },
     {

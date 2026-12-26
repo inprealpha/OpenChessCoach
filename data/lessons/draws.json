@@ -12,7 +12,7 @@
  "puzzleTags": [],
  "puzzleThemes": [],
  "intro": {
-  "text": "Not every game ends in mate. Stalemate is a draw: the player to move is not in check but has no legal move. A game is also drawn when the same position comes up three times with the same player to move, and when neither side has enough pieces left to give mate, such as king against king, or king and knight against king. When you are winning, these rules are traps to avoid; when you are losing, they can save the game."
+  "text": "Not every game ends in mate. Stalemate is a draw: the player to move is not in check but has no legal move. A game is also drawn when neither side has enough pieces left to give mate, such as king against king, or king and knight against king. When the same position comes up three times with the same player to move, you can claim a draw; this app then ends the game by itself. When you are winning, these rules are traps to avoid; when you are losing, they can save the game."
  },
  "parts": [
   {
@@ -330,7 +330,7 @@
       "club": []
      },
      "notes": {
-      "text": "43.Ng6+: the same position, with Black to move, has now come up three times, so the game is a draw by repetition. The game on Lichess was drawn this way: a knight held a queen."
+      "text": "43.Ng6+: the same position, with Black to move, has now come up three times, so you can claim a draw. The game on Lichess was drawn this way: a knight held a queen."
      },
      "wrong": {
       "f7g6": "There is a draw by repetition here, but this gives Black time to check you and win the g3 pawn.",

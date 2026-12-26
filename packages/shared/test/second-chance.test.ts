@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { KnownMistake } from '../src/chance-answer.ts';
 import { chooseToday, freshFor, mistakeRate, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
@@ -122,6 +123,35 @@ describe('the new positions of a day', () => {
     expect(names(kept)).toEqual(['1/33', '2/40', '3/12', '4/12', '5/12', '1/21', '6/12', '7/12', '1/31']);
     expect(names(kept.slice(0, 5))).toEqual(names(chooseToday(many, now).fresh.slice(0, 5)));
     expect(names(kept.slice(5))).toEqual(names(chooseToday(many.filter((e) => !kept.slice(0, 5).includes(e)), now + day).fresh.slice(0, 5)));
+  });
+});
+
+describe('two positions of one game', () => {
+  const now = Date.UTC(2026, 11, 23, 12);
+  const before = '4k3/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1';
+  /** Black passes with its king, so every move here can be played. */
+  const at = (ply: number, best: string, game: string[], more: Partial<{ game: number; tries: Try[] }> = {}) => ({
+    position: String(ply), game: 1, ply, tries: [] as Try[], times: 1, worth: 1 / ply, inReach: true, ...more,
+    mistake: () => ({ uci: game[0], replies: game.slice(1), fenBefore: before, side: 'white', candidates: [{ uci: best, san: '', score: { cp: 0 }, pv: [best] }] }) as unknown as KnownMistake,
+  });
+  const next = (all: ReturnType<typeof at>[], days = 0, inOrder = false) => chooseToday(all, now + days * 86_400_000, { inOrder }).next?.position;
+  const tried: Try[] = [{ at: now - 1000, first: true, sound: true }];
+
+  it('are not asked on one day when the first shows the answer to the second', () => {
+    const line = ['a2a3', 'e8d8', 'g1f3'];
+    expect(next([at(21, 'e2e4', line, { tries: tried }), at(23, 'g1f3', ['h2h3'])])).toBeUndefined();
+    expect(next([at(21, 'e2e4', line, { tries: tried }), at(23, 'g1f3', ['h2h3'])], 1)).toBe('23');
+    // The best move is shown too, and it can be the same one. The opponent's moves are nobody's answer.
+    expect(next([at(21, 'g1f3', ['a2a3'], { tries: tried }), at(23, 'g1f3', ['h2h3'])])).toBeUndefined();
+    expect(next([at(21, 'e2e4', ['a2a3', 'e8d8'], { tries: tried }), at(23, 'g1f3', ['h2h3'])])).toBe('23');
+    // Another game's line is about other pieces.
+    expect(next([at(21, 'e2e4', line, { tries: tried, game: 2 }), at(23, 'g1f3', ['h2h3'])])).toBe('23');
+  });
+
+  it('are asked in an order that keeps both, before a Review', () => {
+    const [tells, told] = [at(21, 'e2e4', ['a2a3', 'e8d8', 'g1f3']), at(23, 'g1f3', ['h2h3'])];
+    expect(next([tells, told], 0, true)).toBe('23');
+    expect(next([tells, { ...told, tries: tried }], 0, true)).toBe('21');
   });
 });
 

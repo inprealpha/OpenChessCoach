@@ -1,6 +1,7 @@
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 import type { Page } from '@playwright/test';
 import { legalMoves } from '../../packages/shared/src/chess.ts';
+import { mistakesApart } from '../../packages/backend/src/verify/seed.ts';
 import { expect, fenOf, play, type AppFixture } from './app.ts';
 
 export interface ChanceRow { ply: number; position: string; data: string }
@@ -9,6 +10,12 @@ export interface ChanceRow { ply: number; position: string; data: string }
 export async function answerTo(app: AppFixture, fen: string): Promise<GradedMove> {
   const row = (await app.rows<ChanceRow>('second_chances')).find((r) => fen.startsWith(r.position));
   return JSON.parse(row!.data) as GradedMove;
+}
+
+/** For a day with two positions: once the seeded game is looked through, puts its mistakes in games of their own. */
+export async function twoToTry(app: AppFixture): Promise<void> {
+  await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 40_000 }).toBe(1);
+  mistakesApart(app.app.db);
 }
 
 /** Plays a move in a second chance, then an answer for the opponent, which every try asks for. */

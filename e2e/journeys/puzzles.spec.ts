@@ -415,6 +415,25 @@ test('a Puzzle of several moves offers a Hint again for each move to find', asyn
   await expect(paired.getByRole('button', { name: 'Show the solution' })).toHaveCount(0);
 });
 
+test('a Puzzle solved with a Hint isn’t counted as solved alone, and can be tried again', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/puzzles/italian-game`);
+  const puzzle = await current(paired);
+  await paired.getByRole('button', { name: 'Hint', exact: true }).click();
+  // The Hint still counts after a reload.
+  await paired.reload();
+  expect((await current(paired)).id).toBe(puzzle.id);
+  await solveStepwise(paired, puzzle.moves);
+  await expect(paired.getByText('Solved with a Hint.')).toBeVisible();
+  await expect.poll(() => app.rows('puzzle_attempts')).toMatchObject([{ puzzle_id: puzzle.id, solved: 0, mistakes: 0 }]);
+  await expect(picker(paired).choice.locator('xpath=ancestor::*[contains(@class, "picker")]')).toContainText('(1 missed)');
+  // The next one, found without help, counts as before.
+  await paired.getByRole('button', { name: 'Next Puzzle' }).click();
+  await solveStepwise(paired, (await current(paired, puzzle.id)).moves);
+  await expect(paired.getByText('Solved without a wrong move.')).toBeVisible();
+  await paired.goto(`${app.url}/#/profile`);
+  await expect(paired.getByText('Puzzles: 1 solved first time out of 2.')).toBeVisible();
+});
+
 test('on a phone the progress line shares the choice’s row, so the board starts right under it', { tag: '@browsers' }, async ({ paired, app }) => {
   const board = paired.getByRole('group', { name: BOARD });
   const { choice } = picker(paired);

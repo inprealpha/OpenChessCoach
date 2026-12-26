@@ -460,11 +460,11 @@
 {/snippet}
 
 <!-- One row per line of play, under the board: where the Player's move goes, then what it
-     leads to, then their game's move over the best one. -->
+     leads to, then their game's move and what answers it over the best one. -->
 {#snippet rows()}
   {#if !three}<div class="rows">
     {#if status === 'over' && solution}
-      {#if !solution.held && !others}{@render row('Game', gameLine, [solution.game.move.uci, ...solution.game.replies], 'The game’s move')}{/if}
+      {#if !solution.held && !others}<!-- Not "Game": only its first move was played there. -->{@render row(solution.game.move.grade, gameLine, [solution.game.move.uci, ...solution.game.replies], 'The game’s move and the best answer')}{/if}
       {#if own && answer?.move}{@render row('Yours', ownLine, [answer.move.uci, ...answer.replies], 'Your line')}{/if}
       {#if solution.held}{@render row('Trap', trapLine, [solution.held.trap.move.uci, ...solution.held.trap.replies], 'The usual mistake')}{/if}
       {@render row('Best', bestLine, solution.best, 'The best line', true)}

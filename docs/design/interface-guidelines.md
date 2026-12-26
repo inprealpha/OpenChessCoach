@@ -30,8 +30,9 @@ On a phone, design for Safari with its bars showing (390 by 664), not for the ba
 keeps its size while the panel scrolls, a Hint arrives or the Player types. A choice the Player must make
 now stands in the first screen with its reason.
 
-**Rows of moves** (`MoveRow.svelte`) say what was played: **Game**, **Yours** and **Best**, one line each.
-While a move is still to find, the Game row ends in a gap ("11. ?").
+**Rows of moves** (`MoveRow.svelte`) are one line each: **Game** (only moves really played), **Yours**,
+**Mistake** or **Blunder** (the move of the game and the Engine’s answer to it) and **Best**. While a move
+is still to find, the Game row ends in a gap ("11. ?").
 
 ## Exploring a position
 

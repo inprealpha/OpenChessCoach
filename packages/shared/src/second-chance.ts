@@ -2,9 +2,10 @@
 // offered again on later days until they find a sound move on their own. Everything
 // here is worked out from the Engine's grades and a log of tries: no Coach call, no diagnosis.
 import type { GradedMove } from './analysis.ts';
-import type { Side } from './chess.ts';
+import type { KnownMistake } from './chance-answer.ts';
+import { playLine, playUci, type PlayedMove, type Side } from './chess.ts';
 import { GRADE_THRESHOLDS, isBadGrade } from './grader.ts';
-import { isDecided } from './key-moments.ts';
+import { betterOptions, isDecided } from './key-moments.ts';
 import type { AnsweredMove } from './protocol.ts';
 
 /** A day of practice starts at 4 in the morning, so a late evening is still the same day. */
@@ -35,8 +36,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 8: a better move the Player was told, or left to find, during the game waits until the next day.
  * 9: so do other people's positions, and nothing is asked on a fourth day.
  * 10: below COMPARES_BELOW those ask which of three moves lose something.
+ * 11: a position whose answer another one of its game has just shown waits until the next day.
  */
-export const CHANCE_RULES = 10;
+export const CHANCE_RULES = 11;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -181,6 +183,25 @@ export function worth(winLoss: number, reach: number | null, plain = false): num
   return winLoss * (reach ?? 0.5) * (plain ? 2 : 1);
 }
 
+/** Whether a move is one that works in the mistake's position, or has the name of one a few moves later. */
+export function worksIn(mistake: KnownMistake): (move: PlayedMove) => boolean {
+  const works = [mistake.candidates[0]?.uci, ...betterOptions(mistake).map((o) => o.uci), ...(mistake.held ? [mistake.uci] : [])];
+  const name = (san: string | undefined) => san?.replace(/[+#]/, '');
+  const names = works.map((uci) => uci && name(playUci(mistake.fenBefore, uci)?.san));
+  return ({ uci, san }) => works.includes(uci) || names.includes(name(san));
+}
+
+/**
+ * Whether what the screen shows once `shown` is over plays a move that works in `other`, from the same game: the
+ * line after the game's move, after the usual mistake, or the best one. A chance missed is often still there a move later.
+ */
+export function givesAway(shown: KnownMistake, other: KnownMistake): boolean {
+  const works = worksIn(other);
+  const trap = shown.held?.trap;
+  const lines = [[shown.uci, ...shown.replies], trap ? [trap.move.uci, ...trap.replies] : [], shown.candidates[0]?.pv ?? []];
+  return lines.some((line) => playLine(shown.fenBefore, line).some((move, i) => i % 2 === 0 && works(move)));
+}
+
 /** A position as the day's choice sees it. */
 export interface Waiting {
   position: string;
@@ -193,6 +214,8 @@ export interface Waiting {
   times: number;
   /** See `worth`. */
   worth: number;
+  /** What went wrong there, to tell whether one position gives another's answer away; other people's are each from a game of their own. */
+  mistake?: (() => KnownMistake) | undefined;
   /** Not too hard for nearly every player of the Player's strength (MIN_REACH). */
   inReach: boolean;
   /** The Player played a sound move here, where many at their rating don't. */
@@ -253,7 +276,8 @@ export interface Today<T> {
  * ten minutes met nothing new from the second week on.
  * `asked` comes first while it is still to be tried.
  * With `own` it is never one of other people's, but those done today count.
- * With `inOrder`, new ones keep the order they are in and have no daily share.
+ * With `inOrder`, new ones keep the order they are in and have no daily share, but one that gives another away comes after it.
+ * What another position of its game has shown today waits until tomorrow: finding it would prove nothing.
  */
 export function chooseToday<T extends Waiting>(all: readonly T[], now: number, { more = false, asked, inOrder = false, own = false }: { more?: boolean; asked?: string | undefined; inOrder?: boolean; own?: boolean } = {}): Today<T> {
   const known = all.filter((e) => e.level === undefined);
@@ -262,10 +286,13 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const plans = new Map([...known, ...others.filter((e) => e.three)].map((e) => [e, schedule(e.tries, e.held || !!e.three)]));
   const dueAt = (e: T) => plans.get(e)?.due ?? null;
   const last = (e: T) => e.tries.at(-1)?.at ?? 0;
-  // Back in the order they were tried, which keeps two of one game in the game's order.
-  const due = known.filter((e) => dueAt(e) !== null && dueAt(e)! <= now).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
-  // Going wrong twice in one position is rare and certain, so it comes first.
   const start = practiceDay(now);
+  const tells = (a: T, b: T) => a !== b && a.game === b.game && !!a.mistake && !!b.mistake && givesAway(a.mistake(), b.mistake());
+  const shownToday = known.filter((e) => e.tries.some((t) => t.at >= start));
+  const isTold = (e: T) => shownToday.some((s) => tells(s, e));
+  // Back in the order they were tried, which keeps two of one game in the game's order.
+  const due = known.filter((e) => dueAt(e) !== null && dueAt(e)! <= now && !isTold(e)).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
+  // Going wrong twice in one position is rare and certain, so it comes first.
   const triedToday = (e: Waiting) => !!e.tries[0]?.first && e.tries[0].at >= start;
   const newToday = known.filter(triedToday).length;
   const othersToday = others.filter((e) => e.tries.some((t) => t.first && t.at >= start)).length;
@@ -274,12 +301,13 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const today = all.flatMap((e) => e.tries.filter((t) => t.first && t.at >= start));
   const untried = known.filter((e) => !e.tries.length && e.inReach);
   // Planned with the new ones tried today still in it, so the order stays the same as the day goes on.
-  const fresh = inOrder ? untried : mix([...known].filter((e) => untried.includes(e) || triedToday(e))
-    .sort((a, b) => b.times - a.times || b.worth - a.worth), now).filter((e) => !e.tries.length);
+  const planned = inOrder ? untried : mix([...known].filter((e) => untried.includes(e) || triedToday(e))
+    .sort((a, b) => b.times - a.times || b.worth - a.worth), now);
+  const fresh = planned.filter((e) => !e.tries.length && !isTold(e));
   // Left after a wrong move: still the Player's to put right, today.
   const open = (own ? known : all).find((e) => isOpen(e.tries, now));
   const back = inOrder ? undefined : due[0];
-  const unseen = inOrder || more || newToday < NEW_PER_DAY ? fresh[0] : undefined;
+  const unseen = inOrder ? fresh.find((e) => !fresh.some((o) => tells(e, o))) ?? fresh[0] : more || newToday < NEW_PER_DAY ? fresh[0] : undefined;
   const other = !own && (more || today.length < ENOUGH) ? othersDue[0] ?? othersNew[0] : undefined;
   // Whoever had the fewest turns today; the Player's own come before other people's.
   const [turn] = [

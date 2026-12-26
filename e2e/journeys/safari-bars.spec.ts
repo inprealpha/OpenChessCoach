@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { board, coachIdle, coachPanel, expect, fenOf, square, test } from '../fixtures/app.ts';
 import { legalMoves } from '../../packages/shared/src/chess.ts';
-import { answerTo } from '../fixtures/second-chances.ts';
+import { answerTo, twoToTry } from '../fixtures/second-chances.ts';
 
 const BARS_SHOWING = 664;
 const FULL_HEIGHT = 844;
@@ -105,7 +105,8 @@ for (const height of [BARS_SHOWING, FULL_HEIGHT]) {
     });
 
     test('Second chances', async ({ paired: page, app }) => {
-      await page.goto(`${app.url}/#/second-chances?game=1`);
+      await twoToTry(app);
+      await page.goto(`${app.url}/#/second-chances`);
       await expect(board(page)).toHaveAccessibleName('Second chance board', { timeout: 60_000 });
       const mistake = await answerTo(app, await fenOf(page));
       await throughTheBars(page, height);

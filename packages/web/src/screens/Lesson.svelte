@@ -364,7 +364,10 @@
       grading = false;
     }
     result = g;
-    if (!(step in firstGrades)) firstGrades[step] = g.grade;
+    if (!(step in firstGrades)) {
+      firstGrades[step] = g.grade;
+      if (!answers && api.state === 'online') void api.request('lessons.played', { lessonId, startFen: current!.part.fen, moves: current!.part.mainLine.slice(0, node.ply), uci: g.uci }).catch(() => undefined);
+    }
     phase = 'feedback';
     // Any checkmate is as good as the Lesson's move. The notes explain the Lesson's own move only.
     const isLessonMove = accepts(g);

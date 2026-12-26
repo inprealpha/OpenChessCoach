@@ -5,6 +5,7 @@ import { INITIAL_FEN, legalMoves, playLine, positionKey, turnOf } from '@chess-c
 import { isBadGrade } from '@chess-coach/shared/grader';
 import { judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
 import { PLAY_TOPICS } from '@chess-coach/shared/play-questions';
+import { mistakesApart } from '../src/verify/seed.ts';
 import { weekCounts } from '../src/counts.ts';
 import { liveDays } from '../src/coachctl/days.ts';
 import { NewPositions, type NewPosition } from '../src/new-positions.ts';
@@ -108,6 +109,7 @@ async function sitting(c: Awaited<ReturnType<typeof client>>, found = true): Pro
 
 it('fills the day up to eight after the Player’s own, none of them twice', async () => {
   const { app, c } = await scanned();
+  mistakesApart(app.app.db);
   const first = await sitting(c, false);
   expect(first).toHaveLength(8);
   expect(first.slice(0, 3)).toMatchObject(['own', expect.stringContaining(' '), 'own']);

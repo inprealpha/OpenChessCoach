@@ -6,7 +6,7 @@ import type { Analysis } from './engine.ts';
 import { isBadGrade, isSoundGrade, negateScore } from './grader.ts';
 import { betterOptions } from './key-moments.ts';
 import type { SecondChanceAnswer } from './protocol.ts';
-import { isFirst, schedule, type Try } from './second-chance.ts';
+import { isFirst, schedule, worksIn, type Try } from './second-chance.ts';
 import { chanceIn, movePoints, pawnIn, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
 
 /** The Player's own mistake as the desktop's Engine graded it, with its line after the move. */
@@ -84,10 +84,8 @@ const bare = (m: GradedMove): GradedMove => {
  * chance they missed is often still there a move later, now and then for a piece that comes from elsewhere.
  */
 function beforeAnswer(mistake: KnownMistake, { move, replies }: TriedMove): number | undefined {
-  const works = [mistake.candidates[0]?.uci, ...betterOptions(mistake).map((o) => o.uci), ...(mistake.held ? [mistake.uci] : [])];
-  const name = (san: string | undefined) => san?.replace(/[+#]/, '');
-  const names = works.map((uci) => uci && name(playUci(mistake.fenBefore, uci)?.san));
-  const at = playLine(move.fenAfter, replies).findIndex((p, i) => i % 2 === 1 && (works.includes(p.uci) || names.includes(name(p.san))));
+  const works = worksIn(mistake);
+  const at = playLine(move.fenAfter, replies).findIndex((p, i) => i % 2 === 1 && works(p));
   return at < 0 ? undefined : at;
 }
 

@@ -619,9 +619,9 @@ export interface RequestMap {
   'lessons.progress': { req: Record<string, never>; res: { lessons: LessonProgress[] } };
   'lessons.update': { req: { lessonId: string; step: number; completed: boolean }; res: LessonProgress };
 
-  /** `at` and `now`, on the device's own clock, are when the Puzzle was finished and when this is sent: the first attempt made counts, whichever arrives first. */
+  /** `at` and `now`, on the device's own clock, are when the Puzzle was finished and when this is sent: the first attempt made counts, whichever arrives first. `solved` means alone: no wrong move, no Hint, not shown. */
   'puzzles.record': { req: { puzzleId: string; opening: string; solved: boolean; mistakes: number; at?: number; now?: number }; res: PuzzleStats };
-  /** The Puzzles finished on any device, and those of them that took a wrong move or the solution the last time. */
+  /** The Puzzles finished on any device, and those of them that took a wrong move, a Hint or the solution the last time. */
   'puzzles.progress': { req: Record<string, never>; res: { done: string[]; missed: string[] } };
 
   /** The desktop Engine's facts for the request, then coach.delta messages, then the guarded reply. */

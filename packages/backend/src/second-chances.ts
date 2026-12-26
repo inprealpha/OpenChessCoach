@@ -125,6 +125,7 @@ function entries(db: Db, games: ReadonlySet<number>): Entry[] {
     ply: rows[0]!.ply,
     rows,
     held,
+    mistake: () => mistakeIn(rows[0]!),
     tries: tries.get(position) ?? [],
     times: held ? 0 : new Set(rows.map((r) => r.same)).size,
     worth: Math.max(...rows.map((r) => worth(r.win_loss, r.reach, !held && plainIn(r)))),

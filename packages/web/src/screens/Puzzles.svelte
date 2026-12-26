@@ -27,7 +27,7 @@
   import { arrivedByChoosing, markChosen } from '../lib/puzzle-choice.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { store } from '../lib/storage.ts';
-  import { mistakesIn, offerAgain, savePuzzleProgress, syncPuzzleProgress, wrongMove } from '../lib/puzzle-progress.ts';
+  import { keepSoFar, offerAgain, savePuzzleProgress, soFar, syncPuzzleProgress } from '../lib/puzzle-progress.ts';
   import { askAbout } from '../lib/ask.ts';
   import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
   import { whatFollows } from '../lib/other-move.ts';
@@ -40,6 +40,8 @@
   let puzzle = $state<PuzzleData | null>(null);
   let index = $state(1);
   let mistakes = $state(0);
+  /** A Hint was given in this Puzzle: it isn't solved without help, and can be tried again. */
+  let helped = false;
   let status = $state<'loading' | 'solving' | 'solved' | 'shown' | 'empty'>('loading');
   let feedback = $state('');
   /** Why the last wrong move fails, once the Engine has looked: it stays while the Player tries again. */
@@ -47,7 +49,7 @@
   /** Counts up whenever the Player goes on, so a reason that comes late is dropped. */
   let looks = 0;
   let busy = $state(false);
-  /** Puzzles this device finished without solving them first time, so they can be tried again. */
+  /** Puzzles this device finished without solving them first time on their own, so they can be tried again. */
   let missed = $state<string[]>([]);
   /** Puzzles this device finished, solved or not. */
   let done = $state<string[]>([]);
@@ -167,7 +169,7 @@
       return;
     }
     puzzle = p;
-    mistakes = await mistakesIn(p.id);
+    ({ mistakes, helped } = await soFar(p.id));
     line.reset(p.fen);
     status = 'solving';
     busy = true;
@@ -193,7 +195,7 @@
     forgetReason();
     if (!correct) {
       mistakes++;
-      void wrongMove(puzzle.id, mistakes);
+      void keepSoFar(puzzle.id, { mistakes, helped });
       void explain(played);
       feedback = `${played.san} is not the move. Try again.`;
       busy = true;
@@ -237,8 +239,8 @@
   async function finish(found: boolean): Promise<void> {
     if (!puzzle) return;
     status = found ? 'solved' : 'shown';
-    feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : 'Solved without a wrong move.') : 'Here is the solution.';
-    const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0, mistakes };
+    feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : helped ? 'Solved with a Hint.' : 'Solved without a wrong move.') : 'Here is the solution.';
+    const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0 && !helped, mistakes };
     try {
       const progress = await savePuzzleProgress(attempt);
       done = progress.done;
@@ -256,6 +258,8 @@
       return;
     }
     hintedAt = index;
+    helped = true;
+    void keepSoFar(puzzle.id, { mistakes, helped });
     forgetReason();
     // It belongs to this decision and disappears with it, leaving the solution's moves in view.
     feedback = hintFor(line.fen, puzzle.moves.slice(index));

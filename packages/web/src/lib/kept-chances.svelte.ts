@@ -68,7 +68,7 @@ export async function nextChance(req: RequestBody<'chances.next'>): Promise<Seco
     if (!here) throw away('Your games are on the desktop. Reconnect to practise your own positions.');
     const { kept, positions, now } = here;
     const { next, fresh, fixed, ...today } = chooseToday(
-      positions.map((k) => ({ ...k, position: k.chance.position, game: k.chance.gameId, ply: k.chance.ply, times: k.chance.games, inReach: true, held: !!k.mistakes[0]?.held, level: k.chance.level, three: k.chance.three })),
+      positions.map((k) => ({ ...k, position: k.chance.position, game: k.chance.gameId, ply: k.chance.ply, times: k.chance.games, inReach: true, held: !!k.mistakes[0]?.held, mistake: () => k.mistakes[0]!, level: k.chance.level, three: k.chance.three })),
       now,
       { more: req.more ?? false, own: req.own ?? false, ...(req.position ? { asked: req.position } : {}) },
     );

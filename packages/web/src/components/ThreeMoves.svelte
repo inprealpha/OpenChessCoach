@@ -5,7 +5,8 @@
   import type { AnsweredMove } from '@chess-coach/shared/protocol';
   import { losesSomething } from '@chess-coach/shared/second-chance';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { markedForNothing, whatItLoses } from '../lib/wrong-try.ts';
+  import { whatItLoses } from '../lib/what-it-loses.ts';
+  import { markedForNothing } from '../lib/wrong-try.ts';
   import MoveRow from './MoveRow.svelte';
 
   let { three, marked, over, shown, onmark, onpick }: {

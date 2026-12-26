@@ -4,7 +4,7 @@
 // Coach has written is saved, and reread with no Coach call.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { betterOptions, pickKeyMoments } from '@chess-coach/shared/key-moments';
-import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
+import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { otherSide } from '@chess-coach/shared/chess';
 import { gameFacts, namedMoves, ranOutWinning } from '@chess-coach/shared/overview';
 import { reviewMoveFacts, withReviewFacts } from './review-facts.ts';
@@ -73,15 +73,21 @@ export function withReviewScores(db: Db, gameId: unknown, ask: CoachAsk): CoachA
   return withReviewFacts(review?.moves ?? [], shown ? { ...ask, shown } : ask);
 }
 
-/** Waits while the Coach writes the explanation of this key moment, so that an answer about it doesn't say it again. */
-export async function explanationWritten(db: Db, gameId: unknown, { fen, moveUci }: Pick<CoachRequest, 'fen' | 'moveUci'>, signal?: AbortSignal): Promise<void> {
-  if (typeof gameId !== 'number') return;
+/**
+ * How to wait for the explanation the Coach is writing about the move of this Why Question, so that the
+ * answer doesn't say it again. Nothing when none is being written, or when the question names a move
+ * the explanation won't be about: neither the one played nor the best one.
+ */
+export function beingExplained(db: Db, gameId: unknown, ask: CoachAsk): ((signal: AbortSignal) => Promise<void>) | undefined {
+  if (ask.job !== 'why' || typeof gameId !== 'number' || ask.asked?.some((m) => m.uci !== ask.candidates[0]?.uci)) return undefined;
   const review = getReview(db, gameId);
-  const ply = review?.moments.find((m) => m.fenBefore === fen && review.moves[m.ply - 1]?.uci === moveUci)?.ply;
+  const ply = review?.moments.find((m) => m.fenBefore === ask.fen && review.moves[m.ply - 1]?.uci === ask.move?.uci)?.ply;
   const being = ply && writing.get(db)?.get(partKey(gameId, ply));
-  if (!being) return;
-  const late = AbortSignal.timeout(EXPLANATION_MS);
-  await Promise.race([being.catch(() => undefined), new Promise((done) => (signal ? AbortSignal.any([signal, late]) : late).addEventListener('abort', done, { once: true }))]);
+  if (!being) return undefined;
+  return async (signal) => {
+    const stop = AbortSignal.any([signal, AbortSignal.timeout(EXPLANATION_MS)]);
+    await Promise.race([being.catch(() => undefined), new Promise((done) => stop.addEventListener('abort', done, { once: true }))]);
+  };
 }
 /** A key moment takes about ten seconds in all. A question waits no longer than this for it. */
 const EXPLANATION_MS = 15_000;

@@ -383,6 +383,9 @@ test('a slow Coach can be cancelled without exposing drafts or resending the que
   await question.fill('Why e4?');
   await ask.click();
   await expect.poll(() => calls).toBe(1);
+  // Something true to read meanwhile, and only to read: a tap would put the answer away.
+  await expect(log).toContainText('Checked with the Engine: 1. e4');
+  await expect(log.getByRole('button')).toHaveCount(0);
   await expect(log).toContainText('Still waiting for the Coach');
   await expect(log).not.toContainText('Brief:');
   await paired.getByRole('button', { name: 'Cancel Coach request' }).click();

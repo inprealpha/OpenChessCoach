@@ -133,6 +133,8 @@ export interface CoachAsk {
   replies?: Candidate[];
   /** What the opponent threatens in `fen`, when the Engine finds a real threat. Only the desktop sets it. */
   threat?: Threat;
+  /** The opponent's move the Player says they saw coming (see `moveFeared`), as the Engine scores it had the Player passed. Only the desktop sets it. */
+  feared?: Candidate;
   /** The Player's question or typed answer. */
   question?: string;
   /** Lesson context: its bundled notes. */

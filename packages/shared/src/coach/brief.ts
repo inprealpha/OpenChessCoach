@@ -3,7 +3,7 @@ import { boardFacts } from './players-words.ts';
 import type { Candidate } from '../analysis.ts';
 import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, sansIn, SIDE_NAMES, turnOf, uciToSan, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
-import { formatScore, gradeMove, isSoundGrade, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
+import { formatScore, GRADE_THRESHOLDS, gradeMove, isSoundGrade, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
 import { namedIn, tells } from '../kept-back.ts';
 import { finishedScore, type PositionScore } from '../position-score.ts';
 import { saidInPlay, type CoachJob, type PlayerLevel, type PlayerProfile } from '../protocol.ts';
@@ -90,6 +90,11 @@ export interface Brief {
    * that threat (`ignored`), and it is played from the position after the move (see `threatFen`).
    */
   threat?: { by: Side; san: string; uci: string; line: string; ignored?: true };
+  /**
+   * The opponent's move the Player says they saw coming, played in `fen` after a pass: what it does, and either that it
+   * is `harmless`, costing the Player less than an Inaccuracy, or who stood better `before` it and stands better `after`.
+   */
+  ifPlayerPassed?: { san: string; line: string; does?: string; result?: string } & ({ harmless: true } | { before: string; after: string });
   /** A Lesson turn's context. */
   lesson?: { opening: string; notes: string };
   /**
@@ -235,6 +240,8 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
   } else if (chances) brief.winningChances = chances;
   const threat = threatOf(ask);
   if (threat) brief.threat = threat;
+  const feared = fearedOf(ask);
+  if (feared) brief.ifPlayerPassed = feared;
   if (ask.lesson) {
     brief.lesson = {
       opening: clip(ask.lesson.opening, MAX_LESSON_NAME),
@@ -399,6 +406,21 @@ function threatOf(ask: CoachAsk): Brief['threat'] {
   return { by: turnOf(from), san: played.san, uci: played.uci, line: linesSan(played.fenAfter, ask.threat.pv.slice(1, LINE_PLIES)) };
 }
 
+function fearedOf({ fen, feared, candidates: [best] }: CoachAsk): Brief['ifPlayerPassed'] {
+  const passed = feared && nullMoveFen(fen);
+  const played = passed && playUci(passed, feared.uci);
+  if (!played || !best) return undefined;
+  const cost = winningChances(best.score) - winningChances(negateScore(feared.score));
+  return {
+    san: played.san,
+    line: linesSan(played.fenAfter, feared.pv.slice(1, LINE_PLIES)),
+    ...explained(passed, feared.uci, feared.pv.slice(1), feared.score),
+    ...(cost < GRADE_THRESHOLDS.Inaccuracy
+      ? { harmless: true as const }
+      : { before: standingAfter(best.score, turnOf(fen)), after: standingAfter(feared.score, turnOf(passed)) }),
+  };
+}
+
 /** The Engine's candidates in `fen`, each graded against `best` and with the facts `explain` gives for it. */
 export function briefCandidates(
   fen: string,
@@ -526,7 +548,7 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   (b) => { if (b.summary) b.summary = b.summary.split(' | ').at(-1)!; },
   (b) => { if (b.lesson) b.lesson.notes = clip(b.lesson.notes, 300); },
   (b) => { b.candidates.forEach((c) => { if (!c.asked) c.line = c.line.split(' ').slice(0, 2).join(' '); }); },
-  (b) => { if (b.threat) b.threat.line = b.threat.line.split(' ').slice(0, 2).join(' '); },
+  (b) => { for (const t of [b.threat, b.ifPlayerPassed]) if (t) t.line = t.line.split(' ').slice(0, 2).join(' '); },
   (b) => { if (b.replies) b.replies = b.replies.slice(0, 2); },
   (b) => {
     b.recentMoves = b.recentMoves.split(' ').slice(-12).join(' ');

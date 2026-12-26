@@ -3,11 +3,12 @@
 // answers with what a brief would say about them: Move Grades, lines and the explainability layer's
 // facts, so the Coach still never works the chess out itself. This file turns the Engine's lines into that answer.
 import type { Candidate } from '../analysis.ts';
-import { legalMoves, moveLabel, outcomeOf, piecesOf, playSan, playUci, SIDE_NAMES, sansIn, turnOf, type PlayedMove, type Side } from '../chess.ts';
+import { legalMoves, moveLabel, outcomeOf, piecesOf, playSan, playUci, questionMove, SIDE_NAMES, sansIn, turnOf, type PlayedMove, type Side } from '../chess.ts';
 import type { CoachJob } from '../protocol.ts';
 import { GRADE_WORDS, negateScore } from '../grader.ts';
 import { briefCandidates, explained, type BriefCandidate, type Facts } from './brief.ts';
 import { readLine } from './explain.ts';
+import { withoutTheirMoves } from './players-words.ts';
 import type { CoachAsk } from './types.ts';
 
 /**
@@ -111,16 +112,6 @@ export interface EngineMove {
 }
 
 export class QuestionError extends Error {}
-
-/**
- * The SAN reader tolerates a spurious x. In a question, Nxb5 may belong
- * later in the line. Grading Nb5 on this board would answer a different question.
- */
-export function questionMove(fen: string, san: string): PlayedMove | undefined {
-  // Typed in small letters, "bxf7" is also how people write the bishop's move.
-  const move = playSan(fen, san.trim()) ?? (/^bx/.test(san) ? playSan(fen, `B${san.slice(1)}`) : undefined);
-  return san.includes('x') && !move?.san.includes('x') ? undefined : move;
-}
 
 /**
  * Checks a question against the board: every move of the line must be legal where it is played,
@@ -294,7 +285,7 @@ function lineNamed(fen: string, question: string): string[] {
  */
 export function firstLook(fen: string, question: string, moveUci?: string, playerSide?: Side): EngineQuestion | undefined {
   const played = moveUci ? playUci(fen, moveUci) : undefined;
-  const from = lineNamed(fen, question);
+  const from = lineNamed(fen, played && turnOf(fen) === playerSide ? withoutTheirMoves(fen, question, played.uci) : question);
   const after = played ? lineNamed(played.fenAfter, question) : [];
   // "Why not Nd4?" about the opponent's move can mean that move's place or the answer to it.
   if (after.length && after.length === from.length && turnOf(fen) !== playerSide) return undefined;

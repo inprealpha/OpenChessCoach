@@ -43,8 +43,8 @@ const STATUS_CONTEXT = 'real Coach';
 /** The model every call in the check uses: Claude Code resolves the alias to the latest Haiku. */
 export const CHECK_MODEL = 'haiku';
 const SLACK = 1.25;
-/** The most words for each job: what its instructions ask for, and room for a hard position. */
-const MAX_WORDS: Record<CoachJob, number> = { 'review-overview': 90, 'review-moment': 60, why: 80, 'lesson-turn': 90, 'live-coaching': 25, try: 35 };
+/** Looser than what the job's instructions in prompts.ts ask for, so that a hard position passes. A warning above it, a failure above SLACK. */
+const MAX_WORDS: Record<CoachJob, number> = { 'review-overview': 90, 'review-moment': 60, why: 80, 'lesson-turn': 45, 'live-coaching': 25, try: 35 };
 /**
  * Avoided terms that mean the Coach stepped out of its role: a refusal, or talk about itself as an
  * AI or about "the user". That is a structural failure, not a wording slip, so these fail the check.

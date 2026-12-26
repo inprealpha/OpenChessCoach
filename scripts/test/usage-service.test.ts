@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { afterEach, expect, it } from 'vitest';
 import { COUNT_NAMES, readDay, type DayOfUse } from '@chess-coach/shared/usage';
+import { usageAddress } from '../../packages/backend/src/usage.ts';
 import { page, testers, weeksAfter } from '../usage-service/page.ts';
 import { localDatabase, serveLocally, type LocalService } from '../usage-service/local.ts';
 import worker from '../usage-service/worker.ts';
@@ -89,7 +91,12 @@ it('says how far each one got, where those who left stopped, and what failed', (
     '<td>Got past the first screens</td><td>1 of 2</td>', '<td>Tried a move in one</td><td>1 of 2</td>', '<td>Finished a Lesson</td><td>0 of 2</td>',
     '<td>Welcome</td><td>1</td></tr></table>', '<td>coach.ask</td><td>4</td><td>1</td><td>0.6.0</td>',
   ]) expect(html).toContain(row);
-  expect(html).toContain('Of 5 second chances opened, 2 were left');
+  expect(html).toContain('Of 5 second chances of their own opened, 2 were left');
+});
+
+it('is in the README as soon as the app has an address to send to', () => {
+  const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8');
+  expect(readme.includes('How you use the app is sent to nobody')).toBe(usageAddress({}) === '');
 });
 
 it('has the same words for a day that was read again', () => {

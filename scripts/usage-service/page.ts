@@ -38,14 +38,14 @@ const STEPS: [string, (t: Tester) => boolean][] = [
   ['Got past the first screens', (t) => t.days.some((d) => Object.keys(d.screens).some((s) => s !== 'first-run'))],
   ['Linked a Lichess or chess.com account', (t) => t.days.some((d) => d.linked)],
   ['Had a game of their own in the app', (t) => sum(t, 'games') > 0],
-  ['Opened a second chance', (t) => sum(t, 'chances') > 0],
+  ['Opened a second chance of their own', (t) => sum(t, 'chances') > 0],
   ['Tried a move in one', (t) => sum(t, 'firstTries') > 0],
   ['Had a Review made', (t) => sum(t, 'reviews') > 0],
   ['Finished a Lesson', (t) => sum(t, 'lessonsFinished') > 0],
   ['Tried a Puzzle', (t) => sum(t, 'puzzles') > 0],
   ['Played an Engine Game', (t) => sum(t, 'engineGames') > 0],
   ['Turned a Coach on', (t) => t.days.some((d) => d.coach !== 'off')],
-  ['Asked the Coach a question', (t) => sum(t, 'questions') > 0],
+  ['Asked a Why Question', (t) => sum(t, 'questions') > 0],
   ['Paired a phone', (t) => t.days.some((d) => d.phone)],
 ];
 
@@ -78,19 +78,19 @@ export function page(days: readonly DayOfUse[], today: string): string {
 div{overflow-x:auto}table{border-collapse:collapse}th,td{text-align:left;padding:.35rem .9rem .35rem 0;border-bottom:1px solid #ccc;white-space:nowrap}th{font-weight:600}</style>
 <h1>How testers use OpenChessCoach</h1>
 <p>${all.length} ${all.length === 1 ? 'install has' : 'installs have'} shared ${days.length} ${days.length === 1 ? 'day' : 'days'} of use, up to ${today}. People who said no aren’t here, so this is not everyone. Someone with two computers counts twice.</p>
-<h2>Do they come back?</h2><p>Weeks since each one’s first day. Only those who have had the app for the whole week count.</p>
-${table(['Week', 'Used the app'], weeksAfter(all, today).map((w) => [w.week, `${w.used} of ${w.of}`]))}
-<h2>Where do they stop?</h2><p>How far each one got, ever.</p>
+<h2>Do they come back?</h2><p>Weeks since each one’s first report. A week counts once it is over.</p>
+${table(['Week', 'Reported use'], weeksAfter(all, today).map((w) => [w.week, `${w.used} of ${w.of}`]))}
+<h2>Where do they stop?</h2><p>How far each one got in what they reported.</p>
 ${table(['Step', 'Installs'], all.length ? STEPS.map(([name, did]) => [name, `${all.filter(did).length} of ${all.length}`]) : [])}
-<p>Of ${total('chances')} second chances opened, ${total('left')} were left without a move. Lessons finished: ${total('lessonsFinished')}. Days a Lesson was left partway: ${total('lessonsPartWay')}. Of ${total('lessonWords')} answers the Coach was writing in Lessons, ${total('lessonWordsLeft')} were left before they arrived.</p>
-<p>The last screen of the ${gone.length} who haven’t used the app for 14 days or more:</p>
+<p>Of ${total('chances')} second chances of their own opened, ${total('left')} were left without a move. Lessons finished: ${total('lessonsFinished')}. Lessons left partway: ${total('lessonsPartWay')}. Of ${total('lessonWords')} Coach answers after the right Lesson move, ${total('lessonWordsLeft')} were left before they arrived.</p>
+<p>The last screen of the ${gone.length} with no report for 14 days or more:</p>
 ${table(['Last screen', 'Installs'], tally(gone.map((t) => (last(t).last ? SCREENS[last(t).last!] : 'none'))))}
 <h2>What do they use, and what do they skip?</h2>
 ${table(['Screen', 'Installs', 'On 2 or more days', 'Times opened', 'Last of the day'], all.length ? screens : [])}
 <h2>What breaks?</h2><p>Requests the desktop couldn’t answer because of a fault in the app.</p>
 ${table(['Request', 'Times', 'Installs', 'Versions'], [...failed].sort((a, b) => b[1].times - a[1].times).map(([name, f]) => [name, f.times, f.who.size, [...f.apps].join(', ')]))}
 <h2>Each install</h2>
-${table(['Install', 'First day', 'Days used', 'Last day', 'Last screen', 'Coach', 'Version', 'System'], all.map((t) => {
+${table(['Install', 'First report', 'Days reported', 'Last report', 'Last screen', 'Coach', 'Version', 'System'], all.map((t) => {
     const l = last(t);
     return [t.id.slice(0, 6), first(t), t.days.length, l.day, l.last ? SCREENS[l.last] : 'none', l.coach, l.app, l.system];
   }))}

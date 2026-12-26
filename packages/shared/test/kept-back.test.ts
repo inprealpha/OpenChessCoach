@@ -25,6 +25,11 @@ describe('words', () => {
     ['Better was 0-0.', 'O-O'],
     ['e8Q wins.', 'e8=Q+'],
     ['Sd2 war besser.', 'Nd2'],
+    ['Try ♘d2, and nothing hangs.', 'Nd2'],
+    ['Try ♙e4.', 'e4'],
+    ['Look at b1-d2.', 'Nbd2'],
+    ['Look at e8-c8.', 'O-O-O'],
+    ['Nd2 was better.', 'Nbd2'],
     ['White has e4.', 'e4'],
     ['Your pawn could go to e4.', 'e4'],
   ])('“%s” names %s', (words, kept) => expect(namedIn(words, ['Ra1', kept])).toBe(kept));

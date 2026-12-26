@@ -70,11 +70,22 @@ describe('the overview’s facts', () => {
     expect(facts.moves.map((m) => `${m.label} ${m.grade}${m.only ? ' only' : ''}`)).toEqual(['9… d5 Best only', '11. Bxf7+ Mistake', '12. Bg5 Mistake']);
   });
 
-  it('says how the Player stood before and after each Mistake, whoever made it', () => {
-    expect(facts.moves.map((m) => m.stood)).toEqual([undefined, { before: 'level', after: 'worse' }, { before: 'worse', after: 'losing' }]);
+  it('says how the Player stood before and after each move, whoever made it', () => {
+    expect(facts.moves.map((m) => m.stood)).toEqual([{ before: 'level', after: 'level' }, { before: 'level', after: 'worse' }, { before: 'worse', after: 'losing' }]);
     // The same two moves, for a Player who had Black.
     const black = gameFacts({ opening: g.opening, result: '0-1', playerSide: 'black' }, g.moves, []);
     expect(black.moves.filter((m) => m.side === 'white').map((m) => m.stood)).toEqual([{ before: 'level', after: 'better' }, { before: 'better', after: 'winning' }]);
+  });
+
+  it('names the move that settled a game lost through Inaccuracies alone', () => {
+    // The Player, with White, drifts from level to losing without one Mistake.
+    const scores = [0, 0, -80, -80, -170, -170, -330, -330, -340];
+    const drifted = scores.map((cp, i) => {
+      const m = g.moves[i]!, sign = m.side === 'white' ? 1 : -1, before = { cp: sign * (scores[i - 1] ?? 0) };
+      return { ...m, grade: before.cp > sign * cp ? 'Inaccuracy' as const : 'Good' as const, playedScore: { cp: sign * cp }, candidates: [{ ...m.candidates[0]!, score: before }] };
+    });
+    const { moves } = gameFacts({ opening: '', result: '0-1', playerSide: 'white' }, drifted, []);
+    expect(moves.map((m) => [m.ply, m.grade, m.stood])).toEqual([[7, 'Inaccuracy', { before: 'worse', after: 'losing' }]]);
   });
 
   it('says how the Player stood when the game stopped, and leaves mate to the result', () => {

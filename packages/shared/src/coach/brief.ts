@@ -127,7 +127,7 @@ export interface Brief {
     ending?: string;
     /** How the Player stood when it stopped by resignation, agreement or the clock: they may have stood no worse. */
     playerAtTheEnd?: string;
-    /** The key moments and the other moves that stood out, on both sides, in game order. */
+    /** The key moments, the other moves that stood out on both sides and the one that settled the game, in game order. */
     moves: BriefGameMove[];
   };
 }
@@ -138,7 +138,7 @@ export interface BriefGameMove {
   move: string;
   by: Side;
   grade: MoveGrade;
-  /** How the Player stood before and after a Mistake or a Blunder: "winning, then level". */
+  /** How the Player stood before and after it: "winning, then level". */
   player?: string;
   /** Graded Best, and every other move the Engine listed would have given up at least a Mistake's worth. */
   only?: true;

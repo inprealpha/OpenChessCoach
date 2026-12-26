@@ -5,7 +5,7 @@ import type { GradedMove } from './analysis.ts';
 import { moveLabel, type Side } from './chess.ts';
 import type { GameFacts, GameMoveFact } from './coach/types.ts';
 import type { Score } from './engine.ts';
-import { isBadGrade, standing, winningChances, type Standing } from './grader.ts';
+import { standing, winningChances, type Standing } from './grader.ts';
 import { pickStandouts } from './key-moments.ts';
 import { finishedScore, scoreAfterPly, type PositionScore } from './position-score.ts';
 import type { GameDetail, OverviewMove, Review } from './protocol.ts';
@@ -63,7 +63,7 @@ const standingOf = ({ score, pov }: PositionScore, side: Side): Standing => stan
 function moveFact(m: GradedMove, playerSide: Side): GameMoveFact {
   const fact = { ply: m.ply, side: m.side, uci: m.uci, san: m.san, label: moveLabel(m.fenBefore, m.san), grade: m.grade };
   const best = m.candidates[0];
-  if (!best || !isBadGrade(m.grade)) return fact;
+  if (!best) return fact;
   const stood = (score: Score) => standingOf({ score, pov: m.side }, playerSide);
   return { ...fact, stood: { before: stood(best.score), after: stood(m.playedScore) } };
 }
@@ -85,11 +85,26 @@ export function ranOutWinning(game: Pick<GameDetail, 'pgn'>, review: Pick<Review
   });
 }
 
+/** The move after which one side stood winning to the end. It may be only an Inaccuracy, the last of several. */
+function settlingMove(graded: readonly GradedMove[]): GradedMove | undefined {
+  const at = (ply: number) => {
+    const score = scoreAfterPly(graded, ply);
+    return score && standingOf(score, 'white');
+  };
+  let ply = graded.length;
+  const end = at(ply);
+  if (end !== 'winning' && end !== 'losing') return undefined;
+  while (at(ply) === end) ply--;
+  return graded[ply];
+}
+
 /** The whole game for the overview's brief, from the Review's own graded moves. No move's full analysis. */
 export function gameFacts(game: Pick<GameDetail, 'opening' | 'result' | 'playerSide'>, graded: readonly GradedMove[], moments: readonly GradedMove[]): GameFacts {
   const last = graded.at(-1);
   const at = last && !finishedScore(last.fenAfter) ? scoreAfterPly(graded, graded.length) : null;
   const moves = [...moments.map((move) => ({ move, only: false })), ...pickStandouts(graded, new Set(moments.map((m) => m.ply)))];
+  const settling = settlingMove(graded);
+  if (settling && !moves.some(({ move }) => move === settling)) moves.push({ move: settling, only: false });
   return {
     opening: game.opening,
     result: game.result,

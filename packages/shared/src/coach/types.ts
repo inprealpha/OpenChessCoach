@@ -80,18 +80,18 @@ export interface GameMoveFact {
   /** As a scoresheet writes it: "11. Bxf7+", "24… Nxf2". */
   label: string;
   grade: MoveGrade;
-  /** How the Player stood before and after it, for a Mistake or a Blunder of either side. */
+  /** How the Player stood before and after it, whoever played it. */
   stood?: { before: Standing; after: Standing };
 }
 
 /**
- * The whole game for a Review's overview, from the Review's own graded moves. What the key moments say
- * next, such as the better moves, is left out.
+ * The whole game for a Review's overview, from the Review's own graded moves. What the key moments
+ * say, such as the better moves, is left out.
  */
 export interface GameFacts {
   opening: string;
   result: string;
-  /** The key moments and the other moves that stood out on both sides (see `pickStandouts`), in game order. */
+  /** The key moments, the other moves that stood out on both sides (see `pickStandouts`) and the one that settled the game, in game order. */
   moves: (GameMoveFact & { only: boolean })[];
   /** How the Player stood when it stopped, unless mate or a drawn position ended it. */
   end?: Standing;

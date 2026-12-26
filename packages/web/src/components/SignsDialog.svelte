@@ -24,9 +24,9 @@
 {/if}
 
 <style>
-  dialog { width: min(92vw, 34rem); max-height: 88dvh; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); font-size: 0.93rem; line-height: 1.4; }
+  dialog { width: min(92vw, 34rem); max-height: 88dvh; padding: 0; border: 1px solid var(--line); border-radius: var(--round); background: var(--panel); color: var(--text); font-size: var(--type-15); line-height: 1.4; }
   dialog::backdrop { background: rgb(0 0 0 / 40%); }
   div { padding: 0 1rem 1rem; }
   header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0; background: var(--panel); }
-  h2 { margin: 0; font-size: 1.05rem; letter-spacing: -0.03em; }
+  h2 { margin: 0; font-size: var(--type-16); letter-spacing: var(--space-tight); }
 </style>

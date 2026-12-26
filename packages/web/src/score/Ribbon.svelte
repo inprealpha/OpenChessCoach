@@ -43,10 +43,10 @@
   .moves button:global([data-cut]):not(:focus-visible)::after { opacity: 0; }
   .moves { display: flex; overflow-x: auto; align-items: stretch; scrollbar-width: none; height: 100%; position: relative; overscroll-behavior-x: contain; }
   button { display: flex; align-items: center; justify-content: center; color: var(--text); background: none; white-space: nowrap; padding: 0; }
-  .moves button { font-variant-numeric: proportional-nums; position: relative; flex: none; font-size: var(--ribbon-size); padding-bottom: calc(12px + var(--room) * .034); font-weight: 500; letter-spacing: -.027em; line-height: 1.16; min-width: 44px; }
-  .moves button span { padding: 3px 2px; border-radius: 6px; }
-  .moves button[aria-current] span { padding-inline: 4px; background: color-mix(in srgb, var(--text) 13%, transparent); font-weight: 705; }
-  small { font-size: 12px; font-weight: 550; }
+  .moves button { font-variant-numeric: proportional-nums; position: relative; flex: none; font-size: var(--ribbon-size); padding-bottom: calc(12px + var(--room) * .034); font-weight: var(--weight-medium); letter-spacing: var(--space-tight); line-height: 1.16; min-width: 44px; }
+  .moves button span { padding: 3px 2px; border-radius: var(--round-chip); }
+  .moves button[aria-current] span { padding-inline: 4px; background: color-mix(in srgb, var(--text) 13%, transparent); font-weight: var(--weight-bold); }
+  small { font-size: var(--type-12); font-weight: var(--weight-medium); }
   .moves button:focus-visible { outline-offset: -2px; }
   .moves button::before { content: ''; position: absolute; bottom: var(--track); height: 1px; left: 0; right: 0; background: var(--line); }
   .moves button:first-child::before { left: 50%; }

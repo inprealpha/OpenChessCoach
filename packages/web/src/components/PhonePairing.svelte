@@ -132,13 +132,13 @@
   .how { flex: 1 1 16rem; }
   ol { margin: 0 0 0.6rem; padding-left: 1.3rem; }
   li { margin: 0.3rem 0; }
-  .qr { flex: 0 0 auto; width: 200px; margin: 0; background: #fff; padding: 4px; border-radius: 6px; }
+  .qr { flex: 0 0 auto; width: 200px; margin: 0; background: #fff; padding: 4px; border-radius: var(--round-chip); }
   .qr :global(svg) { width: 100%; height: auto; display: block; }
-  .small { font-size: 0.85rem; }
+  .small { font-size: var(--type-14); }
   .muted.small { margin: 0 0 0.5rem; }
-  summary { cursor: pointer; font-size: 0.9rem; }
+  summary { cursor: pointer; font-size: var(--type-14); }
   .address { font-family: var(--mono); overflow-wrap: anywhere; }
-  .code { font-family: var(--mono); font-size: 1.2rem; font-weight: 600; letter-spacing: 0.08em; margin: 0.2rem 0 0; }
+  .code { font-family: var(--mono); font-size: var(--type-20); font-weight: var(--weight-strong); letter-spacing: var(--space-wide); margin: 0.2rem 0 0; }
   .another-way:focus { outline: none; }
   .another-way p { margin: 0.6rem 0 0.5rem; }
   .paired { flex-basis: 100%; }

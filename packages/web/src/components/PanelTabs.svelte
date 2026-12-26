@@ -67,11 +67,11 @@
   .tabs button:focus-visible { outline-offset: -2px; }
   .list:focus { outline: none; }
   .list button { background: none; color: var(--muted); border-radius: 0; padding: 0.45rem 0.75rem; min-height: 2.5rem; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-  .list button.on { color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
+  .list button.on { color: var(--text); font-weight: var(--weight-strong); border-bottom-color: var(--text); }
   @media (max-width: 820px) {
     .tabs { padding-inline: 0; gap: 0; }
     .list { flex: 1; }
     .tabs button { flex: 1; min-width: var(--tap); min-height: var(--tap); padding-inline: 0.25rem; }
-    .tabs button.on { font-weight: 720; border-bottom-width: 3px; }
+    .tabs button.on { font-weight: var(--weight-heavy); border-bottom-width: 3px; }
   }
 </style>

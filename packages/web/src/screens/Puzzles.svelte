@@ -442,8 +442,8 @@
   /* On a phone the set picker sits above the board: the board gives it room, and the panel keeps the task and the Hint. */
   .puzzles { --panel-room: 11.5rem; }
   .rows { margin-inline: calc(-1 * var(--panel-pad)); padding-inline: var(--panel-pad); border-bottom: 1px solid var(--text); margin-bottom: 0.7rem; }
-  .lead { margin: 0 0 0.4rem; font-size: clamp(1.2rem, 5.2vw, 1.6rem); line-height: 1.12; letter-spacing: -.05em; }
-  .lead strong { font-weight: 780; }
+  .lead { margin: 0 0 0.4rem; font-size: var(--type-lead); line-height: 1.12; letter-spacing: var(--space-tightest); }
+  .lead strong { font-weight: var(--weight-heavy); }
   .panel-body section p { margin: 0 0 0.4rem; }
   .action-bar { border-top: 1px solid var(--line); }
   .reason:empty { display: none; }
@@ -461,16 +461,18 @@
     .puzzles { --frame-h: calc(var(--usable-height) - var(--app-head) - 6rem); }
   }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .small { font-size: 0.8rem; }
+  .small { font-size: var(--type-13); }
   .picker { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 1rem; margin: 0 0 0.5rem; min-height: 1.5rem; }
   .picker p { margin: 0; }
   /* One row on a phone: the progress line takes what the choice leaves and never a row of its own, so the board
-     starts higher. The set's name is the heading's; the count stays whole. Open, the sets push it under them. */
+     starts higher. The set's name is the heading's; the count stays whole. Open, the sets lie over the board, which stays. */
   @media (max-width: 820px) {
-    .picker { column-gap: .75rem; align-items: center; box-shadow: inset 0 var(--hair) var(--line); margin-bottom: 0; }
+    .picker { position: relative; column-gap: .75rem; align-items: center; box-shadow: inset 0 var(--hair) var(--line); margin-bottom: 0; }
     .picker summary { line-height: var(--tap); }
-    .picker nav { max-height: 55dvh; overflow-y: auto; }
-    .picker .sets a { min-height: var(--tap); align-content: center; }
+    .picker nav {
+      position: absolute; inset: 100% 0 auto; z-index: 5; max-height: calc(var(--usable-height) - var(--app-head) - var(--tap)); overflow-y: auto; overscroll-behavior: contain;
+      margin-inline: -0.75rem; padding: 0 12px 12px; background: var(--bg); border-bottom: 1px solid var(--text); box-shadow: 0 8px 16px rgb(0 0 0 / 15%);
+    }
     /* The count takes what the choice leaves. It breaks only between its phrases, so a wide font or a long count takes
        a second line, which still fits the choice's 44 px row. */
     #puzzle-progress { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: right; line-height: 1.4; }
@@ -478,13 +480,13 @@
     .set-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
   /* Open, the sets take the whole width and the progress line goes under them; the summary stays where it was. */
-  .picker details[open] { flex: 1 1 100%; }
-  .picker summary { cursor: pointer; font-weight: 600; }
-  .picker h2 { font-size: 0.95rem; margin: 0.75rem 0 0.35rem; }
-  /* As on the Lessons screen: a grid of sets that wraps their names, one column on a phone. */
-  .sets { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  @media (min-width: 821px) { .picker details[open] { flex: 1 1 100%; } }
+  .picker summary { cursor: pointer; font-weight: var(--weight-strong); }
+  .picker h2 { margin: 1.1rem 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--text); font-size: var(--type-16); font-weight: var(--weight-bold); }
+  /* As on the Lessons screen: ruled rows that wrap their names, one column on a phone. */
+  .sets { list-style: none; padding: 0; margin: 0; display: grid; gap: 0 1.5rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   /* The name, then the size and progress beside it, or under it where the name is long. */
-  .sets a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; align-content: flex-start; gap: 0 0.6rem; height: 100%; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); text-decoration: none; }
-  .sets a:hover { border-color: var(--accent); }
-  .sets a[aria-current='page'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); font-weight: 600; }
+  .sets a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; align-content: center; gap: 0 0.6rem; height: 100%; min-height: var(--tap); padding: 0.45rem 0; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; }
+  @media (hover: hover) { .sets a:hover { color: var(--accent); } }
+  .sets a[aria-current='page'] { color: var(--accent); font-weight: var(--weight-bold); }
 </style>

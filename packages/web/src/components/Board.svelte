@@ -659,14 +659,14 @@
   .sq:focus-visible { outline: 3px solid var(--arrow-played); outline-offset: -3px; }
   /* The check glow fades to the page colour, dark in dark mode. */
   .sq.check:focus-visible { outline-color: var(--text); }
-  .keys { display: none; color: var(--muted); font-size: 0.8rem; }
+  .keys { display: none; color: var(--muted); font-size: var(--type-13); }
   .wrap:has(.squares:not(.by-pointer) .sq:focus-visible) .keys:not(.quiet) { display: block; }
   /* Allow for the foot of the rook on small boards. */
   .coord {
     position: absolute;
     z-index: 1;
     font-size: clamp(7px, 3.125cqw, var(--coord-size, 11px));
-    font-weight: 495;
+    font-weight: var(--weight-medium);
     line-height: 1;
     color: #100f0d;
     pointer-events: none;
@@ -701,7 +701,7 @@
     justify-content: center;
     background: var(--panel, #fff);
     padding: 0.75rem;
-    border-radius: 8px;
+    border-radius: var(--round-field);
     box-shadow: 0 4px 20px rgb(0 0 0 / 40%);
   }
   .promotion::backdrop { background: rgb(0 0 0 / 30%); }
@@ -710,7 +710,7 @@
     width: 56px;
     height: 56px;
     padding: 0;
-    border-radius: 6px;
+    border-radius: var(--round-chip);
     border: 1px solid #ccc;
     background: #f7f7f7;
     color: #222;
@@ -728,20 +728,20 @@
   }
   .board-status {
     margin: 0;
-    font-size: 0.9rem;
+    font-size: var(--type-14);
     color: var(--muted, #555);
     text-align: center;
   }
-  .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.1rem 0.75rem; margin: 0; padding: 0; font-size: 0.8rem; color: var(--muted, #555); }
+  .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.1rem 0.75rem; margin: 0; padding: 0; font-size: var(--type-13); color: var(--muted, #555); }
   .legend li { display: inline-flex; align-items: center; gap: 0.3rem; }
   /* On a phone the line under the board is as short as its words: every pixel is the panel's. */
   @media (max-width: 820px) {
-    .legend { gap: 0 0.5rem; font-size: 0.68rem; line-height: 1.2; }
+    .legend { gap: 0 0.5rem; font-size: var(--type-11); line-height: 1.2; }
     /* Keep the board anchored and give an unused legend line back to the panel. */
     .under { min-height: 0; margin-top: 0; }
     .under:has(.legend, .feedback) { margin-top: 0.1rem; }
-    .board-status { font-size: 0.8rem; line-height: 1.2; }
-    .keys { font-size: 0.68rem; line-height: 1.2; }
+    .board-status { font-size: var(--type-13); line-height: 1.2; }
+    .keys { font-size: var(--type-11); line-height: 1.2; }
   }
   .swatch { display: inline-block; width: 1.1rem; height: 0.22rem; border-radius: 2px; background: var(--swatch); }
   /* The played arrow's navy is drawn on the board's grey. On a dark page it needs an edge. */
@@ -757,7 +757,7 @@
     .sq.light { background: #fafafa; }
     .sq.dark { background: #929292; }
     .sq :global(.piece) { filter: drop-shadow(0 0 1px #000); }
-    .coord { color: #000; font-weight: 750; }
+    .coord { color: #000; font-weight: var(--weight-heavy); }
     .sq.last::before { --mark: linear-gradient(black 0 0); }
     .sq.selected, .sq.highlight { box-shadow: inset 0 0 0 3px CanvasText, inset 0 0 0 5px Canvas; }
     .sq.dest::after {
@@ -774,7 +774,7 @@
     .sq.check::after {
       content: '+';
       position: absolute; top: 5%; right: 5%; z-index: 2;
-      font-size: 3.2cqw; font-weight: 800; line-height: 1;
+      font-size: 3.2cqw; font-weight: var(--weight-heavy); line-height: 1;
       border-radius: 50%; padding: .1em .2em;
       color: Canvas; background: CanvasText; border: 1px solid Canvas;
     }

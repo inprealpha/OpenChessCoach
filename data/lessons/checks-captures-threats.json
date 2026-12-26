@@ -46,7 +46,7 @@
       "club": []
      },
      "notes": {
-      "text": "Of your checks, 31.Qf4+ (the queen to f4, with check) is the one that wins. The king cannot take the queen, because your rook on f1 guards f4, and the king must step off the diagonal from f4 to b8, so your queen can then take the rook on b8. 31.Qxe6+ would only lose the queen to 31...Kxe6."
+      "text": "Of your checks, 31.Qf4+ (the queen to f4, with check) is the one that wins. The king cannot take the queen, because your rook on f1 guards f4, and the king must step off the diagonal from f4 to b8. 31.Qxe6+ would only lose the queen to 31...Kxe6."
      },
      "wrong": {
       "h6h5": "There is a skewer here, but this only wins a pawn. Black's king can stay put, shielding the piece behind it.",
@@ -190,7 +190,7 @@
       "club": []
      },
      "notes": {
-      "text": "19...d4 attacks the queen on e3 and the knight on c3 at once. The queen has to move, and then your pawn takes the knight."
+      "text": "19...d4 attacks the queen on e3 and the knight on c3 at once. The queen has to move."
      },
      "wrong": {
       "c6b4": "There's a chance to attack two pieces at once and win one. This only trades your knight for a bishop.",

@@ -263,7 +263,7 @@
       "club": []
      },
      "notes": {
-      "text": "Instead of moving the bishop away, you give up the knight for pawns to tear open the lines to Black's king: after 10...cxb5 your bishop takes on b5 with check."
+      "text": "Instead of moving the bishop away, you give up the knight for pawns to tear open the lines to Black's king."
      },
      "wrong": {
       "c4d3": "There's a chance to open lines towards the king stuck in the centre. This retreat gives Black time to develop.",

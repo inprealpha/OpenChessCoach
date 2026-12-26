@@ -18,9 +18,9 @@ Told the better move, Haiku says it in other words ("run your h-pawn") in about 
 
 It used to look for moves told in other words too: a piece and a square, or what the move takes ("win the knight on g5"). On the same answers that half stopped 3 of Opus's and 3 of Haiku's that gave nothing away, and 1 that did, by a Haiku that had been told the move. So it went.
 
-What was left still had a rule for each way of writing a move, 92 lines in all. On 1,403 of the same answers most of those rules had never stopped anything: the two squares ("e2-e4"), figurines, a check that tells two moves of one name apart. So the check now asks one question: does the answer name the move? A square after "on", "from" or "off" is a place, and so is the one a move just went to. It stops the four answers that the longer check stopped, and one more that is harmless ("Black's knight can go to f6 and then e4", where the Player's e4 was sound).
+What was left still had a rule for each way of writing a move, 92 lines in all. On 1,403 of the same answers most of those rules had never stopped anything: the two squares ("e2-e4"), figurines, a check that tells two moves of one name apart. So the check now asks one question: does the answer name the move? A square after "on", "from" or "off" is a place (not in "put your pawn on e4"), and so is the one a move just went to. It stops the four answers that the longer check stopped, and one more that is harmless ("Black's knight can go to f6 and then e4", where the Player's e4 was sound).
 
-What it doesn't see: "put your pawn on e4", "e2-e4", and a move told in other words. The longer check looked for the first two and found none in the 1,403.
+What it doesn't see: "e2-e4", which the longer check looked for and never found in the 1,403, and a move told in other words.
 
 A rule for the piece that should have moved ("your knight should have gone first") went earlier, for the same reason: it caught one real answer in 550 and replaced 7 true ones in 69.
 

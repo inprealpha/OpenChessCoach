@@ -51,6 +51,7 @@ describe('what gives the kept-back move away', () => {
     ['g4 leaves your king open. e4 was better, it takes the centre.'],
     ['That weakens your king. Push your king’s pawn two squares to e4 instead.'],
     ['What if your e-pawn went to e4?'],
+    ['g4 opens your king. Put your pawn on e4 and take the centre.'],
     ['Compared with that, e4 keeps your king safe.'],
     ['That loosens your king. The Lesson plays e4 here.'],
     ['It would be ready to hit the bishop with e4.'],

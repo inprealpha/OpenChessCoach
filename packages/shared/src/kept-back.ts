@@ -19,10 +19,11 @@ export function tells(san: string, kept: string): boolean {
 
 /**
  * The first of the moves `kept` that these words name. "The knight on f3" and "from f1 to f3" say a place, not
- * the pawn's move. The Coach answers in the Player's language, where Nd2 can be "Sd2": such a letter is any piece's.
+ * the pawn's move; "put your pawn on f3" says the move. The Coach answers in the Player's language, where Nd2
+ * can be "Sd2": such a letter is any piece's.
  */
 export function namedIn(words: string, kept: readonly string[]): string | undefined {
-  const moves = words.replace(/ (?:on|off|from)(?: [a-h][1-8] to)? [a-h][1-8]\b/g, '');
+  const moves = words.replace(/(?<!\bput(?:ting)? [^.,]*) (?:on|off|from)(?: [a-h][1-8] to)? [a-h][1-8]\b/gi, '');
   const named = new Set((moves.match(MOVE) ?? []).map((san) => plain(san).replace(/^[ACDFGLPSTV]/, '?')));
   const castles = /\bcastl(?:e|es|ing)\b/.test(words);
   return kept.find((san) => named.has(plain(san)) || named.has(plain(san).replace(/^[KQRBN]/, '?')) || (castles && san.startsWith('O-O')));

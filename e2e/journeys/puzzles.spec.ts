@@ -2,11 +2,12 @@
 // before Show the solution, the Ask box naming the move, and the phone's one row above the board.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { CoachClient } from '../../packages/backend/src/client.ts';
 import { legalMoves, moveLabel, outcomeOf, piecesOf, playLine, playUci, turnOf, type PlayedMove } from '../../packages/shared/src/chess.ts';
 import type { Brief } from '../../packages/shared/src/coach/brief.ts';
 import type { CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { decisions, TRACKS, type LessonData } from '../../packages/shared/src/content/lessons.ts';
-import type { PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
+import { LEVEL_PUZZLE_RATING, type PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
 import { coachIdle, connection, expect, fenOf, openQuestion, play, storedOnDevice, test } from '../fixtures/app.ts';
 
 const load = (file: string) => (JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), 'utf8')) as PuzzleFile).puzzles;
@@ -590,6 +591,34 @@ async function showSolution(page: Page): Promise<void> {
 function picker(page: Page) {
   return { choice: page.getByText('Choose what to practise', { exact: true }), sets: page.getByRole('navigation', { name: 'Puzzles to practise' }) };
 }
+
+test('a new device waits to hear who plays before it picks the first Puzzle', async ({ page, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  await desktop.request('profile.update', { level: 'club' });
+  await desktop.close();
+  // The desktop's answer about the Player comes late, as over a slow connection.
+  let answer: (() => void) | undefined;
+  await page.routeWebSocket(/\/ws\b/, (ws) => {
+    const server = ws.connectToServer();
+    let asked = '';
+    ws.onMessage((m) => {
+      const { id, type } = JSON.parse(String(m)) as { id: string; type: string };
+      if (type === 'profile.get' && !answer) asked ||= id;
+      server.send(m);
+    });
+    server.onMessage((m) => {
+      if (asked && (JSON.parse(String(m)) as { id?: string }).id === asked) answer = () => ws.send(m);
+      else ws.send(m);
+    });
+  });
+  await page.goto(`${app.url}/#pair=${app.code}`);
+  await expect.poll(() => !!answer).toBe(true);
+  await page.goto(`${app.url}/#/puzzles`);
+  const region = page.getByRole('region', { name: 'Puzzle', exact: true });
+  await expect(region.or(page.getByText('Connecting to your desktop…'))).toBeVisible();
+  answer!();
+  expect(Math.abs((await current(page)).rating - LEVEL_PUZZLE_RATING.club)).toBeLessThan(200);
+});
 
 /** A line as a scoresheet writes it: "13… Bxb2+ 14. Kxb2 Rxd1". */
 function scoresheet(moves: PlayedMove[]): string {

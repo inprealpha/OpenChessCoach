@@ -6,18 +6,25 @@ import { store } from './storage.ts';
 
 class ProfileState {
   profile = $state<PlayerProfile | null>(null);
+  /** Whether it is known who plays. No screen opens before that (App.svelte), so none starts with a beginner's Puzzle for somebody else. */
   loaded = $state(false);
 
   async load(): Promise<void> {
+    // What this device kept is enough to open a screen with. Only a new device waits for the desktop.
+    if (!this.loaded) {
+      const kept = await store.get<PlayerProfile>('profile');
+      if (kept) {
+        this.profile ??= kept;
+        this.loaded = true;
+      }
+    }
     try {
       // Keep the plain response: IndexedDB can't store the reactive copy in this.profile.
       const fresh = await api.request('profile.get', {});
       this.profile = fresh;
       await store.set('profile', fresh);
     } catch {
-      // Read first, then look again: the desktop may have answered another request meanwhile.
-      const kept = await store.get<PlayerProfile>('profile');
-      this.profile ??= kept ?? null;
+      // What this device kept stays.
     }
     this.loaded = true;
   }

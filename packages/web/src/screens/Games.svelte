@@ -23,6 +23,7 @@
   import { keepGames, keptGames } from '../lib/kept-games.ts';
   import { forgetReview } from '../lib/kept-review.ts';
   import { router } from '../lib/router.svelte.ts';
+  import Icon from '../score/Icon.svelte';
 
   /** Opened from the main menu's Import your games or Import more (#/games/import): start at the username. */
   let { startImport = false }: { startImport?: boolean } = $props();
@@ -549,7 +550,7 @@
                       data-more-for={g.id}
                       aria-label={`More: ${nameOf(g)}`}
                       aria-expanded={menuFor === g.id}
-                      onclick={() => (menuFor = menuFor === g.id ? null : g.id)}>⋯</button
+                      onclick={() => (menuFor = menuFor === g.id ? null : g.id)}><Icon name="more" size={24} /></button
                     >
                     {#if menuFor === g.id}
                       <div class="menu card" class:up={menuUp} use:fitMenu>
@@ -700,7 +701,7 @@
   .actions { position: relative; white-space: nowrap; text-align: right; overflow-wrap: normal; }
   .actions a { font-weight: 635; text-decoration: none; }
   .actions a:hover { text-decoration: underline; }
-  .actions .more { margin-left: 5px; padding: 0 4px; line-height: 1.2; min-width: 36px; min-height: 36px; font-size: 22px; color: var(--text); border: none; }
+  .actions .more { margin-left: 5px; padding: 0 4px; line-height: 1.2; min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; color: var(--text); border: none; }
   .menu {
     position: absolute;
     right: 0;

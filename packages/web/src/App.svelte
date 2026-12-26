@@ -193,14 +193,14 @@
 </div>
 
 <main bind:this={main} style:--notice-height="{noticeHeight}px">
-  {#if reviewId && api.state !== 'unpaired' && api.state !== 'starting'}
+  {#if reviewId && profile.loaded && api.state !== 'unpaired' && api.state !== 'starting'}
     {#key reviewId}
       <Review gameId={Number(reviewId)} onutility={utility} paused={!!away} />
     {/key}
   {/if}
   {#if api.state === 'unpaired'}
     <Pair />
-  {:else if api.state === 'starting'}
+  {:else if api.state === 'starting' || !profile.loaded}
     <p class="screen muted">Connecting to your desktop…</p>
   {:else if route.name === 'first-run' || (needsFirstRun && route.name === '')}
     <FirstRun />

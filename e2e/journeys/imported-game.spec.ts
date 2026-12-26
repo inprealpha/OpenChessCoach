@@ -505,7 +505,7 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
 
   // Each moment shows the Player's Winning Chances before and after their move: 11. Bxf7+ (Mistake)
   // took White from 49% to 42%.
-  await expect(moments.first()).toContainText(/11\. Bxf7\+.*Mistake.*49% → 42%/);
+  await expect(moments.first()).toContainText(/11\. Bxf7\+.*Mistake.*49% to 42%/);
   // The Coach is told the same numbers, without the screen's label (#32), and the fake Coach repeats them.
   const bxf7 = calls.find((c) => c.job === 'review-moment');
   expect(JSON.parse(bxf7?.brief ?? '{}').winningChances).toEqual({ side: 'white', before: '49%', after: '42%' });
@@ -519,7 +519,7 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   await expect(paired.getByRole('heading', { name: 'Key moment' })).toBeVisible();
   // One number for the move played and one for the best: the table has the rest.
   await expect(comparison).toContainText(/Mistake\s*42%/);
-  await expect(comparison).not.toContainText('→');
+  await expect(comparison).not.toContainText('% to ');
   await paired.getByRole('button', { name: 'Compare moves', exact: true }).click();
   await expect(comparison.getByRole('button', { name: 'Try axb4, best move' })).toBeVisible();
   await expect(compared.first()).toHaveAccessibleName(/^Try 11\. axb4, best\./);

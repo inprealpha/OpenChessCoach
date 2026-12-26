@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { MoveGrade } from '@chess-coach/shared/grader';
+  import Icon from '../score/Icon.svelte';
   import { GRADE_LOOK } from '../lib/grades.ts';
   let { grade }: { grade: MoveGrade } = $props();
   // The same colors as the Move Grade symbols on the board.
@@ -7,7 +8,7 @@
 </script>
 
 <span class="grade" title={`Move Grade: ${grade}`} style:background={look.light} style:color={look.dark}>
-  <span aria-hidden="true">{look.symbol}</span>
+  {#if 'icon' in look}<Icon name={look.icon} size={12} />{:else}<span aria-hidden="true">{look.symbol}</span>{/if}
   {grade}
 </span>
 

@@ -100,7 +100,7 @@ test('an answer cut off by a lost connection says so in words that stay true onc
   const log = page.getByRole('log', { name: 'Coach conversation' });
   await question.fill('Why e4?');
   await question.press('Enter');
-  await expect(log).toContainText('It takes the centre.▍');
+  await expect(log).toContainText('It takes the centre.');
   await blip(page);
   await expect(log).toContainText('so the answer broke off here');
   await expect(connection(page)).toHaveText(/Desktop connected/, { timeout: 30_000 });

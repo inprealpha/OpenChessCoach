@@ -757,7 +757,7 @@
     .sq.check::after {
       content: '+';
       position: absolute; top: 5%; right: 5%; z-index: 2;
-      font: 800 3.2cqw/1 system-ui, sans-serif;
+      font-size: 3.2cqw; font-weight: 800; line-height: 1;
       border-radius: 50%; padding: .1em .2em;
       color: Canvas; background: CanvasText; border: 1px solid Canvas;
     }

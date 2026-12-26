@@ -12,6 +12,7 @@
   import GradeBadge from '../components/GradeBadge.svelte';
   import { change, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
+  import Icon from './Icon.svelte';
 
   let { game, review, moves, current, through, withMoves, onpick, onwin, testing, ontesting, held, writing, onwrite }: {
     game: GameDetail; review: Review; moves: ScoreMove[]; current: number; through?: number;
@@ -71,7 +72,7 @@
         <li>
           <button type="button" class="moment" aria-current={current === m.ply ? 'step' : undefined} onclick={() => onpick(m.ply)}>
             <strong>{moveLabel(m.fenBefore, m.san)}</strong> <GradeBadge grade={m.grade} />
-            {#if before && after}<span>{value(before)} → {value(after)}</span>{/if}
+            {#if before && after}<span>{value(before)} <span class="to"><Icon name="arrow" size={12} /><span class="visually-hidden">to</span></span> {value(after)}</span>{/if}
           </button>
         </li>
       {/each}
@@ -106,6 +107,7 @@
 </section>
 
 <style>
+  .to > :global(svg) { display: inline-block; vertical-align: -.05em; }
   section { padding-top: 14px; }
   p { margin: 0 0 14px; line-height: 1.45; text-wrap: pretty; }
   .part { margin: 18px 0 0; font-size: 16px; font-weight: 725; letter-spacing: -.035em; }

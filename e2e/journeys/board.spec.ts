@@ -422,10 +422,10 @@ test('an answer shows sentence by sentence, and what was shown stays when the re
   await expect.poll(() => looks).toBe(1);
   await question.press('Enter');
   const answer = log.locator('.from-coach').last();
-  await expect(answer).toHaveText('It takes the centre.▍');
+  await expect(answer).toHaveText('It takes the centre.');
   await expect(coachPanel(paired).getByRole('status').first()).toHaveText('Answering…');
   goOn();
-  await expect(answer).toHaveText('It takes the centre. And then your bishop is free.▍');
+  await expect(answer).toHaveText('It takes the centre. And then your bishop is free.');
   breakOff();
   await expect(log).toContainText('The Coach couldn’t answer.');
   await expect(answer).toHaveText('It takes the centre. And then your bishop is free.');
@@ -1582,7 +1582,7 @@ test.describe('setting up a position', () => {
     // A screen reader hears what was set up, since the board changed out of sight.
     await expect(paired.getByRole('status').filter({ hasText: /set up/ })).toHaveText('Position set up: White to move.');
     await setUpBoard(paired, '1. e4 e5 *');
-    await expect(paired.getByRole('status').filter({ hasText: /set up/ })).toHaveText('Game set up at its first position: step through its 2 moves with → and ←.');
+    await expect(paired.getByRole('status').filter({ hasText: /set up/ })).toHaveText('Game set up at its first position: step through its 2 moves with the arrow keys.');
   });
 
   test('New board after a set-up shows the start position from White’s side', async ({ paired, app }) => {

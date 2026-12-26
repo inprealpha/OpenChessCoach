@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '../score/Icon.svelte';
   // A single-letter shortcut belongs to the board. Leave F for typing,
   // browser navigation and speech commands everywhere else.
   let { onflip, keysOnly = false }: { onflip: () => void; keysOnly?: boolean } = $props();
@@ -18,12 +19,12 @@
 <!-- On a phone the arrows alone, so the header line keeps to one row; the name stays "Flip board". -->
 {#if !keysOnly}
 <button type="button" class="secondary flip" onclick={onflip} aria-label="Flip board" aria-keyshortcuts="F" title="Flip board (F)"
-  ><span aria-hidden="true" class="icon">⇅</span><span aria-hidden="true" class="words">Flip board</span></button
+  ><Icon name="flip" size={16} /><span aria-hidden="true" class="words">Flip board</span></button
 >
 {/if}
 
 <style>
-  .icon { font-weight: 700; }
+  .flip { display: inline-flex; align-items: center; justify-content: center; }
   .words { margin-left: 0.3rem; }
   @media (max-width: 820px) {
     .words { display: none; }

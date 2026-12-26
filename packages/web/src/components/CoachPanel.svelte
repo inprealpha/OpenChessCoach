@@ -205,7 +205,7 @@
   {#snippet message(entry: Entry)}
       <p class="entry from-{entry.from}" class:error={entry.error} class:streaming={entry.streaming} aria-busy={entry.streaming}>
         {#if entry.from === 'player'}<span class="who">You:</span>{/if}
-        {entry.text}{#if entry.streaming}<span class="cursor" aria-hidden="true">▍</span>{/if}
+        {entry.text}{#if entry.streaming}<span class="cursor" aria-hidden="true"></span>{/if}
       </p>
       {#if entry.streaming && entry.status && !entry.text}<p class="note" role="status">{entry.status}</p>{/if}
       {#if entry.brokeOff}<p class="note error" role="status">{entry.brokeOff}</p>{/if}
@@ -393,7 +393,7 @@
   div.wish > p { margin: 0; flex: 1 0 100%; overflow-wrap: anywhere; }
   .wish button { min-height: var(--tap); }
   .wish a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: 600; font-style: normal; }
-  .cursor { animation: blink 1s steps(2) infinite; }
+  .cursor { display: inline-block; width: 0.35em; height: 1em; margin-left: 1px; vertical-align: -0.15em; background: currentColor; animation: blink 1s steps(2) infinite; }
   @keyframes blink { to { opacity: 0; } }
   /* The button wraps under the box where both don't fit on one line, so the question has room. */
   form { display: flex; flex-wrap: wrap; gap: 0.4rem; }

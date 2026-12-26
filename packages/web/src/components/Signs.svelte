@@ -1,6 +1,7 @@
 <script lang="ts">
   // The one list of what moves, Move Grades and percentages mean, in plain words for a beginner.
   import type { MoveGrade } from '@chess-coach/shared/grader';
+  import Icon from '../score/Icon.svelte';
   import { GRADE_LOOK } from '../lib/grades.ts';
 
   const GRADES: [MoveGrade, string][] = [
@@ -38,7 +39,8 @@
   <dt>12...</dt>
   <dd>Black’s 12th move</dd>
   {#each GRADES as [grade, means] (grade)}
-    <dt>{GRADE_LOOK[grade].symbol}</dt>
+    {@const look = GRADE_LOOK[grade]}
+    <dt>{#if 'icon' in look}<Icon name={look.icon} size={15} />{:else}{look.symbol}{/if}</dt>
     <dd>{grade}: {means}</dd>
   {/each}
   <dt>62%</dt>

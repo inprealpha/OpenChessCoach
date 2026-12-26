@@ -1,6 +1,7 @@
 // How far behind a side is once the captures and checks of a line are over, in words.
 import { piecesOf, type Side } from '@chess-coach/shared/chess';
 import { pieces, readLine, VALUE } from '@chess-coach/shared/coach/explain';
+import type { Score } from '@chess-coach/shared/engine';
 
 type Role = keyof typeof VALUE;
 /** From the biggest down. */
@@ -43,6 +44,12 @@ export function staysBehind(side: Side, before: string, after: string, replies: 
   const lines = [after, ...readLine(after, replies).map((p) => p.fenAfter)].map((fen) => behind(side, fen) > behind(side, before));
   const last = lines.lastIndexOf(false);
   return last < shown - 1 && lines.length > shown;
+}
+
+/** Whether a line that goes badly for `side` ends with a piece or more gone for good, however late: in some positions every move loses the queen. */
+export function losesLater(side: Side, before: string, after: string, replies: readonly string[], score: Score): boolean {
+  const last = readLine(after, replies).slice(-3).map((p) => behind(side, p.fenAfter) - behind(side, before));
+  return (score.cp ?? 0) < -100 && last.length === 3 && Math.min(...last) >= VALUE.knight;
 }
 
 /** What `side` is short of once the captures and checks of the line are over: "a rook down for a bishop". Less than `least` pawns' worth goes unsaid. */

@@ -33,6 +33,12 @@ it('says why the usual wrong answer fails, and names the reply where nothing sho
 
 const queen = '8/8/8/1P5Q/K3rb2/3k4/8/8 w - - 1 54';
 
+// "…pins to its own king and takes the pawn" read as if the rook took it.
+it('says a pin last, so that nothing after it reads as done by the piece that pins', () => {
+  const fen = '3k3r/1p1bb1pp/4p3/8/p1pN4/3R4/3K1PPP/1R6 w - - 0 24';
+  expect(whyRight(fen, 'd4e6', ['d8c8', 'd3c3', 'b7b5'], { cp: 100 }).why[0]).toBe('Nxe6+ takes Black’s pawn on e6 and can’t be taken by Black’s bishop on d7, which White’s rook on d3 pins to its own king.');
+});
+
 it('gives no reason when the line shows none, and still says what the move cost', () => {
   expect(whyWrong(played(queen, 'a4a3', { cp: -20 }, { cp: 272 }), [])).toMatchObject({ why: [], now: 'White went from better to level.' });
 });

@@ -12,9 +12,11 @@
   // Where a part has a tempting move, the board shows it played and the Player first plays the
   // opponent's best answer to it, as in a second chance. That needs no Coach: the answer's
   // note says what it does. Where the Lesson takes any sound move, one that isn't its own is right too.
-  // "How moves are written" explains the move notation the Lesson's texts use, for a beginner.
+  // "How to read moves and signs" explains the move notation the Lesson's texts use, for a beginner.
   // Once the Lesson is complete its final board is free: a move on it starts a variation, which Back
   // to the Lesson drops. Not before: the next decision's answer stays kept back.
+  import Signs from '../components/Signs.svelte';
+  import { SIGNS } from '../lib/signs.svelte.ts';
   import { tick } from 'svelte';
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { isCheck, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES } from '@chess-coach/shared/chess';
@@ -610,33 +612,8 @@
     <!-- The notation every Lesson's text uses, in plain words; closed until the Player opens it. -->
     {#snippet notation()}
       <details class="notation">
-        <summary>How moves are written</summary>
-        <p>
-          A square is named by a letter and a number, such as e4. The letters a to h are the files: the columns, from White’s left. The
-          numbers 1 to 8 are the ranks: the rows, counted from White’s side.
-        </p>
-        <dl>
-          <dt>K Q R B N</dt>
-          <dd>king, queen, rook, bishop, knight. A pawn has no letter: e4 is a pawn moving to e4.</dd>
-          <dt>x</dt>
-          <dd>takes: Nxe5 is a knight taking on e5</dd>
-          <dt>Rdd1</dt>
-          <dd>when two pieces of the same kind could go there, a letter or number says which: the rook on the d-file goes to d1</dd>
-          <dt>+</dt>
-          <dd>check</dd>
-          <dt>#</dt>
-          <dd>checkmate</dd>
-          <dt>O-O</dt>
-          <dd>castles kingside, on the king’s side of the board</dd>
-          <dt>O-O-O</dt>
-          <dd>castles queenside, on the queen’s side of the board</dd>
-          <dt>=Q</dt>
-          <dd>a pawn reaches the last rank and becomes a queen</dd>
-          <dt>12.</dt>
-          <dd>White’s 12th move</dd>
-          <dt>12...</dt>
-          <dd>Black’s 12th move</dd>
-        </dl>
+        <summary>{SIGNS}</summary>
+        <Signs />
       </details>
     {/snippet}
     <!-- On a phone the Coach's words on the move are part of the page, whole, and the foot keeps the way on. -->
@@ -938,14 +915,10 @@
   /* Focused when the Lesson ends, so the keyboard carries on from it: no ring after a click. */
   .done { scroll-margin-top: 0.5rem; }
   .done:focus:not(:focus-visible) { outline: none; }
-  /* How moves are written: one quiet line until opened, then a short two-column list. */
+  /* The list of signs: one quiet line until opened. */
   .notation { font-size: 0.85rem; max-width: 42rem; }
   .notation summary, .began summary { cursor: pointer; color: var(--muted); }
   .notation summary:hover, .began summary:hover { color: var(--text); }
-  .notation p { margin: 0.4rem 0; }
-  .notation dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 0.7rem; margin: 0; }
-  .notation dt { font-weight: 700; white-space: nowrap; }
-  .notation dd { margin: 0; }
   .began { margin: 0.5rem 0; font-size: 0.9rem; }
   .began p { margin: 0.4rem 0 0; }
   .more { list-style: none; padding: 0; margin: 0.8rem 0 0; border-top: 1px solid var(--text); }

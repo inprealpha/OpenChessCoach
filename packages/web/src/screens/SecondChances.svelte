@@ -251,6 +251,7 @@
   /** The same for one game: what is left goes into the Player's second chances. */
   const ofGame = $derived.by(() => {
     const { tried, found: right } = found?.today ?? { tried: 0, found: 0 };
+    if (!tried && found?.backIn != null) return `You have already looked at your mistakes in this game today. ${whenBack(found.backIn, 'The first one')}`;
     if (!tried) return 'No move of yours in this game is waiting for another try.';
     const score = tried === 1 ? `You ${right ? 'found' : 'didn’t find'} it at the first try${triedBefore()}` : `You found ${right || 'none'} of ${tried} at the first try${triedBefore()}`;
     return `${score} ${tried === 1 ? whenBack(found!.backIn, 'It') : whenBack(found!.backIn, 'The next one')}`;

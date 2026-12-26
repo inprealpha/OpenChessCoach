@@ -172,7 +172,7 @@ async function main(): Promise<void> {
   }
 
   writeInstance({ ...keys, pid: process.pid, port: app.port, url: app.localUrl, lanUrl: app.lanUrl, version: appVersion(), dataDir });
-  // Only once the app is up: the download waits a little more, then runs in the background.
+  // Only once the app is up, in the background.
   temptingMoves.start();
 
   async function printQr(): Promise<void> {

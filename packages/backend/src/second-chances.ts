@@ -207,15 +207,17 @@ export async function playedInLesson({ db, clock, desktopEngine, broadcast }: Ap
 
 /** The positions of one game worth trying before its Review: at most a day's share, the costliest first. */
 function fromGame(db: Db, gameId: number): Entry[] {
-  return entries(db, new Set([gameId]))
+  // The Player saw the answer without a try, so these leave their places to others. They stay in the list: one may give away another.
+  const onlySeen = (e: Entry) => e.tries.length > 0 && !e.tries.some((t) => t.first);
+  const of = entries(db, new Set([gameId]))
     .filter((e) => !e.held)
     .flatMap((e) => {
       const row = e.rows.find((r) => r.game_id === gameId);
       // Shown as this game's position, however often the Player went wrong there.
       return row && e.inReach ? [{ ...e, rows: [row, ...e.rows.filter((r) => r !== row)] }] : [];
     })
-    .sort((a, b) => b.worth - a.worth)
-    .slice(0, NEW_PER_DAY)
+    .sort((a, b) => b.worth - a.worth);
+  return [...of.filter(onlySeen), ...of.filter((e) => !onlySeen(e)).slice(0, NEW_PER_DAY)]
     .sort((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss);
 }
 

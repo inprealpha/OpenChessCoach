@@ -9,6 +9,7 @@
   // positions while the game waits at its latest, and a move there starts the Player's own line,
   // which shows no Move Grades or Winning Chances until they press Analyze. Once the game is over its
   // board is free: a move on it starts a variation. Back to the game drops either.
+  import { SIGNS, signs } from '../lib/signs.svelte.ts';
   import { onDestroy, tick, untrack } from 'svelte';
   import { candidatesFrom, type GradedMove } from '@chess-coach/shared/analysis';
   import { expecting } from '@chess-coach/shared/chance-answer';
@@ -135,8 +136,8 @@
   const opponentNote = $derived.by(() => {
     if (!isRatedOpponent(strength)) return 'The Engine at full strength.';
     if (maiaOnDevice.ready || opponents?.human) return `Plays like a person rated about ${strength} on Lichess.`;
-    const why = api.state === 'online' ? 'Your desktop doesn’t have the model that plays like a person yet.' : 'With your desktop connected, the opponent plays like a person.';
-    return `The Engine, set to about ${strength} on Lichess. ${why}`;
+    if (api.state === 'online') return `The opponent that plays like a person is still being downloaded. Until it is here, the Engine plays, set to about ${strength} on Lichess.`;
+    return `The Engine, set to about ${strength} on Lichess. With your desktop connected, the opponent plays like a person.`;
   });
   let thinking = $state(false);
   let awaitingChoice = $state(false);
@@ -213,7 +214,7 @@
     const reply = playUci(line.fen, game.offer.reply);
     return punishingArrow(reply?.uci, reply?.san, otherSide(game.playerSide));
   });
-  /** The better move the Player missed, once they press Show me. */
+  /** The better move the Player missed, once they ask to see it. */
   const shownBetter = $derived.by((): BoardArrow[] => {
     const better = awaitingChoice && game?.offer?.shown ? game.offer.better : undefined;
     return better ? [{ from: better.uci.slice(0, 2), to: better.uci.slice(2, 4), kind: 'best', label: `Engine’s best: ${better.san}` }] : [];
@@ -988,7 +989,9 @@
   <button type="button" role="menuitem" onclick={offerDraw} disabled={thinking || awaitingChoice}>Offer a draw</button>
   <button type="button" role="menuitem" class="danger" onclick={askResign}>Resign</button>
   <button type="button" role="menuitem" onclick={askNewGame}>New game</button>
+  {@render signsItem()}
 {/snippet}
+{#snippet signsItem()}<button type="button" role="menuitem" onclick={() => signs.show(() => mast?.focus())}>{SIGNS}</button>{/snippet}
 
 {#snippet hintButton()}
   <button type="button" class="hint" onclick={hint} disabled={!playerToMove || coach.busy || hinting}
@@ -1004,7 +1007,7 @@
     <header class="frame-head"><h1>Engine Game</h1></header>
   {:else}
     <Mast bind:this={mast} title={narrow.on ? `You play ${SIDE_NAMES[game.playerSide]}` : 'Engine Game'} name="Engine Game" back={{ href: '#/', text: 'Menu', label: 'Main menu' }}
-      menu={{ label: 'Game options', text: '⋯ Game' }} items={finished ? undefined : gameItems} onflip={() => (flipped = !flipped)}>
+      menu={{ label: 'Game options', text: '⋯ Game' }} items={finished ? signsItem : gameItems} onflip={() => (flipped = !flipped)}>
       {#snippet line()}
         {#if narrow.on}<p class="head-line">Engine strength: {strengthName}</p>
         {:else}<p class="head-line">You play {SIDE_NAMES[game!.playerSide]} · <span>Engine strength: {strengthName}</span></p>{/if}
@@ -1188,7 +1191,7 @@
         {#if !finished && !variation.active && !(awaitingChoice && narrow.on)}<CoachPanel thread={coach} own empty={coachIntro} />{/if}
         {#if !finished && awaitingChoice}
           <div class="action-bar choices">
-            {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? () => tell() : showBetter}>Show me</button>{/if}
+            {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? () => tell() : showBetter}>{asking ? `${SIDE_NAMES[otherSide(game.playerSide)]}’s reply` : 'Better move'}</button>{/if}
             <button type="button" onclick={carryOn}>Carry on</button>
             <button type="button" class="primary" onclick={takeBack}><Icon name="retry" /> Take the move back</button>
           </div>
@@ -1325,6 +1328,8 @@
     .choices { gap: 5px; }
     .choices button { gap: 5px; padding-inline: 5px; font-size: 13.5px; }
   }
+  /* The names alone fill the row there. */
+  @media (max-width: 350px) { .choices button > :global(svg) { display: none; } }
   /* No row and no gap of its own while it has nothing to say. */
   .said:empty { position: absolute; }
   .said > :global(.coach) { padding: 0; border: 0; background: none; }

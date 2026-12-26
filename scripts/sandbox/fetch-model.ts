@@ -10,7 +10,7 @@ import { ModelDownloader, type DownloaderOptions, type ModelState } from '../../
 
 /** One try, now and without retries. A model already in place and checked is not downloaded again. */
 export async function fetchModel(options: Partial<DownloaderOptions> = {}): Promise<ModelState & { path: string }> {
-  const downloader = new ModelDownloader({ dir: join(defaultDataDir(), 'models'), ...options, startDelayMs: 0, retryDelaysMs: [] });
+  const downloader = new ModelDownloader({ dir: join(defaultDataDir(), 'models'), ...options, retryDelaysMs: [] });
   await downloader.attempt();
   // Clears the retry the downloader schedules when another copy of the app holds the download lock.
   await downloader.stop();

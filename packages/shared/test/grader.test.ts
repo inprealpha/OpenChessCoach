@@ -88,7 +88,13 @@ describe('a side that is mated whatever it plays', () => {
   it('gives no material away by being mated sooner', () => {
     // 100 a move of distance made mate in 7 instead of 10 look like 300 centipawns: a Mistake that cost nothing.
     const played = (mate: number) => gradeMove({ best: { mate: -10 }, played: { mate }, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade;
-    expect([-9, -7, -1].map(played)).toEqual(['Good', 'Good', 'Good']);
+    expect([-9, -7, -2].map(played)).toEqual(['Good', 'Good', 'Good']);
+  });
+
+  it('is not told "Good" for the move after which it is mated at once, where another one holds on', () => {
+    // 28. h4 Good, Qh1#: the last lines of a beginner's lost game.
+    const grade = (best: number) => gradeMove({ best: { mate: best }, played: { mate: -1 }, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade;
+    expect([-9, -2, -1].map(grade)).toEqual(['Inaccuracy', 'Inaccuracy', 'Good']);
   });
 
   it('still makes a Mistake by walking into a mate that wasn’t there', () => {

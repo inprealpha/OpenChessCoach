@@ -600,7 +600,7 @@
                 {:else}
                   {#if notice}<p>{notice}</p>{/if}
                   <p class="muted">
-                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else if lesson}From a Lesson, where your first move went wrong.{:else if !others}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
+                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.scan.running ? '' : found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else if lesson}From a Lesson, where your first move went wrong.{:else if !others}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
                     {#if learning}{gameId || chance.tried || others || lesson ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
                   </p>
                 {/if}

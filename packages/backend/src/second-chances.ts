@@ -221,6 +221,9 @@ function fromGame(db: Db, gameId: number): Entry[] {
     .sort((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss);
 }
 
+/** How many of a game's moves the Player is asked for before its Review: what `nextChance` offers one after another. */
+export const leftToTry = ({ db, clock }: AppContext, gameId: number): number => chooseToday(fromGame(db, gameId), clock.now().getTime(), { inOrder: true }).fresh.length;
+
 export function nextChance(app: AppContext, { more = false, gameId, position, own = false }: RequestMap['chances.next']['req']): SecondChances {
   const { db, clock } = app;
   const only = gameId === undefined ? null : getGame(db, gameId);

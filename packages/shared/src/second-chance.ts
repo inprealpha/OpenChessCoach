@@ -188,10 +188,12 @@ export function worth(winLoss: number, reach: number | null, plain = false): num
 
 /** Whether a move is one that works in the mistake's position, or has the name of one a few moves later. */
 export function worksIn(mistake: KnownMistake): (move: PlayedMove) => boolean {
-  const works = [mistake.candidates[0]?.uci, ...betterOptions(mistake).map((o) => o.uci), ...(mistake.held ? [mistake.uci] : [])];
-  const name = (san: string | undefined) => san?.replace(/[+#]/, '');
-  const names = works.map((uci) => uci && name(playUci(mistake.fenBefore, uci)?.san));
-  return ({ uci, san }) => works.includes(uci) || names.includes(name(san));
+  const ucis = [mistake.candidates[0]?.uci, ...betterOptions(mistake).map((o) => o.uci), ...(mistake.held ? [mistake.uci] : [])];
+  const works = ucis.flatMap((uci) => (uci && playUci(mistake.fenBefore, uci)) || []);
+  const name = (san: string) => san.replace(/[+#]/, '');
+  // A king that goes from c8 to d8 later on doesn't show Qd8.
+  const piece = (san: string) => /^[KQRBN]/.exec(san.replace(/^O/, 'K'))?.[0] ?? 'pawn';
+  return ({ uci, san }) => works.some((w) => name(w.san) === name(san) || (w.uci === uci && piece(w.san) === piece(san)));
 }
 
 /**
@@ -272,6 +274,7 @@ const tally = (tries: readonly Try[]): Tally => ({ tried: tries.length, found: t
 export interface Today<T> {
   next: T | undefined;
   due: number;
+  /** New positions still to try. With `inOrder` exactly those that will be asked, in that order. */
   fresh: T[];
   newToday: number;
   /** How many of other people's are still to come today. */
@@ -286,6 +289,15 @@ const turnOf = (had: Record<(typeof TURNS)[number], number>, left: Record<(typeo
   TURNS.filter((t) => left[t]).sort((a, b) => had[a] - had[b])[0];
 
 /**
+ * The positions of one game as they will be asked: one that gives another away comes after it, and one
+ * that is given away all the same isn't asked today.
+ */
+function inTurn<T>(waits: readonly T[], tells: (a: T, b: T) => boolean): T[] {
+  const next = waits.find((e) => !waits.some((o) => tells(e, o))) ?? waits[0];
+  return next === undefined ? [] : [next, ...inTurn(waits.filter((e) => e !== next && !tells(next, e)), tells)];
+}
+
+/**
  * The next position: the one left after a wrong move, then in turns one that has come back, a new one
  * until the day's share is done (or on, with `more`), and one from other people's games while the day
  * has less than about ten minutes. With all that came back first, a Player who stops after
@@ -293,7 +305,7 @@ const turnOf = (had: Record<(typeof TURNS)[number], number>, left: Record<(typeo
  * Player who missed all of yesterday's would only be asked those again, with the answers fresh in mind.
  * `asked` comes first while it is still to be tried.
  * With `own` it is never one of other people's, but those done today count.
- * With `inOrder`, new ones keep the order they are in and have no daily share, but one that gives another away comes after it.
+ * With `inOrder`, new ones have no daily share and keep their order (`inTurn`).
  * What another position of its game has shown today waits until tomorrow: finding it would prove nothing.
  */
 export function chooseToday<T extends Waiting>(all: readonly T[], now: number, { more = false, asked, inOrder = false, own = false }: { more?: boolean; asked?: string | undefined; inOrder?: boolean; own?: boolean } = {}): Today<T> {
@@ -324,11 +336,12 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   // Planned with the new ones tried today still in it, so the order stays the same as the day goes on.
   const planned = inOrder ? untried : mix([...known].filter((e) => untried.includes(e) || triedToday(e))
     .sort((a, b) => b.times - a.times || b.worth - a.worth), now);
-  const fresh = planned.filter((e) => !e.tries.length && !isTold(e));
+  const waits = planned.filter((e) => !e.tries.length && !isTold(e));
+  const fresh = inOrder ? inTurn(waits, tells) : waits;
   // Left after a wrong move: still the Player's to put right, today.
   const open = (own ? known : all).find((e) => isOpen(e.tries, now));
   const back = inOrder ? undefined : due[0];
-  const unseen = inOrder ? fresh.find((e) => !fresh.some((o) => tells(e, o))) ?? fresh[0] : more || newToday < NEW_PER_DAY ? fresh[0] : undefined;
+  const unseen = inOrder || more || newToday < NEW_PER_DAY ? fresh[0] : undefined;
   const other = !own && (more || today.length < ENOUGH) ? (othersAgain * 2 <= othersToday ? othersDue[0] ?? othersNew[0] : othersNew[0] ?? othersDue[0]) : undefined;
   const had = { back: today.length - newToday - othersToday, unseen: newToday, other: othersToday };
   const next = (asked === undefined ? undefined : [...due, ...fresh].find((e) => e.position === asked)) ?? open ?? { back, unseen, other }[turnOf(had, { back, unseen, other }) ?? 'other'];

@@ -76,7 +76,7 @@ for (const height of [BARS_SHOWING, FULL_HEIGHT]) {
       await expect(button(page, 'Start the Review')).toBeEnabled();
       // Its first page: how the game went, and both ways on in the bar at the foot.
       await expect(page.getByTestId('review-summary')).toContainText('You lost with White');
-      for (const way of [page.getByRole('link', { name: 'Try them first' }), button(page, 'Start the Review')]) {
+      for (const way of [page.getByRole('link', { name: 'Try it first' }), button(page, 'Start the Review')]) {
         await expect(way).toBeInViewport({ ratio: 1, timeout: 60_000 });
       }
       await throughTheBars(page, height);

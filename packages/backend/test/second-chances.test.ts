@@ -253,8 +253,8 @@ it('works on a desktop that ran the 0.6 test build, which had its own migrations
 it('goes through one game from its worst moment on, and keeps back what it has just shown the answer to', async () => {
   const { app, c } = await scanned();
   const first = await c.request('chances.next', { gameId: 1 });
-  expect(first).toMatchObject({ fresh: 2, scan: { done: 1, total: 1, running: false }, chance: { ply: 23 } });
-  // The other mistake is a move earlier, with the same answer, Ng5.
+  // The other mistake is a move earlier, with the same answer, Ng5, so it isn't promised either.
+  expect(first).toMatchObject({ fresh: 1, scan: { done: 1, total: 1, running: false }, chance: { ply: 23 } });
   const over = await c.request('chances.answer', { position: first.chance!.position, uci: null });
   expect(playLine(fenOf(first.chance!), over.solution!.best)[0]!.san).toBe('Ng5');
   for (const req of [{ gameId: 1 }, {}]) expect(await c.request('chances.next', req)).toMatchObject({ chance: null, fresh: 0, backIn: 1, today: { tried: 1, found: 0 } });
@@ -327,14 +327,14 @@ it('grades the newest games ahead of their Review, after everything anybody wait
 
 it('asks for a game’s other mistakes when the Player was told the better moves of its worst ones during the game', async () => {
   const { app, c, db } = await scanned();
-  // The worst five are one mistake over and over, told each time. The better move of the other two shows in none of its lines.
+  // The worst five are one mistake over and over, told each time. The better moves of the other two show in none of its lines, nor in each other's.
   const told = rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE ply = 21')[0]!.data;
   const mistake = JSON.parse(told) as { candidates: object[] };
-  const other = JSON.stringify({ ...mistake, candidates: [{ ...mistake.candidates[0], uci: 'h2h3', pv: ['h2h3'] }] });
+  const other = (uci: string) => JSON.stringify({ ...mistake, candidates: [{ ...mistake.candidates[0], uci, pv: [uci] }] });
   db.prepare('DELETE FROM second_chances').run();
   for (let i = 1; i <= NEW_PER_DAY + 2; i++) {
     const position = `told-${i}`;
-    db.prepare('INSERT INTO second_chances (game_id, ply, position, win_loss, reach, data) VALUES (1, ?, ?, ?, 1, ?)').run(100 + i, position, 1 - i / 10, i <= NEW_PER_DAY ? told : other);
+    db.prepare('INSERT INTO second_chances (game_id, ply, position, win_loss, reach, data) VALUES (1, ?, ?, ?, 1, ?)').run(100 + i, position, 1 - i / 10, i <= NEW_PER_DAY ? told : other(i % 2 ? 'h2h3' : 'g2g3'));
     if (i <= NEW_PER_DAY) db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated) VALUES (?, ?, NULL, NULL, 0, 0)').run(position, app.app.context.clock.now().toISOString());
   }
   expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ backIn: 1, today: { tried: 0 }, fresh: 2 });
@@ -368,7 +368,7 @@ it('offers the biggest mistake while the rest of the game is still being looked 
   const saved = rows<{ ply: number; win_loss: number }>(app, 'SELECT ply, win_loss FROM second_chances ORDER BY win_loss DESC');
   expect(saved.map((r) => r.ply).sort()).toEqual([21, 23]);
   expect(saved[0]!.ply).toBe(asked[0]);
-  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 2, scan: { done: 1, running: false } });
+  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 1, scan: { done: 1, running: false } });
 });
 
 it('saves nothing for a side the Player turned out not to have, even halfway through the game', async () => {
@@ -667,8 +667,8 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   expect(Object.keys(chance)).toEqual(Object.keys(other));
   const { position: _p, ply: _y, moves: _m, ...same } = other;
   expect(chance).toMatchObject(same);
-  // Before one game's Review only its mistakes are offered.
-  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 2 });
+  // Before one game's Review only its mistakes are offered: of these two one, as they have the same answer.
+  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 1, chance: { ply: 23 } });
   const wrong = await c.request('chances.answer', { position, uci: known.held.trap.move.uci });
   expect(wrong).toMatchObject({ sound: false, repeated: false, solution: null });
   db.exec('DELETE FROM chance_tries');

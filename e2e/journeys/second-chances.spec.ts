@@ -410,15 +410,18 @@ for (const width of [1280, 390, 320]) {
   test(`at ${width}px, the Player looks for better moves before the Review tells them`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 844 : 568 });
     await page.goto(`${app.url}/#/review/1?view=score`);
-    await expect(page.getByText('2 of your moves are worth another try.')).toBeInViewport();
+    // Two mistakes with one answer: only the one that will be asked is promised.
+    await expect(page.getByText('One of your moves is worth another try.')).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Start the Review' })).toBeInViewport({ ratio: 0.99 });
-    await page.getByRole('link', { name: 'Try them first' }).click();
+    // How many are left to try is said only once the desktop has looked at the whole game.
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    await page.getByRole('link', { name: 'Try it first' }).click();
 
     // The costliest first, with nothing given away and no way to the Review that would.
     await expect(board(page)).toHaveAccessibleName('Second chance board');
     const first = await answerTo(app, await fenOf(page));
     expect(first.ply).toBe(23);
-    await expect(page.getByText('2 moves to try in this game.')).toBeInViewport();
+    await expect(page.getByText('The last one in this game.')).toBeInViewport();
     await expect(page.getByText(first.san, { exact: false })).toHaveCount(0);
     await tryMove(page, first.candidates[0]!.uci);
     await expect(page.getByText('This one will be back.')).toBeVisible();
@@ -550,7 +553,7 @@ for (const [width, height] of [[1200, 900], [375, 635], [320, 568]] as const) {
     });
     await page.goto(`${app.url}/#/review/1?view=score`);
     await page.reload();
-    await expect(page.getByRole('link', { name: 'Try them first' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Try it first' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start the Review' })).toBeInViewport({ ratio: 0.99 });
     expect(await page.evaluate(() => (window as unknown as { places: string[] }).places)).toHaveLength(1);
   });

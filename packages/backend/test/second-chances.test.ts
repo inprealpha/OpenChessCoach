@@ -611,8 +611,7 @@ it('searches the expected answer while it still works out the reasons', async ()
   const { position } = (await c.request('chances.next', {})).chance!;
   const known = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position)[0]!.data);
   const engine = app.app.context.desktopEngine;
-  const listed = (await engine.analyse(known.fenAfter)).lines.map((l) => l.pv[0]);
-  const reply = playUci(known.fenAfter, legalMoves(known.fenAfter).find((m) => !listed.includes(m))!)!;
+  const reply = playUci(known.fenAfter, legalMoves(known.fenAfter).find((m) => m !== known.replies[0])!)!;
   const search = engine.analyse.bind(engine);
   // The reasons' searches wait until the answer's own has started: one after the other, that never comes.
   let started = () => {};
@@ -624,7 +623,9 @@ it('searches the expected answer while it still works out the reasons', async ()
       held++;
       await asked;
     }
-    return search(fen, ...rest);
+    const found = await search(fen, ...rest);
+    // One that the Engine lists needs no search.
+    return fen === known.fenAfter ? { ...found, lines: found.lines.filter((l) => l.pv[0] !== reply.uci) } : found;
   });
   const look = { takenBack: [], moveMs: 1, replyMs: 1, reply: reply.uci };
   expect((await c.request('chances.answer', { position, uci: known.uci, look })).expected).toMatchObject({ uci: reply.uci });

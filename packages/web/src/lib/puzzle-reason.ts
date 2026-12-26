@@ -7,7 +7,7 @@ import { isSoundGrade, standing, winningChances } from '@chess-coach/shared/grad
 import { namedIn, withoutLines } from '@chess-coach/shared/kept-back';
 import type { LinePoint } from '@chess-coach/shared/second-chance-why';
 import { bestReply, whatItAllows } from '../score/reasons.ts';
-import { down } from '@chess-coach/shared/material-down';
+import { atRest, down } from '@chess-coach/shared/material-down';
 
 /**
  * What the wrong move loses or allows; where it only misses the chance, the reply that shows it and
@@ -25,9 +25,10 @@ export function whyNotThePuzzleMove(g: GradedMove, replies: readonly string[], f
   if (/^\S+ mates in \d+\.$/.test(allows)) return `${allows.slice(0, -1)}, starting with ${moveLabel(g.fenAfter, playUci(g.fenAfter, replies[0]!)!.san)}.`;
   if (allows) return allows.startsWith(`${side} loses`) && reply ? `${reply} ${allows}` : allows;
   const left = standing(winningChances(g.playedScore));
+  const rest = atRest(g.fenAfter, replies);
   // A quick search can like a move as much as the Puzzle's: a Puzzle has one answer, so it says that another is stronger.
   const after = left === 'level' && !sound ? 'the game is only level'
     : sound || left === 'better' || left === 'winning' ? `${left === 'level' ? 'the game is' : `${side} is still`} ${left}, but there is a stronger move`
-    : [`${side} is ${left}`, down(g.side, g.fenAfter, replies)].filter(Boolean).join(', ');
+    : [`${side} is ${left}`, rest && down(g.side, rest)].filter(Boolean).join(', ');
   return reply ? `${reply} After it ${after}.` : '';
 }

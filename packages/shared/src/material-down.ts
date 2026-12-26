@@ -40,17 +40,31 @@ export const behind = (side: Side, fen: string): number => counted(side, fen).by
 /** What `side` has less of than in `before`, and more, set against the other side; `by` how many pawns' worth. */
 export const goneSince = (side: Side, before: string, after: string): ReturnType<typeof counted> => counted(side, after, before);
 
+/** "a rook for a bishop". */
+const named = ({ short, over }: ReturnType<typeof counted>): string => `${pieces(short)}${over.length ? ` for ${pieces(over)}` : ''}`;
+
+/**
+ * What a move costs, in words, once the captures and checks of the line after it are over. What was missing
+ * before the move is not what it cost. Undefined where nothing goes, or where more than a pawn of it is won back.
+ */
+export function materialLost(side: Side, before: string, after: string, replies: readonly string[]): string | undefined {
+  const plies = readLine(after, replies);
+  const quiet = plies.filter((p, i) => !p.captured && !plies[i + 1]?.captured);
+  const rest = quiet.findIndex((p) => !p.san.endsWith('+'));
+  const later = (rest < 0 ? [] : quiet.slice(rest)).map((p) => goneSince(side, before, p.fenAfter));
+  const [gone] = later;
+  return gone && Math.min(...later.map((l) => l.by)) >= Math.max(1, gone.by - 1) ? named(gone) : undefined;
+}
+
 /** Whether the end of a line still leaves `side` with less than it had before the move: a pawn that never comes back, say. */
 export function costs(side: Side, before: string, after: string, replies: readonly string[]): boolean {
   const last = readLine(after, replies).slice(-2);
   return last.length > 0 && last.every((p) => behind(side, p.fenAfter) > behind(side, before));
 }
 
-/** What `side` is short of once the captures and checks of the line are over: "a rook down for a bishop". Less than `least` pawns' worth goes unsaid. */
-export function down(side: Side, fen: string, replies: readonly string[], least = 2): string | undefined {
-  const at = atRest(fen, replies);
-  if (!at) return undefined;
-  const { short, over, by } = counted(side, at);
+/** What `side` is short of in a position, whenever it went: "a rook down for a bishop". Less than `least` pawns' worth goes unsaid. For what a move costs, see `materialLost`. */
+export function down(side: Side, fen: string, least = 2): string | undefined {
+  const { short, over, by } = counted(side, fen);
   return by < least ? undefined : `${pieces(short)} down${over.length ? ` for ${pieces(over)}` : ''}`;
 }
 
@@ -81,7 +95,7 @@ export function givesAway({ side, fenBefore, uci, candidates: [best] }: Pick<Gra
   if (!own.length || !better.length) return undefined;
   const least = own.reduce((a, b) => (b.by <= a.by ? b : a));
   if (least.by < GIVEN || least.by - Math.min(...better.slice(-2).map((l) => l.by)) < GIVEN) return undefined;
-  return `${pieces(least.short)}${least.over.length ? ` for ${pieces(least.over)}` : ''}`;
+  return named(least);
 }
 
 /** What is said of a sound move that gives a piece away: "Nc6+ loses a knight. White was already far behind." */

@@ -164,7 +164,7 @@
       "text": "6.Be2 develops, gets you ready to castle and covers g4, a square Black's pieces want for an attack on f2. The tempting 6.Bg5, pinning the knight, would lose to Legal's Mate turned around: 6...Nxe4 7.Bxd8 Bxf2+ 8.Ke2 Bg4#, and other replies to 6...Nxe4 lose a lot of material."
      },
      "wrong": {
-      "c1g5": "Black's knight can ignore the pin and take on e4. If you grab the queen, Black's bishops checkmate you.",
+      "c1g5": "Black's knight can take on e4 all the same. If you take the queen, Black's bishops checkmate you. If you take the knight, a bishop check on f2 wins your queen.",
       "b1c3": "Black's knight can safely jump to g4, attacking f2 together with the bishop. Defending f2 then costs you a pawn.",
       "c1e3": "Black can trade bishops on e3, and your f-pawn has to take back. That leaves you with weak doubled pawns.",
       "c2c3": "Black's knight can take on e4. If your pawn takes back, a bishop check on f2 wins your queen.",
@@ -233,9 +233,9 @@
      "wrong": {
       "g4c8": "This takes a bishop but ignores the threat to f2. Black's queen can take there, protected by the bishop, with checkmate.",
       "c1e3": "Black takes this bishop, and your pinned f2 pawn can't take back. You get a bishop back, but lose that pawn.",
-      "d3d4": "Black's bishop can take on g4 and attack your queen. That leaves you no time to take the bishop on c5.",
+      "d3d4": "Black's bishop takes yours on g4 and attacks your queen, so you have no time for the bishop on c5. If she takes back, Black's queen takes her.",
       "g4f3": "Your bishop is safe here, but f2 isn't. Black's queen can take that pawn, protected by the c5 bishop, with checkmate.",
-      "d1e2": "This guards f2, but Black's bishop can take on g4 and attack your queen, so it has to move again."
+      "d1e2": "This guards f2, but Black's bishop takes yours on g4. If your queen takes back, Black's queen takes her."
      }
     }
    ]
@@ -413,7 +413,7 @@
       "club": []
      },
      "notes": {
-      "text": "10.O-O-O, castling queenside, takes your king to c1, where it also guards the b2 pawn, and brings your rook to d1. The rook and the knight on c3 both attack the d5 pawn, and only the bishop on e6 guards it. You have stepped around the trap, and the Engine clearly prefers your position."
+      "text": "10.O-O-O, castling queenside, takes your king to c1, where it also guards the b2 pawn, and brings your rook to d1. The rook and the knight on c3 both attack the d5 pawn, and only the bishop on e6 guards it. You have stepped around the trap."
      },
      "wrong": {
       "e2b5": "There is a pin to use on the e6 bishop, but your queen leaves the e-file and sets it free.",

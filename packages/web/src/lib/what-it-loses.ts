@@ -4,7 +4,7 @@
 import { otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
 import { guardsOf, pieces, pinnedGuard, readLine, VALUE, type LinePly } from '@chess-coach/shared/coach/explain';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
-import { behind, goneSince } from '@chess-coach/shared/material-down';
+import { materialLost } from '@chess-coach/shared/material-down';
 import type { AnsweredMove } from '@chess-coach/shared/protocol';
 import { whyTryFails } from './wrong-try.ts';
 
@@ -17,20 +17,19 @@ const LONGEST_MATE = 5;
 export function whatItLoses(answered: AnsweredMove): string {
   const { move, replies } = answered;
   const { why, now } = whyTryFails(move, { replies, chance: null, further: {} });
-  const said = [...why, ...(!why.length || / down\b/.test(now) ? [now] : [])].join(' ');
+  const said = why.join(' ') || now;
   const plies = readLine(move.fenAfter, replies);
   const back = takingBack(answered, plies, said);
-  return [back ? said.replace(NO_BETTER, '') : said, / loses | down\b| checkmate/.test(said) ? undefined : whatIsGone(answered, plies), back].filter(Boolean).join(' ');
+  const gone = / loses | down\b| checkmate/.test(said) ? undefined : whatIsGone(answered);
+  // "… and White takes back." alone sounds like an even trade.
+  const stands = !gone && why.length > 0 && why.every((s) => / takes back( later)?\.$/.test(s)) ? now : undefined;
+  return [back ? said.replace(NO_BETTER, '') : said, gone ?? stands, back].filter(Boolean).join(' ');
 }
 
 /** "When the captures are over, White has lost a bishop for a pawn.": where the reason only says that something can be taken. */
-function whatIsGone({ move: { side, fenBefore } }: AnsweredMove, plies: readonly LinePly[]): string | undefined {
-  const quiet = plies.filter((p, i) => !p.captured && !plies[i + 1]?.captured);
-  const rest = quiet.find((p) => !p.san.endsWith('+'));
-  // Won back further on: then this isn't what the move costs.
-  if (!rest || quiet.slice(quiet.indexOf(rest)).some((p) => behind(side, p.fenAfter) < behind(side, rest.fenAfter))) return undefined;
-  const { short, over, by } = goneSince(side, fenBefore, rest.fenAfter);
-  return by > 0 ? `When the captures are over, ${SIDE_NAMES[side]} has lost ${pieces(short)}${over.length ? ` for ${pieces(over)}` : ''}.` : undefined;
+function whatIsGone({ move: { side, fenBefore, fenAfter }, replies }: AnsweredMove): string | undefined {
+  const gone = materialLost(side, fenBefore, fenAfter, replies);
+  return gone && `When the captures are over, ${SIDE_NAMES[side]} has lost ${gone}.`;
 }
 
 /** What goes wrong when the Player takes back what the reply took, where the Engine's line doesn't. */

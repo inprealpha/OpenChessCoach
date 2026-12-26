@@ -54,7 +54,7 @@
     {
      "ply": 11,
      "san": "d6",
-     "text": "6.d3 opens a path for White's other bishop. 6...d6 makes e5 stronger and does the same for your bishop on c8: from there it can come to g4 and attack the queen on f3. Castling at once is also good."
+     "text": "6.d3 opens a path for White's other bishop. 6...d6 makes e5 stronger and does the same for your bishop on c8. Castling at once is also good."
     },
     {
      "ply": 13,
@@ -93,7 +93,7 @@
      "fen": "r1bqkb1r/pppp1p1p/2n2np1/4p3/2B1P3/5Q2/PPPPNPPP/RNB1K2R b KQkq - 3 5",
      "moves": {
       "Bc5": "White can play d3 and then Bg5, pinning your f6 knight to your queen, its only guard.",
-      "d5": "White's pawn takes on d5 and attacks your c6 knight. While that knight moves twice, White gets castled first.",
+      "d5": "White's pawn takes on d5 and attacks your c6 knight. If your other knight takes back, White's bishop takes it, guarded by the queen on f3.",
       "Nd4": "This moves your developed knight again, only for White to trade it off. White then castles and gets ahead in development."
      }
     },

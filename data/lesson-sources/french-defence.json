@@ -47,27 +47,27 @@
     {
      "ply": 9,
      "san": "Qb6",
-     "text": "5.Nf3 defends d4 again. 5...Qb6 lines up behind the c5 pawn, so once that pawn has taken on d4, the queen attacks d4 too. It also hits the pawn on b2, which only the bishop on c1 defends."
+     "text": "5.Nf3 defends d4 again. 5...Qb6 lines up behind the c5 pawn and looks towards d4. It also hits the pawn on b2, which only the bishop on c1 defends."
     },
     {
      "ply": 11,
      "san": "cxd4",
-     "text": "6.Be2 gets ready to castle. 6...cxd4 trades pawns on d4, and after 7.cxd4 White's c-pawn has gone, so from now on only pieces can defend d4. The c-file is also open for your rook later."
+     "text": "6.Be2 gets ready to castle. 6...cxd4 trades pawns on d4, and after 7.cxd4 White's c-pawn has gone, so from now on only pieces can defend d4, and your queen attacks it. The c-file is also open for your rook later."
     },
     {
      "ply": 13,
      "san": "Nge7",
-     "text": "7...Nge7 brings the other knight out. It cannot use f6, which the e5 pawn covers, so it heads for f5, where it will be one more piece aimed at d4."
+     "text": "7...Nge7 brings the other knight out. It cannot use f6, which the e5 pawn covers, so it takes another way towards d4."
     },
     {
      "ply": 15,
      "san": "Nf5",
-     "text": "8.Na3 is on its way to c2 to help d4. 8...Nf5: now three of your pieces attack d4 (both knights and the queen) and only two defend it (the knight on f3 and the queen), so White has to find another defender at once. If White castles at once instead, with 8.O-O, the same move leaves d4 attacked three times and defended twice, and the Engine clearly prefers your side."
+     "text": "8.Na3 is on its way to c2 to help d4. 8...Nf5: now three of your pieces attack d4 (both knights and the queen) and only two defend it (the knight on f3 and the queen), so White has to find another defender at once. If White castles at once instead, with 8.O-O, the same move leaves d4 attacked three times and defended twice."
     },
     {
      "ply": 17,
      "san": "Bd7",
-     "text": "9.Nc2 holds d4 for now, with three defenders against your three attackers, so nothing is won by force yet. 9...Bd7 brings out the bishop that the e6 pawn shut in, and it is one of the Engine's top choices. Hitting the front of the chain at once with 9...f6 was possible, but the Engine rates it about 0.4 of a pawn lower. One reason is that when the lines open, your king is still in the centre and your bishop is still shut in. Finish developing first, then look again at ...f6."
+     "text": "9.Nc2 holds d4 for now, with three defenders against your three attackers, so nothing is won by force yet. 9...Bd7 brings out the bishop that the e6 pawn shut in. Hitting the front of the chain at once with 9...f6 was possible, but when the lines open, your king is still in the centre and your bishop is still shut in. Finish developing first, then look again at ...f6."
     },
     {
      "ply": 19,
@@ -79,7 +79,7 @@
     {
      "fen": "rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2",
      "moves": {
-      "Qh4": "Your queen is out too early here. White develops pieces while she has to go back home, costing you time.",
+      "Qh4": "White can guard e4 with a bishop, then attack your queen with a knight. She has to move again while White brings out pieces.",
       "Nf6": "White's e-pawn can advance and attack this knight. You'll keep moving it while White's pawns take more of the centre."
      }
     },
@@ -101,7 +101,7 @@
      "fen": "r1b1kbnr/pp3ppp/1qn1p3/3pP3/3P4/5N2/PP2BPPP/RNBQK2R b KQkq - 0 7",
      "moves": {
       "Qb4+": "This check wastes time: White brings out a knight to block, then a pawn makes your queen retreat.",
-      "Nxd4": "White takes your knight, and you get only a pawn for it. White's queen can then step away from danger.",
+      "Nxd4": "White's queen takes your knight. If your queen takes back, White's knight on f3 takes her, and you have only a pawn for a knight.",
       "f6": "This hits the front of White's chain too early: after the pawn trade on e5, there is no pawn on d4 to attack."
      }
     },

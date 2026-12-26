@@ -13,6 +13,18 @@ describe('what a better move prevents', () => {
       .toEqual(['Bf4 takes the bishop out of reach of Black’s knight.']);
   });
 
+  it('says how the taker gets there where nothing on the board reaches the piece yet', () => {
+    expect(why('r4rk1/3q2pp/2n1bp2/pp6/3p1Q2/PP1P1B2/3N1PPP/R3R1K1 b - - 1 20', ['a8c8', 'f3c6', 'd7c6', 'd2f3', 'c6c3'], 'c6e5', ['f3a8', 'f8a8']))
+      .toEqual(['Rac8 moves the rook off a8, which White’s bishop reaches once the knight on c6 moves.']);
+    expect(why('2kq3r/ppp2p1p/4bnp1/8/3P1Q2/2N1R2P/PPP3P1/2K1R3 w - - 2 19', ['e3e5', 'h7h5', 'b2b3', 'h5h4'], 'c3b5', ['f6d5', 'f4e5', 'd5e3', 'e1e3']))
+      .toEqual(['Re5 moves the rook off e3, which Black’s knight would attack from d5.']);
+  });
+
+  it('tells two knights apart, one that could take and one that now can', () => {
+    expect(why('r1b1kb1r/pppp1Npp/5q2/4p3/2Bnn3/2N3P1/PPPP1P1P/R1BQ1RK1 b kq - 2 8', ['e4g5', 'f7g5', 'f6g5', 'f2f4'], 'h8g8', ['c3e4', 'f6f5']))
+      .toEqual(['Ng5 takes the knight out of reach of White’s knight on c3 and offers to trade it for the one on f7.']);
+  });
+
   it('does not call a piece out of reach where the same piece still attacks it', () => {
     // 27. d5 is guarded, but the rook on d8 still looks at the pawn.
     expect(why('r2r2k1/5ppp/b7/R7/2PP4/3B2P1/3K1P1P/8 w - - 2 27', ['d4d5', 'g8f8', 'h2h4', 'd8c8'], 'd3e4', ['d8d4', 'e4d3', 'd4d3'])).toEqual([]);

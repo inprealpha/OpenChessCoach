@@ -23,7 +23,7 @@
     {
      "ply": 0,
      "san": "Nbc3",
-     "text": "Black has no c-pawn, and the pawn on e5 can never go back to e6, so no black pawn attacks d5, and one could only do so after capturing onto the c- or e-file. Your pawns on c4 and e4 guard it. 9.Nbc3 brings the knight from b1 to c3, one jump from d5."
+     "text": "Black has no c-pawn, and the pawn on e5 can never go back to e6, so no black pawn attacks d5, and one could only do so after capturing onto the c- or e-file. Your pawns on c4 and e4 guard it. 9.Nbc3 brings the knight out from b1."
     },
     {
      "ply": 2,
@@ -109,7 +109,7 @@
       "N6d7": "There is an outpost here that no white pawn can attack. This move steps back and leaves it empty.",
       "N8d7": "This knight was guarding h7. White can trade off both your knights, then check your king with the queen there.",
       "Ng6": "White can trade knights on g6, then trade on f6, and the queen takes your g6 pawn, right beside your king.",
-      "b4": "This gives away a pawn. White takes it with the a-pawn, and you don't win it back.",
+      "b4": "White's a-pawn takes this pawn. If your bishop takes back, it leaves your king's side, and White's f-pawn moves up to attack there.",
       "Bd6": "Your bishop no longer shields your queen, so your f6 knight is pinned. White can push f5 and build an attack.",
       "Ng4": "There is an outpost here that no white pawn can attack. This leaves it empty, and White's knight returns to e5.",
       "Rc7": "White can trade the bishop for your f6 knight. When your g-pawn takes back, your king loses its cover.",

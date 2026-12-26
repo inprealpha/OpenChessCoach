@@ -91,7 +91,7 @@
       "text": "Step two, the pin: the bishop attacks the queen, which cannot leave the diagonal because its king is behind it. It can take the bishop, step along the diagonal and be taken, or stay and be taken. The queen is lost."
      },
      "wrong": {
-      "a8d8": "White's queen takes this rook with check, backed up by the rook behind it, and you get nothing back.",
+      "a8d8": "White's queen takes this rook with check. If your bishop takes her, White's rook takes back, and that is checkmate.",
       "h7h6": "White's queen can be pinned to its king here, but this quiet move gives White time to stop that."
      }
     },
@@ -160,7 +160,7 @@
      "wrong": {
       "d1d7": "This threatens checkmate, but your rook leaves the back rank, so Black's rook can come down to c1 and force checkmate first.",
       "h8g7": "There is a checkmate here, but this move leaves Black's queen free to keep guarding against it.",
-      "e5d7": "There is a forced mate here, but it needs your knight where it was. On d7, Black's queen takes it.",
+      "e5d7": "Black's queen takes your knight. If your rook takes back, it leaves your back rank, and Black's rook checkmates you there. There was a checkmate for you instead.",
       "h2h3": "There is a checkmate here, but this move gives Black's knight time to come back to c6 and help defend.",
       "e5f7": "There is a forced mate here, but this leaves Black's queen free to go to d7 and win your knight.",
       "g2g3": "There is a checkmate here, but this move doesn't disturb Black's queen, which keeps guarding against it."

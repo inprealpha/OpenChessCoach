@@ -52,7 +52,7 @@
      "fen": "r5k1/ppq3pp/2n1r3/8/5Q2/P1N5/1P4PP/5R1K w - - 0 26",
      "moves": {
       "Nd5": "There is a chance to win big material for free here. This lets Black trade queens and stay a rook ahead.",
-      "Qf7+": "Black's queen can simply take yours, and you get nothing for it.",
+      "Qf7+": "Black's queen takes yours. If your rook takes back, it leaves your back rank, and Black's rook checkmates you there.",
       "Qf8+": "Black's rook takes your queen, then the king takes your rook. You get only one rook for both.",
       "Qc4": "There is a chance to win a lot of material here, but this leaves Black's queen free to move away."
      }

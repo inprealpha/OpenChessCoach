@@ -69,7 +69,7 @@
      "fen": "rnbqkbnr/pp2pppp/3p4/2p5/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 3",
      "moves": {
       "Nc6": "White can push the d-pawn to d5 and attack your knight. It ends up going back to b8, losing you time.",
-      "b6": "White can take your c5-pawn and then your b6-pawn as well. You only get one pawn back.",
+      "b6": "White takes your c5 pawn. If your b-pawn takes back, White's queen comes to d5 and attacks f7 and your rook on a8 together.",
       "Bg4": "White can take your c5-pawn. Your queen wins a pawn back, but White then develops a bishop by attacking her."
      }
     },

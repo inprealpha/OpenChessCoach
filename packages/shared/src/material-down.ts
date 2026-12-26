@@ -1,19 +1,18 @@
 // How far behind a side is once the captures and checks of a line are over, in words.
 import type { GradedMove } from './analysis.ts';
 import { piecesOf, SIDE_NAMES, type Side } from './chess.ts';
-import { pieces, readLine, VALUE } from './coach/explain.ts';
+import { pieces, readLine, worth, type LinePly, type VALUE } from './coach/explain.ts';
 import { isSoundGrade, standing, winningChances } from './grader.ts';
 
 type Role = keyof typeof VALUE;
 /** From the biggest down. */
 export const ROLES: readonly Role[] = ['queen', 'rook', 'bishop', 'knight', 'pawn'];
-const worth = (roles: readonly Role[]) => roles.reduce((n, r) => n + VALUE[r], 0);
+
+/** The moves of a line after which nothing is still to be taken back. */
+export const quiet = (line: readonly LinePly[]): LinePly[] => line.filter((p, i) => !p.captured && !line[i + 1]?.captured);
 
 /** The position once no piece is still to be taken back and no check to be answered. */
-export function atRest(fen: string, replies: readonly string[]): string | undefined {
-  const plies = readLine(fen, replies);
-  return plies.find((p, i) => !p.captured && !p.san.endsWith('+') && !plies[i + 1]?.captured)?.fenAfter;
-}
+export const atRest = (fen: string, replies: readonly string[]): string | undefined => quiet(readLine(fen, replies)).find((p) => !p.san.endsWith('+'))?.fenAfter;
 
 /** What `side` has less of than the other side, and more; since `before`, when it is given. */
 function counted(side: Side, fen: string, before?: string): { short: Role[]; over: Role[]; by: number } {
@@ -48,10 +47,9 @@ const named = ({ short, over }: ReturnType<typeof counted>): string => `${pieces
  * before the move is not what it cost. Undefined where nothing goes, or where more than a pawn of it is won back.
  */
 export function materialLost(side: Side, before: string, after: string, replies: readonly string[]): string | undefined {
-  const plies = readLine(after, replies);
-  const quiet = plies.filter((p, i) => !p.captured && !plies[i + 1]?.captured);
-  const rest = quiet.findIndex((p) => !p.san.endsWith('+'));
-  const later = (rest < 0 ? [] : quiet.slice(rest)).map((p) => goneSince(side, before, p.fenAfter));
+  const still = quiet(readLine(after, replies));
+  const rest = still.findIndex((p) => !p.san.endsWith('+'));
+  const later = (rest < 0 ? [] : still.slice(rest)).map((p) => goneSince(side, before, p.fenAfter));
   const [gone] = later;
   return gone && Math.min(...later.map((l) => l.by)) >= Math.max(1, gone.by - 1) ? named(gone) : undefined;
 }

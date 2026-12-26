@@ -2,6 +2,7 @@
 // player named in its heading, including after a flip or a move by the other side.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { moveNumberOf, outcomeOfLine, piecesOf, SIDE_NAMES, turnOf, type BoardPiece, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+import { materialBalance, VALUE } from '@chess-coach/shared/coach/explain';
 import { numberedMoves, type LineMove } from '@chess-coach/shared/engine-lines';
 import type { MoveGrade } from '@chess-coach/shared/grader';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
@@ -137,8 +138,6 @@ export function gameInfo(game: GameDetail) {
   };
 }
 
-const points = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
-
 /** List actual captures, not gaps in a normal starting army. Promotions
  * and a setup that began with unequal material make those different. */
 export function material(history: PlayedMove[], fen: string) {
@@ -149,7 +148,7 @@ export function material(history: PlayedMove[], fen: string) {
     const captured = piecesOf(m.fenBefore).find((p) => p.square === m.uci.slice(2, 4));
     (turnOf(m.fenBefore) === 'white' ? white : black).push(captured?.role ?? 'pawn'); // en passant
   }
-  const balance = piecesOf(fen).reduce((n, p) => n + (p.color === 'white' ? 1 : -1) * points[p.role], 0);
-  const sorted = (list: typeof white) => list.sort((a, b) => points[a] - points[b]);
+  const balance = materialBalance(fen, 'white');
+  const sorted = (list: typeof white) => list.sort((a, b) => VALUE[a] - VALUE[b]);
   return { white: sorted(white), black: sorted(black), balance };
 }

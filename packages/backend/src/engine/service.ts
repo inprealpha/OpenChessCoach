@@ -57,20 +57,10 @@ const plainText = (text: string): string => text.replace(/\p{Cc}/gu, ' ').toWell
 
 /** A client's Lesson context, checked field by field so a malformed one is refused rather than breaking the brief. */
 function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
-  if (
-    !isRecord(value) ||
-    typeof value.opening !== 'string' ||
-    typeof value.notes !== 'string' ||
-    (value.answer !== undefined && typeof value.answer !== 'string')
-  ) {
+  if (!isRecord(value) || typeof value.opening !== 'string' || typeof value.notes !== 'string') {
     throw new AppError('bad-request', 'The Lesson context is not valid.');
   }
-  return {
-    opening: plainText(value.opening),
-    notes: plainText(value.notes),
-    // Only the guard reads it, and only if it is a legal move.
-    ...(typeof value.answer === 'string' ? { answer: value.answer } : {}),
-  };
+  return { opening: plainText(value.opening), notes: plainText(value.notes) };
 }
 
 /**
@@ -85,8 +75,6 @@ function lessonFocusOf(value: unknown): NonNullable<CoachAsk['lessonFocus']> {
     lesson: plainText(value.lesson),
     learningGoal: plainText(value.learningGoal),
     keyIdea: plainText(value.keyIdea),
-    // It goes into the Coach's instructions, so nothing but a move gets through.
-    ...(typeof value.next === 'string' && /^[KQRBNOa-h1-8x=+#-]{2,8}$/.test(value.next) ? { next: value.next } : {}),
   };
 }
 
@@ -236,6 +224,8 @@ export class EngineService {
       ...(question ? { question } : {}),
       ...(req.lesson !== undefined ? { lesson: lessonOf(req.lesson) } : {}),
       ...(req.lessonFocus !== undefined ? { lessonFocus: lessonFocusOf(req.lessonFocus) } : {}),
+      // It goes into the Coach's instructions, so nothing but a move gets through.
+      ...(typeof req.toFind === 'string' && /^[KQRBNOa-h1-8x=+#-]{2,8}$/.test(req.toFind) ? { toFind: req.toFind } : {}),
       ...(typeof req.shown === 'string' && req.shown ? { shown: plainText(req.shown) } : {}),
       ...(req.hideWinningChances === true ? { hideWinningChances: true } : {}),
       ...(req.chancesSide === 'white' || req.chancesSide === 'black' ? { chancesSide: req.chancesSide } : {}),

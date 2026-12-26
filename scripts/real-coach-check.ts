@@ -200,7 +200,7 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
   out.push({ job: 'live-coaching', reply: await client.request('coach.ask', { job: 'live-coaching', fen: AFTER_E4_D5, recentMoves: [], playerSide: 'white', moveUci: uciOf(AFTER_E4_D5, 'Ba6') }) });
 
   // The same Blunder as a try in a Lesson.
-  out.push({ job: 'try', reply: await client.request('coach.ask', { job: 'try', fen: AFTER_E4_D5, recentMoves: [], playerSide: 'white', moveUci: uciOf(AFTER_E4_D5, 'Ba6'), lesson: { opening: 'A Lesson', notes: '', answer: uciOf(AFTER_E4_D5, 'exd5') } }) });
+  out.push({ job: 'try', reply: await client.request('coach.ask', { job: 'try', fen: AFTER_E4_D5, recentMoves: [], playerSide: 'white', moveUci: uciOf(AFTER_E4_D5, 'Ba6'), toFind: 'exd5' }) });
 
   // Why Question: 2.Nf3?? after 1.e4 d5, a Blunder.
   const nf3 = uciOf(AFTER_E4_D5, 'Nf3');
@@ -278,7 +278,7 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
       playerSide: fork.part.side,
       moveUci: other,
       question: 'I thought this was safe',
-      lesson: { opening: forks.name, notes: '', answer: fork.node.main },
+      toFind: fork.node.mainSan,
     }),
   });
   await client.request('settings.update', { quality: 'best' });

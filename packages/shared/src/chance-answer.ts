@@ -153,7 +153,6 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
             bestFurther: why.best,
             alsoSound: betterOptions(mistake).slice(1).map((o) => o.uci),
             // Other people's are asked once.
-            fixed: plan.fixed && mistake.level === undefined,
             done: plan.done || mistake.level !== undefined,
           }
         : null,

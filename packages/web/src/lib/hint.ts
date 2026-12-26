@@ -21,7 +21,6 @@ export function hintFor(fen: string, line: readonly string[], score?: Score, fur
 function inCheck(fen: string, move: LinePly): string | undefined {
   if (!isCheck(fen)) return undefined;
   const moves = legalMoves(fen);
-  if (moves.length === 1) return 'You’re in check, and only one move gets you out of it.';
   if (move.role === 'king' && moves.every((uci) => uci.startsWith(move.from))) return 'You’re in check, and only your king can move. Which square is best for it?';
   const king = piecesOf(fen).find((p) => p.role === 'king' && p.color === move.side)!;
   const wayOf = (uci: string) => uci.startsWith(king.square) ? 'move the king' : playUci(fen, uci)!.san.includes('x') ? 'take the piece that gives it' : 'put something in between';
@@ -47,7 +46,7 @@ function mates(fen: string, plies: readonly LinePly[], score: Score | undefined)
   // A Puzzle's or a Lesson's own line has no score.
   const mate = score ? (score.mate ?? 0) : plies.at(-1)!.san.endsWith('#') && plies.at(-1)!.side === move.side ? (plies.length + 1) / 2 : 0;
   if (mate <= 0 || mate > MATE_IN || (!score && !forcesMate(fen, move.uci, mate))) return undefined;
-  return move.san.endsWith('+') ? 'You can force checkmate. Look at your checks.' : move.captured ? 'You can force checkmate, and the first move takes something.' : 'You can force checkmate, and the first move isn’t a check. Which of your pieces isn’t helping yet?';
+  return move.san.endsWith('+') ? 'You can force checkmate. Look at your checks.' : 'You can force checkmate, and the first move isn’t a check. Which of your pieces isn’t helping yet?';
 }
 
 function takes(fen: string, move: LinePly, plies: readonly LinePly[], score: Score | undefined): string | undefined {
@@ -56,8 +55,7 @@ function takes(fen: string, move: LinePly, plies: readonly LinePly[], score: Sco
   if (move.san.endsWith('+')) return `Look at your checks. ${leavesChoice(fen, (uci) => /x.*\+/.test(playUci(fen, uci)!.san)) ? 'More than one of them takes something. Which is best?' : 'One of them takes something too.'}`;
   const kind = move.captured === 'pawn' ? 'pawns' : 'pieces';
   const loose = loosePieces(fen).find((l) => l.piece.square === move.capturedAt);
-  // Pinned or not, a piece that seems to stand guard is what the Player sees. One behind the taker guards only once it has taken.
-  if (loose && !guardsOf(fen, move.capturedAt!, otherSide(move.side)).length && !guardsOf(fen, move.capturedAt!).length && !guardsOf(move.fenAfter, move.to, otherSide(move.side)).length) return `Nothing guards one of ${them}’s ${kind}. Which one?`;
+  if (loose && !guardsOf(fen, move.capturedAt!).length) return `Nothing guards one of ${them}’s ${kind}. Which one?`;
   if (loose?.defended) return move.role !== 'king' && VALUE[move.role] < VALUE[move.captured] ? `One of ${them}’s ${kind} can be taken by something worth less. Which one?` : `One of ${them}’s ${kind} can be taken in more than one way. Which one, and which way is best?`;
   return lineOutcome(move.side, plies, score).gain > 0
     ? `One of ${them}’s ${kind} looks guarded, and you can take it all the same. Which one?`
@@ -135,12 +133,6 @@ function wider(fen: string, move: LinePly): string {
   if (move.role === 'pawn' && passed(move.side).some((p) => p.square === move.from)) {
     return passed(otherSide(move.side)).length ? 'Both sides have a passed pawn. How many moves does each need to promote?' : `You have a passed pawn. How can ${them} try to stop it?`;
   }
-  if (all.every((p) => p.role === 'pawn' || p.role === 'king')) return `If it were ${them}’s turn now, what would ${them} have to play?`;
-  if (move.role === 'pawn' && leavesChoice(fen, (uci) => all.some((p) => p.role === 'pawn' && uci.startsWith(p.square)))) return 'Look at your pawns. Which one is worth moving?';
-  // It stands between the king and a rook that may still castle.
-  const [, , castling] = fen.split(' ');
-  const wings = castling!.replace(move.side === 'white' ? /[^KQ]/g : /[^kq]/g, '').toLowerCase();
-  if (move.from[1] === (move.side === 'white' ? '1' : '8') && [...wings].some((wing) => (wing === 'k' ? 'fg' : 'bcd').includes(move.from[0]!))) return 'Is your king where it should be?';
   return `Compare the moves you’re thinking of. What would ${them} answer to each?`;
 }
 

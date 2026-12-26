@@ -208,7 +208,7 @@ function tally(side: Side, line: readonly LinePly[]): Pick<LineOutcome, 'gains' 
       }
     }
   }
-  let gain = sum(gains) - sum(losses);
+  let gain = worth(gains) - worth(losses);
   for (const p of promoted.values()) gain += (p.side === side ? 1 : -1) * (VALUE[p.role] - VALUE.pawn);
   return { gains, losses, gain, ...(promoted.size ? { promotions: [...promoted.values()] } : {}) };
 }
@@ -229,9 +229,9 @@ export function worthSaying(o: LineOutcome, fen: string, score: Score): boolean 
 }
 
 /** `side`'s material minus the other side's, in pawns. */
-function materialBalance(fen: string, side: Side): number {
+export function materialBalance(fen: string, side: Side, value = VALUE): number {
   let total = 0;
-  for (const [, piece] of positionFromFen(fen).board) total += piece.color === side ? VALUE[piece.role] : -VALUE[piece.role];
+  for (const [, piece] of positionFromFen(fen).board) total += piece.color === side ? value[piece.role] : -value[piece.role];
   return total;
 }
 
@@ -254,7 +254,7 @@ export function describeOutcome(o: LineOutcome, withMoves = true): string {
   const { gains, losses } = o;
   const parts: string[] = [];
   if (gains.length && losses.length) {
-    parts.push(sum(gains) >= sum(losses) ? `${name} wins ${pieces(gains)} for ${pieces(losses)}` : `${name} gives up ${pieces(losses)} for ${pieces(gains)}`);
+    parts.push(worth(gains) >= worth(losses) ? `${name} wins ${pieces(gains)} for ${pieces(losses)}` : `${name} gives up ${pieces(losses)} for ${pieces(gains)}`);
   } else if (gains.length) parts.push(`${name} wins ${pieces(gains)}`);
   else if (losses.length) parts.push(`${name} loses ${pieces(losses)}`);
   let subject = parts.length ? o.side : undefined;
@@ -835,7 +835,8 @@ function rank(role: Role | undefined): number {
   return role === undefined || role === 'king' ? 100 : VALUE[role];
 }
 
-function sum(roles: readonly Role[]): number {
+/** What pieces are worth together, in pawns. */
+export function worth(roles: readonly Role[]): number {
   return roles.reduce((total, r) => total + VALUE[r], 0);
 }
 

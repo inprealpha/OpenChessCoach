@@ -276,8 +276,7 @@ export interface SecondChanceAnswer {
     bestScore: Score;
     bestFurther: SoundPoint;
     alsoSound: string[];
-    fixed: boolean;
-    /** It won't come back: it is fixed, or was asked often enough. */
+    /** It won't come back (see `schedule`). */
     done: boolean;
   } | null;
 }

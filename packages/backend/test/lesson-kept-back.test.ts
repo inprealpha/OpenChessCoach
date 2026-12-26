@@ -81,7 +81,8 @@ async function nextNamed(lesson: LessonData): Promise<string[]> {
       recentMoves: [],
       playerSide: part.side,
       moveUci: node.main,
-      lessonFocus: { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea, next: next.node.mainSan },
+      lessonFocus: { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea },
+      toFind: next.node.mainSan,
     });
     const { candidates, replies = [], threat, move } = buildBrief({ ask, profile });
     const bare = (san: string) => san.replace(/[+#]$/, '');

@@ -38,10 +38,6 @@ it('says when more than one check takes something', () => {
   expect(said('3rr1k1/ppq2p1p/2p1p1pQ/4Pn2/2B4R/P6P/1P3PP1/4R1K1 w - - 7 24', 'h6h7 g8f8')).toBe('Hint · Look at your checks. More than one of them takes something. Which is best?');
 });
 
-it('calls a piece unguarded only if nothing behind the taker can take back', () => {
-  expect(said('r6k/1pqn2pp/p2P1p2/2p2P2/P1Br1b2/7P/1PQ3P1/R4RK1 w - - 1 21', 'd6c7 f4c7')).toBe('Hint · One of Black’s pieces can be taken by something worth less. Which one?');
-});
-
 it('asks which file has no pawns only where that sets a file apart', () => {
   expect(said('8/8/8/4k3/R7/3K4/8/8 w - - 6 4', 'a4d4')).toBe('Hint · Look at your rook. Where could it do more?');
 });
@@ -54,9 +50,7 @@ it('says what the position is about where the piece has only one move', () => {
   const pawn = (fen: string, line: string) => said(fen, line, undefined, 0);
   expect(pawn('8/8/1P6/4k3/2K4p/5p2/7P/8 w - - 0 49', 'b6b7 f3f2')).toBe('Hint · Both sides have a passed pawn. How many moves does each need to promote?');
   expect(pawn('8/8/3k1K2/8/8/4P3/8/8 w - - 5 4', 'e3e4 d6d7')).toBe('Hint · You have a passed pawn. How can Black try to stop it?');
-  expect(pawn('8/6p1/5k2/p4p1P/5K2/P4P2/8/8 b - - 0 45', 'a5a4 f4e3')).toBe('Hint · If it were White’s turn now, what would White have to play?');
-  expect(pawn('rnb1kbnr/pp1p1ppp/4p3/2q5/8/2N1P3/PPP2PPP/R1BQKBNR w KQkq - 0 5', 'e3e4 b8c6')).toBe('Hint · Look at your pawns. Which one is worth moving?');
-  expect(pawn('r1bqk2r/ppp2ppp/2p2n2/2b5/4P3/3P4/PPP2PPP/RNBQKB1R w KQkq - 1 6', 'f1e2 e8g8')).toBe('Hint · Is your king where it should be?');
+  expect(pawn('8/6p1/5k2/p4p1P/5K2/P4P2/8/8 b - - 0 45', 'a5a4 f4e3')).toBe('Hint · Compare the moves you’re thinking of. What would White answer to each?');
 });
 
 it('points at something to take without saying what', () => {

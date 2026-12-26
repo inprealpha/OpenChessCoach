@@ -634,7 +634,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByText(`${move.san} works.`)).toBeInViewport();
     await expect(page.getByText(/players at your level go wrong here, most often with /)).toBeInViewport();
     await expect(page.getByRole('group', { name: 'The usual mistake' })).toBeVisible();
-    await expect(page.getByText('You got it right in the game and again now. It won’t come back.')).toBeVisible();
+    await expect(page.getByText('It won’t come back.')).toBeVisible();
     expect((await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job !== 'try')).toEqual([]);
   });
 }
@@ -709,7 +709,7 @@ test('missed on three days, a position is let go, and the screen says so', async
   await page.goto(`${app.url}/#/second-chances`);
   await page.reload();
   const start = await fenOf(page);
-  for (const [day, said] of ['This one will be back.', 'This one will be back.', 'That was your third go. It won’t come back.'].entries()) {
+  for (const [day, said] of ['This one will be back.', 'This one will be back.', 'It won’t come back.'].entries()) {
     if (day) app.clock.advance(DAY);
     await page.reload();
     await expect.poll(() => fenOf(page)).toBe(start);

@@ -1,7 +1,7 @@
 // Builds the compact, fresh brief every Coach call starts from.
 import { boardFacts } from './players-words.ts';
 import type { Candidate } from '../analysis.ts';
-import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, sansIn, SIDE_NAMES, turnOf, uciToSan, type Side } from '../chess.ts';
+import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, sansIn, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import { formatScore, GRADE_THRESHOLDS, gradeMove, isSoundGrade, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
 import { namedIn, tells } from '../kept-back.ts';
@@ -259,7 +259,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
       ...(nextToFind(ask) ? { next: nextToFind(ask) } : {}),
     };
   }
-  if (focus?.next && ask.job !== 'why') stopBefore(brief, focus.next);
+  if (ask.toFind && ask.job === 'lesson-turn') stopBefore(brief, ask.toFind);
   if (ask.game) brief.game = gameBrief(ask.game);
   if (wishes?.length && (WISH_JOBS.includes(ask.job) || saidInPlay(ask.job))) {
     brief.wishes = [...wishes];
@@ -280,17 +280,16 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
  * Second chance, the Engine's sound ones. After any move that isn't the Lesson's, the Lesson's own too.
  * Never one the Player played or asked about. Empty for every other job.
  */
-export function keptBack(ask: CoachAsk): string[] {
-  if (!ask.move || !saidInPlay(ask.job) || (isSoundGrade(ask.move.grade) && !ask.lesson?.answer)) return [];
-  const sound = briefCandidates(ask.fen, ask.candidates, MAX_CANDIDATES, () => ({})).filter((c) => isSoundGrade(c.grade)).map((c) => c.uci);
-  const named = [ask.move, ...(ask.asked ?? [])].map((m) => m.uci);
-  return [...new Set([...sound, ...(ask.lesson?.answer ? [ask.lesson.answer] : [])])].filter((uci) => !named.includes(uci)).flatMap((uci) => uciToSan(ask.fen, uci) ?? []);
+export function keptBack({ job, fen, move, candidates, asked = [], toFind }: CoachAsk): string[] {
+  if (!move || !saidInPlay(job) || (isSoundGrade(move.grade) && !toFind)) return [];
+  const sound = briefCandidates(fen, candidates, MAX_CANDIDATES, () => ({})).filter((c) => isSoundGrade(c.grade)).map((c) => c.san);
+  const named = [move, ...asked].map((m) => m.san);
+  return [...new Set([...sound, ...(toFind ? [toFind] : [])])].filter((san) => !named.includes(san));
 }
 
 /** The move the Lesson asks for next, while a Why Question's answer mustn't tell it: not once the Player named it. */
-export function nextToFind({ job, lessonFocus, question }: CoachAsk): string | undefined {
-  const next = lessonFocus?.next;
-  return job === 'why' && next && !namedIn(sansIn(question ?? '', { pushes: true }).join(' '), [next]) ? next : undefined;
+export function nextToFind({ job, toFind, question }: CoachAsk): string | undefined {
+  return job === 'why' && toFind && !namedIn(sansIn(question ?? '', { pushes: true }).join(' '), [toFind]) ? toFind : undefined;
 }
 
 /**

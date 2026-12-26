@@ -248,11 +248,11 @@
   });
 
   /** The Lesson's learning goal and the part's key idea, sent with every Coach call during the Lesson. */
-  function lessonFocus(p: LessonPart | undefined = part): Pick<CoachRequest, 'lessonFocus'> {
+  function lessonFocus(p: LessonPart | undefined = part): Pick<CoachRequest, 'lessonFocus' | 'toFind'> {
     if (!lesson || !p) return {};
     // The desktop ends the Engine's lines before the next decision's answer.
     const next = phase !== 'done' ? decisionList[step + 1] : undefined;
-    return { lessonFocus: { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea, ...(next?.part === p ? { next: next.node.mainSan } : {}) } };
+    return { lessonFocus: { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea }, ...(next?.part === p ? { toFind: next.node.mainSan } : {}) };
   }
 
   /**
@@ -396,7 +396,7 @@
       const asks = api.coachReady && !found && (!!question || (!written && missed !== MATE_MISSED && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter)));
       const [apps, coachs] = await Promise.all([
         written ?? sayOfOtherMove(g),
-        asks ? askInPlay({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, ...(question ? { question } : {}), lesson: { opening: lesson.name, notes: '', answer: node.main } }).inTime() : undefined,
+        asks ? askInPlay({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, ...(question ? { question } : {}), toFind: node.mainSan }).inTime() : undefined,
       ]);
       // The Player has gone on meanwhile.
       if (at !== tries) return;
@@ -526,7 +526,7 @@
    * A Lesson hides the Winning Chances bar so it doesn't give the answer away, and so does the Coach.
    * Like every Coach call in a Lesson, a Why Question carries the Lesson's goal and the part's key idea.
    */
-  function whyContext(): Pick<CoachRequest, 'playerSide' | 'hideWinningChances' | 'lessonFocus'> {
+  function whyContext(): Pick<CoachRequest, 'playerSide' | 'hideWinningChances' | 'lessonFocus' | 'toFind'> {
     return {
       ...(part ? { playerSide: part.side } : {}),
       hideWinningChances: true,

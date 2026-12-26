@@ -216,12 +216,10 @@ export interface SecondChances {
   fresh: number;
   /** New positions tried today; past the day's share only `more` offers another. */
   newToday: number;
-  /** Other people's positions still to come today, after the Player's own. */
+  /** Other people's positions still to come today, in turns with the Player's own. */
   others: number;
   /** Today's first tries, and which of them were at positions the Player had tried on an earlier day: those may be remembered. */
   today: Tally & { again: Tally };
-  /** Solved at the first try on enough different days. */
-  fixed: number;
   /** In how many days the next one comes back, by the desktop's clock, if any is waiting. */
   backIn: number | null;
   /** The desktop looking through recent games for mistakes, with no Coach call. */
@@ -302,8 +300,6 @@ export interface KeptChances {
   now: number;
   /** Every position the Player has started on and that still comes back, and a week of new ones. */
   positions: KeptChance[];
-  /** Positions already fixed, which aren't in the list. */
-  fixed: number;
   /** How many of the Player's games there are to learn from. */
   games: number;
   /** How many different positions the Player has ever tried: the first few come with how it works. */

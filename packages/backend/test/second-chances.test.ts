@@ -32,7 +32,7 @@ it('finds the Player\'s Mistakes and Blunders with the Engine alone, and gives n
   const { app, c } = await scanned();
   const next = await c.request('chances.next', {});
   expect(rows(app, 'SELECT ply FROM second_chances ORDER BY ply').map((r) => r.ply)).toEqual([21, 23]);
-  expect(next).toMatchObject({ due: 0, fresh: 2, newToday: 0, fixed: 0, backIn: null, rate: null, scan: { done: 1, total: 1, running: false } });
+  expect(next).toMatchObject({ due: 0, fresh: 2, newToday: 0, backIn: null, rate: null, scan: { done: 1, total: 1, running: false } });
   expect(next.chance).toMatchObject({ gameId: 1, playerSide: 'white', games: 1, tried: 0 });
   expect(next.chance!.moves).toHaveLength(next.chance!.ply - 1);
   expect(positionKey(fenOf(next.chance!))).toBe(next.chance!.position);
@@ -60,9 +60,9 @@ it('refuses the game\'s own move, keeps the answer back, then says what the game
 
 it.each([
   // Found at once three times: fixed. After a miss, the third day is the last too.
-  [true, [[0, false, 3], [3, false, 10], [10, true, null]], 1],
-  [false, [[1, false, 3], [3, false, null]], 0],
-] as const)('brings a position back on two later days at most, found at once at first: %s', async (found, days, fixedAfter) => {
+  [true, [[0, false, 3], [3, false, 10], [10, true, null]]],
+  [false, [[1, false, 3], [3, false, null]]],
+] as const)('brings a position back on two later days at most, found at once at first: %s', async (found, days) => {
   const { app, c } = await scannedApart();
   const { chance } = await c.request('chances.next', {});
   const { position } = chance!;
@@ -78,7 +78,7 @@ it.each([
     expect(await c.request('chances.next', {})).toMatchObject({ backIn });
   }
   app.clock.advance(400 * DAY);
-  expect(await c.request('chances.next', {})).toMatchObject({ due: 0, fixed: fixedAfter, fresh: 1 });
+  expect(await c.request('chances.next', {})).toMatchObject({ due: 0, fresh: 1 });
 });
 
 it('counts one position from two games once, and offers it first', async () => {
@@ -426,7 +426,7 @@ it('gives a device what it needs to go on alone: the same choice, and the same a
   const { app, c } = await scanned();
   const { positions, ...rest } = await c.request('chances.keep', {});
   const next = await c.request('chances.next', {});
-  expect(rest).toEqual({ now: app.clock.now().getTime(), fixed: 0, games: 1, everTried: 0 });
+  expect(rest).toEqual({ now: app.clock.now().getTime(), games: 1, everTried: 0 });
   const waiting = positions.map((k) => ({ ...k, position: k.chance.position, game: k.chance.gameId, ply: k.chance.ply, times: k.chance.games, inReach: true }));
   expect(chooseToday(waiting, rest.now).next!.chance).toEqual(next.chance);
   expect(positions.map((k) => k.chance.ply).sort()).toEqual([21, 23]);
@@ -452,7 +452,7 @@ it('gives a device what it needs to go on alone: the same choice, and the same a
   expect(searched).toBe(8);
 });
 
-it('keeps a week of new positions and everything started on, and only counts what is fixed', async () => {
+it('keeps a week of new positions and everything started on, and not what is done with', async () => {
   const { app, c, db } = await scannedApart();
   const add = db.prepare('INSERT INTO second_chances SELECT ?, ?, ?, win_loss, reach, data FROM second_chances WHERE ply = 21');
   for (let i = 0; i < 40; i++) add.run(copyGame(db), 100 + i, `made up ${i}`);
@@ -465,10 +465,9 @@ it('keeps a week of new positions and everything started on, and only counts wha
     await c.request('chances.answer', { position: chance!.position, uci: best });
   }
   const today = await c.request('chances.keep', {});
-  expect(today).toMatchObject({ fixed: 0 });
   expect(today.positions.map((k) => k.tries.length).filter(Boolean).sort()).toEqual([1, 3]);
   app.clock.advance(DAY);
-  expect(await c.request('chances.keep', {})).toMatchObject({ fixed: 1 });
+  expect((await c.request('chances.keep', {})).positions.map((k) => k.chance.position)).not.toContain(chance!.position);
 });
 
 it('takes in tries made away in the order they were made, once each, and grades them itself', async () => {
@@ -658,7 +657,7 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   const right = await c.request('chances.answer', { position, uci: known.uci });
   expect(right).toMatchObject({ sound: true, repeated: true, solution: { fixed: true, held: { trap: { move: { uci: known.held.trap.move.uci } } } } });
   expect(right.solution!.held!.danger).toBeGreaterThanOrEqual(0.35);
-  expect(await c.request('chances.next', {})).toMatchObject({ fixed: 1, backIn: null, today: { tried: 1, found: 1 } });
+  expect(await c.request('chances.next', {})).toMatchObject({ backIn: null, today: { tried: 1, found: 1 } });
   expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: CHANCE_RULES }]);
 });
 

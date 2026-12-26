@@ -43,6 +43,11 @@ const WHY_BAD = oneReason(BAD);
 const typedWith = (what: string): string => `The Player typed something with the move. Answer that first, in one short sentence. Then tell them ${what} If they ask for that move, for a clue or whether it is a certain piece, the answer is "A button below shows the move."
 Always give the reason too. At most 30 words in all. Speak to "you", in plain words.`;
 
+/** What to look for beyond a Lesson's notes. */
+const THEIR_ANSWER = 'Look first at the opponent\'s best answer: say what it threatens, takes or allows. If it does nothing to the Player, say what goes wrong after another move they might have played.';
+/** The same where that answer would tell the Lesson's next move, so the brief has none (`stopBefore`). */
+const OTHER_MOVES = 'Say what goes wrong after another move they might have played, one of the "candidates".';
+
 /** What each job asks for. */
 const JOBS: Record<CoachJob, string> = {
   why: `Answer the Player's question directly, in about 30 words unless they want more.
@@ -59,7 +64,7 @@ Two or three short sentences, 40 words at most.`,
 Write a move as its "move" field does, with the number: "24… Nxf2". No arrows and no highlights.`,
 
   'lesson-turn': `This is one decision in a Lesson. The Player found the right move and has already read "lesson.notes".
-Don't repeat the notes. Say the one thing they leave out. Look first at the opponent's best answer: say what it threatens, takes or allows. If it does nothing to the Player, say what goes wrong after another move they might have played. If there are no notes, say what the move does.
+Don't repeat the notes. Say the one thing they leave out. ${THEIR_ANSWER} If there are no notes, say what the move does.
 One or two short sentences, 30 words at most. The Lesson asks for the Player's next move right after this, so don't name it or hint at it.`,
 
   'live-coaching': `The Player has just played a Blunder in a game against the computer, and may take it back and look for a better move.
@@ -176,7 +181,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
   if (saidInPlay(brief.job)) return `${linesOf(brief)}\n\n${taskInPlay(brief)}`;
   const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : JOBS[brief.job];
   return [
-    job,
+    brief.replies ? job : job.replace(THEIR_ANSWER, OTHER_MOVES),
     job === JOBS.why && !brief.shown && BETTER_MOVE,
     job === JOBS['lesson-turn'] && brief.question && ANSWER_FIRST,
     brief.ownGame === false && NOT_THEIR_GAME,

@@ -67,7 +67,7 @@ export async function nextChance(req: RequestBody<'chances.next'>): Promise<Seco
     const here = req.gameId ? null : await read();
     if (!here) throw away('Your games are on the desktop. Reconnect to practise your own positions.');
     const { kept, positions, now } = here;
-    const { next, fresh, fixed, ...today } = chooseToday(
+    const { next, fresh, ...today } = chooseToday(
       positions.map((k) => ({ ...k, position: k.chance.position, game: k.chance.gameId, ply: k.chance.ply, times: k.chance.games, inReach: true, held: !!k.mistakes[0]?.held, mistake: () => k.mistakes[0]!, level: k.chance.level, three: k.chance.three, lesson: k.chance.lesson })),
       now,
       { more: req.more ?? false, own: req.own ?? false, ...(req.position ? { asked: req.position } : {}) },
@@ -76,7 +76,6 @@ export async function nextChance(req: RequestBody<'chances.next'>): Promise<Seco
       ...today,
       chance: next ? { ...next.chance, tried: next.tries.filter((t) => t.first).length } : null,
       fresh: fresh.length,
-      fixed: kept.fixed + fixed,
       scan: { done: kept.games, total: kept.games, running: false, failed: 0 },
       rate: null,
       everTried: Math.max(kept.everTried ?? 0, positions.filter((k) => k.tries.some((t) => t.first)).length),

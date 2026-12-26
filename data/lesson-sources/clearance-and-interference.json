@@ -157,7 +157,7 @@
      "fen": "r2r2k1/p3qpbp/6p1/2nPPp2/5P2/3PB3/1R2Q1PP/1R4K1 w - - 5 26",
      "moves": {
       "Bxc5": "The black queen takes back with check, then also picks up your d5 pawn for free.",
-      "d4": "This attacks the knight, but its queen still guards it and it can simply jump to safety on e4.",
+      "d4": "Black's c5 knight has only the queen guarding it and can be won, but this lets it jump to safety on e4.",
       "Rb5": "There is a chance to cut the knight off from its defender. This only attacks it, so it retreats to d7.",
       "Qc2": "You can win a piece by cutting it off from its defender. This leaves the knight free to retreat to d7.",
       "Rb7": "The knight on c5 can simply take this rook, and you get nothing back for it."

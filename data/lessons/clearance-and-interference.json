@@ -275,7 +275,7 @@
      },
      "wrong": {
       "e3c5": "The black queen takes back with check, then also picks up your d5 pawn for free.",
-      "d3d4": "This attacks the knight, but its queen still guards it and it can simply jump to safety on e4.",
+      "d3d4": "Black's c5 knight has only the queen guarding it and can be won, but this lets it jump to safety on e4.",
       "b2b5": "There is a chance to cut the knight off from its defender. This only attacks it, so it retreats to d7.",
       "e2c2": "You can win a piece by cutting it off from its defender. This leaves the knight free to retreat to d7.",
       "b2b7": "The knight on c5 can simply take this rook, and you get nothing back for it."

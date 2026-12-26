@@ -178,7 +178,7 @@
     {
      "fen": "5rk1/r5pp/pp1pP2q/2p1np2/2P1P2P/1P6/P3BQP1/R4RK1 b - - 0 27",
      "moves": {
-      "Qxe6": "You can keep White's bishop shut in, but this lets it get out and trade itself for your strong knight.",
+      "Qxe6": "White's e-pawn can now take on f5, which opens lines for the pieces that your pawns were shutting in.",
       "fxe4": "This opens the f-file, so White's queen can take your rook on f8, and that is checkmate.",
       "Ng4": "White's bishop can take your knight on g4, and you don't win a piece back for it.",
       "Re7": "There's a chance to shut in White's bishop. This move lets White's e4 pawn take yours and free the bishop."

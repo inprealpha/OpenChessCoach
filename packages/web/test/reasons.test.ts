@@ -49,13 +49,13 @@ it('names a draw by stalemate', () => {
 
 it('names a draw by endless checks only when the Engine calls it even', () => {
   const checks = ['f4d6', 'a3b3', 'e4b4', 'b3a2', 'b4a4', 'a2b1', 'a4b4', 'b1a1', 'b4a4'];
-  const draw = 'Black can keep giving check, and the game ends in a draw.';
+  const draw = 'Black can keep giving check, which is at least a draw.';
   expect(whyWrong(played(queen, 'a4a3', { cp: 0 }, { cp: 272 }), checks).why).toEqual([draw]);
   expect(whyWrong(played(queen, 'a4a3', { cp: -60 }, { cp: 272 }), checks).why).toEqual([]);
   expect(whyWrong(played(queen, 'a4a3', { cp: 0 }, { cp: 272 }), checks.slice(0, 3)).why).toEqual([]);
   // 20... b6 21. Qa7+ Kc8 22. Qa8+ Kc7: the line stops where it starts again.
   const twice = played('5bnr/1pkrqppp/6b1/Q7/2p1p1P1/P3P2P/1P3P2/R1B1KB1R b KQ - 3 20', 'b7b6', { cp: 0 }, { cp: 258 });
-  expect(whyWrong(twice, ['a5a7', 'c7c8', 'a7a8', 'c8c7']).why).toEqual(['White can keep giving check, and the game ends in a draw.']);
+  expect(whyWrong(twice, ['a5a7', 'c7c8', 'a7a8', 'c8c7']).why).toEqual(['White can keep giving check, which is at least a draw.']);
 });
 
 it('never says a side got worse off when it is level', () => {

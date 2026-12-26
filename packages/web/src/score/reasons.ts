@@ -303,7 +303,7 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
     const allowed = answer === 'hidden' ? undefined : cause(m, replies);
     return { why: [...(allowed?.startsWith(`${m.san} stops guarding `) ? [sentence(allowed)] : []), result(lost, m.fenAfter, replies)], now: '', plies: replies.length + 1 };
   }
-  if (endlessChecks(line, m.playedScore)) return { why: [`${them} can keep giving check, and the game ends in a draw.`], now, plies: 6 };
+  if (endlessChecks(line, m.playedScore)) return { why: [`${them} can keep giving check, which is at least a draw.`], now, plies: 6 };
 
   // What the reply does on the board, and what the mistake did to allow it.
   const point = facts(m.fenAfter, reply.uci, replies.slice(1), POINT);

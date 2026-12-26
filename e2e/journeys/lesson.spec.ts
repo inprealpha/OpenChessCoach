@@ -621,7 +621,9 @@ test('Blunder check: the Player plays the opponent’s best answer to a tempting
   await expect(choice).not.toContainText(steps[1]!.node.notes!.text);
   await coachIdle(paired);
   await expect(paired.getByText('You chose Rd4')).toBeVisible();
-  await next.click();
+  // The second click of a double click lands on the same button, and must not skip the note.
+  await next.dblclick();
+  await paired.waitForTimeout(1500);
   await expect.poll(() => fenOf(paired, boardName)).toBe(playUci(steps[1]!.node.fen, steps[1]!.node.main)!.fenAfter);
   await expect(paired.getByRole('region', { name: 'The Lesson’s move' })).toContainText(steps[1]!.node.notes!.text);
   await expect(paired.getByText('You chose Rd4')).toBeHidden();

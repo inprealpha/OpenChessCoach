@@ -653,6 +653,7 @@ test('Blunder check’s last position: the move that comes to mind leaves a rook
   await expect(choice).toContainText(save!.notes!.text);
   await coachIdle(paired);
   await paired.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect.poll(() => fenOf(paired, boardName)).toBe(then!.fen);
   await play(paired, then!.main, boardName);
   await expect(choice).toContainText(then!.notes!.text);
 });
@@ -948,7 +949,7 @@ test('a sound move that isn’t the Lesson’s says so plainly, and the Player c
   // The app says so itself, with no Coach call.
   await expect(choice).toContainText('is a sound move. This Lesson is after another one here.');
   // How often players at the Player's level choose this move, but not the table, which would show the Lesson's.
-  await expect(choice).toContainText(`${Math.round(other.percent)}% of players rated ${BANDS.casual.label} play ${other.san} here.`);
+  await expect(choice).toContainText(`${Math.round(other.percent)}% of players rated ${BANDS.casual.label} play ${other.san} here (${other.games.toLocaleString('en')} games).`);
   await expect(choice.getByRole('table')).toHaveCount(0);
   expect(await lessonBriefs(app)).toEqual([]);
   await expect(paired.getByRole('button', { name: 'Continue with the Lesson’s move' })).toBeVisible();

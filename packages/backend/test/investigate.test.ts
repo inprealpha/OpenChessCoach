@@ -41,7 +41,7 @@ describe('the first look at a Why Question', () => {
     const { call } = await callFor(ask('If I play Nf3, what will my opponent play?'));
     const [looked] = JSON.parse(call.looked!) as EngineAnswer[];
     expect(looked?.after).toBe('Nf3');
-    expect(looked?.likely?.[0]).toMatchObject({ san: 'dxe4', percent: 50, grade: 'Best' });
+    expect(looked?.likely?.[0]).toMatchObject({ san: 'dxe4', playedBy: 'many people here', grade: 'Best' });
     expect(systemPromptFor(call)).toContain('"likely"');
   });
 

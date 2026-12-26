@@ -448,11 +448,7 @@
               fen={previewLast?.fenAfter ?? boardFen}
               {orientation}
               movable="both"
-              lastMove={previewLast
-                ? { from: previewLast.uci.slice(0, 2), to: previewLast.uci.slice(2, 4) }
-                : shownLast
-                  ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) }
-                  : undefined}
+              lastMove={previewLast ?? shownLast}
               arrows={shownArrows}
               highlights={preview ? [] : coach.highlights}
               gradeMark={preview ? undefined : mark}

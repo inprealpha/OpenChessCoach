@@ -33,6 +33,7 @@
     type LessonNode,
     type LessonPart,
   } from '@chess-coach/shared/content/lessons';
+  import { LESSON_BUTTONS } from '@chess-coach/shared/lesson-buttons';
   import { GRADE_WORDS, isSoundGrade, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
   import AskDock from '../components/AskDock.svelte';
   import Board from '../components/Board.svelte';
@@ -161,6 +162,7 @@
   const isOpening = $derived(lesson?.kind === 'opening');
   /** Popularity at the Player's level, when the games database has enough games for this position. */
   const popular = $derived(node ? node.popular[profile.level] : []);
+  const counted = $derived(popular[0] && `${popular[0].games.toLocaleString()} games`);
   /** Whether the Player's move gives checkmate: like the Lesson's move, it is correct, and it ends its part. */
   const mates = $derived(result !== null && !answers && givesMate(result));
   /** Whether the Player's move is right here: see `accepts`. */
@@ -622,7 +624,7 @@
     <!-- How often players at the Player's level choose each move here, the Player's (or the Lesson's) move in bold. -->
     {#snippet popularity(uci: string)}
       <div class="popular">
-        <h2>What players rated {BANDS[profile.level].label} play here</h2>
+        <h2>What players rated {BANDS[profile.level].label} play here <span class="muted">({counted})</span></h2>
         <table aria-label="Move popularity at your level">
           <tbody>
             {#each popular as p (p.uci)}
@@ -709,7 +711,7 @@
             fen={boardFen}
             orientation={part.side}
             movable={phase === 'done' ? 'both' : phase === 'decide' && !grading && !coach.busy ? (answers ? theirSide : part.side) : 'none'}
-            lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
+            lastMove={shownLast}
             {arrows}
             {highlights}
             gradeMark={variation.active ? variation.mark : phase === 'feedback' && result ? gradeMark(line.lastMove, result.grade) : undefined}
@@ -787,7 +789,7 @@
                 {#if popular.length}{@render popularity(result.uci)}{/if}
               {:else}
                 <!-- Only the Player's own move: the table would show the Lesson's move. -->
-                {#if mine}<p class="muted small">{Math.round(mine.percent)}% of players rated {BANDS[profile.level].label} play {result.san} here.</p>{/if}
+                {#if mine}<p class="muted small">{Math.round(mine.percent)}% of players rated {BANDS[profile.level].label} play {result.san} here ({counted}).</p>{/if}
               {/if}
               {#if endsPart && lessonMove}
                 <p class="key-idea"><strong>Key idea:</strong> {part.keyIdea}</p>
@@ -841,16 +843,16 @@
                to type; Why Questions follow the Move Grade, once the answer is no longer kept back. -->
           {#if phase === 'decide'}
             <div class="action-bar">
-              <button type="button" class="hint" onclick={hint} disabled={coach.busy || grading}>{#if grading}Checking your move…{:else}<Icon name="bulb" /> {hintLevel === 0 ? 'Hint' : 'Show the move'}{/if}</button>
+              <button type="button" class="hint" onclick={hint} disabled={coach.busy || grading}>{#if grading}Checking your move…{:else}<Icon name="bulb" /> {hintLevel === 0 ? LESSON_BUTTONS.hint : LESSON_BUTTONS.show}{/if}</button>
             </div>
           {:else if otherMove}
             <div class="action-bar">
-              <button type="button" onclick={showLessonMove} aria-label={answers ? 'Show the best answer' : 'Continue with the Lesson’s move'}>{answers ? 'Best answer' : 'Lesson’s move'}</button>
+              <button type="button" onclick={showLessonMove} aria-label={answers ? 'Show the best answer' : 'Continue with the Lesson’s move'}>{answers ? 'Best answer' : LESSON_BUTTONS.lessonMove}</button>
               <button type="button" class="primary" onclick={retry}><Icon name="retry" /> Try another move</button>
             </div>
           {:else if phase !== 'done'}
             <AskDock bind:this={dock} thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
-              next={{ text: 'Continue', go: () => void next(), disabled: advancing }} bind:asking boxOnly />
+              next={{ text: LESSON_BUTTONS.next, go: () => void next(), disabled: advancing }} bind:asking boxOnly />
           {:else}
             <AskDock thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
               onstep={variation.active ? stepVariation : undefined}
@@ -863,6 +865,7 @@
 </section>
 
 <style>
+  .popular h2 span { white-space: nowrap; }
   .title { justify-content: flex-start; }
   .title h1 { margin: 0; }
   .back { margin-left: auto; font-size: 0.9rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); font-weight: 580; text-decoration: none; }

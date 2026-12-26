@@ -51,6 +51,21 @@
      "san": "Rh3+",
      "text": "Black's last move, 85...Kg3, was a mistake: a careful queen move would have kept the win. Now the king stands next to your rook, and 86.Rh3+ checks right beside it. Only the king can take the rook, because the king stands between the rook and the queen. If it does, you have no legal move and you are not in check: stalemate. If the king steps to f4 or g4 instead, you take the queen, Black's king takes your rook, and only the two kings are left: also a draw. In the game Black took with the king, and it was a draw."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/8/8/8/8/5qk1/7R/6K1 w - - 26 86",
+     "moves": {
+      "Rg2+": "The queen takes your rook, and that is checkmate. Her king protects her, so you can't take back.",
+      "Rh1": "This lets the queen give checkmate at once. Your rook just fills the corner beside your king and can't help.",
+      "Rf2": "The queen takes your rook with check, so it isn't stalemate. Your king must step into the corner, and checkmate follows.",
+      "Ra2": "The queen can drop to your back row and give checkmate. From here your rook can't block or take her.",
+      "Rh8": "Your rook no longer guards the square in front of your king, so the queen can land there with checkmate.",
+      "Rb2": "This allows checkmate on your back row next move. Your rook can't get between the queen and your king.",
+      "Rd2": "The queen can check your king and attack your rook at the same time. You lose the rook, then get checkmated.",
+      "Rc2": "Your rook doesn't cover the back row in time: the queen goes there and it's checkmate straight away."
+     }
+    }
    ]
   },
   {
@@ -87,6 +102,49 @@
      "san": "Ng6+",
      "text": "43.Ng6+: the same position, with Black to move, has now come up three times, so the game is a draw by repetition. The game on Lichess was drawn this way: a knight held a queen."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "5N1k/5K2/6pp/8/q6P/6P1/8/8 w - - 2 39",
+     "moves": {
+      "Kxg6": "There is a draw by repetition here, but this lets Black's queen drive your king away with checks."
+     }
+    },
+    {
+     "fen": "8/5K1k/6Np/8/q6P/6P1/8/8 w - - 1 40",
+     "moves": {
+      "g4": "You can force a draw by repetition here. This gives Black time to drive your king away and win your knight.",
+      "Kf6": "There is a draw by repetition here. This instead lets Black's queen check your king and then take your knight.",
+      "Nf4": "There is a draw by repetition here, but this leaves Black's queen free to go after your pawns.",
+      "Ne5": "There is a draw by repetition here, but this lets Black's queen check your king and win the g3 pawn."
+     }
+    },
+    {
+     "fen": "5N1k/5K2/7p/8/q6P/6P1/8/8 w - - 3 41",
+     "moves": {
+      "Kg6": "There is a draw by repetition here, but this lets Black's queen chase your king with checks and win the g3 pawn.",
+      "g4": "There is a draw by repetition here, but this move leaves Black's queen free to take both your pawns.",
+      "Ne6": "There is a draw by repetition here, but this leaves Black's queen free to move, so nothing forces the position to repeat.",
+      "h5": "This gives Black's queen time to check your king and then win the g3 pawn, instead of being held to a repetition."
+     }
+    },
+    {
+     "fen": "8/5K1k/6Np/8/q6P/6P1/8/8 w - - 5 42",
+     "moves": {
+      "h5": "There is a draw by repetition here, but this leaves Black's queen free to check you and take pawns.",
+      "Kf8": "There is a draw by repetition here, but this leaves your knight unprotected. Black's king takes it for free.",
+      "g4": "There is a draw by repetition here, but this lets Black's queen check your king away from the knight, losing it.",
+      "Kf6": "There is a draw by repetition here, but this lets Black's queen check along the row, then win your knight."
+     }
+    },
+    {
+     "fen": "5N1k/5K2/7p/8/q6P/6P1/8/8 w - - 7 43",
+     "moves": {
+      "Kg6": "There is a draw by repetition here, but this gives Black time to check you and win the g3 pawn.",
+      "g4": "You can force a draw by repetition here. This lets the queen check your king, then win the g4 pawn.",
+      "Ne6": "There is a draw by repetition here, but this move leaves the queen free to go after your pawns."
+     }
+    }
    ]
   },
   {
@@ -107,6 +165,15 @@
      "ply": 3,
      "san": "Kxf3",
      "text": "Black's queen took your rook, and 66.Kxf3 takes the queen. Only the two kings are left, so neither side can ever give mate, and the game is a draw at once."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "8/8/8/5k2/8/2q2p2/5RK1/8 w - - 0 65",
+     "moves": {
+      "Kg3": "There is a draw here by leaving only the two kings. This move lets Black's queen stay and win.",
+      "Kf1": "Your king is trapped on the back row here, so Black's queen can give checkmate at once."
+     }
     }
    ]
   }

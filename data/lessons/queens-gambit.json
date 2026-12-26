@@ -365,6 +365,9 @@
      },
      "notes": {
       "text": "2.c4 is the Queen's Gambit. It attacks the d5 pawn from the side: if Black takes, the d-pawn has left the centre, and Black usually cannot keep the extra pawn for long. Black can also turn the offer down with 2...e6 or 2...c6."
+     },
+     "wrong": {
+      "e2e4": "Black's d-pawn can take this pawn for free, and you don't get it back even as your pieces come out."
      }
     },
     {
@@ -1138,6 +1141,10 @@
      },
      "notes": {
       "text": "5...c5 hits your d4 pawn: this is how Black fights back in the centre. 6.O-O castles kingside first, so your king is safe before lines open. Black often goes on with ...a6 and ...b5 to push your bishop back; the bishop can then step back to b3 or e2."
+     },
+     "wrong": {
+      "f3e5": "Your knight has moved twice, and it can be chased. Black can bring out the dark-squared bishop and attack it.",
+      "d1a4": "Black can block the check by bringing out a bishop. Your queen then goes back home, and you've lost time."
      }
     },
     {

@@ -104,6 +104,23 @@
      "san": "Rd8#",
      "text": "91.Rd8# checks along the back rank, the row Black's king started on, and your king on f6 guards e7, f7 and g7. Black's king has nowhere to go: checkmate."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "4k3/8/5K2/3R4/8/8/8/8 w - - 11 90",
+     "moves": {
+      "Re5+": "There is a quick checkmate here, but this lets the black king slip away to d7 or d8.",
+      "Kg7": "There is a quick checkmate here, but your king stops guarding e7, so the black king escapes from the edge.",
+      "Rg5": "There is a quick checkmate here, but your rook leaves the d-file, so the trapped king can get out that way.",
+      "Rc5": "There is a fast checkmate here, but this unguards d7 and lets the black king leave the edge."
+     }
+    },
+    {
+     "fen": "5k2/8/3R1K2/8/8/8/8/8 w - - 13 91",
+     "moves": {
+      "Kg6": "There is a checkmate in one here, but now the black king can escape to e7 and attack your rook."
+     }
+    }
    ]
   }
  ]

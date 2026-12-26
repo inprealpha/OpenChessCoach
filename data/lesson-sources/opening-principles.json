@@ -33,6 +33,22 @@
      "san": "Nf3",
      "text": "With your centre built, 3.Nf3 brings out a piece. This is called developing: moving a knight or bishop off its starting square. On f3 the knight guards d4 and watches e5, and it is one of the two pieces that must move before you can castle kingside, on the half of the board where your king starts. A knight on the edge, on h3, would reach fewer squares."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "rnbqkbnr/ppppppp1/8/7p/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+     "moves": {
+      "Qf3": "Your queen comes out too early and soon spends more time moving again, while Black gets other pieces into play.",
+      "f4": "This opens no lines for your bishops or queen, and it takes away some of your king's shelter."
+     }
+    },
+    {
+     "fen": "rnbqkbnr/pppp1pp1/4p3/7p/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3",
+     "moves": {
+      "f4": "This brings out no piece and weakens the e3 square. Black's knight can settle on g4, close to your king.",
+      "Bc4": "Black's d-pawn can step up and attack this bishop. You'll have to move it again while Black brings out pieces."
+     }
+    }
    ]
   },
   {
@@ -69,6 +85,38 @@
      "san": "Bb5",
      "text": "7.Bb5 brings out your last bishop with a new attack on the queen. Taking the bishop would cost Black the queen, because your knight on c3 guards it. You have four pieces out and can castle next, while Black's queen has to move for the fourth time, and Black is still a pawn down."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "rnb1kbnr/pppp1ppp/8/4P3/7q/8/PPP1PPPP/RNBQKBNR w KQkq - 1 3",
+     "moves": {
+      "g3": "Black's early queen is a chance to gain time. This chases it, but none of your pieces gets developed."
+     }
+    },
+    {
+     "fen": "rnb1kbnr/pppp1ppp/8/4P3/4q3/5N2/PPP1PPPP/RNBQKB1R w KQkq - 3 4",
+     "moves": {
+      "Nbd2": "This does attack the queen, but your knight now blocks your own bishop on c1.",
+      "Qd4": "Your queen no longer guards the c2 pawn, so Black's queen can take it for free.",
+      "Qd3": "This lets Black trade queens. Then there is no early queen left for you to chase while you develop.",
+      "g3": "Black's early queen can be chased, but this doesn't attack it. Black gets time to bring out a knight."
+     }
+    },
+    {
+     "fen": "rnb1kbnr/pppp1ppp/2q5/4P3/8/2N2N2/PPP1PPPP/R1BQKB1R w KQkq - 5 5",
+     "moves": {
+      "e4": "This pawn becomes weak. Black's bishop can take your c3 knight, its guard, and then the queen takes the pawn.",
+      "Bf4": "Black's bishop can come to b4 and pin your c3 knight. Your bishop then has to move again, costing you time.",
+      "Qd5": "Black's early queen can be chased to gain time. This lets Black trade it off instead.",
+      "Bg5": "Your bishop attacks nothing here. When Black's bishop comes out, yours has to go back, so you lose time."
+     }
+    },
+    {
+     "fen": "rnb1k1nr/pppp1ppp/2q5/2b1P3/8/2N2N2/PPPBPPPP/R2QKB1R w KQkq - 7 6",
+     "moves": {
+      "Be3": "Black can trade bishops on e3, and taking back leaves you with three weak pawns on the e-file."
+     }
+    }
    ]
   },
   {
@@ -90,6 +138,25 @@
      "san": "Re8",
      "text": "White castled too. 10...Re8 brings your rook to the e-file, which has no pawns on it. The rook and your bishop on d6 both attack the knight on e5, and only White's queen defends it, so White has to spend a move on the knight."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "r1bqk2r/p1p2ppp/2pb1n2/4N3/8/8/PPPPQPPP/RNB1K2R b KQkq - 2 9",
+     "moves": {
+      "Bxe5": "White's queen takes back with check. You've traded off your active bishop, and your king is still in the centre.",
+      "Qe7": "White's king is exposed in the centre, but this lets the knight step back and the queens come off.",
+      "Bg4": "White's knight takes this bishop and uncovers a check from the queen, so you have no time to take back.",
+      "Be6": "Your bishop now blocks the open file towards White's king, so the knight can safely take your c6 pawn."
+     }
+    },
+    {
+     "fen": "r1bq1rk1/p1p2ppp/2pb1n2/4N3/8/8/PPPPQPPP/RNB2RK1 b - - 4 10",
+     "moves": {
+      "Bxe5": "This trades your strong bishop for the knight. White's queen takes back, and the pressure on White's position eases.",
+      "Bg4": "This loses a piece: White's knight takes the bishop, and when your knight takes back, the queen takes it.",
+      "Bb7": "Your own pawn on c6 blocks the bishop here. It will soon need a second move to do anything useful."
+     }
+    }
    ]
   },
   {
@@ -110,6 +177,21 @@
      "ply": 2,
      "san": "Be3",
      "text": "Black's 6...c6 attacks your d5 pawn, but it is well defended. 7.Be3 brings out your last bishop, so all four of your knights and bishops are in play, and castling comes next."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "rnb1kb1r/ppp1qpp1/3p1n1p/3Pp3/4P3/2N2N2/PPP2PPP/R1BQKB1R w KQkq - 0 6",
+     "moves": {
+      "Nb5": "This knight was guarding your e4 pawn. Now Black's knight can take that pawn for free."
+     }
+    },
+    {
+     "fen": "rnb1kb1r/pp2qpp1/2pp1n1p/3Pp3/4P3/2N2N2/PPP1BPPP/R1BQK2R w KQkq - 0 7",
+     "moves": {
+      "dxc6": "This trades off your advanced centre pawn. Black takes back with a pawn that keeps your knight out of d5.",
+      "Bc4": "Black's b-pawn attacks this bishop, then drives off your c3 knight, and Black wins the unguarded e4 pawn."
+     }
     }
    ]
   }

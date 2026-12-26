@@ -45,6 +45,45 @@
      "san": "Bxh3",
      "text": "34.g3 saved one pawn, and 34...Bxh3 takes the other. In four moves your bishop has taken a pawn on each side of the board, and you are two pawns up. A knight could never switch sides that fast."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "6k1/7p/1p2b1p1/pp6/3P4/1PPK2NP/6P1/8 b - - 0 31",
+     "moves": {
+      "a4": "There is a free pawn to win here. This lets White swap it for one of yours instead.",
+      "Kf7": "There is a free pawn to win here. This gives White's c-pawn time to step up and shield it.",
+      "b4": "A White pawn can be won for free here, but this leaves White's c-pawn free to step up and shield it.",
+      "h5": "There is a pawn to win here, but this gives White time to make it safe by pushing the c-pawn.",
+      "Kg7": "There is a free pawn to win here, but this lets White push the c-pawn and put it out of reach.",
+      "Bd5": "There are pawns to win on both sides here, but this gives White time to save the kingside ones."
+     }
+    },
+    {
+     "fen": "6k1/7p/1p4p1/pp6/3PN3/1bPK3P/6P1/8 b - - 1 32",
+     "moves": {
+      "Bd5": "The knight can check your king and attack your bishop at the same time. You then lose the bishop for nothing.",
+      "Kf7": "This lets the knight check your king and then take your b5 pawn, so you only end up trading pawns.",
+      "b4": "There is a chance to win a pawn here. This only trades pawns, giving White time to make the others safe."
+     }
+    },
+    {
+     "fen": "6k1/7p/1p4p1/pp6/2bPN3/2P4P/2K3P1/8 b - - 3 33",
+     "moves": {
+      "a4": "There is a chance to win a pawn here, but this gives White time to make the pawns safe.",
+      "Kf7": "You can win a pawn for free here, but now White's knight can check your king and take one too.",
+      "b4": "There is a chance to win a pawn here. This only trades pawns, and White's knight gets back to defend.",
+      "Bd5": "White's knight can check your king and attack your bishop at the same time, then take the bishop for free."
+     }
+    },
+    {
+     "fen": "6k1/7p/1p4p1/pp6/3PN3/2P3PP/2K5/5b2 b - - 0 34",
+     "moves": {
+      "Bg2": "There is free material to win here, but attacking the knight lets it move to safety and defend at once.",
+      "a4": "There is free material to win here, but this gives White time to bring it to safety.",
+      "b4": "This lets White take your b-pawn, so winning a pawn afterwards only evens things up.",
+      "Kf7": "There is free material to win here, but your king steps into a knight check that also defends it."
+     }
+    }
    ]
   },
   {
@@ -70,6 +109,28 @@
      "ply": 4,
      "san": "Nc5",
      "text": "37.Nc5 lands on c5 and attacks the pawns on a6 and e6. Nothing defends the pawn on a6, and Black's bishop is stuck behind its own pawns with nothing to attack. Black had no good way out: even a pawn sacrifice such as 36...f4, to free the bishop, leaves White clearly winning."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "8/1b2k3/p3p3/Pp1p1p1p/1P1P3P/4P3/4KP2/3N4 w - - 0 35",
+     "moves": {
+      "Nc3": "Black's pawns guard every square ahead of your knight here, so it attacks nothing it can safely take.",
+      "f4": "This locks the pawns for good, leaving your king no way in. Black's bishop can then guard the weak pawns."
+     }
+    },
+    {
+     "fen": "8/4k3/p1b1p3/Pp1p1p1p/1P1P3P/4P3/1N2KP2/8 w - - 2 36",
+     "moves": {
+      "f4": "This pawn blocks your own best route to Black's weak kingside pawns. Now Black can defend everything and hold a draw."
+     }
+    },
+    {
+     "fen": "4b3/4k3/p3p3/Pp1p1p1p/1P1P3P/3NP3/4KP2/8 w - - 4 37",
+     "moves": {
+      "Nf4": "There is a weak black pawn to win here, but from f4 your knight attacks only guarded ones.",
+      "f4": "This locks the kingside and leaves your king no way through. Black can just wait and hold a draw."
+     }
     }
    ]
   },
@@ -97,6 +158,15 @@
      "san": "Ke2",
      "text": "41.Ke2 still guards f2 and comes closer to the c-pawn. With the pawn stuck on c3, Black's extra pawn cannot get through, and the Engine sees the position as about level."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "6k1/5pb1/4p1pp/1B6/P7/2p4P/5PP1/6K1 w - - 0 39",
+     "moves": {
+      "a5": "Your a-pawn is too slow: Black's c-pawn runs through and becomes a queen, and then you lose your bishop too.",
+      "Kf1": "Your king is one step too slow: Black's c-pawn moves up and becomes a queen before you can stop it."
+     }
+    }
    ]
   },
   {
@@ -122,6 +192,31 @@
      "ply": 4,
      "san": "Kb1",
      "text": "53.Kb1 is the only move that holds, because Black's king now controls b2. Black's bishop can check your king on b1, but the king simply steps into the corner, and a1 is a dark square, so the bishop can never drive it out."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "8/8/p3b3/k7/4K3/8/8/8 w - - 0 51",
+     "moves": {
+      "Ke5": "The bishop moves away from your king, and Black's king then has time to shut you out of the corner.",
+      "Kd4": "Black's king comes forward and, with the bishop's help, keeps yours out of the corner that would draw."
+     }
+    },
+    {
+     "fen": "8/8/p3b3/8/1k6/3K4/8/8 w - - 2 52",
+     "moves": {
+      "Kd4": "Your king no longer reaches the a1 corner in time. Black's bishop can't control that square, so you'd draw there.",
+      "Kd2": "This gives Black's bishop time to reach f5, where it helps shut your king out of the corner.",
+      "Ke4": "Your king steps too far from the corner where Black's pawn will promote, so the pawn can advance freely."
+     }
+    },
+    {
+     "fen": "8/8/p3b3/8/8/k7/2K5/8 w - - 4 53",
+     "moves": {
+      "Kc3": "This lets Black's king shut yours out of the pawn's promotion square. Then the pawn can safely advance and promote.",
+      "Kd3": "Your king steps too far from the pawn's promotion square. Black can keep it away and promote the pawn.",
+      "Kc1": "This lets Black's bishop cut your king off from the pawn's promotion square, so the pawn will get through."
+     }
     }
    ]
   }

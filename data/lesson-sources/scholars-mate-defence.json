@@ -66,6 +66,51 @@
      "san": "O-O",
      "text": "After 8.Qg3, 8...O-O castles: your king goes to g8 behind its pawns, and your rook comes to f8. You have four pieces out and a safe king, while White's queen has moved three times. That is what an early queen attack usually costs."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2",
+     "moves": {
+      "Qf6": "Your queen takes up the kingside knight's best square, so that knight can't later develop there and attack White's queen.",
+      "g6": "White's queen can take your e5 pawn with check, and then it takes your rook on h8 too."
+     }
+    },
+    {
+     "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+     "moves": {
+      "Nf6": "This lets White's queen take the f7 pawn with checkmate. The bishop protects the queen, so your king can't take it.",
+      "Nh6": "There is a chance to gain time against White's queen. This leaves it in peace, so White can develop a knight."
+     }
+    },
+    {
+     "fen": "r1bqkbnr/pppp1p1p/2n3p1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 1 4",
+     "moves": {
+      "Nd4": "This attacks the queen but leaves f7 open to attack. White's queen takes that pawn, backed by the bishop: checkmate.",
+      "f6": "This blocks the queen, but opens the white bishop's diagonal to g8. While it aims there, you can't castle kingside."
+     }
+    },
+    {
+     "fen": "r1bqkb1r/pppp1p1p/2n2np1/4p3/2B1P3/5Q2/PPPPNPPP/RNB1K2R b KQkq - 3 5",
+     "moves": {
+      "Bc5": "White can play d3 and then Bg5, pinning your f6 knight to your queen, its only guard.",
+      "d5": "White's pawn takes on d5 and attacks your c6 knight. While that knight moves twice, White gets castled first.",
+      "Nd4": "This moves your developed knight again, only for White to trade it off. White then castles and gets ahead in development."
+     }
+    },
+    {
+     "fen": "r1bqk2r/ppp2pbp/2np1np1/4p3/2B1P3/2NP1Q2/PPP1NPPP/R1B1K2R b KQkq - 1 7",
+     "moves": {
+      "Qe7": "There is a chance to gain time against White's queen here, but this move leaves it undisturbed on f3.",
+      "Nd4": "There's a chance to gain time on the queen here, but White simply trades off this knight and she stays put."
+     }
+    },
+    {
+     "fen": "r2qk2r/ppp2pbp/2np1np1/4p3/2B1P1b1/2NP2Q1/PPP1NPPP/R1B1K2R b KQkq - 3 8",
+     "moves": {
+      "h5": "White can attack your bishop with a pawn. If you then chase the queen, it simply steps back to safety.",
+      "Nd4": "After a knight trade, White's other knight reaches d5 and attacks your f6 knight, the g4 bishop's only guard."
+     }
+    }
    ]
   }
  ]

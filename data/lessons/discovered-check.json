@@ -50,6 +50,13 @@
      },
      "notes": {
       "text": "46.Rd6+: the rook steps off the diagonal to d6, and your queen now gives check. From d6 the rook also attacks Black's queen on e6. Whatever Black does about the check, the queen is lost."
+     },
+     "wrong": {
+      "e2f2": "This lets the black queen come to h3 and team up with the rook. You lose your g3 pawn and bishop.",
+      "d4d5": "There is a discovered attack here that wins material, but on d5 your rook threatens nothing big. The king simply steps away.",
+      "e2f1": "There is a discovered attack here that wins material, but this gives Black's queen time to block your queen's diagonal.",
+      "d4b4": "Your rook threatens nothing big from b4, so the king steps away. Then Black's rook can take your undefended bishop.",
+      "d4d8": "There is a discovered attack here that wins material, but on d8 your rook attacks nothing. Black's queen can safely block."
      }
     },
     {
@@ -113,6 +120,13 @@
      },
      "notes": {
       "text": "15...Nf3+: the knight jumps to f3 and checks, and your queen on b6 checks along the diagonal the knight has opened. That is a double check. Taking the knight or blocking the queen would still leave one check, so the king has to move, and h1 is its only square."
+     },
+     "wrong": {
+      "d4b3": "White's queen can block on f2, which also gets it away from your knight. You only get a rook for the knight.",
+      "c8f5": "There is a chance to win White's queen here, but this gives White time to move it to safety.",
+      "d4c2": "There is a chance to win White's queen here, but from c2 your knight doesn't attack it. The king just steps aside.",
+      "d4f5": "White's queen can be won here, but your knight doesn't attack it from f5. The king simply moves to the corner.",
+      "d4e2": "It's double check, but your knight attacks nothing else valuable from there. White's king steps aside and White loses nothing."
      }
     },
     {
@@ -176,6 +190,15 @@
      },
      "notes": {
       "text": "37.Nf6+ gives a double check. The knight on f6 checks, and so does your queen, along the diagonal the knight has just opened. The pawn on g7 could take the knight if the knight were the only piece giving check, but here the queen's check would remain, so that capture is not allowed. The king must move, and h8 is its only square."
+     },
+     "wrong": {
+      "e4g5": "There is a checkmate here, but this move leaves g8 free. Black's king can step there and escape.",
+      "d5d6": "There is a checkmate here, but this gives Black time to push the g-pawn and shield the king from your queen.",
+      "e4g3": "There is a checkmate here, but this check is easy to stop: Black's g-pawn steps forward and blocks your queen.",
+      "f1e2": "There is a forced checkmate here. This move lets Black's rook check your king, and you lose your queen for it.",
+      "e4d6": "There is a checkmate here, but this lets Black's g-pawn move up and block your queen's check.",
+      "e4c5": "There is a checkmate here, but Black can answer this check by pushing the g-pawn, which shuts your queen out.",
+      "e4d2": "There is a checkmate here, but now only your queen attacks the king, and Black's g-pawn can block her."
      }
     },
     {
@@ -203,6 +226,10 @@
      },
      "notes": {
       "text": "38.Qh7# puts your queen on h7, guarded by the knight on f6. The king on h8 cannot take it and has no square left: checkmate."
+     },
+     "wrong": {
+      "f6d7": "There is a checkmate here, but it needs your knight on f6. With it gone, Black can force mate instead.",
+      "f6h5": "There is a checkmate here, but it needs your knight's support from f6. On h5, the knight can't help."
      }
     }
    ]

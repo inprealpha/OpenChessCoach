@@ -41,6 +41,37 @@
      "san": "hxg4",
      "text": "The pawn takes on g4, and you are now a pawn ahead. A few moves ago your knight was your worst piece; it found a better square, traded itself for the bishop and helped win a pawn."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "5rk1/2p2pp1/p1p1b3/1r2P1p1/5p2/1PP4P/P4PPN/R3R1K1 w - - 2 23",
+     "moves": {
+      "Rad1": "Your rook leaves the a2 pawn unguarded. Black's rook can attack it, and you must spend a move defending it.",
+      "Ng4": "Your knight does little on g4: it doesn't attack Black's bishop, and Black's rooks can use the open d-file.",
+      "f3": "This pawn gets in your own knight's way, making it much harder for the knight to reach the centre.",
+      "Rab1": "Your rook stops guarding the a2 pawn. Black's rook can attack it, leaving yours passive on b2 to defend it."
+     }
+    },
+    {
+     "fen": "5rk1/2p2pp1/p1p1b3/1r2P3/5pp1/1PP2N1P/P4PP1/R3R1K1 w - - 0 24",
+     "moves": {
+      "Ng5": "There is a chance to attack two pieces at once here. This attacks the bishop but leaves the b5 rook alone."
+     }
+    },
+    {
+     "fen": "5rk1/2p2pp1/p1p1b3/r3P3/3N1pp1/1PP4P/P4PP1/R3R1K1 w - - 2 25",
+     "moves": {
+      "Nxc6": "This wins a pawn, but Black's rook can attack your knight, then take your pawns on c3 and a2.",
+      "h4": "There is a chance to win a pawn here, but this gives Black's c6 pawn time to chase your knight away."
+     }
+    },
+    {
+     "fen": "5rk1/2p3p1/p1p1p3/r3P3/5pp1/1PP4P/P4PP1/R3R1K1 w - - 0 26",
+     "moves": {
+      "h4": "There is a loose pawn to win here. This move leaves it safe, and Black's king can soon become active.",
+      "Re4": "There is a loose pawn to win here. This move gives Black time to trade it for one of yours."
+     }
+    }
    ]
   },
   {
@@ -67,6 +98,38 @@
      "san": "Rcd8",
      "text": "A rook comes to the d-file, the file of the weak pawn. Now your knight, bishop and rook all attack d4, against one defender, and White will struggle to keep the pawn."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "2r2rk1/1p2bppp/p3p3/n7/1P1P4/P3BP2/4BP1P/2R2RK1 b - - 0 19",
+     "moves": {
+      "Nb3": "White can trade rooks, then attack this knight with the other rook. It has no safe square, so you lose it.",
+      "Rxc1": "White's rook takes back and controls the c-file. White's bishop can then take your a6 pawn, leaving you a pawn down.",
+      "Nc4": "White's bishop can just take your knight. The rook on c1 protects that bishop, so you can't safely take back."
+     }
+    },
+    {
+     "fen": "2r2rk1/1p2bppp/p1n1p3/8/1P1P4/P1R1BP2/4BP1P/5RK1 b - - 2 20",
+     "moves": {
+      "b5": "This takes away the pawn guarding your knight. White can line up both rooks against it and drive it back.",
+      "e5": "This lets White swap off the weak d4 pawn, so you no longer have it to attack.",
+      "Na7": "The d4 pawn is weak because no pawn can defend it. Here your knight stops attacking it.",
+      "h6": "No pawn can defend White's d4 pawn. This adds no pressure on it, giving White time to guard it again.",
+      "Nb8": "Your knight goes back to the last rank and stops attacking the weak d4 pawn, leaving that pawn freer to advance.",
+      "Nd8": "Your knight now stands between your rooks. White can take the one on c8, and you can't take back.",
+      "f5": "This leaves your e6 pawn with no pawn guarding it. White's bishop can attack it, and it soon falls."
+     }
+    },
+    {
+     "fen": "2r2rk1/1p3ppp/p1n1pb2/8/1P1P4/P1R1BP2/4BP1P/2R3K1 b - - 4 21",
+     "moves": {
+      "Rfd8": "This lets White's bishop take your a6 pawn. If your b7 pawn takes back, you lose your knight on c6.",
+      "h6": "There is a weak White pawn to attack, but this leaves White's bishop free to take your a6 pawn.",
+      "Na7": "Your knight no longer blocks the c-file, so White's rook can get to c7 and take your b7 pawn.",
+      "Nxd4": "White's bishop can take your knight on d4, and you get only a pawn for it.",
+      "Rc7": "White's bishop can take your a6 pawn, because if your b7 pawn takes back, your knight on c6 falls."
+     }
+    }
    ]
   },
   {
@@ -92,6 +155,14 @@
      "ply": 4,
      "san": "Rae8",
      "text": "Two rooks on the open file back each other up. The rook from a8, which was doing nothing, has joined the game, and White's bishop on e2, with the rook on e1 behind it, now faces both of yours. The position is still level: the point is to have a purpose."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "r3r1k1/1p3pp1/p1p2n1p/3p1b2/3P4/P1N2P2/1PP1B1PP/2R2RK1 b - - 0 18",
+     "moves": {
+      "Rxe2": "The knight on c3 guards that bishop and takes your rook back. You give up a rook for only a bishop."
+     }
     }
    ]
   }

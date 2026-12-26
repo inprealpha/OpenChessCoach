@@ -60,6 +60,11 @@
      },
      "notes": {
       "text": "Qf8, the queen to f8, gives check along the back rank (the row Black's king started on). The king cannot go to g8 or g7, because the queen covers both, and h7 holds its own pawn. Black's queen cannot block on g8 or take on f8, so it is mate. Compare Qc8+, which is only check: Black's queen simply takes yours."
+     },
+     "wrong": {
+      "f5a5": "There is a checkmate in one here. Taking this pawn leaves the black king free to step out to g7.",
+      "f5e5": "This is check, but not mate: the black king can escape to g8. There is a checkmate in one here.",
+      "g2g4": "There is a checkmate in one here. This move doesn't attack the king, so it can walk out to g7."
      }
     }
    ]
@@ -107,6 +112,10 @@
      },
      "notes": {
       "text": "The queen takes the g7 pawn and checks the king. The king cannot take the queen, because your rook on g2 guards g7, and the king has nowhere to run: the queen covers g8 and h7. Checkmate."
+     },
+     "wrong": {
+      "g5h5": "There is a checkmate in one here, but this is only check: the black king can step to g8.",
+      "g2g4": "There is a checkmate in one here, but this gives Black's queen time to start checking your king."
      }
     }
    ]
@@ -154,6 +163,11 @@
      },
      "notes": {
       "text": "f4, the pawn two squares forward from f2, checks the king on e5. Your king on e3 guards f4, d4 and e4, so the king cannot take the pawn or step onto those squares. Your pawn on d5 covers e6, your rook guards that pawn, and Black's own pawns fill d6, f6 and f5. A pawn's check cannot be blocked, so it is mate. Your rook on b5 does not give check along the fifth rank (row), because your own pawn on d5 stands in its way."
+     },
+     "wrong": {
+      "e3d3": "There is a checkmate here, but your king now guards one less square beside Black's king, leaving it a way out.",
+      "f2f3": "There is a checkmate here, but this leaves Black's king unthreatened. Black's f-pawn can then advance and drive your king back.",
+      "e3f3": "There is a checkmate here, but your king no longer guards d4, so Black's king can escape that way."
      }
     }
    ]
@@ -201,6 +215,13 @@
      },
      "notes": {
       "text": "The knight jumps to f7 and checks the king. Every square next to the king holds a black piece, a knight's check cannot be blocked, and nothing can take the knight on f7. This is called a smothered mate."
+     },
+     "wrong": {
+      "g3g4": "There is a checkmate here, because Black's own pieces box in the king. This lets the rook move and free it.",
+      "h3h4": "There is a checkmate here while Black's king is boxed in. This gives the rook time to step away.",
+      "g5e6": "There is a checkmate here, but this doesn't attack the boxed-in king. Black's rook is free to move away.",
+      "g5f3": "There is a checkmate here, but this leaves the trapped king in peace. Black's a-pawn is free to run.",
+      "h3g2": "There is a checkmate here, but this gives Black a free turn. The rook can leave and give the king room."
      }
     }
    ]

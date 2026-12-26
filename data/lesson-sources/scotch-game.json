@@ -64,6 +64,59 @@
      "san": "O-O",
      "text": "Black has castled, and 8.O-O castles too: it makes your king safe and brings a rook towards the centre. Your knight on d4 is guarded three times, and your pawn on e4 gives you more room in the centre. The knight on b1 is your last piece to develop."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+     "moves": {
+      "Qh5": "Your queen comes out too early. Black defends the pawn, then chases her home while developing pieces.",
+      "f4": "This gives up a pawn: Black can take it on f4, and your king soon loses the right to castle."
+     }
+    },
+    {
+     "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+     "moves": {
+      "c3": "This is too slow. Black can push the d-pawn two squares at once and attack your unguarded e4 pawn.",
+      "d3": "This puts no pressure on Black's centre. Black can develop freely and soon push the d-pawn two squares."
+     }
+    },
+    {
+     "fen": "r1bqkbnr/pppp1ppp/2n5/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4",
+     "moves": {
+      "Ng5": "You stay a pawn down, and Black can attack your knight at once. Sending it back again costs you time."
+     }
+    },
+    {
+     "fen": "r1bqk1nr/pppp1ppp/2n5/2b5/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 1 5",
+     "moves": {
+      "c3": "Black can develop a knight and attack your e4 pawn. Your b1 knight can't guard it from c3 now."
+     }
+    },
+    {
+     "fen": "r1b1k1nr/pppp1ppp/2n2q2/2b5/3NP3/4B3/PPP2PPP/RN1QKB1R w KQkq - 3 6",
+     "moves": {
+      "Nxc6": "Black can trade bishops on e3. When your f-pawn takes back, you have doubled pawns and a more open king.",
+      "Nc3": "Your knight on d4 is attacked three times but guarded only twice, so Black can win a piece there.",
+      "Bc4": "This leaves your d4 knight without enough protection. Black can take it, and after the trades you're a piece down."
+     }
+    },
+    {
+     "fen": "r1b1k2r/ppppnppp/2n2q2/2b5/3NP3/2P1B3/PP3PPP/RN1QKB1R w KQkq - 1 7",
+     "moves": {
+      "b4": "Black's bishop steps back, still attacking your knight, and Black's a-pawn can go after your advanced b-pawn.",
+      "Nxc6": "Black trades bishops on e3 before taking your knight back, leaving you with weak doubled pawns on the e-file.",
+      "Nd2": "Your knight blocks your queen's guard of d4, so Black takes there and comes out a pawn ahead.",
+      "Bd3": "Your bishop blocks your queen's guard of d4. Black trades pieces there and ends up winning a pawn.",
+      "f3": "This develops nothing. Black's d-pawn hits e4, and after the trade your e-pawn has no pawn to guard it."
+     }
+    },
+    {
+     "fen": "r1b2rk1/ppppnppp/2n2q2/2b5/2BNP3/2P1B3/PP3PPP/RN1QK2R w KQ - 3 8",
+     "moves": {
+      "Nd2": "Your knight now blocks your queen's guard of d4. Black can trade knights there and come out a pawn ahead.",
+      "b4": "This attacks the bishop, but Black can simply trade it off on d4. You've spent a move without developing anything."
+     }
+    }
    ]
   }
  ]

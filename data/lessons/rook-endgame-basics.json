@@ -50,6 +50,12 @@
      },
      "notes": {
       "text": "The rook slides along the sixth rank to f6 and attacks the pawn on f7. Nothing defends that pawn, and Black's king on c7 is too far away to reach it in time."
+     },
+     "wrong": {
+      "b6b3": "Black's king is too far away to protect its pawns. Your rook retreats to defend, giving the king time to return.",
+      "b6b4": "Black's king is too far away to protect its pawns, but from here your rook only guards and attacks none.",
+      "b6b5": "Black's king is far from its pawns, but your rook attacks none of them here. That king can walk back to defend.",
+      "b6b1": "Your rook drops too far back to trouble Black's pawns. Their king is far away now, but gets time to reach them."
      }
     },
     {
@@ -146,6 +152,13 @@
      },
      "notes": {
       "text": "The rook goes behind the pawn, on the same file. Every time the pawn moves forward, the rook's reach down the b-file grows with it, and the pawn now threatens to run all the way to b1."
+     },
+     "wrong": {
+      "b3b2": "White's rook can swing to b5, behind your pawn, and capture it on b2 before it promotes.",
+      "g7a7": "White's rook gets behind your b-pawn. Your rook then has to guard it from the front, where it blocks the pawn.",
+      "g7d7": "White's rook attacks your b-pawn from behind. You can take on d3, but then White's c-pawn races up the board.",
+      "g7e7": "This lets White's rook get behind your b-pawn. Your rook ends up on b1, standing in your own pawn's way.",
+      "g7g8": "White's rook can attack your b-pawn from b5, and your rook on g8 is too passive to save it."
      }
     },
     {
@@ -200,6 +213,9 @@
      },
      "notes": {
       "text": "The pawn moves on with the rook right behind it. It is one step from promotion, and White's rook can only stop it by giving itself up."
+     },
+     "wrong": {
+      "g7f7": "You attack the rook, but it just drops back in time to hold up your passed pawn without being lost."
      }
     },
     {
@@ -227,6 +243,10 @@
      },
      "notes": {
       "text": "The pawn promotes to a queen. If White takes the new queen, your rook on b7 takes back, because nothing stands between it and b1 any more."
+     },
+     "wrong": {
+      "g7f6": "There is a chance to win White's rook here. This gives the rook time to block your b-pawn instead.",
+      "b7b3": "You can win White's rook here. This move lets that rook block your b-pawn and later take it."
      }
     },
     {
@@ -292,6 +312,11 @@
      },
      "notes": {
       "text": "One step sideways does two jobs. The rook leaves h8 empty for the pawn, and from g8 it controls the g-file, so Black's king cannot cross to g7 or g6 to reach the pawn. Pushing 38.h7 at once would let the king catch the pawn with 38...Kg7."
+     },
+     "wrong": {
+      "h6h7": "The black king is still free to come over to your passed pawn and take it before it can queen.",
+      "g1g2": "This gives the black king time to step next to your passed pawn and keep it from queening.",
+      "h8h7": "The black king can come over and attack your rook and passed pawn together. Your rook gets away, but the pawn falls."
      }
     },
     {

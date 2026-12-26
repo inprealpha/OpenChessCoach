@@ -50,6 +50,11 @@
      },
      "notes": {
       "text": "22.Qxb6 trades queens first. Black's queen was the only piece guarding d6: after Nxd6 straight away, the queen would simply take your knight. Nf6+ fails too, because the g-pawn takes it."
+     },
+     "wrong": {
+      "e4g3": "There is a fork of both rooks here, but this retreat takes your knight too far away to make it.",
+      "e4d2": "There is a chance to win a rook for a knight here. From d2, your knight no longer threatens Black's position.",
+      "e4d6": "Black's queen guards that pawn, so it takes your knight. You get only a pawn for the piece."
      }
     },
     {
@@ -104,6 +109,9 @@
      },
      "notes": {
       "text": "Black saved one rook, and 24.Nxc8 takes the other. After 24...Rxc8 you have won a rook and a pawn for your knight."
+     },
+     "wrong": {
+      "d6f5": "There is a chance to win much more than a pawn here. This leaves both black rooks free to fight on."
      }
     },
     {
@@ -154,6 +162,12 @@
      },
      "notes": {
       "text": "11...Nxd5 takes with the knight and clears the diagonal between your bishop on e7 and White's bishop on g5. White cannot take back on d5 and also save the bishop. Bxd5 would only trade pieces, and Nxe4 loses a piece to 12.Bxe7."
+     },
+     "wrong": {
+      "b7d5": "You can win a piece here by uncovering an attack. After this move, White takes your bishop back, so it's a trade.",
+      "h7h6": "There is a hidden attack here that wins a piece. This lets White's bishop trade itself for a knight first.",
+      "d7c5": "You can uncover an attack here and win a piece. This gives White's bishop time to trade itself off.",
+      "a8c8": "There is a hidden attack here that wins a piece. This gives White's knight time to trade itself for your bishop."
      }
     },
     {
@@ -181,6 +195,10 @@
      },
      "notes": {
       "text": "White took back on d5, and 12...Bxg5 takes the bishop on g5. Only the knight on f3 was guarding it."
+     },
+     "wrong": {
+      "d7c5": "There is a chance to win a piece here, but this gives White time to trade the dark-squared bishops.",
+      "f7f6": "There is a chance to win a piece here, but this lets White's attacked bishop simply retreat to safety."
      }
     },
     {
@@ -244,6 +262,13 @@
      },
      "notes": {
       "text": "16.Qxd7 takes the bishop on d7, which was attacked twice, by your queen and by the rook behind it on d1, and defended only once, by Black's queen. Bxc6 would only trade bishop for knight, and you would still be a piece down; Qxc6 loses your queen to the b-pawn."
+     },
+     "wrong": {
+      "f1e1": "One black piece has more attackers than defenders here. This move gives it time to get away.",
+      "b5c6": "There is a piece to win here. This only trades your bishop for a knight, because Black takes back.",
+      "b5d3": "You can win a piece here, but this lets Black's bishop escape to g4, uncovering an attack on your queen.",
+      "b5c4": "You can win a piece here, but this lets Black's bishop get away to g4 and attack your rook.",
+      "f4d6": "You can win a piece here, but this only trades bishops and lets Black's other bishop escape to g4."
      }
     },
     {

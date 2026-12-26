@@ -476,6 +476,10 @@
      },
      "notes": {
       "text": "2.Qh5 attacks the pawn on e5, which nothing guards, and the pawn on f7. (It also attacks h7, but your rook on h8 guards that pawn.) 2...Nc6 guards e5 and develops a knight: it brings the knight off its starting square. f7 is fine for now: one attacker, the queen, against one defender, your king."
+     },
+     "wrong": {
+      "d8f6": "Your queen takes up the kingside knight's best square, so that knight can't later develop there and attack White's queen.",
+      "g7g6": "White's queen can take your e5 pawn with check, and then it takes your rook on h8 too."
      }
     },
     {
@@ -683,6 +687,10 @@
      },
      "notes": {
       "text": "3.Bc4 brings a second attacker to f7, and your king is still its only defender, so White threatens Qxf7, checkmate. 3...g6 puts a pawn between the queen and f7, and the pawn attacks the queen too. Do not play 3...Nf6 here: 4.Qxf7 would be checkmate, because the bishop on c4 guards the queen, so your king cannot take it, and the king has no square to go to."
+     },
+     "wrong": {
+      "g8f6": "This lets White's queen take the f7 pawn with checkmate. The bishop protects the queen, so your king can't take it.",
+      "g8h6": "There is a chance to gain time against White's queen. This leaves it in peace, so White can develop a knight."
      }
     },
     {
@@ -848,6 +856,10 @@
      },
      "notes": {
       "text": "4.Qf3 finds a new road to f7, along the f-file, and the bishop on c4 still aims there too. Count once more: two attackers, one defender. 4...Nf6 closes the f-file and develops your knight to its best square, so f7 is safe again."
+     },
+     "wrong": {
+      "c6d4": "This attacks the queen but leaves f7 open to attack. White's queen takes that pawn, backed by the bishop: checkmate.",
+      "f7f6": "This blocks the queen, but opens the white bishop's diagonal to g8. While it aims there, you can't castle kingside."
      }
     },
     {
@@ -1055,6 +1067,11 @@
      },
      "notes": {
       "text": "5.Ne2 develops White's knight. 5...Bg7 puts your bishop on the square your g6 pawn made for it, and with the knight and bishop gone from g8 and f8, you are ready to castle."
+     },
+     "wrong": {
+      "f8c5": "White can play d3 and then Bg5, pinning your f6 knight to your queen, its only guard.",
+      "d7d5": "White's pawn takes on d5 and attacks your c6 knight. While that knight moves twice, White gets castled first.",
+      "c6d4": "This moves your developed knight again, only for White to trade it off. White then castles and gets ahead in development."
      }
     },
     {
@@ -1178,6 +1195,10 @@
      },
      "notes": {
       "text": "7.Nbc3 brings out White's last knight. 7...Bg4 brings out your last bishop with an attack on the queen. The bishop is safe, because your knight on f6 guards it, so White has to move the queen yet again."
+     },
+     "wrong": {
+      "d8e7": "There is a chance to gain time against White's queen here, but this move leaves it undisturbed on f3.",
+      "c6d4": "There's a chance to gain time on the queen here, but White simply trades off this knight and she stays put."
      }
     },
     {
@@ -1205,6 +1226,10 @@
      },
      "notes": {
       "text": "After 8.Qg3, 8...O-O castles: your king goes to g8 behind its pawns, and your rook comes to f8. You have four pieces out and a safe king, while White's queen has moved three times. That is what an early queen attack usually costs."
+     },
+     "wrong": {
+      "h7h5": "White can attack your bishop with a pawn. If you then chase the queen, it simply steps back to safety.",
+      "c6d4": "After a knight trade, White's other knight reaches d5 and attacks your f6 knight, the g4 bishop's only guard."
      }
     }
    ]

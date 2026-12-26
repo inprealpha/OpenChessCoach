@@ -49,6 +49,16 @@
      },
      "notes": {
       "text": "25.Bxe6+ takes a pawn with check. Black's best move is to take the bishop with the rook, but then the rook leaves the seventh rank and no longer guards the queen. Any other answer is even worse for Black."
+     },
+     "wrong": {
+      "f4c7": "The rook on e7 takes back, so this only trades queens. That rook can be forced to stop guarding c7.",
+      "f4g4": "Black's queen has one guard, the e7 rook, which can be forced away. From g4, your queen no longer attacks it.",
+      "c3b5": "Black's queen can be won by forcing its guard, the e7 rook, away. This leaves Black free to trade queens.",
+      "f4e4": "The e7 rook can be forced to stop guarding Black's queen. But your queen no longer attacks that queen from e4.",
+      "c3e4": "This lets Black trade queens. Black's queen can be won instead, by forcing the e7 rook to stop guarding it.",
+      "f4f3": "Black's queen relies on the e7 rook, which can be forced away. Moving to f3 stops your attack on that queen.",
+      "f4f8": "The rook on a8 simply takes your queen, and you don't get enough back for it.",
+      "f4g5": "This attacks the e7 rook but lets Black's queen go. That queen can be won by forcing the rook away."
      }
     },
     {
@@ -76,6 +86,12 @@
      },
      "notes": {
       "text": "Nothing guards the queen on c7 any more, so 26.Qxc7 takes it. You gave a bishop and won a queen."
+     },
+     "wrong": {
+      "c3d5": "There is a chance to win big material for free here. This lets Black trade queens and stay a rook ahead.",
+      "f4f7": "Black's queen can simply take yours, and you get nothing for it.",
+      "f4f8": "Black's rook takes your queen, then the king takes your rook. You get only one rook for both.",
+      "f4c4": "There is a chance to win a lot of material here, but this leaves Black's queen free to move away."
      }
     }
    ]
@@ -112,6 +128,10 @@
      },
      "notes": {
       "text": "23.Rxb7+ is a rook sacrifice with check. If the king takes the rook, it leaves the queen on c5 behind. If it steps to a6 or a5 instead, the queen is left undefended just the same."
+     },
+     "wrong": {
+      "e3b3": "Black's queen is guarded only by the king, so it can be won. This lets it block on b5, guarded by a pawn too.",
+      "e3c5": "The black king still guards its queen, so it takes back. Queens are traded, and you remain a knight down."
      }
     },
     {
@@ -139,6 +159,10 @@
      },
      "notes": {
       "text": "The king took the rook, so nothing guards the queen any more, and 24.Qxc5 takes it. You gave a rook and won a queen."
+     },
+     "wrong": {
+      "e3b3": "There is a chance to win material here, but now the king steps away and Black's queen stays safe.",
+      "d1d7": "Black's knight takes this rook for nothing, and from its new square it also protects the black queen."
      }
     }
    ]
@@ -175,6 +199,16 @@
      },
      "notes": {
       "text": "31.Rd8+ is a rook sacrifice with check. The king cannot take, because your queen guards d8, and every square it could step to is covered. So Black's queen must take the rook, and that pulls it off the seventh rank."
+     },
+     "wrong": {
+      "f6h4": "There is a checkmate here, but this takes your queen away from the black king, so the danger to it fades.",
+      "g1h1": "There is a checkmate here, but Black's queen is guarding against it. This move leaves her free to keep doing that.",
+      "e4e5": "There is a forced checkmate on f7 here, but this move leaves Black's queen free to guard that square.",
+      "g1f2": "There is a forced checkmate here, but after this king move Black's queen still protects f7, the mating square.",
+      "f1f2": "There is a checkmate here, but only Black's queen and king hold it off. This leaves the queen on guard.",
+      "d1d2": "There is a checkmate here, but this move doesn't disturb Black's queen, which stays free to guard against it.",
+      "f6f7": "There is a checkmate on f7 here, but Black's queen still guards it. Going in now costs you a rook.",
+      "f6h6": "There is a checkmate here, but your queen steps away from the pawn beside Black's king and stops attacking it."
      }
     },
     {
@@ -202,6 +236,9 @@
      },
      "notes": {
       "text": "Black's queen no longer guards f7. 32.Qxf7# takes the pawn with the rook on f1 behind it, and it is checkmate."
+     },
+     "wrong": {
+      "f6d8": "There is a checkmate here, but this only trades queens. Black's king takes back, and your attack is over."
      }
     }
    ]

@@ -38,6 +38,23 @@
      "san": "a7",
      "text": "Black's king took the b5 pawn, but that was far too slow: after 41.a7 the pawn promotes next move, and the king cannot reach a8 in time."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/7p/1p4p1/1P6/P2kp3/6P1/5P2/6K1 w - - 0 39",
+     "moves": {
+      "Kf1": "You can create a queenside passed pawn that outruns the black king, but this gives him time to get back.",
+      "Kg2": "A passed pawn on the queenside could queen here. This lets Black's king come and take both pawns there.",
+      "g4": "This works on the wrong side. A queenside passed pawn can outrun Black's king, but now he gets there first.",
+      "f4": "There's a queenside passed pawn to be made that will queen. This instead frees Black's e-pawn to advance."
+     }
+    },
+    {
+     "fen": "8/7p/1p4p1/PPk5/4p3/6P1/5P2/6K1 w - - 1 40",
+     "moves": {
+      "axb6": "The black king takes back on b6, then picks up your b5 pawn too. Neither pawn gets through to queen."
+     }
+    }
    ]
   },
   {
@@ -68,6 +85,23 @@
      "ply": 6,
      "san": "Kxd4",
      "text": "48...Kxd4 wins the d4 pawn. Your d-pawn is now a passed pawn with your king just in front of it to lead the way, and White's king is stuck on the far side of the board, so the d-pawn will decide the game."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "8/p7/5k2/3p4/1P1P2Kp/8/P7/8 b - - 1 45",
+     "moves": {
+      "Ke6": "Now White's queenside pawns advance and your king must go back to stop them, so it never attacks d4.",
+      "a6": "White's b-pawn can now trade itself for your a-pawn, leaving White a passed pawn your king can't catch.",
+      "Ke7": "Your king retreats too far to threaten d4, so White's king can take h4 and still return to the centre."
+     }
+    },
+    {
+     "fen": "8/p7/5k2/3p4/1P1P4/7K/P7/8 b - - 0 46",
+     "moves": {
+      "a6": "This gives White's king time to come up the board. It gets to e5 and wins your d5 pawn.",
+      "Kg5": "This takes your king too far from White's a- and b-pawns. They run up the board, and you can't catch them."
+     }
     }
    ]
   },
@@ -104,6 +138,21 @@
      "ply": 8,
      "san": "Kxd3",
      "text": "Black's king went after the h-pawn, so 59.Kxd3 takes the d3 pawn. Next your king heads for the a5 pawn, and Black's king, busy on the kingside, is too far away to save it."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "8/8/8/p7/P1k5/3p3P/5K2/8 w - - 0 55",
+     "moves": {
+      "h4": "Your h-pawn is too slow. Black's king helps the d-pawn down the board, and it becomes a queen first.",
+      "Ke3": "Black's king steps up beside the d-pawn and shuts your king out. The pawn then runs on to become a queen."
+     }
+    },
+    {
+     "fen": "8/8/8/p7/P3k3/3p3P/3K4/8 w - - 4 57",
+     "moves": {
+      "Kc3": "Your king steps off the d-pawn's path. Black's king comes to e3 and helps that pawn become a queen."
+     }
     }
    ]
   }

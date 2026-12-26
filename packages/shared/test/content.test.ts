@@ -92,7 +92,7 @@ describe('Lesson data', () => {
       .filter(Boolean);
     const found: string[] = [];
     for (const l of lessons) {
-      const texts = [l.name, l.goal, l.intro.text, ...l.parts.flatMap((p) => [p.title, p.keyIdea, p.text ?? '', ...p.nodes.map((n) => n.notes?.text ?? '')])];
+      const texts = [l.name, l.goal, l.intro.text, ...l.parts.flatMap((p) => [p.title, p.keyIdea, p.text ?? '', ...p.nodes.flatMap((n) => [n.notes?.text ?? '', ...Object.values(n.wrong ?? {})])])];
       for (const text of texts) {
         for (const term of avoided) if (new RegExp(`(?<![\\w-])${term}(?![\\w-])`, 'i').test(text)) found.push(`${l.id}: "${term}" in ${text.slice(0, 60)}`);
       }
@@ -104,6 +104,20 @@ describe('Lesson data', () => {
     const broken = copy(byId('italian-game'));
     (broken.parts[0] as { mainLine: string[] }).mainLine[3] = 'e1e5';
     expect(validateLesson(broken).join('\n')).toMatch(/main-line move 4 \(e1e5\) is not legal/);
+  });
+
+  it('fails on a text for a wrong move that tells the better one, or stands where it can’t be shown', () => {
+    const problems = (ply: number, wrong: Record<string, string>) => {
+      const broken = copy(byId('italian-game'));
+      broken.parts[0]!.nodes[ply]!.wrong = wrong;
+      return validateLesson(broken).join('\n');
+    };
+    const { main } = byId('italian-game').parts[0]!.nodes[0]!;
+    expect(problems(0, { g2g4: 'This opens your king.' })).toBe('');
+    expect(problems(2, { h2h4: 'Your knight to f3 would hit the pawn.' })).toMatch(/tells the Lesson's move/);
+    expect(problems(0, { [main]: 'This opens your king.' })).toMatch(/is no wrong move/);
+    expect(problems(0, { g2g5: 'This opens your king.' })).toMatch(/is no wrong move/);
+    expect(problems(1, { d7d5: 'This opens your king.' })).toMatch(/is no wrong move/);
   });
 
   it('fails on a kept Wikibooks text without its credit, or a credit that is not CC BY-SA', () => {

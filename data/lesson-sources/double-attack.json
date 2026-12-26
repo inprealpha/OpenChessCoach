@@ -33,6 +33,24 @@
      "san": "Qxa7",
      "text": "White moved the rook from a1 to safety on e1. The rook on a7 is still undefended, and the queen takes it."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/R5pp/4p1k1/8/8/8/P2q1PPP/R5K1 b - - 0 20",
+     "moves": {
+      "e5": "There is a double attack on two loose rooks here. This threatens neither, so White has time to regroup them.",
+      "Qb2": "There is a double attack here, but this hits only the rook on a1. That rook can simply move away.",
+      "Qc3": "This attacks just one loose rook, and it can step to safety. There is a double attack here.",
+      "h5": "There is a double attack here, but this puts no pressure on White's loose rooks. They are free to regroup.",
+      "Kf5": "White's rooks don't protect each other, so there is a double attack here. This threatens neither, leaving them free to regroup."
+     }
+    },
+    {
+     "fen": "8/R5pp/4p1k1/8/3q4/8/P4PPP/4R1K1 b - - 2 21",
+     "moves": {
+      "e5": "There is a chance here to win an undefended piece. This pawn move gives it time to get away safely."
+     }
+    }
    ]
   },
   {
@@ -54,6 +72,24 @@
      "san": "Qxh3",
      "text": "The king has moved, and the rook is still undefended. The queen takes it, and now your queen faces only a knight and pawns."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/7Q/3p1k1p/4n1p1/4P3/3P3r/4K3/8 w - - 0 36",
+     "moves": {
+      "Qh8+": "There is a double attack here, but after this move the king steps away and Black loses no piece.",
+      "d4": "There is a double attack here, but this hits only the knight, which escapes after the rook checks your king.",
+      "Qc7": "There is a double attack here, but your queen on c7 hits only a pawn, so Black can move freely.",
+      "Qxh6+": "The rook on h3 guards that pawn, so it takes your queen and you get only a pawn."
+     }
+    },
+    {
+     "fen": "8/6k1/3p3p/4nQp1/4P3/3P3r/4K3/8 w - - 2 37",
+     "moves": {
+      "d4": "Black has left a piece unguarded, and it can be won. This move gives it time to reach safety.",
+      "Qe6": "There is an unguarded piece to win here, but this move leaves it free to take your d3 pawn."
+     }
+    }
    ]
   },
   {
@@ -74,6 +110,19 @@
      "ply": 3,
      "san": "Qxd2",
      "text": "The king moved to g1 to guard the rook, so the mate threat is gone. But the bishop is still undefended, and the queen takes it."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "8/6k1/4q3/6p1/1Np2p2/2P2P2/3B3P/5R1K b - - 1 46",
+     "moves": {
+      "g4": "You can attack two things at once here, with a mate threat. This lets White's king step over and guard the rook.",
+      "Kg6": "There is a double attack with a mate threat here. This king move threatens nothing, so White's rook has time to defend.",
+      "Qh3": "This threatens mate but attacks no second loose piece. White's king just steps over to guard the rook, and you win nothing.",
+      "Qd6": "This attacks the loose bishop but doesn't threaten mate as well, so White's rook has time to step up and guard it.",
+      "Kh6": "You can threaten mate and attack a second piece together here. This quiet move gives White's rook time to step up and defend.",
+      "Kf6": "White has two loose pieces you can attack at once, one with a mate threat. This gives the rook time to defend."
+     }
     }
    ]
   }

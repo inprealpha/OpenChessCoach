@@ -96,7 +96,7 @@ function buildPart(
   start: string,
   side: Side,
   line: string,
-  partNotes: { ply: number; san: string; text: string; url?: string }[],
+  { notes: partNotes = [], wrong = [] }: Pick<Source['parts'][number], 'notes' | 'wrong'>,
   popularity: (fen: string) => LessonNode['popular'],
 ): Pick<LessonPart, 'mainLine' | 'nodes'> {
   const nodes: LessonNode[] = [];
@@ -107,6 +107,11 @@ function buildPart(
     if (!played) throw new Error(`${id}: illegal ${san}`);
     const note = partNotes.find((d) => d.ply === ply);
     if (note && note.san !== played.san) throw new Error(`${id}: note for ply ${ply} is about ${note.san}, not ${played.san}`);
+    const wrongHere = Object.entries(wrong.find((w) => w.fen === fen)?.moves ?? {}).map(([tried, text]) => {
+      const uci = playSan(fen, tried)?.uci;
+      if (!uci) throw new Error(`${id}: the wrong move ${tried} at ply ${ply} is illegal`);
+      return [uci, text] as const;
+    });
     nodes.push({
       ply,
       fen,
@@ -115,11 +120,13 @@ function buildPart(
       mainSan: played.san,
       popular: popularity(fen),
       ...(note ? { notes: { text: note.text, ...(note.url ? { credit: credit(note.url) } : {}) } } : {}),
+      ...(wrongHere.length ? { wrong: Object.fromEntries(wrongHere) } : {}),
     });
     mainLine.push(played.uci);
     fen = played.fenAfter;
   });
   for (const note of partNotes) if (!nodes[note.ply]) throw new Error(`${id}: note for ply ${note.ply} is past the end of the line`);
+  for (const w of wrong) if (!nodes.some((n) => n.fen === w.fen)) throw new Error(`${id}: the texts for wrong moves at ${w.fen} belong to no position of the line: take them out or write new ones`);
   return { mainLine, nodes };
 }
 
@@ -150,7 +157,7 @@ function build(src: Source): LessonData {
       ...(p.textUrl ? { textCredit: credit(p.textUrl) } : {}),
       credit: credit(p.url),
       ...(p.tempting ? { tempting: buildTempting(id, fen, p.tempting) } : {}),
-      ...buildPart(id, fen, p.side, p.line, p.notes ?? [], popularity),
+      ...buildPart(id, fen, p.side, p.line, p, popularity),
     };
   });
   return {

@@ -47,6 +47,10 @@
      },
      "notes": {
       "text": "Of your checks, 31.Qf4+ (the queen to f4, with check) is the one that wins. The king cannot take the queen, because your rook on f1 guards f4, and the king must step off the diagonal from f4 to b8, so your queen can then take the rook on b8. 31.Qxe6+ would only lose the queen to 31...Kxe6."
+     },
+     "wrong": {
+      "h6h5": "There is a skewer here, but this only wins a pawn. Black's king can stay put, shielding the piece behind it.",
+      "h6g7": "There is a skewer here, but from g7 your queen isn't lined up with the piece behind the king."
      }
     },
     {
@@ -74,6 +78,10 @@
      },
      "notes": {
       "text": "The queen takes the rook. You were 2 points behind, and now you are 3 ahead."
+     },
+     "wrong": {
+      "f4h6": "There's a free piece to win here. This check lets the king step away, and you gain only a pawn.",
+      "f4h4": "There's a free piece to win here. This check lets the king reach f7, and you gain just a pawn."
      }
     }
    ]
@@ -110,6 +118,16 @@
      },
      "notes": {
       "text": "39.Qxh8 would give your queen for a rook. 39.Bxf7 instead takes the knight, one of the two guards of the rook on h8. If Black's rook on f8 takes back on f7, it no longer guards h8 either."
+     },
+     "wrong": {
+      "g7g4": "There is a rook to win on h8, but from g4 your queen no longer attacks it.",
+      "d3d4": "There is a chance to win a rook here, but this gives it time to escape and attack your queen.",
+      "h1g2": "You can win a rook here, but this quiet king move lets the h8 rook slide away, attacking your queen.",
+      "c4c5": "There is a rook to be won here. This lets the one on h8 step to safety and hit your queen.",
+      "g3g4": "A rook can be won here, but this is too slow: the h8 rook gets away by attacking your queen.",
+      "h5f3": "Black can attack your queen with a rook, and it has no safe way out. You only get a rook for it.",
+      "h2h4": "The h8 rook can be won here, but this move lets it escape to g8, where it attacks your queen.",
+      "h5g4": "This lets Black trap your queen by attacking it with a rook. The most you get back is a rook."
      }
     },
     {
@@ -173,6 +191,13 @@
      },
      "notes": {
       "text": "19...d4 attacks the queen on e3 and the knight on c3 at once. The queen has to move, and then your pawn takes the knight."
+     },
+     "wrong": {
+      "c6b4": "There's a chance to attack two pieces at once and win one. This only trades your knight for a bishop.",
+      "c6e7": "You can attack two pieces at once here and win one. This gives White's knight time to move away.",
+      "f7f6": "You can attack two pieces at once here. This lets White's knight escape to b5, where it attacks your queen.",
+      "f7f5": "You can attack two pieces at once here. This lets White's knight get away and settle on d6.",
+      "c7d8": "You can attack two pieces at once here. This attacks only the h4 pawn, and White's queen can guard it."
      }
     },
     {
@@ -249,6 +274,11 @@
      },
      "notes": {
       "text": "The rook takes back on c7, and you are a bishop ahead. But Black's queen can now check from e3, where it also attacks your bishop on e2."
+     },
+     "wrong": {
+      "a4d4": "There is a whole piece to win here. This takes only a pawn, and Black's rook can then attack your queen.",
+      "a4a7": "Black's bishop can take on f4. If your rook takes back, the queen gives check and wins your other rook.",
+      "f1f3": "There is a free piece to win here, but your rook only chases the queen, which escapes with check."
      }
     },
     {
@@ -276,6 +306,10 @@
      },
      "notes": {
       "text": "The rook blocks the check on f2, and from there it also guards the bishop on e2. Moving the king to h1 or g2 would also get out of check, but then Black's queen would take the bishop."
+     },
+     "wrong": {
+      "g1h1": "This gets out of check but leaves your bishop on e2 with no protection. The black queen takes it for free.",
+      "g1g2": "Your king steps out of check, but it doesn't protect the bishop on e2. The queen takes it for free, with check."
      }
     }
    ]

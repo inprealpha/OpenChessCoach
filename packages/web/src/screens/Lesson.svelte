@@ -54,7 +54,7 @@
   import { lessonClue, MATE_MISSED, missedWords, namesLessonMove, saysIt } from '../lib/lesson-clue.ts';
   import { hintFor } from '../lib/hint.ts';
   import { askInPlay, LOOKING } from '../lib/in-play.ts';
-  import { firstWords, sayOfOtherMove } from '../lib/other-move.ts';
+  import { sayOfOtherMove } from '../lib/other-move.ts';
   import { lessonProgress, lessonStatus, saveLessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -76,8 +76,6 @@
   let triedExplained = $state(false);
   /** What is said about the Player's move when it isn't the Lesson's: the Coach's sentence, or the app's own words. Null while the Coach is asked. */
   let own = $state<string | null>('');
-  /** What is said beside the wait, while `own` is null. */
-  let first = $state('');
   /** Counts the moves tried and taken back, so words still being worked out for one never show with another. */
   let tries = 0;
   /** The last of the Coach's words before the Lesson's move was shown or an answer for the opponent played: on a phone they leave with what they were about. */
@@ -386,7 +384,7 @@
     // The card says what the app itself knows at once: the Lesson's note after its move, and after
     // another what that one does or allows, never the note, which would give the answer away.
     // Words that name the Lesson's move need no Coach: the Player found it, and only has to play it.
-    // The Coach says why a move that fails does and answers what was typed, in place of the app.
+    // Why a likely wrong move fails is written in the Lesson. The Coach says it of the others, and answers what was typed.
     const found = isLessonMove ? undefined : namesLessonMove(node.fen, typed, g.uci, node.main);
     // The decision's prompt, which the move has answered.
     coach.fold();
@@ -396,11 +394,10 @@
       const at = ++tries;
       const missed = missedWords(g);
       const question = typed.trim();
-      const asks = api.coachReady && !found && (!!question || (missed !== MATE_MISSED && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter)));
-      first = '';
-      if (asks) void firstWords(g).then((words) => at === tries && (first = words));
+      const written = isSoundGrade(g.grade) ? undefined : node.wrong?.[g.uci];
+      const asks = api.coachReady && !found && (!!question || (!written && missed !== MATE_MISSED && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter)));
       const [apps, coachs] = await Promise.all([
-        sayOfOtherMove(g, lastReply).catch(() => lessonClue(g, lastReply)),
+        written ?? sayOfOtherMove(g, lastReply).catch(() => lessonClue(g, lastReply)),
         asks ? askInPlay({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, ...(question ? { question } : {}), lesson: { opening: lesson.name, notes: '', answer: node.main } }).inTime() : undefined,
       ]);
       // The Player has gone on meanwhile.
@@ -852,7 +849,7 @@
               {:else if lessonMove}
                 <!-- What the app knows itself comes first and at once: the Coach only adds to it. -->
                 {#if result.uci === node.main && node.notes?.text}<p>{node.notes.text}</p>{/if}
-              {:else if own === null}<p>{first} <span class="muted">{LOOKING}</span></p>
+              {:else if own === null}<p class="muted">{LOOKING}</p>
               {:else if own}<p>{own}</p>{/if}
               {@render said()}
               {#if lessonMove}{@render whyNotButton()}{/if}

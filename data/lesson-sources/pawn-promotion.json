@@ -36,6 +36,23 @@
      "san": "Qf8",
      "text": "The new queen goes straight to the f-file. From f8 it looks all the way down to the pawn on f2, so if Black promotes now, your queen takes the new queen at once."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/8/1P6/4k3/2K4p/5p2/7P/8 w - - 0 49",
+     "moves": {
+      "Kd3": "This gives the black king time to catch your b-pawn and take it, so you never get a new queen.",
+      "Kc5": "This gives Black's f-pawn time to promote right after yours. Both sides get a queen, and you are no longer winning."
+     }
+    },
+    {
+     "fen": "1Q6/8/8/8/2K1k2p/8/5p1P/8 w - - 1 51",
+     "moves": {
+      "Qe8+": "From e8 your queen doesn't cover f1. The king steps away, and the f2 pawn is ready to promote.",
+      "Qb1+": "This wins too: your queen stops the f2 pawn from promoting safely. The Lesson just uses a different move.",
+      "Qb7+": "The king steps to e3, protecting its f2 pawn. Your queen on b7 isn't covering f1, so promotion is threatened."
+     }
+    }
    ]
   },
   {
@@ -72,6 +89,33 @@
      "san": "a8=Q",
      "text": "The pawn promotes to a queen. Black's king on c7 arrived one move too late. A queen against a lone pawn is an easy win."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/8/8/8/8/6kp/P7/6K1 w - - 1 58",
+     "moves": {
+      "Kh1": "This gives Black's king time to step into your pawn's square, so your pawn can't run through on its own.",
+      "a3": "Black's king can now step right into your pawn's square, so it will catch the pawn if it runs."
+     }
+    },
+    {
+     "fen": "8/8/8/8/P4k2/7p/8/6K1 w - - 1 59",
+     "moves": {
+      "Kh2": "This gives Black's king time to step into the square of your a-pawn, catch it and take it."
+     }
+    },
+    {
+     "fen": "8/8/8/P3k3/8/7p/8/6K1 w - - 1 60",
+     "moves": {
+      "Kh2": "This gives Black's king time to step into the square of your a-pawn, so it catches and takes it."
+     }
+    },
+    {
+     "fen": "8/8/P2k4/8/8/7p/8/6K1 w - - 1 61",
+     "moves": {
+      "Kh2": "This gives Black's king time to step into your a-pawn's square, so it catches the pawn and takes it."
+     }
+    }
    ]
   },
   {
@@ -97,6 +141,14 @@
      "ply": 5,
      "san": "g8=Q",
      "text": "The pawn promotes to a queen. Nothing could stop it, so there was no hurry, but promoting now is the simplest way: a queen against a lone pawn is an easy win."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "8/5K2/7p/5kpP/8/8/8/8 w - g6 0 67",
+     "moves": {
+      "Kg7": "There is a chance to get a new queen, but only this turn. Your king move leaves Black's g-pawn free to run."
+     }
     }
    ]
   }

@@ -34,6 +34,22 @@
      "san": "Rxe5",
      "text": "Black's king has stepped off the row, but it is too late: the knight is still attacked and still undefended, and 63.Rxe5 takes it."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/1p6/6R1/pk2n3/8/2K5/8/8 w - - 4 62",
+     "moves": {
+      "Re6": "There is a chance to win the knight with a pin. Here it isn't pinned, so it can simply move away.",
+      "Rg7": "There is a chance to win the knight with a pin. This doesn't pin it, so Black's king has time to move.",
+      "Kd4": "This leaves your rook under attack from the knight, with nothing guarding it. Black can take it for free."
+     }
+    },
+    {
+     "fen": "8/1p6/2k5/p3n1R1/8/2K5/8/8 w - - 6 63",
+     "moves": {
+      "Kd4": "This lets the knight jump to f3, checking your king and attacking your rook at once. You lose the rook."
+     }
+    }
    ]
   },
   {
@@ -55,6 +71,16 @@
      "san": "Qxe4+",
      "text": "White took the bishop, and 35...Qxe4+ takes the queen back with check. You have traded a bishop for a queen."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "7k/p5p1/6bp/3q4/3P4/5QP1/P2R2K1/8 b - - 4 34",
+     "moves": {
+      "Qxf3+": "This only swaps queens, as the king takes back. White's queen stands in line with its king, and can be pinned.",
+      "Qa5": "White's queen can be pinned to its king here, but this move leaves the queen free to move away.",
+      "Qg5": "There is a pin here that wins White's queen, with the king behind it. This move leaves her free."
+     }
+    }
    ]
   },
   {
@@ -75,6 +101,22 @@
      "ply": 2,
      "san": "Bxf7",
      "text": "The king stepped out of the pin to f8, so next move the rook could leave. But it is attacked twice and guarded once, and 2.Bxf7 takes it first. The king cannot take back, because your knight guards f7."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "6k1/pp1n1rpp/2p5/8/2BP4/5N2/P4PPP/6K1 w - - 0 1",
+     "moves": {
+      "Bxf7+": "The king takes back, costing your bishop. The rook is pinned, so a second attacker could win it for nothing.",
+      "Ne5": "Black's knight can take your knight, so it never gets to win the pinned rook.",
+      "d5": "Your pawn now blocks your bishop's line to the king. The rook is no longer pinned and can move away."
+     }
+    },
+    {
+     "fen": "5k2/pp1n1rpp/2p5/6N1/2BP4/8/P4PPP/6K1 w - - 2 2",
+     "moves": {
+      "Nxh7+": "Your knight wins a pawn but stops attacking the rook. Now Black gets your bishop in return for that rook."
+     }
     }
    ]
   }

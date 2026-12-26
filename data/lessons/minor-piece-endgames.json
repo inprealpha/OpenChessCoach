@@ -55,6 +55,14 @@
      },
      "notes": {
       "text": "31...Bxb3 takes the pawn on b3, which nothing guarded. White's knight on g3 is on the other side of the board and could not help it."
+     },
+     "wrong": {
+      "a5a4": "There is a free pawn to win here. This lets White swap it for one of yours instead.",
+      "g8f7": "There is a free pawn to win here. This gives White's c-pawn time to step up and shield it.",
+      "b5b4": "A White pawn can be won for free here, but this leaves White's c-pawn free to step up and shield it.",
+      "h7h5": "There is a pawn to win here, but this gives White time to make it safe by pushing the c-pawn.",
+      "g8g7": "There is a free pawn to win here, but this lets White push the c-pawn and put it out of reach.",
+      "e6d5": "There are pawns to win on both sides here, but this gives White time to save the kingside ones."
      }
     },
     {
@@ -82,6 +90,11 @@
      },
      "notes": {
       "text": "32.Ne4 brings White's knight towards the centre. 32...Bc4+ checks the king and drives it back, and from c4 the bishop already looks along the diagonal towards f1, on the kingside."
+     },
+     "wrong": {
+      "b3d5": "The knight can check your king and attack your bishop at the same time. You then lose the bishop for nothing.",
+      "g8f7": "This lets the knight check your king and then take your b5 pawn, so you only end up trading pawns.",
+      "b5b4": "There is a chance to win a pawn here. This only trades pawns, giving White time to make the others safe."
      }
     },
     {
@@ -109,6 +122,12 @@
      },
      "notes": {
       "text": "33.Kc2 steps out of the check. In one move, 33...Bf1 crosses to the kingside, where it attacks the pawn on g2, with the pawn on h3 behind it. White can save one of those pawns, but not both."
+     },
+     "wrong": {
+      "a5a4": "There is a chance to win a pawn here, but this gives White time to make the pawns safe.",
+      "g8f7": "You can win a pawn for free here, but now White's knight can check your king and take one too.",
+      "b5b4": "There is a chance to win a pawn here. This only trades pawns, and White's knight gets back to defend.",
+      "c4d5": "White's knight can check your king and attack your bishop at the same time, then take the bishop for free."
      }
     },
     {
@@ -136,6 +155,12 @@
      },
      "notes": {
       "text": "34.g3 saved one pawn, and 34...Bxh3 takes the other. In four moves your bishop has taken a pawn on each side of the board, and you are two pawns up. A knight could never switch sides that fast."
+     },
+     "wrong": {
+      "f1g2": "There is free material to win here, but attacking the knight lets it move to safety and defend at once.",
+      "a5a4": "There is free material to win here, but this gives White time to bring it to safety.",
+      "b5b4": "This lets White take your b-pawn, so winning a pawn afterwards only evens things up.",
+      "g8f7": "There is free material to win here, but your king steps into a knight check that also defends it."
      }
     }
    ]
@@ -174,6 +199,10 @@
      },
      "notes": {
       "text": "35.Nb2 sets off for c5. The knight cannot get there in one jump from d1, so it goes round by b2 and d3. On c5 no black pawn will ever be able to attack it, because Black's b- and d-pawns have already gone past."
+     },
+     "wrong": {
+      "d1c3": "Black's pawns guard every square ahead of your knight here, so it attacks nothing it can safely take.",
+      "f2f4": "This locks the pawns for good, leaving your king no way in. Black's bishop can then guard the weak pawns."
      }
     },
     {
@@ -201,6 +230,9 @@
      },
      "notes": {
       "text": "36.Nd3 is one more step. From d3 the knight can jump to c5 or e5, and Black's bishop can never cover either square, because both are dark."
+     },
+     "wrong": {
+      "f2f4": "This pawn blocks your own best route to Black's weak kingside pawns. Now Black can defend everything and hold a draw."
      }
     },
     {
@@ -228,6 +260,10 @@
      },
      "notes": {
       "text": "37.Nc5 lands on c5 and attacks the pawns on a6 and e6. Nothing defends the pawn on a6, and Black's bishop is stuck behind its own pawns with nothing to attack. Black had no good way out: even a pawn sacrifice such as 36...f4, to free the bishop, leaves White clearly winning."
+     },
+     "wrong": {
+      "d3f4": "There is a weak black pawn to win here, but from f4 your knight attacks only guarded ones.",
+      "f2f4": "This locks the kingside and leaves your king no way through. Black can just wait and hold a draw."
      }
     }
    ]
@@ -266,6 +302,10 @@
      },
      "notes": {
       "text": "39.Bd3 guards c2, the next square on the pawn's path. That square is light, so Black's bishop can never attack your bishop there or help the pawn forward. It is the only move that holds: anything slower lets the pawn promote."
+     },
+     "wrong": {
+      "a4a5": "Your a-pawn is too slow: Black's c-pawn runs through and becomes a queen, and then you lose your bishop too.",
+      "g1f1": "Your king is one step too slow: Black's c-pawn moves up and becomes a queen before you can stop it."
      }
     },
     {
@@ -358,6 +398,10 @@
      },
      "notes": {
       "text": "51.Kd3 heads for the corner. From d3 the king reaches c2 next, and Black's king and bishop cannot keep it out of the corner from there. Any other move here loses."
+     },
+     "wrong": {
+      "e4e5": "The bishop moves away from your king, and Black's king then has time to shut you out of the corner.",
+      "e4d4": "Black's king comes forward and, with the bishop's help, keeps yours out of the corner that would draw."
      }
     },
     {
@@ -385,6 +429,11 @@
      },
      "notes": {
       "text": "52.Kc2 keeps going. Your king is now two steps from a1."
+     },
+     "wrong": {
+      "d3d4": "Your king no longer reaches the a1 corner in time. Black's bishop can't control that square, so you'd draw there.",
+      "d3d2": "This gives Black's bishop time to reach f5, where it helps shut your king out of the corner.",
+      "d3e4": "Your king steps too far from the corner where Black's pawn will promote, so the pawn can advance freely."
      }
     },
     {
@@ -412,6 +461,11 @@
      },
      "notes": {
       "text": "53.Kb1 is the only move that holds, because Black's king now controls b2. Black's bishop can check your king on b1, but the king simply steps into the corner, and a1 is a dark square, so the bishop can never drive it out."
+     },
+     "wrong": {
+      "c2c3": "This lets Black's king shut yours out of the pawn's promotion square. Then the pawn can safely advance and promote.",
+      "c2d3": "Your king steps too far from the pawn's promotion square. Black can keep it away and promote the pawn.",
+      "c2c1": "This lets Black's bishop cut your king off from the pawn's promotion square, so the pawn will get through."
      }
     }
    ]

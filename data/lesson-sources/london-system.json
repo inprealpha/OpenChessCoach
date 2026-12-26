@@ -61,6 +61,14 @@
      "san": "Bg3",
      "text": "6...Bd6 offers to trade off your bishop on f4. 7.Bg3 steps back and keeps the bishop on the same diagonal. If Black takes on g3, you take back with the h-pawn, and your rook on h1 then has a file with no pawn of yours in front of it. Bd3 and castling come next."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
+     "moves": {
+      "e4": "This gives up a pawn: Black's d-pawn can take it, and you don't win it back by force."
+     }
+    }
    ]
   }
  ]

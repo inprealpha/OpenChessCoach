@@ -35,6 +35,22 @@
      "san": "Kxh6",
      "text": "The pawn falls, and the pawns are level: four each. Your king is now active on the kingside (the e- to h-files), while Black's king has left its queenside pawns behind, and the Engine judges that you are winning."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "3k4/pp6/2p1p2p/2P1P3/1P6/P4K2/8/8 w - - 1 34",
+     "moves": {
+      "Kf4": "This is a step too slow. The black king gets back in time to protect the pawn it had left alone.",
+      "a4": "This spends a turn far from Black's unprotected pawn, so the black king has time to come back towards it.",
+      "Ke4": "In the centre, your king isn't threatening any pawn. The black king gets time to come across and guard its weak one."
+     }
+    },
+    {
+     "fen": "8/pp2k3/2p1p2p/2P1P3/1P4K1/P7/8/8 w - - 3 35",
+     "moves": {
+      "a4": "There is a chance to win pawns here, but this gives Black's king time to come across and protect them."
+     }
+    }
    ]
   },
   {
@@ -71,6 +87,38 @@
      "san": "Kxh6",
      "text": "Black's king came back to e6, but it is too far away to help on the kingside. Your king takes the h6 pawn from behind, and you are two pawns up."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/8/p1k2p1p/P1p1p1p1/2P3P1/3KPP1P/8/8 w - - 1 37",
+     "moves": {
+      "e4": "Black's kingside pawns can be attacked from behind, but your own pawn now blocks the way in to reach them.",
+      "Kc3": "Black's kingside pawns are weak, but this steps away from them and gives the black king time to defend.",
+      "f4": "Black's kingside pawns are short of defenders, but this lets Black trade a pawn and bring the king closer in time."
+     }
+    },
+    {
+     "fen": "8/8/p2k1p1p/P1p1p1p1/2P1K1P1/4PP1P/8/8 w - - 3 38",
+     "moves": {
+      "f4": "This only trades pawns, and it gives Black's king time to block the way into its half of the board.",
+      "Kd3": "Your king steps back from Black's pawns. That gives Black's king time to come across and block the way in."
+     }
+    },
+    {
+     "fen": "8/4k3/p4p1p/P1p1pKp1/2P3P1/4PP1P/8/8 w - - 5 39",
+     "moves": {
+      "e4": "This blocks your king's only retreat. Black's king can trap it there, and then a black pawn runs through to promote.",
+      "f4": "Black's pawns can be won here, but after a pawn trade on f4, Black's king has time to shut yours out.",
+      "Ke4": "Your king steps away from Black's weak pawns. Black's king can now come to e6 and keep yours out."
+     }
+    },
+    {
+     "fen": "8/4k3/p4pKp/P1p3p1/2P1p1P1/4PP1P/8/8 w - - 0 40",
+     "moves": {
+      "Kxh6": "Black takes your f3 pawn and then has a pawn racing to promote. Your king is too far away to stop it.",
+      "f4": "After pawns are traded on f4, Black's e-pawn runs to promote. Your king is too far away to catch it."
+     }
+    }
    ]
   },
   {
@@ -101,6 +149,15 @@
      "ply": 6,
      "san": "g8=Q",
      "text": "The pawn promotes to a queen. With a queen against Black's lone pawn, you are winning."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "5k2/8/7K/1p4P1/8/8/8/8 w - - 5 54",
+     "moves": {
+      "g6": "This lets the black king get in front of your pawn and stop it, while Black's own pawn runs.",
+      "Kg6": "This is too slow: Black's pawn runs, and by the time you promote, it is ready to promote too."
+     }
     }
    ]
   }

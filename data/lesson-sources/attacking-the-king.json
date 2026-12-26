@@ -35,6 +35,17 @@
      "san": "Qxh7+",
      "text": "Black's knight on f5 attacks your queen and your rook, but it is too late. Two attackers against one defender: the queen takes the pawn with check, and the king has to run to f8, the only square left."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "3rr1k1/ppq1np1p/2p1p1pQ/4P3/2BR4/P6P/1P3PP1/4R1K1 w - - 5 23",
+     "moves": {
+      "Rxd8": "There is a winning attack on Black's king here. Trading rooks leaves your queen attacking alone, so the king holds.",
+      "Red1": "Black can trade rooks on d4, then bring the knight to f5, attacking your queen and rook together.",
+      "Rf4": "Black's king can be attacked here, but now the knight can come to f5 and drive your queen away.",
+      "Rde4": "There is a strong attack on the king here, but your queen still has no help. Black's knight can chase it back."
+     }
+    }
    ]
   },
   {
@@ -65,6 +76,34 @@
      "ply": 6,
      "san": "gxf7+",
      "text": "Black put a rook on f7 to guard h7. The pawn takes it with check: you win the rook, and the attack goes on."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "r2q1rk1/1p2b1pp/p2p1p2/3npPPQ/4P2P/1P1P4/1P6/R1B2RK1 w - - 0 18",
+     "moves": {
+      "exd5": "There's a winning attack on the king, but taking the knight gives Black time to bring out the queen.",
+      "gxf6": "This lets the attacked knight escape by taking back and hitting your queen. Your attack stalls, and you're a piece down."
+     }
+    },
+    {
+     "fen": "r2q1rk1/1p2b1p1/p2p1pPp/3npP1Q/4P2P/1P1P4/1P6/R1B2RK1 w - - 0 19",
+     "moves": {
+      "exd5": "There is a winning attack on the king here. Taking the knight gives Black's queen time to come and help defend.",
+      "Qg4": "There is a winning attack on Black's king here, but your queen steps back from it and gives Black time."
+     }
+    },
+    {
+     "fen": "r2q2k1/1p2br2/p2p1pPQ/3npP2/4P2P/1P1P4/1P6/R4RK1 w - - 1 21",
+     "moves": {
+      "Rf2": "Black's king can be dragged into the open here. This move is too slow: a rook gets time to shield it.",
+      "exd5": "There is a chance to drag Black's king into the open. Taking the knight lets a rook shelter it instead.",
+      "h5": "There is a chance to expose Black's king here. This pawn push is too slow, letting a rook shield it.",
+      "Rf3": "There is an attack that exposes Black's king, but this is too slow: their rook gets time to shield it.",
+      "Kh2": "You can break open Black's king position here. Moving your own king gives a rook time to block the way.",
+      "g7": "Black's king can be dragged into the open here, but this just gives their rook a free pawn.",
+      "Kh1": "Black's king can be opened up to attack here. This quiet king move lets a rook settle in front of it."
+     }
     }
    ]
   },
@@ -101,6 +140,57 @@
      "ply": 8,
      "san": "Rd1",
      "text": "Every white piece is now in the attack, while Black's rook on h8 and bishop on f8 have still not moved. In the game, after 14...Qe6, Morphy finished with a queen sacrifice: 15.Bxd7+ Nxd7 16.Qb8+ Nxb8 17.Rd8 mate."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10",
+     "moves": {
+      "Bd3": "There's a chance to open lines towards the king stuck in the centre. This retreat gives Black time to develop.",
+      "Be2": "Black's king is stuck in the centre, but this quiet retreat gives Black time to develop and chase your queen.",
+      "Bxf6": "This gives up your pinning bishop for a knight. Black's queen takes back and helps defend from f6.",
+      "Bxb5": "This gives up the bishop your attack needs. Black takes it, and their king can later slip away to e7.",
+      "Bxf7+": "Black's queen simply takes the bishop, and then the queens come off. You are a bishop down for one pawn.",
+      "O-O-O": "This leaves your bishop on c4 under attack. The b5 pawn takes it, and you get only a pawn back."
+     }
+    },
+    {
+     "fen": "rn2kb1r/p3qppp/5n2/1p2p1B1/2B1P3/1Q6/PPP2PPP/R3K2R w KQkq - 0 11",
+     "moves": {
+      "Qxb5+": "Black's queen can block the check and attack yours. The queens later come off, and your attack on the king fades."
+     }
+    },
+    {
+     "fen": "r3kb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/R3K2R w KQkq - 1 12",
+     "moves": {
+      "Rd1": "Black's queen can give check on b4 and force a queen trade. Without your queen, the attack loses most of its force.",
+      "Bxd7+": "Black's queen takes back on d7. Your pinning bishop is gone, and the f6 knight is no longer pinned to the queen.",
+      "Bxf6": "Black doesn't have to take back yet. The queen checks on b4 first, trades queens, and your attack fades.",
+      "Bc6": "The attacked rook simply moves to c8 and attacks your bishop. You then lose time retreating it.",
+      "O-O": "Black's queen can go to b4, which unpins the f6 knight and leads to a queen trade. Your attack fades.",
+      "Qa4": "Black's queen can give check on b4 and trade itself for yours. That takes the pressure off Black's king."
+     }
+    },
+    {
+     "fen": "3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13",
+     "moves": {
+      "Qa4": "Black's queen can be won here, but this lets her slip away to b4 and force a queen trade.",
+      "Bxf6": "There is a way to win Black's queen here, but this trades off the bishop that is aiming at her.",
+      "Bxd7+": "There is a queen to win here. After this, Black's rook takes back, and the trades gain only a pawn.",
+      "Rd2": "Black's queen can be won here, but this gives Black time to push your g5 bishop into a trade with h6.",
+      "Rhe1": "There is a way to win Black's queen here, but this leaves her free to reach b4 and trade herself off.",
+      "Rd3": "You can win Black's queen here, but this gives her time to go to b4 and trade herself for yours.",
+      "f4": "Black's queen can be won here, but this leaves her free to step to e6 and offer a queen trade.",
+      "Be3": "There is a way to win Black's queen here, but this bishop retreat frees the f6 knight from its pin."
+     }
+    },
+    {
+     "fen": "4kb1r/p2rqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2K4R w k - 0 14",
+     "moves": {
+      "Bxd7+": "There's a chance to win Black's queen here. Cashing in on the pinned rook now gets only rook for bishop.",
+      "Bxf6": "There's a chance to win Black's queen here. This trades off your pinning bishop and lets the tied-up queen out.",
+      "Qa4": "Black's king can step to d8, out of your bishop's pin. You then get only a rook for your bishop."
+     }
     }
    ]
   }

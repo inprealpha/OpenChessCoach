@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { INITIAL_FEN, playUci, turnOf } from '../src/chess.ts';
 import { buildBrief, keptBack } from '../src/coach/brief.ts';
-import { guardReply, LESSON_FALLBACK } from '../src/coach/guard.ts';
+import { guardReply } from '../src/coach/guard.ts';
 import type { CoachAsk } from '../src/coach/types.ts';
 
 const profile = { level: 'casual' as const, rating: null, lichessRating: 1200 };
@@ -14,11 +14,11 @@ function ask(fen: string, move: string, reply: string, better: string): CoachAsk
   const played = playUci(fen, move)!;
   const next = playUci(played.fenAfter, reply)!;
   return {
-    job: 'lesson-turn', fen, recentMoves: [], playerSide: turnOf(fen),
+    job: 'try', fen, recentMoves: [], playerSide: turnOf(fen),
     move: { uci: move, san: played.san, grade: 'Blunder', playedScore: { cp: -400 } },
     candidates: [{ uci: move, san: played.san, score: { cp: -400 }, pv: [move, reply] }],
     replies: [{ uci: reply, san: next.san, score: { cp: 400 }, pv: [reply] }] as unknown as NonNullable<CoachAsk['replies']>,
-    lesson: { opening: 'A Lesson', notes: '', isLessonMove: false, answer: better },
+    lesson: { opening: 'A Lesson', notes: '', answer: better },
   };
 }
 const said = (a: CoachAsk, text: string) => guardReply(buildBrief({ ask: a, profile }), { text, arrows: [], highlights: [] }, [], keptBack(a));
@@ -58,7 +58,7 @@ describe('what gives the kept-back move away', () => {
     ['What if your e-pawn went to e4?'],
     ['Better was ♙e4.'],
   ])('in notation, as its squares or as a piece and a square: %s', (text) => {
-    expect(said(start, text)).toMatchObject({ text: LESSON_FALLBACK, stripped: ['text gives e4 away, which the Player may still find'] });
+    expect(said(start, text)).toMatchObject({ text: '', stripped: ['text gives e4 away, which the Player may still find'] });
   });
 
   it.each([
@@ -73,7 +73,7 @@ describe('what gives the kept-back move away', () => {
     [lesson.knightTakesKnight, 'What if your knight went to g5 instead?'],
     [lesson.knightTakesKnight, 'Besser wäre Sg5 gewesen.'],
   ])('by what it takes, in other words, or in another language', (a, text) => {
-    expect(said(a, text).text, text).toBe(LESSON_FALLBACK);
+    expect(said(a, text).text, text).toBe('');
   });
 });
 
@@ -100,7 +100,7 @@ describe('what goes through', () => {
     const a = ask('rnbqkb1r/pp3ppp/2p1pn2/3p4/3PP3/3B1N2/PPP2PPP/RNBQK2R b KQkq - 0 6', 'f6e4', 'd3e4', 'd5e4');
     const text = 'Your knight takes the pawn on e4, and White’s bishop takes back with Bxe4.';
     expect(said(a, text).text).toBe(text);
-    expect(said(a, 'dxe4 was better.').text).toBe(LESSON_FALLBACK);
+    expect(said(a, 'dxe4 was better.').text).toBe('');
   });
 
   it('a sound move the Player asked about, which the brief then holds', () => {
@@ -109,7 +109,7 @@ describe('what goes through', () => {
   });
 
   it('anything once the answer is out, and in every other job', () => {
-    const found = { ...start, lesson: { ...start.lesson!, isLessonMove: true } };
+    const found = { ...start, job: 'lesson-turn' as const };
     expect(keptBack(found)).toEqual([]);
     expect(keptBack({ ...start, job: 'why' })).toEqual([]);
     expect(said(found, 'e4 is the Lesson’s move.').text).toBe('e4 is the Lesson’s move.');

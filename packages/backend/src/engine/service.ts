@@ -61,8 +61,6 @@ function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
     !isRecord(value) ||
     typeof value.opening !== 'string' ||
     typeof value.notes !== 'string' ||
-    (value.isLessonMove !== undefined && typeof value.isLessonMove !== 'boolean') ||
-    (value.shown !== undefined && typeof value.shown !== 'string') ||
     (value.answer !== undefined && typeof value.answer !== 'string')
   ) {
     throw new AppError('bad-request', 'The Lesson context is not valid.');
@@ -70,9 +68,6 @@ function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
   return {
     opening: plainText(value.opening),
     notes: plainText(value.notes),
-    // Whether the move is the Lesson's: when it isn't, the brief keeps the answer back.
-    ...(typeof value.isLessonMove === 'boolean' ? { isLessonMove: value.isLessonMove } : {}),
-    ...(typeof value.shown === 'string' ? { shown: plainText(value.shown) } : {}),
     // Only the guard reads it, and only if it is a legal move.
     ...(typeof value.answer === 'string' ? { answer: value.answer } : {}),
   };
@@ -275,7 +270,7 @@ export class EngineService {
    * Grade uses if it is played, so the two always agree. Other jobs pay for none.
    */
   private async askedIn(ask: CoachAsk, candidates: readonly Candidate[], moveUci?: string, signal?: AbortSignal): Promise<Candidate[]> {
-    if ((ask.job !== 'why' && ask.job !== 'lesson-turn') || ask.question === undefined) return [];
+    if ((ask.job !== 'why' && ask.job !== 'lesson-turn' && ask.job !== 'try') || ask.question === undefined) return [];
     const named = ask.job === 'why' ? namedMoves(ask.fen, ask.question, moveUci, ask.playerSide) : movesInWords(ask.fen, ask.question, moveUci, MAX_ASKED);
     return Promise.all(
       named.map(async (uci) => {

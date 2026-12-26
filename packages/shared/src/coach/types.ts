@@ -145,17 +145,8 @@ export interface CoachAsk {
     /** The Lesson's name: an opening, a Theme or an endgame. */
     opening: string;
     notes: string;
-    /**
-     * Whether the move is the one the Lesson teaches at this decision. When it is not, the Player
-     * may try again, so the brief keeps back the Lesson's move and the Engine's best move:
-     * no candidates and no notes.
-     * A client that doesn't send it gets the brief as before.
-     */
-    isLessonMove?: boolean;
-    /** The Lesson's move, in UCI, after another one: the guard keeps it out of the answer, and the brief never holds it. */
+    /** The Lesson's move, in UCI, after another one: the Player may try again, so the guard keeps it out of the answer. */
     answer?: string;
-    /** What the app has already said about a move that isn't the Lesson's, for the Coach not to repeat. */
-    shown?: string;
   };
   /**
    * During a Lesson, on every Coach call (a Lesson turn, a Why Question): the Lesson's name,

@@ -152,8 +152,8 @@ function reviewReason(option: BriefCandidate): string {
 
 /** A deterministic reply that only uses moves from the brief, in the glossary's words. */
 export function templateReply(brief: Brief): CoachRawReply {
-  // Says nothing unless scripted, so the app's own words show, as they do without a Coach.
-  if (saidInPlay(brief.job)) return { text: '', arrows: [], highlights: [] };
+  // Answers what was typed. Otherwise it says nothing unless scripted, so the app's own words show, as they do without a Coach.
+  if (saidInPlay(brief.job)) return { text: brief.question ? `You typed something about ${brief.move?.san}, graded ${brief.move?.grade}.` : '', arrows: [], highlights: [] };
   const best = brief.candidates[0];
   const alt = brief.candidates.find(
     (c) => c.uci !== best?.uci && c.uci !== brief.move?.uci && (brief.job !== 'review-moment' || isSoundGrade(c.grade)),
@@ -171,18 +171,6 @@ export function templateReply(brief: Brief): CoachRawReply {
     case 'lesson-turn': {
       const grade = brief.move?.grade ?? 'Good';
       const sound = grade === 'Best' || grade === 'Good';
-      if (brief.lesson?.isLessonMove === false) {
-        // Not the Lesson's move: what it does and what it allows, and never the answer, which the
-        // brief keeps back.
-        text = `You chose ${brief.move?.san ?? 'a move'}, graded ${grade}: ${sound ? 'a sound move, but not the one this Lesson is teaching' : 'not the best idea here'}.`;
-        if (brief.move?.does) text += ` It ${brief.move.does}.`;
-        if (reply) text += ` Your opponent's main option next is ${reply.san}${reply.does ? `, which ${reply.does}` : ''}.`;
-        // No key idea: the brief leaves it out, as it can all but name the answer.
-        text += ' Try another move, or continue with the Lesson’s move.';
-        if (brief.move) add(brief.move, sound ? 'blue' : 'red');
-        add(reply, 'yellow');
-        break;
-      }
       const verdict = sound ? 'a sound choice' : 'not the best idea here';
       text = `What are your options here? You chose ${brief.move?.san ?? 'a move'}, graded ${grade}, which is ${verdict}.${chances(brief)} The Engine's top choice is ${best?.san ?? 'unclear'}.`;
       if (reply) text += ` Your opponent's main option next is ${reply.san}.`;

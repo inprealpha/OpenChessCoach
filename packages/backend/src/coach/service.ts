@@ -6,7 +6,7 @@ import { ENGINE_TOOL_JOBS, firstLooks, maxEngineQuestions, plainAnswer, type Che
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import { offeredWish } from '@chess-coach/shared/coach/wishes';
 import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
-import { type CoachJob, type CoachModels, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
+import { saidInPlay, type CoachJob, type CoachModels, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
 import { all, getMeta, setMeta, type Db } from '../db.ts';
 import { AppError } from '../errors.ts';
@@ -509,6 +509,8 @@ export class CoachService {
         wishes,
         ...(thread && this.threads.has(thread) ? { summary: summaryOf(this.threads.get(thread)!) } : {}),
       });
+      // Told the better moves, Haiku said them in other words ("race your a-pawn"). Only Opus keeps them to itself.
+      if (saidInPlay(ask.job) && !this.speaksInPlay) brief.candidates = brief.candidates.filter((c) => c.asked);
       assertBriefWithinBudget(brief);
       return brief;
     } catch (err) {

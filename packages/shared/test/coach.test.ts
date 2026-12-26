@@ -181,83 +181,26 @@ describe('the Coach brief', () => {
     expect(buildBrief({ ask: { ...ask, lessonFocus: { lesson: 'Italian Game', learningGoal: ' ', keyIdea: '' } }, profile })).not.toHaveProperty('focus');
   });
 
-  it('keeps the answer back from a Lesson turn whose move isn’t the Lesson’s: no candidates and no notes', () => {
-    const g = game('i425hmuv');
-    const m = g.moves[2] as (typeof g.moves)[number]; // 2. Bc4
-    const ask: CoachAsk = {
-      job: 'lesson-turn',
-      fen: m.fenBefore,
-      recentMoves: ['e4', 'e5'],
-      playerSide: 'white',
-      move: { uci: m.uci, san: m.san, grade: m.grade, playedScore: m.playedScore },
-      candidates: m.candidates,
-      replies: g.moves[3]?.candidates ?? [],
-      lessonFocus: { lesson: 'Italian Game', learningGoal: 'Play the first moves of the Italian Game.', keyIdea: 'Aim the bishop at f7.' },
-    };
-    const lesson = {
-      opening: 'Italian Game',
-      notes: 'Nf3 attacks the pawn on e5 and gets a piece out.',
-    };
-    const lessonMove = buildBrief({ ask: { ...ask, lesson: { ...lesson, isLessonMove: true } }, profile });
-    expect(lessonMove.candidates.length).toBeGreaterThan(0);
-    expect(lessonMove.lesson).toEqual({ opening: 'Italian Game', notes: lesson.notes });
-    // A client that doesn't say gets the brief as before.
-    expect(buildBrief({ ask: { ...ask, lesson }, profile })).toEqual(lessonMove);
-
-    const other = buildBrief({ ask: { ...ask, lesson: { ...lesson, isLessonMove: false } }, profile });
-    expect(other.candidates).toEqual([]);
-    expect(other.lesson).toEqual({ opening: 'Italian Game', notes: '', isLessonMove: false });
-    // The move, what it allows and the Lesson's learning goal stay: that is what the Coach explains
-    // from. The key idea goes: it can all but name the Lesson's move.
-    // Nothing of the lines past the replies does: the Lesson's move is often still the best one there.
-    // It says who stands better, since the Coach guessed that from the Move Grade alone, and only the best
-    // reply, since the Coach listed three and what goes wrong was lost among them.
-    expect(lessonMove.replies?.length).toBeGreaterThan(1);
-    for (const question of [undefined, 'it guards e5']) {
-      const turn = buildBrief({ ask: { ...ask, ...(question ? { question } : {}), lesson: { ...lesson, isLessonMove: false } }, profile });
-      expect(turn.move).toEqual({ ...lessonMove.move, standing: 'the game is about level' });
-      expect(turn.replies?.map((r) => r.san)).toEqual(lessonMove.replies?.slice(0, 1).map((r) => r.san));
-    }
-    expect(lessonMove.replies?.every((r) => r.line)).toBe(true);
-    expect(other.replies?.every((r) => r.line === '')).toBe(true);
-    expect(lessonMove.focus).toEqual({ learningGoal: 'Play the first moves of the Italian Game.', keyIdea: 'Aim the bishop at f7.' });
-    expect(other.focus).toEqual({ learningGoal: 'Play the first moves of the Italian Game.' });
-    // Neither the Engine's best move nor any other of its moves in the position is allowed: a reply
-    // that shows one has it stripped, while the move and the replies may still be drawn.
-    const best = m.candidates.find((c) => c.uci !== m.uci) as Candidate;
-    const reply = other.replies?.[0] as NonNullable<Brief['replies']>[number];
-    const raw: CoachRawReply = {
-      text: 'x',
-      arrows: [{ uci: best.uci, brush: 'green' }, { uci: m.uci, brush: 'blue' }, { uci: reply.uci, brush: 'yellow' }],
-      highlights: [],
-    };
-    const guarded = guardReply(other, raw);
-    expect(guarded.arrows.map((a) => `${a.from}${a.to}`)).toEqual([m.uci, reply.uci]);
-    expect(guarded.stripped).toHaveLength(1);
-  });
-
-  it('answers a move the Player’s own words name in a Lesson turn that keeps the answer back, and says no more of a sound one', () => {
+  it('tells the Coach which move the Player’s own words name after a wrong Lesson move, and what the board shows about their words', () => {
     // 32. Kxd3, where the Lesson plays Rb8+ and mates: "why can't I just play rb8?" (and Kf3, which loses).
     const fen = '6k1/p4ppp/4p3/8/4K3/PR1r2P1/5r1P/8 w - - 0 32';
     const mate: Candidate = { uci: 'b3b8', san: 'Rb8+', score: { mate: 2 }, pv: ['b3b8', 'd3d8', 'b8d8'] };
     const poor: Candidate = { uci: 'b3b7', san: 'Rb7', score: { cp: -900 }, pv: ['b3b7', 'd3g3', 'h2g3'] };
     const ask: CoachAsk = {
-      job: 'lesson-turn', fen, recentMoves: [], playerSide: 'white',
+      job: 'try', fen, recentMoves: [], playerSide: 'white',
       move: { uci: 'e4d3', san: 'Kxd3', grade: 'Blunder', playedScore: { cp: -500 } },
       candidates: [mate], asked: [mate, poor], replies: [{ uci: 'f2f3', san: 'Rf3+', score: { cp: 500 }, pv: ['f2f3', 'd3c4', 'f3b3'] }],
       question: 'why cant i just play rb8, or rb7',
-      lesson: { opening: 'Back-rank mate', notes: 'Mate on the back rank.', isLessonMove: false, shown: 'Black takes your rook.' },
+      lesson: { opening: 'Back-rank mate', notes: '', answer: 'b3b8' },
     };
     const brief = buildBrief({ ask, profile });
-    expect(brief.candidates[0]).toEqual({ uci: 'b3b8', san: 'Rb8+', grade: 'Good', evaluation: '', line: '', asked: true });
-    expect(brief.candidates[1]).toMatchObject({ san: 'Rb7', grade: 'Blunder', line: 'Rxg3', asked: true });
-    expect(brief.move?.standing).toBe('Black is winning');
-    expect(brief.shown).toBe('Black takes your rook.');
+    expect(brief.candidates.map((c) => [c.san, c.asked])).toEqual([['Rb8+', true], ['Rb7', true]]);
     expect(brief.board?.[0]).toMatch(/^the king now on d3 attacks/);
-    // Without the words, nothing of either move is there, nor anything the board shows about them.
+    // Without the words, the better move is there and nothing about them.
     const { question: _question, asked: _asked, ...silent } = ask;
-    expect(buildBrief({ ask: silent, profile })).toMatchObject({ candidates: [] });
-    expect(buildBrief({ ask: silent, profile })).not.toHaveProperty('board');
+    const quiet = buildBrief({ ask: silent, profile });
+    expect(quiet.candidates.map((c) => [c.san, c.asked])).toEqual([['Rb8+', undefined]]);
+    expect(quiet).not.toHaveProperty('board');
   });
 
   it('checks what the Player says about the board, in their first Why Question about a move', () => {
@@ -271,27 +214,15 @@ describe('the Coach brief', () => {
     expect(buildBrief({ ask, profile, summary: 'The Coach said that b7 guards it.' })).not.toHaveProperty('board');
   });
 
-  it('keeps a Lesson turn that keeps the answer back within its budget, with its learning goal whole and no key idea', () => {
-    const lessonFocus = { lesson: 'Italian Game', learningGoal: 'g'.repeat(MAX_LEARNING_GOAL), keyIdea: 'k'.repeat(MAX_KEY_IDEA) };
-    for (const { where, brief } of largestLessonBriefs(lessonFocus, false)) {
-      expect(briefSize(brief), where).toBeLessThanOrEqual(BRIEF_BUDGET);
-      // A Hint and a Why Question keep the key idea; only the Lesson turn keeps it back.
-      if (brief.job === 'lesson-turn') expect(brief.focus, where).toEqual({ learningGoal: lessonFocus.learningGoal });
-      else expect(brief.focus, where).toMatchObject({ learningGoal: lessonFocus.learningGoal, keyIdea: lessonFocus.keyIdea });
-    }
-  });
-
   /**
    * The largest brief of every Lesson job: every field the client sends at its limit. In the long
    * game’s late moment, and at 15... Bxe4 in game xd9vkd47, where the fully trimmed brief is largest over
    * the golden moves (or all but tied with the largest, for a Why Question in the position).
    */
-  function largestLessonBriefs(lessonFocus: NonNullable<CoachAsk['lessonFocus']>, isLessonMove?: boolean): { where: string; brief: Brief }[] {
+  function largestLessonBriefs(lessonFocus: NonNullable<CoachAsk['lessonFocus']>): { where: string; brief: Brief }[] {
     const lesson = {
       opening: 'Italian Game',
       notes: 'z'.repeat(2000),
-      shown: 's'.repeat(2000),
-      ...(isLessonMove === undefined ? {} : { isLessonMove }),
     };
     const out: { where: string; brief: Brief }[] = [];
     for (const base of [longGameAsk(), longGameAsk(29, 'xd9vkd47')]) {
@@ -572,25 +503,6 @@ describe('the Coach brief', () => {
     expect(briefSize(big)).toBeLessThanOrEqual(BRIEF_BUDGET);
   });
 
-  it('tells the Coach in a Lesson that a checkmate or a draw was there, and of missed material only when the move loses nothing itself', () => {
-    // Puzzle Hzxlt: Bxf7+ mates in 2, and a3 is a quiet move instead.
-    const fen = 'r2qkb1r/ppp2pp1/2np1n1p/4p3/2B1P3/1QP2b1P/PP1P1PP1/RNB1R1K1 w kq - 0 9';
-    const candidates: CoachAsk['candidates'] = [{ uci: 'c4f7', san: 'Bxf7+', score: { mate: 2 }, pv: ['c4f7', 'e8e7', 'b3e6'] }];
-    const lesson = { opening: 'Mates', notes: '', isLessonMove: false };
-    const ask: CoachAsk = { job: 'lesson-turn', lesson, fen, recentMoves: [], playerSide: 'white', move: { uci: 'a2a3', san: 'a3', grade: 'Blunder', playedScore: { cp: 0 } }, candidates, replies: [] };
-    const brief = buildBrief({ ask, profile });
-    expect(brief.move?.missed).toBe('a forced mate');
-    expect(JSON.stringify(brief)).not.toMatch(/Bxf7|c4f7|Qe6/);
-    expect(buildBrief({ ask: { ...ask, job: 'why', lesson: undefined }, profile }).move).not.toHaveProperty('missed');
-    // Qb6 gives the queen away, and the checkmate counts for more.
-    const lost = buildBrief({ ask: { ...ask, move: { uci: 'b3b6', san: 'Qb6', grade: 'Blunder', playedScore: { cp: -900 } }, replies: [{ uci: 'a7b6', san: 'axb6', score: { cp: 900 }, pv: ['a7b6'] }] }, profile });
-    expect(lost.move?.result).toBe('White loses a queen');
-    expect(lost.move?.missed).toBe('a forced mate');
-    // Kd4 draws, and Kd3 lets the pawn through.
-    const ending = '8/8/8/3kp3/8/4K3/8/8 w - - 0 1';
-    const drawn = buildBrief({ ask: { ...ask, fen: ending, move: { uci: 'e3f2', san: 'Kf2', grade: 'Blunder', playedScore: { cp: -600 } }, candidates: [{ uci: 'e3d3', san: 'Kd3', score: { cp: 0 }, pv: ['e3d3', 'e5e4', 'd3e3'] }] }, profile });
-    expect(drawn.move?.missed).toBe('a draw');
-  });
 });
 
 /** A Review overview's ask for a golden game, as a Review builds it. */

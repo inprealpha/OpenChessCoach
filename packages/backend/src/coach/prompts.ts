@@ -34,8 +34,14 @@ Fill in:
 /** Why a move is good or bad, in one sentence that the Player waits for. */
 const oneReason = (move: string): string => `Tell them in one or two short sentences, at most 20 words, the one main reason the move is ${move} Speak to "you", in plain words.`;
 
+const BAD = 'bad: what it lets the other side do, or what kind of chance it misses. If the answers win nothing much, the reason is the chance the move misses: say what kind of chance it was. Never name or hint at the move they should have played.';
+
 /** Where the Player may try another move. */
-const WHY_BAD = oneReason('bad: what it lets the other side do, or what kind of chance it misses. If the answers win nothing much, the reason is the chance the move misses: say what kind of chance it was. Never name or hint at the move they should have played.');
+const WHY_BAD = oneReason(BAD);
+
+/** The same in a Lesson, when the Player typed something with the move. */
+const typedWith = (what: string): string => `The Player typed something with the move. Answer that first, in one short sentence. Then tell them ${what} If they ask for that move, for a clue or whether it is a certain piece, the answer is "A button below shows the move."
+Always give the reason too. At most 30 words in all. Speak to "you", in plain words.`;
 
 /** What each job asks for. */
 const JOBS: Record<CoachJob, string> = {
@@ -67,13 +73,8 @@ ${WHY_BAD}`,
 const FOUND_IT = `The Player has just found a move that works.
 ${oneReason("good: what it does, wins or prevents. Don't compare it with the engine's best move.")}`;
 
-/** A Lesson turn with something typed. */
-const LESSON_WORDS = `This is one decision in a Lesson. The Player chose "move", typed "question", and has already read "lesson.notes" or "shown".
-Answer what they typed first. If it is a reason, say what is true about it on this board and what it missed. If they don't know a word, explain it. Then say what the move does here, and the opponent's best reply, by name: "Black's reply is Nd4", never "the answer is Nd4".
-Three to six short sentences.`;
-
-/** In a Lesson the Player may try again. The app asks after another move only when something was typed. */
-const KEEP_BACK = `The Player may still try another move, so the brief leaves out the better one. Don't name it, draw it or hint at it, and don't say which piece to move. If they ask for it, say that a button below shows it.`;
+/** After the Lesson's own move. */
+const ANSWER_FIRST = `The Player typed "question" with the move. Answer that first, in one short sentence more.`;
 
 const NOT_THEIR_GAME = `The Player didn't play this game. Call the sides White and Black, never "you".`;
 
@@ -142,25 +143,42 @@ function whoseTurn({ job, question, move, replies, playerSide, ownGame, sideToMo
  * In play the Coach reads the Engine's lines and nothing else: with the whole brief
  * its sentence missed the point three times as often.
  */
-function linesOf({ fen, playerSide, rating, move, replies = [], candidates, wishes }: Brief): string {
+function linesOf({ fen, playerSide, rating, move, replies = [], candidates, wishes, question, board }: Brief): string {
+  const named = candidates.filter((c) => c.asked);
+  const best = candidates.filter((c) => !c.asked || isSoundGrade(c.grade));
   const line = (c: { san: string; line: string }) => `${c.san} ${c.line}`.trim();
   return `Brief:
 Position (FEN): ${fen}
 The Player has ${playerSide}${rating ? ` and a rating of about ${rating}` : ''}.
-The Player's move: ${move!.san} (${move!.grade}). After it the best answers, with what follows: ${replies.map(line).join('; or ')}.
-The engine's best moves before it, with what follows and the score in pawns for the Player: ${candidates.map((c) => `${line(c)} (${c.evaluation})`).join('; ')}. The Player's move scores ${move!.evaluationAfter}.${wishes ? `
+The Player's move: ${move!.san} (${move!.grade}). After it the best answers, with what follows: ${replies.map(line).join('; or ') || 'none, the game is over'}.
+${toldTheMove(candidates) ? `The engine's best moves before it, with what follows and the score in pawns for the Player: ${best.map((c) => `${line(c)} (${c.evaluation})`).join('; ')}. ` : ''}The Player's move scores ${move!.evaluationAfter}.${question ? `
+The Player typed: ${JSON.stringify(question)}${named.length ? `
+Moves they named: ${named.map((c) => `${line(c)} (${c.grade}, ${c.evaluation})`).join('; ')}.` : ''}${board ? `
+On the board after the move: ${board.join('. ')}` : ''}` : ''}${wishes ? `
 How the Player asked to be taught: ${JSON.stringify(wishes)}. If they name a language there, write in it.` : ''}`;
+}
+
+/** Whether the brief has the better moves (`CoachService.brief`). */
+const toldTheMove = (candidates: Brief['candidates']): boolean => candidates.some((c) => !c.asked);
+
+function taskInPlay({ job, move, question, candidates }: Brief): string {
+  const sound = job === 'try' && isSoundGrade(move!.grade);
+  if (!question) return sound ? FOUND_IT : JOBS[job];
+  return sound
+    ? `The Player has just played a sound move in a Lesson. The Lesson wants another one, and they may try again.\n${typedWith('what their move does, and that the Lesson is after another one. Never name or hint at that one.')}`
+    : `The Player has just tried a move in a Lesson that fails, and may try again.\n${typedWith(toldTheMove(candidates)
+      ? `the one main reason the move is ${BAD} If it both allows something and misses a chance, say both.`
+      : 'what it lets the other side do. If that is little, say only that there was something better, and never guess what.')}`;
 }
 
 /** What this call asks for, and the brief. */
 export function userPrompt(brief: Brief, looked?: string): string {
-  if (saidInPlay(brief.job)) return `${linesOf(brief)}\n\n${brief.job === 'try' && isSoundGrade(brief.move!.grade) ? FOUND_IT : JOBS[brief.job]}`;
-  const otherMove = brief.lesson?.isLessonMove === false;
-  const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : brief.job !== 'lesson-turn' ? JOBS[brief.job] : brief.question || otherMove ? LESSON_WORDS : JOBS['lesson-turn'];
+  if (saidInPlay(brief.job)) return `${linesOf(brief)}\n\n${taskInPlay(brief)}`;
+  const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : JOBS[brief.job];
   return [
     job,
     job === JOBS.why && !brief.shown && BETTER_MOVE,
-    otherMove && KEEP_BACK,
+    job === JOBS['lesson-turn'] && brief.question && ANSWER_FIRST,
     brief.ownGame === false && NOT_THEIR_GAME,
     brief.othersMoves !== undefined && OTHERS_MOVES,
     brief.judged && JUDGED_MOVE,

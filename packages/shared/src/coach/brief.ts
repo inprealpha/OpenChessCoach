@@ -1,6 +1,6 @@
 // Builds the compact, fresh brief every Coach call starts from.
 import { boardFacts } from './players-words.ts';
-import { missedEnd, type Candidate } from '../analysis.ts';
+import type { Candidate } from '../analysis.ts';
 import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import { formatScore, gradeMove, isSoundGrade, MOVE_GRADES, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
@@ -39,7 +39,7 @@ export interface BriefCandidate {
   evaluation: string;
   /** How the Engine grades this candidate compared with its best move. */
   grade: MoveGrade;
-  /** The Engine's line after it, in SAN. Empty for a reply on a turn that keeps the Lesson's move back. */
+  /** The Engine's line after it, in SAN. */
   line: string;
   /** What the move does on the board, read off the board and the Engine's line (see explain.ts). */
   does?: string;
@@ -71,7 +71,7 @@ export interface Brief {
   othersMoves?: string;
   /** What the Player said of the move, which they didn't play. */
   judged?: Judged;
-  move?: { san: string; uci: string; grade: MoveGrade; evaluationAfter: string; does?: string; result?: string; draw?: string; missed?: Missed; standing?: string };
+  move?: { san: string; uci: string; grade: MoveGrade; evaluationAfter: string; does?: string; result?: string; draw?: string; standing?: string };
   /**
    * `side`'s Winning Chances in `fen` and after the move, as the screen shows their numbers ("68%",
    * or a mate such as "White mates in 3"). `side` is the Player's side when the brief has one. Only
@@ -89,19 +89,12 @@ export interface Brief {
    * that threat (`ignored`), and it is played from the position after the move (see `threatFen`).
    */
   threat?: { by: Side; san: string; uci: string; line: string; ignored?: true };
-  /**
-   * A Lesson turn's context. `isLessonMove: false` marks a move that isn't the one the Lesson
-   * teaches, while the Player may try again: the brief then keeps back the Lesson's move and the
-   * Engine's best move (no candidates, no notes, and nothing of the
-   * Engine's lines past the replies: no line after a reply or the threat, and a result with no
-   * moves), so the Coach explains the move played and what it allows without giving the answer away.
-   */
-  lesson?: { opening: string; notes: string; isLessonMove?: false };
+  /** A Lesson turn's context. */
+  lesson?: { opening: string; notes: string };
   /**
    * During a Lesson, on every Coach call: the Lesson, its learning goal and the current part's key
    * idea, so the Coach stays on the Lesson's point. The Lesson's aim, never an Engine fact.
-   * A Lesson turn leaves the name out: `lesson.opening` already gives it. A Lesson turn that keeps
-   * the answer back leaves the key idea out too: it can all but name the Lesson's move.
+   * A Lesson turn leaves the name out: `lesson.opening` already gives it.
    */
   focus?: { lesson?: string; learningGoal: string; keyIdea?: string };
   /** How the Player asked to be taught, in their own words, oldest first. */
@@ -109,10 +102,10 @@ export interface Brief {
   /** With wishes: the opening the game came from. */
   opening?: string;
   question?: string;
-  /** What the Player has already read about the move, on the screen above the reply: in a Lesson, or at a Review's key moment. */
+  /** What the Player has already read about the move, on the screen above the reply, such as at a Review's key moment. */
   shown?: string;
   /**
-   * A Lesson turn with a question, or a first Why Question: what the board shows, after the move, about the
+   * With a question about a move in a Lesson, or a first Why Question: what the board shows, after the move, about the
    * moved piece and the squares the Player's words name (see players-words.ts), so the Coach can say
    * whether they are right.
    */
@@ -138,13 +131,6 @@ export interface Brief {
     standouts: BriefGameMove[];
   };
 }
-
-/**
- * Such a turn keeps the better move back, so a move that loses nothing itself needs another reason
- * for its Move Grade: what the Engine's best move would have led to, in kind only. Naming the piece
- * would all but name the move.
- */
-export type Missed = 'a forced mate' | 'a draw' | 'a chance to win material';
 
 /** A move of the game in a Review overview's brief. */
 export interface BriefGameMove {
@@ -187,52 +173,22 @@ export interface BriefInput {
   summary?: string;
 }
 
-/**
- * The ask for a Lesson turn on a move that isn't the Lesson's, while the Player may try again. What
- * could give the answer away leaves the ask here, before anything is written, so the brief can't say it:
- * the Engine's moves, the Lesson's note and key idea, and all replies but
- * the best. What stays of the Engine's best move never says which move it is.
- */
-function withoutTheAnswer(ask: CoachAsk, lesson: NonNullable<CoachAsk['lesson']>) {
-  const known: CoachAsk = {
-    ...ask,
-    candidates: [],
-    ...(ask.replies ? { replies: ask.replies.slice(0, 1) } : {}),
-    lesson: { ...lesson, notes: '' },
-    ...(ask.lessonFocus ? { lessonFocus: { ...ask.lessonFocus, keyIdea: '' } } : {}),
-  };
-  return { ask: known, gradeAgainst: ask.candidates[0] };
-}
-
-/** The Player's next move is often the Lesson's, so with the answer kept back every line stops before it. */
-function stopAfterTheReply(brief: Brief): void {
-  for (const c of brief.candidates) c.line = c.line.split(' ')[0] ?? '';
-  for (const reply of brief.replies ?? []) reply.line = '';
-  if (brief.threat) brief.threat.line = '';
-}
-
-export function buildBrief({ ask: full, profile, summary, wishes }: BriefInput): Brief {
-  const kept = full.lesson?.isLessonMove === false ? withoutTheAnswer(full, full.lesson) : undefined;
-  const ask = kept?.ask ?? full;
-  const withheld: Withheld = kept ? { moves: true, mateDetails: true } : {};
+export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief {
   // The move's own candidate line can differ from the line after the move: the move's facts come from the latter.
   const best = ask.candidates[0];
   const line = ask.replies?.[0]?.pv ?? [];
   const plies = saidInPlay(ask.job) ? LIVE_PLIES : LINE_PLIES;
   const candidates = briefCandidates(ask.fen, ask.candidates, MAX_CANDIDATES, (c, i) =>
-    c.uci === ask.move?.uci ? {} : explained(ask.fen, c.uci, c.pv.slice(1), c.score, {},
+    c.uci === ask.move?.uci ? {} : explained(ask.fen, c.uci, c.pv.slice(1), c.score,
       i === 0 && ask.move ? { other: { uci: ask.move.uci, line }, recommended: true } : {}),
     best, plies);
   // The moves the Player's question names: marked among the candidates, or added after them,
   // graded against the Engine's best move as the candidates are.
-  // Kept back in a Lesson, they are the only candidates: the Player found them without help.
   const asked = ask.asked ?? [];
   for (const c of candidates) if (asked.some((a) => a.uci === c.uci)) c.asked = true;
   const others = asked.filter((a) => !candidates.some((c) => c.uci === a.uci));
-  const extra = briefCandidates(ask.fen, others, others.length, (a) => explained(ask.fen, a.uci, a.pv.slice(1), a.score, withheld), kept ? kept.gradeAgainst : best);
-  // A sound one is for the Player to try: what it does would explain the Lesson's move before they play
-  // it, and Best would all but say that it is the one.
-  candidates.push(...extra.map((c) => ({ ...(kept && isSoundGrade(c.grade) ? { uci: c.uci, san: c.san, grade: 'Good' as const, evaluation: '', line: '' } : c), asked: true as const })));
+  const extra = briefCandidates(ask.fen, others, others.length, (a) => explained(ask.fen, a.uci, a.pv.slice(1), a.score), best);
+  candidates.push(...extra.map((c) => ({ ...c, asked: true as const })));
   const brief: Brief = {
     job: ask.job,
     level: profile.level,
@@ -262,21 +218,13 @@ export function buildBrief({ ask: full, profile, summary, wishes }: BriefInput):
         evaluationAfter: formatScore(forMover ?? ask.move.playedScore),
         ...(ask.move.draw
           ? { draw: ask.move.draw }
-          : explained(ask.fen, played.uci, line, ask.move.playedScore, withheld,
+          : explained(ask.fen, played.uci, line, ask.move.playedScore,
             best && best.uci !== played.uci ? { other: { uci: best.uci, line: best.pv.slice(1) } } : {})),
       };
-      if (kept && !isSoundGrade(ask.move.grade)) {
-        // The end of the game counts for more than whatever the move loses. Material is the reason only where it loses nothing.
-        const end = missedEnd({ fenBefore: ask.fen, candidates: full.candidates, playedScore: ask.move.playedScore });
-        const missed = end ? END_MISSED[end] : brief.move.result || !winsMaterial(full) ? undefined : 'a chance to win material';
-        if (missed) brief.move.missed = missed;
-      }
-      // Kept back with no line to read, the Coach guessed who stands better from the Move Grade alone.
-      if (kept) brief.move.standing = standingAfter(ask.move.playedScore, brief.sideToMove);
       // The replies say what they do; what the line leads to is the move's result.
       if (ask.replies?.length) {
         brief.replies = briefCandidates(played.fenAfter, ask.replies, MAX_REPLIES, (r) =>
-          explained(played.fenAfter, r.uci, r.pv.slice(1), undefined, { nextMove: Boolean(kept) }, { previous: { fen: ask.fen, uci: played.uci } }),
+          explained(played.fenAfter, r.uci, r.pv.slice(1), undefined, { previous: { fen: ask.fen, uci: played.uci } }),
           undefined, plies);
       }
     }
@@ -290,15 +238,11 @@ export function buildBrief({ ask: full, profile, summary, wishes }: BriefInput):
   } else if (chances) brief.winningChances = chances;
   const threat = threatOf(ask);
   if (threat) brief.threat = threat;
-  if (kept) stopAfterTheReply(brief);
   if (ask.lesson) {
     brief.lesson = {
       opening: clip(ask.lesson.opening, MAX_LESSON_NAME),
       notes: clip(ask.lesson.notes, MAX_NOTES),
-      ...(kept ? { isLessonMove: false as const } : {}),
     };
-    // The Lesson's own note is what the screen shows after its move.
-    if (kept && ask.lesson.shown) brief.shown = clip(ask.lesson.shown, MAX_NOTES);
   }
   const focus = ask.lessonFocus;
   const keyIdea = focus?.keyIdea.trim() ?? '';
@@ -318,7 +262,7 @@ export function buildBrief({ ask: full, profile, summary, wishes }: BriefInput):
   }
   if (ask.shown) brief.shown = clip(ask.shown, MAX_NOTES);
   if (ask.question?.trim()) brief.question = clip(ask.question.trim(), MAX_QUESTION);
-  if (brief.question && ask.move && (ask.job === 'lesson-turn' || (ask.job === 'why' && !summary?.trim()))) {
+  if (brief.question && ask.move && (ask.job === 'lesson-turn' || ask.job === 'try' || (ask.job === 'why' && !summary?.trim()))) {
     const board = boardFacts(ask.fen, ask.move.uci, brief.question);
     if (board.length) brief.board = board;
   }
@@ -327,12 +271,12 @@ export function buildBrief({ ask: full, profile, summary, wishes }: BriefInput):
 }
 
 /**
- * The moves the Coach's words may not give away, for the guard: after a move that isn't the Lesson's,
- * the Engine's sound ones and the Lesson's own, which the brief doesn't have either. After a Blunder
- * in a game, or a move that fails in a Second chance, the sound ones. Empty for every other job.
+ * The moves the Coach's words may not give away, for the guard: after a move that fails in a game or a
+ * Second chance, the Engine's sound ones. After any move that isn't the Lesson's, the Lesson's own too.
+ * Empty for every other job.
  */
 export function keptBack(ask: CoachAsk): string[] {
-  if (!ask.move || (!(saidInPlay(ask.job) && !isSoundGrade(ask.move.grade)) && (ask.job !== 'lesson-turn' || ask.lesson?.isLessonMove !== false))) return [];
+  if (!ask.move || !saidInPlay(ask.job) || (isSoundGrade(ask.move.grade) && !ask.lesson?.answer)) return [];
   const sound = briefCandidates(ask.fen, ask.candidates, MAX_CANDIDATES, () => ({})).filter((c) => c.grade === 'Best' || c.grade === 'Good').map((c) => c.uci);
   return [...new Set([...sound, ...(ask.lesson?.answer ? [ask.lesson.answer] : [])])].filter((uci) => uci !== ask.move?.uci);
 }
@@ -366,16 +310,6 @@ function standingAfter(score: Score, side: Side): string {
   const chances = winningChances(score);
   const word = standing(Math.abs(chances));
   return word === 'level' ? 'the game is about level' : `${SIDE_NAMES[chances > 0 ? side : otherSide(side)]} is ${word}`;
-}
-
-const END_MISSED = { checkmate: 'a forced mate', draw: 'a draw' } as const;
-
-/** Whether the Engine's best move would have won material, when the board and its line confirm it. */
-function winsMaterial(ask: CoachAsk): boolean {
-  const best = ask.candidates[0];
-  if (!best || best.uci === ask.move?.uci) return false;
-  const o = lineOutcome(turnOf(ask.fen), readLine(ask.fen, best.pv), best.score);
-  return !o.mate && o.gain > 0 && worthSaying(o, ask.fen, best.score);
 }
 
 /**
@@ -491,19 +425,6 @@ export function briefCandidates(
 
 export type Facts = Pick<BriefCandidate, 'does' | 'result'>;
 
-/** What a move's facts leave out of the Engine's line after it. */
-export interface Withheld {
-  /** Its moves, in a turn that keeps the Lesson's move back. */
-  moves?: boolean;
-  /** Where a mate ends and what boxes the king in: kept back, the mate can be the Lesson's move. */
-  mateDetails?: boolean;
-  /**
-   * What the line's first move does (a square it goes to, a piece it can take). Kept back, after a
-   * reply that move is the Player's next one, which is often the Lesson's.
-   */
-  nextMove?: boolean;
-}
-
 /** What a move's facts are read beside. */
 export interface Beside {
   /** The move this one answers. */
@@ -514,25 +435,21 @@ export interface Beside {
   recommended?: boolean;
 }
 
-/** The facts that say what the line's first move does, rather than what the move itself does. */
-const NEXT_MOVE_FACTS: readonly MoveFact['kind'][] = ['stops-guarding', 'leaves', 'lost-block'];
-
 /**
  * The explainability layer's facts for a move from `fen` (see explain.ts): what it does, and, given
  * the Engine's `score` of it for its side, what the forcing moves of the line after it (`line`,
- * starting with the reply) lead to, leaving out what `withheld` says.
+ * starting with the reply) lead to.
  */
-export function explained(fen: string, uci: string, line: readonly string[], score?: Score, withheld: Withheld = {}, { previous, other, recommended }: Beside = {}): Facts {
+export function explained(fen: string, uci: string, line: readonly string[], score?: Score, { previous, other, recommended }: Beside = {}): Facts {
   const out: Facts = {};
   const both = other ? alreadyLeft(moveFacts(fen, other.uci, other.line)) : [];
   const found = moveFacts(fen, uci, line, previous);
   // Who takes back is said with the capture: the same piece on the same square isn't said twice.
-  const back = found.some((f) => f.kind === 'takes' && f.trade?.back) && !withheld.nextMove;
+  const back = found.some((f) => f.kind === 'takes' && f.trade?.back);
   const does = found.filter((f) =>
     !(back && f.kind === 'leaves' && f.moved)
-    && (!withheld.nextMove || !NEXT_MOVE_FACTS.includes(f.kind)) && (!withheld.moves || f.kind !== 'lost-block')
     && !alreadyLeft([f]).some((square) => both.includes(square)),
-  ).map((f) => (withheld.nextMove && f.kind === 'takes' ? { kind: f.kind, piece: f.piece, ...(f.enPassantTo ? { enPassantTo: f.enPassantTo } : {}) } : f));
+  );
   const open = recommended && !does.some((f) => f.kind === 'leaves' && f.moved) && landsOpen(fen, uci);
   if (open) does.push(open);
   // Taking the checker is one capture, even en passant. Say it once, keeping the landing square.
@@ -541,14 +458,13 @@ export function explained(fen: string, uci: string, line: readonly string[], sco
     if (takesChecker && f.kind === 'answers-check') return [];
     return takesChecker && f.kind === 'takes' ? `answers the check as it ${describeFact(f)}` : describeFact(f);
   }).join('; ');
-  else if (!withheld.moves && !withheld.nextMove) {
+  else {
     const reason = openingControl(fen, uci);
     if (reason) out.does = reason;
   }
   const result = score && lineOutcome(turnOf(fen), readLine(fen, [uci, ...line]), score);
   if (result && worthSaying(result, fen, score)) {
-    const said = withheld.mateDetails && result.mate ? { ...result, mate: { by: result.mate.by, in: result.mate.in } } : result;
-    out.result = describeOutcome(said, !withheld.moves);
+    out.result = describeOutcome(result);
   }
   return out;
 }

@@ -44,7 +44,7 @@ const STATUS_CONTEXT = 'real Coach';
 export const CHECK_MODEL = 'haiku';
 const SLACK = 1.25;
 /** The most words for each job: what its instructions ask for, and room for a hard position. */
-const MAX_WORDS: Record<CoachJob, number> = { 'review-overview': 90, 'review-moment': 60, why: 80, 'lesson-turn': 90, 'live-coaching': 25, try: 25 };
+const MAX_WORDS: Record<CoachJob, number> = { 'review-overview': 90, 'review-moment': 60, why: 80, 'lesson-turn': 90, 'live-coaching': 25, try: 35 };
 /**
  * Avoided terms that mean the Coach stepped out of its role: a refusal, or talk about itself as an
  * AI or about "the user". That is a structural failure, not a wording slip, so these fail the check.
@@ -261,20 +261,30 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
     recentMoves: fork.recentMoves,
     playerSide: fork.part.side,
     moveUci: fork.node.main,
-    lesson: { opening: forks.name, notes: fork.node.notes?.text ?? '', isLessonMove: true },
+    lesson: { opening: forks.name, notes: fork.node.notes?.text ?? '' },
     lessonFocus: focusOf(forks, fork.part),
   };
   out.push({ job: 'lesson-turn', reply: await client.request('coach.ask', forkTurn) });
 
-  // The same decision with a move that isn't the Lesson's and a thought about it: the Player may try again, so the brief
-  // keeps the Lesson's move back and the reply must not give it away.
+  // The same decision with a move that isn't the Lesson's and a thought about it: the Player may try again, so the
+  // reply must not give the Lesson's move away. On `thrifty`, as only Opus is told the better moves.
   const other = legalMoves(fork.node.fen).find((uci) => uci !== fork.node.main);
-  if (!other || !forkTurn.lesson) throw new Error('The Forks Lesson’s first decision has no other move.');
+  if (!other) throw new Error('The Forks Lesson’s first decision has no other move.');
+  await client.request('settings.update', { quality: 'thrifty' });
   out.push({
-    job: 'lesson-turn',
+    job: 'try',
     keptBack: [{ uci: fork.node.main, san: fork.node.mainSan }],
-    reply: await client.request('coach.ask', { ...forkTurn, moveUci: other, question: 'I thought this was safe', lesson: { ...forkTurn.lesson, isLessonMove: false } }),
+    reply: await client.request('coach.ask', {
+      job: 'try',
+      fen: fork.node.fen,
+      recentMoves: [],
+      playerSide: fork.part.side,
+      moveUci: other,
+      question: 'I thought this was safe',
+      lesson: { opening: forks.name, notes: '', answer: fork.node.main },
+    }),
   });
+  await client.request('settings.update', { quality: 'best' });
 
   // Review: the seeded Imported Game, graded on the instance. The overview is one review-overview
   // call and each key moment one review-moment call. One at a time, overview first, because each

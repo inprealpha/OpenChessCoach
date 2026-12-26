@@ -3,7 +3,6 @@
 // the Coach's questions in that call. Anything else is stripped. A Lesson's words don't
 // give away the move the Player may still find (`givenAway`).
 import { playUci, positionKey } from '../chess.ts';
-import { saidInPlay } from '../protocol.ts';
 import { threatFen, type Brief } from './brief.ts';
 import type { EngineMove } from './engine-tool.ts';
 import { givenAway } from './given-away.ts';
@@ -14,7 +13,7 @@ const MAX_ARROWS = 4;
 const MAX_HIGHLIGHTS = 4;
 
 export interface GuardResult {
-  /** The reply's words, or the app's own when they gave a move away. */
+  /** The reply's words, or none when they gave a move away. */
   text: string;
   arrows: Arrow[];
   highlights: string[];
@@ -57,12 +56,6 @@ export function answeredMoves(brief: Brief, answered: readonly EngineMove[]): Se
   return out;
 }
 
-/**
- * What stands in place of an answer that gives the Lesson's move away. The app's own words about the
- * Player's move are above it.
- */
-export const LESSON_FALLBACK = 'The Coach’s answer would have given the move away. Try another move first.';
-
 /** `kept` are the moves the Player may still find (`keptBack`). */
 export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly EngineMove[] = [], kept: readonly string[] = []): GuardResult {
   const allowed = allowedMoves(brief);
@@ -98,10 +91,9 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
     : [...new Set(raw.highlights)].filter((s) => SQUARE.test(s) && !arrows.some((a) => a.to === s)).slice(0, MAX_HIGHLIGHTS);
 
   // An unlisted arrow is stripped above and the words stay: most often they follow the
-  // Engine's own line. A Lesson's words are replaced when they give away what the Player may still find.
+  // Engine's own line. Words are dropped when they give away what the Player may still find.
   const leak = kept.length ? givenAway(raw.text, brief, kept) : undefined;
   if (leak) stripped.push(`text gives ${leak} away, which the Player may still find`);
-  // In play the app has words of its own to put there.
-  const instead = saidInPlay(brief.job) ? '' : LESSON_FALLBACK;
-  return { text: leak ? instead : raw.text, arrows, highlights, stripped };
+  // The app has words of its own to put there.
+  return { text: leak ? '' : raw.text, arrows, highlights, stripped };
 }

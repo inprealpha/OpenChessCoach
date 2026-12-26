@@ -64,7 +64,7 @@
 
 <div class="menu-button" bind:this={root}>
   <button type="button" class="secondary" aria-haspopup="menu" aria-expanded={open} aria-label={label} bind:this={toggle} onclick={() => (open = !open)}
-    ><Icon name="more" size={24} />{#if text}<span class="words">{text}</span>{/if}</button
+    ><Icon name="more" size={text ? 16 : 24} />{#if text}<span class="words">{text}</span>{/if}</button
   >
   {#if open}
     <div class="menu" role="menu" aria-label={label} tabindex="-1" onclick={onmenuclick} onkeydown={onmenukeydown}>

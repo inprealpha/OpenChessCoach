@@ -423,6 +423,7 @@ test('an answer shows sentence by sentence, and what was shown stays when the re
   await question.press('Enter');
   const answer = log.locator('.from-coach').last();
   await expect(answer).toHaveText('It takes the centre.');
+  await expect(answer.locator('.cursor')).toBeVisible();
   await expect(coachPanel(paired).getByRole('status').first()).toHaveText('Answering…');
   goOn();
   await expect(answer).toHaveText('It takes the centre. And then your bishop is free.');

@@ -2,7 +2,8 @@
 // a deliberately broken input.
 import { describe, expect, it } from 'vitest';
 import type { Candidate } from '../src/analysis.ts';
-import type { Analysis } from '../src/engine.ts';
+import type { Analysis, Score } from '../src/engine.ts';
+import { negateScore } from '../src/grader.ts';
 import {
   assertBriefWithinBudget,
   BRIEF_BUDGET,
@@ -109,6 +110,19 @@ describe('the Coach brief', () => {
     const brief = buildBrief({ ask: longGameAsk(), profile, summary: 'y'.repeat(5000) });
     expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);
     expect(() => assertBriefWithinBudget(brief)).not.toThrow();
+  });
+
+  it('says that a feared move is harmless, or how it changes who stands better', () => {
+    const ask = longGameAsk();
+    const { uci, san, pv } = someThreat(ask.fen);
+    const now = ask.candidates[0]!.score;
+    const brief = (score: Score) => buildBrief({ ask: { ...ask, feared: { uci, san, pv, score } }, profile, summary: 'y'.repeat(5000) });
+    expect(brief(negateScore(now)).ifPlayerPassed).toMatchObject({ san, harmless: true });
+    expect(brief(negateScore(now)).ifPlayerPassed).not.toHaveProperty('after');
+    const real = brief({ mate: 3 });
+    expect(real.ifPlayerPassed).toMatchObject({ san, after: expect.stringContaining('is winning') });
+    expect(real.ifPlayerPassed).not.toHaveProperty('harmless');
+    expect(briefSize(real)).toBeLessThanOrEqual(BRIEF_BUDGET);
   });
 
   it('stays within its budget with the opponent’s threat added, in the position and after a move', () => {

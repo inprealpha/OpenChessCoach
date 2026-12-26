@@ -181,6 +181,23 @@ describe('the Coach brief', () => {
     expect(buildBrief({ ask: { ...ask, lessonFocus: { lesson: 'Italian Game', learningGoal: ' ', keyIdea: '' } }, profile })).not.toHaveProperty('focus');
   });
 
+  it('keeps the opponent’s answers after a right Lesson move, unless one tells the next move', () => {
+    // 2... e6 in the Queen's Gambit. The Lesson asks for 3... Nf6 next.
+    const fen = 'rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2';
+    const told = (replies: Candidate[], next: string) => buildBrief({
+      ask: {
+        job: 'lesson-turn', fen, recentMoves: ['d4', 'd5', 'c4'], playerSide: 'black', move: { uci: 'e7e6', san: 'e6', grade: 'Best', playedScore: { cp: -30 } },
+        candidates: [{ uci: 'e7e6', san: 'e6', score: { cp: -30 }, pv: ['e7e6', 'b1c3', 'g8f6'] }], replies,
+        lesson: { opening: 'Queen’s Gambit', notes: '' }, lessonFocus: { lesson: 'Queen’s Gambit', learningGoal: 'Meet 2. c4.', keyIdea: '', next },
+      },
+      profile,
+    }).replies?.map((r) => [r.san, r.line]);
+    const develops = { uci: 'b1c3', san: 'Nc3', score: { cp: 30 }, pv: ['b1c3', 'g8f6', 'g1f3'] };
+    expect(told([develops], 'Nf6')).toEqual([['Nc3', '']]);
+    // Taking on d5 asks for the capture that comes next.
+    expect(told([{ uci: 'c4d5', san: 'cxd5', score: { cp: 25 }, pv: ['c4d5', 'e6d5'] }, develops], 'exd5')).toBeUndefined();
+  });
+
   it('tells the Coach which move the Player’s own words name after a wrong Lesson move, and what the board shows about their words', () => {
     // 32. Kxd3, where the Lesson plays Rb8+ and mates: "why can't I just play rb8?" (and Kf3, which loses).
     const fen = '6k1/p4ppp/4p3/8/4K3/PR1r2P1/5r1P/8 w - - 0 32';

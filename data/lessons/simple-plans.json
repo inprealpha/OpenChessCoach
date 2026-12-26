@@ -51,7 +51,7 @@
       "club": []
      },
      "notes": {
-      "text": "Your knight on h2 sits at the edge of the board and does almost nothing. On f3 it attacks the pawn on g5 and gets ready to jump to d4, in the centre."
+      "text": "Your knight on h2 sits at the edge of the board and does almost nothing. On f3 it attacks the pawn on g5."
      },
      "wrong": {
       "a1d1": "Your rook leaves the a2 pawn unguarded. Black's rook can attack it, and you must spend a move defending it.",

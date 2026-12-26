@@ -397,7 +397,7 @@
       "club": []
      },
      "notes": {
-      "text": "51.Kd3 heads for the corner. From d3 the king reaches c2 next, and Black's king and bishop cannot keep it out of the corner from there. Any other move here loses."
+      "text": "51.Kd3 heads for the corner. Black's king and bishop cannot keep it out of the corner from there. Any other move here loses."
      },
      "wrong": {
       "e4e5": "This attacks the bishop, but it simply moves away, and Black's king then has time to shut you out of the corner.",

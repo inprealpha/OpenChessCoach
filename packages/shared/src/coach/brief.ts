@@ -295,8 +295,8 @@ function stopBefore(brief: Brief, next: string): void {
   for (const c of brief.candidates) stop(c, 1);
   for (const r of brief.replies ?? []) stop(r, 0);
   // In words a reply says it as plainly: "White's queen on e2 takes back the knight". Without those words the Coach said
-  // that Black wins the bishop, and without that reply it called another the best: so it hears of no reply.
-  const tells = (r: BriefCandidate) => !r.line || (to && (r.uci.slice(2, 4) === to || new RegExp(`\\b${to}\\b`).test(r.does ?? '')));
+  // that Black wins the bishop, and without that reply it called another the best: so it hears of no reply. One that only lost its line stays.
+  const tells = (r: BriefCandidate) => !!to && (r.uci.slice(2, 4) === to || new RegExp(`\\b${to}\\b`).test(r.does ?? ''));
   if (brief.replies?.some(tells)) {
     delete brief.replies;
     for (const c of brief.candidates) if (c.uci === brief.move?.uci) c.line = '';

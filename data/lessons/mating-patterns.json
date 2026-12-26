@@ -264,7 +264,7 @@
       "club": []
      },
      "notes": {
-      "text": "38.Nf6+ checks from f6. From there the knight also covers h7 and e8, squares that matter for the mate. If the king goes to f8 instead, Re8 is mate at once."
+      "text": "38.Nf6+ checks from f6. From there the knight also covers h7 and e8, squares that matter for the mate."
      },
      "wrong": {
       "e1e8": "This gives check, but the king steps up to h7 and escapes. There was a checkmate instead.",

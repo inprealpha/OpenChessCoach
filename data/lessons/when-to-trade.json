@@ -342,7 +342,7 @@
       "text": "27...f4 pushes the f-pawn past White's e-pawn first. Taking on e6 at once with 27...Qxe6 would have let 28.exf5 hit your queen with a pawn, as happened in the game."
      },
      "wrong": {
-      "h6e6": "This takes a pawn, but White's e-pawn can now take on f5. That opens lines for the pieces your pawns were shutting in.",
+      "h6e6": "This takes a pawn, but White's e-pawn can now take on f5. That opens lines for White's pieces.",
       "f5e4": "This opens the f-file, so White's queen can take your rook on f8, and that is checkmate.",
       "e5g4": "White's bishop can take your knight on g4, and you don't win a piece back for it.",
       "a7e7": "There's a chance to shut in White's bishop. This move lets White's e4 pawn take yours and free the bishop."

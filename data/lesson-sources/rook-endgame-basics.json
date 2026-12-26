@@ -76,7 +76,7 @@
     {
      "ply": 6,
      "san": "b1=Q",
-     "text": "The pawn promotes to a queen. If White takes the new queen, your rook on b7 takes back, because nothing stands between it and b1 any more."
+     "text": "The pawn promotes to a queen. Your rook on b7 guards it, because nothing stands between them any more."
     },
     {
      "ply": 8,

@@ -26,7 +26,7 @@ If it says that an older version is still open, ask your owner to press Ctrl+C i
 
 - The app is open in their browser. It asks a few questions. If it finds a Coach that is ready on this computer, such as Claude or Codex, one of them is whether to use it.
 - If they expected a Coach and weren't asked, the app's **Settings** says beside each one what it needs. Then they choose **Check again** there. Everything else works without one.
-- Tomorrow, open **OpenChessCoach** from its icon: in Launchpad on a Mac, the Start Menu on Windows or the applications menu on Linux. Name only the one this computer has. No terminal is needed.
+- Tomorrow, open **OpenChessCoach** from its icon: with Spotlight on a Mac, from the Start Menu on Windows or the applications menu on Linux. Name only the one this computer has. No terminal is needed.
 - It keeps running so that their phone can reach it. **Settings → Stop the app** ends it.
 
 ## Remove the app

@@ -333,8 +333,8 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device, workin
         return true;
       },
       connected: () => ws.readyState === ws.OPEN,
-      delta: (text, status) =>
-        send({ v: PROTOCOL_VERSION, id, type: 'coach.delta', text, ...(status !== undefined ? { status } : {}) }),
+      delta: (text, status, checked) =>
+        send({ v: PROTOCOL_VERSION, id, type: 'coach.delta', text, ...(status !== undefined ? { status } : {}), ...(checked ? { checked } : {}) }),
       progress: (done, total) => send({ v: PROTOCOL_VERSION, id, type: 'progress', done, total }),
       setToken: (token) => tokens.set(ws, token),
     };

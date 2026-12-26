@@ -2,7 +2,7 @@
 // port, move guard.
 import { moveLabel, moveNumberOf } from '@chess-coach/shared/chess';
 import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, keptBack, type Brief } from '@chess-coach/shared/coach/brief';
-import { ENGINE_TOOL_JOBS, firstLooks, maxEngineQuestions, plainAnswer } from '@chess-coach/shared/coach/engine-tool';
+import { ENGINE_TOOL_JOBS, firstLooks, maxEngineQuestions, plainAnswer, type CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import { offeredWish } from '@chess-coach/shared/coach/wishes';
 import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
@@ -41,6 +41,8 @@ export interface AskOptions {
   engine?: EngineService;
   /** Hears what the Coach is doing while no text streams, such as asking the Engine. */
   onStatus?: (status: string) => void;
+  /** Hears the lines the app had the Engine look at, before the Coach has said anything. */
+  onChecked?: (lines: CheckedLine[]) => void;
   /** What people play after a line, for the Engine's answers to a Why Question. */
   people?: AskPeople;
   /** With the Engine, a shorter deadline than the Coach's own, when a Review has less time left. */
@@ -355,7 +357,7 @@ export class CoachService {
     const startedAtVersion = this.version;
     let raw;
     try {
-      if (tool && why) await this.lookFirst(tool, ask);
+      if (tool && why) await this.lookFirst(tool, ask, options);
       const looked = tool?.calls.flatMap(({ answer }) => {
         if (!answer) return [];
         const { questionsLeft: _, ...seen } = answer;
@@ -475,8 +477,12 @@ export class CoachService {
     });
   }
 
-  private async lookFirst(tool: EngineTool, ask: CoachAsk): Promise<void> {
-    await Promise.all(firstLooks(ask, this.threads.has(this.threadOf(ask) ?? '')).map((look) => tool.ask(look)));
+  private async lookFirst(tool: EngineTool, ask: CoachAsk, { onChecked }: AskOptions): Promise<void> {
+    const looks = firstLooks(ask, this.threads.has(this.threadOf(ask) ?? ''));
+    await Promise.all(looks.map((look) => tool.ask(look)));
+    // Whichever search ends first, the move they asked about is read first.
+    tool.calls.sort((a, b) => looks.indexOf(a.question) - looks.indexOf(b.question));
+    if (tool.checked.length) onChecked?.(tool.checked);
   }
 
   /**
@@ -485,7 +491,7 @@ export class CoachService {
    */
   async prepare(ask: CoachAsk, options: AskOptions): Promise<void> {
     const tool = this.engineTool(ask, options, options.signal);
-    if (tool) await this.lookFirst(tool, ask);
+    if (tool) await this.lookFirst(tool, ask, options);
   }
 
   private threadOf(ask: CoachAsk): string | undefined {

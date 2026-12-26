@@ -6,14 +6,18 @@ import { AppError } from '../errors.ts';
 import { LEFT_LESSON } from '../counts.ts';
 import { withCoachDeadline } from '../coach/deadline.ts';
 import type { AskPeople } from '../coach/engine-tool.ts';
+import type { AskOptions } from '../coach/service.ts';
 import { ownersGame } from '../game-record.ts';
 import { findGame } from '../games.ts';
-import { explanationWritten, withReviewScores } from '../reviews.ts';
+import { beingExplained, withReviewScores } from '../reviews.ts';
 import { historyFromSans, peopleFrom } from '../tempting-moves/ask.ts';
 import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
 import { getProfile } from '../profile.ts';
 import { countToday } from '../usage.ts';
 import type { AppContext, HandlerMap } from './index.ts';
+
+/** Said while a question waits for the Review's words about the same move. */
+const FIRST_THE_REVIEW = 'The Coach is finishing the Review’s words about this move first…';
 
 /** Refuses a request no client of ours sends. */
 function check(req: CoachRequest): void {
@@ -31,9 +35,7 @@ function check(req: CoachRequest): void {
 async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
   const rating = knownPlayerMaiaRating(app.db);
   const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);
-  const facts = await app.desktopEngine.factsFor(req, signal);
-  if (req.job === 'why') await explanationWritten(app.db, req.gameId, req, signal);
-  const ask = withReviewScores(app.db, req.gameId, facts);
+  const ask = withReviewScores(app.db, req.gameId, await app.desktopEngine.factsFor(req, signal));
   // In someone else's game, the sample game included, the Coach names the sides by colour, never as "you" (#33).
   const game = typeof req.gameId === 'number' ? findGame(app.db, req.gameId) : undefined;
   if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) ask.ownGame = false;
@@ -68,15 +70,28 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       // Check the Coach can answer before spending the Engine's time on the facts.
       await app.coach.assertAvailable();
       signal.throwIfAborted();
-      const { ask, people } = await askOf(app, req, signal);
+      const { people, ...of } = await askOf(app, req, signal);
+      let { ask } = of;
       // The desktop's Engine sees no Blunder: then there is nothing for the Coach to explain.
       if (req.job === 'live-coaching' && !(ask.move && isBadGrade(ask.move.grade))) throw new AppError('bad-request', 'The move is not a Blunder.');
       if (req.job === 'try' && !ask.move) throw new AppError('bad-request', 'There is no move to explain.');
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
-      return app.coach.ask(ask, (text) => delta(text), {
-        signal, engine: app.desktopEngine, onStatus: (status) => delta('', status),
+      const options: AskOptions = {
+        signal, engine: app.desktopEngine, onStatus: (status) => delta('', status), onChecked: (lines) => delta('', '', lines),
         ...(people ? { people } : {}),
+      };
+      const explained = beingExplained(app.db, req.gameId, ask);
+      if (explained) {
+        await app.coach.prepare(ask, options);
+        delta('', FIRST_THE_REVIEW);
+        await explained(signal);
+        signal.throwIfAborted();
+        app.coach.assertProvider(provider);
+        ask = withReviewScores(app.db, req.gameId, ask);
+      }
+      return app.coach.ask(ask, (text) => delta(text), {
+        ...options,
         // Its own time ends just before this request's, so it can still say what it checked.
         ...(deadlineMs ? { deadlineMs: deadlineMs - (Date.now() - started) - 500 } : {}),
       });

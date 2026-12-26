@@ -3,6 +3,8 @@
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, piecesOf, playLine, playUci, positionKey, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import { isSoundGrade } from '@chess-coach/shared/grader';
+import { soundButLoses } from '@chess-coach/shared/material-down';
+import { repliesTo } from '@chess-coach/shared/second-chance-why';
 import { whyRight } from '../score/reasons.ts';
 import { moveTrace } from './move-trace.ts';
 import notes from './opening-notes.json' with { type: 'json' };
@@ -125,6 +127,8 @@ export function boardNote(history: readonly GradedMove[], ply: number, side?: Si
   if (ply === history.length && outcomeOfLine(history[0]!.fenBefore, history)) return;
   const finish = shortMate(history, ply, m);
   if (finish || m.playedScore?.mate === -1) return finish;
+  const loses = m.side === side && soundButLoses(m, repliesTo(history, ply));
+  if (loses) return loses;
   const opening = openingNote(history, ply);
   if (opening) return [opening, side && openingPlan(history, ply, side)].filter(Boolean).join(' ');
   return recaptureMate(history, ply)?.text ?? (m.san.includes('x') ? captureNote(history, ply) : undefined) ?? moveTrace(m, history[ply - 2])?.text;

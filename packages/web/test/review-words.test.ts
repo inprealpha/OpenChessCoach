@@ -176,3 +176,14 @@ it('does not steer the Player towards a recapture just because it is legal', () 
   expect(replyNote(trade[21]!, trade[22])).toBe('Black took your knight. What can take the pawn on f3?');
   expect(replyNote(trade[21]!, moves[11])).toBe('Black took your knight on f3. Is it safe to take back?');
 });
+
+it('says of the Player’s sound move what it loses, before what else it does', () => {
+  const fen = '1k6/5pNp/n5r1/8/8/4B3/P4P1P/2R1K1R1 w - - 1 26';
+  const move = playUci(fen, 'g7h5')!;
+  const m = { ...move, ply: 1, side: 'white', grade: 'Good', winLoss: 0.03, playedScore: { cp: 616 }, candidates: [
+    { uci: 'g1g6', san: 'Rxg6', score: { cp: 659 }, pv: 'g1g6 h7g6 g7e8 a6b4 c1b1 b8c8'.split(' ') },
+    { uci: 'g7h5', san: 'Nh5', score: { cp: 616 }, pv: 'g7h5 g6g1 e1e2 a6b4 a2a3 g1c1 e3c1'.split(' ') },
+  ] } as unknown as GradedMove;
+  expect(boardNote([m], 1, 'white')).toBe('Nh5 loses a rook. White is still far ahead.');
+  expect(boardNote([m], 1, 'black') ?? '').not.toContain('loses');
+});

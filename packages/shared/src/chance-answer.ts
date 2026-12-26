@@ -16,6 +16,8 @@ export interface KnownMistake extends GradedMove {
   held?: Held;
   /** From other people's games, for players of about this rating: the move is the best one, and `held` the trap when there is one. */
   level?: number;
+  /** The Player's move in this Lesson, not in a game. */
+  lesson?: string;
 }
 
 export interface Held {
@@ -124,7 +126,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
   const sound = !!tried && isSoundGrade(tried.move.grade);
   const logged: Try = { at, first: isFirst(tries, at), sound, shown: !tried };
   const { held } = mistake;
-  const plan = schedule([...tries, logged], !!held);
+  const plan = schedule([...tries, logged], !!held || !!mistake.lesson);
   const chance = chanceIn(mistake);
   const open = tried && !sound ? beforeAnswer(mistake, tried) : undefined;
   // A threat that comes later in the line is told with every move before it, the answer included.

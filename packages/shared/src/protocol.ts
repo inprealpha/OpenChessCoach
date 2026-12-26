@@ -184,6 +184,8 @@ export interface SecondChance {
   asksReply: boolean;
   /** From other people's games, for players of about this rating; `gameId` is 0 and there is no opponent. */
   level?: number;
+  /** The id of the Lesson in which the Player missed it; there is no game and no opponent. */
+  lesson?: string;
   /**
    * Below COMPARES_BELOW the question there is which of these three moves lose something. The answers
    * come along, so the verdict needs no waiting: a screen says nothing of them before the Player has answered.
@@ -618,6 +620,8 @@ export interface RequestMap {
 
   'lessons.progress': { req: Record<string, never>; res: { lessons: LessonProgress[] } };
   'lessons.update': { req: { lessonId: string; step: number; completed: boolean }; res: LessonProgress };
+  /** The Player's first move at a question of a Lesson, after `moves` from `startFen`. One that goes wrong comes back in Second chances. */
+  'lessons.played': { req: { lessonId: string; startFen: string; moves: string[]; uci: string }; res: Record<string, never> };
 
   /** `at` and `now`, on the device's own clock, are when the Puzzle was finished and when this is sent: the first attempt made counts, whichever arrives first. `solved` means alone: no wrong move, no Hint, not shown. */
   'puzzles.record': { req: { puzzleId: string; opening: string; solved: boolean; mistakes: number; at?: number; now?: number }; res: PuzzleStats };

@@ -1333,3 +1333,40 @@ test('after the Lesson’s move, the Coach’s arrows show no other move for the
 function distance(a: string, b: string): number {
   return Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(Number(a[1]) - Number(b[1])));
 }
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a question missed in a Lesson is asked again in Second chances the next day`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    const [part] = readLesson('decoy').parts;
+    const asked = part!.nodes[2]!;
+    // The first question found, the second missed: the knight takes a pawn where it had a fork.
+    await page.goto(`${app.url}/#/lesson/decoy`);
+    await page.getByRole('button', { name: 'Start the Lesson' }).click();
+    await play(page, part!.nodes[0]!.main);
+    await page.getByRole('button', { name: /^(Next|Continue)/ }).click();
+    await expect.poll(() => fenOf(page)).toBe(asked.fen);
+    await play(page, 'f6e4');
+    await expect.poll(() => app.rows('lesson_misses')).toHaveLength(1);
+
+    const words = page.getByRole('region', { name: 'Second chance', exact: true });
+    await page.goto(`${app.url}/#/second-chances`);
+    await expect(words).toBeVisible();
+    expect(await fenOf(page)).not.toBe(asked.fen);
+
+    app.clock.advance(24 * 3_600_000);
+    // Only the Lesson's question is left to ask.
+    app.app.db.exec('DELETE FROM second_chances');
+    await page.reload();
+    await expect(words).toContainText('From the Lesson “Decoy”, where your first move went wrong.');
+    expect(await fenOf(page)).toBe(asked.fen);
+    await page.screenshot({ path: test.info().outputPath(`asked-${width}.png`) });
+    await play(page, asked.main);
+    await expect(words).toContainText(/best answer/);
+    await play(page, legalMoves(await fenOf(page))[0]!);
+    await expect(words).toContainText('Ne8+ works.');
+    await expect(words).toContainText('You played this in the Lesson.');
+    await expect(words).toContainText('It won’t come back.');
+    await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
+    await page.screenshot({ path: test.info().outputPath(`found-${width}.png`) });
+  });
+}

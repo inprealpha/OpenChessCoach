@@ -440,6 +440,17 @@ export const MIGRATIONS: string[] = [
   `,
   // The Coach is no longer told which moves are tempting.
   'DROP TABLE IF EXISTS coach_tempting;',
+  // Positions of Lessons where the Player's first move was a Mistake or a Blunder: `data` is a KnownMistake.
+  `
+  CREATE TABLE IF NOT EXISTS lesson_misses (
+    id INTEGER PRIMARY KEY,
+    position TEXT NOT NULL UNIQUE,
+    lesson TEXT NOT NULL,
+    start_fen TEXT NOT NULL,
+    moves TEXT NOT NULL,
+    data TEXT NOT NULL
+  );
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -457,6 +468,7 @@ export const READABLE_TABLES = [
   'review_pending',
   'testing_moves',
   'lesson_progress',
+  'lesson_misses',
   'puzzle_attempts',
   'practice_turns',
   'practice_offers',

@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
-import { INITIAL_FEN, outcomeOf, playLine } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, outcomeOf, playLine, turnOf } from '@chess-coach/shared/chess';
 import type { Score } from '@chess-coach/shared/engine';
 import { isBadGrade, negateScore, winningChances } from '@chess-coach/shared/grader';
 import { inLanes } from '@chess-coach/shared/lanes';
@@ -40,10 +40,11 @@ const saysWhat = (m: AnsweredMove) => / loses | can take it\.| takes the | which
 async function look(engine: EnginePool, { game, best, likely }: Graded): Promise<Move[]> {
   const moves = game.split(' ');
   const fen = playLine(INITIAL_FEN, moves).at(-1)!.fenAfter;
+  const side = turnOf(fen);
   const before = { fen, depth: 0, lines: best.map(([pv, score]) => ({ pv: pv.split(' '), score: scoreOf(score), depth: 0 })) };
   const out: Move[] = [];
   for (const [uci, share] of Object.entries(likely)) {
-    const { fenAfter, side } = playLine(fen, [uci])[0]!;
+    const { fenAfter } = playLine(fen, [uci])[0]!;
     if (outcomeOf(fenAfter)) continue;
     const after = await engine.analyse(fenAfter, { ...DESKTOP_ENGINE, multiPv: 1 });
     const { pv, score } = after.lines[0]!;

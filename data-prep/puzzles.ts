@@ -14,7 +14,7 @@ import { readSources } from './sources.ts';
 
 const CATALOGUE = [...readSources().values()]
   .filter((s) => s.kind === 'opening')
-  .map((s) => ({ id: s.id, puzzleTags: s.puzzleTags ?? [] }));
+  .map((s) => ({ id: s.id, side: s.side, puzzleTags: s.puzzleTags ?? [] }));
 
 const MIN_RATING = 600;
 const MAX_RATING = 2000;

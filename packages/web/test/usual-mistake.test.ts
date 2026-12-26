@@ -8,6 +8,7 @@ import type { Review } from '@chess-coach/shared/protocol';
 const request = vi.hoisted(() => vi.fn());
 vi.mock('../src/lib/api.svelte.ts', () => ({ api: { state: 'online', request } }));
 vi.mock('../src/lib/kept-chances.svelte.ts', () => ({ chanceSeen: vi.fn() }));
+vi.stubGlobal('$state', (value: unknown) => value);
 const { heldMovesStore } = await import('../src/lib/held-moves.svelte.ts');
 const { testingMovesStore } = await import('../src/lib/testing-moves.svelte.ts');
 

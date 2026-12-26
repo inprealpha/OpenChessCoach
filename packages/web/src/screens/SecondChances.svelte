@@ -643,8 +643,8 @@
     </div>
   </section>
 {:else}
-  <section class="screen rest">
-    <h1>Second chances</h1>
+  <section class="screen page narrow rest">
+    <header><h1>Second chances</h1></header>
     {#if error && api.state === 'offline'}
       {#if gameId}
         <p role="status">This game is on your desktop, which can’t be reached right now.</p>
@@ -690,36 +690,35 @@
 
 <style>
   /* Without a position, a page of ruled rows, like the main menu's. */
-  .rest { max-width: 680px; padding-top: clamp(10px, 4vh, 42px); }
-  .rest h1 { margin: 0 0 1rem; padding-bottom: 10px; border-bottom: 2px solid var(--text); font-size: 27px; font-weight: 725; line-height: 1.16; letter-spacing: -.04em; }
-  .rest > p { margin: 0 0 1rem; font-size: 1.12rem; line-height: 1.4; text-wrap: pretty; }
+  .rest > header { margin-bottom: 1rem; }
+  .rest > p { margin: 0 0 1rem; font-size: var(--type-18); line-height: 1.4; text-wrap: pretty; }
   .ways { list-style: none; margin: 1.25rem 0 0; padding: 0; border-top: 1px solid var(--text); }
   .ways li { border-bottom: 1px solid var(--line); }
   .ways a { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 0; color: var(--text); text-decoration: none; }
   @media (hover: hover) { .ways a:hover { color: var(--accent); } }
   .ways a > span:nth-child(2) { flex: 1; }
-  .ways b { display: block; margin-bottom: 2px; font-size: 1.12rem; font-weight: 725; letter-spacing: -.04em; }
-  .ways .muted { font-size: 15px; line-height: 1.3; }
+  .ways b { display: block; margin-bottom: 2px; font-size: var(--type-18); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
+  .ways .muted { font-size: var(--type-15); line-height: 1.3; }
   .piece { width: 36px; flex: none; aspect-ratio: 1; }
   /* The board keeps one size from the question to the answer. */
   .chances { --panel-room: 14.5rem; }
   .rows { border-bottom: 1px solid var(--text); }
   .words + .rows { border-top: 1px solid var(--text); border-bottom: 0; }
-  .gap { display: grid; place-items: center; padding: 0 0.7rem; height: 1.85rem; margin-left: 0.35rem; border-radius: 6px; background: var(--accent); color: var(--accent-text); font-weight: 760; }
+  .gap { display: grid; place-items: center; padding: 0 0.7rem; height: 1.85rem; margin-left: 0.35rem; border-radius: var(--round-chip); background: var(--accent); color: var(--accent-text); font-weight: var(--weight-heavy); }
   .gap.busy { opacity: 0.55; }
   .just-judged :global(.dock button) { pointer-events: none; }
   .words { padding-top: 0.8rem; }
-  .words :global(p) { margin: 0 0 0.6rem; font-size: 0.97rem; line-height: 1.36; text-wrap: pretty; }
-  .words :global(.lead) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin-bottom: 0.4rem; font-size: clamp(1.3rem, 5.8vw, 1.7rem); line-height: 1.1; letter-spacing: -.05em; }
-  .words :global(.lead strong) { font-weight: 780; }
+  .words :global(p) { margin: 0 0 0.6rem; font-size: var(--type-15); line-height: 1.36; text-wrap: pretty; }
+  .words :global(.lead) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin-bottom: 0.4rem; font-size: var(--type-lead); line-height: 1.1; letter-spacing: var(--space-tightest); }
+  .words :global(.lead strong) { font-weight: var(--weight-heavy); }
   .words .point { margin-bottom: 0.15rem; padding-top: 0.2rem; }
-  .point b { font-size: 1.12rem; font-weight: 740; letter-spacing: -.04em; }
-  .point .muted { font-size: 0.9rem; }
+  .point b { font-size: var(--type-18); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
+  .point .muted { font-size: var(--type-14); }
   .san { color: var(--accent); }
-  .whole { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; color: var(--text); font-weight: 620; text-decoration: none; }
+  .whole { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; color: var(--text); font-weight: var(--weight-strong); text-decoration: none; }
   .whole:hover { text-decoration: underline; text-underline-offset: 3px; }
   .action-bar { border-top: 1px solid var(--line); }
-  .action-bar p { margin: 0; align-self: center; font-size: 0.9rem; }
+  .action-bar p { margin: 0; align-self: center; font-size: var(--type-14); }
   .button-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.25rem 0 0.75rem; }
   progress { width: min(100%, 24rem); accent-color: var(--accent); }
   @media (min-width: 821px) {
@@ -728,8 +727,8 @@
     .chances .side.panel > .panel-body { padding-block: 0; }
     .rows { border-top: 1px solid var(--text); margin-top: 0; }
     .words { padding-top: 1.4rem; }
-    .words :global(.lead) { font-size: 1.9rem; margin-bottom: 0.7rem; }
-    .words :global(p) { font-size: 1.03rem; margin-bottom: 0.9rem; }
+    .words :global(.lead) { margin-bottom: 0.7rem; }
+    .words :global(p) { font-size: var(--type-16); margin-bottom: 0.9rem; }
     .action-bar { padding-block: 10px; }
   }
   @media (max-width: 820px) {

@@ -17,8 +17,8 @@
     display: inline-flex;
     gap: 0.25em;
     align-items: center;
-    font-size: 0.8rem;
-    font-weight: 600;
+    font-size: var(--type-13);
+    font-weight: var(--weight-strong);
     padding: 0.05rem 0.45rem;
     border-radius: 999px;
     white-space: nowrap;

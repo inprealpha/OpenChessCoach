@@ -159,28 +159,28 @@
 </section>
 
 <style>
-  .lines { font-size: 0.9rem; }
+  .lines { font-size: var(--type-14); }
   ol { list-style: none; padding: 0; margin: 0; }
   li { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.3rem 0; border-bottom: 1px solid var(--line); }
   .score { display: inline-flex; align-items: baseline; gap: 0.3rem; min-width: 5.6rem; flex-shrink: 0; }
-  .chances { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 1rem; }
-  .chances.mate { font-size: 0.9rem; }
-  .eval { font-variant-numeric: tabular-nums; font-size: 0.75rem; }
+  .chances { font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); font-size: var(--type-16); }
+  .chances.mate { font-size: var(--type-14); }
+  .eval { font-variant-numeric: tabular-nums; font-size: var(--type-12); }
   .continuation { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.15rem; min-width: 0; }
   /* A move is a button that reads as part of the line, marked when the board shows it. */
   .move {
-    background: none; border: 0; color: var(--text); font: inherit; padding: 0.1rem 0.3rem; border-radius: 4px;
+    background: none; border: 0; color: var(--text); font: inherit; padding: 0.1rem 0.3rem; border-radius: var(--round-chip);
     cursor: pointer; white-space: nowrap; min-height: 0;
   }
   .move:hover, .move.on { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
   .move:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
-  .move.first { font-weight: 600; }
+  .move.first { font-weight: var(--weight-strong); }
   /* The best line's first move is the best-move arrow on the board. */
   .best .move.first { color: var(--arrow-best); }
-  .number { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .number { color: var(--muted); font-weight: var(--weight-text); font-variant-numeric: tabular-nums; }
   .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; margin-top: 0.35rem; }
-  .more { padding: 0.25rem 0.6rem; font-size: 0.85rem; }
-  .note, .hint { margin: 0; font-size: 0.8rem; }
+  .more { padding: 0.25rem 0.6rem; font-size: var(--type-14); }
+  .note, .hint { margin: 0; font-size: var(--type-13); }
   .hint { flex-basis: 100%; }
   .by-touch { display: none; }
   @media (hover: none) {
@@ -191,7 +191,7 @@
   @media (max-width: 820px) {
     /* Keep the control beside the first line, above the docked Ask box. */
     .lines > .more { float: right; margin-left: 0.35rem; padding: 0; border: 0; min-height: var(--tap); }
-    .lines > .more span { display: block; padding: 0.3rem 0.45rem; border-radius: 7px; border: 1px solid var(--line); }
+    .lines > .more span { display: block; padding: 0.3rem 0.45rem; border-radius: var(--round-field); border: 1px solid var(--line); }
     .score { min-width: 4.6rem; }
     /* One row per line: a long line scrolls sideways, every move whole and in reach. */
     .continuation { flex: 1 1 auto; gap: 0; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }

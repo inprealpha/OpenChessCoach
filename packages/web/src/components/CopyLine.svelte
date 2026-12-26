@@ -17,7 +17,7 @@
 {/if}
 
 <style>
-  code { display: block; width: fit-content; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font: 500 .75rem/1.45 var(--mono); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+  code { display: block; width: fit-content; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--round-chip); font: 500 var(--type-12)/1.45 var(--mono); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
   button { min-height: var(--tap); }
-  span { margin-left: 8px; font-size: .9rem; }
+  span { margin-left: 8px; font-size: var(--type-14); }
 </style>

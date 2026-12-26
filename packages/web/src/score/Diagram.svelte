@@ -28,7 +28,7 @@
   .position::after { content: ''; position: absolute; inset: 0; background: var(--board-light); }
   .position :global(.piece), b { position: relative; z-index: 1; }
   .dark { background: var(--dark-square); }
-  b { position: absolute; font-size: 11px; line-height: 1; font-weight: 560; top: 2px; left: 2px; color: #191919; }
+  b { position: absolute; font-size: var(--type-11); line-height: 1; font-weight: var(--weight-medium); top: 2px; left: 2px; color: #191919; }
   .file { inset: auto 2px 2px auto; }
   @media (max-width: 760px) { b { display: none; } }
 </style>

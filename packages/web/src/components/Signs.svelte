@@ -54,6 +54,6 @@
 <style>
   p { margin: 0.4rem 0; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 0.7rem; margin: 0; }
-  dt { font-weight: 700; white-space: nowrap; }
+  dt { font-weight: var(--weight-bold); white-space: nowrap; }
   dd { margin: 0; }
 </style>

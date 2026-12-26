@@ -154,8 +154,8 @@ Puzzle's move or what it wins. A Hint comes before the solution.
 
 ## Tokens
 
-Colours and sizes come from the tokens in `packages/web/src/app.css`. New work adds a token there, with its
-dark value, instead of a literal colour. Inter is for text and IBM Plex Mono (`--mono`) for small labels.
+Colours, type and corners are tokens in `packages/web/src/app.css`. New work adds a token there, a
+colour with its dark value. IBM Plex Mono (`--mono`) is for small labels. A screen without a board is a `.page`.
 
 ## Checking a screen against these guidelines
 

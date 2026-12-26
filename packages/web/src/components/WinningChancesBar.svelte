@@ -75,7 +75,7 @@
     position: relative;
     width: 100%;
     height: 100%;
-    border-radius: 4px;
+    border-radius: var(--round-chip);
     overflow: hidden;
     /* A thin ring keeps the bar's edge visible where a side's colour is close to the page's. */
     box-shadow: 0 0 0 1px rgb(0 0 0 / 15%), 0 2px 10px rgb(0 0 0 / 30%);
@@ -105,8 +105,8 @@
     top: 0.25rem;
     background: none;
     text-align: center;
-    font-size: 0.62rem;
-    font-weight: 700;
+    font-size: var(--type-11);
+    font-weight: var(--weight-bold);
     font-variant-numeric: tabular-nums;
     line-height: 1;
     /* Readable where its own side's share is too small to hold it. */
@@ -126,7 +126,7 @@
       margin-bottom: 0;
     }
     .track { border-radius: 0; box-shadow: none; }
-    .percent { font-size: 0.6rem; }
+    .percent { font-size: var(--type-11); }
     .fill { height: 100%; width: var(--share); }
     .percent { top: 50%; transform: translateY(-50%); left: auto; right: 0.35rem; width: auto; }
     .percent.start { top: 50%; bottom: auto; right: auto; left: 0.35rem; }

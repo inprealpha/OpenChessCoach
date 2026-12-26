@@ -69,12 +69,12 @@
 </header>
 
 <style>
-  .back { display: inline-flex; align-items: center; gap: 3px; min-height: var(--tap); flex: none; color: var(--text); font-size: 15px; font-weight: 560; text-decoration: none; white-space: nowrap; }
+  .back { display: inline-flex; align-items: center; gap: 3px; min-height: var(--tap); flex: none; color: var(--text); font-size: var(--type-15); font-weight: var(--weight-medium); text-decoration: none; white-space: nowrap; }
   .back:hover { text-decoration: underline; text-underline-offset: 3px; }
   .title { display: flex; align-items: baseline; gap: 0.75rem; min-width: 0; }
   hr { width: 100%; margin: 0.2rem 0; border: 0; border-top: 1px solid var(--line); }
   hr:first-child { display: none; }
-  .state { padding: 0.5rem 0.9rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8rem; }
+  .state { padding: 0.5rem 0.9rem; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--type-13); }
   @media (min-width: 821px) {
     .back { padding-right: 0.9rem; border-right: 1px solid var(--line); }
     .mast { gap: 0.9rem; }
@@ -83,7 +83,7 @@
     .mast > :global(:first-child) { justify-self: start; }
     .title { flex-direction: column; align-items: center; gap: 1px; text-align: center; }
     .long .back { min-width: var(--tap); }
-    .long h1 { font-size: clamp(12px, 3.8vw, 16px); line-height: 1.05; letter-spacing: -.045em; white-space: normal; text-wrap: balance; }
+    .long h1 { font-size: clamp(12px, 3.8vw, 16px); line-height: 1.05; letter-spacing: var(--space-tighter); white-space: normal; text-wrap: balance; }
     .frame-tools { justify-self: end; margin: 0; gap: 0; }
     .frame-tools > :global(.menu-button > button) { width: var(--tap); height: var(--tap); padding: 0; border: 0; }
     .frame-tools > :global(.menu-button .menu) { min-width: 13rem; max-height: calc(var(--usable-height) - 4rem); overflow-y: auto; }

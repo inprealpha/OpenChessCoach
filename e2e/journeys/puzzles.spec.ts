@@ -592,31 +592,20 @@ function picker(page: Page) {
   return { choice: page.getByText('Choose what to practise', { exact: true }), sets: page.getByRole('navigation', { name: 'Puzzles to practise' }) };
 }
 
-test('a new device waits to hear who plays before it picks the first Puzzle', async ({ page, app }) => {
+test('a new device picks its first Puzzle for who plays, even if it loses the desktop as soon as it connects', async ({ page, app }) => {
   const desktop = await CoachClient.connect(app.url, app.token);
   await desktop.request('profile.update', { level: 'club' });
   await desktop.close();
-  // The desktop's answer about the Player comes late, as over a slow connection.
-  let answer: (() => void) | undefined;
   await page.routeWebSocket(/\/ws\b/, (ws) => {
     const server = ws.connectToServer();
-    let asked = '';
+    // The desktop hears nothing after the first message, as when the connection drops there.
     ws.onMessage((m) => {
-      const { id, type } = JSON.parse(String(m)) as { id: string; type: string };
-      if (type === 'profile.get' && !answer) asked ||= id;
-      server.send(m);
-    });
-    server.onMessage((m) => {
-      if (asked && (JSON.parse(String(m)) as { id?: string }).id === asked) answer = () => ws.send(m);
-      else ws.send(m);
+      if ((JSON.parse(String(m)) as { type: string }).type === 'hello') server.send(m);
     });
   });
   await page.goto(`${app.url}/#pair=${app.code}`);
-  await expect.poll(() => !!answer).toBe(true);
+  await expect(connection(page)).toHaveText(/Desktop connected/);
   await page.goto(`${app.url}/#/puzzles`);
-  const region = page.getByRole('region', { name: 'Puzzle', exact: true });
-  await expect(region.or(page.getByText('Connecting to your desktop…'))).toBeVisible();
-  answer!();
   expect(Math.abs((await current(page)).rating - LEVEL_PUZZLE_RATING.club)).toBeLessThan(200);
 });
 

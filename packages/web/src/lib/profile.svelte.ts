@@ -10,13 +10,10 @@ class ProfileState {
   loaded = $state(false);
 
   async load(): Promise<void> {
-    // What this device kept is enough to open a screen with. Only a new device waits for the desktop.
-    if (!this.loaded) {
-      const kept = await store.get<PlayerProfile>('profile');
-      if (kept) {
-        this.profile ??= kept;
-        this.loaded = true;
-      }
+    if (!this.loaded && api.who) {
+      this.set(api.who);
+      this.loaded = true;
+      return;
     }
     try {
       // Keep the plain response: IndexedDB can't store the reactive copy in this.profile.
@@ -24,7 +21,9 @@ class ProfileState {
       this.profile = fresh;
       await store.set('profile', fresh);
     } catch {
-      // What this device kept stays.
+      // Read first, then look again: the desktop may have answered another request meanwhile.
+      const kept = await store.get<PlayerProfile>('profile');
+      this.profile ??= kept ?? null;
     }
     this.loaded = true;
   }

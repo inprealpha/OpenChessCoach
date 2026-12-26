@@ -56,7 +56,9 @@
     void api.changes;
     if (api.state !== 'online') return;
     // First run has saved its answers before its last step, and leads on by itself.
-    if (!untrack(() => needsFirstRun)) void profile.load();
+    untrack(() => {
+      if (!needsFirstRun) void profile.load();
+    });
     void syncPuzzleProgress();
   });
 

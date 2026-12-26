@@ -85,7 +85,7 @@ describe("a game the owner didn't play", () => {
     const friends = rows<{ id: number }>(app, "SELECT id FROM games WHERE source_id = 'wvkkfh56'")[0]?.id as number;
     const review = await reviewed(c, friends);
     // CoachVerify had Black in this game: the Review follows Black, named by colour.
-    expect(review.overview?.text).toMatch(/^Black's Move Grades: .*\. White's: /);
+    expect(review.overview?.text).toMatch(/^Black's moves that stood out: .*\. White's: /);
     for (const b of [...briefs(app, 'review-overview'), ...briefs(app, 'review-moment')]) expect(b).toMatchObject({ ownGame: false, playerSide: 'black' });
     for (const m of review.moments) {
       expect(m.explanation).toMatch(/^Black’s /);
@@ -105,7 +105,7 @@ describe("a game the owner didn't play", () => {
     await c.request('games.importUser', { site: 'lichess', username: 'CoachVerify' });
     const own = rows<{ id: number }>(app, "SELECT id FROM games WHERE source_id = 'wvkkfh56'")[0]?.id as number;
     const review = await reviewed(c, own);
-    expect(review.overview?.text).toMatch(/^Your Move Grades: /);
+    expect(review.overview?.text).toMatch(/^Your moves that stood out: /);
     for (const b of briefs(app, 'review-moment')) expect(b).not.toHaveProperty('ownGame');
   });
 });

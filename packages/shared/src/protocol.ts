@@ -39,8 +39,6 @@ export interface PuzzleStats {
   solved: number;
 }
 
-export type GradeCounts = Partial<Record<MoveGrade, number>>;
-
 export interface PlayerProfile {
   /** False until the first-run screen is finished or skipped. */
   onboarded: boolean;

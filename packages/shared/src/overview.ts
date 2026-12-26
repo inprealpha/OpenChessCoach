@@ -8,7 +8,7 @@ import type { Score } from './engine.ts';
 import { isBadGrade, standing, winningChances, type Standing } from './grader.ts';
 import { pickStandouts } from './key-moments.ts';
 import { finishedScore, scoreAfterPly, type PositionScore } from './position-score.ts';
-import type { GameDetail, GradeCounts, OverviewMove, Review } from './protocol.ts';
+import type { GameDetail, OverviewMove, Review } from './protocol.ts';
 
 /** A piece of an overview's text: words, or a move of the game it names. */
 export type OverviewSegment = { text: string; move?: OverviewMove };
@@ -85,29 +85,16 @@ export function ranOutWinning(game: Pick<GameDetail, 'pgn'>, review: Pick<Review
   });
 }
 
-/**
- * The whole game for the overview's brief, from the Review's own graded moves: each
- * side's Move Grade counts, the key moments with the Engine's best move instead, and the other
- * moves that stood out on both sides. No move's full analysis.
- */
+/** The whole game for the overview's brief, from the Review's own graded moves. No move's full analysis. */
 export function gameFacts(game: Pick<GameDetail, 'opening' | 'result' | 'playerSide'>, graded: readonly GradedMove[], moments: readonly GradedMove[]): GameFacts {
-  const grades: GameFacts['grades'] = { white: {}, black: {} };
-  for (const m of graded) {
-    const side: GradeCounts = grades[m.side];
-    side[m.grade] = (side[m.grade] ?? 0) + 1;
-  }
   const last = graded.at(-1);
   const at = last && !finishedScore(last.fenAfter) ? scoreAfterPly(graded, graded.length) : null;
+  const moves = [...moments.map((move) => ({ move, only: false })), ...pickStandouts(graded, new Set(moments.map((m) => m.ply)))];
   return {
     opening: game.opening,
     result: game.result,
     ...(at ? { end: standingOf(at, game.playerSide) } : {}),
-    grades,
-    moments: moments.map((m) => {
-      const best = m.candidates[0];
-      return { ...moveFact(m, game.playerSide), ...(best && best.uci !== m.uci ? { better: { uci: best.uci, san: best.san } } : {}) };
-    }),
-    standouts: pickStandouts(graded, new Set(moments.map((m) => m.ply))).map((s) => ({ ...moveFact(s.move, game.playerSide), only: s.only })),
+    moves: moves.map(({ move, only }) => ({ ...moveFact(move, game.playerSide), only })).sort((a, b) => a.ply - b.ply),
   };
 }
 
@@ -116,8 +103,7 @@ export function gameFacts(game: Pick<GameDetail, 'opening' | 'result' | 'playerS
  * moves. Any other move stays plain words.
  */
 export function namedMoves(facts: GameFacts, text: string): OverviewMove[] {
-  const played = [...facts.moments, ...facts.standouts].sort((a, b) => a.ply - b.ply);
-  const all: OverviewMove[] = played.map((m) => ({ ply: m.ply, side: m.side, san: m.san, grade: m.grade, label: m.label }));
+  const all: OverviewMove[] = facts.moves.map((m) => ({ ply: m.ply, side: m.side, san: m.san, grade: m.grade, label: m.label }));
   const inText = new Set(overviewSegments(text, all).flatMap((s) => (s.move ? [s.move.ply] : [])));
   return all.filter((m) => inText.has(m.ply));
 }

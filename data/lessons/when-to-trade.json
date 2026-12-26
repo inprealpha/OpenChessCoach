@@ -231,7 +231,7 @@
       "club": []
      },
      "notes": {
-      "text": "38.Qe2 offers the queen trade. Your bishop on d3 guards e2, so if Black takes, you take back. Without queens your king is safe, and three extra pawns will count for a lot in the endgame."
+      "text": "38.Qe2 offers the queen trade. Your bishop on d3 guards e2. Without queens your king is safer, and three extra pawns will count for a lot in the endgame."
      },
      "wrong": {
       "d3e2": "Moving this bishop off d3 opens the row to your c3 pawn, and Black's queen can take it for free.",
@@ -339,7 +339,7 @@
       "club": []
      },
      "notes": {
-      "text": "27...f4 pushes the f-pawn past White's e-pawn first. Taking on e6 at once with 27...Qxe6 would have let 28.exf5 hit your queen with a pawn, as happened in the game. Now the e6 pawn can be taken next move."
+      "text": "27...f4 pushes the f-pawn past White's e-pawn first. Taking on e6 at once with 27...Qxe6 would have let 28.exf5 hit your queen with a pawn, as happened in the game."
      },
      "wrong": {
       "h6e6": "White's e-pawn can now take on f5, which opens lines for the pieces that your pawns were shutting in.",

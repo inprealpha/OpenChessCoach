@@ -1357,14 +1357,18 @@ for (const width of [1280, 390]) {
     // Only the Lesson's question is left to ask.
     app.app.db.exec('DELETE FROM second_chances');
     await page.reload();
-    await expect(words).toContainText('From the Lesson “Decoy”, where your first move went wrong.');
+    await expect(words).toContainText('From a Lesson, where your first move went wrong.');
+    // Its name tells the idea, so nothing on the page says it before the Player's move, to a screen reader neither.
+    const says = async () => `${await page.title()} ${await page.content()} ${await page.locator('body').ariaSnapshot()}`;
+    expect(await says()).not.toMatch(/decoy/i);
     expect(await fenOf(page)).toBe(asked.fen);
     await page.screenshot({ path: test.info().outputPath(`asked-${width}.png`) });
     await play(page, asked.main);
     await expect(words).toContainText(/best answer/);
+    expect(await says()).not.toMatch(/decoy/i);
     await play(page, legalMoves(await fenOf(page))[0]!);
     await expect(words).toContainText('Ne8+ works.');
-    await expect(words).toContainText('You played this in the Lesson.');
+    await expect(words).toContainText('You played this in the Lesson “Decoy”.');
     await expect(words).toContainText('It won’t come back.');
     await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath(`found-${width}.png`) });

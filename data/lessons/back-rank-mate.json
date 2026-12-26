@@ -51,8 +51,8 @@
       "text": "Rb8+, your rook to b8, gives check along the back rank. Black's own pawns on f7, g7 and h7 stop the king from moving up, and your rook covers the rest of the back rank. Black's only way out of check is to bring the rook back from d3 to block on d8."
      },
      "wrong": {
-      "b3d3": "This wins a rook, but there is a checkmate here. Now Black has time to move a pawn and let the king out.",
-      "e4d3": "This takes a rook, but it gives Black time to check you and trade off the last rooks. There is a checkmate here, with Black's king stuck behind its pawns."
+      "b3d3": "This wins a rook, but it gives Black time to move a pawn and let the king out. There was a checkmate instead.",
+      "e4d3": "This takes a rook, but it gives Black time to check you and trade off the last rooks. There was a checkmate instead, with Black's king stuck behind its pawns."
      }
     },
     {
@@ -118,7 +118,7 @@
       "text": "Your queen takes the rook on c1 with check, giving itself up. That rook was the piece guarding e1. White must answer the check. Only the bishop on e3, the piece that blocks your rook, can take back. Blocking on d1 with the queen does not help: your queen takes it, with mate."
      },
      "wrong": {
-      "b1b2": "This gets your queen away from the rook's attack, but leaves that rook guarding White's back rank. There is a checkmate here.",
+      "b1b2": "This gets your queen away from the rook's attack, but leaves that rook guarding White's back rank. There was a checkmate instead.",
       "b1g6": "White's king is trapped behind its pawns and can be mated. This retreat leaves the rook calmly guarding the back rank.",
       "b1d3": "There is a forced checkmate on the back rank here. This move lets White's rook go on defending it.",
       "b1e4": "There is a back-rank checkmate here. This move lets White trade queens, with the rook still guarding the king.",
@@ -233,7 +233,7 @@
       "text": "Suppose the game had gone on and White had tried Qe1, which guards the rook on c3 and still guards the back rank. Your queen takes the rook anyway, because the white queen cannot take back without leaving the back rank."
      },
      "wrong": {
-      "b2a2": "This wins a pawn, but there is far more to win. White's queen must stop mate on the back rank, so she can't protect everything.",
+      "b2a2": "This wins a pawn, but it leaves White's queen free to stay on guard against mate on the back rank. She is the only guard there.",
       "h7h6": "Only White's queen guards the back rank. This doesn't trouble her, so White has time to make an escape square.",
       "d8d2": "Your rook leaves your back rank, so White's rook can come in there and checkmate your trapped king.",
       "b2d2": "White's queen takes yours, and your rook can't take back without leaving your back rank open to checkmate.",

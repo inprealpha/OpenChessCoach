@@ -38,8 +38,8 @@
     {
      "fen": "r2qk2r/ppp2pp1/2np1n1p/3Np2P/4P1b1/3PP3/PPP3P1/R2QKBNR w KQkq - 2 9",
      "moves": {
-      "Be2": "This attacks the bishop on g4, but gives it time to retreat to safety. That bishop can be won here.",
-      "Nf3": "This shields your queen from the g4 bishop, but it also blocks her attack on that bishop, which can be won here.",
+      "Be2": "This attacks the bishop on g4, but gives it time to retreat to safety. That bishop could be won instead.",
+      "Nf3": "This shields your queen from the g4 bishop, but it also blocks her attack on that bishop, which could be won.",
       "Qd2": "Black's g4 bishop can be won here, but from d2 your queen no longer attacks it."
      }
     },

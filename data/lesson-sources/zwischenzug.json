@@ -38,7 +38,7 @@
     {
      "fen": "5rk1/1p2bppp/n4n2/p1pN2B1/P3pq2/1BP4P/1P3PP1/R5K1 w - - 0 23",
      "moves": {
-      "Bxf4": "This takes the queen, but it lets Black's knight trade itself for yours. There's a chance here to win a piece on top of the queen."
+      "Bxf4": "This takes the queen, but it lets Black's knight trade itself for yours. There was a chance to win a piece on top of the queen."
      }
     }
    ]

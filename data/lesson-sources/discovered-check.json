@@ -39,7 +39,7 @@
     {
      "fen": "8/5pk1/4q1r1/1p6/3RP3/2Q2PP1/2P1K1Br/8 w - - 0 46",
      "moves": {
-      "Kf2": "This guards your bishop and g3 pawn, but the black queen comes to h3 and teams up with the rook. You still lose the bishop.",
+      "Kf2": "This guards your bishop, but the black queen comes to h3 and teams up with the rook. You still lose the bishop.",
       "Rd5+": "There is a discovered attack here that wins material, but on d5 your rook threatens nothing big. The king simply steps away.",
       "Kf1": "There is a discovered attack here that wins material, but this gives Black's queen time to block your queen's diagonal.",
       "Rb4+": "Your rook threatens nothing big from b4, so the king steps away. Then Black's rook can take your undefended bishop.",
@@ -72,7 +72,7 @@
     {
      "fen": "r1b2rk1/pp3pp1/1q5p/3PP3/2BnN3/8/PP1Q2PP/R4RK1 b - - 0 15",
      "moves": {
-      "Nb3+": "This attacks White's queen, but the queen can block the check on f2, away from your knight. You only get a rook for the knight.",
+      "Nb3+": "This attacks White's queen and opens a check, but the queen can block it on f2, away from your knight. You only get a rook for the knight.",
       "Bf5": "There is a chance to win White's queen here, but this gives White time to move it to safety.",
       "Nc2+": "There is a chance to win White's queen here, but from c2 your knight doesn't attack it. The king just steps aside.",
       "Nf5+": "White's queen can be won here, but your knight doesn't attack it from f5. The king simply moves to the corner.",

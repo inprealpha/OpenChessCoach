@@ -254,7 +254,7 @@
       "text": "The knight jumps to c3, where it checks the king on e2 and attacks the queen on d1. Nothing can take the knight, and a knight's check cannot be blocked, so the king has to move and the queen is lost."
      },
      "wrong": {
-      "h1e4": "This gives check, but the king can step to d2. White's queen can be won at once here.",
+      "h1e4": "This gives check, but the king can step to d2. White's queen could be won at once instead.",
       "h1d1": "There is a chance to win White's queen and keep yours. Here the king takes back, so queens are traded.",
       "h1h3": "White's queen can be won here, but this only takes a pawn and leaves their queen free to move away.",
       "d5f4": "You can win White's queen here, but this lets White's bishop take your knight. Endless queen checks then draw.",

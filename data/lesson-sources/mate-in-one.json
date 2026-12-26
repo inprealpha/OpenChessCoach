@@ -33,7 +33,7 @@
     {
      "fen": "7k/7p/2q5/p4Q2/8/8/5KP1/8 w - - 15 62",
      "moves": {
-      "Qxa5": "This wins a pawn, but it leaves the black king free to step out to g7. There is a checkmate in one here.",
+      "Qxa5": "This wins a pawn, but it leaves the black king free to step out to g7. There was a checkmate in one instead.",
       "Qe5+": "This is check, but not mate: the black king can escape to g8. There is a checkmate in one here.",
       "g4": "There is a checkmate in one here. This move doesn't attack the king, so it can walk out to g7."
      }

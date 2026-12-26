@@ -51,8 +51,8 @@
       "text": "Your knight takes the knight on f6, the only defender of the bishop on g4, and it does so with check. Whatever Black does now, the bishop has lost its defender."
      },
      "wrong": {
-      "f1e2": "This attacks the bishop on g4, but gives it time to retreat to safety. That bishop can be won here.",
-      "g1f3": "This shields your queen from the g4 bishop, but it also blocks her attack on that bishop, which can be won here.",
+      "f1e2": "This attacks the bishop on g4, but gives it time to retreat to safety. That bishop could be won instead.",
+      "g1f3": "This shields your queen from the g4 bishop, but it also blocks her attack on that bishop, which could be won.",
       "d1d2": "Black's g4 bishop can be won here, but from d2 your queen no longer attacks it."
      }
     },

@@ -124,7 +124,7 @@
       "text": "The knight hits back with check. It leaves e5, so your queen on e7 now attacks White's rook on e1, and White has to answer the check first."
      },
      "wrong": {
-      "e8c8": "This gets your king out of the centre, but you can win both White rooks here. Instead, White's queen takes your knight for free.",
+      "e8c8": "This gets your king out of the centre, but White's queen takes your knight for free. You could win both White rooks instead.",
       "h8f8": "White's rook can take your knight and pin your queen against your king. You lose both for just a rook.",
       "e7f8": "You can win both White rooks here. This retreat instead gives White time to take your knight with check.",
       "e8d7": "White's rook can take your knight and attack your queen. You then lose the queen too, for just a rook.",
@@ -341,7 +341,7 @@
      },
      "wrong": {
       "e1f1": "Black's knight can take your c3 pawn and attack your rook on a4. You then lose that rook.",
-      "d4e3": "This attacks Black's queen, but she can step back to safety, and Black's attack goes on. You can break that attack here.",
+      "d4e3": "This attacks Black's queen, but she can step back to safety, and Black's attack goes on. There was a way to break that attack.",
       "b4b5": "Black's queen can take your undefended rook on e1 with check, and checkmate soon follows.",
       "e1e3": "Black can give up the rook on f1 to draw your king out, then the queen checkmates on f2.",
       "a4a7": "This leaves your other rook undefended on e1. Black's queen takes it with check, and your king soon gets checkmated.",

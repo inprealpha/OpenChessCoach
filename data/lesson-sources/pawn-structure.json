@@ -139,7 +139,7 @@
     {
      "fen": "rnbq1rk1/3n1pbp/p2pp1p1/2p1P3/2PP1P2/3BB2P/P3N1P1/RN1Q1RK1 w - - 1 13",
      "moves": {
-      "exd6": "This takes a pawn, but it does nothing about Black's undefended corner rook, which can be attacked here.",
+      "exd6": "This takes a pawn, but it does nothing about Black's undefended corner rook, which could be attacked.",
       "Nbc3": "Black can trade pawns in the centre, then take on e5 with a knight. That leaves you a pawn down.",
       "d5": "Your pawn no longer guards e5 from here. Black can take there, then on f4, breaking up your centre.",
       "dxc5": "Your pawn leaves d4, so it no longer guards e5. Black can take there, and then on f4 too.",

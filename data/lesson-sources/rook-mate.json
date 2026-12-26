@@ -109,7 +109,7 @@
     {
      "fen": "4k3/8/5K2/3R4/8/8/8/8 w - - 11 90",
      "moves": {
-      "Re5+": "This gives check, but it lets the black king slip away to d7 or d8. There is a quick checkmate here.",
+      "Re5+": "This gives check, but it lets the black king slip away to d7 or d8. There was a quick checkmate instead.",
       "Kg7": "There is a quick checkmate here, but your king stops guarding e7, so the black king escapes from the edge.",
       "Rg5": "There is a quick checkmate here, but your rook leaves the d-file, so the trapped king can get out that way.",
       "Rc5": "There is a fast checkmate here, but this unguards d7 and lets the black king leave the edge."

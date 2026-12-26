@@ -45,7 +45,7 @@
     {
      "fen": "5rk1/p2r1pp1/1p1N2bp/3qP3/3P1Q2/P7/6PP/2R1R1K1 w - - 3 26",
      "moves": {
-      "Rc8": "This attacks the rook on f8, but Black can trade rooks. Black's other rook then reaches c2, joining the queen against g2.",
+      "Rc8": "This offers a rook trade, but after it Black's other rook reaches c2, joining the queen against g2.",
       "Nf5": "Black can trade bishop for knight, which pulls your queen away from guarding d4. That pawn then falls with check.",
       "Nc8": "There is a chance to attack the king here, but this lets Black take d4 and trade off the queens.",
       "e6": "Your pawn was guarding the knight on d6. Now Black can take that knight for free.",

@@ -82,7 +82,7 @@
     {
      "fen": "r2q1rk1/1p2b1pp/p2p1p2/3npPPQ/4P2P/1P1P4/1P6/R1B2RK1 w - - 0 18",
      "moves": {
-      "exd5": "This takes a knight for free, but it gives Black time to bring out the queen. There's a winning attack on the king here.",
+      "exd5": "This takes a knight for free, but it gives Black time to bring out the queen. There was a winning attack on the king instead.",
       "gxf6": "This lets the attacked knight escape by taking back and hitting your queen. Your attack stalls, and you're a piece down."
      }
     },
@@ -175,7 +175,7 @@
      "fen": "3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13",
      "moves": {
       "Qa4": "Black's queen can be won here, but this lets her slip away to b4 and force a queen trade.",
-      "Bxf6": "This takes a knight, but Black takes back and your bishop aiming at the queen is gone. There is a way to win her here.",
+      "Bxf6": "This takes a knight, but Black takes back and your bishop aiming at the queen is gone. There was a way to win her instead.",
       "Bxd7+": "There is a queen to win here. After this, Black's rook takes back, and the trades gain only a pawn.",
       "Rd2": "Black's queen can be won here, but this gives Black time to push your g5 bishop into a trade with h6.",
       "Rhe1": "There is a way to win Black's queen here, but this leaves her free to reach b4 and trade herself off.",

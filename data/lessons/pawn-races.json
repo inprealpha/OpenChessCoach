@@ -83,7 +83,7 @@
       "text": "Black took with the a-pawn, and 54.c6 offers a second pawn, this time attacking b7. If 54...bxc6, nothing is left in front of your a-pawn; if Black lets it be, 55.cxb7 is one step from promoting."
      },
      "wrong": {
-      "c5b6": "This takes a pawn, but after the trades your last queenside pawn is stuck behind b7. You can force a pawn through to queen here.",
+      "c5b6": "This takes a pawn, but after the trades your last queenside pawn is stuck behind b7. You could force a pawn through to queen instead.",
       "a5b6": "This takes a pawn, but Black pushes the c-pawn one square and both your pawns on that side are blocked. Neither can run to promote.",
       "a5a6": "Black's b7 pawn takes this pawn. After a trade on b6, you have no pawn left on that side to promote."
      }

@@ -107,7 +107,7 @@
     {
      "fen": "6k1/pp1n1rpp/2p5/8/2BP4/5N2/P4PPP/6K1 w - - 0 1",
      "moves": {
-      "Bxf7+": "This takes the rook, but the king takes your bishop in return. The pinned rook can't run away, so it can be won for nothing.",
+      "Bxf7+": "This takes the rook, but the king takes your bishop in return. The pinned rook couldn't run away, so it could be won for nothing.",
       "Ne5": "Black's knight can take your knight, so it never gets to win the pinned rook.",
       "d5": "Your pawn now blocks your bishop's line to the king. The rook is no longer pinned and can move away."
      }

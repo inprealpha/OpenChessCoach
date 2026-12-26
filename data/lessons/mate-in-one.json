@@ -62,7 +62,7 @@
       "text": "Qf8, the queen to f8, gives check along the back rank (the row Black's king started on). The king cannot go to g8 or g7, because the queen covers both, and h7 holds its own pawn. Black's queen cannot block on g8 or take on f8, so it is mate. Compare Qc8+, which is only check: Black's queen simply takes yours."
      },
      "wrong": {
-      "f5a5": "This wins a pawn, but it leaves the black king free to step out to g7. There is a checkmate in one here.",
+      "f5a5": "This wins a pawn, but it leaves the black king free to step out to g7. There was a checkmate in one instead.",
       "f5e5": "This is check, but not mate: the black king can escape to g8. There is a checkmate in one here.",
       "g2g4": "There is a checkmate in one here. This move doesn't attack the king, so it can walk out to g7."
      }

@@ -49,7 +49,7 @@
       "text": "The pawn attacks the knight on f6. The knight cannot move away, because your bishop would then take the queen on d8. Whatever Black does, a piece is lost."
      },
      "wrong": {
-      "e1g1": "This takes your king out of the centre, but gives Black time to support the f6 knight, which is pinned to the queen and can be won here.",
+      "e1g1": "This takes your king out of the centre, but gives Black time to support the f6 knight, which is pinned to the queen and could be won.",
       "d1c2": "You can win the pinned knight on f6, but this lets Black's other knight come out to help it.",
       "h4f6": "The pinned knight can be won, but this only trades your bishop for it. Black takes back and the pin is gone."
      }

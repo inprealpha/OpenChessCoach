@@ -51,7 +51,7 @@
       "text": "The knight takes the bishop on e7 with check. Black's queen is still there to be taken, and Black has no time to save it, because the king must get out of check first."
      },
      "wrong": {
-      "g5f4": "This takes the queen, but it lets Black's knight trade itself for yours. There's a chance here to win a piece on top of the queen."
+      "g5f4": "This takes the queen, but it lets Black's knight trade itself for yours. There was a chance to win a piece on top of the queen."
      }
     },
     {

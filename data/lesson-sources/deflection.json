@@ -83,7 +83,7 @@
     {
      "fen": "rn5r/pp3Rp1/1kp4p/2q1p3/8/4Q3/1PP3PP/2KR4 w - - 4 23",
      "moves": {
-      "Qb3+": "This gives check, but Black's queen can block on b5, where a pawn guards it too. While only the king guards it, it can be won.",
+      "Qb3+": "This gives check, but Black's queen can block on b5, where a pawn guards her too. Before, only the king guarded her, and she could be won.",
       "Qxc5+": "The black king still guards its queen, so it takes back. Queens are traded, and you remain a knight down."
      }
     },
@@ -120,7 +120,7 @@
     {
      "fen": "1rb1k1r1/2q2p2/4pQ2/pp5p/4P2p/P1P5/1P4N1/3R1RK1 w - - 2 31",
      "moves": {
-      "Qxh4": "This takes a free pawn, but it also takes your queen away from the black king. There is a checkmate here.",
+      "Qxh4": "This takes a free pawn, but it also takes your queen away from the black king. There was a checkmate instead.",
       "Kh1": "There is a checkmate here, but Black's queen is guarding against it. This move leaves her free to keep doing that.",
       "e5": "There is a forced checkmate on f7 here, but this move leaves Black's queen free to guard that square.",
       "Kf2": "There is a forced checkmate here, but after this king move Black's queen still protects f7, the mating square.",

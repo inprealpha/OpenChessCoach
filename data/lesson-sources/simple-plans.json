@@ -104,7 +104,7 @@
      "fen": "2r2rk1/1p2bppp/p3p3/n7/1P1P4/P3BP2/4BP1P/2R2RK1 b - - 0 19",
      "moves": {
       "Nb3": "This attacks a rook, but White can trade it off, then attack your knight with the other rook. The knight has no safe square, so you lose it.",
-      "Rxc1": "This takes a rook, but White's rook takes back and controls the c-file. White's bishop can later take two pawns, and you get only one back.",
+      "Rxc1": "This takes a rook, but White's rook takes back and controls the c-file. White's bishop can then take your a6 pawn, leaving you a pawn down.",
       "Nc4": "White's bishop can just take your knight. The rook on c1 protects that bishop, so you can't safely take back."
      }
     },

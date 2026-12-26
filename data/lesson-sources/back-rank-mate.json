@@ -38,8 +38,8 @@
     {
      "fen": "6k1/p4ppp/4p3/8/4K3/PR1r2P1/5r1P/8 w - - 0 32",
      "moves": {
-      "Rxd3": "This wins a rook, but there is a checkmate here. Now Black has time to move a pawn and let the king out.",
-      "Kxd3": "This takes a rook, but it gives Black time to check you and trade off the last rooks. There is a checkmate here, with Black's king stuck behind its pawns."
+      "Rxd3": "This wins a rook, but it gives Black time to move a pawn and let the king out. There was a checkmate instead.",
+      "Kxd3": "This takes a rook, but it gives Black time to check you and trade off the last rooks. There was a checkmate instead, with Black's king stuck behind its pawns."
      }
     }
    ]
@@ -68,7 +68,7 @@
     {
      "fen": "4r1k1/5ppp/3n4/8/8/4BQ2/5PPP/1qR3K1 b - - 2 24",
      "moves": {
-      "Qb2": "This gets your queen away from the rook's attack, but leaves that rook guarding White's back rank. There is a checkmate here.",
+      "Qb2": "This gets your queen away from the rook's attack, but leaves that rook guarding White's back rank. There was a checkmate instead.",
       "Qg6": "White's king is trapped behind its pawns and can be mated. This retreat leaves the rook calmly guarding the back rank.",
       "Qd3": "There is a forced checkmate on the back rank here. This move lets White's rook go on defending it.",
       "Qe4": "There is a back-rank checkmate here. This move lets White trade queens, with the rook still guarding the king.",
@@ -131,7 +131,7 @@
     {
      "fen": "3r2k1/p4ppp/8/8/8/2R1P3/Pq3PPP/4Q1K1 b - - 2 30",
      "moves": {
-      "Qxa2": "This wins a pawn, but there is far more to win. White's queen must stop mate on the back rank, so she can't protect everything.",
+      "Qxa2": "This wins a pawn, but it leaves White's queen free to stay on guard against mate on the back rank. She is the only guard there.",
       "h6": "Only White's queen guards the back rank. This doesn't trouble her, so White has time to make an escape square.",
       "Rd2": "Your rook leaves your back rank, so White's rook can come in there and checkmate your trapped king.",
       "Qd2": "White's queen takes yours, and your rook can't take back without leaving your back rank open to checkmate.",

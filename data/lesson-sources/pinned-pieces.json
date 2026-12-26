@@ -35,7 +35,7 @@
     {
      "fen": "rn1q1rk1/pbb2ppp/2p1pn2/1p6/4P2B/2NB1N2/PP3PPP/R2QK2R w KQ - 2 13",
      "moves": {
-      "O-O": "This takes your king out of the centre, but gives Black time to support the f6 knight, which is pinned to the queen and can be won here.",
+      "O-O": "This takes your king out of the centre, but gives Black time to support the f6 knight, which is pinned to the queen and could be won.",
       "Qc2": "You can win the pinned knight on f6, but this lets Black's other knight come out to help it.",
       "Bxf6": "The pinned knight can be won, but this only trades your bishop for it. Black takes back and the pin is gone."
      }

@@ -193,7 +193,7 @@
       "text": "19...d4 attacks the queen on e3 and the knight on c3 at once. The queen has to move, and then your pawn takes the knight."
      },
      "wrong": {
-      "c6b4": "This attacks the bishop, but only trades your knight for it. There's a chance here to attack two pieces at once and win one.",
+      "c6b4": "This attacks the bishop, but only trades your knight for it. There was a chance to attack two pieces at once and win one.",
       "c6e7": "You can attack two pieces at once here and win one. This gives White's knight time to move away.",
       "f7f6": "You can attack two pieces at once here. This lets White's knight escape to b5, where it attacks your queen.",
       "f7f5": "You can attack two pieces at once here. This lets White's knight get away and settle on d6.",

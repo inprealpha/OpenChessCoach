@@ -122,7 +122,7 @@
     {
      "fen": "5N1k/5K2/7p/8/q6P/6P1/8/8 w - - 3 41",
      "moves": {
-      "Kg6": "This attacks the h6 pawn, but it gives up a draw by repetition. Black's queen chases your king with checks and wins the g3 pawn.",
+      "Kg6": "This attacks the h6 pawn, but it gives up a draw by repetition. Black's queen can check and win your knight.",
       "g4": "There is a draw by repetition here, but this move leaves Black's queen free to take both your pawns.",
       "Ne6": "There is a draw by repetition here, but this leaves Black's queen free to move, so nothing forces the position to repeat.",
       "h5": "This gives Black's queen time to check your king and then win the g3 pawn, instead of being held to a repetition."

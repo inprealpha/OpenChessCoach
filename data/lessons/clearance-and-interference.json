@@ -53,7 +53,7 @@
       "text": "The rook leaves g7 with check, so the square is empty for your queen, and the rook on g1 guards it. Your queen now covers g8 too, so Black has to take the rook on h7, with the knight or the king."
      },
      "wrong": {
-      "g4f5": "This moves the queen out of the knight's attack, but Black gets time to take on d4 and start checking your king. There is a forced checkmate here.",
+      "g4f5": "This moves the queen out of the knight's attack, but Black gets time to take on d4 and start checking your king. There was a forced checkmate instead.",
       "g4g3": "Black's knight can jump to e4, checking your king and attacking your queen. You lose the queen for a knight.",
       "g4g2": "There is a forced checkmate here, but this gives Black time to bring a rook to g8 and defend.",
       "g7g8": "Black keeps taking back on g8, so you give up your queen and both rooks for just two rooks.",
@@ -201,7 +201,7 @@
       "text": "The bishop steps onto the diagonal between Black's queen and the knight, and attacks the queen. Your rook on c1 guards the bishop. The queen must move, and no safe square lets it keep guarding b4."
      },
      "wrong": {
-      "d2e4": "This attacks Black's queen, but Black simply trades queens. Only that queen guards the b4 knight, and the guard can be cut.",
+      "d2e4": "This attacks Black's queen, but Black simply trades queens. Only that queen guards the b4 knight, and the guard could be cut.",
       "d1e2": "Black's knight can still jump to d3 and attack both your rooks. You lose a rook for a knight.",
       "e3g5": "Your bishop only offers a trade, and Black's knight can soon reach d3, where it attacks both your rooks.",
       "c1c5": "Your rook cuts the queen off from the b4 knight, but nothing attacks that knight, so Black keeps it.",

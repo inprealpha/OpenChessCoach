@@ -267,7 +267,7 @@
       "text": "41.Ng6+: the knight is back on g6 and the king on h8, with Black to move. This exact position, every piece on the same square, has now come up for the second time."
      },
      "wrong": {
-      "f7g6": "This attacks the h6 pawn, but it gives up a draw by repetition. Black's queen chases your king with checks and wins the g3 pawn.",
+      "f7g6": "This attacks the h6 pawn, but it gives up a draw by repetition. Black's queen can check and win your knight.",
       "g3g4": "There is a draw by repetition here, but this move leaves Black's queen free to take both your pawns.",
       "f8e6": "There is a draw by repetition here, but this leaves Black's queen free to move, so nothing forces the position to repeat.",
       "h4h5": "This gives Black's queen time to check your king and then win the g3 pawn, instead of being held to a repetition."

@@ -48,7 +48,7 @@
     {
      "fen": "8/1pp5/1p6/P1P5/6p1/6Pp/5k1K/8 w - - 0 54",
      "moves": {
-      "cxb6": "This takes a pawn, but after the trades your last queenside pawn is stuck behind b7. You can force a pawn through to queen here.",
+      "cxb6": "This takes a pawn, but after the trades your last queenside pawn is stuck behind b7. You could force a pawn through to queen instead.",
       "axb6": "This takes a pawn, but Black pushes the c-pawn one square and both your pawns on that side are blocked. Neither can run to promote.",
       "a6": "Black's b7 pawn takes this pawn. After a trade on b6, you have no pawn left on that side to promote."
      }

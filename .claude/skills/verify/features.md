@@ -85,6 +85,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 - The clock stands still in verify mode. `packages/backend/test/second-chances.test.ts` moves the days on, and `coachctl days` plays a month of them (SKILL.md, section 3).
 - Verify mode has other people's positions only with `npm run verify` or `newPositions` in a test's options.
 - Other people's positions ask a Player below 1400 which of three moves lose something, and a stronger one for a move. `UPDATE profile SET level = 'club'` gives the second kind.
+- A first move in a Lesson that is a Mistake or a Blunder comes back here from the next day: `coachctl db get lesson_misses`.
 - `Play on from here` needs a position that is won. The seeded ones aren't: `second-chances.spec.ts` has one.
 
 ## Engine Game

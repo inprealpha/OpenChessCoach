@@ -118,6 +118,50 @@ it('fills the day up to eight after the Player’s own, none of them twice', asy
   expect(new Set(second.filter((p) => p !== 'own')).size).toBe(second.filter((p) => p !== 'own').length);
 });
 
+it('asks again on another day what went wrong in a Lesson, three times at most', async () => {
+  const { app, c, db } = await scanned('empty');
+  // Decoy, second position: Ne8+ forks after a sacrifice, and Nxe4 lets it go.
+  const [startFen, first, wrong, right] = ['8/pp5k/3b1N2/8/4pP2/8/5P1P/7K b - - 0 42', 'h7g7', 'f6e4', 'f6e8'];
+  const fen = playLine(startFen, [first])[0]!.fenAfter;
+  const played = (uci: string) => c.request('lessons.played', { lessonId: 'decoy', startFen, moves: [first], uci });
+  const lessons = async () => {
+    const out: SecondChance[] = [];
+    for (let i = 0; i < 12; i++) {
+      const { chance } = await c.request('chances.next', {});
+      if (!chance) break;
+      if (chance.lesson) out.push(chance);
+      if (chance.three) await c.request('chances.judged', { position: chance.position, losing: said(chance, true) });
+      else expect((await c.request('chances.answer', { position: chance.position, uci: out.length === 1 && days === 1 ? wrong : right })).solution ?? {}).toMatchObject(days === 3 && chance.lesson ? { done: true, fixed: false } : {});
+      if (days === 1 && chance.lesson) await c.request('chances.answer', { position: chance.position, uci: null });
+    }
+    return out;
+  };
+  let days = 0;
+  await expect(c.request('lessons.played', { lessonId: 'decoy', startFen, moves: ['a1a1'], uci: wrong })).rejects.toMatchObject({ code: 'bad-request' });
+  // A right move leaves nothing behind.
+  await played(right);
+  expect(rows(app, 'SELECT * FROM chance_tries')).toEqual([]);
+  await played(wrong);
+  expect(await lessons()).toEqual([]);
+  app.clock.advance(DAY);
+  days = 1;
+  expect(await lessons()).toMatchObject([{ position: positionKey(fen), lesson: 'decoy', startFen, moves: [first], opponent: '', tried: 0 }]);
+  // The same Lesson again: the answer is on the screen, so the question waits another day.
+  app.clock.advance(DAY);
+  days = 2;
+  await played(right);
+  expect(await lessons()).toEqual([]);
+  app.clock.advance(DAY);
+  expect(await lessons()).toMatchObject([{ tried: 1 }]);
+  // Missed once more on the way, so it comes a third time, and no more.
+  app.clock.advance(3 * DAY);
+  days = 3;
+  expect(await lessons()).toMatchObject([{ tried: 2 }]);
+  app.clock.advance(20 * DAY);
+  expect(await lessons()).toEqual([]);
+  expect(db.prepare('SELECT count(*) AS n FROM lesson_misses').get()).toEqual({ n: 1 });
+});
+
 it('gives a Player with no games something to do on the first evening', async () => {
   const { c } = await scanned('empty');
   const next = await c.request('chances.next', {});

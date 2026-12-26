@@ -5,7 +5,7 @@
   import type { Arrow } from '@chess-coach/shared/coach/types';
   import { tick, untrack } from 'svelte';
   import { illegalReason, isCheck, isPromotion, legalDests, piecesOf, playUci, SIDE_NAMES, turnOf, type BoardPiece, type Side } from '@chess-coach/shared/chess';
-  import { ARROW_LOOK, coachArrows, drawOrder, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
+  import { ARROW_LOOK, coachArrows, drawOrder, hides, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
   import type { GradeMark } from '../lib/grades.ts';
   import { moveInWords, positionInWords } from '../lib/spoken.ts';
   import GradeSymbol from './GradeSymbol.svelte';
@@ -401,12 +401,10 @@
   const drawn = $derived(
     drawOrder(arrows.map((a) => ('kind' in a ? a : (coachArrows([a], lastMove ? `${lastMove.from}${lastMove.to}` : undefined)[0] as BoardArrow)))),
   );
-  /**
-   * How far an arrow steps to its own side: two arrows between the same squares, opposite ways (the
-   * Blunder pause's best move and the threat that answers the move played), part so both show.
-   */
+  /** How far an arrow steps aside to show beside those that run over it: one of three on a line goes to the other side. */
   function sideStep(a: BoardArrow): number {
-    return drawn.some((b) => b.from === a.to && b.to === a.from) ? 0.13 : 0;
+    const over = drawn.filter((b) => hides(b, a)).length;
+    return over ? (over % 2 ? 0.16 : -0.16) : 0;
   }
   /** The colours on the board now, for the legend under it. */
   const legend = $derived(legendOf(drawn));

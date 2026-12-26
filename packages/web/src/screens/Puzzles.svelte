@@ -392,7 +392,7 @@
           fen={boardFen}
           orientation={flipped ? otherSide(solver) : solver}
           movable={busy ? 'none' : finished ? 'both' : status === 'solving' ? solver : 'none'}
-          lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
+          lastMove={shownLast}
           arrows={explained === boardFen ? coach.arrows : []}
           highlights={explained === boardFen ? coach.highlights : []}
           gradeMark={variation.active ? variation.mark : undefined}

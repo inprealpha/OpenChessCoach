@@ -1088,7 +1088,7 @@
               fen={boardFen}
               {orientation}
               movable={finished || away ? 'both' : asking && !checking ? otherSide(game.playerSide) : playerToMove ? game.playerSide : 'none'}
-              lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
+              lastMove={shownLast}
               {arrows}
               gradeMark={variation.active ? variation.mark : mark}
               {onmove}

@@ -1,6 +1,7 @@
 // The better move is kept back until the Player finds it or asks for it. Whatever the app shows or
 // sends the Coach before that asks here whether it tells the move: a move of a line (`tells`) or words
-// (`namedIn`). Moves are in SAN.
+// (`namedIn`). Moves are in SAN. Words that point at some moves without naming one ask `leavesChoice`.
+import { legalMoves } from './chess.ts';
 
 const MOVE = /(?<![\w-])(?:[A-Z][a-h]?[1-8]?x?|[a-h]x)?[a-h][1-8](?:=?[QRBN])?(?![\w-])|\b(?:O-O(?:-O)?|0-0(?:-0)?)(?![\w-])/g;
 
@@ -39,3 +40,9 @@ export function namedIn(words: string, kept: readonly string[]): string | undefi
 
 /** The app's words without the moves they give in brackets: the Player's own next one there is often still the kept one. */
 export const withoutLines = (words: string): string => words.replace(/ \([^()]*\)/g, '');
+
+/**
+ * Whether words that point at the legal moves which `fits` still leave more than one: "your pawn on e3" or
+ * "put something in between" tell the move where only one is there. A pawn that promotes makes one move.
+ */
+export const leavesChoice = (fen: string, fits: (uci: string) => boolean): boolean => new Set(legalMoves(fen).filter(fits).map((uci) => uci.slice(0, 4))).size > 1;

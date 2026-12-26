@@ -3,6 +3,7 @@
 import { otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { isSoundGrade } from '@chess-coach/shared/grader';
+import { LESSON_BUTTONS } from '@chess-coach/shared/lesson-buttons';
 import { saidInPlay, type CoachJob } from '@chess-coach/shared/protocol';
 import type { CoachCall } from './port.ts';
 
@@ -39,9 +40,15 @@ const BAD = 'bad: what it lets the other side do, or what kind of chance it miss
 /** Where the Player may try another move. */
 const WHY_BAD = oneReason(BAD);
 
+/** The screen has them in English. */
+const BUTTON_NAMES = 'Button names stay in English.';
+
+/** Without it Haiku sometimes answers in English, the language of everything around the question. */
+const THEIR_LANGUAGE = `Write in the language the Player typed in, or the one they asked for. ${BUTTON_NAMES}`;
+
 /** The same in a Lesson, when the Player typed something with the move. */
-const typedWith = (what: string): string => `The Player typed something with the move. Answer that first, in one short sentence. Then tell them ${what} If they ask for that move, for a clue or whether it is a certain piece, the answer is "A button below shows the move."
-Always give the reason too. At most 30 words in all. Speak to "you", in plain words.`;
+const typedWith = (what: string): string => `The Player typed something with the move. Answer that first, in one short sentence. Then tell them ${what} If they ask for that move, for a clue or whether it is a certain piece, the answer is "The button “${LESSON_BUTTONS.lessonMove}” shows it."
+Always give the reason too. At most 30 words in all. ${THEIR_LANGUAGE} Speak to "you", in plain words.`;
 
 /** What to look for beyond a Lesson's notes. */
 const THEIR_ANSWER = 'Look first at the opponent\'s best answer: say what it threatens, takes or allows. If it does nothing to the Player, say what goes wrong after another move they might have played.';
@@ -99,7 +106,7 @@ const ALREADY_READ = `The Player has just read "shown" about this move. Don't sa
 
 /** A question between two moves of a Lesson. The Engine's answers tell the next one, so the Coach has to know what to keep back. */
 const keepNext = (next: string): string => `Right after this the Lesson asks the Player to find their next move. It is ${next}. Never name it or hint at it, in "text" or "arrows".
-Answer everything up to it: say what the opponent's move does or threatens, and leave what to do about it to the Player. If they ask what to play next, say "That's the Lesson's next question. Press Continue: a button there shows the move if you need it."`;
+Answer everything up to it: say what the opponent's move does or threatens, and leave what to do about it to the Player. If they ask what to play next, say "That's the Lesson's next question. Press “${LESSON_BUTTONS.next}”, then “${LESSON_BUTTONS.hint}”. After the Hint, “${LESSON_BUTTONS.show}” shows it." ${BUTTON_NAMES}`;
 
 /** The Player said how they want to be taught. */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.
@@ -123,7 +130,7 @@ export function engineToolPrompt(maxQuestions: number): string {
 
 /** What the app has already asked the Engine for this question. */
 const LOOKED = `After the brief comes "looked": one or two positions after it that matter for this question, checked by the engine. Read them like the brief.`;
-const LIKELY = `"likely" is what people at this level mostly play there. Say "most people here play", without a percentage. It doesn't mean the move is good.`;
+const LIKELY = `"likely" is what people at this level often play there. Say how many as "playedBy" does. It doesn't mean the move is good.`;
 
 /** The Coach's instructions for a call. */
 export function systemPromptFor({ brief, looked, people, engine }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine'>): string {

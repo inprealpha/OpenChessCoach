@@ -102,6 +102,8 @@ const SURE = 0.7;
 const MIN_GAMES = 5;
 const MIN_TURNS = 20;
 const MIN_MISTAKES = 10;
+/** A count over the Player's games says nothing about fewer. */
+const LOOKED_GAMES = 10;
 
 /** The normal distribution's share below `z` (Abramowitz and Stegun 26.2.17, right to 7 decimals). */
 function below(z: number): number {
@@ -185,17 +187,17 @@ export const ABOUT: Partial<Record<PlayTopic, (t: Turn) => boolean>> = {
 /** What is typical, but for pieces left to be taken, was fitted from 1000 to 2200; from 400 on it is as at 1000 (docs/research/low-ratings.md). */
 const clampRating = (rating: number) => Math.min(2200, Math.max(1000, rating));
 const isMistake = (t: Turn) => t.loss >= GRADE_THRESHOLDS.Mistake;
-/** What is missing before a question about the moves can be answered. */
-const waitingFor = ({ looked }: PlayRecord) => {
-  const mistakes = looked.flatMap((g) => g.turns).filter((t) => open(t) && isMistake(t)).length;
-  return `It takes about ${2 * MIN_GAMES} games with ${MIN_MISTAKES} mistakes in them. Yours come to ${count(looked.length, 'game')} and ${count(mistakes, 'mistake')} so far.`;
-};
-
 function openingMoves(record: PlayRecord): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const [early, later] = [turns.filter(ABOUT['opening-moves']!), turns.filter((t) => t.ply > FIRST_MOVES)];
   const [wrong, wrongLater] = [early.filter(isMistake).length, later.filter(isMistake).length];
-  if (early.length < MIN_TURNS || later.length < MIN_TURNS || wrong + wrongLater < MIN_MISTAKES) return few(waitingFor(record));
+  const missing = [
+    [MIN_TURNS - early.length, 'more move by move 10', 'more moves by move 10'],
+    [MIN_TURNS - later.length, 'more move after move 10', 'more moves after move 10'],
+    [MIN_MISTAKES - wrong - wrongLater, 'more mistake'],
+  ] as const;
+  const needs = missing.filter(([n]) => n > 0).map(([n, one, many]) => count(n, one, many));
+  if (needs.length) return few(`Still needed, while the game is open: ${needs.join(', ')}.`);
   const typical = EARLY.at1500 + (EARLY.per100 * (clampRating(record.rating) - 1500)) / 100;
   // Of all the mistakes, how many come early depends only on how often they happen there and later.
   const odds = (early.length / later.length) * Math.exp(typical);
@@ -234,7 +236,7 @@ function wonGames({ looked, rating }: PlayRecord): PlayAnswer {
 function taken(record: PlayRecord): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const left = turns.filter(ABOUT.taken!).length;
-  if (record.looked.length < 2 * MIN_GAMES) return few(waitingFor(record));
+  if (record.looked.length < LOOKED_GAMES) return few(`It takes ${LOOKED_GAMES} games against other people. You have ${record.looked.length} so far.`);
   const { clumps, spread } = TAKEN;
   const typical = typicallyTaken(record.rating);
   const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times);

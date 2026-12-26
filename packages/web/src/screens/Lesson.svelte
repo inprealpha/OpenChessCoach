@@ -709,7 +709,7 @@
             fen={boardFen}
             orientation={part.side}
             movable={phase === 'done' ? 'both' : phase === 'decide' && !grading && !coach.busy ? (answers ? theirSide : part.side) : 'none'}
-            lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
+            lastMove={shownLast}
             {arrows}
             {highlights}
             gradeMark={variation.active ? variation.mark : phase === 'feedback' && result ? gradeMark(line.lastMove, result.grade) : undefined}

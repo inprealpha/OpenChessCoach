@@ -4,10 +4,10 @@
   // last Move Grade's symbol on its own layer, and a legend of the arrows' colours under it.
   import type { Arrow } from '@chess-coach/shared/coach/types';
   import { tick, untrack } from 'svelte';
-  import { illegalReason, isCheck, isPromotion, legalDests, piecesOf, playUci, SIDE_NAMES, turnOf, type BoardPiece, type Side } from '@chess-coach/shared/chess';
+  import { illegalReason, isCheck, isPromotion, legalDests, piecesOf, SIDE_NAMES, turnOf, type BoardPiece, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { ARROW_LOOK, coachArrows, drawOrder, hides, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
   import type { GradeMark } from '../lib/grades.ts';
-  import { moveInWords, positionInWords } from '../lib/spoken.ts';
+  import { moveInWords, positionInWords, turnInWords } from '../lib/spoken.ts';
   import GradeSymbol from './GradeSymbol.svelte';
   import Piece from './Piece.svelte';
 
@@ -16,7 +16,8 @@
     orientation?: Side;
     /** Which side the Player may move. */
     movable?: Side | 'both' | 'none';
-    lastMove?: { from: string; to: string } | undefined;
+    /** The move that led to this position. */
+    lastMove?: PlayedMove | undefined;
     /** The board's arrows; a Coach arrow on the board's last move is drawn as the move played. */
     arrows?: (BoardArrow | Arrow)[];
     highlights?: string[];
@@ -49,7 +50,6 @@
 
   const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
   const ROLE_NAME: Record<string, string> = { pawn: 'pawn', knight: 'knight', bishop: 'bishop', rook: 'rook', queen: 'queen', king: 'king' };
-  const ROLE_CHAR: Record<string, string> = { pawn: 'P', knight: 'N', bishop: 'B', rook: 'R', queen: 'Q', king: 'K' };
 
   let selected = $state<string | null>(null);
   $effect(() => { onwarning?.(message); });
@@ -131,8 +131,7 @@
     dropped = null;
     if (!before || !boardEl) return;
     const forward = moveBetween(before, shown);
-    const on = lastMove && pieces.get(lastMove.to);
-    said = forward ? moveInWords(before.fen, forward) : on ? `After ${SIDE_NAMES[on.color]}’s ${on.role} to ${on.square}.` : `It’s ${SIDE_NAMES[toMove]}’s turn.`;
+    said = lastMove ? `${forward ? '' : 'Last move: '}${moveInWords(lastMove.fenBefore, lastMove.uci)}` : turnInWords(fen);
     // A square keeps its image when its piece changes, so a slide still running there would draw
     // the new piece gliding in from where the old one started: a quick step back over a capture.
     for (const sq of new Set([...before.pieces.keys(), ...pieces.keys()])) {
@@ -156,14 +155,11 @@
     }
   });
 
-  /** The later drawing's last move, when it leads there from the earlier one. */
-  function moveBetween(earlier: Drawing, later: Drawing): string | undefined {
+  /** Whether the later drawing's last move leads there from the earlier one. */
+  function moveBetween(earlier: Drawing, later: Drawing): boolean {
     const m = later.lastMove;
-    if (!m) return undefined;
-    const promoted = earlier.pieces.get(m.from)?.role === 'pawn' && /[18]$/.test(m.to);
-    const role = later.pieces.get(m.to)?.role;
-    const uci = `${m.from}${m.to}${promoted && role ? (ROLE_CHAR[role] ?? '').toLowerCase() : ''}`;
-    return playUci(earlier.fen, uci)?.fenAfter.split(' ')[0] === later.fen.split(' ')[0] ? uci : undefined;
+    const same = (a: string, b: string): boolean => a.split(' ')[0] === b.split(' ')[0];
+    return !!m && same(m.fenBefore, earlier.fen) && same(m.fenAfter, later.fen);
   }
 
   /** Which piece went where in one move: each newly placed piece comes from the square that lost the same piece, or for a promotion its pawn. */
@@ -399,7 +395,7 @@
 
   /** Each arrow by what it means, the move played drawn last so no other arrow hides it. */
   const drawn = $derived(
-    drawOrder(arrows.map((a) => ('kind' in a ? a : (coachArrows([a], lastMove ? `${lastMove.from}${lastMove.to}` : undefined)[0] as BoardArrow)))),
+    drawOrder(arrows.map((a) => ('kind' in a ? a : (coachArrows([a], lastMove?.uci.slice(0, 4))[0] as BoardArrow)))),
   );
   /** How far an arrow steps aside to show beside those that run over it: one of three on a line goes to the other side. */
   function sideStep(a: BoardArrow): number {
@@ -439,7 +435,7 @@
                 class:dark={!isLight(sq)}
                 class:selected={selected === sq}
                 class:dest={legal}
-                class:last={lastMove && (lastMove.from === sq || lastMove.to === sq)}
+                class:last={lastMove && (lastMove.uci.slice(0, 2) === sq || lastMove.uci.slice(2, 4) === sq)}
                 class:check={checkSquare === sq}
                 class:highlight={highlights.includes(sq)}
                 tabindex={sq === tabStop ? 0 : -1}

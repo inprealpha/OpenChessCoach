@@ -653,6 +653,7 @@ test('Blunder check’s last position: the move that comes to mind leaves a rook
   await expect(choice).toContainText(save!.notes!.text);
   await coachIdle(paired);
   await paired.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect.poll(() => fenOf(paired, boardName)).toBe(then!.fen);
   await play(paired, then!.main, boardName);
   await expect(choice).toContainText(then!.notes!.text);
 });

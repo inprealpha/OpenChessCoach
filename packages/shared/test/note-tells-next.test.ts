@@ -13,12 +13,8 @@ const lessons = read<{ id: string }[]>('index.json').map(({ id }) => read<Lesson
  * yet. Add one only when the note doesn't explain its move without those words.
  */
 const NEEDED = new Set<string>([
-  // Why the move is right: the threat it makes, or what it makes room for.
-  'back-rank-mate h3',
+  // Why the move is right: what it prepares.
   'caro-kann c6',
-  'quiet-moves Nf6',
-  'quiet-moves Kg6',
-  'rook-endgame-basics b1=Q',
   // The knight gets a choice of two squares.
   'minor-piece-endgames Nd3',
   // Why the next move was wrong a move earlier, or wouldn't be mate yet.

@@ -26,7 +26,7 @@
     {
      "ply": 0,
      "san": "Nf6",
-     "text": "A quiet knight move. From f6 the knight covers g8, the king's only escape square, and guards h7. You threaten Rh7 mate, and Black has no check, block or capture to stop it."
+     "text": "A quiet knight move. From f6 the knight covers g8, the king's only escape square, and guards h7. You threaten mate, and Black has no check, block or capture to stop it."
     },
     {
      "ply": 2,
@@ -60,7 +60,7 @@
     {
      "ply": 0,
      "san": "Kg6",
-     "text": "A quiet king move. Your king guards the pawn on h7 and the g7 square, so Black's king cannot move at all, and you threaten Re8 mate. Black's rook heads for f8 to block, but that only delays the mate."
+     "text": "A quiet king move. Your king guards the pawn on h7 and the g7 square, so Black's king cannot move at all, and you threaten mate. Black's rook heads for f8 to block, but that only delays the mate."
     },
     {
      "ply": 2,

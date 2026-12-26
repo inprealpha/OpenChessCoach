@@ -9,6 +9,7 @@ const said = (fen: string, line: string, further?: SoundPoint, cp = 100) => hint
 
 it('says what kind of answer a check needs', () => {
   expect(said('4r1k1/5ppp/8/8/8/3B4/P4PPP/4K3 w - - 0 1', 'e1d2 e8d8')).toBe('Hint · You’re in check. Step out of it with the king: which square is best for it?');
+  expect(said('5r2/ppp2pQp/2kr4/4B3/4pP2/4b2P/P5P1/5q1K w - - 0 26', 'h1h2 f1g1')).toBe('Hint · You’re in check, and only one move gets you out of it.');
   // Nothing else can take the rook or stand in between.
   expect(said('4r1k1/5ppp/8/8/8/8/P4PPP/4K3 w - - 0 1', 'e1d2 e8d8')).toBe('Hint · You’re in check, and only your king can move. Which square is best for it?');
 });
@@ -32,6 +33,10 @@ it('names the ways out of a check, not the one way that has a single move', () =
 it('says when a capture costs more than it takes, and when the cheapest capture isn’t the one', () => {
   expect(said('r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 5 4', 'f6e4 c3e4 d7d5 c4d3 d5e4', undefined, 0)).toBe('Hint · You can take one of White’s pawns with something worth more. What could you do after White takes back?');
   expect(said('rn2k2r/1bqpb1pp/pp2p3/2pNP3/8/5N2/PPP1BPPP/R1BQ1RK1 b kq - 0 11', 'b7d5 d1d5', undefined, 0)).toBe('Hint · One of White’s pieces can be taken in more than one way. Which one, and which way is best?');
+});
+
+it('says that the first move of a mate takes something', () => {
+  expect(hintFor('rn2k1nr/1b1p1p2/1p4pp/1pb1P3/8/3P4/P4q2/3K4 b kq - 1 20', ['a8a2', 'e5e6', 'f2g1'], { mate: 2 })).toBe('Hint · You can force checkmate, and the first move takes something.');
 });
 
 it('says when more than one check takes something', () => {

@@ -21,6 +21,7 @@ export function hintFor(fen: string, line: readonly string[], score?: Score, fur
 function inCheck(fen: string, move: LinePly): string | undefined {
   if (!isCheck(fen)) return undefined;
   const moves = legalMoves(fen);
+  if (moves.length === 1) return 'You’re in check, and only one move gets you out of it.';
   if (move.role === 'king' && moves.every((uci) => uci.startsWith(move.from))) return 'You’re in check, and only your king can move. Which square is best for it?';
   const king = piecesOf(fen).find((p) => p.role === 'king' && p.color === move.side)!;
   const wayOf = (uci: string) => uci.startsWith(king.square) ? 'move the king' : playUci(fen, uci)!.san.includes('x') ? 'take the piece that gives it' : 'put something in between';
@@ -46,7 +47,7 @@ function mates(fen: string, plies: readonly LinePly[], score: Score | undefined)
   // A Puzzle's or a Lesson's own line has no score.
   const mate = score ? (score.mate ?? 0) : plies.at(-1)!.san.endsWith('#') && plies.at(-1)!.side === move.side ? (plies.length + 1) / 2 : 0;
   if (mate <= 0 || mate > MATE_IN || (!score && !forcesMate(fen, move.uci, mate))) return undefined;
-  return move.san.endsWith('+') ? 'You can force checkmate. Look at your checks.' : 'You can force checkmate, and the first move isn’t a check. Which of your pieces isn’t helping yet?';
+  return move.san.endsWith('+') ? 'You can force checkmate. Look at your checks.' : move.captured ? 'You can force checkmate, and the first move takes something.' : 'You can force checkmate, and the first move isn’t a check. Which of your pieces isn’t helping yet?';
 }
 
 function takes(fen: string, move: LinePly, plies: readonly LinePly[], score: Score | undefined): string | undefined {

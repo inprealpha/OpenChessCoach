@@ -72,6 +72,7 @@ it('says what a good move does, and only what it gains', () => {
     plies: 3,
   });
   expect(whyRight('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4', ['e7e5'], { cp: 30 })).toEqual({ why: [], now: 'The game stays level.', plies: 2 });
+  expect(whyRight('2k5/2r4Q/pp1p3p/2P1p2n/4P3/2PP2P1/P2B3q/2KR1R2 w - - 3 31', 'h7g8', ['c8b7', 'g8d5'], { mate: 8 }).why).toEqual(['Qg8+ starts a forced checkmate.']);
   expect(whyRight('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', 'a1a8', [], { mate: 1 })).toEqual({ why: ['Ra8# is checkmate.'], now: '', plies: 1 });
 });
 

@@ -463,6 +463,8 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
   const tell = won && won.gain > 0 && !same && !sooner && (!does || won.line.length > 1);
   if (tell) why.push(result(won, fen, [uci, ...line].slice(0, won.line.length)));
   if (!tell) why.push(...whatElse(fen, move.san, [uci, ...line], move.side, does ? { ...further, threat: undefined } : further).slice(0, 2 - why.length));
+  // Too long to follow, but there.
+  if (!why.length && (score.mate ?? 0) > LONGEST_MATE) why.push(`${move.san} starts a forced checkmate.`);
   // A piece that goes further on says more than the pawn.
   const pawn = tell || same || sooner || free || (further.wins && why.length > 1) || score.mate ? undefined : pawnSentence(fen, [uci, ...line], score);
   if (pawn?.startsWith(move.san) && (!why.length || /^\S+ takes [^,]* pawn on [a-h][1-8]\b/.test(why[0]!))) why.splice(0, 1, pawn);

@@ -13,7 +13,7 @@
  "puzzleTags": [],
  "puzzleThemes": [],
  "intro": {
-  "text": "Perpetual check means checks that never stop: the enemy king cannot get away from them, so the same positions keep coming back. When the same position appears three times with the same player to move, the game is a draw by repetition. If you are losing, look for it, because a draw is far better than a loss. A queen near a king with few pawns left to shelter it, or two rooks on the seventh rank, can often check for ever."
+  "text": "Perpetual check means checks that never stop: the enemy king cannot get away from them, so the same positions keep coming back. When the same position appears three times with the same player to move, you can claim a draw. If you are losing, look for it, because a draw is far better than a loss. A queen near a king with few pawns left to shelter it, or two rooks on the seventh rank, can often check for ever."
  },
  "parts": [
   {
@@ -49,7 +49,7 @@
       "club": []
      },
      "notes": {
-      "text": "19.Qg5+ checks on the open g-file. The king cannot go to f8, where its own rook stands, so it goes to h8. Blocking with the queen on g6 would just give the queen away to your knight."
+      "text": "19.Qg5+ checks along the g-file. The king cannot go to f8, where its own rook stands, so it goes to h8. Blocking with the queen on g6 would just give the queen away to your knight."
      },
      "wrong": {
       "f4h5": "This threatens checkmate on g7, but the black queen can come back to g6 and protect its king. There was a draw instead.",
@@ -112,7 +112,7 @@
       "club": []
      },
      "notes": {
-      "text": "21.Qg5+: the same position is back, with Black to move. Black cannot escape the checks, so the position will come back a third time and the game is a draw by repetition. That is how the game ended."
+      "text": "21.Qg5+: the same position is back, with Black to move. Black cannot escape the checks, so the position will come back a third time and you can claim a draw. That is how the game ended."
      },
      "wrong": {
       "f4h5": "This threatens checkmate on g7, but Black's queen has time to come back and guard the king. There was a draw instead."

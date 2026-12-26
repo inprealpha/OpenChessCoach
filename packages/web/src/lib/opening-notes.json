@@ -313,7 +313,7 @@
   },
   {
     "moves": "e2e4 c7c6 d2d4 d7d5 e4d5",
-    "text": "The Exchange Caro-Kann. After the trade White has the half-open e-file, Black the c-file. Usually calm."
+    "text": "The Exchange Caro-Kann. If Black’s c-pawn takes back, White has the half-open e-file, Black the c-file. Usually calm."
   },
   {
     "moves": "e2e4 c7c6 d2d4 d7d5 e4e5",
@@ -437,7 +437,7 @@
   },
   {
     "moves": "e2e4 e7e5 f1c4 b8c6 g1f3 f8c5 d2d3",
-    "text": "The slow Italian. Nothing gets traded soon: d3 guards e4 and frees the c1 bishop, and the fight in the center comes later."
+    "text": "The slow Italian. The pawn on d3 guards e4 and frees the c1 bishop. The fight in the center usually comes later."
   },
   {
     "moves": "e2e4 e7e5 f2f4",
@@ -517,7 +517,7 @@
   },
   {
     "moves": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3",
-    "text": "The slow Italian. Nothing gets traded soon: d3 guards e4 and frees the c1 bishop, and the fight in the center comes later."
+    "text": "The slow Italian. The pawn on d3 guards e4 and frees the c1 bishop. The fight in the center usually comes later."
   },
   {
     "moves": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5",
@@ -565,7 +565,7 @@
   },
   {
     "moves": "e2e4 e7e6 d2d4 d7d5 e4d5",
-    "text": "The Exchange French. Both sides get the same pawns and an open e-file. Usually a calm, even game."
+    "text": "The Exchange French. If Black’s e-pawn takes back, both sides have the same pawns and an open e-file. Usually calm."
   },
   {
     "moves": "e2e4 e7e6 d2d4 d7d5 e4e5",

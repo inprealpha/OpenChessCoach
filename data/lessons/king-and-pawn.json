@@ -14,14 +14,14 @@
   "pawnEndgame"
  ],
  "intro": {
-  "text": "With king and pawn against a lone king, the pawn cannot promote on its own: your king has to clear the way. For a pawn still in your half of the board, the key squares are the three squares two ranks (rows) in front of it, and if your king reaches one of them while the pawn is safe, the pawn will promote whoever is to move. Pawns on the a- and h-files are the exception. When the two kings stand face to face with one square between them, the side that does not have to move has the opposition, and the other king must step aside."
+  "text": "With king and pawn against a lone king that can catch the pawn, your own king has to clear the way. For a pawn still in your half of the board, the key squares are the three squares two ranks (rows) in front of it, and if your king reaches one of them while the pawn is safe, the pawn will promote whoever is to move. Pawns on the a- and h-files are the exception. When the two kings stand face to face with one square between them, the side that does not have to move has the opposition, and if the other king has to move, it must step aside."
  },
  "parts": [
   {
    "title": "Face to face",
    "fen": "8/8/4k3/8/4K3/4P3/8/8 b - - 0 1",
    "side": "white",
-   "keyIdea": "When the kings face each other and the other side must move, their king steps aside and yours walks forward.",
+   "keyIdea": "When the kings face each other and the other king has to move, it steps aside and yours walks forward.",
    "text": "A position from Wikibooks. You are White. The kings stood face to face on e4 and e6, one empty square apart, and Black had to move: you had the opposition, so Black's king had to step aside. The key squares for your pawn on e3 are d5, e5 and f5.",
    "credit": {
     "source": "Wikibooks, Chess/The Endgame/Pawn Endings",

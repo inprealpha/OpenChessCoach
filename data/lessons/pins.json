@@ -4,7 +4,7 @@
  "kind": "theme",
  "track": "themes",
  "level": "beginner",
- "goal": "You can pin a piece to a more valuable one behind it, and win material because the pinned piece cannot move away.",
+ "goal": "You can pin a piece to a more valuable one behind it, and win material because the pinned piece can hardly move.",
  "priorKnowledge": [
   "piece-values",
   "check"
@@ -15,14 +15,14 @@
   "pin"
  ],
  "intro": {
-  "text": "A bishop, rook or queen pins an enemy piece when it attacks that piece and, behind it on the same line, a more valuable one. If the piece behind is the king, the pinned piece is not allowed to leave that line; if it is the queen, moving away would give the queen up. Either way the pinned piece is stuck, so you can attack it again or simply take it."
+  "text": "A bishop, rook or queen pins an enemy piece when it attacks that piece and, behind it on the same line, a more valuable one. If the piece behind is the king, the pinned piece is not allowed to leave that line; if it is the queen, moving away would give the queen up. Either way you can often attack it again or simply take it, but check first whether it can take the piece that pins it, or give up the queen for something better."
  },
  "parts": [
   {
    "title": "A knight attacks your rook",
    "fen": "8/1p6/2n3R1/pk6/8/2K5/8/8 b - - 3 61",
    "side": "white",
-   "keyIdea": "A piece pinned to its king cannot move away, so if nothing guards it, you win it.",
+   "keyIdea": "A knight pinned to its king cannot move at all, so if nothing can guard it, you win it.",
    "text": "From a game played on Lichess. You are White. Black's knight has just jumped to e5, attacking your rook on g6. The black king stands on b5, on the same rank (row) as the knight. Can your rook use that?",
    "credit": {
     "source": "Lichess puzzle database, puzzle F1Ury",
@@ -187,7 +187,7 @@
    "title": "A rook that cannot move",
    "fen": "6k1/pp1n1rpp/2p5/8/2BP4/5N2/P4PPP/6K1 w - - 0 1",
    "side": "white",
-   "keyIdea": "A pinned piece cannot run away, so attack it a second time and win it.",
+   "keyIdea": "A rook pinned on a diagonal cannot move at all, so attack it a second time and win it.",
    "text": "A position from Wikibooks. You are White. Black's rook on f7 is stuck: if it moved, your bishop on c4 would give check to the king on g8. Taking the rook at once with the bishop lets the king take back. Can you win it for free?",
    "credit": {
     "source": "Wikibooks, Chess/Tactics",

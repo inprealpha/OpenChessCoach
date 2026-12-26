@@ -1447,7 +1447,7 @@ test.describe('Live Coaching', () => {
     await expect.poll(async () => (await app.rows<{ source: string }>('games')).map((g) => g.source)).toContain('engine');
     const { id } = (await app.rows<{ id: number; source: string }>('games')).find((g) => g.source === 'engine')!;
     await page.goto(`${app.url}/#/second-chances?game=${id}`);
-    await expect(page.getByText('You have already looked at your mistakes in this game today. The first one comes back tomorrow.')).toBeVisible();
+    await expect(page.getByText('You have already looked at your mistakes in this game. The first one comes back tomorrow.')).toBeVisible();
     expect(await app.rows<{ game_id: number; data: string }>('second_chances')).toContainEqual(expect.objectContaining({ game_id: id, data: expect.stringContaining('"f1a6"') }));
     expect(await app.rows('chance_tries')).toMatchObject([{ uci: null, first: 0 }]);
   }

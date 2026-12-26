@@ -14,7 +14,7 @@
   "skewer"
  ],
  "intro": {
-  "text": "A skewer is an attack on a valuable piece that has a less valuable piece standing behind it on the same line. When the front piece gets out of the way, you take the one behind. It works the other way round from a pin, where the piece in front is the less valuable one. Rooks, bishops and queens can all skewer, and the strongest skewers start with a check, because the king must move out of the way."
+  "text": "A skewer is an attack on a valuable piece that has a less valuable piece standing behind it on the same line. When the front piece gets out of the way, you take the one behind. It works the other way round from a pin, where the piece in front is the less valuable one. Rooks, bishops and queens can all skewer, and the strongest skewers start with a check, because the king usually has to move out of the way."
  },
  "parts": [
   {

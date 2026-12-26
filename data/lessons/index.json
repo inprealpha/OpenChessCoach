@@ -96,7 +96,7 @@
   "track": "thinking",
   "level": "beginner",
   "side": "white",
-  "goal": "Before you play a move, you can find your opponent's best answer to it, checks and captures first, and pick another move when that answer costs you something.",
+  "goal": "Before you play a move, you can find your opponent's best answer to it, checks and captures first, and pick another move when that answer costs you too much.",
   "priorKnowledge": [
    "threats"
   ],
@@ -125,7 +125,7 @@
   "track": "themes",
   "level": "beginner",
   "side": "white",
-  "goal": "You can spot a fork by a knight, a bishop or a pawn, see why a fork that gives check wins the other piece, and use a check to set one up.",
+  "goal": "You can spot a fork by a knight, a bishop or a pawn, see why a fork that gives check is so strong, and use a check to set one up.",
   "priorKnowledge": [
    "double-attack",
    "check"
@@ -168,7 +168,7 @@
   "track": "themes",
   "level": "beginner",
   "side": "white",
-  "goal": "You can pin a piece to a more valuable one behind it, and win material because the pinned piece cannot move away.",
+  "goal": "You can pin a piece to a more valuable one behind it, and win material because the pinned piece can hardly move.",
   "priorKnowledge": [
    "piece-values",
    "check"
@@ -340,7 +340,7 @@
   "track": "endgames",
   "level": "beginner",
   "side": "white",
-  "goal": "Once the queens have been traded, you can bring your king into the game to attack pawns and support your own.",
+  "goal": "When only kings and pawns are left, you can use your king to attack pawns and support your own.",
   "priorKnowledge": [
    "pawn-promotion"
   ],

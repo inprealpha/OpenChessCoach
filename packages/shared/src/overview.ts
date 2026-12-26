@@ -2,11 +2,12 @@
 // its text names the game's moves, so the screen can link each one to its place in the game and
 // the desktop can tell which moves the overview named.
 import type { GradedMove } from './analysis.ts';
-import { moveLabel } from './chess.ts';
+import { moveLabel, type Side } from './chess.ts';
 import type { GameFacts, GameMoveFact } from './coach/types.ts';
-import { standing, winningChances } from './grader.ts';
+import type { Score } from './engine.ts';
+import { isBadGrade, standing, winningChances, type Standing } from './grader.ts';
 import { pickStandouts } from './key-moments.ts';
-import { scoreAfterPly } from './position-score.ts';
+import { finishedScore, scoreAfterPly, type PositionScore } from './position-score.ts';
 import type { GameDetail, GradeCounts, OverviewMove, Review } from './protocol.ts';
 
 /** A piece of an overview's text: words, or a move of the game it names. */
@@ -57,8 +58,14 @@ export function overviewSegments(text: string, moves: readonly OverviewMove[]): 
   return out;
 }
 
-function moveFact(m: GradedMove): GameMoveFact {
-  return { ply: m.ply, side: m.side, uci: m.uci, san: m.san, label: moveLabel(m.fenBefore, m.san), grade: m.grade };
+const standingOf = ({ score, pov }: PositionScore, side: Side): Standing => standing((pov === side ? 1 : -1) * winningChances(score));
+
+function moveFact(m: GradedMove, playerSide: Side): GameMoveFact {
+  const fact = { ply: m.ply, side: m.side, uci: m.uci, san: m.san, label: moveLabel(m.fenBefore, m.san), grade: m.grade };
+  const best = m.candidates[0];
+  if (!best || !isBadGrade(m.grade)) return fact;
+  const stood = (score: Score) => standingOf({ score, pov: m.side }, playerSide);
+  return { ...fact, stood: { before: stood(best.score), after: stood(m.playedScore) } };
 }
 
 /** Opens the summary of a game `ranOutWinning` is true for. */
@@ -74,7 +81,7 @@ export function ranOutWinning(game: Pick<GameDetail, 'pgn'>, review: Pick<Review
   if (!/^\[Termination "(?:Time forfeit|.* won on time)"\]/im.test(game.pgn)) return false;
   return [1, 0].every((back) => {
     const at = scoreAfterPly(review.moves, review.moves.length - back);
-    return !!at && standing((at.pov === review.playerSide ? 1 : -1) * winningChances(at.score)) === 'winning';
+    return !!at && standingOf(at, review.playerSide) === 'winning';
   });
 }
 
@@ -83,21 +90,24 @@ export function ranOutWinning(game: Pick<GameDetail, 'pgn'>, review: Pick<Review
  * side's Move Grade counts, the key moments with the Engine's best move instead, and the other
  * moves that stood out on both sides. No move's full analysis.
  */
-export function gameFacts(game: Pick<GameDetail, 'opening' | 'result'>, graded: readonly GradedMove[], moments: readonly GradedMove[]): GameFacts {
+export function gameFacts(game: Pick<GameDetail, 'opening' | 'result' | 'playerSide'>, graded: readonly GradedMove[], moments: readonly GradedMove[]): GameFacts {
   const grades: GameFacts['grades'] = { white: {}, black: {} };
   for (const m of graded) {
     const side: GradeCounts = grades[m.side];
     side[m.grade] = (side[m.grade] ?? 0) + 1;
   }
+  const last = graded.at(-1);
+  const at = last && !finishedScore(last.fenAfter) ? scoreAfterPly(graded, graded.length) : null;
   return {
     opening: game.opening,
     result: game.result,
+    ...(at ? { end: standingOf(at, game.playerSide) } : {}),
     grades,
     moments: moments.map((m) => {
       const best = m.candidates[0];
-      return { ...moveFact(m), ...(best && best.uci !== m.uci ? { better: { uci: best.uci, san: best.san } } : {}) };
+      return { ...moveFact(m, game.playerSide), ...(best && best.uci !== m.uci ? { better: { uci: best.uci, san: best.san } } : {}) };
     }),
-    standouts: pickStandouts(graded, new Set(moments.map((m) => m.ply))).map((s) => ({ ...moveFact(s.move), only: s.only })),
+    standouts: pickStandouts(graded, new Set(moments.map((m) => m.ply))).map((s) => ({ ...moveFact(s.move, game.playerSide), only: s.only })),
   };
 }
 

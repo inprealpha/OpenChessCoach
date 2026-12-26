@@ -1,5 +1,6 @@
 // A Review overview's facts, from a real game, and where its text names the game's moves.
 import { describe, expect, it } from 'vitest';
+import { playUci } from '../src/chess.ts';
 import { pickKeyMoments } from '../src/key-moments.ts';
 import { gameFacts, namedMoves, overviewSegments } from '../src/overview.ts';
 import type { OverviewMove } from '../src/protocol.ts';
@@ -63,7 +64,7 @@ describe('the moves an overview’s text names', () => {
 describe('the overview’s facts', () => {
   const g = game('i425hmuv');
   const moments = pickKeyMoments(g.moves, 'white');
-  const facts = gameFacts({ opening: g.opening, result: '0-1' }, g.moves, moments);
+  const facts = gameFacts({ opening: g.opening, result: '0-1', playerSide: 'white' }, g.moves, moments);
 
   it('counts both sides’ Move Grades and gives each key moment the Engine’s best move instead', () => {
     expect(facts.grades.white).toEqual({ Best: 10, Good: 10, Inaccuracy: 2, Mistake: 2 });
@@ -74,6 +75,21 @@ describe('the overview’s facts', () => {
     ]);
     // The other moves that stood out: not the key moments again.
     expect(facts.standouts.map((m) => `${m.label} ${m.grade}${m.only ? ' only' : ''}`)).toEqual(['9… d5 Best only']);
+  });
+
+  it('says how the Player stood before and after each Mistake, whoever made it', () => {
+    expect(facts.moments.map((m) => m.stood)).toEqual([{ before: 'level', after: 'worse' }, { before: 'worse', after: 'losing' }]);
+    expect(facts.standouts.map((m) => m.stood)).toEqual([undefined]);
+    // The same two moves, for a Player who had Black.
+    const black = gameFacts({ opening: g.opening, result: '0-1', playerSide: 'black' }, g.moves, []);
+    expect(black.standouts.filter((m) => m.side === 'white').map((m) => m.stood)).toEqual([{ before: 'level', after: 'better' }, { before: 'better', after: 'winning' }]);
+  });
+
+  it('says how the Player stood when the game stopped, and leaves mate to the result', () => {
+    expect(facts.end).toBe('losing');
+    const mate = playUci('rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2', 'd8h4')!;
+    const mated = gameFacts({ opening: '', result: '0-1', playerSide: 'white' }, [{ ...g.moves[1]!, ...mate }], []);
+    expect(mated.end).toBeUndefined();
   });
 
   it('keeps the moves the text names with their number, and no other', () => {

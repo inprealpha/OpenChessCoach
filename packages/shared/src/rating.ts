@@ -71,8 +71,8 @@ export function ratingStory(of: Pick<RatingStory, 'site' | 'pool'>, all: readonl
   if (!last) return null;
   const year = all.filter((g) => last.at - g.at <= RATING_DAYS * DAY);
   const step = median(steps(year.slice(-RECENT)));
-  // Set beside the games up to the first verdict, never the latest: those move the rating less and less, and would take the verdict back.
-  const unsettled = median(steps(year.slice(0, 11))) > 1.5 * median(steps(year.slice(10, RATING_GAMES + 1)));
+  // Set beside the twenty games after them, never the latest: those move the rating less and less, and would take a verdict back.
+  const unsettled = median(steps(year.slice(0, 11))) > 1.5 * median(steps(year.slice(10, 31)));
   const games = year.slice(unsettled ? SETTLES_IN : 0);
   const first = games[0] ?? last;
   const line = [...new Map(games.map((g): [number, [number, number]] => [Math.floor(g.at / DAY), [g.at, g.rating]])).values()];

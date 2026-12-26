@@ -72,7 +72,7 @@ From 40 to 60 points below a recent best, the rating was 7 points higher 100 gam
 
 ## New accounts
 
-A new account starts at 1500 whatever the player's strength. On 8,535 accounts of 2015, the start was 244 points (one standard deviation) from where they were at games 160 to 260. After 30 games it was 96, after 60 it was 78, after 100 it was 66. So when an account's first ten games move its rating much further than the forty after them, the first 60 are left out. Until December 2026 they were compared with the latest hundred. On 1,500 older accounts of 2014, followed game by game, that took a verdict back from 7 in 100 and raised the number of games asked for in 12; now it is none and 1 in 1,000, with as many called better or worse.
+A new account starts at 1500 whatever the player's strength. On 8,535 accounts of 2015, the start was 244 points (one standard deviation) from where they were at games 160 to 260. After 30 games it was 96, after 60 it was 78, after 100 it was 66. So when an account's first ten games move its rating much further than the twenty after them, the first 60 are left out. That is known after 31 games and stays so. Until December 2026 the first ten were compared with the latest hundred. On 1,500 older accounts of 2014, followed game by game, that took a verdict back from 7 in 100, and in 16 the number of games asked for rose after game 31. Now it is none and 1 in 500, with as many called better or worse. Of 1,500 new accounts 96 in 100 are still recognised, before it was 99.
 
 ## Not measured
 

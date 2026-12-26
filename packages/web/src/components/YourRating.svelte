@@ -65,31 +65,34 @@
   <h2>Your rating</h2>
   {#if story && (account || story.verdict !== 'early')}
     <p class="now"><strong>{(under?.r ?? story.now).toLocaleString('en-GB', { useGrouping: false })}</strong> <span class="muted">{under ? day(under.t) : nameOf(story)}</span></p>
-    {#if story.verdict !== 'early'}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="chart" bind:clientWidth={width} onpointermove={point} onpointerdown={point} onpointerleave={() => (at = null)}>
-        {#if chart}
-          <svg {width} height={HEIGHT} role="img" aria-label={`On ${nameOf(story)}, your rating went from ${story.then} in ${month(story.since)} to ${story.now}. Nine times in ten, luck alone would leave it between ${story.then - story.luck} and ${story.then + story.luck}.`}>
-            <rect x="0" y={chart.top} {width} height={chart.bottom - chart.top} />
-            <polyline points={chart.points.map((p) => `${p.x},${p.y}`).join(' ')} />
-            {#if under}<line x1={under.x} x2={under.x} y1="0" y2={HEIGHT} />{/if}
-            {#each [under ?? chart.points.at(-1)!] as p (p.t)}<circle cx={p.x} cy={p.y} r="4.5" />{/each}
-          </svg>
-        {/if}
-      </div>
-      <p class="ends muted"><span>{month(story.since)}</span><span class="key">Grey: where luck alone would leave it</span></p>
-    {/if}
-    <p class="verdict" data-testid="rating-verdict"><strong>{said(story)}</strong></p>
-    <p class="muted">{because(story)}</p>
-    {#if story.fall}
-      <p class="muted">You’re {story.fall.by} below your recent high, {story.fall.best} on {day(story.fall.at)}. {story.fall.by <= 1.2 * story.fall.half ? 'That is ordinary: in' : 'In'} any 100 games, half of all players fall {story.fall.half} or more, and one in ten falls {story.fall.tenth}.</p>
-    {/if}
-    {#if stories && stories.length > 1}
-      <ul>
-        {#each stories.filter((s) => s !== story) as s (nameOf(s))}
-          <li><button type="button" onclick={() => { chosen = nameOf(s); at = null; }}>{nameOf(s)} {s.now}<span class="muted">{said(s)}</span></button></li>
-        {/each}
-      </ul>
+    <!-- A few months can say the opposite of the year they belong to, so nothing is said until it is in. -->
+    {#if !fetching}
+      {#if story.verdict !== 'early'}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div class="chart" bind:clientWidth={width} onpointermove={point} onpointerdown={point} onpointerleave={() => (at = null)}>
+          {#if chart}
+            <svg {width} height={HEIGHT} role="img" aria-label={`On ${nameOf(story)}, your rating went from ${story.then} in ${month(story.since)} to ${story.now}. Nine times in ten, luck alone would leave it between ${story.then - story.luck} and ${story.then + story.luck}.`}>
+              <rect x="0" y={chart.top} {width} height={chart.bottom - chart.top} />
+              <polyline points={chart.points.map((p) => `${p.x},${p.y}`).join(' ')} />
+              {#if under}<line x1={under.x} x2={under.x} y1="0" y2={HEIGHT} />{/if}
+              {#each [under ?? chart.points.at(-1)!] as p (p.t)}<circle cx={p.x} cy={p.y} r="4.5" />{/each}
+            </svg>
+          {/if}
+        </div>
+        <p class="ends muted"><span>{month(story.since)}</span><span class="key">Grey: where luck alone would leave it</span></p>
+      {/if}
+      <p class="verdict" data-testid="rating-verdict"><strong>{said(story)}</strong></p>
+      <p class="muted">{because(story)}</p>
+      {#if story.fall}
+        <p class="muted">You’re {story.fall.by} below your recent high, {story.fall.best} on {day(story.fall.at)}. {story.fall.by <= 1.2 * story.fall.half ? 'That is ordinary: in' : 'In'} any 100 games, half of all players fall {story.fall.half} or more, and one in ten falls {story.fall.tenth}.</p>
+      {/if}
+      {#if stories && stories.length > 1}
+        <ul>
+          {#each stories.filter((s) => s !== story) as s (nameOf(s))}
+            <li><button type="button" onclick={() => { chosen = nameOf(s); at = null; }}>{nameOf(s)} {s.now}<span class="muted">{said(s)}</span></button></li>
+          {/each}
+        </ul>
+      {/if}
     {/if}
   {:else if !account}
     <p class="muted">Link your Lichess or chess.com account above, and your rating there shows whether you’re getting better, or only having a good week. Games you play here don’t change it.</p>

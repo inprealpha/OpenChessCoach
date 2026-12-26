@@ -478,7 +478,10 @@ export class CoachService {
   }
 
   private async lookFirst(tool: EngineTool, ask: CoachAsk, { onChecked }: AskOptions): Promise<void> {
-    await Promise.all(firstLooks(ask, this.threads.has(this.threadOf(ask) ?? '')).map((look) => tool.ask(look)));
+    const looks = firstLooks(ask, this.threads.has(this.threadOf(ask) ?? ''));
+    await Promise.all(looks.map((look) => tool.ask(look)));
+    // Whichever search ends first, the move they asked about is read first.
+    tool.calls.sort((a, b) => looks.indexOf(a.question) - looks.indexOf(b.question));
     if (tool.checked.length) onChecked?.(tool.checked);
   }
 

@@ -36,7 +36,7 @@
      "fen": "1r6/p7/4b2Q/q3kp1p/4p3/8/PPP3PP/5R1K w - - 3 31",
      "moves": {
       "Qxh5": "There is a skewer here, but this only wins a pawn. Black's king can stay put, shielding the piece behind it.",
-      "Qg7+": "There is a skewer here, but from g7 your queen isn't lined up with the piece behind the king."
+      "Qg7+": "This gives check, but when the king steps aside, there is no black piece behind it for your queen to take."
      }
     },
     {
@@ -108,7 +108,7 @@
     {
      "fen": "2r2rk1/1pqb1p1p/2n1p1p1/3pP3/5P1P/2NBQ3/PP4PK/R4R2 b - - 1 19",
      "moves": {
-      "Nb4": "There's a chance to attack two pieces at once and win one. This only trades your knight for a bishop.",
+      "Nb4": "This attacks the bishop, but only trades your knight for it. There was a chance to attack two pieces at once and win one.",
       "Ne7": "You can attack two pieces at once here and win one. This gives White's knight time to move away.",
       "f6": "You can attack two pieces at once here. This lets White's knight escape to b5, where it attacks your queen.",
       "f5": "You can attack two pieces at once here. This lets White's knight get away and settle on d6.",
@@ -142,7 +142,7 @@
      "fen": "5rk1/p1b2p2/1r4pp/8/Q2pPP2/1P5q/P3B2P/2R2RK1 w - - 0 25",
      "moves": {
       "Qxd4": "There is a whole piece to win here. This takes only a pawn, and Black's rook can then attack your queen.",
-      "Qxa7": "Black's bishop can take on f4. If your rook takes back, the queen gives check and wins your other rook.",
+      "Qxa7": "This takes a pawn, but Black's bishop can take on f4. If your rook takes back, the queen gives check and wins your other rook.",
       "Rf3": "There is a free piece to win here, but your rook only chases the queen, which escapes with check."
      }
     },

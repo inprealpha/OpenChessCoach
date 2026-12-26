@@ -35,7 +35,7 @@
     {
      "fen": "rn1q1rk1/pbb2ppp/2p1pn2/1p6/4P2B/2NB1N2/PP3PPP/R2QK2R w KQ - 2 13",
      "moves": {
-      "O-O": "The f6 knight is pinned to the queen and can be won, but castling gives Black time to support it.",
+      "O-O": "This takes your king out of the centre, but gives Black time to support the f6 knight, which is pinned to the queen and could be won.",
       "Qc2": "You can win the pinned knight on f6, but this lets Black's other knight come out to help it.",
       "Bxf6": "The pinned knight can be won, but this only trades your bishop for it. Black takes back and the pin is gone."
      }
@@ -106,9 +106,9 @@
     {
      "fen": "4rrk1/p4p2/5Rpp/4p3/2B3bP/1P6/P3R3/6K1 w - - 0 26",
      "moves": {
-      "Rg2": "The f7 pawn is pinned to its king and can't really defend. This lets the attacked bishop retreat to h5, safely guarding g6.",
-      "Re4": "The pinned f7 pawn can't really defend anything. But now Black's bishop drops back to f5, guarding g6 and hitting your rook.",
-      "Ref2": "The pinned f7 pawn can't really defend, but this lets Black's loose bishop reach safety on e6, blocking the pin.",
+      "Rg2": "This attacks the bishop, but it can retreat to h5 and guard g6, which the pinned f7 pawn can't really do.",
+      "Re4": "This attacks the bishop, but it drops back to f5, hitting your rook and guarding g6. The pinned f7 pawn can't really guard that square.",
+      "Ref2": "This takes your rook out of the bishop's attack, but lets that loose bishop reach safety on e6, blocking the pin on the f7 pawn.",
       "Re3": "Black's bishop is loose and the f7 pawn can't really defend. Now the king reaches g7, ending the pin.",
       "Bxf7+": "Black's rook simply takes your bishop. You get only two pawns for it, which isn't enough.",
       "Re1": "The pinned f7 pawn can't really defend, and Black's bishop is loose. Now the king breaks the pin by reaching g7."

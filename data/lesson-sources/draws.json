@@ -56,9 +56,9 @@
     {
      "fen": "8/8/8/8/8/5qk1/7R/6K1 w - - 26 86",
      "moves": {
-      "Rg2+": "The queen takes your rook, and that is checkmate. Her king protects her, so you can't take back.",
+      "Rg2+": "This gives check, but the queen takes your rook, and that is checkmate. Her king protects her, so you can't take back.",
       "Rh1": "This lets the queen give checkmate at once. Your rook just fills the corner beside your king and can't help.",
-      "Rf2": "The queen takes your rook with check, so it isn't stalemate. Your king must step into the corner, and checkmate follows.",
+      "Rf2": "This attacks the queen, but she takes your rook with check, so it isn't stalemate. Your king must step into the corner, and checkmate follows.",
       "Ra2": "The queen can drop to your back row and give checkmate. From here your rook can't block or take her.",
       "Rh8": "Your rook no longer guards the square in front of your king, so the queen can land there with checkmate.",
       "Rb2": "This allows checkmate on your back row next move. Your rook can't get between the queen and your king.",
@@ -122,7 +122,7 @@
     {
      "fen": "5N1k/5K2/7p/8/q6P/6P1/8/8 w - - 3 41",
      "moves": {
-      "Kg6": "There is a draw by repetition here, but this lets Black's queen chase your king with checks and win the g3 pawn.",
+      "Kg6": "This attacks the h6 pawn, but it gives up a draw by repetition. Black's queen can check and win your knight.",
       "g4": "There is a draw by repetition here, but this move leaves Black's queen free to take both your pawns.",
       "Ne6": "There is a draw by repetition here, but this leaves Black's queen free to move, so nothing forces the position to repeat.",
       "h5": "This gives Black's queen time to check your king and then win the g3 pawn, instead of being held to a repetition."

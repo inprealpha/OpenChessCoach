@@ -65,7 +65,7 @@
     {
      "fen": "rnbqkb1r/ppp2ppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR b KQkq - 3 4",
      "moves": {
-      "h6": "White can trade the bishop for your f6 knight. Your g-pawn takes back, leaving your kingside pawns broken up."
+      "h6": "This attacks the bishop, but White can trade it for your f6 knight. Your g-pawn takes back, leaving your kingside pawns broken up."
      }
     }
    ]

@@ -41,14 +41,14 @@
     {
      "fen": "r4rk1/pb3p1p/2p2Q2/8/5N2/6P1/2q2P1P/5RK1 w - - 2 19",
      "moves": {
-      "Nh5": "There is a draw here, but this lets the black queen come back to g6 and protect its king.",
+      "Nh5": "This threatens checkmate on g7, but the black queen can come back to g6 and protect its king. There was a draw instead.",
       "Re1": "There is a draw by endless checks here, but this gives Black time to stop them and stay well ahead."
      }
     },
     {
      "fen": "r4r1k/pb3p1p/2p5/6Q1/5N2/6P1/2q2P1P/5RK1 w - - 4 20",
      "moves": {
-      "Nh5": "You're losing, but there is a draw by repetition here. This gives Black's queen time to defend from g6.",
+      "Nh5": "This threatens checkmate on g7, but Black's queen can defend from g6 and you're still losing. There was a draw by repetition instead.",
       "Qe5+": "Black can block with the f-pawn, which also attacks your queen. Your checks stop, and you are still losing.",
       "Re1": "There is a draw here, but this gives Black time to push the f-pawn, attacking your queen."
      }
@@ -56,7 +56,7 @@
     {
      "fen": "r4rk1/pb3p1p/2p2Q2/8/5N2/6P1/2q2P1P/5RK1 w - - 6 21",
      "moves": {
-      "Nh5": "There is a draw here, but this move gives Black's queen time to come back and guard the king."
+      "Nh5": "This threatens checkmate on g7, but Black's queen has time to come back and guard the king. There was a draw instead."
      }
     }
    ]
@@ -90,7 +90,7 @@
     {
      "fen": "4r1k1/5R1R/5p1p/p3pqp1/1p6/7P/PP4PK/8 w - - 0 43",
      "moves": {
-      "Rhg7+": "There is a draw by endless checks, but this lets the king hide in the corner, where they run out.",
+      "Rhg7+": "This gives check, but it lets the king hide in the corner, where your checks run out. There was a draw by endless checks instead.",
       "g4": "There is a draw by endless checks here, but this gives Black time to trade the queen for both rooks.",
       "Ra7": "Endless checks can save you here, but this gives Black time to swap the queen for both rooks and win."
      }
@@ -105,7 +105,7 @@
     {
      "fen": "4r1k1/5R1R/5p1p/p3pqp1/1p6/7P/PP4PK/8 w - - 4 45",
      "moves": {
-      "Rhg7+": "There is a draw here, but now the king hides in the corner and your rooks have no safe checks."
+      "Rhg7+": "This gives check, but the king hides in the corner and your rooks have no safe checks. There was a draw instead."
      }
     }
    ]

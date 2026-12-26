@@ -79,7 +79,7 @@
     {
      "fen": "6rk/6pp/7N/4P3/P7/7P/1q4PK/8 w - - 0 38",
      "moves": {
-      "Nxg8": "There is a checkmate here, with Black's king boxed in by its own pieces. Taking the rook lets it out."
+      "Nxg8": "This takes a rook, but it lets out Black's king, which was boxed in by its own pieces. There was a checkmate instead."
      }
     }
    ]
@@ -108,7 +108,7 @@
     {
      "fen": "5r1k/pp2Nrpp/2p5/8/3nR2Q/3q1p2/6PP/4R2K w - - 0 33",
      "moves": {
-      "Ng6+": "There is a checkmate here, but moving the knight off e7 lets the black king escape to g8.",
+      "Ng6+": "This gives check, but with the knight off e7 the black king can escape to g8. There was a checkmate instead.",
       "Rxd4": "There is a forced checkmate here, but moving this rook opens the diagonal for Black's queen to defend the king.",
       "gxf3": "There is a forced checkmate here, but this lets Black's knight take on f3, attacking your queen and rook together."
      }
@@ -144,7 +144,7 @@
     {
      "fen": "6k1/1q3pr1/p7/1p1p4/6N1/2P2P2/P5P1/4R1K1 w - - 0 38",
      "moves": {
-      "Re8+": "There is a checkmate here, but this lets the king step up to h7 and escape.",
+      "Re8+": "This gives check, but the king steps up to h7 and escapes. There was a checkmate instead.",
       "Nh6+": "There is a checkmate here, but this lets the king step to h7, where it also attacks your knight.",
       "Ne5": "There is a forced checkmate here, but this move leaves Black's king free to slip out through h7."
      }
@@ -189,14 +189,14 @@
     {
      "fen": "2r3k1/p3bpp1/6b1/1Bqp4/5Q2/2P4P/PP1N1P2/2KR3R b - - 0 27",
      "moves": {
-      "Qxb5": "There is a checkmate here, but taking this bishop gives White time to clear an escape square for the king.",
+      "Qxb5": "This takes a bishop for free, but it gives White time to clear an escape square for the king. There was a checkmate instead.",
       "d4": "There is a checkmate here, but this lets White's knight attack your queen and free a square for its king."
      }
     },
     {
      "fen": "2r3k1/p3bpp1/6b1/1B1p4/5Q2/2P4P/P2N1P2/2KR3R b - - 0 28",
      "moves": {
-      "Rxc3+": "There is a checkmate here, but this move lets the white king escape by stepping to b2."
+      "Rxc3+": "This takes a pawn with check, but the white king escapes by stepping to b2. There was a checkmate instead."
      }
     }
    ]

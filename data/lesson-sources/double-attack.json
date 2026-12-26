@@ -77,7 +77,7 @@
     {
      "fen": "8/7Q/3p1k1p/4n1p1/4P3/3P3r/4K3/8 w - - 0 36",
      "moves": {
-      "Qh8+": "There is a double attack here, but after this move the king steps away and Black loses no piece.",
+      "Qh8+": "This gives check, but the king steps away and Black loses no piece. There was a double attack instead.",
       "d4": "There is a double attack here, but this hits only the knight, which escapes after the rook checks your king.",
       "Qc7": "There is a double attack here, but your queen on c7 hits only a pawn, so Black can move freely.",
       "Qxh6+": "The rook on h3 guards that pawn, so it takes your queen and you get only a pawn."

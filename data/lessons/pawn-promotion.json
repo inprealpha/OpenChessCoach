@@ -122,7 +122,7 @@
       "text": "The new queen goes straight to the f-file. From f8 it looks all the way down to the pawn on f2, so if Black promotes now, your queen takes the new queen at once."
      },
      "wrong": {
-      "b8e8": "From e8 your queen doesn't cover f1. The king steps away, and the f2 pawn is ready to promote.",
+      "b8e8": "This gives check, but from e8 your queen doesn't cover f1. The king steps away, and the f2 pawn is ready to promote.",
       "b8b1": "This wins too: your queen stops the f2 pawn from promoting safely. The Lesson just uses a different move.",
       "b8b7": "The king steps to e3, protecting its f2 pawn. Your queen on b7 isn't covering f1, so promotion is threatened."
      }
@@ -341,7 +341,7 @@
       "text": "En passant, step by step: your pawn on h5 moves diagonally to g6, the square Black's pawn passed over, and the black pawn on g5 comes off the board, just as if it had moved only one square. This capture is allowed only straight after the two-square move. Any other move loses here, because Black's g-pawn would run down the board and promote."
      },
      "wrong": {
-      "f7g7": "There is a chance to get a new queen, but only this turn. Your king move leaves Black's g-pawn free to run."
+      "f7g7": "This attacks the pawn on h6, but it leaves Black's g-pawn free to run. The chance to get a new queen is only there this turn."
      }
     },
     {

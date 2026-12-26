@@ -39,7 +39,7 @@
     {
      "fen": "8/1k3r2/8/8/3PN1pp/1P2K2P/2P5/8 w - - 0 45",
      "moves": {
-      "hxg4": "This lets Black's h-pawn run down the board, and it gets all the way to becoming a queen.",
+      "hxg4": "This takes a pawn, but it lets Black's h-pawn run all the way down the board and become a queen.",
       "Ng5": "There is a fork here that wins a rook. This move attacks only the rook, so it can simply move away."
      }
     }
@@ -123,7 +123,7 @@
     {
      "fen": "6k1/5pb1/4p2p/1p1nN3/6P1/1P5P/4KP2/2BQ3q b - - 2 41",
      "moves": {
-      "Qe4+": "White's queen can be won here, but this lets the king step to d2, and then their queen gets away.",
+      "Qe4+": "This gives check, but the king can step to d2. White's queen could be won at once instead.",
       "Qxd1+": "There is a chance to win White's queen and keep yours. Here the king takes back, so queens are traded.",
       "Qxh3": "White's queen can be won here, but this only takes a pawn and leaves their queen free to move away.",
       "Nf4+": "You can win White's queen here, but this lets White's bishop take your knight. Endless queen checks then draw.",

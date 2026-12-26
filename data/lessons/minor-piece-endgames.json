@@ -124,7 +124,7 @@
       "text": "33.Kc2 steps out of the check. In one move, 33...Bf1 crosses to the kingside, where it attacks the pawn on g2, with the pawn on h3 behind it. White can save one of those pawns, but not both."
      },
      "wrong": {
-      "a5a4": "There is a chance to win a pawn here, but this gives White time to make the pawns safe.",
+      "a5a4": "This moves your passed pawn on, but it gives White time to make the pawns safe. There was a chance to win a pawn.",
       "g8f7": "You can win a pawn for free here, but now White's knight can check your king and take one too.",
       "b5b4": "There is a chance to win a pawn here. This only trades pawns, and White's knight gets back to defend.",
       "c4d5": "White's knight can check your king and attack your bishop at the same time, then take the bishop for free."
@@ -400,7 +400,7 @@
       "text": "51.Kd3 heads for the corner. Black's king and bishop cannot keep it out of the corner from there. Any other move here loses."
      },
      "wrong": {
-      "e4e5": "The bishop moves away from your king, and Black's king then has time to shut you out of the corner.",
+      "e4e5": "This attacks the bishop, but it simply moves away, and Black's king then has time to shut you out of the corner.",
       "e4d4": "Black's king comes forward and, with the bishop's help, keeps yours out of the corner that would draw."
      }
     },

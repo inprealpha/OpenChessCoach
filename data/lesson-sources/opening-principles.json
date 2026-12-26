@@ -143,7 +143,7 @@
     {
      "fen": "r1bqk2r/p1p2ppp/2pb1n2/4N3/8/8/PPPPQPPP/RNB1K2R b KQkq - 2 9",
      "moves": {
-      "Bxe5": "White's queen takes back with check. You've traded off your active bishop, and your king is still in the centre.",
+      "Bxe5": "This takes a knight, but White's queen takes back with check, and your king is still in the centre.",
       "Qe7": "White's king is exposed in the centre, but this lets the knight step back and the queens come off.",
       "Bg4": "White's knight takes this bishop and uncovers a check from the queen, so you have no time to take back.",
       "Be6": "Your bishop now blocks the open file towards White's king, so the knight can safely take your c6 pawn."
@@ -189,7 +189,7 @@
     {
      "fen": "rnb1kb1r/pp2qpp1/2pp1n1p/3Pp3/4P3/2N2N2/PPP1BPPP/R1BQK2R w KQkq - 0 7",
      "moves": {
-      "dxc6": "This trades off your advanced centre pawn. Black takes back with a pawn that keeps your knight out of d5.",
+      "dxc6": "This takes a pawn, but it trades off your advanced centre pawn. Black takes back with a pawn that keeps your knight out of d5.",
       "Bc4": "Black's b-pawn attacks this bishop, then drives off your c3 knight, and Black wins the unguarded e4 pawn."
      }
     }

@@ -56,8 +56,8 @@ function takes(fen: string, move: LinePly, plies: readonly LinePly[], score: Sco
   if (move.san.endsWith('+')) return `Look at your checks. ${leavesChoice(fen, (uci) => /x.*\+/.test(playUci(fen, uci)!.san)) ? 'More than one of them takes something. Which is best?' : 'One of them takes something too.'}`;
   const kind = move.captured === 'pawn' ? 'pawns' : 'pieces';
   const loose = loosePieces(fen).find((l) => l.piece.square === move.capturedAt);
-  // Pinned or not, a piece that seems to stand guard is what the Player sees.
-  if (loose && !guardsOf(fen, move.capturedAt!, otherSide(move.side)).length && !guardsOf(fen, move.capturedAt!).length) return `Nothing guards one of ${them}’s ${kind}. Which one?`;
+  // Pinned or not, a piece that seems to stand guard is what the Player sees. One behind the taker guards only once it has taken.
+  if (loose && !guardsOf(fen, move.capturedAt!, otherSide(move.side)).length && !guardsOf(fen, move.capturedAt!).length && !guardsOf(move.fenAfter, move.to, otherSide(move.side)).length) return `Nothing guards one of ${them}’s ${kind}. Which one?`;
   if (loose?.defended) return move.role !== 'king' && VALUE[move.role] < VALUE[move.captured] ? `One of ${them}’s ${kind} can be taken by something worth less. Which one?` : `One of ${them}’s ${kind} can be taken in more than one way. Which one, and which way is best?`;
   return lineOutcome(move.side, plies, score).gain > 0
     ? `One of ${them}’s ${kind} looks guarded, and you can take it all the same. Which one?`

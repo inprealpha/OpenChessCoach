@@ -1137,8 +1137,25 @@ test.describe('other people’s positions', () => {
       await expect(page.getByText(san, { exact: false })).toHaveCount(0);
       await page.getByRole('button', { name: 'None of them' }).click();
       await expect(page.getByText('None of 3 right.')).toBeVisible();
+      // Its row is below the three mistakes, a scroll away on a phone.
+      await expect(page.getByText(`${san} works here.`)).toBeInViewport({ ratio: 1 });
       await row.getByRole('button').first().click();
       await expect.poll(() => fenOf(page)).toBe(playUci(start, uci)!.fenAfter);
+    });
+  });
+
+  test.describe('where a trap is', () => {
+    const position = 'rnb1kb1Q/pp5p/3p2p1/2p5/2P5/3PB3/PP3PqP/RN2K2R w KQ -';
+    test.use({ appOptions: { newPositions: newPositions.filter((p) => p.position === position) } });
+    test('the answer comes with its own reason first, and the trap’s reason starts with its name', async ({ paired: page, app }) => {
+      await setUp(page);
+      stronger(app);
+      await page.setViewportSize({ width: 390, height: 664 });
+      await page.goto(`${app.url}/#/second-chances`);
+      await tryMove(page, known(await fenOf(page)).held!.trap.move.uci);
+      await page.getByRole('button', { name: 'Show me' }).click();
+      await expect(page.getByText('Rf1 stops Black’s threat of Qxh1+')).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('status').filter({ hasText: 'was the move.' })).toContainText(/Rf1 was the move\.\s*Rf1 stops .* most often with Bh6\.\s*Bh6 The rook on h1 was already under attack/);
     });
   });
 

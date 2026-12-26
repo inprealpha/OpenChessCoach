@@ -113,6 +113,8 @@
   const failing = $derived(solution?.held?.trap ?? (others ? undefined : solution?.game));
   // What the best move gives stands above the game's move, and below the usual mistake.
   const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, solution?.held ? 'hidden' : 'shown', winsPawn(rootFen, solution?.best ?? [], solution?.bestScore) >= 0) : undefined);
+  /** Why the move that goes wrong here does. */
+  const whyWrong = $derived(inGame ? [...inGame.why, inGame.now].join(' ') : '');
   /** What a sound move is compared with. */
   const against = $derived(failing && { uci: failing.move.uci, replies: failing.replies });
   /** What the best move threatens and stops: all of it where the Player found it, and otherwise what the game's move doesn't. */
@@ -505,15 +507,15 @@
   </div>{/if}
 {/snippet}
 
-<!-- Why the move that goes wrong here does. -->
-{#snippet reason()}{inGame ? [...inGame.why, inGame.now].join(' ') : ''}{/snippet}
+<!-- Words that start with the move they are about. -->
+{#snippet named(san: string, words: string, isBest = false)}<b class:san={isBest}>{san}</b>{words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}{/snippet}
 
 <!-- Why the Player's own move works or fails: the Coach's words, or the app's. -->
 {#snippet whyOwn(apps: string)}{#if coachs.waiting}<span class="muted">{LOOKING}</span>{:else}{coachs.words ?? apps}{/if}{/snippet}
 
 <!-- What the best move does: by its name, unless the words above are about it. -->
 {#snippet whyBest()}
-  {#if best && saysBest}{@const san = bestLine[0]!.san}{@const words = told(best)}<p>{#if own || !answer?.sound}<b class="san">{san}</b>{words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}{:else}{@render whyOwn(words)}{/if}</p>{/if}
+  {#if best && saysBest}{@const words = told(best)}<p>{#if own || !answer?.sound}{@render named(bestLine[0]!.san, words, true)}{:else}{@render whyOwn(words)}{/if}</p>{/if}
 {/snippet}
 
 <!-- What the Player expected the opponent to answer, next to what the Engine answers. -->
@@ -565,23 +567,21 @@
                   {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
                 </p>
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
-                <!-- Why the Player's move works comes first: on a phone the rest is a scroll away. -->
+                <!-- The move named above comes first, with its reason: on a phone the rest is a scroll away. The move that goes wrong is named where its reason starts. -->
                 {#if own}<p>{@render whyOwn(told(own))}</p>{/if}
-                {#if answer?.sound}{@render whyBest()}{/if}
+                {@render whyBest()}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
                   <p>{#if others}{:else if answer?.repeated}You played it in the game too.{:else}You played {solution.game.move.san} in the game, which works{answer?.sound ? ' too' : ''}.{/if}
                     {goWrongWhereHeld(danger, chance.level)}, most often with <b>{trap.move.san}</b>.</p>
-                  <p>{@render reason()}</p>
+                  {#if inGame}<p>{@render named(trap.move.san, whyWrong)}</p>{/if}
                 {/if}
                 {#if others}
                   {#if !solution.held}<p>No trap here: players rated about {chance.level} usually play a move that works.</p>{/if}
                 {:else if !solution.held}
                   <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the {place}{lesson ? ` “${lesson}”` : ''}{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
-                  <p>{#if solution.explained}{solution.explained}{:else}{@render reason()}{/if}</p>
+                  <p>{solution.explained || whyWrong}</p>
                 {/if}
-                <!-- Shown it, the Player reads last about the move that is on the board. -->
-                {#if !answer?.sound}{@render whyBest()}{/if}
                 {#if invite}<p><strong>{invite}</strong></p>{/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
                 <p class="muted">{others ? 'From somebody else’s game on Lichess.' : lesson && solution.done ? 'It won’t come back.' : solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : solution.done ? 'That was your third go. It won’t come back.' : 'This one will be back.'}

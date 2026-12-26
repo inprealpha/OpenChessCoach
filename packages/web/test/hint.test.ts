@@ -38,6 +38,10 @@ it('says when more than one check takes something', () => {
   expect(said('3rr1k1/ppq2p1p/2p1p1pQ/4Pn2/2B4R/P6P/1P3PP1/4R1K1 w - - 7 24', 'h6h7 g8f8')).toBe('Hint · Look at your checks. More than one of them takes something. Which is best?');
 });
 
+it('calls a piece unguarded only if nothing behind the taker can take back', () => {
+  expect(said('r6k/1pqn2pp/p2P1p2/2p2P2/P1Br1b2/7P/1PQ3P1/R4RK1 w - - 1 21', 'd6c7 f4c7')).toBe('Hint · One of Black’s pieces can be taken by something worth less. Which one?');
+});
+
 it('asks which file has no pawns only where that sets a file apart', () => {
   expect(said('8/8/8/4k3/R7/3K4/8/8 w - - 6 4', 'a4d4')).toBe('Hint · Look at your rook. Where could it do more?');
 });

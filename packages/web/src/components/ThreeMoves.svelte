@@ -38,6 +38,7 @@
 
 {#if over}
   <p class="lead"><strong>{right === 3 ? 'All three right.' : `${right || 'None'} of 3 right.`}</strong></p>
+  {#if works}<p><b>{works.move.san}</b> works here.</p>{/if}
   {#each told as m (m.move.uci)}
     {@const loses = losesSomething(m)}
     <div class="judged">

@@ -31,6 +31,7 @@
   import { gradeMark } from '../lib/grades.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
+  import { pastSecondTap } from '../lib/second-tap.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import { askInPlay, LOOKING } from '../lib/in-play.ts';
   import { soundButLoses } from '@chess-coach/shared/material-down';
@@ -341,7 +342,7 @@
     notice = '';
     status = 'over';
     justJudged = true;
-    void unlockOnceDrawn();
+    void pastSecondTap().then(() => (justJudged = false));
     const wrong = three!.find((m) => losesSomething(m) !== marked.includes(m.move.uci));
     if (wrong) {
       showAnswered(wrong, 0);
@@ -358,13 +359,6 @@
     } catch (err) {
       error = err instanceof ApiError ? err.message : 'Your answer could not be saved.';
     }
-  }
-
-  /** Longer than any double tap, and shorter than reading a verdict takes. It counts from when the verdict is drawn: a slow device can take as long as that before. */
-  const SECOND_TAP = 800;
-  async function unlockOnceDrawn(): Promise<void> {
-    await tick();
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => (justJudged = false), SECOND_TAP)));
   }
 
   const showAnswered = ({ move, replies }: AnsweredMove, at: number) => show([move.uci, ...replies], at + 1);

@@ -53,7 +53,7 @@ function mates(fen: string, plies: readonly LinePly[], score: Score | undefined)
 function takes(fen: string, move: LinePly, plies: readonly LinePly[], score: Score | undefined): string | undefined {
   if (!move.captured) return undefined;
   const them = SIDE_NAMES[otherSide(move.side)];
-  if (move.san.endsWith('+')) return 'Look at your checks. One of them takes something too.';
+  if (move.san.endsWith('+')) return `Look at your checks. ${leavesChoice(fen, (uci) => /x.*\+/.test(playUci(fen, uci)!.san)) ? 'More than one of them takes something. Which is best?' : 'One of them takes something too.'}`;
   const kind = move.captured === 'pawn' ? 'pawns' : 'pieces';
   const loose = loosePieces(fen).find((l) => l.piece.square === move.capturedAt);
   // Pinned or not, a piece that seems to stand guard is what the Player sees.
@@ -114,7 +114,9 @@ function better(fen: string, move: LinePly): string {
     return there.length > 1 ? `Look at your pawns ${where}. Which one is worth moving?` : `Look at your pawn on ${move.from}. What can it do?`;
   }
   if (support) return support;
-  if (move.role === 'rook' && move.from[0] !== move.to[0] && !piecesOf(fen).some((p) => p.role === 'pawn' && p.square[0] === move.to[0])) return 'Which file has no pawns on it, and who is using it?';
+  // With hardly a pawn left, every file is open.
+  const open = [...'abcdefgh'].filter((file) => !piecesOf(fen).some((p) => p.role === 'pawn' && p.square[0] === file));
+  if (move.role === 'rook' && move.from[0] !== move.to[0] && open.length <= 4 && open.includes(move.to[0]!)) return 'Which file has no pawns on it, and who is using it?';
   const before = attackedBy(fen, move.from);
   // A piece that stands guarded and is worth no more is under no pressure.
   const hit = theirs.find((p) => !before.includes(p.square) && (VALUE[p.role] > VALUE[move.role] || !guardsOf(move.fenAfter, p.square).length));

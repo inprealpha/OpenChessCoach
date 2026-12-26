@@ -2,10 +2,11 @@
   // A small menu for actions that end or clear something (Offer a draw, Resign, New game), kept
   // away from the board tools the Player uses on every move. Escape or a click elsewhere closes it.
   import type { Snippet } from 'svelte';
+  import Icon from '../score/Icon.svelte';
 
   interface Props {
-    /** The button's visible text, such as "⋯ Game". */
-    text: string;
+    /** A word beside the three dots, such as "Game". */
+    text?: string | undefined;
     /** Its accessible name, such as "Game options". */
     label: string;
     /** The menu's items: buttons with role="menuitem". A click on any of them closes the menu. */
@@ -63,7 +64,7 @@
 
 <div class="menu-button" bind:this={root}>
   <button type="button" class="secondary" aria-haspopup="menu" aria-expanded={open} aria-label={label} bind:this={toggle} onclick={() => (open = !open)}
-    >{text}</button
+    ><Icon name="more" size={text ? 16 : 24} />{#if text}<span class="words">{text}</span>{/if}</button
   >
   {#if open}
     <div class="menu" role="menu" aria-label={label} tabindex="-1" onclick={onmenuclick} onkeydown={onmenukeydown}>
@@ -74,6 +75,7 @@
 
 <style>
   .menu-button { position: relative; display: inline-block; }
+  .menu-button > button { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; }
   .menu {
     position: absolute;
     bottom: calc(100% + 0.3rem);

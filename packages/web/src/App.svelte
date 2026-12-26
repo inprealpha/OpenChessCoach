@@ -56,7 +56,9 @@
     void api.changes;
     if (api.state !== 'online') return;
     // First run has saved its answers before its last step, and leads on by itself.
-    if (!untrack(() => needsFirstRun)) void profile.load();
+    untrack(() => {
+      if (!needsFirstRun) void profile.load();
+    });
     void syncPuzzleProgress();
   });
 
@@ -193,14 +195,14 @@
 </div>
 
 <main bind:this={main} style:--notice-height="{noticeHeight}px">
-  {#if reviewId && api.state !== 'unpaired' && api.state !== 'starting'}
+  {#if reviewId && profile.loaded && api.state !== 'unpaired' && api.state !== 'starting'}
     {#key reviewId}
       <Review gameId={Number(reviewId)} onutility={utility} paused={!!away} />
     {/key}
   {/if}
   {#if api.state === 'unpaired'}
     <Pair />
-  {:else if api.state === 'starting'}
+  {:else if api.state === 'starting' || !profile.loaded}
     <p class="screen muted">Connecting to your desktop…</p>
   {:else if route.name === 'first-run' || (needsFirstRun && route.name === '')}
     <FirstRun />

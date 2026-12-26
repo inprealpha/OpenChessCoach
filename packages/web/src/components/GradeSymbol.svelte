@@ -3,6 +3,7 @@
   // chess.com: `?!`, `?`, `??`, or a star for Best. Good moves get nothing, so sound moves don't
   // clutter the board. Its own layer over the board, named like "Mistake on f7".
   import type { Side } from '@chess-coach/shared/chess';
+  import Icon from '../score/Icon.svelte';
   import { GRADE_LOOK, type GradeMark } from '../lib/grades.ts';
 
   let { mark, orientation }: { mark: GradeMark; orientation: Side } = $props();
@@ -23,15 +24,19 @@
   <svg class="grade-symbols" viewBox="0 0 800 800">
     <g role="img" aria-label={`${mark.grade} on ${mark.square}`} data-grade={mark.grade} transform={`translate(${corner.x * 100 + 75} ${corner.y * 100 + 25})`}>
       <circle r="23" fill={look.dark} stroke="#fff" stroke-width="3" />
-      <text
-        y="1"
-        text-anchor="middle"
-        dominant-baseline="central"
-        fill={look.light}
-        font-size={look.symbol.length > 1 ? 23 : 29}
-        font-weight="800"
-        letter-spacing="-1"
-      >{look.symbol}</text>
+      {#if 'icon' in look}
+        <g transform="translate(-15 -15)" style:color={look.light}><Icon name={look.icon} size={30} /></g>
+      {:else}
+        <text
+          y="1"
+          text-anchor="middle"
+          dominant-baseline="central"
+          fill={look.light}
+          font-size={look.symbol.length > 1 ? 23 : 29}
+          font-weight="800"
+          letter-spacing="-1"
+        >{look.symbol}</text>
+      {/if}
     </g>
   </svg>
 {/if}
@@ -45,8 +50,5 @@
     pointer-events: none;
     overflow: visible;
     filter: drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
-  }
-  text {
-    font-family: system-ui, sans-serif;
   }
 </style>

@@ -8,6 +8,10 @@ const ONE_WAY_TO_THE_COACH = {
   message: 'Ask through CoachService (coach/service.ts). It counts the calls, keeps to the limits and checks every word and move.',
 };
 
+// What public/fonts/inter-latin.woff2 can draw, as in Fontsource's unicode-range for it.
+const NOT_IN_OUR_FONTS = '/[^\\u0000-\\u00ff\\u2000-\\u206f\\u20ac\\u2122\\u2191\\u2193\\u2212]/';
+const DRAW_IT = 'Our fonts lack this character. Draw it with score/Icon.svelte: for a font of the system, Chrome on Linux can lock up for good while it opens the screen, and each device shows another one.';
+
 export default ts.config(
   {
     ignores: ['**/node_modules/', '**/dist/', 'packages/web/public/engine/', 'test-results/', 'playwright-report/', 'evidence/', '.verify/', 'data-prep/'],
@@ -33,6 +37,13 @@ export default ts.config(
     rules: {
       'no-restricted-properties': ['error', { property: 'pushState', message: 'Set location.hash instead (router.push): after two pushState steps and one step Back, WebKit 26.0 crashes the page when it reloads.' },
         { property: 'showModal', message: 'Nothing opens over what the Player is doing to ask for something else. Put it on the page.' }],
+    },
+  },
+  {
+    files: ['packages/web/src/**'],
+    ignores: ['packages/web/src/sw-template.js'],
+    rules: {
+      'no-restricted-syntax': ['error', ...['SvelteText[value=', 'Literal[value=', 'TemplateElement[value.cooked='].map((text) => ({ selector: `${text}${NOT_IN_OUR_FONTS}]`, message: DRAW_IT }))],
     },
   },
   {

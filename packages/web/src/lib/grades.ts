@@ -1,23 +1,25 @@
 // How Move Grades look, shared by the badges in move lists and the symbols on the board, so the two
 // always use the same colors.
 import type { MoveGrade } from '@chess-coach/shared/grader';
+import type { IconName } from '../score/Icon.svelte';
 
-export interface GradeLook {
-  /** The familiar notation: `?!`, `?`, `??`, a star for Best. */
-  symbol: string;
+/** The familiar notation: `?!`, `?`, `??`, and a drawn star for Best. */
+export type GradeSign = { symbol: string } | { icon: IconName };
+
+interface GradeColors {
   /** Light background of a badge; the glyph's color on the board. */
   light: string;
   /** Dark text of a badge; the symbol's fill on the board. */
   dark: string;
 }
 
-export const GRADE_LOOK: Record<MoveGrade, GradeLook> = {
-  Best: { symbol: '★', light: '#d9f2df', dark: '#145c26' },
-  Good: { symbol: '✓', light: '#e3f0e6', dark: '#2c6b3a' },
+export const GRADE_LOOK = {
+  Best: { icon: 'star', light: '#d9f2df', dark: '#145c26' },
+  Good: { icon: 'check', light: '#e3f0e6', dark: '#2c6b3a' },
   Inaccuracy: { symbol: '?!', light: '#fff2cc', dark: '#7a5a00' },
   Mistake: { symbol: '?', light: '#ffe0c2', dark: '#8a3d00' },
   Blunder: { symbol: '??', light: '#ffd6d6', dark: '#8a0000' },
-};
+} as const satisfies Record<MoveGrade, GradeSign & GradeColors>;
 
 /** A Move Grade drawn on the square its move landed on. */
 export interface GradeMark {

@@ -3,7 +3,7 @@
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
 import { isSoundGrade, winningChances } from '@chess-coach/shared/grader';
-import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
+import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { pawnIn, repliesTo, savedPoints, type LinePoint, type MovePoints } from '@chess-coach/shared/second-chance-why';
 import { whyTryFails } from '../lib/wrong-try.ts';
 import { chanceMissed, LONGEST_MATE, whyRight, whyWrong, type Reasons } from './reasons.ts';
@@ -35,6 +35,11 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
   const why = fails.length && / down\b/.test(now) ? [...fails, now] : fails;
   const does = whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, { uci: m.uci, replies }).why;
   return { fails: why.join(' '), works: notTwice(m, replies, why, does).join(' ') };
+}
+
+/** Why the wrong move most players make fails; empty where nothing shows it, and then the Review doesn't bring it up. */
+export function whyTrapFails({ move, replies }: AnsweredMove, further: LinePoint): string {
+  return whyItFails(move, replies, chanceMissed(move), further, 'named').why.join(' ');
 }
 
 /**

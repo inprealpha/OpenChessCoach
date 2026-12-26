@@ -90,7 +90,7 @@ export async function findTestingMove(app: Desktop, game: GameDetail, moves: rea
       ply: move.ply,
       moves: tested.map(({ uci, san, wrong }) => ({ uci, san, wrong })).sort((a, b) => (a.san < b.san ? -1 : 1)),
       uci: top.uci,
-      trap: { move: { ...trap.move, candidates: [] }, replies },
+      trap: { move: { ...trap.move, candidates: trap.move.candidates.slice(0, 1) }, replies },
       point,
     };
   }

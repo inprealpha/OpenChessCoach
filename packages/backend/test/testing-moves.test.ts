@@ -59,6 +59,8 @@ it('finds the sound move that most opponents answer wrongly, once, with no Coach
   expect(testing.moves.map((m) => m.san)).toEqual(testing.moves.map((m) => m.san).toSorted());
   expect(testing.moves.filter((m) => m.uci !== hard).every((m) => m.wrong === 0)).toBe(true);
   expect(isBadGrade(testing.trap.move.grade)).toBe(true);
+  // What the usual mistake missed is often why it fails.
+  expect(testing.trap.move.candidates).toHaveLength(1);
   expect(testing.trap.replies[0]).toMatch(/^[a-h][1-8]/);
   // The game isn't changed by looking at it, and a second look costs nothing.
   const guesses = asked.length;

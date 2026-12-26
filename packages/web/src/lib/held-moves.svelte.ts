@@ -3,6 +3,7 @@
 import { positionKey } from '@chess-coach/shared/chess';
 import type { HeldMove, Review } from '@chess-coach/shared/protocol';
 import { SvelteMap } from 'svelte/reactivity';
+import { whyTrapFails } from '../score/explain-move.ts';
 import { api } from './api.svelte.ts';
 import { chanceSeen } from './kept-chances.svelte.ts';
 
@@ -23,7 +24,7 @@ class HeldMovesStore {
     this.asked.add(key);
     try {
       const { held } = await api.request('review.held', { gameId: review.gameId });
-      if (held) this.found.set(key, held);
+      if (held && whyTrapFails(held.trap, held.trap.further)) this.found.set(key, held);
     } catch {
       // Nothing was promised. Opening the Review again asks again.
       this.asked.delete(key);

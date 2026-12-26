@@ -252,6 +252,8 @@ function passedUp(m: GradedMove): { won: LineOutcome; later?: true } | undefined
   const won = leadsTo(m.side, plies, best.score);
   if (won.gain > 0 && worthSaying(won, m.fenBefore, best.score)) return { won };
   const wins = winsLater(m.fenBefore, best);
+  // More goes later on: that doesn't undo what goes at once, "a queen for two bishops" and then a knight.
+  if (won.gain > 0 && wins && wins.from >= won.line.length && worthSaying({ ...won, settled: true }, m.fenBefore, best.score)) return { won: inAll(won, plies, { from: 0, to: won.line.length }) };
   const later = wins && lineOutcome(m.side, plies.slice(wins.from));
   if (!later || later.gain <= 0) return undefined;
   // Taken with the move itself, and not taken back: it isn't "a few moves on".
@@ -341,17 +343,6 @@ const onlyMisses = (m: GradedMove, said: string) => said.startsWith(`${m.san} mi
 export function bestReply(m: GradedMove, replies: readonly string[]): string | undefined {
   const [reply] = readLine(m.fenAfter, replies);
   return reply && `${SIDE_NAMES[reply.side]}’s best reply is ${moveLabel(m.fenAfter, reply.san)}.`;
-}
-
-/**
- * Why the wrong move most players make fails. Where nothing shows it, the reply that proves it and
- * where that leaves them: nobody played it in this game, so nothing "went" anywhere.
- */
-export function whyAnswerFails(m: GradedMove, replies: readonly string[], further: LinePoint): string {
-  const { why } = whyWrong(m, replies, null, further);
-  if (why.length) return why.join(' ');
-  const left = standing(winningChances(m.playedScore));
-  return [bestReply(m, replies), left === 'level' ? 'After it the game is level.' : `After it ${SIDE_NAMES[m.side]} is ${left}.`].filter(Boolean).join(' ');
 }
 
 /** Live Coaching tells of material only when it goes by the reply's next move: later than that, the Player can't see it coming. */

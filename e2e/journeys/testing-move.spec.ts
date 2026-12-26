@@ -63,7 +63,7 @@ for (const [size, width, height] of [['a desktop', 1280, 800], ['a phone', 390, 
     // Now the Review says the rest again.
     await expect(page.getByRole('region', { name: 'Compare moves' })).toBeAttached();
     // The usual wrong answer, and why it fails, from the Engine's line.
-    const why = question.getByText(/The usual mistake is Q\S+\. .*queen/);
+    const why = question.getByText(/Black’s usual mistake is Q\S+\. .*queen/);
     await expect(why).toBeInViewport();
     await question.getByRole('button', { name: 'Show it on the board' }).click();
     // The move, the usual mistake and what it loses, one step above the game.

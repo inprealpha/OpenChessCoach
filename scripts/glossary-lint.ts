@@ -41,7 +41,8 @@ export function playerFacingText(file: string, source: string): { line: number; 
     return markupText(markup, 0, source);
   }
   if (file.endsWith('.svelte')) {
-    const markupStart = source.search(/<\/script>/);
+    // After the last script: a screen can have a module script before its own.
+    const markupStart = source.lastIndexOf('</script>');
     const style = source.search(/<style[\s>]/);
     const markup = source.slice(markupStart < 0 ? 0 : markupStart + 9, style < 0 ? undefined : style);
     const offset = markupStart < 0 ? 0 : markupStart + 9;

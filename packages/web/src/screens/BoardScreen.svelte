@@ -351,7 +351,7 @@
     settingUp = false;
     const n = p.moves.length;
     setupNote = n
-      ? `Game set up at its first position: step through its ${n} move${n === 1 ? '' : 's'} with → and ←.`
+      ? `Game set up at its first position: step through its ${n} move${n === 1 ? '' : 's'} with the arrow keys.`
       : `Position set up: ${SIDE_NAMES[turnOf(p.startFen)]} to move.`;
     return true;
   }
@@ -421,7 +421,7 @@
 {/snippet}
 
 <section class="screen board-screen board-free">
-  <Mast bind:this={mast} title="Board" back={{ href: '#/games', text: 'Games' }} menu={{ label: 'Board options', text: '⋯' }} items={narrow.on ? items : undefined} onflip={flip}>
+  <Mast bind:this={mast} title="Board" back={{ href: '#/games', text: 'Games' }} menu={{ label: 'Board options' }} items={narrow.on ? items : undefined} onflip={flip}>
     {#snippet line()}
       <p class="head-line" class:previewing={preview}>
         {#if preview}Engine line: {preview.text}{:else}{outcomeOf(boardFen) ? 'Game over' : `${SIDE_NAMES[turnOf(boardFen)]} to move`}{/if}
@@ -539,7 +539,7 @@
   .result:empty { margin: 0; }
   .setup { display: grid; gap: 0.5rem; }
   .setup label { font-size: 0.9rem; }
-  .setup textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+  .setup textarea { width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: 0.85rem; }
   /* A FEN in the message has no spaces to wrap at on a phone. */
   .setup .error { margin: 0; font-size: 0.9rem; overflow-wrap: anywhere; }
   .setup .actions { display: flex; gap: 0.5rem; }

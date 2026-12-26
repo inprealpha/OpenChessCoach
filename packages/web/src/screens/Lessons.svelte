@@ -9,6 +9,7 @@
   import { lessonProgress, lessonStatus } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import Icon from '../score/Icon.svelte';
 
   const progress = lessonProgress();
   const suggestion = $derived(suggestNext(lessonCatalogue, progress.list, profile.level));
@@ -126,7 +127,7 @@
                 <span class="foot">
                   <span class="muted small about">{about(l)}</span>
                   {#if l.kind === 'opening'}<span class="muted small side" aria-hidden="true">{SIDE_NAMES[l.side]}</span>{/if}
-                  <span class="progress" class:visually-hidden={st === 'Not started'} class:complete={st === 'Complete'} class:started={st !== 'Complete' && st !== 'Not started'} data-lesson={l.id}>{st}</span>
+                  <span class="progress" class:visually-hidden={st === 'Not started'} class:complete={st === 'Complete'} class:started={st !== 'Complete' && st !== 'Not started'} data-lesson={l.id}>{#if st === 'Complete'}<Icon name="check" size={13} /> {/if}{st}</span>
                 </span>
               </a>
             </li>
@@ -187,7 +188,7 @@
   .progress { font-size: 14px; font-weight: 600; color: var(--muted); }
   .progress.started { color: var(--text); }
   .progress.complete { color: var(--accent); }
-  .progress.complete::before { content: '✓ '; }
+  .progress.complete > :global(svg) { display: inline-block; vertical-align: -.1em; }
 
   /* A phone lists the names, one line each: sixty goals make a page of fourteen screens, and the
      Lesson's own page has its goal whole. */

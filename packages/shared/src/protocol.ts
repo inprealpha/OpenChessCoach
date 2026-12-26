@@ -492,6 +492,8 @@ export interface RequestMap {
       version: string;
       verify: boolean;
       deviceId: string;
+      /** Who plays: a device that has connected once knows it, even if it loses the desktop right after. */
+      profile: PlayerProfile;
       coach: CoachStatus;
       coachProviders?: CoachProviderInfo[];
       temptingMoves: TemptingMovesStatus;

@@ -12,6 +12,11 @@ describe('the glossary lint', () => {
     expect(terms).toEqual(expect.arrayContaining(['user', 'ai', 'tutor', 'bot', 'computer', 'accuracy', 'tip', 'drill', 'exercise', 'post-mortem']));
   });
 
+  it('reads no script as words on the screen, not even a second one', () => {
+    const source = '<script module>let a = 1;</script>\n<script>\n  // The bot.\n  let ok = 1 > 0;\n  import Icon from "../drill/Icon.svelte";\n  let b = a < 2;\n</script>\n<p>Your tutor</p>';
+    expect(lint([{ file: 'Two.svelte', source }], terms, allow).map((f) => `${f.line}:${f.term}`)).toEqual(['8:tutor']);
+  });
+
   it('flags avoided terms in markup, attributes and messages', () => {
     const broken = [
       { file: 'Broken.svelte', source: '<script>let x = 1;</script>\n<h1>Ask the AI tutor</h1>\n<button aria-label="Play the bot">Go</button>' },

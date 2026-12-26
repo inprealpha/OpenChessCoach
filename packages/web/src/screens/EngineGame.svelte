@@ -1028,7 +1028,7 @@
     <header class="frame-head"><h1>Engine Game</h1></header>
   {:else}
     <Mast bind:this={mast} title={narrow.on ? `You play ${SIDE_NAMES[game.playerSide]}` : 'Engine Game'} name="Engine Game" back={{ href: '#/', text: 'Menu', label: 'Main menu' }}
-      menu={{ label: 'Game options', text: '⋯ Game' }} items={finished ? signsItem : gameItems} onflip={() => (flipped = !flipped)}>
+      menu={{ label: 'Game options', text: 'Game' }} items={finished ? signsItem : gameItems} onflip={() => (flipped = !flipped)}>
       {#snippet line()}
         {#if narrow.on}<p class="head-line">Engine strength: {strengthName}</p>
         {:else}<p class="head-line">You play {SIDE_NAMES[game!.playerSide]} · <span>Engine strength: {strengthName}</span></p>{/if}

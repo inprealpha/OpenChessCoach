@@ -324,6 +324,14 @@ describe('what a Mistake allows, for Live Coaching', () => {
     expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best, ['Nxd4', 'f3d4', 1]]), line, {}, true)).toBe('White loses a bishop for a pawn.');
   });
 
+  it('says nothing where the reason itself names a sound move the Player could still choose', () => {
+    // The Player’s own Qe5 was sound, and Black’s Qe5+ has its name.
+    const fen = 'rnb1kb1r/ppp1pppp/8/3q3Q/8/8/PPPP1PPP/R1B1KBNR w KQkq - 0 5';
+    const line = ['d5e5', 'f1e2', 'e5a1'];
+    expect(whatItAllows(mistake(fen, 'b2b3', { cp: -500 }, [['Qxd5', 'h5d5', 0]]), line, {})).toMatch(/^Black plays Qe5\+/);
+    expect(whatItAllows(mistake(fen, 'b2b3', { cp: -500 }, [['Qe5', 'h5e5', 0]]), line, {})).toBeUndefined();
+  });
+
   it('says whose move it is where the opponent’s answer has the same name', () => {
     const words = 'Nxd5 stops guarding the pawn on e4, so Black’s knight can take it.';
     expect(ownMove('Nxd5', ['Nxd5', 'Nxe4'], words)).toBe(`Your own move ${words}`);

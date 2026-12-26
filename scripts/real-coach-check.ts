@@ -34,6 +34,7 @@ import { answerMoves, type EngineAnswer, type EngineQuestion } from '@chess-coac
 import { threatFen, type Brief } from '@chess-coach/shared/coach/brief';
 import type { CoachRequest, CoachRawReply, CoachReply } from '@chess-coach/shared/coach/types';
 import type { LessonData, LessonPart } from '@chess-coach/shared/content/lessons';
+import { namedIn } from '@chess-coach/shared/kept-back';
 import { COACH_PROVIDERS, type CoachJob, type CoachProvider } from '@chess-coach/shared/protocol';
 import { CoachClient } from '../packages/backend/src/client.ts';
 import { type CoachCall, type CoachEngine, type CoachPort } from '../packages/backend/src/coach/port.ts';
@@ -113,11 +114,7 @@ export function checkCall(record: CoachCallRecord, reply: CoachReply, terms: rea
   // The brief keeps the Lesson's move back while the Player may try again: neither in the text nor on the board.
   for (const k of keptBack) {
     const shown = reply.arrows.some((a) => `${a.from}${a.to}` === k.uci);
-    // As a word of its own, not inside "Nxe4". A pawn push such as "e4" reads like a square, so only
-    // its arrow gives it away.
-    const san = k.san.replace(/[+#]$/, '');
-    const said = !/^[a-h][1-8]/.test(san) && new RegExp(`(?<![\\w-])${san.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(reply.text);
-    if (shown || said) problems.push(`the reply gives away ${k.san}, which the brief keeps back`);
+    if (shown || namedIn(reply.text, [k.san])) problems.push(`the reply gives away ${k.san}, which the brief keeps back`);
   }
 
   const words = reply.text.split(/\s+/).filter(Boolean).length;

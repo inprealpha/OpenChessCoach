@@ -525,7 +525,6 @@
 
   /** A move on the finished Lesson's board: it starts a variation from the final position, or carries on the one shown. */
   function explore(uci: string): void {
-    if (phase !== 'done') return;
     if (variation.play(uci, { cursor: line.cursor, fen: line.fen })) coach.clearAnnotations();
   }
 
@@ -591,7 +590,7 @@
   });
   /** The Coach's highlights, less any square a move of the Player's could go to (`lessonHighlights`). */
   const highlights = $derived(
-    phase === 'done' ? coach.highlights : lessonHighlights(coach.highlights, boardFen, shownLast?.uci, playerSide, otherMove ? node?.fen : undefined),
+    phase === 'done' ? coach.highlights : lessonHighlights(coach.highlights, boardFen, shownLast?.uci, playerSide),
   );
 </script>
 

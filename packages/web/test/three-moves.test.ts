@@ -4,7 +4,7 @@ import file from '../../../data/new-positions.json' with { type: 'json' };
 import { negateScore, winningChances } from '@chess-coach/shared/grader';
 import { losesSomething } from '@chess-coach/shared/second-chance';
 import { NewPositions, type NewPosition } from '../../backend/src/new-positions.ts';
-import { losesLater, staysBehind } from '../src/lib/material-down.ts';
+import { losesLater, staysBehind } from '../../../data-prep/behind-later.ts';
 import { whatItLoses } from '../src/lib/wrong-try.ts';
 
 const all = (file.positions as unknown as NewPosition[]).filter((p) => p.three);

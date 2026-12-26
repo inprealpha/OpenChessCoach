@@ -22,7 +22,7 @@ A rule for the piece that should have moved ("your knight should have gone first
 
 ## The answer to the next decision
 
-Once the Lesson's move is out, the Coach may compare it with others, and the Engine's lines in the brief ran on into the Lesson's next decision. Counted over all 64 Lessons at depth 16, the lines or facts named that decision's answer at 330 of 372 decisions after "Why not …?" and at 352 of 372 in the comment on a right move.
+Once the Lesson's move is out, the Coach may compare it with others, and the Engine's lines in the brief ran on into the Lesson's next decision. Counted over all 64 Lessons at depth 16, the lines or facts named that decision's answer at 330 of 372 decisions after "Why not …?" (a button then, now a question to type) and at 352 of 372 in the comment on a right move.
 
 Now each line stops before that answer. The same positions with and without, answers that name it in notation:
 

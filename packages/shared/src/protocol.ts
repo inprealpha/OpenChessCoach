@@ -175,7 +175,6 @@ export interface SecondChance {
   moves: string[];
   opponent: string;
   opening: string;
-  date: string | null;
   /** In how many of the Player's games they went wrong in this very position. */
   games: number;
   /** Earlier days on which the Player tried it. */
@@ -217,8 +216,8 @@ export interface SecondChances {
   fresh: number;
   /** New positions tried today; past the day's share only `more` offers another. */
   newToday: number;
-  /** Other people's positions still to come today, after the Player's own. A desktop from before these were added doesn't say. */
-  others?: number;
+  /** Other people's positions still to come today, after the Player's own. */
+  others: number;
   /** Today's first tries, and which of them were at positions the Player had tried on an earlier day: those may be remembered. */
   today: Tally & { again: Tally };
   /** Solved at the first try on enough different days. */

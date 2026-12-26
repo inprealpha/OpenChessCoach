@@ -62,7 +62,7 @@ export function whatItLoses({ move, replies }: AnsweredMove): string {
 }
 
 /**
- * Live Coaching's words where `whatItAllows` and `whatItMisses` have none: what `whyTryFails` says, or
+ * The words in a game and in a Lesson where `whatItAllows` and `whatItMisses` have none: what `whyTryFails` says, or
  * else the reply, and where that leaves the Player. No Coach is asked: with no reason on the board it
  * filled the gap with a quiz.
  */

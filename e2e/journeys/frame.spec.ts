@@ -133,10 +133,6 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
       await play(p, 'g2g4');
       await framed(p, [button(p, 'Continue with the Lesson’s move'), button(p, 'Try another move')]);
       await button(p, 'Continue with the Lesson’s move').tap();
-      await framed(p, [button(p, 'Why not g4?'), button(p, 'Continue')]);
-      await button(p, 'Why not g4?').tap();
-      await expect(log).toContainText('g4');
-      // Asked once; then the bar offers the Player's own question.
       await framed(p, [button(p, 'Ask why'), button(p, 'Continue')]);
       await button(p, 'Ask why').tap();
       await framed(p, [p.getByLabel('Your Why Question'), button(p, 'Close question')]);

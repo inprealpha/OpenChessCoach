@@ -1,7 +1,6 @@
 // What the app says itself about a Lesson move that isn't the Lesson's: from the searches that graded
 // it and a few of one line each, in the browser, with no Coach call.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import type { PlayedMove } from '@chess-coach/shared/chess';
 import { isSoundGrade, negateScore } from '@chess-coach/shared/grader';
 import { whyFails, type LinePoint } from '@chess-coach/shared/second-chance-why';
 import { analyse } from './engine/engine.svelte.ts';
@@ -21,7 +20,7 @@ export async function whatFollows(g: GradedMove): Promise<{ pv: string[]; furthe
   return { pv, further };
 }
 
-export async function sayOfOtherMove(g: GradedMove, previous?: PlayedMove): Promise<string> {
+export async function sayOfOtherMove(g: GradedMove): Promise<string> {
   const { pv, further } = await whatFollows(g);
-  return afterOtherMove(g, pv, further, previous);
+  return afterOtherMove(g, pv, further);
 }

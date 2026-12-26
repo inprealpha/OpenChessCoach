@@ -1000,6 +1000,10 @@ test.describe('other people’s positions', () => {
 
   test('ask the Coach about the move that was judged, also with the answer to it on the board', async ({ paired: page, app }) => {
     await setUp(page);
+    const prepared: string[] = [];
+    const { coach } = app.app.context;
+    const prepare = coach.prepare.bind(coach);
+    coach.prepare = async (ask, options) => { prepared.push(ask.move!.san); return prepare(ask, options); };
     await page.goto(`${app.url}/#/second-chances`);
     const start = await fenOf(page);
     const three = list.get(start.split(' ').slice(0, 4).join(' '))!.three!;
@@ -1009,6 +1013,8 @@ test.describe('other people’s positions', () => {
     await page.getByRole('button', { name: /^(Check|None of them)$/ }).click();
     await expect(page.getByText('2 of 3 right.')).toBeVisible();
     await expect.poll(async () => (await fenOf(page)).split(' ')[0]).toBe(playUci(first!.move.fenAfter, first!.replies[0]!)!.fenAfter.split(' ')[0]);
+    // The Engine looks at it while the Player reads the verdict, so that the question doesn't wait for that.
+    await expect.poll(() => prepared).toEqual([first!.move.san]);
     const box = page.getByRole('textbox', { name: 'Your Why Question' });
     await expect(box).toHaveAttribute('placeholder', new RegExp(`${first!.move.san.replace('+', '\\+')}$`));
     await box.fill('Why was I wrong?');

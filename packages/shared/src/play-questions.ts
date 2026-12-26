@@ -77,6 +77,7 @@ const EARLY = { at1500: -0.926, per100: -0.103, spread: 0.31, clumps: 1.27 };
 
 /** Beyond this a game is decided, and mistakes in it are rare: rates count the moves before that. */
 const OPEN = 0.7;
+/** Every answer says so: a Player who counts their own won games or moves gets a higher number. */
 const open = (t: Turn) => Math.abs(t.before) <= OPEN;
 /**
  * Mistakes that leave something to be taken, as a share of a player's moves: at 1500 (log), how it changes
@@ -204,7 +205,7 @@ function openingMoves(record: PlayRecord): PlayAnswer {
   }, EARLY.spread, MATTERS.times);
   const seen = wrong / early.length;
   const expected = (wrongLater / later.length) * Math.exp(typical);
-  const numbers = `You went wrong on ${wrong} of ${count(early.length, 'move')} in the first 10 moves (${percent(seen)}). For a player of your strength, going by the rest of your moves, it would be ${percent(expected)}.`;
+  const numbers = `While the game was open, you went wrong on ${wrong} of your ${early.length} moves up to move 10 (${percent(seen)}). For a player of your strength, going by the rest of your moves, it would be ${percent(expected)}.`;
   if (verdict === 'unsure') return { verdict, answer: UNSURE, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
   return {
     verdict,
@@ -216,12 +217,12 @@ function openingMoves(record: PlayRecord): PlayAnswer {
 
 function wonGames({ looked, rating }: PlayRecord): PlayAnswer {
   const won = looked.filter((g) => g.turns.some(ABOUT['won-games']!));
-  if (won.length < MIN_GAMES) return few(`It takes ${MIN_GAMES} games in which you were winning. You have had ${won.length} in ${count(looked.length, 'game')}.`);
+  if (won.length < MIN_GAMES) return few(`It takes ${MIN_GAMES} games in which you were winning but it wasn’t over yet. You have had ${won.length} in ${count(looked.length, 'game')}.`);
   const typical = Math.min(0.95, WON_GAMES.at1500 + (WON_GAMES.per100 * (clampRating(rating) - 1500)) / 100);
   const seen = mean(won.map((g) => g.score));
   const noise = WON_GAMES.noise / Math.sqrt(won.length);
   const verdict = judge(seenGap(typical - seen, noise), WON_GAMES.spread, MATTERS.points);
-  const numbers = `You were winning at some point in ${count(won.length, 'game')} and scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.`;
+  const numbers = `In ${count(won.length, 'game')} you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.`;
   if (verdict === 'unsure') return { verdict, answer: UNSURE, because: [numbers, 'Players do differ here. More games will settle it.'] };
   return {
     verdict,
@@ -238,7 +239,7 @@ function taken(record: PlayRecord): PlayAnswer {
   const typical = typicallyTaken(record.rating);
   const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times);
   const inForty = (share: number) => (40 * share).toFixed(1);
-  const numbers = `In ${count(record.looked.length, 'game')} you left something to be taken ${count(left, 'time')}: ${inForty(left / turns.length)} in every 40 moves. Players of your strength do it ${inForty(typical)} times.`;
+  const numbers = `In ${count(record.looked.length, 'game')} you left something to be taken ${count(left, 'time')}: ${inForty(left / turns.length)} in every 40 moves while the game was open. Players of your strength do it ${inForty(typical)} times.`;
   if (verdict === 'unsure') return { verdict, answer: UNSURE, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
   return {
     verdict,

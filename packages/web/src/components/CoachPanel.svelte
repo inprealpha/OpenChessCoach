@@ -213,7 +213,7 @@
         <p class="note checked">
           Checked with the Engine:
           {#each lines as { text, moves } (text)}
-            {#if online}<button type="button" onclick={() => online(fen, moves)}>{text}</button>{:else}<span>{text}</span>{/if}
+            {#if online && !entry.streaming}<button type="button" onclick={() => online(fen, moves)}>{text}</button>{:else}<span>{text}</span>{/if}
           {/each}
         </p>
       {:else if entry.engineQuestions}

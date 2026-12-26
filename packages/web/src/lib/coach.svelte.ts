@@ -200,11 +200,11 @@ export class CoachThread {
     this.failed = false;
     const delay = setTimeout(() => update((current) => ({
       ...current,
-      status: 'Still waiting for the Coach. You can cancel and ask again.',
+      status: current.status || 'Still waiting for the Coach. You can cancel and ask again.',
     })), 4_500);
     try {
-      const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (text, status) => {
-        update((current) => ({ ...current, text: current.text + text, ...(status !== undefined ? { status } : {}) }));
+      const reply = await api.request('coach.ask', { ...ask, threadId: this.threadId }, (text, status, lines) => {
+        update((current) => ({ ...current, text: current.text + text, ...(status !== undefined ? { status } : {}), ...(lines ? { checked: { fen: ask.fen, lines } } : {}) }));
       }, undefined, controller.signal);
       if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
       update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, engineQuestions: reply.engineQuestions, ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}), ...(reply.wish ? { wish: { text: reply.wish, state: 'asked' } } : {}) }));

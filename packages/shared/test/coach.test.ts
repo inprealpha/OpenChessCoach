@@ -603,7 +603,7 @@ function overviewAsk(id: string, playerSide: 'white' | 'black' = 'white', game: 
     recentMoves: g.moves.map((m) => m.san),
     playerSide,
     candidates: [],
-    game: game ?? gameFacts({ opening: g.opening, result: '1-0' }, g.moves, pickKeyMoments(g.moves, playerSide)),
+    game: game ?? gameFacts({ opening: g.opening, result: '1-0', playerSide }, g.moves, pickKeyMoments(g.moves, playerSide)),
   };
 }
 
@@ -619,10 +619,11 @@ describe('a Review overview’s brief', () => {
     expect(brief.game).toEqual({
       opening: 'Italian Game: Giuoco Piano, Greco\'s Attack',
       result: '1-0',
+      playerAtTheEnd: 'losing',
       grades: { player: 'Best 10, Good 10, Inaccuracy 2, Mistake 2, Blunder 0', opponent: 'Best 14, Good 9, Inaccuracy 1, Mistake 0, Blunder 0' },
       moments: [
-        { move: '11. Bxf7+', uci: 'c4f7', by: 'white', grade: 'Mistake', better: 'axb4', betterUci: 'a3b4' },
-        { move: '12. Bg5', uci: 'c1g5', by: 'white', grade: 'Mistake', better: 'Ng5', betterUci: 'f3g5' },
+        { move: '11. Bxf7+', uci: 'c4f7', by: 'white', grade: 'Mistake', player: 'level, then worse', better: 'axb4', betterUci: 'a3b4' },
+        { move: '12. Bg5', uci: 'c1g5', by: 'white', grade: 'Mistake', player: 'worse, then losing', better: 'Ng5', betterUci: 'f3g5' },
       ],
       standouts: [{ move: '9… d5', uci: 'd7d5', by: 'black', grade: 'Best', only: true }],
     });
@@ -649,7 +650,7 @@ describe('a Review overview’s brief', () => {
     // The longest golden game, 67 plies, with every move it ever played as a recent move.
     expect(briefSize(buildBrief({ ask: overviewAsk('fzjtms6a'), profile }))).toBeLessThanOrEqual(BRIEF_BUDGET);
     // Five key moments and eight standout moves, each with the longest SAN, number and better move there is.
-    const long = { side: 'black' as const, uci: 'e7d8q', san: 'exd8=Q+', label: '199… exd8=Q+', grade: 'Inaccuracy' as const };
+    const long = { side: 'black' as const, uci: 'e7d8q', san: 'exd8=Q+', label: '199… exd8=Q+', grade: 'Mistake' as const, stood: { before: 'winning' as const, after: 'losing' as const } };
     const worst: GameFacts = {
       opening: 'O'.repeat(500),
       result: '1/2-1/2',

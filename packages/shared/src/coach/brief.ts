@@ -9,7 +9,7 @@ import { saidInPlay, type CoachJob, type GradeCounts, type PlayerLevel, type Pla
 import { isForcing, nullMoveFen } from '../threat.ts';
 import { winningChancesFor } from '../winning-chances.ts';
 import { describeFact, describeOutcome, lineOutcome, landsOpen, moveFacts, openingControl, readLine, worthSaying, type MoveFact, type Previous } from './explain.ts';
-import type { CoachAsk, GameFacts, Judged } from './types.ts';
+import type { CoachAsk, GameFacts, GameMoveFact, Judged } from './types.ts';
 import { WISH_JOBS } from './wishes.ts';
 
 /** Hard ceiling on the serialised brief, in characters. */
@@ -128,6 +128,8 @@ export interface Brief {
     result: string;
     /** What the result doesn't show about how the game ended. */
     ending?: string;
+    /** How the Player stood when it stopped by resignation, agreement or the clock: they may have stood no worse. */
+    playerAtTheEnd?: string;
     /** Each side's Move Grade counts, as "Best 12, Good 20, Inaccuracy 3, Mistake 2, Blunder 0". */
     grades: { player: string; opponent: string };
     /** The Player's moves the Review's key moments walk through, each with the Engine's best move instead. */
@@ -151,6 +153,8 @@ export interface BriefGameMove {
   uci: string;
   by: Side;
   grade: MoveGrade;
+  /** How the Player stood before and after a Mistake or a Blunder: "winning, then level". */
+  player?: string;
   /** Graded Best, and every other move the Engine listed would have given up at least a Mistake's worth. */
   only?: true;
   /** A key moment's better move: the Engine's best move in its place, in SAN and UCI. */
@@ -399,24 +403,28 @@ function countsText(counts: GradeCounts): string {
   return MOVE_GRADES.map((g) => `${g} ${counts[g] ?? 0}`).join(', ');
 }
 
-/** The overview's facts about the whole game, for the Player on `playerSide`. */
+const stoodText = ({ stood }: GameMoveFact): Pick<BriefGameMove, 'player'> => (stood ? { player: `${stood.before}, then ${stood.after}` } : {});
+
 /** Without it the Coach says that the Player's Mistakes cost them the game. */
 const RAN_OUT = 'The Player was winning on the board and lost because their time ran out: no move cost them the game. The app says so right above your text, so don\'t say it again.';
 
+/** The overview's facts about the whole game, for the Player on `playerSide`. */
 function gameBrief(game: GameFacts, playerSide: Side): NonNullable<Brief['game']> {
   return {
     opening: clip(game.opening, MAX_LESSON_NAME),
     result: clip(game.result, 8),
     ...(game.ranOutWinning ? { ending: RAN_OUT } : {}),
+    ...(game.end ? { playerAtTheEnd: game.end } : {}),
     grades: { player: countsText(game.grades[playerSide]), opponent: countsText(game.grades[otherSide(playerSide)]) },
     moments: game.moments.map((m) => ({
       move: m.label,
       uci: m.uci,
       by: m.side,
       grade: m.grade,
+      ...stoodText(m),
       ...(m.better ? { better: m.better.san, betterUci: m.better.uci } : {}),
     })),
-    standouts: game.standouts.map((m) => ({ move: m.label, uci: m.uci, by: m.side, grade: m.grade, ...(m.only ? { only: true as const } : {}) })),
+    standouts: game.standouts.map((m) => ({ move: m.label, uci: m.uci, by: m.side, grade: m.grade, ...stoodText(m), ...(m.only ? { only: true as const } : {}) })),
   };
 }
 

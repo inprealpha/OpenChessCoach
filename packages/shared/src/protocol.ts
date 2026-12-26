@@ -2,6 +2,7 @@
 // A future GNOME client uses exactly these messages.
 import type { Candidate, GradedMove } from './analysis.ts';
 import type { Side } from './chess.ts';
+import type { CheckedLine } from './coach/engine-tool.ts';
 import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
@@ -16,7 +17,7 @@ import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 13;
+export const PROTOCOL_VERSION = 14;
 
 // ---------- Domain types ----------
 
@@ -699,8 +700,11 @@ export type ErrorCode =
 export type ServerMessage =
   | { v: number; id: string; type: 'result'; ok: true; data: unknown }
   | { v: number; id: string; type: 'error'; ok: false; code: ErrorCode; message: string }
-  /** A chunk of Coach text for request `id`. `status`: what the Coach is doing while no text streams, such as asking the Engine. */
-  | { v: number; id: string; type: 'coach.delta'; text: string; status?: string }
+  /**
+   * A chunk of Coach text for request `id`. `status`: what the Coach is doing while no text streams, such as asking the Engine.
+   * `checked`: the lines the Engine has looked at, to read while the Coach is still thinking.
+   */
+  | { v: number; id: string; type: 'coach.delta'; text: string; status?: string; checked?: CheckedLine[] }
   /**
    * How far the desktop has got with request `id`, for example grading a game for a Review or
    * fetching games by username. A total of 0 means the total isn't known yet.

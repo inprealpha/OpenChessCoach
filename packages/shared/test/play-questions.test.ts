@@ -67,7 +67,7 @@ describe('answers from the moves', () => {
   it('compares won games with what others score from there', () => {
     const won = (score: number) => looked(3, 0, { before: 0.8 }, score);
     expect(answerTopic('won-games', record({ looked: won(0.5) }))).toMatchObject({ verdict: 'more', answer: 'Yes, more than most.' });
-    expect(answerTopic('won-games', record({ looked: won(0.5) })).because[0]).toBe('You were winning at some point in 40 games and scored 50% in them. Players of your strength score 80% from there.');
+    expect(answerTopic('won-games', record({ looked: won(0.5) })).because[0]).toBe('In 40 games you were winning but it wasn’t over yet, and you scored 50% in them. Players of your strength score 80% from there.');
     expect(answerTopic('won-games', record({ looked: won(1) })).verdict).toBe('less');
     expect(answerTopic('won-games', record({ looked: won(1).slice(0, 4) })).verdict).toBe('few');
   });
@@ -76,7 +76,7 @@ describe('answers from the moves', () => {
     const typical = answerTopic('taken', record({ looked: leaves(1).map((g, i) => (i % 2 ? g : { ...g, turns: g.turns.map((t) => ({ ...t, left: false })) })) }));
     expect(typical).toMatchObject({ verdict: 'less' });
     expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more', answer: 'Yes, more than most.' });
-    expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left something to be taken 120 times: 3.0 in every 40 moves. Players of your strength do it 2.4 times.');
+    expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left something to be taken 120 times: 3.0 in every 40 moves while the game was open. Players of your strength do it 2.4 times.');
     // Below 1000 it rises faster, down to 400 (docs/research/low-ratings.md).
     const beginner = answerTopic('taken', record({ looked: leaves(3), rating: 500 }));
     expect(beginner).toMatchObject({ verdict: 'less', answer: 'No, less than most.' });

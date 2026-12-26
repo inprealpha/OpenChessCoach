@@ -3,8 +3,9 @@
 // here is worked out from the Engine's grades and a log of tries: no Coach call, no diagnosis.
 import type { GradedMove } from './analysis.ts';
 import type { KnownMistake } from './chance-answer.ts';
-import { playLine, playUci, type PlayedMove, type Side } from './chess.ts';
+import { playLine, uciToSan, type PlayedMove, type Side } from './chess.ts';
 import { GRADE_THRESHOLDS, isBadGrade } from './grader.ts';
+import { tells } from './kept-back.ts';
 import { isDecided, soundOptions } from './key-moments.ts';
 import type { AnsweredMove } from './protocol.ts';
 
@@ -186,21 +187,18 @@ export function worth(winLoss: number, reach: number | null, plain = false): num
   return winLoss * (reach ?? 0.5) * (plain ? 2 : 1);
 }
 
-/** Whether a move is one that works in the mistake's position, or has the name of one a few moves later. */
+/** Whether a move, there or a few moves later, tells one that works in the mistake's position. */
 export function worksIn(mistake: KnownMistake): (move: PlayedMove) => boolean {
   const ucis = [mistake.candidates[0]?.uci, ...soundOptions(mistake).map((o) => o.uci), ...(mistake.held ? [mistake.uci] : [])];
-  const works = ucis.flatMap((uci) => (uci && playUci(mistake.fenBefore, uci)) || []);
-  const name = (san: string) => san.replace(/[+#]/, '');
-  // A king that goes from c8 to d8 later on doesn't show Qd8.
-  const piece = (san: string) => /^[KQRBN]/.exec(san.replace(/^O/, 'K'))?.[0] ?? 'pawn';
-  return ({ uci, san }) => works.some((w) => name(w.san) === name(san) || (w.uci === uci && piece(w.san) === piece(san)));
+  const works = ucis.flatMap((uci) => (uci && uciToSan(mistake.fenBefore, uci)) || []);
+  return ({ san }) => works.some((w) => tells(san, w));
 }
 
 /**
  * Whether what the screen shows once `shown` is over plays a move that works in `other`, from the same game: the
  * line after the game's move, after the usual mistake, or the best one. A chance missed is often still there a move later.
  */
-export function givesAway(shown: KnownMistake, other: KnownMistake): boolean {
+export function showsAnswer(shown: KnownMistake, other: KnownMistake): boolean {
   const works = worksIn(other);
   const trap = shown.held?.trap;
   const lines = [[shown.uci, ...shown.replies], trap ? [trap.move.uci, ...trap.replies] : [], shown.candidates[0]?.pv ?? []];
@@ -292,9 +290,9 @@ const turnOf = (had: Record<(typeof TURNS)[number], number>, left: Record<(typeo
  * The positions of one game as they will be asked: one that gives another away comes after it, and one
  * that is given away all the same isn't asked today.
  */
-function inTurn<T>(waits: readonly T[], tells: (a: T, b: T) => boolean): T[] {
-  const next = waits.find((e) => !waits.some((o) => tells(e, o))) ?? waits[0];
-  return next === undefined ? [] : [next, ...inTurn(waits.filter((e) => e !== next && !tells(next, e)), tells)];
+function inTurn<T>(waits: readonly T[], shows: (a: T, b: T) => boolean): T[] {
+  const next = waits.find((e) => !waits.some((o) => shows(e, o))) ?? waits[0];
+  return next === undefined ? [] : [next, ...inTurn(waits.filter((e) => e !== next && !shows(next, e)), shows)];
 }
 
 /**
@@ -317,9 +315,9 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const dueAt = (e: T) => plans.get(e)?.due ?? null;
   const last = (e: T) => e.tries.at(-1)?.at ?? 0;
   const start = practiceDay(now);
-  const tells = (a: T, b: T) => a !== b && a.game === b.game && !!a.mistake && !!b.mistake && givesAway(a.mistake(), b.mistake());
+  const shows = (a: T, b: T) => a !== b && a.game === b.game && !!a.mistake && !!b.mistake && showsAnswer(a.mistake(), b.mistake());
   const shownToday = all.filter((e) => e.tries.some((t) => t.at >= start));
-  const isTold = (e: T) => shownToday.some((s) => tells(s, e));
+  const isTold = (e: T) => shownToday.some((s) => shows(s, e));
   // Back in the order they were tried, which keeps two of one game in the game's order.
   const cameBack = (from: readonly T[]) => from.filter((e) => dueAt(e) !== null && dueAt(e)! <= now && !isTold(e)).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
   const due = cameBack(known);
@@ -337,7 +335,7 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const planned = inOrder ? untried : mix([...known].filter((e) => untried.includes(e) || triedToday(e))
     .sort((a, b) => b.times - a.times || b.worth - a.worth), now);
   const waits = planned.filter((e) => !e.tries.length && !isTold(e));
-  const fresh = inOrder ? inTurn(waits, tells) : waits;
+  const fresh = inOrder ? inTurn(waits, shows) : waits;
   // Left after a wrong move: still the Player's to put right, today.
   const open = (own ? known : all).find((e) => isOpen(e.tries, now));
   const back = inOrder ? undefined : due[0];

@@ -48,7 +48,7 @@ test.describe('with a service to send to', () => {
     const box = card.getByRole('checkbox', { name: 'Tell the people who make it how much I use each part' });
     await expect(box).toBeChecked();
     await box.uncheck();
-    await expect(card.getByRole('status')).toHaveText('Saved. What you sent is being deleted.');
+    await expect(card.getByRole('status')).toHaveText('Saved. Your desktop now asks for what you sent to be deleted.');
     await expect(box).not.toBeChecked();
     await send(app);
     expect(received()).toEqual([]);

@@ -234,7 +234,7 @@
    "title": "Count before you capture",
    "fen": "r2q1rk1/pp1bbpp1/2n4p/1B1Q4/5B2/P7/1PP2PPP/3R1RK1 w - - 3 16",
    "side": "white",
-   "keyIdea": "Before you capture, count attackers and defenders for each candidate; take where you have more.",
+   "keyIdea": "Before you capture, count the whole trade for each candidate: what you take, and what is taken back.",
    "text": "From a game played on Lichess. You are White: Black has an extra knight, and you have one extra pawn. Your queen on d5 attacks the bishop on d7 and the knight on c6. You can take with Qxd7, Bxc6 or Qxc6. Which one wins material back?",
    "credit": {
     "source": "Lichess puzzle database, puzzle tgRvM",

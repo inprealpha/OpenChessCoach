@@ -1,6 +1,6 @@
 # OpenChessCoach
 
-A chess learning app where Claude teaches a player chess, with a chess engine supplying the facts that Claude explains.
+A chess learning app that teaches from the player's own moves, with a chess engine supplying the facts and an optional Coach to explain them and answer questions.
 
 ## Language
 
@@ -11,7 +11,7 @@ The person learning chess in the app.
 _Avoid_: User, student, learner
 
 **Coach**:
-Claude in its teaching role: it explains in plain language why the Engine's verdicts hold (what a move does, what the alternatives were, why they are worse) and never judges a position on its own.
+The language model the Player chose, such as Claude, in its teaching role: it explains in plain language why the Engine's verdicts hold (what a move does, what the alternatives were, why they are worse) and never judges a position on its own.
 _Avoid_: AI, tutor, bot, assistant
 
 **Engine**:
@@ -41,7 +41,7 @@ _Avoid_: Win probability, odds, eval
 ### Teaching
 
 **Review**:
-The Coach's walk-through of a finished game: a short overview of the whole game, then its key moments.
+A walk-through of a finished game: a short overview of the whole game, then its key moments.
 _Avoid_: Analysis, post-mortem, game report
 
 **Why Question**:
@@ -49,7 +49,7 @@ The Player asking the Coach why a move or position is good or bad, or saying why
 _Avoid_: Explain request, query
 
 **Live Coaching**:
-A Blunder in an Engine Game answered while the game is on: the Player plays the opponent's best answer, hears what the move allows and may take it back. A Mistake waits until the game is over. The Coach says it on its best model, and otherwise the app does, from checked facts. Optional.
+A Blunder in an Engine Game answered while the game is on: the Player may be asked for the opponent's best answer, hears what the move allows and may take it back. A Mistake, or a Blunder that only misses a chance, waits until the game is over. The Coach says it on its best model, and otherwise the app does, from checked facts. Optional.
 _Avoid_: Real-time analysis, commentary
 
 **Hint**:
@@ -57,7 +57,7 @@ What to look at before choosing a move, without naming the move. The app says it
 _Avoid_: Tip, suggestion, assist
 
 **Lesson**:
-An interactive session where the Coach teaches a topic, such as an opening, a Theme, an endgame or a way of thinking during a game, by asking the Player to choose moves and explaining the consequences of their choice. It is one part of the Course, never the Course itself.
+An interactive session that teaches a topic, such as an opening, a Theme, an endgame or a way of thinking during a game, by asking the Player to choose moves and explaining the consequences of their choice. It is one part of the Course, never the Course itself.
 _Avoid_: Tutorial, drill
 
 **Course**:
@@ -96,7 +96,7 @@ A position from a real game where the Player must find the strongest continuatio
 _Avoid_: Exercise, tactic, problem
 
 **Second chance**:
-A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; it comes back on two later days at most, and is fixed when solved at the first try all three times. In the others they held, and the question doesn't say which it is. Positions from other people's games stand between them, to try once: most with a trap, some without. Below 1400 they ask something else: which of three moves lose something, and those judged wrong come back. A question the Player got wrong in a Lesson takes one of their turns, on another day. They are never counted as the Player's. After their move the Player plays the opponent's **best answer**, and hears the verdict after that. Why their move works or fails, the Coach says on its best model, and otherwise the app does.
+A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; it comes back on two later days at most, and is fixed when solved at the first try all three times. In the others they held, and the question doesn't say which it is. Positions from other people's games stand between them, to try once: most with a trap, some without. Below 1400 they ask something else: which of three moves lose something, and those judged wrong come back. A question the Player got wrong in a Lesson takes one of their turns, on another day. They are never counted as the Player's. After their move the Player may be asked for the opponent's **best answer**, and hears the verdict after that. Why their move works or fails, the Coach says on its best model, and otherwise the app does.
 _Avoid_: Flashcard, mistake drill, second look
 
 **Held**:

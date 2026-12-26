@@ -65,6 +65,20 @@ describe('coachctl', () => {
     expect((await ctl('settings', ...target)).json).toMatchObject({ ok: true, settings: { coachProvider: 'claude', quality: 'best' } });
   });
 
+  it('grades a game with the Coach off, and explains it once a Coach is chosen', async () => {
+    const app = await instance();
+    const target = ['--url', app.url, '--token', app.token];
+    const choose = (coachProvider: string) => ctl('request', 'settings.update', '--body', JSON.stringify({ coachProvider }), ...target);
+    await choose('off');
+    const review = () => ctl('review', '--game', '1', ...target);
+    expect((await review()).json).toMatchObject({ ok: true, coach: 'off', coachCalls: 0, positionsGraded: expect.any(Number), moments: expect.arrayContaining([expect.anything()]) });
+    expect((await review()).json).toMatchObject({ ok: true, reopened: true, coach: 'off' });
+    await choose('claude');
+    const explained = (await review()).json;
+    expect(explained).toMatchObject({ ok: true, reopened: true });
+    expect(explained.coachCalls).toBeGreaterThan(0);
+  });
+
   it('sends any request, and passes on why one was refused', async () => {
     const app = await instance();
     const target = ['--url', app.url, '--token', app.token];

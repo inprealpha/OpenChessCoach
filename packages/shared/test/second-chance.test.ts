@@ -144,6 +144,9 @@ describe('two positions of one game', () => {
     // The best move is shown too, and it can be the same one. The opponent's moves are nobody's answer.
     expect(next([at(21, 'g1f3', ['a2a3'], { tries: tried }), at(23, 'g1f3', ['h2h3'])])).toBeUndefined();
     expect(next([at(21, 'e2e4', ['a2a3', 'e8d8'], { tries: tried }), at(23, 'g1f3', ['h2h3'])])).toBe('23');
+    // So is what goes wrong for others, where the Player's own move held.
+    const held = { ...at(21, 'e2e4', ['a2a3'], { tries: tried }), mistake: () => ({ ...at(21, 'e2e4', ['a2a3']).mistake(), held: { danger: 0.5, trap: { move: { uci: 'b2b4' }, replies: ['e8d8', 'g1f3'] } } }) as unknown as KnownMistake };
+    expect(next([held, at(23, 'g1f3', ['h2h3'])])).toBeUndefined();
     // Another game's line is about other pieces.
     expect(next([at(21, 'e2e4', line, { tries: tried, game: 2 }), at(23, 'g1f3', ['h2h3'])])).toBe('23');
   });

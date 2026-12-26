@@ -9,6 +9,7 @@
   import { onDestroy, tick } from 'svelte';
   import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
+  import { withoutLines } from '@chess-coach/shared/kept-back';
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
   import { ASKED_AT_MOST, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
@@ -185,7 +186,7 @@
   /** The line after a move that failed, up to where the Player would play a move that works here: they may still try. */
   const tried = $derived(status === 'wrong' && answer?.move ? [answer.move.uci, ...answer.replies.slice(0, answer.open)] : []);
   /** The moves of that line in brackets go too, once it reaches such a move. */
-  const untold = (words: string) => (answer?.open === undefined ? words : words.replace(/ \([^()]*\)/g, ''));
+  const untold = (words: string) => (answer?.open === undefined ? words : withoutLines(words));
   /** Why the move that failed does, in the app's words. */
   const whyFailed = $derived(answer?.move && punished ? [untold((answer.expected?.san === bestAnswer && punished.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished.why.join(' '))), punished.now].join(' ') : '');
   const triedLine = $derived(playLine(rootFen, tried.slice(0, plies(punished?.plies))));

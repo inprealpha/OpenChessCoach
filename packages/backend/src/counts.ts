@@ -89,7 +89,7 @@ export function countsText(db: Db, clock: Clock): string {
   const full = one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM coach_calls')!.n >= MAX_LOGGED_CALLS;
   return [
     `OpenChessCoach ${appVersion()}: the last 7 days on this desktop, and the ${WEEKS - 1} weeks before, newest first`,
-    line('Days used', (w) => w.days),
+    line('Days with something saved', (w) => w.days),
     ...COUNT_NAMES.map((name) => line(COUNTS[name], (w) => w[name])),
     ...(full ? ['Older questions to the Coach may be missing: only the newest Coach calls are kept.'] : []),
     '',

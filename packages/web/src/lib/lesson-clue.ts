@@ -4,6 +4,7 @@ import { uciToSan } from '@chess-coach/shared/chess';
 import { describeFact, moveFacts, openingControl, type MoveFact } from '@chess-coach/shared/coach/explain';
 import { movesInWords } from '@chess-coach/shared/coach/players-words';
 import { isSoundGrade, standing, winningChances } from '@chess-coach/shared/grader';
+import { withoutLines } from '@chess-coach/shared/kept-back';
 import type { LinePoint } from '@chess-coach/shared/second-chance-why';
 import { whatItAllows } from '../score/reasons.ts';
 import { whatIsLeft } from './wrong-try.ts';
@@ -26,7 +27,8 @@ export function afterOtherMove(move: GradedMove, replies: readonly string[], fur
   // At the depth of a game the Engine often doesn't see the slower mate that is still there.
   if ((move.candidates[0]?.score.mate ?? 0) > 0 && standing(winningChances(move.playedScore)) === 'winning') return `${move.san} is still winning, but there was a quicker way to checkmate.`;
   // The moves of the line, in brackets, go: the Player's own next one is often still the Lesson's move.
-  const words = whatItAllows(move, replies, further)?.replace(/ \([^()]*\)/g, '') ?? whatIsLeft(move, replies, further);
+  const allows = whatItAllows(move, replies, further);
+  const words = allows ? withoutLines(allows) : whatIsLeft(move, replies, further);
   // The end of the game that the move gives up comes first, unless the words are about it.
   const missed = missedWords(move);
   return !missed || saysIt(words, missed) ? words : `${missed} ${words}`;

@@ -22,7 +22,7 @@ const SCREENS: Record<Screen, [address: string, words: string] | 'opened by hand
   review: 'opened by hand below',
   board: ['board', 'Moves'],
   profile: ['profile', 'Your mistakes'],
-  settings: ['settings', 'Coach backend'],
+  settings: ['settings', 'Choose a Coach'],
 };
 const ADDRESSES = Object.values(SCREENS).filter((screen) => typeof screen !== 'string');
 
@@ -77,7 +77,7 @@ for (const look of [
       await page.goto(`${app.url}/#pair=${app.code}`);
       await expect(page.getByRole('group', { name: 'Where do you play?' })).toBeVisible();
       await axe(page, 'where the Player plays');
-      await page.getByRole('button', { name: 'I don’t play online' }).click();
+      await page.getByRole('button', { name: 'Choose my level instead' }).click();
       await expect(page.getByRole('radio', { name: /Beginner/ })).toBeVisible();
       await axe(page, 'the level');
     });

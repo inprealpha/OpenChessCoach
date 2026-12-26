@@ -4,7 +4,7 @@ A one-off measurement, 23 December 2026, before adding the opponents of 400 and 
 
 ## Short answer
 
-- **It is most players on chess.com, and few on Lichess.** The same number means different strengths on the two sites.
+- **It is about a third of the players on chess.com, and few on Lichess.** With those under 400 it is three in four. The same number means different strengths on the two sites.
 - **The easiest opponent was too strong for them.** Opponents of 400 and 600 were added.
 - **One number the app told them was wrong.** "Players of your strength" leave something to be taken 5 to 6 times in 40 moves at 400 to 600. The app said 3.3. Corrected, at every rating.
 - **chess.com ratings under 400 were read wrongly, and now aren't.** Rapid was read about 130 too low and blitz about 100 too high. From 400 to 800 rapid and 400 to 500 blitz the conversion is still a guess.

@@ -4,7 +4,7 @@
  "kind": "thinking",
  "track": "thinking",
  "level": "beginner",
- "goal": "Before you play a move, you can find your opponent's best answer to it, checks and captures first, and pick another move when that answer costs you something.",
+ "goal": "Before you play a move, you can find your opponent's best answer to it, checks and captures first, and pick another move when that answer costs you too much.",
  "priorKnowledge": [
   "threats"
  ],
@@ -12,7 +12,7 @@
  "puzzleTags": [],
  "puzzleThemes": [],
  "intro": {
-  "text": "A move can look good and still lose a piece, because it leaves something your opponent can take. A blunder check is a habit for the moment before you play. Picture your move on the board, then find your opponent's best answer: look at their checks and captures first. If that answer wins material from you (your pieces and pawns, counted in points), choose a different move. If it costs you nothing, your move is safe. In this Lesson you play the best answer yourself before you choose."
+  "text": "A move can look good and still lose a piece, because it leaves something your opponent can take. A blunder check is a habit for the moment before you play. Picture your move on the board, then find your opponent's best answer: look at their checks and captures first. If that answer is mate, choose a different move. Do the same if it costs you more points than you win back, unless you can then give mate. In this Lesson you play the best answer yourself before you choose."
  },
  "parts": [
   {

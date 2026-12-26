@@ -102,7 +102,7 @@ export class CoachService {
   private readonly clock: Clock;
   readonly coach: CoachPort;
   private readonly threads = new Map<string, readonly Turn[]>();
-  private readonly limits = new Map<CoachSelection, { until: Date; reason: string }>();
+  private readonly limits = new Map<CoachSelection, { until: Date; reason: string; retryable: boolean }>();
   /** When the calls of the last day started, oldest first. */
   private started: number[];
   private running = 0;
@@ -148,17 +148,16 @@ export class CoachService {
     clearTimeout(this.resetTimer);
   }
 
-  /** The Coach waits until `reset`, and says why. */
-  private async setLimit(provider: CoachSelection, reset: Date | undefined, why: (time: string) => string): Promise<AppError> {
+  /** The Coach waits until `reset`, and says why. Not `retryable`: `reset` is no estimate, so checking earlier can't help. */
+  private async setLimit(provider: CoachSelection, reset: Date | undefined, reason: string, retryable: boolean): Promise<AppError> {
     const now = this.clock.now().getTime();
     const until = reset && reset.getTime() > now ? reset : new Date(now + LIMIT_WAIT_MS);
-    const reason = why(until.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-    this.limits.set(provider, { until, reason });
+    this.limits.set(provider, { until, reason, retryable });
     if (provider === this.provider) {
       this.watchReset();
       await this.announce();
     }
-    return new AppError('coach-limit', reason);
+    return new AppError('coach-limit', reason, until);
   }
 
   /** Counts a call that is about to start, or refuses it once the app has made as many as it may (`COACH_LIMITS`). */
@@ -168,7 +167,7 @@ export class CoachService {
     for (const { calls, ms, per } of COACH_LIMITS) {
       const first = this.started.filter((at) => at > now - ms).at(-calls);
       if (first !== undefined) {
-        throw await this.setLimit(provider, new Date(first + ms), (time) => `The app asks the Coach at most ${calls} times in ${per}. Ask again after ${time}. Everything else still works.`);
+        throw await this.setLimit(provider, new Date(first + ms), `The app asks the Coach at most ${calls} times in ${per}. Everything else still works.`, false);
       }
     }
     // Saved before the call: one that the Player leaves, or that a crash ends, was asked too.
@@ -225,7 +224,7 @@ export class CoachService {
   async status(): Promise<CoachStatus> {
     const provider = this.provider;
     const limit = this.limits.get(provider);
-    if (limit && limit.until > this.clock.now()) return { state: 'limit-reached', provider, reason: limit.reason, retryable: true };
+    if (limit && limit.until > this.clock.now()) return { state: 'limit-reached', provider, reason: limit.reason, until: limit.until.toISOString(), ...(limit.retryable ? { retryable: true } : {}) };
     if (this.unavailableReason) return { state: 'unavailable', provider, reason: this.unavailableReason };
     const status = await this.coach.status();
     // Local login checks can outlive a Settings change or a second usage limit.
@@ -289,7 +288,7 @@ export class CoachService {
   /** Throws the Player-facing reason when the Coach can't answer right now. */
   async assertAvailable(): Promise<void> {
     const status = await this.status();
-    if (status.state === 'limit-reached') throw new AppError('coach-limit', status.reason ?? 'Your Coach usage limit has been reached.');
+    if (status.state === 'limit-reached') throw new AppError('coach-limit', status.reason ?? 'Your Coach usage limit has been reached.', status.until ? new Date(status.until) : undefined);
     if (status.state === 'unavailable') throw new AppError('coach-unavailable', status.reason ?? 'The Coach is unavailable.');
   }
 
@@ -392,7 +391,7 @@ export class CoachService {
       this.log(coachName, ask, model, brief, null, [], tool?.calls);
       if (err instanceof CoachLimitError) {
         const label = provider === 'off' ? 'Coach' : PROVIDER_LABELS[provider];
-        throw await this.setLimit(provider, err.resetsAt, (time) => `Your ${label} usage limit has been reached. Try again after ${time}.`);
+        throw await this.setLimit(provider, err.resetsAt, `Your ${label} usage limit has been reached.`, true);
       }
       if (err instanceof CoachUnavailableError) {
         // The old process can finish failing after a successful manual restart.

@@ -1,7 +1,7 @@
 <script lang="ts">
   // First run: where the Player plays online comes first, because their own games are the best thing
   // the app has to show them. A Lichess or chess.com username gives the rating, the rating gives the
-  // level, and their games come in at once. "I don't play online" asks for a level instead. A desktop
+  // level, and their games come in at once. "Choose my level instead" needs no account. A desktop
   // with no phone paired then asks for the phone, which the Player can put off, while their games arrive.
   import { tick } from 'svelte';
   import { suggestNext } from '@chess-coach/shared/content/course';
@@ -241,7 +241,7 @@
     <h1>Welcome to OpenChessCoach</h1>
     <div class="lead">
       <p class="muted">
-        {#if step === 'where'}It works on its own, and gets a Coach you can talk to if you have Claude or Codex.
+        {#if step === 'where'}It works on its own. For a Coach to talk to, add Claude, Codex, Pi or OpenCode.
         {:else if step === 'level'}Pick a level. You can change it later.
         {:else if step === 'coach'}You can change this in Settings.{/if}
       </p>
@@ -319,7 +319,7 @@
       {/if}
       {@render connect()}
       <div class="actions">
-        <button type="button" class="secondary" onclick={() => { siteBusy = false; void ask('level'); }} disabled={busy}>I don’t play online</button>
+        <button type="button" class="secondary" onclick={() => { siteBusy = false; void ask('level'); }} disabled={busy}>Choose my level instead</button>
         {#if siteBusy}
           <button type="button" onclick={() => ask('level')}>Carry on</button>
         {:else}

@@ -181,7 +181,7 @@
       "text": "White propped up e4 with f3. Your pawn pushes past it: f4 grabs space on the kingside, and White's chain now runs g2, f3, e4, d5."
      },
      "wrong": {
-      "f5e4": "There is a slow kingside attack to build here. This opens the f-file, so White's rook can challenge yours."
+      "f5e4": "There is a slow kingside attack to build here. If White's f-pawn takes back, the f-file opens for White's rook."
      }
     },
     {

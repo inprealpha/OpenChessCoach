@@ -2,13 +2,15 @@
 // the Engine's line wins, and how the position changed. These are the facts the Coach is given,
 // said to the Player: each is left out unless the board and the Engine's line confirm it.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { isLegalUci, isQueenOrRookEnding, legalMoves, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+import { isLegalUci, legalMoves, moveLabel, otherSide, outcomeOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
 import { describeFact, describeOutcome, guardsOf, lineOutcome, materialOver, moveFacts, readLine, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
-import { gradeMove, isSoundGrade, standing, winningChances } from '@chess-coach/shared/grader';
+import { standing, winningChances } from '@chess-coach/shared/grader';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, threatOutcome, winsLater, winsPawn, worthAPawn, type LinePoint, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
+import { namedIn, withoutLines } from '@chess-coach/shared/kept-back';
+import { soundOptions } from '@chess-coach/shared/key-moments';
 import { nullMoveFen } from '@chess-coach/shared/threat';
 import { behind } from '@chess-coach/shared/material-down';
 import { gainsTime, prevents, type Failed } from './prevents.ts';
@@ -365,18 +367,14 @@ export function whatItAllows(m: GradedMove, replies: readonly string[], further:
   const names = namesSound(m);
   const said = why
     .filter((s) => !onlyMisses(m, s))
-    .map((s) => (names(s) ? s.replace(/ \([^)]*\)/, '') : s));
+    .map((s) => (names(s) ? withoutLines(s) : s));
   return said.length && !said.some(names) ? said.join(' ') : undefined;
 }
 
 /** Whether words name a sound move the Player could still play in place of `m`. */
 export function namesSound(m: GradedMove): (words: string) => boolean {
-  const best = m.candidates[0];
-  if (!best) return () => false;
-  const sound = m.candidates.filter((c) => c.uci !== m.uci && isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c === best, givesMate: false, queenOrRookEnding: isQueenOrRookEnding(playUci(m.fenBefore, c.uci)?.fenAfter ?? m.fenBefore) }).grade));
-  const bare = (s: string) => s.replace(/[+#]/g, '');
-  // "The knight on f3" is where a piece stands, not the pawn move f3.
-  return (s) => bare(s).replace(/ on [a-h][1-8]\b/g, '').split(/[\s(),.…]+/).some((word) => sound.some((c) => bare(c.san) === word));
+  const sound = soundOptions(m).map((c) => c.san);
+  return (words) => namedIn(words, sound) !== undefined;
 }
 
 /** What the Player played as the opponent's best answer, next to what the Engine answers: `best`, and `them` by name. */

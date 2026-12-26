@@ -62,7 +62,7 @@
         <div class="example">
           <p class="label">Try the Italian Game</p>
           <h3>Was 11. Bxf7+ worth a bishop?</h3>
-          <p>From the main menu, choose <strong>Try a sample Review</strong> and start it. At 11. Bxf7+, try the reply you expected on the board and see where it leads. Mistakes from your own games come back in <strong>Second chances</strong>.</p>
+          <p>From the main menu, choose <strong>Try a sample Review</strong> and start it. The first moment is 11. Bxf7+. Press <strong>After</strong> and take the bishop with the king. See what White answers, then press <strong>Retry</strong> and take it with the rook. Mistakes from your own games come back in <strong>Second chances</strong>.</p>
         </div>
       </div>
     </section>
@@ -83,8 +83,8 @@
           <p id="terminal">Open PowerShell in the extracted folder.</p>
           <div class="commands"><pre id="commands">npm.cmd ci
 npm.cmd run build
-npm.cmd start -- --coach off</pre><button id="copy" class="button">Copy</button></div>
-          <p>When the browser opens, choose <strong>I’ll do it later</strong> if asked about phone setup. Pick your level, then choose <strong>Skip to the main menu</strong> → <strong>Try a sample Review</strong> → <strong>Start the Review</strong>.</p>
+npm.cmd start</pre><button id="copy" class="button">Copy</button></div>
+          <p>When the browser opens, type your Lichess or Chess.com username to bring in your games. To look around first, press <strong>Choose my level instead</strong>, then <strong>Skip to the main menu</strong>. If it asks about a Coach or your phone, choose <strong>Not now</strong> or <strong>I’ll do it later</strong>. On the main menu, choose <strong>Try a sample Review</strong>, then <strong>Start the Review</strong>.</p>
           <p class="small">Keep the terminal open while playing. To stop, press Ctrl+C. Next time, run just the last line in the same folder.</p>
           <button class="text" id="link">Copy setup link</button>
           <p role="status" id="copied"></p>
@@ -94,18 +94,18 @@ npm.cmd start -- --coach off</pre><button id="copy" class="button">Copy</button>
         <summary>What stays on my desktop?</summary>
         <p>This two-position puzzle runs in your browser. In the desktop app, the game library and Player Profile live on your desktop. Paired browsers keep some progress and recent Reviews locally. Clearing browser data removes that device’s copy, including any unsynced work.</p>
         <p>To play on your phone, scan the desktop’s private QR code on the same Wi-Fi. Keep the desktop running.</p>
-        <p>With <code>--coach off</code>, no questions go to a Coach provider. Username imports contact the chess site you choose. A public tunnel is optional. The app tells its makers nothing about how you use it unless you say yes. Treat the pairing code and private links like passwords.</p>
+        <p>Nothing goes to a Coach provider until you choose a Coach. Username imports contact the chess site you choose. A public tunnel is optional. The app tells its makers nothing about how you use it unless you say yes. Treat the pairing code and private links like passwords.</p>
       </details>
       <details>
         <summary>How do I turn on Coach explanations?</summary>
-        <p>Choose a configured Claude Code, Codex, Pi or OpenCode installation when starting the app. For example, replace <code>--coach off</code> with <code>--coach opencode</code>. Check your model, pricing and data terms first. OpenCode offers some free models with usage limits.</p>
+        <p>Set up Claude Code, Codex, Pi or OpenCode on your desktop. Then choose it when the app asks, or later in <strong>Settings</strong>. Check your model, pricing and data terms first. OpenCode offers some free models with usage limits.</p>
         <p>The chosen service can process your position, moves, Engine lines, questions, goals and profile notes. It can make mistakes. When a Coach is configured, the app can also download the optional Maia model for local predictions.</p>
       </details>
       <details>
         <summary>How do I remove it or report a bug?</summary>
         <p>Stop the app, then remove the extracted preview folder. The default data folder <code id="data-dir">ai-chess-coach</code> stays separate. Back it up if you want to keep your library.</p>
         <p>To <a href="https://github.com/inprealpha/OpenChessCoach/issues/new/choose">report an issue</a>, use text only. Include the app and OS versions, steps, expected result and what happened. Describe errors in your own words.</p>
-        <p><strong>Keep terminal screenshots, QR codes, pairing codes, private addresses, links and games out of public issues.</strong> For a one-line summary, replace <code>--coach off</code> with <code>--support</code> in the last command. Review it before sharing.</p>
+        <p><strong>Keep terminal screenshots, QR codes, pairing codes, private addresses, links and games out of public issues.</strong> For a one-line summary, add <code>-- --support</code> to the last command. Review it before sharing.</p>
       </details>
     </section>
   </main>

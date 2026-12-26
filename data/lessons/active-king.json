@@ -4,7 +4,7 @@
  "kind": "endgame",
  "track": "endgames",
  "level": "beginner",
- "goal": "Once the queens have been traded, you can bring your king into the game to attack pawns and support your own.",
+ "goal": "When only kings and pawns are left, you can use your king to attack pawns and support your own.",
  "priorKnowledge": [
   "pawn-promotion"
  ],
@@ -12,7 +12,7 @@
  "puzzleTags": [],
  "puzzleThemes": [],
  "intro": {
-  "text": "While there are still many pieces on the board, your king hides behind its pawns. Once the queens are traded, it is safe to bring the king out, and it becomes a strong piece. An active king can walk up the board to win pawns the enemy king cannot defend, and it can walk beside your own pawn to lead it to promotion. In endgames with only kings and pawns left, the side whose king gets there first usually wins."
+  "text": "While there are still many pieces on the board, your king hides behind its pawns. Once only a few are left, it is usually safe to bring the king out, and it becomes a strong piece. An active king can walk up the board to win pawns the enemy king cannot defend, and it can walk beside your own pawn to lead it to promotion. In endgames with only kings and pawns left, the side whose king gets there first usually wins."
  },
  "parts": [
   {

@@ -16,7 +16,7 @@
    "title": "Two pawns race",
    "fen": "8/8/1P6/4k3/2K2p1p/8/7P/8 b - - 0 48",
    "side": "white",
-   "keyIdea": "Count the moves each pawn needs. Promoting first wins only if your new queen can stop the other pawn at once, for example with check.",
+   "keyIdea": "Count the moves each pawn needs. If you promote first, look for a check: it can win you the time to stop the other pawn.",
    "text": "From a game played on Lichess. You are White. Only kings and pawns are left. Black's f-pawn is running down the board, and your b-pawn is running up. Count how many moves each pawn needs to reach the last rank, the far row where it promotes.",
    "url": "https://lichess.org/training/KM0Nq",
    "line": "f3 b7 f2 b8=Q+ Ke4 Qf8",
@@ -87,7 +87,7 @@
     {
      "ply": 8,
      "san": "a8=Q",
-     "text": "The pawn promotes to a queen. Black's king on c7 arrived one move too late. A queen against a lone pawn is an easy win."
+     "text": "The pawn promotes to a queen. Black's king on c7 arrived one move too late, and your own king stops the h-pawn: an easy win."
     }
    ],
    "wrong": [
@@ -140,7 +140,7 @@
     {
      "ply": 5,
      "san": "g8=Q",
-     "text": "The pawn promotes to a queen. Nothing could stop it, so there was no hurry, but promoting now is the simplest way: a queen against a lone pawn is an easy win."
+     "text": "The pawn promotes to a queen. Nothing could stop it, and Black's pawn still needs three moves, so this is an easy win."
     }
    ],
    "wrong": [

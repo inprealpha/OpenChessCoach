@@ -194,7 +194,7 @@
       "club": []
      },
      "notes": {
-      "text": "33.Qxh7+ is a queen sacrifice that opens the h-file. The king must take, because the knight on e7 guards g8."
+      "text": "33.Qxh7+ gives up the queen to clear the pawn from h7. The king must take, because the knight on e7 guards g8."
      },
      "wrong": {
       "e7g6": "This gives check, but with the knight off e7 the black king can escape to g8. There was a checkmate instead.",

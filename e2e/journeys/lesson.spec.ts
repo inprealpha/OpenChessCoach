@@ -185,7 +185,7 @@ test('a poor choice can be retried, and the catalogue shows partial progress', a
   await expect(symbols).toHaveCount(1);
   await expect(symbols).toHaveAccessibleName(/^(Inaccuracy|Mistake|Blunder) on g4$/);
   // What the app says about it stands right under what the Player played.
-  await expect(paired.getByRole('region', { name: 'Your choice' }).getByText('After g4, what does Black want to play next?')).toBeInViewport({ ratio: 1 });
+  await expect(paired.getByRole('region', { name: 'Your choice' }).getByText('Black’s best reply is 1… e5.')).toBeInViewport({ ratio: 1 });
   await paired.getByRole('button', { name: 'Try another move' }).click();
   await expect(symbols).toHaveCount(0);
   await play(paired, 'e2e4', 'Italian Game Lesson board');
@@ -731,11 +731,11 @@ test('the app’s own words keep the answer hidden on a failed Coach call and le
   await paired.goto(`${app.url}/#/lesson/attack-and-defend`);
   await watchCoachAsks(paired);
   await app.script({ kind: 'limit' });
-  await paired.getByLabel('Explain your thinking (optional)').fill('I want to give check.');
-  await play(paired, 'f6g4', board);
+  await paired.getByLabel('Explain your thinking (optional)').fill('I want to push my pawns.');
+  await play(paired, 'b2b4', board);
   const log = paired.getByLabel('Coach conversation');
   const choice = paired.getByRole('region', { name: 'Your choice' });
-  await expect(choice).toContainText('Ng4+ misses a chance to win a knight. Look again at every check, capture and threat you have. The Coach couldn’t answer what you typed.');
+  await expect(choice).toContainText('White loses a knight. The Coach couldn’t answer what you typed.');
   await expect(choice).not.toContainText('Nxg8');
   await paired.getByRole('button', { name: 'Try another move' }).click();
   await expect(paired.getByLabel('Explain your thinking')).toHaveCount(0);
@@ -790,23 +790,23 @@ test('a poor move that isn’t the Lesson’s gets the app’s own words, which 
   expect(sent.map((f) => f.job)).toEqual(['try']);
 });
 
-test('with nothing typed, the Coach says why a move that fails does, unless it gives a move away or comes late', async ({ paired, app }) => {
+test('with nothing typed, the Coach says why a move with no written reason fails, unless it gives a move away or comes late', async ({ paired, app }) => {
   const board = 'Attack and defence Lesson board';
   const choice = paired.getByRole('region', { name: 'Your choice' });
   const again = paired.getByRole('button', { name: 'Try another move' });
-  const APPS = 'Ng4+ misses a chance to win a knight.';
+  const APPS = 'The knight on f6 was already under attack, and Black’s knight can take it.';
   await paired.goto(`${app.url}/#/lesson/attack-and-defend`);
   const sent = await watchCoachAsks(paired);
-  const SAID = 'This check wins nothing, because the king just steps away.';
+  const SAID = 'This leaves your knight where Black’s knight takes it for free.';
   await app.script({ kind: 'reply', reply: { text: SAID } });
-  await play(paired, 'f6g4', board);
+  await play(paired, 'b2b4', board);
   await expect(choice).toContainText(SAID);
   await expect(choice).not.toContainText(APPS);
   await again.click();
   await expect(choice).toHaveCount(0);
 
   await app.script({ kind: 'reply', reply: { text: 'Nxg8 would win a knight.' } });
-  await play(paired, 'f6g4', board);
+  await play(paired, 'b2b4', board);
   await expect(choice).toContainText(APPS);
   await expect(choice).not.toContainText('g8');
   await again.click();
@@ -816,17 +816,36 @@ test('with nothing typed, the Coach says why a move that fails does, unless it g
     stopped = true;
     fail(new Error('stopped'));
   }));
-  await play(paired, 'f6g4', board);
-  // Something true is there at once, beside the wait.
-  await expect(choice).toContainText(/Black’s best reply is \S+\. Looking at why…/);
+  await play(paired, 'b2b4', board);
+  await expect(choice).toContainText('Looking at why…');
   // What asked for the move does not stay beside the wait.
   await expect(paired.getByLabel('Coach conversation').getByText('Try another move.').last()).toBeHidden({ timeout: 2000 });
   await expect(again).toBeEnabled();
   await expect(choice).toContainText(APPS, { timeout: 20_000 });
-  await expect(choice).not.toContainText('best reply is');
   // Nobody reads it any more, so it doesn't go on writing.
   await expect.poll(() => stopped).toBe(true);
   expect(sent.map((f) => f.job)).toEqual(['try', 'try', 'try']);
+});
+
+test('why a likely wrong move fails is there at once, with no Coach call, and stands in when the Coach can’t answer what was typed', async ({ paired, app }) => {
+  const lesson = readLesson('forks');
+  const { node, part } = decisions(lesson)[0]!;
+  const [uci, text] = Object.entries(node.wrong!)[0]!;
+  const choice = paired.getByRole('region', { name: 'Your choice' });
+  await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
+  const sent = await watchCoachAsks(paired);
+  await play(paired, uci, `${lesson.name} Lesson board`);
+  await expect(choice).toContainText(text);
+  await expect(choice).not.toContainText(node.mainSan);
+  await expect(choice).not.toContainText(part.keyIdea);
+  await paired.getByRole('button', { name: 'Try another move' }).click();
+  expect(sent).toEqual([]);
+
+  await app.script({ kind: 'limit' });
+  await paired.getByLabel('Explain your thinking (optional)').fill('is it safe there?');
+  await play(paired, uci, `${lesson.name} Lesson board`);
+  await expect(choice).toContainText(`${text} The Coach couldn’t answer what you typed.`);
+  expect(sent.map((f) => f.job)).toEqual(['try']);
 });
 
 test('with something typed, one answer from the Coach stands in place of the app’s words, after a sound move too', async ({ paired, app }) => {
@@ -859,70 +878,6 @@ test('a Coach that gives the Lesson’s move away is not heard', async ({ paired
   const choice = paired.getByRole('region', { name: 'Your choice' });
   await expect(choice).toContainText('The Coach couldn’t answer what you typed.');
   await expect(choice).not.toContainText('e4');
-});
-
-test('once the Lesson’s move is out, Why not asks the Coach what the Player’s own move missed', async ({ paired, app }) => {
-  const lesson = readLesson('italian-game');
-  const steps = decisions(lesson);
-  const { node, part } = steps[0]!;
-  const boardName = `${lesson.name} Lesson board`;
-  const whyNot = paired.getByRole('button', { name: 'Why not g4?' });
-  await paired.setViewportSize({ width: 390, height: 664 });
-  await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
-  const sent = await watchCoachAsks(paired);
-  await play(paired, 'g2g4', boardName);
-  await coachIdle(paired);
-  // While the Player may try again, the question that would bring the answer isn't offered.
-  await expect(paired.getByRole('button', { name: 'Try another move' })).toBeEnabled();
-  await expect(whyNot).toHaveCount(0);
-
-  await paired.getByRole('button', { name: 'Continue with the Lesson’s move' }).click();
-  const go = paired.getByRole('button', { name: 'Continue', exact: true });
-  // Continue keeps the focus, and both show without scrolling on a phone with Safari's bars.
-  await expect(go).toBeFocused();
-  await expect(go).toBeInViewport({ ratio: 1 });
-  await expect(whyNot).toBeInViewport({ ratio: 1 });
-
-  // A question the Coach couldn't answer can be asked again.
-  await app.script({ kind: 'reply', reply: { text: ' ' } });
-  await whyNot.click();
-  await expect(paired.getByLabel('Coach conversation')).toContainText('The Coach couldn’t answer');
-  await expect(whyNot).toBeEnabled();
-  await whyNot.click();
-  await coachIdle(paired);
-  await expect(paired.getByLabel('Coach conversation')).toContainText(`You asked about ${node.mainSan}`);
-  // Asked once a decision; then Continue has the focus, and the board still shows the Lesson's move, with no arrow about the other one.
-  await expect(whyNot).toHaveCount(0);
-  await expect(go).toBeFocused();
-  const board = paired.getByRole('group', { name: boardName });
-  await expect(board).toHaveAttribute('data-fen', playUci(node.fen, node.main)!.fenAfter);
-  await expect(board.getByRole('img', { name: /^Arrow / })).toHaveCount(0);
-  // The desktop's brief has the facts on both moves, and the Lesson's point.
-  const brief = JSON.parse((await app.rows<{ brief: string }>('coach_calls')).at(-1)!.brief) as Brief;
-  expect(brief).toMatchObject({ job: 'why', fen: node.fen, move: { san: 'g4' }, focus: briefFocus(lesson, 'why', part.keyIdea) });
-  expect(brief.candidates.find((c) => c.uci === node.main)).toMatchObject({ asked: true });
-  expect(brief).not.toHaveProperty('winningChances');
-  expect(sent.filter((f) => f.job === 'why').map((f) => f.moveUci)).toEqual(['g2g4', 'g2g4']);
-  // Its lines stop before the next decision's answer, which the Player hasn't been asked for yet.
-  const coming = [...brief.candidates.flatMap((c) => c.line.split(' ').filter((_, i) => i % 2 === 1)), ...(brief.replies ?? []).flatMap((r) => r.line.split(' ').filter((_, i) => i % 2 === 0))];
-  expect(coming).not.toContain(steps[1]!.node.mainSan);
-
-  // The next decision starts afresh. A Player who then finds the Lesson's move on a second try is offered it too.
-  await go.click();
-  const next = steps[1]!.node;
-  const other = next.popular.casual.find((p) => p.uci !== next.main)!;
-  await play(paired, other.uci, boardName);
-  await coachIdle(paired);
-  await paired.getByRole('button', { name: 'Try another move' }).click();
-  await play(paired, next.main, boardName);
-  await coachIdle(paired);
-  await expect(paired.getByRole('button', { name: `Why not ${other.san}?` })).toBeVisible();
-  await paired.getByRole('button', { name: 'Continue', exact: true }).click();
-  // Found at the first try: nothing to compare.
-  await play(paired, steps[2]!.node.main, boardName);
-  await coachIdle(paired);
-  await expect(paired.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
-  await expect(paired.getByRole('button', { name: /^Why not/ })).toHaveCount(0);
 });
 
 test('a sound move that isn’t the Lesson’s says so plainly, and the Player can try another', async ({ paired, app }) => {

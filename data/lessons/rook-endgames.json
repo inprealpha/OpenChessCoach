@@ -113,6 +113,9 @@
      },
      "notes": {
       "text": "3.Kc7: the king leaves b8, so the pawn's path is open. Black's rook will start checking your king from the c-file and the b-file."
+     },
+     "wrong": {
+      "d4d5": "The black king can step up and attack your unguarded rook here. You then lose time moving it again."
      }
     },
     {
@@ -167,6 +170,9 @@
      },
      "notes": {
       "text": "5.Kc6 steps out of the check again, still beside the pawn. Zig-zagging between the b- and c-files, your king is working its way down towards the fourth rank, where your rook waits."
+     },
+     "wrong": {
+      "b6c5": "Your king no longer protects the b7 pawn, so the black rook takes it for free and the game is drawn."
      }
     },
     {
@@ -194,6 +200,10 @@
      },
      "notes": {
       "text": "6.Kb5: now the king stands just above the fourth rank. If Black checks on the b-file again, your rook is ready to block on b4."
+     },
+     "wrong": {
+      "c6b6": "Your pawn can queen soon, but Black's rook checks from b1 and your king here can't protect a blocking rook.",
+      "c6d5": "Your pawn can queen soon, but this leaves it unguarded. Black's rook attacks it from b1, pulling your king back."
      }
     },
     {
@@ -221,6 +231,11 @@
      },
      "notes": {
       "text": "7.Rb4 puts your rook between Black's rook and your king, and the bridge is complete. Black has no useful checks left, and the pawn will promote."
+     },
+     "wrong": {
+      "b5a6": "You can force a new queen next move here, but this leaves Black's rook free to take it on b8.",
+      "b5c6": "There is a chance to queen safely next move, but now Black's rook could still capture the new queen.",
+      "b5c4": "This lets Black's rook take your b7 pawn for free. Without that pawn, the game is a draw."
      }
     }
    ]
@@ -276,6 +291,9 @@
      },
      "notes": {
       "text": "2.Rc3 just waits along the third rank. As long as your rook holds that rank, Black's king cannot step onto it to help the pawn forward."
+     },
+     "wrong": {
+      "a3a4": "Your rook no longer guards the third rank, so the black king can step to f3 and help its pawn forward."
      }
     },
     {
@@ -303,6 +321,10 @@
      },
      "notes": {
       "text": "3.Rb3 waits on the third rank again. Black's king cannot get past it, so Black tries pushing the pawn instead, as happens next."
+     },
+     "wrong": {
+      "c3c4": "Your rook no longer guards the third rank. Black's king steps up to f3 and helps the pawn advance.",
+      "c3c1": "This gives up your guard of the third rank. Black's king comes to f3 and escorts the pawn towards promotion."
      }
     },
     {
@@ -330,6 +352,14 @@
      },
      "notes": {
       "text": "Now the pawn on e3 blocks your rook's view along the third rank, so that job is over. 4.Rb8 takes the rook to the eighth rank, as far from Black's king as it can go, ready to check it from behind. Black's king will find no shelter from those checks: it cannot hide on e2, next to your king."
+     },
+     "wrong": {
+      "b3b4": "Black's king steps to f3 and threatens mate. You end up trading rooks, and then the pawn can't be stopped.",
+      "b3c3": "Black's king comes to f3, tying your rook to the back rank. Black then trades rooks and the pawn wins.",
+      "b3d3": "Black's king walks up to f2 and helps the pawn become a queen. Your rook on d3 can't stop it.",
+      "e1d1": "Your king leaves the square where the pawn wants to queen. Black's king and pawn can advance together and win.",
+      "e1f1": "Black's king comes to f3 and threatens mate. Your king is then driven into the corner, far from the pawn.",
+      "b3e3": "Black's king guards that pawn and takes your rook back. You lose a rook for just a pawn."
      }
     },
     {
@@ -357,6 +387,10 @@
      },
      "notes": {
       "text": "4...Kf3 brought Black's king up, and together with the rook on a2 it threatens to mate your king on the back rank, the row your king started on. 5.Rf8+ checks at once, and any other move here loses."
+     },
+     "wrong": {
+      "b8e8": "This lets the black rook drop to your back rank and give checkmate at once. Your king has no escape.",
+      "b8b3": "Black's rook can check on your back rank. Your rook can only block, and when it's taken, that's checkmate."
      }
     },
     {

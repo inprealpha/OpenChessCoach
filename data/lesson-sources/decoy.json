@@ -38,6 +38,26 @@
      "san": "Nxd6",
      "text": "44.Nxd6 takes the bishop. The rook trade brought the king to g7, right where the knight could fork it with the bishop."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "7k/pp4r1/3b1N2/8/4pP2/8/5P1P/6RK w - - 4 42",
+     "moves": {
+      "Nxe4": "The king can be lured into a fork here, but this lets Black's bishop escape and take your f4 pawn.",
+      "Nh5": "This lets Black trade rooks with check. Then the a-pawn starts running while your knight is far away.",
+      "Ne8": "Your knight attacks both rook and bishop, but Black trades rooks with check, and then the bishop gets away.",
+      "Rd1": "The king can be lured into a fork here, but this move just lets the attacked bishop retreat to safety.",
+      "f5": "This lets Black trade rooks with check, and then the a-pawn races down the board towards promotion."
+     }
+    },
+    {
+     "fen": "8/pp4k1/3b1N2/8/4pP2/8/5P1P/7K w - - 0 43",
+     "moves": {
+      "Nxe4": "There is a fork here, but this attacks only the bishop. It simply moves away to safety.",
+      "Nh5+": "There is a fork here, but this attacks only the king. It steps away, and you win nothing.",
+      "Nd5": "There is a fork here, but this attacks no piece. Black is free to push the a-pawn."
+     }
+    }
    ]
   },
   {
@@ -64,6 +84,33 @@
      "san": "Nxd8",
      "text": "34.Nxd8 takes the queen. You gave a rook and won a queen, because the queen was lured onto d8."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "5q1k/1p5p/1np2ppN/p3p2n/Pr2P1QP/5P2/4N1P1/3R3K w - - 1 32",
+     "moves": {
+      "Qe6": "There's a knight fork of king and queen here, but this leaves the queen free to stay out of reach.",
+      "Nc3": "Your other knight, on h6, is still attacked and has no guard. The black queen can take it for free.",
+      "Ng3": "Black can trade knights on g3 with check, and then the queen takes your unguarded knight on h6.",
+      "Nf5": "There is a chance to win the queen with a knight fork here, but your knight can't give it from f5.",
+      "f4": "This does nothing for your knight on h6, which has no guard. The black queen can take it for free.",
+      "Rd7": "Your knight on h6 still has no guard, even with the rook on d7. The black queen can just take it.",
+      "Rd6": "The f6 pawn blocks your rook, so it doesn't guard the knight on h6. The black queen takes it for free."
+     }
+    },
+    {
+     "fen": "3q3k/1p5p/1np2ppN/p3p2n/Pr2P1QP/5P2/4N1P1/7K w - - 0 33",
+     "moves": {
+      "Qe6": "Black's king and queen can be forked right now. This move gives the king time to step away to g7."
+     }
+    },
+    {
+     "fen": "3q2k1/1p3N1p/1np2pp1/p3p2n/Pr2P1QP/5P2/4N1P1/7K w - - 2 34",
+     "moves": {
+      "Qe6": "Black's queen is in trouble here, but this gives it time to get away, and you lose a knight instead.",
+      "Nh6+": "Black's queen is in trouble here, but after this check the king simply steps away and the queen is safe."
+     }
+    }
    ]
   },
   {
@@ -84,6 +131,21 @@
      "ply": 2,
      "san": "Qh8#",
      "text": "27.Qh8#: the queen comes to h8 along the long diagonal and gives check. Black's own bishop on e8 and pawn on e7 block the king, your pawn on e6 covers f7, and the queen covers g7 and g8: mate."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "4b1k1/pp2p2p/1q2P1p1/3r4/8/1PQ1P3/P5PP/5RK1 w - - 0 26",
+     "moves": {
+      "Qc8": "There is a checkmate here, but on c8 your queen can be chased off by the rook coming to d8.",
+      "Qc4": "There is a forced checkmate here, but it needs your queen on the long diagonal towards h8, which this move leaves.",
+      "Kh1": "There is a checkmate here, but this gives Black's rook time to reach f5 and shield its king.",
+      "h3": "There is a checkmate here, but this gives Black's queen time to take on e6 and defend the king.",
+      "a4": "Black's king is boxed in and can be checkmated, but this gives the d5 rook time to come and help.",
+      "Rf3": "There is a checkmate here, but this lets Black's queen take the e6 pawn, which helps box in the king.",
+      "Qe1": "There is a checkmate here, but on e1 your queen no longer points at the squares beside Black's king.",
+      "Re1": "There is a checkmate here, but this takes your rook off the open file beside Black's king, easing the danger."
+     }
     }
    ]
   },
@@ -110,6 +172,26 @@
      "ply": 4,
      "san": "hxg6",
      "text": "Black's queen took your rook, and 45.hxg6 takes back. Only kings and pawns are left, and the Engine sees this pawn endgame as a win for you: you are a pawn up and your pawn on g6 is far advanced. It still needs care: Black's king can reach that pawn quickly, so a careless push of it, such as g7 after ...Ke6, lets Black draw."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "6R1/8/1p1kqrR1/p6P/8/8/P4PK1/8 w - - 4 43",
+     "moves": {
+      "Rd8+": "This lets Black's king step off the sixth rank, so you can no longer pin the queen to it there.",
+      "h6": "Your pawn no longer guards the rook on g6. Black captures there twice and gets two rooks for one.",
+      "Rg3": "There is a chance to pin the queen to its king. This retreat leaves the queen free to take pawns.",
+      "R6g7": "The queen can be pinned to its king here. This move leaves it free to roam and take two pawns."
+     }
+    },
+    {
+     "fen": "6R1/8/1p1k1q2/p6P/8/8/P4PK1/8 w - - 0 44",
+     "moves": {
+      "Rd8+": "The queen can simply take your rook on d8, and you have nothing to take back with.",
+      "h6": "You can pin the queen to its king here. This move leaves the queen free to take your h-pawn.",
+      "Rg3": "There is a pin on the queen and king here. This move lets the queen slip away and win a pawn.",
+      "Rh8": "Your rook has no guard on h8, so the queen can take it for free."
+     }
     }
    ]
   }

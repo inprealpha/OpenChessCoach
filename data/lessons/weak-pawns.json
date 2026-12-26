@@ -76,6 +76,9 @@
      },
      "notes": {
       "text": "The knight settles on d5, right in front of the isolated pawn. White has no c- or e-pawn, so no pawn can attack it now, and the d-pawn can no longer move forward."
+     },
+     "wrong": {
+      "b6c4": "White's queen can simply take your knight on c4, and none of your pieces can take back."
      }
     },
     {
@@ -142,6 +145,12 @@
      },
      "notes": {
       "text": "Doubled pawns cannot protect each other, and here no other white pawn can protect c4 either. Your bishop joins the queen in attacking it, and only White's bishop on e2 defends it."
+     },
+     "wrong": {
+      "f6e4": "White's front doubled pawn on c4 is weak, but your knight on e4 puts no extra pressure on it.",
+      "c6e5": "White can trade knights here. That leaves you with one piece fewer to attack the weak front doubled pawn.",
+      "d7d5": "This lets White trade off the front doubled pawn, so the weak pawn you could attack is gone.",
+      "a7a5": "White's front doubled pawn is weak, but this puts no new attacker on it, so White has time to keep it."
      }
     },
     {
@@ -169,6 +178,9 @@
      },
      "notes": {
       "text": "Two attackers against one defender, so the bishop takes the pawn. If White takes your bishop, your queen takes back and you are still a pawn up."
+     },
+     "wrong": {
+      "f6e4": "White's doubled pawns are short of defenders here, but this gives White time to bring a knight to their defence."
      }
     },
     {
@@ -196,6 +208,11 @@
      },
      "notes": {
       "text": "The bishops are traded. You are a pawn ahead, and White's last c-pawn, on c3, has no pawns beside it: it is isolated and the next weak pawn to aim at."
+     },
+     "wrong": {
+      "f6e4": "This lets White's bishop come to a3, attacking your queen and the rook behind it. You lose that rook for a bishop.",
+      "d7d5": "White's bishop can go to a3 and attack your queen, with your f8 rook behind it. That rook falls for a bishop.",
+      "c6a5": "This gives White time for bishop to a3, lining up your queen and f8 rook. You lose the rook for a bishop."
      }
     },
     {
@@ -248,6 +265,11 @@
      },
      "notes": {
       "text": "Your knight attacks c6 from a5, and right now nothing defends the pawn. Black has to spend a move guarding it."
+     },
+     "wrong": {
+      "c4e5": "Black's c6 pawn is backward and weak, but this move lets the c8 bishop come to b7 and guard it.",
+      "c4d2": "The backward c6 pawn is weak, but this retreat puts no pressure on it. Black can free the a-pawn.",
+      "f3e5": "Your knight on c4 is still under attack. Black's d5 pawn takes it, and you get only a pawn back."
      }
     },
     {
@@ -275,6 +297,9 @@
      },
      "notes": {
       "text": "You have no pawn on the c-file, so a rook on c1 looks straight up at c6. That is a second attacker, and Black has to find a second defender."
+     },
+     "wrong": {
+      "a5b3": "Black's backward pawn on c6 is a lasting weakness. Your knight was attacking it, and this retreat eases the pressure."
      }
     },
     {
@@ -302,6 +327,11 @@
      },
      "notes": {
       "text": "Your queen on d1 stood in the way of the rook on f1. On e2 it clears the path, so that both rooks can come to the c-file."
+     },
+     "wrong": {
+      "a5b7": "This trades your strong knight, which attacks the weak c6 pawn, for a bishop stuck behind its own pawns.",
+      "b4b5": "This pawn stops guarding your knight on a5. You end up giving two pieces for a rook and a pawn.",
+      "a3a4": "Your a-pawn no longer guards the pawn on b4, so Black's bishop can take it for free."
      }
     },
     {
@@ -329,6 +359,13 @@
      },
      "notes": {
       "text": "The rook steps up to make room for the other one: Rfc1 comes next. The pawn on c6 cannot run and no pawn can help it, so Black's pieces stay tied to its defence."
+     },
+     "wrong": {
+      "e3e4": "This lets Black swap the d5 pawn for your e-pawn. Your d4 pawn is then isolated, with no pawn to guard it.",
+      "a5b7": "This trades your strong knight, which attacks the weak c6 pawn, for a bishop stuck behind its own pawns.",
+      "f3e5": "The backward c6 pawn is a lasting weakness, but your knight won't press it for long: Black can trade it off.",
+      "b4b5": "This pawn was guarding your knight on a5. Now Black's queen can simply take the knight.",
+      "a3a4": "Your b4 pawn loses its only guard, so Black's bishop can take it for free."
      }
     }
    ]
@@ -365,6 +402,9 @@
      },
      "notes": {
       "text": "11...Bxd5 takes back with the bishop and leaves your pawns as they were. Taking with the e-pawn would have given you doubled pawns, one behind the other on d7 and d5, which cannot guard each other. It would also have shut in your bishop on b7 behind the d5 pawn and taken away the e6 pawn that shields your king, which White could attack at once with 12.Ng5. The Engine prefers the bishop capture by more than a pawn."
+     },
+     "wrong": {
+      "e6d5": "This takes the e6 pawn away from in front of your king. White's rook, knight and queen get a strong attack."
      }
     },
     {
@@ -392,6 +432,12 @@
      },
      "notes": {
       "text": "12.Re1 brought White's rook to the e-file. 12...O-O castles: your king is safe, your rook comes to f8, and your pawns have no new weaknesses."
+     },
+     "wrong": {
+      "d5f3": "This trades off your strong bishop. White's bishop takes back and now attacks your rook on a8 along the open diagonal.",
+      "d7d6": "White's bishop comes to f4 to support the e5 pawn. That pawn then takes on d6, attacking your queen and bishop.",
+      "h8f8": "Moving this rook leaves your king short of shelter in the centre, while White's bishops come out to active squares.",
+      "d5b7": "Your bishop wasn't in danger, so stepping back costs time. White's knight and bishop can now line up against h7."
      }
     }
    ]

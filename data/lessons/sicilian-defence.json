@@ -668,6 +668,11 @@
      },
      "notes": {
       "text": "White opens the centre with 3.d4. 3...cxd4 takes, and this trade is the heart of the Sicilian. Your c-pawn is gone, but so is White's d-pawn, so you have two pawns on the middle files (d6 and e7) against White's one (e4). The c-file is now half-open: none of your pawns stands on it, so your rooks can use it later."
+     },
+     "wrong": {
+      "b8c6": "White can push the d-pawn to d5 and attack your knight. It ends up going back to b8, losing you time.",
+      "b7b6": "White can take your c5-pawn and then your b6-pawn as well. You only get one pawn back.",
+      "c8g4": "White can take your c5-pawn. Your queen wins a pawn back, but White then develops a bishop by attacking her."
      }
     },
     {
@@ -1070,6 +1075,9 @@
      },
      "notes": {
       "text": "5...g6 starts the Dragon Variation, one of the named ways to play the Sicilian. The pawn makes room for your bishop on g7, on the long diagonal from h8 to a1. You can play the same set-up against most of White's sixth moves. In a sample of Lichess games more people choose 5...a6 here, but the Dragon is taught because its set-up is easy to remember: pawn to g6, bishop to g7, castle. Be ready for sharp play if White castles on the other side."
+     },
+     "wrong": {
+      "c8g4": "White's f-pawn can attack your bishop and drive it back, and then White's g-pawn gains space on the kingside."
      }
     },
     {
@@ -1454,6 +1462,9 @@
      },
      "notes": {
       "text": "7.f3 guards e4 and keeps your knight off g4, where it would attack the bishop on e3. 7...O-O makes your king safe, tucked behind its pawns and the bishop on g7."
+     },
+     "wrong": {
+      "e7e5": "This leaves your d6 pawn without a pawn to guard it. White's knight jumps to b5 and the pawn falls."
      }
     },
     {
@@ -1593,6 +1604,11 @@
      },
      "notes": {
       "text": "8.Qd2 lines the queen up with the bishop on e3, ready for Bh6 to trade off your bishop on g7, which guards your king. 8...Nc6 develops your last knight and adds pressure on d4. White often castles queenside next and pushes the kingside pawns at your king, so you fight back on the queenside: a bishop to d7 or e6, a rook to c8 on the half-open c-file, and ...Ne5 or ...d5 to hit the centre."
+     },
+     "wrong": {
+      "e7e5": "Your d6 pawn no longer has a pawn guarding it. White's knight can jump in and win it.",
+      "d8b6": "Your queen now faces White's bishop, with only a knight between them. She'll have to move again, which costs you time.",
+      "b7b6": "This puts no pressure on White's centre. With nothing to worry about there, White is free to attack your king."
      }
     }
    ]

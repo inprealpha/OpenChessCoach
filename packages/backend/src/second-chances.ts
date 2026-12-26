@@ -332,7 +332,7 @@ function asking(db: Db): (ahead?: number) => boolean {
 function chanceOf(db: Db, e: Entry | Other, asks: boolean): SecondChance {
   if ('from' in e) return {
     position: e.position, gameId: e.game, ply: e.ply, playerSide: e.from.known.side, startFen: e.from.startFen ?? INITIAL_FEN, moves: e.from.moves,
-    opponent: '', opening: '', date: null, games: 1, tried: e.tries.filter((t) => t.first).length, asksReply: asks, ...(e.lesson ? { lesson: e.lesson } : { level: e.level! }), ...(e.three ? { three: e.three } : {}),
+    opponent: '', opening: '', games: 1, tried: e.tries.filter((t) => t.first).length, asksReply: asks, ...(e.lesson ? { lesson: e.lesson } : { level: e.level! }), ...(e.three ? { three: e.three } : {}),
   };
   const { game_id, ply } = e.rows[0]!;
   const game = getGame(db, game_id);
@@ -345,7 +345,6 @@ function chanceOf(db: Db, e: Entry | Other, asks: boolean): SecondChance {
     moves: game.moves.slice(0, ply - 1),
     opponent: game.opponent,
     opening: game.opening,
-    date: game.date,
     // The same for a held position, so the question gives nothing away.
     games: Math.max(1, e.times),
     tried: e.tries.filter((t) => t.first).length,

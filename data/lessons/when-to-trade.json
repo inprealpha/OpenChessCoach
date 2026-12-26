@@ -48,6 +48,13 @@
      },
      "notes": {
       "text": "36.Qg4+ moves your queen away with check instead of trading. After 36.Qxb5 axb5 the endgame would be about equal, but with the queens on, Black's king on e6 is in danger."
+     },
+     "wrong": {
+      "e2b5": "This trades off the queens. Black's king is exposed, but you no longer have a queen to hunt it.",
+      "c5c6": "Your queen has no guard, so Black's queen can just take it. You only get a rook back.",
+      "e2c2": "Black's king is exposed, but your queen doesn't trouble it here. Black's queen is free to block your c-pawn.",
+      "b2b4": "Your queen is attacked and nothing guards it. Black's queen can take it for free.",
+      "e2c4": "This lets Black trade queens. Black's king is the exposed one, and without your queen you can't hunt it."
      }
     },
     {
@@ -75,6 +82,15 @@
      },
      "notes": {
       "text": "37.h5 adds pressure: the h-pawn attacks g6 to open more lines towards Black's king."
+     },
+     "wrong": {
+      "c5c6": "Black can push a pawn at your queen, and the queens soon get traded. Black's weak king is then safer.",
+      "b2b4": "There is a chance to attack Black's exposed king, but this gives Black's pawns time to chase your queen.",
+      "g4c4": "This lets Black trade queens. Black's king is the less safe one, and your queen is the piece hunting it.",
+      "a3a4": "Black's king is weak enough to attack, but this move on the far side does nothing to trouble it.",
+      "g1g2": "Black's king is weak, but this step doesn't trouble it. Black gets time to push your queen back with pawns.",
+      "e3h6": "Your bishop no longer guards d4, so a rook can attack your queen from there. Black then wins two pawns.",
+      "g4f3": "Black can give up a pawn to trade rooks and queens, leaving you no queen to hunt Black's king."
      }
     }
    ]
@@ -113,6 +129,16 @@
      },
      "notes": {
       "text": "Black's queen is the only black piece near your king, and 24.Qg4 offers to trade it on g4, where your pawn on f3 guards your queen. Whether the queens come off or Black's queen goes back, the danger to your king is over."
+     },
+     "wrong": {
+      "c4c8": "Black's rook takes your queen. You can take the rook back, but you have given a queen for a rook.",
+      "f1d1": "Black's queen is the only piece attacking near your king, and this move lets it stay there undisturbed.",
+      "c4e4": "Black's queen is the lone attacker near your king. This leaves it in place, and Black's bishop can join it.",
+      "f3f4": "Only Black's queen is attacking near your king. This move leaves it sitting there, free to support the h-pawn's advance.",
+      "c4e6": "Black's queen guards that knight from h3, so it takes your queen. You get only a knight for it.",
+      "c4h4": "Black's bishop simply takes your queen. If you take that bishop, Black's queen takes back.",
+      "c1d1": "This leaves Black's queen, the only attacker, beside your king. Black's h-pawn can then advance and chase your bishop.",
+      "c4d5": "The danger to your king comes from Black's queen alone, and this move does nothing to disturb it on h3."
      }
     },
     {
@@ -167,6 +193,9 @@
      },
      "notes": {
       "text": "26.Rfd1 puts a rook on the open d-file, where no pawns stand in its way, ready to go to d7, deep in Black's half."
+     },
+     "wrong": {
+      "c1c7": "The knight on e6 can take your rook on c7. Your bishop takes back, but you've given a rook for a knight."
      }
     }
    ]
@@ -203,6 +232,15 @@
      },
      "notes": {
       "text": "38.Qe2 offers the queen trade. Your bishop on d3 guards e2, so if Black takes, you take back. Without queens your king is safe, and three extra pawns will count for a lot in the endgame."
+     },
+     "wrong": {
+      "d3e2": "Moving this bishop off d3 opens the row to your c3 pawn, and Black's queen can take it for free.",
+      "a2a4": "This gives Black's knight time to come to d5 and attack your c3 pawn, which you then lose.",
+      "f1g2": "Your queen no longer guards the bishop on d3, so Black's queen can take it for free.",
+      "f1e1": "This leaves your bishop on d3 without a guard, and Black's queen can simply take it.",
+      "d4d5": "Black's bishop can come to e3 and trade itself for your f2 bishop. Then Black's queen takes your c3 pawn.",
+      "f2e1": "Black's bishop checks on e3 and draws your queen to f2. Then nothing guards d3, and you lose that bishop.",
+      "d3c4": "Black's bishop can go to e3 and trade itself on f2. Then Black's queen takes your unguarded c3 pawn."
      }
     },
     {
@@ -268,6 +306,13 @@
      },
      "notes": {
       "text": "26...Bxe6 trades your bishop for the knight on e6. That knight was White's best piece: the pawn on d5 guarded it, none of your pawns could ever chase it away, and it attacked your rook on f8."
+     },
+     "wrong": {
+      "f8f6": "This leaves White's strong knight on e6. White's pawn can now take your pawn on f5 and support that knight.",
+      "f8f7": "Your rook escapes, but White wins the f5 pawn and keeps a powerful, well-guarded knight on e6.",
+      "e5g4": "White's bishop can take your knight on g4, and you end up a piece down.",
+      "f5e4": "This opens the f-file for White's queen, which can take your rook on f8 with checkmate.",
+      "f5f4": "Your rook on f8 is still under attack. White's knight takes it, and you only get the knight back."
      }
     },
     {
@@ -295,6 +340,12 @@
      },
      "notes": {
       "text": "27...f4 pushes the f-pawn past White's e-pawn first. Taking on e6 at once with 27...Qxe6 would have let 28.exf5 hit your queen with a pawn, as happened in the game. Now the e6 pawn can be taken next move."
+     },
+     "wrong": {
+      "h6e6": "White's e-pawn can now take on f5, which opens lines for the pieces that your pawns were shutting in.",
+      "f5e4": "This opens the f-file, so White's queen can take your rook on f8, and that is checkmate.",
+      "e5g4": "White's bishop can take your knight on g4, and you don't win a piece back for it.",
+      "a7e7": "There's a chance to shut in White's bishop. This move lets White's e4 pawn take yours and free the bishop."
      }
     },
     {
@@ -322,6 +373,14 @@
      },
      "notes": {
       "text": "28...Qxe6 takes the pawn. You are a pawn up, and your knight on e5 can never be chased away by a white pawn, because White has no d-pawn or f-pawn left."
+     },
+     "wrong": {
+      "f4f3": "This gives a pawn away. White's bishop can simply take it on f3.",
+      "f8f6": "White's rook can take your d6 pawn. With your back rank unguarded, its check on d8 then helps win f4.",
+      "a7e7": "This leaves your d6 pawn unguarded, so White's rook can take it and then trade itself for your rook.",
+      "e5g6": "Your knight leaves its strong square in the centre, and White then takes your pawns on d6, b6 and c5.",
+      "f8d8": "This rook was helping guard your f4 pawn. Now White's queen can take it, backed by the rook on f1.",
+      "g7g5": "White's rook can take on d6, and then the pawn push to e7 attacks your rook and queen together."
      }
     }
    ]

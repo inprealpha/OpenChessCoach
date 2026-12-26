@@ -33,6 +33,14 @@
      "san": "Bxf4",
      "text": "The bishop takes back the queen. Taking it straight away would only have traded: queen for queen, then knight for knight on d5. With the check first, you have won a bishop as well."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "5rk1/1p2bppp/n4n2/p1pN2B1/P3pq2/1BP4P/1P3PP1/R5K1 w - - 0 23",
+     "moves": {
+      "Bxf4": "There's a chance to win a piece on top of the queen, but this lets Black's knight trade itself for yours."
+     }
+    }
    ]
   },
   {
@@ -54,6 +62,25 @@
      "san": "Kxg7",
      "text": "White's king no longer attacks your rook, so now your king takes the rook on g7. Taking it first would have let White's king take your rook on h5."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/6R1/5p1k/7r/6KP/4P3/5P2/8 b - - 0 35",
+     "moves": {
+      "Kxg7": "White's king takes your rook in return, so you only trade rooks. White's extra pawns then win the endgame.",
+      "Ra5": "Your rook is safe now, but White's attacked rook gets away too. White stays two pawns ahead.",
+      "Re5": "This saves your rook but gives White time to save the one on g7, and White keeps the extra pawns.",
+      "Rxh4+": "White's king just takes your rook. You can take White's rook in return, but the pawn endgame is lost.",
+      "Rd5": "Your rook escapes, but White's rook on g7 is then free to escape as well. You win nothing for it.",
+      "Rc5": "White uses the next turn to move the g7 rook out of your king's reach, so you don't win it."
+     }
+    },
+    {
+     "fen": "8/6R1/7k/5p1r/5K1P/4P3/5P2/8 b - - 1 36",
+     "moves": {
+      "Rxh4+": "White's king steps out of check and attacks your rook. While you save it, White's rook gets to safety."
+     }
+    }
    ]
   },
   {
@@ -74,6 +101,14 @@
      "ply": 2,
      "san": "Bxg4",
      "text": "The bishop takes back the pawn on g4. Your pawn on g7 is safe, and Black's bishop has to keep guarding g8. If you had taken on g4 straight away, Black's bishop would have taken your pawn on g6."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "4b3/8/p1pk2P1/1p1p4/1P1K2p1/2P2B2/P7/8 w - - 0 40",
+     "moves": {
+      "Bxg4": "This lets Black's bishop take your g6 pawn, and without that pawn you have no winning chances left."
+     }
     }
    ]
   }

@@ -49,6 +49,12 @@
      },
      "notes": {
       "text": "c7, the pawn one step forward, attacks Black's queen on d8 and knight on b8. At the same time it opens the diagonal, so your queen now attacks the rook on a8. Black cannot deal with all of that in one move."
+     },
+     "wrong": {
+      "d4d5": "Two threats at once are possible here, but this makes none, so Black's queen can calmly block your d-pawn.",
+      "f3f4": "There is a double threat here, but it needs your queen on the long diagonal. This move takes her off it.",
+      "d1b1": "There is a double threat here, but this only attacks a guarded knight, leaving Black's queen free to come out.",
+      "a1a4": "You can make two threats at once here, but this adds only one, against a pawn. Black's queen stays free."
      }
     },
     {
@@ -76,6 +82,9 @@
      },
      "notes": {
       "text": "Black took the pawn with the queen, but that does nothing for the rook on a8, which no black piece defends. Your queen takes it: you have won a rook for a pawn."
+     },
+     "wrong": {
+      "d4d5": "Black has an undefended piece here, but your pawn on d5 now blocks your own attack on it."
      }
     }
    ]
@@ -112,6 +121,10 @@
      },
      "notes": {
       "text": "Ne4, the knight to e4, gets out of the way with a threat: from e4 it attacks Black's queen on f6. At the same time your queen on d1 now attacks the knight on d3. Black has to save the queen first."
+     },
+     "wrong": {
+      "c1c3": "This puts your rook where Black's queen can simply take it, and none of your pieces can take back.",
+      "e1e3": "You can win the knight for free here, but this leaves the queen alone, so Black has time to take a rook."
      }
     },
     {
@@ -175,6 +188,15 @@
      },
      "notes": {
       "text": "The bishop moves away with check, and your queen on f6 now attacks White's queen along the sixth rank. White has to answer the check first."
+     },
+     "wrong": {
+      "f6e5": "There is a discovered attack here. This move threatens mate instead, but White blocks with a pawn and loses nothing.",
+      "f6f4": "There is a discovered attack here. This move lets White block your mate threat with a pawn, attacking your queen.",
+      "h7h6": "There is a discovered attack here, but this quiet move gives White's queen time to take your a5 pawn safely.",
+      "b8e8": "There is a discovered attack here, but this move leaves White's queen free to take your a-pawn and escape.",
+      "f6b2": "There is a discovered attack here, but this move leaves White's queen free to attack your rook, then take a5.",
+      "d6b4": "This uncovers an attack on White's queen, but White has time to take your queen first, trading queens.",
+      "b8d8": "There is a discovered attack here, but defending your bishop gives White's queen time to take your a5 pawn."
      }
     },
     {
@@ -202,6 +224,10 @@
      },
      "notes": {
       "text": "White took the bishop, but the queen on a6 is lost. Giving a bishop to win a queen is a very good trade."
+     },
+     "wrong": {
+      "f6e5": "White has an unguarded piece here that can be won for nothing. This check lets it get away safely.",
+      "f6f4": "A white piece can be won for nothing here, but this check stops attacking it, leaving you a rook behind."
      }
     }
    ]

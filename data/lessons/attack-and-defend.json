@@ -60,6 +60,11 @@
      },
      "notes": {
       "text": "Nxg8+: your knight on f6 takes the knight on g8 (x means a capture, + a check). No black piece guards g8, so nothing can take back, and the capture even gives check to the king on h6. You lost a rook on g8, but you win a knight back at once and lose nothing more."
+     },
+     "wrong": {
+      "f6e8": "There is a whole piece to win here, but this only attacks a pawn, which can safely step forward.",
+      "f6e4": "There is a free piece to win here. This only attacks a pawn, which can step forward and hit your knight.",
+      "f6g4": "There is a free piece to win here, but after this check the king steps away and Black loses nothing."
      }
     },
     {
@@ -134,6 +139,13 @@
      },
      "notes": {
       "text": "The rook had no safe square: on g4 the king takes it, and on f5 or h5 the g4 pawn does. So f6, the pawn one step forward, guards it instead. Now the white king cannot take the rook, because a king may never move to a square the enemy guards."
+     },
+     "wrong": {
+      "g6f5": "This wins a pawn, but your rook is still attacked with nothing guarding it. White's king simply takes it.",
+      "g5f5": "That pawn is guarded, so White's g-pawn takes your rook. You give up a rook for just one pawn.",
+      "g5g4": "White's king guards that pawn and simply takes your rook. You give up a rook for just one pawn.",
+      "g8g7": "Your rook is still under attack from White's king, and nothing guards it. The king can just take it.",
+      "g5h5": "Your rook gets away from the king, but White's g-pawn can take it. You'd get at most a pawn back."
      }
     }
    ]
@@ -181,6 +193,16 @@
      },
      "notes": {
       "text": "f4, the pawn from f2 to f4, steps into the bishop's diagonal, so the rook on d2 is no longer attacked. The pawn is safe there, because the g3 pawn and the rook on f1 guard it. It also attacks the bishop, so Black must spend the next move saving the bishop. Moving the rook away would have been a mistake: Black would have had time to take your pawn on c4 with the b-pawn, and much of your advantage would be gone."
+     },
+     "wrong": {
+      "d2c2": "Your rook is safe, but Black's bishop isn't bothered. That gives Black time to trade off your c4 pawn.",
+      "d2d4": "Your rook is safe, but the bishop isn't under attack, so Black has time to trade off your strong c4 pawn.",
+      "d2b2": "Black's b-pawn can take your unguarded c4 pawn, and that opens the b-file for Black's rook to attack yours.",
+      "c4b5": "Your rook on d2 is still under attack from the bishop, and nothing guards it. Black just takes it.",
+      "d2e2": "Black's pawn takes on c4, and while you win that pawn back, a black rook takes your a2 pawn.",
+      "d2d1": "Your rook no longer guards the a2 pawn. Black can bring a rook to b2 and win it.",
+      "c4c5": "This leaves your d2 rook where the bishop attacks it. Black takes it, and you can't take back.",
+      "d5e7": "Black's bishop simply takes your knight, and none of your pieces can take back."
      }
     }
    ]
@@ -228,6 +250,11 @@
      },
      "notes": {
       "text": "A knight that attacks a knight is attacked by it in return. Nothing guards the black knight on d6, so your knight takes it, and you are a whole piece up. Moving your knight away would also have saved it, but you would have missed a free piece."
+     },
+     "wrong": {
+      "f5h4": "There is a free piece to win here. This check only lets Black's king step away and attack your knight.",
+      "c2c4": "This leaves your knight attacked with nothing guarding it, so Black can take it for free.",
+      "f5g7": "There is a free piece to win here. This saves your knight, but leaves Black's knight free to attack."
      }
     }
    ]

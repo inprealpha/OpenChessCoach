@@ -35,6 +35,9 @@ it('names what goes a few moves on only where the Player can see it', () => {
   expect(chased.why).toEqual(['White plays Qe5, and Black loses a knight.']);
   const queens = said('8/8/2P5/4pk2/8/8/2n2K2/8 b - - 0 44', 'c2d4', -393, 1.55, 'c6c7 f5g5 c7c8q g5f4 c8d7 f4e4 d7f7 d4f5 f7g6 e4f4', { further: { wins: { from: 2, to: 3 } } });
   expect(queens.why).toEqual(['White’s c-pawn becomes a queen a few moves on.']);
+  // A mate in two let go says more than a threat, or than what goes later.
+  const mate = said('4Qrk1/p1N2ppp/1p6/5b2/2P5/P7/1q3rPP/R3R1K1 w - - 0 20', 'e8c6', -257, 0.7, 'f2f4 c6b5 b2f2 g1h1 f4g4 b5d5 f5e4', { chance: 'mate', further: { threat: { at: 0, pv: ['f5e4', 'e1e4', 'f4e4'], score: { cp: 600 } }, wins: { from: 0, to: 7 } } });
+  expect(mate.why).toEqual(['Qc6 misses a forced mate.']);
   const later = said('rn1qkbnr/p4ppp/4p3/1p1p1b2/P1pP1B2/1PP1PN2/5PPP/RN1QKB1R b KQkq - 0 7', 'b5a4', -273, 0.26, 'b3c4 g8f6 c4c5 f8e7 d1a4 f6d7 c5c6 b8c6 a4c6 e8g8 c6a6 d8b6', { further: { wins: { from: 6, to: 9 } } });
   expect(later.why.join(' ')).not.toMatch(/knight/);
 });

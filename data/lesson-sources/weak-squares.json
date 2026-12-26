@@ -30,6 +30,14 @@
      "san": "Nd5",
      "text": "10.Nd5: the knight lands on d5 and attacks the bishop on e7 and the knight on f6. No pawn can drive it away: Black can only remove it by trading a piece for it."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "rn1q1rk1/pp2bppp/3pbn2/4p3/2P1P3/3B4/PP2NPPP/RNBQ1RK1 w - - 1 9",
+     "moves": {
+      "b4": "Nothing guards your pawn on b4. Black's a-pawn can attack it at once and loosen your queenside."
+     }
+    }
    ]
   },
   {
@@ -50,6 +58,22 @@
      "ply": 2,
      "san": "Nd6",
      "text": "25.Nd6: the knight lands on the outpost. From d6 it attacks the rook on e8, the bishop on c8 and the pawns on b7 and f7, and it blocks Black's d-pawn. The bishop on c8 is shut in by its own pawns on b7 and d7."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "r1b1r1k1/pp1p1p1p/2p3p1/2Pn4/3P4/P3P2B/1P1N1KPP/R3R3 w - - 2 24",
+     "moves": {
+      "Nf3": "There is an outpost deep in Black's half that no pawn can attack, but this takes your knight further from it.",
+      "Ne4": "Nothing guards your knight on this square, so Black's rook can simply take it.",
+      "Re2": "There is a safe outpost in Black's half to aim for, but this gives Black's d-pawn time to challenge it."
+     }
+    },
+    {
+     "fen": "r1b1r1k1/pp1p1p1p/2p2np1/2P5/2NP4/P3P2B/1P3KPP/R3R3 w - - 4 25",
+     "moves": {
+      "b4": "There is a chance to settle your knight where no pawn can chase it. Now Black's d-pawn can drive it back."
+     }
     }
    ]
   },
@@ -76,6 +100,21 @@
      "ply": 4,
      "san": "f6",
      "text": "Now look at White's knight on e5. It looks strong, but e5 is not an outpost: your f-pawn can attack it, and 18...f6 drives it away. Your own knight on e4 cannot be chased by a pawn; only a capture such as g2xf3 could bring a white pawn into range."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "2rqrnk1/1b2bpp1/p3pn1p/1p1pN3/3P1P1B/P1NQP3/1P4PP/1BR2RK1 b - - 1 16",
+     "moves": {
+      "N6d7": "There is an outpost here that no white pawn can attack. This move steps back and leaves it empty.",
+      "N8d7": "This knight was guarding h7. White can trade off both your knights, then check your king with the queen there.",
+      "Ng6": "White can trade knights on g6, then trade on f6, and the queen takes your g6 pawn, right beside your king.",
+      "b4": "This gives away a pawn. White takes it with the a-pawn, and you don't win it back.",
+      "Bd6": "Your bishop no longer shields your queen, so your f6 knight is pinned. White can push f5 and build an attack.",
+      "Ng4": "There is an outpost here that no white pawn can attack. This leaves it empty, and White's knight returns to e5.",
+      "Rc7": "White can trade the bishop for your f6 knight. When your g-pawn takes back, your king loses its cover.",
+      "Qd6": "This gives White time to move the queen, then push the g-pawn to g5 and attack your king."
+     }
     }
    ]
   }

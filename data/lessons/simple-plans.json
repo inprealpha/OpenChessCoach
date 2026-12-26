@@ -52,6 +52,12 @@
      },
      "notes": {
       "text": "Your knight on h2 sits at the edge of the board and does almost nothing. On f3 it attacks the pawn on g5 and gets ready to jump to d4, in the centre."
+     },
+     "wrong": {
+      "a1d1": "Your rook leaves the a2 pawn unguarded. Black's rook can attack it, and you must spend a move defending it.",
+      "h2g4": "Your knight does little on g4: it doesn't attack Black's bishop, and Black's rooks can use the open d-file.",
+      "f2f3": "This pawn gets in your own knight's way, making it much harder for the knight to reach the centre.",
+      "a1b1": "Your rook stops guarding the a2 pawn. Black's rook can attack it, leaving yours passive on b2 to defend it."
      }
     },
     {
@@ -79,6 +85,9 @@
      },
      "notes": {
       "text": "Black's pawn chased the knight from f3, so it jumps to d4. From there it attacks the rook on b5, the bishop on e6 and the pawn on c6 all at once."
+     },
+     "wrong": {
+      "f3g5": "There is a chance to attack two pieces at once here. This attacks the bishop but leaves the b5 rook alone."
      }
     },
     {
@@ -106,6 +115,10 @@
      },
      "notes": {
       "text": "The knight takes Black's bishop on e6, trading itself for it. The bishop was the only defender of the pawn on g4, and after 25...fxe6 that pawn has no defender left."
+     },
+     "wrong": {
+      "d4c6": "This wins a pawn, but Black's rook can attack your knight, then take your pawns on c3 and a2.",
+      "h3h4": "There is a chance to win a pawn here, but this gives Black's c6 pawn time to chase your knight away."
      }
     },
     {
@@ -133,6 +146,10 @@
      },
      "notes": {
       "text": "The pawn takes on g4, and you are now a pawn ahead. A few moves ago your knight was your worst piece; it found a better square, traded itself for the bishop and helped win a pawn."
+     },
+     "wrong": {
+      "h3h4": "There is a loose pawn to win here. This move leaves it safe, and Black's king can soon become active.",
+      "e1e4": "There is a loose pawn to win here. This move gives Black time to trade it for one of yours."
      }
     }
    ]
@@ -171,6 +188,11 @@
      },
      "notes": {
       "text": "The knight had to move, and on c6 it has a job: it attacks the pawn on d4, which no white pawn defends."
+     },
+     "wrong": {
+      "a5b3": "White can trade rooks, then attack this knight with the other rook. It has no safe square, so you lose it.",
+      "c8c1": "White's rook takes back and controls the c-file. White's bishop can then take your a6 pawn, leaving you a pawn down.",
+      "a5c4": "White's bishop can just take your knight. The rook on c1 protects that bishop, so you can't safely take back."
      }
     },
     {
@@ -198,6 +220,15 @@
      },
      "notes": {
       "text": "The bishop on f6 adds a second attacker, aimed down the diagonal at d4. Only White's bishop on e3 defends the pawn."
+     },
+     "wrong": {
+      "b7b5": "This takes away the pawn guarding your knight. White can line up both rooks against it and drive it back.",
+      "e6e5": "This lets White swap off the weak d4 pawn, so you no longer have it to attack.",
+      "c6a7": "The d4 pawn is weak because no pawn can defend it. Here your knight stops attacking it.",
+      "h7h6": "No pawn can defend White's d4 pawn. This adds no pressure on it, giving White time to guard it again.",
+      "c6b8": "Your knight goes back to the last rank and stops attacking the weak d4 pawn, leaving that pawn freer to advance.",
+      "c6d8": "Your knight now stands between your rooks. White can take the one on c8, and you can't take back.",
+      "f7f5": "This leaves your e6 pawn with no pawn guarding it. White's bishop can attack it, and it soon falls."
      }
     },
     {
@@ -225,6 +256,13 @@
      },
      "notes": {
       "text": "A rook comes to the d-file, the file of the weak pawn. Now your knight, bishop and rook all attack d4, against one defender, and White will struggle to keep the pawn."
+     },
+     "wrong": {
+      "f8d8": "This lets White's bishop take your a6 pawn. If your b7 pawn takes back, you lose your knight on c6.",
+      "h7h6": "There is a weak White pawn to attack, but this leaves White's bishop free to take your a6 pawn.",
+      "c6a7": "Your knight no longer blocks the c-file, so White's rook can get to c7 and take your b7 pawn.",
+      "c6d4": "White's bishop can take your knight on d4, and you get only a pawn for it.",
+      "c8c7": "White's bishop can take your a6 pawn, because if your b7 pawn takes back, your knight on c6 falls."
      }
     }
    ]
@@ -290,6 +328,9 @@
      },
      "notes": {
       "text": "The rook steps up to e7 and makes room behind it. From e7 it still holds the file, and your other rook can come to e8."
+     },
+     "wrong": {
+      "e8e2": "The knight on c3 guards that bishop and takes your rook back. You give up a rook for only a bishop."
      }
     },
     {

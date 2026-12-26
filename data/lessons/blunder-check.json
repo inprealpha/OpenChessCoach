@@ -66,6 +66,10 @@
      },
      "notes": {
       "text": "The rook moves behind your bishop and guards it too. Now the bishop has two guards, the rook and the f2 pawn, so the pawn is free to move."
+     },
+     "wrong": {
+      "b2b4": "This pawn was guarding your c3 pawn. Now Black's rook can attack c3 and tie your rook to defending it.",
+      "f2f3": "This pawn was the only guard of your bishop on e3. Now Black's rook can take the bishop for free."
      }
     },
     {
@@ -93,6 +97,9 @@
      },
      "notes": {
       "text": "The same pawn move, and now it works. If the rook takes the bishop, your rook on e1 takes back, so Black has to move the rook away."
+     },
+     "wrong": {
+      "e3a7": "Black trades rooks, then plays b6, trapping your bishop on a7. You get only a pawn for it."
      }
     }
    ]
@@ -146,6 +153,11 @@
      },
      "notes": {
       "text": "The knight blocks the same diagonal, and your queen on d1 guards it there. If Black's queen takes the knight, your queen takes back: 9 points for 3."
+     },
+     "wrong": {
+      "f2f3": "This shields your rook but brings no piece out. Black's bishop can settle on g7 and press on your queenside.",
+      "f1g2": "Black's queen can take your bishop on g2 for free, because none of your pieces can take back there.",
+      "d1a4": "Black's bishop blocks the check and attacks your queen while your rook on h1 still hangs. That costs you a pawn."
      }
     }
    ]
@@ -281,6 +293,11 @@
      },
      "notes": {
       "text": "White could give that knight check right now, so the queen steps off c6 first. On e8 it is safe, and your knight on d5 still attacks the bishop."
+     },
+     "wrong": {
+      "d5f4": "White's knight can take on a7 with check, attacking your king and queen together. You lose the queen.",
+      "c8b8": "White can bring a rook to the d-file to press on your knight, and you end up losing a pawn.",
+      "a7a6": "The knight you attacked can jump to a7 with check, hitting your king and queen together. Your queen is lost."
      }
     }
    ]
@@ -317,6 +334,12 @@
      },
      "notes": {
       "text": "Taking the pawn at once opens the diagonal from Black's queen on e5 to your knight on c3, and the queen takes that knight for nothing. This check comes first, because on c4 your queen guards the knight on c3."
+     },
+     "wrong": {
+      "d4c6": "Your knight was blocking the black queen's diagonal. Now the queen can take your unguarded knight on c3.",
+      "c3e4": "Black's knight can take your knight on e4, and you end up losing a knight for just two pawns.",
+      "h2h3": "Your pawn no longer guards g3. Black's queen can take the pawn there and attack your king.",
+      "g2e4": "Black's knight takes your bishop. If your knight takes back, Black's queen takes it, and you've lost too much."
      }
     },
     {
@@ -344,6 +367,12 @@
      },
      "notes": {
       "text": "Now you can take the pawn. The diagonal is open again, but if Black's queen takes the knight on c3, your queen takes back."
+     },
+     "wrong": {
+      "g2e4": "Black's knight takes your bishop on e4, and you don't get enough back for it.",
+      "c3e4": "Black's knight takes yours on e4, and you only get two pawns for it.",
+      "h2h3": "Moving this pawn leaves g3 unguarded. Black's queen takes the pawn there and breaks in beside your king.",
+      "c4c5": "Black's queen takes yours on c5. You lose your queen for just a knight and a pawn."
      }
     }
    ]

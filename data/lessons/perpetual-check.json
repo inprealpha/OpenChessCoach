@@ -50,6 +50,10 @@
      },
      "notes": {
       "text": "19.Qg5+ checks on the open g-file. The king cannot go to f8, where its own rook stands, so it goes to h8. Blocking with the queen on g6 would just give the queen away to your knight."
+     },
+     "wrong": {
+      "f4h5": "There is a draw here, but this lets the black queen come back to g6 and protect its king.",
+      "f1e1": "There is a draw by endless checks here, but this gives Black time to stop them and stay well ahead."
      }
     },
     {
@@ -77,6 +81,11 @@
      },
      "notes": {
       "text": "20.Qf6+ checks again, along the diagonal through g7. The king's only square is g8, where it came from."
+     },
+     "wrong": {
+      "f4h5": "You're losing, but there is a draw by repetition here. This gives Black's queen time to defend from g6.",
+      "g5e5": "Black can block with the f-pawn, which also attacks your queen. Your checks stop, and you are still losing.",
+      "f1e1": "There is a draw here, but this gives Black time to push the f-pawn, attacking your queen."
      }
     },
     {
@@ -104,6 +113,9 @@
      },
      "notes": {
       "text": "21.Qg5+: the same position is back, with Black to move. Black cannot escape the checks, so the position will come back a third time and the game is a draw by repetition. That is how the game ended."
+     },
+     "wrong": {
+      "f4h5": "There is a draw here, but this move gives Black's queen time to come back and guard the king."
      }
     }
    ]
@@ -142,6 +154,11 @@
      },
      "notes": {
       "text": "43.Rfg7+: the rook from f7 checks on g7, guarded by the other rook. The king cannot take it, and your rook on h7 covers h8, so the king goes to f8."
+     },
+     "wrong": {
+      "h7g7": "There is a draw by endless checks, but this lets the king hide in the corner, where they run out.",
+      "g2g4": "There is a draw by endless checks here, but this gives Black time to trade the queen for both rooks.",
+      "f7a7": "Endless checks can save you here, but this gives Black time to swap the queen for both rooks and win."
      }
     },
     {
@@ -169,6 +186,10 @@
      },
      "notes": {
       "text": "44.Rf7+: the same rook goes back to f7 with check. The rook on h7 guards it, Black's own rook blocks e8, and the king has to return to g8."
+     },
+     "wrong": {
+      "h7h8": "There is a draw here, but it needs both your rooks. This lets the king take the one on g7.",
+      "g7a7": "There is a draw here, but this gives the queen time to swap itself for a rook, leaving you one."
      }
     },
     {
@@ -196,6 +217,9 @@
      },
      "notes": {
       "text": "45.Rfg7+, and round it goes again. The king can only shuttle between g8 and f8, and you can keep checking. The game was drawn by repetition."
+     },
+     "wrong": {
+      "h7g7": "There is a draw here, but now the king hides in the corner and your rooks have no safe checks."
      }
     }
    ]
@@ -236,6 +260,10 @@
      },
      "notes": {
       "text": "25...Qe4+ checks along the long diagonal towards h1. The king has no square, so White must block with the f-pawn or the rook."
+     },
+     "wrong": {
+      "e5e2": "Endless checks on White's cornered king can draw here, but this lets White force a queen trade and win.",
+      "a7a5": "There is a draw here against White's boxed-in king, but this gives White's queen time to come back and defend."
      }
     },
     {
@@ -290,6 +318,12 @@
      },
      "notes": {
       "text": "27...Qf1+ checks along the back rank, the row White's king started on. The rook has to go back to g1 to block."
+     },
+     "wrong": {
+      "f3d1": "White's queen can slide down the open file and take your queen, and you can't take back.",
+      "h6h5": "There is a draw here if White's king never gets a rest. This lets White force the queens off.",
+      "a7a5": "There is a draw here, but this leaves White's queen free to force a trade of queens, staying a rook up.",
+      "g7g5": "You can still draw by giving White's king no peace. This gives White time to trade queens and win."
      }
     },
     {
@@ -317,6 +351,9 @@
      },
      "notes": {
       "text": "28...Qf3+: back to f3 with check, and the position after your second check has come back. White's king can never escape, so the game ends in a draw by repetition, and you have saved a lost game."
+     },
+     "wrong": {
+      "f1f2": "There is a draw here, but this gives White's queen time to come back and defend, keeping the extra rook."
      }
     }
    ]

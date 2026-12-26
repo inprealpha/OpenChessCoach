@@ -257,6 +257,9 @@
      },
      "notes": {
       "text": "1...d5, the pawn to d5, meets White's centre pawn with one of your own. It also makes e4 hard for White to play, because your pawn on d5 attacks that square."
+     },
+     "wrong": {
+      "e7e5": "White's d-pawn can simply take this pawn, and you don't win it back. You end up a pawn down."
      }
     },
     {
@@ -896,6 +899,9 @@
      },
      "notes": {
       "text": "4.Bg5 pins your knight: if the knight moved away, the bishop could take your queen. 4...Be7 steps in between, so the pin is gone, and it gets your king one step closer to castling."
+     },
+     "wrong": {
+      "h7h6": "White can trade the bishop for your f6 knight. Your g-pawn takes back, leaving your kingside pawns broken up."
      }
     },
     {

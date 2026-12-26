@@ -54,6 +54,20 @@
      "san": "Ke6",
      "text": "This is the winning set-up: your king on e6 with the pawn just behind it. From here the pawn promotes whatever Black does. Pushing 6.e6 first would throw the win away: after 6...Kf8 Black's king blocks the pawn and holds the draw."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/8/3k1K2/8/8/4P3/8/8 w - - 5 4",
+     "moves": {
+      "Kf7": "Your king steps too far from your pawn. Black's king walks up to it and wins it, leaving a draw."
+     }
+    },
+    {
+     "fen": "4k3/8/5K2/4P3/8/8/8/8 w - - 1 6",
+     "moves": {
+      "e6": "This lets Black's king face yours with you to move. Your king can't get through, and the pawn gets stuck."
+     }
+    }
    ]
   },
   {
@@ -79,6 +93,21 @@
      "ply": 4,
      "san": "Kf6",
      "text": "Black's king went left, so yours goes right, onto the key square f6. The pawn will promote: your king guards the squares in front of it, and the pawn walks up behind."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "8/8/5k2/8/3KP3/8/8/8 w - - 0 62",
+     "moves": {
+      "e5+": "This lets the black king step right in front of your pawn and hold it up, so the game is drawn.",
+      "Ke3": "Your king gives up ground here. The black king gets in front of your pawn and holds the draw."
+     }
+    },
+    {
+     "fen": "8/4k3/8/3K4/4P3/8/8/8 w - - 2 63",
+     "moves": {
+      "e5": "This lets Black's king stand directly facing yours with you to move. Your king can't force a way through, so it's a draw."
+     }
     }
    ]
   },
@@ -110,6 +139,39 @@
      "ply": 6,
      "san": "Kf3",
      "text": "The pawn moved to f5, so its key squares moved too: now they are e3, f3 and g3. Your king sits on f3, in the pawn's path, and Black has no way past. In the game White kept the draw for a few more moves, then lost after 82.Ke1. Staying in front of the pawn with 82.Kf2 would still have drawn."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "8/8/5p2/4k3/8/8/4K3/8 w - - 0 77",
+     "moves": {
+      "Kf3": "Black's king can now step directly opposite yours. Your king must give way, letting Black's advance ahead of its pawn.",
+      "Kf2": "Black's king comes to f4, directly facing yours. You have to step aside, and it gets further in to e3.",
+      "Kf1": "Your king drops too far back. Black's king comes forward ahead of its pawn and pushes yours aside.",
+      "Kd3": "This lets Black's king through on the f-file. It gets ahead of its pawn and keeps your king out of the way."
+     }
+    },
+    {
+     "fen": "8/8/5p2/5k2/8/4K3/8/8 w - - 2 78",
+     "moves": {
+      "Kd4": "Your king steps away from the pawn's path, so Black's king comes forward and escorts the pawn home.",
+      "Kf2": "This lets Black's king come forward and take the opposition. Your king must then give way to the pawn."
+     }
+    },
+    {
+     "fen": "8/8/5p2/4k3/8/5K2/8/8 w - - 4 79",
+     "moves": {
+      "Kg4": "Black's king can step to e4 and take the opposition. Your king must give way, and Black's king leads the pawn forward.",
+      "Kg3": "This lets Black's king come to e4, ahead of its pawn. It can then take the opposition and push yours aside.",
+      "Kf2": "Your king gives up too much ground. Black's king gets ahead of its pawn and can force yours out of the way."
+     }
+    },
+    {
+     "fen": "8/8/8/4kp2/8/4K3/8/8 w - - 0 80",
+     "moves": {
+      "Ke2": "Black's king can come to e4, directly facing yours. You must then give way, and it leads the pawn home.",
+      "Kd3": "This lets Black's king reach f4, in front of its pawn. From there it can hold your king off."
+     }
     }
    ]
   }

@@ -679,6 +679,10 @@
      },
      "notes": {
       "text": "3.Nc3 guards e4. 3...dxe4 takes the pawn anyway: White's e-pawn is gone, and after the knight takes back, your next move can attack it."
+     },
+     "wrong": {
+      "g8f6": "White's e-pawn can advance and chase this knight back to d7, where it shuts in your bishop on c8.",
+      "c6c5": "Your c-pawn no longer supports d5, so White wins a pawn there and stays a pawn ahead."
      }
     },
     {
@@ -844,6 +848,11 @@
      },
      "notes": {
       "text": "4...Bf5 starts the Classical Variation, one of the named ways to play this opening. It develops the bishop (brings it off its starting square) before ...e6 can shut it in, and it attacks the knight on e4. 4...Nd7 and 4...Nf6 are the other main moves."
+     },
+     "wrong": {
+      "e7e6": "This pawn shuts in your own bishop on c8, leaving it stuck behind your pawns with little to do.",
+      "f7f5": "White's knight can jump to g5, eyeing e6. Your f-pawn has moved past that square and can't guard it anymore.",
+      "e7e5": "This lets White's bishop and queen quickly line up against f7, the weak pawn next to your king."
      }
     },
     {
@@ -1021,6 +1030,9 @@
      },
      "notes": {
       "text": "5.Ng3 attacks your bishop. 5...Bg6 keeps it on the same diagonal, in front of your pawns, where it still aims at d3 and c2 in White's half of the board."
+     },
+     "wrong": {
+      "g7g6": "This lets White's knight take your bishop on f5. When your g-pawn takes back, your kingside pawns are broken up."
      }
     },
     {
@@ -1203,6 +1215,11 @@
      },
      "notes": {
       "text": "6.h4 threatens 7.h5, and then the bishop on g6 would have no good square left, because your own pawn on h7 blocks its way back. 6...h6 makes room: after h5, the bishop can drop back to h7."
+     },
+     "wrong": {
+      "e7e6": "White's h-pawn can advance to attack your bishop, which has no safe retreat. You end up trading it for a knight.",
+      "g8f6": "Your bishop still has nowhere safe to go when White's h-pawn attacks it, so White's knight gets to trade itself for it.",
+      "f7f6": "Your f-pawn no longer guards e6. White's bishop can settle there, blocking your e-pawn and shutting in your bishop on f8."
      }
     },
     {
@@ -1348,6 +1365,9 @@
      },
      "notes": {
       "text": "7.Nf3 aims at e5, where a white knight would attack your bishop on g6. 7...Nd7 guards e5, so a knight that lands there can be taken. Next you play ...e6, bring your other knight from g8 to f6, bring out the bishop on f8, and castle."
+     },
+     "wrong": {
+      "f7f6": "This opens the diagonal towards g8. White's bishop can come to c4 and make castling kingside hard for you."
      }
     }
    ]

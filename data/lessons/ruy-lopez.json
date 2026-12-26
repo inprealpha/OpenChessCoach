@@ -368,6 +368,10 @@
      },
      "notes": {
       "text": "2.Nf3 develops a knight and attacks the e5 pawn at once. Black usually guards it with 2...Nc6, which also brings out a piece."
+     },
+     "wrong": {
+      "d1h5": "Your queen comes out too early. Black develops, then attacks it with a pawn, and you lose time bringing it home.",
+      "f2f4": "Black can simply take this pawn. Then a queen check can force your king to move, and you can't castle."
      }
     },
     {
@@ -581,6 +585,10 @@
      },
      "notes": {
       "text": "3.Bb5 attacks the knight on c6, the only piece guarding e5. It is not a real threat yet: after Bxc6 dxc6 Nxe5, Black plays ...Qd4, hitting the knight and the e4 pawn, and wins the pawn back. The bishop is there for pressure that will matter later."
+     },
+     "wrong": {
+      "c2c3": "Black's d-pawn can now attack your e4 pawn at once, and your knight can't use c3 to guard it.",
+      "d2d3": "This puts no new pressure on Black's centre, so Black can freely develop and push the d-pawn to d5."
      }
     },
     {
@@ -971,6 +979,9 @@
      },
      "notes": {
       "text": "4...Nf6 attacks your e4 pawn, but 5.O-O leaves it and castles. If 5...Nxe4, then 6.d4 opens the centre while Black's king is still in it, and you win the pawn back."
+     },
+     "wrong": {
+      "c2c3": "This leaves your e4 pawn unguarded. Black's knight can take it, and the best you get is a pawn back."
      }
     },
     {
@@ -1184,6 +1195,9 @@
      },
      "notes": {
       "text": "5...Be7 gets Black ready to castle, and now Black really does threaten to take your e4 pawn. 6.Re1 guards it with a developing move. With e4 safe, your old idea finally works: Bxc6 and Nxe5 would win a pawn, because ...Qd4 no longer wins it back."
+     },
+     "wrong": {
+      "c2c3": "This leaves your e4 pawn with no guard, so Black's knight on f6 can safely take it."
      }
     },
     {
@@ -1429,6 +1443,14 @@
      },
      "notes": {
       "text": "7...d6 guards e5 with a pawn. 8.c3 prepares d4 for a big centre, and gives your bishop a way back to c2 if ...Na5 attacks it. 8.d4 at once is too early: after 8...Nxd4 9.Nxd4 exd4, taking back with the queen runs into ...c5 and ...c4, which traps the bishop on b3 (the Noah's Ark Trap)."
+     },
+     "wrong": {
+      "d2d4": "Black's knight can take this pawn. After the knights are traded on d4, Black is a pawn ahead.",
+      "h2h3": "Black's knight can now go to a5 and attack your bishop on b3, which has no safe square to retreat to.",
+      "d2d3": "Black's knight can go to a5 and trade itself for your b3 bishop, which has no safe square to retreat to.",
+      "b1c3": "This leaves your b3 bishop without a safe retreat when Black's knight comes to a5 to attack it.",
+      "f3g5": "Black can simply castle, which guards f7 again. Your knight then ends up going back to f3, wasting time.",
+      "c2c4": "Your own pawn on c4 now blocks your b3 bishop, so it no longer attacks f7."
      }
     }
    ]

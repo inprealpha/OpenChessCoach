@@ -80,6 +80,9 @@
      },
      "notes": {
       "text": "Now the other rook takes its turn: it moves up to the fifth rank and checks. The rook on h4 guards the fourth rank behind the king, so the king has to go up again."
+     },
+     "wrong": {
+      "h4b4": "This rook still guards the same rank as before, so the black king isn't pushed any closer to the edge."
      }
     },
     {

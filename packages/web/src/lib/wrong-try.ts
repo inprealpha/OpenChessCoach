@@ -16,6 +16,9 @@ const BAD: readonly string[] = ['worse', 'losing'];
 export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, open }: Pick<SecondChanceAnswer, 'replies' | 'chance' | 'pawn' | 'further' | 'open'>): Reasons {
   const { wins, ...soon } = further;
   const said = whyWrong(m, replies, chance, soon);
+  // A mate let go says more than what the reply threatens or a loss further on: only a piece or a game lost at once comes first.
+  // A move with its better moves is a Blunder in a game, which `whatItMisses` speaks for.
+  if (chance === 'mate' && !m.candidates.length && said.now && said.cost === undefined && !/\bdraw\b/.test(said.why[0] ?? '')) return { ...said, why: [`${m.san} misses a forced mate.`] };
   const plies = readLine(m.fenAfter, replies);
   const later = pieceLost(m, plies, wins);
   if (said.why.length && !(later && said.why[0]!.startsWith(`${m.san} misses `))) {
@@ -60,7 +63,7 @@ export function whatItLoses({ move, replies }: AnsweredMove): string {
 }
 
 /**
- * Live Coaching's words where `whatItAllows` and `whatItMisses` have none: what `whyTryFails` says, or
+ * The words in a game and in a Lesson where `whatItAllows` and `whatItMisses` have none: what `whyTryFails` says, or
  * else the reply, and where that leaves the Player. No Coach is asked: with no reason on the board it
  * filled the gap with a quiz.
  */

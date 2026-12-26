@@ -7,6 +7,7 @@ import { gradeFromAnalyses } from '../analysis.ts';
 import { INITIAL_FEN, isValidFen, outcomeOf, playUci, positionKey, turnOf, type Side } from '../chess.ts';
 // The Coach brief sets how long a learning goal and a key idea may be, so it stays within its budget.
 import { MAX_KEY_IDEA, MAX_LEARNING_GOAL } from '../coach/brief.ts';
+import { movesInWords } from '../coach/players-words.ts';
 import type { Engine } from '../engine.ts';
 import type { PlayerLevel } from '../protocol.ts';
 
@@ -54,6 +55,11 @@ export interface LessonNode {
   popular: Record<PlayerLevel, MoveStat[]>;
   /** Terse notes for the Player's decisions. A note kept from Wikibooks or Wikipedia carries its credit. */
   notes?: { text: string; credit?: Credit };
+  /**
+   * Why the moves that Players most often get wrong here fail, by UCI: written in advance, so it is there
+   * at once and without a Coach. The Player reads it before another try, so it never tells the better move.
+   */
+  wrong?: Record<string, string>;
 }
 
 /** One worked example in a Lesson: a starting position and the line the Player is taken through. */
@@ -320,6 +326,11 @@ function validatePart(lesson: LessonData, part: LessonPart, index: number): stri
       }
     }
     if (node.decision && lesson.kind === 'opening' && !node.notes?.text.trim()) problems.push(`${where(node)}: a decision has no notes`);
+    for (const [uci, text] of Object.entries(node.wrong ?? {})) {
+      const tried = node.decision && uci !== node.main && playUci(node.fen, uci);
+      if (!tried || !text.trim()) problems.push(`${where(node)}: ${uci} is no wrong move with a text at a decision`);
+      else if (movesInWords(node.fen, text, uci, Infinity).includes(node.main)) problems.push(`${where(node)}: the text for ${tried.san} tells the Lesson's move, which the Player may still find`);
+    }
     if (node.notes?.credit && !checkTextCredit(node.notes.credit)) problems.push(`${where(node)}: the note's credit is not a Wikibooks or Wikipedia credit`);
     fen = played?.fenAfter ?? fen;
   }
@@ -393,6 +404,7 @@ export function keptOpenText(lesson: LessonData, openTexts: readonly OpenText[])
     uncredited.push({ where: `${name}'s title and key idea`, text: `${part.title}. ${part.keyIdea}` });
     if (part.text && !part.textCredit) uncredited.push({ where: `${name}'s text`, text: part.text });
     for (const n of [...(part.tempting ? [part.tempting.answer] : []), ...part.nodes]) if (n.notes && !n.notes.credit) uncredited.push({ where: `${name} ply ${n.ply}'s note`, text: n.notes.text });
+    for (const n of part.nodes) for (const [uci, text] of Object.entries(n.wrong ?? {})) uncredited.push({ where: `${name} ply ${n.ply}'s text for ${uci}`, text });
   });
   const problems: string[] = [];
   for (const { where, text } of uncredited) {

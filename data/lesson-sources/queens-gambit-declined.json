@@ -54,6 +54,20 @@
      "san": "Nbd7",
      "text": "6...Nbd7 develops your last knight. It goes to d7, not c6, so your c-pawn can still move to c6 or c5. Of your knights and bishops, only the bishop on c8 has not moved yet. One plan is to push the c-pawn to c6, take on c4 with the d-pawn and bring a knight to d5 to trade some pieces, then push the e-pawn to e5 to open the bishop's diagonal. Another is to push the b-pawn to b6 and put the bishop on b7."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+     "moves": {
+      "e5": "White's d-pawn can simply take this pawn, and you don't win it back. You end up a pawn down."
+     }
+    },
+    {
+     "fen": "rnbqkb1r/ppp2ppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR b KQkq - 3 4",
+     "moves": {
+      "h6": "White can trade the bishop for your f6 knight. Your g-pawn takes back, leaving your kingside pawns broken up."
+     }
+    }
    ]
   }
  ]

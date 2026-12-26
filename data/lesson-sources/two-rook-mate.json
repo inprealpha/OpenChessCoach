@@ -51,6 +51,14 @@
      "san": "Rh8#",
      "text": "Mate. The rook checks along the eighth rank, and the rook on a7 guards every square of the seventh, so the king has nowhere to go."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/8/8/4k3/7R/R7/6K1/8 w - - 10 62",
+     "moves": {
+      "Rb4": "This rook still guards the same rank as before, so the black king isn't pushed any closer to the edge."
+     }
+    }
    ]
   },
   {

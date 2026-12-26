@@ -36,6 +36,17 @@
      "san": "Rxh7",
      "text": "A second pawn falls. You are two pawns up, and your rook stays active on the seventh rank."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/2k2p1p/1R4p1/8/5P2/6PK/r6P/8 w - - 4 45",
+     "moves": {
+      "Rb3": "Black's king is too far away to protect its pawns. Your rook retreats to defend, giving the king time to return.",
+      "Rb4": "Black's king is too far away to protect its pawns, but from here your rook only guards and attacks none.",
+      "Rb5": "Black's king is far from its pawns, but your rook attacks none of them here. That king can walk back to defend.",
+      "Rb1": "Your rook drops too far back to trouble Black's pawns. Their king is far away now, but gets time to reach them."
+     }
+    }
    ]
   },
   {
@@ -72,6 +83,31 @@
      "san": "Rxb1+",
      "text": "Your rook has won White's rook. You have a rook and a pawn against five pawns, and the Engine judges this clearly winning for you."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "7k/6rp/8/2R5/2P5/1p1P3P/5PP1/6K1 b - - 0 34",
+     "moves": {
+      "b2": "White's rook can swing to b5, behind your pawn, and capture it on b2 before it promotes.",
+      "Ra7": "White's rook gets behind your b-pawn. Your rook then has to guard it from the front, where it blocks the pawn.",
+      "Rd7": "White's rook attacks your b-pawn from behind. You can take on d3, but then White's c-pawn races up the board.",
+      "Re7": "This lets White's rook get behind your b-pawn. Your rook ends up on b1, standing in your own pawn's way.",
+      "Rg8": "White's rook can attack your b-pawn from b5, and your rook on g8 is too passive to save it."
+     }
+    },
+    {
+     "fen": "4R3/1r4kp/8/8/2P5/1p1P3P/5PP1/6K1 b - - 4 36",
+     "moves": {
+      "Kf7": "You attack the rook, but it just drops back in time to hold up your passed pawn without being lost."
+     }
+    },
+    {
+     "fen": "8/1r4kp/8/8/2P5/3P3P/1p3PP1/4R1K1 b - - 1 37",
+     "moves": {
+      "Kf6": "There is a chance to win White's rook here. This gives the rook time to block your b-pawn instead.",
+      "Rb3": "You can win White's rook here. This move lets that rook block your b-pawn and later take it."
+     }
+    }
    ]
   },
   {
@@ -97,6 +133,16 @@
      "ply": 4,
      "san": "h7",
      "text": "The pawn marches on. Next comes h8, and Black has no way to stop it without giving up the rook."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "7R/p4p2/r4k1P/4pp2/8/6P1/5P2/6K1 w - - 1 38",
+     "moves": {
+      "h7": "The black king is still free to come over to your passed pawn and take it before it can queen.",
+      "Kg2": "This gives the black king time to step next to your passed pawn and keep it from queening.",
+      "Rh7": "The black king can come over and attack your rook and passed pawn together. Your rook gets away, but the pawn falls."
+     }
     }
    ]
   }

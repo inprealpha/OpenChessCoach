@@ -49,6 +49,9 @@
      },
      "notes": {
       "text": "The knight takes the bishop on e7 with check. Black's queen is still there to be taken, and Black has no time to save it, because the king must get out of check first."
+     },
+     "wrong": {
+      "g5f4": "There's a chance to win a piece on top of the queen, but this lets Black's knight trade itself for yours."
      }
     },
     {
@@ -112,6 +115,14 @@
      },
      "notes": {
       "text": "The pawn checks the king on g4. The king cannot take the pawn, because your rook on h5 guards f5, and it cannot take the rook, because your king guards h5. So it has to step back, away from your rook."
+     },
+     "wrong": {
+      "h6g7": "White's king takes your rook in return, so you only trade rooks. White's extra pawns then win the endgame.",
+      "h5a5": "Your rook is safe now, but White's attacked rook gets away too. White stays two pawns ahead.",
+      "h5e5": "This saves your rook but gives White time to save the one on g7, and White keeps the extra pawns.",
+      "h5h4": "White's king just takes your rook. You can take White's rook in return, but the pawn endgame is lost.",
+      "h5d5": "Your rook escapes, but White's rook on g7 is then free to escape as well. You win nothing for it.",
+      "h5c5": "White uses the next turn to move the g7 rook out of your king's reach, so you don't win it."
      }
     },
     {
@@ -139,6 +150,9 @@
      },
      "notes": {
       "text": "White's king no longer attacks your rook, so now your king takes the rook on g7. Taking it first would have let White's king take your rook on h5."
+     },
+     "wrong": {
+      "h5h4": "White's king steps out of check and attacks your rook. While you save it, White's rook gets to safety."
      }
     }
    ]
@@ -175,6 +189,9 @@
      },
      "notes": {
       "text": "The pawn steps away from the bishop's attack and threatens to promote to a queen on g8. Black has to stop it, and only the bishop can, by going to f7."
+     },
+     "wrong": {
+      "f3g4": "This lets Black's bishop take your g6 pawn, and without that pawn you have no winning chances left."
      }
     },
     {

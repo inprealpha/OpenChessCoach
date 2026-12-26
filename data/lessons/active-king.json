@@ -49,6 +49,11 @@
      },
      "notes": {
       "text": "Kg4, the king to g4, sets off for the pawn on h6. Your king needs three moves to take it, and Black's king needs three moves to reach g7 and guard it, but you move first."
+     },
+     "wrong": {
+      "f3f4": "This is a step too slow. The black king gets back in time to protect the pawn it had left alone.",
+      "a3a4": "This spends a turn far from Black's unprotected pawn, so the black king has time to come back towards it.",
+      "f3e4": "In the centre, your king isn't threatening any pawn. The black king gets time to come across and guard its weak one."
      }
     },
     {
@@ -76,6 +81,9 @@
      },
      "notes": {
       "text": "One more step. Black's king is hurrying over, but it is one move too slow."
+     },
+     "wrong": {
+      "a3a4": "There is a chance to win pawns here, but this gives Black's king time to come across and protect them."
      }
     },
     {
@@ -145,6 +153,11 @@
      },
      "notes": {
       "text": "Ke4, the king to e4, heads for the kingside, where Black's pawns are. Black's king, on c6, is further away from them than yours."
+     },
+     "wrong": {
+      "e3e4": "Black's kingside pawns can be attacked from behind, but your own pawn now blocks the way in to reach them.",
+      "d3c3": "Black's kingside pawns are weak, but this steps away from them and gives the black king time to defend.",
+      "f3f4": "Black's kingside pawns are short of defenders, but this lets Black trade a pawn and bring the king closer in time."
      }
     },
     {
@@ -172,6 +185,10 @@
      },
      "notes": {
       "text": "No black pawn can ever attack f5, so your king is safe there, right in front of Black's pawns. Black's king has to come back to guard the f6 pawn."
+     },
+     "wrong": {
+      "f3f4": "This only trades pawns, and it gives Black's king time to block the way into its half of the board.",
+      "e4d3": "Your king steps back from Black's pawns. That gives Black's king time to come across and block the way in."
      }
     },
     {
@@ -199,6 +216,11 @@
      },
      "notes": {
       "text": "Your king slips round to g6, behind Black's pawns, and attacks the pawn on h6. Black's king cannot defend it: every empty square next to h6 is also next to your king."
+     },
+     "wrong": {
+      "e3e4": "This blocks your king's only retreat. Black's king can trap it there, and then a black pawn runs through to promote.",
+      "f3f4": "Black's pawns can be won here, but after a pawn trade on f4, Black's king has time to shut yours out.",
+      "f5e4": "Your king steps away from Black's weak pawns. Black's king can now come to e6 and keep yours out."
      }
     },
     {
@@ -226,6 +248,10 @@
      },
      "notes": {
       "text": "Black pushed the e-pawn to e4, attacking your pawn on f3. If Black took it, the new black pawn on f3 would have a clear run to promotion, so your f-pawn takes first, and you are a pawn up."
+     },
+     "wrong": {
+      "g6h6": "Black takes your f3 pawn and then has a pawn racing to promote. Your king is too far away to stop it.",
+      "f3f4": "After pawns are traded on f4, Black's e-pawn runs to promote. Your king is too far away to catch it."
      }
     },
     {
@@ -293,6 +319,10 @@
      },
      "notes": {
       "text": "Kh7, the king to h7, takes g7 and g8 away from Black's king, so nothing can stop the g-pawn now. If you had pushed g6 at once, Black's king would have stepped to g8, right in front of the pawn, and the pawn would be stuck."
+     },
+     "wrong": {
+      "g5g6": "This lets the black king get in front of your pawn and stop it, while Black's own pawn runs.",
+      "h6g6": "This is too slow: Black's pawn runs, and by the time you promote, it is ready to promote too."
      }
     },
     {

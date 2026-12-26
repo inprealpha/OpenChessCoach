@@ -59,6 +59,43 @@
      "san": "Nd7",
      "text": "7.Nf3 aims at e5, where a white knight would attack your bishop on g6. 7...Nd7 guards e5, so a knight that lands there can be taken. Next you play ...e6, bring your other knight from g8 to f6, bring out the bishop on f8, and castle."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "rnbqkbnr/pp2pppp/2p5/3p4/3PP3/2N5/PPP2PPP/R1BQKBNR b KQkq - 1 3",
+     "moves": {
+      "Nf6": "White's e-pawn can advance and chase this knight back to d7, where it shuts in your bishop on c8.",
+      "c5": "Your c-pawn no longer supports d5, so White wins a pawn there and stays a pawn ahead."
+     }
+    },
+    {
+     "fen": "rnbqkbnr/pp2pppp/2p5/8/3PN3/8/PPP2PPP/R1BQKBNR b KQkq - 0 4",
+     "moves": {
+      "e6": "This pawn shuts in your own bishop on c8, leaving it stuck behind your pawns with little to do.",
+      "f5": "White's knight can jump to g5, eyeing e6. Your f-pawn has moved past that square and can't guard it anymore.",
+      "e5": "This lets White's bishop and queen quickly line up against f7, the weak pawn next to your king."
+     }
+    },
+    {
+     "fen": "rn1qkbnr/pp2pppp/2p5/5b2/3P4/6N1/PPP2PPP/R1BQKBNR b KQkq - 2 5",
+     "moves": {
+      "g6": "This lets White's knight take your bishop on f5. When your g-pawn takes back, your kingside pawns are broken up."
+     }
+    },
+    {
+     "fen": "rn1qkbnr/pp2pppp/2p3b1/8/3P3P/6N1/PPP2PP1/R1BQKBNR b KQkq - 0 6",
+     "moves": {
+      "e6": "White's h-pawn can advance to attack your bishop, which has no safe retreat. You end up trading it for a knight.",
+      "Nf6": "Your bishop still has nowhere safe to go when White's h-pawn attacks it, so White's knight gets to trade itself for it.",
+      "f6": "Your f-pawn no longer guards e6. White's bishop can settle there, blocking your e-pawn and shutting in your bishop on f8."
+     }
+    },
+    {
+     "fen": "rn1qkbnr/pp2ppp1/2p3bp/8/3P3P/5NN1/PPP2PP1/R1BQKB1R b KQkq - 1 7",
+     "moves": {
+      "f6": "This opens the diagonal towards g8. White's bishop can come to c4 and make castling kingside hard for you."
+     }
+    }
    ]
   }
  ]

@@ -51,6 +51,9 @@
      },
      "notes": {
       "text": "Your king faces White's king with one square between them, f6 against f4. Both white pawns are now blocked, so White has to move the king, and only one square, g4, still guards both pawns."
+     },
+     "wrong": {
+      "e7f7": "You can leave White with only bad moves here. After this, their king can safely step to e4, still guarding f5."
      }
     },
     {
@@ -78,6 +81,11 @@
      },
      "notes": {
       "text": "Your king attacks the f5 pawn from the other side. White has to move again: no square the king can reach still guards f5, and pushing 54.f6 only gives the pawn up in another way. The f-pawn is lost whatever White does."
+     },
+     "wrong": {
+      "f6f7": "White can be left with only bad moves here. After this, White's king can move freely without losing a pawn.",
+      "g7g5": "White's h-pawn can take this pawn in passing, then run on to g8 and become a queen.",
+      "g7g6": "White's h-pawn takes this pawn and reaches g7, one step from queening, while White's king takes your last pawn."
      }
     },
     {
@@ -105,6 +113,9 @@
      },
      "notes": {
       "text": "The pawn falls, and your king is close to the h5 pawn as well. With two pawns against one and the more active king, you are winning."
+     },
+     "wrong": {
+      "e5f6": "This gives White's king time to reach f4 and protect a loose pawn, turning a win into a draw."
      }
     }
    ]
@@ -143,6 +154,13 @@
      },
      "notes": {
       "text": "A waiting move: your king stays put and Black must move. Black's a- and g-pawns are blocked, so Black has only bad choices: 35...c5 gives a pawn away, and any king move lets your king in. In the game Black's king stepped back. 35.a3 would not work, because Black answers with the waiting move 35...a4, and it is White who runs out of useful moves."
+     },
+     "wrong": {
+      "a2a3": "Black's a-pawn steps up to a4, and it's your turn again. Now your king has to give ground.",
+      "c4d3": "Black is close to having only bad moves here. Moving your king away gives Black's king a good one, to d5.",
+      "d4d5": "Black's c-pawn takes this pawn with check, and your king can't take back because Black's king guards it.",
+      "c4b3": "Black has almost run out of safe moves. Stepping back lets Black's king come to d5, and your win is gone.",
+      "c4c3": "Black's king is tied to keeping yours out. Stepping back frees it to come forward to d5."
      }
     },
     {
@@ -170,6 +188,10 @@
      },
      "notes": {
       "text": "Black's king stepped back, so yours walks in. On c5 it attacks the c6 pawn and is heading for b6 and the a5 pawn."
+     },
+     "wrong": {
+      "c4d3": "Your king steps back, so Black's king can come to d5, then c4, and win your a4 pawn.",
+      "d4d5": "This gives away your d-pawn. Black takes it with the c-pawn and gets a passed pawn, with the king close behind."
      }
     },
     {
@@ -197,6 +219,9 @@
      },
      "notes": {
       "text": "Black's king came back to guard c6, so your king goes after a5 instead. Black cannot defend both pawns, and you win one of them, with a won endgame."
+     },
+     "wrong": {
+      "c5c4": "This position is winning, but stepping back lets Black's king keep yours away from the pawns, so you only draw."
      }
     }
    ]
@@ -233,6 +258,11 @@
      },
      "notes": {
       "text": "Your king covers b3, and your pawns already cover a5 and b5, so White's king cannot move at all. The a-pawn is stuck behind its own king, which leaves White only one legal move: pushing the b-pawn to b5."
+     },
+     "wrong": {
+      "d5c6": "There is a forced checkmate here, but this move leaves White's king free to slip away to b3.",
+      "b6b5": "This lets White's king step in to a5, and from there it wins both of your pawns.",
+      "d5d4": "White's king is almost trapped and there is a forced checkmate here, but this still lets it escape to b3."
      }
     },
     {
@@ -260,6 +290,9 @@
      },
      "notes": {
       "text": "The pawn takes on b5 with check, and White's king has nowhere to go. It is mate, and it only happened because White had to move."
+     },
+     "wrong": {
+      "c4c5": "There is a checkmate here, but your king has stopped guarding b3, which gives White's king a way out."
      }
     }
    ]

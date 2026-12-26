@@ -50,6 +50,12 @@
      },
      "notes": {
       "text": "Your rook checks along Black's back rank, the row where Black's king started. Black cannot block it, and your bishop on e6 covers g8, so the king's only move is to g7."
+     },
+     "wrong": {
+      "g5h6": "There is a forced checkmate here, but this lets Black's bishop check from g7 and drive your king back.",
+      "g5f5": "There is a forced checkmate here, but your king no longer guards h6, so the black king can escape there.",
+      "e6f5": "This lets Black's bishop check your king from f6 and attack your rook at the same time. You lose the rook.",
+      "e6c4": "There is a forced checkmate here, but this gives Black's bishop time to check from f6 and disturb your king."
      }
     },
     {
@@ -77,6 +83,12 @@
      },
      "notes": {
       "text": "The rook checks again from g8, where the bishop protects it. Your king covers f6, g6 and h6, the bishop covers f7, and the rook covers f8 and h8: mate."
+     },
+     "wrong": {
+      "e8e7": "There is a checkmate here while the black king is shut in, but this lets it slip out to f8.",
+      "g5f5": "There is a checkmate here, but your king no longer guards h6, so the black king can escape there.",
+      "e6f5": "There is a checkmate here, but your bishop no longer guards f7, so the black king can escape there.",
+      "e6c4": "There is a checkmate here, but your bishop unblocks Black's rook, which can check on g6 and drive your king away."
      }
     }
    ]
@@ -113,6 +125,14 @@
      },
      "notes": {
       "text": "Your rook takes the pawn on h2 with check. It is a sacrifice, because the king can take the rook, but the king cannot go to g1, which your rook on g8 covers, so taking on h2 is White's only move."
+     },
+     "wrong": {
+      "f6f4": "There is a forced checkmate here, but this lets White push the f-pawn, so the queen helps guard the king.",
+      "f6g5": "There's a forced checkmate here, but this lets White push the f-pawn, so White's queen helps guard the king.",
+      "g8g4": "There is a forced checkmate here, but White's f-pawn can now attack this rook, winning time to defend the king.",
+      "h4g4": "There is a forced checkmate here, but White can chase this rook with the f-pawn, then trade off both rooks.",
+      "h4h3": "There is a forced checkmate here, but White's bishop can drop back, shielding the king and attacking your rook.",
+      "f6g7": "There is a forced checkmate here, but this gives White time to challenge on the g-file and trade queens."
      }
     },
     {
@@ -140,6 +160,9 @@
      },
      "notes": {
       "text": "Your queen checks down the h-file, so the king cannot use h1 or h3. Your rook on g8 covers g1, g2 and g3, and nothing can block on h3: mate."
+     },
+     "wrong": {
+      "f6f4": "There is a checkmate here, but this move leaves the white king free to step to h3 and escape."
      }
     }
    ]
@@ -176,6 +199,15 @@
      },
      "notes": {
       "text": "This is not a check, but it decides the game. Your rook now controls the h-file, so the king cannot use h3, h4 or h5, and you threaten to give mate with the rook on h4. Black has no way to stop it."
+     },
+     "wrong": {
+      "f2g2": "There is a forced checkmate here, but this leaves the black king free to slip away to h5.",
+      "e2g1": "Black's king can be trapped and mated here. After this move, it can still walk out through h5.",
+      "c1b1": "There is a quick checkmate here, but this doesn't trap the black king. It can simply step back to h5.",
+      "c1a1": "The black king is close to being checkmated, but this lets it retreat to h5 and get away.",
+      "f2e3": "There is a checkmate here, but only if Black's king can't run. This still lets it escape to h5.",
+      "c1g1": "You can force checkmate here, but this leaves h5 open, so the black king gets out in time.",
+      "c1c2": "There is a forced checkmate here, but this move makes no threat and the black king can still leave via h5."
      }
     },
     {
@@ -203,6 +235,10 @@
      },
      "notes": {
       "text": "The rook checks from h4, protected by your pawn on g3, which also guards f4. Your king guards f3 and g3, the rook covers h3, the pawn on f4 guards g5, and Black's own pawns block f5 and h5: mate."
+     },
+     "wrong": {
+      "f2g2": "There is a checkmate in one here. This king move gives Black time to push the h-pawn and stop it.",
+      "e2g1": "There is a checkmate in one here, but moving the knight back lets Black stop it by advancing the h-pawn."
      }
     }
    ]

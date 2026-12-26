@@ -45,6 +45,15 @@
      },
      "notes": {
       "text": "Six of your pawns stand on dark squares (b4, c5, d4, e3, f2 and h4), so your dark-squared bishop is the bad one. Black's pawns stand mostly on light squares, so the bishop on e7 is Black's good one. 14.Bxe7 trades them: you keep your good bishop on d3, and Black is left with the bishop on c8, shut in by Black's own pawns. Your bishop on g5 is already outside your pawns, so the point here is to trade it for Black's good bishop, not to free it."
+     },
+     "wrong": {
+      "d3e4": "This gives up your good bishop for a knight. Black's f-pawn takes back and drives your knight from f3.",
+      "c3e4": "A black pawn takes back on e4 and attacks your bishop and knight together. You lose a piece for a pawn.",
+      "b4b5": "Your knight on c3 has no guard. Black's knight can take it, attack your queen, and then get away.",
+      "d1c2": "Black can trade bishops on g5, then take your pawn there with the knight. That leaves you a pawn down.",
+      "f3e5": "This leaves your knight on c3 unguarded. Black's knight takes it, attacks your queen, and escapes later.",
+      "a1c1": "Black can start trades on g5 that end with the queen taking your pawn there. You come out a pawn down.",
+      "a4a5": "Black's knight can take your unguarded knight on c3 and hit your queen. It then returns safely to e4."
      }
     }
    ]
@@ -83,6 +92,15 @@
      },
      "notes": {
       "text": "Four of your pawns (c3, f2, f4 and g3) stood on dark squares, the bishop's colour, and the one on c3 was right in its way. 26.c4 puts that pawn on a light square: the long diagonal from b2 to g7 is open, and the pawn also attacks d5."
+     },
+     "wrong": {
+      "b5a7": "The rook you attack simply steps away, and your knight ends up going back to b5.",
+      "h3h4": "There's a chance to free your b2 bishop. This gives Black time to block it with a pawn on d4.",
+      "e1e3": "Black's bishop can go to c2 and then take your b3 pawn, and you win nothing back for it.",
+      "g3g4": "There's a chance to open your b2 bishop's diagonal. After this, it takes the slow way out through c1.",
+      "b2a3": "From a3 your bishop only hits the well-guarded c5 pawn, while Black's bishop goes after b3 and wins it.",
+      "a1c1": "There's a chance to open the long diagonal for your b2 bishop. Here it still can't reach Black's kingside.",
+      "g1h2": "There's a chance to wake up your b2 bishop. This leaves it shut in while Black's bishop takes on b3."
      }
     },
     {
@@ -110,6 +128,15 @@
      },
      "notes": {
       "text": "Black's bishop stepped back to f5. 27.Re5 puts your rook on a dark square that the bishop now guards along the open diagonal, with the f4 pawn guarding it too. From e5 the rook attacks the bishop on f5 and the pawn on d5 at once."
+     },
+     "wrong": {
+      "h3h4": "This gives Black time to push the d5 pawn to d4, where it shuts your b2 bishop's long diagonal.",
+      "g1g2": "Black's d-pawn is free to advance to d4 and block your bishop. You end up giving that bishop for pawns.",
+      "g1h2": "This lets Black's pawn settle on d4, guarded by the c5 pawn. Your b2 bishop is then stuck behind it.",
+      "b5a7": "The rook you attack simply moves to d8, where it guards the d5 pawn. Your knight soon has to come back.",
+      "g3g4": "After pawns are traded on g4, Black's bishop takes your remaining pawn there. Your king loses much of its cover.",
+      "b2e5": "Black's d-pawn can safely advance to d4. None of your pawns can stop it from there, so it becomes a lasting danger.",
+      "a1d1": "Black can push the pawn to d4, blocking both your bishop and this rook. Then ...Bc2 attacks the rook."
      }
     },
     {
@@ -137,6 +164,12 @@
      },
      "notes": {
       "text": "The bishop moved away, so the rook takes the pawn on d5. You are a pawn up, and the bishop on b2, which your own pawn used to block, now reaches all the way to g7."
+     },
+     "wrong": {
+      "e5h5": "This lets Black push the d-pawn to d4, where it shuts your b2 bishop out of its long diagonal.",
+      "a1e1": "This lets Black get your active e5 rook traded off, which eases the pressure on Black's position.",
+      "b5a7": "The rook you attack simply steps away, and your knight is left on the edge, far from the action.",
+      "b5c3": "Your knight now blocks your own bishop, and Black can push the d-pawn to d4, attacking the knight."
      }
     }
    ]
@@ -175,6 +208,16 @@
      },
      "notes": {
       "text": "Knights need safe squares near the centre. The pawn chases the knight away from d5, and it cannot come back there while your pawn stands on c4."
+     },
+     "wrong": {
+      "c2c3": "There is a chance to give your bishops more room here. This leaves Black's d5 knight secure, blocking your d-pawn.",
+      "f3d5": "This trades a bishop for a knight, so you no longer have two bishops to work against Black's knights.",
+      "d2g5": "Your bishop stops guarding c3. A knight can jump there, attacking both your rooks, and Black ends up a pawn ahead.",
+      "d2b4": "Black's knight can take this bishop. You can take back, but you no longer have your two bishops.",
+      "g2g4": "The knight you attack can take your d4 pawn, and Black ends up two pawns ahead.",
+      "b1b5": "A knight can take your d4 pawn, attacking this rook and your f3 bishop at the same time.",
+      "d2e1": "There is a chance to open lines for your bishops here. This retreat leaves Black's d5 knight undisturbed in the centre.",
+      "d2e3": "Your bishop no longer guards c3. A knight can jump there, attack both rooks and win one for a knight."
      }
     },
     {
@@ -202,6 +245,9 @@
      },
      "notes": {
       "text": "Now a bishop takes an open diagonal: from b4 it attacks the knight on e7, with the rook on f8 standing behind it."
+     },
+     "wrong": {
+      "c4c5": "This does nothing about your loose d4 pawn. The f5 knight can take it, leaving you a pawn down."
      }
     },
     {
@@ -229,6 +275,10 @@
      },
      "notes": {
       "text": "The pawn gains space and attacks e6. It also takes the c6 square away from Black's knight on e7, so Black's knights have fewer squares while your bishop on b4 still presses on e7."
+     },
+     "wrong": {
+      "f3c6": "The knight on e7 takes this bishop. You can take the rook on f8, but that costs your other bishop.",
+      "b4e7": "Your two bishops work best together on open lines, but this trades one of them away for a knight."
      }
     }
    ]
@@ -265,6 +315,12 @@
      },
      "notes": {
       "text": "All eight of Black's pawns stand on light squares, so Black's bishop on c8 is a very bad bishop. Instead of moving your queen, your bishop takes the knight: Black keeps the bad bishop, and you keep your knight."
+     },
+     "wrong": {
+      "g3g5": "This lets Black trade queens. Without yours, the weak dark squares around their king are much harder to attack.",
+      "g3h3": "There is a chance to leave Black with a bad bishop, blocked by its own pawns. This lets their knight retreat.",
+      "g3h2": "Your queen is safe, but Black's knight can now drop back. You could leave Black relying on a blocked-in bishop.",
+      "f3g5": "Your queen is still under attack from the knight on f5. Black takes it, and you get only a knight back."
      }
     },
     {
@@ -292,6 +348,12 @@
      },
      "notes": {
       "text": "The knight goes to d4, a square no black pawn can attack: Black's c-pawn has already gone past it, and there is no e-pawn left (a black pawn could only reach c5 or e5 by capturing, and you would take it back). From d4 it hits the pawns on b5 and f5. Castling first was also a good move."
+     },
+     "wrong": {
+      "f3g5": "Your knight can't win anything on g5 and ends up going back, which gives Black free time to develop.",
+      "e1c1": "This puts your king on the side where Black's pawns can advance, and it will soon need to walk away.",
+      "g3g5": "This lets Black trade queens. Without your queen on the board, Black's king has much less to fear.",
+      "e5e6": "This gives away a pawn for nothing. Black's bishop simply takes it, and you don't win it back."
      }
     }
    ]

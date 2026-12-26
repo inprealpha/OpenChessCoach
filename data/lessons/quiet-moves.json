@@ -49,6 +49,14 @@
      },
      "notes": {
       "text": "A quiet knight move. From f6 the knight covers g8, the king's only escape square, and guards h7. You threaten Rh7 mate, and Black has no check, block or capture to stop it."
+     },
+     "wrong": {
+      "f7f1": "There is a checkmate here, but with your rook back on f1, Black's king is free to step to h7.",
+      "f7b7": "There is a checkmate here, but taking this pawn doesn't threaten mate, so Black's a-pawn is free to queen.",
+      "f7f6": "There is a forced checkmate here, but leaving the seventh rank lets Black's king off the back rank.",
+      "f7f2": "There is a forced checkmate here. Chasing the a-pawn takes your rook off the seventh rank, freeing Black's king.",
+      "h5f4": "There is a checkmate here, but your knight on f4 leaves Black's king free to step to g8.",
+      "f7g7": "There is a forced checkmate here, but your rook on g7 threatens no mate. Black has time to queen."
      }
     },
     {
@@ -114,6 +122,12 @@
      },
      "notes": {
       "text": "A quiet king move. Your king guards the pawn on h7 and the g7 square, so Black's king cannot move at all, and you threaten Re8 mate. Black's rook heads for f8 to block, but that only delays the mate."
+     },
+     "wrong": {
+      "g3g4": "There is a forced checkmate here, but this threatens nothing right away. Black's rook has time to return and guard its king.",
+      "f5f6": "There is a forced checkmate here, but this lets Black's rook check your king, then drop back to stop it.",
+      "e7c7": "There is a forced checkmate here, but this move doesn't threaten it. Black's rook gets time to come back and defend.",
+      "e7e8": "There is a forced checkmate here, but this lets Black's king take your h7 pawn and escape the corner."
      }
     },
     {
@@ -141,6 +155,10 @@
      },
      "notes": {
       "text": "The check. Black's only answer is to put the rook in the way on f8."
+     },
+     "wrong": {
+      "g3g4": "There is a forced checkmate here, but this gives Black's rook time to get back and defend its king.",
+      "e7g7": "There is a forced checkmate on the back rank here, but this gives Black's rook time to stop it."
      }
     },
     {
@@ -204,6 +222,15 @@
      },
      "notes": {
       "text": "A quiet rook move that threatens Re8 mate: the bishop on h6 covers f8, and with the f6 pawn it covers g7. Black's best defence is to block the e-file with the bishop on e5."
+     },
+     "wrong": {
+      "h2h3": "There is a chance to threaten back-rank mate here. This move gives Black's rook time to come back and defend.",
+      "f1f3": "A back-rank mate threat can win a piece here. After this move, Black's king is safe stepping into the corner.",
+      "f1f4": "This leaves your first rank unguarded. Black's rook can give check there, and it is mate next move.",
+      "g2g4": "There's a mate threat here that wins a bishop. This isn't one, and Black's bishop and rook win a pawn.",
+      "h2h4": "Black's king is open to a mate threat on the back rank. This leaves Black's rook free to stop it.",
+      "h6g7": "Your bishop no longer guards c1, so Black's rook can go there and force a rook trade, ending your attack.",
+      "f1b1": "This attacks a bishop that is already guarded. Black's rook can keep guarding it and defend the back rank too."
      }
     },
     {
@@ -231,6 +258,13 @@
      },
      "notes": {
       "text": "Another quiet move: the pawn attacks the bishop. The bishop has to stay on e5 to block the e-file, or Re8 is mate, so Black loses material."
+     },
+     "wrong": {
+      "h2h3": "Black's bishop is stuck stopping mate on e8. This gives the rook time to take f6 and end that threat.",
+      "g2g3": "There is a chance to win a piece that is tied to stopping mate. This move leaves that piece safe.",
+      "e1e4": "There is a chance to win a piece here. This way, your checks only chase the king back and forth.",
+      "e1f1": "Your rook leaves the e-file, so it no longer threatens mate on e8. That frees Black's bishop to move.",
+      "g2g4": "This opens the second rank. Black's rook takes on h2 with check, then takes your bishop on h6."
      }
     }
    ]

@@ -69,6 +69,59 @@
      "san": "e4",
      "text": "9.Nf3 went back, and 9...e4 hits the knight again with a pawn. Count the moves: White has played nine, yet only a knight and a bishop are out, and the knight must move once more. You are a pawn down, but the Engine sees the position as about equal, and your bishop on f8 and castling come next."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+     "moves": {
+      "Bc5": "This leaves your e5 pawn without a guard. White's knight can take it, and you end up a pawn down.",
+      "Qf6": "Your queen comes out too early here. White can bring a knight to d5 to attack it and make it move again.",
+      "f6": "This doesn't really protect your e5 pawn. White's knight can take it, and if you take back, White's queen attacks strongly."
+     }
+    },
+    {
+     "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+     "moves": {
+      "Nd4": "White can trade knights on d4. Your pawn that takes back gets stranded there, and White later wins it."
+     }
+    },
+    {
+     "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4",
+     "moves": {
+      "Bc5": "This leaves f7 too weak. White's knight can take there, attack your queen and rook together, and win the rook.",
+      "Qe7": "Your queen's guard doesn't hold f7. White's bishop takes the pawn with check, and you lose the right to castle.",
+      "Nxe4": "White's bishop can take on f7 with check. Your king must move, so it can't castle and stays exposed.",
+      "h6": "The knight you attacked can take on f7, protected by its bishop. It hits your queen and rook, winning the rook."
+     }
+    },
+    {
+     "fen": "r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq - 0 5",
+     "moves": {
+      "Nxd5": "This lets White give up the knight on f7 to drag your king out into the open and chase it."
+     }
+    },
+    {
+     "fen": "r1bqkb1r/p4ppp/2p2n2/n3p1N1/8/8/PPPPBPPP/RNBQK2R b KQkq - 1 8",
+     "moves": {
+      "Bc5": "White's advanced knight can be chased here, gaining you time. This move doesn't bother it, so White gets to settle.",
+      "Be7": "You can gain time here by making White's advanced knight run. This move leaves it in peace while White develops.",
+      "Bg4": "This loses a piece: White's bishop takes yours, and if your knight takes back, White's queen takes the knight.",
+      "Bd6": "White's advanced knight can be pushed around here to gain time. This move lets it stay until a good central square is ready.",
+      "Ne4": "This gives away your knight. White's knight simply takes it, and you can't win the piece back.",
+      "Bb7": "There's a chance to keep White's advanced knight on the run. This move puts no pressure on it, so White develops calmly.",
+      "Ng4": "White can protect the knight you're attacking, while yours is under attack too. It has to retreat, wasting time."
+     }
+    },
+    {
+     "fen": "r1bqkb1r/p4pp1/2p2n1p/n3p3/8/5N2/PPPPBPPP/RNBQK2R b KQkq - 1 9",
+     "moves": {
+      "Bd6": "There is a chance to gain time with a threat here. This move leaves White's knight sitting comfortably on f3.",
+      "Bc5": "There is a chance to gain time by threatening a piece. This move threatens nothing, so White can develop calmly.",
+      "Bg4": "White's knight can take your e5 pawn for free, and from there it also attacks your bishop.",
+      "Ne4": "White's d-pawn can chase your knight away, and then White's knight takes your e5 pawn for free.",
+      "g5": "This leaves your e5 pawn without a defender, so White's knight can take it. You'd be two pawns down."
+     }
+    }
    ]
   }
  ]

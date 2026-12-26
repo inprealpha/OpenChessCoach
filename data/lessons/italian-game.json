@@ -371,6 +371,10 @@
      },
      "notes": {
       "text": "Black answered with 1...e5. 2.Nf3 develops a knight, which means it brings the knight off its starting square, here towards the centre. It also attacks the e5 pawn, which nothing defends yet, so Black usually spends the next move on it."
+     },
+     "wrong": {
+      "d1h5": "Your queen comes out too early. Black can chase it back with a pawn while bringing pieces into play.",
+      "f2f4": "Nothing guards this pawn, so Black can simply take it. You don't get enough back for it."
      }
     },
     {
@@ -584,6 +588,10 @@
      },
      "notes": {
       "text": "2...Nc6 guards e5. 3.Bc4 brings the bishop to an open diagonal aimed at f7, the weakest point near Black's king. Now that the knight and bishop have moved out, nothing stands between your king and the rook on h1."
+     },
+     "wrong": {
+      "c2c3": "Black can attack your e4 pawn with a pawn on d5, and your knight can't use c3 to defend it.",
+      "d2d3": "This puts no pressure on Black, who gets time to challenge your centre with a pawn on d5."
      }
     },
     {
@@ -797,6 +805,11 @@
      },
      "notes": {
       "text": "3...Bc5 points Black's bishop at your f2 pawn and at d4. 4.c3 gets ready for d4: with a pawn on c3 to guard it, a pawn on d4 can stay there. 4.d3 followed by castling is a quieter plan."
+     },
+     "wrong": {
+      "f3g5": "Black's queen can simply take your knight on g5, and you have nothing that can take back.",
+      "b2b4": "This gives away a pawn. Black's bishop can take it on b4, and you can't take back.",
+      "d2d4": "Black's knight can take this pawn. Even if you trade your bishop for that knight, you stay a pawn down."
      }
     },
     {
@@ -1010,6 +1023,10 @@
      },
      "notes": {
       "text": "4...Nf6 attacks your e4 pawn. 5.d4 strikes back instead of defending it: the pawn attacks the bishop on c5 and the pawn on e5 at once. In a sample of Lichess games from 2013 to 2015, Black took with 5...exd4 in most games."
+     },
+     "wrong": {
+      "e1g1": "This leaves your e4 pawn without a guard. Black's knight can take it, and you end up a pawn down.",
+      "f3g5": "Black castles and guards f7 a second time. Then a pawn chases your knight back, so the attack wastes time."
      }
     },
     {
@@ -1681,6 +1698,12 @@
      },
      "notes": {
       "text": "8...d5 attacks your bishop and your e4 pawn at once. 9.exd5 takes the pawn. After 9...Nxd5 the e-pawn is gone and your d4 pawn stands alone in the centre. Trading centre pawns like this is normal here, and your pieces are out and your king is ready to castle."
+     },
+     "wrong": {
+      "e4e5": "This leaves your bishop on c4 under attack. Black takes it, and you get only a knight in return.",
+      "c4b3": "Black takes your e4 pawn and attacks your f3 knight. When it moves, your d4 pawn falls too.",
+      "c4b5": "Black takes your e4 pawn and hits your f3 knight. You can regain the pawn, but Black gets castled first.",
+      "c4d5": "Black's knight takes your bishop. You can take back, but Black's queen then recaptures and stands strongly in the centre."
      }
     },
     {
@@ -1778,6 +1801,9 @@
      },
      "notes": {
       "text": "10.O-O castles kingside, towards the h-file. Your king is safe on g1, and your rook comes towards the centre. All the knights and bishops you have left are out. Next, a rook can go to the e-file or the c-file, where your own pawns no longer block it: Re1 or Rc1."
+     },
+     "wrong": {
+      "c4d5": "This trades off your strong bishop and lets Black's queen take back, landing on a powerful square in the centre."
      }
     }
    ]

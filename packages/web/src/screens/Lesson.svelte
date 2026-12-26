@@ -7,9 +7,7 @@
   // learning goal and the part's key idea; the Player sees a key idea only once its part is played.
   // A move that isn't the Lesson's keeps the answer back: the Player may try another move, or
   // continue with the Lesson's move, which then shows with its note before the Lesson moves on. A
-  // move that gives checkmate counts as the Lesson's move, and ends its part. Once the Lesson's move is
-  // out, "Why not …?" asks what the Player's own move missed: only then can the Coach compare the two
-  // without giving the answer away. The Coach's arrows show
+  // move that gives checkmate counts as the Lesson's move, and ends its part. The Coach's arrows show
   // no move for the Player but the one on the board: another may be the next decision's answer.
   // Where a part has a tempting move, the board shows it played and the Player first plays the
   // opponent's best answer to it, as in a second chance. That needs no Coach: the answer's
@@ -51,10 +49,10 @@
   import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeCount, gradeMark } from '../lib/grades.ts';
-  import { lessonClue, MATE_MISSED, missedWords, namesLessonMove, saysIt } from '../lib/lesson-clue.ts';
+  import { MATE_MISSED, missedWords, namesLessonMove, saysIt } from '../lib/lesson-clue.ts';
   import { hintFor } from '../lib/hint.ts';
   import { askInPlay, LOOKING } from '../lib/in-play.ts';
-  import { firstWords, sayOfOtherMove } from '../lib/other-move.ts';
+  import { sayOfOtherMove } from '../lib/other-move.ts';
   import { lessonProgress, lessonStatus, saveLessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -70,14 +68,8 @@
   let resumeStep = $state(0);
   let typed = $state('');
   let result = $state<GradedMove | null>(null);
-  /** The Player's last move at this decision that wasn't the Lesson's, to ask about once the Lesson's is out. */
-  let tried = $state<GradedMove | null>(null);
-  /** The Coach has said what `tried` missed: it is asked once per decision. */
-  let triedExplained = $state(false);
   /** What is said about the Player's move when it isn't the Lesson's: the Coach's sentence, or the app's own words. Null while the Coach is asked. */
   let own = $state<string | null>('');
-  /** What is said beside the wait, while `own` is null. */
-  let first = $state('');
   /** Counts the moves tried and taken back, so words still being worked out for one never show with another. */
   let tries = 0;
   /** The last of the Coach's words before the Lesson's move was shown or an answer for the opponent played: on a phone they leave with what they were about. */
@@ -173,8 +165,6 @@
   const lessonMove = $derived(result !== null && accepts(result));
   /** A move that isn't the Lesson's: the answer stays hidden while the Player may try again. */
   const otherMove = $derived(phase === 'feedback' && result !== null && !lessonMove);
-  /** Whether to offer "Why not …?": the Lesson's move is out, and the Player had played another first. */
-  const offersWhyNot = $derived(!answers && tried !== null && !triedExplained && api.coachReady && (phase === 'shown' || (phase === 'feedback' && lessonMove)));
   /** What the Player asked about this decision's move, over the Coach's answer to it. */
   const question = $derived.by(() => {
     const said = coach.entries.filter((e) => e.from === 'player' && (!answers || e.id > heard)).at(-1)?.text;
@@ -325,8 +315,6 @@
     line.reset(d.part.fen, d.answers ? [d.answers.uci] : d.part.mainLine.slice(0, n.ply));
     result = null;
     own = '';
-    tried = null;
-    triedExplained = false;
     heard = -1;
     typed = '';
     hintLevel = 0;
@@ -373,7 +361,6 @@
     phase = 'feedback';
     // Any checkmate is as good as the Lesson's move. The notes explain the Lesson's own move only.
     const isLessonMove = accepts(g);
-    if (!isLessonMove) tried = g;
     const notes = g.uci === node.main ? (node.notes?.text ?? '') : '';
     const side = current?.part.side ?? lesson.side;
     // The card has the note on the answer already, so only a wrong one needs words here.
@@ -386,7 +373,7 @@
     // The card says what the app itself knows at once: the Lesson's note after its move, and after
     // another what that one does or allows, never the note, which would give the answer away.
     // Words that name the Lesson's move need no Coach: the Player found it, and only has to play it.
-    // The Coach says why a move that fails does and answers what was typed, in place of the app.
+    // Why a likely wrong move fails is written in the Lesson. The Coach says it of the others, and answers what was typed.
     const found = isLessonMove ? undefined : namesLessonMove(node.fen, typed, g.uci, node.main);
     // The decision's prompt, which the move has answered.
     coach.fold();
@@ -396,11 +383,10 @@
       const at = ++tries;
       const missed = missedWords(g);
       const question = typed.trim();
-      const asks = api.coachReady && !found && (!!question || (missed !== MATE_MISSED && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter)));
-      first = '';
-      if (asks) void firstWords(g).then((words) => at === tries && (first = words));
+      const written = isSoundGrade(g.grade) ? undefined : node.wrong?.[g.uci];
+      const asks = api.coachReady && !found && (!!question || (!written && missed !== MATE_MISSED && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter)));
       const [apps, coachs] = await Promise.all([
-        sayOfOtherMove(g, lastReply).catch(() => lessonClue(g, lastReply)),
+        written ?? sayOfOtherMove(g),
         asks ? askInPlay({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, ...(question ? { question } : {}), lesson: { opening: lesson.name, notes: '', answer: node.main } }).inTime() : undefined,
       ]);
       // The Player has gone on meanwhile.
@@ -535,34 +521,6 @@
     };
   }
 
-  /**
-   * What the Player's own move missed, once the Lesson's move is out. The question names both moves, so
-   * the desktop's Engine gives the Coach the facts on each; "playing" makes e4 a move, not a square.
-   */
-  async function whyNot(): Promise<void> {
-    if (!node || !tried || !offersWhyNot || coach.busy) return;
-    const { uci, san } = tried;
-    const at = step;
-    const reply = await coach.ask(
-      {
-        job: 'why',
-        fen: node.fen,
-        recentMoves: line.moves.slice(0, node.ply).map((m) => m.san),
-        ...whyContext(),
-        moveUci: uci,
-        question: `Why not ${san}? What did it miss that playing ${node.mainSan} gets?`,
-      },
-      `Why not ${san}?`,
-    );
-    if (at !== step) return;
-    // The board shows the Lesson's move: arrows about the other one would point at moves that aren't there.
-    coach.clearAnnotations();
-    triedExplained = reply !== undefined;
-    await tick();
-    // The button was disabled, then went, which drops the focus: Continue is next.
-    if (document.activeElement === document.body) dock?.focusNext();
-  }
-
   /** A move on the finished Lesson's board: it starts a variation from the final position, or carries on the one shown. */
   function explore(uci: string): void {
     if (phase !== 'done') return;
@@ -684,12 +642,6 @@
     <!-- On a phone the Coach's words on the move are part of the page, whole, and the foot keeps the way on. -->
     {#snippet said()}
       {#if narrow.on ? !asking && (coach.busy || (coach.entries.at(-1)?.id ?? -1) > heard) : coach.entries.length || api.coach.provider !== 'off'}<div class="said">{#if question}<p class="asked">{question}</p>{/if}<CoachPanel thread={coach} standalone /></div>{/if}
-    {/snippet}
-    <!-- What the Player's own move missed, now that the Lesson's move is out. On a phone it takes Ask why's place in the bar. -->
-    {#snippet whyNotButton()}
-      {#if offersWhyNot && tried && !narrow.on}
-        <button type="button" class="secondary" onclick={whyNot} disabled={coach.busy}>Why not {tried.san}?</button>
-      {/if}
     {/snippet}
     <!-- How often players at the Player's level choose each move here, the Player's (or the Lesson's) move in bold. -->
     {#snippet popularity(uci: string)}
@@ -852,10 +804,9 @@
               {:else if lessonMove}
                 <!-- What the app knows itself comes first and at once: the Coach only adds to it. -->
                 {#if result.uci === node.main && node.notes?.text}<p>{node.notes.text}</p>{/if}
-              {:else if own === null}<p>{first} <span class="muted">{LOOKING}</span></p>
+              {:else if own === null}<p class="muted">{LOOKING}</p>
               {:else if own}<p>{own}</p>{/if}
               {@render said()}
-              {#if lessonMove}{@render whyNotButton()}{/if}
               {#if lessonMove}
                 {#if popular.length}{@render popularity(result.uci)}{/if}
               {:else}
@@ -872,7 +823,6 @@
               <p class="lead">{#if answers}{them}’s best answer is <strong>{node.mainSan}</strong>.{:else}The Lesson continues with <strong>{node.mainSan}</strong>, the move it teaches.{/if} {#if ending}<strong>{ending}</strong>{/if}</p>
               {@render said()}
               {#if node.notes?.text}<p>{node.notes.text}</p>{/if}
-              {@render whyNotButton()}
               {#if popular.length}{@render popularity(node.main)}{/if}
               {#if lastOfPart}
                 <p class="key-idea"><strong>Key idea:</strong> {part.keyIdea}</p>
@@ -924,7 +874,6 @@
             </div>
           {:else if phase !== 'done'}
             <AskDock bind:this={dock} thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
-              ask={offersWhyNot && tried ? { text: `Why not ${tried.san}?`, go: () => void whyNot(), disabled: coach.busy } : undefined}
               next={{ text: 'Continue', go: () => void next(), disabled: advancing }} bind:asking boxOnly />
           {:else}
             <AskDock thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
@@ -979,7 +928,6 @@
   .key-idea { margin: 0.6rem 0 0; }
   .lead { font-size: clamp(1.15rem, 5vw, 1.4rem); line-height: 1.2; letter-spacing: -.04em; font-weight: 600; }
   .lead strong { font-weight: 780; }
-  .choice > button { align-self: flex-start; }
   /* The Coach on the move just played: its words alone, as part of the page. */
   .asked { margin: 0 0 0.25rem; font-weight: 700; }
   .said > :global(.coach) { padding: 0; border: 0; background: none; }

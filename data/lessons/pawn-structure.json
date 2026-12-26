@@ -49,6 +49,14 @@
      },
      "notes": {
       "text": "c5 hits the pawn on d4, the base of White's chain: d4 protects e5, but no pawn protects d4. Once d4 is gone, only pieces can guard e5."
+     },
+     "wrong": {
+      "g8h6": "Your knight has no useful job on h6 and soon heads back to g8. Meanwhile, White's pawn chain stands untouched.",
+      "g8e7": "White's pawn chain can be weakened here. From e7 your knight doesn't attack it, so White's rooks can get organised.",
+      "c7c6": "White's pawn chain can be weakened here. This only props up your own pawns, so d4 and e5 stand firm.",
+      "e8g6": "White's pawn chain can be weakened here. Your queen ignores it, leaving White's queen free to chase your a6 pawn.",
+      "e8f7": "White's pawn chain can be weakened here. Your queen aims at the well-guarded f2 pawn instead, so the chain stays solid.",
+      "e8e7": "White's pawn chain can be weakened here. Your queen doesn't trouble it from e7, so White can start queenside play."
      }
     },
     {
@@ -103,6 +111,9 @@
      },
      "notes": {
       "text": "White's queen attacked your pawn on a6. Your queen guards it from c6 and lines up behind your rook on the open c-file."
+     },
+     "wrong": {
+      "d5d4": "This does nothing about White's queen attacking your a6 pawn. The queen can simply take it for free."
      }
     }
    ]
@@ -168,6 +179,9 @@
      },
      "notes": {
       "text": "White propped up e4 with f3. Your pawn pushes past it: f4 grabs space on the kingside, and White's chain now runs g2, f3, e4, d5."
+     },
+     "wrong": {
+      "f5e4": "There is a slow kingside attack to build here. This opens the f-file, so White's rook can challenge yours."
      }
     },
     {
@@ -195,6 +209,10 @@
      },
      "notes": {
       "text": "Next comes g4, hitting the pawn on f3 that holds up e4. White's play is on the queenside, yours is towards White's king, and the centre stays shut in between."
+     },
+     "wrong": {
+      "a7a6": "You can build an attack towards White's king here. This move spends time on the queenside, where White is stronger.",
+      "c8d7": "There is a kingside attack to start here. This bishop move doesn't further it, so White's queenside pawns advance first."
      }
     }
    ]
@@ -233,6 +251,16 @@
      },
      "notes": {
       "text": "e5 opens the centre. The pawn hits the knight on f6 and the pawn on d6, the base of Black's chain from d6 to c5. It also clears e4 for your bishop on d3. If Black takes first with 12...dxe5, then 13.dxe5 hits the knight on f6 and the centre is just as open."
+     },
+     "wrong": {
+      "b1c3": "There's a chance to drive back the knight guarding Black's king. This leaves it free to stay on f6.",
+      "d4d5": "Black can take this pawn with the e6 pawn, and your strong pawn centre starts to fall apart.",
+      "b1d2": "You can open the centre before Black's pieces are out, but this lets Black trade on d4 and develop.",
+      "d4c5": "There is a chance to drive the f6 knight back. This trade instead lets it settle actively on c5.",
+      "g2g4": "This loosens the pawns in front of your king, and Black gets time to trade on d4 and develop.",
+      "e2g3": "Your knight stops guarding d4. Black can pile up on that pawn, and the knight has to come back.",
+      "a2a4": "You can open the centre while Black's queenside is undeveloped, but this spends time on the edge of the board.",
+      "f4f5": "There is a chance to drive the f6 knight back. This leaves it alone and breaks up your pawn centre."
      }
     },
     {
@@ -260,6 +288,14 @@
      },
      "notes": {
       "text": "The bishop comes to e4 and attacks the rook on a8 along the long diagonal. Black has to spend a move saving the rook instead of bringing out the knight on b8 and the bishop on c8."
+     },
+     "wrong": {
+      "e5d6": "Black's undefended corner rook can be attacked. This move ignores it, leaving Black's knight free to come to c5.",
+      "b1c3": "Black can trade pawns in the centre, then take on e5 with a knight. That leaves you a pawn down.",
+      "d4d5": "Your pawn no longer guards e5 from here. Black can take there, then on f4, breaking up your centre.",
+      "d4c5": "Your pawn leaves d4, so it no longer guards e5. Black can take there, and then on f4 too.",
+      "b1d2": "Black can trade pawns in the centre, and your last pawn on e5 then falls. You end up a pawn down.",
+      "e2g3": "Your knight no longer guards d4. Black trades pawns there, attacks your bishop with a knight, then wins a pawn."
      }
     },
     {
@@ -287,6 +323,13 @@
      },
      "notes": {
       "text": "The pawn takes on d6. Black's chain is broken and the centre is no longer blocked, while Black's knight on b8 and bishop on c8 are still waiting to come out."
+     },
+     "wrong": {
+      "d4c5": "There is a chance to win a pawn here. This lets Black trade pieces and queens, leaving material level.",
+      "d4d5": "This pawn no longer protects your pawn on e5. Black can break up your centre and come out a pawn ahead.",
+      "a2a4": "Black's queenside pieces are still undeveloped, but this brings none of yours out. Black gets time to activate the rook.",
+      "e2g3": "Black can give up a knight for two pawns, then win a piece back by taking your knight on g3.",
+      "e2c3": "You moved a knight that was already developed. That gives Black time to bring the queen, rook and knight into play."
      }
     }
    ]

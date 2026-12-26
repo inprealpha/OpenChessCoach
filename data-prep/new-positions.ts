@@ -1,5 +1,5 @@
 // Grades other people's positions with the desktop's own Engine for Second chances and
-// writes data/new-positions.json: half with a trap, half without.
+// writes data/new-positions.json: with a trap and without one, as `trapsPerCalm` says.
 // How the positions are picked from public Lichess games: docs/research/new-positions.md.
 //
 // Usage: node data-prep/new-positions.ts <positions.jsonl> <graded.jsonl>
@@ -14,6 +14,7 @@ import type { Analysis } from '@chess-coach/shared/engine';
 import { isBadGrade, isSoundGrade } from '@chess-coach/shared/grader';
 import { isDecided } from '@chess-coach/shared/key-moments';
 import { inLanes } from '@chess-coach/shared/lanes';
+import { COMPARES_BELOW } from '@chess-coach/shared/second-chance';
 import type { NewPosition } from '../packages/backend/src/new-positions.ts';
 import { EnginePool } from '../packages/backend/src/engine/pool.ts';
 import { DESKTOP_ENGINE } from '../packages/backend/src/engine/service.ts';
@@ -27,6 +28,11 @@ const TRAP_COSTS = 0.26;
 const AT_MOST = 0.14;
 /** Moves played less often than this say nothing about a level. */
 const USUAL = 0.05;
+/**
+ * From COMPARES_BELOW up the Player finds a move of their own. With a trap in only half, the first
+ * move that came to mind was right in 84 of 100 positions, so not looking paid.
+ */
+const trapsPerCalm = (level: number) => (level < COMPARES_BELOW ? 1 : 4);
 /** Enough of a line for every reason the app gives. */
 const PLIES = 12;
 
@@ -55,9 +61,10 @@ async function grade(p: Picked): Promise<Graded> {
   const trap = bad[0];
   const answer = trap && (trap.after ?? await engine.analyse(trap.move.fenAfter, quick)).lines[0];
   const usual = tried.filter((t) => t.share >= USUAL);
+  const sound = share(tried.filter((t) => isSoundGrade(t.move.grade)));
   const no = p.kind === 'trap'
-    ? !trap || !answer || trap.move.winLoss < TRAP_COSTS ? 'no trap' : isDecided(trap.move) ? 'decided' : undefined
-    : bad.length || usual.some((t) => t.move.winLoss > AT_MOST) ? 'a usual move loses' : share(tried.filter((t) => isSoundGrade(t.move.grade))) < 0.5 ? 'few usual moves are sound' : undefined;
+    ? !trap || !answer || trap.move.winLoss < TRAP_COSTS ? 'no trap' : isDecided(trap.move) ? 'decided' : p.level >= COMPARES_BELOW && sound > 0.9 ? 'nearly everybody finds a sound move' : undefined
+    : bad.length || usual.some((t) => t.move.winLoss > AT_MOST) ? 'a usual move loses' : sound < 0.5 ? 'few usual moves are sound' : undefined;
   return {
     id: p.id, likely: p.likely, level: p.level, game: p.game, best: before.lines.map(line),
     ...(p.kind === 'trap' && trap && answer ? { trap: { uci: trap.uci, danger: Math.round(share(bad) * 100) / 100, after: line(answer!) } } : {}),
@@ -96,17 +103,21 @@ if (check) {
   });
   const graded = lines<Graded>(second!).sort((a, b) => hash(a.id).localeCompare(hash(b.id)));
   const levels = [...new Set(graded.map((g) => g.level))].sort((a, b) => a - b);
-  // As many with a trap as without at every level, for either side to move. In every four of a level
-  // two have one, in any order: by chance alone some Player's whole first evening would have none.
+  // The same mix at every level for either side to move, and in every few of a level, in any order:
+  // by chance alone some Player's whole first evening would have none with a trap.
   const kept = levels.flatMap((level) => {
+    const per = trapsPerCalm(level);
     const both = [0, 1].map((turn) => {
       const here = graded.filter((g) => !g.no && g.level === level && g.game.split(' ').length % 2 === turn);
       const [traps, none] = [here.filter((g) => g.trap), here.filter((g) => !g.trap)];
-      const each = Math.min(traps.length, none.length);
-      return [traps.slice(0, each), none.slice(0, each)] as const;
+      const calm = Math.min(Math.floor(traps.length / per), none.length);
+      return [traps.slice(0, calm * per), none.slice(0, calm)] as const;
     });
     const [traps, none] = [0, 1].map((k) => both.flatMap((b) => b[k]!).sort((a, b) => hash(a.id).localeCompare(hash(b.id))));
-    return Array.from({ length: Math.ceil(traps!.length / 2) }, (_, n) => [...traps!.slice(2 * n, 2 * n + 2), ...none!.slice(2 * n, 2 * n + 2)].sort((a, b) => hash(`order ${a.id}`).localeCompare(hash(`order ${b.id}`)))).flat();
+    // Two calm ones at a time where they are half: one of each would tell the second from the first.
+    const calm = per === 1 ? 2 : 1;
+    const some = calm * per;
+    return Array.from({ length: Math.ceil(none!.length / calm) }, (_, n) => [...traps!.slice(some * n, some * (n + 1)), ...none!.slice(calm * n, calm * (n + 1))].sort((a, b) => hash(`order ${a.id}`).localeCompare(hash(`order ${b.id}`)))).flat();
   });
   const positions = kept.map(({ level, game, best, trap }): NewPosition => ({ level, position: positionKey(playLine(INITIAL_FEN, game.split(' ')).at(-1)!.fenAfter), game, best, ...(trap ? { trap } : {}) }));
   writeFileSync(new URL('../data/new-positions.json', import.meta.url), `{"source":"https://database.lichess.org/","licence":"CC0-1.0","positions":[\n${positions.map((p) => JSON.stringify(p)).join(',\n')}\n]}\n`);

@@ -7,9 +7,9 @@ import { isPlain } from '../src/lib/own-move.ts';
 
 const AFTER_D5 = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
 
-function plain(fen: string, uci: string, sound: boolean, line: string, rest: Partial<SecondChanceAnswer> = {}, playedScore: Score = { cp: 0 }): boolean {
+function plain(fen: string, uci: string, sound: boolean, line: string, rest: Partial<SecondChanceAnswer> = {}, playedScore: Score = { cp: 0 }, words = 'White loses a bishop or a knight. It misses a forced mate.'): boolean {
   const move: GradedMove = { ...playUci(fen, uci)!, ply: 1, side: turnOf(fen), grade: sound ? 'Good' : 'Blunder', winLoss: 0, playedScore, candidates: [] };
-  return isPlain({ move, sound, replies: line.split(' '), chance: null, further: {}, ...rest });
+  return isPlain({ move, sound, replies: line.split(' '), chance: null, further: {}, ...rest }, words);
 }
 
 it('needs no Coach where a piece is simply taken, and one where it is taken back or only a pawn goes', () => {
@@ -30,4 +30,11 @@ it('needs no Coach for a mate: given, forced, missed or stopped', () => {
   expect(plain(AFTER_D5, 'b1c3', false, 'd5e4', { chance: 'mate' })).toBe(true);
   expect(plain(AFTER_D5, 'b1c3', false, 'd5e4', { chance: 'material' })).toBe(false);
   expect(plain(AFTER_D5, 'b1c3', true, 'd5e4', { further: { stops: { pv: ['d8d1'], score: { mate: 1 } } } })).toBe(true);
+});
+
+it('asks the Coach where the app speaks of something else than the piece or the mate', () => {
+  const rook = ['5rk1/p1N2ppp/1p6/5b2/2P5/P7/1q1rQPPP/R3R1K1 w - - 3 19', 'e2e8', false, 'b2a1 e8f8 g8f8 e1a1 d2c2', {}, { cp: -189 }] as const;
+  expect(plain(...rook, 'White loses a rook.')).toBe(true);
+  expect(plain(...rook, 'After 19… Qxa1 20. Qxf8+, Black plays Kxf8, threatening checkmate with Qxe1.')).toBe(false);
+  expect(plain(AFTER_D5, 'b1c3', false, 'd5e4', { chance: 'mate' }, { cp: 0 }, 'Black plays dxe4, threatening mate in 2.')).toBe(false);
 });

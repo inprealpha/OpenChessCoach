@@ -35,6 +35,16 @@
      "san": "Bg3",
      "text": "14...g5 attacked the bishop again, and the same question gives the same answer: 15.Bg3 steps back to a square no black piece attacks. From g3 the bishop still looks along the diagonal at the pawn on d6."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "r4rk1/p1p1qpp1/3pbn1p/2p3B1/4P3/2N5/PPP2PPP/R2Q1RK1 w - - 0 14",
+     "moves": {
+      "Bf4": "There is a chance to keep Black's knight pinned to the queen. Here your bishop lets that knight move freely.",
+      "Nd5": "This lets Black trade pieces on d5 and f6, and then Black's queen takes your b2 pawn for free.",
+      "Be3": "Your bishop is safe here, but it stops pinning the knight to Black's queen. That pin is worth keeping."
+     }
+    }
    ]
   },
   {
@@ -56,6 +66,19 @@
      "san": "Qxc4",
      "text": "Black traded the knight for your bishop, and 12.Qxc4 takes back with the queen: 3 points for 3, an even trade."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "r2q1rk1/ppp1bppp/3p1n2/4n3/2B1P3/2N2Q1P/PPP2PP1/R1B2RK1 w - - 1 11",
+     "moves": {
+      "Qg3": "Your queen gets away, but the knight was attacking two pieces. It now takes your bishop on c4 for free.",
+      "Qf5": "This saves your queen but leaves the bishop on c4 with no guard. The knight simply takes it for nothing.",
+      "Qf4": "Your queen is safe from the knight, but your bishop isn't. Your own e4 pawn blocks the queen from guarding c4.",
+      "Qe3": "The knight takes your unguarded bishop on c4 and attacks your queen again from there. You lose the bishop for nothing.",
+      "Qd1": "Your queen is safe here, but the bishop on c4 is still attacked and unguarded. The knight takes it for free.",
+      "Qd3": "The knight on e5 attacks this square too, so it can take your queen. You only get a knight back."
+     }
+    }
    ]
   },
   {
@@ -76,6 +99,25 @@
      "ply": 3,
      "san": "Bxd8",
      "text": "The mate is stopped and Black's queen has gone to c3, so 27.Bxd8 takes the rook on d8. After 27...Rxd8 you have won a rook for your bishop, 5 points for 3. Taking the rook one move earlier would have allowed 26...Qh2 mate."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "2rr2k1/5ppp/p2bp3/1p2q1B1/1P4Q1/P4P1P/5P2/3R1RK1 w - - 7 26",
+     "moves": {
+      "Bxd8": "This takes a rook but leaves the threat: Black's queen goes to h2, protected by the bishop, and it's checkmate.",
+      "Bf4": "This blocks the mate threat, but Black's queen just takes your bishop, and Black's own bishop protects her there.",
+      "Qg2": "Your bishop is attacking a rook. This stops the mate, but gives Black time to drive your bishop away.",
+      "Rxd6": "This gives up a rook for a bishop. Even if your bishop then wins a rook, you only get that back."
+     }
+    },
+    {
+     "fen": "2rr2k1/5ppp/p2bp3/1p4B1/1P3PQ1/P1q4P/5P2/3R1RK1 w - - 1 27",
+     "moves": {
+      "f5": "There is a chance to win material here, but this lets Black's queen reach e5 and threaten checkmate.",
+      "Bh6": "There is material to win here, but this makes no real threat: Black's queen already guards g7.",
+      "Rc1": "There is material to win here, but this lets Black take both your rooks in return for the queen."
+     }
     }
    ]
   }

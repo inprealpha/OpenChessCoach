@@ -189,6 +189,12 @@ export interface CoachUsage {
   models: string[];
 }
 
+/** Something false the Coach wrote about a move, and what the Engine shows instead. */
+export interface FoundFalse {
+  said: string;
+  because: string;
+}
+
 /** What clients receive: the guarded reply. */
 export interface CoachReply {
   text: string;
@@ -201,6 +207,8 @@ export interface CoachReply {
   engineQuestions: number;
   /** The lines the Engine looked at for this answer, for the Player to play through on the board. */
   checked?: CheckedLine[];
+  /** What was false in it, when that was the whole reason why the Player's move fails and only the better move is left. */
+  lostReason?: FoundFalse[];
   /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep. */
   wish?: string;
 }

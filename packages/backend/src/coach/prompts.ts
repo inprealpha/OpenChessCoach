@@ -206,7 +206,7 @@ export const PROOFREADER = 'You check what a chess coach is about to tell a play
 
 /** The second reading: Stockfish's facts, what it answers to the moves the text names, and the text. */
 export function proofPrompt(brief: Brief, answers: string, text: string): string {
-  const { level: _level, ...facts } = brief;
+  const { level: _level, foundFalse: _found, ...facts } = brief;
   return `A chess coach wrote the text below for a player. Read it before the player does, and find what is false.
 
 A strong engine has checked the position. The facts are right: trust them, not your own look at the board.

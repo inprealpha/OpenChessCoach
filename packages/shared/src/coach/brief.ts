@@ -9,7 +9,7 @@ import { saidInPlay, type CoachJob, type PlayerLevel, type PlayerProfile } from 
 import { isForcing, nullMoveFen } from '../threat.ts';
 import { winningChancesFor } from '../winning-chances.ts';
 import { describeFact, describeOutcome, lineOutcome, landsOpen, moveFacts, openingControl, readLine, worthSaying, type MoveFact, type Previous } from './explain.ts';
-import type { CoachAsk, GameFacts, Judged } from './types.ts';
+import type { CoachAsk, FoundFalse, GameFacts, Judged } from './types.ts';
 import { WISH_JOBS } from './wishes.ts';
 
 /** Hard ceiling on the serialised brief, in characters. */
@@ -112,6 +112,8 @@ export interface Brief {
    * whether they are right.
    */
   board?: string[];
+  /** What the Coach wrote about this move a moment ago and mustn't write again: asked afresh, it wrote the same. */
+  foundFalse?: FoundFalse[];
   summary?: string;
   /**
    * A Review's overview: the whole game rather than one position, so `fen` is the final position

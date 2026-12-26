@@ -5,7 +5,8 @@
 // the move guard then accepts as Engine output. A client never reaches it: only the backend builds
 // it, from its own Engine. It reads chess positions and nothing else.
 import { candidatesFrom, type Candidate } from '@chess-coach/shared/analysis';
-import { playUci, positionKey } from '@chess-coach/shared/chess';
+import { playUci, positionKey, turnOf, type Side } from '@chess-coach/shared/chess';
+import { isAnswer } from '@chess-coach/shared/coach/brief';
 import {
   answerMoves,
   checkedLine,
@@ -42,6 +43,8 @@ export interface EngineToolOptions {
   onQuestion?: (n: number) => void;
   /** The cap for the Coach job (`maxEngineQuestions`). */
   maxQuestions?: number;
+  /** The move `side` is to find next in a Lesson, which no line shown to the Player may tell. */
+  toFind?: { san: string; side: Side };
   /** Maia-3, when it is on this desktop. */
   people?: AskPeople;
   /** How long this call's questions may keep the Engine busy, in all. */
@@ -102,9 +105,33 @@ export class EngineTool implements CoachEngine {
     return Math.max(0, this.maxQuestions - this.answered);
   }
 
+  /** What the Engine answered that the Player may see, with its line. */
+  private get showable(): { answer: EngineAnswer; line: CheckedLine }[] {
+    return this.calls.flatMap(({ question, answer }) => {
+      const line = answer && checkedLine(this.fen, question, answer);
+      return line && !this.tells(line) ? [{ answer, line }] : [];
+    });
+  }
+
+  private tells({ moves }: CheckedLine): boolean {
+    const { toFind } = this.options;
+    let fen = this.fen;
+    return !!toFind && moves.some((uci) => {
+      const move = playUci(fen, uci)!;
+      const mover = turnOf(fen);
+      fen = move.fenAfter;
+      return mover === toFind.side && isAnswer(move.san, toFind.san);
+    });
+  }
+
+  /** The last answer the Player may be told as it is, when the Coach has no words of its own. */
+  get lastAnswer(): EngineAnswer | undefined {
+    return this.showable.at(-1)?.answer;
+  }
+
   /** The lines the Engine looked at, once each, for the Player to play through on the board. */
   get checked(): CheckedLine[] {
-    const lines = this.calls.flatMap((c) => (c.answer ? (checkedLine(this.fen, c.question, c.answer) ?? []) : []));
+    const lines = this.showable.map((s) => s.line);
     return lines.filter((l, i) => lines.findIndex((o) => o.text === l.text) === i);
   }
 

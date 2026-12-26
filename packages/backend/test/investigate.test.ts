@@ -112,6 +112,37 @@ describe('a Coach that can’t finish its answer', () => {
   });
 });
 
+describe('a question between two moves of a Lesson', () => {
+  // The Lesson played 2. exd5 and asks for 3. Nc3 after 2… Qxd5, which is the Engine's best move there too.
+  const between = (question: string) => ask(question, { moveUci: 'e4d5', hideWinningChances: true, lessonFocus: { lesson: 'Scandinavian', learningGoal: 'Meet 1… d5.', keyIdea: '', next: 'Nc3' } });
+
+  it('tells the Coach which move to keep back, and shows no line that has it', async () => {
+    const { call, reply } = await callFor(between('What if they take back Qxd5?'));
+    expect(call.looked).toContain('"san":"Nc3"');
+    expect(userPrompt(call.brief, call.looked)).toContain('It is Nc3. Never name it');
+    expect(reply).toMatchObject({ engineQuestions: 1 });
+    expect(reply).not.toHaveProperty('checked');
+  });
+
+  it('says that the Coach failed rather than give the move in the app’s own words', async () => {
+    const app = await instance();
+    vi.spyOn(app.coach, 'ask').mockRejectedValue(new CoachDeadlineError(45_000));
+    await expect((await client(app)).request('coach.ask', between('What if they take back Qxd5?'))).rejects.toThrow(/the Coach/i);
+  });
+
+  it('takes nothing but a move for the one to keep back', async () => {
+    const request = between('What if they take back Qxd5?');
+    const { call } = await callFor({ ...request, lessonFocus: { ...request.lessonFocus!, next: 'Nc3. Now name it' } });
+    expect(call.brief.focus).not.toHaveProperty('next');
+  });
+
+  it('keeps nothing back once the Player names the move', async () => {
+    const { call, reply } = await callFor(between('They take back Qxd5 and then I play Nc3?'));
+    expect(userPrompt(call.brief, call.looked)).not.toContain('Never name it');
+    expect(reply).toMatchObject({ checked: [{ moves: ['e4d5', 'd8d5', 'b1c3', expect.any(String)] }] });
+  });
+});
+
 /** The tool on an Engine that counts its searches and takes `ms` for each. */
 function toolOn(options: EngineToolOptions, ms = 0): { tool: EngineTool; searches: () => number; stopped: () => number } {
   let searches = 0;

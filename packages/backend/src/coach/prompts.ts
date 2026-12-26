@@ -97,6 +97,10 @@ const BETTER_MOVE = `After a mistake, end with the better move and how it solves
 /** A Why Question right under words about the move: a Review at a key moment, or the reason a try in Second chances works. */
 const ALREADY_READ = `The Player has just read "shown" about this move. Don't say it again, in other words either. If they only ask why, add the one thing it leaves out, such as what happens next in the line. If it leaves nothing out, say in one short sentence that this is the whole reason.`;
 
+/** A question between two moves of a Lesson. The Engine's answers tell the next one, so the Coach has to know what to keep back. */
+const keepNext = (next: string): string => `Right after this the Lesson asks the Player to find their next move. It is ${next}. Never name it or hint at it, in "text" or "arrows".
+Answer everything up to it: say what the opponent's move does or threatens, and leave what to do about it to the Player. If they ask what to play next, say "That's the Lesson's next question. Press Continue: a button there shows the move if you need it."`;
+
 /** The Player said how they want to be taught. */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.
 - If they want something more, such as the plan, add a sentence for it.
@@ -189,6 +193,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
     brief.judged && JUDGED_MOVE,
     brief.job === 'why' && brief.shown && ALREADY_READ,
     brief.wishes && WISHES,
+    brief.focus?.next && keepNext(brief.focus.next),
     whoseTurn(brief),
     `Brief:\n${JSON.stringify(brief)}`,
     looked && `looked:\n${looked}`,

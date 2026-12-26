@@ -1191,7 +1191,7 @@
         {#if !finished && !variation.active && !(awaitingChoice && narrow.on)}<CoachPanel thread={coach} own empty={coachIntro} />{/if}
         {#if !finished && awaitingChoice}
           <div class="action-bar choices">
-            {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? () => tell() : showBetter}>{asking ? `Show ${SIDE_NAMES[otherSide(game.playerSide)]}’s reply` : 'Show the better move'}</button>{/if}
+            {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? () => tell() : showBetter}>{asking ? `${SIDE_NAMES[otherSide(game.playerSide)]}’s reply` : 'Better move'}</button>{/if}
             <button type="button" onclick={carryOn}>Carry on</button>
             <button type="button" class="primary" onclick={takeBack}><Icon name="retry" /> Take the move back</button>
           </div>
@@ -1328,6 +1328,8 @@
     .choices { gap: 5px; }
     .choices button { gap: 5px; padding-inline: 5px; font-size: 13.5px; }
   }
+  /* The names alone fill the row there. */
+  @media (max-width: 350px) { .choices button > :global(svg) { display: none; } }
   /* No row and no gap of its own while it has nothing to say. */
   .said:empty { position: absolute; }
   .said > :global(.coach) { padding: 0; border: 0; background: none; }

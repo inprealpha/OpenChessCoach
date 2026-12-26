@@ -164,11 +164,11 @@ test('without a mouse or a look at the board, an Engine Game says every move and
   await type(page, 'g2g4');
   await expect(status).toContainText('What does Black play now?', { timeout: 60_000 });
   await expect.poll(async () => (await heard()).join(' ')).toContain('What does Black play now? g4 is a Blunder.');
-  await page.getByRole('button', { name: 'Show Black’s reply' }).press('Enter');
+  await page.getByRole('button', { name: 'Black’s reply' }).press('Enter');
   await expect.poll(async () => (await heard()).join(' ')).toContain('Black can give checkmate with Qh4#.');
   // Every one of the answers goes away once pressed, and none leaves the keyboard at the top of the page.
-  await page.getByRole('button', { name: 'Show the better move' }).press('Enter');
-  await expect(page.getByRole('button', { name: 'Show the better move' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Better move' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Better move' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Take the move back' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(status).toContainText('Your move');
@@ -186,7 +186,7 @@ test('on a phone, the reason for a Blunder is said when it comes', async ({ pair
   await play(page, 'f2f3');
   await answered(page);
   await play(page, 'g2g4');
-  await page.getByRole('button', { name: 'Show Black’s reply' }).click({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Black’s reply' }).click({ timeout: 60_000 });
   await expect.poll(async () => (await heard()).join(' ')).toContain('Black can give checkmate with Qh4#.');
 });
 
@@ -376,7 +376,7 @@ test.describe('with text at twice its size on a phone', () => {
     // Everything the panel says is on the page, not behind a line that scrolls by itself.
     const panel = page.locator('.panel-body').first();
     expect(await panel.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
-    await page.getByRole('button', { name: 'Show Black’s reply' }).click();
+    await page.getByRole('button', { name: 'Black’s reply' }).click();
     const said = page.getByText('Black can give checkmate with Qh4#.');
     await said.scrollIntoViewIfNeeded();
     await expect(said).toBeInViewport({ ratio: 1 });

@@ -1056,11 +1056,11 @@ test('when the Engine’s reply ends the game while the Player looks back, the b
 });
 
 test.describe('Live Coaching', () => {
-  /** 2. Ba6 gives the bishop away, and `Show Black’s reply` answers the question every Blunder brings first. */
+  /** 2. Ba6 gives the bishop away, and `Black’s reply` answers the question every Blunder brings first. */
   async function blunder(page: Page): Promise<void> {
     await play(page, 'f1a6', BOARD);
     await expect(page.getByRole('status', { name: 'Game status' })).toContainText('What does Black play now?');
-    await page.getByRole('button', { name: 'Show Black’s reply' }).click();
+    await page.getByRole('button', { name: 'Black’s reply' }).click();
     await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Take the move back, or carry on?');
   }
 
@@ -1083,7 +1083,7 @@ test.describe('Live Coaching', () => {
       if (reloaded) await paired.reload();
       await expect(status).toContainText('What does Black play now?');
       await expect(status).toContainText('Ba6 is a Blunder. Play Black’s best answer on the board.');
-      for (const name of ['Show Black’s reply', 'Carry on', 'Take the move back']) await expect(paired.getByRole('button', { name })).toBeEnabled();
+      for (const name of ['Black’s reply', 'Carry on', 'Take the move back']) await expect(paired.getByRole('button', { name })).toBeEnabled();
       await expect(threat).toHaveCount(0);
       await expect(paired.getByText(/loses a bishop|Nxa6|exd5/)).toHaveCount(0);
       // Nor does the panel send them to a Hint button that isn't there now.
@@ -1185,7 +1185,7 @@ test.describe('Live Coaching', () => {
     await coachIdle(paired);
     const said = paired.getByLabel('Coach conversation');
     const best = paired.getByRole('group', { name: BOARD }).getByRole('img', { name: /Engine’s best|\(best\)/ });
-    const showMe = paired.getByRole('button', { name: 'Show the better move' });
+    const showMe = paired.getByRole('button', { name: 'Better move' });
     // What the move allows, in words and on the board; not what was better.
     await expect(said).toContainText('Ba6 puts the bishop where Black’s knight can take it. White loses a bishop.');
     await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Reply: Black answers Nxa6 (b8 to a6)' })).toHaveCount(1);
@@ -1222,9 +1222,9 @@ test.describe('Live Coaching', () => {
     await play(paired, 'f1c4', BOARD);
     const said = paired.getByLabel('Coach conversation');
     // After a Blunder the first press gives the reply, the next one the better move.
-    await paired.getByRole('button', { name: 'Show Black’s reply' }).click();
+    await paired.getByRole('button', { name: 'Black’s reply' }).click();
     await expect(said).toContainText('Black’s knight can take it');
-    await paired.getByRole('button', { name: 'Show the better move' }).click();
+    await paired.getByRole('button', { name: 'Better move' }).click();
     await expect(said).toContainText(/The better move was \S+, which guards the pawn on e4\./);
   });
 
@@ -1271,7 +1271,7 @@ test.describe('Live Coaching', () => {
     await moveAndWaitForReply(paired, 'e2e4', 2);
     await play(paired, 'f1a6', BOARD);
     await expect.poll(() => app.rows('coach_calls')).toHaveLength(1);
-    await paired.getByRole('button', { name: 'Show Black’s reply' }).click();
+    await paired.getByRole('button', { name: 'Black’s reply' }).click();
     await expect(paired.getByLabel('Coach conversation')).toContainText('Black’s knight can take it. White loses a bishop');
     await expect(paired.getByText(/exd5/)).toHaveCount(0);
   });
@@ -1326,7 +1326,7 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByText(/exd5/)).toHaveCount(0);
     await paired.reload();
     await expect(said).toContainText(allows);
-    await paired.getByRole('button', { name: 'Show the better move' }).click();
+    await paired.getByRole('button', { name: 'Better move' }).click();
     await expect(said).toContainText('The better move was exd5');
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await moveAndWaitForReply(paired, 'e4d5', 4);
@@ -1372,17 +1372,17 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByText(/Nxe4/)).toHaveCount(0);
     // The three answers fit their buttons, on a desktop too.
     await paired.setViewportSize({ width: 1280, height: 800 });
-    for (const name of ['Show the better move', 'Carry on', 'Take the move back']) expect(await paired.getByRole('button', { name }).evaluate((b) => b.scrollWidth - b.clientWidth), name).toBeLessThanOrEqual(0);
+    for (const name of ['Better move', 'Carry on', 'Take the move back']) expect(await paired.getByRole('button', { name }).evaluate((b) => b.scrollWidth - b.clientWidth), name).toBeLessThanOrEqual(0);
   });
 
-  test('Show the better move still works after a reload, and Carry on names the better move once', async ({ paired, app }) => {
+  test('Better move still works after a reload, and Carry on names the better move once', async ({ paired, app }) => {
     await startGame(paired, app.url);
     await moveAndWaitForReply(paired, 'e2e4', 2);
     await blunder(paired);
     await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
     await coachIdle(paired);
     await paired.reload();
-    await expect(paired.getByRole('button', { name: 'Show the better move' })).toBeVisible();
+    await expect(paired.getByRole('button', { name: 'Better move' })).toBeVisible();
     await expect(paired.getByText(/exd5/)).toHaveCount(0);
     await paired.getByRole('button', { name: 'Carry on' }).click();
     await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(4);
@@ -1400,7 +1400,7 @@ test.describe('Live Coaching', () => {
       await coachIdle(paired);
       const coach = (await paired.getByRole('region', { name: 'Coach' }).boundingBox())!;
       const tops = new Set<number>();
-      for (const name of ['Take the move back', 'Carry on', 'Show the better move']) {
+      for (const name of ['Take the move back', 'Carry on', 'Better move']) {
         const button = paired.getByRole('button', { name });
         await expect(button).toBeInViewport({ ratio: 1 });
         const box = (await button.boundingBox())!;
@@ -1422,7 +1422,7 @@ test.describe('Live Coaching', () => {
     await blunder(paired);
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await play(paired, 'd1g4', BOARD);
-    await paired.getByRole('button', { name: 'Show Black’s reply' }).click();
+    await paired.getByRole('button', { name: 'Black’s reply' }).click();
     await expect(paired.getByText(/Qg4 puts the queen where Black’s bishop can take it/)).toBeInViewport({ ratio: 1 });
     await expect(paired.getByText(/Ba6 puts/)).toBeHidden();
     // No list from move 1 under the choice.
@@ -1434,7 +1434,7 @@ test.describe('Live Coaching', () => {
     await expect.poll(async () => (await app.rows<{ source: string }>('games')).map((g) => g.source)).toContain('engine');
     const { id } = (await app.rows<{ id: number; source: string }>('games')).find((g) => g.source === 'engine')!;
     await page.goto(`${app.url}/#/second-chances?game=${id}`);
-    await expect(page.getByText('No move of yours in this game is waiting for another try.')).toBeVisible();
+    await expect(page.getByText('You have already looked at your mistakes in this game today. The first one comes back tomorrow.')).toBeVisible();
     expect(await app.rows<{ game_id: number; data: string }>('second_chances')).toContainEqual(expect.objectContaining({ game_id: id, data: expect.stringContaining('"f1a6"') }));
     expect(await app.rows('chance_tries')).toMatchObject([{ uci: null, first: 0 }]);
   }
@@ -1520,7 +1520,7 @@ test.describe('Live Coaching', () => {
     await expect(status).toContainText('What does Black play now?');
     await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeInViewport({ ratio: 1 });
     await expect(awayBar(paired)).toHaveCount(0);
-    await paired.getByRole('button', { name: 'Show Black’s reply' }).click();
+    await paired.getByRole('button', { name: 'Black’s reply' }).click();
     await expect(status).toContainText('Take the move back, or carry on?');
     await coachIdle(paired);
     const afterBa6 = fenAfter([...(((await storedOnDevice(paired, 'engineGame')) as { moves: string[] }).moves)]);
@@ -1606,7 +1606,7 @@ test.describe('Live Coaching', () => {
 
     hold();
     await play(paired, 'f1a6', BOARD);
-    await paired.getByRole('button', { name: 'Show the better move' }).click();
+    await paired.getByRole('button', { name: 'Better move' }).click();
     const better = conversation.getByText('The better move was exd5');
     await expect(better).toBeVisible();
     release();

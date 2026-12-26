@@ -1,11 +1,11 @@
 // The Coach move guard: before a Coach reply reaches any client, every arrow is checked
 // against the Engine's candidates in that call's brief, and the answers the desktop's Engine gave
-// the Coach's questions in that call. Anything else is stripped. A Lesson's words don't
-// give away the move the Player may still find (`givenAway`).
+// the Coach's questions in that call. Anything else is stripped. Words that give away a move the
+// Player may still find are dropped. How often that happens: docs/research/kept-back-words.md.
 import { playUci, positionKey } from '../chess.ts';
+import { namedIn } from '../kept-back.ts';
 import { threatFen, type Brief } from './brief.ts';
 import type { EngineMove } from './engine-tool.ts';
-import { givenAway } from './given-away.ts';
 import type { Arrow, CoachRawReply } from './types.ts';
 
 const SQUARE = /^[a-h][1-8]$/;
@@ -92,7 +92,9 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
 
   // An unlisted arrow is stripped above and the words stay: most often they follow the
   // Engine's own line. Words are dropped when they give away what the Player may still find.
-  const leak = kept.length ? givenAway(raw.text, brief, kept) : undefined;
+  // The Coach may tell a move of the opponent's that has the same name, and where a move went: after Ke5, "e5" isn't the pawn's.
+  const told = [brief.move, ...(brief.replies ?? []), brief.threat].map((m) => m && `${m.san}, ${m.uci.slice(2, 4)}`).join(', ');
+  const leak = namedIn(raw.text, kept.filter((san) => !namedIn(told, [san])));
   if (leak) stripped.push(`text gives ${leak} away, which the Player may still find`);
   // The app has words of its own to put there.
   return { text: leak ? '' : raw.text, arrows, highlights, stripped };

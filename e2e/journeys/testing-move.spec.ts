@@ -53,7 +53,10 @@ for (const [size, width, height] of [['a desktop', 1280, 800], ['a phone', 390, 
     await expect(board(page).locator('.arrows').getByRole('img')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Try [A-Za-z]/ }).filter({ hasNotText: 'position' })).toHaveCount(0);
     await expect(page.getByRole('region', { name: /^(Compare moves|Move comparison)$/ })).toHaveCount(0);
+    const grade = page.locator('.state').filter({ hasText: move.grade });
+    await expect(grade).toHaveCount(0);
     await question.getByRole('button', { name: move.san, exact: true }).click();
+    if (width < 1000) await expect(grade).toHaveCount(1);
 
     const answer = playUci(move.fenBefore, hard)!;
     await expect(question).toContainText(`It’s ${answer.san}`);

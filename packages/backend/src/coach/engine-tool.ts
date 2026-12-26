@@ -6,7 +6,6 @@
 // it, from its own Engine. It reads chess positions and nothing else.
 import { candidatesFrom, type Candidate } from '@chess-coach/shared/analysis';
 import { playUci, positionKey, turnOf, type Side } from '@chess-coach/shared/chess';
-import { isAnswer } from '@chess-coach/shared/coach/brief';
 import {
   answerMoves,
   checkedLine,
@@ -21,6 +20,7 @@ import {
   type EngineQuestion,
   type PlacedQuestion,
 } from '@chess-coach/shared/coach/engine-tool';
+import { tells } from '@chess-coach/shared/kept-back';
 import type { CoachJob } from '@chess-coach/shared/protocol';
 import type { EngineService } from '../engine/service.ts';
 import type { CoachEngine } from './port.ts';
@@ -120,7 +120,7 @@ export class EngineTool implements CoachEngine {
       const move = playUci(fen, uci)!;
       const mover = turnOf(fen);
       fen = move.fenAfter;
-      return mover === toFind.side && isAnswer(move.san, toFind.san);
+      return mover === toFind.side && tells(move.san, toFind.san);
     });
   }
 

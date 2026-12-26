@@ -217,7 +217,7 @@ it('gives nothing away, refuses the trap, and explains it as the usual mistake',
   const { app, c } = await scanned('empty');
   app.app.db.prepare("UPDATE profile SET level = 'club'").run();
   const { chance } = await c.request('chances.next', {});
-  expect(Object.keys(chance!).sort()).toEqual(['asksReply', 'date', 'gameId', 'games', 'level', 'moves', 'opening', 'opponent', 'playerSide', 'ply', 'position', 'startFen', 'tried']);
+  expect(Object.keys(chance!).sort()).toEqual(['asksReply', 'gameId', 'games', 'level', 'moves', 'opening', 'opponent', 'playerSide', 'ply', 'position', 'startFen', 'tried']);
   const list = new NewPositions(all);
   const trapped = list.near(1200, 40, () => false).find((p) => p.known.held)!;
   const { move } = trapped.known.held!.trap;

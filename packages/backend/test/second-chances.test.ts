@@ -37,7 +37,7 @@ it('finds the Player\'s Mistakes and Blunders with the Engine alone, and gives n
   expect(next.chance!.moves).toHaveLength(next.chance!.ply - 1);
   expect(positionKey(fenOf(next.chance!))).toBe(next.chance!.position);
   // Nothing in the message names the game's move or a better one.
-  expect(Object.keys(next.chance!).sort()).toEqual(['asksReply', 'date', 'gameId', 'games', 'moves', 'opening', 'opponent', 'playerSide', 'ply', 'position', 'startFen', 'tried']);
+  expect(Object.keys(next.chance!).sort()).toEqual(['asksReply', 'gameId', 'games', 'moves', 'opening', 'opponent', 'playerSide', 'ply', 'position', 'startFen', 'tried']);
   expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
   expect(rows(app, 'SELECT * FROM reviews')).toEqual([]);
 });

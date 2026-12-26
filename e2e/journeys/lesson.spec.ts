@@ -1300,7 +1300,7 @@ test('a checkmate other than the Lesson’s move counts as correct and ends the 
   await expect.poll(async () => (await app.rows<{ completed: number }>('lesson_progress'))[0]?.completed).toBe(1);
 });
 
-test('after the Lesson’s move, the Coach’s arrows show no other move for the Player: it may be the next decision’s answer', async ({ paired, app }) => {
+test('after the Lesson’s move, the Coach’s arrows and marks show no other move for the Player: it may be the next decision’s answer', async ({ paired, app }) => {
   const lesson = readLesson('italian-game');
   const { node } = decisions(lesson)[0]!;
   const boardName = `${lesson.name} Lesson board`;
@@ -1315,9 +1315,10 @@ test('after the Lesson’s move, the Coach’s arrows show no other move for the
       server.send(m);
     });
     server.onMessage((m) => {
-      const msg = JSON.parse(String(m)) as { id?: string; type?: string; data?: { arrows: { from: string; to: string; brush: string }[] } };
+      const msg = JSON.parse(String(m)) as { id?: string; type?: string; data?: { arrows: { from: string; to: string; brush: string }[]; highlights: string[] } };
       if (msg.type === 'result' && msg.id && asks.has(msg.id) && msg.data) {
         msg.data.arrows = [{ from: other.slice(0, 2), to: other.slice(2, 4), brush: 'green' }, ...msg.data.arrows];
+        msg.data.highlights = [other.slice(2, 4), 'e8'];
         ws.send(JSON.stringify(msg));
       } else ws.send(m);
     });
@@ -1335,6 +1336,7 @@ test('after the Lesson’s move, the Coach’s arrows show no other move for the
   await expect(board.getByRole('img', { name: `Arrow ${node.main.slice(0, 2)} to ${node.main.slice(2, 4)} (played)` })).toHaveCount(1);
   await expect(board.getByRole('img', { name: /\(reply\)$/ })).not.toHaveCount(0);
   await expect(board.getByRole('img', { name: new RegExp(`^Arrow ${other.slice(0, 2)} to `) })).toHaveCount(0);
+  await expect(board.locator('.sq.highlight')).toHaveCount(1);
 });
 
 /** How many king moves apart two squares are. */

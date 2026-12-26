@@ -1,9 +1,10 @@
 // Builds the compact, fresh brief every Coach call starts from.
 import { boardFacts } from './players-words.ts';
 import type { Candidate } from '../analysis.ts';
-import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, sansIn, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
+import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, sansIn, SIDE_NAMES, turnOf, uciToSan, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import { formatScore, gradeMove, isSoundGrade, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
+import { namedIn, tells } from '../kept-back.ts';
 import { finishedScore, type PositionScore } from '../position-score.ts';
 import { saidInPlay, type CoachJob, type PlayerLevel, type PlayerProfile } from '../protocol.ts';
 import { isForcing, nullMoveFen } from '../threat.ts';
@@ -268,28 +269,21 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
 }
 
 /**
- * The moves the Coach's words may not give away, for the guard: after a move that fails in a game or a
+ * The moves (in SAN) that the Coach's words may not give away, for the guard: after a move that fails in a game or a
  * Second chance, the Engine's sound ones. After any move that isn't the Lesson's, the Lesson's own too.
- * Empty for every other job.
+ * Never one the Player played or asked about. Empty for every other job.
  */
 export function keptBack(ask: CoachAsk): string[] {
   if (!ask.move || !saidInPlay(ask.job) || (isSoundGrade(ask.move.grade) && !ask.lesson?.answer)) return [];
-  const sound = briefCandidates(ask.fen, ask.candidates, MAX_CANDIDATES, () => ({})).filter((c) => c.grade === 'Best' || c.grade === 'Good').map((c) => c.uci);
-  return [...new Set([...sound, ...(ask.lesson?.answer ? [ask.lesson.answer] : [])])].filter((uci) => uci !== ask.move?.uci);
+  const sound = briefCandidates(ask.fen, ask.candidates, MAX_CANDIDATES, () => ({})).filter((c) => isSoundGrade(c.grade)).map((c) => c.uci);
+  const named = [ask.move, ...(ask.asked ?? [])].map((m) => m.uci);
+  return [...new Set([...sound, ...(ask.lesson?.answer ? [ask.lesson.answer] : [])])].filter((uci) => !named.includes(uci)).flatMap((uci) => uciToSan(ask.fen, uci) ?? []);
 }
-
-const bare = (san: string): string => san.replace(/[+#]$/, '');
 
 /** The move the Lesson asks for next, while a Why Question's answer mustn't tell it: not once the Player named it. */
 export function nextToFind({ job, lessonFocus, question }: CoachAsk): string | undefined {
   const next = lessonFocus?.next;
-  return job === 'why' && next && !sansIn(question ?? '', { pushes: true }).some((san) => bare(san) === bare(next)) ? next : undefined;
-}
-
-/** Whether `san` is the answer `next`. Any capture on its square counts as that answer too. */
-export function isAnswer(san: string, next: string): boolean {
-  const to = /[a-h][1-8](?=[^a-h1-8]*$)/.exec(next)?.[0];
-  return bare(san) === bare(next) || (!!to && next.includes('x') && san.includes(`x${to}`));
+  return job === 'why' && next && !namedIn(sansIn(question ?? '', { pushes: true }).join(' '), [next]) ? next : undefined;
 }
 
 /**
@@ -297,7 +291,7 @@ export function isAnswer(san: string, next: string): boolean {
  */
 function stopBefore(brief: Brief, next: string): void {
   const to = /[a-h][1-8](?=[^a-h1-8]*$)/.exec(next)?.[0];
-  const isNext = (san: string) => isAnswer(san, next);
+  const isNext = (san: string) => tells(san, next);
   const stop = (move: { line?: string; result?: string } | undefined, playersTurn: 0 | 1) => {
     if (!move) return;
     const line = move.line?.split(' ') ?? [];
@@ -313,8 +307,8 @@ function stopBefore(brief: Brief, next: string): void {
   for (const r of brief.replies ?? []) stop(r, 0);
   // In words a reply says it as plainly: "White's queen on e2 takes back the knight". Without those words the Coach said
   // that Black wins the bishop, and without that reply it called another the best: so it hears of no reply. One that only lost its line stays.
-  const tells = (r: BriefCandidate) => !!to && (r.uci.slice(2, 4) === to || new RegExp(`\\b${to}\\b`).test(r.does ?? ''));
-  if (brief.replies?.some(tells)) {
+  const saysNext = (r: BriefCandidate) => !!to && (r.uci.slice(2, 4) === to || new RegExp(`\\b${to}\\b`).test(r.does ?? ''));
+  if (brief.replies?.some(saysNext)) {
     delete brief.replies;
     for (const c of brief.candidates) if (c.uci === brief.move?.uci) c.line = '';
   }

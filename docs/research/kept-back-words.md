@@ -1,6 +1,6 @@
 # Does the Coach give away the move it should keep back?
 
-After a move that fails, or one that isn't the Lesson's, the Player may still find the better move. `packages/shared/src/coach/given-away.ts` reads the Coach's answer for that move, and an answer that names it isn't shown. The app's own words stand in its place.
+After a move that fails, or one that isn't the Lesson's, the Player may still find the better move. `namedIn` in `packages/shared/src/kept-back.ts` reads the Coach's answer for that move, and an answer that names it isn't shown. The app's own words stand in its place.
 
 ## How often it happens (December 2026)
 
@@ -16,7 +16,11 @@ Told the better move, Haiku says it in other words ("run your h-pawn") in about 
 
 ## Why the check reads names only
 
-It used to look for moves told in other words too: a piece and a square, or what the move takes ("win the knight on g5"). On the same answers that half stopped 3 of Opus's and 3 of Haiku's that gave nothing away, and 1 that did, by a Haiku that had been told the move. So it went. What is left finds the move in notation, as its two squares, or as a pawn's square beside a word such as "better". It stopped the one in the last row and nothing else.
+It used to look for moves told in other words too: a piece and a square, or what the move takes ("win the knight on g5"). On the same answers that half stopped 3 of Opus's and 3 of Haiku's that gave nothing away, and 1 that did, by a Haiku that had been told the move. So it went.
+
+What was left still had a rule for each way of writing a move, 92 lines in all. On 1,403 of the same answers most of those rules had never stopped anything: the two squares ("e2-e4"), figurines, a check that tells two moves of one name apart. So the check now asks one question: does the answer name the move? A square after "on", "from" or "off" is a place, and so is the one a move just went to. It stops the four answers that the longer check stopped, and one more that is harmless ("Black's knight can go to f6 and then e4", where the Player's e4 was sound).
+
+What it doesn't see: "put your pawn on e4", "e2-e4", and a move told in other words. The longer check looked for the first two and found none in the 1,403.
 
 A rule for the piece that should have moved ("your knight should have gone first") went earlier, for the same reason: it caught one real answer in 550 and replaced 7 true ones in 69.
 

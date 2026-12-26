@@ -1,0 +1,32 @@
+// The better move is kept back until the Player finds it or asks for it. Whatever the app shows or
+// sends the Coach before that asks here whether it tells the move: a move of a line (`tells`) or words
+// (`namedIn`). Moves are in SAN.
+
+const MOVE = /(?<![\w-])(?:[A-Z][a-h]?[1-8]?x?|[a-h]x)?[a-h][1-8](?:=?[QRBN])?(?![\w-])|\b(?:O-O(?:-O)?|0-0(?:-0)?)(?![\w-])/g;
+
+/** Nxd2+ and Nd2 are one, and so are 0-0 and O-O. */
+const plain = (san: string): string => san.replace(/[+#x=]/g, '').replace(/0/g, 'O');
+
+/**
+ * Whether `san`, a move of the Player's own in a line, tells `kept`: the same piece goes to the same square, or
+ * another capture is made where `kept` captures.
+ */
+export function tells(san: string, kept: string): boolean {
+  const goes = (move: string) => plain(move).replace(/^([KQRBN]).*(?=[a-h][1-8]$)/, '$1');
+  const captured = /x[a-h][1-8]/.exec(kept)?.[0];
+  return goes(san) === goes(kept) || (!!captured && san.includes(captured));
+}
+
+/**
+ * The first of the moves `kept` that these words name. "The knight on f3" and "from f1 to f3" say a place, not
+ * the pawn's move. The Coach answers in the Player's language, where Nd2 can be "Sd2": such a letter is any piece's.
+ */
+export function namedIn(words: string, kept: readonly string[]): string | undefined {
+  const moves = words.replace(/ (?:on|off|from)(?: [a-h][1-8] to)? [a-h][1-8]\b/g, '');
+  const named = new Set((moves.match(MOVE) ?? []).map((san) => plain(san).replace(/^[ACDFGLPSTV]/, '?')));
+  const castles = /\bcastl(?:e|es|ing)\b/.test(words);
+  return kept.find((san) => named.has(plain(san)) || named.has(plain(san).replace(/^[KQRBN]/, '?')) || (castles && san.startsWith('O-O')));
+}
+
+/** The app's words without the moves they give in brackets: the Player's own next one there is often still the kept one. */
+export const withoutLines = (words: string): string => words.replace(/ \([^()]*\)/g, '');

@@ -21,6 +21,9 @@ it('says what a poor move allows, and never names the move that was better', () 
   const best = { uci: 'b3b8', san: 'Rb8+', score: { mate: 2 }, pv: ['b3b8', 'd3d8', 'b8d8'] };
   const move = { ...mistake(fen, 'e4d3', -500), candidates: [best] };
   expect(afterOtherMove(move, ['f2f3', 'd3c4', 'f3b3', 'c4b3'], {})).toBe('You had a forced checkmate here. Black plays Rf3+, which checks the king with White’s rook on b3 behind it.');
+  // The line plays Nxd4 a move later. The Lesson's own move can be that one, even where the Engine calls it no sound one.
+  const line = ['d5c4', 'f3d4', 'b8c6', 'd4c6', 'd8d1', 'e1d1', 'b7c6'];
+  expect(afterOtherMove({ ...mistake('rnbqkbnr/ppp2ppp/8/3p4/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4', 'f1c4', -387), candidates: [{ uci: 'e4d5', san: 'exd5', score: { cp: 33 }, pv: ['e4d5'] }] }, line, {})).toBe('Bc4 puts the bishop where Black’s pawn can take it. White loses a bishop for a pawn.');
   // Still winning: the mate only takes longer, so no chance is gone.
   expect(afterOtherMove({ ...mistake('8/8/4k3/Q7/4K3/8/8/8 w - - 9 64', 'a5e5', -200), playedScore: { cp: 895 }, candidates: [{ uci: 'a5d5', san: 'Qd5+', score: { mate: 4 }, pv: ['a5d5'] }] }, [], {})).toBe('Qe5+ is still winning, but there was a quicker way to checkmate.');
   // With nothing on the board to show, the reply and where it leaves the Player, as in a game: never a question.

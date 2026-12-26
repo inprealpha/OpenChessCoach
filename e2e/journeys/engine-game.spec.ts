@@ -1202,7 +1202,11 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
     await coachIdle(paired);
     await showMe.focus();
+    // Second chances waits a day before asking a move the Player was told, so the game keeps that they were.
+    const told = async () => ((await storedOnDevice(paired, 'engineGame')) as { looks?: { told?: boolean }[] }).looks?.some((l) => l.told) ?? false;
+    expect(await told()).toBe(false);
     await paired.keyboard.press('Enter');
+    await expect.poll(told).toBe(true);
     for (const reloaded of [false, true]) {
       if (reloaded) await paired.reload();
       await expect(said).toContainText('The better move was exd5, which takes Black’s pawn on d5');

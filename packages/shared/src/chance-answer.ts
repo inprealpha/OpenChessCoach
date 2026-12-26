@@ -71,7 +71,11 @@ export async function expecting(analyse: Analyse, { move, replies }: { move: Pic
   if (!played) return undefined;
   const { san, fenAfter } = played;
   const best = replies[0] && playUci(move.fenAfter, replies[0])?.san === san;
-  const good = best || !isBadGrade(gradeFromAnalyses(move.ply + 1, uci, await analyse(move.fenAfter), outcomeOf(fenAfter) ? undefined : await analyse(fenAfter)).grade);
+  if (best) return { uci: played.uci, san, good: true };
+  const before = await analyse(move.fenAfter);
+  // A move the Engine lists there already has its score.
+  const after = outcomeOf(fenAfter) || before.lines.some((l) => l.pv[0] === played.uci) ? undefined : await analyse(fenAfter);
+  const good = !isBadGrade(gradeFromAnalyses(move.ply + 1, uci, before, after).grade);
   return { uci: played.uci, san, good };
 }
 

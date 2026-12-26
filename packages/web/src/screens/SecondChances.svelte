@@ -23,8 +23,7 @@
   import type { BoardArrow } from '../lib/arrows.ts';
   import { askAbout, askThought } from '../lib/ask.ts';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
-  import { analyseForCoach } from '../lib/engine/engine.svelte.ts';
-  import { answerChance, judgeChance, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
+  import { answerChance, judgeChance, lookAhead, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { winsPawn } from '@chess-coach/shared/second-chance-why';
@@ -279,8 +278,8 @@
     asking = false;
     variation.leave();
     line.reset(next.startFen, next.moves);
-    // One of other people's was never searched here. While the Player thinks is the time for it.
-    if (next.level !== undefined && !next.three) void analyseForCoach(line.fen).catch(() => undefined);
+    // The verdict on three moves needs no search.
+    if (!next.three) lookAhead(next.position, null);
     ask();
   }
 
@@ -326,8 +325,8 @@
     notice = '';
     status = 'answering';
     ready = performance.now();
-    // Its grade is ready by the time the Player has their answer, so the question costs no waiting.
-    void analyseForCoach(played.fenAfter).catch(() => undefined);
+    // The verdict is ready by the time the Player has their answer, so the question costs no waiting.
+    lookAhead(chance.position, uci);
     await focusBoard();
   }
 

@@ -83,6 +83,14 @@ export async function nextChance(req: RequestBody<'chances.next'>): Promise<Seco
   });
 }
 
+/** Has the searches behind an answer run while the Player thinks: a null move is the position's own answer. */
+export function lookAhead(position: string, uci: string | null): void {
+  void desktopFirst<unknown>(api.state === 'online', () => api.request('chances.ahead', { position, uci }), async () => {
+    const known = uci && (await read())?.positions.find((k) => k.chance.position === position);
+    if (known) await analyse(playUci(known.mistakes[0]!.fenBefore, uci)!.fenAfter);
+  }).catch(() => undefined);
+}
+
 /** Grades a move in a second chance and logs the try, on the desktop or here; a null move shows the answer. */
 export async function answerChance(position: string, uci: string | null, look?: Look): Promise<SecondChanceAnswer> {
   const here = await read();

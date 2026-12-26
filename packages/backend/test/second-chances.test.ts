@@ -1,19 +1,22 @@
 import { expect, it, vi } from 'vitest';
 import { alreadyGraded, answerTo, gradeTried, mistakeFor, reasonsFor } from '@chess-coach/shared/chance-answer';
 import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '@chess-coach/shared/chess';
+import type { Engine } from '@chess-coach/shared/engine';
 import type { SecondChance } from '@chess-coach/shared/protocol';
 import { asksReply, CHANCE_RULES, chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
 import { MIGRATIONS, openDb } from '../src/db.ts';
+import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { scanIdle } from '../src/second-chances.ts';
 import { copyGame, mistakesApart } from '../src/verify/seed.ts';
+import type { VerifyOptions } from '../src/verify/instance.ts';
 import { client, instance, rows, reviewed, sentAsleep } from './helpers.ts';
 
 const DAY = 86_400_000;
 const fenOf = (c: SecondChance) => playLine(c.startFen, c.moves).at(-1)?.fenAfter ?? c.startFen;
 
 /** An instance whose Player has the seeded game as their own, looked through. */
-async function scanned() {
-  const app = await instance();
+async function scanned(options: VerifyOptions = {}) {
+  const app = await instance(options);
   const c = await client(app);
   app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
   await c.request('chances.next', {});
@@ -56,6 +59,34 @@ it('refuses the game\'s own move, keeps the answer back, then says what the game
   expect(best).toMatchObject({ sound: true, repeated: false });
   // Found only after a miss: it comes back tomorrow all the same.
   expect(await c.request('chances.next', {})).toMatchObject({ backIn: 1 });
+});
+
+it('has searched for an answer before the Player asks for it, and says nothing', async () => {
+  /** Those the Player waits for. */
+  let searches = 0;
+  const engineStarter = async () => {
+    const engine = await createNodeEngine(1);
+    return { lanes: 2, analyse: (fen, options) => (searches += options.waiting === 'player' ? 1 : 0, engine.analyse(fen, options)), dispose: () => engine.dispose() } satisfies Partial<Engine> as Engine;
+  };
+  const { app, c } = await scanned({ engineStarter });
+  const { position, ply } = (await c.request('chances.next', {})).chance!;
+  const own = (await c.request('games.get', { gameId: 1 })).moves[ply - 1]!;
+  const other = legalMoves(`${position} 0 1`).find((m) => m !== own)!;
+  // Any answer the Engine lists after the move, not only its best one, costs no search either.
+  const lookAfter = async (uci: string) => {
+    const reply = (await c.request('engine.analyse', { fen: playUci(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position).map((r) => JSON.parse(r.data))[0].fenBefore, uci)!.fenAfter })).lines[1]!.pv[0]!;
+    return { reply, takenBack: [], moveMs: 1, replyMs: 1 };
+  };
+  // As on a desktop that was started again since it looked through the game.
+  app.app.context.desktopEngine['cache'].clear();
+  for (const uci of [null, own, other]) {
+    expect(await c.request('chances.ahead', { position, uci })).toEqual({});
+    searches = 0;
+    const look = uci && { look: await lookAfter(uci) };
+    expect((await c.request('chances.answer', { position, uci, ...look })).solution === null).toBe(uci !== null);
+    expect([uci, searches]).toEqual([uci, 0]);
+  }
+  expect(rows(app, 'SELECT uci FROM chance_tries')).toEqual([{ uci: null }, { uci: own }, { uci: other }]);
 });
 
 it.each([
@@ -579,8 +610,9 @@ it('searches the expected answer while it still works out the reasons', async ()
   const { app, c } = await scanned();
   const { position } = (await c.request('chances.next', {})).chance!;
   const known = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position)[0]!.data);
-  const reply = playUci(known.fenAfter, legalMoves(known.fenAfter).find((m) => m !== known.replies[0])!)!;
   const engine = app.app.context.desktopEngine;
+  const listed = (await engine.analyse(known.fenAfter)).lines.map((l) => l.pv[0]);
+  const reply = playUci(known.fenAfter, legalMoves(known.fenAfter).find((m) => !listed.includes(m))!)!;
   const search = engine.analyse.bind(engine);
   // The reasons' searches wait until the answer's own has started: one after the other, that never comes.
   let started = () => {};

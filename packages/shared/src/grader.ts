@@ -94,6 +94,14 @@ export function formatScore(score: Score): string {
   return `${pawns >= 0 ? '+' : ''}${pawns.toFixed(2)}`;
 }
 
+/**
+ * Whether a move leaves its side about where it stood `before` the other side's last move: then it
+ * only misses a chance which that move had just given. Never one that lets itself be mated.
+ */
+export function onlyMissesAChance(before: Score, played: Score): boolean {
+  return !(played.mate !== undefined && played.mate < 0) && winningChances(before) - winningChances(played) <= GRADE_THRESHOLDS.Inaccuracy;
+}
+
 export function isBadGrade(grade: MoveGrade): boolean {
   return grade === 'Mistake' || grade === 'Blunder';
 }

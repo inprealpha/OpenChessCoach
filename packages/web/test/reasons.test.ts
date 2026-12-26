@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GRADE_WORDS, gradeMove, isSoundGrade } from '@chess-coach/shared/grader';
+import { gradeMove, isSoundGrade } from '@chess-coach/shared/grader';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { otherSide, playLine, playUci, turnOf } from '@chess-coach/shared/chess';
 import type { Score } from '@chess-coach/shared/engine';
@@ -7,7 +7,7 @@ import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
 import { whatIsLeft } from '../src/lib/wrong-try.ts';
 import { explainMove } from '../src/score/explain-move.ts';
-import { ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { ownMove, whatItAllows, whatWasExpected, whyRight, whyWrong } from '../src/score/reasons.ts';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
@@ -289,20 +289,19 @@ describe('what a Mistake allows, for Live Coaching', () => {
     const line = ['e8g8', 'f2f3', 'e4c3', 'd1d2', 'c3b5', 'd2b4', 'd8h4', 'g2g3', 'b5d4', 'e1c1', 'h4g5', 'c1b1'];
     expect(whyWrong(later, line, null, { wins: { from: 8, to: 9 } }).why).toEqual(['In the Engine’s line, White loses a bishop after 15… Nxd4.']);
     expect(whatItAllows(later, line, { wins: { from: 8, to: 9 } })).toBeUndefined();
-    expect(whatToLookAt(later, line)).toBe('Black’s best reply is 11… O-O.');
-    expect(whatToLookAt(later, [])).toBe(`Nc3 was ${GRADE_WORDS[later.grade]}.`);
+    expect(whatIsLeft(later, line, {})).toBe('Black’s best reply is 11… O-O. White went from worse to losing.');
   });
 
-  it('names the missed chance without the move that takes it, or else the reply, when no Coach answers', () => {
+  it('where it allows nothing: the missed chance without the move that takes it, or else the reply, and where that leaves them', () => {
     const rook = reviewed('6k1/5ppp/8/8/3r4/8/5PPP/3R2K1 w - - 0 1', 'h2h3', 0, ['h7h6', 'd1d4'], { pv: ['d1d4', 'h7h6'], cp: 900 })[0]!;
-    expect(whatToLookAt(rook, ['h7h6', 'd1d4'])).toBe('h3 misses a chance to win a rook.');
+    expect(whatIsLeft(rook, ['h7h6', 'd1d4'], {})).toBe('h3 misses a chance to win a rook. White went from winning to level.');
     // Without the moves of a Second chance's answer, only the kind of chance is known.
     expect(whyWrong({ ...rook, candidates: [] }, ['h7h6', 'd1d4'], 'material').why).toEqual(['h3 misses a chance to win something.']);
     const mates = (mate: number, pv: string[]) => ({ ...rook, candidates: [{ san: playUci(rook.fenBefore, pv[0]!)!.san, uci: pv[0]!, pv, score: { mate } }] });
-    expect(whatToLookAt(mates(3, ['d1d4', 'h7h6']), ['h7h6'])).toBe('h3 misses a mate in 3.');
+    expect(whatIsLeft(mates(3, ['d1d4', 'h7h6']), ['h7h6'], {})).toBe('h3 misses a mate in 3. White went from winning to level.');
     // Too long to follow: what is won on the way is the reason.
-    expect(whatToLookAt(mates(9, ['d1d4', 'h7h6']), ['h7h6'])).toBe('h3 misses a chance to win a rook.');
-    expect(whatToLookAt(mates(9, ['d1c1', 'h7h6']), ['h7h6'])).toBe('Black’s best reply is 1… h6.');
+    expect(whatIsLeft(mates(9, ['d1d4', 'h7h6']), ['h7h6'], {})).toBe('h3 misses a chance to win a rook. White went from winning to level.');
+    expect(whatIsLeft(mates(9, ['d1c1', 'h7h6']), ['h7h6'], {})).toBe('Black’s best reply is 1… h6. White went from winning to level.');
   });
 
   it('gives a mate as the reason only when it is short enough to follow', () => {
@@ -352,7 +351,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
       for (const [i, m] of g.moves.entries()) {
         const line = g.moves[i + 1]?.candidates[0]?.pv;
         if ((m.grade !== 'Mistake' && m.grade !== 'Blunder') || !line) continue;
-        const text = [...[false, true].flatMap((found) => whatItAllows(m, line, savedPoints(m, line).game, found) ?? []), whatItMisses(m, line)?.slice(m.san.length) ?? '', whatIsLeft(m, line, savedPoints(m, line).game).replace(`${m.san} `, '')].join(' ').trim();
+        const text = [...[false, true].flatMap((found) => whatItAllows(m, line, savedPoints(m, line).game, found) ?? []), whatIsLeft(m, line, savedPoints(m, line).game).replace(`${m.san} `, '')].join(' ').trim();
         said++;
         const best = m.candidates[0]!;
         for (const c of m.candidates) {

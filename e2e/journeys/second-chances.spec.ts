@@ -533,7 +533,7 @@ test('the first mistake can be tried while the desktop still looks through the r
   await expect(page.getByRole('link', { name: 'Open the Review' })).toBeVisible();
   release();
   // It finds the other one, whose answer the first has just shown: the way on is the Review.
-  await expect(page.getByText('You will get another go at that one. It comes back tomorrow.')).toBeVisible();
+  await expect(page.getByText('You didn’t find it at the first try. It comes back tomorrow.')).toBeVisible();
   expect((await app.rows<ChanceRow>('second_chances')).map((r) => r.ply).sort()).toEqual([21, 23]);
 });
 

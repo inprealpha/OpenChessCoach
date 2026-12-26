@@ -59,6 +59,7 @@
   import { lessonProgress, lessonStatus, saveLessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { pastSecondTap } from '../lib/second-tap.ts';
   import { store } from '../lib/storage.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   let { lessonId }: { lessonId: string } = $props();
@@ -81,6 +82,8 @@
   let hintArrow = $state<{ from: string; to: string; brush: 'green' } | null>(null);
   let grading = $state(false);
   let advancing = $state(false);
+  /** The Lesson's move has only just come: its Continue stands where the one before it stood, and a second tap there would skip the note. */
+  let justShown = $state(false);
   let board = $state<ReturnType<typeof Board>>();
   let dock = $state<ReturnType<typeof AskDock>>();
   /** On a phone, the question has the panel. */
@@ -450,6 +453,8 @@
     coach.settle();
     heard = coach.entries.at(-1)?.id ?? -1;
     phase = 'shown';
+    justShown = true;
+    void pastSecondTap().then(() => (justShown = false));
     await tick();
     dock?.focusNext();
   }
@@ -457,7 +462,7 @@
   async function next(): Promise<void> {
     // One Continue per decision: a second click while the first is saving would otherwise read the
     // step the first one has just advanced, and skip a decision.
-    if (!node || !lesson || advancing || !(phase === 'shown' || (phase === 'feedback' && lessonMove && !alsoRight))) return;
+    if (!node || !lesson || advancing || justShown || !(phase === 'shown' || (phase === 'feedback' && lessonMove && !alsoRight))) return;
     advancing = true;
     coach.drop();
     const from = step;
@@ -600,7 +605,7 @@
   );
 </script>
 
-<section class="screen" class:overview={phase === 'intro'} class:board-screen={lesson && phase !== 'intro' && part}
+<section class="screen" class:overview={phase === 'intro'} class:board-screen={lesson && phase !== 'intro' && part} class:just-shown={justShown}
   class:composing={!!keyboard}
   style:--visual-height={keyboard ? keyboard.height + 'px' : undefined} style:--offset={keyboard ? keyboard.top + 'px' : undefined}>
   {#if loading.failed}
@@ -875,6 +880,7 @@
   .back { margin-left: auto; font-size: 0.9rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); font-weight: 580; text-decoration: none; }
   .back:hover { text-decoration: underline; }
   .action-bar { border-top: 1px solid var(--line); }
+  .just-shown :global(.dock button) { pointer-events: none; }
   /* Under the board: the legend line. On a phone the panel keeps room for the part's title and the
      decision's prompt. */
   .board-screen { --under-board: 2.5rem; --panel-room: 13.75rem; }

@@ -234,6 +234,8 @@ describe('the first look', () => {
     const fen = '4k3/8/2n5/8/8/5N2/4P3/4K3 w - - 0 1';
     expect(firstLook(fen, 'Why not Nd4?', 'e2e3', 'black')).toBeUndefined();
     expect(firstLook(fen, 'Why not Nd4?', 'e2e3', 'white')).toEqual({ line: ['Nd4'] });
+    // Said to be the opponent's, it is their answer to the move.
+    expect(firstLook(fen, 'I played e3 because he wants to play Nd4', 'e2e3', 'white')).not.toEqual({ line: ['Nd4'] });
   });
 });
 

@@ -2,13 +2,12 @@
 // every Engine fact in a Coach brief, so the Coach move guard checks the Coach against facts the
 // backend produced, never facts a client sent. Each position is analysed once.
 import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type GradedMove } from '@chess-coach/shared/analysis';
-import { INITIAL_FEN, isValidFen, playLine, playUci, recordedGameStatus, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
-import { questionMove } from '@chess-coach/shared/coach/engine-tool';
-import { movesInWords } from '@chess-coach/shared/coach/players-words';
+import { INITIAL_FEN, isValidFen, playLine, playUci, questionMove, recordedGameStatus, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
+import { moveFeared, movesInWords, withoutTheirMoves } from '@chess-coach/shared/coach/players-words';
 import { JUDGED, type CoachAsk, type CoachRequest } from '@chess-coach/shared/coach/types';
 import { EngineCancelled, MOST_NODES, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
 import { saidInPlay } from '@chess-coach/shared/protocol';
-import { findThreat, type Threat } from '@chess-coach/shared/threat';
+import { findThreat, nullMoveFen, type Threat } from '@chess-coach/shared/threat';
 import { AppError } from '../errors.ts';
 
 export interface EngineSettings {
@@ -37,8 +36,9 @@ const MAX_ASKED = 2;
  */
 function namedMoves(fen: string, question: string, moveUci: string | undefined, playerSide: Side | undefined): string[] {
   const next = moveUci && turnOf(fen) !== playerSide ? playUci(fen, moveUci)?.fenAfter : undefined;
+  const words = moveUci && !next ? withoutTheirMoves(fen, question, moveUci) : question;
   const out: string[] = [];
-  for (const san of sansIn(question, { pushes: true })) {
+  for (const san of sansIn(words, { pushes: true })) {
     const uci = questionMove(fen, san)?.uci;
     if (uci && uci !== moveUci && !out.includes(uci) && !(next && questionMove(next, san))) out.push(uci);
     if (out.length === MAX_ASKED) break;
@@ -247,7 +247,7 @@ export class EngineService {
     const threat = saidInPlay(req.job) ? undefined : this.threat(req.fen, signal);
     if (req.moveUci) {
       const [{ move, replies }, found] = await Promise.all([this.grade(req.fen, req.moveUci, 1, signal), threat]);
-      const asked = await this.askedIn(ask, move.candidates, move.uci, signal);
+      const [asked, feared] = await Promise.all([this.askedIn(ask, move.candidates, move.uci, signal), this.fearedIn(ask, move.uci, signal)]);
       return {
         ...ask,
         move: { uci: move.uci, san: move.san, grade: move.grade, playedScore: move.playedScore },
@@ -255,6 +255,7 @@ export class EngineService {
         ...(asked.length ? { asked } : {}),
         replies,
         ...(found ? { threat: found } : {}),
+        ...(feared ? { feared } : {}),
       };
     }
     const [analysis, found] = await Promise.all([this.analyse(req.fen, undefined, signal), threat]);
@@ -279,6 +280,12 @@ export class EngineService {
         return candidate ?? (await this.gradeAsked(ask.fen, uci, signal)).move;
       }),
     );
+  }
+
+  /** The opponent's move that a Player gives as the reason for their own ("because he wanted Bg4"), scored as if they had passed. */
+  private async fearedIn({ job, fen, playerSide, question = '' }: CoachAsk, moveUci: string, signal?: AbortSignal): Promise<Candidate | undefined> {
+    const uci = job === 'why' && turnOf(fen) === playerSide ? moveFeared(fen, question, moveUci) : undefined;
+    return uci ? (await this.gradeAsked(nullMoveFen(fen)!, uci, signal)).move : undefined;
   }
 
   /**

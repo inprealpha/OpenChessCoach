@@ -125,10 +125,11 @@ for (const width of [1280, 390, 320]) {
     const asked = await answerTo(app, await fenOf(page));
     await giveUp(page, app);
     await expect(page.getByText(/was the move\./)).toBeVisible();
-    // The better move is on the board, so the last reason is about that one, and not about the game's.
+    // The better move is on the board, so its reason stands right under its name, and the game's move after it.
     const reasons = await page.locator('.words p').allTextContents();
-    const about = (san: string) => reasons.findLastIndex((words) => words.trim().startsWith(`${san} `));
-    expect(about(asked.candidates[0]!.san)).toBeGreaterThan(about(asked.san));
+    const about = (san: string) => reasons.findIndex((words) => words.trim().startsWith(`${san} `) && !words.includes('was the move.'));
+    expect(about(asked.candidates[0]!.san)).toBe(1);
+    expect(about(asked.san)).toBeGreaterThan(1);
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect(page.getByText('You found none of today’s 2 positions at the first try. Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
 
@@ -1137,8 +1138,25 @@ test.describe('other people’s positions', () => {
       await expect(page.getByText(san, { exact: false })).toHaveCount(0);
       await page.getByRole('button', { name: 'None of them' }).click();
       await expect(page.getByText('None of 3 right.')).toBeVisible();
+      // Its row is below the three mistakes, a scroll away on a phone.
+      await expect(page.getByText(`${san} works here.`)).toBeInViewport({ ratio: 1 });
       await row.getByRole('button').first().click();
       await expect.poll(() => fenOf(page)).toBe(playUci(start, uci)!.fenAfter);
+    });
+  });
+
+  test.describe('where a trap is', () => {
+    const position = 'rnb1kb1Q/pp5p/3p2p1/2p5/2P5/3PB3/PP3PqP/RN2K2R w KQ -';
+    test.use({ appOptions: { newPositions: newPositions.filter((p) => p.position === position) } });
+    test('the answer comes with its own reason first, and the trap’s reason starts with its name', async ({ paired: page, app }) => {
+      await setUp(page);
+      stronger(app);
+      await page.setViewportSize({ width: 390, height: 664 });
+      await page.goto(`${app.url}/#/second-chances`);
+      await tryMove(page, known(await fenOf(page)).held!.trap.move.uci);
+      await page.getByRole('button', { name: 'Show me' }).click();
+      await expect(page.getByText('Rf1 stops Black’s threat of Qxh1+')).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('status').filter({ hasText: 'was the move.' })).toContainText(/Rf1 was the move\.\s*Rf1 stops .* most often with Bh6\.\s*Bh6 The rook on h1 was already under attack/);
     });
   });
 

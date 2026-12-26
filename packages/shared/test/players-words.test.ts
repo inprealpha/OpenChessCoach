@@ -1,7 +1,8 @@
 // The moves, squares and pieces a Player names in their own words, read off the board.
 import { describe, expect, it } from 'vitest';
 import { uciToSan } from '../src/chess.ts';
-import { boardFacts, movesInWords } from '../src/coach/players-words.ts';
+import { nullMoveFen } from '../src/threat.ts';
+import { boardFacts, moveFeared, movesInWords, withoutTheirMoves } from '../src/coach/players-words.ts';
 
 const named = (fen: string, words: string, played?: string) => movesInWords(fen, words, played).map((uci) => uciToSan(fen, uci));
 
@@ -36,6 +37,46 @@ describe('the moves a Player’s words name', () => {
   it('name none when “take the pawn” could be several', () => {
     expect(named('4k3/8/8/2p1p3/3P4/8/8/4K3 w - - 0 1', 'why not take the pawn')).toEqual([]);
     expect(named('4k3/8/8/2p1p3/3P4/8/8/4K3 w - - 0 1', 'why not take the pawn on e5')).toEqual(['dxe5']);
+  });
+});
+
+// White to move: Black's bishop on c8 reaches g4, and his knight on f6 reaches e4, g4 and d5.
+const twoKnights = 'r1bqkb1r/ppp2ppp/2n2n2/3pp3/3P4/2N1PN2/PPP2PPP/R1BQKB1R w KQkq - 0 5';
+
+describe('the opponent’s move a Player saw coming', () => {
+  const feared = (words: string, fen = twoKnights, uci = 'h2h3') => {
+    const move = moveFeared(fen, words, uci);
+    return move && uciToSan(nullMoveFen(fen)!, move);
+  };
+
+  it('is read from the words that give it to the opponent', () => {
+    expect(feared('I played h3 because he wants to pin my knight with Bg4')).toBe('Bg4');
+    expect(feared('I didn’t want him to play Bg4 and pin me')).toBe('Bg4');
+    expect(feared('to stop his bishop from coming to g4')).toBe('Bg4');
+    expect(feared('I was afraid of black’s e5-e4 push')).toBe('e4');
+    expect(feared('I could see that Bg4 was coming')).toBe('Bg4');
+    expect(feared('he was going to take my pawn on d4')).toBe('exd4'); // The cheapest piece that can.
+    expect(feared('he wants to take my knight')).toBeUndefined(); // Neither can be taken.
+    expect(feared('he was threatening exd4')).toBe('exd4');
+  });
+
+  it('is never the Player’s own, an answer to the move, or one both sides could mean', () => {
+    expect(feared('I want to play Bb5 next')).toBeUndefined();
+    expect(feared('if he plays Bg4 I just take it')).toBeUndefined();
+    expect(feared('I thought about Ne4 for a while')).toBeUndefined();
+    expect(feared('he forgot his pawn, so Nxe5 wins it')).toBeUndefined();
+    // Both knights reach e4 and d5 in their turn: only words that give the move to the opponent decide.
+    expect(feared('Nxd4 looked good')).toBeUndefined();
+    expect(feared('he threatens Nxd4')).toBe('Nxd4');
+  });
+
+  it('is left out of the words, so that it isn’t read as the Player’s', () => {
+    expect(withoutTheirMoves(twoKnights, 'he threatens Nxd4, but why not Nxe5?', 'h2h3')).toBe('he threatens , but why not Nxe5?');
+    expect(withoutTheirMoves(twoKnights, 'why not Nxe5?', 'h2h3')).toBe('why not Nxe5?');
+  });
+
+  it('is nothing when the Player was in check', () => {
+    expect(feared('he threatens Qxd1', '4k3/8/8/8/8/8/3q4/3QK3 w - - 0 1', 'd1d2')).toBeUndefined();
   });
 });
 

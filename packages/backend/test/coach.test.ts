@@ -370,6 +370,21 @@ describe('the Coach port', () => {
     expect(why?.candidates.slice(1).some((x) => x.does)).toBe(true);
   });
 
+  it('tells the Coach what the opponent’s move that the Player feared would have done, and doesn’t read it as the Player’s', async () => {
+    const app = await instance();
+    const c = await client(app);
+    // Black's knight on c6 reaches d4, and so does White's on f3.
+    const ask = { job: 'why' as const, fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5', recentMoves: [], playerSide: 'white' as const, moveUci: 'd2d3' };
+    await c.request('coach.ask', { ...ask, question: 'I played 5. d3 because he wants to play Nd4.' });
+    const brief = app.coach.lastBrief;
+    expect(brief?.candidates.filter((x) => x.asked)).toEqual([]);
+    expect(brief?.ifPlayerPassed?.san).toBe('Nd4');
+    // The same move as the Player's own idea is graded, and nothing is said of a feared one.
+    await c.request('coach.ask', { ...ask, question: 'Why not Nd4?' });
+    expect(app.coach.lastBrief?.candidates).toContainEqual(expect.objectContaining({ uci: 'f3d4', asked: true }));
+    expect(app.coach.lastBrief).not.toHaveProperty('ifPlayerPassed');
+  });
+
   it('grades and explains a move the Player’s Why Question names when the Engine didn’t list it, and lets the Coach show it', async () => {
     const app = await instance();
     const c = await client(app);

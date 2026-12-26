@@ -698,7 +698,7 @@
   .date { white-space: nowrap; }
   td { overflow-wrap: anywhere; }
   .opponent { font-weight: var(--weight-bold); }
-  .result { min-width: 5.4rem; overflow-wrap: normal; }
+  .result { overflow-wrap: normal; }
   .won { font-weight: var(--weight-bold); }
   .lost { color: var(--danger); font-weight: var(--weight-text); }
   .drew { color: var(--muted); }
@@ -738,6 +738,8 @@
     .shelf { grid-template-columns: minmax(0, 1fr); }
     .startImport .imports { grid-row: 1; }
   }
+  /* The smallest phone gives the opponent the room instead. */
+  @media (min-width: 361px) { .result { min-width: 4.4rem; } }
   @media (min-width: 661px) { .result { white-space: nowrap; } }
   /* A phone: the date and opening go under the opponent, so the list never scrolls sideways. */
   @media (max-width: 660px) {

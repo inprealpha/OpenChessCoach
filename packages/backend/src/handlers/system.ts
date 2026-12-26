@@ -4,6 +4,7 @@ import { AppError } from '../errors.ts';
 import { systemPromptWarning } from '../firewall.ts';
 import { pairUrl, qrSvg } from '../network.ts';
 import { phoneStatus } from '../phone.ts';
+import { getProfile } from '../profile.ts';
 import { getSettings, updateSettings } from '../settings.ts';
 import { aboutDesktop } from '../support.ts';
 import type { HandlerMap } from './index.ts';
@@ -24,6 +25,7 @@ export const systemHandlers: HandlerMap<
       version: app.version,
       verify: app.verify,
       deviceId: device.id,
+      profile: getProfile(app.db),
       coach: await app.coach.status(),
       ...(coachProviders ? { coachProviders } : {}),
       temptingMoves: app.temptingMoves.status(),

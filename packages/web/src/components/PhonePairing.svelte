@@ -122,7 +122,7 @@
       {#if anotherWay}
         <p class="muted small">It connected through Cloudflare, whose address changes each time OpenChessCoach starts: after a restart, scan the new code in Settings, under Away from home.</p>
       {/if}
-      <p class="muted small">On your phone, add it to the Home Screen from the browser’s Share or ⋮ menu, to open it from there next time.</p>
+      <p class="muted small">On your phone, add it to the Home Screen from the browser’s Share button or menu, to open it from there next time.</p>
     {/if}
   </div>
 </div>
@@ -137,8 +137,8 @@
   .small { font-size: 0.85rem; }
   .muted.small { margin: 0 0 0.5rem; }
   summary { cursor: pointer; font-size: 0.9rem; }
-  .address { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
-  .code { font-family: ui-monospace, monospace; font-size: 1.2rem; font-weight: 600; letter-spacing: 0.08em; margin: 0.2rem 0 0; }
+  .address { font-family: var(--mono); overflow-wrap: anywhere; }
+  .code { font-family: var(--mono); font-size: 1.2rem; font-weight: 600; letter-spacing: 0.08em; margin: 0.2rem 0 0; }
   .another-way:focus { outline: none; }
   .another-way p { margin: 0.6rem 0 0.5rem; }
   .paired { flex-basis: 100%; }

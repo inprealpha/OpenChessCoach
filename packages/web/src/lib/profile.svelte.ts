@@ -6,9 +6,15 @@ import { store } from './storage.ts';
 
 class ProfileState {
   profile = $state<PlayerProfile | null>(null);
+  /** Whether it is known who plays. No screen opens before that (App.svelte), so none starts with a beginner's Puzzle for somebody else. */
   loaded = $state(false);
 
   async load(): Promise<void> {
+    if (!this.loaded && api.who) {
+      this.set(api.who);
+      this.loaded = true;
+      return;
+    }
     try {
       // Keep the plain response: IndexedDB can't store the reactive copy in this.profile.
       const fresh = await api.request('profile.get', {});

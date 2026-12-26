@@ -8,6 +8,7 @@ import {
   type ErrorCode,
   type NewerVersion,
   type PhoneStatus,
+  type PlayerProfile,
   type RequestBody,
   type RequestType,
   type ResponseBody,
@@ -64,6 +65,8 @@ class Api {
   newer = $state<NewerVersion | null>(null);
   verify = $state(false);
   tunnel = $state<TunnelState | null>(null);
+  /** Who plays, as the desktop said on connecting. Screens read lib/profile.svelte.ts, which keeps up with changes. */
+  who: PlayerProfile | null = null;
   engine = $state<EngineConfig>({ depth: 16, multiPv: 5, singleThread: false });
   pairError = $state<string | null>(null);
   updateRequired = $state(false);
@@ -231,6 +234,7 @@ class Api {
         if (this.ws !== ws) return;
         if (hello.protocol !== PROTOCOL_VERSION) throw new ApiError('version-mismatch', 'Reload this tab.');
         this.verify = hello.verify;
+        this.who = hello.profile;
         this.coach = hello.coach;
         this.coachProviders = hello.coachProviders ?? null;
         this.canStop = hello.canStop === true;

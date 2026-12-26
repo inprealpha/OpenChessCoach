@@ -469,7 +469,7 @@
 </script>
 
 {#snippet menu()}
-  <MenuButton bind:this={menuButton} text="⋯" label="Review options">
+  <MenuButton bind:this={menuButton} label="Review options">
     {#if !own && !waiting && (phone || current)}<button type="button" role="menuitem" onclick={() => summarise()}>{phone ? 'Summary and all moves' : 'Game summary'}</button>{/if}
     {#if phone}
       <button type="button" role="menuitem" onclick={onflip}>Flip board</button>
@@ -952,8 +952,7 @@
   .tools { margin-left: auto; }
   .tools a { width: var(--tap); justify-content: center; border-radius: 8px; }
   .tools a:hover { background: var(--inset); }
-  .mast :global(.menu-button .secondary) { display: flex; justify-content: center; align-items: center; border: 0; font-size: 0; padding: 0; height: 44px; width: 44px; }
-  .mast :global(.menu-button .secondary)::before { content: ''; width: 3.5px; height: 3.5px; background: currentColor; border-radius: 50%; box-shadow: -7px 0, 7px 0; }
+  .mast :global(.menu-button .secondary) { border: 0; padding: 0; height: 44px; width: 44px; }
   .mast :global(.menu) { bottom: auto; top: 100%; min-width: 220px; max-height: calc(var(--viewport) - 80px); overflow-y: auto; }
   .mast :global(.menu a), .mast :global(.menu .state) { padding: 6px 14px; }
   .mast :global(.menu .state) { border-top: 1px solid var(--line); }
@@ -1053,7 +1052,7 @@
   .ask-panel:has(:global(.chars-left:not([hidden]))) { height: auto; }
   .ask-panel :global(form input::placeholder) { color: var(--muted); }
   .ask-panel :global(button[type=submit]) { white-space: nowrap; background: var(--inset); color: var(--text); font-weight: 650; }
-  .ask-panel :global(button[type=submit]::after) { content: ' ↵'; }
+  .ask-panel :global(button[type=submit]::after) { content: ''; display: inline-block; width: 1em; height: 1em; margin-left: .3em; vertical-align: -.15em; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 5v8H5m5-5l-5 5 5 5'/%3E%3C/svg%3E") center / contain no-repeat; }
   .ask-panel :global(.log) { max-height: 230px; }
   @container commentary (max-height: 720px) {
     .words p { font-size: 15px; line-height: 1.29; }

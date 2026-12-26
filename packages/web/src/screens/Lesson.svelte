@@ -650,7 +650,7 @@
     {#if phase === 'intro' || !part}
       <header class="frame-head title">
         <h1>{lesson.name}</h1>
-        <a class="back" href="#/lessons" aria-label="Back to the Lessons"><span aria-hidden="true">←</span> <span class="long">Back to the</span> Lessons</a>
+        <a class="back" href="#/lessons" aria-label="Back to the Lessons"><Icon name="left" size={17} /> <span class="long">Back to the</span> Lessons</a>
       </header>
     {:else}
       <Mast title={lesson.name} back={{ href: '#/lessons', text: 'Lessons', label: 'Back to the Lessons' }}>

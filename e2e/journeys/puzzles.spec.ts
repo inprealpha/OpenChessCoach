@@ -2,11 +2,12 @@
 // before Show the solution, the Ask box naming the move, and the phone's one row above the board.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { CoachClient } from '../../packages/backend/src/client.ts';
 import { legalMoves, moveLabel, outcomeOf, piecesOf, playLine, playUci, turnOf, type PlayedMove } from '../../packages/shared/src/chess.ts';
 import type { Brief } from '../../packages/shared/src/coach/brief.ts';
 import type { CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { decisions, TRACKS, type LessonData } from '../../packages/shared/src/content/lessons.ts';
-import type { PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
+import { LEVEL_PUZZLE_RATING, type PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
 import { coachIdle, connection, expect, fenOf, openQuestion, play, storedOnDevice, test } from '../fixtures/app.ts';
 
 const load = (file: string) => (JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), 'utf8')) as PuzzleFile).puzzles;
@@ -590,6 +591,23 @@ async function showSolution(page: Page): Promise<void> {
 function picker(page: Page) {
   return { choice: page.getByText('Choose what to practise', { exact: true }), sets: page.getByRole('navigation', { name: 'Puzzles to practise' }) };
 }
+
+test('a new device picks its first Puzzle for who plays, even if it loses the desktop as soon as it connects', async ({ page, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  await desktop.request('profile.update', { level: 'club' });
+  await desktop.close();
+  await page.routeWebSocket(/\/ws\b/, (ws) => {
+    const server = ws.connectToServer();
+    // The desktop hears nothing after the first message, as when the connection drops there.
+    ws.onMessage((m) => {
+      if ((JSON.parse(String(m)) as { type: string }).type === 'hello') server.send(m);
+    });
+  });
+  await page.goto(`${app.url}/#pair=${app.code}`);
+  await expect(connection(page)).toHaveText(/Desktop connected/);
+  await page.goto(`${app.url}/#/puzzles`);
+  expect(Math.abs((await current(page)).rating - LEVEL_PUZZLE_RATING.club)).toBeLessThan(200);
+});
 
 /** A line as a scoresheet writes it: "13… Bxb2+ 14. Kxb2 Rxd1". */
 function scoresheet(moves: PlayedMove[]): string {

@@ -76,7 +76,8 @@ function months(files: string): string {
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '');
 }
 
-const MIN_GAMES = 20;
+/** Below this one game is more than a percent. */
+const MIN_GAMES = 100;
 
 function popular(fen: string, level: PlayerLevel): MoveStat[] {
   const entry = stats.positions[positionKey(fen)]?.[level];
@@ -84,7 +85,7 @@ function popular(fen: string, level: PlayerLevel): MoveStat[] {
   return entry.moves.slice(0, 5).map((m) => {
     const played = playUci(fen, m.uci);
     if (!played) throw new Error(`Illegal popular move ${m.uci} in ${fen}`);
-    return { uci: played.uci, san: played.san, percent: Math.round((m.games / entry.total) * 1000) / 10, games: m.games };
+    return { uci: played.uci, san: played.san, percent: Math.round((m.games / entry.total) * 1000) / 10, games: entry.total };
   });
 }
 

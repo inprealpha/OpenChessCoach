@@ -9,6 +9,7 @@ import {
   answerMoves,
   engineAnswer,
   firstLook,
+  howMany,
   MAX_QUESTION_PLIES,
   placeQuestion,
   QuestionError,
@@ -234,4 +235,8 @@ describe('the first look', () => {
     expect(firstLook(fen, 'Why not Nd4?', 'e2e3', 'black')).toBeUndefined();
     expect(firstLook(fen, 'Why not Nd4?', 'e2e3', 'white')).toEqual({ line: ['Nd4'] });
   });
+});
+
+it('calls a move what most people play only when over half do, and says nothing of one that few do', () => {
+  expect([0.9, 0.51, 0.5, 0.3, 0.29, 0.1].map(howMany)).toEqual(['most people here', 'most people here', 'many people here', 'many people here', undefined, undefined]);
 });

@@ -24,6 +24,7 @@
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { analyseForCoach } from '../lib/engine/engine.svelte.ts';
   import { answerChance, judgeChance, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
+  import { lessonCatalogue } from '../lib/content.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { winsPawn } from '@chess-coach/shared/second-chance-why';
   import { gradeMark } from '../lib/grades.ts';
@@ -94,6 +95,9 @@
   const solution = $derived(answer?.solution ?? null);
   /** From other people's games: the answer says so, and what the game went on with is nobody's to explain. */
   const others = $derived(chance?.level !== undefined);
+  /** The Lesson the Player missed it in, by name. The name often tells the idea (“Pins”), so it waits until the position is over. */
+  const lesson = $derived(chance?.lesson && (lessonCatalogue.find((l) => l.id === chance!.lesson)?.name ?? 'earlier'));
+  const place = $derived(lesson ? 'Lesson' : 'game');
   const rootFen = $derived(root ? line.moves[root - 1]?.fenAfter ?? line.startFen : line.startFen);
   const fen = $derived(variation.active ? variation.fen : line.fen);
   const last = $derived(variation.active ? variation.line.lastMove : line.lastMove);
@@ -472,7 +476,7 @@
 {#snippet rows()}
   {#if !three}<div class="rows">
     {#if status === 'over' && solution}
-      {#if !solution.held && !others}<!-- Not "Game": only its first move was played there. -->{@render row(solution.game.move.grade, gameLine, [solution.game.move.uci, ...solution.game.replies], 'The game’s move and the best answer')}{/if}
+      {#if !solution.held && !others}<!-- Not "Game": only its first move was played there. -->{@render row(solution.game.move.grade, gameLine, [solution.game.move.uci, ...solution.game.replies], `The ${place}’s move and the best answer`)}{/if}
       {#if own && answer?.move}{@render row('Yours', ownLine, [answer.move.uci, ...answer.replies], 'Your line')}{/if}
       {#if solution.held}{@render row('Trap', trapLine, [solution.held.trap.move.uci, ...solution.held.trap.replies], 'The usual mistake')}{/if}
       {@render row('Best', bestLine, solution.best, 'The best line', true)}
@@ -483,7 +487,7 @@
         {#if status === 'answering'}<span class="gap"><span class="visually-hidden">The answer goes here</span><span aria-hidden="true">{moveNumberOf(line.fen)}{side === 'white' ? '…' : '.'} ?</span></span>{/if}
       </MoveRow>
     {:else}
-      <MoveRow name="Game" label="The moves before" moves={before}>
+      <MoveRow name={lesson ? 'Moves' : 'Game'} label="The moves before" moves={before}>
         <span class="gap" class:busy={status === 'checking'}><span class="visually-hidden">Your move goes here</span><span aria-hidden="true">{where}{side === 'white' ? '.' : '…'} ?</span></span>
       </MoveRow>
     {/if}
@@ -506,7 +510,7 @@
 {#if chance}
   <section class="screen board-screen chances" class:just-judged={justJudged} bind:this={screen}>
     <Mast title="Second chances" back={gameId ? { href: '#/games', text: 'Games' } : { href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More', text: '⋯' }} onflip={() => (flipped = !flipped)}>
-      {#snippet line()}<p class="head-line">{others ? 'Move' : `${chance?.opponent} · move`} {where}</p>{/snippet}
+      {#snippet line()}<p class="head-line">{others ? 'Move' : `${lesson ? 'Lesson' : chance?.opponent} · move`} {where}</p>{/snippet}
       {#snippet tools()}{#if status === 'over' && variation.active}<VariationBar place="header" back="Undo" label="Back to the position" onback={() => variation.leave()} />{/if}{/snippet}
     </Mast>
     <div class="board-layout">
@@ -558,23 +562,23 @@
                   {#if !solution.held}<p>No trap here: players rated about {chance.level} usually play a move that works.</p>{/if}
                   <p class="muted">From somebody else’s game on Lichess.</p>
                 {:else if !solution.held}
-                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the game{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
+                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the {place}{lesson ? ` “${lesson}”` : ''}{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
                   <p>{#if solution.explained}{solution.explained}{:else}{@render reason()}{/if}</p>
                 {/if}
                 {#if invite}<p><strong>{invite}</strong></p>{/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
-                {#if !others || waiting}<p class="muted">{others ? '' : solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : solution.done ? 'That was your third go. It won’t come back.' : 'This one will be back.'}
+                {#if !others || waiting}<p class="muted">{others ? '' : lesson && solution.done ? 'It won’t come back.' : solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : solution.done ? 'That was your third go. It won’t come back.' : 'This one will be back.'}
                   {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>{/if}
                 {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
                 <!-- The Review would give away the moves still to try. -->
-                {#if !gameId && !others && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
+                {#if !gameId && !others && !lesson && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
               {:else if status === 'wrong' && answer?.move}
                 <div>
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   <p>
                     {@render looked()}
                     {@render whyOwn([untold((answer.expected?.san === bestAnswer && punished?.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '')), punished?.now].join(' '))}
-                    {#if answer.repeated}<span class="muted">You played this in the game too.</span>{/if}
+                    {#if answer.repeated}<span class="muted">You played this in the {place} too.</span>{/if}
                   </p>
                 </div>
               {:else if status === 'answering'}
@@ -587,8 +591,8 @@
                 {:else}
                   {#if notice}<p>{notice}</p>{/if}
                   <p class="muted">
-                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else if !others}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
-                    {#if learning}{gameId || chance.tried || others ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
+                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else if lesson}From a Lesson, where your first move went wrong.{:else if !others}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
+                    {#if learning}{gameId || chance.tried || others || lesson ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
                   </p>
                 {/if}
               {/if}

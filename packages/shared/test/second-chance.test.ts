@@ -264,6 +264,19 @@ describe('other people’s positions', () => {
     expect(chooseToday(sitting(missed).known, now + 3_600_000).today).toMatchObject({ tried: 8, again: { tried: 8 } });
   });
 
+  it('give up turns to what the Player missed in a Lesson, which takes none of the Player’s own and is over when found at once', () => {
+    const seen = (n: number, days = 1): Try => ({ at: now - days * day + n * 60_000, first: false, sound: false, shown: true });
+    const missed = Array.from({ length: 8 }, (_, n) => ({ ...at(`lesson ${n}`, [seen(n)]), lesson: 'forks' }));
+    const own = [...fresh, ...back];
+    expect(sitting([...own, ...missed, ...others]).kinds).toBe(sitting([...own, ...others]).kinds.replace('other', 'lesson'));
+    expect(sitting([...missed, ...others]).kinds.split(' ').filter((k) => k === 'lesson')).toHaveLength(4);
+    const only = (tries: Try[], days = 0) => chooseToday([{ ...at('lesson 0', tries), lesson: 'forks' }], now + days * day);
+    expect(only([seen(0, 0)])).toMatchObject({ next: undefined, backIn: 1, due: 0 });
+    expect(only([seen(0), { at: now, first: true, sound: true }], 30)).toMatchObject({ next: undefined, fixed: 0, backIn: null });
+    expect(only([seen(0), { at: now, first: true, sound: false }], 1).next).toBeDefined();
+    expect(only([seen(0)]).today.again.tried).toBe(0);
+  });
+
   it('are left out where only the Player’s own are asked for, even one left after a wrong move', () => {
     const left = at('other 40', [{ at: now - 60_000, first: true, sound: false }], 1200);
     expect(chooseToday([left, ...others], now).next).toBe(left);

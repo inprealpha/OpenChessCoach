@@ -38,8 +38,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 10: below COMPARES_BELOW those ask which of three moves lose something.
  * 11: other people's that came back take turns with new ones too.
  * 12: a position whose answer another one of its game has just shown waits until the next day.
+ * 13: what the Player missed in a Lesson takes turns with other people's new ones.
  */
-export const CHANCE_RULES = 12;
+export const CHANCE_RULES = 13;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -224,6 +225,8 @@ export interface Waiting {
   /** From other people's games, for players of about this rating. It is asked once, unless `three` were judged wrong. */
   level?: number | undefined;
   three?: readonly AnsweredMove[] | undefined;
+  /** The Lesson in which the Player's first move here went wrong. It has turns of other people's positions, and found at once it is over. */
+  lesson?: string | undefined;
 }
 
 /** Players at the Player's rating go wrong here at least this often: a position worth holding. */
@@ -289,15 +292,16 @@ export interface Today<T> {
  * What another position of its game has shown today waits until tomorrow: finding it would prove nothing.
  */
 export function chooseToday<T extends Waiting>(all: readonly T[], now: number, { more = false, asked, inOrder = false, own = false }: { more?: boolean; asked?: string | undefined; inOrder?: boolean; own?: boolean } = {}): Today<T> {
-  const known = all.filter((e) => e.level === undefined);
-  const others = all.filter((e) => e.level !== undefined);
-  // Three moves judged right have nothing left to teach, like a held position.
-  const plans = new Map([...known, ...others.filter((e) => e.three)].map((e) => [e, schedule(e.tries, e.held || !!e.three)]));
+  const others = all.filter((e) => e.level !== undefined || e.lesson);
+  const known = all.filter((e) => !others.includes(e));
+  // Three moves judged right, or a Lesson's question found, have nothing left to teach, like a held position.
+  const comesBack = others.filter((e) => e.three || e.lesson);
+  const plans = new Map([...known, ...comesBack].map((e) => [e, schedule(e.tries, e.held || comesBack.includes(e))]));
   const dueAt = (e: T) => plans.get(e)?.due ?? null;
   const last = (e: T) => e.tries.at(-1)?.at ?? 0;
   const start = practiceDay(now);
   const tells = (a: T, b: T) => a !== b && a.game === b.game && !!a.mistake && !!b.mistake && givesAway(a.mistake(), b.mistake());
-  const shownToday = known.filter((e) => e.tries.some((t) => t.at >= start));
+  const shownToday = all.filter((e) => e.tries.some((t) => t.at >= start));
   const isTold = (e: T) => shownToday.some((s) => tells(s, e));
   // Back in the order they were tried, which keeps two of one game in the game's order.
   const cameBack = (from: readonly T[]) => from.filter((e) => dueAt(e) !== null && dueAt(e)! <= now && !isTold(e)).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
@@ -308,7 +312,7 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const othersToday = others.filter((e) => e.tries.some((t) => t.first && t.at >= start)).length;
   const othersDue = cameBack(others);
   const othersNew = others.filter((e) => !e.tries.length);
-  const firsts = (from: readonly T[]) => from.flatMap((e) => e.tries.filter((t) => t.first).map((t, i) => ({ ...t, again: i > 0 }))).filter((t) => t.at >= start);
+  const firsts = (from: readonly T[]) => from.flatMap((e) => e.tries.filter((t) => t.first).map((t, i) => ({ ...t, again: i > 0 || !!e.lesson }))).filter((t) => t.at >= start);
   const today = firsts(all);
   const othersAgain = firsts(others).filter((t) => t.again).length;
   const untried = known.filter((e) => !e.tries.length && e.inReach);

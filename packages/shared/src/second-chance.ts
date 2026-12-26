@@ -13,9 +13,7 @@ import type { AnsweredMove } from './protocol.ts';
 const DAY_STARTS = 4;
 /** Days until a position comes back, by how many times in a row it was solved at the first try. */
 export const RETURN_DAYS = [1, 3, 10] as const;
-/** Solved at the first try this many times in a row, on different days: it is fixed. */
-export const FIXED_AFTER = RETURN_DAYS.length;
-/** Asked on this many days, a position makes room for one the Player hasn't seen, fixed or not. */
+/** Asked on this many days, a position makes room for one the Player hasn't seen, found or not. */
 export const ASKED_AT_MOST = 3;
 /** About ten minutes of positions: with fewer of the Player's own waiting, other people's fill the day up to this. */
 export const ENOUGH = 8;
@@ -98,10 +96,7 @@ export interface Try {
 }
 
 export interface Schedule {
-  /** First tries in a row, latest last, that were sound. */
-  streak: number;
-  fixed: boolean;
-  /** It won't come back: it is fixed, or was asked often enough. */
+  /** It won't come back: it has nothing left to teach, or was asked often enough. */
   done: boolean;
   /** When it is offered again: null for a position never tried, or one that is done. */
   due: number | null;
@@ -165,14 +160,13 @@ export function settle<T extends Try>(tries: readonly T[]): T[] {
 export function schedule(tries: readonly Try[], held = false): Schedule {
   const firsts = tries.filter((t) => t.first);
   const last = firsts.at(-1);
-  let streak = 0;
-  for (let i = firsts.length - 1; i >= 0 && firsts[i]!.sound; i--) streak++;
-  if (streak >= FIXED_AFTER || (held && streak > 0 && streak === firsts.length)) return { streak, fixed: true, done: true, due: null };
-  if (firsts.length >= ASKED_AT_MOST) return { streak, fixed: false, done: true, due: null };
+  /** First tries in a row, up to the last one, that were sound. */
+  const streak = firsts.length - 1 - firsts.findLastIndex((t) => !t.sound);
+  if (firsts.length >= ASKED_AT_MOST || (held && streak > 0 && streak === firsts.length)) return { done: true, due: null };
   // A Player who has just read the answer, here or in the game's Review, can't show they know it today.
   const seen = tries.findLast((t) => t.shown || !t.first);
   const due = Math.max(last ? practiceDay(last.at, RETURN_DAYS[streak]) : 0, seen ? practiceDay(seen.at, 1) : 0);
-  return { streak, fixed: false, done: false, due: due || null };
+  return { done: false, due: due || null };
 }
 
 /**

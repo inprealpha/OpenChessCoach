@@ -9,23 +9,23 @@ const t = (day: number, sound: boolean, first = true): Try => ({ at: noon(day), 
 
 describe('when a second chance comes back', () => {
   it('is new until it is tried', () => {
-    expect(schedule([])).toEqual({ streak: 0, fixed: false, done: false, due: null });
+    expect(schedule([])).toEqual({ done: false, due: null });
   });
   it('comes back the next day after a wrong first try, even when it was then found', () => {
-    expect(schedule([t(0, false), t(0, true, false)])).toEqual({ streak: 0, fixed: false, done: false, due: four(1) });
+    expect(schedule([t(0, false), t(0, true, false)])).toEqual({ done: false, due: four(1) });
   });
-  it('comes back later each time it is found at once, and is fixed after three in a row', () => {
+  it('comes back later each time it is found at once, and no more after three in a row', () => {
     expect(schedule([t(0, true)]).due).toBe(four(3));
     expect(schedule([t(0, true), t(3, true)]).due).toBe(four(13));
-    expect(schedule([t(0, true), t(3, true), t(13, true)])).toEqual({ streak: 3, fixed: true, done: true, due: null });
+    expect(schedule([t(0, true), t(3, true), t(13, true)])).toEqual({ done: true, due: null });
   });
   it('waits until tomorrow with an answer the Player has just read, and keeps the count', () => {
     const seen = (day: number): Try => ({ at: noon(day), sound: false, first: false, shown: true });
-    expect(schedule([seen(0)])).toEqual({ streak: 0, fixed: false, done: false, due: four(1) });
-    expect(schedule([seen(0), t(1, true)])).toEqual({ streak: 1, fixed: false, done: false, due: four(4) });
+    expect(schedule([seen(0)])).toEqual({ done: false, due: four(1) });
+    expect(schedule([seen(0), t(1, true)])).toEqual({ done: false, due: four(4) });
     // Read on the day it came back: not today. Read while it was away anyway: no change.
-    expect(schedule([t(0, true), seen(3)])).toEqual({ streak: 1, fixed: false, done: false, due: four(4) });
-    expect(schedule([t(0, true), seen(1)])).toEqual({ streak: 1, fixed: false, done: false, due: four(3) });
+    expect(schedule([t(0, true), seen(3)])).toEqual({ done: false, due: four(4) });
+    expect(schedule([t(0, true), seen(1)])).toEqual({ done: false, due: four(3) });
   });
   it('counts a late evening as the same day', () => {
     const late = new Date(2026, 0, 2, 1, 30).getTime();
@@ -36,15 +36,15 @@ describe('when a second chance comes back', () => {
     // Found at noon on one device, but missed that morning on another whose try arrives later.
     const morning = { ...t(0, false), at: noon(0) - 3_600_000 };
     expect(settle([t(0, true), morning])).toEqual([morning, t(0, true, false)]);
-    expect(schedule(settle([t(0, true), morning]))).toEqual({ streak: 0, fixed: false, done: false, due: four(1) });
+    expect(schedule(settle([t(0, true), morning]))).toEqual({ done: false, due: four(1) });
     expect(settle([t(3, true), t(0, true)])).toEqual([t(0, true), t(3, true)]);
   });
   it('starts over after a miss', () => {
-    expect(schedule([t(0, true), t(3, false)])).toMatchObject({ streak: 0, fixed: false, due: four(4) });
+    expect(schedule([t(0, true), t(3, false)])).toMatchObject({ due: four(4) });
   });
-  it('is asked on three days at most, fixed or not', () => {
+  it('is asked on three days at most, found or not', () => {
     const missed = [t(0, false), t(0, true, false), t(1, true), t(4, false)];
-    expect(schedule(missed)).toEqual({ streak: 0, fixed: false, done: true, due: null });
+    expect(schedule(missed)).toEqual({ done: true, due: null });
     // Going back to it later is not a first try.
     expect(schedule([...missed, t(9, true, false)])).toMatchObject({ done: true, due: null });
   });
@@ -212,9 +212,9 @@ describe('positions the Player held', () => {
 
   it('never come back once held again, and come back like a mistake once missed', () => {
     const held: Try = { at: now, first: true, sound: true };
-    expect(schedule([held], true)).toMatchObject({ fixed: true, done: true, due: null });
-    expect(schedule([{ ...held, sound: false }], true)).toMatchObject({ fixed: false, streak: 0 });
-    expect(schedule([{ ...held, sound: false }, { ...held, at: now + day }], true)).toMatchObject({ fixed: false, streak: 1 });
+    expect(schedule([held], true)).toMatchObject({ done: true, due: null });
+    expect(schedule([{ ...held, sound: false }], true)).toMatchObject({ done: false });
+    expect(schedule([{ ...held, sound: false }, { ...held, at: now + day }], true)).toMatchObject({ done: false });
   });
 });
 

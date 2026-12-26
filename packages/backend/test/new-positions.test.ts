@@ -100,7 +100,7 @@ async function sitting(c: Awaited<ReturnType<typeof client>>, found = true): Pro
     }
     const other = new NewPositions(all).get(position);
     const { solution, sound } = await c.request('chances.answer', { position, uci: found && other ? other.known.uci : null });
-    expect(solution).toMatchObject(level === undefined ? {} : { done: true, fixed: false });
+    expect(solution).toMatchObject(level === undefined ? {} : { done: true });
     if (found && other) expect(sound).toBe(true);
   }
   return out;
@@ -131,7 +131,7 @@ it('asks again on another day what went wrong in a Lesson, three times at most',
       if (!chance) break;
       if (chance.lesson) out.push(chance);
       if (chance.three) await c.request('chances.judged', { position: chance.position, losing: said(chance, true) });
-      else expect((await c.request('chances.answer', { position: chance.position, uci: out.length === 1 && days === 1 ? wrong : right })).solution ?? {}).toMatchObject(days === 3 && chance.lesson ? { done: true, fixed: false } : {});
+      else expect((await c.request('chances.answer', { position: chance.position, uci: out.length === 1 && days === 1 ? wrong : right })).solution ?? {}).toMatchObject(days === 3 && chance.lesson ? { done: true } : {});
       if (days === 1 && chance.lesson) await c.request('chances.answer', { position: chance.position, uci: null });
     }
     return out;
@@ -225,7 +225,7 @@ it('gives nothing away, refuses the trap, and explains it as the usual mistake',
   expect(wrong).toMatchObject({ sound: false, repeated: false, solution: null });
   expect(isBadGrade(wrong.move!.grade)).toBe(true);
   const shown = await c.request('chances.answer', { position: trapped.position, uci: null });
-  expect(shown.solution).toMatchObject({ held: { danger: trapped.known.held!.danger, trap: { move: { uci: move.uci } } }, fixed: false, done: true });
+  expect(shown.solution).toMatchObject({ held: { danger: trapped.known.held!.danger, trap: { move: { uci: move.uci } } }, done: true });
   // Without a trap no move is called one.
   const plain = list.near(1200, 40, () => false).find((p) => !p.known.held)!;
   expect((await c.request('chances.answer', { position: plain.position, uci: null })).solution).not.toHaveProperty('held');

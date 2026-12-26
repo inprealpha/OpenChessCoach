@@ -51,7 +51,7 @@ it('refuses the game\'s own move, keeps the answer back, then says what the game
   expect(again.move!.candidates).toEqual([]);
   expect(playLine(again.move!.fenAfter, again.replies)).toHaveLength(again.replies.length);
   const shown = await c.request('chances.answer', { position: chance!.position, uci: null });
-  expect(shown).toMatchObject({ move: null, sound: false, solution: { fixed: false, game: { move: { uci: game.moves[chance!.ply - 1] } } } });
+  expect(shown).toMatchObject({ move: null, sound: false, solution: { done: false, game: { move: { uci: game.moves[chance!.ply - 1] } } } });
   const best = await c.request('chances.answer', { position: chance!.position, uci: shown.solution!.best[0]! });
   expect(best).toMatchObject({ sound: true, repeated: false });
   // Found only after a miss: it comes back tomorrow all the same.
@@ -59,9 +59,9 @@ it('refuses the game\'s own move, keeps the answer back, then says what the game
 });
 
 it.each([
-  // Found at once three times: fixed. After a miss, the third day is the last too.
-  [true, [[0, false, 3], [3, false, 10], [10, true, null]]],
-  [false, [[1, false, 3], [3, false, null]]],
+  // Three days, found at once each time or not.
+  [true, [[0, 3], [3, 10], [10, null]]],
+  [false, [[1, 3], [3, null]]],
 ] as const)('brings a position back on two later days at most, found at once at first: %s', async (found, days) => {
   const { app, c } = await scannedApart();
   const { chance } = await c.request('chances.next', {});
@@ -71,10 +71,10 @@ it.each([
     expect((await c.request('chances.next', {})).chance!.position).not.toBe(position);
   }
   const best = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position)[0]!.data).candidates[0].uci;
-  for (const [later, fixed, backIn] of days) {
+  for (const [later, backIn] of days) {
     app.clock.advance(later * DAY);
     expect((await c.request('chances.next', {})).chance).toMatchObject({ position });
-    expect((await c.request('chances.answer', { position, uci: best })).solution).toMatchObject({ fixed, done: backIn === null });
+    expect((await c.request('chances.answer', { position, uci: best })).solution).toMatchObject({ done: backIn === null });
     expect(await c.request('chances.next', {})).toMatchObject({ backIn });
   }
   app.clock.advance(400 * DAY);
@@ -673,7 +673,7 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   expect(wrong).toMatchObject({ sound: false, repeated: false, solution: null });
   db.exec('DELETE FROM chance_tries');
   const right = await c.request('chances.answer', { position, uci: known.uci });
-  expect(right).toMatchObject({ sound: true, repeated: true, solution: { fixed: true, held: { trap: { move: { uci: known.held.trap.move.uci } } } } });
+  expect(right).toMatchObject({ sound: true, repeated: true, solution: { done: true, held: { trap: { move: { uci: known.held.trap.move.uci } } } } });
   expect(right.solution!.held!.danger).toBeGreaterThanOrEqual(0.35);
   expect(await c.request('chances.next', {})).toMatchObject({ backIn: null, today: { tried: 1, found: 1 } });
   expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: CHANCE_RULES }]);
@@ -700,7 +700,7 @@ it('names the hardest move the Player got right once in a Review, from what it f
   app.clock.advance(DAY);
   expect((await c.request('chances.next', { position: hardest.position })).chance!.position).toBe(hardest.position);
   // Held again, it is over.
-  expect(await c.request('chances.answer', { position: hardest.position, uci: hardest.uci })).toMatchObject({ sound: true, solution: { fixed: true } });
+  expect(await c.request('chances.answer', { position: hardest.position, uci: hardest.uci })).toMatchObject({ sound: true, solution: { done: true } });
   // Where fewer than about half go wrong, the Review says nothing.
   const under = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE ply = ?', hardest.ply)[0]!.data);
   db.prepare("DELETE FROM second_chances WHERE json_extract(data, '$.held') IS NOT NULL AND ply <> ?").run(hardest.ply);

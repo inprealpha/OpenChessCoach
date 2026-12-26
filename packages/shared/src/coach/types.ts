@@ -54,6 +54,8 @@ export interface CoachRequest {
   lesson?: CoachAsk['lesson'];
   /** Sent with every Coach call during a Lesson. */
   lessonFocus?: CoachAsk['lessonFocus'];
+  /** See `CoachAsk`. */
+  toFind?: string;
   /**
    * The game a Review's Why Question is about: the desktop then scores the positions either side of
    * the move from that Review's graded moves, as the Review shows them.
@@ -142,16 +144,18 @@ export interface CoachAsk {
     /** The Lesson's name: an opening, a Theme or an endgame. */
     opening: string;
     notes: string;
-    /** The Lesson's move, in UCI, after another one: the Player may try again, so the guard keeps it out of the answer. */
-    answer?: string;
   };
   /**
    * During a Lesson, on every Coach call (a Lesson turn, a Why Question): the Lesson's name,
    * its learning goal and the current part's key idea, so the Coach stays on the Lesson's point.
-   * The brief's `focus` uses the same names. `next` is the answer to the Lesson's next
-   * decision, in SAN: the brief's lines stop before it, and the brief never holds it.
+   * The brief's `focus` uses the same names.
    */
-  lessonFocus?: { lesson: string; learningGoal: string; keyIdea: string; next?: string };
+  lessonFocus?: { lesson: string; learningGoal: string; keyIdea: string };
+  /**
+   * The Lesson's move that the Player still has to find, in SAN: this decision's after another move, and otherwise the
+   * next one's. The Coach's words never give it away, and only a Why Question's brief holds it (see `Brief.focus`).
+   */
+  toFind?: string;
   /** The opening this game came from, by its moves, for a Player who wishes to hear it. Only the desktop sets it. */
   openingName?: string;
   /** For a Review's overview: the whole game. */

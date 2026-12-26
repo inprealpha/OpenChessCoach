@@ -91,8 +91,7 @@ describe('the Coach port', () => {
     const c = await client(app);
     app.coach.script({ kind: 'reply', reply: { text: 'That loosens your king. The Lesson plays b4 here.' } });
     const deltas: string[] = [];
-    const lesson = { opening: 'Italian Game', notes: '', answer: 'b2b4' };
-    await c.request('coach.ask', { job: 'try', fen: START, recentMoves: [], playerSide: 'white', moveUci: 'g2g4', lesson }, (t) => t && deltas.push(t));
+    await c.request('coach.ask', { job: 'try', fen: START, recentMoves: [], playerSide: 'white', moveUci: 'g2g4', toFind: 'b4' }, (t) => t && deltas.push(t));
     expect(deltas.join('')).toBe('');
   });
 
@@ -629,14 +628,14 @@ describe('the Coach port', () => {
     const app = await instance();
     const c = await client(app);
     // The Lesson's move here is a3, which isn't among the Engine's best.
-    const turn = { job: 'try' as const, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', recentMoves: [], playerSide: 'white' as const, moveUci: 'f1a6', lesson: { opening: 'A Lesson', notes: '', answer: 'a2a3' } };
+    const turn = { job: 'try' as const, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', recentMoves: [], playerSide: 'white' as const, moveUci: 'f1a6', toFind: 'a3' };
     for (const [text, said] of [['The knight takes your bishop for free.', 'The knight takes your bishop for free.'], ['Pushing your pawn to a3 was better.', ''], ['Taking the pawn with exd5 was better.', '']] as const) {
       app.coach.script({ kind: 'reply', reply: { text } });
       expect((await c.request('coach.ask', turn)).text).toBe(said);
     }
     // The Coach knows the better move, and not that the Lesson has another; the log keeps why its words were dropped.
     expect(app.coach.lastBrief?.candidates.map((x) => x.san)).toContain('exd5');
-    expect(JSON.stringify(app.coach.lastBrief)).not.toMatch(/a2a3|"answer"/);
+    expect(JSON.stringify(app.coach.lastBrief)).not.toMatch(/"a3"|toFind/);
     expect(rows<{ stripped: string }>(app, 'SELECT * FROM coach_calls').map((r) => JSON.parse(r.stripped))).toContainEqual(['text gives a3 away, which the Player may still find']);
     const { moveUci: _, ...noMove } = turn;
     await expect(c.request('coach.ask', noMove)).rejects.toMatchObject({ code: 'bad-request' });
@@ -716,7 +715,7 @@ describe('the Coach port', () => {
     const lesson = { opening: 'Italian Game', notes: '' };
     const ask: CoachRequest = { ...whyAsk(), job: 'lesson-turn', lesson };
     const { notes: _missing, ...noNotes } = lesson;
-    for (const bad of [noNotes, { ...lesson, notes: 3 }, { ...lesson, answer: 5 }, 'Italian Game']) {
+    for (const bad of [noNotes, { ...lesson, notes: 3 }, 'Italian Game']) {
       await expect(c.request('coach.ask', { ...ask, lesson: bad as never })).rejects.toMatchObject({ code: 'bad-request' });
     }
     expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(0);

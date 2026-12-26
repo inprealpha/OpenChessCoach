@@ -3,7 +3,7 @@
 // said to the Player: each is left out unless the board and the Engine's line confirm it.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { isLegalUci, legalMoves, moveLabel, otherSide, outcomeOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
-import { describeFact, describeOutcome, guardsOf, lineOutcome, materialOver, moveFacts, readLine, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
+import { describeFact, describeOutcome, guardsOf, lineOutcome, materialOver, moveFacts, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import { standing, winningChances } from '@chess-coach/shared/grader';
@@ -12,7 +12,7 @@ import { chanceIn, threatOutcome, winsLater, winsPawn, worthAPawn, type LinePoin
 import { namedIn, withoutLines } from '@chess-coach/shared/kept-back';
 import { soundOptions } from '@chess-coach/shared/key-moments';
 import { nullMoveFen } from '@chess-coach/shared/threat';
-import { behind } from '@chess-coach/shared/material-down';
+import { behind, quiet } from '@chess-coach/shared/material-down';
 import { gainsTime, prevents, type Failed } from './prevents.ts';
 
 export interface Reasons {
@@ -39,10 +39,7 @@ export const LONGEST_MATE = 3;
 const POINT: readonly MoveFact['kind'][] = ['double-attack', 'skewer', 'attacks'];
 const GOOD: readonly MoveFact['kind'][] = ['promotes', 'takes', ...POINT, 'pinned-attackers'];
 
-const PAWNS: Record<PieceAt['role'], number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
-
-const worth = (roles: readonly PieceAt['role'][]) => roles.reduce((n, r) => n + PAWNS[r], 0);
-const biggest = (roles: readonly PieceAt['role'][]) => [...roles].sort((a, b) => PAWNS[b] - PAWNS[a])[0];
+const biggest = (roles: readonly PieceAt['role'][]) => [...roles].sort((a, b) => VALUE[b] - VALUE[a])[0];
 const sentence = (s: string) => `${s}.`.replaceAll('\'', '’');
 const capital = (s: string) => `${s[0]!.toUpperCase()}${s.slice(1)}`;
 const named = (p: PieceAt) => `${SIDE_NAMES[p.side]}'s ${p.role} on ${p.square}`;
@@ -113,7 +110,7 @@ function leadsTo(side: Side, plies: readonly LinePly[], score: Score): LineOutco
 function looksLikeATrade(o: LineOutcome, plies: readonly LinePly[]): boolean {
   const at = plies.slice(0, o.line.length).findLastIndex((p) => p.captured);
   const [take, next] = at < 0 ? [] : plies.slice(at);
-  if (!take?.captured || !next || next.capturedAt === take.to || PAWNS[take.captured] - PAWNS[take.role] >= 2) return false;
+  if (!take?.captured || !next || next.capturedAt === take.to || VALUE[take.captured] - VALUE[take.role] >= 2) return false;
   return guardsOf(take.fenAfter, take.to, next.side).length > 0 && !guardsOf(take.fenAfter, take.to, take.side).length;
 }
 
@@ -138,7 +135,7 @@ function mainly(o: LineOutcome): LineOutcome {
   const top = biggest(all);
   const paid = worth(o.gain < 0 ? o.gains : o.losses);
   if (o.promotions?.length) return newQueenFirst(o);
-  if (!top || all.length < 2 || o.mate || PAWNS[top] - paid < 2) return o;
+  if (!top || all.length < 2 || o.mate || VALUE[top] - paid < 2) return o;
   return { ...o, ...(o.gain < 0 ? { losses: [top] } : { gains: [top] }) };
 }
 
@@ -169,7 +166,6 @@ function threatens(fen: string, threat: ScoredLine, would = false): string | und
   if (!o || !move || (move.captured === move.role && isLegalUci(fen, `${move.to}${move.from}`))) return undefined;
   if (o.mate && o.mate.in > LONGEST_MATE) return undefined;
   if (o.mate) return o.mate.in === 1 ? `checkmate with ${move.san.replace('#', '')}` : `mate in ${o.mate.in}, starting with ${move.san}`;
-  if (o.promotions?.length && move.promotion) return `${move.san}, a new ${move.promotion}`;
   const what = winning(o, passed ?? fen, threat.pv);
   return `${move.san}, which ${would ? `would ${plain(what)}` : what}`;
 }
@@ -184,7 +180,7 @@ function winning(o: LineOutcome, fen: string, line: readonly string[]): string {
   if (!take?.captured || take.promotion || o.promotions?.length) return net;
   const swap = back?.capturedAt === take.to ? take.role : undefined;
   // What the first exchange comes to is what the count comes to: say the pieces the Player will see go.
-  if (Math.abs(PAWNS[take.captured] - (swap ? PAWNS[swap] : 0) - o.gain) < 2) return `wins a ${take.captured}${swap ? ` for a ${swap}` : ''}`;
+  if (Math.abs(VALUE[take.captured] - (swap ? VALUE[swap] : 0) - o.gain) < 2) return `wins a ${take.captured}${swap ? ` for a ${swap}` : ''}`;
   // What the move itself takes is the surest of what goes.
   if (o.gains.includes(take.captured)) return swap || take.captured === 'pawn' || o.losses.length ? net : `wins a ${take.captured}`;
   return `takes the ${take.captured} and comes out ${o.losses.length ? 'ahead' : `${net.replace(/^wins /, '')} ahead`}`;
@@ -214,8 +210,8 @@ function takenAt(plies: readonly LinePly[], wins: { from: number; to: number }, 
 function inAll(o: LineOutcome, plies: readonly LinePly[], wins: { from: number; to: number }, played: readonly LinePly[] = []): LineOutcome {
   if (o.promotions?.length) return o;
   const [taken, paid] = o.gain < 0 ? (['losses', 'gains'] as const) : (['gains', 'losses'] as const);
-  const quiet = plies.findLastIndex((p, i) => i >= wins.to - 1 && !p.captured && !plies[i + 1]?.captured);
-  const sums = [wins.to, quiet + 1].map((end) => materialOver(o.side, [...played, ...plies.slice(0, end)])).filter((x) => x.gain * o.gain > 0);
+  const last = plies.findLastIndex((p, i) => i >= wins.to - 1 && !p.captured && !plies[i + 1]?.captured);
+  const sums = [wins.to, last + 1].map((end) => materialOver(o.side, [...played, ...plies.slice(0, end)])).filter((x) => x.gain * o.gain > 0);
   return [o, ...sums].reduce((a, b) => {
     const less = Math.abs(a.gain) - Math.abs(b.gain);
     return less > 2 || (less > 0 && b[paid].some((r) => r !== 'pawn') && b[taken].includes(o[taken][0]!)) ? b : a;
@@ -242,10 +238,10 @@ function toARest(fen: string, line: readonly string[]): number {
   return end;
 }
 
-/** Nothing but checks while the Engine calls it even: a draw that can't be avoided. The Engine's line may stop after two, with the king back where it was. */
+/** Nothing but checks while the Engine calls it even: a draw that can't be avoided. */
 function endlessChecks(replies: readonly LinePly[], score: Score): boolean {
   const checks = replies.filter((_, i) => i % 2 === 0).slice(0, 3);
-  return score.cp === 0 && checks.every((r) => r.san.endsWith('+')) && (checks.length === 3 || (checks.length === 2 && replies[3]?.to === replies[1]!.from));
+  return score.cp === 0 && checks.every((r) => r.san.endsWith('+')) && checks.length === 3;
 }
 
 function change(side: Side, before: number, after: number): string {
@@ -262,9 +258,8 @@ function change(side: Side, before: number, after: number): string {
 function winsAsMuch(fen: string, { uci, replies }: Failed, won: LineOutcome): boolean {
   const [move] = readLine(fen, [uci]);
   if (!move?.captured) return false;
-  const line = readLine(move.fenAfter, replies);
-  const quiet = line.filter((p, i) => !p.captured && !line[i + 1]?.captured);
-  return quiet.length > 0 && quiet.every((p) => won.gain - (behind(move.side, fen) - behind(move.side, p.fenAfter)) < 2);
+  const still = quiet(readLine(move.fenAfter, replies));
+  return still.length > 0 && still.every((p) => won.gain - (behind(move.side, fen) - behind(move.side, p.fenAfter)) < 2);
 }
 
 /** What the best move `m` passed up wins, at once or a few moves on (`later`), in the words of `whyRight`. */
@@ -457,13 +452,12 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
   const same = !!move.captured && failed?.uci.slice(2, 4) === move.to;
   // Nor is one that is taken back at a loss: what it is for comes later in the line.
   const [back] = readLine(move.fenAfter, line);
-  const gives = !!move.captured && back?.capturedAt === move.to && PAWNS[move.promotion ?? move.role] - PAWNS[move.captured] > 1;
+  const gives = !!move.captured && back?.capturedAt === move.to && VALUE[move.promotion ?? move.role] - VALUE[move.captured] > 1;
   const does = facts(fen, uci, line, same || gives ? GOOD.filter((k) => k !== 'takes') : GOOD);
   // Nothing can take it back, and the score says that it is won: the other side can still win as much elsewhere.
   const keeps = move.captured === 'pawn' ? worthAPawn(fen, move.side, score) : !!won && won.gain > 0;
   const free = !!move.captured && keeps && !(won && won.gain > 0 && won.line.length > 1) && !same && !gives && back?.capturedAt !== move.to && !legalMoves(move.fenAfter).some((u) => u.slice(2, 4) === move.to);
-  const traded = moveFacts(fen, uci, line).some((f) => f.kind === 'takes' && f.trade?.even);
-  const why = does ? [sentence(`${move.san} ${does}${free && !traded && !/ and /.test(does) ? ', and nothing can take back' : ''}`)] : [];
+  const why = does ? [sentence(`${move.san} ${does}${free && !/ and /.test(does) ? ', and nothing can take back' : ''}`)] : [];
   // What it gives up on the way to an equal game is in the line, not the reason to play it.
   const sooner = !!won && asMuch(won);
   const tell = won && won.gain > 0 && !same && !sooner && (!does || won.line.length > 1);

@@ -65,6 +65,8 @@ describe('the opponent’s move a Player saw coming', () => {
     expect(feared('if he plays Bg4 I just take it')).toBeUndefined();
     expect(feared('I thought about Ne4 for a while')).toBeUndefined();
     expect(feared('he forgot his pawn, so Nxe5 wins it')).toBeUndefined();
+    expect(feared('he forgot his pawn, so Ne4 wins it')).toBeUndefined(); // Either side's knight could go there.
+    expect(feared('he has a lot of pressure on e4')).toBeUndefined(); // A square, not the pawn's push.
     // Both knights reach e4 and d5 in their turn: only words that give the move to the opponent decide.
     expect(feared('Nxd4 looked good')).toBeUndefined();
     expect(feared('he threatens Nxd4')).toBe('Nxd4');

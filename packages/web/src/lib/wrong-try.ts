@@ -49,7 +49,7 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
   if (reply?.captured) {
     if (short && !lost && reply.captured !== 'pawn' && BAD.includes(standsAt[1])) return always(`After the trade, ${name} is ${short === down(m.side, m.fenBefore, 1) ? 'still ' : ''}${short}.`);
     // The Player's own next move may be the one to find.
-    const at = plies.findIndex((p, i) => i % 2 === 1 && p.capturedAt === reply.to && (i === 1 || p.captured === reply.role));
+    const at = plies.findIndex((p, i) => i % 2 === 1 && p.capturedAt === reply.to);
     const taken = at > 0 && (open === undefined || open > at);
     const takes = `${SIDE_NAMES[reply.side]}’s ${reply.role} takes the ${reply.captured} on ${reply.capturedAt}${taken ? `, and ${name} takes back${at > 1 ? ' later' : ''}` : ''}.`;
     if (lost > 0) return { ...said, why: loses ? [takes, loses] : [takes], cost: loses ?? (missed && gone ? `${name} loses a pawn.` : '') };

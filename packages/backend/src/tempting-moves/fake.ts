@@ -2,10 +2,9 @@
 // gets the same moves, and no model or network. Only the obvious moves: captures, the biggest piece
 // taken first, then checks, each in the move generator's order; a quiet position has none.
 import { isCheck, legalMoves, piecesOf, playUci } from '@chess-coach/shared/chess';
+import { VALUE } from '@chess-coach/shared/coach/explain';
 import { gamePositions } from '@chess-coach/shared/maia/maia';
 import type { TemptingMoves, TemptingMovesPort, TemptingMovesRequest } from './port.ts';
-
-const VALUE: Record<string, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
 
 export class FakeTemptingMoves implements TemptingMovesPort {
   readonly name = 'fake' as const;
@@ -19,7 +18,7 @@ export class FakeTemptingMoves implements TemptingMovesPort {
     const moves = legalMoves(fen)
       .map((uci, order) => {
         const taken = pieces.get(uci.slice(2, 4));
-        const score = taken ? 100 + VALUE[taken.role]! : isCheck(playUci(fen, uci)!.fenAfter) ? 50 : 0;
+        const score = taken ? 100 + VALUE[taken.role] : isCheck(playUci(fen, uci)!.fenAfter) ? 50 : 0;
         return { uci, score, order };
       })
       .filter((m) => m.score > 0)

@@ -37,6 +37,7 @@ interface CoachAskFrame {
   job: string;
   moveUci?: string;
   lessonFocus?: unknown;
+  toFind?: string;
 }
 
 /**
@@ -532,9 +533,10 @@ test('every Coach call in a Lesson carries the Lesson’s learning goal and the 
   await coachIdle(paired);
 
   // The page sends it with a Lesson turn and a Why Question alike.
-  const focus = { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea, next: next.node.mainSan };
+  const focus = { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea };
   expect(sent.map((f) => f.job)).toEqual(['lesson-turn', 'why']);
   expect(sent.map((f) => f.lessonFocus)).toEqual([focus, focus]);
+  expect(sent.map((f) => f.toFind)).toEqual([next.node.mainSan, next.node.mainSan]);
   // The desktop puts it in each brief as `focus`. Only a question's names the next decision's answer, to keep it back.
   const briefs = (await app.rows<{ job: string; brief: string }>('coach_calls')).map((c) => ({ job: c.job, focus: JSON.parse(c.brief).focus }));
   expect(briefs.map((b) => b.job)).toEqual(['lesson-turn', 'why']);
@@ -574,8 +576,9 @@ test('a thinking Lesson, played to the end: each Coach call carries its part’s
   const parts = [...steps.map((s) => s.part), last];
   expect(sent.map((f) => f.job)).toEqual([...steps.map(() => 'lesson-turn'), 'why']);
   // Each names the part's next answer, for the brief's lines to stop before; the last has none left.
-  const nexts = steps.map((s, i) => (steps[i + 1]?.partIndex === s.partIndex ? { next: steps[i + 1]!.node.mainSan } : {}));
-  expect(sent.map((f) => f.lessonFocus)).toEqual(parts.map((p, i) => ({ lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea, ...nexts[i] })));
+  const nexts = steps.map((s, i) => (steps[i + 1]?.partIndex === s.partIndex ? steps[i + 1]!.node.mainSan : undefined));
+  expect(sent.map((f) => f.lessonFocus)).toEqual(parts.map((p) => ({ lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea })));
+  expect(sent.map((f) => f.toFind)).toEqual([...nexts, undefined]);
   expect(sent[sent.length - 1]).not.toHaveProperty('moveUci');
   const briefs = (await app.rows<{ job: string; brief: string }>('coach_calls')).map((c) => ({ job: c.job, brief: JSON.parse(c.brief) as { fen: string; focus?: unknown; move?: unknown } }));
   expect(briefs.map((b) => b.job)).toEqual(sent.map((f) => f.job));

@@ -53,9 +53,6 @@ it('names a draw by endless checks only when the Engine calls it even', () => {
   expect(whyWrong(played(queen, 'a4a3', { cp: 0 }, { cp: 272 }), checks).why).toEqual([draw]);
   expect(whyWrong(played(queen, 'a4a3', { cp: -60 }, { cp: 272 }), checks).why).toEqual([]);
   expect(whyWrong(played(queen, 'a4a3', { cp: 0 }, { cp: 272 }), checks.slice(0, 3)).why).toEqual([]);
-  // 20... b6 21. Qa7+ Kc8 22. Qa8+ Kc7: the line stops where it starts again.
-  const twice = played('5bnr/1pkrqppp/6b1/Q7/2p1p1P1/P3P2P/1P3P2/R1B1KB1R b KQ - 3 20', 'b7b6', { cp: 0 }, { cp: 258 });
-  expect(whyWrong(twice, ['a5a7', 'c7c8', 'a7a8', 'c8c7']).why).toEqual(['White can keep giving check, which is at least a draw.']);
 });
 
 it('never says a side got worse off when it is level', () => {
@@ -75,6 +72,7 @@ it('says what a good move does, and only what it gains', () => {
     plies: 3,
   });
   expect(whyRight('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4', ['e7e5'], { cp: 30 })).toEqual({ why: [], now: 'The game stays level.', plies: 2 });
+  expect(whyRight('2k5/2r4Q/pp1p3p/2P1p2n/4P3/2PP2P1/P2B3q/2KR1R2 w - - 3 31', 'h7g8', ['c8b7', 'g8d5'], { mate: 8 }).why).toEqual(['Qg8+ starts a forced checkmate.']);
   expect(whyRight('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', 'a1a8', [], { mate: 1 })).toEqual({ why: ['Ra8# is checkmate.'], now: '', plies: 1 });
 });
 

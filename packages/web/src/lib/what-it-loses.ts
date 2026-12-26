@@ -48,36 +48,26 @@ function takingBack({ move, back }: AnsweredMove, plies: readonly LinePly[], sai
   if (/ loses a queen| takes back/.test(said)) return undefined;
 
   const [take, ...rest] = readLine(reply.fenAfter, back);
-  const them = SIDE_NAMES[otherSide(move.side)];
   const theirs = rest.filter((p) => p.side === reply.side);
   if (rest.at(-1)?.san.endsWith('#') && theirs.length <= LONGEST_MATE && rest.at(-1)!.side === reply.side) return `Taking back allows ${theirs.length > 1 ? `mate in ${theirs.length}` : 'checkmate'}.`;
   const at = lostAt(rest, reply.to);
   const hit = at === undefined ? undefined : rest[at];
   if (!take || !hit) return undefined;
   const moves = `(${numberedMoves(reply.fenAfter, back.slice(0, at! + 2)).map((m) => m.label).join(' ')})`;
-  const before = rest[at! - 1];
-  // The line shown above takes back too, only later.
-  const taking = plies.some((p, i) => i > 1 && p.side === move.side && p.capturedAt === reply.to && said.includes(` ${p.san}`)) ? 'Taking back at once' : 'Taking back';
-  if (hit.promotion) return `${taking} lets ${them}’s ${hit.from[0]}-pawn become a ${hit.promotion} ${moves}.`;
   if (hit.capturedAt === reply.to) {
-    return VALUE[take.role] > VALUE[reply.role] ? `${taking} gives the ${take.role} for ${pieces([reply.role])} ${moves}.` : `${SIDE_NAMES[move.side]} can take back, but then so can ${them} ${moves}.`;
+    return VALUE[take.role] > VALUE[reply.role] ? `Taking back gives the ${take.role} for ${pieces([reply.role])} ${moves}.` : `${SIDE_NAMES[move.side]} can take back, but then so can ${SIDE_NAMES[otherSide(move.side)]} ${moves}.`;
   }
-  if (before && before.to === hit.capturedAt) return before.captured ? `${taking} gives the ${hit.captured} for ${pieces([before.captured])} ${moves}.` : undefined;
-  return `${taking} loses the ${hit.captured} on ${hit.capturedAt} ${moves}.`;
+  return `Taking back loses the ${hit.captured} on ${hit.capturedAt} ${moves}.`;
 }
 
 /** Where in `line`, which the other side starts, something goes for good: only as long as it takes or gives check. */
 function lostAt(line: readonly LinePly[], square: string): number | undefined {
   for (let i = 0; i < line.length; i += 2) {
     const p = line[i]!;
-    if (p.promotion) return i;
     if (!p.captured && !p.san.endsWith('+')) return undefined;
     if (!p.captured || (VALUE[p.captured] < VALUE.knight && p.capturedAt !== square)) continue;
-    const [before, after] = [line[i - 1], line[i + 1]];
     // An even trade, and the loss comes after it.
-    if (after?.capturedAt === p.to && VALUE[p.role] >= VALUE[p.captured]) continue;
-    // Paid for by what the Player took just before.
-    if (before?.captured && VALUE[before.captured] >= VALUE[p.captured] && line[i - 2]?.to !== before.capturedAt) return undefined;
+    if (line[i + 1]?.capturedAt === p.to && VALUE[p.role] >= VALUE[p.captured]) continue;
     return i;
   }
   return undefined;

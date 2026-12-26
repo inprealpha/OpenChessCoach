@@ -2,7 +2,7 @@
 // and what is true and gives nothing away goes through. Most sentences are real Coach answers
 // (docs/research/kept-back-words.md).
 import { describe, expect, it } from 'vitest';
-import { INITIAL_FEN, playUci, turnOf } from '../src/chess.ts';
+import { INITIAL_FEN, playUci, turnOf, uciToSan } from '../src/chess.ts';
 import { buildBrief, keptBack } from '../src/coach/brief.ts';
 import { guardReply } from '../src/coach/guard.ts';
 import type { CoachAsk } from '../src/coach/types.ts';
@@ -18,7 +18,7 @@ function ask(fen: string, move: string, reply: string, better: string): CoachAsk
     move: { uci: move, san: played.san, grade: 'Blunder', playedScore: { cp: -400 } },
     candidates: [{ uci: move, san: played.san, score: { cp: -400 }, pv: [move, reply] }],
     replies: [{ uci: reply, san: next.san, score: { cp: 400 }, pv: [reply] }] as unknown as NonNullable<CoachAsk['replies']>,
-    lesson: { opening: 'A Lesson', notes: '', answer: better },
+    toFind: uciToSan(fen, better)!,
   };
 }
 const said = (a: CoachAsk, text: string) => guardReply(buildBrief({ ask: a, profile }), { text, arrows: [], highlights: [] }, [], keptBack(a));

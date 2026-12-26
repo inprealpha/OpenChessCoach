@@ -8,7 +8,7 @@ import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import { GRADE_WORDS, gradeMove, isSoundGrade, standing, winningChances } from '@chess-coach/shared/grader';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
-import { chanceIn, threatOutcome, winsLater, winsPawn, type LinePoint, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
+import { chanceIn, threatOutcome, winsLater, winsPawn, worthAPawn, type LinePoint, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { nullMoveFen } from '@chess-coach/shared/threat';
 import { behind } from '../lib/material-down.ts';
 import { gainsTime, prevents, type Failed } from './prevents.ts';
@@ -39,6 +39,8 @@ const GOOD: readonly MoveFact['kind'][] = ['promotes', 'takes', ...POINT, 'pinne
 
 const PAWNS: Record<PieceAt['role'], number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
 
+const worth = (roles: readonly PieceAt['role'][]) => roles.reduce((n, r) => n + PAWNS[r], 0);
+const biggest = (roles: readonly PieceAt['role'][]) => [...roles].sort((a, b) => PAWNS[b] - PAWNS[a])[0];
 const sentence = (s: string) => `${s}.`.replaceAll('\'', '’');
 const capital = (s: string) => `${s[0]!.toUpperCase()}${s.slice(1)}`;
 const named = (p: PieceAt) => `${SIDE_NAMES[p.side]}'s ${p.role} on ${p.square}`;
@@ -107,15 +109,21 @@ function outcome(fen: string, uci: string, line: readonly string[], score: Score
   return o.mate ? { ...o, mate: { by: o.mate.by, in: o.mate.in } } : o;
 }
 
+/** A new queen alone, where all else in the count goes the other way: "White wins a pawn and Black promotes a pawn to a queen" reads as if White came out ahead. */
+function newQueenFirst(o: LineOutcome): LineOutcome {
+  return o.promotions?.length === 1 && (worth(o.gains) - worth(o.losses)) * o.gain < 0 ? { ...o, gains: [], losses: [] } : o;
+}
+
 /**
  * An outcome in as few words as are sure: the biggest piece that goes, without what else goes with it
  * where the other side can defend another way. What is paid for it is always said.
  */
 function mainly(o: LineOutcome): LineOutcome {
   const all = o.gain < 0 ? o.losses : o.gains;
-  const top = [...all].sort((a, b) => PAWNS[b] - PAWNS[a])[0];
-  const paid = (o.gain < 0 ? o.gains : o.losses).reduce((n, r) => n + PAWNS[r], 0);
-  if (!top || all.length < 2 || o.mate || o.promotions?.length || PAWNS[top] - paid < 2) return o;
+  const top = biggest(all);
+  const paid = worth(o.gain < 0 ? o.gains : o.losses);
+  if (o.promotions?.length) return newQueenFirst(o);
+  if (!top || all.length < 2 || o.mate || PAWNS[top] - paid < 2) return o;
   return { ...o, ...(o.gain < 0 ? { losses: [top] } : { gains: [top] }) };
 }
 
@@ -130,7 +138,7 @@ function shown(o: LineOutcome, fen: string, line: readonly string[]): readonly s
 
 /** "White loses a rook (5… Qe5+ 6. Ne2 Qxa1)." `all` is the Engine's line as far as the count goes; a single move is left out where the sentence before has `told` it. */
 function result(o: LineOutcome, fen: string, all: readonly string[], told = true): string {
-  const words = capital(describeOutcome(o, false)).replace(' gives up ', ' loses ');
+  const words = capital(describeOutcome(newQueenFirst(o), false)).replace(' gives up ', ' loses ');
   const line = shown(o, fen, all);
   const moves = numberedMoves(fen, line).map((m) => m.label);
   if (line.length > READABLE_PLIES) return sentence(`${words}, starting with ${moves[0]}`);
@@ -181,7 +189,7 @@ function threatSentence(fen: string, line: readonly string[], point: LinePoint):
 /** Which move of the line takes what it wins. */
 function takenAt(plies: readonly LinePly[], wins: { from: number; to: number }, o: LineOutcome): number {
   const [taken, by] = o.gain < 0 ? [mainly(o).losses, otherSide(o.side)] : [mainly(o).gains, o.side];
-  return plies.findIndex((p, i) => i >= wins.from && i < wins.to && p.side === by && (p.captured === taken[0] || !!p.promotion));
+  return plies.findIndex((p, i) => i >= wins.from && i < wins.to && p.side === by && ((!!p.captured && p.captured === taken[0]) || !!p.promotion));
 }
 
 /**
@@ -304,7 +312,7 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const caused = point && !because?.startsWith(`${m.san} stops guarding the `) ? undefined : because;
   const reason = point && !caused ? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes', ...POINT])}` : caused;
   if (lost && lost.gain < 0) {
-    const cost = `${result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)}${looksLikeATrade(lost, readLine(m.fenBefore, [m.uci, ...replies])) ? ' Taking back is even worse.' : ''}`;
+    const cost = `${result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)}${looksLikeATrade(lost, readLine(m.fenBefore, [m.uci, ...replies])) ? ' Taking back is no better.' : ''}`;
     return { why: [...(reason ? [sentence(reason)] : []), cost], cost, now, plies: Math.max(2, lost.line.length) };
   }
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
@@ -442,8 +450,9 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
   const [back] = readLine(move.fenAfter, line);
   const gives = !!move.captured && back?.capturedAt === move.to && PAWNS[move.promotion ?? move.role] - PAWNS[move.captured] > 1;
   const does = facts(fen, uci, line, same || gives ? GOOD.filter((k) => k !== 'takes') : GOOD);
-  // Nothing can take it back: the piece is won, and that is the point.
-  const free = !!move.captured && !(won && won.gain > 0 && won.line.length > 1) && !same && !gives && back?.capturedAt !== move.to && !legalMoves(move.fenAfter).some((u) => u.slice(2, 4) === move.to);
+  // Nothing can take it back, and the score says that it is won: the other side can still win as much elsewhere.
+  const keeps = move.captured === 'pawn' ? worthAPawn(fen, move.side, score) : !!won && won.gain > 0;
+  const free = !!move.captured && keeps && !(won && won.gain > 0 && won.line.length > 1) && !same && !gives && back?.capturedAt !== move.to && !legalMoves(move.fenAfter).some((u) => u.slice(2, 4) === move.to);
   const traded = moveFacts(fen, uci, line).some((f) => f.kind === 'takes' && f.trade?.even);
   const why = does ? [sentence(`${move.san} ${does}${free && !traded && !/ and /.test(does) ? ', and nothing can take back' : ''}`)] : [];
   // What it gives up on the way to an equal game is in the line, not the reason to play it.

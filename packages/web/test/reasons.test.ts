@@ -177,7 +177,7 @@ it('counts a piece given up on the way to the one that goes later', () => {
 it('says why a piece that could be taken back is lost', () => {
   // 34. Rxf5 Kxf5 is no trade: the a-pawn runs.
   const rook = reviewed('5r2/8/6k1/1R5p/P7/2P5/6PK/8 b - - 0 33', 'f8f5', -682, ['b5f5', 'h5h4', 'h2h3', 'g6h6', 'h3h4', 'h6g6'], { pv: ['f8f4', 'a4a5', 'f4h4', 'h2g1', 'h4c4'], cp: -315 });
-  expect(explainMove(rook, 1)!.fails).toBe('Black loses a rook (34. Rxf5). Taking back is even worse.');
+  expect(explainMove(rook, 1)!.fails).toBe('Black loses a rook (34. Rxf5). Taking back is no better.');
 });
 
 it('names what a threat takes for certain, not what else goes in the line', () => {

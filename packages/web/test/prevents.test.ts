@@ -73,7 +73,7 @@ describe('what a better move prevents', () => {
 
 describe('what a better move takes', () => {
   it('says when nothing can take back', () => {
-    expect(why('r1bqk2r/pppp1ppp/2n2n2/8/1b1NP3/2N5/PPPB1PPP/R2QKB1R b KQkq - 4 6', ['c6d4', 'e4e5', 'f6g8', 'd1g4'], 'b4c3', ['d2c3', 'f6e4']))
+    expect(why('r1bqk2r/pppp1ppp/2n2n2/8/1b1NP3/2N5/PPPB1PPP/R2QKB1R b KQkq - 4 6', ['c6d4', 'e4e5', 'f6g8', 'd1g4'], 'b4c3', ['d2c3', 'f6e4'], 300))
       .toEqual(['Nxd4 takes White’s knight on d4, and nothing can take back.']);
   });
 

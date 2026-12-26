@@ -6,6 +6,7 @@
   import { tick, untrack } from 'svelte';
   import { illegalReason, isCheck, isPromotion, legalDests, piecesOf, SIDE_NAMES, turnOf, type BoardPiece, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { ARROW_LOOK, coachArrows, drawOrder, hides, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
+  import { meantCell, REACH } from '../lib/finger.ts';
   import type { GradeMark } from '../lib/grades.ts';
   import { moveInWords, positionInWords, turnInWords } from '../lib/spoken.ts';
   import GradeSymbol from './GradeSymbol.svelte';
@@ -61,6 +62,8 @@
   // One Tab stop, initially where the near king's pawn starts, then where the Player left it.
   const tabStop = $derived(cursor ?? (orientation === 'white' ? 'e2' : 'e7'));
   let byPointer = $state(false);
+  /** Whether the last press was a finger's, which lands less exactly than a mouse. */
+  let byFinger = false;
 
   const pieces = $derived(new Map(piecesOf(fen).map((p) => [p.square, p])));
   const toMove = $derived(turnOf(fen));
@@ -350,16 +353,30 @@
     }
   }
 
-  function squareAt(x: number, y: number): string | null {
+  /**
+   * The square meant by a press or a release: the one under it, or for a finger the one it just
+   * missed. `from` is the piece in hand, and a piece being `dragged` can't be exchanged for another.
+   */
+  function squareAt(e: MouseEvent, from: string | null, dragged = false): string | null {
     if (!boardEl) return null;
     const rect = boardEl.getBoundingClientRect();
-    const col = Math.floor(((x - rect.left) / rect.width) * 8);
-    const row = Math.floor(((y - rect.top) / rect.height) * 8);
-    if (col < 0 || col > 7 || row < 0 || row > 7) return null;
-    return squares[row * 8 + col] ?? null;
+    const x = ((e.clientX - rect.left) / rect.width) * 8;
+    const y = ((e.clientY - rect.top) / rect.height) * 8;
+    const at = (col: number, row: number): string => squares[row * 8 + col] as string;
+    if (x < 0 || x >= 8 || y < 0 || y >= 8) return null;
+    if (!byFinger) return at(Math.floor(x), Math.floor(y));
+    const { col, row } = meantCell(x, y, from ? REACH.putDown : REACH.pickUp, (c, r) => {
+      const sq = at(c, r);
+      if (from && (sq === from || dests.get(from)?.includes(sq) || castlingTo(from, sq))) return true;
+      return !dragged && dests.has(sq);
+    });
+    return at(col, row);
   }
 
-  function pointerDown(e: PointerEvent, sq: string): void {
+  function pointerDown(e: PointerEvent): void {
+    byFinger = e.pointerType === 'touch';
+    const sq = squareAt(e, selected);
+    if (!sq) return;
     const p = pieces.get(sq);
     if (!p || !canMove || p.color !== toMove || e.button !== 0) return;
     drag = { from: sq, piece: p, x: e.clientX, y: e.clientY, moved: false };
@@ -376,7 +393,7 @@
     const d = drag;
     if (d.moved) {
       usedPointer(d.from);
-      const target = squareAt(e.clientX, e.clientY);
+      const target = squareAt(e, d.from, true);
       if (target) attempt(d.from, target, true);
       // Let the click that follows a drag be ignored.
       setTimeout(() => (drag = null), 0);
@@ -445,8 +462,8 @@
                 data-square={sq}
                 onfocus={() => onfocus(sq)}
                 onkeydown={(e) => onkeydown(e, sq)}
-                onclick={(e) => click(sq, e.detail > 0)}
-                onpointerdown={(e) => pointerDown(e, sq)}
+                onclick={(e) => click((e.detail > 0 && squareAt(e, selected)) || sq, e.detail > 0)}
+                onpointerdown={pointerDown}
               >
                 {#if p && !(drag?.moved && drag.from === sq)}
                   <Piece role={p.role} color={p.color} />

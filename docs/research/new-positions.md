@@ -16,7 +16,7 @@ Each position without a trap was chosen for looking like one that has one: the s
 | Positions | 166 | 230 | 266 | 215 | 180 | 160 | 1,217 |
 | With a trap | 83 | 115 | 133 | 172 | 144 | 128 | 775 |
 
-Below 1400 half have a trap, whichever side moves, and in each four in a row two do: by chance alone, one first evening in 128 would have had no trap at all, or nothing else. There the question is which of three moves lose something.
+Below 1400 half have a trap, whichever side moves, and in each four in a row two do: by chance alone, one first evening in 128 would have had no trap at all, or nothing else. There the question is which of three moves are mistakes.
 
 **From 1400 up four in five have one**, four in each five in a row. There the Player finds a move of their own, and while only half had a trap, the move players of the level choose most often was sound in 84 of 100 positions. Playing without looking was nearly always right. The added traps were picked so that this move fails more often, and that somewhere between 13 and 87 in 100 find a sound one, by nothing else. They stand as far into their games as the positions without a trap.
 

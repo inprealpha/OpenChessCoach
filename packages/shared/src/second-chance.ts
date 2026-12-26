@@ -36,7 +36,7 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 7: what came back and what is new take turns.
  * 8: a better move the Player was told, or left to find, during the game waits until the next day.
  * 9: so do other people's positions, and nothing is asked on a fourth day.
- * 10: below COMPARES_BELOW those ask which of three moves lose something.
+ * 10: below COMPARES_BELOW those ask which of three moves are mistakes.
  * 11: other people's that came back take turns with new ones too.
  * 12: a position whose answer another one of its game has just shown waits until the next day.
  * 13: what the Player missed in a Lesson takes turns with other people's new ones.
@@ -50,7 +50,7 @@ export const CHANCE_RULES = 14;
  */
 export const COMPARES_BELOW = 1400;
 
-/** One of three moves to judge: the two kinds lie far apart (data-prep/three-moves.ts), so the Move Grade tells them. */
+/** One of three moves to judge: a Mistake or a Blunder. The Player is asked for mistakes, not for what loses something: a move that costs a pawn can be fine. */
 export const losesSomething = ({ move }: AnsweredMove): boolean => isBadGrade(move.grade);
 
 /** Whether the Player said of each move what it does. */

@@ -28,7 +28,7 @@ export const ARROW_LOOK: Record<ArrowKind, { color: string; legend: string; dash
   threat: { color: 'var(--arrow-threat)', legend: 'threat', dashed: true },
   wrong: { color: 'var(--arrow-threat)', legend: 'went wrong', dashed: false },
   judge: { color: 'var(--arrow-played)', legend: 'to judge', dashed: false },
-  loses: { color: 'var(--arrow-threat)', legend: 'loses something, you say', dashed: false },
+  loses: { color: 'var(--arrow-threat)', legend: 'a mistake, you say', dashed: false },
   reply: { color: 'var(--arrow-reply)', legend: 'reply', dashed: false },
 };
 

@@ -5,7 +5,7 @@
   // verdict, on any move, the Player plays the opponent's best answer. Away from the
   // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts). Why the
   // Player's own move works or fails, the Coach says when it is there in time, and otherwise the app.
-  // Below COMPARES_BELOW other people's positions ask something else: which of three moves lose something.
+  // Below COMPARES_BELOW other people's positions ask something else: which of three moves are mistakes.
   import { onDestroy, tick } from 'svelte';
   import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
@@ -77,7 +77,7 @@
   let takenBack: string[] = [];
   /** The Player's last move here that failed, with what refutes it. */
   let failed = $state.raw<{ move: { fenBefore: string; san: string; uci: string }; replies: string[] }>();
-  /** Of three moves to judge, those the Player says lose something, in UCI. */
+  /** Of three moves to judge, those the Player says are mistakes, in UCI. */
   let marked = $state.raw<string[]>([]);
   /** The verdict has only just come: on a phone the way on stands where Check stood, and a second tap there would skip it. */
   let justJudged = $state(false);
@@ -328,7 +328,7 @@
     await focusBoard();
   }
 
-  /** Marks one of the three moves as losing something, or takes the mark off: below the board, or by playing it there. */
+  /** Marks one of the three moves as a mistake, or takes the mark off: below the board, or by playing it there. */
   function mark(uci: string): void {
     const move = three!.find((m) => m.move.uci === playLine(rootFen, [uci])[0]?.uci)?.move.uci;
     notice = move ? '' : 'That isn’t one of the three moves.';
@@ -341,7 +341,7 @@
     notice = '';
     status = 'over';
     justJudged = true;
-    setTimeout(() => (justJudged = false), 400);
+    void unlockOnceDrawn();
     const wrong = three!.find((m) => losesSomething(m) !== marked.includes(m.move.uci));
     if (wrong) {
       showAnswered(wrong, 0);
@@ -358,6 +358,13 @@
     } catch (err) {
       error = err instanceof ApiError ? err.message : 'Your answer could not be saved.';
     }
+  }
+
+  /** Longer than any double tap, and shorter than reading a verdict takes. It counts from when the verdict is drawn: a slow device can take as long as that before. */
+  const SECOND_TAP = 800;
+  async function unlockOnceDrawn(): Promise<void> {
+    await tick();
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => (justJudged = false), SECOND_TAP)));
   }
 
   const showAnswered = ({ move, replies }: AnsweredMove, at: number) => show([move.uci, ...replies], at + 1);
@@ -461,7 +468,7 @@
   function whyAbout(): WhyAsk {
     const about = { playerSide: side, hideWinningChances: true, ...(others ? { othersMoves: root } : {}) };
     if (variation.active) return { ...variation.question(line.moves), ...about };
-    if (judged) return { fen: rootFen, recentMoves: line.moves.slice(0, root).map((m) => m.san), moveUci: judged.move.uci, judged: marked.includes(judged.move.uci) ? 'loses something' : 'loses nothing', ...about, label: `Why ${judged.move.san}?` };
+    if (judged) return { fen: rootFen, recentMoves: line.moves.slice(0, root).map((m) => m.san), moveUci: judged.move.uci, judged: marked.includes(judged.move.uci) ? 'a mistake' : 'no mistake', ...about, label: `Why ${judged.move.san}?` };
     if (last && line.cursor > root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, ...(whyWorks && last.fenBefore === answer?.move?.fenBefore && last.uci === answer.move.uci ? { shown: whyWorks } : {}), label: `Why ${last.san}?` };
     return { fen: line.fen, recentMoves: line.sansUntilCursor(), ...about, label: 'What are the options in this position?' };
   }
@@ -510,6 +517,11 @@
 <!-- Why the Player's own move works or fails: the Coach's words, or the app's. -->
 {#snippet whyOwn(apps: string)}{#if coachs.waiting}<span class="muted">{LOOKING}</span>{:else}{coachs.words ?? apps}{/if}{/snippet}
 
+<!-- What the best move does: by its name, unless the words above are about it. -->
+{#snippet whyBest()}
+  {#if best && saysBest}{@const san = bestLine[0]!.san}{@const words = told(best)}<p>{#if own || !answer?.sound}<b class="san">{san}</b>{words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}{:else}{@render whyOwn(words)}{/if}</p>{/if}
+{/snippet}
+
 <!-- What the Player expected the opponent to answer, next to what the Engine answers. -->
 {#snippet looked()}
   {#if answer?.expected && answer.move}
@@ -548,7 +560,7 @@
             <!-- One region for the whole exchange: a screen reader misses words that arrive in a region of their own. -->
             <div class="words" role="status" aria-atomic="false">
               {#if three}
-                <ThreeMoves {three} {marked} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered} />
+                <ThreeMoves {three} works={chance.works} {marked} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered} />
                 {#if status === 'over'}
                   <p class="muted">From somebody else’s game on Lichess. {#if !judgedRight(three, marked) && chance.tried + 1 < ASKED_AT_MOST}It comes back another day. {/if}{#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
                 {:else}
@@ -561,7 +573,7 @@
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
                 <!-- Why the Player's move works comes first: on a phone the rest is a scroll away. -->
                 {#if own}<p>{@render whyOwn(told(own))}</p>{/if}
-                {#if best && saysBest}{@const san = bestLine[0]!.san}{@const words = told(best)}<p>{#if own}<b class="san">{san}</b>{words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}{:else if answer?.sound}{@render whyOwn(words)}{:else}{words}{/if}</p>{/if}
+                {#if answer?.sound}{@render whyBest()}{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
                   <p>{#if others}{:else if answer?.repeated}You played it in the game too.{:else}You played {solution.game.move.san} in the game, which works{answer?.sound ? ' too' : ''}.{/if}
@@ -570,15 +582,16 @@
                 {/if}
                 {#if others}
                   {#if !solution.held}<p>No trap here: players rated about {chance.level} usually play a move that works.</p>{/if}
-                  <p class="muted">From somebody else’s game on Lichess.</p>
                 {:else if !solution.held}
                   <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the {place}{lesson ? ` “${lesson}”` : ''}{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
                   <p>{#if solution.explained}{solution.explained}{:else}{@render reason()}{/if}</p>
                 {/if}
+                <!-- Shown it, the Player reads last about the move that is on the board. -->
+                {#if !answer?.sound}{@render whyBest()}{/if}
                 {#if invite}<p><strong>{invite}</strong></p>{/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
-                {#if !others || waiting}<p class="muted">{others ? '' : lesson && solution.done ? 'It won’t come back.' : solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : solution.done ? 'That was your third go. It won’t come back.' : 'This one will be back.'}
-                  {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>{/if}
+                <p class="muted">{others ? 'From somebody else’s game on Lichess.' : lesson && solution.done ? 'It won’t come back.' : solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : solution.done ? 'That was your third go. It won’t come back.' : 'This one will be back.'}
+                  {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
                 {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
                 <!-- The Review would give away the moves still to try. -->
                 {#if !gameId && !others && !lesson && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}

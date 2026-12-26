@@ -22,8 +22,8 @@ export interface Arrow {
   brush: Brush;
 }
 
-/** The two answers to whether a move loses something, as the Coach reads them. */
-export const JUDGED = ['loses something', 'loses nothing'] as const;
+/** The two answers to whether a move is a mistake, as the Coach reads them. */
+export const JUDGED = ['a mistake', 'no mistake'] as const;
 export type Judged = (typeof JUDGED)[number];
 
 /**

@@ -6,6 +6,7 @@
   import { MAX_QUESTION_LENGTH } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { coachReason } from '../lib/try-again.ts';
   import type { CoachThread, Entry, WhyAsk } from '../lib/coach.svelte.ts';
 
   interface Props {
@@ -196,7 +197,7 @@
       </header>
     {/if}
     {#if !quiet && !available}
-      <p class="reason">{api.coach.reason ?? 'The Coach is unavailable.'}</p>
+      <p class="reason">{coachReason(api.coach) ?? 'The Coach is unavailable.'}</p>
     {:else if empty && !latest.length}
       <p class="empty">{empty}</p>
     {/if}

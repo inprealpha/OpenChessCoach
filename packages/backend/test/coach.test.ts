@@ -285,7 +285,9 @@ describe('the Coach port', () => {
     const ask = whyAsk();
     app.coach.script({ kind: 'limit' });
     await expect(c.request('coach.ask', ask)).rejects.toMatchObject({ code: 'coach-limit' });
-    expect(c.events.some((e) => e.kind === 'coach-status' && e.status.state === 'limit-reached')).toBe(true);
+    // An estimate of when: the Player may check earlier.
+    const until = new Date(app.clock.now().getTime() + 15 * 60_000).toISOString();
+    expect(c.events).toContainEqual({ kind: 'coach-status', status: { state: 'limit-reached', provider: 'claude', reason: 'Your Claude usage limit has been reached.', until, retryable: true } });
     await expect(c.request('coach.ask', ask)).rejects.toMatchObject({ code: 'coach-limit' });
     app.clock.advance(2 * 3_600_000);
     app.coach.script({ kind: 'unavailable' });

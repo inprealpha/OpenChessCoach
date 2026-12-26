@@ -17,6 +17,7 @@ import {
 import { download, STALLED_MS } from './engine/engine-files.ts';
 import { clearToken, loadToken, openKeptReviews, saveToken, store } from './storage.ts';
 import { thisDeviceName } from './this-device.ts';
+import { tryAgain } from './try-again.ts';
 
 export type ConnectionState = 'starting' | 'online' | 'offline' | 'unpaired';
 
@@ -374,7 +375,7 @@ class Api {
     }
     this.pending.delete(msg.id);
     if (msg.type === 'result') p.resolve(msg.data);
-    else p.reject(new ApiError(msg.code, msg.message));
+    else p.reject(new ApiError(msg.code, msg.until ? `${msg.message} ${tryAgain(msg.until)}` : msg.message));
   }
 
   request<K extends RequestType>(

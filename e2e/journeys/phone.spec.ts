@@ -35,7 +35,7 @@ test.describe('a fresh install', () => {
     await expect(page.getByText('Step 1 of 2')).toBeVisible();
     const step = page.getByRole('region', { name: 'Play on your phone' });
     await expect(step).toHaveCount(0);
-    await page.getByRole('button', { name: 'I don’t play online' }).click();
+    await page.getByRole('button', { name: 'Choose my level instead' }).click();
     await page.getByRole('radio', { name: /Club/ }).check();
     await page.getByRole('button', { name: 'Skip to the main menu' }).click();
 
@@ -72,13 +72,13 @@ test.describe('a fresh install', () => {
     const phone = await phoneScans(browser, app);
     await expect(phone.getByRole('group', { name: 'Where do you play?' })).toBeVisible();
     await expect(phone.getByText('Step 1 of 2')).toHaveCount(0);
-    await phone.getByRole('button', { name: 'I don’t play online' }).click();
+    await phone.getByRole('button', { name: 'Choose my level instead' }).click();
     await phone.getByRole('radio', { name: /Club/ }).check();
     await phone.getByRole('button', { name: 'Skip to the main menu' }).click();
     await expect(menu(phone)).toBeVisible();
 
     // The phone's answers stay.
-    await page.getByRole('button', { name: 'I don’t play online' }).click();
+    await page.getByRole('button', { name: 'Choose my level instead' }).click();
     await page.getByRole('button', { name: 'Skip to the main menu' }).click();
     await expect(menu(page)).toBeVisible();
     const [profile] = await app.rows<{ level: string }>('profile');

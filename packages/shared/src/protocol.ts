@@ -378,6 +378,8 @@ export interface CoachStatus {
   retryable?: boolean;
   /** Plain-language reason when the Coach can't be used. */
   reason?: string;
+  /** When a limit ends, as an ISO date. The device says it, in its own time. */
+  until?: string;
   /** Below a Lesson's note this Coach says something false too often, so it speaks there only when asked. */
   quiet?: boolean;
 }
@@ -700,7 +702,7 @@ export type ErrorCode =
 
 export type ServerMessage =
   | { v: number; id: string; type: 'result'; ok: true; data: unknown }
-  | { v: number; id: string; type: 'error'; ok: false; code: ErrorCode; message: string }
+  | { v: number; id: string; type: 'error'; ok: false; code: ErrorCode; message: string; until?: string }
   /**
    * A chunk of Coach text for request `id`. `status`: what the Coach is doing while no text streams, such as asking the Engine.
    * `checked`: the lines the Engine has looked at, to read while the Coach is still thinking.

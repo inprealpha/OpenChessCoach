@@ -10,7 +10,7 @@
   <ul>
     {#each usage.sharing?.today ?? [] as line (line)}<li>{line}</li>{/each}
   </ul>
-  <p>The random number stands in place of your name. When you stop sharing, what you sent is deleted.</p>
+  <p>The random number stands in place of your name. When you stop sharing, your desktop asks for what you sent to be deleted.</p>
 </details>
 
 <style>

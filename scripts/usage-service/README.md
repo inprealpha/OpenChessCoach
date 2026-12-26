@@ -26,4 +26,4 @@ Open the address in a browser. Any name will do, with the password. `/days.json`
 
 ## Deleting
 
-A Player who stops sharing has their days deleted at once. To delete everything: `npx wrangler@4 d1 execute openchesscoach-usage --remote --command "DELETE FROM days"`.
+When a Player stops sharing, their desktop asks for their days to be deleted, and asks again until the service answers. To delete everything: `npx wrangler@4 d1 execute openchesscoach-usage --remote --command "DELETE FROM days"`.

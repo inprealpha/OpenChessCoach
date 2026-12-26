@@ -167,7 +167,7 @@ async function main(): Promise<void> {
     process.stdout.write(`\nYour saved Coach, ${PROVIDER_LABELS[active]}, is unavailable. Your choice and models are saved.\n` +
       'Play, Lessons and Engine Reviews still work. See Settings to choose another Coach.\n');
   } else {
-    process.stdout.write(`\nUsing ${PROVIDER_LABELS[active]} as the Coach backend.\n` +
+    process.stdout.write(`\nUsing ${PROVIDER_LABELS[active]} as your Coach.\n` +
       'Coaching may send positions, moves, questions and relevant profile details to your provider and use its limits.\n');
   }
 

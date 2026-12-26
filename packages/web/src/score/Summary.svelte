@@ -5,6 +5,7 @@
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { overviewSegments, RAN_OUT_WINNING, ranOutWinning } from '@chess-coach/shared/overview';
+  import { noMoments } from '@chess-coach/shared/key-moments';
   import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
   import type { GameDetail, HeldMove, Review } from '@chess-coach/shared/protocol';
   import CoachWriting from '../components/CoachWriting.svelte';
@@ -38,19 +39,8 @@
 
   const heldMove = $derived(held && review.moves[held.ply - 1]);
 
-  /** Fewer moves of the Player's than this make a short game, such as one resigned in the opening. */
-  const SHORT_GAME = 10;
-
-  /**
-   * What a Review with no key moments says for how the game ended for the Player, unless the
-   * Coach's overview is there to say it. Key moments skip moves played once the game was decided,
-   * so the text never claims more than "while the game was still open".
-   */
-  const none = $derived.by(() => {
-    if (game.result === (game.playerSide === 'white' ? '1-0' : '0-1')) return 'A clean game: no mistake or blunder from you while the game was still open.';
-    if (review.moves.filter((m) => m.side === game.playerSide).length < SHORT_GAME) return 'A short game, with no key moment to walk through.';
-    return 'You made no mistake or blunder while the game was still open, so there is no key moment to walk through.';
-  });
+  /** What a Review with no key moments says, unless the Coach's overview is there to say it. */
+  const none = $derived(noMoments(review.moves, game.playerSide, game.result === (game.playerSide === 'white' ? '1-0' : '0-1'), game.takenBack));
 </script>
 
 {#snippet link(ply: number, name: string, text: string)}<button type="button" class="link" aria-current={current === ply ? 'step' : undefined}

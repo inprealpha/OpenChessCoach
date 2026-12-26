@@ -27,8 +27,17 @@ it('keeps what the Player played for the opponent after a Blunder, judged by the
     { game_id: saved.game.id, position, uci: 'f1a6', at, reply: 'h7h6', reply_good: 0, reply_ms: 900, taken_back: 0 },
     { game_id: saved.game.id, position, uci: 'f1a6', at, reply: null, reply_good: null, reply_ms: null, taken_back: 1 },
   ]);
+  // The Review counts it once, as the end of the game did.
+  expect((await c.request('games.get', { gameId: saved.game.id })).takenBack).toBe(1);
   await c.request('games.delete', { gameId: saved.game.id });
   expect(rows(app, 'SELECT * FROM game_looks')).toEqual([]);
+});
+
+it('counts no move as taken back that was played again after all', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  const saved = await c.request('games.saveEngineGame', { game: { ...game('client-b', [look({ takenBack: true })]), moves: ['e2e4', 'd7d5', 'f1a6'] } });
+  expect(await c.request('games.get', { gameId: saved.game.id })).not.toHaveProperty('takenBack');
 });
 
 it('saves the game whatever its looks say', async () => {

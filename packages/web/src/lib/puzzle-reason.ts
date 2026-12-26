@@ -6,7 +6,7 @@ import { SIDE_NAMES } from '@chess-coach/shared/chess';
 import { isSoundGrade, standing, winningChances } from '@chess-coach/shared/grader';
 import type { LinePoint } from '@chess-coach/shared/second-chance-why';
 import { bestReply, whatItAllows } from '../score/reasons.ts';
-import { down } from './material-down.ts';
+import { down } from '@chess-coach/shared/material-down';
 
 /**
  * What the wrong move loses or allows; where it only misses the chance, the reply that shows it and

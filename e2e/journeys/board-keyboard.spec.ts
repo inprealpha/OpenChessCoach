@@ -15,6 +15,19 @@ test('F belongs to the board, leaving links and typing alone', async ({ paired, 
   await expect(board(paired)).toHaveAttribute('data-orientation', 'black');
 });
 
+test('a piece that can be taken gets a ring, and an empty square a dot', { tag: '@browsers' }, async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/board`);
+  for (const sq of ['e2', 'e4', 'd7', 'd5']) await square(paired, sq).press('Enter');
+  const mark = (sq: string) => square(paired, sq).evaluate((el) => {
+    const { content, borderTopWidth, backgroundColor } = getComputedStyle(el, '::after');
+    return content === 'none' ? 'nothing' : parseFloat(borderTopWidth) > 1 && backgroundColor === 'rgba(0, 0, 0, 0)' ? 'ring' : 'dot';
+  });
+  await square(paired, 'e4').press('Enter');
+  expect(await mark('d5')).toBe('ring');
+  expect(await mark('e5')).toBe('dot');
+  expect(await mark('d7')).toBe('nothing');
+});
+
 test('in forced colours the squares, selection and legal destinations remain distinct', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/board`);
   await square(paired, 'e2').press('Enter');

@@ -32,6 +32,7 @@
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import { askInPlay, LOOKING } from '../lib/in-play.ts';
+  import { soundButLoses } from '@chess-coach/shared/material-down';
   import { isPlain } from '../lib/own-move.ts';
   import { whyTryFails } from '../lib/wrong-try.ts';
   import Icon from '../score/Icon.svelte';
@@ -120,8 +121,13 @@
     return { ...solution.bestFurther, ...(threat && { threat }), ...(stops && { stops }) };
   });
   const best = $derived(solution ? whyRight(rootFen, solution.best[0]!, solution.best.slice(1), solution.bestScore, bestFurther, against) : undefined);
+  /** What is said of a move that works and still gives a piece away. */
+  const loses = $derived.by(() => {
+    const [uci, ...pv] = solution?.best ?? [];
+    return uci && answer?.move && solution ? soundButLoses({ ...answer.move, candidates: [{ uci, san: '', score: solution.bestScore, pv: [uci, ...pv] }] }, answer.replies) : undefined;
+  });
   /** The Player's own way of solving it, when it isn't the best move. */
-  const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore, answer.further, against) : undefined);
+  const own = $derived(solution && answer?.sound && answer.move && answer.move.uci !== solution.best[0] ? (loses ? { why: [loses], now: '', plies: 2 } : whyRight(rootFen, answer.move.uci, answer.replies, answer.move.playedScore, answer.further, against)) : undefined);
   /** Where the game stands is said of the move that changed it, below, and here only for want of a reason. */
   const told = ({ why, now }: { why: string[]; now: string }) => (why.length ? why.join(' ') : now);
   /** The move that failed is on the board, not one further into the line after it. */
@@ -415,7 +421,7 @@
   async function askWhy(about: SecondChanceAnswer): Promise<void> {
     coachs = { waiting: false };
     const { move } = about;
-    if (!move || !api.coachReady || isPlain(about, whyFailed) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
+    if (!move || !api.coachReady || loses || isPlain(about, whyFailed) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
     coachs = { waiting: true };
     const words = await askInPlay({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci }).inTime();
     if (answer === about) coachs = { waiting: false, ...(words ? { words } : {}) };

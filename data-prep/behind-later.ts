@@ -2,7 +2,7 @@
 import type { Side } from '@chess-coach/shared/chess';
 import { readLine, VALUE } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
-import { behind } from '../packages/web/src/lib/material-down.ts';
+import { behind } from '../packages/shared/src/material-down.ts';
 
 /**
  * Whether `side` has less than before a move within the first `shown` half-moves of its line, and never

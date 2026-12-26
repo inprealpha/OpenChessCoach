@@ -97,6 +97,8 @@ export interface GameDetail extends GameSummary {
   /** Moves in UCI from the starting position. */
   moves: string[];
   startFen: string;
+  /** How many moves the Player took back when an Engine Game stopped for them, and didn't play again. */
+  takenBack?: number;
 }
 
 /** A choice made on the current record, checked again by the desktop before changing it. */

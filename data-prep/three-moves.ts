@@ -16,7 +16,7 @@ import { COMPARES_BELOW } from '@chess-coach/shared/second-chance';
 import { NewPositions, type NewPosition } from '../packages/backend/src/new-positions.ts';
 import { EnginePool } from '../packages/backend/src/engine/pool.ts';
 import { DESKTOP_ENGINE } from '../packages/backend/src/engine/service.ts';
-import { atRest, behind } from '../packages/web/src/lib/material-down.ts';
+import { atRest, behind } from '../packages/shared/src/material-down.ts';
 import { whatItLoses } from '../packages/web/src/lib/wrong-try.ts';
 import { losesLater, staysBehind } from './behind-later.ts';
 

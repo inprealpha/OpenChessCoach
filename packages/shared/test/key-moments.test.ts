@@ -1,6 +1,6 @@
 // Golden tests of the key-moment and standout-move pickers on real Lichess games.
 import { describe, expect, it } from 'vitest';
-import { betterOptions, isDecided, leftOut, MAX_KEY_MOMENTS, MAX_STANDOUTS, pickKeyMoments, pickStandouts } from '../src/key-moments.ts';
+import { betterOptions, isDecided, leftOut, noMoments, MAX_KEY_MOMENTS, MAX_STANDOUTS, pickKeyMoments, pickStandouts } from '../src/key-moments.ts';
 import { GRADE_THRESHOLDS, isBadGrade, MOVE_GRADES, winningChances } from '../src/grader.ts';
 import { game, golden } from './golden.ts';
 
@@ -31,9 +31,20 @@ describe('key moments', () => {
     const all = pickKeyMoments(moves, 'black');
     expect(leftOut(moves, 'black', all)).toBe(undefined);
     expect(leftOut(moves, 'black', all.slice(1))).toBe('Your other Mistake cost less.');
-    expect(leftOut(moves, 'black', [])).toBe('Your 2 other Mistakes and Blunders cost less.');
+    expect(leftOut(moves, 'black', [])).toBe('Your 2 Mistakes and Blunders cost less.');
     const over = moves.map((m) => ({ ...m, candidates: m.candidates.map((c) => ({ ...c, score: { cp: -2000 } })) }));
-    expect(leftOut(over, 'black', all.slice(0, 1))).toBe('Your other Blunder came when the game was already decided.');
+    expect(leftOut(over, 'black', all.slice(0, 1))).toBe('Your other Blunder came when you were already far behind.');
+  });
+
+  it('calls a game clean only where its end counted no Mistake and no Blunder, taken back or not', () => {
+    const { moves } = game('ydbin4d9');
+    const clean = moves.map((m) => ({ ...m, grade: 'Good' as const }));
+    expect(noMoments(clean, 'black', true)).toBe('A clean game: no mistake or blunder from you.');
+    expect(noMoments(clean, 'black', false)).toBe('You made no mistake or blunder, so there is no key moment to walk through.');
+    expect(noMoments(clean.slice(0, 6), 'black', false)).toBe('A short game, with no key moment to walk through.');
+    expect(noMoments(clean, 'black', true, 1)).toBe('No key moment to walk through. You took your Blunder back.');
+    const ahead = moves.map((m) => ({ ...m, playedScore: { cp: 1500 }, candidates: m.candidates.map((c) => ({ ...c, score: { cp: 2000 } })) }));
+    expect(noMoments(ahead, 'black', true, 2)).toBe('No key moment to walk through. You took your 2 Blunders back. Your 2 Mistakes and Blunders came when you were already far ahead.');
   });
 
   it('picks none in a game with nothing worse than an Inaccuracy', () => {

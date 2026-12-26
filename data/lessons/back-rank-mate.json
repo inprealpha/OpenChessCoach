@@ -327,7 +327,7 @@
       "club": []
      },
      "notes": {
-      "text": "h3, the h-pawn one step forward, gives your king an escape square on h2. Black was threatening to check on f2. Your king would have had to go to h1, the queen would check again on f1, your rook would have to take it, and Black's rook would take back with mate. Now the king can step to h2, so that mate no longer works. A queen move can also stop this one threat, but your king would still have no escape square, so the weakness stays."
+      "text": "h3, the h-pawn one step forward, gives your king an escape square on h2. Black was threatening to check on f2. Your king would have had to go to h1, the queen would check again on f1, your rook would have to take it, and Black's rook would take back with mate. Now that mate no longer works. A queen move can also stop this one threat, but your king would still have no escape square, so the weakness stays."
      },
      "wrong": {
       "a1f1": "This attacks the queen, but she takes the rook with checkmate. The rook on f8 protects her, so your king can't take back.",

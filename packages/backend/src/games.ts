@@ -81,17 +81,27 @@ function gameRow(db: Db, id: number): GameRow {
 }
 
 export function getGame(db: Db, id: number): GameDetail {
-  return toDetail(gameRow(db, id));
+  return toDetail(db, gameRow(db, id));
 }
 
-function toDetail(row: GameRow): GameDetail {
-  return { ...toSummary(row), pgn: row.pgn, moves: row.moves ? row.moves.split(' ') : [], startFen: row.start_fen };
+function toDetail(db: Db, row: GameRow): GameDetail {
+  const moves = row.moves ? row.moves.split(' ') : [];
+  const takenBack = countTakenBack(db, row, moves);
+  return { ...toSummary(row), pgn: row.pgn, moves, startFen: row.start_fen, ...(takenBack ? { takenBack } : {}) };
+}
+
+/** As the end of the game counts them: a move taken back and then played again after all is one of the game's moves. */
+function countTakenBack(db: Db, row: GameRow, moves: readonly string[]): number {
+  const looks = all<{ position: string; uci: string }>(db, 'SELECT DISTINCT position, uci FROM game_looks WHERE game_id = ? AND taken_back = 1', row.id);
+  if (!looks.length) return 0;
+  const played = playLine(row.start_fen, moves);
+  return looks.filter((l) => !played.some((m) => m.fenBefore === l.position && m.uci === l.uci)).length;
 }
 
 /** A game in the game list, or undefined when there is none with this id. */
 export function findGame(db: Db, id: number): GameDetail | undefined {
   const row = Number.isInteger(id) ? one<GameRow>(db, `${SELECT} WHERE g.id = ?`, id) : undefined;
-  return row ? toDetail(row) : undefined;
+  return row ? toDetail(db, row) : undefined;
 }
 
 function findBySource(db: Db, source: GameSource, sourceId: string): GameSummary | undefined {

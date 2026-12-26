@@ -9,7 +9,7 @@ import { negateScore, standing, winningChances } from '@chess-coach/shared/grade
 import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, pawnIn, worthAPawn, type LinePoint } from '@chess-coach/shared/second-chance-why';
 import { bestReply, namesSound, whyWrong, type Reasons } from '../score/reasons.ts';
-import { atRest, behind, costs, down, ROLES } from './material-down.ts';
+import { atRest, behind, costs, down, ROLES } from '@chess-coach/shared/material-down';
 
 const BAD: readonly string[] = ['worse', 'losing'];
 

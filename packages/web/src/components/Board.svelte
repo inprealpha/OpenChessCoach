@@ -634,6 +634,13 @@
     border-radius: 50%;
     background: rgb(20 85 30 / 45%);
   }
+  /* An empty target is a dot. A capture rings the piece to take: a dot would hide under it. */
+  .dest:has(:global(.piece))::after {
+    width: 94%;
+    height: 94%;
+    border: 1cqw solid rgb(20 85 30 / 55%);
+    background: none;
+  }
   .check { background: radial-gradient(circle, #ff3030 0%, #e70000aa 30%, transparent 75%); }
   .highlight { box-shadow: inset 0 0 0 4px rgb(230 143 0 / 85%); }
   .sq:focus-visible { outline: 3px solid var(--arrow-played); outline-offset: -3px; }
@@ -747,9 +754,8 @@
       box-shadow: 0 0 0 1px CanvasText;
       pointer-events: none;
     }
-    /* An empty target is a dot. A capture rings the piece to take. */
     .sq.dest:has(:global(.piece))::after {
-      width: 84%; height: 84%; background: none;
+      width: 84%; height: 84%; background: none; border: 2px solid Canvas;
       box-shadow: 0 0 0 2px CanvasText, inset 0 0 0 1px CanvasText;
     }
     .sq.check::after {

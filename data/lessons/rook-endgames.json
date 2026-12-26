@@ -354,7 +354,7 @@
       "text": "Now the pawn on e3 blocks your rook's view along the third rank, so that job is over. 4.Rb8 takes the rook to the eighth rank, as far from Black's king as it can go, ready to check it from behind. Black's king will find no shelter from those checks: it cannot hide on e2, next to your king."
      },
      "wrong": {
-      "b3b4": "This gives check, but Black's king steps to f3 and threatens mate. You end up trading rooks, and then the pawn can't be stopped.",
+      "b3b4": "This gives check, but Black's king steps to f3 and threatens mate.",
       "b3c3": "Black's king comes to f3, tying your rook to the back rank. Black then trades rooks and the pawn wins.",
       "b3d3": "Black's king walks up to f2 and helps the pawn become a queen. Your rook on d3 can't stop it.",
       "e1d1": "Your king leaves the square where the pawn wants to queen. Black's king and pawn can advance together and win.",

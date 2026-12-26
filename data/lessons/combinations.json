@@ -54,8 +54,8 @@
       "text": "Step one, the decoy: a rook sacrifice with check. If the king steps to f7 or g7, your rook takes the queen along the sixth rank. So Black takes the rook, and the king lands on h6."
      },
      "wrong": {
-      "h7h8": "There is a fork of king and queen to set up here, but this leaves the king out of its reach.",
-      "h7d7": "There is a fork of king and queen to set up here, but this lets the attacked queen simply step away.",
+      "h7h8": "This gets your attacked rook to safety, but the king stays where no fork can reach it. There was a fork of king and queen to set up instead.",
+      "h7d7": "This attacks the queen, but it lets her simply step away. There was a fork of king and queen to set up instead.",
       "h7h3": "There is a fork of king and queen to set up here, but this retreat leaves both free to avoid it.",
       "g3f4": "Your rook is still attacked by the black king and nothing guards it. Black can simply take it.",
       "d4b5": "This lets the black queen chase your king with checks, then pick up your unguarded knight.",
@@ -161,7 +161,7 @@
       "text": "Step one, the decoy: your rook takes the bishop and gives itself up. White's best move is to take back with the queen, and that puts the queen on d4, on the same diagonal as White's king."
      },
      "wrong": {
-      "e7c5": "White's queen can be pinned to its king here, but it isn't on that line yet. White calmly defends the bishop.",
+      "e7c5": "This attacks the bishop on d4, but White calmly defends it. There was a way to get White's queen pinned to its king.",
       "d8d7": "There is a chance to win White's queen with a pin. This move gives it time to step away to g2.",
       "a8c8": "You can win White's queen with a pin here. This move lets White support the bishop with a pawn, keeping the queen safe.",
       "b7e4": "There is a pin that wins White's queen here. This threatens nothing serious, so White has time to defend the bishop with a pawn.",
@@ -265,7 +265,7 @@
       "text": "Step one, the deflection: a rook sacrifice with check. The king cannot take, because your queen guards d8, so Black's queen must take. It leaves the seventh rank, where it guarded f7."
      },
      "wrong": {
-      "d1d7": "Your rook leaves the back rank, so Black's rook can come down to c1 and force checkmate.",
+      "d1d7": "This threatens checkmate, but your rook leaves the back rank, so Black's rook can come down to c1 and force checkmate first.",
       "h8g7": "There is a checkmate here, but this move leaves Black's queen free to keep guarding against it.",
       "e5d7": "There is a forced mate here, but it needs your knight where it was. On d7, Black's queen takes it.",
       "h2h3": "There is a checkmate here, but this move gives Black's knight time to come back to c6 and help defend.",
@@ -340,7 +340,7 @@
       "text": "Step one, the clearance: the knight leaves a2 with check, so the a-file opens for your queen. White's king has no square to go to, so the queen on d2 must take the knight."
      },
      "wrong": {
-      "c8f8": "There is a forced checkmate here, but this lets White take back with check and then clear away your attackers.",
+      "c8f8": "This takes a queen, but White takes back with check and then clears away your attackers. There was a forced checkmate instead.",
       "h7g6": "This lets White's queen on f8 give checkmate on g7, where the h6-pawn protects it from your king.",
       "a3f8": "There is a checkmate here, but your queen leaves the attack, and White's king can then capture your b2-pawn.",
       "a2b4": "This doesn't stop White's threat: the queen on f8 can go to g7 and give checkmate right away."

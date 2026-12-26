@@ -50,7 +50,7 @@
       "text": "36.Qg4+ moves your queen away with check instead of trading. After 36.Qxb5 axb5 the endgame would be about equal, but with the queens on, Black's king on e6 is in danger."
      },
      "wrong": {
-      "e2b5": "This trades off the queens. Black's king is exposed, but you no longer have a queen to hunt it.",
+      "e2b5": "This takes the queen, but Black takes yours back. Black's king is exposed, and you no longer have a queen to hunt it.",
       "c5c6": "Your queen has no guard, so Black's queen can just take it. You only get a rook back.",
       "e2c2": "Black's king is exposed, but your queen doesn't trouble it here. Black's queen is free to block your c-pawn.",
       "b2b4": "Your queen is attacked and nothing guards it. Black's queen can take it for free.",
@@ -84,7 +84,7 @@
       "text": "37.h5 adds pressure: the h-pawn attacks g6 to open more lines towards Black's king."
      },
      "wrong": {
-      "c5c6": "Black can push a pawn at your queen, and the queens soon get traded. Black's weak king is then safer.",
+      "c5c6": "This attacks a rook, but Black can push a pawn at your queen, and the queens soon get traded. Black's weak king is then safer.",
       "b2b4": "There is a chance to attack Black's exposed king, but this gives Black's pawns time to chase your queen.",
       "g4c4": "This lets Black trade queens. Black's king is the less safe one, and your queen is the piece hunting it.",
       "a3a4": "Black's king is weak enough to attack, but this move on the far side does nothing to trouble it.",
@@ -131,7 +131,7 @@
       "text": "Black's queen is the only black piece near your king, and 24.Qg4 offers to trade it on g4, where your pawn on f3 guards your queen. Whether the queens come off or Black's queen goes back, the danger to your king is over."
      },
      "wrong": {
-      "c4c8": "Black's rook takes your queen. You can take the rook back, but you have given a queen for a rook.",
+      "c4c8": "This gives check, but Black's rook can take your queen. You only get a rook back for it.",
       "f1d1": "Black's queen is the only piece attacking near your king, and this move lets it stay there undisturbed.",
       "c4e4": "Black's queen is the lone attacker near your king. This leaves it in place, and Black's bishop can join it.",
       "f3f4": "Only Black's queen is attacking near your king. This move leaves it sitting there, free to support the h-pawn's advance.",
@@ -234,7 +234,7 @@
       "text": "38.Qe2 offers the queen trade. Your bishop on d3 guards e2. Without queens your king is safer, and three extra pawns will count for a lot in the endgame."
      },
      "wrong": {
-      "d3e2": "Moving this bishop off d3 opens the row to your c3 pawn, and Black's queen can take it for free.",
+      "d3e2": "This attacks Black's queen, but it also opens the row to your c3 pawn. The queen can take it for free.",
       "a2a4": "This gives Black's knight time to come to d5 and attack your c3 pawn, which you then lose.",
       "f1g2": "Your queen no longer guards the bishop on d3, so Black's queen can take it for free.",
       "f1e1": "This leaves your bishop on d3 without a guard, and Black's queen can simply take it.",
@@ -342,7 +342,7 @@
       "text": "27...f4 pushes the f-pawn past White's e-pawn first. Taking on e6 at once with 27...Qxe6 would have let 28.exf5 hit your queen with a pawn, as happened in the game."
      },
      "wrong": {
-      "h6e6": "White's e-pawn can now take on f5, which opens lines for the pieces that your pawns were shutting in.",
+      "h6e6": "This takes a pawn, but White's e-pawn can now take on f5. That opens lines for the pieces your pawns were shutting in.",
       "f5e4": "This opens the f-file, so White's queen can take your rook on f8, and that is checkmate.",
       "e5g4": "White's bishop can take your knight on g4, and you don't win a piece back for it.",
       "a7e7": "There's a chance to shut in White's bishop. This move lets White's e4 pawn take yours and free the bishop."

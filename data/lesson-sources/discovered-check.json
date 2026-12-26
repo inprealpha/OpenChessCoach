@@ -39,7 +39,7 @@
     {
      "fen": "8/5pk1/4q1r1/1p6/3RP3/2Q2PP1/2P1K1Br/8 w - - 0 46",
      "moves": {
-      "Kf2": "This lets the black queen come to h3 and team up with the rook. You lose your g3 pawn and bishop.",
+      "Kf2": "This guards your bishop, but the black queen comes to h3 and teams up with the rook. You still lose the bishop.",
       "Rd5+": "There is a discovered attack here that wins material, but on d5 your rook threatens nothing big. The king simply steps away.",
       "Kf1": "There is a discovered attack here that wins material, but this gives Black's queen time to block your queen's diagonal.",
       "Rb4+": "Your rook threatens nothing big from b4, so the king steps away. Then Black's rook can take your undefended bishop.",
@@ -72,7 +72,7 @@
     {
      "fen": "r1b2rk1/pp3pp1/1q5p/3PP3/2BnN3/8/PP1Q2PP/R4RK1 b - - 0 15",
      "moves": {
-      "Nb3+": "White's queen can block on f2, which also gets it away from your knight. You only get a rook for the knight.",
+      "Nb3+": "This attacks White's queen and opens a check, but the queen can block it on f2, away from your knight. You only get a rook for the knight.",
       "Bf5": "There is a chance to win White's queen here, but this gives White time to move it to safety.",
       "Nc2+": "There is a chance to win White's queen here, but from c2 your knight doesn't attack it. The king just steps aside.",
       "Nf5+": "White's queen can be won here, but your knight doesn't attack it from f5. The king simply moves to the corner.",
@@ -105,7 +105,7 @@
     {
      "fen": "8/5ppk/1r5p/3Pb3/4N1P1/3Q3P/5P1q/5K2 w - - 0 37",
      "moves": {
-      "Ng5+": "There is a checkmate here, but this move leaves g8 free. Black's king can step there and escape.",
+      "Ng5+": "This gives check, but it leaves g8 free. Black's king can step there and escape checkmate.",
       "d6": "There is a checkmate here, but this gives Black time to push the g-pawn and shield the king from your queen.",
       "Ng3+": "There is a checkmate here, but this check is easy to stop: Black's g-pawn steps forward and blocks your queen.",
       "Ke2": "There is a forced checkmate here. This move lets Black's rook check your king, and you lose your queen for it.",

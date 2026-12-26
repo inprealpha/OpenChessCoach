@@ -63,7 +63,7 @@
      "fen": "6k1/5p2/6p1/2R2Pr1/5KP1/8/8/8 b - - 1 35",
      "moves": {
       "gxf5": "This wins a pawn, but your rook is still attacked with nothing guarding it. White's king simply takes it.",
-      "Rxf5+": "That pawn is guarded, so White's g-pawn takes your rook. You give up a rook for just one pawn.",
+      "Rxf5+": "This takes a pawn with check, but the pawn is guarded, so White's g-pawn takes your rook. You give up a rook for just one pawn.",
       "Rxg4+": "White's king guards that pawn and simply takes your rook. You give up a rook for just one pawn.",
       "Kg7": "Your rook is still under attack from White's king, and nothing guards it. The king can just take it.",
       "Rh5": "Your rook gets away from the king, but White's g-pawn can take it. You'd get at most a pawn back."

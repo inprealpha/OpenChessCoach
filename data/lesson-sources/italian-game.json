@@ -116,7 +116,7 @@
     {
      "fen": "r1bqk2r/ppp2ppp/2n5/3n4/2BP4/5N2/PP1N1PPP/R2QK2R w KQkq - 0 10",
      "moves": {
-      "Bxd5": "This trades off your strong bishop and lets Black's queen take back, landing on a powerful square in the centre."
+      "Bxd5": "This takes the knight, but Black's queen takes back and lands on a powerful square in the centre. Your strong bishop is gone."
      }
     }
    ]

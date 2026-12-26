@@ -130,7 +130,7 @@
       "text": "23.Rxb7+ is a rook sacrifice with check. If the king takes the rook, it leaves the queen on c5 behind. If it steps to a6 or a5 instead, the queen is left undefended just the same."
      },
      "wrong": {
-      "e3b3": "Black's queen is guarded only by the king, so it can be won. This lets it block on b5, guarded by a pawn too.",
+      "e3b3": "This gives check, but Black's queen can block on b5, where a pawn guards her too. Before, only the king guarded her, and she could be won.",
       "e3c5": "The black king still guards its queen, so it takes back. Queens are traded, and you remain a knight down."
      }
     },
@@ -201,7 +201,7 @@
       "text": "31.Rd8+ is a rook sacrifice with check. The king cannot take, because your queen guards d8, and every square it could step to is covered. So Black's queen must take the rook, and that pulls it off the seventh rank."
      },
      "wrong": {
-      "f6h4": "There is a checkmate here, but this takes your queen away from the black king, so the danger to it fades.",
+      "f6h4": "This takes a free pawn, but it also takes your queen away from the black king. There was a checkmate instead.",
       "g1h1": "There is a checkmate here, but Black's queen is guarding against it. This move leaves her free to keep doing that.",
       "e4e5": "There is a forced checkmate on f7 here, but this move leaves Black's queen free to guard that square.",
       "g1f2": "There is a forced checkmate here, but after this king move Black's queen still protects f7, the mating square.",

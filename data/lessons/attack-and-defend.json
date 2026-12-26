@@ -142,7 +142,7 @@
      },
      "wrong": {
       "g6f5": "This wins a pawn, but your rook is still attacked with nothing guarding it. White's king simply takes it.",
-      "g5f5": "That pawn is guarded, so White's g-pawn takes your rook. You give up a rook for just one pawn.",
+      "g5f5": "This takes a pawn with check, but the pawn is guarded, so White's g-pawn takes your rook. You give up a rook for just one pawn.",
       "g5g4": "White's king guards that pawn and simply takes your rook. You give up a rook for just one pawn.",
       "g8g7": "Your rook is still under attack from White's king, and nothing guards it. The king can just take it.",
       "g5h5": "Your rook gets away from the king, but White's g-pawn can take it. You'd get at most a pawn back."

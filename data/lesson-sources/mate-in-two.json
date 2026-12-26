@@ -39,8 +39,8 @@
     {
      "fen": "7k/p3R2p/r3B3/4b1K1/5p2/8/8/8 w - - 0 38",
      "moves": {
-      "Kh6": "There is a forced checkmate here, but this lets Black's bishop check from g7 and drive your king back.",
-      "Kf5": "There is a forced checkmate here, but your king no longer guards h6, so the black king can escape there.",
+      "Kh6": "This threatens checkmate next move, but Black's bishop can check from g7 first and drive your king back. There was a forced checkmate instead.",
+      "Kf5": "This attacks the bishop on e5, but your king no longer guards h6, so the black king can escape there. There was a forced checkmate instead.",
       "Bf5": "This lets Black's bishop check your king from f6 and attack your rook at the same time. You lose the rook.",
       "Bc4": "There is a forced checkmate here, but this gives Black's bishop time to check from f6 and disturb your king."
      }
@@ -48,7 +48,7 @@
     {
      "fen": "4R3/p5kp/r3B3/4b1K1/5p2/8/8/8 w - - 2 39",
      "moves": {
-      "Re7+": "There is a checkmate here while the black king is shut in, but this lets it slip out to f8.",
+      "Re7+": "This gives check, but it lets the black king slip out to f8. There was a checkmate while the king was shut in.",
       "Kf5": "There is a checkmate here, but your king no longer guards h6, so the black king can escape there.",
       "Bf5": "There is a checkmate here, but your bishop no longer guards f7, so the black king can escape there.",
       "Bc4": "There is a checkmate here, but your bishop unblocks Black's rook, which can check on g6 and drive your king away."
@@ -80,7 +80,7 @@
     {
      "fen": "6rk/1pp5/p4q2/4p2p/4B2r/P1PP4/1P2QP1P/R3R2K b - - 2 31",
      "moves": {
-      "Qf4": "There is a forced checkmate here, but this lets White push the f-pawn, so the queen helps guard the king.",
+      "Qf4": "This threatens checkmate next move, but White can push the f-pawn, so the queen helps guard the king. There was a forced checkmate instead.",
       "Qg5": "There's a forced checkmate here, but this lets White push the f-pawn, so White's queen helps guard the king.",
       "Rgg4": "There is a forced checkmate here, but White's f-pawn can now attack this rook, winning time to defend the king.",
       "Rhg4": "There is a forced checkmate here, but White can chase this rook with the f-pawn, then trade off both rooks.",

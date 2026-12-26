@@ -267,7 +267,7 @@
       "text": "Your knight attacks c6 from a5, and right now nothing defends the pawn. Black has to spend a move guarding it."
      },
      "wrong": {
-      "c4e5": "Black's c6 pawn is backward and weak, but this move lets the c8 bishop come to b7 and guard it.",
+      "c4e5": "This attacks the weak, backward pawn on c6, but it lets the c8 bishop come to b7 and guard it.",
       "c4d2": "The backward c6 pawn is weak, but this retreat puts no pressure on it. Black can free the a-pawn.",
       "f3e5": "Your knight on c4 is still under attack. Black's d5 pawn takes it, and you get only a pawn back."
      }
@@ -329,7 +329,7 @@
       "text": "Your queen on d1 stood in the way of the rook on f1. On e2 it clears the path, so that both rooks can come to the c-file."
      },
      "wrong": {
-      "a5b7": "This trades your strong knight, which attacks the weak c6 pawn, for a bishop stuck behind its own pawns.",
+      "a5b7": "This takes a bishop stuck behind its own pawns, but it costs you your strong knight, which attacks the weak c6 pawn.",
       "b4b5": "This pawn stops guarding your knight on a5. You end up giving two pieces for a rook and a pawn.",
       "a3a4": "Your a-pawn no longer guards the pawn on b4, so Black's bishop can take it for free."
      }
@@ -404,7 +404,7 @@
       "text": "11...Bxd5 takes back with the bishop and leaves your pawns as they were. Taking with the e-pawn would have given you doubled pawns, one behind the other on d7 and d5, which cannot guard each other. It would also have shut in your bishop on b7 behind the d5 pawn and taken away the e6 pawn that shields your king, which White could attack at once with 12.Ng5. The Engine prefers the bishop capture by more than a pawn."
      },
      "wrong": {
-      "e6d5": "This takes the e6 pawn away from in front of your king. White's rook, knight and queen get a strong attack."
+      "e6d5": "This takes the knight, but the e6 pawn no longer shields your king. White's rook, knight and queen get a strong attack."
      }
     },
     {

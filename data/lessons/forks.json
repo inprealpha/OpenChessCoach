@@ -65,7 +65,7 @@
       "text": "The knight jumps to d6, where it checks the king on b7 and attacks the rook on f7. Nothing can take the knight there, and a knight's check cannot be blocked, so Black has to move the king."
      },
      "wrong": {
-      "h3g4": "This lets Black's h-pawn run down the board, and it gets all the way to becoming a queen.",
+      "h3g4": "This takes a pawn, but it lets Black's h-pawn run all the way down the board and become a queen.",
       "e4g5": "There is a fork here that wins a rook. This move attacks only the rook, so it can simply move away."
      }
     },
@@ -254,7 +254,7 @@
       "text": "The knight jumps to c3, where it checks the king on e2 and attacks the queen on d1. Nothing can take the knight, and a knight's check cannot be blocked, so the king has to move and the queen is lost."
      },
      "wrong": {
-      "h1e4": "White's queen can be won here, but this lets the king step to d2, and then their queen gets away.",
+      "h1e4": "This gives check, but the king can step to d2. White's queen could be won at once instead.",
       "h1d1": "There is a chance to win White's queen and keep yours. Here the king takes back, so queens are traded.",
       "h1h3": "White's queen can be won here, but this only takes a pawn and leaves their queen free to move away.",
       "d5f4": "You can win White's queen here, but this lets White's bishop take your knight. Endless queen checks then draw.",

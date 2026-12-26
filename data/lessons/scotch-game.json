@@ -1200,7 +1200,7 @@
       "text": "5...Qf6 adds a third attacker on d4 (bishop, knight and queen) against your two guards (queen and bishop), so Black threatens to win the knight. 6.c3 brings a pawn in as the third guard, and now the knight is safe."
      },
      "wrong": {
-      "d4c6": "Black can trade bishops on e3. When your f-pawn takes back, you have doubled pawns and a more open king.",
+      "d4c6": "This takes a knight, but Black can trade bishops on e3 before taking back. That leaves you with doubled pawns and a more open king.",
       "b1c3": "Your knight on d4 is attacked three times but guarded only twice, so Black can win a piece there.",
       "f1c4": "This leaves your d4 knight without enough protection. Black can take it, and after the trades you're a piece down."
      }

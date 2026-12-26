@@ -151,7 +151,7 @@
       "text": "From f5 the queen checks the king on f6 and also attacks the rook on h3 along the diagonal. The e4 pawn guards the queen, so the king cannot take it, and Black has to deal with the check first."
      },
      "wrong": {
-      "h7h8": "There is a double attack here, but after this move the king steps away and Black loses no piece.",
+      "h7h8": "This gives check, but the king steps away and Black loses no piece. There was a double attack instead.",
       "d3d4": "There is a double attack here, but this hits only the knight, which escapes after the rook checks your king.",
       "h7c7": "There is a double attack here, but your queen on c7 hits only a pawn, so Black can move freely.",
       "h7h6": "The rook on h3 guards that pawn, so it takes your queen and you get only a pawn."

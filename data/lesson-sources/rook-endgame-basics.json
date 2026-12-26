@@ -88,7 +88,7 @@
     {
      "fen": "7k/6rp/8/2R5/2P5/1p1P3P/5PP1/6K1 b - - 0 34",
      "moves": {
-      "b2": "White's rook can swing to b5, behind your pawn, and capture it on b2 before it promotes.",
+      "b2": "This puts the pawn one step from promoting, but White's rook can swing to b5, behind it, and capture it first.",
       "Ra7": "White's rook gets behind your b-pawn. Your rook then has to guard it from the front, where it blocks the pawn.",
       "Rd7": "White's rook attacks your b-pawn from behind. You can take on d3, but then White's c-pawn races up the board.",
       "Re7": "This lets White's rook get behind your b-pawn. Your rook ends up on b1, standing in your own pawn's way.",
@@ -139,7 +139,7 @@
     {
      "fen": "7R/p4p2/r4k1P/4pp2/8/6P1/5P2/6K1 w - - 1 38",
      "moves": {
-      "h7": "The black king is still free to come over to your passed pawn and take it before it can queen.",
+      "h7": "This puts your pawn one step from queening, but the black king is still free to come over and take it.",
       "Kg2": "This gives the black king time to step next to your passed pawn and keep it from queening.",
       "Rh7": "The black king can come over and attack your rook and passed pawn together. Your rook gets away, but the pawn falls."
      }

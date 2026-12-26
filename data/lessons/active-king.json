@@ -250,7 +250,7 @@
       "text": "Black pushed the e-pawn to e4, attacking your pawn on f3. If Black took it, the new black pawn on f3 would have a clear run to promotion, so your f-pawn takes first, and you are a pawn up."
      },
      "wrong": {
-      "g6h6": "Black takes your f3 pawn and then has a pawn racing to promote. Your king is too far away to stop it.",
+      "g6h6": "This takes the h6 pawn, but Black takes on f3 and races that pawn to promote. Your king is too far away to stop it.",
       "f3f4": "After pawns are traded on f4, Black's e-pawn runs to promote. Your king is too far away to catch it."
      }
     },
@@ -321,7 +321,7 @@
       "text": "Kh7, the king to h7, takes g7 and g8 away from Black's king, so nothing can stop the g-pawn now. If you had pushed g6 at once, Black's king would have stepped to g8, right in front of the pawn, and the pawn would be stuck."
      },
      "wrong": {
-      "g5g6": "This lets the black king get in front of your pawn and stop it, while Black's own pawn runs.",
+      "g5g6": "This brings your pawn closer to promoting, but the black king gets in front and stops it, while Black's own pawn runs.",
       "h6g6": "This is too slow: Black's pawn runs, and by the time you promote, it is ready to promote too."
      }
     },

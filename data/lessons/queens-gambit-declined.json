@@ -901,7 +901,7 @@
       "text": "4.Bg5 pins your knight: if the knight moved away, the bishop could take your queen. 4...Be7 steps in between, so the pin is gone, and it gets your king one step closer to castling."
      },
      "wrong": {
-      "h7h6": "White can trade the bishop for your f6 knight. Your g-pawn takes back, leaving your kingside pawns broken up."
+      "h7h6": "This attacks the bishop, but White can trade it for your f6 knight. Your g-pawn takes back, leaving your kingside pawns broken up."
      }
     },
     {

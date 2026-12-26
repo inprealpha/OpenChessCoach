@@ -805,7 +805,7 @@ test('with nothing typed, the Coach says why a move that fails does, unless it g
   await again.click();
   await expect(choice).toHaveCount(0);
 
-  await app.script({ kind: 'reply', reply: { text: 'Your knight could take the one on g8.' } });
+  await app.script({ kind: 'reply', reply: { text: 'Nxg8 would win a knight.' } });
   await play(paired, 'f6g4', board);
   await expect(choice).toContainText(APPS);
   await expect(choice).not.toContainText('g8');

@@ -23,7 +23,7 @@ const FIGURINES: Record<string, string> = { '♔': 'K', '♚': 'K', '♕': 'Q', 
 const lettersForFigurines = (text: string): string => text.replace(/[♔♕♖♗♘♙♚♛♜♝♞♟]/g, (f) => FIGURINES[f] ?? f);
 
 /** Words that put one move in place of another. */
-const RATHER = /\b(instead|better|best(?! (?:answer|reply|move for))|stronger|should|could|try|plays?|what if|how about|consider|rather|would have|let|bring|compare|compared|cleaner|sounder|the key|needs? to|missed|passes up)\b/i;
+const RATHER = /\b(instead|better|best(?! (?:answer|reply|move for))|stronger|should|could|try|plays?|put|what if|how about|consider|rather|would have|let|bring|compare|compared|cleaner|sounder|the key|needs? to|missed|passes up)\b/i;
 
 /** A move as it may be written in the brief. */
 const SAN = /(?:[KQRBN][a-h]?[1-8]?x?|[a-h]x)?[a-h][1-8](?:=[QRBN])?[+#]?|O-O(?:-O)?[+#]?/g;
@@ -49,9 +49,9 @@ function asSquares(text: string, k: Kept): boolean {
   return new RegExp(`(?<![a-z0-9])[A-Z]?${k.from}\\s?(?:[-–x]|to)?\\s?${k.to}(?![a-z0-9])`, 'i').test(text);
 }
 
-/** A pawn's push is its square alone, which most often is a place: only beside a word that puts it in place of the move played, or with its check ("g5+"). */
-function asPush(s: string, k: Kept, shown: readonly string[]): boolean {
-  if (!SQUARE.test(bare(k.san)) || shown.includes(k.san)) return false;
+/** A pawn's push is its square alone, which most often is a place: only beside a word that puts it in place of the move played, or with its check ("g5+"). Not where the Player's move or a best answer goes. */
+function asPush(s: string, k: Kept, brief: Brief): boolean {
+  if (!SQUARE.test(bare(k.san)) || [brief.move, ...(brief.replies ?? [])].some((m) => m?.uci.slice(2, 4) === k.to)) return false;
   return (k.san !== k.to && s.includes(k.san)) || (RATHER.test(s) && new RegExp(`(?<![A-Za-z0-9-])${k.to}(?![A-Za-z0-9])`).test(s));
 }
 
@@ -82,11 +82,11 @@ export function givenAway(text: string, brief: Brief, kept: readonly string[]): 
   const plain = lettersForFigurines(text).replace(/(?:\d+\s*)?(?:\.\.\.|…)\s*(?=[a-hKQRBNO0])/g, '');
   const sentences = plain.split(/(?<=[.!?;:])\s+/);
   const english = /\b(the|your|you|it)\b/i.test(plain);
-  const shown = JSON.stringify([brief.move, brief.replies, brief.threat, brief.shown, brief.board]).match(SAN) ?? [];
+  const shown = JSON.stringify([brief.move, brief.replies, brief.threat, brief.shown]).match(SAN) ?? [];
   for (const uci of new Set(kept)) {
     const k = uci === brief.move?.uci || brief.candidates.some((c) => c.asked && c.uci === uci) ? undefined : keptMove(brief, uci);
     if (!k) continue;
-    if (asSquares(plain, k) || sentences.some((s) => inNotation(s, k, shown, english) || asPush(s, k, shown))) return k.san;
+    if (asSquares(plain, k) || sentences.some((s) => inNotation(s, k, shown, english) || asPush(s, k, brief))) return k.san;
   }
   return undefined;
 }

@@ -920,7 +920,7 @@
   .said > :global(.coach .log > .earlier) { order: 1; }
   .said > :global(.coach > header.idle) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   /* Focused when the Lesson ends, so the keyboard carries on from it: no ring after a click. */
-  .done { scroll-margin-top: 0.5rem; }
+  .done { scroll-margin-top: 0.5rem; margin-top: 0.4rem; }
   .done:focus:not(:focus-visible) { outline: none; }
   /* The list of signs: one quiet line until opened. */
   .notation { font-size: var(--type-14); max-width: 42rem; }

@@ -5,7 +5,7 @@ import { readLine } from '@chess-coach/shared/coach/explain';
 import { negateScore, winningChances } from '@chess-coach/shared/grader';
 import { losesSomething } from '@chess-coach/shared/second-chance';
 import { NewPositions, type NewPosition } from '../../backend/src/new-positions.ts';
-import { behind } from '../src/lib/material-down.ts';
+import { behind } from '@chess-coach/shared/material-down';
 import { losesLater, staysBehind } from '../../../data-prep/behind-later.ts';
 import { markedForNothing, whatItLoses } from '../src/lib/wrong-try.ts';
 

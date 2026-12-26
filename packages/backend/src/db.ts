@@ -451,6 +451,8 @@ export const MIGRATIONS: string[] = [
     data TEXT NOT NULL
   );
   `,
+  // Asked again: the question no longer offers a move that gives a piece away.
+  'DELETE FROM testing_moves;',
 ];
 
 /** Tables `coachctl db get` may read. */

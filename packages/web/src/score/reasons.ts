@@ -10,7 +10,7 @@ import { GRADE_WORDS, gradeMove, isSoundGrade, standing, winningChances } from '
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, threatOutcome, winsLater, winsPawn, worthAPawn, type LinePoint, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { nullMoveFen } from '@chess-coach/shared/threat';
-import { behind } from '../lib/material-down.ts';
+import { behind } from '@chess-coach/shared/material-down';
 import { gainsTime, prevents, type Failed } from './prevents.ts';
 
 export interface Reasons {

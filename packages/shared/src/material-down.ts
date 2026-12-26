@@ -1,0 +1,95 @@
+// How far behind a side is once the captures and checks of a line are over, in words.
+import type { GradedMove } from './analysis.ts';
+import { piecesOf, SIDE_NAMES, type Side } from './chess.ts';
+import { pieces, readLine, VALUE } from './coach/explain.ts';
+import { isSoundGrade, standing, winningChances } from './grader.ts';
+
+type Role = keyof typeof VALUE;
+/** From the biggest down. */
+export const ROLES: readonly Role[] = ['queen', 'rook', 'bishop', 'knight', 'pawn'];
+const worth = (roles: readonly Role[]) => roles.reduce((n, r) => n + VALUE[r], 0);
+
+/** The position once no piece is still to be taken back and no check to be answered. */
+export function atRest(fen: string, replies: readonly string[]): string | undefined {
+  const plies = readLine(fen, replies);
+  return plies.find((p, i) => !p.captured && !p.san.endsWith('+') && !plies[i + 1]?.captured)?.fenAfter;
+}
+
+/** What `side` has less of than the other side, and more; since `before`, when it is given. */
+function counted(side: Side, fen: string, before?: string): { short: Role[]; over: Role[]; by: number } {
+  const short: Role[] = [];
+  const over: Role[] = [];
+  const lessOf = (role: Role, at: string) => piecesOf(at).filter((p) => p.role === role).reduce((n, p) => n + (p.color === side ? -1 : 1), 0);
+  for (const role of ROLES) {
+    const less = lessOf(role, fen) - (before ? lessOf(role, before) : 0);
+    (less > 0 ? short : over).push(...Array<Role>(Math.abs(less)).fill(role));
+  }
+  // A bishop against a knight is an even trade.
+  for (const [a, b] of [['bishop', 'knight'], ['knight', 'bishop']] as const) {
+    while (short.includes(a) && over.includes(b)) {
+      short.splice(short.indexOf(a), 1);
+      over.splice(over.indexOf(b), 1);
+    }
+  }
+  return { short, over, by: worth(short) - worth(over) };
+}
+
+/** By how many pawns' worth `side` is behind in a position; below 0 when it is ahead. */
+export const behind = (side: Side, fen: string): number => counted(side, fen).by;
+
+/** Whether the end of a line still leaves `side` with less than it had before the move: a pawn that never comes back, say. */
+export function costs(side: Side, before: string, after: string, replies: readonly string[]): boolean {
+  const last = readLine(after, replies).slice(-2);
+  return last.length > 0 && last.every((p) => behind(side, p.fenAfter) > behind(side, before));
+}
+
+/** What `side` is short of once the captures and checks of the line are over: "a rook down for a bishop". Less than `least` pawns' worth goes unsaid. */
+export function down(side: Side, fen: string, replies: readonly string[], least = 2): string | undefined {
+  const at = atRest(fen, replies);
+  if (!at) return undefined;
+  const { short, over, by } = counted(side, at);
+  return by < least ? undefined : `${pieces(short)} down${over.length ? ` for ${pieces(over)}` : ''}`;
+}
+
+/** A piece for nothing, or a rook for a bishop: what a Player sees go. */
+const GIVEN = 2;
+/** The half-moves of a line after which the other side has just moved: what is gone after each of them stays gone. */
+const AFTER_REPLIES = [1, 3, 5];
+
+/** What `side` has lost since `before` after each of the other side's first replies in a line, but not halfway through a trade. */
+function lostAfter(side: Side, before: string, after: string, replies: readonly string[]): ReturnType<typeof counted>[] {
+  const plies = readLine(after, replies);
+  // One reply shows a piece taken, not whether it is won back.
+  if (plies.length < AFTER_REPLIES[1]!) return [];
+  return AFTER_REPLIES.flatMap((n) => (plies[n - 1] && !plies[n]?.captured ? [counted(side, plies[n - 1]!.fenAfter, before)] : []));
+}
+
+/**
+ * What a move gives away that the Engine's best move keeps: "a knight", or "a rook for a bishop". A Move
+ * Grade doesn't tell: where the game is as good as won or lost, a piece hardly moves the winning
+ * chances. `replies` is the Engine's line after the move.
+ */
+export function givesAway({ side, fenBefore, uci, candidates: [best] }: Pick<GradedMove, 'side' | 'fenBefore' | 'uci' | 'candidates'>, replies: readonly string[]): string | undefined {
+  if (!best || best.uci === uci) return undefined;
+  const [own, better] = [[uci, ...replies], best.pv].map(([first, ...rest]) => {
+    const [move] = readLine(fenBefore, [first!]);
+    return move ? lostAfter(side, fenBefore, move.fenAfter, rest) : [];
+  }) as [ReturnType<typeof counted>[], ReturnType<typeof counted>[]];
+  if (!own.length || !better.length) return undefined;
+  const least = own.reduce((a, b) => (b.by <= a.by ? b : a));
+  if (least.by < GIVEN || least.by - Math.min(...better.slice(-2).map((l) => l.by)) < GIVEN) return undefined;
+  return `${pieces(least.short)}${least.over.length ? ` for ${pieces(least.over)}` : ''}`;
+}
+
+/** What is said of a sound move that gives a piece away: "Nc6+ loses a knight. White was already far behind." */
+export function soundButLoses(m: GradedMove, replies: readonly string[]): string | undefined {
+  const given = isSoundGrade(m.grade) ? givesAway(m, replies) : undefined;
+  // On the way to a forced mate a piece doesn't matter.
+  if (!given || (m.playedScore.mate ?? 0) > 0) return undefined;
+  // Why it is a good move all the same: `givesAway` has seen the best one.
+  const [before, now] = [m.candidates[0]!.score, m.playedScore].map((s) => standing(winningChances(s)));
+  const name = SIDE_NAMES[m.side];
+  const why = before === 'losing' ? `${name} was already far behind.` : before === 'worse' ? `${name} was already worse.`
+    : now === 'winning' ? `${name} is still far ahead.` : now === 'better' ? `${name} is still better.` : 'The game stays level.';
+  return `${m.san} loses ${given}. ${why}`;
+}

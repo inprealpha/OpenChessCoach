@@ -6,6 +6,7 @@ import type { TriedMove } from './chance-answer.ts';
 import type { GradedMove } from './analysis.ts';
 import { gradeMove, isSoundGrade, winningChances } from './grader.ts';
 import { isDecided } from './key-moments.ts';
+import { givesAway } from './material-down.ts';
 import type { LinePoint } from './second-chance-why.ts';
 import type { Score } from './engine.ts';
 import { isQueenOrRookEnding, outcomeOf, playUci, type Side } from './chess.ts';
@@ -61,8 +62,12 @@ export interface TestingMove {
   point: LinePoint;
 }
 
-/** The sound moves among a graded move's candidates, with the move played: undefined when there is no choice to talk about. */
-export function soundMoves(move: GradedMove, side: Side): SoundMove[] | undefined {
+/**
+ * The sound moves among a graded move's candidates, with the move played: undefined when there is no choice
+ * to talk about, or when one of them gives a piece away. In a game as good as lost that one is as
+ * sound as the others by its grade, and nobody would call it a good move. `replies` is the Engine's line after the move played.
+ */
+export function soundMoves(move: GradedMove, side: Side, replies: readonly string[] = []): SoundMove[] | undefined {
   const best = move.candidates[0];
   if (move.side !== side || move.ply < FROM_PLY || !best || !isSoundGrade(move.grade) || isDecided(move)) return undefined;
   const all: SoundMove[] = move.candidates.map(({ uci, san, score }) => ({ uci, san, score }));
@@ -74,7 +79,9 @@ export function soundMoves(move: GradedMove, side: Side): SoundMove[] | undefine
     return isSoundGrade(gradeMove({ best: best.score, played: score, isTopMove: uci === best.uci, givesMate: false, queenOrRookEnding: isQueenOrRookEnding(after.fenAfter) }).grade);
   });
   const few = [...sound.filter((m) => m.uci !== move.uci).slice(0, CHOICES - 1), ...sound.filter((m) => m.uci === move.uci)];
-  return few.length > 1 ? few : undefined;
+  const lines = new Map([...move.candidates.map((c) => [c.uci, c.pv.slice(1)] as const), ...(replies.length ? [[move.uci, replies] as const] : [])]);
+  if (few.length < 2 || few.some(({ uci }) => givesAway({ ...move, uci }, lines.get(uci) ?? []))) return undefined;
+  return few;
 }
 
 /** Sums up how players answer a move: each answer's share, and what it costs in winning chances from -1 to 1. */

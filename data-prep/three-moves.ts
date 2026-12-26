@@ -1,5 +1,6 @@
 // Adds three moves to judge to other people's positions, for a Player below COMPARES_BELOW: moves that
-// players of the level think of, some of which lose something. Run it after data-prep/new-positions.ts.
+// players of the level think of, some of which lose something. Run it after data-prep/new-positions.ts,
+// and data-prep/taking-back.ts after it.
 // Nobody has shown yet that judging them makes a Player hang fewer pieces, so the app doesn't say it does.
 //
 // Usage: node data-prep/three-moves.ts <graded.jsonl> <moves.jsonl>
@@ -17,7 +18,7 @@ import { NewPositions, type NewPosition } from '../packages/backend/src/new-posi
 import { EnginePool } from '../packages/backend/src/engine/pool.ts';
 import { DESKTOP_ENGINE } from '../packages/backend/src/engine/service.ts';
 import { atRest, behind } from '../packages/shared/src/material-down.ts';
-import { whatItLoses } from '../packages/web/src/lib/wrong-try.ts';
+import { whatItLoses } from '../packages/web/src/lib/what-it-loses.ts';
 import { costsMoreThanAPawn, losesLater, staysBehind } from './behind-later.ts';
 
 /** What a move costs decides, clear of a Mistake's 0.2 on both sides, as in new-positions.ts. */

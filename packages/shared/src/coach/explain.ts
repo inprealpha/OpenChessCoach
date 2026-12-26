@@ -802,6 +802,14 @@ export function guardsOf(fen: string, square: string, side?: Side): PieceAt[] {
   return from.map((f) => ({ side: of, role: pos.board.get(f)?.role as Role, square: makeSquare(f) }));
 }
 
+/** A piece of the side to move that attacks `square` and can't take there, as that would open its own king. */
+export function pinnedGuard(fen: string, square: string): PieceAt | undefined {
+  const pos = positionFromFen(fen);
+  const sq = parseSquare(square) as number;
+  const pinned = [...pos.kingAttackers(sq, pos.turn, pos.board.occupied)].find((f) => pos.board.get(f)?.role !== 'king' && !pos.dests(f).has(sq));
+  return pinned === undefined ? undefined : { side: pos.turn, role: pos.board.get(pinned)!.role, square: makeSquare(pinned) };
+}
+
 /** Whether a piece of its own side covers `piece` in `fen`; true when it wasn't standing there yet. */
 function guarded(fen: string, piece: PieceAt): boolean {
   const { board } = positionFromFen(fen);

@@ -7,7 +7,8 @@ import { losesSomething } from '@chess-coach/shared/second-chance';
 import { NewPositions, type NewPosition } from '../../backend/src/new-positions.ts';
 import { behind } from '@chess-coach/shared/material-down';
 import { costsMoreThanAPawn, losesLater, staysBehind } from '../../../data-prep/behind-later.ts';
-import { markedForNothing, whatItLoses } from '../src/lib/wrong-try.ts';
+import { whatItLoses } from '../src/lib/what-it-loses.ts';
+import { markedForNothing } from '../src/lib/wrong-try.ts';
 
 const all = (file.positions as unknown as NewPosition[]).filter((p) => p.three);
 const list = new NewPositions(all);
@@ -42,6 +43,38 @@ it('says of every losing move what goes, and never that it only misses a chance'
     expect(whatItLoses(m), `${m.move.fenBefore} ${m.move.san}`).toMatch(/ loses | can take it\.| takes the | which takes | down\b| checkmate/);
     expect(whatItLoses(m)).not.toMatch(/ misses /);
   }
+});
+
+const said = (fen: string, san: string) => whatItLoses(moves.find((m) => m.move.fenBefore.startsWith(`${fen} `) && m.move.san === san)!);
+
+it('says why taking back is no help where the piece looks guarded', () => {
+  expect(said('r1b2rk1/pp2bppp/2n1p3/q2p4/N2pnB2/2P1P2P/PP1NBPP1/R2Q1RK1', 'cxd4')).toBe('White loses a knight for a pawn (12… Nxd2). Taking back gives the queen for a knight (13. Qxd2 Qxd2).');
+  expect(said('2q2r1k/3b2p1/r4n1p/1pQN4/1Pp1P3/6PP/P5B1/3R1RK1', 'Bxh3')).toBe('Black loses a bishop for a pawn (27. Bxh3). Taking back loses the rook on f8 (27… Qxh3 28. Qxf8+).');
+  expect(said('1r4k1/1Pn2ppp/p1N5/8/P2r4/6P1/P6P/1R4K1', 'Rdd8')).toMatch(/ Taking back lets White’s b-pawn become a queen \(32… Rxd8 33\. b8=Q\)\.$/);
+  expect(said('rn2kb1r/ppp1q1pp/5p2/3n4/6b1/5N2/PPPPBP1P/RNBQK2R', 'h3')).toMatch(/ The bishop on e2 is pinned, so it can’t take back\.$/);
+  expect(said('r4k1r/pbpp1qb1/1pn1pN2/4P3/3P1Q2/2PBR3/PP3PPP/R5K1', 'Bxf6')).toMatch(/ Taking back allows mate in 2\.$/);
+  expect(said('rn1qkbnr/p6p/bpp1ppp1/1N1p2B1/3PP3/6Q1/PPP2PPP/R3KBNR', 'Bf4')).toBe('White loses a knight (8… Bxb5). White can take back, but then so can Black (9. Bxb5 cxb5).');
+  // The queens go first, one each: the loss comes after them.
+  expect(said('r1bqk2r/1pp2ppp/p1n1p3/3P4/1b2R3/2N2N2/PP3PPP/R1BQ2K1', 'O-O')).toMatch(/ Taking back loses the bishop on b4 \(12… bxc6 13\. Qxd8 Rxd8 14\. Rxb4\)\.$/);
+  // Black's king is in check twice, so nothing is pinned.
+  expect(said('r1bqk2r/pppp4/5n2/2bNppB1/2BnP3/3P4/PPP2PPP/R2QK2R', 'O-O')).not.toMatch(/ pinned/);
+});
+
+it('says what is left when both sides have taken, unless it is won back', () => {
+  expect(said('r2qkb1r/pbp2pp1/1p3n1p/3p4/2BPP3/7P/PPP2QP1/RNB2RK1', 'e5')).toMatch(/ can take it\. When the captures are over, White has lost a pawn\.$/);
+  expect(said('r3r1k1/1pN2p1p/p5p1/5bB1/2Pnn3/3B4/PP4PP/R1K1R3', 'Nf2')).toMatch(/ When the captures are over, Black has lost a rook for a bishop and a pawn\.$/);
+  // 15. d4 wins the knight back.
+  expect(said('r4rk1/2pq1pp1/p1np3p/1pbBp2n/4P3/P1PP1N1P/1P1B1PP1/R2QK2R', 'Nxe5')).toBe('Nxe5 puts the knight where Black’s knight can take it.');
+});
+
+it('keeps to a few words, with a real move wherever the Player takes back', () => {
+  const losing = moves.filter(losesSomething);
+  for (const words of losing.map(whatItLoses)) expect(words.length, words).toBeLessThanOrEqual(241);
+  for (const { move, replies, back } of losing.filter((m) => m.back)) {
+    const [reply, take] = readLine(move.fenAfter, [replies[0]!, ...back!]);
+    expect(take?.capturedAt, `${move.fenBefore} ${move.san}`).toBe(reply!.to);
+  }
+  expect(losing.filter((m) => m.back).length).toBeGreaterThan(100);
 });
 
 it('never says that nothing goes after a safe move the Player marked: the pawn they saw may go', () => {

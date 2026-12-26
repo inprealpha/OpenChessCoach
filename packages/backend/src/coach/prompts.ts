@@ -48,7 +48,8 @@ Say the one thing they didn't see, as something that happens: "After the check, 
 If the move missed a chance, say what the better move wins. If the move was the best one, say what it does that others don't.
 Two or three short sentences, 40 words at most.`,
 
-  'review-overview': `This opens a Review of a whole finished game. In three or four sentences, say how the Player played, where it went wrong, how well the opponent played, and which moves stood out. The Review goes through the key moments next, so don't do that here.
+  'review-overview': `This opens a Review of a whole finished game. In two or three sentences, tell the Player the story of the game: who stood better when, and which move or two decided it, theirs or the opponent's. If they let a won game go, or were let back into a lost one, say so.
+"player" beside a move is how the Player stood before it and after it. The brief doesn't say what a move won or lost, so don't say it either. The Review goes through the key moments next, so don't do that here.
 Write a move as its "move" field does, with the number: "24… Nxf2". No arrows and no highlights.`,
 
   'lesson-turn': `This is one decision in a Lesson. The Player found the right move and has already read "lesson.notes".

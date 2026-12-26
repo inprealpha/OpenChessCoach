@@ -3,7 +3,7 @@ import type { CheckedLine } from './engine-tool.ts';
 import type { Candidate } from '../analysis.ts';
 import type { Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
-import type { MoveGrade } from '../grader.ts';
+import type { MoveGrade, Standing } from '../grader.ts';
 import type { PositionScore } from '../position-score.ts';
 import type { CoachJob, GradeCounts, ClientJob } from '../protocol.ts';
 import type { Threat } from '../threat.ts';
@@ -81,6 +81,8 @@ export interface GameMoveFact {
   /** As a scoresheet writes it: "11. Bxf7+", "24… Nxf2". */
   label: string;
   grade: MoveGrade;
+  /** How the Player stood before and after it, for a Mistake or a Blunder of either side. */
+  stood?: { before: Standing; after: Standing };
 }
 
 /**
@@ -96,6 +98,8 @@ export interface GameFacts {
   moments: (GameMoveFact & { better?: { uci: string; san: string } })[];
   /** The moves that stood out on both sides, other than the key moments (see `pickStandouts`). */
   standouts: (GameMoveFact & { only: boolean })[];
+  /** How the Player stood when it stopped, unless mate or a drawn position ended it. */
+  end?: Standing;
   /** The Player lost on time while winning, which the app says above the overview. */
   ranOutWinning?: boolean;
 }

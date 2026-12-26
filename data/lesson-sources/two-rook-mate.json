@@ -9,7 +9,7 @@
  "priorKnowledge": [
   "queen-mate"
  ],
- "intro": "Two rooks can mate a lone king without any help from your own king. They work in turns: one rook guards a rank (a row of the board) so the king cannot step back, and the other gives check on the rank in front of it, which pushes the king one rank nearer the edge. Then the two rooks change jobs. Once the king is on the edge of the board, the next check is mate. The last example shows that a queen can take the place of one of the rooks.",
+ "intro": "Two rooks can mate a lone king without any help from your own king. They work in turns: one rook guards a rank (a row of the board) so the king cannot step back, and the other gives check on the rank in front of it, which pushes the king one rank nearer the edge. Then the two rooks change jobs. Once the king is on the edge of the board, the next check is mate, if the king cannot take the rook. The last example shows that a queen can take the place of one of the rooks.",
  "playOut": {
   "title": "Mate the lone king with two rooks",
   "fen": "8/8/8/8/5k2/R6R/6K1/8 w - - 8 61",

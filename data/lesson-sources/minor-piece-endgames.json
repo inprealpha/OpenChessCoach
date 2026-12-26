@@ -20,8 +20,8 @@
    "title": "Pawns on both sides",
    "fen": "6k1/7p/1p2b1p1/pp6/3P4/1PPK2NP/6P1/8 b - - 0 31",
    "side": "black",
-   "keyIdea": "A bishop can cross from one side of the board to the other in one move; a knight needs several jumps, so it cannot guard both sides.",
-   "text": "From a game played on Lichess. You are Black. The pawns are level, and there are pawns on both sides of the board. White's pawns are spread out, and White's knight can only be on one side at a time. Find the move that makes the most of your bishop's long reach.",
+   "keyIdea": "A bishop can cross from one side of the board to the other in one move; a knight needs several jumps, so it often comes too late.",
+   "text": "From a game played on Lichess. You are Black. The pawns are level, and there are pawns on both sides of the board. White's pawns are spread out, and White's knight needs time to get from one side to the other. Find the move that makes the most of your bishop's long reach.",
    "url": "https://lichess.org/x6wc72x2#61",
    "line": "Bxb3 Ne4 Bc4+ Kc2 Bf1 g3 Bxh3",
    "notes": [
@@ -43,7 +43,7 @@
     {
      "ply": 6,
      "san": "Bxh3",
-     "text": "34.g3 saved one pawn, and 34...Bxh3 takes the other. In four moves your bishop has taken a pawn on each side of the board, and you are two pawns up. A knight could never switch sides that fast."
+     "text": "34.g3 saved one pawn, and 34...Bxh3 takes the other. In four moves your bishop has taken a pawn on each side of the board, and you are two pawns up. White's knight on e4 guards c3 and g3, but not h3."
     }
    ],
    "wrong": [

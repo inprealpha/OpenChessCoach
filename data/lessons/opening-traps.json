@@ -302,7 +302,7 @@
       "club": []
      },
      "notes": {
-      "text": "8...Qe3# is mate. The queen checks along the diagonal to d2, and your bishop on f2 guards it and covers e1. White's own pieces and pawns fill c2, c3, d1 and e2, the queen covers d3, and c1 is no escape square, because the queen's diagonal runs on through it. The mate works because White's bishop, which guarded e3 from g5, has just left to take on e7. In the game Black also played 7...Bxf2+ and White answered 8.Kd2, but Black then took the knight with 8...Kxe7, missed the mate, and lost after 9.Nd5+."
+      "text": "8...Qe3# is mate. The queen checks along the diagonal to d2, and your bishop on f2 guards it and covers e1. White's own pieces and pawns fill c2, c3, d1 and e2, the queen covers d3, and c1 is no escape square, because the queen's diagonal runs on through it. The mate works because White's bishop, which guarded e3 from g5, has just left to take on e7. In the game Black got this far too, but took the bishop with 8...Kxe7, missed the mate, and lost after 9.Nd5+, a fork of king and queen."
      },
      "wrong": {
       "f2e3": "There is a checkmate here, but this check lets the white king step up to d3 and slip away.",

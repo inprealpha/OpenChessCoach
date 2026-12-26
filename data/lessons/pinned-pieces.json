@@ -12,7 +12,7 @@
  "puzzleTags": [],
  "puzzleThemes": [],
  "intro": {
-  "text": "A pinned piece is stuck: if it moves, something more valuable behind it is lost. That makes it a good piece to attack."
+  "text": "A pinned piece can hardly move: if it leaves the line, something more valuable behind it is lost. That makes it a good piece to attack."
  },
  "parts": [
   {
@@ -91,7 +91,7 @@
    "title": "A bishop pinned to its king",
    "fen": "r2k1r2/pp1b3p/2p2p2/6p1/2B5/4N1P1/PPP2PP1/3R2K1 w - - 0 25",
    "side": "white",
-   "keyIdea": "Pile up on a pinned piece: when it has more attackers than defenders, it falls.",
+   "keyIdea": "Pile up on a pinned piece: it can hardly get away. Count the whole trade before you take.",
    "text": "From a game played on Lichess. You are White. Your rook on d1 pins Black's bishop on d7 to the king on d8. Count the pieces that attack the bishop and the pieces that defend it.",
    "credit": {
     "source": "Lichess puzzle database, puzzle CAM9l",
@@ -161,7 +161,7 @@
    "title": "Count the guards",
    "fen": "4rrk1/p4p2/5Rpp/4p3/2B3bP/1P6/P3R3/6K1 w - - 0 26",
    "side": "white",
-   "keyIdea": "A piece pinned to its king cannot leave the line of the pin, so what it seems to guard off that line is free to take.",
+   "keyIdea": "A piece pinned to its king cannot leave the line, so anything but your king can take what it seems to guard off that line.",
    "text": "From a game played on Lichess. You are White. Black's bishop has just taken a pawn on g4. Before you count the guards of a square, find out whether any of them is pinned.",
    "credit": {
     "source": "Lichess puzzle database, puzzle m7Yrw",

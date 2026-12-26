@@ -924,7 +924,7 @@ test('a sound move that isn’t the Lesson’s says so plainly, and the Player c
   // The app says so itself, with no Coach call.
   await expect(choice).toContainText('is a sound move. This Lesson is after another one here.');
   // How often players at the Player's level choose this move, but not the table, which would show the Lesson's.
-  await expect(choice).toContainText(`${other.percent}% of players rated ${BANDS.casual.label} play ${other.san} here.`);
+  await expect(choice).toContainText(`${Math.round(other.percent)}% of players rated ${BANDS.casual.label} play ${other.san} here.`);
   await expect(choice.getByRole('table')).toHaveCount(0);
   expect(await lessonBriefs(app)).toEqual([]);
   await expect(paired.getByRole('button', { name: 'Continue with the Lesson’s move' })).toBeVisible();

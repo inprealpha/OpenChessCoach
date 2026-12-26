@@ -51,8 +51,8 @@
       "text": "53.b6 gives up the b-pawn to break open Black's pawns. Black cannot just leave it there: next move it would take on a7 or c7 and stand one step from promoting."
      },
      "wrong": {
-      "c5c6": "Black's b-pawn takes this pawn, and the pawns left on c7 and a7 still stop yours from getting through.",
-      "a5a6": "Black's b-pawn can step past to b6. Your pawns then get stuck, and Black's king is free to take on g3.",
+      "c5c6": "This attacks the pawn on b7, but that pawn just takes it, and the pawns on c7 and a7 still stop yours from getting through.",
+      "a5a6": "This attacks the pawn on b7, but that pawn can step past to b6. Your pawns then get stuck, and Black's king is free to take on g3.",
       "h2h1": "This gives Black time to step up with the b-pawn, and then your pawns can't break through anymore."
      }
     },
@@ -83,8 +83,8 @@
       "text": "Black took with the a-pawn, and 54.c6 offers a second pawn, this time attacking b7. If 54...bxc6, nothing is left in front of your a-pawn; if Black lets it be, 55.cxb7 is one step from promoting."
      },
      "wrong": {
-      "c5b6": "Black takes back, and after the trades your last pawn on that side is stuck behind the b7 pawn.",
-      "a5b6": "Black pushes the c-pawn one square, and both your pawns on that side are blocked. Neither can run to promote.",
+      "c5b6": "This takes a pawn, but after the trades your last queenside pawn is stuck behind b7. You could force a pawn through to queen instead.",
+      "a5b6": "This takes a pawn, but Black pushes the c-pawn one square and both your pawns on that side are blocked. Neither can run to promote.",
       "a5a6": "Black's b7 pawn takes this pawn. After a trade on b6, you have no pawn left on that side to promote."
      }
     },
@@ -354,7 +354,7 @@
       "text": "After 59.h8=Q, Black would answer 59...d1=Q+, promoting with check, and have enough checks to draw. 59.Kc2 attacks the d-pawn and guards d1, so if the pawn promotes, you take the new queen."
      },
      "wrong": {
-      "h7h8q": "Black's pawn now promotes to a queen with check, so you each have a queen and your winning chances are gone.",
+      "h7h8q": "This makes a new queen, but Black's pawn now promotes to a queen with check, so your winning chances are gone.",
       "b1a2": "This lets Black's d-pawn promote safely. You each get a queen, and the game is level."
      }
     },

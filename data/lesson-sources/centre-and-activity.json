@@ -89,7 +89,7 @@
     {
      "fen": "r1bq1rk1/1ppn1pbp/3p2p1/p2Pp3/2P1Pn2/2N1BB2/PP3PPP/R2QNRK1 b - - 5 11",
      "moves": {
-      "Qg5": "Your f4 knight now shields your queen from White's e3 bishop, so a pawn can attack and win the knight.",
+      "Qg5": "This guards your f4 knight, but the knight now shields your queen from White's e3 bishop. A pawn can attack the knight and win it.",
       "c6": "White can trade pawns on c6, then take your d6 pawn with the queen, leaving you a pawn down.",
       "g5": "This lets White swap the f3 bishop, blocked by its own pawns, for your good c8 bishop, weakening your light squares."
      }

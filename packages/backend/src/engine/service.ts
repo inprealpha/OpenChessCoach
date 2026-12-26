@@ -85,7 +85,8 @@ function lessonFocusOf(value: unknown): NonNullable<CoachAsk['lessonFocus']> {
     lesson: plainText(value.lesson),
     learningGoal: plainText(value.learningGoal),
     keyIdea: plainText(value.keyIdea),
-    ...(typeof value.next === 'string' ? { next: value.next } : {}),
+    // It goes into the Coach's instructions, so nothing but a move gets through.
+    ...(typeof value.next === 'string' && /^[KQRBNOa-h1-8x=+#-]{2,8}$/.test(value.next) ? { next: value.next } : {}),
   };
 }
 

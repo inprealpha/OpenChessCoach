@@ -115,7 +115,7 @@
     {
      "fen": "8/4k3/p4pKp/P1p3p1/2P1p1P1/4PP1P/8/8 w - - 0 40",
      "moves": {
-      "Kxh6": "Black takes your f3 pawn and then has a pawn racing to promote. Your king is too far away to stop it.",
+      "Kxh6": "This takes the h6 pawn, but Black takes on f3 and races that pawn to promote. Your king is too far away to stop it.",
       "f4": "After pawns are traded on f4, Black's e-pawn runs to promote. Your king is too far away to catch it."
      }
     }
@@ -155,7 +155,7 @@
     {
      "fen": "5k2/8/7K/1p4P1/8/8/8/8 w - - 5 54",
      "moves": {
-      "g6": "This lets the black king get in front of your pawn and stop it, while Black's own pawn runs.",
+      "g6": "This brings your pawn closer to promoting, but the black king gets in front and stops it, while Black's own pawn runs.",
       "Kg6": "This is too slow: Black's pawn runs, and by the time you promote, it is ready to promote too."
      }
     }

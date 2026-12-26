@@ -681,7 +681,7 @@
       "text": "3.Nc3 guards e4. 3...dxe4 takes the pawn anyway: White's e-pawn is gone, and after the knight takes back, your next move can attack it."
      },
      "wrong": {
-      "g8f6": "White's e-pawn can advance and chase this knight back to d7, where it shuts in your bishop on c8.",
+      "g8f6": "This guards your d5 pawn, but White's e-pawn can advance and chase the knight back to d7, where it shuts in your bishop on c8.",
       "c6c5": "Your c-pawn no longer supports d5, so White wins a pawn there and stays a pawn ahead."
      }
     },

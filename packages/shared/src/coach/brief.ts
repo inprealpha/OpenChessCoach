@@ -1,7 +1,7 @@
 // Builds the compact, fresh brief every Coach call starts from.
 import { boardFacts } from './players-words.ts';
 import type { Candidate } from '../analysis.ts';
-import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
+import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, sansIn, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import { formatScore, gradeMove, isSoundGrade, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
 import { finishedScore, type PositionScore } from '../position-score.ts';
@@ -95,8 +95,10 @@ export interface Brief {
    * During a Lesson, on every Coach call: the Lesson, its learning goal and the current part's key
    * idea, so the Coach stays on the Lesson's point. The Lesson's aim, never an Engine fact.
    * A Lesson turn leaves the name out: `lesson.opening` already gives it.
+   * `next`, for a Why Question only, is the move the Lesson asks for next: the Coach keeps it back. It may ask
+   * the Engine, which would tell it, and it can't keep back what it doesn't know. Not once the Player named it.
    */
-  focus?: { lesson?: string; learningGoal: string; keyIdea?: string };
+  focus?: { lesson?: string; learningGoal: string; keyIdea?: string; next?: string };
   /** How the Player asked to be taught, in their own words, oldest first. */
   wishes?: string[];
   /** With wishes: the opening the game came from. */
@@ -244,9 +246,10 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
       ...(brief.lesson?.opening === name ? {} : { lesson: name }),
       learningGoal: clip(focus.learningGoal.trim(), MAX_LEARNING_GOAL),
       ...(keyIdea ? { keyIdea: clip(keyIdea, MAX_KEY_IDEA) } : {}),
+      ...(nextToFind(ask) ? { next: nextToFind(ask) } : {}),
     };
   }
-  if (focus?.next) stopBefore(brief, focus.next);
+  if (focus?.next && ask.job !== 'why') stopBefore(brief, focus.next);
   if (ask.game) brief.game = gameBrief(ask.game);
   if (wishes?.length && (WISH_JOBS.includes(ask.job) || saidInPlay(ask.job))) {
     brief.wishes = [...wishes];
@@ -273,14 +276,26 @@ export function keptBack(ask: CoachAsk): string[] {
   return [...new Set([...sound, ...(ask.lesson?.answer ? [ask.lesson.answer] : [])])].filter((uci) => uci !== ask.move?.uci);
 }
 
+const bare = (san: string): string => san.replace(/[+#]$/, '');
+
+/** The move the Lesson asks for next, while a Why Question's answer mustn't tell it: not once the Player named it. */
+export function nextToFind({ job, lessonFocus, question }: CoachAsk): string | undefined {
+  const next = lessonFocus?.next;
+  return job === 'why' && next && !sansIn(question ?? '', { pushes: true }).some((san) => bare(san) === bare(next)) ? next : undefined;
+}
+
+/** Whether `san` is the answer `next`. Any capture on its square counts as that answer too. */
+export function isAnswer(san: string, next: string): boolean {
+  const to = /[a-h][1-8](?=[^a-h1-8]*$)/.exec(next)?.[0];
+  return bare(san) === bare(next) || (!!to && next.includes('x') && san.includes(`x${to}`));
+}
+
 /**
- * Takes the Player's move `next`, the answer to the Lesson's next decision, out of what the Engine gives: any
- * capture on its square counts as that answer too. What the Lesson's move itself does stays: that is why it is right.
+ * Takes the Player's move `next`, the answer to the Lesson's next decision, out of what the Engine gives. What the Lesson's move itself does stays: that is why it is right.
  */
 function stopBefore(brief: Brief, next: string): void {
-  const bare = (san: string) => san.replace(/[+#]$/, '');
   const to = /[a-h][1-8](?=[^a-h1-8]*$)/.exec(next)?.[0];
-  const isNext = (san: string) => bare(san) === bare(next) || (!!to && next.includes('x') && san.includes(`x${to}`));
+  const isNext = (san: string) => isAnswer(san, next);
   const stop = (move: { line?: string; result?: string } | undefined, playersTurn: 0 | 1) => {
     if (!move) return;
     const line = move.line?.split(' ') ?? [];

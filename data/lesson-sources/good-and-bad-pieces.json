@@ -30,7 +30,7 @@
     {
      "fen": "r1bq1rk1/1p1nb1pp/p1p1p3/2Pp1pB1/PP1Pn2P/2NBPN2/5PP1/R2Q1RK1 w - - 3 14",
      "moves": {
-      "Bxe4": "This gives up your good bishop for a knight. Black's f-pawn takes back and drives your knight from f3.",
+      "Bxe4": "This takes a knight, but it costs your good bishop. Black's f-pawn takes back and drives your knight from f3.",
       "Nxe4": "A black pawn takes back on e4 and attacks your bishop and knight together. You lose a piece for a pawn.",
       "b5": "Your knight on c3 has no guard. Black's knight can take it, attack your queen, and then get away.",
       "Qc2": "Black can trade bishops on g5, then take your pawn there with the knight. That leaves you a pawn down.",
@@ -94,7 +94,7 @@
     {
      "fen": "2r1r1k1/1p1bbpp1/8/pNppR2p/P1P2P2/1P4PP/1B3P2/R5K1 w - - 3 28",
      "moves": {
-      "Rxh5": "This lets Black push the d-pawn to d4, where it shuts your b2 bishop out of its long diagonal.",
+      "Rxh5": "This takes a pawn, but it lets Black push the d-pawn to d4, where it shuts your b2 bishop out of its long diagonal.",
       "Rae1": "This lets Black get your active e5 rook traded off, which eases the pressure on Black's position.",
       "Na7": "The rook you attack simply steps away, and your knight is left on the edge, far from the action.",
       "Nc3": "Your knight now blocks your own bishop, and Black can push the d-pawn to d4, attacking the knight."
@@ -131,7 +131,7 @@
     {
      "fen": "3r1rk1/p4ppp/1p2p3/3n1n2/3P4/5B1P/P1PB1PP1/1R1R2K1 w - - 4 20",
      "moves": {
-      "c3": "There is a chance to give your bishops more room here. This leaves Black's d5 knight secure, blocking your d-pawn.",
+      "c3": "This guards your d4 pawn, but it leaves Black's d5 knight secure, blocking that pawn.",
       "Bxd5": "This trades a bishop for a knight, so you no longer have two bishops to work against Black's knights.",
       "Bg5": "Your bishop stops guarding c3. A knight can jump there, attacking both your rooks, and Black ends up a pawn ahead.",
       "Bb4": "Black's knight can take this bishop. You can take back, but you no longer have your two bishops.",

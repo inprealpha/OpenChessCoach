@@ -1,7 +1,7 @@
 // Runs one Coach call: fresh brief, budget check, the Engine tool, Coach
 // port, move guard.
 import { moveLabel, moveNumberOf } from '@chess-coach/shared/chess';
-import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, keptBack, type Brief } from '@chess-coach/shared/coach/brief';
+import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, keptBack, nextToFind, type Brief } from '@chess-coach/shared/coach/brief';
 import { ENGINE_TOOL_JOBS, firstLooks, maxEngineQuestions, plainAnswer, type CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import { offeredWish } from '@chess-coach/shared/coach/wishes';
@@ -349,7 +349,7 @@ export class CoachService {
     let shown = '';
     // When the Coach runs out of time or turns, the Player still gets what the Engine found.
     const soFar = (opening = RAN_OUT): CoachReply | undefined => {
-      const answer = why && !shown ? tool?.calls.findLast((c) => c.answer)?.answer : undefined;
+      const answer = why && !shown ? tool?.lastAnswer : undefined;
       const text = answer && plainAnswer(answer);
       return text ? { text: `${opening} ${text}`, model: 'local', arrows: [], highlights: [], stripped: 0, engineQuestions: tool!.questions, checked: tool!.checked } : undefined;
     };
@@ -468,7 +468,9 @@ export class CoachService {
   /** The desktop's Engine for one Coach call, or none where the job has no use for it. */
   private engineTool(ask: CoachAsk, { engine, onStatus, people }: AskOptions, signal?: AbortSignal): EngineTool | undefined {
     if (!engine || ask.move?.draw || !ENGINE_TOOL_JOBS.includes(ask.job)) return undefined;
+    const next = nextToFind(ask);
     return new EngineTool(engine, ask.fen, {
+      ...(next && ask.playerSide ? { toFind: { san: next, side: ask.playerSide } } : {}),
       ...(signal ? { signal } : {}),
       onQuestion: (n) => onStatus?.(checkingText(n)),
       maxQuestions: maxEngineQuestions(ask.job),

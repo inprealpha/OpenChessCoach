@@ -50,7 +50,7 @@
      },
      "wrong": {
       "h6h5": "There is a skewer here, but this only wins a pawn. Black's king can stay put, shielding the piece behind it.",
-      "h6g7": "There is a skewer here, but from g7 your queen isn't lined up with the piece behind the king."
+      "h6g7": "This gives check, but when the king steps aside, there is no black piece behind it for your queen to take."
      }
     },
     {
@@ -193,7 +193,7 @@
       "text": "19...d4 attacks the queen on e3 and the knight on c3 at once. The queen has to move."
      },
      "wrong": {
-      "c6b4": "There's a chance to attack two pieces at once and win one. This only trades your knight for a bishop.",
+      "c6b4": "This attacks the bishop, but only trades your knight for it. There was a chance to attack two pieces at once and win one.",
       "c6e7": "You can attack two pieces at once here and win one. This gives White's knight time to move away.",
       "f7f6": "You can attack two pieces at once here. This lets White's knight escape to b5, where it attacks your queen.",
       "f7f5": "You can attack two pieces at once here. This lets White's knight get away and settle on d6.",
@@ -277,7 +277,7 @@
      },
      "wrong": {
       "a4d4": "There is a whole piece to win here. This takes only a pawn, and Black's rook can then attack your queen.",
-      "a4a7": "Black's bishop can take on f4. If your rook takes back, the queen gives check and wins your other rook.",
+      "a4a7": "This takes a pawn, but Black's bishop can take on f4. If your rook takes back, the queen gives check and wins your other rook.",
       "f1f3": "There is a free piece to win here, but your rook only chases the queen, which escapes with check."
      }
     },

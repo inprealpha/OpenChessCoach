@@ -97,7 +97,7 @@
     {
      "fen": "r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq - 0 5",
      "moves": {
-      "Nxd5": "This lets White give up the knight on f7 to drag your king out into the open and chase it."
+      "Nxd5": "This takes a pawn, but White can give up the knight on f7 to drag your king into the open and chase it."
      }
     },
     {

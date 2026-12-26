@@ -295,7 +295,7 @@
       "text": "White could give that knight check right now, so the queen steps off c6 first. On e8 it is safe, and your knight on d5 still attacks the bishop."
      },
      "wrong": {
-      "d5f4": "White's knight can take on a7 with check, attacking your king and queen together. You lose the queen.",
+      "d5f4": "This takes the bishop, but White's knight can take on a7 with check, attacking your king and queen together. You lose the queen.",
       "c8b8": "White can bring a rook to the d-file to press on your knight, and you end up losing a pawn.",
       "a7a6": "The knight you attacked can jump to a7 with check, hitting your king and queen together. Your queen is lost."
      }

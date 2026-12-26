@@ -65,7 +65,7 @@
     {
      "fen": "4k3/8/5K2/4P3/8/8/8/8 w - - 1 6",
      "moves": {
-      "e6": "This lets Black's king face yours with you to move. Your king can't get through, and the pawn gets stuck."
+      "e6": "This puts the pawn two steps from promoting, but Black's king can face yours with you to move. Your king then can't get through."
      }
     }
    ]
@@ -99,14 +99,14 @@
     {
      "fen": "8/8/5k2/8/3KP3/8/8/8 w - - 0 62",
      "moves": {
-      "e5+": "This lets the black king step right in front of your pawn and hold it up, so the game is drawn.",
+      "e5+": "This gives check, but the black king can step right in front of your pawn and hold it up, so the game is drawn.",
       "Ke3": "Your king gives up ground here. The black king gets in front of your pawn and holds the draw."
      }
     },
     {
      "fen": "8/4k3/8/3K4/4P3/8/8/8 w - - 2 63",
      "moves": {
-      "e5": "This lets Black's king stand directly facing yours with you to move. Your king can't force a way through, so it's a draw."
+      "e5": "This brings the pawn closer to queening, but Black's king can stand directly facing yours with you to move. Your king can't force a way through, so it's a draw."
      }
     }
    ]

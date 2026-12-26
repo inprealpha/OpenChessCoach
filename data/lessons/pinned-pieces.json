@@ -49,7 +49,7 @@
       "text": "The pawn attacks the knight on f6. The knight cannot move away, because your bishop would then take the queen on d8. Whatever Black does, a piece is lost."
      },
      "wrong": {
-      "e1g1": "The f6 knight is pinned to the queen and can be won, but castling gives Black time to support it.",
+      "e1g1": "This takes your king out of the centre, but gives Black time to support the f6 knight, which is pinned to the queen and could be won.",
       "d1c2": "You can win the pinned knight on f6, but this lets Black's other knight come out to help it.",
       "h4f6": "The pinned knight can be won, but this only trades your bishop for it. Black takes back and the pin is gone."
      }
@@ -191,9 +191,9 @@
       "text": "The rook takes the pawn on g6 with check. The pawn on f7 cannot take back, because your bishop on c4 pins it to the king on g8."
      },
      "wrong": {
-      "e2g2": "The f7 pawn is pinned to its king and can't really defend. This lets the attacked bishop retreat to h5, safely guarding g6.",
-      "e2e4": "The pinned f7 pawn can't really defend anything. But now Black's bishop drops back to f5, guarding g6 and hitting your rook.",
-      "e2f2": "The pinned f7 pawn can't really defend, but this lets Black's loose bishop reach safety on e6, blocking the pin.",
+      "e2g2": "This attacks the bishop, but it can retreat to h5 and guard g6, which the pinned f7 pawn can't really do.",
+      "e2e4": "This attacks the bishop, but it drops back to f5, hitting your rook and guarding g6. The pinned f7 pawn can't really guard that square.",
+      "e2f2": "This takes your rook out of the bishop's attack, but lets that loose bishop reach safety on e6, blocking the pin on the f7 pawn.",
       "e2e3": "Black's bishop is loose and the f7 pawn can't really defend. Now the king reaches g7, ending the pin.",
       "c4f7": "Black's rook simply takes your bishop. You get only two pawns for it, which isn't enough.",
       "e2e1": "The pinned f7 pawn can't really defend, and Black's bishop is loose. Now the king breaks the pin by reaching g7."

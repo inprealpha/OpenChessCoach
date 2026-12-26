@@ -60,7 +60,7 @@ async function watchCoachAsks(page: Page, start: 'Start the Lesson' | 'Resume th
 }
 
 /** The Lesson's focus as the desktop puts it in a brief: a Lesson turn names the Lesson in `lesson.opening` instead. */
-function briefFocus(lesson: LessonData, job: string, keyIdea: string): unknown {
+function briefFocus(lesson: LessonData, job: string, keyIdea: string): object {
   return { ...(job === 'lesson-turn' ? {} : { lesson: lesson.name }), learningGoal: lesson.goal, keyIdea };
 }
 
@@ -535,10 +535,10 @@ test('every Coach call in a Lesson carries the Lesson’s learning goal and the 
   const focus = { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea, next: next.node.mainSan };
   expect(sent.map((f) => f.job)).toEqual(['lesson-turn', 'why']);
   expect(sent.map((f) => f.lessonFocus)).toEqual([focus, focus]);
-  // The desktop puts it in each brief as `focus`, without the next decision's answer.
+  // The desktop puts it in each brief as `focus`. Only a question's names the next decision's answer, to keep it back.
   const briefs = (await app.rows<{ job: string; brief: string }>('coach_calls')).map((c) => ({ job: c.job, focus: JSON.parse(c.brief).focus }));
   expect(briefs.map((b) => b.job)).toEqual(['lesson-turn', 'why']);
-  expect(briefs.map((b) => b.focus)).toEqual(briefs.map((b) => briefFocus(lesson, b.job, part.keyIdea)));
+  expect(briefs.map((b) => b.focus)).toEqual(briefs.map((b) => ({ ...briefFocus(lesson, b.job, part.keyIdea), ...(b.job === 'why' ? { next: next.node.mainSan } : {}) })));
 });
 
 test('a thinking Lesson, played to the end: each Coach call carries its part’s key idea, which the screen shows only once the part is played', async ({ paired, app }) => {

@@ -48,7 +48,7 @@
     {
      "fen": "1Q6/8/8/8/2K1k2p/8/5p1P/8 w - - 1 51",
      "moves": {
-      "Qe8+": "From e8 your queen doesn't cover f1. The king steps away, and the f2 pawn is ready to promote.",
+      "Qe8+": "This gives check, but from e8 your queen doesn't cover f1. The king steps away, and the f2 pawn is ready to promote.",
       "Qb1+": "This wins too: your queen stops the f2 pawn from promoting safely. The Lesson just uses a different move.",
       "Qb7+": "The king steps to e3, protecting its f2 pawn. Your queen on b7 isn't covering f1, so promotion is threatened."
      }
@@ -147,7 +147,7 @@
     {
      "fen": "8/5K2/7p/5kpP/8/8/8/8 w - g6 0 67",
      "moves": {
-      "Kg7": "There is a chance to get a new queen, but only this turn. Your king move leaves Black's g-pawn free to run."
+      "Kg7": "This attacks the pawn on h6, but it leaves Black's g-pawn free to run. The chance to get a new queen is only there this turn."
      }
     }
    ]

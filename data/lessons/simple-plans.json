@@ -190,8 +190,8 @@
       "text": "The knight had to move, and on c6 it has a job: it attacks the pawn on d4, which no white pawn defends."
      },
      "wrong": {
-      "a5b3": "White can trade rooks, then attack this knight with the other rook. It has no safe square, so you lose it.",
-      "c8c1": "White's rook takes back and controls the c-file. White's bishop can then take your a6 pawn, leaving you a pawn down.",
+      "a5b3": "This attacks a rook, but White can trade it off, then attack your knight with the other rook. The knight has no safe square, so you lose it.",
+      "c8c1": "This takes a rook, but White's rook takes back and controls the c-file. White's bishop can then take your a6 pawn, leaving you a pawn down.",
       "a5c4": "White's bishop can just take your knight. The rook on c1 protects that bishop, so you can't safely take back."
      }
     },

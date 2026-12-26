@@ -43,7 +43,7 @@
     {
      "fen": "7k/pp4r1/3b1N2/8/4pP2/8/5P1P/6RK w - - 4 42",
      "moves": {
-      "Nxe4": "The king can be lured into a fork here, but this lets Black's bishop escape and take your f4 pawn.",
+      "Nxe4": "This takes a pawn, but it lets Black's bishop escape and take your f4 pawn. The king could be lured into a fork instead.",
       "Nh5": "This lets Black trade rooks with check. Then the a-pawn starts running while your knight is far away.",
       "Ne8": "Your knight attacks both rook and bishop, but Black trades rooks with check, and then the bishop gets away.",
       "Rd1": "The king can be lured into a fork here, but this move just lets the attacked bishop retreat to safety.",
@@ -137,7 +137,7 @@
     {
      "fen": "4b1k1/pp2p2p/1q2P1p1/3r4/8/1PQ1P3/P5PP/5RK1 w - - 0 26",
      "moves": {
-      "Qc8": "There is a checkmate here, but on c8 your queen can be chased off by the rook coming to d8.",
+      "Qc8": "This attacks the bishop on e8, but your queen leaves the long diagonal. There was a checkmate that needed her there.",
       "Qc4": "There is a forced checkmate here, but it needs your queen on the long diagonal towards h8, which this move leaves.",
       "Kh1": "There is a checkmate here, but this gives Black's rook time to reach f5 and shield its king.",
       "h3": "There is a checkmate here, but this gives Black's queen time to take on e6 and defend the king.",
@@ -178,8 +178,8 @@
     {
      "fen": "6R1/8/1p1kqrR1/p6P/8/8/P4PK1/8 w - - 4 43",
      "moves": {
-      "Rd8+": "This lets Black's king step off the sixth rank, so you can no longer pin the queen to it there.",
-      "h6": "Your pawn no longer guards the rook on g6. Black captures there twice and gets two rooks for one.",
+      "Rd8+": "This gives check, but it lets Black's king step off the sixth rank, so you can no longer pin the queen to it there.",
+      "h6": "This pushes your passed pawn, but it no longer guards the rook on g6. Black captures there twice and gets two rooks for one.",
       "Rg3": "There is a chance to pin the queen to its king. This retreat leaves the queen free to take pawns.",
       "R6g7": "The queen can be pinned to its king here. This move leaves it free to roam and take two pawns."
      }

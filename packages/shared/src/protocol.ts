@@ -198,6 +198,8 @@ export interface SecondChance {
 export interface AnsweredMove {
   move: GradedMove;
   replies: string[];
+  /** What follows when the first reply takes something and the Player takes back, where `replies` doesn't: their move first. Only one of three moves to judge has it. */
+  back?: string[];
 }
 
 /** What the Player did in a second chance before they heard the verdict, stored as it happened. */

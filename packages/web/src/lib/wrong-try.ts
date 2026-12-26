@@ -57,12 +57,6 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
   return { ...said, now };
 }
 
-/** What one of three moves to judge loses, with no search: its line was picked because something is gone when it comes to rest (data-prep/three-moves.ts). */
-export function whatItLoses({ move, replies }: AnsweredMove): string {
-  const { why, now } = whyTryFails(move, { replies, chance: null, further: {} });
-  return [...why, ...(!why.length || / down\b/.test(now) ? [now] : [])].join(' ');
-}
-
 /** What is said of one of three moves that the Player marked and that is no Mistake: they may well have seen the pawn it costs. */
 export const markedForNothing = ({ move, replies }: AnsweredMove): string =>
   `You marked it${costs(move.side, move.fenBefore, move.fenAfter, replies) ? '. It can cost a pawn, but that is' : ', but it is'} no Mistake.`;

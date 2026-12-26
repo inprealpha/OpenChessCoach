@@ -6,8 +6,8 @@ Made in December 2026 (scripts and marks: `new-positions-in-practice` in the pro
 
 One position is drawn from each game, before looking at what was played: from move 8 on, not in check, neither side winning clearly. Maia-3 says which moves players of 800, 1000, 1200, 1400, 1600 and 1800 are likely to choose there, and the Engine what those cost. Then `data-prep/new-positions.ts` grades each position with the app's own desktop Engine and keeps:
 
-- **With a trap**: the move most often played wrongly costs at least 26 points of winning chance in 100. A Mistake starts at 20. The margin is there because a move graded right at that line stops being a Mistake in a deeper search for one position in seven. From 1400 up at most 90 in 100 find a sound move there.
-- **Without one**: no move that 5 in 100 or more would play costs more than 14 points, and most of what they play is sound.
+- **With a trap**: the move most often played wrongly costs at least 0.26 on the grader's scale, which goes from −1 to 1. A Mistake starts at 0.2. The margin is there because a move graded right at that line stops being a Mistake in a deeper search for one position in seven. From 1400 up at most 90 in 100 find a sound move there.
+- **Without one**: no move that 5 in 100 or more would play costs more than 0.14, and most of what they play is sound.
 
 Each position without a trap was chosen for looking like one that has one: the same number of pieces, captures and checks, as much under attack, the same side to move.
 

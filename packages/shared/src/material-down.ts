@@ -37,6 +37,9 @@ function counted(side: Side, fen: string, before?: string): { short: Role[]; ove
 /** By how many pawns' worth `side` is behind in a position; below 0 when it is ahead. */
 export const behind = (side: Side, fen: string): number => counted(side, fen).by;
 
+/** What `side` has less of than in `before`, and more, set against the other side; `by` how many pawns' worth. */
+export const goneSince = (side: Side, before: string, after: string): ReturnType<typeof counted> => counted(side, after, before);
+
 /** Whether the end of a line still leaves `side` with less than it had before the move: a pawn that never comes back, say. */
 export function costs(side: Side, before: string, after: string, replies: readonly string[]): boolean {
   const last = readLine(after, replies).slice(-2);
@@ -84,8 +87,10 @@ export function givesAway({ side, fenBefore, uci, candidates: [best] }: Pick<Gra
 /** What is said of a sound move that gives a piece away: "Nc6+ loses a knight. White was already far behind." */
 export function soundButLoses(m: GradedMove, replies: readonly string[]): string | undefined {
   const given = isSoundGrade(m.grade) ? givesAway(m, replies) : undefined;
-  // On the way to a forced mate a piece doesn't matter.
-  if (!given || (m.playedScore.mate ?? 0) > 0) return undefined;
+  // On the way to a forced mate a piece doesn't matter. And a pawn that becomes a queen is counted as one that
+  // the other side lost, who may have had none: "Ke2 loses a queen for a pawn", said of a lone king.
+  const promotes = readLine(m.fenAfter, replies).slice(0, AFTER_REPLIES.at(-1)).some((p) => p.promotion);
+  if (!given || promotes || (m.playedScore.mate ?? 0) > 0) return undefined;
   // Why it is a good move all the same: `givesAway` has seen the best one.
   const [before, now] = [m.candidates[0]!.score, m.playedScore].map((s) => standing(winningChances(s)));
   const name = SIDE_NAMES[m.side];

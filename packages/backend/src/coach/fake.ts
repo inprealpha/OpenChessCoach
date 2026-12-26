@@ -170,7 +170,7 @@ export function templateReply(brief: Brief): CoachRawReply {
       const grade = brief.move?.grade ?? 'Good';
       const sound = grade === 'Best' || grade === 'Good';
       const verdict = sound ? 'a sound choice' : 'not the best idea here';
-      text = `What are your options here? You chose ${brief.move?.san ?? 'a move'}, graded ${grade}, which is ${verdict}.${chances(brief)} The Engine's top choice is ${best?.san ?? 'unclear'}.`;
+      text = `You chose ${brief.move?.san ?? 'a move'}, graded ${grade}, which is ${verdict}.${chances(brief)} The Engine's top choice is ${best?.san ?? 'unclear'}.`;
       if (reply) text += ` Your opponent's main option next is ${reply.san}.`;
       // The Lesson's key idea, so journeys see the focus reached the Coach.
       const idea = brief.focus?.keyIdea;

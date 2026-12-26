@@ -23,8 +23,8 @@ export interface NewPosition {
   best: Line[];
   /** The Mistake or Blunder those players make there most often, how many of them go wrong at all, and the Engine's line after it. */
   trap?: { uci: string; danger: number; after: Line };
-  /** Three moves those players think of, each with the Engine's line after it. None, two or all of them may lose something. */
-  three?: { uci: string; after: Line }[];
+  /** Three moves those players think of, each with the Engine's line after it, and after taking back where that line doesn't. None, two or all of them may lose something. */
+  three?: { uci: string; after: Line; back?: string }[];
 }
 
 export interface OtherPosition {
@@ -47,8 +47,8 @@ function read({ level, position, game, best, trap, three }: NewPosition): OtherP
   const ply = moves.length + 1;
   const [first] = before.lines;
   const known: KnownMistake = { ...gradeFromAnalyses(ply, first!.pv[0]!, before, undefined), replies: first!.pv.slice(1), level };
-  const graded = ({ uci, after }: { uci: string; after: Line }): AnsweredMove =>
-    ({ move: { ...gradeFromAnalyses(ply, uci, before, analysis(playLine(fen, [uci])[0]!.fenAfter, [after])), candidates: [] }, replies: after[0].split(' ').filter(Boolean) });
+  const graded = ({ uci, after, back }: { uci: string; after: Line; back?: string }): AnsweredMove =>
+    ({ move: { ...gradeFromAnalyses(ply, uci, before, analysis(playLine(fen, [uci])[0]!.fenAfter, [after])), candidates: [] }, replies: after[0].split(' ').filter(Boolean), ...(back ? { back: back.split(' ') } : {}) });
   const other = { position, level, moves, known, ...(three ? { three: three.map(graded) } : {}) };
   if (!trap) return other;
   const wrong = graded(trap);

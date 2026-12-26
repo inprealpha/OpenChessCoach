@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
 import { judgeLooks } from '../src/looks.ts';
@@ -31,6 +31,16 @@ it('keeps what the Player played for the opponent after a Blunder, judged by the
   expect((await c.request('games.get', { gameId: saved.game.id })).takenBack).toBe(1);
   await c.request('games.delete', { gameId: saved.game.id });
   expect(rows(app, 'SELECT * FROM game_looks')).toEqual([]);
+});
+
+it('finds a Blunder that didn’t stop the game even where a quick look sees none', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  vi.spyOn(app.app.context.desktopEngine, 'sweep').mockResolvedValue([]);
+  const saved = await c.request('games.saveEngineGame', { game: { ...game('client-a', undefined), moves: ['e2e4', 'd7d5', 'f1a6'] } });
+  await c.request('chances.next', { gameId: saved.game.id });
+  await scanIdle(app.app.context);
+  expect(rows(app, 'SELECT ply FROM second_chances')).toEqual([{ ply: 3 }]);
 });
 
 it('counts no move as taken back that was played again after all', async () => {

@@ -304,50 +304,48 @@
   },
   {
    "title": "Now without help",
-   "fen": "6k1/2b3p1/2p4p/2n1q3/3Np1b1/2N1P1P1/6BP/5QK1 w - - 0 25",
-   "side": "white",
-   "keyIdea": "The piece you move may be standing in the way: ask which line it opens.",
-   "text": "Your knight on d4 can take the pawn on c6. This time the board shows no move for you: picture yours, and find Black's best answer before you play it.",
+   "fen": "2r2k1r/1pb2pp1/p2q4/3pp1p1/2n3Q1/2P2N1P/P4PP1/B1R1R2K b - - 3 27",
+   "side": "black",
+   "keyIdea": "You can lose a piece you didn't move: ask what the last move attacks, on the whole board.",
+   "text": "You are Black. White's queen has just moved away from your pawn, to g4. The pawn on e5 can attack the knight on f3. This time the board shows no move for you: picture yours, and find White's best answer first.",
    "credit": {
-    "source": "Lichess puzzle database, puzzle 904Xc",
-    "url": "https://lichess.org/training/904Xc",
+    "source": "Lichess puzzle database, puzzle oGRs7",
+    "url": "https://lichess.org/training/oGRs7",
     "licence": "CC0 1.0",
     "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
     "authors": "Lichess; the position is from a game played there"
    },
    "mainLine": [
-    "f1c4",
-    "g8h8",
-    "d4c6"
+    "c8e8",
+    "g2g3",
+    "e5e4"
    ],
    "nodes": [
     {
      "ply": 0,
-     "fen": "6k1/2b3p1/2p4p/2n1q3/3Np1b1/2N1P1P1/6BP/5QK1 w - - 0 25",
+     "fen": "2r2k1r/1pb2pp1/p2q4/3pp1p1/2n3Q1/2P2N1P/P4PP1/B1R1R2K b - - 3 27",
      "decision": true,
-     "main": "f1c4",
-     "mainSan": "Qc4+",
+     "main": "c8e8",
+     "mainSan": "Re8",
      "popular": {
       "beginner": [],
       "casual": [],
       "club": []
      },
      "notes": {
-      "text": "Taking the pawn at once opens the diagonal from Black's queen on e5 to your knight on c3, and the queen takes that knight for nothing. This check comes first, because on c4 your queen guards the knight on c3."
+      "text": "The queen on g4 was attacking your rook on c8, and nothing guarded it. A move that left the rook there would have lost it. On e8 it is safe."
      },
      "wrong": {
-      "d4c6": "Your knight was blocking the black queen's diagonal. Now the queen can take your unguarded knight on c3.",
-      "c3e4": "Black's knight can take your knight on e4, and you end up losing a knight for just two pawns.",
-      "h2h3": "Your pawn no longer guards g3. Black's queen can take the pawn there and attack your king.",
-      "g2e4": "Black's knight takes your bishop. If your knight takes back, Black's queen takes it, and you've lost too much."
+      "e5e4": "This attacks the knight, but your rook on c8 was already under attack, and White's queen takes it for nothing.",
+      "f7f6": "This guards your pawn on g5, but your rook on c8 was already under attack. White's queen takes it for nothing."
      }
     },
     {
      "ply": 1,
-     "fen": "6k1/2b3p1/2p4p/2n1q3/2QNp1b1/2N1P1P1/6BP/6K1 b - - 1 25",
+     "fen": "4rk1r/1pb2pp1/p2q4/3pp1p1/2n3Q1/2P2N1P/P4PP1/B1R1R2K w - - 4 28",
      "decision": false,
-     "main": "g8h8",
-     "mainSan": "Kh8",
+     "main": "g2g3",
+     "mainSan": "g3",
      "popular": {
       "beginner": [],
       "casual": [],
@@ -356,23 +354,20 @@
     },
     {
      "ply": 2,
-     "fen": "7k/2b3p1/2p4p/2n1q3/2QNp1b1/2N1P1P1/6BP/6K1 w - - 2 26",
+     "fen": "4rk1r/1pb2pp1/p2q4/3pp1p1/2n3Q1/2P2NPP/P4P2/B1R1R2K b - - 0 28",
      "decision": true,
-     "main": "d4c6",
-     "mainSan": "Nxc6",
+     "main": "e5e4",
+     "mainSan": "e4",
      "popular": {
       "beginner": [],
       "casual": [],
       "club": []
      },
      "notes": {
-      "text": "Now you can take the pawn. The diagonal is open again, but if Black's queen takes the knight on c3, your queen takes back."
+      "text": "The same pawn move, and now it doesn't cost you a rook. It attacks the knight, and your rook and your pawn on d5 guard e4. White's best answer is to take your pawn on g5, and you are still well ahead."
      },
      "wrong": {
-      "g2e4": "Black's knight takes your bishop on e4, and you don't get enough back for it.",
-      "c3e4": "Black's knight takes yours on e4, and you only get two pawns for it.",
-      "h2h3": "Moving this pawn leaves g3 unguarded. Black's queen takes the pawn there and breaks in beside your king.",
-      "c4c5": "Black's queen takes yours on c5. You lose your queen for just a knight and a pawn."
+      "e8e6": "White's knight takes your pawn on g5 and attacks your rook on e6, so the rook has to move again."
      }
     }
    ]

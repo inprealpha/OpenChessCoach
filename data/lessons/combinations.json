@@ -9,7 +9,7 @@
   "decoy",
   "clearance-and-interference"
  ],
- "side": "white",
+ "side": "black",
  "puzzleTags": [],
  "puzzleThemes": [
   "sacrifice"
@@ -18,113 +18,6 @@
   "text": "Many wins come from two Themes in a row. The first move forces a reply, often with a sacrifice: it lures a piece onto a bad square (a decoy), pulls a defender away (a deflection), or moves your own piece out of the way with check (a clearance). The second move is a Theme you already know: a fork, a pin or a mate. When a fork or a mate is almost there, ask which forcing move would make it work."
  },
  "parts": [
-  {
-   "title": "Material is level",
-   "fen": "8/2p4R/1pPq2k1/6p1/3N1p2/4P1P1/5P1P/6K1 w - - 1 43",
-   "side": "white",
-   "keyIdea": "A sacrifice can drag the king onto a square where a knight fork is waiting.",
-   "text": "From a game played on Lichess. You are White, and material is level. Black's king on g6 and queen on d6 stand on the same rank, and your knight is close by.",
-   "credit": {
-    "source": "Lichess puzzle database, puzzle 54H4F",
-    "url": "https://lichess.org/training/54H4F",
-    "licence": "CC0 1.0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "authors": "Lichess; the position is from a game played there"
-   },
-   "mainLine": [
-    "h7h6",
-    "g6h6",
-    "d4f5",
-    "h6g6",
-    "f5d6"
-   ],
-   "nodes": [
-    {
-     "ply": 0,
-     "fen": "8/2p4R/1pPq2k1/6p1/3N1p2/4P1P1/5P1P/6K1 w - - 1 43",
-     "decision": true,
-     "main": "h7h6",
-     "mainSan": "Rh6+",
-     "popular": {
-      "beginner": [],
-      "casual": [],
-      "club": []
-     },
-     "notes": {
-      "text": "Step one, the decoy: a rook sacrifice with check. If the king steps to f7 or g7, your rook takes the queen along the sixth rank. So Black takes the rook, and the king lands on h6."
-     },
-     "wrong": {
-      "h7h8": "There is a fork of king and queen to set up here, but this leaves the king out of its reach.",
-      "h7d7": "There is a fork of king and queen to set up here, but this lets the attacked queen simply step away.",
-      "h7h3": "There is a fork of king and queen to set up here, but this retreat leaves both free to avoid it.",
-      "g3f4": "Your rook is still attacked by the black king and nothing guards it. Black can simply take it.",
-      "d4b5": "This lets the black queen chase your king with checks, then pick up your unguarded knight.",
-      "e3f4": "This leaves your rook where the black king attacks it. With nothing guarding it, Black takes it for free.",
-      "h7c7": "The black queen guards that pawn, so she takes your rook. You give up a rook for just a pawn."
-     }
-    },
-    {
-     "ply": 1,
-     "fen": "8/2p5/1pPq2kR/6p1/3N1p2/4P1P1/5P1P/6K1 b - - 2 43",
-     "decision": false,
-     "main": "g6h6",
-     "mainSan": "Kxh6",
-     "popular": {
-      "beginner": [],
-      "casual": [],
-      "club": []
-     }
-    },
-    {
-     "ply": 2,
-     "fen": "8/2p5/1pPq3k/6p1/3N1p2/4P1P1/5P1P/6K1 w - - 0 44",
-     "decision": true,
-     "main": "d4f5",
-     "mainSan": "Nf5+",
-     "popular": {
-      "beginner": [],
-      "casual": [],
-      "club": []
-     },
-     "notes": {
-      "text": "Step two, the fork: the knight checks the king on h6 and attacks the queen on d6. The king must move, and the queen is lost."
-     },
-     "wrong": {
-      "g3f4": "There is a fork of king and queen here. Taking this pawn gives Black's queen time to move away.",
-      "e3f4": "There is a king-and-queen fork here. Instead, your pawn stops guarding the knight, so Black's queen takes it for free.",
-      "g1g2": "There is a fork of king and queen here. This king move lets Black's queen get away with check.",
-      "h2h4": "There is a fork of king and queen here. This move gives Black's king time to step out of it."
-     }
-    },
-    {
-     "ply": 3,
-     "fen": "8/2p5/1pPq3k/5Np1/5p2/4P1P1/5P1P/6K1 b - - 1 44",
-     "decision": false,
-     "main": "h6g6",
-     "mainSan": "Kg6",
-     "popular": {
-      "beginner": [],
-      "casual": [],
-      "club": []
-     }
-    },
-    {
-     "ply": 4,
-     "fen": "8/2p5/1pPq2k1/5Np1/5p2/4P1P1/5P1P/6K1 w - - 2 45",
-     "decision": true,
-     "main": "f5d6",
-     "mainSan": "Nxd6",
-     "popular": {
-      "beginner": [],
-      "casual": [],
-      "club": []
-     },
-     "notes": {
-      "text": "Your knight takes the queen. You gave a rook and won the queen: neither move works without the other."
-     }
-    }
-   ]
-  },
   {
    "title": "A pawn down",
    "fen": "r2r2k1/pq2bppp/1p2p3/4P3/3B1P2/1P4P1/P1PQ3P/3R1RK1 b - - 0 18",

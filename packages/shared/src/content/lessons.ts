@@ -236,7 +236,7 @@ export function validateLesson(lesson: LessonData, ids?: ReadonlySet<string>): s
   }
   if (lesson.parts[0] && lesson.side !== lesson.parts[0].side) problems.push(`${lesson.id}: the Lesson's side differs from its first part's`);
   if (lesson.kind === 'opening') {
-    if (lesson.parts.length !== 1 || lesson.parts[0]?.fen !== INITIAL_FEN) problems.push(`${lesson.id}: an opening is one part from the starting position`);
+    if (lesson.parts[0]?.fen !== INITIAL_FEN) problems.push(`${lesson.id}: an opening's first part starts from the starting position`);
     if (!lesson.eco) problems.push(`${lesson.id}: an opening needs its ECO code`);
   }
   lesson.parts.forEach((part, i) => problems.push(...validatePart(lesson, part, i)));
@@ -275,7 +275,7 @@ function validatePart(lesson: LessonData, part: LessonPart, index: number): stri
   if (!isValidFen(part.fen)) return [`${name}: the starting position is not valid`];
   if (!checkPositionCredit(part.credit)) problems.push(`${name}: the position is missing its credit`);
   if (part.textCredit && !checkTextCredit(part.textCredit)) problems.push(`${name}: the text's credit is not a Wikibooks or Wikipedia credit`);
-  if (lesson.kind !== 'opening' && !part.text?.trim()) problems.push(`${name}: a part needs its text`);
+  if ((lesson.kind !== 'opening' || index > 0) && !part.text?.trim()) problems.push(`${name}: a part needs its text`);
   if (!part.keyIdea?.trim()) problems.push(`${name}: a part has no key idea`);
   else if (/\n/.test(part.keyIdea)) problems.push(`${name}: the key idea must be one line`);
   else if (part.keyIdea.length > MAX_KEY_IDEA) problems.push(`${name}: the key idea is longer than ${MAX_KEY_IDEA} characters`);

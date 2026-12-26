@@ -325,7 +325,7 @@
     const looked = decisionList[s - 1]?.answers;
     if (d.answers) coach.say(`You play ${d.answers.san}. Now play ${SIDE_NAMES[otherSide(d.part.side)]}’s best answer.`);
     else if (looked) coach.say(`You know ${SIDE_NAMES[otherSide(d.part.side)]}’s best answer to ${looked.san}. What do you play?`);
-    else if (lesson.kind === 'opening') coach.say(`Move ${Math.floor(n.ply / 2) + 1}, ${SIDE_NAMES[d.part.side]} to play. Play the move you would choose.`);
+    else if (lesson.kind === 'opening') coach.say(`Move ${n.fen.split(' ')[5]}, ${SIDE_NAMES[d.part.side]} to play. Play the move you would choose.`);
     else coach.say(`${SIDE_NAMES[d.part.side]} to move. Play the move you would choose.`);
   }
 
@@ -711,7 +711,7 @@
           {#if lesson.intro.credit}
             <p class="credit small">Text adapted from {@render credited(lesson.intro.credit)}.</p>
           {/if}
-          <!-- An opening has no Position card while it is played, so its one part's text shows here. -->
+          <!-- An opening's first part has no Position card while it is played, so its text shows here. -->
           {#if isOpening && firstPart?.text}
             <p>{firstPart.text}</p>
             {#if firstPart.textCredit}
@@ -747,7 +747,7 @@
           {#if phase === 'decide'}<CoachPanel thread={coach} />{/if}
           {#if phase === 'done' && variation.active}<VariationBar place="panel" back="Back to the Lesson" onback={backToLesson} />{/if}
           <div class="panel-body" hidden={narrow.on && asking && !otherMove && phase !== 'decide'} bind:this={panelBody} class:feedback={phase === 'feedback' || phase === 'shown'}>
-          {#if !isOpening && phase !== 'done'}
+          {#if (!isOpening || (current?.partIndex ?? 0) > 0) && phase !== 'done'}
             <section class="card" aria-label="Position">
               <h2>{lesson.parts.length > 1 ? `${(current?.partIndex ?? 0) + 1} of ${lesson.parts.length}: ` : ''}{part.title}</h2>
               {#if firstOfPart}

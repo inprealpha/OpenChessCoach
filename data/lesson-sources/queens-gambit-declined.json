@@ -9,11 +9,11 @@
  "puzzleTags": [
   "Queens_Gambit_Declined"
  ],
- "goal": "As Black against the Queen's Gambit, you can hold the centre with the e-pawn on e6, develop, castle, and know which pieces still need to come out.",
+ "goal": "As Black against 1.d4, you can meet the Queen's Gambit with the e-pawn on e6, develop and castle, and bring the bishop from c8 out early when White leaves out c4.",
  "priorKnowledge": [
   "queens-gambit"
  ],
- "intro": "In the Queen's Gambit Declined, Black answers White's 2.c4 (the c-pawn to c4) with 2...e6 (the e-pawn to e6). The e-pawn backs up the pawn on d5, so Black keeps a pawn in the centre and the bishop on f8 can come out. The cost is the other bishop: the pawn on e6 shuts in the bishop on c8. You develop the pieces on your kingside, the half of the board where your king starts. To develop a knight or bishop is to bring it off its starting square. Then you castle and look for a way to bring that bishop into play.",
+ "intro": "In the Queen's Gambit Declined, Black answers White's 2.c4 (the c-pawn to c4) with 2...e6 (the e-pawn to e6). The e-pawn backs up the pawn on d5, so Black keeps a pawn in the centre and the bishop on f8 can come out. The cost is the other bishop: the pawn on e6 shuts in the bishop on c8. You develop the pieces on your kingside, the half of the board where your king starts. To develop a knight or bishop is to bring it off its starting square. Then you castle and look for a way to bring that bishop into play. Many White players never play c4. The second part shows what changes for you then.",
  "parts": [
   {
    "title": "The Orthodox Defence",
@@ -66,6 +66,65 @@
      "fen": "rnbqkb1r/ppp2ppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR b KQkq - 3 4",
      "moves": {
       "h6": "White can trade the bishop for your f6 knight. Your g-pawn takes back, leaving your kingside pawns broken up."
+     }
+    }
+   ]
+  },
+  {
+   "title": "When White leaves out c4",
+   "fen": "rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/2N5/PPP1PPPP/R2QKBNR b KQkq - 3 3",
+   "side": "black",
+   "keyIdea": "When White leaves out c4, bring the bishop from c8 out before the e-pawn moves, and watch the pawn on c7.",
+   "text": "You are Black again. The game began 1.d4 d5 2.Bf4 Nf6 3.Nc3, so White's c-pawn is still at home. No white pawn attacks d5, and you don't have to guard it with a pawn yet. Ask what that lets you do first.",
+   "url": "https://github.com/lichess-org/chess-openings",
+   "line": "Bf5 Nb5 Na6 e3 c6 Nc3 e6",
+   "notes": [
+    {
+     "ply": 0,
+     "san": "Bf5",
+     "text": "3...Bf5 brings out the bishop that was shut in behind e6 in the first part. With no pawn on c4, you have time for it. If White plays 3.e3 instead of 3.Nc3, the same move is good."
+    },
+    {
+     "ply": 2,
+     "san": "Na6",
+     "text": "White's knight on b5 and bishop on f4 both attack your pawn on c7, and only your queen guarded it. A knight that takes there gives check and attacks your rook on a8. A knight at the edge often does little, but from a6 yours guards c7."
+    },
+    {
+     "ply": 4,
+     "san": "c6",
+     "text": "5...c6 attacks the knight on b5, so White has to spend a move on it. Your pawn has also left c7, and your knight on a6 still guards that square."
+    },
+    {
+     "ply": 6,
+     "san": "e6",
+     "text": "6...e6 opens the way for your other bishop, and then you can castle. This time the pawn shuts nothing in, because your first bishop is already out on f5. If White's bishop takes your knight on a6, your b-pawn takes back."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "rn1qkb1r/ppp1pppp/5n2/1N1p1b2/3P1B2/8/PPP1PPPP/R2QKBNR b KQkq - 5 4",
+     "moves": {
+      "e5": "White's pawn takes yours on e5 and attacks your knight on f6. You end up a pawn down.",
+      "c6": "This attacks the knight, but it jumps to c7 with check and then takes your rook on a8.",
+      "Nc6": "This brings out a knight, but White's knight takes on c7 with check and then takes your rook on a8.",
+      "e6": "This makes room for your other bishop, but White's knight takes on c7 with check and attacks your rook too.",
+      "a6": "This attacks the knight, but it takes your pawn on c7 with check and attacks your rook on a8 as well.",
+      "Qd7": "White's knight takes on c7 with check. If your queen takes it, White's bishop takes your queen."
+     }
+    },
+    {
+     "fen": "r2qkb1r/ppp1pppp/n4n2/1N1p1b2/3P1B2/4P3/PPP2PPP/R2QKBNR b KQkq - 0 5",
+     "moves": {
+      "Qd7": "White's other knight can come to f3 and then to e5, where it attacks your queen, and the queen has to move again.",
+      "Ne4": "White's f-pawn can step forward and attack this knight, which then has to go back.",
+      "Nb4": "This knight was guarding c7. Now White's knight takes there with check, and your king can't castle any more."
+     }
+    },
+    {
+     "fen": "r2qkb1r/pp2pppp/n1p2n2/3p1b2/3P1B2/2N1P3/PPP2PPP/R2QKBNR b KQkq - 1 6",
+     "moves": {
+      "b5": "This pawn was guarding your pawn on c6. Now a white knight can come to e5 and attack it.",
+      "c5": "White's bishop takes your knight on a6. When you take back, White's d-pawn takes on c5, and you are a pawn down."
      }
     }
    ]

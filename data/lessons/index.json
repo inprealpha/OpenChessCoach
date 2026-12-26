@@ -409,11 +409,11 @@
   "level": "beginner",
   "side": "black",
   "eco": "D60",
-  "goal": "As Black against the Queen's Gambit, you can hold the centre with the e-pawn on e6, develop, castle, and know which pieces still need to come out.",
+  "goal": "As Black against 1.d4, you can meet the Queen's Gambit with the e-pawn on e6, develop and castle, and bring the bishop from c8 out early when White leaves out c4.",
   "priorKnowledge": [
    "queens-gambit"
   ],
-  "decisions": 6
+  "decisions": 10
  },
  {
   "id": "candidate-moves",
@@ -812,13 +812,13 @@
   "kind": "theme",
   "track": "themes",
   "level": "intermediate",
-  "side": "white",
+  "side": "black",
   "goal": "You can see when one forcing move, such as a decoy or a clearing sacrifice, sets up a second Theme that wins.",
   "priorKnowledge": [
    "decoy",
    "clearance-and-interference"
   ],
-  "decisions": 10
+  "decisions": 7
  },
  {
   "id": "when-to-trade",

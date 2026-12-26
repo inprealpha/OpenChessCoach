@@ -28,7 +28,7 @@
     {
      "ply": 2,
      "san": "Qc3",
-     "text": "Now the queen. From a3 it can move to 9 squares; from c3 it can move to 14, attacks the undefended rook on a5, and looks along the long diagonal from a1 to h8 (one of the two diagonals that run from corner to corner) to g7, next to Black's king."
+     "text": "Now the queen. From a3 it can move to 9 squares; from c3 it can move to 14 squares, attacks the undefended rook on a5, and looks along the long diagonal from a1 to h8 (one of the two diagonals that run from corner to corner) to g7, next to Black's king."
     }
    ],
    "wrong": [

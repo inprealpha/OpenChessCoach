@@ -125,10 +125,11 @@ for (const width of [1280, 390, 320]) {
     const asked = await answerTo(app, await fenOf(page));
     await giveUp(page, app);
     await expect(page.getByText(/was the move\./)).toBeVisible();
-    // The better move is on the board, so the last reason is about that one, and not about the game's.
+    // The better move is on the board, so its reason stands right under its name, and the game's move after it.
     const reasons = await page.locator('.words p').allTextContents();
-    const about = (san: string) => reasons.findLastIndex((words) => words.trim().startsWith(`${san} `));
-    expect(about(asked.candidates[0]!.san)).toBeGreaterThan(about(asked.san));
+    const about = (san: string) => reasons.findIndex((words) => words.trim().startsWith(`${san} `) && !words.includes('was the move.'));
+    expect(about(asked.candidates[0]!.san)).toBe(1);
+    expect(about(asked.san)).toBeGreaterThan(1);
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect(page.getByText('You found none of today’s 2 positions at the first try. Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
 

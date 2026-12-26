@@ -46,9 +46,9 @@
   }
 </script>
 
-<section class="testing" bind:this={section} aria-label="Which is hardest to answer?">
-  <h3>Which would you least like to face?</h3>
-  <p>{#if picked}How many players at this level go wrong after each:{:else}{count} are about equally good. Put yourself in {them}’s place.{/if}</p>
+<section class="testing" bind:this={section} aria-label={`Which move is hardest for ${them} to answer?`}>
+  <h3>Which move is hardest for {them} to answer?</h3>
+  <p>{#if picked}Players at this level who go wrong after each, estimated from similar positions:{:else}{count} are about equally good. Put yourself in {them}’s place.{/if}</p>
   <ul bind:this={list}>
     {#each testing.moves as m (m.uci)}
       <li class:hardest={!!picked && m === hardest}>

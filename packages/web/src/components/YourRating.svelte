@@ -35,7 +35,7 @@
   function because({ verdict, now, then, since, games, needs, luck }: RatingStory): string {
     if (verdict === 'early') return `It takes ${needs} rated games at one time control to tell progress from luck. You have ${games} here.`;
     const moved = now === then ? 'The same after' : `${now > then ? 'Up' : 'Down'} ${Math.abs(now - then)} in`;
-    return `${moved} ${games.toLocaleString()} games since ${month(since)}. Nine times in ten, luck alone moves it ${luck} or less.${verdict === 'down' ? ' Players usually win back a third or more.' : ''}`;
+    return `${moved} ${games.toLocaleString()} games since ${month(since)}. Nine times in ten, luck alone moves it ${luck} or less.${verdict === 'down' ? ' On average, about a third comes back in the next 100 games.' : ''}`;
   }
 
   // ---------- The line ----------
@@ -69,7 +69,7 @@
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div class="chart" bind:clientWidth={width} onpointermove={point} onpointerdown={point} onpointerleave={() => (at = null)}>
         {#if chart}
-          <svg {width} height={HEIGHT} role="img" aria-label={`On ${nameOf(story)}, your rating went from ${story.then} in ${month(story.since)} to ${story.now}. Luck alone would keep it between ${story.then - story.luck} and ${story.then + story.luck}.`}>
+          <svg {width} height={HEIGHT} role="img" aria-label={`On ${nameOf(story)}, your rating went from ${story.then} in ${month(story.since)} to ${story.now}. Nine times in ten, luck alone would leave it between ${story.then - story.luck} and ${story.then + story.luck}.`}>
             <rect x="0" y={chart.top} {width} height={chart.bottom - chart.top} />
             <polyline points={chart.points.map((p) => `${p.x},${p.y}`).join(' ')} />
             {#if under}<line x1={under.x} x2={under.x} y1="0" y2={HEIGHT} />{/if}
@@ -77,12 +77,12 @@
           </svg>
         {/if}
       </div>
-      <p class="ends muted"><span>{month(story.since)}</span><span class="key">Grey: what luck can do</span></p>
+      <p class="ends muted"><span>{month(story.since)}</span><span class="key">Grey: where luck alone would leave it</span></p>
     {/if}
     <p class="verdict" data-testid="rating-verdict"><strong>{said(story)}</strong></p>
     <p class="muted">{because(story)}</p>
     {#if story.fall}
-      <p class="muted">You’re {story.fall.by} below your best, of {day(story.fall.at)}. {story.fall.by <= 1.2 * story.fall.half ? 'That is ordinary: in' : 'In'} any 100 games, half of all players fall {story.fall.half} or more from their best, and one in ten falls {story.fall.tenth}.</p>
+      <p class="muted">You’re {story.fall.by} below your recent high, {story.fall.best} on {day(story.fall.at)}. {story.fall.by <= 1.2 * story.fall.half ? 'That is ordinary: in' : 'In'} any 100 games, half of all players fall {story.fall.half} or more, and one in ten falls {story.fall.tenth}.</p>
     {/if}
     {#if stories && stories.length > 1}
       <ul>

@@ -128,6 +128,25 @@ for (const look of [
   });
 }
 
+test('by ear, the Board says which knight moved, also after a jump, and how the game ended', async ({ paired: page, app }) => {
+  const heard = await listen(page);
+  await page.goto(`${app.url}/#/board`);
+  await page.reload();
+  for (const uci of ['g1f3', 'g8f6', 'd2d3', 'd7d6', 'b1d2', 'b8d7']) await play(page, uci);
+  const said = await heard();
+  expect(said).toContain('White knight from b1 to d2.');
+  expect(said).toContain('Black knight from b8 to d7.');
+  await page.getByRole('button', { name: 'First position' }).press('Enter');
+  await expect.poll(async () => (await heard()).at(-1)).toBe('It’s White’s turn.');
+  await page.getByRole('button', { name: 'Last position' }).press('Enter');
+  await expect.poll(async () => (await heard()).at(-1)).toBe('Last move: Black knight from b8 to d7.');
+
+  await page.getByRole('button', { name: 'New board' }).click();
+  await page.getByRole('button', { name: 'Yes, a new board' }).click();
+  for (const uci of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) await play(page, uci);
+  await expect(page.getByText(/^White: king e1.* Checkmate\. Black wins\.$/)).toHaveCount(1);
+});
+
 test('without a mouse or a look at the board, an Engine Game says every move and where the pieces stand', async ({ paired: page, app }) => {
   const heard = await listen(page);
   await page.goto(`${app.url}/#/engine-game`);
@@ -152,7 +171,7 @@ test('without a mouse or a look at the board, an Engine Game says every move and
 
   // Stepping back says which position is on the board, and letting go of a piece doesn't repeat it.
   await page.getByRole('button', { name: 'Previous move' }).press('Enter');
-  await expect.poll(async () => (await heard()).at(-1)).toBe('After White’s pawn to f3.');
+  await expect.poll(async () => (await heard()).at(-1)).toBe('Last move: White pawn to f3.');
   await page.getByRole('button', { name: 'Next move' }).press('Enter');
   await expect.poll(async () => (await heard()).at(-1)).toBe(reply);
   await square(page, 'g2').press('Enter');

@@ -3,7 +3,7 @@
   // phone all the moves. It opens at the start of the game and over any move. A move picked here
   // takes the board to it.
   import type { GradedMove } from '@chess-coach/shared/analysis';
-  import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
+  import { moveLabel, otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { overviewSegments, RAN_OUT_WINNING, ranOutWinning } from '@chess-coach/shared/overview';
   import { noMoments } from '@chess-coach/shared/key-moments';
   import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
@@ -94,7 +94,7 @@
     <ol>
       <li>
         <button type="button" class="moment" aria-current={current === testing.ply ? 'step' : undefined} onclick={ontesting}>
-          <strong>{moveLabel(testing.fenBefore, testing.san)}</strong> Which would you least like to face?
+          <strong>{moveLabel(testing.fenBefore, testing.san)}</strong> Which move is hardest for {SIDE_NAMES[otherSide(game.playerSide)]} to answer?
         </button>
       </li>
     </ol>

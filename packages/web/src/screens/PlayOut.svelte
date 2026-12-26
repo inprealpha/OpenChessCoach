@@ -120,7 +120,7 @@
           fen={line.fen}
           orientation={playOut.side}
           movable={playerToMove ? playOut.side : 'none'}
-          lastMove={line.lastMove ? { from: line.lastMove.uci.slice(0, 2), to: line.lastMove.uci.slice(2, 4) } : undefined}
+          lastMove={line.lastMove}
           arrows={hintArrow ? [hintArrow] : []}
           {onmove}
           label="Play-out board"

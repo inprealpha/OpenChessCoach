@@ -1,5 +1,5 @@
 // What the Engine's line shows a while after a move, for choosing moves that lose nothing (three-moves.ts).
-import type { Side } from '@chess-coach/shared/chess';
+import { piecesOf, type Side } from '@chess-coach/shared/chess';
 import { readLine, VALUE } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { behind } from '../packages/shared/src/material-down.ts';
@@ -18,4 +18,15 @@ export function staysBehind(side: Side, before: string, after: string, replies: 
 export function losesLater(side: Side, before: string, after: string, replies: readonly string[], score: Score): boolean {
   const last = readLine(after, replies).slice(-3).map((p) => behind(side, p.fenAfter) - behind(side, before));
   return (score.cp ?? 0) < -100 && last.length === 3 && Math.min(...last) >= VALUE.knight;
+}
+
+/**
+ * Whether a line ends with something other than one pawn gone, however well `side` stands: more than a pawn's
+ * worth, or a piece for pawns. Whoever marks that move as losing something has seen it rightly.
+ */
+export function costsMoreThanAPawn(side: Side, before: string, after: string, replies: readonly string[]): boolean {
+  const last = readLine(after, replies).slice(-2).map((p) => p.fenAfter);
+  const gone = Math.min(...last.map((fen) => behind(side, fen) - behind(side, before)));
+  const pieces = (fen: string) => piecesOf(fen).reduce((n, p) => n + (p.role === 'pawn' ? 0 : p.color === side ? -VALUE[p.role] : VALUE[p.role]), 0);
+  return last.length > 0 && (gone > 1 || (gone === 1 && pieces(last.at(-1)!) > pieces(before)));
 }

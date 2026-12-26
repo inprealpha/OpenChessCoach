@@ -19,7 +19,7 @@ import { EnginePool } from '../packages/backend/src/engine/pool.ts';
 import { DESKTOP_ENGINE } from '../packages/backend/src/engine/service.ts';
 import { atRest, behind } from '../packages/shared/src/material-down.ts';
 import { whatItLoses } from '../packages/web/src/lib/what-it-loses.ts';
-import { losesLater, staysBehind } from './behind-later.ts';
+import { costsMoreThanAPawn, losesLater, staysBehind } from './behind-later.ts';
 
 /** What a move costs decides, clear of a Mistake's 0.2 on both sides, as in new-positions.ts. */
 const LOSES = 0.26;
@@ -59,7 +59,7 @@ async function look(engine: EnginePool, { game, best, likely }: Graded): Promise
     // Nobody is told that a move loses nothing beside a line that shows something taken for good.
     // The Engine's own best move costs nothing by its grade, so what the search after it says counts too.
     const cost = winningChances(before.lines[0]!.score) - winningChances(negateScore(score));
-    const lost = gone || cost > SAFE || staysBehind(side, fen, fenAfter, replies, 5) || losesLater(side, fen, fenAfter, replies, negateScore(score));
+    const lost = gone || cost > SAFE || staysBehind(side, fen, fenAfter, replies, 5) || losesLater(side, fen, fenAfter, replies, negateScore(score)) || costsMoreThanAPawn(side, fen, fenAfter, replies);
     const kind = gone && grades.every((g) => g.winLoss >= LOSES && isBadGrade(g.grade)) ? 'loses' : !lost && rest && grades.every((g) => g.winLoss <= SAFE && !isBadGrade(g.grade)) ? 'safe' : 'unclear';
     out.push({ uci, share, after: [replies.join(' '), score.mate === undefined ? score.cp : `#${score.mate}`], kind });
   }

@@ -172,7 +172,7 @@
     else if (playing || (nextLesson && games !== null)) settled = 'other';
   });
   /** The positions to try today: those that came back, what is left of the day's new ones, and other people's. */
-  const today = $derived(chances ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) + (chances.others ?? 0) : 0);
+  const today = $derived(chances ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) + chances.others : 0);
   /** More than this isn't a day's work, and someone who practises ten minutes a day would watch the number grow. */
   const PLENTY = 2 * NEW_PER_DAY;
   let opponent = $state<number>();

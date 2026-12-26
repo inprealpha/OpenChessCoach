@@ -45,12 +45,22 @@ describe('the Coach’s instructions', () => {
   });
 
   it('answer what was typed with a move first, and never say the move they ask for', () => {
-    const typed = Object.entries(CALLS).filter(([, call]) => instructions(call).includes('A button below shows the move')).map(([name]) => name);
+    const typed = Object.entries(CALLS).filter(([, call]) => instructions(call).includes('they ask for that move, for a clue')).map(([name]) => name);
     expect(typed).toEqual(['a try that fails, with something typed', 'a sound move that isn’t the Lesson’s, with something typed']);
     // A model that isn't told the better moves is told not to guess.
     const untold = userPrompt(brief({ ...tried, question: 'is it safe there?', candidates: [] }));
     expect(untold).toContain('never guess what');
     expect(untold).not.toContain('best moves before it');
+  });
+
+  it('name only buttons that a Lesson has', () => {
+    const between = userPrompt(brief({ question: 'what now?', focus: { lesson: 'l', learningGoal: 'g', keyIdea: 'k', next: 'Nf3' } }));
+    expect(between).toContain("Press “Continue”, then “Hint”. After the Hint, “Show the move” shows it.");
+    expect(userPrompt(brief({ ...tried, question: 'which move?' }))).toContain("The button “Lesson’s move” shows it.");
+  });
+
+  it('ask for the Player’s language wherever they typed something', () => {
+    for (const { brief: b } of Object.values(CALLS)) if (b.question) expect(`${systemPromptFor({ brief: b })}\n${userPrompt(b)}`).toMatch(/language the Player (writes|typed) in/);
   });
 
   it('give the Engine’s lines after a Blunder in a game, and nothing the app read off them', () => {

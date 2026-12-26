@@ -41,7 +41,7 @@ const effortFor = (job: CoachJob): string => (job === 'why' || saidInPlay(job) ?
 function engineServer(engine: CoachEngine): McpServerConfig {
   const ask = tool(
     ENGINE_TOOL,
-    `Look at the position after a line of moves from the brief's position: the Engine's best moves there, what people at this level mostly play there, and optionally one move you name. At most ${engine.questionsLeft} questions per answer.`,
+    `Look at the position after a line of moves from the brief's position: the Engine's best moves there, what people at this level often play there, and optionally one move you name. At most ${engine.questionsLeft} questions per answer.`,
     {
       line: z.array(z.string()).max(MAX_QUESTION_PLIES).optional().describe("SAN moves played one after another from the brief's fen. Leave out for the brief's position."),
       move: z.string().optional().describe('One SAN move in the position after the line, to grade and explain.'),

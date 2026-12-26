@@ -10,6 +10,7 @@ import {
   answerMoves,
   checkedLine,
   engineAnswer,
+  howMany,
   MAX_ENGINE_QUESTIONS,
   MAX_REFUSED_QUESTIONS,
   placeQuestion,
@@ -53,9 +54,6 @@ export interface EngineToolOptions {
   askWithinMs?: number;
 }
 
-/** A likely move must be at least this common to be worth telling, and an answer has at most this many. */
-const LIKELY_SHARE = 0.1;
-const LIKELY_COUNT = 2;
 /**
  * A Player waits for a Why Question's answer, so its questions end early enough to leave time to
  * write it. A Review's moments wait for each other's searches, within the Review's own time.
@@ -208,15 +206,18 @@ export class EngineTool implements CoachEngine {
     // A move the Engine listed is graded as it is, as a brief grades a candidate the Player asks about.
     const graded = async (uci: string): Promise<Candidate> => candidates.find((c) => c.uci === uci) ?? (await this.engine.gradeAsked(placed.fen, uci, signal)).move;
     // Without the Engine's own moves there is nothing to grade a likely move against.
-    const likely = candidates.length ? await Promise.all(people.map(async ({ uci, share }) => ({ move: await graded(uci), percent: Math.round(share * 100) }))) : [];
+    const likely = candidates.length ? await Promise.all(people.map(async ({ uci, playedBy }) => ({ move: await graded(uci), playedBy }))) : [];
     return engineAnswer(placed, candidates, asked && placed.move && { move: candidates.find((c) => c.uci === placed.move?.uci) ?? asked.move, replies: asked.replies }, left, likely);
   }
 
-  /** What people would play in the position. Without Maia-3, or when it fails, the Engine answers alone. */
-  private async peoplePlay(placed: PlacedQuestion, signal: AbortSignal): Promise<{ uci: string; share: number }[]> {
+  /** What many people would play in the position. Without Maia-3, or when it fails, the Engine answers alone. */
+  private async peoplePlay(placed: PlacedQuestion, signal: AbortSignal) {
     const ask = this.options.people;
     if (!ask) return [];
     const guesses = await ask(placed.played.map((m) => m.uci), signal).catch(() => []);
-    return guesses.filter((g) => g.share >= LIKELY_SHARE && playUci(placed.fen, g.uci)).slice(0, LIKELY_COUNT);
+    return guesses.flatMap(({ uci, share }) => {
+      const playedBy = howMany(share);
+      return playedBy && playUci(placed.fen, uci) ? [{ uci, playedBy }] : [];
+    });
   }
 }

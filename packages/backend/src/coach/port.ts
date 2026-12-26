@@ -15,7 +15,7 @@ export interface CoachCall {
   engine?: CoachEngine;
   /** What the app already asked the Engine for a Why Question, as JSON for the Coach to read. */
   looked?: string;
-  /** Whether the Engine's answers say what people at the Player's level mostly play. */
+  /** Whether the Engine's answers say what people at the Player's level often play. */
   people?: boolean;
   /** With the Engine, how long the call may take: the Coach's own default, or less when a Review has less left. */
   deadlineMs?: number;

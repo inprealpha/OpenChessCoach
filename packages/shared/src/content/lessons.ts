@@ -39,6 +39,7 @@ export interface MoveStat {
   san: string;
   /** Share of games at this rating band that played this move here, 0 to 100. */
   percent: number;
+  /** How many games that is a share of. */
   games: number;
 }
 

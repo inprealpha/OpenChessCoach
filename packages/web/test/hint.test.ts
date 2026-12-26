@@ -8,6 +8,8 @@ const said = (fen: string, line: string, further?: SoundPoint, cp = 100) => hint
 
 it('says what kind of answer a check needs', () => {
   expect(said('rn2kb1r/p1ppq1pp/bp1n1p2/3B4/3N4/2N5/PPP2PPP/R1BQ1K1R w kq - 2 10', 'f1g1 c7c6')).toBe('Hint · You’re in check. Step out of it with the king: which square is best for it?');
+  // Nothing else can take the rook or stand in between.
+  expect(said('4r1k1/5ppp/8/8/8/8/P4PPP/4K3 w - - 0 1', 'e1d2 e8d8')).toBe('Hint · You’re in check, and only your king can move. Which square is best for it?');
 });
 
 it('says that a mate is there, from the score or from a Puzzle’s own line, and not which move starts it', () => {
@@ -34,9 +36,14 @@ it('names what is under attack, whether the move saves it, guards it or meets th
   expect(said('r1bqkb1r/ppp2ppp/2n2n2/3pp3/4P3/1P1P4/PBP2PPP/RN1QKBNR w KQkq - 0 5', 'b1d2 f8c5')).toBe('Hint · Black is aiming at your pawn on e4. How can you support it?');
 });
 
-it('asks about pieces at home and about the king when nothing is under attack', () => {
-  expect(said('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'g1f3 d7d5')).toBe('Hint · Which of your pieces is still on its first square? Find it a useful one.');
+it('asks about a piece at home and about the king when nothing is under attack', () => {
+  expect(said('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'g1f3 d7d5')).toBe('Hint · Look at your knight on g1. Where could it do more?');
   expect(said('rnbqk2r/pp2ppbp/3p1np1/8/3NP3/2N1BP2/PPP3PP/R2QKB1R b KQkq - 0 7', 'e8g8')).toBe('Hint · Is your king where it should be?');
+});
+
+it('asks which pawn only where there is more than one', () => {
+  expect(said('4k3/8/8/8/8/8/PP3P2/4K3 w - - 0 1', 'a2a4')).toBe('Hint · Look at your pawns on the queen’s side. Which one is worth moving?');
+  expect(said('4k3/8/8/8/8/8/PP3P2/4K3 w - - 0 1', 'f2f4')).toBe('Hint · Look at your pawn on f2. What can it do?');
 });
 
 it('never names the move, nor the square it goes to, in any bundled Puzzle', () => {

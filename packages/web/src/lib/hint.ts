@@ -20,7 +20,9 @@ export function hintFor(fen: string, line: readonly string[], score?: Score, fur
 function inCheck(fen: string, move: LinePly, line: readonly string[]): string | undefined {
   const answer = moveFacts(fen, move.uci, line.slice(1)).find((f) => f.kind === 'answers-check');
   if (!answer) return undefined;
-  if (legalMoves(fen).length === 1) return 'You’re in check, and only one move gets you out of it.';
+  const moves = legalMoves(fen);
+  if (moves.length === 1) return 'You’re in check, and only one move gets you out of it.';
+  if (move.role === 'king' && moves.every((uci) => uci.startsWith(move.from))) return 'You’re in check, and only your king can move. Which square is best for it?';
   if (answer.how === 'takes') return 'You’re in check. Can you take the piece that gives it?';
   return answer.how === 'king' ? 'You’re in check. Step out of it with the king: which square is best for it?' : 'You’re in check. Put something in between: which piece is worth moving there?';
 }
@@ -90,8 +92,9 @@ function better(fen: string, move: LinePly): string {
   if (move.role === 'pawn') {
     if (theirs[0]) return `Look at ${them}’s ${theirs[0].role} on ${theirs[0].square}. Can one of your pawns challenge it?`;
     if (support) return support;
-    const file = move.to[0]!;
-    return `Look at your pawns ${'abc'.includes(file) ? 'on the queen’s side' : 'de'.includes(file) ? 'in the centre' : 'on the king’s side'}. Which one is worth moving?`;
+    const [files, where] = [['abc', 'on the queen’s side'], ['de', 'in the centre'], ['fgh', 'on the king’s side']].find(([f]) => f!.includes(move.to[0]!))!;
+    const there = piecesOf(fen).filter((p) => p.color === move.side && p.role === 'pawn' && files!.includes(p.square[0]!));
+    return there.length > 1 ? `Look at your pawns ${where}. Which one is worth moving?` : `Look at your pawn on ${move.from}. What can it do?`;
   }
   if (support) return support;
   if (move.role === 'rook' && move.from[0] !== move.to[0] && !piecesOf(fen).some((p) => p.role === 'pawn' && p.square[0] === move.to[0])) return 'Which file has no pawns on it, and who is using it?';
@@ -100,7 +103,6 @@ function better(fen: string, move: LinePly): string {
   const hit = theirs.find((p) => !before.includes(p.square) && (VALUE[p.role] > VALUE[move.role] || !guardsOf(move.fenAfter, p.square).length));
   if (hit) return `Look at ${them}’s ${hit.role} on ${hit.square}. How can you put pressure on it?`;
   if (move.role === 'king') return 'Look at your king. Where would it stand better?';
-  if (moveFacts(fen, move.uci, []).some((f) => f.kind === 'develops')) return 'Which of your pieces is still on its first square? Find it a useful one.';
   return `Look at your ${move.role}${piecesOf(fen).filter((p) => p.color === move.side && p.role === move.role).length > 1 ? ` on ${move.from}` : ''}. Where could it do more?`;
 }
 

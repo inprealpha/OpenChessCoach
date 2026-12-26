@@ -92,12 +92,12 @@ export function playSan(fen: string, san: string): PlayedMove | undefined {
 }
 
 // Moves in SAN as people write them, in capitals or not: castling (with O's or zeros), piece moves, pawn captures and pawn pushes.
-const SAN_IN_TEXT = /(?<![\w-])(O-O-O|O-O|0-0-0|0-0|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8](?:=?[QRBN])?|[a-h][1-8](?:=?[QRBN])?)(?=[+#!?]*(?![\w-]))/gi;
+export const SAN_IN_TEXT = /(?<![\w-])(O-O-O|O-O|0-0-0|0-0|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8](?:=?[QRBN])?|[a-h][1-8](?:=?[QRBN])?)(?=[+#!?]*(?![\w-]))/gi;
 // The words that make a bare square a move: "Why not d4?", "play d4", "What about d4?", "they answer e5 and then I go c4", or nothing at all.
 const PUSH_CUE = /(?:^|\b(?:not|why|what if|play|plays|played|playing|push|pushes|pushed|pushing|about|answers?|reply|replies|(?:reply|replies|answers?|respond|responds) with|go|goes|then|after))\s*$/i;
 
 /** A move as somebody typed it, in SAN: "nf6" is Nf6, "o-o" O-O, "E4" e4. "bxc4" stays the pawn's move (see questionMove). */
-function tidySan(typed: string): string {
+export function tidySan(typed: string): string {
   if (/^[o0]/i.test(typed)) return typed.replace(/[o0]/gi, 'O');
   const san = typed.toLowerCase();
   const pawn = /^[a-h](?:[1-8]|x)/.test(san) && !/^Bx/.test(typed);
@@ -117,6 +117,16 @@ export function sansIn(text: string, { pushes = false } = {}): string[] {
     out.push(san);
   }
   return out;
+}
+
+/**
+ * The SAN reader tolerates a spurious x. In a question, Nxb5 may belong
+ * later in the line. Grading Nb5 on this board would answer a different question.
+ */
+export function questionMove(fen: string, san: string): PlayedMove | undefined {
+  // Typed in small letters, "bxf7" is also how people write the bishop's move.
+  const move = playSan(fen, san.trim()) ?? (/^bx/.test(san) ? playSan(fen, `B${san.slice(1)}`) : undefined);
+  return san.includes('x') && !move?.san.includes('x') ? undefined : move;
 }
 
 export function isLegalUci(fen: string, uci: string): boolean {

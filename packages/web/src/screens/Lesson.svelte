@@ -3,7 +3,7 @@
   // more parts. The intro says what the Player will learn and which Lessons it builds on.
   // At each of the Player's decisions the Coach asks "what are your options here?", the Engine grades
   // the chosen move, the app shows how often players at the Player's level choose each move (openings
-  // only), and the Coach explains. One Coach call per decision. Every Coach call carries the Lesson's
+  // only), and the Lesson's own text or the Coach explains. Every Coach call carries the Lesson's
   // learning goal and the part's key idea; the Player sees a key idea only once its part is played.
   // A move that isn't the Lesson's keeps the answer back: the Player may try another move, or
   // continue with the Lesson's move, which then shows with its note before the Lesson moves on. A

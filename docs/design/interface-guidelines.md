@@ -131,8 +131,8 @@ Review until they are done, because it would give them away.
 **Lesson.** The decision, then what the Player played and what there is to say about it. The board stays
 where it is from one decision to the next.
 
-**Engine Game.** During play there are no Winning Chances and no Move Grades. After a Blunder
-the game stops, says what the move allows and draws it. What was better shows only when asked for:
+**Engine Game.** During play there are no Winning Chances and no Move Grades. A Blunder that gives
+something away stops it and shows what it allows. What was better shows only when asked for:
 taking the move back is a second try, not a copy. Looking back at earlier moves never changes the game. The finished game
 leads with the Player's worst moment.
 

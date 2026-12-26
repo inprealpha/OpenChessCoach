@@ -356,6 +356,10 @@ async function review(flags: Flags): Promise<Result> {
     if (existing && !existing.commentaryPending) return { ok: true, reopened: true, coachCalls: 0, overview: overviewOf(existing.overview), moments: summarise(existing.moments) };
     let graded = 0;
     const r = await c.request('review.start', { gameId }, undefined, (done) => (graded = done));
+    // With the Coach off the grades are the whole Review, as on the Player's screen.
+    if (r.commentaryPending && (await c.request('settings.get', {})).coachProvider === 'off') {
+      return { ok: true, reopened: !!existing, positionsGraded: graded, coachCalls: 0, coach: 'off', overview: overviewOf(r.overview), moments: summarise(r.moments) };
+    }
     // A Player's screen asks for each part as it is opened. This reads the whole Review.
     let words: ReviewWords = r;
     let coachCalls = 0;
@@ -643,7 +647,8 @@ ${TARGET_HELP}`,
     help: `Usage: coachctl review --game <id>
 
 Starts the Review: the desktop's Engine grades every move, then the Coach explains each key
-moment. A saved Review is reopened with no Coach call (coachCalls: 0).
+moment. With the Coach off it stops at the grades (coach: off). A Review that is explained already
+is reopened with no Coach call (coachCalls: 0).
 ${TARGET_HELP}`,
     run: review,
   },

@@ -6,7 +6,7 @@ The seeds are in `packages/backend/src/verify/seed.ts`. `default` is a casual Pl
 
 True everywhere:
 
-- Move Grades on a board come from the browser's Engine. What the Coach is told, and a Review's grades, come from the desktop's.
+- On the Board, in a line of the Player's own and mostly in an Engine Game, the browser's Engine grades a move. In a Lesson, a Puzzle, Second chances and a Review the desktop's does, and it finds what the Coach is told.
 - The board's name differs by screen: `Board`, `Review board`, `Lesson board`, `Puzzle board`, `Engine Game board`.
 - A grade shows once the Engine has finished: wait for the grade, not for the move.
 - A move away from the game starts the Player's own line (`packages/web/src/lib/variation.svelte.ts`). The game never changes.
@@ -81,7 +81,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 `#/second-chances`, or `?game=<id>` for one game. Journeys: `second-chances`, `how-common`, `own-thought`.
 
 - The desktop finds them while idle, in the 40 newest games. `coachctl db get second_chances` lists them.
-- The Player answers twice: their own move, then the opponent's best answer. The verdict comes after the second.
+- After their own move the Player is asked for the opponent's best answer, and the verdict waits for it. Not when there is only one answer, and only one time in four once they nearly always find it (`asksReply`).
 - The clock stands still in verify mode. `packages/backend/test/second-chances.test.ts` moves the days on, and `coachctl days` plays a month of them (SKILL.md, section 3).
 - Verify mode has other people's positions only with `npm run verify` or `newPositions` in a test's options.
 - Other people's positions ask a Player below 1400 which of three moves lose something, and a stronger one for a move. `UPDATE profile SET level = 'club'` gives the second kind.
@@ -104,7 +104,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 
 - The moves to play are in `data/lessons/<id>.json`, under `parts[].mainLine`.
 - The seeded Player is casual, so the beginner Lessons count as known, except three about habits.
-- When the Player plays another move, one Coach answer stands in the card in place of the app's words: on Best after any move that fails, and on every quality when something is typed, which it answers first. What gives a move away is dropped, and then the app's words stay. Only on Best is it told the better moves.
+- To see the Coach after another move, type something with it. With nothing typed, the text written for that move shows (`wrong` in the Lesson's file), and only on Best does the Coach speak about a failing move that has none. An answer that gives a move away is dropped, and then the app's words stay.
 - With the desktop away the browser's Engine grades the move.
 
 ## Puzzle

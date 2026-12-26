@@ -1,8 +1,9 @@
 <script lang="ts">
   // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like
   // a person where this device or the desktop has the model for it, and is the browser's Engine
-  // otherwise. Live Coaching speaks up only on a Blunder: the Coach says why it fails when it is
-  // there in time, and otherwise the app does, from the board and the Engine's line. After a Blunder the Player first plays the
+  // otherwise. Live Coaching speaks up only on a Blunder that gives something away: the Coach says why
+  // it fails when it is there in time, and otherwise the app does, from the board and the Engine's
+  // line. After such a Blunder the Player first plays the
   // opponent's best answer themselves. They may take the move back and look for a better
   // one, which shows only when they ask or carry on. Hint gives the idea first and the Engine's move
   // second. The game in progress survives a reload. During play the steps look back at earlier
@@ -16,7 +17,7 @@
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { isDecided } from '@chess-coach/shared/key-moments';
-  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, scoreToCp, winningChances } from '@chess-coach/shared/grader';
+  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
   import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
@@ -55,7 +56,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
-  import { ownMove, whatItAllows, whatItMisses, whatToLookAt, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { ownMove, whatItAllows, whatWasExpected, whyRight } from '../score/reasons.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { whatIsLeft } from '../lib/wrong-try.ts';
 
@@ -179,9 +180,9 @@
   const coachIntro = $derived.by(() => {
     if (!game || away || awaitingChoice) return undefined;
     // On a phone the switch says the rest once the game is on.
-    if (narrow.on && line.moves.length) return game.live ? 'The game stops only at a Blunder.' : undefined;
+    if (narrow.on && line.moves.length) return game.live ? 'The game stops only when you give something away.' : undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
-    return 'The game stops only at a Blunder, and you can take it back. Smaller mistakes wait until the end. Press Hint for a nudge.';
+    return 'The game stops only when you give something away, and you can take it back. Everything else waits until the end. Press Hint for a nudge.';
   });
   /** The Player's own line before Analyze: it shows no Move Grades or Winning Chances, and the Engine searches only for the game. */
   const unanalyzed = $derived(variation.active && !variation.analyzed);
@@ -457,6 +458,21 @@
     if (game === playing && !game.result) await respond(ply, m);
   }
 
+  /**
+   * Whether the game goes on after a Blunder: it only misses a chance that the opponent's last move
+   * had just given, and the answer takes or threatens nothing. A stop asks the Player to look at that
+   * answer, and there is nothing to see; the chance is still theirs to find after the game. The score
+   * alone isn't enough: a piece left hanging for a second time leaves them where they stood, too.
+   */
+  async function nothingGiven(g: GradedMove): Promise<boolean> {
+    const { from } = game!;
+    const stoodAt = line.moves[g.ply - 2]?.fenBefore ?? (from?.moves.length ? positionAfter({ ...from, moves: from.moves.slice(0, -1) }) : undefined);
+    const stood = stoodAt && (await search(stoodAt)).lines[0]?.score;
+    if (!stood || !onlyMissesAChance(negateScore(stood), g.playedScore)) return false;
+    const found = await findings(g);
+    return Boolean(found && !whatItAllows(g, found.pv, found.further));
+  }
+
   /** The latest move's Move Grade, on its way: a game that ends waits for it. */
   let grading: Promise<GradedMove | undefined> = Promise.resolve(undefined);
 
@@ -482,7 +498,12 @@
     }
     const g = playing.live ? await Promise.race([grading, fine]) : undefined;
     if (!goesOn()) return;
-    if (g?.grade === 'Blunder' && playing.live) return offerTakeback(ply, m, g);
+    if (g?.grade === 'Blunder' && playing.live) {
+      const goOn = await nothingGiven(g).catch(() => false);
+      if (!goesOn()) return;
+      // Live Coaching may have been switched off meanwhile.
+      if (!goOn && playing.live) return offerTakeback(ply, m, g);
+    }
     await engineMove();
   }
 
@@ -687,8 +708,8 @@
   async function whatWentWrong(g: GradedMove): Promise<string> {
     const found = await findings(g).catch(() => undefined);
     return found
-      ? whatItAllows(g, found.pv, found.further) ?? whatItMisses(g, found.pv) ?? whatIsLeft(g, found.pv, found.further)
-      : whatToLookAt(g, (await lineAfter(g).catch(() => ({ pv: [] }))).pv);
+      ? whatItAllows(g, found.pv, found.further) ?? whatIsLeft(g, found.pv, found.further)
+      : whatIsLeft(g, (await lineAfter(g).catch(() => ({ pv: [] }))).pv, {});
   }
 
   /** The move the Player missed, from the search that graded theirs, so it costs no other. */

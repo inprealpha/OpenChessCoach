@@ -241,7 +241,7 @@ test('once the game ends, the board and the controls are cleared: no arrows, no 
   await startGame(paired, app.url);
   // The Coach panel says what it is for before it has anything to say.
   const coach = paired.getByRole('region', { name: 'Coach' });
-  await expect(coach).toContainText('The game stops only at a Blunder, and you can take it back. Smaller mistakes wait until the end. Press Hint for a nudge.');
+  await expect(coach).toContainText('The game stops only when you give something away, and you can take it back. Everything else waits until the end. Press Hint for a nudge.');
   await moveAndWaitForReply(paired, 'e2e4', 2);
   const board = paired.getByRole('group', { name: BOARD });
   // Nothing on the screen looks for the opponent's threat in the Player's place.
@@ -1314,7 +1314,7 @@ test.describe('Live Coaching', () => {
     await paired.request.post(`${app.url}/__verify/coach/status`, { headers: { authorization: `Bearer ${app.token}` }, data: { unavailable: 'The Coach is off for this test.' } });
     await startGame(paired, app.url);
     // The app has words of its own, so nothing says that the Coach is away.
-    await expect(paired.getByRole('region', { name: 'Coach' })).toContainText('The game stops only at a Blunder');
+    await expect(paired.getByRole('region', { name: 'Coach' })).toContainText('The game stops only when you give something away');
     await expect(paired.getByRole('main')).not.toContainText(/Coach unavailable|The Coach is off/);
     await expect(paired.getByRole('checkbox', { name: 'Live Coaching in this game' })).toBeChecked();
     await moveAndWaitForReply(paired, 'e2e4', 2);
@@ -1361,15 +1361,28 @@ test.describe('Live Coaching', () => {
     await expect(paired.getByRole('button', { name: 'Done' })).toHaveCount(0);
   });
 
-  test('a Blunder that only misses a chance is told what there was to win, without the move', async ({ paired, app }) => {
-    // Black has put a knight where White's own can take it.
+  test('a Blunder that only misses a chance lets the game go on; one that leaves a piece hanging again stops it', async ({ paired, app }) => {
+    personLikeMoves(app, ['d7d5', 'h7h6', 'a7a6']);
+    // Black has put a knight where White's own can take it. White doesn't, and stands as before.
     await paired.goto(`${app.url}/#/engine-game?side=white&moves=d2d4+g8f6+b1c3+f6e4`);
+    await paired.getByRole('radio', { name: 'About 1800' }).check();
     await paired.getByRole('button', { name: 'Play on' }).click();
-    // Until the browser's Engine is here the desktop's answers instead.
-    await engineIdle(paired);
-    await play(paired, 'e2e3', BOARD);
-    await expect(paired.getByLabel('Coach conversation')).toContainText('e3 misses a chance to win a knight.');
-    await expect(paired.getByText(/Nxe4/)).toHaveCount(0);
+    await moveAndWaitForReply(paired, 'e2e3', 2);
+    await expect(paired.getByText(/misses|Nxe4/)).toHaveCount(0);
+    // The Move Grade is there for the end of the game.
+    expect(((await storedOnDevice(paired, 'engineGame')) as { grades: unknown[] }).grades[0]).toBe('Blunder');
+    await gameMenu(paired, 'New game');
+    await paired.getByRole('button', { name: 'Yes, start a new game' }).click();
+
+    await startGame(paired, app.url, 'White', 'About 1800');
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await blunder(paired);
+    await paired.getByRole('button', { name: 'Carry on' }).click();
+    // Black overlooks the bishop too, so White stands where they stood. It can still be saved.
+    await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(4);
+    await play(paired, 'h2h3', BOARD);
+    await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('What does Black play now?');
+    await play(paired, 'b8a6', BOARD);
     // The three answers fit their buttons, on a desktop too.
     await paired.setViewportSize({ width: 1280, height: 800 });
     for (const name of ['Better move', 'Carry on', 'Take the move back']) expect(await paired.getByRole('button', { name }).evaluate((b) => b.scrollWidth - b.clientWidth), name).toBeLessThanOrEqual(0);

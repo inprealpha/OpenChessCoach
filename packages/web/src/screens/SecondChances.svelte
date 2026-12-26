@@ -709,7 +709,7 @@
   .gap.busy { opacity: 0.55; }
   .just-judged :global(.dock button) { pointer-events: none; }
   .words { padding-top: 0.8rem; }
-  .words :global(p) { margin: 0 0 0.6rem; font-size: var(--type-16); line-height: 1.36; text-wrap: pretty; }
+  .words :global(p) { margin: 0 0 0.6rem; font-size: var(--type-15); line-height: 1.36; text-wrap: pretty; }
   .words :global(.lead) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin-bottom: 0.4rem; font-size: var(--type-lead); line-height: 1.1; letter-spacing: var(--space-tightest); }
   .words :global(.lead strong) { font-weight: var(--weight-heavy); }
   .words .point { margin-bottom: 0.15rem; padding-top: 0.2rem; }

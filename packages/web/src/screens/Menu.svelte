@@ -382,7 +382,7 @@
   .measure { grid-area: 1 / 2; justify-self: end; color: var(--muted); text-transform: uppercase; font: 500 var(--type-11) var(--mono); letter-spacing: var(--space-wide); }
   .art { grid-area: 2 / 1 / 3 / -1; margin: 16px 0 14px; }
   .art:empty { aspect-ratio: 1; }
-  .name { overflow-wrap: anywhere; font-size: var(--type-lead); font-weight: var(--weight-heavy); line-height: 1.08; padding-right: 10px; letter-spacing: var(--space-tighter); text-wrap: balance; }
+  .name { overflow-wrap: anywhere; font-size: var(--type-title); font-weight: var(--weight-heavy); line-height: 1.08; padding-right: 10px; letter-spacing: var(--space-tighter); text-wrap: balance; }
   .name.game { font-size: var(--type-20); line-height: 1.2; }
   .button, button { display: flex; align-items: center; justify-content: center; text-align: center; gap: 9px; min-height: 44px; padding: 6px 14px; background: var(--primary); color: var(--primary-text); border-radius: var(--round); font-weight: var(--weight-bold); line-height: 1.15; letter-spacing: var(--space-tight); }
   .next .button::before { content: ''; position: absolute; inset: 0; }

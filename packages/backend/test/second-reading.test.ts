@@ -5,7 +5,7 @@ import { INITIAL_FEN, playSan } from '@chess-coach/shared/chess';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { FakeCoach } from '../src/coach/fake.ts';
 import { CoachLimitError, type FalseWords, type ProofCall } from '../src/coach/port.ts';
-import { answersTo, takeOut } from '../src/coach/second-reading.ts';
+import { answersTo, lostTheReason, takeOut } from '../src/coach/second-reading.ts';
 import { client, instance, reviewed, rows } from './helpers.ts';
 
 const found = (...out: string[]): FalseWords[] => out.map((words) => ({ why: 'it does not', out: words }));
@@ -31,6 +31,15 @@ describe('taking false words out', () => {
   });
 });
 
+it.each([
+  ['The rook has to block. Kc8 was better: your king steps to b8.', 'Kc8 was better: your king steps to b8.', true],
+  ['It hangs. Playing e5 right away was better: it wins the knight.', 'Playing e5 right away was better: it wins the knight.', true],
+  ['It hangs, and nothing guards it. Kc8 was better: it guards b7.', 'It hangs. Kc8 was better: it guards b7.', false],
+  ['Kc8 was better: it guards b7, and a7 too.', 'Kc8 was better: it guards b7.', false],
+])('sees when the reason went: %s', (before, after, lost) => {
+  expect(lostTheReason(before, after)).toBe(lost);
+});
+
 it('looks at what the Engine answers to the Player’s move and to each move the text names', async () => {
   const e4 = playSan(INITIAL_FEN, 'e4')!.fenAfter;
   const brief = {
@@ -44,16 +53,16 @@ it('looks at what the Engine answers to the Player’s move and to each move the
 
 describe('a Review', () => {
   /** A Review of the seeded game, whose explanations are read again by `proofread`. */
-  async function read(proofread: (call: ProofCall) => Promise<FalseWords[]>, quality: 'best' | 'thrifty' = 'best') {
+  async function read(proofread: (call: ProofCall) => Promise<FalseWords[]>, quality: 'best' | 'thrifty' = 'best', again?: string) {
     const calls = vi.fn(proofread);
     const coach = Object.assign(new FakeCoach({ chunkDelayMs: 0 }), { proofread: calls });
     const app = await instance({ coachPort: coach });
     const c = await client(app);
     await c.request('settings.update', { quality });
     const text = 'The bishop is lost, and nothing guards it. Another move was better: it guards the bishop.';
-    for (let i = 0; i < 2; i++) coach.script({ kind: 'reply', reply: { text } });
+    for (const said of [text, text, ...(again === undefined ? [] : [again])]) coach.script({ kind: 'reply', reply: { text: said } });
     const { moments } = await reviewed(c, 1);
-    return { app, c, calls, text, said: moments.map((m) => m.explanation) };
+    return { app, c, calls, text, briefs: coach.briefs, said: moments.map((m) => m.explanation) };
   }
 
   it('shows a key moment without what was false in it, and keeps both in the log', async () => {
@@ -67,6 +76,21 @@ describe('a Review', () => {
     const before = calls.mock.calls.length;
     await c.request('coach.ask', { job: 'why', fen: INITIAL_FEN, recentMoves: [], question: 'What now?' });
     expect(calls).toHaveBeenCalledTimes(before);
+  });
+
+  it('is written once more when what was false was the whole reason', async () => {
+    const { calls, briefs, said } = await read(async ({ prompt }) => (prompt.includes('nothing guards it.') ? found('The bishop is lost, and nothing guards it.') : []), 'best', 'The queen takes your bishop. Another move was better: it guards it.');
+    expect(said).toContain('The queen takes your bishop. Another move was better: it guards it.');
+    // Told what was false in it: asked afresh, the real Coach mostly wrote the same.
+    const foundFalse = [{ said: 'The bishop is lost, and nothing guards it.', because: 'it does not' }];
+    expect(briefs.filter((b) => b.foundFalse).map((b) => b.foundFalse)).toEqual([foundFalse]);
+    // The second reading holds a text against facts, and this is another reader's opinion.
+    expect(calls.mock.calls.some(([{ prompt }]) => prompt.includes('foundFalse'))).toBe(false);
+  });
+
+  it('keeps what is left when writing it once more fails', async () => {
+    const { said } = await read(async () => found('The bishop is lost, and nothing guards it.'), 'best', '');
+    expect(said).toContain('Another move was better: it guards the bishop.');
   });
 
   it('shows it as it was written when the second reading fails', async () => {

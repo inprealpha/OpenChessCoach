@@ -5,7 +5,7 @@ import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, keptBack, next
 import { ENGINE_TOOL_JOBS, firstLooks, maxEngineQuestions, plainAnswer, type CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import { offeredWish } from '@chess-coach/shared/coach/wishes';
-import type { CoachAsk, CoachReply } from '@chess-coach/shared/coach/types';
+import type { CoachAsk, CoachReply, FoundFalse } from '@chess-coach/shared/coach/types';
 import { saidInPlay, type CoachJob, type CoachModels, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
 import { all, getMeta, setMeta, type Db } from '../db.ts';
@@ -21,7 +21,7 @@ import { engineLimits, EngineTool, type AskPeople, type EngineCall } from './eng
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachPort } from './port.ts';
 import { proofPrompt } from './prompts.ts';
 import { CoachRouter, PROVIDER_LABELS } from './router.ts';
-import { answersTo, SECOND_READING_MS, takeOut } from './second-reading.ts';
+import { answersTo, lostTheReason, SECOND_READING_MS, takeOut } from './second-reading.ts';
 
 /**
  * Who reads Opus's explanation of a key moment again. On 240 of them Sonnet took out as much that was
@@ -47,6 +47,8 @@ export interface AskOptions {
   people?: AskPeople;
   /** With the Engine, a shorter deadline than the Coach's own, when a Review has less time left. */
   deadlineMs?: number;
+  /** What was false in its first answer, when it is asked once more. */
+  foundFalse?: FoundFalse[];
 }
 
 /** A Why Question with the Engine's help: its questions end by 20 seconds (`engineLimits`), then the Coach answers. */
@@ -331,7 +333,7 @@ export class CoachService {
 
   private async answer(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions, provider: CoachSelection, onSoFar: (reply: () => CoachReply | undefined) => void): Promise<CoachReply> {
     const coachName = this.coach.name;
-    const brief = this.brief(ask);
+    const brief: Brief = { ...this.brief(ask), ...(options.foundFalse ? { foundFalse: options.foundFalse } : {}) };
     const settings = getSettings(this.db);
     const model = modelFor(settings);
     const { signal } = options;
@@ -456,7 +458,9 @@ export class CoachService {
     try {
       const answers = await answersTo(brief, reply.text, (fen) => engine.analyse(fen, 2, stop));
       await this.spend(provider);
-      const read = takeOut(reply.text, await coach.proofread({ model: PROOFREADER_MODEL, prompt: proofPrompt(brief, answers, reply.text), signal: stop }));
+      const found = await coach.proofread({ model: PROOFREADER_MODEL, prompt: proofPrompt(brief, answers, reply.text), signal: stop });
+      const read = takeOut(reply.text, found);
+      if (lostTheReason(reply.text, read.text)) reply.lostReason = found.map(({ out, why }) => ({ said: out.trim(), because: why }));
       reply.text = read.text;
       return read.out;
     } catch {

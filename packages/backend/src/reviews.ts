@@ -4,7 +4,7 @@
 // Coach has written is saved, and reread with no Coach call.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { betterOptions, pickKeyMoments } from '@chess-coach/shared/key-moments';
-import type { CoachAsk } from '@chess-coach/shared/coach/types';
+import type { CoachAsk, FoundFalse } from '@chess-coach/shared/coach/types';
 import { otherSide } from '@chess-coach/shared/chess';
 import { gameFacts, namedMoves, ranOutWinning } from '@chess-coach/shared/overview';
 import { reviewMoveFacts, withReviewFacts } from './review-facts.ts';
@@ -316,11 +316,15 @@ async function explainMoment(deps: ReviewDeps, review: Review, ply: number, sign
     ...(ownersGame(getProfile(db), game) ? {} : { ownGame: false }),
   };
   signal?.throwIfAborted();
-  const reply = await coach.ask(ask, () => {}, {
+  const write = (foundFalse?: FoundFalse[]) => coach.ask(ask, () => {}, {
+    ...(foundFalse ? { foundFalse } : {}),
     ...(signal ? { signal } : {}),
     engine,
     deadlineMs: THINK_DEEPER_DEADLINE_MS,
   });
+  const first = await write();
+  // The app's own reason can't stand in: at such moves it often has none.
+  const reply = first.lostReason ? await write(first.lostReason).catch(() => first) : first;
   signal?.throwIfAborted();
   const explained: KeyMoment = {
     ...localMoment(m),

@@ -186,6 +186,8 @@ for (const width of [1280, 390]) {
 test('the answer named to a best move is the one in the line on the screen, also when a later search prefers another', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/second-chances?game=1`);
   await expect(board(page)).toHaveAccessibleName('Second chance board');
+  // Until the whole game is looked through, the desktop writes its mistakes anew, over what is changed below.
+  await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 40_000 }).toBe(1);
   const start = await fenOf(page);
   const row = (await app.rows<ChanceRow>('second_chances')).find((r) => start.startsWith(r.position))!;
   const mistake = JSON.parse(row.data) as KnownMistake;

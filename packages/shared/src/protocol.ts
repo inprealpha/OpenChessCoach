@@ -133,7 +133,7 @@ export interface OverviewMove {
 }
 
 /**
- * The Coach's overview of the whole game, which opens a Review: how both sides played and the
+ * The Coach's overview of the whole game, in a Review's game summary: how both sides played and the
  * moves that stood out, built from the Review's own Engine facts.
  */
 export interface ReviewOverview {

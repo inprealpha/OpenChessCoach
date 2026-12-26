@@ -550,7 +550,7 @@ describe('a Review overview’s brief', () => {
       result: '1-0',
       playerAtTheEnd: 'losing',
       moves: [
-        { move: '9… d5', by: 'black', grade: 'Best', only: true },
+        { move: '9… d5', by: 'black', grade: 'Best', player: 'level, then level', only: true },
         { move: '11. Bxf7+', by: 'white', grade: 'Mistake', player: 'level, then worse' },
         { move: '12. Bg5', by: 'white', grade: 'Mistake', player: 'worse, then losing' },
       ],
@@ -570,17 +570,17 @@ describe('a Review overview’s brief', () => {
     }
     // The longest golden game, 67 plies, with every move it ever played as a recent move.
     expect(briefSize(buildBrief({ ask: overviewAsk('fzjtms6a'), profile }))).toBeLessThanOrEqual(BRIEF_BUDGET);
-    // Five key moments and eight standout moves, each with the longest SAN and number there is.
+    // Five key moments, eight standout moves and the one that settled the game, each with the longest SAN and number there is.
     const long = { side: 'black' as const, uci: 'e7d8q', san: 'exd8=Q+', label: '199… exd8=Q+', grade: 'Mistake' as const, stood: { before: 'winning' as const, after: 'losing' as const } };
     const worst: GameFacts = {
       opening: 'O'.repeat(500),
       result: '1/2-1/2',
-      moves: Array.from({ length: MAX_KEY_MOMENTS + MAX_STANDOUTS }, (_, i) => ({ ...long, ply: i, only: true })),
+      moves: Array.from({ length: MAX_KEY_MOMENTS + MAX_STANDOUTS + 1 }, (_, i) => ({ ...long, ply: i, only: true })),
     };
     const brief = buildBrief({ ask: overviewAsk('fzjtms6a', 'black', worst), profile });
     expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);
     // It fits whole: nothing about the game was trimmed away.
-    expect(brief.game?.moves).toHaveLength(MAX_KEY_MOMENTS + MAX_STANDOUTS);
+    expect(brief.game?.moves).toHaveLength(MAX_KEY_MOMENTS + MAX_STANDOUTS + 1);
   });
 });
 

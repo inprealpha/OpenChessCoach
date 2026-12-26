@@ -107,6 +107,15 @@ describe('Asking the Engine', () => {
     expect(engineCalls(app, lastCall(app))).toEqual([]);
   });
 
+  it('points a Lesson turn at the opponent’s answer only where the brief has one', async () => {
+    const app = await instance();
+    const c = await client(app);
+    await c.request('coach.ask', { ...why, job: 'lesson-turn', question: undefined, lesson: { opening: 'Italian Game', notes: '' } });
+    const brief = app.coach.lastBrief!;
+    expect(userPrompt(brief)).toContain("the opponent's best answer");
+    expect(userPrompt({ ...brief, replies: undefined })).not.toContain("the opponent's best answer");
+  });
+
   it(`answers at most ${MAX_ENGINE_QUESTIONS} questions, refuses the rest, and the Coach still answers`, async () => {
     const app = await instance();
     const c = await client(app);

@@ -218,11 +218,14 @@ describe('other people’s positions', () => {
     expect(sitting(others, { more: true }).kinds).toBe(Array(12).fill('other').join(' '));
   });
 
-  it('are counted for the menu: as many as fill the ten minutes after the Player’s own', () => {
+  it('are counted for the menu: as many as get a turn in the ten minutes', () => {
     const left = (all: ReturnType<typeof at>[]) => chooseToday(all, now, { own: true }).others;
     expect(left(others)).toBe(8);
     expect(left([...fresh.slice(0, 2), ...others])).toBe(6);
-    expect(left([...fresh, ...back, ...others])).toBe(0);
+    expect(left([...fresh, ...back, ...others])).toBe(2);
+    // Five new ones: other people's have four turns between them, not only the three that are left of eight.
+    expect(sitting([...fresh, ...others]).kinds.split(' ').filter((k) => k === 'other')).toHaveLength(4);
+    expect(left([...fresh, ...others])).toBe(4);
     expect(left(others.slice(0, 3))).toBe(3);
     // One left after a wrong move is still to be put right.
     expect(left([at('other 40', [{ at: now - 60_000, first: true, sound: false }], 1200), ...others])).toBe(8);
@@ -233,8 +236,8 @@ describe('other people’s positions', () => {
     const { known } = sitting(others);
     const later = chooseToday(known, now + day);
     expect(later.next!.tries).toEqual([]);
-    expect(later).toMatchObject({ due: 0, fixed: 0, newToday: 0, backIn: null });
-    expect(chooseToday(known, now + 3_600_000)).toMatchObject({ next: undefined, newToday: 0, fixed: 0, today: { tried: 8, found: 8 } });
+    expect(later).toMatchObject({ due: 0, newToday: 0, backIn: null });
+    expect(chooseToday(known, now + 3_600_000)).toMatchObject({ next: undefined, newToday: 0, today: { tried: 8, found: 8 } });
   });
 
   it('come back, before new ones, when three moves to judge were judged wrong, and three times at most', () => {
@@ -272,7 +275,7 @@ describe('other people’s positions', () => {
     expect(sitting([...missed, ...others]).kinds.split(' ').filter((k) => k === 'lesson')).toHaveLength(4);
     const only = (tries: Try[], days = 0) => chooseToday([{ ...at('lesson 0', tries), lesson: 'forks' }], now + days * day);
     expect(only([seen(0, 0)])).toMatchObject({ next: undefined, backIn: 1, due: 0 });
-    expect(only([seen(0), { at: now, first: true, sound: true }], 30)).toMatchObject({ next: undefined, fixed: 0, backIn: null });
+    expect(only([seen(0), { at: now, first: true, sound: true }], 30)).toMatchObject({ next: undefined, backIn: null });
     expect(only([seen(0), { at: now, first: true, sound: false }], 1).next).toBeDefined();
     expect(only([seen(0)]).today.again.tried).toBe(0);
   });

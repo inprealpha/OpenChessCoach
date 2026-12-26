@@ -277,9 +277,13 @@ export interface Today<T> {
   /** How many of other people's are still to come today. */
   others: number;
   today: Tally & { again: Tally };
-  fixed: number;
   backIn: number | null;
 }
+
+const TURNS = ['back', 'unseen', 'other'] as const;
+/** Whose turn it is: of those with anything left, whoever had the fewest today, the Player's own before other people's. */
+const turnOf = (had: Record<(typeof TURNS)[number], number>, left: Record<(typeof TURNS)[number], unknown>) =>
+  TURNS.filter((t) => left[t]).sort((a, b) => had[a] - had[b])[0];
 
 /**
  * The next position: the one left after a wrong move, then in turns one that has come back, a new one
@@ -326,16 +330,16 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const back = inOrder ? undefined : due[0];
   const unseen = inOrder ? fresh.find((e) => !fresh.some((o) => tells(e, o))) ?? fresh[0] : more || newToday < NEW_PER_DAY ? fresh[0] : undefined;
   const other = !own && (more || today.length < ENOUGH) ? (othersAgain * 2 <= othersToday ? othersDue[0] ?? othersNew[0] : othersNew[0] ?? othersDue[0]) : undefined;
-  // Whoever had the fewest turns today; the Player's own come before other people's.
-  const [turn] = [
-    { next: back, had: today.length - newToday - othersToday },
-    { next: unseen, had: newToday },
-    { next: other, had: othersToday },
-  ].filter((t) => t.next).sort((a, b) => a.had - b.had);
-  const next = (asked === undefined ? undefined : [...due, ...fresh].find((e) => e.position === asked)) ?? open ?? turn?.next;
-  // As many of other people's as fill the sitting once the Player's own are done.
-  const ownLeft = due.length + Math.min(fresh.length, Math.max(0, NEW_PER_DAY - newToday));
-  const othersLeft = others.filter((e) => isOpen(e.tries, now)).length + Math.min(othersDue.length + othersNew.length, Math.max(0, ENOUGH - today.length - ownLeft));
+  const had = { back: today.length - newToday - othersToday, unseen: newToday, other: othersToday };
+  const next = (asked === undefined ? undefined : [...due, ...fresh].find((e) => e.position === asked)) ?? open ?? { back, unseen, other }[turnOf(had, { back, unseen, other }) ?? 'other'];
+  // The day played through in the same turns: other people's have theirs among the Player's own, so they aren't only what those leave free.
+  const left = { back: due.length, unseen: Math.min(fresh.length, Math.max(0, NEW_PER_DAY - newToday)), other: othersDue.length + othersNew.length };
+  let othersLeft = others.filter((e) => isOpen(e.tries, now)).length;
+  for (let n = today.length, turn = turnOf(had, left); turn && n < ENOUGH; n++, turn = turnOf(had, left)) {
+    had[turn]++;
+    left[turn]--;
+    if (turn === 'other') othersLeft++;
+  }
   const waiting = (own ? known : all).flatMap((e) => (dueAt(e) !== null && dueAt(e)! > now ? [dueAt(e)!] : []));
   // Those the day had no room for are asked from tomorrow on.
   if (othersDue.length && !othersLeft) waiting.push(practiceDay(now, 1));
@@ -346,7 +350,6 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
     newToday,
     others: othersLeft,
     today: { ...tally(today), again: tally(today.filter((t) => t.again)) },
-    fixed: known.filter((e) => plans.get(e)!.fixed).length,
     backIn: waiting.length ? daysUntil(Math.min(...waiting), now) : null,
   };
 }

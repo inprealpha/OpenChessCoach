@@ -183,6 +183,25 @@ for (const width of [1280, 390]) {
   });
 }
 
+test('the answer named to a best move is the one in the line on the screen, also when a later search prefers another', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/second-chances?game=1`);
+  await expect(board(page)).toHaveAccessibleName('Second chance board');
+  const start = await fenOf(page);
+  const row = (await app.rows<ChanceRow>('second_chances')).find((r) => start.startsWith(r.position))!;
+  const mistake = JSON.parse(row.data) as KnownMistake;
+  const best = mistake.candidates[0]!;
+  const after = playUci(start, best.uci)!.fenAfter;
+  const { desktopEngine } = app.app.context;
+  const { lines } = await desktopEngine.analyse(after);
+  // The line that was kept answers with the Engine's second choice.
+  best.pv = [best.uci, ...lines[1]!.pv];
+  app.app.db.prepare('UPDATE second_chances SET data = ? WHERE position = ?').run(JSON.stringify(mistake), row.position);
+  let poor = '';
+  for (const uci of legalMoves(after)) if (!poor && (await desktopEngine.grade(after, uci)).move.grade === 'Blunder') poor = uci;
+  await tryMove(page, best.uci, poor);
+  await expect(page.getByText(`You expected ${playUci(after, poor)!.san}, but Black has ${playUci(after, lines[1]!.pv[0]!)!.san}.`)).toBeVisible();
+});
+
 test.describe('why the Player’s own move works or fails', () => {
   async function openFirst(page: Page, app: AppFixture) {
     await page.goto(`${app.url}/#/second-chances?game=1`);

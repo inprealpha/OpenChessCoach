@@ -186,7 +186,7 @@
     if (today) return `${today} ${today === 1 ? 'position' : 'positions'} to try today.`;
     if (chances.scan.running) return `Looking through your games: ${chances.scan.done} of ${chances.scan.total}.`;
     if (playNext) return 'New ones come from the games you play.';
-    return `${chances.fresh ? 'Done for today.' : 'Nothing left for today.'}${chances.fixed ? ` ${chances.fixed} fixed so far.` : ''}`;
+    return chances.fresh ? 'Done for today.' : 'Nothing left for today.';
   });
 
   let trying = $state(false);

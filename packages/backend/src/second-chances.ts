@@ -256,7 +256,6 @@ export function keepChances(app: AppContext): KeptChances {
       tries: e.tries,
       worth: e.worth,
     })),
-    fixed: known.filter((e) => done(e) && schedule(e.tries, e.held).fixed).length,
     games: games.size,
     everTried: everTried(db),
   };

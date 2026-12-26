@@ -68,7 +68,7 @@ function walked(lesson: LessonData): Promise<Walk> {
   return walks.get(lesson.id)!;
 }
 
-/** Where the brief after the Lesson's own move still names the next decision's answer as a move to come. */
+/** Where the brief after the Lesson's own move still tells the next decision's answer: as a move, in a line or in words. */
 async function nextNamed(lesson: LessonData): Promise<string[]> {
   const found: string[] = [];
   const all = decisions(lesson);
@@ -88,7 +88,11 @@ async function nextNamed(lesson: LessonData): Promise<string[]> {
     const players = (line: string, from: 0 | 1) => line.split(' ').filter((_, at) => at % 2 === from).map(bare);
     const coming = [...candidates.flatMap((c) => players(c.line, 1)), ...[...replies, ...(threat ? [threat] : [])].flatMap((r) => players(r.line, 0))];
     const results = [move, ...candidates, ...replies].flatMap((m) => /\((.*)\)/.exec(m?.result ?? '')?.[1]?.split(' ').slice(1).map(bare) ?? []);
-    if ([...coming, ...results].includes(bare(next.node.mainSan))) found.push(`${next.node.mainSan} after ${node.mainSan}`);
+    const others = candidates.filter((c) => c.uci !== node.main).map((c) => bare(c.san));
+    // "White's queen on e2 takes back the knight", or "does nothing about White's knight on d4, which could already take …".
+    const [from, to] = [next.node.main.slice(0, 2), next.node.main.slice(2, 4)];
+    const says = replies.some((r) => new RegExp(`\\bon ${from}\\b`).test(r.does ?? '') && (r.uci.slice(2, 4) === to || new RegExp(`\\bon ${to}\\b`).test(r.does ?? '')));
+    if (says || [...coming, ...results, ...others].includes(bare(next.node.mainSan))) found.push(`${next.node.mainSan} after ${node.mainSan}`);
   }
   return found;
 }
@@ -98,7 +102,7 @@ describe('what a Lesson says before the answer', () => {
     expect((await walked(lesson)).leaks).toEqual([]);
   });
 
-  it.each(lessons.map((l) => [l.id, l] as const))('ends its lines before the next decision’s answer in %s', async (_id, lesson) => {
+  it.each(lessons.map((l) => [l.id, l] as const))('doesn’t tell the Coach the next decision’s answer in %s', async (_id, lesson) => {
     expect(await nextNamed(lesson)).toEqual([]);
   });
 

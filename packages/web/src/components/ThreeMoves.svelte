@@ -1,11 +1,11 @@
 <script lang="ts">
   // Three moves for one position, and which of them lose something: the Player marks those, then hears
   // about each, the ones they got wrong first. No Engine and no Coach is asked: the lines come along.
-  import { otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
+  import { playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import type { AnsweredMove } from '@chess-coach/shared/protocol';
   import { losesSomething } from '@chess-coach/shared/second-chance';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { whatItLoses } from '../lib/wrong-try.ts';
+  import { markedForNothing, whatItLoses } from '../lib/wrong-try.ts';
   import MoveRow from './MoveRow.svelte';
 
   let { three, marked, over, shown, onmark, onpick }: {
@@ -22,7 +22,6 @@
 
   const wrong = (m: AnsweredMove) => losesSomething(m) !== marked.includes(m.move.uci);
   const right = $derived(three.filter((m) => !wrong(m)).length);
-  const them = $derived(SIDE_NAMES[otherSide(three[0]!.move.side)]);
 </script>
 
 {#if over}
@@ -33,7 +32,7 @@
     <div class="judged">
       <MoveRow name={loses ? 'Loses' : 'Safe'} label={`${m.move.san}, ${loses ? 'loses something' : 'safe'}`} moves={playLine(m.move.fenBefore, line.slice(0, narrow.on ? 4 : 5))}
         current={shown.length && shown.every((uci, i) => uci === line[i]) ? shown.length - 1 : undefined} onpick={(at) => onpick(m, at)} />
-      {#if loses || wrong(m)}<p>{#if wrong(m)}<b>{loses ? 'You missed this one.' : `You marked it, but ${them} wins nothing.`}</b>{/if} {loses ? whatItLoses(m) : ''}</p>{/if}
+      {#if loses || wrong(m)}<p>{#if wrong(m)}<b>{loses ? 'You missed this one.' : markedForNothing(m)}</b>{/if} {loses ? whatItLoses(m) : ''}</p>{/if}
     </div>
   {/each}
 {:else}

@@ -273,10 +273,14 @@ export function keptBack(ask: CoachAsk): string[] {
   return [...new Set([...sound, ...(ask.lesson?.answer ? [ask.lesson.answer] : [])])].filter((uci) => uci !== ask.move?.uci);
 }
 
-/** Ends the brief's lines before the Player's move `next`, the answer to the Lesson's next decision. */
+/**
+ * Takes the Player's move `next`, the answer to the Lesson's next decision, out of what the Engine gives: any
+ * capture on its square counts as that answer too. What the Lesson's move itself does stays: that is why it is right.
+ */
 function stopBefore(brief: Brief, next: string): void {
   const bare = (san: string) => san.replace(/[+#]$/, '');
-  const isNext = (san: string) => bare(san) === bare(next);
+  const to = /[a-h][1-8](?=[^a-h1-8]*$)/.exec(next)?.[0];
+  const isNext = (san: string) => bare(san) === bare(next) || (!!to && next.includes('x') && san.includes(`x${to}`));
   const stop = (move: { line?: string; result?: string } | undefined, playersTurn: 0 | 1) => {
     if (!move) return;
     const line = move.line?.split(' ') ?? [];
@@ -286,8 +290,17 @@ function stopBefore(brief: Brief, next: string): void {
     const [moves] = /\(.*\)/.exec(move.result ?? '') ?? [];
     if (moves?.slice(1, -1).split(' ').slice(1).some(isNext)) move.result = move.result?.replace(/ \(.*$/, '');
   };
+  // Another move they might have played now can be the very one to find next.
+  brief.candidates = brief.candidates.filter((c) => c.asked || c.uci === brief.move?.uci || !isNext(c.san));
   for (const c of brief.candidates) stop(c, 1);
   for (const r of brief.replies ?? []) stop(r, 0);
+  // In words a reply says it as plainly: "White's queen on e2 takes back the knight". Without those words the Coach said
+  // that Black wins the bishop, and without that reply it called another the best: so it hears of no reply.
+  const tells = (r: BriefCandidate) => !r.line || (to && (r.uci.slice(2, 4) === to || new RegExp(`\\b${to}\\b`).test(r.does ?? '')));
+  if (brief.replies?.some(tells)) {
+    delete brief.replies;
+    for (const c of brief.candidates) if (c.uci === brief.move?.uci) c.line = '';
+  }
   stop(brief.move, 1);
   stop(brief.threat, 0);
 }

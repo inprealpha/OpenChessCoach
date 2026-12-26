@@ -9,7 +9,7 @@ import { standing, winningChances } from '@chess-coach/shared/grader';
 import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, pawnIn, type LinePoint } from '@chess-coach/shared/second-chance-why';
 import { bestReply, namesSound, whyWrong, type Reasons } from '../score/reasons.ts';
-import { atRest, behind, down, ROLES } from './material-down.ts';
+import { atRest, behind, costs, down, ROLES } from './material-down.ts';
 
 const BAD: readonly string[] = ['worse', 'losing'];
 
@@ -60,6 +60,10 @@ export function whatItLoses({ move, replies }: AnsweredMove): string {
   const { why, now } = whyTryFails(move, { replies, chance: null, further: {} });
   return [...why, ...(!why.length || / down\b/.test(now) ? [now] : [])].join(' ');
 }
+
+/** What is said of one of three moves that the Player marked and that is no Mistake: they may well have seen the pawn it costs. */
+export const markedForNothing = ({ move, replies }: AnsweredMove): string =>
+  `You marked it${costs(move.side, move.fenBefore, move.fenAfter, replies) ? '. It can cost a pawn, but that is' : ', but it is'} no Mistake.`;
 
 /**
  * The words in a game and in a Lesson where `whatItAllows` and `whatItMisses` have none: what `whyTryFails` says, or

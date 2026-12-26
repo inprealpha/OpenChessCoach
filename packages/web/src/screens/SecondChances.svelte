@@ -324,6 +324,8 @@
     const wrong = three!.find((m) => losesSomething(m) !== marked.includes(m.move.uci));
     if (wrong) {
       showAnswered(wrong, 0);
+      // The desktop never searched it. While the Player reads the verdict is the time for it, or "why?" waits.
+      coach.prepare(whyAbout());
       timer = setTimeout(() => {
         if (chance === about && line.cursor === root + 1 && !variation.active) line.goTo(root + 2);
       }, 900);

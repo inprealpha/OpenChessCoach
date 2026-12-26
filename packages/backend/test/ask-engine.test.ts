@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { candidatesFrom } from '@chess-coach/shared/analysis';
 import { playSan } from '@chess-coach/shared/chess';
-import { MAX_ENGINE_QUESTIONS, MAX_REVIEW_MOMENT_QUESTIONS, type EngineAnswer } from '@chess-coach/shared/coach/engine-tool';
+import { MAX_ENGINE_QUESTIONS, MAX_REVIEW_MOMENT_QUESTIONS, type CheckedLine, type EngineAnswer } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRequest } from '@chess-coach/shared/coach/types';
 import { userPrompt } from '../src/coach/prompts.ts';
 import { EngineTool } from '../src/coach/engine-tool.ts';
@@ -263,19 +263,47 @@ describe('Asking the Engine', () => {
     expect(userPrompt(unread)).toContain('end with the better move');
   });
 
-  it('waits at a Why Question for what the Review is still writing about the move', async () => {
-    const app = await instance();
-    const c = await client(app);
-    const { moments, moves } = await c.request('review.start', { gameId: 1 });
-    const m = moments[0]!;
-    const ask = app.coach.ask.bind(app.coach);
-    vi.spyOn(app.coach, 'ask').mockImplementationOnce(async (...call) => {
-      await new Promise((done) => setTimeout(done, 2000));
-      return ask(...call);
+  describe('a Why Question while the Review is still writing about the move', () => {
+    async function asked(question: (best: string) => string) {
+      const app = await instance();
+      const c = await client(app);
+      const { moments, moves } = await c.request('review.start', { gameId: 1 });
+      const m = moments[0]!, played = moves[m.ply - 1]!;
+      const ask = app.coach.ask.bind(app.coach);
+      let finish = (): void => {};
+      vi.spyOn(app.coach, 'ask').mockImplementationOnce(async (...call) => {
+        await new Promise<void>((done) => (finish = done));
+        return ask(...call);
+      });
+      const { desktopEngine } = app.app.context;
+      const gradeAsked = desktopEngine.gradeAsked.bind(desktopEngine);
+      vi.spyOn(desktopEngine, 'gradeAsked').mockImplementationOnce(async (...asked) => {
+        await new Promise((done) => setTimeout(done, 1000));
+        return gradeAsked(...asked);
+      });
+      const written = c.request('review.explain', { gameId: 1, ply: m.ply });
+      const heard: { status?: string; checked?: CheckedLine[] }[] = [];
+      const answer = c.request('coach.ask', { job: 'why', fen: m.fenBefore, moveUci: played.uci, recentMoves: [], gameId: 1, playerSide: 'white', question: question(played.candidates[0]!.san) }, (_, status, checked) => heard.push({ ...(status ? { status } : {}), ...(checked ? { checked } : {}) }));
+      return { app, answer, heard, played, finish: async () => { finish(); return (await written).moments[0]!.explanation; } };
+    }
+
+    it.each([[() => 'why was that bad?', 2], [(best: string) => `why is ${best} better?`, 1]] as const)('waits for its words, and shows the Engine\'s lines meanwhile', async (question, lines) => {
+      const { app, answer, heard, played, finish } = await asked(question);
+      await vi.waitFor(() => expect(heard.at(-1)?.status).toContain('finishing the Review'), 10_000);
+      // The move they asked about first, although the search after it ended last.
+      expect(heard.find((h) => h.checked)?.checked?.map((l) => l.moves[0])).toEqual([played.uci, played.candidates[0]!.uci].slice(-lines));
+      const shown = await finish();
+      await answer;
+      expect(app.coach.lastBrief).toMatchObject({ job: 'why', shown });
     });
-    const written = c.request('review.explain', { gameId: 1, ply: m.ply });
-    await c.request('coach.ask', { job: 'why', fen: m.fenBefore, moveUci: moves[m.ply - 1]!.uci, recentMoves: [], gameId: 1, playerSide: 'white', question: 'why was that bad?' });
-    expect(app.coach.lastBrief).toMatchObject({ job: 'why', shown: (await written).moments[0]!.explanation });
+
+    it('doesn\'t wait when it names a move the words won\'t be about', async () => {
+      const { app, answer, finish } = await asked(() => 'what about h3?');
+      await answer;
+      expect(app.coach.lastBrief).toMatchObject({ job: 'why', candidates: expect.arrayContaining([expect.objectContaining({ san: 'h3', asked: true })]) });
+      expect(app.coach.lastBrief?.shown).toBeUndefined();
+      await finish();
+    });
   });
 
   it('tells the Player while the Coach asks the Engine, and stops the searches once the Coach is done', async () => {

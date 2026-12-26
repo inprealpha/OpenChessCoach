@@ -1,4 +1,5 @@
 // The connection to the desktop: pairing over HTTP, then the one protocol over a WebSocket.
+import type { CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import {
   CLOSE_UNAUTHORISED,
   PROTOCOL_VERSION,
@@ -36,7 +37,7 @@ export class ApiError extends Error {
 interface Pending {
   resolve: (data: unknown) => void;
   reject: (err: ApiError) => void;
-  onDelta?: (text: string, status?: string) => void;
+  onDelta?: (text: string, status?: string, checked?: CheckedLine[]) => void;
   onProgress?: (done: number, total: number) => void;
 }
 
@@ -364,7 +365,7 @@ class Api {
     const p = this.pending.get(msg.id);
     if (!p) return;
     if (msg.type === 'coach.delta') {
-      p.onDelta?.(msg.text, msg.status);
+      p.onDelta?.(msg.text, msg.status, msg.checked);
       return;
     }
     if (msg.type === 'progress') {
@@ -379,7 +380,7 @@ class Api {
   request<K extends RequestType>(
     type: K,
     body: RequestBody<K>,
-    onDelta?: (text: string, status?: string) => void,
+    onDelta?: (text: string, status?: string, checked?: CheckedLine[]) => void,
     onProgress?: (done: number, total: number) => void,
     signal?: AbortSignal,
   ): Promise<ResponseBody<K>> {

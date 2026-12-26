@@ -1011,7 +1011,8 @@
   .trap { min-height: 40px; margin-block: 8px 16px; }
   .desktop .trap { margin-top: -6px; }
   @media (pointer: coarse) { .trap { min-height: 44px; } }
-  .coach-words:has(:global(p)) { margin-top: -8px; padding-bottom: 14px; }
+  .words > p:has(+ .coach-words :global(p)) { padding-bottom: 4px; }
+  .coach-words:has(:global(p)) { padding-bottom: 14px; }
   .coach-words :global(p) { margin: 0; }
   .point.best { color: var(--accent); border-top: 1px solid var(--line); }
   .compare { scroll-margin: 4px; justify-content: start; height: 44px; width: 100%; border-top: 1px solid var(--line); border-radius: 0; font-size: 15px; gap: 10px; }

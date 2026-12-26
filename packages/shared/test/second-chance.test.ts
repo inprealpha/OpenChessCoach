@@ -153,6 +153,33 @@ describe('two positions of one game', () => {
     expect(next([tells, told], 0, true)).toBe('23');
     expect(next([tells, { ...told, tries: tried }], 0, true)).toBe('21');
   });
+
+  it('are promised before a Review only when they will be asked, whether found or shown', () => {
+    // 25 shows the answer to 27 and 27 to 25; 21 shows 23's, so it comes after it; 29 stands alone.
+    const all = [at(21, 'e2e4', ['a2a3', 'e8d8', 'g1f3']), at(23, 'g1f3', ['h2h3']), at(25, 'b2b3', ['c2c3']), at(27, 'b2b3', ['c2c4']), at(29, 'd2d4', ['h2h4'])];
+    for (const how of [{ sound: true }, { sound: false, shown: true }]) {
+      let left = all;
+      const today = () => chooseToday(left, now, { inOrder: true });
+      const promised = today().fresh.map((e) => e.position);
+      expect(promised).toEqual(['23', '21', '29', '25']);
+      const asked: string[] = [];
+      for (let e = today().next; e; e = today().next) {
+        // What is still to come is right at every step too.
+        expect(today().fresh.map((e) => e.position)).toEqual(promised.slice(asked.length));
+        asked.push(e.position);
+        left = left.map((x) => (x === e ? { ...x, tries: [{ at: now, first: true, ...how }] } : x));
+      }
+      expect(asked).toEqual(promised);
+    }
+  });
+
+  it('keep a move whose squares another piece uses later', () => {
+    // The king stands on d1 by then, and goes to e1. The queen going there would have been the answer.
+    const queen = { ...at(23, 'd1e1', ['h2h3']), mistake: () => ({ ...at(23, 'd1e1', ['h2h3']).mistake(), fenBefore: '4k3/8/8/8/8/8/8/3Q3K w - - 0 1' }) };
+    const line = (fenBefore: string) => ({ ...at(21, 'e2e4', ['d1e1'], { tries: tried }), mistake: () => ({ ...at(21, 'd1c1', ['d1e1']).mistake(), fenBefore }) });
+    expect(next([line('4k3/8/8/8/8/8/8/3K4 w - - 0 1'), queen])).toBe('23');
+    expect(next([line('4k3/8/8/8/8/8/8/3Q3K w - - 0 1'), queen])).toBeUndefined();
+  });
 });
 
 describe('positions the Player held', () => {

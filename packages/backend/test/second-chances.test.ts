@@ -253,8 +253,8 @@ it('works on a desktop that ran the 0.6 test build, which had its own migrations
 it('goes through one game from its worst moment on, and keeps back what it has just shown the answer to', async () => {
   const { app, c } = await scanned();
   const first = await c.request('chances.next', { gameId: 1 });
-  expect(first).toMatchObject({ fresh: 2, scan: { done: 1, total: 1, running: false }, chance: { ply: 23 } });
-  // The other mistake is a move earlier, with the same answer, Ng5.
+  // The other mistake is a move earlier, with the same answer, Ng5, so it isn't promised either.
+  expect(first).toMatchObject({ fresh: 1, scan: { done: 1, total: 1, running: false }, chance: { ply: 23 } });
   const over = await c.request('chances.answer', { position: first.chance!.position, uci: null });
   expect(playLine(fenOf(first.chance!), over.solution!.best)[0]!.san).toBe('Ng5');
   for (const req of [{ gameId: 1 }, {}]) expect(await c.request('chances.next', req)).toMatchObject({ chance: null, fresh: 0, backIn: 1, today: { tried: 1, found: 0 } });
@@ -350,7 +350,7 @@ it('offers the biggest mistake while the rest of the game is still being looked 
   const saved = rows<{ ply: number; win_loss: number }>(app, 'SELECT ply, win_loss FROM second_chances ORDER BY win_loss DESC');
   expect(saved.map((r) => r.ply).sort()).toEqual([21, 23]);
   expect(saved[0]!.ply).toBe(asked[0]);
-  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 2, scan: { done: 1, running: false } });
+  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 1, scan: { done: 1, running: false } });
 });
 
 it('saves nothing for a side the Player turned out not to have, even halfway through the game', async () => {
@@ -649,8 +649,8 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   expect(Object.keys(chance)).toEqual(Object.keys(other));
   const { position: _p, ply: _y, moves: _m, ...same } = other;
   expect(chance).toMatchObject(same);
-  // Before one game's Review only its mistakes are offered.
-  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 2 });
+  // Before one game's Review only its mistakes are offered: of these two one, as they have the same answer.
+  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 1, chance: { ply: 23 } });
   const wrong = await c.request('chances.answer', { position, uci: known.held.trap.move.uci });
   expect(wrong).toMatchObject({ sound: false, repeated: false, solution: null });
   db.exec('DELETE FROM chance_tries');

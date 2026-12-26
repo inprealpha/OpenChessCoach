@@ -172,7 +172,7 @@ it('gives a Player with no games something to do on the first evening', async ()
   expect(await c.request('chances.next', {})).toMatchObject({ others: 0, today: { tried: 8, found: 8 } });
 });
 
-it('asks a Player below the line only which of three moves lose something, and again when they were wrong', async () => {
+it('asks a Player below the line only which of three moves are mistakes, and again when they were wrong', async () => {
   const { app, c } = await scanned('empty');
   const first = (await c.request('chances.next', {})).chance!;
   expect(first.three).toHaveLength(3);

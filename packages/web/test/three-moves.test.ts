@@ -8,6 +8,7 @@ import { NewPositions, type NewPosition } from '../../backend/src/new-positions.
 import { behind } from '@chess-coach/shared/material-down';
 import { costsMoreThanAPawn, losesLater, staysBehind } from '../../../data-prep/behind-later.ts';
 import { whatItLoses } from '../src/lib/what-it-loses.ts';
+import { whatWorks } from '../src/lib/what-works.ts';
 import { markedForNothing } from '../src/lib/wrong-try.ts';
 
 const all = (file.positions as unknown as NewPosition[]).filter((p) => p.three);
@@ -89,4 +90,19 @@ it('never says that nothing goes after a safe move the Player marked: the pawn t
   expect(said.filter((w) => / cost a pawn/.test(w)).length).toBeGreaterThan(20);
   const c3 = moves.find((m) => m.move.san === 'c3' && m.move.fenBefore.startsWith('r1b1k2r/1pp1qppp/p2b1n2/2p1N3/3PPB2/'))!;
   expect(markedForNothing(c3)).toMatch(/ can cost a pawn/);
+});
+
+it('has a sound move to show wherever all three are mistakes, and says what it does where the lines show it', () => {
+  const lost = all.map((p) => list.get(p.position)!).filter((o) => o.three!.every(losesSomething));
+  expect(lost.length).toBeGreaterThan(20);
+  const said = lost.flatMap(({ known, three }) => {
+    expect(known.grade, `${known.fenBefore} ${known.san}`).toBe('Best');
+    expect(three!.map((m) => m.move.uci)).not.toContain(known.uci);
+    return three!.map((m) => whatWorks({ move: known, replies: known.replies }, m));
+  });
+  expect(said.filter(Boolean).length).toBeGreaterThan(said.length / 2);
+  const works = (fen: string) => { const o = lost.find((x) => x.known.fenBefore.startsWith(`${fen} `))!; return whatWorks({ move: o.known, replies: o.known.replies }, o.three![0]!); };
+  expect(works('2r1kr2/p3b1pp/1p2P3/8/5B2/P7/BPP2PPP/4R1K1')).toBe('Be3 takes the bishop out of reach of Black’s rook.');
+  // Nothing the app could say for certain: the move alone.
+  expect(works('rnbqk2r/pp3p2/4pn2/3p2B1/8/2PP1Q2/P1P2PPP/R3KB1R')).toBe('');
 });

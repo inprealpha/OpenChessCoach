@@ -10,7 +10,7 @@ import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, ENOUGH, freshFor, isFirst, isSameTry, judgedTry, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, ENOUGH, freshFor, isFirst, isSameTry, judgedTry, losesSomething, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -337,6 +337,7 @@ function chanceOf(db: Db, e: Entry | Other, asks: boolean): SecondChance {
   if ('from' in e) return {
     position: e.position, gameId: e.game, ply: e.ply, playerSide: e.from.known.side, startFen: e.from.startFen ?? INITIAL_FEN, moves: e.from.moves,
     opponent: '', opening: '', games: 1, tried: e.tries.filter((t) => t.first).length, asksReply: asks, ...(e.lesson ? { lesson: e.lesson } : { level: e.level! }), ...(e.three ? { three: e.three } : {}),
+    ...(e.three?.every(losesSomething) ? { works: { move: e.from.known, replies: e.from.known.replies } } : {}),
   };
   const { game_id, ply } = e.rows[0]!;
   const game = getGame(db, game_id);
@@ -403,7 +404,7 @@ export async function answerChance(app: AppContext, { position, uci, at, look }:
   return common !== undefined && answer.solution ? { ...answer, solution: { ...answer.solution, common } } : answer;
 }
 
-/** The Player said which of three moves lose something. */
+/** The Player said which of three moves are mistakes. */
 export function chanceJudged(app: AppContext, { position, losing, at }: RequestMap['chances.judged']['req']): void {
   const { db, clock } = app;
   checkTime(at);

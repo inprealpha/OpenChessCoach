@@ -83,7 +83,7 @@ describe('the Coach’s instructions', () => {
   });
 
   it('say that a move the Player only judged wasn’t played', () => {
-    expect(userPrompt(brief({ judged: 'loses nothing' }))).toContain("They didn't play it");
+    expect(userPrompt(brief({ judged: 'no mistake' }))).toContain("They didn't play it");
     expect(userPrompt(brief({}))).not.toContain('judged');
   });
 

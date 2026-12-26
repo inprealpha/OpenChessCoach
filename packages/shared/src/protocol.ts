@@ -188,10 +188,12 @@ export interface SecondChance {
   /** The id of the Lesson in which the Player missed it; there is no game and no opponent. */
   lesson?: string;
   /**
-   * Below COMPARES_BELOW the question there is which of these three moves lose something. The answers
+   * Below COMPARES_BELOW the question there is which of these three moves are mistakes. The answers
    * come along, so the verdict needs no waiting: a screen says nothing of them before the Player has answered.
    */
   three?: AnsweredMove[];
+  /** The best move there, where all three are mistakes: shown once they are judged. */
+  works?: AnsweredMove;
 }
 
 /** A move with the Engine's line that answers it, in UCI. */
@@ -295,7 +297,7 @@ export interface KeptChance {
 }
 
 export interface LoggedTry extends Try {
-  /** Null when the Player asked to see the answer. Of `three` moves, those they said lose something. */
+  /** Null when the Player asked to see the answer. Of `three` moves, those they said are mistakes. */
   uci: string | null;
 }
 
@@ -614,7 +616,7 @@ export interface RequestMap {
    * among the others, and sending it again changes nothing. `look` is what came before the verdict.
    */
   'chances.answer': { req: { position: string; uci: string | null; at?: number; look?: Look }; res: SecondChanceAnswer };
-  /** Which of a second chance's `three` the Player said lose something, in UCI. `at` as in `chances.answer`. */
+  /** Which of a second chance's `three` the Player said are mistakes, in UCI. `at` as in `chances.answer`. */
   'chances.judged': { req: { position: string; losing: string[]; at?: number }; res: Record<string, never> };
   /** What this device keeps of the Player's second chances for when the desktop can't be reached. */
   'chances.keep': { req: Record<string, never>; res: KeptChances };

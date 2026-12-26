@@ -23,7 +23,7 @@
     {
      "ply": 0,
      "san": "Kc6",
-     "text": "75.Kc6: your king steps from c5 to c6, so that it can protect the queen on b7 next move. Black's king still has a8 to go to, so this is not stalemate."
+     "text": "75.Kc6: your king steps from c5 to c6, so that it can protect your queen next move. Black's king still has a8 to go to, so this is not stalemate."
     },
     {
      "ply": 2,

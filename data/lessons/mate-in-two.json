@@ -198,7 +198,7 @@
       "club": []
      },
      "notes": {
-      "text": "This is not a check, but it decides the game. Your rook now controls the h-file, so the king cannot use h3, h4 or h5, and you threaten to give mate with the rook on h4. Black has no way to stop it."
+      "text": "This is not a check, but it decides the game. Your rook now controls the h-file, so the king cannot use h3, h4 or h5, and you threaten mate. Black has no way to stop it."
      },
      "wrong": {
       "f2g2": "There is a forced checkmate here, but this leaves the black king free to slip away to h5.",

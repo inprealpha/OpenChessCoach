@@ -43,6 +43,8 @@
   {/each}
   <dt>62%</dt>
   <dd>winning chances: players of your level get about 62 points out of 100 games from here, with half a point for a draw</dd>
+  <dt>6 in 10</dt>
+  <dd>how many players at a level go wrong in a position: estimated from similar positions, not counted in this one</dd>
   <dt>M7</dt>
   <dd>checkmate can be forced in 7 moves</dd>
 </dl>

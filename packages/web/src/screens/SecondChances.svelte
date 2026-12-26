@@ -529,7 +529,7 @@
             {fen}
             orientation={flipped ? otherSide(side) : side}
             movable={status === 'solving' ? side : status === 'answering' ? otherSide(side) : status === 'over' ? 'both' : 'none'}
-            lastMove={last ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) } : undefined}
+            lastMove={last}
             arrows={explained === fen ? coach.arrows : arrows}
             highlights={explained === fen ? coach.highlights : []}
             gradeMark={variation.active ? variation.mark : status === 'wrong' && onTry ? gradeMark(answer?.move ?? undefined, answer?.move?.grade) : undefined}

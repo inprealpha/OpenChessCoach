@@ -35,7 +35,7 @@
       </button>{/if}
     </header>
     {#if open}
-    {#if !pawns}<p class="muted">Wins out of 100 games at your level. A draw is half.</p>{/if}
+    {#if !pawns}<p class="muted">Points from 100 games at your level: 1 for a win, half for a draw.</p>{/if}
     <div class="ranks" class:pawns aria-hidden="true">
       {#if pawns}
         {#each [0,1,2,3] as i (i)}<span>{options[0]?.moves[i]?.number ?? ''}</span>{/each}

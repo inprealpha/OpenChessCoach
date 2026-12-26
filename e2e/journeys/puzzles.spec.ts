@@ -82,7 +82,7 @@ test('solve one Puzzle, then fail a second and retry it', async ({ paired, app }
   await paired.getByRole('button', { name: 'Next Puzzle' }).click();
   await current(paired, second.id);
   await showSolution(paired);
-  await expect(paired.getByText('Here is the solution.')).toBeVisible();
+  await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeVisible();
   await expect(region).not.toContainText('Find the best move');
   await expect(region).toContainText(/The solution for (White|Black) is on the board\./);
 });
@@ -128,7 +128,7 @@ test('on an iPhone, Next Puzzle shows under the board once the solution is shown
   for (const [width, height] of [[402, 714], [440, 790]] as const) {
     await paired.setViewportSize({ width, height });
     await showSolution(paired);
-    await expect(paired.getByText('Here is the solution.')).toBeAttached();
+    await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeAttached();
     const next = paired.getByRole('button', { name: 'Next Puzzle' });
     await expect(next).toBeInViewport({ ratio: 1 });
     expect(await paired.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([width, height]);
@@ -140,7 +140,7 @@ test('a shown Puzzle writes out its solution, and the Player can step through it
   await paired.goto(`${app.url}/#/puzzles/italian-game`);
   const puzzle = await current(paired);
   await showSolution(paired);
-  await expect(paired.getByText('Here is the solution.')).toBeVisible();
+  await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeVisible();
   const line = playLine(puzzle.fen, puzzle.moves);
   const region = paired.getByRole('region', { name: 'Puzzle' });
   // Numbered as on a scoresheet, from the Puzzle's own move number, one move per button.
@@ -160,7 +160,7 @@ test('a Why Question after a Puzzle shows the position it explains, with its arr
   await paired.goto(`${app.url}/#/puzzles/italian-game`);
   const puzzle = await current(paired);
   await showSolution(paired);
-  await expect(paired.getByText('Here is the solution.')).toBeVisible();
+  await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeVisible();
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
   const explained = playUci(puzzle.fen, puzzle.moves[0] as string)?.fenAfter ?? '';
@@ -190,7 +190,7 @@ test('when a Lesson’s Puzzles run out, an offline miss still counts after a su
     const p = await current(paired, missed.at(-1));
     missed.push(p.id);
     await showSolution(paired);
-    await expect(paired.getByText('Here is the solution.')).toBeVisible();
+    await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeVisible();
     await paired.getByRole('button', { name: 'Next Puzzle' }).click();
   }
   const done = paired.getByRole('region', { name: 'No more Puzzles' });
@@ -202,7 +202,7 @@ test('when a Lesson’s Puzzles run out, an offline miss still counts after a su
   await paired.reload();
   await expect.poll(() => storedOnDevice(paired, 'puzzlesUnsent')).toEqual([]);
   await expect.poll(() => storedOnDevice(paired, 'profile')).toMatchObject({ puzzles: { attempted: count, solved: 0 } });
-  await done.getByRole('button', { name: `Try the ${count} you missed again` }).click();
+  await done.getByRole('button', { name: `Try ${count} of them again` }).click();
   const again = await current(paired);
   expect(missed).toContain(again.id);
   // Tried again, they are no longer done, so not counted as missed either: the progress line and the choice agree.
@@ -220,7 +220,7 @@ test('when a Lesson’s Puzzles run out, an offline miss still counts after a su
   // Off the missed list on this device, so the desktop has been told.
   await expect.poll(() => storedOnDevice(paired, 'puzzlesMissed')).not.toContain(again.id);
   await paired.goto(`${app.url}/#/profile`);
-  await expect(paired.getByRole('region', { name: 'Lesson progress' })).toContainText(`Puzzles: 0 solved first time out of ${count}.`);
+  await expect(paired.getByRole('region', { name: 'Lesson progress' })).toContainText(`Puzzles: 0 of ${count} solved at the first try, without a Hint.`);
 });
 
 test('the Player chooses what to practise: every Lesson mixed, or one Theme, opening or endgame', async ({ paired, app }) => {
@@ -256,16 +256,16 @@ test('the Player chooses what to practise: every Lesson mixed, or one Theme, ope
   const second = await current(paired, puzzle.id);
   expect(second.lessonId).toBe('pins');
   await showSolution(paired);
-  await expect(paired.getByText(`Pins: 2 of ${count('pins')} done (1 missed).`)).toBeVisible();
+  await expect(paired.getByText(`Pins: 2 of ${count('pins')} done (1 to try again).`)).toBeVisible();
   await choice.click();
-  await expect(sets.locator('[aria-current="page"]')).toHaveText(`Pins ${count('pins')} Puzzles · 2 done (1 missed)`);
+  await expect(sets.locator('[aria-current="page"]')).toHaveText(`Pins ${count('pins')} Puzzles · 2 done (1 to try again)`);
 
   // And back to the mix.
   await sets.getByRole('link', { name: /^Mixed/ }).click();
   await expect(paired).toHaveURL(/#\/puzzles$/);
   await expect(paired.getByRole('heading', { name: 'Puzzles', exact: true })).toBeVisible();
   await current(paired);
-  await expect(paired.getByText(`Every Lesson: 2 of ${puzzles.length} done (1 missed).`)).toBeVisible();
+  await expect(paired.getByText(`Every Lesson: 2 of ${puzzles.length} done (1 to try again).`)).toBeVisible();
 
   // On a phone every set's name and progress wraps inside the screen, and the page never scrolls sideways.
   await paired.setViewportSize({ width: 390, height: 844 });
@@ -382,7 +382,7 @@ test('a Puzzle offers a Hint before Show the solution, naming no move and withou
   const show = paired.getByRole('button', { name: 'Show the solution' });
   await expect(show).toBeFocused();
   await show.click();
-  await expect(paired.getByText('Here is the solution.')).toBeVisible();
+  await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeVisible();
   await expect.poll(async () => (await app.rows<{ solved: number }>('puzzle_attempts')).map((r) => r.solved)).toEqual([0]);
 
   // The Ask box names the move a Why Question asks about: the solution's first move.
@@ -425,13 +425,13 @@ test('a Puzzle solved with a Hint isn’t counted as solved alone, and can be tr
   await solveStepwise(paired, puzzle.moves);
   await expect(paired.getByText('Solved with a Hint.')).toBeVisible();
   await expect.poll(() => app.rows('puzzle_attempts')).toMatchObject([{ puzzle_id: puzzle.id, solved: 0, mistakes: 0 }]);
-  await expect(picker(paired).choice.locator('xpath=ancestor::*[contains(@class, "picker")]')).toContainText('(1 missed)');
+  await expect(picker(paired).choice.locator('xpath=ancestor::*[contains(@class, "picker")]')).toContainText('(1 to try again)');
   // The next one, found without help, counts as before.
   await paired.getByRole('button', { name: 'Next Puzzle' }).click();
   await solveStepwise(paired, (await current(paired, puzzle.id)).moves);
   await expect(paired.getByText('Solved without a wrong move.')).toBeVisible();
   await paired.goto(`${app.url}/#/profile`);
-  await expect(paired.getByText('Puzzles: 1 solved first time out of 2.')).toBeVisible();
+  await expect(paired.getByText('Puzzles: 1 of 2 solved at the first try, without a Hint.')).toBeVisible();
 });
 
 test('on a phone the progress line shares the choice’s row, so the board starts right under it', { tag: '@browsers' }, async ({ paired, app }) => {
@@ -439,7 +439,7 @@ test('on a phone the progress line shares the choice’s row, so the board start
   const { choice } = picker(paired);
   const progress = paired.locator('#puzzle-progress');
   // Every Lesson's Puzzles, the default, the Lesson with the longest name, and the Italian Game once a
-  // Puzzle is missed ("Italian Game: 1 of 28 done (1 missed).", which took a row of its own on main).
+  // Puzzle is missed ("Italian Game: 1 of 28 done (1 to try again).", which took a row of its own on main).
   for (const route of ['#/puzzles', '#/puzzles/rook-endgames', '#/puzzles/italian-game']) {
     await paired.goto(`${app.url}/${route}`);
     const first = await current(paired);
@@ -447,7 +447,7 @@ test('on a phone the progress line shares the choice’s row, so the board start
       await showSolution(paired);
       await paired.getByRole('button', { name: 'Next Puzzle' }).click();
       await current(paired, first.id);
-      await expect(progress).toHaveText(/1 of \d+ done \(1 missed\)\./);
+      await expect(progress).toHaveText(/1 of \d+ done \(1 to try again\)\./);
     }
     // In the app's font and in a wider one, as on GitHub's runner, where the count once overflowed.
     for (const font of [null, WIDE_FONT]) {
@@ -490,7 +490,7 @@ test('a Hint makes room for the solution on a phone', async ({ paired, app }) =>
   const clue = paired.getByText(/^Hint · /);
   await expect(clue).toBeInViewport();
   await paired.getByRole('button', { name: 'Show the solution' }).click();
-  await expect(paired.getByText('Here is the solution.')).toBeVisible();
+  await expect(paired.getByText(/^The solution for (White|Black) is on the board\.$/)).toBeVisible();
   await expect(clue).toHaveCount(0);
   // The row scrolls to the move on the board, which is the solution's last.
   await expect(paired.getByRole('group', { name: 'Solution' }).locator('[aria-current="step"]')).toBeInViewport({ ratio: 1 });

@@ -1,17 +1,20 @@
 <script lang="ts">
-  // Three moves for one position, and which of them lose something: the Player marks those, then hears
-  // about each, the ones they got wrong first. No Engine and no Coach is asked: the lines come along.
+  // Three moves for one position, and which of them are mistakes: the Player marks those, then hears
+  // about each, the ones they got wrong first, and where all three are, sees one that works. No Engine and no Coach is asked: the lines come along.
   import { playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import type { AnsweredMove } from '@chess-coach/shared/protocol';
   import { losesSomething } from '@chess-coach/shared/second-chance';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { whatItLoses } from '../lib/what-it-loses.ts';
+  import { whatWorks } from '../lib/what-works.ts';
   import { markedForNothing } from '../lib/wrong-try.ts';
   import MoveRow from './MoveRow.svelte';
 
-  let { three, marked, over, shown, onmark, onpick }: {
+  let { three, works, marked, over, shown, onmark, onpick }: {
     three: readonly AnsweredMove[];
-    /** The moves the Player says lose something, in UCI. */
+    /** The best move, where all three are mistakes. */
+    works?: AnsweredMove | undefined;
+    /** The moves the Player says are mistakes, in UCI. */
     marked: readonly string[];
     over: boolean;
     /** The moves on the board from the position on, in UCI. */
@@ -23,22 +26,35 @@
 
   const wrong = (m: AnsweredMove) => losesSomething(m) !== marked.includes(m.move.uci);
   const right = $derived(three.filter((m) => !wrong(m)).length);
+  /** In the order they are told: the ones the Player got wrong first. */
+  const told = $derived([...three].sort((a, b) => Number(wrong(b)) - Number(wrong(a))));
 </script>
+
+{#snippet row(m: AnsweredMove, name: string, label: string)}
+  {@const line = [m.move.uci, ...m.replies]}
+  <MoveRow {name} {label} best={m === works} moves={playLine(m.move.fenBefore, line.slice(0, narrow.on ? 4 : 5))}
+    current={shown.length && shown.every((uci, i) => uci === line[i]) ? shown.length - 1 : undefined} onpick={(at) => onpick(m, at)} />
+{/snippet}
 
 {#if over}
   <p class="lead"><strong>{right === 3 ? 'All three right.' : `${right || 'None'} of 3 right.`}</strong></p>
-  {#each [...three].sort((a, b) => Number(wrong(b)) - Number(wrong(a))) as m (m.move.uci)}
+  {#each told as m (m.move.uci)}
     {@const loses = losesSomething(m)}
-    {@const line = [m.move.uci, ...m.replies]}
     <div class="judged">
-      <MoveRow name={loses ? 'Loses' : 'Safe'} label={`${m.move.san}, ${loses ? 'loses something' : 'safe'}`} moves={playLine(m.move.fenBefore, line.slice(0, narrow.on ? 4 : 5))}
-        current={shown.length && shown.every((uci, i) => uci === line[i]) ? shown.length - 1 : undefined} onpick={(at) => onpick(m, at)} />
+      {@render row(m, loses ? 'Mistake' : 'Fine', `${m.move.san}, ${loses ? 'a mistake' : 'fine'}`)}
       {#if loses || wrong(m)}<p>{#if wrong(m)}<b>{loses ? 'You missed this one.' : markedForNothing(m)}</b>{/if} {loses ? whatItLoses(m) : ''}</p>{/if}
     </div>
   {/each}
+  {#if works}
+    {@const why = whatWorks(works, told[0]!)}
+    <div class="judged">
+      {@render row(works, 'Best', `${works.move.san}, a move that works`)}
+      {#if why}<p>{why}</p>{/if}
+    </div>
+  {/if}
 {:else}
-  <p class="lead"><strong>Which of {SIDE_NAMES[three[0]!.move.side]}’s moves lose something?</strong></p>
-  <div class="three" role="group" aria-label="Moves that lose something">
+  <p class="lead"><strong>Which of {SIDE_NAMES[three[0]!.move.side]}’s moves are mistakes?</strong></p>
+  <div class="three" role="group" aria-label="Moves that are mistakes">
     {#each three as { move } (move.uci)}
       <button type="button" aria-pressed={marked.includes(move.uci)} onclick={() => onmark(move.uci)}>{move.san}</button>
     {/each}

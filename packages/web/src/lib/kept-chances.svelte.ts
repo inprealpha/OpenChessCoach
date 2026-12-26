@@ -20,7 +20,7 @@ interface Kept extends KeptChances {
 interface HeldTry extends LoggedTry {
   position: string;
   look?: Look;
-  /** Which of three moves the Player said lose something. */
+  /** Which of three moves the Player said are mistakes. */
   losing?: string[];
   /** Not a try: the answer was read in this game's Review. */
   read?: { gameId: number; ply: number };
@@ -108,7 +108,7 @@ export async function answerChance(position: string, uci: string | null, look?: 
   });
 }
 
-/** Logs which of a position's three moves the Player said lose something. */
+/** Logs which of a position's three moves the Player said are mistakes. */
 export async function judgeChance({ position, three }: SecondChance, losing: string[]): Promise<void> {
   const here = await read();
   const kept = here?.positions.some((k) => k.chance.position === position);

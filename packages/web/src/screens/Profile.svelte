@@ -218,7 +218,7 @@
           <p class="muted browse">No Lesson move found yet. <a href="#/lessons">Browse the Lessons</a></p>
         {/if}
         {#if p.puzzles.attempted}
-          <p>Puzzles: {p.puzzles.solved} solved first time out of {p.puzzles.attempted}.</p>
+          <p>Puzzles: {p.puzzles.solved} of {p.puzzles.attempted} solved at the first try, without a Hint.</p>
         {:else}
           <p class="muted">No Puzzle finished yet.</p>
         {/if}

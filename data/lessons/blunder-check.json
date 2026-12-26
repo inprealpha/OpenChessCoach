@@ -4,7 +4,7 @@
  "kind": "thinking",
  "track": "thinking",
  "level": "beginner",
- "goal": "Before you play a move, you can find your opponent's best answer to it, captures first, and pick another move when that answer costs you something.",
+ "goal": "Before you play a move, you can find your opponent's best answer to it, checks and captures first, and pick another move when that answer costs you something.",
  "priorKnowledge": [
   "threats"
  ],
@@ -12,7 +12,7 @@
  "puzzleTags": [],
  "puzzleThemes": [],
  "intro": {
-  "text": "A move can look good and still lose a piece, because it leaves something your opponent can take. A blunder check is a habit for the moment before you play. Picture your move on the board, then find your opponent's best answer: look at their captures first, then at their checks. If that answer wins material from you (your pieces and pawns, counted in points), choose a different move. If it costs you nothing, play your move. In this Lesson you play the best answer yourself before you choose."
+  "text": "A move can look good and still lose a piece, because it leaves something your opponent can take. A blunder check is a habit for the moment before you play. Picture your move on the board, then find your opponent's best answer: look at their checks and captures first. If that answer wins material from you (your pieces and pawns, counted in points), choose a different move. If it costs you nothing, your move is safe. In this Lesson you play the best answer yourself before you choose."
  },
  "parts": [
   {
@@ -132,7 +132,7 @@
       "club": []
      },
      "notes": {
-      "text": "Your bishop attacks the queen, but the queen attacks your bishop as well, and it is Black's turn. No white piece guards g2, so the queen takes the bishop for nothing."
+      "text": "No white piece guards g2, so the queen takes your bishop for nothing. Attacking a queen doesn't help when she can simply take the attacker."
      }
     }
    },
@@ -272,7 +272,7 @@
       "club": []
      },
      "notes": {
-      "text": "The knight takes a pawn and gives check, and from a7 it also attacks your queen on c6. Your king has to move, and then the knight takes the queen: 9 points for the bishop's 3."
+      "text": "The knight takes a pawn and gives check, and from a7 it also attacks your queen on c6. Your king has to move, and then the knight takes the queen. Even after your b-pawn takes the knight back, you have lost 10 points and won 6."
      }
     }
    },
@@ -307,7 +307,7 @@
    "fen": "2r2k1r/1pb2pp1/p2q4/3pp1p1/2n3Q1/2P2N1P/P4PP1/B1R1R2K b - - 3 27",
    "side": "black",
    "keyIdea": "You can lose a piece you didn't move: ask what the last move attacks, on the whole board.",
-   "text": "You are Black. White's queen has just moved away from your pawn, to g4. The pawn on e5 can attack the knight on f3. This time the board shows no move for you: picture yours, and find White's best answer first.",
+   "text": "You are Black. Your pawn on e5 was attacking White's queen, and she has just moved to g4. Now the same pawn can attack the knight on f3. This time the board shows no move for you: picture yours, and find White's best answer first.",
    "credit": {
     "source": "Lichess puzzle database, puzzle oGRs7",
     "url": "https://lichess.org/training/oGRs7",
@@ -333,7 +333,7 @@
       "club": []
      },
      "notes": {
-      "text": "The queen on g4 was attacking your rook on c8, and nothing guarded it. A move that left the rook there would have lost it. On e8 it is safe."
+      "text": "The queen on g4 was attacking your rook on c8, and nothing guarded it. Left there without a guard, it would be lost. On e8 it is safe."
      },
      "wrong": {
       "e5e4": "This attacks the knight, but your rook on c8 was already under attack, and White's queen takes it for nothing.",
@@ -364,7 +364,7 @@
       "club": []
      },
      "notes": {
-      "text": "The same pawn move, and now it doesn't cost you a rook. It attacks the knight, and your rook and your pawn on d5 guard e4. White's best answer is to take your pawn on g5, and you are still well ahead."
+      "text": "The same pawn move, and now it doesn't cost you a rook. It attacks the knight, and your rook and your pawn on d5 guard e4. The knight can take your pawn on g5, but then your f-pawn attacks it, and it has no safe square."
      },
      "wrong": {
       "e8e6": "White's knight takes your pawn on g5 and attacks your rook on e6, so the rook has to move again."

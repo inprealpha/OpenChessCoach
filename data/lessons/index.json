@@ -96,7 +96,7 @@
   "track": "thinking",
   "level": "beginner",
   "side": "white",
-  "goal": "Before you play a move, you can find your opponent's best answer to it, captures first, and pick another move when that answer costs you something.",
+  "goal": "Before you play a move, you can find your opponent's best answer to it, checks and captures first, and pick another move when that answer costs you something.",
   "priorKnowledge": [
    "threats"
   ],

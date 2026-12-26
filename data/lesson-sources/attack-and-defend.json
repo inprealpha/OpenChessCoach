@@ -47,7 +47,7 @@
    "title": "A king attacks your rook",
    "fen": "6k1/5p2/6p1/2R2Pr1/6P1/6K1/8/8 w - - 0 35",
    "side": "black",
-   "keyIdea": "When an attacked piece has no safe square, defend it with another piece.",
+   "keyIdea": "When an attacked piece has no safe square, defend it, unless the attacker is worth less.",
    "text": "From a game played on Lichess. You are Black. White's king has just stepped to f4, where it attacks your rook on g5. Look at every square the rook could move to before you decide.",
    "url": "https://lichess.org/c9g77vz8#68",
    "line": "Kf4 f6",

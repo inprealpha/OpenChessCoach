@@ -214,8 +214,6 @@
   const lastReply = $derived(node && node.ply > 0 ? line.moves[node.ply - 1] : undefined);
   /** A part where the Player changes sides from the part before it, so the board has turned round. */
   const sideChanged = $derived(current !== undefined && current.partIndex > 0 && lesson?.parts[current.partIndex - 1]?.side !== current.part.side);
-  /** The key ideas of every part, for the summary at the end. */
-  const keyIdeas = $derived((lesson?.parts ?? []).map((p) => p.keyIdea));
   /** "5 Best, 1 Good, 2 Mistakes, 1 after Show the move": the Player's first tries, in Move Grade order. */
   const tally = $derived.by(() => {
     const tries = Object.entries(firstGrades)
@@ -340,8 +338,8 @@
     const looked = decisionList[s - 1]?.answers;
     if (d.answers) coach.say(`You play ${d.answers.san}. Now play ${SIDE_NAMES[otherSide(d.part.side)]}’s best answer.`);
     else if (looked) coach.say(`You know ${SIDE_NAMES[otherSide(d.part.side)]}’s best answer to ${looked.san}. What do you play?`);
-    else if (lesson.kind === 'opening') coach.say(`Move ${Math.floor(n.ply / 2) + 1}, ${SIDE_NAMES[d.part.side]} to play. What are your options here? Play the move you would choose.`);
-    else coach.say(`${SIDE_NAMES[d.part.side]} to move. What are your options here? Play the move you would choose.`);
+    else if (lesson.kind === 'opening') coach.say(`Move ${Math.floor(n.ply / 2) + 1}, ${SIDE_NAMES[d.part.side]} to play. Play the move you would choose.`);
+    else coach.say(`${SIDE_NAMES[d.part.side]} to move. Play the move you would choose.`);
   }
 
   /** Keeps the step to resume from on this device, and saves the progress on the desktop or, while it can't be reached, until it is back. */
@@ -888,12 +886,6 @@
               {:else}
                 <p>You have done every Lesson. Go over any of them again, or practise with <a href="#/puzzles">Puzzles</a>.</p>
               {/if}
-              {#if keyIdeas.length}
-                <h2 id="learned-heading">What you learned</h2>
-                <ul class="learned" aria-labelledby="learned-heading">
-                  {#each keyIdeas as idea, i (i)}<li>{idea}</li>{/each}
-                </ul>
-              {/if}
               {#if lesson.playOut || lesson.kind === 'opening' || lesson.puzzleThemes.length || (nextLesson && nextInTrack && nextInTrack.id !== nextLesson.id)}
                 <ul class="more">
                   {#if lesson.playOut}
@@ -1006,8 +998,6 @@
   .notation dd { margin: 0; }
   .began { margin: 0.5rem 0; font-size: 0.9rem; }
   .began p { margin: 0.4rem 0 0; }
-  .learned { margin: 0 0 0.6rem; padding-left: 1.2rem; }
-  .learned li { margin: 0.2rem 0; }
   .more { list-style: none; padding: 0; margin: 0.8rem 0 0; border-top: 1px solid var(--text); }
   .more li { border-bottom: 1px solid var(--line); }
   .more a { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: var(--tap); padding-block: 0.4rem; color: var(--text); font-weight: 600; text-decoration: none; }

@@ -3,7 +3,7 @@
   import { tick } from 'svelte';
   import { PLAYER_LEVELS, type PlayerLevel, type RatingSite } from '@chess-coach/shared/protocol';
   import { decisionsMade } from '@chess-coach/shared/content/course';
-  import { habit, RATE_GAMES, type MistakeRate } from '@chess-coach/shared/second-chance';
+  import { RATE_GAMES, type MistakeRate } from '@chess-coach/shared/second-chance';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
   import PlayQuestions from '../components/PlayQuestions.svelte';
@@ -41,13 +41,11 @@
     void api.changes;
     if (api.state !== 'online') return;
     void profile.load();
-    void api.request('chances.next', {}).then((r) => { rate = r.rate; look = habit(r.answered); }, () => undefined);
+    void api.request('chances.next', {}).then((r) => { rate = r.rate; }, () => undefined);
   });
 
   /** How often the Player goes wrong; null until the desktop has looked through enough games. */
   let rate = $state.raw<MistakeRate | null>(null);
-  /** What to look for before a move, once there are enough mistakes to say so. */
-  let look = $state<string | null>(null);
   const RATE_AFTER = `Shows once your desktop has looked through ${RATE_GAMES} of your games.`;
   const perForty = (n: number): string => (Math.abs(n - 1) < 0.05 ? '1 mistake' : `${n.toFixed(1)} mistakes`);
 
@@ -195,10 +193,9 @@
         <h2>Your mistakes</h2>
         {#if rate}
           <p class="rate"><strong data-testid="mistake-rate">{perForty(rate.per40)}</strong> in every 40 moves while the game was open, over your last {rate.games} games.</p>
-        {:else if !look}
+        {:else}
           <p class="muted">{RATE_AFTER}</p>
         {/if}
-        {#if look}<p>{look}</p>{/if}
         <p class="browse"><a href="#/second-chances">Try your mistakes again</a></p>
       </section>
     </div>

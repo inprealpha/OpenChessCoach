@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseToday, freshFor, habit, mistakeRate, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
+import { chooseToday, freshFor, mistakeRate, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -68,12 +68,6 @@ describe('the mistake rate', () => {
   it('survives games with nothing to decide', () => {
     expect(mistakeRate(Array.from({ length: 10 }, () => ({ decisions: 0, mistakes: 0 })))).toBeNull();
   });
-});
-
-it('says what to look for only from enough mistakes, when they show it', () => {
-  expect(habit({ mistakes: 9, forcing: 9 })).toBeNull();
-  expect(habit({ mistakes: 12, forcing: 3 })).toBeNull();
-  expect(habit({ mistakes: 12, forcing: 6 })).toContain('In 6 of your last 12 mistakes');
 });
 
 describe('the new positions of a day', () => {

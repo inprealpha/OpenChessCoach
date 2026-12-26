@@ -387,24 +387,6 @@ it('waits a day with a mistake whose answer the Player has read in the Review', 
   expect(await c.request('chances.next', {})).toMatchObject({ backIn: 3 });
 });
 
-it('counts the mistakes answered by a check or a capture that isn\'t only taking back', async () => {
-  const { app, c, db } = await scanned();
-  const { answered } = await c.request('chances.next', {});
-  expect(answered.mistakes).toBe(2);
-  const { ply, data } = rows<{ ply: number; data: string }>(app, 'SELECT ply, data FROM second_chances WHERE ply = 21')[0]!;
-  const count = async (move: object) => {
-    db.prepare('UPDATE second_chances SET data = ? WHERE ply = ?').run(JSON.stringify({ ...JSON.parse(data), ...move }), ply);
-    db.prepare('DELETE FROM second_chances WHERE ply <> ?').run(ply);
-    return (await c.request('chances.next', {})).answered;
-  };
-  const after = '4k3/8/8/3p4/4B3/8/8/4K3 b - - 0 1';
-  // The pawn takes a bishop that had just taken something, then one that hadn't; then a check.
-  expect(await count({ san: 'Bxe4', uci: 'd3e4', fenAfter: after, replies: ['d5e4'] })).toEqual({ mistakes: 1, forcing: 0 });
-  expect(await count({ san: 'Be4', uci: 'd3e4', fenAfter: after, replies: ['d5e4'] })).toEqual({ mistakes: 1, forcing: 1 });
-  expect(await count({ san: 'Kd1', uci: 'c1d1', fenAfter: '4k2r/8/8/8/8/8/8/3K4 b - - 0 1', replies: ['h8h1'] })).toEqual({ mistakes: 1, forcing: 1 });
-  expect(await count({ san: 'Kd1', uci: 'c1d1', fenAfter: '4k2r/8/8/8/8/8/8/3K4 b - - 0 1', replies: ['h8h2'] })).toEqual({ mistakes: 1, forcing: 0 });
-});
-
 it('says what the Coach wrote about the move once the game has its Review, with no new Coach call', async () => {
   const { app, c } = await scanned();
   const { chance } = await c.request('chances.next', { gameId: 1 });
@@ -433,7 +415,7 @@ it('gives a device what it needs to go on alone: the same choice, and the same a
   const { app, c } = await scanned();
   const { positions, ...rest } = await c.request('chances.keep', {});
   const next = await c.request('chances.next', {});
-  expect(rest).toEqual({ now: app.clock.now().getTime(), fixed: 0, games: 1, answered: next.answered, everTried: 0 });
+  expect(rest).toEqual({ now: app.clock.now().getTime(), fixed: 0, games: 1, everTried: 0 });
   const waiting = positions.map((k) => ({ ...k, position: k.chance.position, game: k.chance.gameId, ply: k.chance.ply, times: k.chance.games, inReach: true }));
   expect(chooseToday(waiting, rest.now).next!.chance).toEqual(next.chance);
   expect(positions.map((k) => k.chance.ply).sort()).toEqual([21, 23]);
@@ -658,7 +640,7 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   const { position: _p, ply: _y, moves: _m, ...same } = other;
   expect(chance).toMatchObject(same);
   // Before one game's Review only its mistakes are offered.
-  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 2, answered: { mistakes: 2 } });
+  expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ fresh: 2 });
   const wrong = await c.request('chances.answer', { position, uci: known.held.trap.move.uci });
   expect(wrong).toMatchObject({ sound: false, repeated: false, solution: null });
   db.exec('DELETE FROM chance_tries');

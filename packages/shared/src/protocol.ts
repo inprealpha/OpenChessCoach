@@ -10,7 +10,7 @@ import type { KnownMistake } from './chance-answer.ts';
 import type { LevelRecord } from './player-level.ts';
 import type { PlayAnswer, PlayTopic } from './play-questions.ts';
 import type { RatingStory } from './rating.ts';
-import type { Answered, MistakeRate, Try } from './second-chance.ts';
+import type { MistakeRate, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { TestingMove } from './testing-move.ts';
 import type { Threat } from './threat.ts';
@@ -229,8 +229,6 @@ export interface SecondChances {
   scan: { done: number; total: number; running: boolean; failed: number };
   /** How often the Player goes wrong; null while too few games were looked through. */
   rate: MistakeRate | null;
-  /** How the Engine answers the Player's mistakes, over the games looked through. */
-  answered: Answered;
   /** How many different positions the Player has ever tried: the first few come with how it works. */
   everTried: number;
 }
@@ -309,7 +307,6 @@ export interface KeptChances {
   fixed: number;
   /** How many of the Player's games there are to learn from. */
   games: number;
-  answered: Answered;
   /** How many different positions the Player has ever tried: the first few come with how it works. */
   everTried: number;
 }

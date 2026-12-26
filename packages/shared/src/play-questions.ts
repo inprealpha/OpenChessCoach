@@ -45,7 +45,7 @@ export interface PlayAnswer {
   verdict: Verdict;
   /** The answer in a few words. */
   answer: string;
-  /** The Player's own numbers, then what they mean. */
+  /** The Player's own numbers and how sure they are. No rule for the next game: rules of thumb teach next to nothing, a position from their own games does. */
   because: string[];
 }
 
@@ -211,7 +211,7 @@ function openingMoves(record: PlayRecord): PlayAnswer {
     verdict,
     // The numbers beside a "no" can show a gap, so the answer names it before they do.
     answer: { more: 'Yes, more than most.', less: 'No, less than most.', no: seen >= expected * Math.exp(MATTERS.times) ? 'Probably not: it looks like luck.' : 'No more than others do.' }[verdict],
-    because: [numbers, { more: 'A few moves you know well in each opening would help here.', less: 'Your first moves hold up: spend your time elsewhere.', no: 'Learning more opening moves wouldn’t change much.' }[verdict]],
+    because: [numbers],
   };
 }
 
@@ -227,7 +227,7 @@ function wonGames({ looked, rating }: PlayRecord): PlayAnswer {
   return {
     verdict,
     answer: { more: 'Yes, more than most.', less: 'No, you finish better than most.', no: 'No more than others do.' }[verdict],
-    because: [numbers, { more: 'When you are winning, look at every check and capture your opponent has before you move.', less: 'Getting the winning position is what is worth your time.', no: 'It stings more than it costs: everyone at your level lets some go.' }[verdict]],
+    because: [numbers],
   };
 }
 
@@ -241,11 +241,10 @@ function taken(record: PlayRecord): PlayAnswer {
   const inForty = (share: number) => (40 * share).toFixed(1);
   const numbers = `In ${count(record.looked.length, 'game')} you left something to be taken ${count(left, 'time')}: ${inForty(left / turns.length)} in every 40 moves while the game was open. Players of your strength do it ${inForty(typical)} times.`;
   if (verdict === 'unsure') return { verdict, answer: UNSURE, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
-  const habit = 'Before each move, look at what it leaves, and at what they could take next.';
   return {
     verdict,
     answer: { more: 'Yes, more than most.', less: 'No, less than most.', no: 'As often as others at your level.' }[verdict],
-    because: [numbers, { more: habit, less: 'Looking before you move is a strength: keep it.', no: `It fades as players get better: at 1000 it happens twice as often as at 1800, and at 500 five times. ${habit}` }[verdict]],
+    because: [numbers, ...(verdict !== 'no' ? [] : ['It fades as players get better: at 1000 it happens twice as often as at 1800, and at 500 five times.'])],
   };
 }
 

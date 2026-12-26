@@ -60,6 +60,13 @@
      },
      "notes": {
       "text": "35.Nf7+ checks from f7. Taking the knight with the rook loses quickly to Qd8+, so the king goes back to g8."
+     },
+     "wrong": {
+      "e5e6": "There's a smothered mate here, but this pawn blocks your queen's diagonal and lets Black's queen check your king repeatedly.",
+      "a4a5": "There is a checkmate here, but this gives Black time to attack your knight with the h-pawn.",
+      "d5d6": "There is a smothered mate here, but it needs your queen on the diagonal she just left.",
+      "g5e6": "There is a checkmate here, but your knight now blocks your queen's diagonal towards Black's king.",
+      "d5e4": "There is a forced checkmate here, but this only threatens one on h7, which Black's g-pawn can block."
      }
     },
     {
@@ -87,6 +94,9 @@
      },
      "notes": {
       "text": "36.Nh6+ is a double check: one from the knight on h6, and one from your queen on d5, whose diagonal to g8 the knight has just opened. The king has to move, and h8 is the only square it can reach."
+     },
+     "wrong": {
+      "e5e6": "There is a forced checkmate here, but this move gives the black queen time to come back and defend."
      }
     },
     {
@@ -114,6 +124,11 @@
      },
      "notes": {
       "text": "37.Qg8+ is the queen sacrifice. The knight on h6 guards g8, so the king cannot take the queen, and the rook must. Now the rook fills the king's last escape square."
+     },
+     "wrong": {
+      "e5e6": "There is a forced checkmate here, but this move gives Black time to win your knight on h6.",
+      "h6g4": "There is a checkmate here, with Black's king boxed in by its own pieces. Retreating your knight eases the pressure.",
+      "d5d6": "There is a checkmate here against the boxed-in king, but from d6 your queen no longer helps trap it."
      }
     },
     {
@@ -141,6 +156,9 @@
      },
      "notes": {
       "text": "38.Nf7# checks from f7, and the king is walled in by its own rook and pawns: a smothered mate."
+     },
+     "wrong": {
+      "h6g8": "There is a checkmate here, with Black's king boxed in by its own pieces. Taking the rook lets it out."
      }
     }
    ]
@@ -177,6 +195,11 @@
      },
      "notes": {
       "text": "33.Qxh7+ is a queen sacrifice that opens the h-file. The king must take, because the knight on e7 guards g8."
+     },
+     "wrong": {
+      "e7g6": "There is a checkmate here, but moving the knight off e7 lets the black king escape to g8.",
+      "e4d4": "There is a forced checkmate here, but moving this rook opens the diagonal for Black's queen to defend the king.",
+      "g2f3": "There is a forced checkmate here, but this lets Black's knight take on f3, attacking your queen and rook together."
      }
     },
     {
@@ -242,6 +265,11 @@
      },
      "notes": {
       "text": "38.Nf6+ checks from f6. From there the knight also covers h7 and e8, squares that matter for the mate. If the king goes to f8 instead, Re8 is mate at once."
+     },
+     "wrong": {
+      "e1e8": "There is a checkmate here, but this lets the king step up to h7 and escape.",
+      "g4h6": "There is a checkmate here, but this lets the king step to h7, where it also attacks your knight.",
+      "g4e5": "There is a forced checkmate here, but this move leaves Black's king free to slip out through h7."
      }
     },
     {
@@ -269,6 +297,11 @@
      },
      "notes": {
       "text": "39.Re8+ checks along the back rank, the row the king started on. Black's only way out is to block with the rook on g8."
+     },
+     "wrong": {
+      "g1f2": "There is a checkmate here, but this gives Black's queen time to check your king and then win your knight.",
+      "f6h5": "There is a checkmate here, but your knight no longer covers h7, so the king can leave the corner.",
+      "f6e8": "There is a checkmate here, but your knight stops covering h7 and only attacks a rook that can move away."
      }
     },
     {
@@ -296,6 +329,9 @@
      },
      "notes": {
       "text": "40.Rxg8# takes on g8, with the knight guarding the rook. The king cannot go to g7, which the rook covers, or to h7, which the knight covers: this is the Arabian Mate."
+     },
+     "wrong": {
+      "f6g8": "There is a checkmate here, but with your knight gone from f6, the black king can leave the corner."
      }
     }
    ]
@@ -332,6 +368,10 @@
      },
      "notes": {
       "text": "27...Qxc3+ is a queen sacrifice with check. The king cannot step to b1 or c2, because your bishop on g6 covers both, so the pawn on b2 has to take the queen. That opens the diagonal from a3 to c1."
+     },
+     "wrong": {
+      "c5b5": "There is a checkmate here, but taking this bishop gives White time to clear an escape square for the king.",
+      "d5d4": "There is a checkmate here, but this lets White's knight attack your queen and free a square for its king."
      }
     },
     {
@@ -359,6 +399,9 @@
      },
      "notes": {
       "text": "28...Ba3# brings the bishop to a3, where it checks along the open diagonal. Your other bishop covers b1 and c2, and White's own rook and knight block d1 and d2: this is Boden's Mate."
+     },
+     "wrong": {
+      "c8c3": "There is a checkmate here, but this move lets the white king escape by stepping to b2."
      }
     }
    ]

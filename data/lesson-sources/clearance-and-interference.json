@@ -35,6 +35,21 @@
      "san": "Qg7#",
      "text": "Mate. The queen on g7 is guarded by the rook on g1, and the king has no square left."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "2r2r1k/p1q1ppR1/5n1p/2p5/2BP2QP/2P5/P2K1P2/6R1 w - - 1 24",
+     "moves": {
+      "Qf5": "There is a forced checkmate here, but this gives Black time to take on d4 and start checking your king.",
+      "Qg3": "Black's knight can jump to e4, checking your king and attacking your queen. You lose the queen for a knight.",
+      "Qg2": "There is a forced checkmate here, but this gives Black time to bring a rook to g8 and defend.",
+      "Rg8+": "Black keeps taking back on g8, so you give up your queen and both rooks for just two rooks.",
+      "Qf3": "There is a forced checkmate here, but it needs your queen on the g-file. This move takes her off it.",
+      "Bxf7": "This leaves your queen where Black's knight can take it, and you get only the knight back for her.",
+      "Rxf7": "Your queen is still attacked by the knight. Black can take her, and you get only the knight in return.",
+      "Qf4": "Black's queen can simply take yours with check, and none of your pieces can take back."
+     }
+    }
    ]
   },
   {
@@ -55,6 +70,26 @@
      "ply": 2,
      "san": "Re8",
      "text": "Now the rook uses the open file. It pins Black's queen on f8 to the king, and your queen on b8 guards the rook. Black's queen is lost, and the most Black can get for it is your rook."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "6k1/p2r1qpp/1p6/4Q3/8/5P1P/P5P1/4R2K w - - 1 30",
+     "moves": {
+      "Qe8+": "Black's queen takes yours and your rook takes back. That only trades queens, and you win nothing.",
+      "Rc1": "Black's trapped king gives you a chance to win the queen. This lets Black make an escape square first.",
+      "a4": "You can win Black's queen while the king is boxed in. This gives Black time to make it some room.",
+      "Kh2": "There is a way to win Black's queen while its king is short of squares. This lets Black free the king.",
+      "g4": "You can win Black's queen for a rook here. Instead, this lets that queen take your f3 pawn with check."
+     }
+    },
+    {
+     "fen": "1Q3qk1/p2r2pp/1p6/8/8/5P1P/P5P1/4R2K w - - 3 31",
+     "moves": {
+      "Qe5": "There's a chance to win Black's pinned queen here, but this move ends the pin and frees it.",
+      "Qxf8+": "This only trades queens, because the king takes back. Black's queen is pinned, and you can win it for less.",
+      "Qg3": "There is a way to win Black's queen while it's stuck shielding its king. This move lets it go free."
+     }
     }
    ]
   },
@@ -77,6 +112,24 @@
      "san": "Bxb4",
      "text": "The knight has lost its guard, so the bishop takes it. You have won a knight."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "3rr1k1/3b1ppp/3q1b2/1p2p3/1n6/1P2BN2/3N1PPP/2RQR1K1 w - - 0 27",
+     "moves": {
+      "Ne4": "Only the queen guards Black's b4 knight, and that guard can be cut. Here Black simply trades queens instead.",
+      "Qe2": "Black's knight can still jump to d3 and attack both your rooks. You lose a rook for a knight.",
+      "Bg5": "Your bishop only offers a trade, and Black's knight can soon reach d3, where it attacks both your rooks.",
+      "Rc5": "Your rook cuts the queen off from the b4 knight, but nothing attacks that knight, so Black keeps it.",
+      "h3": "The b4 knight can be cut off from its queen's protection. Here it stays guarded and can invade on d3."
+     }
+    },
+    {
+     "fen": "1q1rr1k1/3b1ppp/5b2/1pB1p3/1n6/1P3N2/3N1PPP/2RQR1K1 w - - 2 28",
+     "moves": {
+      "Ne4": "This gives Black's knight time to escape from trouble. It can soon land on d3, attacking both your rooks."
+     }
+    }
    ]
   },
   {
@@ -97,6 +150,24 @@
      "ply": 2,
      "san": "Bxc5",
      "text": "The bishop takes the knight, which nothing guards any more. You were 2 points behind, and now you are a pawn ahead."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "r2r2k1/p3qpbp/6p1/2nPPp2/5P2/3PB3/1R2Q1PP/1R4K1 w - - 5 26",
+     "moves": {
+      "Bxc5": "The black queen takes back with check, then also picks up your d5 pawn for free.",
+      "d4": "This attacks the knight, but its queen still guards it and it can simply jump to safety on e4.",
+      "Rb5": "There is a chance to cut the knight off from its defender. This only attacks it, so it retreats to d7.",
+      "Qc2": "You can win a piece by cutting it off from its defender. This leaves the knight free to retreat to d7.",
+      "Rb7": "The knight on c5 can simply take this rook, and you get nothing back for it."
+     }
+    },
+    {
+     "fen": "r2rq1k1/p4pbp/3P2p1/2n1Pp2/5P2/3PB3/1R2Q1PP/1R4K1 w - - 1 27",
+     "moves": {
+      "d4": "Black's knight has no defender right now, but this gives it time to escape to a strong square in the center."
+     }
     }
    ]
   }

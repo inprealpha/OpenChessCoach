@@ -54,6 +54,21 @@
      "san": "O-O",
      "text": "5...c5 hits your d4 pawn: this is how Black fights back in the centre. 6.O-O castles kingside first, so your king is safe before lines open. Black often goes on with ...a6 and ...b5 to push your bishop back; the bishop can then step back to b3 or e2."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
+     "moves": {
+      "e4": "Black's d-pawn can take this pawn for free, and you don't get it back even as your pieces come out."
+     }
+    },
+    {
+     "fen": "rnbqkb1r/pp3ppp/4pn2/2p5/2BP4/4PN2/PP3PPP/RNBQK2R w KQkq - 0 6",
+     "moves": {
+      "Ne5": "Your knight has moved twice, and it can be chased. Black can bring out the dark-squared bishop and attack it.",
+      "Qa4+": "Black can block the check by bringing out a bishop. Your queen then goes back home, and you've lost time."
+     }
+    }
    ]
   }
  ]

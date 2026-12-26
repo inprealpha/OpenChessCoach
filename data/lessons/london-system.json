@@ -368,6 +368,9 @@
      },
      "notes": {
       "text": "Black also claimed the centre with 1...d5. 2.Bf4 develops the bishop, which means it brings it off its starting square, while its path is still open: once you play e3, a bishop left on c1 would be stuck behind your own pawns. From f4 it watches e5 and the squares around it."
+     },
+     "wrong": {
+      "e2e4": "This gives up a pawn: Black's d-pawn can take it, and you don't win it back by force."
      }
     },
     {

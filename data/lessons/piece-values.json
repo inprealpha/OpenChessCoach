@@ -47,6 +47,12 @@
      },
      "notes": {
       "text": "The pawn on f7 used to guard the bishop on e6, but after 18...f5 nothing does. Your queen takes it for free, and with check, so Black has to answer the check first."
+     },
+     "wrong": {
+      "f1g1": "There is material to win for free here, but this rook move gives Black time to guard loose pieces.",
+      "e2d4": "Your knight stops guarding the f4 pawn. Black's bishop can take it with check, then win your queen.",
+      "h2g3": "Black has unguarded pieces, so you can win material here. Moving your king lets Black bring a rook to defend.",
+      "h2h1": "There are loose black pieces to win here. After this king move, Black's queen can step back and guard them."
      }
     },
     {
@@ -110,6 +116,10 @@
      },
      "notes": {
       "text": "The knight takes the rook on f8 with check. After 24...Qxf8 your knight is gone, but count the trade: you gave 3 points and won 5."
+     },
+     "wrong": {
+      "e1e6": "Black's queen takes your rook back. You give a rook (5) for a bishop (3), which loses 2 points.",
+      "g2g4": "There is material to win here, but this leaves Black's queen free to trade queens, and only even swaps follow."
      }
     },
     {
@@ -137,6 +147,9 @@
      },
      "notes": {
       "text": "The queen has left e8, and nothing guards the bishop on e6 any more. Your rook takes it for free: you started 3 points behind and are now 2 ahead."
+     },
+     "wrong": {
+      "f4f5": "You can win a piece for nothing here. Your pawn attacks the bishop, but it simply retreats to safety."
      }
     }
    ]

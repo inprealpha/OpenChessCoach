@@ -34,6 +34,15 @@
      "san": "Nxf7",
      "text": "The king has moved, so the knight takes the rook on f7. You have won a whole rook."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/1k3r2/8/8/3PN1pp/1P2K2P/2P5/8 w - - 0 45",
+     "moves": {
+      "hxg4": "This lets Black's h-pawn run down the board, and it gets all the way to becoming a queen.",
+      "Ng5": "There is a fork here that wins a rook. This move attacks only the rook, so it can simply move away."
+     }
+    }
    ]
   },
   {
@@ -54,6 +63,26 @@
      "ply": 3,
      "san": "Bxc3",
      "text": "The king has stepped out of check, so the bishop takes the rook on c3. You were 2 points behind and are now 3 ahead."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "r7/1p3pk1/1R6/2p3B1/P3Pp2/1PrP1K2/8/8 w - - 1 37",
+     "moves": {
+      "Kxf4": "There is a fork here, but taking this pawn gives Black time to step out of it.",
+      "Bxf4": "There is a fork here, but now Black can take your d3 pawn with check and slip out of it.",
+      "Rxb7": "There is a fork here, but it needs your rook's support along the sixth rank. This move takes that away.",
+      "Ke2": "There is a fork here, but this retreat lets Black push the f-pawn with check and then escape it.",
+      "Bh6+": "There is a fork here, but this attacks no piece besides the king, which simply steps away.",
+      "Rd6": "There is a winning fork here, but this rook move gives Black a free turn to get out of it."
+     }
+    },
+    {
+     "fen": "r4k2/1p3p2/1R3B2/2p5/P3Pp2/1PrP1K2/8/8 w - - 3 38",
+     "moves": {
+      "Rxb7": "There is a whole rook to be won for nothing here, but this takes only a pawn and lets it escape.",
+      "Kxf4": "You can win much more than a pawn here. This gives Black's rook time to get away, taking your d3 pawn."
+     }
     }
    ]
   },
@@ -81,6 +110,26 @@
      "san": "Qxd1+",
      "text": "The king stepped away to d3, and your queen takes White's queen on d1, with check. White's king can take your knight on c3, but you have won a queen for a knight."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "6k1/5pb1/4p2p/1p1nN3/4q1P1/1P5P/5P2/2BQ1K2 b - - 0 40",
+     "moves": {
+      "Qxe5": "There is a fork of king and queen here. Taking this knight gives White's queen time to move away.",
+      "Bxe5": "There is a fork here that wins White's queen. Taking the knight gives the king time to step away.",
+      "Nc3": "Your knight attacks the queen but not the king, so the queen can escape. There is a real fork here."
+     }
+    },
+    {
+     "fen": "6k1/5pb1/4p2p/1p1nN3/6P1/1P5P/4KP2/2BQ3q b - - 2 41",
+     "moves": {
+      "Qe4+": "White's queen can be won here, but this lets the king step to d2, and then their queen gets away.",
+      "Qxd1+": "There is a chance to win White's queen and keep yours. Here the king takes back, so queens are traded.",
+      "Qxh3": "White's queen can be won here, but this only takes a pawn and leaves their queen free to move away.",
+      "Nf4+": "You can win White's queen here, but this lets White's bishop take your knight. Endless queen checks then draw.",
+      "Bxe5": "This takes a knight but leaves your queen attacked and unguarded, so White's queen simply takes it."
+     }
+    }
    ]
   },
   {
@@ -106,6 +155,25 @@
      "ply": 4,
      "san": "dxe4",
      "text": "White moved the bishop to d3, so the pawn takes the knight on e4. You have won your piece back. White can take the e4 pawn with the bishop, and the game is level."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 5 4",
+     "moves": {
+      "Bb4": "You can set up a pawn fork of two pieces here, but this lets White's knight attack your bishop first.",
+      "d6": "White's knight can jump in and join the bishop against your f7 pawn. Defending it costs you a pawn.",
+      "h6": "A pawn fork of two pieces can be set up here. This slow move lets White open the centre first.",
+      "d5": "White's pawn takes yours and attacks your c6 knight. The knight moves away, and you stay a pawn down.",
+      "Nd4": "Your knight stops guarding the e5 pawn, so White's knight can take it. You end up two pawns down.",
+      "a6": "There is a fork of two pieces to set up. This attacks nothing and lets White push in the centre."
+     }
+    },
+    {
+     "fen": "r1bqkb1r/pppp1ppp/2n5/4p3/2B1N3/5N2/PPPP1PPP/R1BQK2R b KQkq - 0 5",
+     "moves": {
+      "Nd4": "There is a fork here to win back a piece. Moving this knight lets White's bishop escape with check."
+     }
     }
    ]
   }

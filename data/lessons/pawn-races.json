@@ -49,6 +49,11 @@
      },
      "notes": {
       "text": "53.b6 gives up the b-pawn to break open Black's pawns. Black cannot just leave it there: next move it would take on a7 or c7 and stand one step from promoting."
+     },
+     "wrong": {
+      "c5c6": "Black's b-pawn takes this pawn, and the pawns left on c7 and a7 still stop yours from getting through.",
+      "a5a6": "Black's b-pawn can step past to b6. Your pawns then get stuck, and Black's king is free to take on g3.",
+      "h2h1": "This gives Black time to step up with the b-pawn, and then your pawns can't break through anymore."
      }
     },
     {
@@ -76,6 +81,11 @@
      },
      "notes": {
       "text": "Black took with the a-pawn, and 54.c6 offers a second pawn, this time attacking b7. If 54...bxc6, nothing is left in front of your a-pawn; if Black lets it be, 55.cxb7 is one step from promoting."
+     },
+     "wrong": {
+      "c5b6": "Black takes back, and after the trades your last pawn on that side is stuck behind the b7 pawn.",
+      "a5b6": "Black pushes the c-pawn one square, and both your pawns on that side are blocked. Neither can run to promote.",
+      "a5a6": "Black's b7 pawn takes this pawn. After a trade on b6, you have no pawn left on that side to promote."
      }
     },
     {
@@ -103,6 +113,9 @@
      },
      "notes": {
       "text": "Black took the second pawn, and 55.a6 is through: no black pawn stands on the a-file, and the pawns on b6, c6 and c7 can never reach it. Black's king is far away, so your pawn promotes in two more moves."
+     },
+     "wrong": {
+      "a5b6": "Black takes back on b6, which leaves you no pawn that can promote, while Black's b-pawn runs down the board."
      }
     }
    ]
@@ -141,6 +154,11 @@
      },
      "notes": {
       "text": "41.g5 offers the g-pawn. If 41...hxg5, your h-pawn is a passed pawn; if 41...fxg5, your f-pawn is."
+     },
+     "wrong": {
+      "e2d2": "You can break through and get a queen here. This king move gives Black's king time to take two pawns.",
+      "e2f2": "You can queen first here, but this king step clears no pawn's path. Black's king then takes two pawns.",
+      "c2c3": "There's a chance to queen here, but this lets Black check from d3, then take two pawns with the king."
      }
     },
     {
@@ -233,6 +251,9 @@
      },
      "notes": {
       "text": "57...h3: your pawn needs three moves to promote (h3, h2, h1), and White's e-pawn needs three as well (e6, e7, e8). You moved first, so you promote first."
+     },
+     "wrong": {
+      "c8c7": "This spends a move you need in the race. White's e-pawn now has time to promote too, leaving queen against queen."
      }
     },
     {
@@ -260,6 +281,9 @@
      },
      "notes": {
       "text": "58...h2: you need one more move, White needs two."
+     },
+     "wrong": {
+      "c8d8": "This gives White's king time to step up between its pawns. One of them then queens, and checkmate follows."
      }
     },
     {
@@ -287,6 +311,9 @@
      },
      "notes": {
       "text": "59...h1=Q+ promotes to a queen with check, along the long diagonal to d5. White has to deal with the check first, and your queen will be in time to stop the e-pawn."
+     },
+     "wrong": {
+      "c8c7": "This gives White time to promote the e-pawn first. You then each have a queen, and your winning chances are gone."
      }
     }
    ]
@@ -325,6 +352,10 @@
      },
      "notes": {
       "text": "After 59.h8=Q, Black would answer 59...d1=Q+, promoting with check, and have enough checks to draw. 59.Kc2 attacks the d-pawn and guards d1, so if the pawn promotes, you take the new queen."
+     },
+     "wrong": {
+      "h7h8q": "Black's pawn now promotes to a queen with check, so you each have a queen and your winning chances are gone.",
+      "b1a2": "This lets Black's d-pawn promote safely. You each get a queen, and the game is level."
      }
     },
     {
@@ -379,6 +410,11 @@
      },
      "notes": {
       "text": "61.h8=Q: now you promote. Your new queen on h8 watches a1 along the long diagonal, so if Black's a-pawn promotes there, the queen takes it."
+     },
+     "wrong": {
+      "d1c1": "Black's pawn promotes with check here. You must move your king, and the new queen then wins your h-pawn.",
+      "d1c2": "Your king doesn't stop the a-pawn. Black gets a new queen first, and she then hunts down your h-pawn.",
+      "d1e2": "This gives Black time to promote first. The new queen then checks your king and picks up your h-pawn."
      }
     }
    ]

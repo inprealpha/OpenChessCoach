@@ -73,6 +73,52 @@
      "san": "O-O",
      "text": "10.O-O castles kingside, towards the h-file. Your king is safe on g1, and your rook comes towards the centre. All the knights and bishops you have left are out. Next, a rook can go to the e-file or the c-file, where your own pawns no longer block it: Re1 or Rc1."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+     "moves": {
+      "Qh5": "Your queen comes out too early. Black can chase it back with a pawn while bringing pieces into play.",
+      "f4": "Nothing guards this pawn, so Black can simply take it. You don't get enough back for it."
+     }
+    },
+    {
+     "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+     "moves": {
+      "c3": "Black can attack your e4 pawn with a pawn on d5, and your knight can't use c3 to defend it.",
+      "d3": "This puts no pressure on Black, who gets time to challenge your centre with a pawn on d5."
+     }
+    },
+    {
+     "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+     "moves": {
+      "Ng5": "Black's queen can simply take your knight on g5, and you have nothing that can take back.",
+      "b4": "This gives away a pawn. Black's bishop can take it on b4, and you can't take back.",
+      "d4": "Black's knight can take this pawn. Even if you trade your bishop for that knight, you stay a pawn down."
+     }
+    },
+    {
+     "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5",
+     "moves": {
+      "O-O": "This leaves your e4 pawn without a guard. Black's knight can take it, and you end up a pawn down.",
+      "Ng5": "Black castles and guards f7 a second time. Then a pawn chases your knight back, so the attack wastes time."
+     }
+    },
+    {
+     "fen": "r1bqk2r/ppp2ppp/2n2n2/3p4/2BPP3/5N2/PP1N1PPP/R2QK2R w KQkq - 0 9",
+     "moves": {
+      "e5": "This leaves your bishop on c4 under attack. Black takes it, and you get only a knight in return.",
+      "Bb3": "Black takes your e4 pawn and attacks your f3 knight. When it moves, your d4 pawn falls too.",
+      "Bb5": "Black takes your e4 pawn and hits your f3 knight. You can regain the pawn, but Black gets castled first.",
+      "Bxd5": "Black's knight takes your bishop. You can take back, but Black's queen then recaptures and stands strongly in the centre."
+     }
+    },
+    {
+     "fen": "r1bqk2r/ppp2ppp/2n5/3n4/2BP4/5N2/PP1N1PPP/R2QK2R w KQkq - 0 10",
+     "moves": {
+      "Bxd5": "This trades off your strong bishop and lets Black's queen take back, landing on a powerful square in the centre."
+     }
+    }
    ]
   }
  ]

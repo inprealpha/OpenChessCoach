@@ -50,6 +50,38 @@
      "san": "Nf7#",
      "text": "38.Nf7# checks from f7, and the king is walled in by its own rook and pawns: a smothered mate."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "5r1k/6pp/8/3QP1N1/P7/7P/1q4PK/8 w - - 4 35",
+     "moves": {
+      "e6": "There's a smothered mate here, but this pawn blocks your queen's diagonal and lets Black's queen check your king repeatedly.",
+      "a5": "There is a checkmate here, but this gives Black time to attack your knight with the h-pawn.",
+      "Qd6": "There is a smothered mate here, but it needs your queen on the diagonal she just left.",
+      "Ne6": "There is a checkmate here, but your knight now blocks your queen's diagonal towards Black's king.",
+      "Qe4": "There is a forced checkmate here, but this only threatens one on h7, which Black's g-pawn can block."
+     }
+    },
+    {
+     "fen": "5rk1/5Npp/8/3QP3/P7/7P/1q4PK/8 w - - 6 36",
+     "moves": {
+      "e6": "There is a forced checkmate here, but this move gives the black queen time to come back and defend."
+     }
+    },
+    {
+     "fen": "5r1k/6pp/7N/3QP3/P7/7P/1q4PK/8 w - - 8 37",
+     "moves": {
+      "e6": "There is a forced checkmate here, but this move gives Black time to win your knight on h6.",
+      "Ng4": "There is a checkmate here, with Black's king boxed in by its own pieces. Retreating your knight eases the pressure.",
+      "Qd6": "There is a checkmate here against the boxed-in king, but from d6 your queen no longer helps trap it."
+     }
+    },
+    {
+     "fen": "6rk/6pp/7N/4P3/P7/7P/1q4PK/8 w - - 0 38",
+     "moves": {
+      "Nxg8": "There is a checkmate here, with Black's king boxed in by its own pieces. Taking the rook lets it out."
+     }
+    }
    ]
   },
   {
@@ -70,6 +102,16 @@
      "ply": 2,
      "san": "Rh4#",
      "text": "34.Rh4# swings the rook to the h-file and gives mate. The knight covers g6 and g8, and Black's own pawn on g7 blocks the last square: this is Anastasia's Mate."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "5r1k/pp2Nrpp/2p5/8/3nR2Q/3q1p2/6PP/4R2K w - - 0 33",
+     "moves": {
+      "Ng6+": "There is a checkmate here, but moving the knight off e7 lets the black king escape to g8.",
+      "Rxd4": "There is a forced checkmate here, but moving this rook opens the diagonal for Black's queen to defend the king.",
+      "gxf3": "There is a forced checkmate here, but this lets Black's knight take on f3, attacking your queen and rook together."
+     }
     }
    ]
   },
@@ -97,6 +139,30 @@
      "san": "Rxg8#",
      "text": "40.Rxg8# takes on g8, with the knight guarding the rook. The king cannot go to g7, which the rook covers, or to h7, which the knight covers: this is the Arabian Mate."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "6k1/1q3pr1/p7/1p1p4/6N1/2P2P2/P5P1/4R1K1 w - - 0 38",
+     "moves": {
+      "Re8+": "There is a checkmate here, but this lets the king step up to h7 and escape.",
+      "Nh6+": "There is a checkmate here, but this lets the king step to h7, where it also attacks your knight.",
+      "Ne5": "There is a forced checkmate here, but this move leaves Black's king free to slip out through h7."
+     }
+    },
+    {
+     "fen": "7k/1q3pr1/p4N2/1p1p4/8/2P2P2/P5P1/4R1K1 w - - 2 39",
+     "moves": {
+      "Kf2": "There is a checkmate here, but this gives Black's queen time to check your king and then win your knight.",
+      "Nh5": "There is a checkmate here, but your knight no longer covers h7, so the king can leave the corner.",
+      "Ne8": "There is a checkmate here, but your knight stops covering h7 and only attacks a rook that can move away."
+     }
+    },
+    {
+     "fen": "4R1rk/1q3p2/p4N2/1p1p4/8/2P2P2/P5P1/6K1 w - - 4 40",
+     "moves": {
+      "Nxg8": "There is a checkmate here, but with your knight gone from f6, the black king can leave the corner."
+     }
+    }
    ]
   },
   {
@@ -117,6 +183,21 @@
      "ply": 2,
      "san": "Ba3#",
      "text": "28...Ba3# brings the bishop to a3, where it checks along the open diagonal. Your other bishop covers b1 and c2, and White's own rook and knight block d1 and d2: this is Boden's Mate."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "2r3k1/p3bpp1/6b1/1Bqp4/5Q2/2P4P/PP1N1P2/2KR3R b - - 0 27",
+     "moves": {
+      "Qxb5": "There is a checkmate here, but taking this bishop gives White time to clear an escape square for the king.",
+      "d4": "There is a checkmate here, but this lets White's knight attack your queen and free a square for its king."
+     }
+    },
+    {
+     "fen": "2r3k1/p3bpp1/6b1/1B1p4/5Q2/2P4P/P2N1P2/2KR3R b - - 0 28",
+     "moves": {
+      "Rxc3+": "There is a checkmate here, but this move lets the white king escape by stepping to b2."
+     }
     }
    ]
   }

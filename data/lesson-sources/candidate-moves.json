@@ -35,6 +35,22 @@
      "san": "Nxc8",
      "text": "Black saved one rook, and 24.Nxc8 takes the other. After 24...Rxc8 you have won a rook and a pawn for your knight."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "2rbr1k1/6p1/pq1p3p/1p1Ppp2/1P2N3/P1P1Q2P/5PP1/2R2RK1 w - - 0 22",
+     "moves": {
+      "Ng3": "There is a fork of both rooks here, but this retreat takes your knight too far away to make it.",
+      "Nd2": "There is a chance to win a rook for a knight here. From d2, your knight no longer threatens Black's position.",
+      "Nxd6": "Black's queen guards that pawn, so it takes your knight. You get only a pawn for the piece."
+     }
+    },
+    {
+     "fen": "2rr2k1/6p1/pb1N3p/1p1Ppp2/1P6/P1P4P/5PP1/2R2RK1 w - - 1 24",
+     "moves": {
+      "Nxf5": "There is a chance to win much more than a pawn here. This leaves both black rooks free to fight on."
+     }
+    }
    ]
   },
   {
@@ -61,6 +77,24 @@
      "san": "Qxg5",
      "text": "13...Qxg5 takes back. You have taken two knights and a bishop and lost a knight and a bishop, so you are a piece ahead."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "r2q1rk1/pb1nbppp/1p1p1n2/3Np1B1/2P1P3/3B1N2/PP3PPP/R2Q1RK1 b - - 5 11",
+     "moves": {
+      "Bxd5": "You can win a piece here by uncovering an attack. After this move, White takes your bishop back, so it's a trade.",
+      "h6": "There is a hidden attack here that wins a piece. This lets White's bishop trade itself for a knight first.",
+      "Nc5": "You can uncover an attack here and win a piece. This gives White's bishop time to trade itself off.",
+      "Rc8": "There is a hidden attack here that wins a piece. This gives White's knight time to trade itself for your bishop."
+     }
+    },
+    {
+     "fen": "r2q1rk1/pb1nbppp/1p1p4/3Pp1B1/4P3/3B1N2/PP3PPP/R2Q1RK1 b - - 0 12",
+     "moves": {
+      "Nc5": "There is a chance to win a piece here, but this gives White time to trade the dark-squared bishops.",
+      "f6": "There is a chance to win a piece here, but this lets White's attacked bishop simply retreat to safety."
+     }
+    }
    ]
   },
   {
@@ -81,6 +115,18 @@
      "ply": 2,
      "san": "Rxd7",
      "text": "17.Rxd7 takes the queen back with the rook. You have won the bishop and are now a pawn ahead, and your rook on d7 attacks the bishop on e7 and the pawn on b7."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "r2q1rk1/pp1bbpp1/2n4p/1B1Q4/5B2/P7/1PP2PPP/3R1RK1 w - - 3 16",
+     "moves": {
+      "Rfe1": "One black piece has more attackers than defenders here. This move gives it time to get away.",
+      "Bxc6": "There is a piece to win here. This only trades your bishop for a knight, because Black takes back.",
+      "Bd3": "You can win a piece here, but this lets Black's bishop escape to g4, uncovering an attack on your queen.",
+      "Bc4": "You can win a piece here, but this lets Black's bishop get away to g4 and attack your rook.",
+      "Bd6": "You can win a piece here, but this only trades bishops and lets Black's other bishop escape to g4."
+     }
     }
    ]
   }

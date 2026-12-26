@@ -33,6 +33,24 @@
      "san": "Qxh7",
      "text": "With the king gone from the rank, 68.Qxh7 takes Black's queen. You are left with a queen against a rook."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/3k3q/3r4/2Q5/8/8/8/4K3 w - - 2 67",
+     "moves": {
+      "Qb5+": "There is a piece to win behind the king, but after this move the king steps away and exposes nothing.",
+      "Ke2": "This gives Black's queen and rook time to chase your king. You lose your queen and then get checkmated.",
+      "Qf5+": "Black's queen can simply take your queen here, and you have nothing that can take back."
+     }
+    },
+    {
+     "fen": "8/Q6q/2kr4/8/8/8/8/4K3 w - - 4 68",
+     "moves": {
+      "Qa6+": "You can win a piece for nothing here, but after this check the king steps away and still guards the rook.",
+      "Qa4+": "An unguarded piece can be won here. This check attacks only the king, which steps away, and Black loses nothing.",
+      "Qa8+": "A piece can be won here, but this check leaves Black's queen free to attack your king alongside the rook."
+     }
+    }
    ]
   },
   {
@@ -54,6 +72,25 @@
      "san": "Bxb8",
      "text": "44.Bxb8 takes the bishop. You are now a whole piece ahead, and Black no longer has a bishop to stop your a-pawn."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "1b6/8/P4pp1/4k3/6P1/5K2/3B4/8 w - - 3 43",
+     "moves": {
+      "Be3": "There is a skewer here, but from e3 your bishop attacks nothing. Black's king is free to walk away.",
+      "Bc3+": "There is a skewer here, but not on this diagonal. The king steps to e6 and still guards the f6 pawn.",
+      "g5": "There is a skewer here, but this move gives Black's bishop time to slip away to safety.",
+      "Ba5": "There is a skewer here, but from a5 your bishop doesn't trouble Black's king, which can calmly step away.",
+      "Kg3": "There is a skewer here, but now Black's king can step aside and uncover a check from the bishop.",
+      "Ke3": "There is a skewer here, but now Black's bishop can escape to a7, giving check as it goes."
+     }
+    },
+    {
+     "fen": "1b6/8/P4pp1/3k4/5BP1/5K2/8/8 w - - 5 44",
+     "moves": {
+      "g5": "This lets Black trade off your g-pawn. The black king can then stop your only other pawn from queening."
+     }
+    }
    ]
   },
   {
@@ -74,6 +111,21 @@
      "ply": 2,
      "san": "Bxa1",
      "text": "The queen has gone, and 24...Bxa1 takes the rook. White can take back with the other rook, but you have won a rook for a bishop."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "3q1rk1/5ppp/p7/1rb5/5B2/2Q5/P1P3PP/R4R1K b - - 1 23",
+     "moves": {
+      "Bb4": "This attacks the queen, but there is nothing behind it on that line. The queen moves away and you win nothing.",
+      "Re8": "There is a skewer against White's queen here. This move doesn't attack it, so White's rook has time to step away.",
+      "Qh4": "There is a skewer here, but this leaves White's queen alone. White gets time to attack your rook with a pawn.",
+      "Qd4": "There is a skewer against White's queen here, but this lets White trade queens, and then the skewer is gone.",
+      "Bd6": "There is a skewer here, but this attacks White's bishop, not the queen. The rook behind the queen can step away.",
+      "a5": "There is a skewer against White's queen here. This move doesn't attack it, so the queen is free to step away.",
+      "Qb6": "There is a skewer here, but this puts no pressure on White's queen. The rook behind it can move to safety.",
+      "h6": "White's queen and rook are lined up for a skewer. This move threatens neither, so the queen can simply leave."
+     }
     }
    ]
   }

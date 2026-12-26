@@ -30,6 +30,29 @@
      "san": "Rc3",
      "text": "The rook moves up to c3 to leave c1 free for the other one. From c3 it still holds the file, and your rook on e1 can come to c1 behind it next. Two rooks on one open file back each other up. The rook on c3 can also swing across to g3, towards Black's king."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "3r1rk1/p4pp1/1p1N2bp/3qP3/3P1Q2/P7/6PP/R3R1K1 w - - 1 25",
+     "moves": {
+      "Rf1": "There is a fully open file to control here. Your rook goes to one blocked by your own queen instead.",
+      "Nf5": "Black's bishop takes the knight. When your queen takes back, she stops guarding d4, and Black wins that pawn.",
+      "Nb7": "Nothing guards your knight on b7, so Black's queen simply takes it for free.",
+      "Ne4": "Your knight now blocks your queen's guard of the d4 pawn, so Black's queen takes it with check.",
+      "e6": "This pawn was guarding your knight on d6. Now that it has moved up, Black can win the knight."
+     }
+    },
+    {
+     "fen": "5rk1/p2r1pp1/1p1N2bp/3qP3/3P1Q2/P7/6PP/2R1R1K1 w - - 3 26",
+     "moves": {
+      "Rc8": "After the rooks are traded, Black's other rook takes over the c-file and reaches c2, joining the queen against g2.",
+      "Nf5": "Black can trade bishop for knight, which pulls your queen away from guarding d4. That pawn then falls with check.",
+      "Nc8": "There is a chance to attack the king here, but this lets Black take d4 and trade off the queens.",
+      "e6": "Your pawn was guarding the knight on d6. Now Black can take that knight for free.",
+      "Nc4": "Your knight was blocking the d7 rook. Now that rook backs up the queen, so Black wins the d4 pawn.",
+      "Ne4": "Your knight now blocks your queen's guard of d4 and your rook's guard of e5. Black can win both pawns."
+     }
+    }
    ]
   },
   {
@@ -55,6 +78,33 @@
      "ply": 4,
      "san": "Rc7",
      "text": "The rook stays on the seventh rank: from c7 it attacks the pawns on c6 and a7. Bringing your other rook to the open d-file with Rd1 was also good."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "r4rk1/pb2bppp/2p1p3/4p3/2B1N3/8/PPP2PPP/3R1RK1 w - - 4 15",
+     "moves": {
+      "Nd6": "Two black pieces are unguarded and can be attacked together. This attacks only the b7 bishop, which can simply retreat.",
+      "Rfe1": "Black has two unguarded pieces that can be attacked at once. This attacks neither, so Black can challenge your open file.",
+      "f4": "There is a double attack on two unguarded pieces here. This pawn attacks neither of them, so both stay safe.",
+      "a3": "There is a double attack on two unguarded pieces here. This threatens neither, giving Black's rook time to contest the d-file.",
+      "Rd2": "Two unguarded black pieces can be attacked together here. Your rook attacks neither from d2, so Black can offer rook trades.",
+      "Rd3": "There is a chance to attack two unguarded pieces at once. From d3 your rook threatens neither, so Black can oppose it.",
+      "b4": "There is a double attack on two unguarded pieces here. Instead, this lets a bishop take your b-pawn for free.",
+      "b3": "Two black pieces are unguarded and can be attacked together. This leaves both alone, so Black's rook can challenge yours."
+     }
+    },
+    {
+     "fen": "r3r1k1/pb1Rbppp/2p1p3/4p3/2B1N3/8/PPP2PPP/5RK1 w - - 6 16",
+     "moves": {
+      "Rfd1": "There is a chance to win an undefended piece here. This move gives Black time to protect it."
+     }
+    },
+    {
+     "fen": "r3rk2/pR2bppp/2p1p3/4p3/2B1N3/8/PPP2PPP/5RK1 w - - 1 17",
+     "moves": {
+      "Ng5": "Your knight has no protection on g5, so the bishop on e7 can simply take it for free."
+     }
     }
    ]
   },
@@ -86,6 +136,24 @@
      "ply": 6,
      "san": "Rxh7+",
      "text": "The rook takes the h-pawn, again with check. In a few moves the two rooks have won two pawns, and the king still cannot leave the back rank."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "r4k2/pR3ppp/1p6/8/2p5/2P4P/P2r1PP1/4R1K1 w - - 1 25",
+     "moves": {
+      "a4": "You can trap the king on its back rank here, but this gives Black time to challenge your e1 rook.",
+      "Rbe7": "You can trap the king and win pawns here, but with your rooks on one file, only one attacks them.",
+      "Rc7": "Black can now trade a pair of rooks, and your one remaining rook can't trap the king alone.",
+      "a3": "The king can be trapped on its back rank here, but this lets Black's a8 rook come into play.",
+      "Re4": "There are pawns to win here, but this gives Black's a8 rook time to come out and guard f7."
+     }
+    },
+    {
+     "fen": "r4k2/pR2R1pp/1p6/5p2/2p5/2P4P/P2r1PP1/6K1 w - - 0 26",
+     "moves": {
+      "Rxa7": "This lets Black trade a pair of rooks, so you no longer have two rooks on the seventh trapping the king."
+     }
     }
    ]
   }

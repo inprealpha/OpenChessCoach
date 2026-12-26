@@ -51,6 +51,14 @@
      },
      "notes": {
       "text": "5.Nxe5 takes a pawn and leaves your queen to be taken. If Black takes back with 5...dxe5, your queen now sees the bishop on g4, and 6.Qxg4 leaves you a pawn up. If Black grabs your queen, a mate follows."
+     },
+     "wrong": {
+      "h2h3": "Black's undefended bishop on g4 gives you a chance to win material. This lets it retreat or trade itself off.",
+      "e1g1": "Black's bishop on g4 is undefended, so you can win material here. Castling gives Black time to guard it.",
+      "d2d3": "There is a chance to win material while Black's g4 bishop is unguarded. This lets Black's knight come out and protect it.",
+      "d2d4": "Black's loose bishop on g4 gives you a chance to win material. This lets Black simply trade pawns instead.",
+      "c4e2": "Black's unguarded g4 bishop gives you a chance to win material, but your retreat takes the pressure off f7.",
+      "c3d5": "Black's unguarded g4 bishop is a chance to win material, but your knight leaves it alone and gets chased back."
      }
     },
     {
@@ -78,6 +86,11 @@
      },
      "notes": {
       "text": "Black took the queen with 5...Bxd1, the losing choice. 6.Bxf7+ leaves the king one legal move, to e7: the knight on e5 protects your bishop, and it also covers d7."
+     },
+     "wrong": {
+      "e5f7": "There is a checkmate here, but attacking the queen and rook gives Black time to move the queen to safety.",
+      "e1d1": "There is a forced checkmate here, but taking the bishop gives Black time to take your e5 knight and stay safe.",
+      "c3d1": "Black's king can be checkmated by force here. Taking the bishop lets the d6 pawn remove your e5 knight instead."
      }
     },
     {
@@ -105,6 +118,12 @@
      },
      "notes": {
       "text": "7.Nd5# is Legal's Mate. The d5 knight gives check and covers f6, the bishop on f7 covers e6 and e8, the e5 knight covers d7 and guards the bishop, and Black's own queen, pawn and bishop block d8, d6 and f8. Two knights and a bishop have beaten a whole extra queen."
+     },
+     "wrong": {
+      "e5g6": "There is a checkmate here, but this leaves your bishop on f7 unguarded. The king can take it and escape.",
+      "e1d1": "There is a checkmate here, but taking the bishop gives Black time to take your knight on e5.",
+      "c3d1": "There is a checkmate here. Taking the bishop lets the d6 pawn take your knight, and Black stays far ahead.",
+      "f7g8": "There is a checkmate here, but it needs your bishop on f7, where it keeps the king out of e8."
      }
     }
    ]
@@ -143,6 +162,15 @@
      },
      "notes": {
       "text": "6.Be2 develops, gets you ready to castle and covers g4, a square Black's pieces want for an attack on f2. The tempting 6.Bg5, pinning the knight, would lose to Legal's Mate turned around: 6...Nxe4 7.Bxd8 Bxf2+ 8.Ke2 Bg4#, and other replies to 6...Nxe4 lose a lot of material."
+     },
+     "wrong": {
+      "c1g5": "Black's knight can ignore the pin and take on e4. If you grab the queen, Black's bishops checkmate you.",
+      "b1c3": "Black's knight can safely jump to g4, attacking f2 together with the bishop. Defending f2 then costs you a pawn.",
+      "c1e3": "Black can trade bishops on e3, and your f-pawn has to take back. That leaves you with weak doubled pawns.",
+      "c2c3": "Black's knight can take on e4. If your pawn takes back, a bishop check on f2 wins your queen.",
+      "e4e5": "Black's knight can jump to e4, joining the bishop against f2. You end up losing a rook and pawn for a knight.",
+      "g2g3": "Black's knight can go to g4 and then f2, attacking your queen and rook. You lose a rook for a knight.",
+      "d1e2": "Black's knight can jump to g4 and take on f2. You can win the knight, but it costs three pawns."
      }
     },
     {
@@ -170,6 +198,10 @@
      },
      "notes": {
       "text": "Black's knight jumped to g4 anyway, aiming at f2 together with the bishop. 7.Bxg4 removes it. Black wins the piece back with 7...Qh4, which attacks your bishop and f2 at the same time."
+     },
+     "wrong": {
+      "e1g1": "Black's h-pawn can support the knight, and later open the h-file for the rook, right beside your castled king.",
+      "c1e3": "Black's knight can take this bishop. After you take back, Black's bishop wins your pawn on e3 for free."
      }
     },
     {
@@ -197,6 +229,13 @@
      },
      "notes": {
       "text": "8.g3 attacks the queen and blocks its path to f2. After 8...Qxg4 9.Qxg4 Bxg4 the queens come off, f2 is safe, and you are still a pawn up."
+     },
+     "wrong": {
+      "g4c8": "This takes a bishop but ignores the threat to f2. Black's queen can take there, protected by the bishop, with checkmate.",
+      "c1e3": "Black takes this bishop, and your pinned f2 pawn can't take back. You get a bishop back, but lose that pawn.",
+      "d3d4": "Black's bishop can take on g4 and attack your queen. That leaves you no time to take the bishop on c5.",
+      "g4f3": "Your bishop is safe here, but f2 isn't. Black's queen can take that pawn, protected by the c5 bishop, with checkmate.",
+      "d1e2": "This guards f2, but Black's bishop can take on g4 and attack your queen, so it has to move again."
      }
     }
    ]
@@ -233,6 +272,10 @@
      },
      "notes": {
       "text": "7...Bxf2+ takes the pawn next to White's king with check. Now that the bishop has moved out of the way from c5, your queen on b6 guards f2, so the king cannot take the bishop. White's own queen on d1, bishop on f1 and pawn on e2 block the king's other squares. That leaves 8.Kd2 as White's only legal move."
+     },
+     "wrong": {
+      "c5e7": "There is a forced checkmate here, but this gives White's knight time to jump to d5 and attack your queen.",
+      "e8e7": "White's knight can jump to d5, checking your king and attacking your queen. You lose the queen for a knight."
      }
     },
     {
@@ -260,6 +303,11 @@
      },
      "notes": {
       "text": "8...Qe3# is mate. The queen checks along the diagonal to d2, and your bishop on f2 guards it and covers e1. White's own pieces and pawns fill c2, c3, d1 and e2, the queen covers d3, and c1 is no escape square, because the queen's diagonal runs on through it. The mate works because White's bishop, which guarded e3 from g5, has just left to take on e7. In the game Black also played 7...Bxf2+ and White answered 8.Kd2, but Black then took the knight with 8...Kxe7, missed the mate, and lost after 9.Nd5+."
+     },
+     "wrong": {
+      "f2e3": "There is a checkmate here, but this check lets the white king step up to d3 and slip away.",
+      "e8e7": "There is a checkmate here. Taking the bishop instead lets White's knight fork your king and queen from d5.",
+      "b6h6": "There is a checkmate here, but this isn't it. White's bishop blocks on g5 and attacks your queen."
      }
     }
    ]
@@ -298,6 +346,13 @@
      },
      "notes": {
       "text": "8.Qe2+ checks the king and guards f2 at the same time, so Black's bishop can no longer take there safely. In the game White played 8.Bxf6 and lost to 8...Bxf2+ 9.Ke2 Qe3#: the bishop on g5 had been the piece guarding e3, the square where the queen mated."
+     },
+     "wrong": {
+      "g5f6": "Your bishop no longer guards e3. Black's bishop takes f2 with check, then the queen gives checkmate on e3.",
+      "c3d5": "Black's bishop takes your f2 pawn with check. Your king is forced into the open and can no longer castle.",
+      "d1d2": "Black's king is still exposed in the middle, but this move puts no pressure on it, so Black can castle.",
+      "g5e3": "Black trades bishops on e3, and then the queen takes your unguarded pawn on b2.",
+      "c3a4": "Your knight no longer guards e4. Black's bishop takes f2, and a knight check on e4 wins a bishop back."
      }
     },
     {
@@ -325,6 +380,13 @@
      },
      "notes": {
       "text": "Black blocked the check with 8...Be6. Now 9.Bxf6 is safe, because your queen guards f2. It trades your bishop for the knight that guarded d5, and Black can only take back with the g-pawn, which leaves two black pawns on the f-file."
+     },
+     "wrong": {
+      "e2b5": "There is a chance to win the d5 pawn, but this check leaves Black's knight free to keep guarding it.",
+      "c3d5": "Black's knight takes back on d5, so you lose a knight and get only a pawn for it.",
+      "c3a4": "Black's queen gives check on b4, and once your knight goes back to block, she takes your b2 pawn.",
+      "f3e5": "This does nothing about the threat to b2. Black's queen takes that pawn and attacks your rook and knight.",
+      "b2b3": "This takes away your c3 knight's only guard. Black's knight can jump to e4, hitting it and your g5 bishop."
      }
     },
     {
@@ -352,6 +414,11 @@
      },
      "notes": {
       "text": "10.O-O-O, castling queenside, takes your king to c1, where it also guards the b2 pawn, and brings your rook to d1. The rook and the knight on c3 both attack the d5 pawn, and only the bishop on e6 guards it. You have stepped around the trap, and the Engine clearly prefers your position."
+     },
+     "wrong": {
+      "e2b5": "There is a pin to use on the e6 bishop, but your queen leaves the e-file and sets it free.",
+      "c3a4": "Black's queen checks you from b4. After your knight goes back to block, she takes your b2 pawn for free.",
+      "b2b3": "Your knight on c3 loses its only guard. Black's bishop can pin it from b4 and win it."
      }
     }
    ]

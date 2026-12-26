@@ -38,6 +38,28 @@
      "san": "Kxf5",
      "text": "The pawn falls, and your king is close to the h5 pawn as well. With two pawns against one and the more active king, you are winning."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/4k1p1/7p/5P1P/5K2/8/8/8 b - - 4 52",
+     "moves": {
+      "Kf7": "You can leave White with only bad moves here. After this, their king can safely step to e4, still guarding f5."
+     }
+    },
+    {
+     "fen": "8/6p1/5k1p/5P1P/6K1/8/8/8 b - - 6 53",
+     "moves": {
+      "Kf7": "White can be left with only bad moves here. After this, White's king can move freely without losing a pawn.",
+      "g5": "White's h-pawn can take this pawn in passing, then run on to g8 and become a queen.",
+      "g6": "White's h-pawn takes this pawn and reaches g7, one step from queening, while White's king takes your last pawn."
+     }
+    },
+    {
+     "fen": "8/6p1/7p/4kP1P/8/6K1/8/8 b - - 8 54",
+     "moves": {
+      "Kf6": "This gives White's king time to reach f4 and protect a loose pawn, turning a win into a draw."
+     }
+    }
    ]
   },
   {
@@ -64,6 +86,31 @@
      "san": "Kb6",
      "text": "Black's king came back to guard c6, so your king goes after a5 instead. Black cannot defend both pawns, and you win one of them, with a won endgame."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "8/8/2pk4/p5p1/2KP2P1/8/P7/8 w - - 0 35",
+     "moves": {
+      "a3": "Black's a-pawn steps up to a4, and it's your turn again. Now your king has to give ground.",
+      "Kd3": "Black is close to having only bad moves here. Moving your king away gives Black's king a good one, to d5.",
+      "d5": "Black's c-pawn takes this pawn with check, and your king can't take back because Black's king guards it.",
+      "Kb3": "Black has almost run out of safe moves. Stepping back lets Black's king come to d5, and your win is gone.",
+      "Kc3": "Black's king is tied to keeping yours out. Stepping back frees it to come forward to d5."
+     }
+    },
+    {
+     "fen": "8/8/2p1k3/p5p1/P1KP2P1/8/8/8 w - - 1 36",
+     "moves": {
+      "Kd3": "Your king steps back, so Black's king can come to d5, then c4, and win your a4 pawn.",
+      "d5+": "This gives away your d-pawn. Black takes it with the c-pawn and gets a passed pawn, with the king close behind."
+     }
+    },
+    {
+     "fen": "8/3k4/2p5/p1K3p1/P2P2P1/8/8/8 w - - 3 37",
+     "moves": {
+      "Kc4": "This position is winning, but stepping back lets Black's king keep yours away from the pawns, so you only draw."
+     }
+    }
    ]
   },
   {
@@ -84,6 +131,22 @@
      "ply": 2,
      "san": "axb5#",
      "text": "The pawn takes on b5 with check, and White's king has nowhere to go. It is mate, and it only happened because White had to move."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "8/8/pp6/3k4/KP6/P7/8/8 b - - 1 61",
+     "moves": {
+      "Kc6": "There is a forced checkmate here, but this move leaves White's king free to slip away to b3.",
+      "b5+": "This lets White's king step in to a5, and from there it wins both of your pawns.",
+      "Kd4": "White's king is almost trapped and there is a forced checkmate here, but this still lets it escape to b3."
+     }
+    },
+    {
+     "fen": "8/8/pp6/1P6/K1k5/P7/8/8 b - - 0 62",
+     "moves": {
+      "Kc5": "There is a checkmate here, but your king has stopped guarding b3, which gives White's king a way out."
+     }
     }
    ]
   }

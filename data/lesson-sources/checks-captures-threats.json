@@ -30,6 +30,22 @@
      "san": "Qxb8",
      "text": "The queen takes the rook. You were 2 points behind, and now you are 3 ahead."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "1r6/p7/4b2Q/q3kp1p/4p3/8/PPP3PP/5R1K w - - 3 31",
+     "moves": {
+      "Qxh5": "There is a skewer here, but this only wins a pawn. Black's king can stay put, shielding the piece behind it.",
+      "Qg7+": "There is a skewer here, but from g7 your queen isn't lined up with the piece behind the king."
+     }
+    },
+    {
+     "fen": "1r6/p7/4bk2/q4p1p/4pQ2/8/PPP3PP/5R1K w - - 5 32",
+     "moves": {
+      "Qh6+": "There's a free piece to win here. This check lets the king step away, and you gain only a pawn.",
+      "Qh4+": "There's a free piece to win here. This check lets the king reach f7, and you gain just a pawn."
+     }
+    }
    ]
   },
   {
@@ -50,6 +66,21 @@
      "ply": 2,
      "san": "Qxh8",
      "text": "Nothing guards the rook on h8 now, so the queen takes it. You gave your bishop for a knight and a rook: you were 3 points behind and are now 2 ahead."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "5r1r/4knQp/1b2pp2/7B/2P5/3P2P1/7P/7K w - - 3 39",
+     "moves": {
+      "Qg4": "There is a rook to win on h8, but from g4 your queen no longer attacks it.",
+      "d4": "There is a chance to win a rook here, but this gives it time to escape and attack your queen.",
+      "Kg2": "You can win a rook here, but this quiet king move lets the h8 rook slide away, attacking your queen.",
+      "c5": "There is a rook to be won here. This lets the one on h8 step to safety and hit your queen.",
+      "g4": "A rook can be won here, but this is too slow: the h8 rook gets away by attacking your queen.",
+      "Bf3": "Black can attack your queen with a rook, and it has no safe way out. You only get a rook for it.",
+      "h4": "The h8 rook can be won here, but this move lets it escape to g8, where it attacks your queen.",
+      "Bg4": "This lets Black trap your queen by attacking it with a rook. The most you get back is a rook."
+     }
     }
    ]
   },
@@ -72,6 +103,18 @@
      "san": "dxc3",
      "text": "The pawn takes the knight. Even if White takes your pawn back, you have won a knight for a pawn, 3 points for 1."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "2r2rk1/1pqb1p1p/2n1p1p1/3pP3/5P1P/2NBQ3/PP4PK/R4R2 b - - 1 19",
+     "moves": {
+      "Nb4": "There's a chance to attack two pieces at once and win one. This only trades your knight for a bishop.",
+      "Ne7": "You can attack two pieces at once here and win one. This gives White's knight time to move away.",
+      "f6": "You can attack two pieces at once here. This lets White's knight escape to b5, where it attacks your queen.",
+      "f5": "You can attack two pieces at once here. This lets White's knight get away and settle on d6.",
+      "Qd8": "You can attack two pieces at once here. This attacks only the h4 pawn, and White's queen can guard it."
+     }
+    }
    ]
   },
   {
@@ -92,6 +135,23 @@
      "ply": 3,
      "san": "Rf2",
      "text": "The rook blocks the check on f2, and from there it also guards the bishop on e2. Moving the king to h1 or g2 would also get out of check, but then Black's queen would take the bishop."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "5rk1/p1b2p2/1r4pp/8/Q2pPP2/1P5q/P3B2P/2R2RK1 w - - 0 25",
+     "moves": {
+      "Qxd4": "There is a whole piece to win here. This takes only a pawn, and Black's rook can then attack your queen.",
+      "Qxa7": "Black's bishop can take on f4. If your rook takes back, the queen gives check and wins your other rook.",
+      "Rf3": "There is a free piece to win here, but your rook only chases the queen, which escapes with check."
+     }
+    },
+    {
+     "fen": "5rk1/p1R2p2/1r4pp/8/Q2pPP2/1P2q3/P3B2P/5RK1 w - - 1 26",
+     "moves": {
+      "Kh1": "This gets out of check but leaves your bishop on e2 with no protection. The black queen takes it for free.",
+      "Kg2": "Your king steps out of check, but it doesn't protect the bishop on e2. The queen takes it for free, with check."
+     }
     }
    ]
   }

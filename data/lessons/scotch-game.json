@@ -368,6 +368,10 @@
      },
      "notes": {
       "text": "2.Nf3 develops a knight and attacks e5. Once Black guards it with 2...Nc6, you can develop a bishop first, or strike in the centre straight away."
+     },
+     "wrong": {
+      "d1h5": "Your queen comes out too early. Black defends the pawn, then chases her home while developing pieces.",
+      "f2f4": "This gives up a pawn: Black can take it on f4, and your king soon loses the right to castle."
      }
     },
     {
@@ -581,6 +585,10 @@
      },
      "notes": {
       "text": "3.d4 is the Scotch Game. The e5 pawn is now attacked twice and guarded once, so the centre opens at once. Black's usual answer is 3...exd4, trading the e-pawn for your d-pawn."
+     },
+     "wrong": {
+      "c2c3": "This is too slow. Black can push the d-pawn two squares at once and attack your unguarded e4 pawn.",
+      "d2d3": "This puts no pressure on Black's centre. Black can develop freely and soon push the d-pawn two squares."
      }
     },
     {
@@ -776,6 +784,9 @@
      },
      "notes": {
       "text": "4.Nxd4 takes back: your knight now stands in the centre, and your queen guards it. If Black trades knights with 4...Nxd4, 5.Qxd4 takes back and puts the queen on a strong central square."
+     },
+     "wrong": {
+      "f3g5": "You stay a pawn down, and Black can attack your knight at once. Sending it back again costs you time."
      }
     },
     {
@@ -989,6 +1000,9 @@
      },
      "notes": {
       "text": "4...Bc5 attacks your knight a second time, and only your queen guards it. Black threatens ...Nxd4, and your queen could not take back, because the bishop on c5 would capture it. 5.Be3 adds a guard and develops a piece; 5.Nb3 and 5.Nxc6 are the other main moves."
+     },
+     "wrong": {
+      "c2c3": "Black can develop a knight and attack your e4 pawn. Your b1 knight can't guard it from c3 now."
      }
     },
     {
@@ -1184,6 +1198,11 @@
      },
      "notes": {
       "text": "5...Qf6 adds a third attacker on d4 (bishop, knight and queen) against your two guards (queen and bishop), so Black threatens to win the knight. 6.c3 brings a pawn in as the third guard, and now the knight is safe."
+     },
+     "wrong": {
+      "d4c6": "Black can trade bishops on e3. When your f-pawn takes back, you have doubled pawns and a more open king.",
+      "b1c3": "Your knight on d4 is attacked three times but guarded only twice, so Black can win a piece there.",
+      "f1c4": "This leaves your d4 knight without enough protection. Black can take it, and after the trades you're a piece down."
      }
     },
     {
@@ -1397,6 +1416,13 @@
      },
      "notes": {
       "text": "6...Nge7 develops Black's last knight; it goes to e7 because the queen is on f6. 7.Bc4 brings out your last bishop, aims it at f7 and clears the way to castle. If Black attacks it with ...Ne5, it can step back to e2 or b3."
+     },
+     "wrong": {
+      "b2b4": "Black's bishop steps back, still attacking your knight, and Black's a-pawn can go after your advanced b-pawn.",
+      "d4c6": "Black trades bishops on e3 before taking your knight back, leaving you with weak doubled pawns on the e-file.",
+      "b1d2": "Your knight blocks your queen's guard of d4, so Black takes there and comes out a pawn ahead.",
+      "f1d3": "Your bishop blocks your queen's guard of d4. Black trades pieces there and ends up winning a pawn.",
+      "f2f3": "This develops nothing. Black's d-pawn hits e4, and after the trade your e-pawn has no pawn to guard it."
      }
     },
     {
@@ -1524,6 +1550,10 @@
      },
      "notes": {
       "text": "Black has castled, and 8.O-O castles too: it makes your king safe and brings a rook towards the centre. Your knight on d4 is guarded three times, and your pawn on e4 gives you more room in the centre. The knight on b1 is your last piece to develop."
+     },
+     "wrong": {
+      "b1d2": "Your knight now blocks your queen's guard of d4. Black can trade knights there and come out a pawn ahead.",
+      "b2b4": "This attacks the bishop, but Black can simply trade it off on d4. You've spent a move without developing anything."
      }
     }
    ]

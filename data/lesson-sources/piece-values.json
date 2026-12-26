@@ -30,6 +30,17 @@
      "san": "Qxd6",
      "text": "The bishop on d6 has no defender either, so your queen takes it too. You have won two bishops, 6 points, for nothing: you were 2 points behind and are now 4 ahead."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "r4rk1/p5pp/2pbb3/3p1pq1/5PP1/4Q2P/PPP1NP1K/R4R2 w - - 0 19",
+     "moves": {
+      "Rg1": "There is material to win for free here, but this rook move gives Black time to guard loose pieces.",
+      "Nd4": "Your knight stops guarding the f4 pawn. Black's bishop can take it with check, then win your queen.",
+      "Kg3": "Black has unguarded pieces, so you can win material here. Moving your king lets Black bring a rook to defend.",
+      "Kh1": "There are loose black pieces to win here. After this king move, Black's queen can step back and guard them."
+     }
+    }
    ]
   },
   {
@@ -50,6 +61,21 @@
      "ply": 2,
      "san": "Rxe6",
      "text": "The queen has left e8, and nothing guards the bishop on e6 any more. Your rook takes it for free: you started 3 points behind and are now 2 ahead."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "r3qr2/pp4pk/4bbNp/3p3Q/5P2/8/PP4PP/R3R1K1 w - - 1 24",
+     "moves": {
+      "Rxe6": "Black's queen takes your rook back. You give a rook (5) for a bishop (3), which loses 2 points.",
+      "g4": "There is material to win here, but this leaves Black's queen free to trade queens, and only even swaps follow."
+     }
+    },
+    {
+     "fen": "r4q2/pp4pk/4bb1p/3p3Q/5P2/8/PP4PP/R3R1K1 w - - 0 25",
+     "moves": {
+      "f5": "You can win a piece for nothing here. Your pawn attacks the bishop, but it simply retreats to safety."
+     }
     }
    ]
   },

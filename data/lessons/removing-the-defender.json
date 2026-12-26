@@ -49,6 +49,11 @@
      },
      "notes": {
       "text": "Your knight takes the knight on f6, the only defender of the bishop on g4, and it does so with check. Whatever Black does now, the bishop has lost its defender."
+     },
+     "wrong": {
+      "f1e2": "Black's bishop on g4 can be won here, but this move gives it time to retreat to safety.",
+      "g1f3": "Black's g4 bishop can be won here, but your knight now blocks your queen's attack on it.",
+      "d1d2": "Black's g4 bishop can be won here, but from d2 your queen no longer attacks it."
      }
     },
     {
@@ -76,6 +81,9 @@
      },
      "notes": {
       "text": "Black took back with the queen, which does not defend g4, so your queen takes the bishop. You have traded knights and won a bishop on top."
+     },
+     "wrong": {
+      "f1e2": "There is a chance to win an undefended piece here, but this move gives Black's bishop time to retreat safely."
      }
     }
    ]
@@ -112,6 +120,11 @@
      },
      "notes": {
       "text": "The pawn attacks White's queen, and it also stands on the line from e3 to g5. White's queen has to move, and no square it can safely go to still defends the knight."
+     },
+     "wrong": {
+      "a5c4": "White's knight has only the queen guarding it. After this, she can move to g3 and still protect it.",
+      "f5e4": "Only the queen defends White's knight, and this leaves her free to keep guarding it. The knight can fork your rooks.",
+      "h7h6": "This pushes the knight to e6, where it attacks both your rooks. You'll lose a rook for just a knight."
      }
     },
     {
@@ -139,6 +152,10 @@
      },
      "notes": {
       "text": "The queen has stepped away, and the knight on g5 has no defender left. Your queen takes it, and you are a piece ahead."
+     },
+     "wrong": {
+      "a5c4": "White has an undefended piece here. This move leaves White's queen free to come over and protect it.",
+      "h7h6": "This chases White's knight out of danger to e6, where it attacks both rooks. You lose a rook for it."
      }
     }
    ]
@@ -175,6 +192,15 @@
      },
      "notes": {
       "text": "Your queen takes Black's queen. Black's rook on d8 is the only piece that can take back, and it is also the only defender of the rook on c8."
+     },
+     "wrong": {
+      "c1c8": "This leaves your unguarded queen for Black's queen to take, and a rook isn't enough in return.",
+      "d3h3": "Black's d8 rook is guarding two pieces, but this move stops attacking Black's queen, leaving it free to take e5.",
+      "d3a6": "Black's d8 rook is guarding two pieces, but this leaves Black's queen free to check you and win a rook.",
+      "d3b5": "Black's queen can now check your king, take the g5 pawn with another check, and then win your c1 rook.",
+      "d3g3": "Black's d8 rook has two pieces to guard, but now Black's queen isn't attacked, so that rook isn't overworked.",
+      "f1d1": "Black's rook takes on c1, and after all the captures on d1 you end up a whole rook down.",
+      "c1d1": "Black can trade queens on d3, and when your rook takes back there, Black's d8 rook takes it for free."
      }
     },
     {

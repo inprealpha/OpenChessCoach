@@ -731,11 +731,11 @@ test('the app’s own words keep the answer hidden on a failed Coach call and le
   await paired.goto(`${app.url}/#/lesson/attack-and-defend`);
   await watchCoachAsks(paired);
   await app.script({ kind: 'limit' });
-  await paired.getByLabel('Explain your thinking (optional)').fill('I want to give check.');
-  await play(paired, 'f6g4', board);
+  await paired.getByLabel('Explain your thinking (optional)').fill('I want to push my pawns.');
+  await play(paired, 'b2b4', board);
   const log = paired.getByLabel('Coach conversation');
   const choice = paired.getByRole('region', { name: 'Your choice' });
-  await expect(choice).toContainText('Ng4+ misses a chance to win a knight. Look again at every check, capture and threat you have. The Coach couldn’t answer what you typed.');
+  await expect(choice).toContainText('White loses a knight. The Coach couldn’t answer what you typed.');
   await expect(choice).not.toContainText('Nxg8');
   await paired.getByRole('button', { name: 'Try another move' }).click();
   await expect(paired.getByLabel('Explain your thinking')).toHaveCount(0);
@@ -790,23 +790,23 @@ test('a poor move that isn’t the Lesson’s gets the app’s own words, which 
   expect(sent.map((f) => f.job)).toEqual(['try']);
 });
 
-test('with nothing typed, the Coach says why a move that fails does, unless it gives a move away or comes late', async ({ paired, app }) => {
+test('with nothing typed, the Coach says why a move with no written reason fails, unless it gives a move away or comes late', async ({ paired, app }) => {
   const board = 'Attack and defence Lesson board';
   const choice = paired.getByRole('region', { name: 'Your choice' });
   const again = paired.getByRole('button', { name: 'Try another move' });
-  const APPS = 'Ng4+ misses a chance to win a knight.';
+  const APPS = 'The knight on f6 was already under attack, and Black’s knight can take it.';
   await paired.goto(`${app.url}/#/lesson/attack-and-defend`);
   const sent = await watchCoachAsks(paired);
-  const SAID = 'This check wins nothing, because the king just steps away.';
+  const SAID = 'This leaves your knight where Black’s knight takes it for free.';
   await app.script({ kind: 'reply', reply: { text: SAID } });
-  await play(paired, 'f6g4', board);
+  await play(paired, 'b2b4', board);
   await expect(choice).toContainText(SAID);
   await expect(choice).not.toContainText(APPS);
   await again.click();
   await expect(choice).toHaveCount(0);
 
   await app.script({ kind: 'reply', reply: { text: 'Nxg8 would win a knight.' } });
-  await play(paired, 'f6g4', board);
+  await play(paired, 'b2b4', board);
   await expect(choice).toContainText(APPS);
   await expect(choice).not.toContainText('g8');
   await again.click();
@@ -816,17 +816,36 @@ test('with nothing typed, the Coach says why a move that fails does, unless it g
     stopped = true;
     fail(new Error('stopped'));
   }));
-  await play(paired, 'f6g4', board);
-  // Something true is there at once, beside the wait.
-  await expect(choice).toContainText(/Black’s best reply is \S+\. Looking at why…/);
+  await play(paired, 'b2b4', board);
+  await expect(choice).toContainText('Looking at why…');
   // What asked for the move does not stay beside the wait.
   await expect(paired.getByLabel('Coach conversation').getByText('Try another move.').last()).toBeHidden({ timeout: 2000 });
   await expect(again).toBeEnabled();
   await expect(choice).toContainText(APPS, { timeout: 20_000 });
-  await expect(choice).not.toContainText('best reply is');
   // Nobody reads it any more, so it doesn't go on writing.
   await expect.poll(() => stopped).toBe(true);
   expect(sent.map((f) => f.job)).toEqual(['try', 'try', 'try']);
+});
+
+test('why a likely wrong move fails is there at once, with no Coach call, and stands in when the Coach can’t answer what was typed', async ({ paired, app }) => {
+  const lesson = readLesson('forks');
+  const { node, part } = decisions(lesson)[0]!;
+  const [uci, text] = Object.entries(node.wrong!)[0]!;
+  const choice = paired.getByRole('region', { name: 'Your choice' });
+  await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
+  const sent = await watchCoachAsks(paired);
+  await play(paired, uci, `${lesson.name} Lesson board`);
+  await expect(choice).toContainText(text);
+  await expect(choice).not.toContainText(node.mainSan);
+  await expect(choice).not.toContainText(part.keyIdea);
+  await paired.getByRole('button', { name: 'Try another move' }).click();
+  expect(sent).toEqual([]);
+
+  await app.script({ kind: 'limit' });
+  await paired.getByLabel('Explain your thinking (optional)').fill('is it safe there?');
+  await play(paired, uci, `${lesson.name} Lesson board`);
+  await expect(choice).toContainText(`${text} The Coach couldn’t answer what you typed.`);
+  expect(sent.map((f) => f.job)).toEqual(['try']);
 });
 
 test('with something typed, one answer from the Coach stands in place of the app’s words, after a sound move too', async ({ paired, app }) => {

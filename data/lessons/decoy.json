@@ -51,6 +51,13 @@
      },
      "notes": {
       "text": "42.Rxg7 trades the rooks. Black has to take back with the king, because any other move allows mate in one, so the king has to come to g7."
+     },
+     "wrong": {
+      "f6e4": "The king can be lured into a fork here, but this lets Black's bishop escape and take your f4 pawn.",
+      "f6h5": "This lets Black trade rooks with check. Then the a-pawn starts running while your knight is far away.",
+      "f6e8": "Your knight attacks both rook and bishop, but Black trades rooks with check, and then the bishop gets away.",
+      "g1d1": "The king can be lured into a fork here, but this move just lets the attacked bishop retreat to safety.",
+      "f4f5": "This lets Black trade rooks with check, and then the a-pawn races down the board towards promotion."
      }
     },
     {
@@ -78,6 +85,11 @@
      },
      "notes": {
       "text": "43.Ne8+: the knight checks the king on g7 and attacks the bishop on d6 at the same time. The king must move, and the bishop is lost."
+     },
+     "wrong": {
+      "f6e4": "There is a fork here, but this attacks only the bishop. It simply moves away to safety.",
+      "f6h5": "There is a fork here, but this attacks only the king. It steps away, and you win nothing.",
+      "f6d5": "There is a fork here, but this attacks no piece. Black is free to push the a-pawn."
      }
     },
     {
@@ -143,6 +155,15 @@
      },
      "notes": {
       "text": "32.Rd8: the rook offers itself on d8 and attacks the queen. The queen is pinned to the king along the back rank, the row the king started on, so it cannot leave that row, and it has little choice but to take the rook."
+     },
+     "wrong": {
+      "g4e6": "There's a knight fork of king and queen here, but this leaves the queen free to stay out of reach.",
+      "e2c3": "Your other knight, on h6, is still attacked and has no guard. The black queen can take it for free.",
+      "e2g3": "Black can trade knights on g3 with check, and then the queen takes your unguarded knight on h6.",
+      "h6f5": "There is a chance to win the queen with a knight fork here, but your knight can't give it from f5.",
+      "f3f4": "This does nothing for your knight on h6, which has no guard. The black queen can take it for free.",
+      "d1d7": "Your knight on h6 still has no guard, even with the rook on d7. The black queen can just take it.",
+      "d1d6": "The f6 pawn blocks your rook, so it doesn't guard the knight on h6. The black queen takes it for free."
      }
     },
     {
@@ -170,6 +191,9 @@
      },
      "notes": {
       "text": "33.Nf7+: the knight checks from f7 and attacks the queen on d8 at the same time, a fork of king and queen."
+     },
+     "wrong": {
+      "g4e6": "Black's king and queen can be forked right now. This move gives the king time to step away to g7."
      }
     },
     {
@@ -197,6 +221,10 @@
      },
      "notes": {
       "text": "34.Nxd8 takes the queen. You gave a rook and won a queen, because the queen was lured onto d8."
+     },
+     "wrong": {
+      "g4e6": "Black's queen is in trouble here, but this gives it time to get away, and you lose a knight instead.",
+      "f7h6": "Black's queen is in trouble here, but after this check the king simply steps away and the queen is safe."
      }
     }
    ]
@@ -233,6 +261,16 @@
      },
      "notes": {
       "text": "26.Rf8+: the rook offers itself with check. The king has only one move: it must take the rook, because g7 and h8 are covered by your queen and f7 by your pawn on e6. Then the king stands on f8."
+     },
+     "wrong": {
+      "c3c8": "There is a checkmate here, but on c8 your queen can be chased off by the rook coming to d8.",
+      "c3c4": "There is a forced checkmate here, but it needs your queen on the long diagonal towards h8, which this move leaves.",
+      "g1h1": "There is a checkmate here, but this gives Black's rook time to reach f5 and shield its king.",
+      "h2h3": "There is a checkmate here, but this gives Black's queen time to take on e6 and defend the king.",
+      "a2a4": "Black's king is boxed in and can be checkmated, but this gives the d5 rook time to come and help.",
+      "f1f3": "There is a checkmate here, but this lets Black's queen take the e6 pawn, which helps box in the king.",
+      "c3e1": "There is a checkmate here, but on e1 your queen no longer points at the squares beside Black's king.",
+      "f1e1": "There is a checkmate here, but this takes your rook off the open file beside Black's king, easing the danger."
      }
     },
     {
@@ -298,6 +336,12 @@
      },
      "notes": {
       "text": "43.Rxf6 trades rooks on f6. If Black does not take back, the rook on f6 pins the queen to the king and takes it next, so the queen takes on f6. There it stands next to g6, where a rook guarded by your h5 pawn can pin it to the king on d6."
+     },
+     "wrong": {
+      "g8d8": "This lets Black's king step off the sixth rank, so you can no longer pin the queen to it there.",
+      "h5h6": "Your pawn no longer guards the rook on g6. Black captures there twice and gets two rooks for one.",
+      "g6g3": "There is a chance to pin the queen to its king. This retreat leaves the queen free to take pawns.",
+      "g6g7": "The queen can be pinned to its king here. This move leaves it free to roam and take two pawns."
      }
     },
     {
@@ -325,6 +369,12 @@
      },
      "notes": {
       "text": "44.Rg6: your other rook comes to g6 and pins the queen. Your rook, Black's queen and Black's king now stand on one line, so the queen cannot step off the sixth rank. Whatever Black does, the queen is lost, and the most Black can get for it is your rook."
+     },
+     "wrong": {
+      "g8d8": "The queen can simply take your rook on d8, and you have nothing to take back with.",
+      "h5h6": "You can pin the queen to its king here. This move leaves the queen free to take your h-pawn.",
+      "g8g3": "There is a pin on the queen and king here. This move lets the queen slip away and win a pawn.",
+      "g8h8": "Your rook has no guard on h8, so the queen can take it for free."
      }
     },
     {

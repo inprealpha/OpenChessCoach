@@ -33,6 +33,19 @@
      "san": "Rh7#",
      "text": "Mate. The rook checks from h7, the knight guards it, and the king has no square. Black's pawn on a2 was one move too slow."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "r6k/1p3R2/1p2p2p/7N/8/p7/6PP/7K w - - 0 38",
+     "moves": {
+      "Rf1": "There is a checkmate here, but with your rook back on f1, Black's king is free to step to h7.",
+      "Rxb7": "There is a checkmate here, but taking this pawn doesn't threaten mate, so Black's a-pawn is free to queen.",
+      "Rf6": "There is a forced checkmate here, but leaving the seventh rank lets Black's king off the back rank.",
+      "Rf2": "There is a forced checkmate here. Chasing the a-pawn takes your rook off the seventh rank, freeing Black's king.",
+      "Nf4": "There is a checkmate here, but your knight on f4 leaves Black's king free to step to g8.",
+      "Rg7": "There is a forced checkmate here, but your rook on g7 threatens no mate. Black has time to queen."
+     }
+    }
    ]
   },
   {
@@ -59,6 +72,24 @@
      "san": "Rxf8#",
      "text": "Mate. The rook takes on f8 with check, and the king still has no square: your king and the h7 pawn cover the rest."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "7k/4R2P/8/5K2/1p6/2p3P1/1r6/8 w - - 1 42",
+     "moves": {
+      "g4": "There is a forced checkmate here, but this threatens nothing right away. Black's rook has time to return and guard its king.",
+      "Kf6": "There is a forced checkmate here, but this lets Black's rook check your king, then drop back to stop it.",
+      "Rc7": "There is a forced checkmate here, but this move doesn't threaten it. Black's rook gets time to come back and defend.",
+      "Re8+": "There is a forced checkmate here, but this lets Black's king take your h7 pawn and escape the corner."
+     }
+    },
+    {
+     "fen": "7k/4R2P/6K1/8/1p6/2p3P1/5r2/8 w - - 3 43",
+     "moves": {
+      "g4": "There is a forced checkmate here, but this gives Black's rook time to get back and defend its king.",
+      "Rg7": "There is a forced checkmate on the back rank here, but this gives Black's rook time to stop it."
+     }
+    }
    ]
   },
   {
@@ -79,6 +110,30 @@
      "ply": 2,
      "san": "d4",
      "text": "Another quiet move: the pawn attacks the bishop. The bishop has to stay on e5 to block the e-file, or Re8 is mate, so Black loses material."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "6k1/ppp2p1p/3p1P1B/8/8/3P4/Pbr3PP/5R1K w - - 0 24",
+     "moves": {
+      "h3": "There is a chance to threaten back-rank mate here. This move gives Black's rook time to come back and defend.",
+      "Rf3": "A back-rank mate threat can win a piece here. After this move, Black's king is safe stepping into the corner.",
+      "Rf4": "This leaves your first rank unguarded. Black's rook can give check there, and it is mate next move.",
+      "g4": "There's a mate threat here that wins a bishop. This isn't one, and Black's bishop and rook win a pawn.",
+      "h4": "Black's king is open to a mate threat on the back rank. This leaves Black's rook free to stop it.",
+      "Bg7": "Your bishop no longer guards c1, so Black's rook can go there and force a rook trade, ending your attack.",
+      "Rb1": "This attacks a bishop that is already guarded. Black's rook can keep guarding it and defend the back rank too."
+     }
+    },
+    {
+     "fen": "6k1/ppp2p1p/3p1P1B/4b3/8/3P4/P1r3PP/4R2K w - - 2 25",
+     "moves": {
+      "h3": "Black's bishop is stuck stopping mate on e8. This gives the rook time to take f6 and end that threat.",
+      "g3": "There is a chance to win a piece that is tied to stopping mate. This move leaves that piece safe.",
+      "Re4": "There is a chance to win a piece here. This way, your checks only chase the king back and forth.",
+      "Rf1": "Your rook leaves the e-file, so it no longer threatens mate on e8. That frees Black's bishop to move.",
+      "g4": "This opens the second rank. Black's rook takes on h2 with check, then takes your bishop on h6."
+     }
     }
    ]
   }

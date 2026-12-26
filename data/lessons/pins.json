@@ -63,6 +63,11 @@
      },
      "notes": {
       "text": "62.Rg5: your rook steps out of the knight's reach to g5, on the same row as the knight and the king behind it. The knight is pinned: moving it would leave the king in check, which is not allowed. Nothing defends it, and Black cannot bring a defender in one move."
+     },
+     "wrong": {
+      "g6e6": "There is a chance to win the knight with a pin. Here it isn't pinned, so it can simply move away.",
+      "g6g7": "There is a chance to win the knight with a pin. This doesn't pin it, so Black's king has time to move.",
+      "c3d4": "This leaves your rook under attack from the knight, with nothing guarding it. Black can take it for free."
      }
     },
     {
@@ -90,6 +95,9 @@
      },
      "notes": {
       "text": "Black's king has stepped off the row, but it is too late: the knight is still attacked and still undefended, and 63.Rxe5 takes it."
+     },
+     "wrong": {
+      "c3d4": "This lets the knight jump to f3, checking your king and attacking your rook at once. You lose the rook."
      }
     }
    ]
@@ -139,6 +147,11 @@
      },
      "notes": {
       "text": "34...Be4: the bishop steps to e4, between the two queens, where your queen guards it. It attacks White's queen, and the queen is pinned: it cannot leave the diagonal, because the king on g2 stands behind it on the same line. Its only move is to take the bishop, and then your queen takes it back. White will lose the queen for your bishop."
+     },
+     "wrong": {
+      "d5f3": "This only swaps queens, as the king takes back. White's queen stands in line with its king, and can be pinned.",
+      "d5a5": "White's queen can be pinned to its king here, but this move leaves the queen free to move away.",
+      "d5g5": "There is a pin here that wins White's queen, with the king behind it. This move leaves her free."
      }
     },
     {
@@ -202,6 +215,11 @@
      },
      "notes": {
       "text": "1.Ng5: the knight jumps to g5 and attacks the pinned rook a second time. The rook cannot move away, and the king is its only defender, so Black cannot save it."
+     },
+     "wrong": {
+      "c4f7": "The king takes back, costing your bishop. The rook is pinned, so a second attacker could win it for nothing.",
+      "f3e5": "Black's knight can take your knight, so it never gets to win the pinned rook.",
+      "d4d5": "Your pawn now blocks your bishop's line to the king. The rook is no longer pinned and can move away."
      }
     },
     {
@@ -229,6 +247,9 @@
      },
      "notes": {
       "text": "The king stepped out of the pin to f8, so next move the rook could leave. But it is attacked twice and guarded once, and 2.Bxf7 takes it first. The king cannot take back, because your knight guards f7."
+     },
+     "wrong": {
+      "g5h7": "Your knight wins a pawn but stops attacking the rook. Now Black gets your bishop in return for that rook."
      }
     }
    ]

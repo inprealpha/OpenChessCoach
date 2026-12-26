@@ -30,6 +30,24 @@
      "san": "Qxd4",
      "text": "Black's 16...h5 plans to push the h-pawn on to h4 and attack your pawn on g3, so that pawn will need watching. For now your king is safe, and your queen takes the pawn on d4: you are two pawns up, and the queen stands in the centre, ready to come back towards your king."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "r3k1r1/pp5p/2p1p1qp/2Q5/3pP3/3P4/PPP2PPP/R4RK1 w q - 1 16",
+     "moves": {
+      "Qxd4": "This lets Black's queen take the pawn on g2 with checkmate, because the rook on g8 protects her there."
+     }
+    },
+    {
+     "fen": "r3k1r1/pp5p/2p1p1q1/2Q4p/3pP3/3P2P1/PPP2P1P/R4RK1 w q - 0 17",
+     "moves": {
+      "h4": "There is material to win for free here. This move leaves it alone, and Black can castle, guarding it with a rook.",
+      "Qd6": "There is free material here, but this lets Black's rook guard it by coming to d8 and attacking your queen.",
+      "f4": "This gives Black time to castle. The king leaves the middle, and a rook protects what you could win for free.",
+      "Qe5": "Your queen attacks loose material from here, but takes none of it. Black can castle, and the rook then guards it.",
+      "c3": "Black can take on c3 and you take back. That's an even pawn trade, when there is material to win for free."
+     }
+    }
    ]
   },
   {
@@ -55,6 +73,28 @@
      "ply": 4,
      "san": "O-O-O",
      "text": "Castling queenside takes your king out of the centre, and your rook on d8 now guards h8, so Qxh8 would be answered by Rxh8. You have won a rook for the knight."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "r3k2r/pp2qpQp/2p5/3pn3/8/1B6/PPP2PPP/RN2R1K1 b kq - 0 14",
+     "moves": {
+      "O-O-O": "You can win both White rooks here. Castling instead gives White's queen time to take your knight for free.",
+      "Rf8": "White's rook can take your knight and pin your queen against your king. You lose both for just a rook.",
+      "Qf8": "You can win both White rooks here. This retreat instead gives White time to take your knight with check.",
+      "Kd7": "White's rook can take your knight and attack your queen. You then lose the queen too, for just a rook.",
+      "f6": "You can win both White rooks here. Guarding your knight is too slow, and White still wins it.",
+      "Ng6": "Your knight was shielding your queen. Now White's rook can take it, and you only get a rook back."
+     }
+    },
+    {
+     "fen": "r3k2r/pp3pQp/2p5/3p4/8/1B3P2/PPP2PKP/RN2q3 b kq - 1 16",
+     "moves": {
+      "Rf8": "Your rook is safe, but White's queen can keep checking your king without end, so you only get a draw.",
+      "Kd7": "White's queen takes your f7 pawn with check, then keeps checking your king, which can't escape. That's only a draw.",
+      "Ke7": "There is a rook to win here, but your king on e7 stays open to checks from White's queen.",
+      "Rg8": "White's queen takes this rook with check. Once your king moves, she takes your other rook too."
+     }
     }
    ]
   },
@@ -82,6 +122,35 @@
      "san": "Ne4",
      "text": "The knight goes to e4, a central square that no white pawn can attack. Pushing the a-pawn was also a good move."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "3q2rk/r6n/p3p2Q/1p1p1p1N/3P1R2/P1P5/1P4PP/R5K1 b - - 0 30",
+     "moves": {
+      "Qe8": "This lets White's knight jump to f6, where it attacks your queen, rook and knight all at once.",
+      "Rag7": "White's knight can take this rook. You can take back, but you have given a rook for a knight.",
+      "Qf8": "Your queen no longer guards d5. White's queen can take on e6, then d5, and your f5 pawn falls too.",
+      "Rf7": "There is a chance to weaken White's attack here. This leaves White's queen strong on h6, and your e6 pawn falls.",
+      "Rg5": "White can attack this rook by pushing a pawn to h4. You end up giving the rook for a knight.",
+      "Qe7": "There is a chance to take the force out of White's attack. This leaves White's queen free to stay on h6.",
+      "Re7": "White's other rook can come to e1 and join the queen against e6. Your rook can't hold that pawn alone.",
+      "a5": "This does nothing about White's queen. It can take your e6 pawn for free, and then the one on f5."
+     }
+    },
+    {
+     "fen": "6rk/r6n/p3p3/1p1p1pQN/3P1R2/P1P5/1P4PP/R5K1 b - - 0 31",
+     "moves": {
+      "Rxg5": "This wins the queen, but lets White's rook reach h4 and pin your knight once the knight on h5 moves."
+     }
+    },
+    {
+     "fen": "6rk/r7/p3p3/1p1p1pnN/3P4/P1P5/1P4PP/R4RK1 b - - 1 32",
+     "moves": {
+      "Rh7": "White's knight can jump to f6 and attack both your rooks at once. You lose a rook for that knight.",
+      "Rg6": "White's knight can come to f4 and attack this rook. You then have to spend another move getting it safe.",
+      "Kh7": "White's knight can jump to f6, attacking your king and rook together. You lose the rook for that knight."
+     }
+    }
    ]
   },
   {
@@ -107,6 +176,32 @@
      "ply": 4,
      "san": "Ra5",
      "text": "Black defended the rook with ...g6, and 38.Ra5 offers a trade of rooks. The rook on f5 is the last piece helping Black's queen against your king; once it goes, the attack is over, and the game is level even after Black wins a pawn back. Taking on c4 with the queen instead would lose to 38...Qe1+ and ...Rf1."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "8/5ppk/7p/3p1r2/RPpQn3/P1P3qP/6P1/4R1K1 w - - 1 36",
+     "moves": {
+      "Rf1": "Black's knight can take your c3 pawn and attack your rook on a4. You then lose that rook.",
+      "Qe3": "You can break Black's attack here. This lets the queen step back and the rook join it on the g-file.",
+      "b5": "Black's queen can take your undefended rook on e1 with check, and checkmate soon follows.",
+      "Re3": "Black can give up the rook on f1 to draw your king out, then the queen checkmates on f2.",
+      "Ra7": "This leaves your other rook undefended on e1. Black's queen takes it with check, and your king soon gets checkmated.",
+      "Ra5": "Black's queen can take your loose rook on e1 with check. Black's rook then joins in, and it's checkmate soon.",
+      "Re2": "Black's knight can go to g5, then take on h3 with check. The attack ends up costing you your queen.",
+      "Qd1": "Your queen no longer guards f2, so Black's rook lands there, threatening checkmate on g2. Stopping it costs your queen."
+     }
+    },
+    {
+     "fen": "8/5p1k/6pp/5r2/RPp1Q3/P1P3qP/6P1/6K1 w - - 0 38",
+     "moves": {
+      "Ra7": "Black's queen can check on f2 and attack your rook on a7 at the same time. You lose the rook.",
+      "Qxc4": "Your queen stops guarding e1. Black's queen and rook can then close in on your king, costing you your queen for a rook.",
+      "b5": "This doesn't stop Black's threat: the rook can go to e5, backed by the queen, and win your queen for a rook.",
+      "Ra8": "Your queen is still in danger. Black's rook can attack it from e5, protected by the queen, and you get only a rook for it.",
+      "Qe2": "Your queen is still on the e-file, so Black's protected rook can attack it from e5. You lose queen for rook.",
+      "Qg4": "Your queen no longer guards e1. Black's queen can check there, then the rook joins in and checkmate can't be stopped."
+     }
     }
    ]
   }

@@ -51,6 +51,13 @@
      },
      "notes": {
       "text": "2...dxe4 takes the pawn. Your d-pawn makes the capture, so none of your pieces has lost time, and White has given up a centre pawn. The Engine prefers taking it."
+     },
+     "wrong": {
+      "e7e6": "There is a chance to go a pawn up here. This gives White time to develop a knight and stay level.",
+      "g8f6": "This leaves White's unguarded center pawn free to move up to e5, where it chases your knight away.",
+      "c7c6": "There is a chance to go a pawn up here. This lets White push to e5, gaining space with pawns level.",
+      "b8c6": "There is a pawn to be won here. This lets White advance to e5 and take space without losing anything.",
+      "e7e5": "White can simply take this pawn on e5, and you end up a pawn down."
      }
     },
     {
@@ -78,6 +85,10 @@
      },
      "notes": {
       "text": "3.f3 offered a second pawn, to open the f-file. 3...Nf6 brings out a knight that guards your pawn on e4, so White cannot simply take it back. 3...e6, the pawn from e7 to e6, was also good."
+     },
+     "wrong": {
+      "f7f5": "This guards e4 but develops nothing. White trades pawns there, then brings a knight out, attacking your e4 pawn again.",
+      "b8c6": "White's d-pawn can advance and attack this knight. You then have to move it again, with your e4 pawn still unguarded."
      }
     },
     {
@@ -105,6 +116,10 @@
      },
      "notes": {
       "text": "4.Nc3 attacked e4 a second time, so 5.fxe4 would have won it back. 4...exf3 takes the f-pawn instead. White will take back on f3, but White's e-pawn and f-pawn are both gone, and you stay a pawn up."
+     },
+     "wrong": {
+      "e7e6": "White can now take your e4 pawn, winning back the pawn they offered and putting two pawns side by side in the centre.",
+      "e7e5": "This gives your extra pawn back for nothing. White's d-pawn takes it and then attacks your knight."
      }
     },
     {
@@ -199,6 +214,10 @@
      },
      "notes": {
       "text": "6.d4 attacked your pawn on e5. 6...Na5 lets it go: the knight attacks White's bishop on c4, the piece aimed at f7 next to your king. Keeping the pawn with 6...exd4 was also possible, and the Engine sees the two moves as about equal. After 7.cxd4 White has two pawns in the centre and the bishop on c4 still aims at f7. 6...Na5 attacks that bishop at once, and if White grabs the pawn on e5, as in the game, the bishop is traded off."
+     },
+     "wrong": {
+      "d7d6": "White's queen can come to b3 and join the bishop in attacking your f7 pawn, which then falls.",
+      "f7f6": "This opens the c4 bishop's line to g8, making it hard to castle, and takes f6 away from your knight."
      }
     },
     {
@@ -226,6 +245,12 @@
      },
      "notes": {
       "text": "7.Nxe5 won the pawn back, so the material is level. 7...Nxc4 takes the bishop: the piece that made the gambit dangerous is gone."
+     },
+     "wrong": {
+      "d7d6": "White's knight can take on f7, attacking your queen and rook at once. Your rook in the corner is lost.",
+      "f7f6": "This opens a path to your king. White's queen checks from h5, and checkmate soon follows.",
+      "g8h6": "White's bishop can take this knight, then your g7 pawn, and you can no longer castle on that side.",
+      "d7d5": "White's bishop takes this pawn for free. After a trade of bishops, your king is exposed to a queen check."
      }
     },
     {
@@ -253,6 +278,10 @@
      },
      "notes": {
       "text": "8.Nxc4 took back. 8...d5 attacks the knight on c4 and the pawn on e4 at the same time, and opens a path for your bishop on c8. The material is level, White's attacking bishop has gone, and the Engine sees the position as about equal."
+     },
+     "wrong": {
+      "c7c6": "There is a chance to challenge White's centre, but this move leaves the e-pawn free to advance and gain space.",
+      "e7h4": "Your bishop achieves nothing on h4 and soon goes back to e7. White uses the time to castle."
      }
     }
    ]
@@ -295,6 +324,11 @@
      },
      "notes": {
       "text": "3.Nxe5 takes the pawn on e5, which nothing defended, and puts your knight in the centre. 2...f5 also opened the diagonal from h5 to e8, so if Black now takes on e4, 4.Qh5+ wins material. Taking on f5 was good too, but the Engine prefers the knight capture."
+     },
+     "wrong": {
+      "d2d3": "Black has left a pawn in the centre unguarded. This quiet move gives Black time to protect it with a knight.",
+      "f1c4": "Black can take your e4 pawn, attacking your knight, and then hit this bishop with the d-pawn.",
+      "d2d4": "Black can take your e4 pawn and attack your knight. The knight drops back, and you're a pawn down."
      }
     },
     {
@@ -322,6 +356,12 @@
      },
      "notes": {
       "text": "3...Qf6 attacked your knight. 4.d4 guards it with a pawn and puts a second pawn in the centre. Moving the knight back to c4 at once was also good."
+     },
+     "wrong": {
+      "e5f3": "Black's f-pawn can take on e4 and attack your knight. You lose time dealing with that instead of developing.",
+      "d1h5": "Black's g-pawn blocks the check and attacks your queen. After you save her, Black's queen takes your knight for free.",
+      "f2f4": "This guards your knight, but Black's d-pawn can still chase it away. Your f-pawn then blocks your bishop on c1.",
+      "e5d3": "Black's pawn takes on e4 and attacks your knight. You must spend another turn moving it instead of developing."
      }
     },
     {
@@ -349,6 +389,11 @@
      },
      "notes": {
       "text": "4...d6 attacked the knight with a pawn, so guarding it is no longer enough. 5.Nc4 steps back to a safe square, from where it can later come to e3."
+     },
+     "wrong": {
+      "e5f3": "Black's f-pawn takes your pawn on e4 and attacks this knight at the same time.",
+      "d1h5": "Black's g-pawn blocks the check and attacks your queen. Once the queen moves away, Black takes your knight on e5.",
+      "f1b5": "Black's c-pawn blocks the check and attacks your bishop, while your knight is attacked too. You can't save both."
      }
     },
     {
@@ -376,6 +421,12 @@
      },
      "notes": {
       "text": "5...fxe4 took a pawn back, so the material is level. 6.Nc3 brings out a knight that attacks the pawn on e4, and Black has to spend another move guarding it."
+     },
+     "wrong": {
+      "d1e2": "This leaves Black's d-pawn free to step forward and attack your knight, so Black gains time.",
+      "d1h5": "Black can block the check with the g-pawn, which also attacks your queen. She has to retreat, and you lose time.",
+      "f2f3": "Black takes this pawn, then pushes the d-pawn to attack your knight. That gains time to bring pieces out.",
+      "c2c3": "This brings no piece out and threatens nothing, so Black gets time to develop a bishop and a knight."
      }
     },
     {
@@ -403,6 +454,10 @@
      },
      "notes": {
       "text": "6...Qg6 guarded e4 and aimed at g2. 7.f3 strikes at the pawn on e4 at once: if Black takes on f3, your queen takes back, and the f-file opens next to Black's king, towards f7, while the king is still in the centre. You have more pieces out, and the Engine clearly prefers your position."
+     },
+     "wrong": {
+      "f1e2": "Your bishop no longer guards the g2 pawn. The black queen takes it for free and then attacks your rook.",
+      "c3e4": "The black queen simply takes your knight on e4, with check. You lose a knight for just one pawn."
      }
     }
    ]

@@ -47,6 +47,11 @@
      },
      "notes": {
       "text": "The pawn attacks the knight on f6. The knight cannot move away, because your bishop would then take the queen on d8. Whatever Black does, a piece is lost."
+     },
+     "wrong": {
+      "e1g1": "The f6 knight is pinned to the queen and can be won, but castling gives Black time to support it.",
+      "d1c2": "You can win the pinned knight on f6, but this lets Black's other knight come out to help it.",
+      "h4f6": "The pinned knight can be won, but this only trades your bishop for it. Black takes back and the pin is gone."
      }
     },
     {
@@ -74,6 +79,10 @@
      },
      "notes": {
       "text": "The pawn takes the knight. Black can take back on f6, but you have won a knight for a pawn."
+     },
+     "wrong": {
+      "e1g1": "Black has a pinned piece, but castling does nothing to exploit it. Black gets time to win your e5 pawn.",
+      "h4f6": "The f6 knight is pinned to the queen, but this only trades your bishop for it and ends the pin."
      }
     }
    ]
@@ -110,6 +119,13 @@
      },
      "notes": {
       "text": "Your bishop joins the rook in attacking d7. Black's bishop cannot take yours or run away, because it is pinned to its king. Now two of your pieces attack it and only the king defends it."
+     },
+     "wrong": {
+      "e3f5": "There is a pinned piece to win here, but your knight doesn't attack it. Black's king can simply step out of the pin.",
+      "f2f4": "There is a pinned piece to win here, but this pawn move puts no pressure on it. Black's king can escape the pin.",
+      "c4d3": "There is a pinned piece to win here, but your bishop now blocks your own rook, so the pin is gone.",
+      "e3g4": "A pinned piece can be won here, but your knight adds no attack on it. Black's king has time to leave the pin.",
+      "g3g4": "A pinned piece can be won here, but this pawn doesn't attack it. That gives Black's king time to step away."
      }
     },
     {
@@ -173,6 +189,14 @@
      },
      "notes": {
       "text": "The rook takes the pawn on g6 with check. The pawn on f7 cannot take back, because your bishop on c4 pins it to the king on g8."
+     },
+     "wrong": {
+      "e2g2": "The f7 pawn is pinned to its king and can't really defend. This lets the attacked bishop retreat to h5, safely guarding g6.",
+      "e2e4": "The pinned f7 pawn can't really defend anything. But now Black's bishop drops back to f5, guarding g6 and hitting your rook.",
+      "e2f2": "The pinned f7 pawn can't really defend, but this lets Black's loose bishop reach safety on e6, blocking the pin.",
+      "e2e3": "Black's bishop is loose and the f7 pawn can't really defend. Now the king reaches g7, ending the pin.",
+      "c4f7": "Black's rook simply takes your bishop. You get only two pawns for it, which isn't enough.",
+      "e2e1": "The pinned f7 pawn can't really defend, and Black's bishop is loose. Now the king breaks the pin by reaching g7."
      }
     },
     {
@@ -200,6 +224,9 @@
      },
      "notes": {
       "text": "The king has stepped to h7 and attacks your rook, but the rook moves on and takes the bishop on g4, which stood on the same file. You have won a pawn and a bishop."
+     },
+     "wrong": {
+      "c4d3": "Both your rooks are still under attack after this move. Black can take either one and come out well ahead."
      }
     }
    ]

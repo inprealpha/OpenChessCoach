@@ -47,6 +47,13 @@
      },
      "notes": {
       "text": "On e2 the bishop can move to only 6 squares, most of them on your own side of the board. On c4 it can move to 10, aims at the pawn on f7 next to Black's king, and stops Black's c-pawn from moving. Your rook on c1 guards it there."
+     },
+     "wrong": {
+      "f3d4": "Black's rook takes the knight, and if you take back, the queen takes your bishop: two pieces for a rook.",
+      "f3d2": "Nothing protects your knight on d2, so Black's rook can simply take it for free.",
+      "f3e1": "Your knight steps back to the edge, where it reaches fewer squares and no longer controls d4 or e5.",
+      "e2d1": "On the back row your bishop reaches fewer squares, and it blocks your own rook's path along that row.",
+      "c1c5": "Black's queen and rook both guard that pawn, so you lose a whole rook for just a pawn."
      }
     },
     {
@@ -74,6 +81,14 @@
      },
      "notes": {
       "text": "Now the queen. From a3 it can move to 9 squares; from c3 it can move to 14, attacks the undefended rook on a5, and looks along the long diagonal from a1 to h8 (one of the two diagonals that run from corner to corner) to g7, next to Black's king."
+     },
+     "wrong": {
+      "f3d2": "Your knight steps back from the centre. From d2 it no longer controls e5 or d4.",
+      "f3d4": "Black's queen can come to e4, and then the c5 pawn threatens your knight. It has to go back.",
+      "a3a2": "Your queen stops blocking a3, so Black's passed a-pawn can advance there at once, just two steps from queening.",
+      "c1d1": "Your rook no longer guards the bishop on c4, so Black's queen can come to e4 and attack it.",
+      "f3e5": "Nothing guards your knight on e5, so Black's queen can take it for free.",
+      "c1a1": "Your rook no longer guards the bishop on c4, so Black's rook can come to b4 and drive it back."
      }
     }
    ]
@@ -110,6 +125,13 @@
      },
      "notes": {
       "text": "On h5 the knight can move to only 3 squares. On f4 it can move to 7: it attacks the bishop on e2 and also aims at g2 and h3 near White's king. Your pawn on e5 guards it there."
+     },
+     "wrong": {
+      "d7f6": "Your knight on h5 is still stuck on the edge with few squares, and now your other knight blocks its way back.",
+      "b7b6": "White can trade bishop for knight on h5. When you take back, White's queen takes the h5 pawn for free.",
+      "f7f5": "White takes this pawn, then keeps taking pawns in front of your king and ends up two pawns ahead.",
+      "c7c6": "White can trade bishop for knight on h5, breaking up your king's pawns, and get a strong knight on d5.",
+      "c7c5": "This leaves White free to trade on h5 and then win a pawn there with the queen, exposing your king."
      }
     },
     {
@@ -137,6 +159,11 @@
      },
      "notes": {
       "text": "Now the other knight. On d7 it can move to only 4 squares, because your own pawn on e5 and rook on f8 stand on two of the squares it reaches. On c5 it can move to 7 and attacks the pawn on e4. Your pawn on d6 guards it."
+     },
+     "wrong": {
+      "d8g5": "Your f4 knight now shields your queen from White's e3 bishop, so a pawn can attack and win the knight.",
+      "c7c6": "White can trade pawns on c6, then take your d6 pawn with the queen, leaving you a pawn down.",
+      "g6g5": "This lets White swap the f3 bishop, blocked by its own pawns, for your good c8 bishop, weakening your light squares."
      }
     }
    ]
@@ -173,6 +200,9 @@
      },
      "notes": {
       "text": "On a4 the bishop can move to 6 squares. On c6 it can move to 9 and looks down the other long diagonal, from a8 all the way to h1, where it attacks White's rook, which has no defender."
+     },
+     "wrong": {
+      "d4d3": "This gives away a pawn for nothing. White's c-pawn can take it and attack your rook on c4 as well."
      }
     },
     {
@@ -200,6 +230,14 @@
      },
      "notes": {
       "text": "Now the bishop moves on to the centre. On e4 it can move to 10 squares, still watches h1 and g2, and attacks the pawn on c2 together with your rook. It is safe there: no white piece or pawn attacks e4."
+     },
+     "wrong": {
+      "g8d8": "Your rook leaves the g-file, where it was holding back White's g3 pawn. Now that pawn is free to advance.",
+      "c6f3": "White's bishop can now take your d4 pawn. You get the g3 pawn back, but your strong centre pawn is gone.",
+      "c6a4": "Your bishop does little on the edge and soon has to come back. Meanwhile White's h-pawn runs up the board.",
+      "c4c3": "Your rook no longer guards the d4 pawn from here, so White's bishop can take it before long.",
+      "d4d3": "White's c-pawn simply takes this pawn and attacks your rook at the same time. You get nothing back for it.",
+      "c8c7": "This doesn't stop White's king from stepping up to d3, where it attacks both your rook and your d4 pawn."
      }
     }
    ]

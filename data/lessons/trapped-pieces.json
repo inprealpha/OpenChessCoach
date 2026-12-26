@@ -49,6 +49,13 @@
      },
      "notes": {
       "text": "Kg2, the king to g2, attacks the knight and covers g1 and f2. Your knight on e2 covers f4, and the pawn on h4 covers g5. The knight has no safe square left."
+     },
+     "wrong": {
+      "b2b4": "Black's knight is short of squares and can be won, but this gives Black time to protect it with a pawn.",
+      "e2g3": "Your knight no longer guards f4, so Black's knight escapes through that square and goes on to take your b2 pawn.",
+      "f3f4": "Black's knight on the edge is nearly trapped, but this leaves Black time to bring a pawn up to protect it.",
+      "e2g1": "This lets Black trade off the knight that was in trouble, and then your h4 pawn falls.",
+      "e2f4": "This puts your knight where Black's knight can take it for free. Nothing of yours can take back."
      }
     },
     {
@@ -76,6 +83,11 @@
      },
      "notes": {
       "text": "The knight jumped to g5 so that, after your pawn takes it, Black's h-pawn can take back: Black gets a pawn for the knight instead of nothing. Your pawn takes, and you have won a knight for a pawn."
+     },
+     "wrong": {
+      "e2f4": "There is a chance to win a piece here, but this move gives Black's knight time to escape to e6.",
+      "f3f4": "You can win a piece here, but this move doesn't trap Black's knight. It simply moves away to safety.",
+      "g2g3": "There is a piece to be won here, but this quiet king move lets Black's knight retreat to safety."
      }
     }
    ]
@@ -114,6 +126,16 @@
      },
      "notes": {
       "text": "f5, the pawn one step forward, attacks the bishop and closes its diagonal. The bishop cannot take on f5, which your knight on h4 guards, and its own king blocks f7. So it has to go to h5."
+     },
+     "wrong": {
+      "h4g6": "Black's bishop can be trapped here, but this only trades your knight for it, because Black takes back.",
+      "g2g4": "Black's bishop can be trapped here, but this leaves it free to slip away to c2.",
+      "d2f3": "This lets Black's bishop, which can be trapped here, escape to b1 and go after your a2 pawn.",
+      "e1f2": "There is a chance to trap Black's bishop here, but this gives it time to escape to c2.",
+      "h4f3": "Black's bishop can be trapped here, but your knight stops attacking it, and Black gets time to make e8 available.",
+      "e1e2": "Black's bishop is close to being trapped, but your king move leaves it the way out to c2.",
+      "g2g3": "You can trap Black's bishop here, but this doesn't shut it in: it can still get out through c2.",
+      "d2e4": "Nothing protects your knight on e4, so Black's bishop can simply take it for free."
      }
     },
     {
@@ -141,6 +163,9 @@
      },
      "notes": {
       "text": "The bishop on h5 is attacked again. Going back to g6 loses it to the f5 pawn or the knight, and Black's king still blocks f7. The bishop is trapped."
+     },
+     "wrong": {
+      "d2e4": "Black's bishop can be trapped here, but this gives the king time to step aside and open its retreat."
      }
     },
     {
@@ -206,6 +231,16 @@
      },
      "notes": {
       "text": "Ra1, the rook to a1, attacks the queen. The queen's only safe square is b2. Your rook covers the a-file and the other rook covers b1, while the diagonal towards e6 is covered square by square: b3 by the c-pawn, c4 and d5 by your other pawns, e6 by the knight."
+     },
+     "wrong": {
+      "d4f5": "Black's queen can be trapped here, but your knight no longer guards e6, so the queen can escape there.",
+      "d4c6": "There is a chance to trap Black's queen. With your knight off d4, she can get out through e6.",
+      "f3f4": "Black's queen can be trapped here. This gives Black time for a rook to reach b8, making b2 safe for her.",
+      "d4b5": "Black's queen is short of squares and can be trapped. Moving this knight away from d4 opens e6 for her.",
+      "d2g2": "You can trap Black's queen here. This is too slow: a black rook comes to b8 and protects her on b2.",
+      "b1b7": "Black's queen can be trapped here, but this lets Black offer a rook trade on b8, and she stays safe.",
+      "d4b3": "Black's queen can be trapped here, but now Black's a-pawn can chase your knight away, and the queen stays safe.",
+      "g1h1": "Black's queen is nearly out of squares and can be trapped. This gives her time to step back to a3."
      }
     },
     {
@@ -233,6 +268,13 @@
      },
      "notes": {
       "text": "The second rook attacks the queen again. Now every square the queen can reach is covered by your rooks, your queen on d2 or your pawns. Black can only give the queen up for a rook."
+     },
+     "wrong": {
+      "a1a5": "Black's queen can be trapped here, but taking this pawn gives her time to slip back to b7.",
+      "a1b1": "Black's queen can be trapped here, but with this rook off the a-file, she escapes to a3.",
+      "d4c6": "Black's queen is far from home and can be trapped. This knight move still lets her get back to b6.",
+      "d4f5": "There is a chance to trap Black's queen, but this knight move leaves her free to retreat to b6.",
+      "d4b3": "Black's queen can be trapped here, but moving your knight off d4 opens her escape route to e5."
      }
     },
     {
@@ -296,6 +338,9 @@
      },
      "notes": {
       "text": "Qb6, the queen back to b6, puts it on a safe square (Qa5 is safe too). Taking on b2 would have been a mistake: Na4 attacks the queen there, and every square it could run to is covered by White's pawns and pieces, so it would be lost for a rook. In the game Black took the pawn and lost the queen this way."
+     },
+     "wrong": {
+      "b4b2": "That pawn is bait. White's knight moves to a4 and your queen is trapped, lost for a rook and pawn."
      }
     },
     {
@@ -323,6 +368,10 @@
      },
      "notes": {
       "text": "White castled, but the b2 pawn is still bait: after Qxb2, Na4 would trap the queen in just the same way. You castle too, so your king is safe and your rook comes into play."
+     },
+     "wrong": {
+      "b6b2": "That pawn is bait. White's knight can jump to the edge and trap your queen, which you lose for a rook.",
+      "e7f5": "White can push a pawn to attack your knight here, and it ends up going back where it came from."
      }
     }
    ]

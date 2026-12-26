@@ -52,6 +52,15 @@
      },
      "notes": {
       "text": "Step one, the decoy: a rook sacrifice with check. If the king steps to f7 or g7, your rook takes the queen along the sixth rank. So Black takes the rook, and the king lands on h6."
+     },
+     "wrong": {
+      "h7h8": "There is a fork of king and queen to set up here, but this leaves the king out of its reach.",
+      "h7d7": "There is a fork of king and queen to set up here, but this lets the attacked queen simply step away.",
+      "h7h3": "There is a fork of king and queen to set up here, but this retreat leaves both free to avoid it.",
+      "g3f4": "Your rook is still attacked by the black king and nothing guards it. Black can simply take it.",
+      "d4b5": "This lets the black queen chase your king with checks, then pick up your unguarded knight.",
+      "e3f4": "This leaves your rook where the black king attacks it. With nothing guarding it, Black takes it for free.",
+      "h7c7": "The black queen guards that pawn, so she takes your rook. You give up a rook for just a pawn."
      }
     },
     {
@@ -79,6 +88,12 @@
      },
      "notes": {
       "text": "Step two, the fork: the knight checks the king on h6 and attacks the queen on d6. The king must move, and the queen is lost."
+     },
+     "wrong": {
+      "g3f4": "There is a fork of king and queen here. Taking this pawn gives Black's queen time to move away.",
+      "e3f4": "There is a king-and-queen fork here. Instead, your pawn stops guarding the knight, so Black's queen takes it for free.",
+      "g1g2": "There is a fork of king and queen here. This king move lets Black's queen get away with check.",
+      "h2h4": "There is a fork of king and queen here. This move gives Black's king time to step out of it."
      }
     },
     {
@@ -144,6 +159,16 @@
      },
      "notes": {
       "text": "Step one, the decoy: your rook takes the bishop and gives itself up. White's best move is to take back with the queen, and that puts the queen on d4, on the same diagonal as White's king."
+     },
+     "wrong": {
+      "e7c5": "White's queen can be pinned to its king here, but it isn't on that line yet. White calmly defends the bishop.",
+      "d8d7": "There is a chance to win White's queen with a pin. This move gives it time to step away to g2.",
+      "a8c8": "You can win White's queen with a pin here. This move lets White support the bishop with a pawn, keeping the queen safe.",
+      "b7e4": "There is a pin that wins White's queen here. This threatens nothing serious, so White has time to defend the bishop with a pawn.",
+      "d8d5": "White's queen can be lured into a pin against its king here. This move leaves it free to go to g2.",
+      "a7a5": "There is a pin against White's king that wins the queen. This slow move lets White shore up the bishop first.",
+      "f7f6": "White's queen can be pinned and won here. This move lets it go to g2 and trade itself for yours.",
+      "b7d5": "A pin can win White's queen here. This move doesn't draw it into line with its king, and White supports the bishop."
      }
     },
     {
@@ -171,6 +196,10 @@
      },
      "notes": {
       "text": "Step two, the pin: the bishop attacks the queen, which cannot leave the diagonal because its king is behind it. It can take the bishop, step along the diagonal and be taken, or stay and be taken. The queen is lost."
+     },
+     "wrong": {
+      "a8d8": "White's queen takes this rook with check, backed up by the rook behind it, and you get nothing back.",
+      "h7h6": "White's queen can be pinned to its king here, but this quiet move gives White time to stop that."
      }
     },
     {
@@ -234,6 +263,14 @@
      },
      "notes": {
       "text": "Step one, the deflection: a rook sacrifice with check. The king cannot take, because your queen guards d8, so Black's queen must take. It leaves the seventh rank, where it guarded f7."
+     },
+     "wrong": {
+      "d1d7": "Your rook leaves the back rank, so Black's rook can come down to c1 and force checkmate.",
+      "h8g7": "There is a checkmate here, but this move leaves Black's queen free to keep guarding against it.",
+      "e5d7": "There is a forced mate here, but it needs your knight where it was. On d7, Black's queen takes it.",
+      "h2h3": "There is a checkmate here, but this move gives Black's knight time to come back to c6 and help defend.",
+      "e5f7": "There is a forced mate here, but this leaves Black's queen free to go to d7 and win your knight.",
+      "g2g3": "There is a checkmate here, but this move doesn't disturb Black's queen, which keeps guarding against it."
      }
     },
     {
@@ -261,6 +298,10 @@
      },
      "notes": {
       "text": "Step two, the mate: the knight on e5 guards your queen, Black's own queen and bishop block d8 and f8, and your queen covers the rest."
+     },
+     "wrong": {
+      "f6d8": "There is a checkmate here, but this only trades queens: the king takes back and gets away.",
+      "e5f7": "This doesn't stop Black's threat: the queen or rook can checkmate your king on the back row right away."
      }
     }
    ]
@@ -297,6 +338,12 @@
      },
      "notes": {
       "text": "Step one, the clearance: the knight leaves a2 with check, so the a-file opens for your queen. White's king has no square to go to, so the queen on d2 must take the knight."
+     },
+     "wrong": {
+      "c8f8": "There is a forced checkmate here, but this lets White take back with check and then clear away your attackers.",
+      "h7g6": "This lets White's queen on f8 give checkmate on g7, where the h6-pawn protects it from your king.",
+      "a3f8": "There is a checkmate here, but your queen leaves the attack, and White's king can then capture your b2-pawn.",
+      "a2b4": "This doesn't stop White's threat: the queen on f8 can go to g7 and give checkmate right away."
      }
     },
     {
@@ -324,6 +371,9 @@
      },
      "notes": {
       "text": "Step two, the mate: your queen lands on a1, guarded by the b2 pawn, and the king has nowhere to go. Two queens could not save White."
+     },
+     "wrong": {
+      "c8c3": "You win a queen, but it doesn't stop White's queen on f8, which can checkmate your king at once."
      }
     }
    ]

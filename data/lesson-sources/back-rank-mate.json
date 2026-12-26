@@ -33,6 +33,15 @@
      "san": "Rxd8#",
      "text": "Your rook takes the rook that blocked. It is check again, nothing is left to block with, and the king still cannot move: back-rank mate."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "6k1/p4ppp/4p3/8/4K3/PR1r2P1/5r1P/8 w - - 0 32",
+     "moves": {
+      "Rxd3": "There is a checkmate here, but this gives Black time to move a pawn and let the trapped king out.",
+      "Kxd3": "There is a checkmate here, with Black's king stuck behind its pawns. This lets Black check you and trade rooks."
+     }
+    }
    ]
   },
   {
@@ -53,6 +62,27 @@
      "ply": 2,
      "san": "Re1#",
      "text": "The bishop left e3 to take back, so the e-file is open and nothing guards e1. Your rook checks along the back rank, and the pawns on f2, g2 and h2 keep the king in: mate."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "4r1k1/5ppp/3n4/8/8/4BQ2/5PPP/1qR3K1 b - - 2 24",
+     "moves": {
+      "Qb2": "There is a back-rank checkmate here, but this move leaves White's rook free to keep guarding that rank.",
+      "Qg6": "White's king is trapped behind its pawns and can be mated. This retreat leaves the rook calmly guarding the back rank.",
+      "Qd3": "There is a forced checkmate on the back rank here. This move lets White's rook go on defending it.",
+      "Qe4": "There is a back-rank checkmate here. This move lets White trade queens, with the rook still guarding the king.",
+      "Qb3": "White's king has no escape square, so there is a back-rank mate here. This leaves the rook free to prevent it.",
+      "Qb4": "There is a checkmate on the back rank here, but this move leaves White's rook in place to stop it.",
+      "Qf5": "This lets White trade queens while the rook still guards the back rank. There is a checkmate on that rank here.",
+      "Qb5": "There is a back-rank mate here, but White's rook still guards against it, and White has time to free the king."
+     }
+    },
+    {
+     "fen": "4r1k1/5ppp/3n4/8/8/5Q2/5PPP/2B3K1 b - - 0 25",
+     "moves": {
+      "Nc4": "There is a checkmate here, with White's king trapped behind its pawns. This move gives White time to stop it."
+     }
     }
    ]
   },
@@ -85,6 +115,29 @@
      "san": "Rxe1#",
      "text": "Your rook takes the queen with check. The king on g1 is shut in by its own pawns: back-rank mate."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "3r2k1/p4ppp/1q6/8/8/2R1P3/P3QPPP/6K1 b - - 0 29",
+     "moves": {
+      "Qb1+": "White's queen blocks on f1 and keeps the back rank guarded. You can win only a pawn, with no mate.",
+      "h6": "White's king has no way off the back rank, but this gives White time to make one with h3.",
+      "Qb4": "White's rook can attack your queen from b3. While you move it, White gains time to free the trapped king.",
+      "g6": "Only White's queen guards against a back-rank mate. This leaves it free to keep guarding while h3 frees the king.",
+      "Qa5": "The rook you attack just steps to c2, and White's queen is still free to guard the back rank.",
+      "Qd6": "Only White's queen guards the back rank. This move leaves it unthreatened, so White can make the king an escape square."
+     }
+    },
+    {
+     "fen": "3r2k1/p4ppp/8/8/8/2R1P3/Pq3PPP/4Q1K1 b - - 2 30",
+     "moves": {
+      "Qxa2": "White's queen is the only guard of the back rank. Taking this pawn leaves her free to stay there.",
+      "h6": "Only White's queen guards the back rank. This doesn't trouble her, so White has time to make an escape square.",
+      "Rd2": "Your rook leaves your back rank, so White's rook can come in there and checkmate your trapped king.",
+      "Qd2": "White's queen takes yours, and your rook can't take back without leaving your back rank open to checkmate.",
+      "g6": "Your king gets an escape square, but White's queen, the back rank's only guard, is left free to keep guarding."
+     }
+    }
    ]
   },
   {
@@ -105,6 +158,20 @@
      "ply": 2,
      "san": "Kh2",
      "text": "The king steps into the square the pawn made for it. It is safe on h2, and you are two pawns ahead."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "5rk1/p4q1p/1p4p1/4Q3/8/P1P1P3/1P4PP/R5K1 w - - 1 23",
+     "moves": {
+      "Rf1": "Black's queen takes this rook with checkmate. The rook on f8 protects the queen, so your king can't take back.",
+      "Qg3": "This gives Black's queen time to get in among your queenside pawns, and you end up losing one.",
+      "Qf4": "This lets Black's queen harass your position, and in the end it wins your pawn on e3.",
+      "b4": "This doesn't stop Black's attack: the queen checks on f2, then gives itself up on f1 so the rook mates.",
+      "Qd4": "Black's queen can still check on f2, then give itself up on f1. Black's rook takes back with checkmate.",
+      "Qb5": "Your queen no longer protects the pawn on e3. Black's queen checks on f2, then takes it for free.",
+      "Rd1": "Your rook can't hold the back rank: after queen checks on f2 and f1, you take, and Black's rook mates."
+     }
     }
    ]
   }

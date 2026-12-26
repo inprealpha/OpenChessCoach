@@ -74,6 +74,10 @@
      },
      "notes": {
       "text": "Black's 1...h5 moves an edge pawn and does nothing for the centre. 2.d4 takes the chance: two pawns side by side on d4 and e4 control c5, d5, e5 and f5, so Black's pieces have fewer good squares."
+     },
+     "wrong": {
+      "d1f3": "Your queen comes out too early and soon spends more time moving again, while Black gets other pieces into play.",
+      "f2f4": "This opens no lines for your bishops or queen, and it takes away some of your king's shelter."
      }
     },
     {
@@ -101,6 +105,10 @@
      },
      "notes": {
       "text": "With your centre built, 3.Nf3 brings out a piece. This is called developing: moving a knight or bishop off its starting square. On f3 the knight guards d4 and watches e5, and it is one of the two pieces that must move before you can castle kingside, on the half of the board where your king starts. A knight on the edge, on h3, would reach fewer squares."
+     },
+     "wrong": {
+      "f2f4": "This brings out no piece and weakens the e3 square. Black's knight can settle on g4, close to your king.",
+      "f1c4": "Black's d-pawn can step up and attack this bishop. You'll have to move it again while Black brings out pieces."
      }
     }
    ]
@@ -143,6 +151,9 @@
      },
      "notes": {
       "text": "3.Nf3 brings out a knight and attacks the queen on h4 at the same time. Black has to spend the next move saving the queen, so your knight came out without costing you a move."
+     },
+     "wrong": {
+      "g2g3": "Black's early queen is a chance to gain time. This chases it, but none of your pieces gets developed."
      }
     },
     {
@@ -170,6 +181,12 @@
      },
      "notes": {
       "text": "The queen went to e4. 4.Nc3 brings out your other knight, and again it attacks the queen. You have two pieces out, while Black's last two moves were both spent on the queen."
+     },
+     "wrong": {
+      "b1d2": "This does attack the queen, but your knight now blocks your own bishop on c1.",
+      "d1d4": "Your queen no longer guards the c2 pawn, so Black's queen can take it for free.",
+      "d1d3": "This lets Black trade queens. Then there is no early queen left for you to chase while you develop.",
+      "g2g3": "Black's early queen can be chased, but this doesn't attack it. Black gets time to bring out a knight."
      }
     },
     {
@@ -197,6 +214,12 @@
      },
      "notes": {
       "text": "The queen had to move a third time, to c6. 5.Bd2 brings out a bishop. It also stands between your knight on c3 and your king, so if Black's bishop comes to b4, the knight can still move."
+     },
+     "wrong": {
+      "e2e4": "This pawn becomes weak. Black's bishop can take your c3 knight, its guard, and then the queen takes the pawn.",
+      "c1f4": "Black's bishop can come to b4 and pin your c3 knight. Your bishop then has to move again, costing you time.",
+      "d1d5": "Black's early queen can be chased to gain time. This lets Black trade it off instead.",
+      "c1g5": "Your bishop attacks nothing here. When Black's bishop comes out, yours has to go back, so you lose time."
      }
     },
     {
@@ -224,6 +247,9 @@
      },
      "notes": {
       "text": "Black's bishop on c5 aims at f2. 6.e3 blocks that diagonal and opens a path for your other bishop, on f1."
+     },
+     "wrong": {
+      "d2e3": "Black can trade bishops on e3, and taking back leaves you with three weak pawns on the e-file."
      }
     },
     {
@@ -287,6 +313,12 @@
      },
      "notes": {
       "text": "9...O-O is castling: the king moves two squares towards the rook, and the rook jumps over to the king's other side. You may castle only if the king and that rook have not moved and nothing stands between them. You also cannot castle out of check, or through or onto a square the opponent attacks. Here castling takes your king off the e-file: if it stayed, the knight could take the pawn on c6, the queen behind it would give check, and the knight would then attack your queen."
+     },
+     "wrong": {
+      "d6e5": "White's queen takes back with check. You've traded off your active bishop, and your king is still in the centre.",
+      "d8e7": "White's king is exposed in the centre, but this lets the knight step back and the queens come off.",
+      "c8g4": "White's knight takes this bishop and uncovers a check from the queen, so you have no time to take back.",
+      "c8e6": "Your bishop now blocks the open file towards White's king, so the knight can safely take your c6 pawn."
      }
     },
     {
@@ -314,6 +346,11 @@
      },
      "notes": {
       "text": "White castled too. 10...Re8 brings your rook to the e-file, which has no pawns on it. The rook and your bishop on d6 both attack the knight on e5, and only White's queen defends it, so White has to spend a move on the knight."
+     },
+     "wrong": {
+      "d6e5": "This trades your strong bishop for the knight. White's queen takes back, and the pressure on White's position eases.",
+      "c8g4": "This loses a piece: White's knight takes the bishop, and when your knight takes back, the queen takes it.",
+      "c8b7": "Your own pawn on c6 blocks the bishop here. It will soon need a second move to do anything useful."
      }
     }
    ]
@@ -350,6 +387,9 @@
      },
      "notes": {
       "text": "6.Be2 brings out a new piece and gets your king ready to castle. In the game White played 6.Nb5, moving the knight a second time; c7 is guarded by Black's queen, and the knight no longer guards e4, so 6...Nxe4 wins a pawn."
+     },
+     "wrong": {
+      "c3b5": "This knight was guarding your e4 pawn. Now Black's knight can take that pawn for free."
      }
     },
     {
@@ -377,6 +417,10 @@
      },
      "notes": {
       "text": "Black's 6...c6 attacks your d5 pawn, but it is well defended. 7.Be3 brings out your last bishop, so all four of your knights and bishops are in play, and castling comes next."
+     },
+     "wrong": {
+      "d5c6": "This trades off your advanced centre pawn. Black takes back with a pawn that keeps your knight out of d5.",
+      "e2c4": "Black's b-pawn attacks this bishop, then drives off your c3 knight, and Black wins the unguarded e4 pawn."
      }
     }
    ]

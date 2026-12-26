@@ -64,6 +64,45 @@
      "san": "c3",
      "text": "7...d6 guards e5 with a pawn. 8.c3 prepares d4 for a big centre, and gives your bishop a way back to c2 if ...Na5 attacks it. 8.d4 at once is too early: after 8...Nxd4 9.Nxd4 exd4, taking back with the queen runs into ...c5 and ...c4, which traps the bishop on b3 (the Noah's Ark Trap)."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+     "moves": {
+      "Qh5": "Your queen comes out too early. Black develops, then attacks it with a pawn, and you lose time bringing it home.",
+      "f4": "Black can simply take this pawn. Then a queen check can force your king to move, and you can't castle."
+     }
+    },
+    {
+     "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+     "moves": {
+      "c3": "Black's d-pawn can now attack your e4 pawn at once, and your knight can't use c3 to guard it.",
+      "d3": "This puts no new pressure on Black's centre, so Black can freely develop and push the d-pawn to d5."
+     }
+    },
+    {
+     "fen": "r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 5",
+     "moves": {
+      "c3": "This leaves your e4 pawn unguarded. Black's knight can take it, and the best you get is a pawn back."
+     }
+    },
+    {
+     "fen": "r1bqk2r/1pppbppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 4 6",
+     "moves": {
+      "c3": "This leaves your e4 pawn with no guard, so Black's knight on f6 can safely take it."
+     }
+    },
+    {
+     "fen": "r1bqk2r/2p1bppp/p1np1n2/1p2p3/4P3/1B3N2/PPPP1PPP/RNBQR1K1 w kq - 0 8",
+     "moves": {
+      "d4": "Black's knight can take this pawn. After the knights are traded on d4, Black is a pawn ahead.",
+      "h3": "Black's knight can now go to a5 and attack your bishop on b3, which has no safe square to retreat to.",
+      "d3": "Black's knight can go to a5 and trade itself for your b3 bishop, which has no safe square to retreat to.",
+      "Nc3": "This leaves your b3 bishop without a safe retreat when Black's knight comes to a5 to attack it.",
+      "Ng5": "Black can simply castle, which guards f7 again. Your knight then ends up going back to f3, wasting time.",
+      "c4": "Your own pawn on c4 now blocks your b3 bishop, so it no longer attacks f7."
+     }
+    }
    ]
   }
  ]

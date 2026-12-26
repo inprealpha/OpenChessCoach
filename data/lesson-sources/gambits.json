@@ -40,6 +40,32 @@
      "san": "Bf5",
      "text": "5.Nxf3 took back, and White's pieces are coming out fast. 5...Bf5 develops your bishop before your e-pawn moves to e6, so the bishop will not be shut in behind your pawns. You are a pawn up, and the Engine prefers your position a little."
     }
+   ],
+   "wrong": [
+    {
+     "fen": "rnbqkbnr/ppp1pppp/8/3p4/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2",
+     "moves": {
+      "e6": "There is a chance to go a pawn up here. This gives White time to develop a knight and stay level.",
+      "Nf6": "This leaves White's unguarded center pawn free to move up to e5, where it chases your knight away.",
+      "c6": "There is a chance to go a pawn up here. This lets White push to e5, gaining space with pawns level.",
+      "Nc6": "There is a pawn to be won here. This lets White advance to e5 and take space without losing anything.",
+      "e5": "White can simply take this pawn on e5, and you end up a pawn down."
+     }
+    },
+    {
+     "fen": "rnbqkbnr/ppp1pppp/8/8/3Pp3/5P2/PPP3PP/RNBQKBNR b KQkq - 0 3",
+     "moves": {
+      "f5": "This guards e4 but develops nothing. White trades pawns there, then brings a knight out, attacking your e4 pawn again.",
+      "Nc6": "White's d-pawn can advance and attack this knight. You then have to move it again, with your e4 pawn still unguarded."
+     }
+    },
+    {
+     "fen": "rnbqkb1r/ppp1pppp/5n2/8/3Pp3/2N2P2/PPP3PP/R1BQKBNR b KQkq - 2 4",
+     "moves": {
+      "e6": "White can now take your e4 pawn, winning back the pawn they offered and putting two pawns side by side in the centre.",
+      "e5": "This gives your extra pawn back for nothing. White's d-pawn takes it and then attacks your knight."
+     }
+    }
    ]
   },
   {
@@ -70,6 +96,31 @@
      "ply": 6,
      "san": "d5",
      "text": "8.Nxc4 took back. 8...d5 attacks the knight on c4 and the pawn on e4 at the same time, and opens a path for your bishop on c8. The material is level, White's attacking bishop has gone, and the Engine sees the position as about equal."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "r1bqk1nr/ppppbppp/2n5/4p3/2BPP3/2P2N2/P4PPP/RNBQK2R b KQkq - 0 6",
+     "moves": {
+      "d6": "White's queen can come to b3 and join the bishop in attacking your f7 pawn, which then falls.",
+      "f6": "This opens the c4 bishop's line to g8, making it hard to castle, and takes f6 away from your knight."
+     }
+    },
+    {
+     "fen": "r1bqk1nr/ppppbppp/8/n3N3/2BPP3/2P5/P4PPP/RNBQK2R b KQkq - 0 7",
+     "moves": {
+      "d6": "White's knight can take on f7, attacking your queen and rook at once. Your rook in the corner is lost.",
+      "f6": "This opens a path to your king. White's queen checks from h5, and checkmate soon follows.",
+      "Nh6": "White's bishop can take this knight, then your g7 pawn, and you can no longer castle on that side.",
+      "d5": "White's bishop takes this pawn for free. After a trade of bishops, your king is exposed to a queen check."
+     }
+    },
+    {
+     "fen": "r1bqk1nr/ppppbppp/8/8/2NPP3/2P5/P4PPP/RNBQK2R b KQkq - 0 8",
+     "moves": {
+      "c6": "There is a chance to challenge White's centre, but this move leaves the e-pawn free to advance and gain space.",
+      "Bh4": "Your bishop achieves nothing on h4 and soon goes back to e7. White uses the time to castle."
+     }
     }
    ]
   },
@@ -106,6 +157,49 @@
      "ply": 8,
      "san": "f3",
      "text": "6...Qg6 guarded e4 and aimed at g2. 7.f3 strikes at the pawn on e4 at once: if Black takes on f3, your queen takes back, and the f-file opens next to Black's king, towards f7, while the king is still in the centre. You have more pieces out, and the Engine clearly prefers your position."
+    }
+   ],
+   "wrong": [
+    {
+     "fen": "rnbqkbnr/pppp2pp/8/4pp2/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3",
+     "moves": {
+      "d3": "Black has left a pawn in the centre unguarded. This quiet move gives Black time to protect it with a knight.",
+      "Bc4": "Black can take your e4 pawn, attacking your knight, and then hit this bishop with the d-pawn.",
+      "d4": "Black can take your e4 pawn and attack your knight. The knight drops back, and you're a pawn down."
+     }
+    },
+    {
+     "fen": "rnb1kbnr/pppp2pp/5q2/4Np2/4P3/8/PPPP1PPP/RNBQKB1R w KQkq - 1 4",
+     "moves": {
+      "Nf3": "Black's f-pawn can take on e4 and attack your knight. You lose time dealing with that instead of developing.",
+      "Qh5+": "Black's g-pawn blocks the check and attacks your queen. After you save her, Black's queen takes your knight for free.",
+      "f4": "This guards your knight, but Black's d-pawn can still chase it away. Your f-pawn then blocks your bishop on c1.",
+      "Nd3": "Black's pawn takes on e4 and attacks your knight. You must spend another turn moving it instead of developing."
+     }
+    },
+    {
+     "fen": "rnb1kbnr/ppp3pp/3p1q2/4Np2/3PP3/8/PPP2PPP/RNBQKB1R w KQkq - 0 5",
+     "moves": {
+      "Nf3": "Black's f-pawn takes your pawn on e4 and attacks this knight at the same time.",
+      "Qh5+": "Black's g-pawn blocks the check and attacks your queen. Once the queen moves away, Black takes your knight on e5.",
+      "Bb5+": "Black's c-pawn blocks the check and attacks your bishop, while your knight is attacked too. You can't save both."
+     }
+    },
+    {
+     "fen": "rnb1kbnr/ppp3pp/3p1q2/8/2NPp3/8/PPP2PPP/RNBQKB1R w KQkq - 0 6",
+     "moves": {
+      "Qe2": "This leaves Black's d-pawn free to step forward and attack your knight, so Black gains time.",
+      "Qh5+": "Black can block the check with the g-pawn, which also attacks your queen. She has to retreat, and you lose time.",
+      "f3": "Black takes this pawn, then pushes the d-pawn to attack your knight. That gains time to bring pieces out.",
+      "c3": "This brings no piece out and threatens nothing, so Black gets time to develop a bishop and a knight."
+     }
+    },
+    {
+     "fen": "rnb1kbnr/ppp3pp/3p2q1/8/2NPp3/2N5/PPP2PPP/R1BQKB1R w KQkq - 2 7",
+     "moves": {
+      "Be2": "Your bishop no longer guards the g2 pawn. The black queen takes it for free and then attacks your rook.",
+      "Nxe4": "The black queen simply takes your knight on e4, with check. You lose a knight for just one pawn."
+     }
     }
    ]
   }

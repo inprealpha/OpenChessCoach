@@ -60,9 +60,10 @@ function say(f: MoveFact, to: string): string {
 }
 
 function facts(fen: string, uci: string, line: readonly string[], kinds: readonly MoveFact['kind'][]): string {
-  // A capture that is taken back ends in what the other side does, so nothing can follow it.
-  const traded = (f: MoveFact) => Number(f.kind === 'takes' && !!f.trade);
-  return moveFacts(fen, uci, line).filter((f) => kinds.includes(f.kind)).sort((a, b) => traded(a) - traded(b)).map((f) => say(f, uci.slice(2, 4))).join(' and ');
+  // A capture that is taken back ends in what the other side does, and a pin in what the pinning piece
+  // does, so nothing can follow them: it would read as that piece's doing.
+  const last = (f: MoveFact) => Number(f.kind === 'pinned-attackers' || (f.kind === 'takes' && !!f.trade));
+  return moveFacts(fen, uci, line).filter((f) => kinds.includes(f.kind)).sort((a, b) => last(a) - last(b)).map((f) => say(f, uci.slice(2, 4))).join(' and ');
 }
 
 /** What the mistake itself did: a piece it left to be taken, or a square it stopped guarding. */

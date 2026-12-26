@@ -6,6 +6,7 @@
   import { scoreAfterPly } from '@chess-coach/shared/position-score';
   import { winningChancesFor } from '@chess-coach/shared/winning-chances';
   import FlipButton from '../components/FlipButton.svelte';
+  import { SIGNS, signs } from '../lib/signs.svelte.ts';
   import MenuButton from '../components/MenuButton.svelte';
   import Piece from '../components/Piece.svelte';
   import StepButtons from '../components/StepButtons.svelte';
@@ -483,6 +484,7 @@
       {#if movable}<button type="button" role="menuitem" onclick={startTrial}>Try this position</button>{/if}
     {/if}
     {#if phone}<a role="menuitem" href="#/profile" onclick={onutility}>Player Profile</a>{/if}
+    <button type="button" role="menuitem" onclick={() => signs.show(() => menuButton?.focus())}>{SIGNS}</button>
     <span class="state">{api.state === 'online' ? 'Desktop connected' : 'Desktop offline'}</span>
   </MenuButton>
 {/snippet}

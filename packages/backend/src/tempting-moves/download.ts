@@ -31,8 +31,6 @@ export interface DownloaderOptions {
   asset?: ModelAsset;
   fetch?: typeof fetch;
   log?: (line: string) => void;
-  /** Waits before the first try, so the download doesn't compete with start-up. */
-  startDelayMs?: number;
   /** Waits after each failure; once they are used up, the next try is at the next start. */
   retryDelaysMs?: readonly number[];
   /** Called whenever the state changes. */
@@ -46,7 +44,6 @@ export class ModelDownloader {
   private readonly dir: string;
   private readonly fetch: typeof fetch;
   private readonly log: (line: string) => void;
-  private readonly startDelayMs: number;
   private readonly retryDelaysMs: readonly number[];
   private readonly onChange: (state: ModelState) => void;
   private current: ModelState = { model: 'missing', detail: 'not downloaded yet' };
@@ -61,7 +58,6 @@ export class ModelDownloader {
     this.dir = options.dir;
     this.fetch = options.fetch ?? fetch;
     this.log = options.log ?? (() => {});
-    this.startDelayMs = options.startDelayMs ?? 30_000;
     this.retryDelaysMs = options.retryDelaysMs ?? [60_000, 5 * 60_000, 30 * 60_000];
     this.onChange = options.onChange ?? (() => {});
   }
@@ -75,10 +71,10 @@ export class ModelDownloader {
     return this.current;
   }
 
-  /** Checks a file left by an earlier run, and schedules a download if there is none. */
+  /** Checks a file left by an earlier run, and downloads it if there is none: a first game is minutes away, and its opponent needs it. */
   start(): void {
     try {
-      if (!this.verified()) this.schedule(this.startDelayMs);
+      if (!this.verified()) this.schedule(0);
     } catch (err) {
       this.failed(err);
     }

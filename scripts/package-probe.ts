@@ -130,7 +130,8 @@ async function desktop(
       assert.equal(hello.verify, false);
       assert.equal(hello.coach.provider, choice ?? 'off');
       if (choice && choice !== 'off') assert.equal(hello.coach.state, 'ready', `${choice} failed local discovery`);
-      if (choice === 'off') assert.equal(hello.temptingMoves.source, 'off');
+      // The Maia-3 model is downloaded from the first second, with or without a Coach, so it may be here already.
+      assert.notEqual(hello.temptingMoves.source, 'fake');
       await check?.(client, url);
     } finally {
       await client.close();

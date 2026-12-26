@@ -29,7 +29,7 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
   if (later) return { ...said, why: [later.words], plies: Math.max(said.plies, later.at + 2) };
 
   const name = SIDE_NAMES[m.side];
-  const [reply, back] = plies;
+  const [reply] = plies;
   const rest = atRest(m.fenAfter, replies);
   const short = down(m.side, m.fenAfter, replies, 1);
   const lost = rest === undefined ? 0 : behind(m.side, rest) - behind(m.side, m.fenBefore);
@@ -47,8 +47,9 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
   if (reply?.captured) {
     if (short && !lost && reply.captured !== 'pawn' && BAD.includes(standsAt[1])) return always(`After the trade, ${name} is ${short}.`);
     // The Player's own next move may be the one to find.
-    const taken = back?.capturedAt === reply.to && (open === undefined || open > 1);
-    const takes = `${SIDE_NAMES[reply.side]}’s ${reply.role} takes the ${reply.captured} on ${reply.capturedAt}${taken ? `, and ${name} takes back` : ''}.`;
+    const at = plies.findIndex((p, i) => i % 2 === 1 && p.capturedAt === reply.to && (i === 1 || p.captured === reply.role));
+    const taken = at > 0 && (open === undefined || open > at);
+    const takes = `${SIDE_NAMES[reply.side]}’s ${reply.role} takes the ${reply.captured} on ${reply.capturedAt}${taken ? `, and ${name} takes back${at > 1 ? ' later' : ''}` : ''}.`;
     if (lost > 0) return { ...said, why: [takes], cost: missed && gone && now === said.now ? `${name} loses a pawn.` : '', now: missed ? now : said.now };
     if (!pawn) return { ...said, why: [takes], cost: '', now };
   }

@@ -22,7 +22,7 @@ npm run build
 npm start
 ```
 
-The first line downloads several hundred MB. The app opens in your browser. Press **Ctrl+C** in the terminal to stop it. Next time, run only the last line. Options go after two dashes, as in `npm start -- --background`, which keeps the app running without the terminal.
+The first line downloads several hundred MB. The app opens in your browser. Press **Ctrl+C** in the terminal to stop it. Next time, open a terminal in the same folder and run only the last line. Options go after two dashes, as in `npm start -- --background`, which keeps the app running without the terminal.
 
 **Coming from 0.5?** Sync games you played offline and stop the old app first. The new one opens the same games. Reload any tab you left open.
 

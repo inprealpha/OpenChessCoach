@@ -156,22 +156,6 @@ describe('what a line leads to', () => {
     const kingOnB3 = '8/2P5/8/8/3r4/1K6/8/k7 w - - 1 6';
     expect(lineOutcome('white', readLine(kingOnB3, ['c7c8q', 'd4c4', 'c8c4'])).stalemate).toBeUndefined();
   });
-
-  it('leaves out what a brief withholds: the moves, where a mate ends, and what the next move does', () => {
-    // Puzzle K1mbr: Rxb8 allows Qc8+ Rxc8 Rxc8#.
-    const p = puzzle('K1mbr');
-    const [rxb8, qc8, ...rest] = p.moves as [string, string, ...string[]];
-    const facts = (withheld = {}) => explained(p.fen, rxb8, [qc8, ...rest], { mate: -2 }, withheld).result;
-    expect(facts()).toBe("White mates in 2 (Rxb8 Qc8+ Rxc8 Rxc8#); at the end, Black's own pawns on f7, g7 and h7 block its king in");
-    // A Hint names no move.
-    expect(facts({ moves: true })).toBe("White mates in 2; at the end, Black's own pawns on f7, g7 and h7 block its king in");
-    // A Lesson turn that keeps the answer back doesn't say where a mate ends either.
-    expect(facts({ moves: true, mateDetails: true })).toBe('White mates in 2');
-    // Nor, after a reply, what the Player's next move in the line does: here, take the queen.
-    const after = (playUci(p.fen, rxb8) as { fenAfter: string }).fenAfter;
-    expect(explained(after, qc8, rest).does).toBe("gives check; puts the queen on c8, where Black's rook on b8 can take it");
-    expect(explained(after, qc8, rest, undefined, { nextMove: true }).does).toBe('gives check');
-  });
 });
 
 describe('pieces that can be taken', () => {
@@ -392,7 +376,7 @@ describe('what a move does', () => {
 describe('facts that name the wrong cause, on real positions', () => {
   const said = (fen: string, sans: string[], beside = {}) => {
     const [uci, ...line] = ucis(fen, sans);
-    return explained(fen, uci as string, line, undefined, {}, beside).does;
+    return explained(fen, uci as string, line, undefined, beside).does;
   };
 
   it('says who takes back and what, and calls it an even trade only when the whole count is even', () => {
@@ -420,12 +404,10 @@ describe('facts that name the wrong cause, on real positions', () => {
     const after = (playUci(fen, nxg6) as { fenAfter: string }).fenAfter;
     const previous = { fen, uci: nxg6 };
     // On its own the reply looks like it wins a knight; White has just taken a bishop.
-    expect(explained(after, rest[0] as string, rest.slice(1), undefined, {}, { previous }).does).toBe("takes White's bishop on h2, and White's king on g1 takes back the bishop: an even trade; gives check");
+    expect(explained(after, rest[0] as string, rest.slice(1), undefined, { previous }).does).toBe("takes White's bishop on h2, and White's king on g1 takes back the bishop: an even trade; gives check");
     expect(explained(after, rest[0] as string, rest.slice(1)).does).not.toContain('even');
     const [hxg6 = '', ...on] = ucis(after, ['hxg6', 'Bxd6', 'Rxd6', 'a5', 'Qc7']);
-    expect(explained(after, hxg6, on, undefined, {}, { previous }).does).toBe("takes back White's knight on g6, which had just taken a bishop there, as part of an even trade");
-    // What the Player plays next stays back when the Lesson's move does.
-    expect(explained(after, rest[0] as string, rest.slice(1), undefined, { nextMove: true }, { previous }).does).toBe("takes White's bishop on h2; gives check");
+    expect(explained(after, hxg6, on, undefined, { previous }).does).toBe("takes back White's knight on g6, which had just taken a bishop there, as part of an even trade");
   });
 
   it('says a move did nothing about a piece that could be taken before it, not that it left it unguarded', () => {
@@ -463,7 +445,7 @@ describe('facts that name the wrong cause, on real positions', () => {
     const [re8 = '', qb3 = '', ...rest] = ucis(fen, ['Re8', 'Qb3', 'Rf8', 'Qxb7']);
     const after = (playUci(fen, re8) as { fenAfter: string }).fenAfter;
     expect(explained(after, qb3, rest).does).toBe("now White's queen on b3 attacks Black's pawn on b7, which nothing defends");
-    expect(explained(after, qb3, rest, undefined, {}, { previous: { fen, uci: re8 } }).does).toBe("now White's queen on b3 attacks Black's pawn on b7");
+    expect(explained(after, qb3, rest, undefined, { previous: { fen, uci: re8 } }).does).toBe("now White's queen on b3 attacks Black's pawn on b7");
   });
 
   it('says a recommended move can be taken where it lands, though the line declines it', () => {
@@ -508,9 +490,7 @@ describe('facts the adversarial reviews broke, on real positions', () => {
   ] as const)('names the side promoting without inventing a capture after %s', (fen, side, move, reply, by, line) => {
     const outcome = lineOutcome(side, readLine(fen, [move, reply]));
     expect(outcome).toMatchObject({ gains: [], losses: [], gain: -8 });
-    const result = `${by} promotes a pawn to a queen`;
-    expect(explained(fen, move, [reply], { cp: -652 }).result).toBe(`${result} (${line})`);
-    expect(explained(fen, move, [reply], { cp: -652 }, { moves: true }).result).toBe(result);
+    expect(explained(fen, move, [reply], { cp: -652 }).result).toBe(`${by} promotes a pawn to a queen (${line})`);
   });
 
   it.each([

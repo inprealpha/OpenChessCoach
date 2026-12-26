@@ -386,7 +386,7 @@
     // The card says what the app itself knows at once: the Lesson's note after its move, and after
     // another what that one does or allows, never the note, which would give the answer away.
     // Words that name the Lesson's move need no Coach: the Player found it, and only has to play it.
-    // With nothing typed, the Coach says in one sentence why a move that fails does, in place of the app.
+    // The Coach says why a move that fails does and answers what was typed, in place of the app.
     const found = isLessonMove ? undefined : namesLessonMove(node.fen, typed, g.uci, node.main);
     // The decision's prompt, which the move has answered.
     coach.fold();
@@ -395,21 +395,22 @@
       own = null;
       const at = ++tries;
       const missed = missedWords(g);
-      const asks = api.coachReady && !found && missed !== MATE_MISSED && !typed.trim() && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter);
+      const question = typed.trim();
+      const asks = api.coachReady && !found && (!!question || (missed !== MATE_MISSED && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter)));
       first = '';
       if (asks) void firstWords(g).then((words) => at === tries && (first = words));
       const [apps, coachs] = await Promise.all([
         sayOfOtherMove(g, lastReply).catch(() => lessonClue(g, lastReply)),
-        asks ? askInPlay({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, lesson: { opening: lesson.name, notes: '', answer: node.main } }).inTime() : undefined,
+        asks ? askInPlay({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, ...(question ? { question } : {}), lesson: { opening: lesson.name, notes: '', answer: node.main } }).inTime() : undefined,
       ]);
       // The Player has gone on meanwhile.
       if (at !== tries) return;
-      const words = !coachs ? apps : missed && !saysIt(coachs, missed) ? `${missed} ${coachs}` : coachs;
+      const words = !coachs ? `${apps}${asks && question ? ' The Coach couldn’t answer what you typed.' : ''}` : missed && !saysIt(coachs, missed) ? `${missed} ${coachs}` : coachs;
       own = found ? `${found} ${words}` : words;
     }
     // With nothing typed, the Coach has something to add only after the Lesson's own move: not to its sentence about
     // another, nor after a checkmate, and a quiet one leaves it at the note.
-    if (!api.coachReady || found || (!typed.trim() && (!isLessonMove || givesMate(g) || (notes && api.coach.quiet)))) return;
+    if (!isLessonMove || !api.coachReady || (!typed.trim() && (givesMate(g) || (notes && api.coach.quiet)))) return;
     // The Coach adds to those words, and nobody has to wait for it: going on drops the call.
     await coach.ask(
       {
@@ -419,14 +420,7 @@
         playerSide: side,
         moveUci: g.uci,
         ...(typed.trim() ? { question: typed.trim() } : {}),
-        // When the move isn't the Lesson's, the desktop's brief keeps the answer back (the notes too).
-        lesson: {
-          opening: lesson.name,
-          notes,
-          isLessonMove,
-          ...(isLessonMove ? {} : { answer: node.main }),
-          ...(own ? { shown: own } : {}),
-        },
+        lesson: { opening: lesson.name, notes },
         ...lessonFocus(current?.part),
       },
       typed.trim() ? `${played.san}: ${typed.trim()}` : played.san,

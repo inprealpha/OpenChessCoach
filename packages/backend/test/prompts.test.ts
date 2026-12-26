@@ -23,10 +23,12 @@ const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; t
   'a Review’s overview': { brief: brief({ job: 'review-overview' }) },
   'a Review moment': { brief: brief({ job: 'review-moment' }), tool: true },
   'a Lesson turn': { brief: brief({ job: 'lesson-turn', lesson }) },
-  'a Lesson turn after another move': { brief: brief({ job: 'lesson-turn', question: 'it guards b4', lesson: { ...lesson, isLessonMove: false } }) },
+  'a Lesson turn with a question': { brief: brief({ job: 'lesson-turn', question: 'it guards b4', lesson }) },
   'a Blunder in a game': { brief: blunder },
   'a try that fails': { brief: tried },
   'a try that works': { brief: found },
+  'a try that fails, with something typed': { brief: brief({ ...tried, question: 'is it safe there?' }) },
+  'a sound move that isn’t the Lesson’s, with something typed': { brief: brief({ ...found, question: 'is it safe there?' }) },
   'a Why Question': { brief: brief({ question: 'why?' }), people: true, tool: true },
   'the longest first question, after the opponent’s move': { brief: brief({ question: 'why?', playerSide: 'black', move: { san: 'e4' } as Brief['move'], replies: [{ san: 'e5' }] as Brief['replies'] }), people: true, tool: true },
   'the longest Why Question': { brief: brief({ question: 'why?', summary: 's', ownGame: false, wishes: ['w'] }), looked: 'l', people: true, tool: true },
@@ -42,9 +44,13 @@ describe('the Coach’s instructions', () => {
     expect(instructions(call).split(/\s+/).length).toBeLessThanOrEqual(name.startsWith('the longest') ? 750 : 500);
   });
 
-  it('keep the better move back only while the Player may still find it', () => {
-    const keepsBack = Object.entries(CALLS).filter(([, call]) => instructions(call).includes('The Player may still try another move')).map(([name]) => name);
-    expect(keepsBack).toEqual(['a Lesson turn after another move']);
+  it('answer what was typed with a move first, and never say the move they ask for', () => {
+    const typed = Object.entries(CALLS).filter(([, call]) => instructions(call).includes('A button below shows the move')).map(([name]) => name);
+    expect(typed).toEqual(['a try that fails, with something typed', 'a sound move that isn’t the Lesson’s, with something typed']);
+    // A model that isn't told the better moves is told not to guess.
+    const untold = userPrompt(brief({ ...tried, question: 'is it safe there?', candidates: [] }));
+    expect(untold).toContain('never guess what');
+    expect(untold).not.toContain('best moves before it');
   });
 
   it('give the Engine’s lines after a Blunder in a game, and nothing the app read off them', () => {

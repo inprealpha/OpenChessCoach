@@ -62,7 +62,8 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
     const deadlineMs = app.coach.deadlineFor(req.job);
     return withCoachDeadline(client, async (signal) => {
       check(req);
-      if (saidInPlay(req.job) && !app.coach.speaksInPlay) throw new AppError('coach-unavailable', 'The app says this itself.');
+      // What somebody typed gets an answer from every model.
+      if (saidInPlay(req.job) && !req.question && !app.coach.speaksInPlay) throw new AppError('coach-unavailable', 'The app says this itself.');
       const provider = app.coach.provider;
       // Check the Coach can answer before spending the Engine's time on the facts.
       await app.coach.assertAvailable();

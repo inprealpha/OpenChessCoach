@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { Options, query } from '@anthropic-ai/claude-agent-sdk';
 import type { CoachRequest } from '@chess-coach/shared/coach/types';
 import { BRIEF_BUDGET, MAX_KEY_IDEA, MAX_LEARNING_GOAL, type Brief } from '@chess-coach/shared/coach/brief';
-import { LESSON_FALLBACK } from '@chess-coach/shared/coach/guard';
 import { candidatesFrom, gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { playSan } from '@chess-coach/shared/chess';
 import { formatScore } from '@chess-coach/shared/grader';
@@ -92,9 +91,9 @@ describe('the Coach port', () => {
     const c = await client(app);
     app.coach.script({ kind: 'reply', reply: { text: 'That loosens your king. The Lesson plays b4 here.' } });
     const deltas: string[] = [];
-    const lesson = { opening: 'Italian Game', notes: '', isLessonMove: false, answer: 'b2b4' };
-    await c.request('coach.ask', { job: 'lesson-turn', fen: START, recentMoves: [], playerSide: 'white', moveUci: 'g2g4', lesson }, (t) => t && deltas.push(t));
-    expect(deltas).toEqual([LESSON_FALLBACK]);
+    const lesson = { opening: 'Italian Game', notes: '', answer: 'b2b4' };
+    await c.request('coach.ask', { job: 'try', fen: START, recentMoves: [], playerSide: 'white', moveUci: 'g2g4', lesson }, (t) => t && deltas.push(t));
+    expect(deltas.join('')).toBe('');
   });
 
   it('records the brief the backend sent, within budget', async () => {
@@ -579,19 +578,6 @@ describe('the Coach port', () => {
     expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(1);
   });
 
-  it('lets no client have words that give the better move away while the Player may still find it', async () => {
-    const app = await instance();
-    const c = await client(app);
-    // The Lesson's own move, one the Engine doesn't list, sent with the move that was played.
-    app.coach.script({ kind: 'reply', reply: { text: 'The Lesson plays b4 here.' } });
-    const turn = { job: 'lesson-turn' as const, fen: START, recentMoves: [], playerSide: 'white' as const, moveUci: 'g2g4', lesson: { opening: 'Italian Game', notes: '', isLessonMove: false, answer: 'b2b4' } };
-    expect((await c.request('coach.ask', turn)).text).toBe(LESSON_FALLBACK);
-    expect(app.coach.lastBrief && JSON.stringify(app.coach.lastBrief)).not.toMatch(/b2b4|"answer"/);
-    await expect(c.request('coach.ask', { ...turn, lesson: { ...turn.lesson, answer: 5 as unknown as string } })).rejects.toMatchObject({ code: 'bad-request' });
-    // The log keeps what the Coach said, and why it was refused.
-    expect(rows<{ stripped: string }>(app, 'SELECT * FROM coach_calls').map((r) => JSON.parse(r.stripped))).toEqual([['text gives b4 away, which the Player may still find']]);
-  });
-
   it('says why a Blunder in a game fails only on the best model, and only for a move the desktop’s Engine finds bad', async () => {
     const app = await instance();
     const c = await client(app);
@@ -631,10 +617,18 @@ describe('the Coach port', () => {
       app.coach.script({ kind: 'reply', reply: { text } });
       expect((await c.request('coach.ask', turn)).text).toBe(said);
     }
+    // The Coach knows the better move, and not that the Lesson has another; the log keeps why its words were dropped.
+    expect(app.coach.lastBrief?.candidates.map((x) => x.san)).toContain('exd5');
+    expect(JSON.stringify(app.coach.lastBrief)).not.toMatch(/a2a3|"answer"/);
+    expect(rows<{ stripped: string }>(app, 'SELECT * FROM coach_calls').map((r) => JSON.parse(r.stripped))).toContainEqual(['text gives a3 away, which the Player may still find']);
     const { moveUci: _, ...noMove } = turn;
     await expect(c.request('coach.ask', noMove)).rejects.toMatchObject({ code: 'bad-request' });
     await c.request('settings.update', { quality: 'balanced' });
     await expect(c.request('coach.ask', turn)).rejects.toMatchObject({ code: 'coach-unavailable' });
+    // Something typed gets an answer from every model. Only the best is told the better moves: the others say them in other words.
+    app.coach.script({ kind: 'reply', reply: { text: 'Your bishop is lost.' } });
+    expect((await c.request('coach.ask', { ...turn, question: 'why not Nc3 instead?' })).text).toBe('Your bishop is lost.');
+    expect(app.coach.lastBrief).toMatchObject({ question: 'why not Nc3 instead?', candidates: [{ san: 'Nc3', asked: true }] });
   });
 
   it('keeps the claude.ai account\'s connectors out of real Coach calls', async () => {
@@ -705,53 +699,11 @@ describe('the Coach port', () => {
     const lesson = { opening: 'Italian Game', notes: '' };
     const ask: CoachRequest = { ...whyAsk(), job: 'lesson-turn', lesson };
     const { notes: _missing, ...noNotes } = lesson;
-    for (const bad of [noNotes, { ...lesson, notes: 3 }, { ...lesson, isLessonMove: 'no' }, { ...lesson, shown: 3 }, 'Italian Game']) {
+    for (const bad of [noNotes, { ...lesson, notes: 3 }, { ...lesson, answer: 5 }, 'Italian Game']) {
       await expect(c.request('coach.ask', { ...ask, lesson: bad as never })).rejects.toMatchObject({ code: 'bad-request' });
     }
     expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(0);
     await expect(c.request('coach.ask', ask)).resolves.toMatchObject({ stripped: expect.any(Number) });
-  });
-
-  it('keeps the answer back in a Lesson turn whose move isn’t the Lesson’s, so the Coach can’t give it away', async () => {
-    const app = await instance();
-    const c = await client(app);
-    const lessonFocus = { lesson: 'Italian Game', learningGoal: 'Play the first moves of the Italian Game.', keyIdea: 'Take the centre with a pawn.' };
-    const lesson = { opening: 'Italian Game', notes: 'e4 takes the centre and frees the bishop.' };
-    // 1. a3, where the Lesson teaches 1. e4.
-    const ask: CoachRequest = { job: 'lesson-turn', fen: START, recentMoves: [], playerSide: 'white', moveUci: 'a2a3', question: 'it guards b4', lesson: { ...lesson, isLessonMove: false }, lessonFocus };
-    const reply = await c.request('coach.ask', ask);
-    const brief = app.coach.lastBrief as Brief;
-    // None of the Engine's moves for White, no notes and no key idea,
-    // which can all but name the answer; the move, the replies to it and the learning goal stay.
-    expect(brief.candidates).toEqual([]);
-    expect(brief.lesson).toEqual({ opening: 'Italian Game', notes: '', isLessonMove: false });
-    expect(brief.move?.san).toBe('a3');
-    expect(brief.replies?.length).toBeGreaterThan(0);
-    expect(brief.focus).toEqual({ learningGoal: lessonFocus.learningGoal });
-    // The fake Coach explains a3 and the reply, offers both ways on, and names no other move for
-    // White, nor the key idea.
-    expect(reply.text).toMatch(/^You chose a3, graded (Best|Good|Inaccuracy|Mistake|Blunder)/);
-    expect(reply.text).not.toContain('Key idea');
-    expect(reply.text).toContain('Try another move, or continue with the Lesson’s move.');
-    expect(reply.text).not.toMatch(/\be4\b|top choice/);
-    expect(reply.arrows.map((a) => a.brush)).not.toContain('green');
-    // Asked in the Player's own words why not e4, the Coach may say that it is worth trying, and no more:
-    // the desktop's Engine grades it, and nothing about why it is good goes along.
-    await c.request('coach.ask', { ...ask, question: 'why cant i just push the pawn to e4' });
-    expect(app.coach.lastBrief?.candidates).toEqual([{ uci: 'e2e4', san: 'e4', grade: 'Good', evaluation: '', line: '', asked: true }]);
-    // A Coach that shows the answer anyway has it stripped before it reaches the client.
-    app.coach.script({ kind: 'reply', reply: { text: 'Play e4 instead.', arrows: [{ uci: 'e2e4', brush: 'green' }] } });
-    const forged = await c.request('coach.ask', ask);
-    expect(forged).toMatchObject({ text: LESSON_FALLBACK, arrows: [], stripped: 2 });
-    // The Lesson's own move, or a client that doesn't say, gets the brief as before.
-    const lessonMove = await c.request('coach.ask', { ...ask, moveUci: 'e2e4', lesson: { ...lesson, isLessonMove: true } });
-    expect(app.coach.lastBrief?.candidates.length).toBeGreaterThan(0);
-    expect(app.coach.lastBrief?.focus).toEqual({ learningGoal: lessonFocus.learningGoal, keyIdea: lessonFocus.keyIdea });
-    // Its arrows are the move and the reply: another move for White may be the next decision's answer.
-    expect(lessonMove.arrows.filter((a) => a.from[1] === '2' || a.from[1] === '1').map((a) => `${a.from}${a.to}`)).toEqual(['e2e4']);
-    expect(app.coach.lastBrief?.lesson).toEqual({ opening: 'Italian Game', notes: lesson.notes });
-    await c.request('coach.ask', { ...ask, lesson });
-    expect(app.coach.lastBrief?.candidates.length).toBeGreaterThan(0);
   });
 
   it('carries a Lesson’s focus from the request into the brief of a Lesson turn and a Why Question', async () => {

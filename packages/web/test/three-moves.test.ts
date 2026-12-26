@@ -67,6 +67,16 @@ it('says what is left when both sides have taken, unless it is won back', () => 
   expect(said('r4rk1/2pq1pp1/p1np3p/1pbBp2n/4P3/P1PP1N1P/1P1B1PP1/R2QK2R', 'Nxe5')).toBe('Nxe5 puts the knight where Black’s knight can take it.');
 });
 
+it('says what the move cost, not what was missing before it', () => {
+  // White has a rook for a knight and two pawns before the move, and gives the rook for a bishop.
+  expect(said('5rk1/p1p3pp/3p1q2/n3p3/1pb3B1/8/1PPR1PPP/4QRK1', 'Qe4')).toBe('White loses a rook for a bishop.');
+  // Black has no bishop to lose.
+  expect(said('r5k1/5p2/7p/6pK/8/p1R1B1R1/r4PP1/8', 'Kg7')).toBe('Black loses a pawn.');
+  // 10… Qd4 11. Nc3 Qxe5+: the pawn is back.
+  expect(said('rnbqk1r1/ppp1ppbp/7B/4p3/3P4/6Q1/PPP2PPP/RN2K1NR', 'f6')).toBe('White’s pawn takes the pawn on e5, and Black takes back later. Black went from better to worse.');
+  for (const m of moves.filter(losesSomething)) expect(whatItLoses(m)).not.toMatch(/ down\b(?! (for|\.))/);
+});
+
 it('keeps to a few words, with a real move wherever the Player takes back', () => {
   const losing = moves.filter(losesSomething);
   for (const words of losing.map(whatItLoses)) expect(words.length, words).toBeLessThanOrEqual(241);
@@ -83,7 +93,7 @@ it('never says that nothing goes after a safe move the Player marked: the pawn t
     const words = markedForNothing(m);
     // Of Black's answers to 9. c3, Nxe4 is the best at depth 22, and it takes a pawn.
     const [last, end] = readLine(fenAfter, m.replies).slice(-2).map((p) => behind(side, p.fenAfter) > behind(side, fenBefore));
-    expect(words, `${fenBefore} ${san}`).toBe(last && end ? 'You marked it. It can cost a pawn, but that is no Mistake.' : 'You marked it, but it is no Mistake.');
+    expect(words, `${fenBefore} ${san}`).toBe(last && end ? 'You marked it. It can cost a pawn later, but that is no Mistake.' : 'You marked it, but it is no Mistake.');
     return words;
   });
   expect(said.filter((w) => / cost a pawn/.test(w)).length).toBeGreaterThan(20);

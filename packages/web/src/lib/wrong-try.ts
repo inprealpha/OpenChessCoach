@@ -9,7 +9,7 @@ import { negateScore, standing, winningChances } from '@chess-coach/shared/grade
 import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, pawnIn, worthAPawn, type LinePoint } from '@chess-coach/shared/second-chance-why';
 import { bestReply, namesSound, whyWrong, type Reasons } from '../score/reasons.ts';
-import { atRest, behind, costs, down, ROLES } from '@chess-coach/shared/material-down';
+import { atRest, behind, costs, down, materialLost, ROLES } from '@chess-coach/shared/material-down';
 
 const BAD: readonly string[] = ['worse', 'losing'];
 
@@ -31,35 +31,38 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
   const name = SIDE_NAMES[m.side];
   const [reply] = plies;
   const rest = atRest(m.fenAfter, replies);
-  const short = down(m.side, m.fenAfter, replies, 1);
+  const short = rest && down(m.side, rest, 1);
   const lost = rest === undefined ? 0 : behind(m.side, rest) - behind(m.side, m.fenBefore);
   const standsAt = [standing(Math.min(1, winningChances(m.playedScore) + m.winLoss)), standing(winningChances(m.playedScore))] as const;
   // Far less than that by the score: the captures aren't over where the line comes to rest, or something makes up for them.
   const borneOut = rest !== undefined && (m.playedScore.cp === undefined || behind(m.side, rest) + m.playedScore.cp / 100 <= 1.5);
-  const now = short && borneOut && lost > 0 && standsAt[0] !== standsAt[1] && BAD.includes(standsAt[1]) ? `${name} went from ${standsAt[0]} to ${standsAt[1]}, ${short}.` : said.now;
   /** Said whether or not the Player found the reply. */
-  const always = (words: string): Reasons => ({ ...said, why: [words], cost: words, now });
+  const always = (words: string): Reasons => ({ ...said, why: [words], cost: words });
   // A pawn that the score doesn't miss: it comes back, or something else makes up for it.
   const best = m.candidates[0]?.score.cp;
   const missed = lost !== 1 || best === undefined || m.playedScore.cp === undefined || best - m.playedScore.cp >= 100;
   if (!missed && reply?.captured !== 'pawn') return said;
   const gone = lost === 1 && worthAPawn(m.fenBefore, otherSide(m.side), negateScore(m.playedScore));
+  // Behind on the board and by the score: what went is why the move fails.
+  const material = short && borneOut && missed && standsAt[0] !== standsAt[1] && BAD.includes(standsAt[1]) ? materialLost(m.side, m.fenBefore, m.fenAfter, replies) : undefined;
+  const loses = material && (material !== 'a pawn' || gone) ? `${name} loses ${material}.` : undefined;
   if (reply?.captured) {
-    if (short && !lost && reply.captured !== 'pawn' && BAD.includes(standsAt[1])) return always(`After the trade, ${name} is ${short}.`);
+    if (short && !lost && reply.captured !== 'pawn' && BAD.includes(standsAt[1])) return always(`After the trade, ${name} is ${short === down(m.side, m.fenBefore, 1) ? 'still ' : ''}${short}.`);
     // The Player's own next move may be the one to find.
     const at = plies.findIndex((p, i) => i % 2 === 1 && p.capturedAt === reply.to && (i === 1 || p.captured === reply.role));
     const taken = at > 0 && (open === undefined || open > at);
     const takes = `${SIDE_NAMES[reply.side]}’s ${reply.role} takes the ${reply.captured} on ${reply.capturedAt}${taken ? `, and ${name} takes back${at > 1 ? ' later' : ''}` : ''}.`;
-    if (lost > 0) return { ...said, why: [takes], cost: missed && gone && now === said.now ? `${name} loses a pawn.` : '', now: missed ? now : said.now };
-    if (!pawn) return { ...said, why: [takes], cost: '', now };
+    if (lost > 0) return { ...said, why: loses ? [takes, loses] : [takes], cost: loses ?? (missed && gone ? `${name} loses a pawn.` : '') };
+    if (!pawn) return { ...said, why: [takes], cost: '' };
   }
+  if (loses) return always(loses);
   if (pawn && lost >= 0) return always(`${m.san} misses a chance to win a pawn.`);
-  return { ...said, now };
+  return said;
 }
 
 /** What is said of one of three moves that the Player marked and that is no Mistake: they may well have seen the pawn it costs. */
 export const markedForNothing = ({ move, replies }: AnsweredMove): string =>
-  `You marked it${costs(move.side, move.fenBefore, move.fenAfter, replies) ? '. It can cost a pawn, but that is' : ', but it is'} no Mistake.`;
+  `You marked it${costs(move.side, move.fenBefore, move.fenAfter, replies) ? '. It can cost a pawn later, but that is' : ', but it is'} no Mistake.`;
 
 /**
  * The words in a game and in a Lesson where `whatItAllows` has none: what `whyTryFails` says, or

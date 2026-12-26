@@ -34,8 +34,7 @@ Fill in:
 /** Why a move is good or bad, in one sentence that the Player waits for. */
 const oneReason = (move: string): string => `Tell them in one or two short sentences, at most 20 words, the one main reason the move is ${move} Speak to "you", in plain words.`;
 
-const KEEP_BACK = 'Never name or hint at the move they should have played.';
-const BAD = `bad: what it lets the other side do, or what kind of chance it misses. If the answers win nothing much, the reason is the chance the move misses: say what kind of chance it was. ${KEEP_BACK}`;
+const BAD = 'bad: what it lets the other side do, or what kind of chance it misses. If the answers win nothing much, the reason is the chance the move misses: say what kind of chance it was. Never name or hint at the move they should have played.';
 
 /** Where the Player may try another move. */
 const WHY_BAD = oneReason(BAD);
@@ -69,7 +68,7 @@ Don't repeat the notes. Say the one thing they leave out. ${THEIR_ANSWER} If the
 One or two short sentences, 30 words at most. The Lesson asks for the Player's next move right after this, so don't name it or hint at it.`,
 
   'live-coaching': `The Player has just played a Blunder in a game against the computer, and may take it back and look for a better move.
-${oneReason(`bad: what it lets the other side do. ${KEEP_BACK}`)}`,
+${WHY_BAD}`,
 
   try: `The Player has just tried a move that fails, and may try again.
 ${WHY_BAD}`,

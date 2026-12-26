@@ -90,6 +90,18 @@ function cause(m: GradedMove, replies: readonly string[], lost: readonly string[
   return `${m.san} leaves the ${piece.role} on ${piece.square} to ${SIDE_NAMES[attacker.side]}'s ${role}${defended || guard ? '' : ', and nothing defends it'}`;
 }
 
+/** "Taking back allows checkmate with Rxd1.": where the piece that took something can be taken, and each way to do it is mated at once. */
+function backIsMate(take: LinePly | undefined, next: LinePly | undefined): string | undefined {
+  if (!take?.captured || next?.capturedAt === take.to) return undefined;
+  const backs = legalMoves(take.fenAfter).filter((u) => u.slice(2, 4) === take.to);
+  const mates = backs.map((u) => {
+    const { fenAfter } = readLine(take.fenAfter, [u])[0]!;
+    return legalMoves(fenAfter).map((v) => readLine(fenAfter, [v])[0]!.san).find((san) => san.endsWith('#'));
+  });
+  if (!mates.length || mates.includes(undefined)) return undefined;
+  return `Taking back allows checkmate${new Set(mates).size === 1 ? ` with ${mates[0]!.replace('#', '')}` : ''}.`;
+}
+
 /** What a line leads to for `side`: a mate short enough to follow, or the material that goes on the way to a longer one. */
 function leadsTo(side: Side, plies: readonly LinePly[], score: Score): LineOutcome {
   const o = lineOutcome(side, plies, score);
@@ -246,6 +258,15 @@ function change(side: Side, before: number, after: number): string {
   return after > 0 ? `${name} is still ${to}, but by much less.` : `${name} was ${from} already, and this makes it worse.`;
 }
 
+/** Whether `uci` takes something too, and stays as far ahead as `won`, give or take a pawn: then what `won` counts is not what the other move is better for. */
+function winsAsMuch(fen: string, { uci, replies }: Failed, won: LineOutcome): boolean {
+  const [move] = readLine(fen, [uci]);
+  if (!move?.captured) return false;
+  const line = readLine(move.fenAfter, replies);
+  const quiet = line.filter((p, i) => !p.captured && !line[i + 1]?.captured);
+  return quiet.length > 0 && quiet.every((p) => won.gain - (behind(move.side, fen) - behind(move.side, p.fenAfter)) < 2);
+}
+
 /** What the best move `m` passed up wins, at once or a few moves on (`later`), in the words of `whyRight`. */
 function passedUp(m: GradedMove): { won: LineOutcome; later?: true } | undefined {
   const best = m.candidates[0];
@@ -268,10 +289,11 @@ function passedUp(m: GradedMove): { won: LineOutcome; later?: true } | undefined
  * queen" where it is `named`. Undefined for a mate too long to follow with nothing won on the way.
  * A Second chance's `m` comes without the better moves, so only the kind of chance is known.
  */
-function whatItMissed(m: GradedMove, chance: 'mate' | 'material', answer: 'hidden' | 'named' | 'shown'): string | undefined {
+function whatItMissed(m: GradedMove, replies: readonly string[], chance: 'mate' | 'material', answer: 'hidden' | 'named' | 'shown'): string | undefined {
+  const passed = passedUp(m);
+  if (passed && !passed.won.mate && winsAsMuch(m.fenBefore, { uci: m.uci, replies }, passed.won)) return undefined;
   if (answer === 'shown') return chance === 'mate' ? 'that mate' : 'that chance';
   if (!m.candidates.length) return chance === 'mate' ? 'a forced mate' : 'a chance to win something';
-  const passed = passedUp(m);
   if (!passed) return undefined;
   const { won, later } = passed;
   const san = m.candidates[0]!.san;
@@ -311,24 +333,27 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   if (endlessChecks(line, m.playedScore)) return { why: [`${them} can keep giving check, which is at least a draw.`], now, plies: 6 };
 
   // What the reply does on the board, and what the mistake did to allow it.
+  const mated = backIsMate(reply, line[1]);
   const point = facts(m.fenAfter, reply.uci, replies.slice(1), POINT);
   const because = point && (answer === 'hidden' || !reply.captured) ? undefined : cause(m, replies, lost?.losses);
   // Once the answer is out: that the move left the piece is more than what the reply takes and attacks.
   const caused = point && !because?.startsWith(`${m.san} stops guarding the `) ? undefined : because;
   const reason = point && !caused ? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes', ...POINT])}` : caused;
   if (lost && lost.gain < 0) {
-    const cost = `${result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)}${looksLikeATrade(lost, readLine(m.fenBefore, [m.uci, ...replies])) ? ' Taking back is no better.' : ''}`;
-    return { why: [...(reason ? [sentence(reason)] : []), cost], cost, now, plies: Math.max(2, lost.line.length) };
+    const cost = `${result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)}${!mated && looksLikeATrade(lost, readLine(m.fenBefore, [m.uci, ...replies])) ? ' Taking back is no better.' : ''}`;
+    return { why: [...(reason ? [sentence(reason)] : []), cost, ...(mated ? [mated] : [])], cost, now, plies: Math.max(2, lost.line.length) };
   }
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
   // Nothing goes at once: what the reply threatens, and what goes a few moves on.
   const later = laterSentence(m.fenAfter, replies, further, m.side, readLine(m.fenBefore, [m.uci]));
-  const passed = chance ? whatItMissed(m, chance, answer) : undefined;
+  const passed = chance ? whatItMissed(m, replies, chance, answer) : undefined;
   const missed = passed ? sentence(`${m.san} misses ${passed}`) : undefined;
   if (missed && !later && after > -0.18) return { why: [missed], now, plies: rest };
   const threat = point ? undefined : threatSentence(m.fenAfter, replies, further);
   const more = [threat, later].filter((s) => s !== undefined);
-  const why = [...(reason ? [sentence(reason)] : []), ...more];
+  // Why it isn't taken back says more than what else the reply attacks.
+  const takes = caused ?? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes'])}`;
+  const why = mated && !more.length ? [sentence(takes), mated] : [...(reason ? [sentence(reason)] : []), ...more];
   // Whoever took the piece themselves needn't hear that it could be taken.
   const cost = reason?.startsWith(`${m.san} puts the `) ? { cost: more.join(' ') } : {};
   return { why: why.length || !missed ? why : [missed], ...cost, now, plies: rest };
@@ -418,11 +443,15 @@ function pawnSentence(fen: string, line: readonly string[], score: Score): strin
 }
 
 /** What a sound move does. `line` is the Engine's line after it, `score` the Engine's score of it for its side, and `failed` the move it is compared with. */
-export function whyRight(fen: string, uci: string, line: readonly string[], score: Score, further: SoundPoint = {}, failed?: Failed): Reasons {
+export function whyRight(fen: string, uci: string, line: readonly string[], score: Score, points: SoundPoint = {}, failed?: Failed): Reasons {
   const [move] = readLine(fen, [uci]);
   if (!move) return { why: [], now: '', plies: 1 };
   if (move.san.endsWith('#')) return { why: [`${move.san} is checkmate.`], now: '', plies: 1 };
   const won = outcome(fen, uci, line, score);
+  const asMuch = (o: LineOutcome) => !!failed && winsAsMuch(fen, failed, o);
+  const { wins, ...others } = points;
+  const plies = readLine(fen, [uci, ...line]);
+  const further: SoundPoint = wins && asMuch(inAll(lineOutcome(move.side, plies.slice(wins.from)), plies, wins)) ? others : points;
   if (won?.mate && won.gain > 0) return { why: [result(won, fen, [uci, ...line])], now: '', plies: line.length + 1 };
   // Taking what the move played took as well is no reason to prefer it.
   const same = !!move.captured && failed?.uci.slice(2, 4) === move.to;
@@ -436,18 +465,19 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
   const traded = moveFacts(fen, uci, line).some((f) => f.kind === 'takes' && f.trade?.even);
   const why = does ? [sentence(`${move.san} ${does}${free && !traded && !/ and /.test(does) ? ', and nothing can take back' : ''}`)] : [];
   // What it gives up on the way to an equal game is in the line, not the reason to play it.
-  const tell = won && won.gain > 0 && !same && (!does || won.line.length > 1);
+  const sooner = !!won && asMuch(won);
+  const tell = won && won.gain > 0 && !same && !sooner && (!does || won.line.length > 1);
   if (tell) why.push(result(won, fen, [uci, ...line].slice(0, won.line.length)));
   if (!tell) why.push(...whatElse(fen, move.san, [uci, ...line], move.side, does ? { ...further, threat: undefined } : further).slice(0, 2 - why.length));
   // Too long to follow, but there.
   if (!why.length && (score.mate ?? 0) > LONGEST_MATE) why.push(`${move.san} starts a forced checkmate.`);
   // A piece that goes further on says more than the pawn.
-  const pawn = tell || same || free || (further.wins && why.length > 1) || score.mate ? undefined : pawnSentence(fen, [uci, ...line], score);
+  const pawn = tell || same || sooner || free || (further.wins && why.length > 1) || score.mate ? undefined : pawnSentence(fen, [uci, ...line], score);
   if (pawn?.startsWith(move.san) && (!why.length || /^\S+ takes [^,]* pawn on [a-h][1-8]\b/.test(why[0]!))) why.splice(0, 1, pawn);
   // It wins nothing itself: what it does about the reply to the other move.
   const instead = !why.length ? prevents(fen, [uci, ...line], failed) : undefined;
   const time = why.length < 2 && !score.mate && !tell ? gainsTime(fen, [uci, ...line]) : undefined;
-  if (instead) why.push(sentence(`${move.san} ${instead}${!time && move.san.endsWith('+') ? ', with check' : ''}`));
+  if (instead) why.push(sentence(`${move.san} ${instead}${!time && move.san.endsWith('+') && !instead.startsWith('moves ') ? ', with check' : ''}`));
   if (time) why.push(`${why.length ? 'The check' : `${move.san} is check, which`} leaves time to save ${time}.`);
   if (pawn && !why.length) why.push(pawn);
   const to = standing(winningChances(score));

@@ -142,5 +142,7 @@ function captureNote(history: readonly GradedMove[], ply: number): string | unde
   const lost = prior?.uci.slice(2, 4) === square && on(prior.fenBefore);
   if (lost) return `${m.san} takes the ${on(m.fenBefore)!.role} that took ${SIDE_NAMES[lost.color]}’s ${lost.role}.`;
   const line = m.candidates.find((c) => c.uci === m.uci)?.pv.slice(1) ?? history[ply]?.candidates[0]?.pv ?? [];
-  return whyRight(m.fenBefore, m.uci, line, m.playedScore).why.filter((s) => !prior?.san.includes('x') || !s.includes(' wins ')).join(' ') || undefined;
+  const said = whyRight(m.fenBefore, m.uci, line, m.playedScore).why.filter((s) => !prior?.san.includes('x') || !s.includes(' wins ')).join(' ');
+  // The line is the Engine's: what it takes back, the game may have left.
+  return (history[ply]?.uci === line[0] ? said : said.replace(/ takes back the /, ' can take back the ')) || undefined;
 }

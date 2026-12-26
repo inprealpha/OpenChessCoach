@@ -75,3 +75,18 @@ it('says nothing of the usual mistake where nothing shows why it fails', () => {
   const [move] = mistake('8/8/8/1P5Q/K3rb2/3k4/8/8 w - - 1 54', 'a4a3', { cp: -20 }, ['a4b3'], { cp: 272 }, []);
   expect(whyTrapFails({ move: move!, replies: ['f4d6'] }, {})).toBe('');
 });
+
+it('says why a piece is not taken back where that is mate', () => {
+  // The last mistake of the sample game: 24… Qxd1 25. Rxd1 Rxd1#.
+  const said = explain('3r2k1/ppp2rpp/4b3/2nq4/4p3/1P2B3/5PPP/3Q1RK1 w - - 0 24', 'e3c5', { cp: -880 }, ['d1d5', 'd8d5', 'e3c5', 'd5c5', 'h2h3', 'c5c3'], { cp: -594 }, ['d5d1', 'c5a7', 'd1b3', 'h2h3', 'd8d1']);
+  expect(said.fails).toBe('Black plays Qxd1, which takes White’s queen on d1. Taking back allows checkmate with Rxd1.');
+});
+
+it('calls nothing missed where the move wins as much itself', () => {
+  // 18. bxc3 takes a bishop and Bxc4 a knight: what goes wrong is 18… Qxa3+.
+  expect(explain('2kr3r/Qpp1qp2/4b2p/3p2p1/2n5/P1b3BP/1PP1BPP1/2KR3R w - - 0 18', 'b2c3', { cp: -32 }, ['e2c4', 'c3f6', 'h1e1', 'd5d4', 'a7a8', 'c8d7', 'a8b7', 'd8c8'], { cp: 442 },
+    ['e7a3', 'a7a3', 'c4a3', 'g3e5', 'h8e8', 'e2d3', 'e6h3', 'h1h3', 'e8e5', 'h3h6']).fails).not.toMatch(/ misses /);
+  // 11… Bxe3 and 11… Qxe7 both win a piece.
+  expect(explain('r2qk2r/2p1Nppp/p1pp4/2b5/4P3/4B3/PPP2PPP/R2QK2R b KQkq - 0 11', 'c5e3', { cp: -159 }, ['d8e7', 'e3c5', 'd6c5', 'e1g1', 'e8g8', 'd1e2', 'e7e6', 'b2b3'], { cp: -63 },
+    ['e7c6', 'd8h4', 'e1g1', 'e3b6', 'g2g3', 'h4h3', 'd1f3', 'e8g8']).works).toBe('Qxe7 takes White’s knight on e7.');
+});

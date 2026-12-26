@@ -38,7 +38,14 @@ function saves(fen: string, line: readonly LinePly[], failed: LinePly, take: Lin
   if (best.from === square) {
     // Guarded where it goes, it can still be in the same piece's reach.
     const reached = guardsOf(best.fenAfter, best.to, take.side).some((g) => g.role === take.role);
-    return reached || looseOn(best.fenAfter, best.to) || !stays(line, best.to) ? undefined : `takes the ${take.captured} out of reach of ${SIDE_NAMES[take.side]}'s ${take.role}${guardsToo(fen, line, replies)}`;
+    if (reached || looseOn(best.fenAfter, best.to) || !stays(line, best.to)) return undefined;
+    const taker = `${SIDE_NAMES[take.side]}'s ${take.role}`;
+    if (guardsOf(fen, square, take.side).some((g) => g.role === take.role)) return `takes the ${take.captured} out of reach of ${taker}${guardsToo(fen, line, replies)}`;
+    // Nothing on the board reaches it yet: the move that failed stood in the way, or the reply brings the taker there.
+    const moved = `moves the ${take.captured} off ${square}, which ${taker}`;
+    if (guardsOf(failed.fenAfter, square, take.side).some((g) => g.square === take.from)) return `${moved} reaches once the ${failed.role} on ${failed.from} moves`;
+    const [reply] = readLine(best.fenAfter, [replies[0]!.uci]);
+    return reply?.to === take.from && !guardsOf(reply.fenAfter, best.to, take.side).some((g) => g.square === take.from) ? `${moved} would attack from ${take.from}` : undefined;
   }
   if (!looseOn(failed.fenAfter, square) || looseOn(best.fenAfter, square) || !stays(line, square)) return undefined;
   const before = guardsOf(fen, square);
@@ -90,7 +97,10 @@ function offers(fen: string, best: LinePly): string | undefined {
   const take = legalMoves(best.fenAfter).map((u) => readLine(best.fenAfter, [u])[0]!).find((p) => p.capturedAt === best.to && p.role === best.role);
   if (!take || isLegalUci(fen, `${best.from}${take.from}`)) return undefined;
   const from = loosePieces(fen).find((l) => l.piece.square === best.from);
-  return `${from ? `takes the ${best.role} out of reach of ${SIDE_NAMES[from.attacker.side]}'s ${from.attacker.role} and ` : ''}offers to trade ${best.role}s`;
+  if (!from) return `offers to trade ${best.role}s`;
+  // Two knights: one that could take it, and another that now can.
+  const twins = from.attacker.role === best.role;
+  return `takes the ${best.role} out of reach of ${SIDE_NAMES[from.attacker.side]}'s ${from.attacker.role}${twins ? ` on ${from.attacker.square}` : ''} and offers to trade ${twins ? `it for the one on ${take.from}` : `${best.role}s`}`;
 }
 
 /** The moved piece goes for one it didn't attack before, and the other side has to move it. */

@@ -4,7 +4,7 @@ import type { GradedMove } from '@chess-coach/shared/analysis';
 import { playUci, turnOf } from '@chess-coach/shared/chess';
 import type { Score } from '@chess-coach/shared/engine';
 import { gradeMove } from '@chess-coach/shared/grader';
-import { explainMove, whyItFails } from '../src/score/explain-move.ts';
+import { explainMove, whyItFails, whyTrapFails } from '../src/score/explain-move.ts';
 
 function mistake(fen: string, uci: string, playedScore: Score, best: readonly string[], score: Score, replies: string[]): GradedMove[] {
   const move = playUci(fen, uci)!;
@@ -62,4 +62,16 @@ it('says what the move stopped guarding once the answer is out, and not before',
   const [bare] = [{ ...m!, candidates: [] }];
   expect(whyItFails(bare, replies, null, {}, 'shown').why).toEqual(['Qc6 stops guarding the bishop on f5, so White’s queen can take it.', 'Black loses a bishop.']);
   expect(whyItFails(bare, replies, null, {}, 'hidden').why[0]).toContain('White plays Qxf5');
+});
+
+// 17. Bb2 Qxb2 18. Qxb2 Bxc4 19. a3 and 20. axb4: the queen goes at once, and a knight after it.
+it('names what the better move wins at once, and not only what goes after it', () => {
+  const [move] = mistake('r3kb1r/1p2pppp/2p1b3/p1P5/1nB5/8/P3QPPP/qNBR2K1 w kq - 0 17', 'c4e6', { cp: -380 },
+    ['c1b2', 'a1b2', 'e2b2', 'e6c4', 'a2a3', 'e7e6', 'a3b4', 'a5b4', 'b2b4', 'b7b5', 'b4d2', 'c4d5', 'd2d4', 'f7f6', 'b1c3', 'e8f7'], { cp: 15 }, []);
+  expect(whyTrapFails({ move: move!, replies: ['f7e6', 'e2e6', 'a1a2'] }, {})).toBe('Bxe6 misses Bb2, which wins a queen for two bishops.');
+});
+
+it('says nothing of the usual mistake where nothing shows why it fails', () => {
+  const [move] = mistake('8/8/8/1P5Q/K3rb2/3k4/8/8 w - - 1 54', 'a4a3', { cp: -20 }, ['a4b3'], { cp: 272 }, []);
+  expect(whyTrapFails({ move: move!, replies: ['f4d6'] }, {})).toBe('');
 });

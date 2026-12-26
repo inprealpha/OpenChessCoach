@@ -41,8 +41,7 @@
   import { movePointsStore } from '../lib/move-points.svelte.ts';
   import { heldMovesStore } from '../lib/held-moves.svelte.ts';
   import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
-  import { explainMove } from './explain-move.ts';
-  import { whyAnswerFails } from './reasons.ts';
+  import { explainMove, whyTrapFails } from './explain-move.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
@@ -150,7 +149,7 @@
   const held = $derived(reviewingOwnSide ? heldMovesStore.of(review) : undefined);
   const praise = $derived(held?.ply === current && !reason ? {
     usual: `${goWrongWhereHeld(held.danger)}, most often with ${held.trap.move.san}.`,
-    why: whyAnswerFails(held.trap.move, held.trap.replies, held.trap.further),
+    why: whyTrapFails(held.trap, held.trap.further),
     line: [held.trap.move.uci, ...held.trap.replies.slice(0, 1)],
   } : undefined);
   /** The Player opened the question and hasn't picked: the best move, the grades and the comparison wait. */

@@ -30,6 +30,7 @@ export async function heldMoveOf(app: AppContext, gameId: number, signal: AbortS
   });
   if (!best) return null;
   const { danger, trap } = best.held!;
-  const { game: further } = await movePoints((fen, lines) => desktopEngine.analyse(fen, lines, signal, 'nobody'), { ...trap.move, candidates: best.candidates }, trap.replies);
-  return { ply: best.ply, danger, trap: { ...trap, further } };
+  const move = { ...trap.move, candidates: best.candidates.slice(0, 1) };
+  const { game: further } = await movePoints((fen, lines) => desktopEngine.analyse(fen, lines, signal, 'nobody'), move, trap.replies);
+  return { ply: best.ply, danger, trap: { ...trap, move, further } };
 }

@@ -3,6 +3,7 @@
 import type { Review } from '@chess-coach/shared/protocol';
 import type { TestingMove } from '@chess-coach/shared/testing-move';
 import { SvelteMap } from 'svelte/reactivity';
+import { whyTrapFails } from '../score/explain-move.ts';
 import { api } from './api.svelte.ts';
 
 /** A re-run Review is searched again. */
@@ -47,7 +48,7 @@ class TestingMovesStore {
     this.asked.add(key);
     try {
       const { testing } = await api.request('review.testing', { gameId: review.gameId });
-      if (testing) this.found.set(key, testing);
+      if (testing && whyTrapFails(testing.trap, testing.point)) this.found.set(key, testing);
     } catch {
       // Nothing was promised. Opening the Review again asks again.
       this.asked.delete(key);

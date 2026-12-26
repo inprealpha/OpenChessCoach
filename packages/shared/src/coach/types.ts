@@ -49,7 +49,7 @@ export interface CoachRequest {
   moveUci?: string;
   /** The Player's question or typed answer. */
   question?: string;
-  /** The Coach's sentence about the move that the screen shows, so that "I don't get the last part" has a last part. */
+  /** The words about the move that the screen shows, the Coach's or the app's, so that "I don't get the last part" has a last part. */
   shown?: string;
   /** Lesson context: its bundled notes. */
   lesson?: CoachAsk['lesson'];

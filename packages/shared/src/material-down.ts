@@ -37,6 +37,9 @@ function counted(side: Side, fen: string, before?: string): { short: Role[]; ove
 /** By how many pawns' worth `side` is behind in a position; below 0 when it is ahead. */
 export const behind = (side: Side, fen: string): number => counted(side, fen).by;
 
+/** What `side` has less of than in `before`, and more, set against the other side; `by` how many pawns' worth. */
+export const goneSince = (side: Side, before: string, after: string): ReturnType<typeof counted> => counted(side, after, before);
+
 /** Whether the end of a line still leaves `side` with less than it had before the move: a pawn that never comes back, say. */
 export function costs(side: Side, before: string, after: string, replies: readonly string[]): boolean {
   const last = readLine(after, replies).slice(-2);

@@ -15,8 +15,29 @@ function mistake(fen: string, uci: string, playedScore: Score, best: readonly st
 const explain = (...args: Parameters<typeof mistake>) => explainMove(mistake(...args), 1)!;
 
 it('says which pawn goes where nothing bigger does', () => {
-  expect(explain('3rr1k1/2p2ppp/2n2n2/ppb1p3/8/P1P2NBP/1P1N1PP1/2KR1R2 b - - 0 17', 'b5b4', { cp: 100 }, ['f6d5', 'f1e1', 'f7f6', 'h3h4', 'a5a4', 'd2e4', 'c5b6', 'h4h5', 'c6a5'], { cp: 227 },
-    ['a3b4', 'a5b4', 'd2c4', 'b4c3', 'b2c3', 'f6d5', 'f3e5', 'c6e5', 'g3e5', 'f7f6']).fails).toBe('White’s pawn takes the pawn on b4, and Black takes back. Black loses a pawn.');
+  expect(explain('r3r1k1/pp3pb1/3p1npp/2qPp3/8/2N2PPK/PPP1N2P/R2Q1R2 w - - 4 19', 'c3a4', { cp: -268 }, ['c3e4', 'f6e4', 'f3e4', 'e8c8', 'e2c3', 'c5b6', 'a1b1', 'c8c4', 'd1f3'], { cp: -65 },
+    ['c5d5', 'd1d5', 'f6d5', 'e2c3', 'd5e3', 'f1f2', 'd6d5', 'c3d1', 'e3f5', 'a4c3', 'e8d8', 'f2d2']).fails).toBe('Black’s queen takes the pawn on d5, and White takes back. White loses a pawn.');
+});
+
+it('calls no pawn lost that comes back, or that the score does not miss', () => {
+  // 6. exd6 Bxd6 7. Bxd6 O-O-O, and Black wins the bishop back.
+  expect(explain('r2qkbnr/ppp2ppp/2np4/4P3/4PBb1/5N2/PPP2PPP/RN1QKB1R b KQkq - 4 5', 'd8d7', { cp: -122 }, ['d6e5', 'd1d8', 'a8d8', 'f4e3', 'g4f3', 'g2f3', 'c6d4', 'e3d4', 'd8d4'], { cp: 26 },
+    ['e5d6', 'f8d6', 'f4d6', 'e8c8', 'b1c3', 'g4f3', 'g2f3', 'd7d6', 'd1d6', 'd8d6', 'h1g1', 'g7g6']).fails).toBe('');
+  // 24. fxg5 Bg4, and Black has enough for it.
+  expect(explain('r1b3k1/pp2r1p1/1q3p1p/3p2P1/2pP1P2/P1P1P3/1P1B1Q2/2KR3R b - - 0 23', 'f6g5', { cp: 56 }, ['c8f5', 'e3e4', 'e7e4', 'f2g2', 'b6e6', 'g5h6', 'g7g6', 'h6h7', 'g8h8'], { cp: 194 },
+    ['f4g5', 'h6h5', 'h1h5', 'c8g4', 'd1h1', 'g4h5', 'h1h5', 'b6g6', 'f2h4', 'g8f7', 'h4f4', 'f7g8']).fails).toBe('White’s pawn takes the pawn on g5.');
+});
+
+it('says that nothing can take back only where the piece stays won', () => {
+  // 14… Qxd6 15. Rfd1 Qe7 16. Qxh8: the rook goes for the knight.
+  expect(explain('r1bk2nr/3pqpQp/1p1Np3/p1n5/8/1P2PN2/P1P2PPP/R4RK1 b - - 0 14', 'e7f6', { cp: -600 }, ['e7d6', 'f1d1', 'd6e7', 'g7h8', 'e7f8', 'f3g5', 'h7h6', 'g5h7', 'f8e8', 'f2f3', 'f7f5', 'h8g7', 'c8a6', 'c2c4'], { cp: -20 }, ['g7f8', 'd8c7', 'd6e8', 'c7b7', 'e8f6', 'b7a7', 'f6e8', 'e6e5']).works).toBe('Qxd6 takes White’s knight on d6.');
+});
+
+it('says that a pawn promotes, and not what goes the other way', () => {
+  expect(explain('8/2R4p/8/8/8/2rpK2P/2k3P1/8 w - - 3 36', 'c7h7', { cp: -652 }, ['c7d7', 'h7h5', 'g2g4', 'h5h4', 'd7d8', 'c3c6', 'g4g5', 'c6e6', 'e3f3'], { cp: -135 },
+    ['d3d2', 'e3f4', 'd2d1q', 'h7h4', 'd1d2', 'f4f5', 'd2g2', 'f5e6', 'g2g8', 'e6d7']).fails).toBe('Black promotes a pawn to a queen (36… d2+ 37. Kf4 d1=Q).');
+  expect(explain('7R/6k1/P5p1/5p2/5P1p/4PK1P/7r/8 w - - 3 48', 'h8h4', { cp: 0 }, ['a6a7', 'h2h3', 'f3g2', 'h3g3', 'g2h2', 'g7h8', 'a7a8q', 'h8g7', 'a8b8'], { cp: 298 },
+    ['h2a2', 'e3e4', 'f5e4', 'f3e4', 'a2a6', 'h4g4', 'a6a4', 'e4f3', 'a4a3', 'f3g2', 'a3a2', 'g2f3']).fails).toBe('Rxh4 misses a7, which promotes a pawn to a queen.');
 });
 
 it('says nothing rather than that nothing was lost', () => {

@@ -2,12 +2,12 @@
 // reasons of a Review end at "In the Engine's line …" or at the reply's name, this says what the reply
 // takes and where that leaves the Player, or nothing at all: the arrow and the row of moves show the
 // reply already. Measured on Maia-3's wrong moves: docs/research/wrong-tries.md.
-import { SIDE_NAMES } from '@chess-coach/shared/chess';
+import { otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
 import { describeOutcome, lineOutcome, readLine, type LinePly } from '@chess-coach/shared/coach/explain';
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { standing, winningChances } from '@chess-coach/shared/grader';
+import { negateScore, standing, winningChances } from '@chess-coach/shared/grader';
 import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
-import { chanceIn, pawnIn, type LinePoint } from '@chess-coach/shared/second-chance-why';
+import { chanceIn, pawnIn, worthAPawn, type LinePoint } from '@chess-coach/shared/second-chance-why';
 import { bestReply, namesSound, whyWrong, type Reasons } from '../score/reasons.ts';
 import { atRest, behind, costs, down, ROLES } from './material-down.ts';
 
@@ -43,12 +43,13 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
   const best = m.candidates[0]?.score.cp;
   const missed = lost !== 1 || best === undefined || m.playedScore.cp === undefined || best - m.playedScore.cp >= 100;
   if (!missed && reply?.captured !== 'pawn') return said;
+  const gone = lost === 1 && worthAPawn(m.fenBefore, otherSide(m.side), negateScore(m.playedScore));
   if (reply?.captured) {
     if (short && !lost && reply.captured !== 'pawn' && BAD.includes(standsAt[1])) return always(`After the trade, ${name} is ${short}.`);
     // The Player's own next move may be the one to find.
     const taken = back?.capturedAt === reply.to && (open === undefined || open > 1);
     const takes = `${SIDE_NAMES[reply.side]}’s ${reply.role} takes the ${reply.captured} on ${reply.capturedAt}${taken ? `, and ${name} takes back` : ''}.`;
-    if (lost > 0) return { ...said, why: [takes], cost: missed && now === said.now ? `${name} loses a pawn.` : '', now: missed ? now : said.now };
+    if (lost > 0) return { ...said, why: [takes], cost: missed && gone && now === said.now ? `${name} loses a pawn.` : '', now: missed ? now : said.now };
     if (!pawn) return { ...said, why: [takes], cost: '', now };
   }
   if (pawn && lost >= 0) return always(`${m.san} misses a chance to win a pawn.`);

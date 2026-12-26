@@ -894,8 +894,8 @@
       "text": "4.Ng5 adds a second attacker on f7, and only your king guards that pawn. 4...d5 puts a pawn on the bishop's diagonal between c4 and f7, so the bishop no longer reaches f7, and the pawn attacks the bishop too. 4...h6 is a mistake, because of 5.Nxf7, which attacks your queen and your rook at once."
      },
      "wrong": {
-      "f8c5": "This leaves f7 too weak. White's knight can take there, attack your queen and rook together, and win the rook.",
-      "d8e7": "Your queen's guard doesn't hold f7. White's bishop takes the pawn with check, and you lose the right to castle.",
+      "f8c5": "This is the Traxler: if White's knight takes on f7, your bishop hits back on f2. But White's bishop can take there instead, with check.",
+      "d8e7": "Your queen can't hold f7. White's bishop takes the pawn with check, and if she takes back, White's knight takes her.",
       "f6e4": "White's bishop can take on f7 with check. Your king must move, so it can't castle and stays exposed.",
       "h7h6": "The knight you attacked can take on f7, protected by its bishop. It hits your queen and rook, winning the rook."
      }
@@ -1449,7 +1449,7 @@
       "club": []
      },
      "notes": {
-      "text": "8.Be2, the bishop back to e2, is the safe square. 8.Ba4, the bishop to a4, is a mistake: after 8...h6 9.Nf3 e4 you stand clearly better. 8...h6 hits the knight on g5 with a pawn, so it has to move for the third time."
+      "text": "8.Be2, the bishop back to e2, is the safe square. 8...h6 hits the knight on g5 with a pawn, so it has to move for the third time."
      },
      "wrong": {
       "f8c5": "White's advanced knight can be chased here, gaining you time. This move doesn't bother it, so White gets to settle.",
@@ -1485,7 +1485,7 @@
       "club": []
      },
      "notes": {
-      "text": "9.Nf3 went back, and 9...e4 hits the knight again with a pawn. Count the moves: White has played nine, yet only a knight and a bishop are out, and the knight must move once more. You are a pawn down, but the Engine sees the position as about equal, and your bishop on f8 and castling come next."
+      "text": "9.Nf3 went back, and 9...e4 hits the knight again with a pawn. Count the moves: White has played nine, yet only a knight and a bishop are out, and the knight must move once more. That lead makes up for the pawn you are down, and your bishop on f8 and castling come next."
      },
      "wrong": {
       "f8d6": "There is a chance to gain time with a threat here. This move leaves White's knight sitting comfortably on f3.",

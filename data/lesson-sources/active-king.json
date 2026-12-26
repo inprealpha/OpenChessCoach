@@ -33,7 +33,7 @@
     {
      "ply": 4,
      "san": "Kxh6",
-     "text": "The pawn falls, and the pawns are level: four each. Your king is now active on the kingside (the e- to h-files), while Black's king has left its queenside pawns behind, and the Engine judges that you are winning."
+     "text": "The pawn falls, and the pawns are level: four each. Your king is now active on the kingside (the e- to h-files), while Black's king has left its queenside pawns behind. You are winning."
     }
    ],
    "wrong": [

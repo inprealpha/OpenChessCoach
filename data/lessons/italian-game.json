@@ -374,7 +374,7 @@
      },
      "wrong": {
       "d1h5": "Your queen comes out too early. Black can chase it back with a pawn while bringing pieces into play.",
-      "f2f4": "Nothing guards this pawn, so Black can simply take it. You don't get enough back for it."
+      "f2f4": "With the King's Gambit you give a pawn to attack down the f-file. The price is that your own king is less safe."
      }
     },
     {
@@ -808,7 +808,7 @@
      },
      "wrong": {
       "f3g5": "Black's queen can simply take your knight on g5, and you have nothing that can take back.",
-      "b2b4": "This gives away a pawn. Black's bishop can take it on b4, and you can't take back.",
+      "b2b4": "This is the Evans Gambit: you give a pawn to pull Black's bishop away and win time attacking it. The Lesson keeps the pawn.",
       "d2d4": "Black's knight can take this pawn. Even if you trade your bishop for that knight, you stay a pawn down."
      }
     },
@@ -1700,7 +1700,7 @@
       "text": "8...d5 attacks your bishop and your e4 pawn at once. 9.exd5 takes the pawn. After 9...Nxd5 the e-pawn is gone and your d4 pawn stands alone in the centre. Trading centre pawns like this is normal here, and your pieces are out and your king is ready to castle."
      },
      "wrong": {
-      "e4e5": "This leaves your bishop on c4 under attack. Black takes it, and you get only a knight in return.",
+      "e4e5": "Black takes your bishop first. After you take the knight, Black's queen takes back, and your king is still in the open centre.",
       "c4b3": "Black takes your e4 pawn and attacks your f3 knight. When it moves, your d4 pawn falls too.",
       "c4b5": "Black takes your e4 pawn and hits your f3 knight. You can regain the pawn, but Black gets castled first.",
       "c4d5": "Black's knight takes your bishop. You can take back, but Black's queen then recaptures and stands strongly in the centre."

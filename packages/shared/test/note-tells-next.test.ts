@@ -1,5 +1,5 @@
 // A Lesson's note is read right before the Player finds the next move, so it doesn't tell that move.
-// This reads the common ways to tell it: its name, "takes the rook on b8", "takes it back", "steps to c2".
+// This reads the common ways to tell it: its name, "takes the rook on b8", "takes it back", "steps to c2", "heads for b6".
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { positionFromFen } from '../src/chess.ts';
@@ -35,8 +35,11 @@ function tells(note: string, { san, to, taken, back }: { san: string; to: string
     // A pawn move's name is only a square.
     /^[a-h][1-8]$/.test(bare) ? undefined : `(?<![\\w-])${bare}(?!\\w)`,
     !back && `\\b(?:step|jump|move|moving|reach|go)(?:s|es)?\\b(?: the \\w+)?(?: back)?(?: to)? ${to}\\b`,
-    taken && `\\btakes?\\b(?: back)?(?: the ${taken})? on ${to}\\b`,
-    taken && !back && `\\byour \\w+(?: can)?(?: then| now)? takes? the ${taken}\\b`,
+    // Where a piece is on its way to: "heads for b6", "clears e4", "block on b4", "goes round by b2 and d3".
+    !back && `\\b(?:comes?|heads?|heading|clears?|blocks?|round)\\b(?: for| to| on| by)*(?: [a-h][1-8] and)? ${to}\\b`,
+    taken && `\\btake[sn]?\\b(?: back)?(?: the ${taken})? on ${to}\\b`,
+    taken && !back && `\\b(?:you|your \\w+)(?: can)?(?: then| now)? takes? the ${taken}\\b`,
+    back && taken && `\\byou take (?:an?|the new) ${taken}\\b`,
     back && '\\b(?:you|your \\w+)(?: on [a-h][1-8])?(?: then)? takes?(?: it)? back\\b',
   ].filter(Boolean);
   return new RegExp(ways.join('|')).exec(note)?.[0];

@@ -81,7 +81,7 @@
      "moves": {
       "Ndf6": "Your knight on h5 is still stuck on the edge with few squares, and now your other knight blocks its way back.",
       "b6": "White can trade bishop for knight on h5. When you take back, White's queen takes the h5 pawn for free.",
-      "f5": "White takes this pawn, then keeps taking pawns in front of your king and ends up two pawns ahead.",
+      "f5": "White takes this pawn. If your g-pawn takes back, it no longer guards your knight on h5, and White's bishop takes that.",
       "c6": "White can trade bishop for knight on h5, breaking up your king's pawns, and get a strong knight on d5.",
       "c5": "This leaves White free to trade on h5 and then win a pawn there with the queen, exposing your king."
      }

@@ -370,8 +370,8 @@
       "text": "2.Nf3 develops a knight and attacks the e5 pawn at once. Black usually guards it with 2...Nc6, which also brings out a piece."
      },
      "wrong": {
-      "d1h5": "Your queen comes out too early. Black develops, then attacks it with a pawn, and you lose time bringing it home.",
-      "f2f4": "Black can simply take this pawn. Then a queen check can force your king to move, and you can't castle."
+      "d1h5": "This attacks e5, but Black can guard it with a knight, then attack your queen with a pawn. She has to move again while your other pieces wait.",
+      "f2f4": "With the King's Gambit you give a pawn to attack down the f-file. The price is that your own king is less safe."
      }
     },
     {
@@ -1445,7 +1445,7 @@
       "text": "7...d6 guards e5 with a pawn. 8.c3 prepares d4 for a big centre, and gives your bishop a way back to c2 if ...Na5 attacks it. 8.d4 at once is too early: after 8...Nxd4 9.Nxd4 exd4, taking back with the queen runs into ...c5 and ...c4, which traps the bishop on b3 (the Noah's Ark Trap)."
      },
      "wrong": {
-      "d2d4": "Black's knight can take this pawn. After the knights are traded on d4, Black is a pawn ahead.",
+      "d2d4": "The knights are traded on d4. If your queen then takes Black's pawn there, Black's c-pawn attacks her and next traps your bishop on b3.",
       "h2h3": "Black's knight can now go to a5 and attack your bishop on b3, which has no safe square to retreat to.",
       "d2d3": "Black's knight can go to a5 and trade itself for your b3 bishop, which has no safe square to retreat to.",
       "b1c3": "This leaves your b3 bishop without a safe retreat when Black's knight comes to a5 to attack it.",

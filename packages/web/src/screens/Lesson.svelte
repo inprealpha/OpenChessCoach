@@ -167,6 +167,8 @@
   const lessonMove = $derived(result !== null && accepts(result));
   /** A move that isn't the Lesson's: the answer stays hidden while the Player may try again. */
   const otherMove = $derived(phase === 'feedback' && result !== null && !lessonMove);
+  /** A right move that isn't the Lesson's own. The note is about the Lesson's board, so it waits until that is shown. */
+  const alsoRight = $derived(phase === 'feedback' && result !== null && lessonMove && !mates && result.uci !== node?.main);
   /** What the Player asked about this decision's move, over the Coach's answer to it. */
   const question = $derived.by(() => {
     const said = coach.entries.filter((e) => e.from === 'player' && (!answers || e.id > heard)).at(-1)?.text;
@@ -434,14 +436,16 @@
     board?.focus();
   }
 
-  /** Continue with the Lesson's move: the board shows it, with its note, before the Lesson moves on. */
+  /** Go on with the Lesson's move: the board shows it, with its note, before the Lesson moves on. */
   async function showLessonMove(): Promise<void> {
-    if (!node || phase !== 'feedback' || lessonMove) return;
+    if (!node || phase !== 'feedback' || (lessonMove && !alsoRight)) return;
     coach.drop();
     tries++;
     line.takeBack();
     line.play(node.main);
     coach.clearAnnotations();
+    // What the Coach said is about the Player's own move, which has left the board.
+    coach.settle();
     heard = coach.entries.at(-1)?.id ?? -1;
     phase = 'shown';
     await tick();
@@ -451,7 +455,7 @@
   async function next(): Promise<void> {
     // One Continue per decision: a second click while the first is saving would otherwise read the
     // step the first one has just advanced, and skip a decision.
-    if (!node || !lesson || advancing || !(phase === 'shown' || (phase === 'feedback' && lessonMove))) return;
+    if (!node || !lesson || advancing || !(phase === 'shown' || (phase === 'feedback' && lessonMove && !alsoRight))) return;
     advancing = true;
     coach.drop();
     const from = step;
@@ -771,12 +775,12 @@
               {#if answers}
                 {#if lessonMove}
                   <p>{result.uci === node.main ? `You found ${them}’s best answer.` : `Your ${result.san} is a good answer too. The best one is ${node.mainSan}.`}</p>
-                  <p>{node.notes?.text}</p>
+                  {#if !alsoRight}<p>{node.notes?.text}</p>{/if}
                 {:else}
                   <p>{them} has a better answer.</p>
                 {/if}
-              {:else if lessonMove && !mates && result.uci !== node.main}
-                <p>That is safe too. The Lesson plays <strong>{node.mainSan}</strong>. {node.notes?.text}</p>
+              {:else if alsoRight}
+                <p>That is safe too. The Lesson plays <strong>{node.mainSan}</strong>.</p>
               {:else if lessonMove}
                 <!-- What the app knows itself comes first and at once: the Coach only adds to it. -->
                 {#if result.uci === node.main && node.notes?.text}<p>{node.notes.text}</p>{/if}
@@ -789,7 +793,7 @@
                 <!-- Only the Player's own move: the table would show the Lesson's move. -->
                 {#if mine}<p class="muted small">{Math.round(mine.percent)}% of players rated {BANDS[profile.level].label} play {result.san} here.</p>{/if}
               {/if}
-              {#if endsPart && lessonMove}
+              {#if endsPart && lessonMove && !alsoRight}
                 <p class="key-idea"><strong>Key idea:</strong> {part.keyIdea}</p>
               {/if}
             </section>
@@ -850,7 +854,7 @@
             </div>
           {:else if phase !== 'done'}
             <AskDock bind:this={dock} thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
-              next={{ text: 'Continue', go: () => void next(), disabled: advancing }} bind:asking boxOnly />
+              next={alsoRight ? { text: answers ? 'Best answer' : 'Lesson’s move', go: () => void showLessonMove() } : { text: 'Continue', go: () => void next(), disabled: advancing }} bind:asking boxOnly />
           {:else}
             <AskDock thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
               onstep={variation.active ? stepVariation : undefined}

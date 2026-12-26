@@ -250,7 +250,7 @@
       "club": []
      },
      "notes": {
-      "text": "e5 opens the centre. The pawn hits the knight on f6 and the pawn on d6, the base of Black's chain from d6 to c5. It also clears e4 for your bishop on d3. If Black takes first with 12...dxe5, then 13.dxe5 hits the knight on f6 and the centre is just as open."
+      "text": "e5 opens the centre. The pawn hits the knight on f6 and the pawn on d6, the base of Black's chain from d6 to c5. If Black takes first with 12...dxe5, then 13.dxe5 hits the knight on f6 and the centre is just as open."
      },
      "wrong": {
       "b1c3": "There's a chance to drive back the knight guarding Black's king. This leaves it free to stay on f6.",

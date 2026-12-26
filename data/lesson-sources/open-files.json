@@ -39,7 +39,7 @@
       "Nf5": "Black's bishop takes the knight. When your queen takes back, she stops guarding d4, and Black wins that pawn.",
       "Nb7": "Nothing guards your knight on b7, so Black's queen simply takes it for free.",
       "Ne4": "Your knight now blocks your queen's guard of the d4 pawn, so Black's queen takes it with check.",
-      "e6": "This pawn was guarding your knight on d6. Now that it has moved up, Black can win the knight."
+      "e6": "The pawn no longer guards your knight on d6. Black's rook takes it, and if your queen takes back, Black's queen takes her."
      }
     },
     {
@@ -48,7 +48,7 @@
       "Rc8": "This offers a rook trade, but after it Black's other rook reaches c2, joining the queen against g2.",
       "Nf5": "Black can trade bishop for knight, which pulls your queen away from guarding d4. That pawn then falls with check.",
       "Nc8": "There is a chance to attack the king here, but this lets Black take d4 and trade off the queens.",
-      "e6": "Your pawn was guarding the knight on d6. Now Black can take that knight for free.",
+      "e6": "The pawn no longer guards your knight on d6. Black's rook takes it, and if your queen takes back, Black's queen takes her.",
       "Nc4": "Your knight was blocking the d7 rook. Now that rook backs up the queen, so Black wins the d4 pawn.",
       "Ne4": "Your knight now blocks your queen's guard of d4 and your rook's guard of e5. Black can win both pawns."
      }

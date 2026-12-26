@@ -57,7 +57,7 @@
     {
      "fen": "r5k1/pq2bppp/1p2p3/4P3/3Q1P2/1P4P1/P1P4P/3R1RK1 b - - 0 19",
      "moves": {
-      "Rd8": "White's queen takes this rook with check, backed up by the rook behind it, and you get nothing back.",
+      "Rd8": "White's queen takes this rook with check. If your bishop takes her, White's rook takes back, and that is checkmate.",
       "h6": "White's queen can be pinned to its king here, but this quiet move gives White time to stop that."
      }
     }
@@ -89,7 +89,7 @@
      "moves": {
       "Rd7": "This threatens checkmate, but your rook leaves the back rank, so Black's rook can come down to c1 and force checkmate first.",
       "Bg7": "There is a checkmate here, but this move leaves Black's queen free to keep guarding against it.",
-      "Nd7": "There is a forced mate here, but it needs your knight where it was. On d7, Black's queen takes it.",
+      "Nd7": "Black's queen takes your knight. If your rook takes back, it leaves your back rank, and Black's rook checkmates you there. There was a checkmate for you instead.",
       "h3": "There is a checkmate here, but this move gives Black's knight time to come back to c6 and help defend.",
       "Nxf7": "There is a forced mate here, but this leaves Black's queen free to go to d7 and win your knight.",
       "g3": "There is a checkmate here, but this move doesn't disturb Black's queen, which keeps guarding against it."

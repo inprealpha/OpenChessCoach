@@ -259,9 +259,9 @@
      },
      "wrong": {
       "f8d8": "This lets White's bishop take your a6 pawn. If your b7 pawn takes back, you lose your knight on c6.",
-      "h7h6": "There is a weak White pawn to attack, but this leaves White's bishop free to take your a6 pawn.",
+      "h7h6": "This lets White's bishop take your a6 pawn. If your b7 pawn takes back, White's rook takes your knight on c6.",
       "c6a7": "Your knight no longer blocks the c-file, so White's rook can get to c7 and take your b7 pawn.",
-      "c6d4": "White's bishop can take your knight on d4, and you get only a pawn for it.",
+      "c6d4": "White's bishop takes your knight. If your bishop takes back, White's rook takes yours on c8: your knight was blocking the c-file.",
       "c8c7": "White's bishop can take your a6 pawn, because if your b7 pawn takes back, your knight on c6 falls."
      }
     }

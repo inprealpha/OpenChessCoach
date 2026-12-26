@@ -66,7 +66,7 @@
     {
      "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
      "moves": {
-      "e4": "This gives up a pawn: Black's d-pawn can take it, and you don't win it back by force."
+      "e4": "This is the Blackmar-Diemer Gambit: you give a pawn to bring your pieces out fast. But Black can keep the pawn and still develop."
      }
     }
    ]

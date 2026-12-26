@@ -37,7 +37,7 @@
     {
      "ply": 2,
      "san": "Rd4",
-     "text": "2.Rd4 is the move to remember. The rook moves up to the fourth rank, where for now it seems to do nothing. In a few moves it will step across to b4 and block a check: that is the bridge."
+     "text": "2.Rd4 is the move to remember. The rook moves up to the fourth rank, where for now it seems to do nothing. Later it will shelter your king from the checks: that is the bridge."
     },
     {
      "ply": 4,
@@ -57,12 +57,12 @@
     {
      "ply": 10,
      "san": "Kb5",
-     "text": "6.Kb5: now the king stands just above the fourth rank. If Black checks on the b-file again, your rook is ready to block on b4."
+     "text": "6.Kb5: now the king stands just above the fourth rank, where your rook is. It guards squares there that it couldn't reach before."
     },
     {
      "ply": 12,
      "san": "Rb4",
-     "text": "7.Rb4 puts your rook between Black's rook and your king, and the bridge is complete. Black has no useful checks left, and the pawn will promote."
+     "text": "7.Rb4 puts your rook between Black's rook and your king, and the bridge is complete. If Black's rook takes it, your king takes back, and the pawn will promote."
     }
    ],
    "wrong": [
@@ -88,8 +88,8 @@
     {
      "fen": "8/1P2k3/8/1K6/3R4/8/8/1r6 w - - 12 7",
      "moves": {
-      "Ka6": "You can force a new queen next move here, but this leaves Black's rook free to take it on b8.",
-      "Kc6": "There is a chance to queen safely next move, but now Black's rook could still capture the new queen.",
+      "Ka6": "Black's rook can check your king from behind again, so you are no closer to a new queen.",
+      "Kc6": "Your king steps back to where it was, and Black's rook can check it from behind again.",
       "Kc4": "This lets Black's rook take your b7 pawn for free. Without that pawn, the game is a draw."
      }
     }
@@ -127,7 +127,7 @@
     {
      "ply": 9,
      "san": "Re8+",
-     "text": "6.Re8+ keeps checking from behind. Black's king has nowhere to hide near its pawn, and the Engine sees the position as a draw."
+     "text": "6.Re8+ keeps checking from behind. Black's king has nowhere to hide near its pawn, so the game is a draw."
     }
    ],
    "wrong": [

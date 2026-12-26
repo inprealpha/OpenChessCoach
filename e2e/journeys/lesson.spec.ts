@@ -616,8 +616,15 @@ test('Blunder check: the Player plays the opponent’s best answer to a tempting
   await expect(coachPanel(paired)).toContainText(`You know ${them}’s best answer to ${tempting.san}. What do you play?`);
   expect(await fenOf(paired, boardName)).toBe(lesson.parts[0]!.fen);
   await play(paired, 'd1d4', boardName);
-  await expect(choice).toContainText(`That is safe too. The Lesson plays ${steps[1]!.node.mainSan}. ${steps[1]!.node.notes!.text}`);
+  await expect(choice).toContainText(`That is safe too. The Lesson plays ${steps[1]!.node.mainSan}.`);
+  // The note counts the guards on the Lesson's own board, so it comes with that board.
+  await expect(choice).not.toContainText(steps[1]!.node.notes!.text);
   await coachIdle(paired);
+  await expect(paired.getByText('You chose Rd4')).toBeVisible();
+  await paired.getByRole('button', { name: 'Lesson’s move', exact: true }).click();
+  expect(await fenOf(paired, boardName)).toBe(playUci(steps[1]!.node.fen, steps[1]!.node.main)!.fenAfter);
+  await expect(paired.getByRole('region', { name: 'The Lesson’s move' })).toContainText(steps[1]!.node.notes!.text);
+  await expect(paired.getByText('You chose Rd4')).toBeHidden();
   await next.click();
   for (const { node, answers } of steps.slice(2)) {
     // Continue saves the Lesson before it shows the next position.

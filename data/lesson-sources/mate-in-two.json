@@ -108,7 +108,7 @@
     {
      "ply": 0,
      "san": "Rh1",
-     "text": "This is not a check, but it decides the game. Your rook now controls the h-file, so the king cannot use h3, h4 or h5, and you threaten to give mate with the rook on h4. Black has no way to stop it."
+     "text": "This is not a check, but it decides the game. Your rook now controls the h-file, so the king cannot use h3, h4 or h5, and you threaten mate. Black has no way to stop it."
     },
     {
      "ply": 2,

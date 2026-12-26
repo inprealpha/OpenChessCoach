@@ -4,7 +4,7 @@
  "kind": "theme",
  "track": "themes",
  "level": "intermediate",
- "side": "white",
+ "side": "black",
  "puzzleThemes": [
   "sacrifice"
  ],
@@ -15,55 +15,6 @@
  ],
  "intro": "Many wins come from two Themes in a row. The first move forces a reply, often with a sacrifice: it lures a piece onto a bad square (a decoy), pulls a defender away (a deflection), or moves your own piece out of the way with check (a clearance). The second move is a Theme you already know: a fork, a pin or a mate. When a fork or a mate is almost there, ask which forcing move would make it work.",
  "parts": [
-  {
-   "title": "Material is level",
-   "fen": "8/2p4R/1pPq2k1/6p1/3N1p2/4P1P1/5P1P/6K1 w - - 1 43",
-   "side": "white",
-   "keyIdea": "A sacrifice can drag the king onto a square where a knight fork is waiting.",
-   "text": "From a game played on Lichess. You are White, and material is level. Black's king on g6 and queen on d6 stand on the same rank, and your knight is close by.",
-   "url": "https://lichess.org/training/54H4F",
-   "line": "Rh6+ Kxh6 Nf5+ Kg6 Nxd6",
-   "notes": [
-    {
-     "ply": 0,
-     "san": "Rh6+",
-     "text": "Step one, the decoy: a rook sacrifice with check. If the king steps to f7 or g7, your rook takes the queen along the sixth rank. So Black takes the rook, and the king lands on h6."
-    },
-    {
-     "ply": 2,
-     "san": "Nf5+",
-     "text": "Step two, the fork: the knight checks the king on h6 and attacks the queen on d6. The king must move, and the queen is lost."
-    },
-    {
-     "ply": 4,
-     "san": "Nxd6",
-     "text": "Your knight takes the queen. You gave a rook and won the queen: neither move works without the other."
-    }
-   ],
-   "wrong": [
-    {
-     "fen": "8/2p4R/1pPq2k1/6p1/3N1p2/4P1P1/5P1P/6K1 w - - 1 43",
-     "moves": {
-      "Rh8": "This gets your attacked rook to safety, but the king stays where no fork can reach it. There was a fork of king and queen to set up instead.",
-      "Rd7": "This attacks the queen, but it lets her simply step away. There was a fork of king and queen to set up instead.",
-      "Rh3": "There is a fork of king and queen to set up here, but this retreat leaves both free to avoid it.",
-      "gxf4": "Your rook is still attacked by the black king and nothing guards it. Black can simply take it.",
-      "Nb5": "This lets the black queen chase your king with checks, then pick up your unguarded knight.",
-      "exf4": "This leaves your rook where the black king attacks it. With nothing guarding it, Black takes it for free.",
-      "Rxc7": "The black queen guards that pawn, so she takes your rook. You give up a rook for just a pawn."
-     }
-    },
-    {
-     "fen": "8/2p5/1pPq3k/6p1/3N1p2/4P1P1/5P1P/6K1 w - - 0 44",
-     "moves": {
-      "gxf4": "There is a fork of king and queen here. Taking this pawn gives Black's queen time to move away.",
-      "exf4": "There is a king-and-queen fork here. Instead, your pawn stops guarding the knight, so Black's queen takes it for free.",
-      "Kg2": "There is a fork of king and queen here. This king move lets Black's queen get away with check.",
-      "h4": "There is a fork of king and queen here. This move gives Black's king time to step out of it."
-     }
-    }
-   ]
-  },
   {
    "title": "A pawn down",
    "fen": "r2r2k1/pq2bppp/1p2p3/4P3/3B1P2/1P4P1/P1PQ3P/3R1RK1 b - - 0 18",

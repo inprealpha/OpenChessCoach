@@ -185,7 +185,7 @@
       "club": []
      },
      "notes": {
-      "text": "44.Rf7+: the same rook goes back to f7 with check. The rook on h7 guards it, Black's own rook blocks e8, and the king has to return to g8."
+      "text": "44.Rf7+: the same rook goes back to f7 with check. The rook on h7 guards it, Black's own rook blocks e8, and the king has to return to g8. Black can't get out of these checks, so a game you were losing becomes a draw."
      },
      "wrong": {
       "h7h8": "There is a draw here, but it needs both your rooks. This lets the king take the one on g7.",

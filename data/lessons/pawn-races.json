@@ -250,7 +250,7 @@
       "club": []
      },
      "notes": {
-      "text": "57...h3: your pawn needs three moves to promote (h3, h2, h1), and White's e-pawn needs three as well (e6, e7, e8). You moved first, so you promote first."
+      "text": "57...h3: your pawn needs three moves to promote, and White's e-pawn needs three as well (e6, e7, e8). You moved first, so you promote first."
      },
      "wrong": {
       "c8c7": "This spends a move you need in the race. White's e-pawn now has time to promote too, leaving queen against queen."

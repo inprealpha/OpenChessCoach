@@ -89,7 +89,7 @@
       "club": []
      },
      "notes": {
-      "text": "32.Ne4 brings White's knight towards the centre. 32...Bc4+ checks the king and drives it back, and from c4 the bishop already looks along the diagonal towards f1, on the kingside."
+      "text": "32.Ne4 brings White's knight towards the centre. 32...Bc4+ checks the king and drives it back. White's pawns on g2 and h3 are far from their king, and from c4 the bishop can go after them."
      },
      "wrong": {
       "b3d5": "The knight can check your king and attack your bishop at the same time. You then lose the bishop for nothing.",

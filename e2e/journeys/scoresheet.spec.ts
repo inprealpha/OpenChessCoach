@@ -138,6 +138,24 @@ test('the scoresheet lines up the position, both moves and the Engine replies wi
   expect(await app.rows('reviews')).toEqual(saved);
 });
 
+test('the summary button beside the moves is there only when it opens something', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await start(page, app);
+  const open = page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /Game summary/ });
+  const summary = page.getByRole('region', { name: 'Game summary' });
+  await page.keyboard.press('Home');
+  await expect(summary).toBeVisible();
+  await expect(open).toHaveCount(0);
+  await btn(page, 'Try this position').click();
+  await expect(page.getByText('What would you play as White?')).toBeVisible();
+  await expect(open).toHaveCount(0);
+  await btn(page, 'Back to Review').click();
+  await page.keyboard.press('ArrowRight');
+  await expect(summary).toHaveCount(0);
+  await open.click();
+  await expect(summary).toBeVisible();
+});
+
 for (const phone of [false, true]) test(`a line the Coach checked opens beside the game${phone ? ' on a phone' : ''}, and Back returns to the move`, async ({ paired: page, app }) => {
   if (phone) await page.setViewportSize({ width: 390, height: 844 });
   await start(page, app);

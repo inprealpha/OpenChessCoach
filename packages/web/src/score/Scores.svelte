@@ -91,7 +91,8 @@
     </div>
   </div>
   <div class="key">{#if dots.length}<span>{SIDE_NAMES[side]} chances</span><span>50% line</span>{/if}</div>
-  {#if onsummary && review.moves.length}
+  <!-- At the start of the game the summary is what is shown, and with a try there no move of the game is. -->
+  {#if onsummary && current && review.moves.length}
   <button type="button" class="summary" onclick={onsummary}>
     <Icon name="book" size={16} /> Game summary <span>{rows.length} {rows.length === 1 ? 'move' : 'moves'}</span>
   </button>

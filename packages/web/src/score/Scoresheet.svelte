@@ -352,7 +352,7 @@
   }
 
   function summarise(source?: string): void {
-    if (phone || current) onpage('summary', source);
+    onpage('summary', source);
   }
 
   function askTheCoach(question: string): void {

@@ -60,7 +60,7 @@ async function watchCoachAsks(page: Page, start: 'Start the Lesson' | 'Resume th
 }
 
 /** The Lesson's focus as the desktop puts it in a brief: a Lesson turn names the Lesson in `lesson.opening` instead. */
-function briefFocus(lesson: LessonData, job: string, keyIdea: string): unknown {
+function briefFocus(lesson: LessonData, job: string, keyIdea: string): object {
   return { ...(job === 'lesson-turn' ? {} : { lesson: lesson.name }), learningGoal: lesson.goal, keyIdea };
 }
 

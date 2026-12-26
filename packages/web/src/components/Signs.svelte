@@ -42,7 +42,7 @@
     <dd>{grade}: {means}</dd>
   {/each}
   <dt>62%</dt>
-  <dd>winning chances: players of your level score about 62 points in 100 games from here, with half a point for a draw</dd>
+  <dd>winning chances: players of your level get about 62 points out of 100 games from here, with half a point for a draw</dd>
   <dt>M7</dt>
   <dd>checkmate can be forced in 7 moves</dd>
 </dl>

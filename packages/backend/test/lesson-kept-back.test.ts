@@ -2,7 +2,7 @@
 // Lesson's move back. This walks every decision of every Lesson, plays other moves (the Engine's best
 // one that isn't the Lesson's, and moves the Engine doesn't list, which are often poor), and looks for
 // the Lesson's move in what the app says. The Coach's words go through the guard (shared/test/given-away.test.ts).
-// After the Lesson's own move, the brief must not name the next decision's answer.
+// After the Lesson's own move, a Lesson turn's brief must not name the next decision's answer. A Why Question's does (investigate.test.ts).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { candidatesFrom } from '@chess-coach/shared/analysis';
@@ -76,7 +76,7 @@ async function nextNamed(lesson: LessonData): Promise<string[]> {
     const next = all[i + 1];
     if (answers || next?.part !== part) continue;
     const ask = await engine.factsFor({
-      job: 'why',
+      job: 'lesson-turn',
       fen: node.fen,
       recentMoves: [],
       playerSide: part.side,

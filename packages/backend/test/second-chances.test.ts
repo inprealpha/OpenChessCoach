@@ -327,14 +327,14 @@ it('grades the newest games ahead of their Review, after everything anybody wait
 
 it('asks for a game’s other mistakes when the Player was told the better moves of its worst ones during the game', async () => {
   const { app, c, db } = await scanned();
-  // The worst five are one mistake over and over, told each time. The better move of the other two shows in none of its lines.
+  // The worst five are one mistake over and over, told each time. The better moves of the other two show in none of its lines, nor in each other's.
   const told = rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE ply = 21')[0]!.data;
   const mistake = JSON.parse(told) as { candidates: object[] };
-  const other = JSON.stringify({ ...mistake, candidates: [{ ...mistake.candidates[0], uci: 'h2h3', pv: ['h2h3'] }] });
+  const other = (uci: string) => JSON.stringify({ ...mistake, candidates: [{ ...mistake.candidates[0], uci, pv: [uci] }] });
   db.prepare('DELETE FROM second_chances').run();
   for (let i = 1; i <= NEW_PER_DAY + 2; i++) {
     const position = `told-${i}`;
-    db.prepare('INSERT INTO second_chances (game_id, ply, position, win_loss, reach, data) VALUES (1, ?, ?, ?, 1, ?)').run(100 + i, position, 1 - i / 10, i <= NEW_PER_DAY ? told : other);
+    db.prepare('INSERT INTO second_chances (game_id, ply, position, win_loss, reach, data) VALUES (1, ?, ?, ?, 1, ?)').run(100 + i, position, 1 - i / 10, i <= NEW_PER_DAY ? told : other(i % 2 ? 'h2h3' : 'g2g3'));
     if (i <= NEW_PER_DAY) db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated) VALUES (?, ?, NULL, NULL, 0, 0)').run(position, app.app.context.clock.now().toISOString());
   }
   expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ backIn: 1, today: { tried: 0 }, fresh: 2 });

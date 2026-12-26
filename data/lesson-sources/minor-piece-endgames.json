@@ -98,7 +98,7 @@
     {
      "ply": 0,
      "san": "Nb2",
-     "text": "35.Nb2 sets off for c5. The knight cannot get there in one jump from d1, so it goes round by b2 and d3. On c5 no black pawn will ever be able to attack it, because Black's b- and d-pawns have already gone past."
+     "text": "35.Nb2 sets off for c5. The knight cannot get there in one jump from d1, so it goes round. On c5 no black pawn will ever be able to attack it, because Black's b- and d-pawns have already gone past."
     },
     {
      "ply": 2,
@@ -156,7 +156,7 @@
     {
      "ply": 4,
      "san": "Ke2",
-     "text": "41.Ke2 still guards f2 and comes closer to the c-pawn. With the pawn stuck on c3, Black's extra pawn cannot get through, and the Engine sees the position as about level."
+     "text": "41.Ke2 still guards f2 and comes closer to the c-pawn. With the pawn stuck on c3, Black's extra pawn cannot get through, so the game is about level."
     }
    ],
    "wrong": [

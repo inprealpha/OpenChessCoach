@@ -155,7 +155,7 @@
     {
      "ply": 0,
      "san": "Kc2",
-     "text": "After 59.h8=Q, Black would answer 59...d1=Q+, promoting with check, and have enough checks to draw. 59.Kc2 attacks the d-pawn and guards d1, so if the pawn promotes, you take the new queen."
+     "text": "After 59.h8=Q, Black would answer 59...d1=Q+, promoting with check, and have enough checks to draw. 59.Kc2 attacks the d-pawn and guards d1, so that promotion no longer saves Black."
     },
     {
      "ply": 2,

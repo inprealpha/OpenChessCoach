@@ -94,14 +94,14 @@
    "tempting": {
     "san": "Rxe4",
     "answer": "Rxe4",
-    "text": "Black's rook takes your rook, and that looks bad. But don't stop there: your other rook on e1 stands behind it on the same file and can take back. Count the whole trade before you decide."
+    "text": "Black's rook takes your rook, and that looks bad. But don't stop there: look down the e-file again, and count the whole trade before you decide."
    },
    "line": "Rxe4 Rxe4 Rxe4",
    "notes": [
     {
      "ply": 0,
      "san": "Rxe4",
-     "text": "You checked the answer, and the move is good. You take a bishop, Black takes a rook, and then you take a rook."
+     "text": "You checked the answer first, and the move is good. Black's rook takes back, but the trade isn't over yet."
     },
     {
      "ply": 2,

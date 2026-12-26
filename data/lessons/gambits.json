@@ -50,7 +50,7 @@
       "club": []
      },
      "notes": {
-      "text": "2...dxe4 takes the pawn. Your d-pawn makes the capture, so none of your pieces has lost time, and White has given up a centre pawn. The Engine prefers taking it."
+      "text": "2...dxe4 takes the pawn. Your d-pawn makes the capture, so none of your pieces has lost time, and White has given up a centre pawn."
      },
      "wrong": {
       "e7e6": "There is a chance to go a pawn up here. This gives White time to develop a knight and stay level.",
@@ -146,7 +146,7 @@
       "club": []
      },
      "notes": {
-      "text": "5.Nxf3 took back, and White's pieces are coming out fast. 5...Bf5 develops your bishop before your e-pawn moves to e6, so the bishop will not be shut in behind your pawns. You are a pawn up, and the Engine prefers your position a little."
+      "text": "5.Nxf3 took back, and White's pieces are coming out fast. 5...Bf5 develops your bishop before your e-pawn moves to e6, so the bishop will not be shut in behind your pawns. You are a pawn up."
      }
     }
    ]
@@ -213,7 +213,7 @@
       "club": []
      },
      "notes": {
-      "text": "6.d4 attacked your pawn on e5. 6...Na5 lets it go: the knight attacks White's bishop on c4, the piece aimed at f7 next to your king. Keeping the pawn with 6...exd4 was also possible, and the Engine sees the two moves as about equal. After 7.cxd4 White has two pawns in the centre and the bishop on c4 still aims at f7. 6...Na5 attacks that bishop at once, and if White grabs the pawn on e5, as in the game, the bishop is traded off."
+      "text": "6.d4 attacked your pawn on e5. 6...Na5 lets it go: the knight attacks White's bishop on c4, the piece aimed at f7 next to your king. Keeping the pawn with 6...exd4 was also possible. After 7.cxd4 White has two pawns in the centre and the bishop on c4 still aims at f7. 6...Na5 attacks that bishop at once, and if White grabs the pawn on e5, as in the game, the bishop is traded off."
      },
      "wrong": {
       "d7d6": "White's queen can come to b3 and join the bishop in attacking your f7 pawn, which then falls.",
@@ -249,8 +249,8 @@
      "wrong": {
       "d7d6": "White's knight can take on f7, attacking your queen and rook at once. Your rook in the corner is lost.",
       "f7f6": "This opens a path to your king. White's queen checks from h5, and checkmate soon follows.",
-      "g8h6": "White's bishop can take this knight, then your g7 pawn, and you can no longer castle on that side.",
-      "d7d5": "White's bishop takes this pawn for free. After a trade of bishops, your king is exposed to a queen check."
+      "g8h6": "White's bishop takes this knight. If your g-pawn takes back, White's knight takes on f7 and attacks your queen and rook together.",
+      "d7d5": "White's bishop takes this pawn. It looks free to take back, but if your queen does, White's pawn on e4 takes her."
      }
     },
     {
@@ -277,7 +277,7 @@
       "club": []
      },
      "notes": {
-      "text": "8.Nxc4 took back. 8...d5 attacks the knight on c4 and the pawn on e4 at the same time, and opens a path for your bishop on c8. The material is level, White's attacking bishop has gone, and the Engine sees the position as about equal."
+      "text": "8.Nxc4 took back. 8...d5 attacks the knight on c4 and the pawn on e4 at the same time, and opens a path for your bishop on c8. The material is level, and White's attacking bishop has gone."
      },
      "wrong": {
       "c7c6": "There is a chance to challenge White's centre, but this move leaves the e-pawn free to advance and gain space.",
@@ -323,7 +323,7 @@
       "club": []
      },
      "notes": {
-      "text": "3.Nxe5 takes the pawn on e5, which nothing defended, and puts your knight in the centre. 2...f5 also opened the diagonal from h5 to e8, so if Black now takes on e4, 4.Qh5+ wins material. Taking on f5 was good too, but the Engine prefers the knight capture."
+      "text": "3.Nxe5 takes the pawn on e5, which nothing defended, and puts your knight in the centre. 2...f5 also opened the diagonal from h5 to e8, so if Black now takes on e4, 4.Qh5+ wins material. Taking on f5 was good too."
      },
      "wrong": {
       "d2d3": "Black has left a pawn in the centre unguarded. This quiet move gives Black time to protect it with a knight.",
@@ -453,7 +453,7 @@
       "club": []
      },
      "notes": {
-      "text": "6...Qg6 guarded e4 and aimed at g2. 7.f3 strikes at the pawn on e4 at once: if Black takes on f3, your queen takes back, and the f-file opens next to Black's king, towards f7, while the king is still in the centre. You have more pieces out, and the Engine clearly prefers your position."
+      "text": "6...Qg6 guarded e4 and aimed at g2. 7.f3 strikes at the pawn on e4 at once: if Black takes on f3, your queen takes back, and the f-file opens next to Black's king, towards f7, while the king is still in the centre. You have more pieces out."
      },
      "wrong": {
       "f1e2": "Your bishop no longer guards the g2 pawn. The black queen takes it for free and then attacks your rook.",

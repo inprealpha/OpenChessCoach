@@ -1308,7 +1308,7 @@
       "c7c6": "This attacks the knight, but it jumps to c7 with check and then takes your rook on a8.",
       "b8c6": "This brings out a knight, but White's knight takes on c7 with check and then takes your rook on a8.",
       "e7e6": "This makes room for your other bishop, but White's knight takes on c7 with check and attacks your rook too.",
-      "a7a6": "This attacks the knight, but it takes your pawn on c7 with check and attacks your rook on a8 as well.",
+      "a7a6": "White's knight takes on c7 with check and attacks your rook on a8. If your queen takes it, White's bishop takes her.",
       "d8d7": "White's knight takes on c7 with check. If your queen takes it, White's bishop takes your queen."
      }
     },

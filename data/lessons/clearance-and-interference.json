@@ -50,7 +50,7 @@
       "club": []
      },
      "notes": {
-      "text": "The rook leaves g7 with check, so the square is empty for your queen, and the rook on g1 guards it. Your queen now covers g8 too, so Black has to take the rook on h7, with the knight or the king."
+      "text": "The rook leaves g7 with check: it was standing in the way of your other pieces. Your queen now covers g8 too, so Black has to take the rook on h7, with the knight or the king."
      },
      "wrong": {
       "g4f5": "This moves the queen out of the knight's attack, but Black gets time to take on d4 and start checking your king. There was a forced checkmate instead.",
@@ -87,7 +87,7 @@
       "club": []
      },
      "notes": {
-      "text": "Mate. The queen on g7 is guarded by the rook on g1, and the king has no square left."
+      "text": "Mate, on the square your rook left. The queen on g7 is guarded by the rook on g1, and the king has no square left."
      }
     }
    ]
@@ -278,7 +278,7 @@
       "d3d4": "Black's c5 knight has only the queen guarding it and can be won, but this lets it jump to safety on e4.",
       "b2b5": "There is a chance to cut the knight off from its defender. This only attacks it, so it retreats to d7.",
       "e2c2": "You can win a piece by cutting it off from its defender. This leaves the knight free to retreat to d7.",
-      "b2b7": "The knight on c5 can simply take this rook, and you get nothing back for it."
+      "b2b7": "Black's knight takes this rook. If your other rook takes back, Black's queen takes that one too."
      }
     },
     {

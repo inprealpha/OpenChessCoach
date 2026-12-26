@@ -187,7 +187,7 @@
       "club": []
      },
      "notes": {
-      "text": "Black's king stepped back, so yours walks in. On c5 it attacks the c6 pawn and is heading for b6 and the a5 pawn."
+      "text": "Black's king stepped back, so yours walks in. On c5 it attacks the c6 pawn, and Black's king can't guard everything."
      },
      "wrong": {
       "c4d3": "Your king steps back, so Black's king can come to d5, then c4, and win your a4 pawn.",

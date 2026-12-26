@@ -401,7 +401,7 @@
       "club": []
      },
      "notes": {
-      "text": "11...Bxd5 takes back with the bishop and leaves your pawns as they were. Taking with the e-pawn would have given you doubled pawns, one behind the other on d7 and d5, which cannot guard each other. It would also have shut in your bishop on b7 behind the d5 pawn and taken away the e6 pawn that shields your king, which White could attack at once with 12.Ng5. The Engine prefers the bishop capture by more than a pawn."
+      "text": "11...Bxd5 takes back with the bishop and leaves your pawns as they were. Taking with the e-pawn would have given you doubled pawns, one behind the other on d7 and d5, which cannot guard each other. It would also have shut in your bishop on b7 behind the d5 pawn and taken away the e6 pawn that shields your king, which White could attack at once with 12.Ng5."
      },
      "wrong": {
       "e6d5": "This takes the knight, but the e6 pawn no longer shields your king. White's rook, knight and queen get a strong attack."

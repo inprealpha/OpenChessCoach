@@ -682,7 +682,7 @@
      },
      "wrong": {
       "g8f6": "This guards your d5 pawn, but White's e-pawn can advance and chase the knight back to d7, where it shuts in your bishop on c8.",
-      "c6c5": "Your c-pawn no longer supports d5, so White wins a pawn there and stays a pawn ahead."
+      "c6c5": "Your c-pawn no longer guards d5, so White can win the pawn there. If your queen takes back, White's knight on c3 wins her."
      }
     },
     {

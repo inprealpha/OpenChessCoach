@@ -370,8 +370,8 @@
       "text": "2.Nf3 develops a knight and attacks e5. Once Black guards it with 2...Nc6, you can develop a bishop first, or strike in the centre straight away."
      },
      "wrong": {
-      "d1h5": "Your queen comes out too early. Black defends the pawn, then chases her home while developing pieces.",
-      "f2f4": "This gives up a pawn: Black can take it on f4, and your king soon loses the right to castle."
+      "d1h5": "This attacks e5, but Black can guard it with a knight, then attack your queen with a pawn. She has to move again while your other pieces wait.",
+      "f2f4": "With the King's Gambit you give a pawn to attack down the f-file. The price is that your own king is less safe."
      }
     },
     {

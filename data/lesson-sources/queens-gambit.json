@@ -27,7 +27,7 @@
     {
      "ply": 0,
      "san": "d4",
-     "text": "1.d4 claims the centre with a pawn that your queen already guards, and it opens a path for the bishop on c1. The Engine judges 1.d4 and 1.e4 about equally good."
+     "text": "1.d4 claims the centre with a pawn that your queen already guards, and it opens a path for the bishop on c1."
     },
     {
      "ply": 2,
@@ -59,14 +59,14 @@
     {
      "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
      "moves": {
-      "e4": "Black's d-pawn can take this pawn for free, and you don't get it back even as your pieces come out."
+      "e4": "This is the Blackmar-Diemer Gambit: you give a pawn to bring your pieces out fast. But Black can keep the pawn and still develop."
      }
     },
     {
      "fen": "rnbqkb1r/pp3ppp/4pn2/2p5/2BP4/4PN2/PP3PPP/RNBQK2R w KQkq - 0 6",
      "moves": {
       "Ne5": "Your knight has moved twice, and it can be chased. Black can bring out the dark-squared bishop and attack it.",
-      "Qa4+": "Black can block the check by bringing out a bishop. Your queen then goes back home, and you've lost time."
+      "Qa4+": "Black's bishop can block the check and attack your queen. Black has a new piece out, and you have to move her again."
      }
     }
    ]

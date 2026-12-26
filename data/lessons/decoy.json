@@ -401,7 +401,7 @@
       "club": []
      },
      "notes": {
-      "text": "Black's queen took your rook, and 45.hxg6 takes back. Only kings and pawns are left, and the Engine sees this pawn endgame as a win for you: you are a pawn up and your pawn on g6 is far advanced. It still needs care: Black's king can reach that pawn quickly, so a careless push of it, such as g7 after ...Ke6, lets Black draw."
+      "text": "Black's queen took your rook, and 45.hxg6 takes back. Only kings and pawns are left, and you are winning: you are a pawn up and your pawn on g6 is far advanced. It still needs care: Black's king can reach that pawn quickly, so a careless push of it, such as g7 after ...Ke6, lets Black draw."
      }
     }
    ]

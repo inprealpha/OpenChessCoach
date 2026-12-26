@@ -100,6 +100,12 @@ describe('Lesson data', () => {
     expect(found).toEqual([]);
   });
 
+  it('teaches with what the board shows, never with the Engine’s verdict', () => {
+    const named = lessons.flatMap((l) => l.parts.flatMap((p) => p.nodes.flatMap((n) => [n.notes?.text ?? '', ...Object.values(n.wrong ?? {})]
+      .filter((text) => /\bEngine\b/.test(text)).map((text) => `${l.id} ${n.mainSan}: ${text}`))));
+    expect(named).toEqual([]);
+  });
+
   it('fails on an illegal main-line move', () => {
     const broken = copy(byId('italian-game'));
     (broken.parts[0] as { mainLine: string[] }).mainLine[3] = 'e1e5';

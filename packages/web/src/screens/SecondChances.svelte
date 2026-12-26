@@ -103,7 +103,7 @@
   const last = $derived(variation.active ? variation.line.lastMove : line.lastMove);
   /** What the opponent does about a move that fails, drawn on the board and said in words. */
   const reply = $derived(answer?.replies[0]);
-  const punished = $derived(status === 'wrong' && answer?.move ? whyTryFails(answer.move, answer) : undefined);
+  const punished = $derived(answer?.move && !answer.sound ? whyTryFails(answer.move, answer) : undefined);
   /** The Engine's answer to the Player's move, by name. */
   const bestAnswer = $derived(answer?.move ? playLine(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.san : undefined);
   /** The move that goes wrong here: the game's own or, where that was sound, the one most players at this level make. */
@@ -180,6 +180,8 @@
   const tried = $derived(status === 'wrong' && answer?.move ? [answer.move.uci, ...answer.replies.slice(0, answer.open)] : []);
   /** The moves of that line in brackets go too, once it reaches such a move. */
   const untold = (words: string) => (answer?.open === undefined ? words : words.replace(/ \([^()]*\)/g, ''));
+  /** Why the move that failed does, in the app's words. */
+  const whyFailed = $derived(answer?.move && punished ? [untold((answer.expected?.san === bestAnswer && punished.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished.why.join(' '))), punished.now].join(' ') : '');
   const triedLine = $derived(playLine(rootFen, tried.slice(0, plies(punished?.plies))));
   const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!).filter((m) => m && m.uci !== answer?.move?.uci) : []);
 
@@ -413,7 +415,7 @@
   async function askWhy(about: SecondChanceAnswer): Promise<void> {
     coachs = { waiting: false };
     const { move } = about;
-    if (!move || !api.coachReady || isPlain(about) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
+    if (!move || !api.coachReady || isPlain(about, whyFailed) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
     coachs = { waiting: true };
     const words = await askInPlay({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci }).inTime();
     if (answer === about) coachs = { waiting: false, ...(words ? { words } : {}) };
@@ -577,7 +579,7 @@
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   <p>
                     {@render looked()}
-                    {@render whyOwn([untold((answer.expected?.san === bestAnswer && punished?.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished?.why.join(' ') ?? '')), punished?.now].join(' '))}
+                    {@render whyOwn(whyFailed)}
                     {#if answer.repeated}<span class="muted">You played this in the {place} too.</span>{/if}
                   </p>
                 </div>

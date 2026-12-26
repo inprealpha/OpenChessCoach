@@ -259,6 +259,28 @@ test.describe('why the Player’s own move works or fails', () => {
     await expect.poll(() => writing).toBe(1);
   });
 
+  for (const { name, position, uci, coachs } of [
+    // The app says it before the threat that comes after it.
+    { name: 'says itself that a mate was let go', position: '4Qrk1/p1N2ppp/1p6/5b2/2P5/P7/1q3rPP/R3R1K1 w - - 0 20', uci: 'e8c6', coachs: false },
+    // The app's words are about a threat further on.
+    { name: 'leaves it to the Coach where its own words don’t name the rook that is taken', position: '5rk1/p1N2ppp/1p6/5b2/2P5/P7/1q1rQPPP/R3R1K1 w - - 3 19', uci: 'e2e8', coachs: true },
+  ]) test(`the app ${name}`, async ({ paired: page, app }) => {
+    const client = await CoachClient.connect(app.url, app.token);
+    const pgn = '1. e4 d5 2. exd5 Qxd5 3. Nc3 Qd8 4. d4 Nf6 5. Nf3 Nc6 6. Bf4 Bf5 7. Bc4 e6 8. O-O Bd6 9. Bxd6 Qxd6 10. d5 exd5 11. Bxd5 Nxd5 12. Nxd5 O-O 13. c4 b6 14. a3 Ne5 15. Nxe5 Qxe5 16. Re1 Qxb2 17. Nxc7 Rad8 18. Qe2 Rd2 19. Qe8 Rxf2 20. Qc6 h6 0-1';
+    const { game } = await client.request('games.importPgn', { pgn, playerSide: 'white' });
+    client.close();
+    await page.goto(`${app.url}/#/second-chances?game=${game.id}`);
+    await expect.poll(async () => (await app.rows<ChanceRow>('second_chances')).some((r) => position.startsWith(r.position)), { timeout: 60_000 }).toBe(true);
+    await page.goto('about:blank');
+    await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(position.split(' ').slice(0, 4).join(' '))}`);
+    await expect.poll(() => fenOf(page)).toBe(position);
+    const words = page.getByRole('region', { name: 'Second chance' }).locator('.words');
+    await app.script({ kind: 'reply', reply: { text: 'Your rook is gone.' } });
+    await tryMove(page, uci);
+    await expect(words).toContainText(coachs ? 'Your rook is gone.' : 'Qc6 misses a forced mate.');
+    expect(await jobs(app)).toEqual(coachs ? ['try'] : []);
+  });
+
   test('without a Coach the app says it, and nothing seems to be missing', async ({ paired: page, app }) => {
     await page.request.post(`${app.url}/__verify/coach/status`, { headers: { authorization: `Bearer ${app.token}` }, data: { unavailable: 'The Coach is off for this test.' } });
     await page.reload();

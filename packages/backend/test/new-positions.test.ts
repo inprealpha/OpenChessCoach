@@ -6,6 +6,7 @@ import { isBadGrade } from '@chess-coach/shared/grader';
 import { judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
 import { PLAY_TOPICS } from '@chess-coach/shared/play-questions';
 import { weekCounts } from '../src/counts.ts';
+import { liveDays } from '../src/coachctl/days.ts';
 import { NewPositions, type NewPosition } from '../src/new-positions.ts';
 import { scanIdle } from '../src/second-chances.ts';
 import type { SecondChance } from '@chess-coach/shared/protocol';
@@ -150,6 +151,13 @@ it('asks a Player below the line only which of three moves lose something, and a
   expect(again[0]).toBe(first.position);
   expect(new Set(again).size).toBe(8);
   expect(rows(app, `SELECT first FROM chance_tries WHERE position = '${first.position}'`)).toEqual([{ first: 1 }, { first: 1 }]);
+});
+
+it('gives somebody who misses all of them new ones every day, and coachctl days finds nothing wrong with that', async () => {
+  const { app, c } = await scanned('empty');
+  const { days, problems } = await liveDays(c, async (ms) => app.clock.advance(ms), { games: [], names: [], start: 0, perDay: 0, days: 4, positions: 8, found: 0 });
+  expect(problems).toEqual([]);
+  expect(days.map((d) => d.sitting)).toEqual(['tttttttt', 'btbtbtbt', 'btbtbtbt', 'btbtbtbt']);
 });
 
 it('asks a stronger Player for a move, as with their own positions', async () => {

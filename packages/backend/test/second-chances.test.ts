@@ -181,7 +181,7 @@ it('keeps a position open after a wrong move, until it is solved or shown', asyn
   expect(next.chance!.position).not.toBe(position);
   const best = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', next.chance!.position)[0]!.data).candidates[0].uci;
   await c.request('chances.answer', { position: next.chance!.position, uci: best });
-  expect((await c.request('chances.next', {})).today).toEqual({ tried: 2, found: 1 });
+  expect((await c.request('chances.next', {})).today).toEqual({ tried: 2, found: 1, again: { tried: 0, found: 0 } });
 });
 
 it('counts a game imported from two places once', async () => {

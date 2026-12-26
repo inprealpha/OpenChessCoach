@@ -35,8 +35,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 8: a better move the Player was told, or left to find, during the game waits until the next day.
  * 9: so do other people's positions, and nothing is asked on a fourth day.
  * 10: below COMPARES_BELOW those ask which of three moves lose something.
+ * 11: other people's that came back take turns with new ones too.
  */
-export const CHANCE_RULES = 10;
+export const CHANCE_RULES = 11;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -233,6 +234,13 @@ function mix<T extends Waiting>(best: readonly T[], now: number): T[] {
   return [...share.map((e) => inGame.get(e.game)!.shift()!), ...out.slice(NEW_PER_DAY)];
 }
 
+/** First tries, and how many of them were sound. */
+export interface Tally {
+  tried: number;
+  found: number;
+}
+const tally = (tries: readonly Try[]): Tally => ({ tried: tries.length, found: tries.filter((t) => t.sound).length });
+
 /** What waits today, and which position is next: the same on the desktop and on a device away from it. */
 export interface Today<T> {
   next: T | undefined;
@@ -241,7 +249,7 @@ export interface Today<T> {
   newToday: number;
   /** How many of other people's are still to come today. */
   others: number;
-  today: { tried: number; found: number };
+  today: Tally & { again: Tally };
   fixed: number;
   backIn: number | null;
 }
@@ -250,7 +258,8 @@ export interface Today<T> {
  * The next position: the one left after a wrong move, then in turns one that has come back, a new one
  * until the day's share is done (or on, with `more`), and one from other people's games while the day
  * has less than about ten minutes. With all that came back first, a Player who stops after
- * ten minutes met nothing new from the second week on.
+ * ten minutes met nothing new from the second week on. Other people's take turns in the same way: a
+ * Player who missed all of yesterday's would only be asked those again, with the answers fresh in mind.
  * `asked` comes first while it is still to be tried.
  * With `own` it is never one of other people's, but those done today count.
  * With `inOrder`, new ones keep the order they are in and have no daily share.
@@ -263,15 +272,18 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const dueAt = (e: T) => plans.get(e)?.due ?? null;
   const last = (e: T) => e.tries.at(-1)?.at ?? 0;
   // Back in the order they were tried, which keeps two of one game in the game's order.
-  const due = known.filter((e) => dueAt(e) !== null && dueAt(e)! <= now).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
+  const cameBack = (from: readonly T[]) => from.filter((e) => dueAt(e) !== null && dueAt(e)! <= now).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
+  const due = cameBack(known);
   // Going wrong twice in one position is rare and certain, so it comes first.
   const start = practiceDay(now);
   const triedToday = (e: Waiting) => !!e.tries[0]?.first && e.tries[0].at >= start;
   const newToday = known.filter(triedToday).length;
   const othersToday = others.filter((e) => e.tries.some((t) => t.first && t.at >= start)).length;
-  const othersDue = others.filter((e) => dueAt(e) !== null && dueAt(e)! <= now);
+  const othersDue = cameBack(others);
   const othersNew = others.filter((e) => !e.tries.length);
-  const today = all.flatMap((e) => e.tries.filter((t) => t.first && t.at >= start));
+  const firsts = (from: readonly T[]) => from.flatMap((e) => e.tries.filter((t) => t.first).map((t, i) => ({ ...t, again: i > 0 }))).filter((t) => t.at >= start);
+  const today = firsts(all);
+  const othersAgain = firsts(others).filter((t) => t.again).length;
   const untried = known.filter((e) => !e.tries.length && e.inReach);
   // Planned with the new ones tried today still in it, so the order stays the same as the day goes on.
   const fresh = inOrder ? untried : mix([...known].filter((e) => untried.includes(e) || triedToday(e))
@@ -280,7 +292,7 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const open = (own ? known : all).find((e) => isOpen(e.tries, now));
   const back = inOrder ? undefined : due[0];
   const unseen = inOrder || more || newToday < NEW_PER_DAY ? fresh[0] : undefined;
-  const other = !own && (more || today.length < ENOUGH) ? othersDue[0] ?? othersNew[0] : undefined;
+  const other = !own && (more || today.length < ENOUGH) ? (othersAgain * 2 <= othersToday ? othersDue[0] ?? othersNew[0] : othersNew[0] ?? othersDue[0]) : undefined;
   // Whoever had the fewest turns today; the Player's own come before other people's.
   const [turn] = [
     { next: back, had: today.length - newToday - othersToday },
@@ -292,13 +304,15 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const ownLeft = due.length + Math.min(fresh.length, Math.max(0, NEW_PER_DAY - newToday));
   const othersLeft = others.filter((e) => isOpen(e.tries, now)).length + Math.min(othersDue.length + othersNew.length, Math.max(0, ENOUGH - today.length - ownLeft));
   const waiting = (own ? known : all).flatMap((e) => (dueAt(e) !== null && dueAt(e)! > now ? [dueAt(e)!] : []));
+  // Those the day had no room for are asked from tomorrow on.
+  if (othersDue.length && !othersLeft) waiting.push(practiceDay(now, 1));
   return {
     next,
     due: due.length + (known.some((e) => isOpen(e.tries, now)) ? 1 : 0),
     fresh,
     newToday,
     others: othersLeft,
-    today: { tried: today.length, found: today.filter((t) => t.sound).length },
+    today: { ...tally(today), again: tally(today.filter((t) => t.again)) },
     fixed: known.filter((e) => plans.get(e)!.fixed).length,
     backIn: waiting.length ? daysUntil(Math.min(...waiting), now) : null,
   };

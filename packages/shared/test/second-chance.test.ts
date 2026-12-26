@@ -222,6 +222,18 @@ describe('other people’s positions', () => {
     expect(chooseToday([three([wrong(0)])], now + day, { own: true })).toMatchObject({ next: undefined, due: 0, others: 1, backIn: null });
   });
 
+  it('are half new ones at least while any are left, and what the day had no room for comes tomorrow', () => {
+    const three = (n: number) => ({ ...at(`missed ${n}`, [{ at: now - day - n * 60_000, first: true, sound: false, shown: true }], 1200), three: [] });
+    const missed = Array.from({ length: 8 }, (_, n) => three(n));
+    const seen = sitting([...missed, ...others]);
+    const asked = seen.known.filter((e) => e.tries.some((t) => t.first && t.at >= practiceDay(now)));
+    expect(asked.filter((e) => e.position.startsWith('missed')).map((e) => e.position)).toEqual(['missed 4', 'missed 5', 'missed 6', 'missed 7']);
+    expect(asked).toHaveLength(8);
+    expect(chooseToday(seen.known, now + 3_600_000)).toMatchObject({ next: undefined, backIn: 1, today: { tried: 8, found: 8, again: { tried: 4, found: 4 } } });
+    // With nothing new left, all of them come.
+    expect(chooseToday(sitting(missed).known, now + 3_600_000).today).toMatchObject({ tried: 8, again: { tried: 8 } });
+  });
+
   it('are left out where only the Player’s own are asked for, even one left after a wrong move', () => {
     const left = at('other 40', [{ at: now - 60_000, first: true, sound: false }], 1200);
     expect(chooseToday([left, ...others], now).next).toBe(left);

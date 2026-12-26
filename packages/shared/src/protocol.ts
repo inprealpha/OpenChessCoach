@@ -10,7 +10,7 @@ import type { KnownMistake } from './chance-answer.ts';
 import type { LevelRecord } from './player-level.ts';
 import type { PlayAnswer, PlayTopic } from './play-questions.ts';
 import type { RatingStory } from './rating.ts';
-import type { MistakeRate, Try } from './second-chance.ts';
+import type { MistakeRate, Tally, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { TestingMove } from './testing-move.ts';
 import type { Threat } from './threat.ts';
@@ -217,8 +217,8 @@ export interface SecondChances {
   newToday: number;
   /** Other people's positions still to come today, after the Player's own. A desktop from before these were added doesn't say. */
   others?: number;
-  /** Today's first tries, and how many of them were sound. */
-  today: { tried: number; found: number };
+  /** Today's first tries, and which of them were at positions the Player had tried on an earlier day: those may be remembered. */
+  today: Tally & { again: Tally };
   /** Solved at the first try on enough different days. */
   fixed: number;
   /** In how many days the next one comes back, by the desktop's clock, if any is waiting. */

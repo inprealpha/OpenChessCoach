@@ -668,7 +668,7 @@ ${TARGET_HELP}`,
 Lives through days of Second chances as a Player, without a browser (verify mode only). The Player
 has --start games on the first day and --per-day more each day after it, does up to --positions
 second chances a day, and finds a sound move at once in --found of 100. The same input gives the
-same days. Prints each day's sitting (n: new, b: came back, o: other people's, t: three moves to judge) and what is left waiting, and exits 1
+same days. Prints each day's sitting (n: new, b: came back, o: new from other people's, t: one of those with three moves to judge) and what is left waiting, and exits 1
 when the desktop refused the best move, accepted the mistake, gave the answer away or asked twice.
 ${TARGET_HELP}`,
     run: days,

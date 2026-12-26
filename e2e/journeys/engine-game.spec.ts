@@ -1283,6 +1283,8 @@ test.describe('Live Coaching', () => {
     // The same move again gets the same words.
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await play(paired, 'f1a6', BOARD);
+    // The first words are still in the log, folded: only the choice says that this one is judged and saved.
+    await expect(paired.getByRole('button', { name: 'Take the move back' })).toBeVisible();
     await expect(said).toContainText(COACHS);
 
     // One that never comes: the app speaks itself.

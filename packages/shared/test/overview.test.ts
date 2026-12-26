@@ -66,23 +66,15 @@ describe('the overview’s facts', () => {
   const moments = pickKeyMoments(g.moves, 'white');
   const facts = gameFacts({ opening: g.opening, result: '0-1', playerSide: 'white' }, g.moves, moments);
 
-  it('counts both sides’ Move Grades and gives each key moment the Engine’s best move instead', () => {
-    expect(facts.grades.white).toEqual({ Best: 10, Good: 10, Inaccuracy: 2, Mistake: 2 });
-    expect(facts.grades.black).toEqual({ Best: 14, Good: 9, Inaccuracy: 1 });
-    expect(facts.moments.map((m) => `${m.label} ${m.grade}, better ${m.better?.san}`)).toEqual([
-      '11. Bxf7+ Mistake, better axb4',
-      '12. Bg5 Mistake, better Ng5',
-    ]);
-    // The other moves that stood out: not the key moments again.
-    expect(facts.standouts.map((m) => `${m.label} ${m.grade}${m.only ? ' only' : ''}`)).toEqual(['9… d5 Best only']);
+  it('lists the key moments and the other moves that stood out once each, in game order', () => {
+    expect(facts.moves.map((m) => `${m.label} ${m.grade}${m.only ? ' only' : ''}`)).toEqual(['9… d5 Best only', '11. Bxf7+ Mistake', '12. Bg5 Mistake']);
   });
 
   it('says how the Player stood before and after each Mistake, whoever made it', () => {
-    expect(facts.moments.map((m) => m.stood)).toEqual([{ before: 'level', after: 'worse' }, { before: 'worse', after: 'losing' }]);
-    expect(facts.standouts.map((m) => m.stood)).toEqual([undefined]);
+    expect(facts.moves.map((m) => m.stood)).toEqual([undefined, { before: 'level', after: 'worse' }, { before: 'worse', after: 'losing' }]);
     // The same two moves, for a Player who had Black.
     const black = gameFacts({ opening: g.opening, result: '0-1', playerSide: 'black' }, g.moves, []);
-    expect(black.standouts.filter((m) => m.side === 'white').map((m) => m.stood)).toEqual([{ before: 'level', after: 'better' }, { before: 'better', after: 'winning' }]);
+    expect(black.moves.filter((m) => m.side === 'white').map((m) => m.stood)).toEqual([{ before: 'level', after: 'better' }, { before: 'better', after: 'winning' }]);
   });
 
   it('says how the Player stood when the game stopped, and leaves mate to the result', () => {
@@ -101,7 +93,7 @@ describe('the overview’s facts', () => {
   it('never takes a key moment’s better move for the same move played later', () => {
     // The Player plays 14. axb4 later, as a Mistake: the same move as 11. Bxf7+'s better one.
     const axb4 = { ply: 27, side: 'white' as const, uci: 'a3b4', san: 'axb4', label: '14. axb4', grade: 'Mistake' as const, only: false };
-    const withAxb4 = { ...facts, standouts: [...facts.standouts, axb4] };
+    const withAxb4 = { ...facts, moves: [...facts.moves, axb4] };
     expect(namedMoves(withAxb4, 'At 11. Bxf7+, axb4 would have held.').map((m) => m.label)).toEqual(['11. Bxf7+']);
     // Named with its number, it is that move.
     expect(namedMoves(withAxb4, 'Then 14. axb4 lost more.').map((m) => m.label)).toEqual(['14. axb4']);

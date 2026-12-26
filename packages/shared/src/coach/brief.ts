@@ -3,13 +3,13 @@ import { boardFacts } from './players-words.ts';
 import type { Candidate } from '../analysis.ts';
 import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
-import { formatScore, gradeMove, isSoundGrade, MOVE_GRADES, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
+import { formatScore, gradeMove, isSoundGrade, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
 import { finishedScore, type PositionScore } from '../position-score.ts';
-import { saidInPlay, type CoachJob, type GradeCounts, type PlayerLevel, type PlayerProfile } from '../protocol.ts';
+import { saidInPlay, type CoachJob, type PlayerLevel, type PlayerProfile } from '../protocol.ts';
 import { isForcing, nullMoveFen } from '../threat.ts';
 import { winningChancesFor } from '../winning-chances.ts';
 import { describeFact, describeOutcome, lineOutcome, landsOpen, moveFacts, openingControl, readLine, worthSaying, type MoveFact, type Previous } from './explain.ts';
-import type { CoachAsk, GameFacts, GameMoveFact, Judged } from './types.ts';
+import type { CoachAsk, GameFacts, Judged } from './types.ts';
 import { WISH_JOBS } from './wishes.ts';
 
 /** Hard ceiling on the serialised brief, in characters. */
@@ -123,12 +123,8 @@ export interface Brief {
     ending?: string;
     /** How the Player stood when it stopped by resignation, agreement or the clock: they may have stood no worse. */
     playerAtTheEnd?: string;
-    /** Each side's Move Grade counts, as "Best 12, Good 20, Inaccuracy 3, Mistake 2, Blunder 0". */
-    grades: { player: string; opponent: string };
-    /** The Player's moves the Review's key moments walk through, each with the Engine's best move instead. */
-    moments: BriefGameMove[];
-    /** Either side's other Mistakes and Blunders, and Best moves where every other move was much worse (`only`). */
-    standouts: BriefGameMove[];
+    /** The key moments and the other moves that stood out, on both sides, in game order. */
+    moves: BriefGameMove[];
   };
 }
 
@@ -136,16 +132,12 @@ export interface Brief {
 export interface BriefGameMove {
   /** As a scoresheet writes it: "11. Bxf7+", "24… Nxf2". */
   move: string;
-  uci: string;
   by: Side;
   grade: MoveGrade;
   /** How the Player stood before and after a Mistake or a Blunder: "winning, then level". */
   player?: string;
   /** Graded Best, and every other move the Engine listed would have given up at least a Mistake's worth. */
   only?: true;
-  /** A key moment's better move: the Engine's best move in its place, in SAN and UCI. */
-  better?: string;
-  betterUci?: string;
 }
 
 export function briefSize(brief: Brief): number {
@@ -255,7 +247,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     };
   }
   if (focus?.next) stopBefore(brief, focus.next);
-  if (ask.game) brief.game = gameBrief(ask.game, ask.playerSide ?? 'white');
+  if (ask.game) brief.game = gameBrief(ask.game);
   if (wishes?.length && (WISH_JOBS.includes(ask.job) || saidInPlay(ask.job))) {
     brief.wishes = [...wishes];
     if (ask.openingName) brief.opening = clip(ask.openingName, MAX_LESSON_NAME);
@@ -332,33 +324,19 @@ function winningChancesOf(ask: CoachAsk, after: PositionScore | undefined, ratin
   };
 }
 
-/** A side's Move Grade counts in words, every grade named, so a count of 0 says so too. */
-function countsText(counts: GradeCounts): string {
-  return MOVE_GRADES.map((g) => `${g} ${counts[g] ?? 0}`).join(', ');
-}
-
-const stoodText = ({ stood }: GameMoveFact): Pick<BriefGameMove, 'player'> => (stood ? { player: `${stood.before}, then ${stood.after}` } : {});
-
 /** Without it the Coach says that the Player's Mistakes cost them the game. */
 const RAN_OUT = 'The Player was winning on the board and lost because their time ran out: no move cost them the game. The app says so right above your text, so don\'t say it again.';
 
 /** The overview's facts about the whole game, for the Player on `playerSide`. */
-function gameBrief(game: GameFacts, playerSide: Side): NonNullable<Brief['game']> {
+function gameBrief(game: GameFacts): NonNullable<Brief['game']> {
   return {
     opening: clip(game.opening, MAX_LESSON_NAME),
     result: clip(game.result, 8),
     ...(game.ranOutWinning ? { ending: RAN_OUT } : {}),
     ...(game.end ? { playerAtTheEnd: game.end } : {}),
-    grades: { player: countsText(game.grades[playerSide]), opponent: countsText(game.grades[otherSide(playerSide)]) },
-    moments: game.moments.map((m) => ({
-      move: m.label,
-      uci: m.uci,
-      by: m.side,
-      grade: m.grade,
-      ...stoodText(m),
-      ...(m.better ? { better: m.better.san, betterUci: m.better.uci } : {}),
+    moves: game.moves.map(({ label, side, grade, stood, only }) => ({
+      move: label, by: side, grade, ...(stood ? { player: `${stood.before}, then ${stood.after}` } : {}), ...(only ? { only } : {}),
     })),
-    standouts: game.standouts.map((m) => ({ move: m.label, uci: m.uci, by: m.side, grade: m.grade, ...stoodText(m), ...(m.only ? { only: true as const } : {}) })),
   };
 }
 

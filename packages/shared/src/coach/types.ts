@@ -5,7 +5,7 @@ import type { Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import type { MoveGrade, Standing } from '../grader.ts';
 import type { PositionScore } from '../position-score.ts';
-import type { CoachJob, GradeCounts, ClientJob } from '../protocol.ts';
+import type { CoachJob, ClientJob } from '../protocol.ts';
 import type { Threat } from '../threat.ts';
 
 export type Brush = 'green' | 'blue' | 'red' | 'yellow';
@@ -85,18 +85,14 @@ export interface GameMoveFact {
 }
 
 /**
- * A Review's overview: the whole game from the Review's own graded moves, not one position. Every
- * move in it was graded by the desktop's Engine, and only the desktop sets it.
+ * The whole game for a Review's overview, from the Review's own graded moves. What the key moments say
+ * next, such as the better moves, is left out.
  */
 export interface GameFacts {
   opening: string;
   result: string;
-  /** The Move Grade counts of each side's moves. */
-  grades: Record<Side, GradeCounts>;
-  /** The key moments the Review walks through next, each with the Engine's best move instead. */
-  moments: (GameMoveFact & { better?: { uci: string; san: string } })[];
-  /** The moves that stood out on both sides, other than the key moments (see `pickStandouts`). */
-  standouts: (GameMoveFact & { only: boolean })[];
+  /** The key moments and the other moves that stood out on both sides (see `pickStandouts`), in game order. */
+  moves: (GameMoveFact & { only: boolean })[];
   /** How the Player stood when it stopped, unless mate or a drawn position ended it. */
   end?: Standing;
   /** The Player lost on time while winning, which the app says above the overview. */

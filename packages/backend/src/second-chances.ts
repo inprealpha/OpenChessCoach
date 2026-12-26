@@ -526,7 +526,11 @@ async function scanGames(app: AppContext): Promise<void> {
  */
 async function scanGame(app: AppContext, game: GameDetail): Promise<void> {
   const { db, clock, desktopEngine, stopping } = app;
-  const swept = await desktopEngine.sweep(game.moves, game.startFen, stopping);
+  // An Engine Game was searched properly while it was played, so that costs nothing again. The quick pass overlooks
+  // about one Mistake in ten, and a Blunder that didn't stop the game has to be found here.
+  const swept = game.source === 'engine'
+    ? await desktopEngine.gradeGame(game.moves, game.startFen, undefined, stopping, 'nobody')
+    : await desktopEngine.sweep(game.moves, game.startFen, stopping);
   const found: Found[] = [];
   const toConfirm = suspects(swept, game.playerSide).sort((a, b) => b.winLoss - a.winLoss);
   await inLanes(toConfirm, await desktopEngine.lanes(), async (m) => {

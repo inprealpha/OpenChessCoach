@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { gradeFromAnalyses } from '../src/analysis.ts';
 import { INITIAL_FEN, playLine } from '../src/chess.ts';
 import type { Analysis, Score } from '../src/engine.ts';
-import { formatScore, gradeMove, scoreToCp, winningChances } from '../src/grader.ts';
+import { formatScore, gradeMove, onlyMissesAChance, scoreToCp, winningChances } from '../src/grader.ts';
 import { game, golden } from './golden.ts';
 
 describe('winning chances', () => {
@@ -21,6 +21,17 @@ describe('winning chances', () => {
     expect(formatScore({ cp: 45 })).toBe('+0.45');
     expect(formatScore({ cp: -120 })).toBe('-1.20');
     expect(formatScore({ mate: 3 })).toBe('M3');
+  });
+});
+
+describe('a move that only misses a chance', () => {
+  it.each([
+    ['back where they stood', { cp: 20 }, { cp: 0 }, true],
+    ['better than before, though much more was there', { cp: 0 }, { cp: 300 }, true],
+    ['clearly worse', { cp: 20 }, { cp: -60 }, false],
+    ['losing already, and now mated', { mate: -9 }, { mate: -2 }, false],
+  ] as const)('%s', (_, before, played, only) => {
+    expect(onlyMissesAChance(before, played)).toBe(only);
   });
 });
 

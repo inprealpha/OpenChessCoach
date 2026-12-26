@@ -1,5 +1,5 @@
 // Other people's positions in Second chances: new boards to look for danger on, near the
-// Player's level, half with a trap and half without. A Player below COMPARES_BELOW gets
+// Player's level, with a trap or without one. A Player below COMPARES_BELOW gets
 // those with three moves to judge, and nothing else. They come graded by the desktop's Engine
 // (data-prep/new-positions.ts, data-prep/three-moves.ts), and never count as the Player's mistakes.
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';

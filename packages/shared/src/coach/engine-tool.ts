@@ -68,9 +68,17 @@ interface BoardFacts {
 
 /** A move Maia-3 expects from players at the level of the side to move, which the Engine then graded. */
 export type LikelyMove = BriefCandidate & {
-  /** How many players in a hundred would choose it. */
-  percent: number;
+  playedBy: HowMany;
 };
+
+/** How many people would choose a move, in words the Coach can repeat. */
+type HowMany = 'most people here' | 'many people here';
+
+/** The words for a share of people, from 0 to 1. A move that fewer than three in ten choose has none: nobody should expect it. */
+export function howMany(share: number): HowMany | undefined {
+  if (share > 0.5) return 'most people here';
+  return share >= 0.3 ? 'many people here' : undefined;
+}
 
 /** The Engine's answer, worded like a brief so the Coach reads it the same way. */
 export interface EngineAnswer extends BoardFacts {
@@ -88,7 +96,7 @@ export interface EngineAnswer extends BoardFacts {
   taken?: string;
   /** The Engine's best moves there, each graded against its best, with its line and facts. */
   candidates: BriefCandidate[];
-  /** What people at this level mostly play there, most likely first, graded like the candidates. */
+  /** What people at this level often play there, most likely first, graded like the candidates. */
   likely?: LikelyMove[];
   /** The move asked about: its Move Grade against the Engine's best move there, its line, its facts and the Engine's replies to it. */
   move?: BriefCandidate & BoardFacts & { replies: BriefCandidate[] };
@@ -193,7 +201,7 @@ export function engineAnswer(
   candidates: readonly Candidate[],
   asked: { move: Candidate; replies: readonly Candidate[] } | undefined,
   questionsLeft: number,
-  people: readonly { move: Candidate; percent: number }[] = [],
+  people: readonly { move: Candidate; playedBy: HowMany }[] = [],
 ): EngineAnswer {
   const { fen } = placed;
   const answer: EngineAnswer = {
@@ -215,7 +223,7 @@ export function engineAnswer(
   answer.candidates = briefCandidates(fen, candidates, ANSWER_CANDIDATES, facts(fen));
   if (people.length) {
     const graded = briefCandidates(fen, people.map((p) => p.move), people.length, facts(fen), candidates[0]);
-    answer.likely = graded.map((g) => ({ ...g, percent: people.find((p) => p.move.uci === g.uci)?.percent ?? 0 }));
+    answer.likely = graded.flatMap((g) => people.filter((p) => p.move.uci === g.uci).map(({ playedBy }) => ({ ...g, playedBy })));
   }
   const [graded] = asked ? briefCandidates(fen, [asked.move], 1, facts(fen), candidates[0]) : [];
   const after = graded && playUci(fen, graded.uci);

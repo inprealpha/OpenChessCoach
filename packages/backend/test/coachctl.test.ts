@@ -80,8 +80,9 @@ describe('coachctl', () => {
       const app = await instance({ seed: 'empty' });
       return (await ctl('days', '--file', file, '--names', 'bijean', '--days', '2', '--found', found, '--url', app.url, '--token', app.token)).json;
     };
-    expect(await live('0')).toMatchObject({ ok: true, problems: [], days: [{ day: 1, games: 1, sitting: 'nn', found: 0 }, { day: 2, sitting: 'bb', found: 0 }] });
-    expect(await live('100')).toMatchObject({ ok: true, problems: [], days: [{ sitting: 'nn', found: 2 }, { sitting: '', found: 0 }] });
+    // The game's two mistakes have one answer, so each day asks for one of them.
+    expect(await live('0')).toMatchObject({ ok: true, problems: [], days: [{ day: 1, games: 1, sitting: 'n', found: 0 }, { day: 2, sitting: 'b', found: 0 }] });
+    expect(await live('100')).toMatchObject({ ok: true, problems: [], days: [{ sitting: 'n', found: 1 }, { sitting: 'n', found: 1 }] });
   });
 
   it('every command has --help, and errors name the fix', async () => {

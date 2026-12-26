@@ -674,7 +674,7 @@
       {#key momentFen}
         <Board fen={boardFen} {orientation} movable={canPlayOn && !opponent.waiting ? 'both' : 'none'}
           refusal={opponent.waiting ? 'Turn off Auto reply to move for both sides.' : undefined}
-          lastMove={shownLast ? { from: shownLast.uci.slice(0, 2), to: shownLast.uci.slice(2, 4) } : undefined}
+          lastMove={shownLast}
           arrows={arrows}
           highlights={coach.highlights} gradeMark={variation.active ? opponent.isReply(variation.line.lastMove) ? undefined : mark : momentFen ? undefined : mark}
           label="Review board" {onwarning} onmove={onplay} />

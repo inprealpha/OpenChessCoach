@@ -83,6 +83,15 @@ describe('answers from the moves', () => {
     expect(beginner.because[0]).toContain('Players of your strength do it 5.7 times.');
     expect(answerTopic('taken', record({ looked: leaves(3), rating: 200 })).because[0]).toContain('do it 6.7 times.');
   });
+  it('says only what is missing, never something the Player has', () => {
+    const few = (n: number, ...turns: Partial<Turn>[]) => record({ looked: Array.from({ length: n }, () => ({ score: 0.5, turns: turns.map(turn) })) });
+    // Games without a mistake can be counted: only the games are asked for.
+    expect(words(answerTopic('taken', few(9, { ply: 1 }, { ply: 3 })))).toBe('Not enough games yet. It takes 10 games against other people. You have 9 so far.');
+    expect(answerTopic('taken', few(10, { ply: 1 }, { ply: 3 })).verdict).not.toBe('few');
+    // Ten games with ten mistakes, and nothing after move 10 to compare them with.
+    expect(answerTopic('opening-moves', few(10, { ply: 1, loss: 0.3 }, { ply: 3 })).because).toEqual(['Still needed, while the game is open: 20 more moves after move 10.']);
+    expect(answerTopic('opening-moves', few(1, { ply: 1, loss: 0.3 }, { ply: 30 })).because).toEqual(['Still needed, while the game is open: 19 more moves by move 10, 19 more moves after move 10, 9 more mistakes.']);
+  });
   it('leaves decided positions out of the rates', () => {
     const decided = looked(0, 9, { before: -0.8 });
     expect(answerTopic('opening-moves', record({ looked: decided })).verdict).toBe('few');

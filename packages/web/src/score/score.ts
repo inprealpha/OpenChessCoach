@@ -16,10 +16,20 @@ export function notation(grade?: MoveGrade): string {
   return grade && grade !== 'Good' && grade !== 'Best' ? GRADE_LOOK[grade].symbol : '';
 }
 
-export function value(c: WinningChances, pawns = false): string {
+/** What a move comes to. A mate has no count: the words beside it count from before the move ("misses mate in 3"), so a count from after it, one less, reads like a contradiction. */
+export function value(c: WinningChances): string {
+  return c.mate ? `${SIDE_NAMES[c.mate.winner]} mates` : c.short;
+}
+
+/** The same, for a screen reader. */
+export function valueSpoken(c: WinningChances): string {
+  return c.mate ? value(c) : c.text;
+}
+
+/** What one of the Engine's lines comes to: the count tells one mate from another. */
+export function valueOfLine(c: WinningChances, pawns = false): string {
   if (pawns) return c.evaluation;
-  if (!c.mate) return c.short;
-  return `${SIDE_NAMES[c.mate.winner]} ${c.mate.moves === 0 ? 'mates' : 'M' + c.mate.moves}`;
+  return c.mate?.moves ? `${SIDE_NAMES[c.mate.winner]} M${c.mate.moves}` : value(c);
 }
 
 export function chances(review: Review, ply: number, side: Side): WinningChances | undefined {

@@ -26,6 +26,20 @@ export function whatItLoses(answered: AnsweredMove): string {
   return [back ? said.replace(NO_BETTER, '') : said, gone ?? stands, back].filter(Boolean).join(' ');
 }
 
+/**
+ * What each of these moves loses, in the order they are read. Where one goes wrong for the same reason
+ * as one above it, only that is said, and whatever the first didn't say.
+ */
+export function whatEachLoses(answered: readonly AnsweredMove[]): string[] {
+  const above: { san: string; said: string[] }[] = [];
+  return answered.map((a) => {
+    const said = whatItLoses(a).split(/(?<=[^\d…]\.) (?=[A-Z])/);
+    const same = above.find((x) => x.said[0] === said[0]);
+    above.push({ san: a.move.san, said });
+    return same ? [`The same thing goes wrong as after ${same.san}.`, ...said.filter((s) => !same.said.includes(s))].join(' ') : said.join(' ');
+  });
+}
+
 /** "When the captures are over, White has lost a bishop for a pawn.": where the reason only says that something can be taken. */
 function whatIsGone({ move: { side, fenBefore, fenAfter }, replies }: AnsweredMove): string | undefined {
   const gone = materialLost(side, fenBefore, fenAfter, replies);

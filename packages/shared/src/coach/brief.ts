@@ -9,7 +9,7 @@ import { finishedScore, type PositionScore } from '../position-score.ts';
 import { saidInPlay, type CoachJob, type PlayerLevel, type PlayerProfile } from '../protocol.ts';
 import { isForcing, nullMoveFen } from '../threat.ts';
 import { winningChancesFor } from '../winning-chances.ts';
-import { describeFact, describeOutcome, lineOutcome, landsOpen, moveFacts, openingControl, readLine, worthSaying, type MoveFact, type Previous } from './explain.ts';
+import { describeFacts, describeOutcome, lineOutcome, landsOpen, moveFacts, openingControl, readLine, worthSaying, type MoveFact, type Previous } from './explain.ts';
 import type { CoachAsk, FoundFalse, GameFacts, Judged } from './types.ts';
 import { WISH_JOBS } from './wishes.ts';
 
@@ -475,12 +475,7 @@ export function explained(fen: string, uci: string, line: readonly string[], sco
   );
   const open = recommended && !does.some((f) => f.kind === 'leaves' && f.moved) && landsOpen(fen, uci);
   if (open) does.push(open);
-  // Taking the checker is one capture, even en passant. Say it once, keeping the landing square.
-  const takesChecker = does.some((f) => f.kind === 'answers-check' && f.how === 'takes');
-  if (does.length) out.does = does.flatMap((f) => {
-    if (takesChecker && f.kind === 'answers-check') return [];
-    return takesChecker && f.kind === 'takes' ? `answers the check as it ${describeFact(f)}` : describeFact(f);
-  }).join('; ');
+  if (does.length) out.does = describeFacts(does).join('; ');
   else {
     const reason = openingControl(fen, uci);
     if (reason) out.does = reason;

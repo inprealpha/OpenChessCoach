@@ -60,10 +60,11 @@ jobs:
           xcrun simctl install "$UDID" "$(find "$RUNNER_TEMP/agent" -name '*.app' -maxdepth 3 | head -n 1)"
       - name: An evening with the app
         env:
-          PARTS: drags,chances,icon
+          PARTS: menu
         run: |
           mkdir -p pictures
           node e2e/real-safari/evening.ts "$UDID" pictures "$PARTS" 2>&1 | tee pictures/log.txt
+          node e2e/real-safari/alive.mjs "$UDID" 2>&1 | tee -a pictures/log.txt
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

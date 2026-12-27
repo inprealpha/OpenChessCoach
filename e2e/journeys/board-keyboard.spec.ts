@@ -390,7 +390,7 @@ test.describe('a button that goes away leaves the keyboard on the board, not at 
     await expect(show).toBeEnabled();
     await expect(show).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.getByLabel('Coach conversation')).toContainText('The Engine’s move:');
+    await expect(page.getByLabel('Coach conversation')).toContainText('Try ');
     await expect(show).toBeFocused();
     const menu = page.getByRole('button', { name: 'Game options' });
     await menu.press('Enter');

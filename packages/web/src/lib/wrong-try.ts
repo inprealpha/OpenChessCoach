@@ -8,7 +8,7 @@ import type { GradedMove } from '@chess-coach/shared/analysis';
 import { negateScore, standing, winningChances } from '@chess-coach/shared/grader';
 import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, pawnIn, worthAPawn, type LinePoint } from '@chess-coach/shared/second-chance-why';
-import { bestReply, namesSound, whyWrong, type Reasons } from '../score/reasons.ts';
+import { bestReply, inPassing, namesSound, whyWrong, type Reasons } from '../score/reasons.ts';
 import { atRest, behind, costs, down, materialLost, ROLES } from '@chess-coach/shared/material-down';
 
 const BAD: readonly string[] = ['worse', 'losing'];
@@ -51,7 +51,7 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
     // The Player's own next move may be the one to find.
     const at = plies.findIndex((p, i) => i % 2 === 1 && p.capturedAt === reply.to);
     const taken = at > 0 && (open === undefined || open > at);
-    const takes = `${SIDE_NAMES[reply.side]}’s ${reply.role} takes the ${reply.captured} on ${reply.capturedAt}${taken ? `, and ${name} takes back${at > 1 ? ' later' : ''}` : ''}.`;
+    const takes = `${SIDE_NAMES[reply.side]}’s ${reply.role} takes the ${reply.captured} on ${reply.capturedAt}${inPassing(reply)}${taken ? `, and ${name} takes back${at > 1 ? ' later' : ''}` : ''}.`;
     if (lost > 0) return { ...said, why: loses ? [takes, loses] : [takes], cost: loses ?? (missed && gone ? `${name} loses a pawn.` : '') };
     if (!pawn) return { ...said, why: [takes], cost: '' };
   }

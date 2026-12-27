@@ -40,7 +40,7 @@
   <dd>Black’s 12th move</dd>
   {#each GRADES as [grade, means] (grade)}
     {@const look = GRADE_LOOK[grade]}
-    <dt>{#if 'icon' in look}<Icon name={look.icon} size={15} />{:else}{look.symbol}{/if}</dt>
+    <dt>{#if 'icon' in look}<Icon name={look.icon} size={15} /><span class="visually-hidden">{look.icon === 'star' ? 'Star' : 'Check mark'}</span>{:else}{look.symbol}{/if}</dt>
     <dd>{grade}: {means}</dd>
   {/each}
   <dt>62%</dt>

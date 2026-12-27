@@ -361,10 +361,13 @@ export function chanceMissed(m: GradedMove): SecondChanceAnswer['chance'] {
 
 const onlyMisses = (m: GradedMove, said: string) => said.startsWith(`${m.san} misses a `);
 
+/** Said of a capture that lands beside the pawn it takes: without the words nobody finds the pawn on that square. */
+export const inPassing = (p: LinePly): string => (p.captured && p.capturedAt !== p.to ? ' en passant' : '');
+
 /** The reply to look at, when nothing shows why a move fails. */
 export function bestReply(m: GradedMove, replies: readonly string[]): string | undefined {
   const [reply] = readLine(m.fenAfter, replies);
-  return reply && `${SIDE_NAMES[reply.side]}’s best reply is ${moveLabel(m.fenAfter, reply.san)}.`;
+  return reply && `${SIDE_NAMES[reply.side]}’s best reply is ${moveLabel(m.fenAfter, reply.san)}${inPassing(reply)}.`;
 }
 
 /** Live Coaching tells of material only when it goes by the reply's next move: later than that, the Player can't see it coming. */

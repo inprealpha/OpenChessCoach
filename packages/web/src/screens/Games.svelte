@@ -356,8 +356,10 @@
   const dateOf = (g: GameSummary): string => (g.date ? g.date.slice(0, 10) : 'Unknown');
   const sourceOf = (g: GameSummary): string =>
     g.source === 'engine' ? '' : ` (${g.source === 'pgn' ? 'PGN' : g.source === 'sample' ? 'sample' : g.source === 'lichess' ? 'Lichess' : 'chess.com'})`;
-  /** How a game is named to a screen reader: the opponent and the day. */
-  const nameOf = (g: GameSummary): string => `${g.opponent}, ${g.date ? g.date.slice(0, 10) : 'date unknown'}`;
+  const againstOn = (g: GameSummary): string => `${g.opponent}, ${g.date ? g.date.slice(0, 10) : 'date unknown'}`;
+  const names = $derived(games.map(againstOn));
+  /** How a game is named to a screen reader: the opponent and the day, and what tells it from another game against them that day. */
+  const nameOf = (g: GameSummary): string => (names.indexOf(againstOn(g)) !== names.lastIndexOf(againstOn(g)) ? `${againstOn(g)}, ${outcome(g)}, ${g.opening}` : againstOn(g));
   /** The other player, were the Player on side `s`. */
   const opponentAs = (g: GameSummary, s: Side): string => (s === 'white' ? g.black : g.white);
 
@@ -586,7 +588,7 @@
                       {#if confirming.action === 'delete'}
                         <p id="confirm-title"><strong>Delete the game against {current.opponent}?</strong></p>
                         <p id="confirm-detail" class="muted">
-                          {current.hasReview ? 'Its Review goes too.' : 'It leaves your game list.'}
+                          {outcome(current)}, {current.opening}, {dateOf(current)}. {current.hasReview ? 'Its Review goes too.' : 'It leaves your game list.'}
                           {#if current.source === 'lichess' || current.source === 'chesscom'}
                             Fetching by username won’t bring it back. You can paste its PGN to restore the game.
                           {/if}
@@ -598,6 +600,7 @@
                       {:else}
                         <p id="confirm-title"><strong>Did you play {SIDE_NAMES[to]} against {opponentAs(current, to)}?</strong></p>
                         <p id="confirm-detail" class="muted">
+                          {current.opening}, {dateOf(current)}.
                           {#if current.hasReview}
                             Its Review is about {SIDE_NAMES[current.playerSide]}’s moves, so it goes. You can then
                             start a Review of {SIDE_NAMES[to]}’s moves.

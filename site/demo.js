@@ -21,7 +21,7 @@ const positions = [
     story: 'This time White played Nc3 instead of g4. The queen gives the same check. How can you stop it?',
     hint: 'Look between the queen and the king. Which pawn can still reach that diagonal?',
     title: 'Check <em>blocked.</em>',
-    why: 'The pawn from g2 can still step to g3, blocking the check and attacking the queen. Before pushing a pawn, look at the squares it leaves behind.',
+    why: 'The pawn on g3 blocks the check and attacks the queen. If the queen takes it with another check, the pawn on h2 takes the queen.',
   },
 ];
 const get = id => document.getElementById(id);
@@ -78,12 +78,12 @@ function showPosition(done) {
   selected = '';
   get('stage').textContent = `${round + 1} of 2`;
   get('play').classList.toggle('white', !!round);
-  get('turn').textContent = done ? (round ? 'White is safe from check' : 'Black wins') : `${side()} to move`;
+  get('turn').textContent = done ? (round ? 'White is out of check' : 'Black wins') : `${side()} to move`;
   get('question').innerHTML = done ? position.title : position.question;
   get('story').textContent = done ? position.why : position.story;
   get('moves').textContent = position.moves + (done ? ' ' + position.answer : '');
   get('tip').textContent = done
-    ? round ? 'Same check, different defense. The g-pawn made the difference.' : 'Now switch sides. Can White avoid this mate?'
+    ? round ? 'The first time, the g-pawn was already on g4, too far to block.' : 'Now switch sides. Can White avoid this mate?'
     : `Choose a ${side().toLowerCase()} piece, then its destination.`;
   get('next').hidden = !done || !!round;
   get('restart').hidden = !round && !done;

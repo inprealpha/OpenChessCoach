@@ -5,6 +5,7 @@
   import { untrack, type Snippet } from 'svelte';
   import { MAX_QUESTION_LENGTH } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
+  import { gameAt, withGames } from '../lib/game-words.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { coachReason } from '../lib/try-again.ts';
@@ -215,7 +216,7 @@
   {#snippet message(entry: Entry)}
       <p class="entry from-{entry.from}" class:error={entry.error} class:streaming={entry.streaming} aria-busy={entry.streaming}>
         {#if entry.from === 'player'}<span class="who">You:</span>{/if}
-        {entry.text}{#if entry.streaming}<span class="cursor" aria-hidden="true"></span>{/if}
+        {#each withGames(entry.text, entry.games) as { text, game }, i (i)}{#if game}<a href={gameAt(game)}>{text}</a>{:else}{text}{/if}{/each}{#if entry.streaming}<span class="cursor" aria-hidden="true"></span>{/if}
       </p>
       {#if entry.streaming && entry.status && !entry.text}<p class="note" role="status">{entry.status}</p>{/if}
       {#if entry.brokeOff}<p class="note error" role="status">{entry.brokeOff}</p>{/if}
@@ -387,6 +388,9 @@
   /* As in a chat, the newest message sits right above the Ask box, and earlier ones above it. */
   .coach.fill .log > :first-child { margin-top: auto; }
   .entry { margin: 0; line-height: 1.45; }
+  /* Taller to a finger than the line it stands in. */
+  .entry a { padding-block: 13px; color: var(--accent); font-weight: var(--weight-strong); text-decoration: none; }
+  .entry a:hover { text-decoration: underline; }
   .entry.from-player { color: var(--muted); }
   .who { font-weight: var(--weight-strong); margin-right: 0.3rem; }
   .error { color: var(--danger); }

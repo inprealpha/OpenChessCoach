@@ -1,3 +1,10 @@
+<script lang="ts" module>
+  import { CoachThread } from '../lib/coach.svelte.ts';
+
+  /** Kept while the app is open: back from a game that an answer names, the answer is still there. */
+  const coach = new CoachThread();
+</script>
+
 <script lang="ts">
   // Who the Player is as a chess player, from their own games: first the one thing to work on, then the other
   // strengths and weaknesses, and the positions they keep going wrong in and those they got over. The desktop
@@ -7,7 +14,7 @@
   import { clockSays } from '@chess-coach/shared/move-times';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { api } from '../lib/api.svelte.ts';
-  import { CoachThread } from '../lib/coach.svelte.ts';
+  import { gameAt } from '../lib/game-words.ts';
   import { foldOpen, rememberFold } from '../lib/folds.ts';
   import { router } from '../lib/router.svelte.ts';
   import CoachPanel from './CoachPanel.svelte';
@@ -56,7 +63,6 @@
   const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   const again = (position: string) => `#/second-chances?position=${encodeURIComponent(position)}`;
 
-  const coach = new CoachThread();
   /** Also what an empty box asks. Above it stands what to work on, where there is something. */
   const suggested = $derived(work?.trait && standsOut(work.trait) === 'more' ? 'How do I work on that?' : 'What should I work on?');
   const ask = async (typed: string) => {
@@ -73,7 +79,7 @@
 
 {#snippet lastOnes(label: string, last: Seen[])}
   {#if last.length}
-    <p class="last"><span class="muted">{label}:</span>{#each last as g (g.gameId)}<a href={`#/review/${g.gameId}?view=score&start=1&ply=${g.ply}`}>{day(g.playedAt)}, {g.move}</a>{/each}</p>
+    <p class="last"><span class="muted">{label}:</span>{#each last as g (g.gameId)}<a href={gameAt(g)}>{day(g.playedAt)}, {g.move}</a>{/each}</p>
   {/if}
 {/snippet}
 

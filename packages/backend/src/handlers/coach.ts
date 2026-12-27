@@ -12,6 +12,7 @@ import { ownersGame } from '../game-record.ts';
 import { aboutMove, everythingAbout } from '../player-picture.ts';
 import { findGames, localDay } from '../find-games.ts';
 import { findGame } from '../games.ts';
+import { gamesNamed } from '../games-named.ts';
 import { latelyLines, wholeGame } from '../lately.ts';
 import { beingExplained, withReviewScores } from '../reviews.ts';
 import { historyFromSans, peopleFrom } from '../tempting-moves/ask.ts';
@@ -36,10 +37,12 @@ function check(req: CoachRequest): void {
   }
 }
 
-/** The Player's games for one answer of the Coach's; `say` tells the Player that it looks. */
-const gamesFor = (app: AppContext, say: (status: string) => void) => new GamesTool(localDay(app.clock.now()), (filters) => {
+/** The Player's games for one answer of the Coach's; `say` tells the Player that it looks, and `found` keeps what it was told. */
+const gamesFor = (app: AppContext, say: (status: string) => void, found: string[]) => new GamesTool(localDay(app.clock.now()), (filters) => {
   say('The Coach is looking through your games…');
-  return findGames(app, filters);
+  const says = findGames(app, filters);
+  found.push(...says.split('\n'));
+  return says;
 });
 
 /** The request with the desktop Engine's facts, and what people play after a line from its position. */
@@ -101,8 +104,10 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       if (req.job === 'try' && !ask.move) throw new AppError('bad-request', 'There is no move to explain.');
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
+      const found: string[] = [];
+      const said = req.job === 'about-player' ? app.coach.saidIn(req.threadId) : [];
       const options: AskOptions = {
-        ...(ask.lately ? { games: gamesFor(app, (status) => delta('', status)) } : {}),
+        ...(ask.lately ? { games: gamesFor(app, (status) => delta('', status), found) } : {}),
         signal, engine: app.desktopEngine, onStatus: (status) => delta('', status), onChecked: (lines) => delta('', '', lines),
         ...(people ? { people } : {}),
       };
@@ -115,11 +120,14 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
         app.coach.assertProvider(provider);
         ask = withReviewScores(app.db, req.gameId, ask);
       }
-      return app.coach.ask(ask, (text) => delta(text), {
+      const reply = await app.coach.ask(ask, (text) => delta(text), {
         ...options,
         // Its own time ends just before this request's, so it can still say what it checked.
         ...(deadlineMs ? { deadlineMs: deadlineMs - (Date.now() - started) - 500 } : {}),
       });
+      if (req.job !== 'about-player') return reply;
+      const games = gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...found], [...(ask.told ?? []), ...said]);
+      return games.length ? { ...reply, games } : reply;
     }, deadlineMs).catch((err: unknown) => {
       // Still connected: the Player went on, and didn't close the app.
       if (req.job === 'lesson-turn' && client?.aborted && connected()) countToday(app.db, app.clock, LEFT_LESSON);

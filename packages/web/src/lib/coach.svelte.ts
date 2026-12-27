@@ -1,6 +1,6 @@
 // One conversation with the Coach on a board screen: checked replies, follow-ups that share a
 // thread, and the arrows of the latest reply.
-import type { Arrow, CoachReply, CoachRequest } from '@chess-coach/shared/coach/types';
+import type { Arrow, CoachReply, CoachRequest, NamedGame } from '@chess-coach/shared/coach/types';
 import type { CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
@@ -19,6 +19,8 @@ export interface Entry {
   brokeOff?: string;
   /** The desktop couldn't be reached, or a question it never got: both go once the desktop is back. */
   offline?: boolean;
+  /** The Player's games it names, each a link in the text. */
+  games?: NamedGame[];
   /** How many questions the Coach asked the Engine for this reply. */
   engineQuestions?: number;
   /** The lines the Engine looked at for this reply, from the position it was asked in. */
@@ -207,7 +209,7 @@ export class CoachThread {
         update((current) => ({ ...current, text: current.text + text, ...(status !== undefined ? { status } : {}), ...(lines ? { checked: { fen: ask.fen, lines } } : {}) }));
       }, undefined, controller.signal);
       if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
-      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, engineQuestions: reply.engineQuestions, ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}), ...(reply.wish ? { wish: { text: reply.wish, state: 'asked' } } : {}) }));
+      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, engineQuestions: reply.engineQuestions, ...(reply.games ? { games: reply.games } : {}), ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}), ...(reply.wish ? { wish: { text: reply.wish, state: 'asked' } } : {}) }));
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
         this.highlights = reply.highlights;

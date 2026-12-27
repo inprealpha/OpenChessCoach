@@ -43,8 +43,9 @@
 </script>
 
 {#snippet trait(t: Trait)}
+  {@const label = t.change ? `${t.change.better ? 'better' : 'worse'} than before` : OPEN[t.verdict]}
   <li>
-    <h4>{TRAITS[t.topic]} <span class="muted">{t.change ? `${t.change.better ? 'better' : 'worse'} than before` : OPEN[t.verdict]}</span></h4>
+    <h4>{TRAITS[t.topic]} {#if label}<span class="muted">{label}</span>{/if}</h4>
     {#if t.change}<p class="muted">{t.change.says}</p>{/if}
     {#each t.because as line (line)}<p class="muted">{line}</p>{/each}
     {#if t.again && t.verdict === 'more'}<a href={again(t.again)}>Play one of these again</a>{/if}

@@ -5,10 +5,20 @@ import type { KeyMoment, Review } from '@chess-coach/shared/protocol';
 /** A key moment by its ply, or the overview of the whole game: no move has ply 0. */
 export const OVERVIEW = 0;
 
+const cost = (review: Pick<Review, 'moves'>, m: KeyMoment) => review.moves[m.ply - 1]?.winLoss ?? 0;
+
 /** Where a Review opens: the key moment the desktop chose, or else the one that lost the most, the first of them when some are level. */
 export function openingMoment(review: Pick<Review, 'moments' | 'moves'>): KeyMoment | undefined {
-  const cost = (m: KeyMoment) => review.moves[m.ply - 1]?.winLoss ?? 0;
-  return review.moments.find((m) => m.first) ?? review.moments.reduce<KeyMoment | undefined>((most, m) => (most && cost(most) >= cost(m) ? most : m), undefined);
+  return review.moments.find((m) => m.first) ?? review.moments.reduce<KeyMoment | undefined>((most, m) => (most && cost(review, most) >= cost(review, m) ? most : m), undefined);
+}
+
+/**
+ * The opening moment, where it may be called the worst of several: the desktop chooses by what a move costs against
+ * people, and the chances on the screen can show another one that lost more.
+ */
+export function worstMoment(review: Pick<Review, 'moments' | 'moves'>): KeyMoment | undefined {
+  const opening = openingMoment(review);
+  return opening && review.moments.length > 1 && review.moments.every((m) => cost(review, m) <= cost(review, opening)) ? opening : undefined;
 }
 
 /** Where Next goes from a move: on through the game to a key moment not opened yet, then back to any before it. */

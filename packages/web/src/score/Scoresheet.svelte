@@ -38,7 +38,7 @@
   import { lostWhileWinning } from '@chess-coach/shared/overview';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
-  import { nextMoment, openingMoment, OVERVIEW } from '../lib/coach-parts.ts';
+  import { nextMoment, OVERVIEW, worstMoment } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
   import { heldMovesStore } from '../lib/held-moves.svelte.ts';
   import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
@@ -105,8 +105,7 @@
   const through = $derived(!current && win ? win.ply - 1 : undefined);
   const moment = $derived(review.moments.find((m) => m.ply === current));
   const ownMoments = $derived(reviewingOwnSide ? review.moments.map((m) => m.ply).filter((ply) => review.moves[ply - 1]?.side === side) : []);
-  /** The Review opens on it, wherever it stands in the count. */
-  const worst = $derived(review.moments.length > 1 && moment?.ply === openingMoment(review)?.ply);
+  const worst = $derived(!!moment && moment.ply === worstMoment(review)?.ply);
   const index = $derived(review.moments.findIndex((m) => m.ply === current));
   const prev = $derived(review.moments.findLast((m) => m.ply < current));
   const next = $derived(nextMoment(review.moments, current, opened) ?? (current ? undefined : review.moments[0]));

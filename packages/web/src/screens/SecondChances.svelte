@@ -635,7 +635,7 @@
                 {:else}
                   {#if notice}<p>{notice}</p>{/if}
                   <p class="muted">
-                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.scan.running ? '' : found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else if lesson}From a Lesson, where your first move went wrong.{:else if others}{found?.scan.total ? 'From somebody else’s game, so it’s new to you.' : ''}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
+                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.scan.running ? '' : found.fresh > 1 ? `${found.fresh} moves to try in this game.` : found.today.tried ? 'The last one in this game.' : 'One move to try in this game.'}{:else if lesson}From a Lesson, where your first move went wrong.{:else if others}{found?.scan.total ? 'From somebody else’s game, so it’s new to you.' : ''}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
                     {#if learning}{gameId || chance.tried || others || lesson ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
                   </p>
                 {/if}
@@ -685,7 +685,9 @@
       <div class="button-row"><a class="button secondary" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a></div>
     {:else if gameId}
       <p>{ofGame}</p>
-      <div class="button-row"><a class="button" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
+      {#if found.after?.tooHard}<p><b>{found.after.tooHard}</b> cost you more, but hardly anybody at your level finds a better move there. The Review shows it.</p>{/if}
+      {#if found.after?.due}<p>{found.after.due === 1 ? 'One position you tried before is' : `${found.after.due} positions you tried before are`} back today.</p>{/if}
+      <div class="button-row"><a class="button" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a>{#if found.after?.due}<a class="button secondary" href="#/second-chances">Try {found.after.due === 1 ? 'it' : 'them'}</a>{:else}<a class="button secondary" href="#/engine-game">Play a game</a>{/if}</div>
     {:else if !found.scan.total}
       <p>{#if today}{today} Nothing left for today. {whenBack(found.backIn, 'The next one')} With games of your own, your own mistakes come here too.{:else}Positions where you went wrong in your own games come back here. Import a game or play one first.{/if}</p>
       <div class="button-row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>

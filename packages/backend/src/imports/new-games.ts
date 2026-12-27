@@ -220,20 +220,23 @@ function addNew(app: AppContext, ids: number[]): void {
 /** The games that arrived by themselves and that the Player hasn't got to yet, newest first. */
 export function newGames(app: AppContext): NewGames {
   const { db } = app;
-  const ids = all<{ id: number }>(db, `SELECT id FROM games WHERE id IN (SELECT value FROM json_each(?))
-      AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.game_id = games.id) ORDER BY played_at DESC, id DESC`,
-    JSON.stringify(arrivals(app).map((a) => a.id))).map((g) => g.id);
-  return { count: ids.length, lost: newestLoss(app, ids), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
+  const arrived = all<{ id: number; reviewed: number }>(db, `SELECT id, EXISTS (SELECT 1 FROM reviews r WHERE r.game_id = games.id) AS reviewed
+      FROM games WHERE id IN (SELECT value FROM json_each(?)) ORDER BY played_at DESC, id DESC`,
+    JSON.stringify(arrivals(app).map((a) => a.id)));
+  const ids = arrived.filter((g) => !g.reviewed).map((g) => g.id);
+  return { count: ids.length, lost: newestLoss(app, arrived), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
 }
 
 /**
  * The newest of these games that the Player lost and hasn't begun to try again, which is what they open the app for: it is
  * looked through before everything else. One in which no move of theirs is worth another try makes room for the loss before it.
+ * One they have tried or reviewed doesn't: they are done with their loss, and what comes back today is next.
  */
-function newestLoss(app: AppContext, ids: readonly number[]): NewGames['lost'] {
-  for (const id of ids) {
+function newestLoss(app: AppContext, arrived: readonly { id: number; reviewed: number }[]): NewGames['lost'] {
+  for (const { id, reviewed } of arrived) {
     const { result, playerSide, opponent } = summary(app, id);
     if (result !== (playerSide === 'white' ? '0-1' : '1-0')) continue;
+    if (reviewed) return null;
     const { chance, scan, today } = nextChance(app, { gameId: id });
     if (today.tried) return null;
     if (chance || scan.running) return { opponent, chance: knowsCostliest(app, id) ? chance : null };

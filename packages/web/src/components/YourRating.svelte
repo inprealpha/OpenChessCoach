@@ -100,6 +100,7 @@
     <p class="muted">Your desktop couldn’t work this out. Open the Player Profile again to retry.</p>
   {:else}
     {#if rating}<p class="now"><strong>{rating}</strong> <span class="muted">{SITE_NAME[account.site]}</span></p>{/if}
+    {#if !stories}<div class="room"></div>{/if}
     {#if stories && !fetching}<p class="muted">Your desktop has no rated games of yours yet. They arrive by themselves when you open the app.</p>{/if}
   {/if}
   {#if fetching}<p class="muted" role="status">Your desktop is fetching your games of the past year. This follows along.</p>{/if}
@@ -111,6 +112,8 @@
   .now strong { font-size: var(--type-title); line-height: 1.1; letter-spacing: var(--space-tighter); font-variant-numeric: tabular-nums; }
   .chart { margin-top: 8px; height: 96px; touch-action: pan-y; }
   svg { display: block; }
+  /* The line and what is said about it are a moment away: what stands below keeps its place. */
+  .room { height: 232px; }
   rect { fill: color-mix(in srgb, var(--text) 9%, transparent); }
   polyline { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; }
   line { stroke: var(--muted); stroke-width: 1; }

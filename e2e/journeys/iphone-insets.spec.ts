@@ -56,7 +56,7 @@ for (const [where, name] of [['board', 'Your Why Question'], ['lesson/caro-kann'
     const box = page.getByLabel(name);
     await box.tap();
     await page.evaluate(() => {
-      document.body.style.paddingBottom = '400px';
+      document.documentElement.style.paddingBottom = '400px';
       window.scrollTo(0, 320);
       Object.defineProperty(window, 'innerHeight', { configurable: true, value: 476 });
     });

@@ -26,7 +26,7 @@ jobs:
       fail-fast: false
       matrix:
         phone: [iPhone SE (3rd generation), iPhone 17 Pro Max]
-        parts: ['lesson,board,icon,lesson2,board2']
+        parts: ['icon', 'board,lesson,screens,review']
         include:
           - { phone: iPhone SE (3rd generation), os: macos-15, xcode: '26.2', ios: '26.2' }
           - { phone: iPhone 17 Pro Max, os: macos-26, xcode: '26.5', ios: '26.5' }

@@ -940,6 +940,42 @@ test('a device that keeps nothing says how to change that, and a new pairing tak
   await expect(page.getByText('Open the app once while it’s on, and your next positions stay on this device')).toBeVisible();
 });
 
+test('a double tap on Show me shows the answer, not the Ask box over it', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto(`${app.url}/#/second-chances?game=1`);
+  const mistake = await answerTo(app, await fenOf(page));
+  await tryMove(page, mistake.uci);
+  const box = (await page.getByRole('button', { name: 'Show me' }).boundingBox())!;
+  const tap = () => page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await tap();
+  await expect(page.getByText(/ was the move\.$/)).toBeVisible();
+  await tap();
+  await expect(page.getByRole('button', { name: 'Close question' })).toHaveCount(0);
+  await expect(page.getByText(/ was the move\.$/)).toBeVisible();
+});
+
+test('the answer the Player gives lands on the board before the verdict takes it off again', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/second-chances?game=1`);
+  const mistake = await answerTo(app, await fenOf(page));
+  await play(page, mistake.uci);
+  await expect(page.getByText(/^Now play/)).toBeVisible();
+  const reply = legalMoves(await fenOf(page))[0]!;
+  const there = playUci(await fenOf(page), reply)!.fenAfter;
+  // The searches behind the verdict are done by now, so nothing else holds it back.
+  await page.waitForTimeout(2_000);
+  await page.evaluate((fen) => {
+    const board = document.querySelector<HTMLElement>('[data-fen]')!;
+    let from = 0;
+    new MutationObserver(() => {
+      if (board.dataset.fen === fen) from = performance.now();
+      else if (from) document.body.dataset.stood = String(performance.now() - from);
+    }).observe(board, { attributeFilter: ['data-fen'] });
+  }, there);
+  await play(page, reply);
+  await expect(page.locator('body')).toHaveAttribute('data-stood', /./);
+  expect(Number(await page.locator('body').getAttribute('data-stood'))).toBeGreaterThan(300);
+});
+
 test.describe('other people’s positions', () => {
   const newPositions = JSON.parse(readFileSync(new URL('../../data/new-positions.json', import.meta.url), 'utf8')).positions as NewPosition[];
   const list = new NewPositions(newPositions);

@@ -125,7 +125,9 @@
   button {
     width: 100%;
     display: flex;
-    gap: 0.3rem;
+    /* Where a move and its grade don't fit beside each other, the grade goes under it. */
+    flex-wrap: wrap;
+    gap: 0 0.3rem;
     align-items: center;
     border: 1px solid transparent;
     background: none;
@@ -165,7 +167,7 @@
   .strip { display: flex; position: relative; max-height: none; padding-inline-end: 1px; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; border-block: 1px solid var(--line); }
   .strip > li { flex: none; border: 0; padding: 0; }
   .strip > .white { padding: 0; }
-  .strip button { width: auto; min-width: 44px; min-height: 42px; justify-content: center; gap: 0; padding: 0 5px; border: 0; background: none; white-space: nowrap; font-size: var(--type-16); letter-spacing: var(--space-tight); }
+  .strip button { flex-wrap: nowrap; width: auto; min-width: 44px; min-height: 42px; justify-content: center; gap: 0; padding: 0 5px; border: 0; background: none; white-space: nowrap; font-size: var(--type-16); letter-spacing: var(--space-tight); }
   .strip .no { min-width: 0; margin-right: 3px; color: inherit; font-weight: var(--weight-medium); }
   .strip .san { font-weight: var(--weight-medium); padding-block: 3px; }
   .strip .current button { background: none; font-weight: var(--weight-bold); }

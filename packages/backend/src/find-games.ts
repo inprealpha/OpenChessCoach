@@ -7,7 +7,7 @@ import { gameRatings } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf, ending, mistakesIn, outcome } from './lately.ts';
 import { ownRows, played, type OwnGame } from './player-picture.ts';
-import { quickLooks, quickLookSays, worstOf, type MistakeKind } from './quick-look.ts';
+import { quickLooks, quickLookSays, worstOf, type MistakeKind, type QuickLook } from './quick-look.ts';
 
 export interface GameFilters {
   opening?: string | undefined;
@@ -24,8 +24,13 @@ export interface GameFilters {
   mistake?: MistakeKind | undefined;
 }
 
-/** How far players’ true scores differ, one standard deviation in points a game: measured on 10,788 players, but for dates, a guess. Next to nobody is much worse in one opening. */
-const SPREAD = { opening: 0.022, color: 0.021, opponent: 0.031, dates: 0.03, length: 0.092 };
+/** How far players’ true scores differ, one standard deviation in points a game: measured on 10,788 players, but for dates, a guess. Next to nobody is much worse in one opening. Games of some length have no such number: see `LENGTH`. */
+const SPREAD = { opening: 0.022, color: 0.021, opponent: 0.031, dates: 0.03 };
+/**
+ * Said in place of a verdict on games of some length. Of 37 players who scored badly past move 40, 31 stood badly before it
+ * and played on (docs/research/play-questions.md).
+ */
+const LENGTH = 'How good that score is says nothing about how they play long or short games: whoever seldom resigns loses more long ones.';
 /** Rating points that make an opponent stronger or weaker: closer ones are as strong. */
 const STRONGER_BY = 30;
 /** What chess.com moves a rating by after one game, where the game before it doesn't tell. */
@@ -97,6 +102,13 @@ function scoreLine(c: Compared | undefined): string {
   return `In the ${c.rated} rated ones a score of ${percent(c.score)}, where ${percent(c.expected)} would be expected from the ratings and the other games. ${says}`;
 }
 
+/** Of the long games they lost, how many were as good as lost before they became long. */
+function standingAt(lost: readonly OwnGame[], move: number | undefined, looks: ReadonlyMap<number, QuickLook>): string[] {
+  const looked = lost.flatMap((g) => looks.get(g.id) ?? []);
+  if (!move || !looked.length) return [];
+  return [`Of the ${looked.length} they lost that were looked through, they were already losing at move ${move} in ${looked.filter((l) => l.losingAt(move)).length}.`];
+}
+
 const tally = (of: readonly OwnGame[]) => (['won', 'lost', 'drew'] as const).map((o) => `${o} ${of.filter((g) => outcome(g) === o).length}`).join(', ');
 
 /** The games that fit, for the Coach to read. */
@@ -121,7 +133,7 @@ export function findGames(app: AppContext, f: GameFilters): string {
   const others = mine.filter((g) => !some.includes(g));
   const spread = Math.max(
     wanted.length ? SPREAD.opening : 0, f.color ? SPREAD.color : 0, f.opponent ? SPREAD.opponent : 0,
-    f.from ?? f.to ? SPREAD.dates : 0, f.minMoves ?? f.maxMoves ? SPREAD.length : 0,
+    f.from ?? f.to ? SPREAD.dates : 0,
   );
 
   // What is only asked for in the games they lost is held against their other losses: most losses have a mistake in them.
@@ -131,6 +143,7 @@ export function findGames(app: AppContext, f: GameFilters): string {
     return !!look && (!f.gotAway || (look.hadWon && outcome(g) !== 'won')) && (!f.mistake || !!worstOf(f.mistake, look));
   };
   const ended = (of: readonly OwnGame[]) => (f.result ? of.filter((g) => outcome(g) === f.result) : of);
+  const byLength = f.minMoves !== undefined || f.maxMoves !== undefined;
   const picky = f.gotAway || f.mistake !== undefined;
   const share = (of: readonly OwnGame[]) => {
     const looked = ended(of).filter((g) => looks.has(g.id));
@@ -139,7 +152,7 @@ export function findGames(app: AppContext, f: GameFilters): string {
   const listed = ended(some).filter((g) => !picky || wrong(g));
   return [
     `${some.length} of their ${mine.length} games since ${dayOf(mine.at(-1)!.played_at, now)}: ${tally(some)}.`,
-    ...(others.length && spread ? [scoreLine(compare(some, others, spread))] : []),
+    ...(byLength ? [LENGTH, ...standingAt(some.filter((g) => outcome(g) === 'lost'), f.minMoves, looks)] : others.length && spread ? [scoreLine(compare(some, others, spread))] : []),
     ...(picky ? [`Counted in the games${f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${share(some)} fit "${[f.gotAway && 'were winning and didn’t win', f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${share(others)}.` : ''} How often other players do that isn’t counted here.`] : []),
     ...listed.slice(0, SHOWN).map((g) => {
       const p = played(g);
@@ -148,7 +161,7 @@ export function findGames(app: AppContext, f: GameFilters): string {
       return `${dayOf(g.played_at, now)}, ${SIDE_NAMES[g.player_side]}, ${g.opening}, ${ending(g)} in ${moveCount(g)} moves${p ? ` (${p.rating} against ${p.opponent})` : ''}. ${says}`;
     }),
     ...(listed.length > SHOWN ? [`Those are the newest ${SHOWN} of ${listed.length}.`] : []),
-    ...(wanted.length || f.result || picky || (f.minMoves ?? f.maxMoves) ? [] : byOpening(some, mine)),
+    ...(wanted.length || f.result || picky || byLength ? [] : byOpening(some, mine)),
   ].join('\n');
 }
 

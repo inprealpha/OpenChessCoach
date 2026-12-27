@@ -22,7 +22,7 @@ it('reminds the Coach in a new conversation of what it told the Player before, a
   db.prepare('UPDATE games SET played_at = ? WHERE id = 1').run(new Date(clock.now().getTime() - 60_000).toISOString());
   const { told } = await ask('Did I do it?', 'wednesday');
   expect(told).toHaveLength(3);
-  expect(told!.at(-1)).toMatch(/^\w+day \d+ \w+, they asked: .* Games since: 1\. .*Past move 40: none\.$/);
+  expect(told!.at(-1)).toMatch(/^\w+day \d+ \w+, they asked: .* Games since: 1\. They lost on time in 0\./);
 });
 
 it('reminds the Coach of it too when the Player types a question in a Review, and not when nothing was typed', async () => {
@@ -58,7 +58,7 @@ async function season(before: (i: number) => boolean, since: number, left: (i: n
 it('counts what went wrong since, and calls it a change only when luck can’t be it', async () => {
   const often = (i: number) => i % 10 < 7;
   // Three games without it happen by luck one time in 37.
-  expect(await season(often, 3, () => false)).toContain('Games since: 3. In the 3 looked through, they left something to be taken in 0 (before: 70 in 100 games), went wrong in the first ten moves in 0 (before: 0 in 100 games)');
+  expect(await season(often, 3, () => false)).toContain('Games since: 3. They lost on time in 0 (before: 0 in 100 games). In the 3 looked through, they left something to be taken in 0 (before: 70 in 100 games), went wrong in the first ten moves in 0 (before: 0 in 100 games)');
   expect(await season(often, 40, (i) => i % 10 < 3)).toContain('left something to be taken in 12 (before: 70 in 100 games, clearly fewer)');
   expect(await season((i) => i % 10 < 3, 40, often)).toContain('left something to be taken in 28 (before: 30 in 100 games, clearly more)');
   expect(await season(often, 40, (i) => i % 10 < 6)).toContain('left something to be taken in 24 (before: 70 in 100 games)');

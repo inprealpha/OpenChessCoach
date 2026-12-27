@@ -6,10 +6,10 @@ import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grader';
 import { ideaOf } from '@chess-coach/shared/ideas';
 import { isDecided } from '@chess-coach/shared/key-moments';
-import { CHANCES, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type PlayTopic } from '@chess-coach/shared/traits';
+import { CHANCES, CLOCK_AT, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type PlayTopic } from '@chess-coach/shared/traits';
 import { ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameSource } from '@chess-coach/shared/protocol';
-import { gameTimes, isQuick, PLENTY, ranOut, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
+import { gameTimes, isQuick, PLENTY, ranOut, timeControl, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
 import { ratingName } from '@chess-coach/shared/rating';
 import { all, one, type Db } from './db.ts';
 import { gameRatings, ownersGame, pgnHeaders } from './game-record.ts';
@@ -61,13 +61,24 @@ export function ownRows(db: Db): Row[] {
     .filter((g) => !copies.has(g.id) && ownersGame(profile, g));
 }
 
+/** How the clock did in a game, for both sides. */
+function clocksIn(g: Row): Pick<PlayedGame, 'ranOut' | 'left'> {
+  const headers = pgnHeaders(g.pgn);
+  if (!timeControl({ get: (name) => headers[name] })) return {};
+  const times = timesOf(g);
+  const [white, black] = [0, 1].map((side) => times?.moves[2 * CLOCK_AT + side]?.left);
+  return {
+    ranOut: !ranOut(headers.Termination) || scoreOf(g) === 0.5 ? 'nobody' : scoreOf(g) ? 'theirs' : 'own',
+    ...(times && white !== undefined && black !== undefined ? { left: g.player_side === 'white' ? { own: white / times.base, theirs: black / times.base } : { own: black / times.base, theirs: white / times.base } } : {}),
+  };
+}
+
 export function played(g: Row): PlayedGame | undefined {
   const { white, black, casual } = gameRatings(g);
   if (!white || !black || casual) return undefined;
   const isWhite = g.player_side === 'white';
   return {
     white: isWhite, score: scoreOf(g), rating: isWhite ? white : black, opponent: isWhite ? black : white,
-    moves: Math.ceil(g.moves.split(' ').length / 2),
   };
 }
 
@@ -90,7 +101,7 @@ const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 
  * isn't as strong as their old blitz rating.
  */
 function recordOf(db: Db, rows: readonly Row[], looked: readonly Looked[]): PlayRecord {
-  const games = rows.flatMap((g) => played(g) ?? []);
+  const games = rows.slice(0, LOOK_GAMES).flatMap((g) => { const p = played(g); return p ? [{ ...p, ...clocksIn(g) }] : []; });
   const then = looked.flatMap(({ row }) => {
     const { site, pool, [row.player_side]: rating } = gameRatings(row);
     return (rating && maiaRating({ rating, site, pool })) || [];
@@ -191,7 +202,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
   };
 
   function againFor(topic: PlayTopic): string | null {
-    if (topic === 'long-games') return null;
+    if (topic === 'time') return null;
     if (topic === 'free' || topic === 'mates') return missed(CHANCES[topic]);
     return again((g, ply) => g.turns.some((t) => t.ply === ply && wentWrong(topic, t)));
   }

@@ -36,6 +36,8 @@
     steps?: Snippet<['back' | 'on']>;
     /** The conversation takes the panel's room above the Ask box, rather than a few lines: the Board's Coach tab. */
     fill?: boolean;
+    /** The question isn't about a move but about the Player: there is no "why" in it. */
+    aboutPlayer?: boolean;
     /** Scoresheet provides its own full conversation and Close question control. */
     standalone?: boolean;
     /** Only the Ask box: the screen shows the conversation itself, where the Player is reading. */
@@ -46,11 +48,12 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onrestore, onwhy, whyAbout, online, onsettings, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, standalone = false, boxOnly = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, whyAbout, online, onsettings, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, aboutPlayer = false, standalone = false, boxOnly = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
   const available = $derived(api.coachReady);
+  const askWords = $derived(aboutPlayer ? 'Ask the Coach' : 'Ask the Coach why');
   const off = $derived(api.coach.provider === 'off');
   /** Where the app speaks and the Coach isn't asked, the panel says nothing about the Coach. */
   const quiet = $derived(off || own);
@@ -260,7 +263,7 @@
         <span class="off">Coach off · <a href="#/settings" onclick={onsettings} aria-label="Settings for the Coach">Settings</a></span>
       {:else if onwhy}
         <form onsubmit={submit}>
-          <label class="visually-hidden" for="why-input">Your Why Question</label>
+          <label class="visually-hidden" for="why-input">{aboutPlayer ? 'Your question' : 'Your Why Question'}</label>
           <input
             id="why-input"
             bind:this={whyInput}
@@ -274,8 +277,8 @@
             aria-describedby="why-chars-left"
           />
           <!-- "Ask" on a phone, where the box and the button share one row; the name stays the same. -->
-          <button type="submit" disabled={!available || thread.busy || Boolean(closed)} aria-label="Ask the Coach why"
-            ><span class="long" aria-hidden="true">Ask the Coach why</span><span class="short" aria-hidden="true">Ask</span></button
+          <button type="submit" disabled={!available || thread.busy || Boolean(closed)} aria-label={askWords}
+            ><span class="long" aria-hidden="true">{askWords}</span><span class="short" aria-hidden="true">Ask</span></button
           >
         </form>
       {/if}

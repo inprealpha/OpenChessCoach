@@ -19,7 +19,7 @@ const MEASURE_AGAIN = `Measure these again, then change MEASURED_WITH. Each page
   Winning Chances                      docs/research/winning-chances.md
   "6 in 10 go wrong here too"          docs/research/how-common-is-a-mistake.md
   which move is hardest to answer      docs/research/testing-moves.md
-  what is typical in a Play question   docs/research/play-questions.md
+  what is typical at a rating          docs/research/play-questions.md
   which moment a Review opens on       docs/research/opening-moment.md`;
 
 it('the Engine, Maia-3 and the thresholds are the ones the app’s numbers were measured with', () => {

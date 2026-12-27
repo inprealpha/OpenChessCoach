@@ -108,13 +108,13 @@ Among moves that are equally sound, the one players of the opponent's level most
 _Avoid_: Trappy move, practical chance
 
 **Player Profile**:
-A structured, terse record of the Player's current level, how often they go wrong and Lesson progress, which the Coach consults only as far as the task needs.
+Who the Player is: their level, rating, how often they go wrong, how they play and Lesson progress. How they play is counted from their games each time it is asked for and never stored: their **traits**, the positions they keep going wrong in or got over, and the ideas, such as knight forks, they found, missed or gave the opponent. The Coach hears all of it when the Player asks about themselves, and what concerns the move when they ask about a move.
 _Avoid_: Memory, weakness profile, player model
 
 **Wish**:
 A way of being taught the Player asked for, such as "show me the plan too", kept in their own words once they said yes to it.
 _Avoid_: Teaching style, learning preference
 
-**Play question**:
-Something a Player wonders about their own play across their games ("Do I throw away won games?"), which the desktop answers by counting them. The answer starts from what is typical and is never stored.
+**Trait**:
+Something players of the same rating really differ in, such as winning won games or keeping their pieces safe. The Player is good or weak at it only when their games show more than chance does; otherwise they are like other players, or it is too early to say.
 _Avoid_: Insight, statistic, weakness report

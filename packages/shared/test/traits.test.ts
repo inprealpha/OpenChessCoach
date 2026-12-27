@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerTopic, expectedScore, judge, PLAY_TOPICS, seenGap, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/play-questions.ts';
+import { answerTopic, expectedScore, judge, PLAY_TOPICS, seenGap, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
 
 /** Games between equals, won, drawn and lost in turn, each changed by `with`. */
 function games(n: number, change: (i: number) => Partial<PlayedGame> = () => ({})): PlayedGame[] {
@@ -11,7 +11,7 @@ const turn = (change: Partial<Turn> = {}): Turn => ({ ply: 30, before: 0, loss: 
 const record = (change: Partial<PlayRecord> = {}): PlayRecord => ({
   games: [], looked: [], rating: 1500, ...change,
 });
-const words = (a: { answer: string; because: string[] }) => [a.answer, ...a.because].join(' ');
+const words = (a: { because: string[] }) => a.because.join(' ');
 
 describe('what a difference is worth', () => {
   it('starts from how far players differ, so a big gap in a few games isn’t a trait', () => {
@@ -39,11 +39,11 @@ describe('answers from results', () => {
   });
   it('finds real trouble in long games', () => {
     const a = answerTopic('long-games', record({ games: games(300, (i) => (i % 2 ? { moves: 60, score: i % 10 === 1 ? 1 : 0 } : { score: i % 10 ? 1 : 0 })) }));
-    expect(a).toMatchObject({ verdict: 'more', answer: 'Yes, worse than in short ones.' });
+    expect(a).toMatchObject({ verdict: 'more' });
   });
   it('doesn’t call a bad run in long games a weakness', () => {
     const a = answerTopic('long-games', record({ games: games(20, (i) => ({ moves: i % 2 ? 60 : 30, score: i % 2 ? (i < 6 ? 1 : 0) : i < 12 ? 1 : 0 })) }));
-    expect(a).toMatchObject({ verdict: 'unsure', answer: 'Too early to say.' });
+    expect(a).toMatchObject({ verdict: 'unsure' });
     expect(a.because[0]).toBe('You scored 30% in games past move 40 (10 games). Going by the ratings and your other games, it would be 57%.');
     expect(a.because[1]).toMatch(/^Luck alone gives a gap that size about \d times? in 10\./);
   });
@@ -53,6 +53,7 @@ describe('answers from the moves', () => {
   /** Forty games of 30 turns: `wrong` of every 30 are mistakes, and so are `there` of 10 more in the kind asked about. */
   const looked = (wrong: number, there: number, kind: Partial<Turn>, score = 0.5): LookedGame[] => Array.from({ length: 40 }, () => ({
     score,
+    ideas: [],
     turns: [
       ...Array.from({ length: 30 }, (_, i) => turn({ loss: i < wrong ? 0.3 : 0 })),
       ...Array.from({ length: 10 }, (_, i) => turn({ ...kind, loss: i < there ? 0.3 : 0 })),
@@ -62,11 +63,11 @@ describe('answers from the moves', () => {
   it('sees a Player who goes wrong in the opening much more than others', () => {
     // At 1500 the first ten moves have about four in ten of the mistakes of the rest.
     expect(answerTopic('opening-moves', record({ looked: looked(3, 0, { ply: 10 }) })).verdict).toBe('less');
-    expect(answerTopic('opening-moves', record({ looked: looked(3, 2, { ply: 10 }) }))).toMatchObject({ verdict: 'more', answer: 'Yes, more than most.' });
+    expect(answerTopic('opening-moves', record({ looked: looked(3, 2, { ply: 10 }) }))).toMatchObject({ verdict: 'more' });
   });
   it('compares won games with what others score from there', () => {
     const won = (score: number) => looked(3, 0, { before: 0.8 }, score);
-    expect(answerTopic('won-games', record({ looked: won(0.5) }))).toMatchObject({ verdict: 'more', answer: 'Yes, more than most.' });
+    expect(answerTopic('won-games', record({ looked: won(0.5) }))).toMatchObject({ verdict: 'more' });
     expect(answerTopic('won-games', record({ looked: won(0.5) })).because[0]).toBe('In 40 games you were winning but it wasn’t over yet, and you scored 50% in them. Players of your strength score 80% from there.');
     expect(answerTopic('won-games', record({ looked: won(1) })).verdict).toBe('less');
     expect(answerTopic('won-games', record({ looked: won(1).slice(0, 4) })).verdict).toBe('few');
@@ -75,22 +76,32 @@ describe('answers from the moves', () => {
     const leaves = (n: number) => looked(3, n, {}).map((g) => ({ ...g, turns: g.turns.map((t, i) => ({ ...t, left: i >= 30 && t.loss > 0 })) }));
     const typical = answerTopic('taken', record({ looked: leaves(1).map((g, i) => (i % 2 ? g : { ...g, turns: g.turns.map((t) => ({ ...t, left: false })) })) }));
     expect(typical).toMatchObject({ verdict: 'less' });
-    expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more', answer: 'Yes, more than most.' });
+    expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more' });
     expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left something to be taken 120 times: 3.0 in every 40 moves while the game was open. Players of your strength do it 2.4 times.');
     // Below 1000 it rises faster, down to 400 (docs/research/low-ratings.md).
     const beginner = answerTopic('taken', record({ looked: leaves(3), rating: 500 }));
-    expect(beginner).toMatchObject({ verdict: 'less', answer: 'No, less than most.' });
+    expect(beginner).toMatchObject({ verdict: 'less' });
     expect(beginner.because[0]).toContain('Players of your strength do it 5.7 times.');
     expect(answerTopic('taken', record({ looked: leaves(3), rating: 200 })).because[0]).toContain('do it 6.7 times.');
   });
   it('says only what is missing, never something the Player has', () => {
-    const few = (n: number, ...turns: Partial<Turn>[]) => record({ looked: Array.from({ length: n }, () => ({ score: 0.5, turns: turns.map(turn) })) });
+    const few = (n: number, ...turns: Partial<Turn>[]) => record({ looked: Array.from({ length: n }, () => ({ score: 0.5, ideas: [], turns: turns.map(turn) })) });
     // Games without a mistake can be counted: only the games are asked for.
-    expect(words(answerTopic('taken', few(9, { ply: 1 }, { ply: 3 })))).toBe('Not enough games yet. It takes 10 games against other people. You have 9 so far.');
+    expect(words(answerTopic('taken', few(9, { ply: 1 }, { ply: 3 })))).toBe('It takes 10 games against other people. You have 9 so far.');
     expect(answerTopic('taken', few(10, { ply: 1 }, { ply: 3 })).verdict).not.toBe('few');
     // Ten games with ten mistakes, and nothing after move 10 to compare them with.
     expect(answerTopic('opening-moves', few(10, { ply: 1, loss: 0.3 }, { ply: 3 })).because).toEqual(['Still needed, while the game is open: 20 more moves after move 10.']);
     expect(answerTopic('opening-moves', few(1, { ply: 1, loss: 0.3 }, { ply: 30 })).because).toEqual(['Still needed, while the game is open: 19 more moves by move 10, 19 more moves after move 10, 9 more mistakes.']);
+  });
+  it('counts free pieces and mates against players of the same rating', () => {
+    const chances = (took: number, missed: number, idea: 'mate' | 'free-piece' = 'free-piece') => record({ looked: [{ score: 1, turns: [], ideas: Array.from({ length: took + missed }, (_, i) => ({ ply: i, idea, did: i < took ? 'took' as const : 'missed' as const })) }] });
+    expect(answerTopic('free', chances(15, 4)).verdict).toBe('few');
+    // At 1500 people take 92 in 100.
+    expect(answerTopic('free', chances(150, 50))).toEqual({ verdict: 'more', because: ['Your opponents left 200 pieces you could simply take, with nothing else as good, and you took 150 (75%). Players of your strength take 92%.'] });
+    expect(answerTopic('free', chances(298, 2)).verdict).toBe('less');
+    // One more miss than usual in 20 says nothing.
+    expect(answerTopic('free', chances(18, 2)).verdict).toBe('unsure');
+    expect(answerTopic('mates', chances(20, 20, 'mate'))).toEqual({ verdict: 'more', because: ['You had a mate in one or two moves 40 times and went for mate 20 times (50%). Players of your strength do in 83%.'] });
   });
   it('leaves decided positions out of the rates', () => {
     const decided = looked(0, 9, { before: -0.8 });
@@ -98,15 +109,14 @@ describe('answers from the moves', () => {
   });
 });
 
-it('answers every question in short, whole sentences', () => {
+it('says every trait in short, whole sentences', () => {
   const all = record({
     games: games(200, (i) => ({ opponent: 1400 + (i % 5) * 60, moves: 20 + (i % 40) })),
-    looked: Array.from({ length: 40 }, (_, g) => ({ score: g % 2, turns: Array.from({ length: 40 }, (_, i) => turn({ ply: i * 2, before: ((i + g) % 9) / 5 - 0.8, loss: (i + g) % 8 ? 0 : 0.3 })) })),
+    looked: Array.from({ length: 40 }, (_, g) => ({ score: g % 2, ideas: Array.from({ length: 4 }, (_, i) => ({ ply: i, idea: i % 2 ? 'mate' as const : 'free-piece' as const, did: (g + i) % 5 ? 'took' as const : 'missed' as const })), turns: Array.from({ length: 40 }, (_, i) => turn({ ply: i * 2, before: ((i + g) % 9) / 5 - 0.8, loss: (i + g) % 8 ? 0 : 0.3 })) })),
   });
   for (const topic of PLAY_TOPICS) {
     const a = answerTopic(topic, all);
     expect(a.verdict, topic).not.toBe('few');
-    expect(a.answer.length, topic).toBeLessThan(70);
     expect(words(a), topic).not.toMatch(/NaN|undefined|Infinity| {2}|\.\./);
     expect(a.because.at(-1), topic).toMatch(/[.]$/);
   }

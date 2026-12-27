@@ -91,3 +91,18 @@ The first four stayed. "When mistakes happen" named the first 10 moves in 11 of 
 ## Measure again
 
 When the Engine, its quick depth or the Mistake threshold changes: run `EngineService.sweep` and `turnsIn` over about 2,000 rated games spread over the ratings, and fit the first ten moves against the rest with the rating as a slope. Expect about 10 minutes on four cores.
+
+## Chances found and missed, and positions that come back
+
+27 December 2026: 28 Lichess players rated 640 to 2070 with 300 to 900 rated games, their first 400 each, 10,382 games in all, looked through at the app's quick depth by Stockfish 17.1. An idea such as a knight fork is named as `ideas.ts` names it: against the labels of 15,000 Lichess puzzles, 89% of knight forks, 91% of other forks, 94% of discovered attacks and 84% of skewers get that name.
+
+| | Chances in 100 games | Missed | At 1500 (log of the odds) | Per 100 points | True spread | Luck, against a coin toss |
+| --- | --- | --- | --- | --- | --- | --- |
+| A piece simply left to take | 145 | 11% | −2.50 | −0.133 | 0.25 | 1.12 |
+| Mate in one or two | 46 | 20% | −1.60 | −0.056 | 0.35 | 1.38 |
+| Knight forks | 4 | 30% | −0.94 | −0.029 | 0.46 | 1.06 |
+| Other forks | 7 | 36% | −0.85 | −0.088 | 0.31 | 1.08 |
+| Skewers and discovered attacks | 4 | 37% | −0.67 | −0.043 | 0.36 | 1.07 |
+
+- **Forks are too rare for a verdict.** A run such as "missed three, then found five" is as common when the same player's chances are put in a random order. So the app shows the run and says nothing about what it means.
+- **The same position is another matter.** Every one of the 28 had 4 to 36 positions in the first 20 moves where they went wrong twice or more. After going wrong in two of the last three, they were right the next time in 44% (481 tries). After two or more wrong and then three right in a row, they were right in 79% (89 tries); in a random order that happens half as often, and then 63% are right. So "you keep going wrong here" and "you got over this" are said about positions only.

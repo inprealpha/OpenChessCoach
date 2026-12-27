@@ -1,5 +1,5 @@
 import { MAX_QUESTION_LENGTH, CLIENT_JOBS, saidInPlay } from '@chess-coach/shared/protocol';
-import { isValidFen } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, isValidFen, turnOf } from '@chess-coach/shared/chess';
 import { isBadGrade } from '@chess-coach/shared/grader';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
 import { AppError } from '../errors.ts';
@@ -8,6 +8,7 @@ import { withCoachDeadline } from '../coach/deadline.ts';
 import type { AskPeople } from '../coach/engine-tool.ts';
 import type { AskOptions } from '../coach/service.ts';
 import { ownersGame } from '../game-record.ts';
+import { aboutMove, everythingAbout } from '../player-picture.ts';
 import { findGame } from '../games.ts';
 import { beingExplained, withReviewScores } from '../reviews.ts';
 import { historyFromSans, peopleFrom } from '../tempting-moves/ask.ts';
@@ -33,12 +34,17 @@ function check(req: CoachRequest): void {
 
 /** The request with the desktop Engine's facts, and what people play after a line from its position. */
 async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
+  if (req.job === 'about-player') {
+    const { question = '', threadId } = req;
+    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), ...(threadId ? { threadId } : {}) } };
+  }
   const rating = knownPlayerMaiaRating(app.db);
   const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);
   const ask = withReviewScores(app.db, req.gameId, await app.desktopEngine.factsFor(req, signal));
   // In someone else's game, the sample game included, the Coach names the sides by colour, never as "you" (#33).
   const game = typeof req.gameId === 'number' ? findGame(app.db, req.gameId) : undefined;
   if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) ask.ownGame = false;
+  else if (req.job === 'why' && ask.move && ask.playerSide === turnOf(ask.fen) && !ask.othersMoves && !ask.lessonFocus) ask.player = aboutMove(app, ask);
   const people = peopleFrom({ service: app.temptingMoves, rating, history });
   return { ask, ...(people ? { people } : {}) };
 }
@@ -74,6 +80,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       let { ask } = of;
       // The desktop's Engine sees no Blunder: then there is nothing for the Coach to explain.
       if (req.job === 'live-coaching' && !(ask.move && isBadGrade(ask.move.grade))) throw new AppError('bad-request', 'The move is not a Blunder.');
+      if (req.job === 'about-player' && !ask.question?.trim()) throw new AppError('bad-request', 'There is no question.');
       if (req.job === 'try' && !ask.move) throw new AppError('bad-request', 'There is no move to explain.');
       signal.throwIfAborted();
       app.coach.assertProvider(provider);

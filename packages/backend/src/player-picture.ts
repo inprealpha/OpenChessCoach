@@ -32,6 +32,7 @@ const REPEAT_PLIES = 40;
 interface Row {
   id: number;
   start_fen: string;
+  opening: string;
   source: GameSource;
   pgn: string;
   moves: string;
@@ -42,17 +43,19 @@ interface Row {
   played_at: string;
 }
 
+export type OwnGame = Row;
+
 const SCORE: Record<string, number> = { '1-0': 1, '0-1': 0, '1/2-1/2': 0.5 };
-const scoreOf = (g: Pick<Row, 'result' | 'player_side'>) => {
+export const scoreOf = (g: Pick<Row, 'result' | 'player_side'>) => {
   const white = SCORE[g.result] ?? 0.5;
   return g.player_side === 'white' ? white : 1 - white;
 };
 
 /** The Player's own finished games against people, newest first. */
-function ownRows(db: Db): Row[] {
+export function ownRows(db: Db): Row[] {
   const profile = getProfile(db);
   const copies = copiesOf(db);
-  return all<Row>(db, `SELECT id, start_fen, source, pgn, moves, white, black, player_side, result, played_at FROM games
+  return all<Row>(db, `SELECT id, start_fen, opening, source, pgn, moves, white, black, player_side, result, played_at FROM games
     WHERE source NOT IN ('sample', 'engine') ORDER BY played_at DESC, id DESC LIMIT ?`, RESULT_GAMES)
     .filter((g) => !copies.has(g.id) && ownersGame(profile, g));
 }

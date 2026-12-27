@@ -104,7 +104,7 @@ it.each([
   const best = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position)[0]!.data).candidates[0].uci;
   for (const [later, backIn] of days) {
     app.clock.advance(later * DAY);
-    expect((await c.request('chances.next', {})).chance).toMatchObject({ position });
+    expect((await c.request('chances.next', { position })).chance).toMatchObject({ position });
     expect((await c.request('chances.answer', { position, uci: best })).solution).toMatchObject({ done: backIn === null });
     expect(await c.request('chances.next', {})).toMatchObject({ backIn });
   }
@@ -173,7 +173,7 @@ it('stops at the day\'s share of new positions unless the Player asks for more, 
   expect(await c.request('chances.next', {})).toMatchObject({ chance: null, newToday: NEW_PER_DAY, fresh: 2, due: 0 });
   expect((await c.request('chances.next', { more: true })).chance).not.toBeNull();
   app.clock.advance(DAY);
-  expect(await c.request('chances.next', {})).toMatchObject({ newToday: 0, due: NEW_PER_DAY, chance: { tried: 1 } });
+  expect(await c.request('chances.next', {})).toMatchObject({ newToday: 0, due: NEW_PER_DAY, chance: { tried: 0 } });
 });
 
 it('leaves out the sample game and other people\'s games', async () => {
@@ -290,7 +290,7 @@ it('goes through one game from its worst moment on, and keeps back what it has j
   expect(playLine(fenOf(first.chance!), over.solution!.best)[0]!.san).toBe('Ng5');
   for (const req of [{ gameId: 1 }, {}]) expect(await c.request('chances.next', req)).toMatchObject({ chance: null, fresh: 0, backIn: 1, today: { tried: 1, found: 0 } });
   app.clock.advance(DAY);
-  const next = await c.request('chances.next', {});
+  const next = await c.request('chances.next', { position: first.chance!.position });
   expect(next).toMatchObject({ due: 1, fresh: 1, chance: { ply: 23 } });
   await c.request('chances.answer', { position: next.chance!.position, uci: null });
   expect(await c.request('chances.next', {})).toMatchObject({ chance: null, fresh: 0 });
@@ -438,7 +438,7 @@ it('waits a day with a mistake whose answer the Player has read in the Review', 
   expect(await c.request('chances.next', {})).toMatchObject({ fresh: 1, newToday: 0, backIn: 1, today: { tried: 0 }, chance: { ply: 23 } });
   // Read again on the day it is due, it waits once more; found at once on a later day, it counts.
   app.clock.advance(DAY);
-  expect(await c.request('chances.next', {})).toMatchObject({ due: 1, chance: { position, tried: 0 } });
+  expect(await c.request('chances.next', { position })).toMatchObject({ due: 1, chance: { position, tried: 0 } });
   await c.request('chances.seen', { gameId: 2, ply: 21 });
   expect(await c.request('chances.next', {})).toMatchObject({ due: 0 });
   app.clock.advance(DAY);

@@ -39,8 +39,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 12: a position whose answer another one of its game has just shown waits until the next day.
  * 13: what the Player missed in a Lesson takes turns with other people's new ones.
  * 14: from COMPARES_BELOW up four of five of other people's positions have a trap, not half.
+ * 15: the day starts with a mistake from the newest game, and fewer held positions are among the new ones.
  */
-export const CHANCE_RULES = 14;
+export const CHANCE_RULES = 15;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -205,6 +206,8 @@ export interface Waiting {
   /** The game it is asked from, and the move there. */
   game: number;
   ply: number;
+  /** How many games with positions here the Player has played since that one: 0 is the newest. */
+  gamesSince: number;
   /** Oldest first. */
   tries: readonly Try[];
   /** In how many of the Player's games they went wrong here. */
@@ -226,11 +229,15 @@ export interface Waiting {
 
 /** Players at the Player's rating go wrong here at least this often: a position worth holding. */
 export const DANGER = 0.35;
-/** One new position in this many is one the Player held, so none says there is a mistake to find. */
-const HELD_EVERY = 3;
+/**
+ * After the day's first, one new position in this many is one the Player held, so none says there is a
+ * mistake to find. With a day's share this long, some days have none: four mistakes don't give the fifth away.
+ */
+const HELD_EVERY = NEW_PER_DAY;
 
 /**
- * New positions, best first, with held ones among them in places that change from day to day. With no
+ * New positions: the best one from the newest game that has a mistake, which is what a Player who has just
+ * lost comes for, then best first, with held ones among them in places that change from day to day. With no
  * mistake left at a mistake's turn the list ends: held positions alone would no longer be a question.
  * Each comes from the game asked about least so far, so a day isn't one game over and over. Where a
  * day's share does ask about a game twice, its earlier move comes first: the later position shows it.
@@ -242,10 +249,10 @@ function mix<T extends Waiting>(best: readonly T[], now: number): T[] {
   const out: T[] = [];
   const day = Math.floor(practiceDay(now) / 86_400_000);
   for (let i = 0; ; i++) {
-    const turn = (2 * day + Math.floor(i / HELD_EVERY)) % HELD_EVERY === i % HELD_EVERY;
+    const turn = i > 0 && (2 * day + Math.floor((i - 1) / HELD_EVERY)) % HELD_EVERY === (i - 1) % HELD_EVERY;
     const from = turn && left.held.length ? left.held : left.mistakes;
     if (!from.length) break;
-    const next = from.reduce((a, b) => (times(b) < times(a) ? b : a));
+    const next = i ? from.reduce((a, b) => (times(b) < times(a) ? b : a)) : from.reduce((a, b) => (b.gamesSince < a.gamesSince ? b : a));
     from.splice(from.indexOf(next), 1);
     asked.set(next.game, times(next) + 1);
     out.push(next);
@@ -275,8 +282,8 @@ export interface Today<T> {
   backIn: number | null;
 }
 
-const TURNS = ['back', 'unseen', 'other'] as const;
-/** Whose turn it is: of those with anything left, whoever had the fewest today, the Player's own before other people's. */
+const TURNS = ['unseen', 'back', 'other'] as const;
+/** Whose turn it is: of those with anything left, whoever had the fewest today: new ones start, for the newest game, and the Player's own come before other people's. */
 const turnOf = (had: Record<(typeof TURNS)[number], number>, left: Record<(typeof TURNS)[number], unknown>) =>
   TURNS.filter((t) => left[t]).sort((a, b) => had[a] - had[b])[0];
 
@@ -290,8 +297,8 @@ function inTurn<T>(waits: readonly T[], shows: (a: T, b: T) => boolean): T[] {
 }
 
 /**
- * The next position: the one left after a wrong move, then in turns one that has come back, a new one
- * until the day's share is done (or on, with `more`), and one from other people's games while the day
+ * The next position: the one left after a wrong move, then in turns a new one until the day's share is
+ * done (or on, with `more`), one that has come back, and one from other people's games while the day
  * has less than about ten minutes. With all that came back first, a Player who stops after
  * ten minutes met nothing new from the second week on. Other people's take turns in the same way: a
  * Player who missed all of yesterday's would only be asked those again, with the answers fresh in mind.

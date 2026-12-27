@@ -613,11 +613,11 @@ for (const width of [1280, 390]) {
     const held = (await app.rows<ChanceRow>('second_chances')).filter(isHeld);
     expect(held.length).toBeGreaterThan(0);
 
-    // Its turn comes within three days. Whatever is on the board, the words are the same.
+    // Its turn comes within five days. Whatever is on the board, the words are the same.
     const words = page.getByRole('region', { name: 'Second chance' });
     const asked: string[] = [];
     let row: ChanceRow | undefined;
-    for (let day = 0; day < 3 && !row; day++) {
+    for (let day = 0; day < 5 && !row; day++) {
       await page.goto(`${app.url}/#/`);
       await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(held[0]!.position)}`);
       await expect(page.getByText('What would you play for White?')).toBeInViewport();
@@ -632,6 +632,8 @@ for (const width of [1280, 390]) {
     const move = JSON.parse(row!.data) as KnownMistake;
     await tryMove(page, move.uci);
     await expect(page.getByText(`${move.san} works.`)).toBeInViewport();
+    // Before any reason, or it looks as if a move that was fine came back as a mistake.
+    await expect(words.getByRole('status')).toContainText(/ works\.\s*Best\s*You played it in the game too\./);
     await expect(page.getByText(/players at your level go wrong here, most often with /)).toBeInViewport();
     await expect(page.getByRole('group', { name: 'The usual mistake' })).toBeVisible();
     await expect(page.getByText('It won’t come back.')).toBeVisible();
@@ -711,12 +713,15 @@ test('missed on three days, a position is let go, and the screen says so', async
   const start = await fenOf(page);
   for (const [day, said] of ['This one will be back.', 'This one will be back.', 'It won’t come back.'].entries()) {
     if (day) app.clock.advance(DAY);
+    // The new one of the day would come first.
+    await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(positionKey(start))}`);
     await page.reload();
     await expect.poll(() => fenOf(page)).toBe(start);
     await giveUp(page, app);
     await expect(page.getByText(said)).toBeVisible();
   }
   app.clock.advance(30 * DAY);
+  await page.goto(`${app.url}/#/second-chances`);
   await page.reload();
   await expect(board(page)).toBeVisible();
   expect(await fenOf(page)).not.toBe(start);
@@ -826,7 +831,7 @@ for (const width of [1280, 390, 320]) {
 }
 
 for (const width of [1280, 390]) {
-  test(`at ${width}px, a new position follows one that came back, and the menu names no large number`, async ({ paired: page, app }) => {
+  test(`at ${width}px, one that came back follows a new position, and the menu names no large number`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
     // Once the game is looked through: until then its positions are written anew.
     await twoToTry(app);
@@ -845,14 +850,14 @@ for (const width of [1280, 390]) {
     await expect(card).toContainText('White to play');
     await expect(card).not.toContainText('today');
     await card.getByRole('link', { name: 'Choose your move' }).click();
-    await expect(page.getByText('You have tried this one before.')).toBeVisible();
+    await expect(page.getByText(/^From your game against/)).toBeVisible();
 
-    tried.run('made up 0', new Date(now).toISOString());
+    tried.run(positionKey(await fenOf(page)), new Date(now).toISOString());
     await page.goto(`${app.url}/#/`);
     // With ten left, the day's count is back.
     await expect(card).toContainText('1 of 10 today');
     await card.getByRole('link', { name: 'Choose your move' }).click();
-    await expect(page.getByText(/^From your game against/)).toBeVisible();
+    await expect(page.getByText('You have tried this one before.')).toBeVisible();
   });
 }
 

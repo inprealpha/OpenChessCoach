@@ -85,15 +85,16 @@ describe('CoachRouter', () => {
     const port = stubPort('codex', 'codex', 'Answer.');
     const app = await instance({ coachPort: port });
     const c = await client(app);
-    let signal: AbortSignal | undefined;
+    let begun = (_: AbortSignal | undefined) => {};
+    const signal = new Promise<AbortSignal | undefined>((resolve) => { begun = resolve; });
     port.ask = (call) => new Promise((_, reject) => {
-      signal = call.signal;
       call.signal?.addEventListener('abort', () => reject(new Error('Stopped.')));
+      begun(call.signal);
     });
     const asked = c.request('coach.ask', question).catch(() => undefined);
-    await expect.poll(() => signal).toBeDefined();
+    const during = await signal;
     await app.app.close();
-    expect(signal?.aborted).toBe(true);
+    expect(during?.aborted).toBe(true);
     await asked;
   });
 

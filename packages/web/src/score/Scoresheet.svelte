@@ -246,7 +246,8 @@
     return () => panel.removeEventListener('scroll', remember);
   });
   // The start of the game has no move to explain, so it shows the summary.
-  const summarising = $derived(!own && !starting && (page === 'summary' || !current));
+  const summarisable = $derived(!own && !starting);
+  const summarising = $derived(summarisable && (page === 'summary' || !current));
   const waiting = $derived(!own && !!starting);
   const full = $derived(phone && (own ? lineExpanded : waiting || expanded || page === 'summary') && !asking);
   const question = $derived(phone && asking);
@@ -851,7 +852,7 @@
   {@render heading()}
   <div class="desk">
     {#if !phone}
-      <Scores {review} {moves} {game} {current} through={ready || hideReply || hideGameMove ? history.length : through} result={info.result} onpick={pick} onsummary={() => summarise('.record .summary')} {title} />
+      <Scores {review} {moves} {game} {current} through={ready || hideReply || hideGameMove ? history.length : through} result={info.result} onpick={pick} onsummary={() => summarise('.record .summary')} {summarisable} {title} />
     {/if}
 
     <div class="centre">

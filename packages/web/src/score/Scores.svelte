@@ -7,11 +7,13 @@
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
 
-  let { review, moves: all, game, current, result, through, onpick, onsummary, title }: {
+  let { review, moves: all, game, current, result, through, onpick, onsummary, summarisable, title }: {
     review: Review; moves: ScoreMove[]; game: GameDetail; current: number; result: string; through?: number;
     onpick: (ply: number) => void;
     /** Opens the game's summary. Without it, this is the summary's own list, which scrolls with the rest. */
     onsummary?: () => void;
+    /** Whether it would show now. */
+    summarisable?: boolean;
     /** The game's name, over its moves. */
     title?: Snippet;
   } = $props();
@@ -91,8 +93,8 @@
     </div>
   </div>
   <div class="key">{#if dots.length}<span>{SIDE_NAMES[side]} chances</span><span>50% line</span>{/if}</div>
-  <!-- At the start of the game the summary is what is shown, and with a try there no move of the game is. -->
-  {#if onsummary && current && review.moves.length}
+  <!-- At the start of the game the summary is what is shown. -->
+  {#if onsummary && summarisable && current && review.moves.length}
   <button type="button" class="summary" onclick={onsummary}>
     <Icon name="book" size={16} /> Game summary <span>{rows.length} {rows.length === 1 ? 'move' : 'moves'}</span>
   </button>

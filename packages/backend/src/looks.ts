@@ -2,6 +2,7 @@
 // Blunder in an Engine Game: one record, which says whether they still need asking.
 import { expecting } from '@chess-coach/shared/chance-answer';
 import { isValidFen, playUci, positionKey } from '@chess-coach/shared/chess';
+import { isBadGrade } from '@chess-coach/shared/grader';
 import { CHANCE_RULES } from '@chess-coach/shared/second-chance';
 import type { BlunderLook } from '@chess-coach/shared/protocol';
 import type { Clock } from './clock.ts';
@@ -64,6 +65,6 @@ async function judge({ db, desktopEngine, stopping }: AppContext): Promise<void>
   for (const { id, position, uci, reply } of all<{ id: number; position: string; uci: string; reply: string }>(db, 'SELECT id, position, uci, reply FROM game_looks WHERE reply IS NOT NULL AND reply_good IS NULL')) {
     const answer = await expecting(analyse, { move: { ply: 1, fenAfter: playUci(position, uci)!.fenAfter }, replies: [] }, reply);
     if (stopping.aborted) return;
-    db.prepare('UPDATE game_looks SET reply_good = ? WHERE id = ?').run(answer!.good ? 1 : 0, id);
+    db.prepare('UPDATE game_looks SET reply_good = ? WHERE id = ?').run(isBadGrade(answer!.grade) ? 0 : 1, id);
   }
 }

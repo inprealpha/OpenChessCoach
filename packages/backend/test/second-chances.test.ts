@@ -582,8 +582,8 @@ it('keeps what the Player expected the opponent to answer, and says no to a good
   const good = graded.find((m) => m.grade === 'Good');
   const bad = graded.find((m) => m.grade === 'Blunder')!;
   const look = { takenBack: ['a2a3', 'h2h3'], moveMs: 4000.4, replyMs: 2500 };
-  for (const [m, isGood] of [[best, true], [good, true], [bad, false]] as const) {
-    if (m) expect(await c.request('chances.answer', { position, uci: known.uci, look: { ...look, reply: m.uci } })).toMatchObject({ sound: false, solution: null, expected: { uci: m.uci, san: m.san, good: isGood } });
+  for (const m of [best, good, bad]) {
+    if (m) expect(await c.request('chances.answer', { position, uci: known.uci, look: { ...look, reply: m.uci } })).toMatchObject({ sound: false, solution: null, expected: { uci: m.uci, san: m.san, grade: m.grade } });
   }
   expect(await c.request('chances.answer', { position, uci: null })).not.toHaveProperty('expected');
   const stored = rows(app, 'SELECT uci, reply, reply_good, taken_back, move_ms, reply_ms FROM chance_tries ORDER BY id');

@@ -34,7 +34,12 @@ describe('what a better move prevents', () => {
     expect(why('r2q1b1r/p3p1kp/2Q2np1/3n4/3P4/8/PPP2PPP/RNB1K2R w KQ - 1 14', ['c2c3', 'h7h6', 'b1d2', 'g7h7'], 'c2c4', ['d5b4', 'c6a4', 'b4d3']))
       .toEqual(['c3 covers b4, where Black’s knight would go.']);
     expect(why('r1bbr1k1/p4p1p/2p3p1/8/4N3/3BP1PP/PqPQR3/2RK4 w - - 1 22', ['g3g4', 'c8e6', 'c2c4', 'b2e5'], 'h3h4', ['c8g4', 'c2c3']))
-      .toEqual(['g4 keeps Black’s bishop off g4.']);
+      .toEqual(['g4 leaves Black’s bishop no safe way to g4.']);
+    expect(why('r1bq1rk1/ppp2ppp/2nb1n2/3pp3/3P4/2NBP1P1/PPP1NP1P/R1BQ1RK1 w - - 0 8', ['e3e4', 'd5e4', 'c3e4', 'e5d4'], 'f1e1', ['e5e4', 'd3b5']))
+      .toEqual(['e4 keeps Black’s pawn off e4.']);
+    // The queen can still take on h5: then the rook takes her.
+    expect(why('r1bqk2r/ppp2ppp/2nbp3/4N3/3PpP2/4P3/PPPB2PP/R2QKB1R b KQkq - 1 8', ['h7h5', 'e5c6', 'b7c6', 'd2c3'], 'f7f6', ['d1h5', 'g7g6']))
+      .toEqual(['h5 leaves White’s queen no safe way to h5.']);
     // 19. Nd2 shuts the bishop in, and 19… Qe3+ mates.
     expect(why('r4b1r/p3p1kp/5np1/8/2Pq4/8/PPQ3PP/RNB1K2n w - - 0 19', ['e1f1', 'h8g8', 'g2g3', 'a8c8'], 'b1d2', ['d4e3', 'e1d1', 'h1f2']))
       .toEqual(['Kf1 keeps the bishop on c1 covering e3, where Black’s queen would go.']);
@@ -67,6 +72,9 @@ describe('what a better move prevents', () => {
       .toEqual(['Ng4 attacks White’s queen on h6 and drives it away.']);
     expect(why('r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQ - 5 6', ['c1g5', 'c5e7', 'e1g1', 'd7d6'], 'f3h4', ['d7d5', 'e4d5']))
       .toEqual(['Bg5 pins Black’s knight on f6 to the queen on d8.']);
+    // Pinned from b4 already.
+    expect(why('r1bqk2r/ppp2ppp/2n5/3p4/1bPPn3/2N1BN2/PPQ2PPP/R3KB1R b KQkq - 8 8', ['b4a5', 'a2a3', 'e4c3', 'b2c3'], 'd5c4', ['c2e4', 'd8e7']))
+      .toEqual(['Ba5 keeps White’s knight on c3 pinned to the king on e1.']);
   });
 
   it('says why to castle only where a queen or a rook faces the king', () => {

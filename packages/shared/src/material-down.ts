@@ -71,12 +71,14 @@ const GIVEN = 2;
 /** The half-moves of a line after which the other side has just moved: what is gone after each of them stays gone. */
 const AFTER_REPLIES = [1, 3, 5];
 
-/** What `side` has lost since `before` after each of the other side's first replies in a line, but not halfway through a trade. */
-function lostAfter(side: Side, before: string, after: string, replies: readonly string[]): ReturnType<typeof counted>[] {
+/** What `side` has lost since `before` after each of the other side's first replies in a line, but not halfway through a trade, and after those further `on`. */
+function lostAfter(side: Side, before: string, after: string, replies: readonly string[]): { first: ReturnType<typeof counted>[]; on: ReturnType<typeof counted>[] } {
   const plies = readLine(after, replies);
   // One reply shows a piece taken, not whether it is won back.
-  if (plies.length < AFTER_REPLIES[1]!) return [];
-  return AFTER_REPLIES.flatMap((n) => (plies[n - 1] && !plies[n]?.captured ? [counted(side, plies[n - 1]!.fenAfter, before)] : []));
+  if (plies.length < AFTER_REPLIES[1]!) return { first: [], on: [] };
+  const lost = (n: number) => (plies[n - 1] && !plies[n]?.captured ? [goneSince(side, before, plies[n - 1]!.fenAfter)] : []);
+  const last = AFTER_REPLIES.at(-1)!;
+  return { first: AFTER_REPLIES.flatMap(lost), on: plies.flatMap((_, i) => (i >= last && i % 2 === 0 ? lost(i + 1) : [])) };
 }
 
 /**
@@ -88,11 +90,13 @@ export function givesAway({ side, fenBefore, uci, candidates: [best] }: Pick<Gra
   if (!best || best.uci === uci) return undefined;
   const [own, better] = [[uci, ...replies], best.pv].map(([first, ...rest]) => {
     const [move] = readLine(fenBefore, [first!]);
-    return move ? lostAfter(side, fenBefore, move.fenAfter, rest) : [];
-  }) as [ReturnType<typeof counted>[], ReturnType<typeof counted>[]];
-  if (!own.length || !better.length) return undefined;
-  const least = own.reduce((a, b) => (b.by <= a.by ? b : a));
-  if (least.by < GIVEN || least.by - Math.min(...better.slice(-2).map((l) => l.by)) < GIVEN) return undefined;
+    return move ? lostAfter(side, fenBefore, move.fenAfter, rest) : { first: [], on: [] };
+  }) as [ReturnType<typeof lostAfter>, ReturnType<typeof lostAfter>];
+  if (!own.first.length || !better.first.length) return undefined;
+  const least = own.first.reduce((a, b) => (b.by <= a.by ? b : a));
+  if (least.by < GIVEN || least.by - Math.min(...better.first.slice(-2).map((l) => l.by)) < GIVEN) return undefined;
+  // A fork or a check further on wins it back: that is what the piece was given for.
+  if (own.on.some((l) => l.by < least.by - 1)) return undefined;
   return named(least);
 }
 

@@ -57,8 +57,9 @@ function saves(fen: string, line: readonly LinePly[], failed: LinePly, take: Lin
 function covers(best: LinePly, reply: LinePly, mates: boolean): string | undefined {
   if (reply.captured || reply.role === 'king') return undefined;
   const piece = `${SIDE_NAMES[reply.side]}'s ${reply.role}`;
-  if (best.to === reply.to) return `keeps ${piece} off ${reply.to}`;
   const [there] = isLegalUci(best.fenAfter, reply.uci) ? readLine(best.fenAfter, [reply.uci]) : [];
+  // It can still take what stands there, and is taken back.
+  if (best.to === reply.to) return !there ? `keeps ${piece} off ${reply.to}` : looseOn(there.fenAfter, reply.to) ? `leaves ${piece} no safe way to ${reply.to}` : undefined;
   if (!there || !looseOn(there.fenAfter, reply.to) || looseOn(reply.fenAfter, reply.to)) return undefined;
   const before = guardsOf(reply.fenAfter, reply.to, best.side);
   const now = guardsOf(there.fenAfter, reply.to, best.side);
@@ -105,9 +106,13 @@ function drives(fen: string, line: readonly LinePly[]): string | undefined {
   return `attacks ${SIDE_NAMES[reply.side]}'s ${reply.role} on ${reply.from} and drives it away`;
 }
 
-function pins(best: LinePly): string | undefined {
+/** A pin, new or kept: one that was there already, by this piece or another, isn't what the move brings. */
+function pins(fen: string, best: LinePly): string | undefined {
   const pin = best.captured || looseOn(best.fenAfter, best.to) ? undefined : pinnedBy(best.fenAfter, best.to);
-  return pin && `pins ${SIDE_NAMES[pin.piece.side]}'s ${pin.piece.role} on ${pin.piece.square} to the ${pin.behind.role} on ${pin.behind.square}`;
+  if (!pin) return undefined;
+  const { piece, behind } = pin;
+  const kept = piecesOf(fen).some((p) => p.color === best.side && pinnedBy(fen, p.square)?.piece.square === piece.square);
+  return `${kept ? 'keeps' : 'pins'} ${SIDE_NAMES[piece.side]}'s ${piece.role} on ${piece.square} ${kept ? 'pinned ' : ''}to the ${behind.role} on ${behind.square}`;
 }
 
 /** Castling out of the way of a queen or rook on the king's file, with one piece between them at most. */
@@ -146,6 +151,6 @@ export function prevents(fen: string, best: readonly string[], failed?: Failed):
   const covered = replies[0] && covers(line[0], replies[0], mates);
   if (covered) return covered;
   // The biggest first: a piece, then what the move goes for, then the king, then a pawn.
-  return rescues(fen, line, replies, (role) => role !== 'pawn') ?? offers(fen, line[0]) ?? drives(fen, line) ?? pins(line[0])
+  return rescues(fen, line, replies, (role) => role !== 'pawn') ?? offers(fen, line[0]) ?? drives(fen, line) ?? pins(fen, line[0])
     ?? leavesFile(fen, line[0]) ?? rescues(fen, line, replies, (role) => role === 'pawn');
 }

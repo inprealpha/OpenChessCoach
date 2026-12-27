@@ -140,7 +140,11 @@ export class IPhone {
     await this.in('POST', '/wda/keys', { value: [...text] });
   }
   async turn(to: 'PORTRAIT' | 'LANDSCAPE'): Promise<void> {
-    await this.in('POST', '/orientation', { orientation: to });
+    // A simulator that has only just started now and then can't turn yet.
+    await this.in('POST', '/orientation', { orientation: to }).catch(async () => {
+      await sleep(3000);
+      await this.in('POST', '/orientation', { orientation: to });
+    });
     await sleep(1500);
   }
   async home(): Promise<void> {

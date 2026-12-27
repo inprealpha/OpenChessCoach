@@ -25,14 +25,12 @@ it('reminds the Coach in a new conversation of what it told the Player before, a
   expect(told!.at(-1)).toMatch(/^\w+day \d+ \w+, they asked: .* Games since: 1\. They lost on time in 0\./);
 });
 
-it('never hears of a move again that it named and that was in no game', async () => {
+it('reminds the Coach of an answer with a move that it found by looking through the games', async () => {
   const app = await instance({ seed: 'empty' });
   const { context, db } = app.app;
-  const said = (text: string) => db.prepare("INSERT INTO coach_calls (coach, job, model, brief, raw_reply, at) VALUES ('fake', 'about-player', 'opus', ?, ?, '2025-12-31T12:00:00.000Z')")
-    .run(JSON.stringify({ question: 'What now?', lately: ['Monday, White, Pirc Defense. 16. Bg5? h6 attacks the bishop.'] }), JSON.stringify({ text }));
-  said('You keep playing 21. Bg5.');
-  said('Look again at 16. Bg5.');
-  expect(toldLines(context, []).map((l) => l.match(/You said: “(.*?)”/)![1])).toEqual(['Look again at 16. Bg5.']);
+  db.prepare("INSERT INTO coach_calls (coach, job, model, brief, raw_reply, at) VALUES ('fake', 'about-player', 'opus', ?, ?, '2025-12-31T12:00:00.000Z')")
+    .run(JSON.stringify({ question: 'And in October?', lately: ['Monday, White, Pirc Defense. 16. Bg5? h6 attacks the bishop.'] }), JSON.stringify({ text: 'In October you lost with 21. Bg5.' }));
+  expect(toldLines(context, [])).toEqual([expect.stringContaining('You said: “In October you lost with 21. Bg5.”')]);
 });
 
 it('doesn’t show an answer with a move of no game, and doesn’t take it for what it told the Player', async () => {

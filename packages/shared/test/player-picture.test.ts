@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IdeaSeen } from '../src/ideas.ts';
-import { ideaRecords, ideaSays, pictureLines, repeatSays, repeatState, traitsOf, workOn, type PlayerPicture, type Repeat, type Trait } from '../src/player-picture.ts';
+import { forksIn, ideaRecords, ideaSays, pictureLines, repeatSays, repeatState, traitsOf, workOn, type PlayerPicture, type Repeat, type Trait } from '../src/player-picture.ts';
 import type { ClockRecord } from '../src/move-times.ts';
 import type { RatingStory } from '../src/rating.ts';
 
@@ -39,6 +39,23 @@ describe('ideas', () => {
   });
 });
 
+describe('knight forks that stand out', () => {
+  const forks = (s: string) => forksIn(ideaRecords([...s].map((c, ply) => ({ ply, idea: 'knight-fork' as const, did: c === '+' ? 'took' as const : 'missed' as const })), 1500));
+  it.each([
+    ['somebody who learned them', '-----+++++', 'less', true, 'You found 5 of the last 5, and 0 of the 5 before. Players of your strength find 7 in 10.'],
+    ['somebody who no longer sees them', '++++++-----+', 'more', false, 'You found 1 of the last 6, and 6 of the 6 before. Players of your strength find 7 in 10.'],
+    ['somebody who misses most', '-+--+--+----', 'more', undefined, 'You found 3 of 12, but none of the last 4. Players of your strength find 7 in 10.'],
+    ['somebody who finds them all', '++++++++++++', 'less', undefined, 'You found 12 of 12. Players of your strength find 7 in 10.'],
+  ])('says it of %s', (_, s, verdict, better, says) => {
+    expect(forks(s)).toEqual({ verdict, change: better === undefined ? null : { better }, says });
+  });
+  it.each(['', '---', '---+++++', '+-++-++-+', '++++++++++'])('says nothing where luck could be all of it: %s', (s) => expect(forks(s)).toBeNull());
+  it('never says beside them that there is no weakness', () => {
+    const traits: Trait[] = [{ topic: 'taken', verdict: 'no', because: [], again: null, last: [], change: null }];
+    expect(workOn({ traits, forks: { ...forks('------------')!, again: null, last: [] } })?.why).toMatch(/^Only knight forks stand out as a weakness so far\. But/);
+  });
+});
+
 describe('the one thing to work on', () => {
   const trait = (topic: Trait['topic'], verdict: Trait['verdict'], more: Partial<Trait> = {}): Trait => ({ topic, verdict, because: [], again: null, last: [], change: null, ...more });
   it.each<[string, Trait[], string | undefined, Trait['topic'] | undefined]>([
@@ -49,7 +66,7 @@ describe('the one thing to work on', () => {
     ['no pieces beside it for somebody good at keeping them', [trait('taken', 'less')], 'No weakness stands out so far.', undefined],
     ['nothing after a few games', [trait('taken', 'few')], undefined, undefined],
   ])('says %s', (_, traits, says, topic) => {
-    const work = workOn({ traits });
+    const work = workOn({ traits, forks: null });
     expect(work?.says).toBe(says);
     expect(work?.trait?.topic).toBe(topic);
   });
@@ -57,12 +74,15 @@ describe('the one thing to work on', () => {
 
 it('tells the Coach only what is known, and that it is open where it is', () => {
   const traits = traitsOf({ games: [], looked: [], rating: 1500 }, []).map((t) => ({ ...t, again: null, last: [] }));
-  const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
+  const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], forks: null, clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
   expect(pictureLines(picture)).toEqual(["Counted in the Player's last 120 games."]);
   expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'unsure', because: ['Numbers.'], again: null, last: [], change: null }, { topic: 'taken', verdict: 'more', because: ['More numbers.'], again: null, last: [], change: null }] }).slice(1))
     .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: weak at. More numbers.', 'Keeping enough time: not settled. Numbers.']);
   expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Like others.'], again: null, last: [], change: { better: true, says: 'Then and now.' } }] }).slice(1))
     .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: better than before. Then and now.', 'Keeping your pieces safe: like other players. Like others.']);
+  // Ideas come last, as a brief that is too long loses its end.
+  expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'no', because: ['Numbers.'], again: null, last: [], change: null }], ideas: [{ idea: 'fork', chances: ['took', 'took', 'took'], typical: 0.7, allowed: 0 }] }).slice(1))
+    .toEqual(['Keeping enough time: like other players. Numbers.', 'Other forks: You found 3 of 3. Players of your strength find 7 in 10.']);
   // Every loss on time is counted, also when there are none: without the number, a small model makes one up.
   expect(pictureLines({ ...picture, clock: { kinds: [{ name: 'chess.com blitz', looked: 9, lost: 4, onTime: 0, winning: 0 }], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } }).slice(1))
     .toEqual(['The clock: chess.com blitz: none of your 4 losses were on time (other players: about 1 in 5).']);

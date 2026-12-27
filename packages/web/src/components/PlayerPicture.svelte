@@ -9,8 +9,8 @@
   // Who the Player is as a chess player, from their own games: first the one thing to work on, then the other
   // strengths and weaknesses, and the positions they keep going wrong in and those they got over. The desktop
   // counts it afresh on every visit; nothing here is kept.
-  import { LAST_OF, LAST_ONES, TRAITS } from '@chess-coach/shared/traits';
-  import { ideaSays, LISTED_IDEAS, repeatSays, standsOut, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
+  import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
+  import { repeatSays, standsOut, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { api } from '../lib/api.svelte.ts';
@@ -47,20 +47,14 @@
   const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
     title,
     traits: rest.filter((t) => standsOut(t) === verdict).sort((a, b) => Number(!a.change) - Number(!b.change)),
+    forks: picture?.forks?.verdict === verdict ? picture.forks : null,
     repeats: picture?.repeats.filter((r) => r.state === state).slice(0, SHOWN) ?? [],
-  })).filter((s) => s.traits.length + s.repeats.length));
+  })).filter((s) => s.traits.length + s.repeats.length || s.forks));
   const clock = $derived(picture ? clockSays(picture.clock) : []);
-  const open = $derived(rest.filter((t) => OPEN[standsOut(t)]));
-  /** Whose numbers people want to read even where they are like everybody's. The others are named, or left out where nothing is settled: strangers stopped at a list of all of them. */
-  const full = (t: Trait) => (t.topic === 'time' && clock.length > 0) || (t.verdict !== 'few' && ['taken', 'won-games', 'time'].includes(t.topic));
-  const counted = $derived(open.filter(full));
-  const named = $derived((['no', 'few'] as const).flatMap((verdict) => {
-    const of = open.filter((t) => t.verdict === verdict && !full(t));
-    return of.length ? [{ says: OPEN[verdict]!, names: of.map((t) => TRAITS[t.topic]).join(', ') }] : [];
-  }));
-  /** The other ideas come up too seldom to say anything. The Coach has them. */
-  const forks = $derived(picture?.ideas.find((i) => i.idea === 'knight-fork'));
+  /** Those whose numbers people want to read even where they are like everybody's. Strangers stopped at a list of all of them; the Coach has the rest. */
+  const counted = $derived(rest.filter((t) => OPEN[standsOut(t)] && ((t.topic === 'time' && clock.length > 0) || (t.verdict !== 'few' && ['taken', 'won-games', 'time'].includes(t.topic)))));
   const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const versus = ({ better }: { better: boolean }) => `${better ? 'better' : 'worse'} than before`;
   const again = (position: string) => `#/second-chances?position=${encodeURIComponent(position)}`;
 
   /** Also what an empty box asks. Above it stands what to work on, where there is something. */
@@ -75,6 +69,7 @@
   {#if t.change}<p class="muted">{t.change.says}</p>{/if}
   {#each t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
   {@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'Last', t.last)}
+  {#if t.again && (t.verdict === 'more' || t === work?.trait)}<a href={again(t.again)}>Play one of these again</a>{/if}
 {/snippet}
 
 <!-- `unnamed`: without the move, which would give away what Second chances is about to ask. -->
@@ -85,11 +80,10 @@
 {/snippet}
 
 {#snippet trait(t: Trait)}
-  {@const label = t.change ? `${t.change.better ? 'better' : 'worse'} than before` : OPEN[t.verdict]}
+  {@const label = t.change ? versus(t.change) : OPEN[t.verdict]}
   <li>
     <h4>{TRAITS[t.topic]} {#if label}<span class="muted">{label}</span>{/if}</h4>
     {@render lines(t)}
-    {#if t.verdict === 'more' && t.again}<a href={again(t.again)}>Play one of these again</a>{/if}
   </li>
 {/snippet}
 
@@ -102,7 +96,7 @@
       {#if picture.looking && picture.looking.done < picture.looking.total}
         <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along.</span>
       {:else}
-        {picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. ${withoutBullet(picture.clock)}` : 'This fills in from games you play against other people.'}
+        {picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. ${withoutBullet(picture.clock)}${work ? '' : ` What to work on stands here after ${LOOKED_GAMES} games slower than bullet.`}` : 'This fills in from games you play against other people.'}
         {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}
       {/if}
     </p>
@@ -111,14 +105,22 @@
         <h3>What to work on</h3>
         <p class="says">{work.says}</p>
         {#if work.why}<p class="muted">{work.why}</p>{/if}
-        {#if work.trait}{@render lines(work.trait)}{#if work.trait.again}<a href={again(work.trait.again)}>Play one of these again</a>{/if}{/if}
+        {#if work.trait}{@render lines(work.trait)}{/if}
       </div>
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}<CoachPanel thread={coach} onwhy={ask} placeholder={suggested} aboutPlayer standalone />{/if}
-    {#each sides as { title, traits, repeats } (title)}
+    {#each sides as { title, traits, forks, repeats } (title)}
       <h3>{title}</h3>
       <ul>
         {#each traits as t (t.topic)}{@render trait(t)}{/each}
+        {#if forks}
+          <li>
+            <h4>Knight forks {#if forks.change}<span class="muted">{versus(forks.change)}</span>{/if}</h4>
+            <p class="muted">{forks.says}</p>
+            {@render lastOnes('Last missed', forks.last)}
+            {#if forks.verdict === 'more' && forks.again}<a href={again(forks.again)}>Play one you missed</a>{/if}
+          </li>
+        {/if}
         {#each repeats as r (r.positions[0])}
           <li>
             <h4>{r.opening}</h4>
@@ -129,25 +131,11 @@
         {/each}
       </ul>
     {/each}
-    {#if picture.games}
+    {#if counted.length}
       <details open={foldOpen('also-counted', false)} ontoggle={(e) => rememberFold('also-counted', e.currentTarget.open)}>
-        <summary><strong>Also counted</strong><span class="muted">{[...counted.map((t) => TRAITS[t.topic]), ...(forks ? [LISTED_IDEAS['knight-fork']] : [])].join(', ')}</span></summary>
+        <summary><strong>Also counted</strong><span class="muted">{counted.map((t) => TRAITS[t.topic]).join(', ')}</span></summary>
         <ul>
           {#each counted as t (t.topic)}{@render trait(t)}{/each}
-          {#if forks}
-            <li>
-              <h4>{LISTED_IDEAS['knight-fork']}</h4>
-              <p class="muted">{ideaSays(forks)}</p>
-              {@render lastOnes('Last missed', forks.last)}
-              {#if forks.again}<a href={again(forks.again)}>Play one you missed</a>{/if}
-            </li>
-          {/if}
-          {#each named as { says, names } (says)}
-            <li>
-              <h4>{says[0]!.toUpperCase() + says.slice(1)}</h4>
-              <p class="muted">{names}</p>
-            </li>
-          {/each}
         </ul>
       </details>
     {/if}

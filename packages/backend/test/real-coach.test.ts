@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Options, query } from '@anthropic-ai/claude-agent-sdk';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { GamesTool } from '../src/coach/games-tool.ts';
-import { ENGINE_TOOL_NAME, GAMES_TOOL_NAME, RealCoach, COACH_OUTPUT_TOKENS } from '../src/coach/real.ts';
+import { COACH_OUTPUT_TOKENS, RealCoach, toolName } from '../src/coach/real.ts';
 import { EXPIRED_FIX } from '../src/claude-check.ts';
 import { CoachUnavailableError, CoachUnreachedError } from '../src/coach/port.ts';
 import { EngineTool } from '../src/coach/engine-tool.ts';
@@ -80,8 +80,8 @@ describe('the real Coach', () => {
     await new RealCoach({ query: fakeQuery(seen) }).ask({ job: 'why', model: 'haiku', brief, engine }, () => {});
     const options = seen[0];
     // A turn for every call the tool takes, refused ones included, besides the answer's own.
-    expect(options).toMatchObject({ tools: [], allowedTools: [ENGINE_TOOL_NAME], strictMcpConfig: true, settingSources: [], maxTurns: 3 + engine.maxCalls });
-    expect(Object.keys(options?.mcpServers ?? {})).toEqual(['engine']);
+    expect(options).toMatchObject({ tools: [], allowedTools: [toolName('ask_engine')], strictMcpConfig: true, settingSources: [], maxTurns: 3 + engine.maxCalls });
+    expect(Object.keys(options?.mcpServers ?? {})).toEqual(['app']);
     expect(options?.env?.CLAUDE_CODE_MAX_OUTPUT_TOKENS).toBe(String(COACH_OUTPUT_TOKENS));
     // The Engine's server is the only one: the claude.ai account's connectors stay out here too.
     expect(options?.env?.ENABLE_CLAUDEAI_MCP_SERVERS).toBe('false');
@@ -94,8 +94,8 @@ describe('the real Coach', () => {
     const seen: Options[] = [];
     const games = new GamesTool('2026-12-27', () => 'none');
     await new RealCoach({ query: fakeQuery(seen) }).ask({ job: 'about-player', model: 'haiku', brief: { ...brief, job: 'about-player' }, games }, () => {});
-    expect(seen[0]).toMatchObject({ tools: [], allowedTools: [GAMES_TOOL_NAME], maxTurns: 3 + games.maxCalls });
-    expect(Object.keys(seen[0]?.mcpServers ?? {})).toEqual(['games']);
+    expect(seen[0]).toMatchObject({ tools: [], allowedTools: [toolName('find_my_games')], maxTurns: 3 + games.maxCalls });
+    expect(Object.keys(seen[0]?.mcpServers ?? {})).toEqual(['app']);
     expect(seen[0]?.systemPrompt).toContain('find_my_games');
     expect(seen[0]?.systemPrompt).toContain('2026-12-27');
   });
@@ -171,7 +171,7 @@ describe('the real Coach', () => {
     const text = 'Nxe5 leaves f2 open.';
     const { deltas, reply } = await ask([
       event({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Let me check Qxf2+ first. ' } }),
-      ...calls(ENGINE_TOOL_NAME, '{"line":["Qxf2+"],"text":"no"}'),
+      ...calls(toolName('ask_engine'), '{"line":["Qxf2+"],"text":"no"}'),
       ...calls('StructuredOutput', '{"te', 'xt":"Nxe5 leav', 'es f2 open.","arr', 'ows":[],"highlights":["f2"]}'),
       { ...result, structured_output: { text, arrows: [], highlights: ['f2'] } },
     ]);

@@ -1,4 +1,4 @@
-// What the Engine's quick look at a game says about each of the Player's own decisions, kept so a
+// What the Engine's quick look at a game says about each of the Player's own decisions, kept so that
 // what the app knows of the Player (player-picture.ts) is counted over many games without searching them again.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import type { Side } from '@chess-coach/shared/chess';
@@ -7,7 +7,7 @@ import { isBadGrade, winningChances } from '@chess-coach/shared/grader';
 import { isDecided } from '@chess-coach/shared/key-moments';
 import { ideasIn, type IdeaSeen } from '@chess-coach/shared/ideas';
 import type { Turn } from '@chess-coach/shared/traits';
-import type { Db } from './db.ts';
+import { all, type Db } from './db.ts';
 
 const short = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -29,11 +29,16 @@ export function keepTurns(db: Db, gameId: number, swept: readonly GradedMove[], 
     .run(gameId, JSON.stringify(turnsIn(swept, side).map((t) => [t.ply, t.before, t.loss, Number(t.left)])), JSON.stringify(ideasIn(swept, side).map((s) => [s.ply, s.idea, s.did])));
 }
 
-export const readIdeas = (json: string): IdeaSeen[] =>
+/** What was kept of every game looked through. */
+export const keptTurns = (db: Db): Map<number, { turns: Turn[]; ideas: IdeaSeen[] }> =>
+  new Map(all<{ game_id: number; turns: string; ideas: string }>(db, 'SELECT game_id, turns, ideas FROM game_turns WHERE ideas IS NOT NULL')
+    .map(({ game_id, turns, ideas }) => [game_id, { turns: readTurns(turns), ideas: readIdeas(ideas) }]));
+
+const readIdeas = (json: string): IdeaSeen[] =>
   (JSON.parse(json) as [IdeaSeen['ply'], IdeaSeen['idea'], IdeaSeen['did']][]).map(([ply, idea, did]) => ({ ply, idea, did }));
 
 /** Older rows hold more numbers between the loss and the last one. */
-export function readTurns(json: string): Turn[] {
+function readTurns(json: string): Turn[] {
   return (JSON.parse(json) as number[][])
     .map(([ply = 0, before = 0, loss = 0, ...rest]) => ({ ply, before, loss, left: rest.at(-1) === 1 }));
 }

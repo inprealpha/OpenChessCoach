@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { IdeaSeen } from '../src/ideas.ts';
 import { ideaRecords, ideaSays, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat } from '../src/player-picture.ts';
+import type { ClockRecord } from '../src/move-times.ts';
 import type { RatingStory } from '../src/rating.ts';
 
 /** `x` for a wrong move, `.` for a right one, oldest first. */
@@ -35,7 +36,7 @@ describe('ideas', () => {
 
 it('tells the Coach only what is known, and that it is open where it is', () => {
   const traits = traitsOf({ games: [], looked: [], rating: 1500 }, []).map((t) => ({ ...t, again: null }));
-  const picture: PlayerPicture = { games: 120, kinds: [], looking: null, traits, repeats: [], ideas: [], clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
+  const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
   expect(pictureLines(picture)).toEqual(["Counted in the Player's last 120 games."]);
   expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'unsure', because: ['Numbers.'], again: null, change: null }, { topic: 'taken', verdict: 'more', because: ['More numbers.'], again: null, change: null }] }).slice(1))
     .toEqual(['Keeping your pieces safe: weak at. More numbers.', 'Keeping enough time: too early to say. Numbers.']);
@@ -51,7 +52,7 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
     { ...story, line: [], pool: 'chess_bullet', verdict: 'same', sure: false, now: 500, then: 510, games: 122 },
     { ...story, line: [], pool: 'rapid', site: 'lichess', verdict: 'early', sure: false, now: 812, then: 812, games: 34 },
   ];
-  expect(pictureLines({ ...picture, kinds: [{ name: 'chess.com blitz', games: 100 }, { name: 'Lichess rapid', games: 20 }] }, ratings)).toEqual([
+  expect(pictureLines({ ...picture, clock: { ...picture.clock, kinds: [['chess.com blitz', 100], ['Lichess rapid', 20]].map(([name, games]) => ({ name, games, lost: 0, onTime: 0, winning: 0 }) as ClockRecord) } }, ratings)).toEqual([
     'Rating, chess.com blitz: 700 now, up 80 from 620 in March 2026, 390 rated games ago. Getting better, probably.',
     'Rating, chess.com bullet: 500 now, down 10 from 510 in March 2026, 122 rated games ago. No clear change.',
     'Rating, Lichess rapid: 812 now, after 34 rated games in the past year. Too early to say whether it is getting better.',

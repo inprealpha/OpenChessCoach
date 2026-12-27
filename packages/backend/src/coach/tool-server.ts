@@ -4,7 +4,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { CoachTool } from './tools.ts';
+import { inputSchema, type CoachTool } from './tools.ts';
 
 /** The server's name to Codex and OpenCode, which put it before each tool's. One of the owner's own with this name would clash. */
 export const TOOL_SERVER = 'openchesscoach_call';
@@ -61,7 +61,7 @@ async function answer(tools: readonly CoachTool[], { method, params }: Message):
     case 'ping':
       return { result: {} };
     case 'tools/list':
-      return { result: { tools: tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema, annotations: { readOnlyHint: true, openWorldHint: false } })) } };
+      return { result: { tools: tools.map((tool) => ({ name: tool.name, description: tool.description, inputSchema: inputSchema(tool), annotations: { readOnlyHint: true, openWorldHint: false } })) } };
     case 'tools/call': {
       const tool = tools.find((t) => t.name === params?.name);
       if (!tool) return { error: { code: -32602, message: 'There is no such tool.' } };

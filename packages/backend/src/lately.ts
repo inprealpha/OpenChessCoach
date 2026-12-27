@@ -42,7 +42,7 @@ export function dayOf(playedAt: string, now: Date): string {
 
 export const outcome = (g: OwnGame) => ({ 1: 'won', 0: 'lost' })[scoreOf(g)] ?? 'drew';
 /** With how a lost one ended, as far as its record says: somebody who resigns level games loses for no reason their moves show. */
-export function ending(g: OwnGame): string {
+function ending(g: OwnGame): string {
   if (outcome(g) !== 'lost') return outcome(g);
   if (lostOnTime(g)) return 'lost on time';
   const last = playLine(g.start_fen, g.moves.split(' ')).at(-1);
@@ -54,10 +54,14 @@ export function ending(g: OwnGame): string {
 }
 
 /** "Lichess rapid, " before the rest of a game's line; '' where its record doesn't say. */
-export function kindOf(g: OwnGame): string {
+function kindOf(g: OwnGame): string {
   const { site, pool } = gameRatings(g);
   return site && pool ? `${ratingName({ site, pool })}, ` : '';
 }
+
+export const moveCount = (g: OwnGame) => Math.ceil(g.moves.split(' ').length / 2);
+/** "Today, Lichess rapid, White, Italian Game, lost by resigning in 31 moves". */
+export const gameLine = (g: OwnGame, now: Date): string => `${dayOf(g.played_at, now)}, ${kindOf(g)}${SIDE_NAMES[g.player_side]}, ${g.opening}, ${ending(g)} in ${moveCount(g)} moves`;
 
 /** " (3 s, 8:12 left)": how long a move took and the clock when the turn began; '' where nobody knows. */
 function timeOf(times: GameTimes | undefined, ply: number): string {
@@ -129,7 +133,7 @@ export function latelyLines(app: AppContext, except?: number): string[] {
       const later = tries.get(positionKey(move.fenBefore))?.findLast((t) => t.at > Date.parse(g.played_at));
       return `${moveLabel(move.fenBefore, signed(move))}${timeOf(timesOf(g), move.ply)} ${reason}${later ? ` (In Second chances since: ${triedSays(move.fenBefore, later)}.)` : ''}`.trim();
     });
-    return `${dayOf(g.played_at, now)}, ${kindOf(g)}${SIDE_NAMES[g.player_side]}, ${g.opening}, ${ending(g)} in ${Math.ceil(g.moves.split(' ').length / 2)} moves.${clocksAtEnd(g)} ${
+    return `${gameLine(g, now)}.${clocksAtEnd(g)} ${
       mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : look ? quickLookSays(g, look) : 'Not looked through yet.'}`;
   });
   return [...weekLine(week), ...triesLine([...tries.values()].flat().filter((t) => t.at >= since)), ...lines];

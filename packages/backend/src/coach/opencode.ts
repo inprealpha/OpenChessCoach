@@ -32,7 +32,7 @@ import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachC
 import { SimilarModels, similarModels } from './similar-models.ts';
 import { fencedReply, replySchema, systemPromptFor, userPrompt } from './prompts.ts';
 import { pastTheProxy, serveTools, TOOL_SERVER, type ToolServer } from './tool-server.ts';
-import { coachTools } from './tools.ts';
+import { coachTools, mostCalls } from './tools.ts';
 
 /** Built-in OpenCode tools disabled on v1 sessions so the Coach remains strictly text-only. */
 export const OPENCODE_DISABLED_TOOLS: Record<string, boolean> = {
@@ -886,8 +886,6 @@ export class OpenCodeCoach implements CoachPort {
     let sessionID: string | undefined;
     let server: ToolServer | undefined;
     const tools = coachTools(call);
-    // The tools refuse what is past their limits and tell the Coach to answer. This stops one that goes on.
-    const maxCalls = (call.engine?.maxCalls ?? 0) + (call.games?.maxCalls ?? 0);
     const calls = new Set<string>();
     try {
       if (tools.length) {
@@ -945,7 +943,7 @@ export class OpenCodeCoach implements CoachPort {
               if (part.type !== 'tool') continue;
               const ours = tools.length > 0 && part.tool.startsWith(OURS);
               if (ours) calls.add(part.callID);
-              if (ours ? calls.size > maxCalls : part.tool !== 'StructuredOutput') {
+              if (ours ? calls.size > mostCalls(call) : part.tool !== 'StructuredOutput') {
                 unexpectedTool = part.tool;
                 streamAbort.abort();
                 promptAbort.abort();

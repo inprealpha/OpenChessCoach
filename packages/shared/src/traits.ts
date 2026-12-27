@@ -196,6 +196,29 @@ const few = (what: string): PlayAnswer => ({ verdict: 'few', because: [what] });
 /** How many times in ten luck alone gives a gap at least this big. */
 export const luckInTen = (gap: number, noise: number) => Math.round(20 * below(-Math.abs(gap) / noise));
 
+/**
+ * How often luck alone puts something that happened in `a` of `n` games and in `b` of `m` others so far apart, or
+ * further, either way (Fisher's exact test, with half the chance of what was seen, as without that a few games hide a real difference).
+ */
+export function luckApart([a, n]: readonly [number, number], [b, m]: readonly [number, number]): number {
+  const logs = [0];
+  for (let i = 1; i <= n + m; i++) logs.push(logs[i - 1]! + Math.log(i));
+  const ways = (of: number, pick: number) => logs[of]! - logs[pick]! - logs[of - pick]!;
+  const all = a + b;
+  let [fewer, more] = [0, 0];
+  for (let x = Math.max(0, all - m); x <= Math.min(n, all); x++) {
+    const chance = Math.exp(ways(n, x) + ways(m, all - x) - ways(n + m, all));
+    if (x <= a) fewer += x === a ? chance / 2 : chance;
+    if (x >= a) more += x === a ? chance / 2 : chance;
+  }
+  return Math.min(1, 2 * Math.min(fewer, more));
+}
+/**
+ * A difference is said flatly only where luck gives it less often than this. The Coach can ask about every kind of mistake in
+ * every kind of game, and people ask how they are doing every evening: at one in a hundred, 4 in 100 stretches of shuffled games had a change.
+ */
+export const SELDOM = 0.001;
+
 /** After this many moves the clocks are compared. */
 export const CLOCK_AT = 20;
 /** The middle one, as a percentage. */

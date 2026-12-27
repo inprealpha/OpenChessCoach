@@ -21,7 +21,7 @@ import { ratingStories } from './rating.ts';
 import { copiesOf, reachOf, save, scanIdle, toTry } from './second-chances.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
 import { knownPlayerMaiaRating, maiaRating } from './tempting-moves/rating.ts';
-import { keepTurns, readIdeas, readTurns } from './turns.ts';
+import { keepTurns, keptTurns } from './turns.ts';
 
 /** The Player's newest games whose results count: older ones say less about today. */
 const RESULT_GAMES = 1000;
@@ -86,10 +86,10 @@ type Looked = LookedGame & { row: Row };
 
 /** Which of the newest `most` games the Engine has looked through, newest first. */
 function lookedGames(db: Db, rows: readonly Row[], most = LOOK_GAMES): Looked[] {
-  const kept = new Map(all<{ game_id: number; turns: string; ideas: string }>(db, 'SELECT game_id, turns, ideas FROM game_turns WHERE ideas IS NOT NULL').map((t) => [t.game_id, t]));
+  const kept = keptTurns(db);
   return rows.slice(0, most).flatMap((row) => {
     const t = kept.get(row.id);
-    return t ? [{ row, at: Date.parse(row.played_at), score: scoreOf(row), onTime: lostOnTime(row), turns: readTurns(t.turns), ideas: readIdeas(t.ideas) }] : [];
+    return t ? [{ row, at: Date.parse(row.played_at), score: scoreOf(row), onTime: lostOnTime(row), ...t }] : [];
   });
 }
 
@@ -116,15 +116,6 @@ function recordOf(db: Db, rows: readonly Row[], all: readonly Looked[]): PlayRec
   return { games, looked, rating: mean(then) ?? knownPlayerMaiaRating(db) ?? mean(games.slice(0, 20).map((g) => g.rating)) ?? DEFAULT_RATING };
 }
 
-function kindsOf(looked: readonly Looked[]): PlayerPicture['kinds'] {
-  const kinds = new Map<string, number>();
-  for (const { row } of looked) {
-    const { site, pool } = gameRatings(row);
-    if (site && pool) kinds.set(ratingName({ site, pool }), (kinds.get(ratingName({ site, pool })) ?? 0) + 1);
-  }
-  return [...kinds].map(([name, games]) => ({ name, games })).sort((a, b) => b.games - a.games);
-}
-
 /** A game's clock never changes, and reading hundreds of them takes a while. */
 const times = new Map<string, ReturnType<typeof gameTimes>>();
 export function timesOf({ pgn }: Pick<Row, 'pgn'>): ReturnType<typeof gameTimes> {
@@ -144,10 +135,8 @@ function endedWinning({ row, turns }: Looked): boolean {
   return last.ply < plies - 1 ? after > 0 : [last.before, after].every((chances) => standing(chances) === 'winning');
 }
 
-const MIN_LEFT = 5;
-
 function clockIn(looked: readonly Looked[]): PlayerClock {
-  const kinds = new Map<string, ClockRecord & { lefts: number[] }>();
+  const kinds = new Map<string, ClockRecord>();
   const moves = { of: 0, quick: 0 };
   const mistakes = { of: 0, quick: 0 };
   for (const game of looked) {
@@ -164,23 +153,16 @@ function clockIn(looked: readonly Looked[]): PlayerClock {
     }
     if (!site || !pool) continue;
     const name = ratingName({ site, pool });
-    const of = kinds.get(name) ?? { name, games: 0, lost: 0, onTime: 0, winning: 0, lefts: [] };
+    const of = kinds.get(name) ?? { name, games: 0, lost: 0, onTime: 0, winning: 0 };
     kinds.set(name, of);
     of.games++;
     if (scoreOf(row) !== 0) continue;
     of.lost++;
-    const left = clock?.end[row.player_side];
-    if (lostOnTime(row)) {
-      of.onTime++;
-      if (endedWinning(game)) of.winning++;
-    } else if (clock?.base && left !== undefined) of.lefts.push(left / clock.base);
+    if (!lostOnTime(row)) continue;
+    of.onTime++;
+    if (endedWinning(game)) of.winning++;
   }
-  return {
-    kinds: [...kinds.values()].sort((a, b) => b.games - a.games)
-      .map(({ lefts, ...kind }) => ({ ...kind, ...(lefts.length < MIN_LEFT ? {} : { left: lefts.sort((a, b) => a - b)[lefts.length >> 1]! }) })),
-    moves,
-    mistakes,
-  };
+  return { kinds: [...kinds.values()].sort((a, b) => b.games - a.games), moves, mistakes };
 }
 
 export function pictureOf(app: AppContext): PlayerPicture {
@@ -200,7 +182,6 @@ export function pictureOf(app: AppContext): PlayerPicture {
   const record = recordOf(db, rows, looked);
   return {
     games: looked.length,
-    kinds: kindsOf(looked),
     clock: clockIn(looked),
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
     traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t.topic) })),

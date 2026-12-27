@@ -73,6 +73,9 @@ One or two short sentences, 30 words at most.`,
 const ABOUT_THEM = `You are the Coach in a chess app, sitting beside the Player. Say it as your own, in short, plain sentences, to "you". Don't mention the brief. Answer in the language the Player writes in.
 Put your answer in "text", without headings or lists. Leave the arrows and highlights empty.`;
 
+/** The Player's newest games, in a question about their play and in one typed about a move. */
+const LATELY = `"lately" is the Player's newest games, newest first, with only the one or two mistakes that cost the most in each: one that isn't there may still have happened. "??" marks a Blunder, "?" a Mistake. "(3 s, 8:12 left)" after a move is how long it took and the clock before it. Call two mistakes the same only if the same thing went wrong in both.`;
+
 /** What each job asks for. */
 const JOBS: Record<Exclude<CoachJob, 'lesson-turn'>, string> = {
   why: `Answer the Player's question directly, in about 30 words unless they want more.
@@ -89,9 +92,10 @@ Two or three short sentences, 40 words at most.`,
 "player" beside a move is how the Player stood before it and after it. The brief doesn't say what a move won or lost, so don't say it either. The Review goes through the key moments itself, so don't do that here.
 Write a move as its "move" field does, with the number: "24… Nxf2". No arrows and no highlights.`,
 
-  'about-player': `The Player asks about their own chess. There is no position. "player" is what the app has counted in all their games. "lately" is their newest games, newest first, with the one or two mistakes that cost the most in each ("??" marks a Blunder, "?" a Mistake). "(3 s, 8:12 left)" after a move is how long it took and the clock before it. Both are right. Answer from them, and from nothing else you know or guess about them.
+  'about-player': `The Player asks about their own chess. There is no position. "player" is what the app has counted in all their games. Answer from that and from "lately", which are both right, and from nothing else you know or guess about them.
+${LATELY}
 Pick the one or two things that answer the question. Two or three short sentences, 50 words at most, with the numbers or the games that show it.
-If they ask about today, this week or their last games, or what to watch for next, answer from "lately": say what went wrong in more than one game, and in which. Call mistakes the same only if the same thing went wrong.
+If they ask about today, this week or their last games, or what to watch for next, answer from "lately": say what went wrong in more than one game, and in which.
 Call them good or weak at something only where "player" does. If nothing stands out, say so, and then what comes closest.
 What is "too early to say" stays open: say so if they ask about it. A run of chances found or missed is only what happened, not proof that they learned or lost something. A position "player" says they got over is. One found right in Second chances is a good start, not more.
 The clock is a fact, not a fault: quick moves go wrong less often than others, so don't tell them to slow down.
@@ -136,11 +140,11 @@ Answer everything up to it: say what the opponent's move does or threatens, and 
 const BEEN_HERE = `"player" is what the app has counted in the Player's own games about this very move. If they go wrong here again and again, or meet this idea often, say it in one short sentence, with the number: "You've gone wrong here in 3 of 4 games." Say no more about them than it does.`;
 
 /** What the Coach remembers of the Player's other games. Most questions are about the move alone. */
-const THEIR_GAMES = `"lately" is the Player's other games, newest first, with the one or two mistakes that cost the most in each. "wholeGame" is this game: "??" marks a Blunder, "?" a Mistake, "?!" an Inaccuracy. "(3 s, 8:12 left)" after a move is how long it took and the clock before it.
-If the question is about the move alone, leave both out. If it is about another moment of this game, how the game went, their other games, or whether something keeps happening, answer from them and say which game and day. Call two mistakes the same only if the same thing went wrong in both. If nothing there is like this one, say so.`;
+const THEIR_GAMES = `${LATELY} "wholeGame" is the game this move is from, with the same marks, and "?!" for an Inaccuracy.
+If the question is about the move alone, leave both out. If it is about another moment of this game, how the game went, their other games, or whether something keeps happening, answer from them and say which game and day. If nothing there is like this one, say so.`;
 
 /** The Coach's own earlier answers about the Player. */
-const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, answer with those counts: how often it went wrong since, and how often before. "lately" has only the worst mistakes of each game, so a mistake that isn't there may still have happened. Say that something changed only where it says "clearly". Otherwise it is too early to tell, though a game without the mistake is a good start.
+const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, answer with those counts: how often it went wrong since, and how often before. Say that something changed only where it says "clearly". Otherwise it is too early to tell, though a game without the mistake is a good start.
 If they ask what to work on or watch for, begin from what you told them last: stay with it while it still goes wrong, and say so. Leave "told" out of every other answer.`;
 
 /** The Player said how they want to be taught. */

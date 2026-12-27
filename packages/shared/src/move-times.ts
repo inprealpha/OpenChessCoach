@@ -89,8 +89,6 @@ export interface ClockRecord {
   /** Lost because their time ran out, and of those, in a winning position. */
   onTime: number;
   winning: number;
-  /** The share of their time they had left when they lost otherwise, half the games more and half less; undefined for fewer than five with move times. */
-  left?: number;
 }
 
 interface Quick {
@@ -99,32 +97,26 @@ interface Quick {
 }
 
 export interface PlayerClock {
+  /** The one played most first. Without a site or a time control a game has no kind. */
   kinds: ClockRecord[];
   /** Moves with five minutes or more left while the game was open, and how many of them were played within three seconds; the same of the mistakes among them. */
   moves: Quick;
   mistakes: Quick;
 }
 
-/** The site's words for a pool, by what is typical in it: the share of losses that are on time, and of the time left in other losses. Lichess, November 2026, the same from 600 to 2000 within a few points. */
-const TYPICAL: Record<string, { onTime: string; left?: number }> = {
-  bullet: { onTime: 'about half' },
-  blitz: { onTime: 'about 1 in 4', left: 45 },
-  rapid: { onTime: 'about 1 in 10', left: 60 },
-};
+/** The site's words for a pool, and the share of losses in it that are on time. Lichess, November 2026, the same from 600 to 2000 within a few points. */
+const TYPICAL = { bullet: 'about half', blitz: 'about 1 in 4', rapid: 'about 1 in 10' };
 /** Fewer mistakes than this say nothing about how quickly they are played. */
 const MIN_MISTAKES = 10;
 
 /** The PGN's own words for a loss because the time ran out. Lichess's words for a player who left are changed when the game is imported. */
 export const ranOut = (termination: string | undefined): boolean => /^time forfeit$| won on time$/i.test(termination?.trim() ?? '');
 
-function kindSays({ name, lost, onTime, winning, left }: ClockRecord): string[] {
-  if (!lost) return [];
+function kindSays({ name, lost, onTime, winning }: ClockRecord): string {
+  if (!lost) return '';
   const typical = Object.entries(TYPICAL).find(([pool]) => name.endsWith(pool))?.[1];
   const inWon = winning ? `, ${winning === onTime ? (winning === 1 ? 'in a winning position' : 'all in winning positions') : `${winning} of them in a winning position`}` : onTime ? `, ${onTime === 1 ? 'not' : 'none of them'} in a winning position` : '';
-  return [
-    `${name}: ${onTime || 'none'} of your ${lost} ${lost === 1 ? 'loss' : 'losses'} ${onTime === 1 ? 'was' : 'were'} on time${inWon}${typical ? ` (other players: ${typical.onTime})` : ''}.`,
-    ...(left === undefined ? [] : [`${onTime ? 'In the others' : 'In them'} you usually had ${Math.round(100 * left)}% of your time left${typical?.left ? ` (other players: about ${typical.left}%)` : ''}.`]),
-  ];
+  return `${name}: ${onTime || 'none'} of your ${lost} ${lost === 1 ? 'loss' : 'losses'} ${onTime === 1 ? 'was' : 'were'} on time${inWon}${typical ? ` (other players: ${typical})` : ''}.`;
 }
 
 const share = ({ of, quick }: Quick) => `${Math.round((100 * quick) / of)}%`;
@@ -132,7 +124,7 @@ const share = ({ of, quick }: Quick) => `${Math.round((100 * quick) / of)}%`;
 /** What the clock says over the Player's games, a line for each kind of game and one for quick mistakes. */
 export function clockSays({ kinds, moves, mistakes }: PlayerClock): string[] {
   return [
-    ...kinds.map((k) => kindSays(k).join(' ')).filter(Boolean),
+    ...kinds.map(kindSays).filter(Boolean),
     // Both, as the mistakes alone would sound as if quick moves went wrong more often. They go wrong less: they are the easy ones.
     ...(mistakes.of >= MIN_MISTAKES ? [`With 5 minutes or more left, you played ${share(moves)} of your moves within 3 seconds (other players: about 35%), and ${share(mistakes)} of your mistakes (about 20%).`] : []),
   ];

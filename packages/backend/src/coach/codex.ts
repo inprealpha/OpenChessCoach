@@ -20,7 +20,7 @@ import { parseTextAndStructuredReply } from './parse.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 import { replySchema, systemPromptFor, userPrompt } from './prompts.ts';
 import { pastTheProxy, serveTools, TOOL_SERVER, type ToolServer } from './tool-server.ts';
-import { coachTools } from './tools.ts';
+import { coachTools, mostCalls } from './tools.ts';
 
 /** Minimal thread interface used by `CodexCoach`, so tests can inject a deterministic double. */
 export interface CodexThreadLike {
@@ -137,11 +137,10 @@ export class CodexCoach implements CoachPort {
       approvalPolicy: 'never',
     };
 
-    const { engine, games, deadlineMs } = call;
+    const { deadlineMs } = call;
     const late = deadlineMs ? AbortSignal.timeout(deadlineMs) : undefined;
     const signal = AbortSignal.any([call.signal, late].filter((s) => s !== undefined));
-    // The tools refuse what is past their limits and tell the Coach to answer. This stops one that goes on.
-    let callsLeft = (engine?.maxCalls ?? 0) + (games?.maxCalls ?? 0);
+    let callsLeft = mostCalls(call);
     let finalRawText = '';
     let usage: CoachUsage | undefined;
     let server: ToolServer | undefined;

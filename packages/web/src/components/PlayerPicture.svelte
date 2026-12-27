@@ -49,7 +49,7 @@
   <li>
     <h4>{TRAITS[t.topic]} {#if label}<span class="muted">{label}</span>{/if}</h4>
     {#if t.change}<p class="muted">{t.change.says}</p>{/if}
-    {#each t.because as line (line)}<p class="muted">{line}</p>{/each}
+    {#each t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
     {#if t.again && t.verdict === 'more'}<a href={again(t.again)}>Play one of these again</a>{/if}
   </li>
 {/snippet}
@@ -63,7 +63,7 @@
       {#if picture.looking && picture.looking.done < picture.looking.total}
         <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along.</span>
       {:else}
-        {picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. ${withoutBullet(picture.kinds)}` : 'This fills in from games you play against other people.'}
+        {picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. ${withoutBullet(picture.clock)}` : 'This fills in from games you play against other people.'}
         {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}
       {/if}
     </p>
@@ -83,7 +83,7 @@
     {/each}
     {#if picture.games}
       <details>
-        <summary><strong>Also counted</strong><span class="muted">{[...picture.ideas.map((i) => LISTED_IDEAS[i.idea as ListedIdea]), ...(clock.length ? ['The clock'] : []), ...open.map((t) => TRAITS[t.topic])].join(', ')}</span></summary>
+        <summary><strong>Also counted</strong><span class="muted">{[...picture.ideas.map((i) => LISTED_IDEAS[i.idea as ListedIdea]), ...open.map((t) => TRAITS[t.topic])].join(', ')}</span></summary>
         <ul>
           {#each picture.ideas as i (i.idea)}
             <li>
@@ -92,12 +92,6 @@
               {#if i.again}<a href={again(i.again)}>Play one you missed</a>{/if}
             </li>
           {/each}
-          {#if clock.length}
-            <li>
-              <h4>The clock</h4>
-              {#each clock as line (line)}<p class="muted">{line}</p>{/each}
-            </li>
-          {/if}
           {#each open as t (t.topic)}{@render trait(t)}{/each}
         </ul>
       </details>

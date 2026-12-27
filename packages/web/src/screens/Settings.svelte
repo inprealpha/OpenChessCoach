@@ -263,7 +263,7 @@
                 {:else if p.provider === 'claude'}
                   <span class="muted small">Installed on your desktop.</span>
                 {:else}
-                  <span class="muted small">{similar && settings.coachProvider === p.provider ? '' : `Uses your ${p.label} default model. `}{p.supportsEngineTool ? '' : 'The Engine checks the position first. This Coach can’t ask it for more.'}</span>
+                  <span class="muted small">{similar && settings.coachProvider === p.provider ? '' : `Uses your ${p.label} default model.`}</span>
                 {/if}
               </span>
             </label>

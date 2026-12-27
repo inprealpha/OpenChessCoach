@@ -199,9 +199,4 @@ describe('the real-Coach check', () => {
       expect(() => parseRealCoachArgs(args)).toThrow();
     }
   });
-
-  it('forwards supportsEngineTool from the wrapped Coach', () => {
-    const inner: CoachPort = { name: 'codex', supportsEngineTool: false, status: async () => ({ state: 'ready' }), ask: async () => raw };
-    expect(new RecordingCoach(inner, 'default').supportsEngineTool).toBe(false);
-  });
 });

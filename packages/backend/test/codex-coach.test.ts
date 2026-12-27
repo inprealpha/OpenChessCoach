@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { CodexCoach, CODEX_ISOLATED_CONFIG, type CodexClientLike, type CodexThreadLike } from '../src/coach/codex.ts';
-import { CoachLimitError, CoachUnavailableError } from '../src/coach/port.ts';
+import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall } from '../src/coach/port.ts';
 import { checkCodex, CODEX_LOGIN_FIX, findCodex } from '../src/codex-check.ts';
 
 const BRIEF: Brief = {
@@ -16,8 +16,10 @@ const BRIEF: Brief = {
   candidates: [],
 };
 
+type ClientOptions = { config?: unknown; configOverrides?: string[]; env?: Record<string, string> };
+
 function mockCodex(
-  events: Array<Record<string, unknown>>,
+  events: Array<Record<string, unknown>> | ((client: ClientOptions) => AsyncIterable<Record<string, unknown>>),
   capture?: {
     clientOptions?: Record<string, unknown>;
     threadOptions?: Record<string, unknown>;
@@ -37,7 +39,7 @@ function mockCodex(
               capture.turnOptions = turnOptions as Record<string, unknown>;
             }
             async function* stream() {
-              for (const ev of events) yield ev;
+              yield* typeof events === 'function' ? events(opts as ClientOptions) : events;
             }
             return { events: stream() as AsyncGenerator<never> };
           },
@@ -63,6 +65,7 @@ describe('CodexCoach', () => {
     });
 
     const coach = new CodexCoach({
+      listServers: async () => [],
       createClient: mockCodex(
         [
           { type: 'item.updated', item: { type: 'agent_message', text: '{"text":"Bb5 develops' } },
@@ -83,7 +86,6 @@ describe('CodexCoach', () => {
 
     expect(coach.name).toBe('codex');
     expect(coach.provider).toBe('codex');
-    expect(coach.supportsEngineTool).toBe(false);
     expect(deltas.join('')).toBe('Bb5 develops cleanly and pressures c6.');
     expect(reply.text).toBe('Bb5 develops cleanly and pressures c6.');
     expect(reply.arrows).toEqual([{ uci: 'f1b5', brush: 'green' }]);
@@ -112,6 +114,7 @@ describe('CodexCoach', () => {
 
   it('rejects unexpected local tool execution items from Codex', async () => {
     const coach = new CodexCoach({
+      listServers: async () => [],
       createClient: mockCodex([
         { type: 'item.started', item: { id: '1', type: 'command_execution', command: 'cat /etc/passwd', aggregated_output: '', status: 'in_progress' } },
       ]),
@@ -127,6 +130,7 @@ describe('CodexCoach', () => {
     const capture: { threadOptions?: Record<string, unknown>; turnOptions?: Record<string, unknown> } = {};
     const ac = new AbortController();
     const coach = new CodexCoach({
+      listServers: async () => [],
       createClient: mockCodex(
         [{ type: 'item.completed', item: { type: 'agent_message', text: '{"text":"Solid move."}' } }],
         capture,
@@ -137,11 +141,13 @@ describe('CodexCoach', () => {
     const reply = await coach.ask({ job: 'why', model: 'default', brief: BRIEF, signal: ac.signal }, () => {});
     expect(reply.text).toBe('Solid move.');
     expect(capture.threadOptions?.model).toBeUndefined();
-    expect(capture.turnOptions?.signal).toBe(ac.signal);
+    ac.abort();
+    expect((capture.turnOptions?.signal as AbortSignal).aborted).toBe(true);
   });
 
   it('maps auth failures to CoachUnavailableError and updates status()', async () => {
     const coach = new CodexCoach({
+      listServers: async () => [],
       createClient: mockCodex([{ type: 'turn.failed', error: { message: '401 Unauthorized: token expired' } }]),
       checkAuth: async () => ({ ok: false, code: 'not-logged-in', message: CODEX_LOGIN_FIX }),
     });
@@ -155,11 +161,59 @@ describe('CodexCoach', () => {
 
   it('maps rate-limit errors to CoachLimitError', async () => {
     const coach = new CodexCoach({
+      listServers: async () => [],
       createClient: mockCodex([{ type: 'turn.failed', error: { message: 'Rate limit exceeded (429)' } }]),
       checkAuth: async () => ({ ok: true, path: '/usr/bin/codex', authSource: 'codex-auth' }),
     });
 
     await expect(coach.ask({ job: 'why', model: 'default', brief: BRIEF }, () => {})).rejects.toBeInstanceOf(CoachLimitError);
+  });
+});
+
+describe("CodexCoach's tools", () => {
+  const answer = { type: 'item.completed', item: { type: 'agent_message', text: '{"text":"Solid move."}' } };
+  const started = (server: string) => ({ type: 'item.started', item: { type: 'mcp_tool_call', server, tool: 'ask_engine' } });
+  const engine = (): CoachCall['engine'] => ({ maxQuestions: 2, questionsLeft: 2, maxCalls: 3, exhausted: false, ask: async (q) => ({ text: `Looked at ${q.move}.`, refused: false }) });
+  const coachWith = (events: Parameters<typeof mockCodex>[0], servers: string[] = []) =>
+    new CodexCoach({ listServers: async () => servers, createClient: mockCodex(events), checkAuth: async () => ({ ok: true, path: '/usr/bin/codex', authSource: 'env' }) });
+  const call = (more: Partial<CoachCall> = {}): CoachCall => ({ job: 'why', model: 'default', brief: BRIEF, engine: engine()!, ...more });
+
+  it('are served to Codex while it answers, and gone afterwards', async () => {
+    let ask: (() => Promise<Response>) | undefined;
+    const coach = coachWith(async function* ({ configOverrides, env }) {
+      const [setting] = configOverrides!;
+      const [, url, variable] = /url="([^"]+)",bearer_token_env_var="([^"]+)"/.exec(setting!)!;
+      const token = env![variable!]!;
+      expect(setting).not.toContain(token);
+      ask = () => fetch(url!, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ id: 1, method: 'tools/call', params: { name: 'ask_engine', arguments: { move: 'Bb5' } } }) });
+      expect(await (await ask()).json()).toMatchObject({ result: { content: [{ text: 'Looked at Bb5.' }] } });
+      yield { type: 'item.completed', item: { type: 'agent_message', text: 'Let me look.' } };
+      yield started('openchesscoach');
+      yield answer;
+    });
+    const shown: string[] = [];
+    expect((await coach.ask(call(), (d) => shown.push(d))).text).toBe('Solid move.');
+    expect(shown).toEqual(['Solid move.']);
+    await expect(ask!()).rejects.toThrow();
+  });
+
+  it("leave none of the owner's own servers on", async () => {
+    let setting = '';
+    const coach = coachWith(async function* ({ configOverrides }) { setting = configOverrides![0]!; yield answer; }, ['mail', 'my.files']);
+    await coach.ask({ job: 'why', model: 'default', brief: BRIEF }, () => {});
+    expect(setting).toBe('mcp_servers={"mail"={enabled=false},"my.files"={enabled=false}}');
+    await expect(coachWith([started('mail'), answer]).ask(call(), () => {})).rejects.toThrow(/unexpected local tool call/);
+  });
+
+  it('end the answer of a Coach that only goes on asking, and of one that is late', async () => {
+    await expect(coachWith(Array.from({ length: 4 }, () => started('openchesscoach'))).ask(call(), () => {})).rejects.toThrow(/kept calling tools/);
+    const late = coachWith(async function* () { await new Promise((_, reject) => { setTimeout(() => reject(new Error('aborted')), 60); }); yield answer; });
+    await expect(late.ask(call({ deadlineMs: 20 }), () => {})).rejects.toBeInstanceOf(CoachDeadlineError);
+  });
+
+  it('need a Codex that knows the settings which shut the rest off', async () => {
+    const old = coachWith([{ type: 'error', message: 'Codex Exec exited with code 1: Error loading config.toml: data did not match any variant' }]);
+    await expect(old.ask(call(), () => {})).rejects.toThrow(/Update Codex/);
   });
 });
 

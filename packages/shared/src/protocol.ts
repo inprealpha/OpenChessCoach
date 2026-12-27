@@ -349,8 +349,6 @@ export interface CoachProviderInfo {
   available: boolean;
   /** Plain-language reason when this backend is not ready. */
   reason?: string;
-  /** Whether this backend can ask the Engine mid-answer. */
-  supportsEngineTool: boolean;
 }
 
 export interface Settings {

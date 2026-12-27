@@ -15,10 +15,9 @@ const AFTER_E4_D5 = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 
 const ask = (question: string, rest: Partial<CoachRequest> = {}): CoachRequest => ({ job: 'why', fen: AFTER_E4_D5, recentMoves: ['e4', 'd5'], playerSide: 'white', question, ...rest });
 
 /** The call the Coach got, seen by a Coach that takes tools or one that doesn't. */
-async function callFor(request: CoachRequest, tools = true): Promise<{ call: CoachCall; reply: Awaited<ReturnType<Awaited<ReturnType<typeof client>>['request']>> }> {
+async function callFor(request: CoachRequest): Promise<{ call: CoachCall; reply: Awaited<ReturnType<Awaited<ReturnType<typeof client>>['request']>> }> {
   const app = await instance();
   const c = await client(app);
-  if (!tools) await c.request('settings.update', { coachProvider: 'codex' });
   const spy = vi.spyOn(app.coach, 'ask');
   const reply = await c.request('coach.ask', request);
   return { call: spy.mock.calls[0]![0], reply };
@@ -71,16 +70,6 @@ describe('the first look at a Why Question', () => {
     expect(JSON.parse(spy.mock.calls[0]![0].looked!)).toHaveLength(2);
     expect(search).not.toHaveBeenCalled();
     await expect(c.request('coach.prepare', { ...about, job: 'lesson-turn' })).rejects.toMatchObject({ code: 'bad-request' });
-  });
-
-  it('reaches a Coach that takes no tool, which then has the line but nothing to ask', async () => {
-    const { call, reply } = await callFor(ask('What if I play exd5 and they answer Qxd5?'), false);
-    expect(call.engine).toBeUndefined();
-    expect(call.looked).toContain('"after":"exd5"');
-    expect(systemPromptFor(call)).toContain('After the brief comes "looked"');
-    expect(systemPromptFor(call)).not.toContain('ask_engine');
-    expect(userPrompt(call.brief, call.looked)).toContain(`looked:\n${call.looked}`);
-    expect(reply).toMatchObject({ engineQuestions: 1 });
   });
 
   it('is there on Thrifty too', async () => {

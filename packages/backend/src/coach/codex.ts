@@ -10,14 +10,17 @@ import {
   CODEX_LOGIN_FIX,
   checkCodex,
   listCodexModels,
+  listCodexServers,
   isCodexAuthError,
   isCodexLimitError,
   type CodexCheckResult,
 } from '../codex-check.ts';
 import { SimilarModels, similarModels } from './similar-models.ts';
-import { extractPartialJsonText, parseTextAndStructuredReply } from './parse.ts';
-import { CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
+import { parseTextAndStructuredReply } from './parse.ts';
+import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 import { replySchema, systemPromptFor, userPrompt } from './prompts.ts';
+import { pastTheProxy, serveTools, TOOL_SERVER, type ToolServer } from './tool-server.ts';
+import { coachTools } from './tools.ts';
 
 /** Minimal thread interface used by `CodexCoach`, so tests can inject a deterministic double. */
 export interface CodexThreadLike {
@@ -30,19 +33,40 @@ export interface CodexClientLike {
 }
 
 /**
- * Codex CLI config overrides that keep the Coach strictly text-only: no shell execution,
- * no MCP servers, and no desktop/browser/app tools.
+ * What of Codex the Coach goes without: its shell, and everything else that could act on the computer,
+ * read its files, or run what the owner set up for their own coding. Codex has no single switch for it.
  */
 export const CODEX_ISOLATED_CONFIG = {
   features: {
     shell_tool: false,
     unified_exec: false,
+    view_image: false,
+    image_generation: false,
     apps: false,
+    plugins: false,
+    hooks: false,
     computer_use: false,
     browser_use: false,
+    // Newer models reach a tool only through a script, and see no more than the names. This gives them ours as they are.
+    code_mode: { direct_only_tool_namespaces: [`mcp__${TOOL_SERVER}`] },
   },
-  mcp_servers: {},
-} as const;
+  agents: { enabled: false },
+  skills: { include_instructions: false },
+};
+
+/** Where Codex reads the tool server's token: on its command line other users of the computer could see it. */
+const TOKEN_VAR = 'OPENCHESSCOACH_TOOL_TOKEN';
+
+/**
+ * The owner's own MCP servers off, by name, and the app's on. Codex adds what it is given here to the
+ * owner's config, so an empty list would leave all of theirs running and offered to the Coach.
+ */
+function mcpServers(theirs: readonly string[], ours: ToolServer | undefined): string {
+  return `mcp_servers={${[
+    ...theirs.map((name) => `${JSON.stringify(name)}={enabled=false}`),
+    ...(ours ? [`${TOOL_SERVER}={url=${JSON.stringify(ours.url)},bearer_token_env_var="${TOKEN_VAR}",default_tools_approval_mode="approve"}`] : []),
+  ].join(',')}}`;
+}
 
 export interface CodexCoachOptions {
   /** Override the `codex` binary path when found outside PATH. */
@@ -51,6 +75,8 @@ export interface CodexCoachOptions {
   createClient?: (options?: CodexOptions) => CodexClientLike;
   /** Injected list of models for deterministic tests. */
   listModels?: typeof listCodexModels;
+  /** Injected names of the owner's own MCP servers for deterministic tests. */
+  listServers?: typeof listCodexServers;
   /** Injected local credential check for deterministic tests. */
   checkAuth?: () => Promise<CodexCheckResult>;
 }
@@ -62,31 +88,20 @@ function buildCodexPrompt(call: CoachCall): string {
 export class CodexCoach implements CoachPort {
   readonly name = 'codex' as const;
   readonly provider = 'codex' as const;
-  /** `@openai/codex-sdk` does not expose an in-process custom tool / SDK MCP server API. */
-  readonly supportsEngineTool = false;
 
   private readonly codexPath: string | undefined;
   private readonly createClient: (options?: CodexOptions) => CodexClientLike;
   private readonly checkAuth: () => Promise<CodexCheckResult>;
+  private readonly listServers: typeof listCodexServers;
   private readonly similar: SimilarModels;
-  private client: CodexClientLike | undefined;
   private unavailableReason: string | undefined;
 
   constructor(options: CodexCoachOptions = {}) {
     this.codexPath = options.codexPath;
     this.createClient = options.createClient ?? ((opts) => new Codex(opts));
     this.checkAuth = options.checkAuth ?? (() => checkCodex());
+    this.listServers = options.listServers ?? listCodexServers;
     this.similar = new SimilarModels(async () => similarModels(await (options.listModels ?? listCodexModels)(this.codexPath)));
-  }
-
-  private getClient(): CodexClientLike {
-    if (!this.client) {
-      this.client = this.createClient({
-        ...(this.codexPath ? { codexPathOverride: this.codexPath } : {}),
-        config: CODEX_ISOLATED_CONFIG,
-      });
-    }
-    return this.client;
   }
 
   similarModels(): Promise<CoachModels | undefined> {
@@ -122,37 +137,35 @@ export class CodexCoach implements CoachPort {
       approvalPolicy: 'never',
     };
 
-    const thread = this.getClient().startThread(threadOptions);
-    const turnOptions: TurnOptions = {
-      outputSchema: replySchema(call.brief) as unknown as Record<string, unknown>,
-      ...(call.signal ? { signal: call.signal } : {}),
-    };
-
-    let streamedText = '';
+    const { engine, games, deadlineMs } = call;
+    const late = deadlineMs ? AbortSignal.timeout(deadlineMs) : undefined;
+    const signal = AbortSignal.any([call.signal, late].filter((s) => s !== undefined));
+    // The tools refuse what is past their limits and tell the Coach to answer. This stops one that goes on.
+    let callsLeft = (engine?.maxCalls ?? 0) + (games?.maxCalls ?? 0);
     let finalRawText = '';
     let usage: CoachUsage | undefined;
-
-    const emitNewText = (fullTextSoFar: string): void => {
-      if (fullTextSoFar.length <= streamedText.length) return;
-      const delta = fullTextSoFar.slice(streamedText.length);
-      streamedText = fullTextSoFar;
-      onText(delta);
-    };
+    let server: ToolServer | undefined;
 
     try {
-      const { events } = await thread.runStreamed(buildCodexPrompt(call), turnOptions);
+      const tools = coachTools(call);
+      const theirs = await this.listServers(this.codexPath);
+      server = tools.length ? await serveTools(tools) : undefined;
+      const thread = this.createClient({
+        ...(this.codexPath ? { codexPathOverride: this.codexPath } : {}),
+        config: CODEX_ISOLATED_CONFIG,
+        configOverrides: [mcpServers(theirs, server)],
+        ...(server ? { env: { ...pastTheProxy(), [TOKEN_VAR]: server.token } } : {}),
+      }).startThread(threadOptions);
+      const { events } = await thread.runStreamed(buildCodexPrompt(call), { outputSchema: replySchema(call.brief) as unknown as Record<string, unknown>, signal });
       for await (const event of events) {
-        if (
-          (event.type === 'item.started' || event.type === 'item.updated' || event.type === 'item.completed') &&
-          (event.item.type === 'command_execution' || event.item.type === 'file_change' || event.item.type === 'mcp_tool_call')
-        ) {
-          throw new Error('Codex attempted an unexpected local tool call during a Coach reply.');
-        }
-        if (event.type === 'item.updated' && event.item.type === 'agent_message') {
-          const partial = extractPartialJsonText(event.item.text);
-          if (partial) emitNewText(partial);
-        } else if (event.type === 'item.completed' && event.item.type === 'agent_message') {
-          finalRawText = event.item.text;
+        if (event.type === 'item.started' || event.type === 'item.updated' || event.type === 'item.completed') {
+          const { item } = event;
+          if (item.type === 'command_execution' || item.type === 'file_change' || (item.type === 'mcp_tool_call' && item.server !== TOOL_SERVER)) {
+            throw new Error('Codex attempted an unexpected local tool call during a Coach reply.');
+          }
+          if (event.type === 'item.started' && item.type === 'mcp_tool_call' && --callsLeft < 0) throw new Error('Codex kept calling tools instead of answering.');
+          // Before a tool call Codex may say what it is about to do. Its last message is the answer.
+          if (event.type === 'item.completed' && item.type === 'agent_message') finalRawText = item.text;
         } else if (event.type === 'turn.completed') {
           usage = {
             costUsd: 0,
@@ -171,27 +184,25 @@ export class CodexCoach implements CoachPort {
         }
       }
     } catch (err) {
+      if (late?.aborted && !call.signal?.aborted) throw new CoachDeadlineError(deadlineMs!);
       if (err instanceof CoachLimitError || err instanceof CoachUnavailableError) throw err;
       if (call.signal?.aborted) throw err;
       this.throwMappedError(err instanceof Error ? err.message : String(err));
     } finally {
+      server?.close();
       rmSync(workingDirectory, { recursive: true, force: true });
     }
 
     const parsed = parseTextAndStructuredReply(finalRawText);
-    if (parsed.text && parsed.text.length > streamedText.length) {
-      if (parsed.text.startsWith(streamedText)) {
-        emitNewText(parsed.text);
-      } else if (!streamedText) {
-        emitNewText(parsed.text);
-      }
-    }
-
+    if (parsed.text) onText(parsed.text);
     this.unavailableReason = undefined;
     return { ...parsed, ...(usage ? { usage } : {}) };
   }
 
   private throwMappedError(message: string): never {
+    if (message.includes('Error loading config.toml')) {
+      throw new CoachUnavailableError('Codex on the desktop couldn’t start with the app’s settings. Update Codex, then ask again.');
+    }
     if (isCodexLimitError(message)) {
       throw new CoachLimitError('Your Codex usage limit has been reached.');
     }

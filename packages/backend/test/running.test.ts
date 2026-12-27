@@ -137,7 +137,7 @@ describe('the app without a terminal', () => {
 
 describe('a Coach set up after the app started', () => {
   it('is found without a restart, and one in use stays as it is', async () => {
-    const port = (provider: 'claude' | 'codex') => ({ name: provider, provider, supportsEngineTool: false, status: async () => ({ state: 'ready', provider }), ask: async () => ({}) }) as unknown as CoachPort;
+    const port = (provider: 'claude' | 'codex') => ({ name: provider, provider, status: async () => ({ state: 'ready', provider }), ask: async () => ({}) }) as unknown as CoachPort;
     const claude = port('claude');
     const router = new CoachRouter({
       initial: 'off', providers: { claude }, unavailableReasons: { codex: 'Run codex login.' },

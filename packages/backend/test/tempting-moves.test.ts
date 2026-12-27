@@ -361,11 +361,16 @@ describe('what the desktop reports', () => {
 // ---------- Part B: what Maia-3 is asked ----------
 
 describe('the rating Maia-3 is given', () => {
-  it('prefers the blitz rating, converts only the pools that convert soundly, and gives 1500 otherwise', () => {
-    // Blitz first: Lichess as it is, chess.com by the ChessGoals blitz table.
-    expect(maiaRating({ rating: 1800, site: 'lichess', pool: 'rapid', blitz: 1600 })).toBe(1600);
-    expect(maiaRating({ rating: 1488, site: 'chesscom', pool: 'chess_rapid', blitz: 1390 })).toBe(1681);
-    // No blitz: Lichess rapid as it is, chess.com rapid by the ChessGoals rapid table.
+  it('is the rapid rating before the blitz one, converted only from the pools that convert soundly, and 1500 otherwise', () => {
+    // Somebody with an old blitz rating is read by the rapid one.
+    expect(maiaRating({ rating: 1078, site: 'lichess', pool: 'rapid', blitz: 536 })).toBe(1078);
+    expect(maiaRating({ rating: 1500, site: 'chesscom', pool: 'chess_rapid', blitz: 400 })).toBe(1620);
+    // No rapid: Lichess blitz as it is, chess.com blitz by the ChessGoals blitz table, whatever the Profile shows.
+    expect(maiaRating({ rating: 1600, site: 'lichess', pool: 'blitz', blitz: 1600 })).toBe(1600);
+    expect(maiaRating({ rating: 1900, site: 'lichess', pool: 'classical', blitz: 1600 })).toBe(1600);
+    expect(maiaRating({ rating: 1390, site: 'chesscom', pool: 'chess_blitz', blitz: 1390 })).toBe(1681);
+    expect(maiaRating({ rating: 1200, site: 'chesscom', pool: 'chess_daily', blitz: 1390 })).toBe(1681);
+    // Lichess rapid as it is, chess.com rapid by the ChessGoals rapid table.
     expect(maiaRating({ rating: 1432, site: 'lichess', pool: 'rapid' })).toBe(1432);
     expect(maiaRating({ rating: 1500, site: 'chesscom', pool: 'chess_rapid' })).toBe(1620);
     expect(maiaRating({ rating: 1000, site: 'chesscom', pool: 'chess_rapid' })).toBe(1229);
@@ -373,7 +378,7 @@ describe('the rating Maia-3 is given', () => {
     expect(maiaRating({ rating: 2500, site: 'chesscom', pool: 'chess_rapid' })).toBe(2815);
     // Under 400 there, measured on those players' own moves: both pools lead the same people to about the same level.
     expect([100, 200, 300, 400].map((rating) => maiaRating({ rating, site: 'chesscom', pool: 'chess_rapid' }))).toEqual([530, 607, 660, 675]);
-    expect([100, 200, 300, 400].map((blitz) => maiaRating({ rating: 400, site: 'chesscom', pool: 'chess_rapid', blitz }))).toEqual([590, 683, 770, 930]);
+    expect([100, 200, 300, 400].map((rating) => maiaRating({ rating, site: 'chesscom', pool: 'chess_blitz' }))).toEqual([590, 683, 770, 930]);
     // Pools with no sound conversion, and a rating linked before its pool was recorded: 1500.
     expect(maiaRating({ rating: 1900, site: 'lichess', pool: 'classical' })).toBeUndefined();
     expect(maiaRating({ rating: 1900, site: 'lichess', pool: 'correspondence' })).toBeUndefined();
@@ -393,7 +398,7 @@ describe('the rating Maia-3 is given', () => {
     const profile = await c.request('profile.update', { rating: { site: 'chesscom', username: 'coachverify' } });
     expect(profile.rating).toBe(1488);
     expect(rows(app, 'SELECT pool, blitz FROM rating_pools')).toEqual([{ pool: 'chess_rapid', blitz: 1390 }]);
-    expect(knownPlayerMaiaRating(app.app.db)).toBe(1681);
+    expect(knownPlayerMaiaRating(app.app.db)).toBe(1610);
     await c.request('profile.update', { rating: null });
     expect(knownPlayerMaiaRating(app.app.db)).toBeUndefined();
   });

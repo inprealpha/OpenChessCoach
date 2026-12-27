@@ -11,7 +11,7 @@ import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, ENOUGH, freshFor, isFirst, isSameTry, judgedTry, losesSomething, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, ENOUGH, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -142,7 +142,7 @@ function entries(db: Db, games: ReadonlySet<number>, also: ReadonlySet<string> =
 /** One of other people's positions, or one the Player missed in a Lesson. */
 interface Other extends Waiting {
   from: Pick<OtherPosition, 'moves' | 'known'> & { level?: number; startFen?: string };
-  /** What a Player below COMPARES_BELOW is asked there. */
+  /** What a Player below COMPARES_BELOW is asked there, and once wrong about them, later too. */
   three?: AnsweredMove[] | undefined;
   tries: LoggedTry[];
 }
@@ -155,14 +155,15 @@ function others(app: AppContext, count: number): Other[] {
   // One the Player had in a game of their own is theirs.
   const own = new Set(all<{ position: string }>(db, 'SELECT DISTINCT position FROM second_chances').map((r) => r.position));
   const rating = knownPlayerMaiaRating(db) ?? RATING_FOR_LEVEL[getProfile(db).level];
-  const threeOf = (p: OtherPosition | undefined) => (rating < COMPARES_BELOW ? p?.three : undefined);
+  // One they were wrong about stays three moves to judge, and comes back, when their rating has risen past the line since.
+  const threeOf = (p: OtherPosition, t: readonly LoggedTry[] = []) => (rating < COMPARES_BELOW || t.some(judgedWrong) ? p.three : undefined);
   const started = [...tries].flatMap(([position, t]) => {
     const p = newPositions.get(position);
-    return p && (t.at(-1)!.at >= start || (threeOf(p) && !schedule(t, true).done)) ? p : [];
+    return p && (t.at(-1)!.at >= start || (threeOf(p, t) && !schedule(t, true).done)) ? p : [];
   });
   const next = newPositions.near(rating, count, (p) => tries.has(p) || own.has(p));
   return [...started, ...next].map((from) => ({
-    position: from.position, from, three: threeOf(from), level: from.level, tries: tries.get(from.position) ?? [], game: 0, ply: from.moves.length + 1, gamesSince: 0, times: 0, worth: 0, inReach: true,
+    position: from.position, from, three: threeOf(from, tries.get(from.position)), level: from.level, tries: tries.get(from.position) ?? [], game: 0, ply: from.moves.length + 1, gamesSince: 0, times: 0, worth: 0, inReach: true,
   }));
 }
 

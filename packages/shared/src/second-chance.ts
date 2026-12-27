@@ -65,6 +65,9 @@ export function judgedTry(three: readonly AnsweredMove[], losing: readonly strin
   return { uci: losing.join(' '), sound, shown: !sound };
 }
 
+/** Whether a try was three moves judged wrong: a move played has a grade, and an answer asked for has no move. */
+export const judgedWrong = ({ uci, shown }: { uci: string | null; shown?: boolean | undefined }): boolean => !!shown && uci !== null;
+
 /** The latest answers for the opponent that say whether a Player still needs asking, and how many of them must be good. */
 const ANSWERS = 20;
 const GOOD_ANSWERS = 18;

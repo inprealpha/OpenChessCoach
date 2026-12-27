@@ -87,7 +87,7 @@ function recordOf(db: Db, rows: readonly Row[], looked: readonly Looked[]): Play
   const games = rows.flatMap((g) => played(g) ?? []);
   const then = looked.flatMap(({ row }) => {
     const { site, pool, [row.player_side]: rating } = gameRatings(row);
-    return (rating && maiaRating({ rating, site, pool, blitz: pool?.endsWith('blitz') ? rating : null })) || [];
+    return (rating && maiaRating({ rating, site, pool })) || [];
   });
   return { games, looked, rating: mean(then) ?? knownPlayerMaiaRating(db) ?? mean(games.slice(0, 20).map((g) => g.rating)) ?? DEFAULT_RATING };
 }

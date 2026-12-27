@@ -73,6 +73,15 @@ describe('answers from results', () => {
     // In blitz everybody's time runs out now and then.
     expect(timed(200, 40, 40).verdict).toBe('no');
   });
+  it('names extra seconds only to somebody short of time, in the games where they were seen to help', () => {
+    const at = (base: number, increment: number) => ({ control: { base, increment } });
+    const extra = /scored about \d points more in 100 games at (\S+), .* than at (\S+)\.$/;
+    expect(words(timed(200, 40, 6, at(180, 0))).match(extra)?.slice(1)).toEqual(['3+2', '3+0']);
+    expect(words(timed(200, 40, 6, at(300, 0))).match(extra)?.slice(1)).toEqual(['5+3', '5+0']);
+    for (const control of [at(180, 2), at(600, 0), {}]) expect(words(timed(200, 40, 6, control))).not.toMatch(extra);
+    expect(words(timed(200, 6, 40, at(180, 0)))).not.toMatch(extra);
+    expect(words(timed(200, 40, 40, at(180, 0)))).not.toMatch(extra);
+  });
   it('says nothing yet about a few games, or about games without a clock', () => {
     expect(timed(25, 3, 0).verdict).toBe('unsure');
     expect(answerTopic('time', record({ games: games(200) })).verdict).toBe('few');

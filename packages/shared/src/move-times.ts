@@ -18,6 +18,7 @@ export function timeControl(headers: { get(name: string): string | undefined }):
 
 export interface GameTimes {
   base: number;
+  increment: number;
   /** By ply, from 0. Undefined for each side's first move, before which not every site's clock runs, and where the PGN has no time. */
   moves: (MoveTime | undefined)[];
   /** Seconds each side had left at its last move. */
@@ -35,7 +36,7 @@ export function gameTimes(pgn: string): GameTimes | undefined {
   const end: GameTimes['end'] = {};
   clocks.forEach((left, i) => { if (left !== undefined) end[(i % 2 === 1) === blackFirst ? 'white' : 'black'] = left; });
   return {
-    base: control.base,
+    ...control,
     moves: clocks.map((after, i) => {
       const left = clocks[i - 2];
       // More than before the move: the opponent gave them time.
@@ -104,13 +105,21 @@ export interface PlayerClock {
   mistakes: Quick;
 }
 
-/** The site's words for a pool, and the share of losses in it that are on time. Lichess, November 2026, the same from 600 to 2000 within a few points. */
-const TYPICAL = { bullet: 'about half', blitz: 'about 1 in 4', rapid: 'about 1 in 10' };
+/** The site's words for a pool, and the share of losses in it that are on time, as `ranOut` counts them. Lichess and chess.com, 2026, the same from 600 to 1800 within a few points. */
+const TYPICAL = { bullet: 'about half', blitz: 'about 1 in 5', rapid: 'about 1 in 20' };
 /** Fewer mistakes than this say nothing about how quickly they are played. */
 const MIN_MISTAKES = 10;
 
-/** The PGN's own words for a loss because the time ran out. Lichess's words for a player who left are changed when the game is imported. */
-export const ranOut = (termination: string | undefined): boolean => /^time forfeit$| won on time$/i.test(termination?.trim() ?? '');
+/**
+ * How a game's record says that the loser's clock ran down. That isn't always too little time: in rapid, four in ten had
+ * more than a fifth of it left at their last move, hardly anybody a little less. They left the game (docs/research/play-questions.md).
+ */
+const LEFT_GAME = 0.2;
+export function ranOut(termination: string | undefined, times?: GameTimes, loser?: Side): boolean {
+  if (!/^time forfeit$| won on time$/i.test(termination?.trim() ?? '')) return false;
+  const atLast = loser && times?.end[loser];
+  return !times || atLast === undefined || atLast <= LEFT_GAME * (times.base + 40 * times.increment);
+}
 
 function kindSays({ name, lost, onTime, winning }: ClockRecord): string {
   if (!lost) return '';

@@ -5,7 +5,7 @@ import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type Grad
 import { INITIAL_FEN, isValidFen, playLine, playUci, questionMove, recordedGameStatus, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
 import { moveFeared, movesInWords, withoutTheirMoves } from '@chess-coach/shared/coach/players-words';
 import { JUDGED, type CoachAsk, type CoachRequest } from '@chess-coach/shared/coach/types';
-import { EngineCancelled, MOST_NODES, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
+import { EngineCancelled, MOST_NODES, type AnalyseOptions, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
 import { saidInPlay } from '@chess-coach/shared/protocol';
 import { findThreat, nullMoveFen, type Threat } from '@chess-coach/shared/threat';
 import { AppError } from '../errors.ts';
@@ -100,6 +100,17 @@ export class EngineService {
     return this.engine;
   }
 
+  /** A search. An Engine that fails is said as that, so that a device can use its own. */
+  private async search(fen: string, options: AnalyseOptions): Promise<Analysis> {
+    const engine = await this.get();
+    try {
+      return await engine.analyse(fen, options);
+    } catch (err) {
+      if (err instanceof EngineCancelled) throw err;
+      throw Object.assign(new AppError('engine-unavailable', 'The Engine stopped on the desktop. Try again.'), { cause: err });
+    }
+  }
+
   /** How many positions the Engine searches at a time. */
   async lanes(): Promise<number> {
     return (await this.get()).lanes ?? 1;
@@ -129,7 +140,7 @@ export class EngineService {
       });
     }
     // A cancelled search rejects, and the catch below takes it out of the cache.
-    const analysis = this.get().then((e) => e.analyse(fen, { multiPv, depth: this.settings.depth, waiting, ...(signal ? { signal } : {}) })).then((found) => {
+    const analysis = this.search(fen, { multiPv, depth: this.settings.depth, waiting, ...(signal ? { signal } : {}) }).then((found) => {
       const known = this.deeperLines(fen);
       return known.length ? { ...found, lines: [...known, ...found.lines.filter((l) => !known.some((k) => k.pv[0] === l.pv[0]))].slice(0, multiPv) } : found;
     });
@@ -146,8 +157,7 @@ export class EngineService {
   async analyseDeeper(fen: string, signal?: AbortSignal): Promise<Analysis> {
     if (!isValidFen(fen)) throw new AppError('bad-request', 'The position is not valid.');
     if (recordedGameStatus(fen, 1) === 'ended') return { fen, depth: 0, lines: [] };
-    const engine = await this.get();
-    return engine.analyse(fen, { multiPv: DEEPER_LINES, depth: this.settings.depth + DEEPER_BY, nodes: DEEPER_NODES, ...(signal ? { signal } : {}) });
+    return this.search(fen, { multiPv: DEEPER_LINES, depth: this.settings.depth + DEEPER_BY, nodes: DEEPER_NODES, ...(signal ? { signal } : {}) });
   }
 
   /**
@@ -198,7 +208,7 @@ export class EngineService {
     const quick: Engine = {
       lanes: engine.lanes ?? 1,
       analyse: async (fen, options) => {
-        const found = seen?.get(fen) ?? await engine.analyse(fen, { ...options, signal, waiting });
+        const found = seen?.get(fen) ?? await this.search(fen, { ...options, signal, waiting });
         seen?.set(fen, found);
         return found;
       },

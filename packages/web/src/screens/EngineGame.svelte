@@ -40,6 +40,7 @@
   import { CoachThread } from '../lib/coach.svelte.ts';
   import { analyse, analyseForCoach, engineStatus, gradeInPlay } from '../lib/engine/engine.svelte.ts';
   import { hintFor } from '../lib/hint.ts';
+  import { landIfLost } from '../lib/screen-focus.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
@@ -879,7 +880,11 @@
       // The score is from the side to move; turn it to the Engine's view.
       const score = top ? (turnOf(line.fen) === game.playerSide ? negateScore(top.score) : top.score) : { cp: 0 };
       if (acceptsDraw(score, line.moves.length)) await finish('1/2-1/2', 'draw agreed');
-      else notice = 'The Engine declines the draw.';
+      else {
+        notice = 'The Engine declines the draw.';
+        // The menu went with its item: the game goes on from the board.
+        void landIfLost();
+      }
     } finally {
       if (game === playing) thinking = false;
     }

@@ -392,12 +392,17 @@ test.describe('a button that goes away leaves the keyboard on the board, not at 
     await page.keyboard.press('Enter');
     await expect(page.getByLabel('Coach conversation')).toContainText('The Engine’s move:');
     await expect(show).toBeFocused();
-    // An answer to an item of the menu leaves the keyboard on the menu's button.
     const menu = page.getByRole('button', { name: 'Game options' });
     await menu.press('Enter');
     await expect(page.getByRole('menuitem', { name: 'Offer a draw' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByText('The Engine declines the draw.')).toBeVisible();
+    await expect(board(page)).toBeFocused();
+    // In a narrow window, such as one zoomed in, Flip board is in the menu too: it leaves the keyboard on the menu's button.
+    await page.setViewportSize({ width: 390, height: 664 });
+    await menu.press('Enter');
+    await page.getByRole('menuitem', { name: 'Flip board' }).press('Enter');
+    await expect(board(page)).toHaveAttribute('data-orientation', 'black');
     await expect(menu).toBeFocused();
   });
 });

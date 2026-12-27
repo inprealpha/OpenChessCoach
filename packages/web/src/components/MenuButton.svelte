@@ -47,11 +47,7 @@
   }
 
   function onmenuclick(e: MouseEvent): void {
-    const item = (e.target as HTMLElement).closest('[role="menuitem"]');
-    if (!item) return;
-    // The item goes with the menu. Unless it led somewhere, the keyboard goes back to the menu's button.
-    if (item instanceof HTMLButtonElement && root?.contains(document.activeElement)) toggle?.focus();
-    open = false;
+    if ((e.target as HTMLElement).closest('[role="menuitem"]')) open = false;
   }
 
   /** Puts focus back on the menu's button, as after a question its item asked is answered. */

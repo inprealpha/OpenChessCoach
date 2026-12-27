@@ -243,7 +243,7 @@ test('once the game ends, the board and the controls are cleared: no arrows, no 
   await startGame(paired, app.url);
   // The Coach panel says what it is for before it has anything to say.
   const coach = paired.getByRole('region', { name: 'Coach' });
-  await expect(coach).toContainText('The game stops only when you give something away, and you can take it back. Everything else waits until the end. Press Hint for a nudge.');
+  await expect(coach).toContainText('The game stops only when a move badly hurts your chances of winning, and you can take it back. Everything else waits until the end. Press Hint for a nudge.');
   await moveAndWaitForReply(paired, 'e2e4', 2);
   const board = paired.getByRole('group', { name: BOARD });
   // Nothing on the screen looks for the opponent's threat in the Player's place.
@@ -1320,7 +1320,7 @@ test.describe('Live Coaching', () => {
     await paired.request.post(`${app.url}/__verify/coach/status`, { headers: { authorization: `Bearer ${app.token}` }, data: { unavailable: 'The Coach is off for this test.' } });
     await startGame(paired, app.url);
     // The app has words of its own, so nothing says that the Coach is away.
-    await expect(paired.getByRole('region', { name: 'Coach' })).toContainText('The game stops only when you give something away');
+    await expect(paired.getByRole('region', { name: 'Coach' })).toContainText('The game stops only when a move badly hurts your chances of winning');
     await expect(paired.getByRole('main')).not.toContainText(/Coach unavailable|The Coach is off/);
     await expect(paired.getByRole('checkbox', { name: 'Live Coaching in this game' })).toBeChecked();
     await moveAndWaitForReply(paired, 'e2e4', 2);

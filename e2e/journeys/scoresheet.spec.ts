@@ -739,6 +739,22 @@ test('with the Coach off, every mistake says why it fails and what the better mo
   }
 });
 
+test('on a phone, Ask why isn’t offered before the first move, where there is no move to ask about', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  const client = await CoachClient.connect(app.url, app.token);
+  try {
+    const { game } = await client.request('games.importPgn', { pgn: '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 1/2-1/2', playerSide: 'white' });
+    await page.goto(app.url + '/#/review/' + game.id + '?view=score');
+    await btn(page, 'Start the Review').click();
+    await expect(page.getByText('No key moments')).toBeVisible({ timeout: 60_000 });
+    await expect(btn(page, 'Ask why')).toHaveCount(0);
+    await btn(page, 'Next move').click();
+    await expect(btn(page, 'Ask why')).toBeVisible();
+  } finally {
+    await client.close();
+  }
+});
+
 test('a repetition the players continued is not displayed as the end of their game', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const client = await CoachClient.connect(app.url, app.token);

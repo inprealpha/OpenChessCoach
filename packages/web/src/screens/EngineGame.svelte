@@ -177,9 +177,9 @@
   const coachIntro = $derived.by(() => {
     if (!game || away || awaitingChoice) return undefined;
     // On a phone the switch says the rest once the game is on.
-    if (narrow.on && line.moves.length) return game.live ? 'The game stops only when you give something away.' : undefined;
+    if (narrow.on && line.moves.length) return game.live ? 'The game stops only when a move badly hurts your chances of winning.' : undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
-    return 'The game stops only when you give something away, and you can take it back. Everything else waits until the end. Press Hint for a nudge.';
+    return 'The game stops only when a move badly hurts your chances of winning, and you can take it back. Everything else waits until the end. Press Hint for a nudge.';
   });
   /** The Player's own line before Analyze: it shows no Move Grades or Winning Chances, and the Engine searches only for the game. */
   const unanalyzed = $derived(variation.active && !variation.analyzed);

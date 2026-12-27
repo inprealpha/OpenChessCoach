@@ -84,14 +84,18 @@ for (const width of [1280, 390]) {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       return answer(...call);
     };
+    await page.clock.install();
     await page.goto(`${app.url}/#/profile`);
     const ask = section(page).getByRole('button', { name: 'Ask the Coach' });
     await expect(ask).toBeVisible({ timeout: 60_000 });
     await ask.scrollIntoViewIfNeeded();
     const { x, y, width: w, height: h } = (await ask.boundingBox())!;
+    // On a busy machine the second press came too late to count as one, so the page's clock stands still between them.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5000));
     await page.mouse.click(x + w / 2, y + h / 2);
-    await page.waitForTimeout(200);
+    await expect(section(page).getByRole('button', { name: 'Cancel Coach request' })).toBeVisible();
     await page.mouse.click(x + w / 2, y + h / 2);
+    await page.clock.resume();
     await expect(section(page).getByText(/Counted in your games/)).toBeVisible();
     await expect(section(page).getByText('Coach request cancelled.')).toHaveCount(0);
   });

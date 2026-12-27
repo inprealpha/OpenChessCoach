@@ -57,11 +57,11 @@ it('names the first move of a mate too long to follow, missed or allowed', () =>
 });
 
 it('says what the move stopped guarding once the answer is out, and not before', () => {
-  const [m] = mistake('r7/pkp2Q1p/1p1p4/5b1P/5B2/6P1/2q2P2/4R1K1 b - - 1 28', 'c2c6', { cp: -500 }, ['a8d8', 'h5h6', 'a7a5', 'f4g5'], { cp: 248 }, ['f7f5']);
-  const replies = ['f7f5', 'a8e8', 'e1e8', 'c6e8', 'f5h7', 'a7a5', 'h5h6', 'a5a4'];
-  const [bare] = [{ ...m!, candidates: [] }];
-  expect(whyItFails(bare, replies, null, {}, 'shown').why).toEqual(['Qc6 stops guarding the bishop on f5, so White’s queen can take it.', 'Black loses a bishop.']);
-  expect(whyItFails(bare, replies, null, {}, 'hidden').why[0]).toContain('White plays Qxf5');
+  const replies = ['g3d6', 'c5d4', 'f3d4', 'a5b6', 'd6f8', 'b6b2', 'f8b4', 'b2b4'];
+  const [m] = mistake('rnbq1rk1/pp3ppp/3bpn2/2pp4/2PP4/2N1PNB1/PP3PPP/R2QKB1R b KQ - 1 7', 'd8a5', { cp: -500 }, ['b8c6'], { cp: 0 }, replies);
+  const bare = { ...m!, candidates: [] };
+  expect(whyItFails(bare, replies, null, {}, 'shown').why[0]).toBe('Qa5 stops guarding the bishop on d6, so White’s bishop can take it.');
+  expect(whyItFails(bare, replies, null, {}, 'hidden').why[0]).toBe('White plays Bxd6, which takes Black’s bishop on d6 and attacks Black’s rook on f8.');
 });
 
 // 17. Bb2 Qxb2 18. Qxb2 Bxc4 19. a3 and 20. axb4: the queen goes at once, and a knight after it.

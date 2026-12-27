@@ -15,6 +15,8 @@ it('says what a sound move does, and that the Lesson is after another', () => {
   // Taking the piece that gives check is one capture.
   expect(afterOtherMove(mistake('8/5k2/8/p7/5q2/1P2PKP1/8/8 w - - 0 50', 'g3f4', 0), ['f7f6'], {})).toBe('gxf4 answers the check as it takes Black’s queen on f4. It is a sound move. This Lesson is after another one here.');
   expect(afterOtherMove(mistake('8/4k3/8/3Q4/4K3/8/8/8 w - - 11 65', 'e4e5', 0), [], {})).toBe('Ke5 is a sound move. This Lesson is after another one here.');
+  // The Lesson plays Rd6; this one mates as fast.
+  expect(afterOtherMove({ ...mistake('4k3/8/5K2/3R4/8/8/8/8 w - - 11 90', 'd5d1', 0), playedScore: { mate: 2 } }, [], {})).toBe('Rd1 forces checkmate. This Lesson shows another way.');
 });
 
 it('says what a poor move allows, and never names the move that was better', () => {

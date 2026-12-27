@@ -70,6 +70,15 @@ it('leaves out a threat that the move which failed stops as well', async () => {
   }
 });
 
+it('tells of mate at once also where the move that failed stops it: the position is about that', async () => {
+  // The queen on h4 mates on h7. 13… h5 blocks it, and so does 13… Bf2+, which loses the bishop.
+  const fen = 'r1b2rk1/pp5p/nqp1p1p1/2bp2N1/5P1Q/P1N5/1PPP2PP/R1B1K2R b KQ - 4 13';
+  const { best } = await look(fen, 'c5f2');
+  expect(best.san).toBe('h5');
+  const [failed] = readLine(fen, ['c5f2']);
+  expect((await whyWorks(analyse, fen, best, failed!.fenAfter)).stops!.pv[0]).toBe('h4h7');
+});
+
 it('calls no threat what the other side can trade off or take first', async () => {
   // Qf4+ faces the queen on d2, which can take it.
   const queens = await look('8/8/5q1k/6pp/K7/8/3Q4/8 w - - 0 62', 'd2c3');

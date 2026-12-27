@@ -1583,7 +1583,7 @@ test.describe('setting up a position', () => {
     // A screen reader hears what was set up, since the board changed out of sight.
     await expect(paired.getByRole('status').filter({ hasText: /set up/ })).toHaveText('Position set up: White to move.');
     await setUpBoard(paired, '1. e4 e5 *');
-    await expect(paired.getByRole('status').filter({ hasText: /set up/ })).toHaveText('Game set up at its first position: step through its 2 moves with the arrow keys.');
+    await expect(paired.getByRole('status').filter({ hasText: /set up/ })).toHaveText('Game set up at its first position. Step through its 2 moves with Next move, or the right arrow key.');
   });
 
   test('New board after a set-up shows the start position from White’s side', async ({ paired, app }) => {

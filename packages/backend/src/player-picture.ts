@@ -19,7 +19,7 @@ import type { AppContext } from './handlers/index.ts';
 import { openingName } from './openings.ts';
 import { getProfile } from './profile.ts';
 import { ratingStories } from './rating.ts';
-import { copiesOf, reachOf, save, scanIdle, toTry } from './second-chances.ts';
+import { chancesFirst, copiesOf, reachOf, save, toTry } from './second-chances.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
 import { knownPlayerMaiaRating, maiaRating } from './tempting-moves/rating.ts';
 import { keepTurns, keptTurns } from './turns.ts';
@@ -151,13 +151,13 @@ function endedWinning({ row, turns }: Looked): boolean {
   return last.ply < plies - 1 ? after > 0 : [last.before, after].every((chances) => standing(chances) === 'winning');
 }
 
-function clockIn(looked: readonly Looked[]): PlayerClock {
+/** Losses on time are counted in all of `rows`, as the clock needs no Engine: counted in a few, they didn't add up to what stands beside them. */
+function clockIn(rows: readonly Row[], looked: readonly Looked[]): PlayerClock {
   const kinds = new Map<string, ClockRecord>();
+  const seen = new Map(looked.map((g) => [g.row.id, g]));
   const moves = { of: 0, quick: 0 };
   const mistakes = { of: 0, quick: 0 };
-  for (const game of looked) {
-    const { row, turns } = game;
-    const { site, pool } = gameRatings(row);
+  for (const { row, turns } of looked) {
     const clock = timesOf(row);
     for (const { ply, loss } of turns) {
       const time = clock?.moves[ply - 1];
@@ -167,18 +167,22 @@ function clockIn(looked: readonly Looked[]): PlayerClock {
         count.quick += Number(isQuick(time));
       }
     }
+  }
+  for (const row of rows) {
+    const { site, pool } = gameRatings(row);
     if (!site || !pool) continue;
+    const game = seen.get(row.id);
     const name = ratingName({ site, pool });
-    const of = kinds.get(name) ?? { name, games: 0, lost: 0, onTime: 0, winning: 0 };
+    const of = kinds.get(name) ?? { name, looked: 0, lost: 0, onTime: 0, winning: 0 };
     kinds.set(name, of);
-    of.games++;
+    of.looked += Number(!!game);
     if (scoreOf(row) !== 0) continue;
     of.lost++;
     if (!lostOnTime(row)) continue;
     of.onTime++;
-    if (endedWinning(game)) of.winning++;
+    of.winning = game && of.winning !== undefined ? of.winning + Number(endedWinning(game)) : undefined;
   }
-  return { kinds: [...kinds.values()].sort((a, b) => b.games - a.games), moves, mistakes };
+  return { kinds: [...kinds.values()].sort((a, b) => b.looked - a.looked), moves, mistakes };
 }
 
 export function pictureOf(app: AppContext): PlayerPicture {
@@ -198,7 +202,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
   const record = recordOf(db, rows, looked);
   return {
     games: looked.length,
-    clock: clockIn(looked),
+    clock: clockIn(rows.slice(0, LOOK_GAMES), looked),
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
     traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t.topic), game: t.topic === 'resigning' ? comparable(looked).find((g) => g.gaveUp === 'own')?.row.id ?? null : null })),
     repeats: known.map((r) => ({ ...r, tryIt: due.some((d) => d.position === r.position) })),
@@ -355,15 +359,17 @@ async function look(app: AppContext): Promise<void> {
       app.log(`Player picture, ${what}: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
-  for (let i = 1; ; i++) {
-    // Second chances looks through the newest games itself, and the Player practises with what it finds.
-    await scanIdle(app);
+  // Stopping closes the database, so nothing is read after it.
+  for (let i = 1; !app.stopping.aborted; i++) {
+    // Not until all of Second chances' games are done: they take twenty seconds each and these two, and on the first evening
+    // and after an evening of new games neither the Player Profile nor the Coach could say anything for a quarter of an hour.
+    await chancesFirst(app);
     if (app.stopping.aborted) return;
     const id = nextToLook(app, ownRows(app.db));
     if (id === undefined) break;
     await attempt(id, `game ${id}`, async () => {
       const game = getGame(app.db, id);
-      const swept = await app.desktopEngine.sweep(game.moves, game.startFen, app.stopping);
+      const swept = await app.desktopEngine.sweep(game.moves, game.startFen, app.stopping, undefined, 'picture');
       if (sideOf(app.db, id) === game.playerSide) keepTurns(app.db, id, swept, game.playerSide);
     });
     if (i % CHECK_EVERY === 0) await attempt(CHECKING, 'positions that came back', () => checkReturning(app));

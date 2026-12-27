@@ -29,10 +29,10 @@ for (const width of [1280, 390, 320]) {
     await expect(region.getByText(/Your desktop has looked through/)).toHaveCount(0);
     // What twelve short games can't show is said to be open.
     await region.getByText('Also counted').click();
-    await expect(region.getByRole('heading', { name: 'Keeping enough time too early to say' })).toBeVisible();
+    await expect(region.getByRole('heading', { name: 'Keeping enough time too few games yet' })).toBeVisible();
     await expect(region.getByText(/It takes 20 rated games with a clock, slower than bullet\./)).toBeVisible();
     // All about the clock stands in one place.
-    await expect(region.getByRole('listitem').filter({ hasText: 'Keeping enough time' })).toContainText('Lichess blitz: 1 of your 6 losses was on time, not in a winning position (other players: about 1 in 5).');
+    await expect(region.getByRole('listitem').filter({ hasText: 'Keeping enough time' })).toContainText('Lichess blitz: 1 of your 6 losses was on time (other players: about 1 in 5). You weren’t winning then.');
     expect(await app.rows('coach_calls')).toEqual([]);
 
     await region.getByRole('textbox', { name: 'Your question' }).fill('Am I repeating any mistakes?');
@@ -104,7 +104,7 @@ for (const width of [1280, 390]) {
 test('“Your mistakes” follows the count while the Player Profile stays open', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/profile`);
   const mistakes = page.getByRole('region', { name: 'Your mistakes' });
-  await expect(mistakes.getByText('Shows once your desktop has looked through 5 of your games.')).toBeVisible();
+  await expect(mistakes.getByText('Shows once your desktop has looked for second chances in 5 of your games.')).toBeVisible();
   // Only now: a quick desktop has looked through five before a page opened later shows anything.
   await playedGames(app);
   await expect(mistakes.getByText(/over your last 13 games\./)).toBeVisible({ timeout: 60_000 });

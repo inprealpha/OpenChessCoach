@@ -39,11 +39,11 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
   const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
   expect(pictureLines(picture)).toEqual(["Counted in the Player's last 120 games."]);
   expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'unsure', because: ['Numbers.'], again: null, game: null, change: null }, { topic: 'taken', verdict: 'more', because: ['More numbers.'], again: null, game: null, change: null }] }).slice(1))
-    .toEqual(['Keeping your pieces safe: weak at. More numbers.', 'Keeping enough time: too early to say. Numbers.']);
+    .toEqual(['Keeping your pieces safe: weak at. More numbers.', 'Keeping enough time: not settled. Numbers.']);
   expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Like others.'], again: null, game: null, change: { better: true, says: 'Then and now.' } }] }).slice(1))
     .toEqual(['Keeping your pieces safe: better than before. Then and now.', 'Keeping your pieces safe: like other players. Like others.']);
   // Every loss on time is counted, also when there are none: without the number, a small model makes one up.
-  expect(pictureLines({ ...picture, clock: { kinds: [{ name: 'chess.com blitz', games: 9, lost: 4, onTime: 0, winning: 0 }], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } }).slice(1))
+  expect(pictureLines({ ...picture, clock: { kinds: [{ name: 'chess.com blitz', looked: 9, lost: 4, onTime: 0, winning: 0 }], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } }).slice(1))
     .toEqual(['The clock: chess.com blitz: none of your 4 losses were on time (other players: about 1 in 5).']);
   // Each of their ratings by name, so that a question about one is never answered with another.
   const story = { site: 'chesscom', luck: 60, needs: 111, fall: null, since: Date.UTC(2026, 2, 5) } as const;
@@ -52,7 +52,7 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
     { ...story, line: [], pool: 'chess_bullet', verdict: 'same', sure: false, now: 500, then: 510, games: 122 },
     { ...story, line: [], pool: 'rapid', site: 'lichess', verdict: 'early', sure: false, now: 812, then: 812, games: 34 },
   ];
-  expect(pictureLines({ ...picture, clock: { ...picture.clock, kinds: [['chess.com blitz', 100], ['Lichess rapid', 20]].map(([name, games]) => ({ name, games, lost: 0, onTime: 0, winning: 0 }) as ClockRecord) } }, ratings)).toEqual([
+  expect(pictureLines({ ...picture, clock: { ...picture.clock, kinds: [['chess.com blitz', 100], ['Lichess rapid', 20]].map(([name, looked]) => ({ name, looked, lost: 0, onTime: 0, winning: 0 }) as ClockRecord) } }, ratings)).toEqual([
     'Rating, chess.com blitz: 700 now, up 80 from 620 in March 2026, 390 rated games ago. Getting better, probably.',
     'Rating, chess.com bullet: 500 now, down 10 from 510 in March 2026, 122 rated games ago. No clear change.',
     'Rating, Lichess rapid: 812 now, after 34 rated games in the past year. Too early to say whether it is getting better.',

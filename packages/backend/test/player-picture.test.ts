@@ -52,7 +52,7 @@ it('holds the Player’s clock against the opponents’, with White and with Bla
   });
   app.app.db.exec("UPDATE games SET white = 'Us', black = 'Them' WHERE player_side = 'white'; UPDATE games SET white = 'Them', black = 'Us' WHERE player_side = 'black'");
   expect((await trait(c, 'time')).because).toEqual([
-    'In your last 24 rated games your time ran out 10 times, and your opponents’ 4 times.',
+    'In your last 24 rated games slower than bullet your time ran out 10 times, and your opponents’ 4 times.',
     'After 20 moves you usually have 30% of your time left, and your opponents 60%.',
   ]);
   await lookIdle(app.app.context);
@@ -83,13 +83,18 @@ it('has the Engine look through each game once, also one looked through before i
   expect(rows(app, 'SELECT * FROM game_turns ORDER BY game_id')).toEqual(before);
 });
 
-it('lets Second chances go first, and doesn’t look through the same games beside it', async () => {
+it('counts games beside Second chances once that has two to practise on, not when it is through with all of them', async () => {
   const { app, c } = await withGames();
-  const sweep = vi.spyOn(app.app.context.desktopEngine, 'sweep');
+  const scans = () => rows<{ n: number }>(app, 'SELECT COUNT(*) AS n FROM game_scans')[0]!.n;
+  const { sweep } = app.app.context.desktopEngine;
+  const beside: number[] = [];
+  vi.spyOn(app.app.context.desktopEngine, 'sweep').mockImplementation(function (this: unknown, ...args) { if (args[0].length > 1) beside.push(scans()); return sweep.apply(app.app.context.desktopEngine, args); });
   await Promise.all([c.request('chances.next', {}), c.request('play.picture', {})]);
   await lookIdle(app.app.context);
-  expect(sweep.mock.calls.filter(([moves]) => moves.length > 1)).toHaveLength(12);
-  expect((await c.request('play.picture', {})).games).toBe(12);
+  expect(beside.slice(0, 2)).toEqual([0, 1]);
+  // More than one for each scan: the other ones are this picture's.
+  expect(beside.filter((n) => n >= 2 && n < 12).length).toBeGreaterThan(10);
+  await scanIdle(app.app.context);
 });
 
 it('tells a screen that follows along of each game Second chances has looked through, not only of the last', async () => {
@@ -156,14 +161,15 @@ it('counts losses on time, those in a winning position apart, not games they lef
   for (const [i, [moves, last, how]] of games.entries()) {
     await c.request('games.importPgn', { pgn: `[Event "Rated rapid game"]\n[Site "https://lichess.org/abcdef0${i}"]\n[White "Us"]\n[Black "Them"]\n[UTCDate "2026.01.0${i + 1}"]\n[TimeControl "600+0"]\n[Termination "${how}"]\n\n${moves} ${last} 0-1` });
   }
-  await c.request('play.picture', {});
+  // The clock needs no Engine: every loss on time counts before a game is looked through.
+  expect((await c.request('play.picture', {})).clock.kinds).toEqual([{ name: 'Lichess rapid', looked: 0, lost: 4, onTime: 1 }]);
   await lookIdle(app.app.context);
-  expect((await c.request('play.picture', {})).clock).toEqual({ kinds: [{ name: 'Lichess rapid', games: 4, lost: 4, onTime: 1, winning: 1 }], moves: { of: 5, quick: 2 }, mistakes: { of: 2, quick: 2 } });
+  expect((await c.request('play.picture', {})).clock).toEqual({ kinds: [{ name: 'Lichess rapid', looked: 4, lost: 4, onTime: 1, winning: 1 }], moves: { of: 5, quick: 2 }, mistakes: { of: 2, quick: 2 } });
   // Of the two that weren't lost on time, they were a queen up when they resigned the second and a queen down in the last.
   expect(await trait(c, 'resigning')).toMatchObject({ verdict: 'few', game: 2 });
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'How many games did I lose on time?' });
   const { player, lately } = app.coach.lastBrief!;
-  expect(player).toContain('The clock: Lichess rapid: 1 of your 4 losses was on time, in a winning position (other players: about 1 in 20).');
+  expect(player).toContain('The clock: Lichess rapid: 1 of your 4 losses was on time (other players: about 1 in 20). You were winning then.');
   for (const how of ['lost on time in', 'lost by leaving the game in']) expect(lately!.filter((l) => l.includes(how))).toHaveLength(1);
   expect(lately!.filter((l) => l.includes('Clocks at the end: the Player 8:00, the opponent 9:40, of 10:00.'))).toHaveLength(1);
 });

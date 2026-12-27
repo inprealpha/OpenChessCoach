@@ -22,7 +22,9 @@ interface Job {
 }
 
 /** Whose search goes first. */
-const ORDER: readonly Waiting[] = ['player', 'review', 'nobody'];
+const ORDER: readonly Waiting[] = ['player', 'review', 'picture', 'nobody'];
+/** Work in the background, which leaves half of the processor alone. */
+const inBackground = (w: Waiting) => w === 'picture' || w === 'nobody';
 
 type Reply = { ready: true } | { analysis: Analysis } | { failed: string };
 
@@ -128,9 +130,9 @@ export class EnginePool implements Engine {
   /** The jobs that can be searched now, in their order. */
   private due(): Job[] {
     const free = this.lanes - this.searching.size;
-    let background = this.background - [...this.searching.values()].filter((w) => w === 'nobody').length;
+    let background = this.background - [...this.searching.values()].filter(inBackground).length;
     return ORDER.flatMap((w) => this.queue.filter((job) => job.waiting === w))
-      .filter((job) => job.waiting !== 'nobody' || background-- > 0)
+      .filter((job) => !inBackground(job.waiting) || background-- > 0)
       .slice(0, free);
   }
 

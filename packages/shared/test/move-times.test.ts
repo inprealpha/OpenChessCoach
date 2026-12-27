@@ -60,18 +60,21 @@ it('takes somebody whose clock ran down from plenty for having left the game', (
 });
 
 describe('over many games', () => {
-  const kind = (rest: Partial<ClockRecord>): ClockRecord => ({ name: 'Lichess blitz', games: 40, lost: 12, onTime: 0, winning: 0, ...rest });
+  const kind = (rest: Partial<ClockRecord>): ClockRecord => ({ name: 'Lichess blitz', looked: 40, lost: 12, onTime: 0, winning: 0, ...rest });
   const says = (...kinds: ClockRecord[]) => clockSays({ kinds, moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } });
   it('counts losses on time, none of them too, beside what is typical', () => {
     expect(says(kind({}))).toEqual(['Lichess blitz: none of your 12 losses were on time (other players: about 1 in 5).']);
     expect(says(kind({ onTime: 5, winning: 2 }))).toEqual([
-      'Lichess blitz: 5 of your 12 losses were on time, 2 of them in a winning position (other players: about 1 in 5).',
+      'Lichess blitz: 5 of your 12 losses were on time (other players: about 1 in 5). You were winning in 2 of them.',
     ]);
-    expect(says(kind({ name: 'Lichess classical', lost: 1, onTime: 1, winning: 1 }))).toEqual(['Lichess classical: 1 of your 1 loss was on time, in a winning position.']);
+    expect(says(kind({ name: 'Lichess classical', lost: 1, onTime: 1, winning: 1 }))).toEqual(['Lichess classical: your only loss was on time. You were winning then.']);
+    expect(says(kind({ lost: 1 }))).toEqual(['Lichess blitz: your only loss wasn’t on time (other players: about 1 in 5).']);
+    // Until the Engine has looked through them all, nobody knows in how many they were winning.
+    expect(says(kind({ onTime: 5, winning: undefined }))).toEqual(['Lichess blitz: 5 of your 12 losses were on time (other players: about 1 in 5).']);
     expect(says(kind({ lost: 0 }))).toEqual([]);
   });
-  it('says how many mistakes were quick only once there are ten', () => {
-    expect(clockSays({ kinds: [], moves: { of: 90, quick: 30 }, mistakes: { of: 9, quick: 9 } })).toEqual([]);
-    expect(clockSays({ kinds: [], moves: { of: 90, quick: 30 }, mistakes: { of: 10, quick: 2 } })).toEqual(['With 5 minutes or more left, you played 33% of your moves within 3 seconds (other players: about 35%), and 20% of your mistakes (about 20%).']);
+  it('says how many mistakes were quick only once there are thirty', () => {
+    expect(clockSays({ kinds: [], moves: { of: 90, quick: 30 }, mistakes: { of: 29, quick: 29 } })).toEqual([]);
+    expect(clockSays({ kinds: [], moves: { of: 90, quick: 30 }, mistakes: { of: 30, quick: 6 } })).toEqual(['With 5 minutes or more left, you played 33% of your moves within 3 seconds (other players: about 35%), and 20% of your mistakes (about 20%).']);
   });
 });

@@ -31,6 +31,21 @@ it('says that a bad score in an opening is luck unless it is far more than luck 
   expect(find(app, { opening: 'Dutch' })).toMatch(/^None of the 615 games since Yesterday fits\. The openings they play most: .*Caro-Kann Defense/);
 });
 
+it('counts by opening only the rated games, as the score beside it does', async () => {
+  const app = await empty();
+  many(app, 20, 5, {});
+  many(app, 300, 150, { opening: 'Ruy Lopez' });
+  for (const id of many(app, 8, 8, {})) app.app.db.prepare("UPDATE games SET pgn = '[Event \"Casual game\"]\n' || pgn WHERE id = ?").run(id);
+  expect(find(app, {})).toContain('Italian Game as White: won 5, lost 15, drew 0, 25% where');
+});
+
+it('says how many of the losses were on time', async () => {
+  const app = await empty();
+  const ids = many(app, 5, 2, {});
+  app.app.db.prepare("UPDATE games SET pgn = '[Termination \"b won on time\"]\n' || pgn WHERE id = ?").run(ids.at(-1)!);
+  expect(find(app, {})).toContain('Lost on time: 1 of the 3.');
+});
+
 it('calls nothing more than luck that luck alone does one time in ten', async () => {
   const app = await empty();
   many(app, 24, 7, { side: 'black' });
@@ -130,4 +145,12 @@ it('stops the Coach after a few looks, and tells it what a filter should be', as
   expect(games.find({ from: 'last week' })).toMatch(/^Write a day as/);
   for (let i = 2; i < games.maxCalls; i++) games.find({});
   expect(games.find({})).toBe('You have looked often enough. Answer now.');
+});
+
+it('names the piece that was left to be taken, which need not be the one that moved', async () => {
+  const app = await empty();
+  const id = add(app, { won: false });
+  app.app.db.prepare("UPDATE games SET moves = 'e2e4 e7e5 d1h5 g8f6 a2a3 f6h5' WHERE id = ?").run(id);
+  app.app.db.prepare('INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, ?)').run(id, '[[5, 0, 0.9, 1]]', '[[5, "free-piece", "allowed"]]');
+  expect(find(app, { mistake: 'left a piece' })).toMatch(/3\. a3\?\? left the queen on h5 to be taken$/);
 });

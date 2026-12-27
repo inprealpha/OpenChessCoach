@@ -26,7 +26,7 @@
     { title: 'What goes wrong', verdict: 'more', state: 'again' },
   ];
   /** Counted, but no strength and no weakness: the ideas too, as chances for them are too few to tell. */
-  const OPEN: Partial<Record<Trait['verdict'], string>> = { no: 'like other players', unsure: 'too early to say', few: 'too early to say' };
+  const OPEN: Partial<Record<Trait['verdict'], string>> = { no: 'like other players', unsure: 'not settled', few: 'too few games yet' };
   /** Somebody who got better at what others got better at too has no strength in it, and should hear of it all the same. */
   const verdictOf = ({ verdict, change }: Trait): Trait['verdict'] => (change && OPEN[verdict] ? (change.better ? 'less' : 'more') : verdict);
   const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
@@ -34,8 +34,11 @@
     traits: picture?.traits.filter((t) => verdictOf(t) === verdict).sort((a, b) => Number(!a.change) - Number(!b.change)) ?? [],
     repeats: picture?.repeats.filter((r) => r.state === state).slice(0, SHOWN) ?? [],
   })).filter((s) => s.traits.length + s.repeats.length));
-  const open = $derived(picture?.traits.filter((t) => OPEN[verdictOf(t)]) ?? []);
   const clock = $derived(picture ? clockSays(picture.clock) : []);
+  const open = $derived(picture?.traits.filter((t) => OPEN[verdictOf(t)]) ?? []);
+  /** Each with a line of its own that says nothing yet, they were most of a new Player's list. */
+  const empty = (t: Trait) => verdictOf(t) === 'few' && !(t.topic === 'time' && clock.length);
+  const [counted, later] = $derived([open.filter((t) => !empty(t)), open.filter(empty)]);
   const again = (position: string) => `#/second-chances?position=${encodeURIComponent(position)}`;
 
   const coach = new CoachThread();
@@ -84,8 +87,9 @@
     {/each}
     {#if picture.games}
       <details>
-        <summary><strong>Also counted</strong><span class="muted">{[...picture.ideas.map((i) => LISTED_IDEAS[i.idea as ListedIdea]), ...open.map((t) => TRAITS[t.topic])].join(', ')}</span></summary>
+        <summary><strong>Also counted</strong><span class="muted">{[...counted.map((t) => TRAITS[t.topic]), ...picture.ideas.map((i) => LISTED_IDEAS[i.idea as ListedIdea])].join(', ')}</span></summary>
         <ul>
+          {#each counted as t (t.topic)}{@render trait(t)}{/each}
           {#each picture.ideas as i (i.idea)}
             <li>
               <h4>{LISTED_IDEAS[i.idea as ListedIdea]}</h4>
@@ -93,7 +97,12 @@
               {#if i.again}<a href={again(i.again)}>Play one you missed</a>{/if}
             </li>
           {/each}
-          {#each open as t (t.topic)}{@render trait(t)}{/each}
+          {#if later.length}
+            <li>
+              <h4>Too few games yet</h4>
+              <p class="muted">{later.map((t) => TRAITS[t.topic]).join(', ')}</p>
+            </li>
+          {/if}
         </ul>
       </details>
     {/if}

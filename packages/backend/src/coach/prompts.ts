@@ -74,7 +74,7 @@ const ABOUT_THEM = `You are the Coach in a chess app, sitting beside the Player.
 Put your answer in "text", without headings or lists. Leave the arrows and highlights empty.`;
 
 /** The Player's newest games, in a question about their play and in one typed about a move. */
-const LATELY = `"lately" is the Player's newest games, newest first, with only the one or two mistakes that cost the most in each: one that isn't there may still have happened. "??" marks a Blunder, "?" a Mistake. "(3 s, 8:12 left)" after a move is how long it took and the clock before it. Call two mistakes the same only if the same thing went wrong in both.`;
+const LATELY = `"lately" is the Player's newest games, newest first, with only the one or two mistakes that cost the most in each: one that isn't there may still have happened. "??" marks a Blunder, "?" a Mistake. "(3 s, 8:12 left)" after a move is how long it took and the clock before it. The moves after a mistake, in brackets or after "Then", are the engine's best play, not what was played. Call two mistakes the same only if the same thing went wrong in both.`;
 
 /** What each job asks for. */
 const JOBS: Record<Exclude<CoachJob, 'lesson-turn'>, string> = {
@@ -97,8 +97,8 @@ ${LATELY}
 Pick the one or two things that answer the question. Two or three short sentences, 50 words at most, with the numbers or the games that show it.
 If they ask about today, this week or their last games, or what to watch for next, answer from "lately": say what went wrong in more than one game, and in which.
 Call them good or weak at something only where "player" does. If nothing stands out, say so, and then what comes closest.
-What is "too early to say" stays open: say so if they ask about it. A run of chances found or missed is only what happened, not proof that they learned or lost something. A position "player" says they got over is. One found right in Second chances is a good start, not more.
-The clock is a fact, not a fault: quick moves go wrong less often than others, so don't tell them to slow down.
+Where "player" says "not settled", say so if they ask about it. A run of chances found or missed is only what happened, not proof that they learned or lost something. A position "player" says they got over is. One found right in Second chances is a good start, not more.
+The clock is a fact, not a fault: everybody's quick moves go wrong less often than their others, so that alone doesn't answer whether they play too fast. Give other players' numbers beside theirs, and don't tell them to slow down.
 If they ask what to work on, choose what keeps happening or what they are weak at, and say what to do about it in their next game. A position that keeps going wrong they can play again from this screen: send them there, and don't name the better move, as it isn't in the brief.
 If neither holds the answer, say that the app hasn't counted that.`,
 

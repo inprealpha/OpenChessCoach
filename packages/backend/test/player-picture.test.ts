@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { INITIAL_FEN, playLine, positionKey } from '@chess-coach/shared/chess';
 import { lookIdle } from '../src/player-picture.ts';
 import { scanIdle } from '../src/second-chances.ts';
@@ -61,6 +61,15 @@ it('has the Engine look through each game once, also one looked through before i
   expect((await c.request('play.picture', {})).looking).toEqual({ done: 11, total: 12 });
   await lookIdle(app.app.context);
   expect(rows(app, 'SELECT * FROM game_turns ORDER BY game_id')).toEqual(before);
+});
+
+it('lets Second chances go first, and doesn’t look through the same games beside it', async () => {
+  const { app, c } = await withGames();
+  const sweep = vi.spyOn(app.app.context.desktopEngine, 'sweep');
+  await Promise.all([c.request('chances.next', {}), c.request('play.picture', {})]);
+  await lookIdle(app.app.context);
+  expect(sweep.mock.calls.filter(([moves]) => moves.length > 1)).toHaveLength(12);
+  expect((await c.request('play.picture', {})).games).toBe(12);
 });
 
 it('compares the Player with others rated as they were in these games, not as they are now or in other time controls', async () => {

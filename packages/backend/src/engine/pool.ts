@@ -1,9 +1,11 @@
 // Several single-threaded Engines side by side for the desktop's work: each searches its
 // own position, so a whole game is graded several positions at a time, and a position gets the same
-// evaluation whatever was searched before it. What the Player waits for goes first, and one Engine is
-// never taken for the games nobody waits for, so a try or a Hint is as quick while they are looked through.
+// evaluation whatever was searched before it. What the Player waits for goes first. The games nobody
+// waits for get only some of the Engines, so a try or a Hint is as quick while they are looked through,
+// and a laptop doesn't get hot and loud: a Player's first 300 games take it a quarter of an hour or more.
 import { fork, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { EngineCancelled, MOST_NODES, type AnalyseOptions, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
@@ -49,8 +51,10 @@ function reply(worker: ChildProcess): Promise<Reply> {
 }
 
 export class EnginePool implements Engine {
-  /** How many positions it searches at a time; those nobody waits for leave one of them free. */
+  /** How many positions it searches at a time. */
   readonly lanes: number;
+  /** How many of them can be ones nobody waits for. */
+  private readonly background: number;
   private readonly restMs: number;
   private queue: Job[] = [];
   private readonly idle: ChildProcess[] = [];
@@ -59,8 +63,9 @@ export class EnginePool implements Engine {
   private resting: ReturnType<typeof setTimeout> | undefined;
   private disposed = false;
 
-  private constructor(lanes: number, restMs: number) {
+  private constructor(lanes: number, background: number, restMs: number) {
     this.lanes = lanes;
+    this.background = background;
     this.restMs = restMs;
   }
 
@@ -69,10 +74,19 @@ export class EnginePool implements Engine {
    * the others start with the work, and all of them end after a while without any, as each takes
    * about 200 MB.
    */
-  static async start(lanes: number, restMs = REST_MS): Promise<EnginePool> {
-    const pool = new EnginePool(lanes, restMs);
+  static async start(lanes: number, background = lanes, restMs = REST_MS): Promise<EnginePool> {
+    const pool = new EnginePool(lanes, background, restMs);
     await pool.add();
     return pool;
+  }
+
+  /**
+   * The desktop's own. While somebody waits, it leaves one core to the page. A system counts most cores
+   * twice, so a quarter of what it counts is half of the processor.
+   */
+  static forDesktop(cores = availableParallelism()): Promise<EnginePool> {
+    const upTo4 = (n: number) => Math.max(1, Math.min(4, Math.floor(n)));
+    return EnginePool.start(upTo4(cores - 1) + 1, upTo4(cores / 4));
   }
 
   private async add(): Promise<void> {
@@ -114,7 +128,7 @@ export class EnginePool implements Engine {
   /** The jobs that can be searched now, in their order. */
   private due(): Job[] {
     const free = this.lanes - this.searching.size;
-    let background = Math.max(1, this.lanes - 1) - [...this.searching.values()].filter((w) => w === 'nobody').length;
+    let background = this.background - [...this.searching.values()].filter((w) => w === 'nobody').length;
     return ORDER.flatMap((w) => this.queue.filter((job) => job.waiting === w))
       .filter((job) => job.waiting !== 'nobody' || background-- > 0)
       .slice(0, free);

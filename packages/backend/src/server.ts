@@ -21,7 +21,7 @@ import { phoneStatus } from './phone.ts';
 import { sameKey, type InstanceKeys } from './running.ts';
 import { serveStatic } from './static.ts';
 import { CoachService } from './coach/service.ts';
-import { createNodeEngine, desktopThreads } from './engine/node-engine.ts';
+import { createNodeEngine } from './engine/node-engine.ts';
 import { EnginePool } from './engine/pool.ts';
 import { DESKTOP_ENGINE, EngineService } from './engine/service.ts';
 import type { Engine } from '@chess-coach/shared/engine';
@@ -99,7 +99,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   const coach = new CoachService(db, options.clock, options.coach, (status) => broadcast({ kind: 'coach-status', status }));
   const newPositions = new NewPositions(options.newPositions ?? []);
   const desktopEngine = new EngineService(
-    options.engineStarter ?? (() => (options.engine.singleThread ? createNodeEngine(1) : EnginePool.start(desktopThreads() + 1))),
+    options.engineStarter ?? (() => (options.engine.singleThread ? createNodeEngine(1) : EnginePool.forDesktop())),
     // Verify mode searches the same everywhere.
     options.engine.singleThread ? { depth: options.engine.depth, multiPv: options.engine.multiPv } : DESKTOP_ENGINE,
     (fen) => newPositions.deeperLines(fen),

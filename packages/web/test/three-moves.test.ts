@@ -9,7 +9,7 @@ import { NewPositions, type NewPosition } from '../../backend/src/new-positions.
 import { behind } from '@chess-coach/shared/material-down';
 import { amountsSaid, tooMuch, type DeepLines } from '../../../data-prep/amounts-said.ts';
 import { costsMoreThanAPawn, losesLater, staysBehind } from '../../../data-prep/behind-later.ts';
-import { whatItLoses } from '../src/lib/what-it-loses.ts';
+import { movesCounted, whatItLoses } from '../src/lib/what-it-loses.ts';
 import { whatWorks } from '../src/lib/what-works.ts';
 import { markedForNothing } from '../src/lib/wrong-try.ts';
 
@@ -43,7 +43,7 @@ it('calls no move safe that loses a piece later in its line, or that the Engine 
 
 it('says of every losing move what goes, and never that it only misses a chance', () => {
   for (const m of moves.filter(losesSomething)) {
-    expect(whatItLoses(m), `${m.move.fenBefore} ${m.move.san}`).toMatch(/ loses | can take it\.| takes the | which takes | down\b| checkmate/);
+    expect(whatItLoses(m), `${m.move.fenBefore} ${m.move.san}`).toMatch(/ loses | can take it\.| takes the | which takes | leaves the \w+ on [a-h][1-8] to | down\b| checkmate/);
     expect(whatItLoses(m)).not.toMatch(/ misses /);
   }
 });
@@ -106,6 +106,14 @@ it('keeps to a few words, with a real move wherever the Player takes back', () =
     expect(take?.capturedAt, `${move.fenBefore} ${move.san}`).toBe(reply!.to);
   }
   expect(losing.filter((m) => m.back).length).toBeGreaterThan(100);
+});
+
+it('shows a line up to the last capture that the words count', () => {
+  const m = moves.find((x) => x.move.san === 'Bxf6' && x.move.fenBefore.startsWith('r1bq1rk1/pp3pbp/3p1np1/2p3B1/2BQP3/'))!;
+  expect(whatItLoses(m)).toMatch(/When the captures are over, White has lost a pawn\.$/);
+  // 11. Bxf6 cxd4 12. Bxd8 dxc3 13. Ba5 cxb2.
+  expect(movesCounted(whatItLoses(m), m)).toBe(6);
+  expect(movesCounted('White loses a pawn.', m)).toBe(0);
 });
 
 it('never says that nothing goes after a safe move the Player marked: the pawn they saw may go', () => {

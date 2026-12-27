@@ -7,7 +7,7 @@ import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
 import { whatIsLeft } from '../src/lib/wrong-try.ts';
 import { explainMove } from '../src/score/explain-move.ts';
-import { ownMove, whatItAllows, whatWasExpected, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { comesLater, ownMove, whatItAllows, whatWasExpected, whyRight, whyWrong } from '../src/score/reasons.ts';
 import { withoutLines } from '@chess-coach/shared/kept-back';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
@@ -105,8 +105,28 @@ it('says who takes back after a capture, so a trade never reads as a piece won',
   const rooks = whyRight('r3r1k1/bp3ppp/p5n1/3n1N2/PP6/5N1P/3B1PP1/R3R1K1 b - - 0 23', 'e8e1', ['a1e1', 'a8d8', 'h3h4', 'f7f6'], { cp: 0 });
   expect(rooks.why).toEqual(['Rxe1+ takes White’s rook on e1, and White’s rook on a1 takes back the rook: an even trade.']);
   // What else the capture does comes first, so it isn't read as what the other side's capture does.
-  const m = played('2kr2r1/p3q2p/1p1pb2b/1Pp1p3/2P1Pp2/B1NP1Q2/P3K2P/R5R1 w - - 4 22', 'g1g2', { cp: -508 }, { cp: -265 });
-  expect(whyWrong(m, ['g8g2', 'f3g2', 'd8g8', 'g2f1', 'e7h4', 'c3d5', 'h4h2']).why[0]).toBe('Black plays Rxg2+, which attacks White’s undefended pawn on h2 and takes White’s rook on g2, and White’s queen on f3 takes back the rook: an even trade.');
+  const m = played('r1b2rk1/pp3ppp/3p1n2/2pNq3/2B5/5QP1/PPP2P1P/R4RK1 b - - 2 16', 'c8g4', { cp: -300 }, { cp: 0 });
+  expect(whyWrong(m, ['d5f6', 'e5f6', 'f3g4', 'f6b2', 'a1b1']).why[0]).toBe('White plays Nxf6+, which attacks Black’s undefended bishop on g4 and takes Black’s knight on f6, and Black’s queen on e5 takes back the knight.');
+});
+
+it('names the two pieces of a fork, and leaves out the pawns beside a piece', () => {
+  const fork = played('rn1qk2r/pppb1ppp/4p3/3p4/3Pn3/2P2N2/P1P2PPP/R1BQKB1R w KQkq - 0 8', 'a1b1', { cp: -200 }, { cp: 0 });
+  expect(whyWrong(fork, ['e4c3', 'd1d3', 'c3b1', 'c2c4', 'c7c5', 'd3b1']).why[0]).toBe('Black plays Nxc3, which takes White’s pawn on c3 and attacks two pieces at once: White’s rook on b1 and White’s queen on d1.');
+  const pawns = played('5r2/ppkn3p/2p1Qr1B/4pn2/2Bq4/3P4/PPP2PPP/R3K2R w KQ - 0 17', 'h6e3', { cp: -900 }, { cp: 0 });
+  expect(whyWrong(pawns, ['f5e3', 'a1d1', 'e3c2', 'e1d2', 'f6e6']).why).toEqual(['White loses a bishop (17… Nxe3).']);
+});
+
+it('says what a piece is given up for, unless the count says it', () => {
+  const fen = 'r3r2k/p5p1/1p4pp/1P2N3/1B3PP1/4PR1P/P4K2/2n5 b - - 1 30';
+  expect(whyRight(fen, 'e8e5', ['f4e5', 'c1d3', 'f2e2', 'd3b4', 'f3f7', 'b4a2'], { cp: 60 }).why).toEqual(['If White takes the rook, Nd3+ attacks two pieces at once: White’s king on f2 and White’s bishop on b4.']);
+  // Taken back on the same square, it is only a trade on offer.
+  expect(whyRight(fen, 'e8e5', ['f4e5', 'a8e8', 'f3f7'], { cp: 60 }).why.join()).not.toMatch(/^If /);
+});
+
+it('says when the move that failed is the best line’s next move', () => {
+  const m = played('rn1q1b1r/1bp1k1p1/p2pp2p/7Q/Np1Pn3/3BB3/PPP2PPP/R3K2R w KQ - 2 13', 'h5h4', { cp: -100 }, { cp: 100 });
+  expect(comesLater(m, ['d3e4', 'b7e4', 'h5h4', 'e7d7', 'h4e4'])).toBe('In the best line, Qh4+ comes a move later.');
+  expect(comesLater(m, ['d3e4', 'b7e4', 'h5g4', 'e7d7'])).toBeUndefined();
 });
 
 it('says what the mistake stopped guarding, and lets a mate speak for itself', () => {

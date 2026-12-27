@@ -4,10 +4,11 @@
 import { otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
 import { guardsOf, materialOver, pieces, pinnedGuard, readLine, VALUE, type LinePly } from '@chess-coach/shared/coach/explain';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
-import { materialLost } from '@chess-coach/shared/material-down';
+import { atRest, materialLost } from '@chess-coach/shared/material-down';
 import type { AnsweredMove } from '@chess-coach/shared/protocol';
 import { whyTryFails } from './wrong-try.ts';
 
+const COUNTED = 'When the captures are over';
 const NO_BETTER = ' Taking back is no better.';
 /** A taker worth this much less than what it takes is no trade: nobody asks why it isn't taken back. */
 const NO_TRADE = 3;
@@ -29,7 +30,15 @@ export function whatItLoses(answered: AnsweredMove): string {
 /** "When the captures are over, White has lost a bishop for a pawn.": where the reason only says that something can be taken. */
 function whatIsGone({ move: { side, fenBefore, fenAfter }, replies }: AnsweredMove): string | undefined {
   const gone = materialLost(side, fenBefore, fenAfter, replies);
-  return gone && `When the captures are over, ${SIDE_NAMES[side]} has lost ${gone}.`;
+  return gone && `${COUNTED}, ${SIDE_NAMES[side]} has lost ${gone}.`;
+}
+
+/** How many moves of the line, from the move itself, it takes to see what `words` of `whatItLoses` count: up to the last capture. 0 where they count nothing. */
+export function movesCounted(words: string, { move, replies }: AnsweredMove): number {
+  if (!words.includes(COUNTED)) return 0;
+  const line = readLine(move.fenBefore, [move.uci, ...replies]);
+  const over = atRest(move.fenAfter, replies);
+  return line.slice(0, line.findIndex((p) => p.fenAfter === over) + 1).findLastIndex((p) => p.captured) + 1;
 }
 
 /** What goes wrong when the Player takes back what the reply took, where the Engine's line doesn't. */

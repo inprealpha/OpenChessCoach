@@ -5,7 +5,7 @@
   import type { AnsweredMove } from '@chess-coach/shared/protocol';
   import { losesSomething } from '@chess-coach/shared/second-chance';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { whatItLoses } from '../lib/what-it-loses.ts';
+  import { movesCounted, whatItLoses } from '../lib/what-it-loses.ts';
   import { whatWorks } from '../lib/what-works.ts';
   import { markedForNothing } from '../lib/wrong-try.ts';
   import MoveRow from './MoveRow.svelte';
@@ -30,9 +30,9 @@
   const told = $derived([...three].sort((a, b) => Number(wrong(b)) - Number(wrong(a))));
 </script>
 
-{#snippet row(m: AnsweredMove, name: string, label: string)}
+{#snippet row(m: AnsweredMove, name: string, label: string, plies = 0)}
   {@const line = [m.move.uci, ...m.replies]}
-  <MoveRow {name} {label} best={m === works} moves={playLine(m.move.fenBefore, line.slice(0, narrow.on ? 4 : 5))}
+  <MoveRow {name} {label} best={m === works} moves={playLine(m.move.fenBefore, line.slice(0, Math.max(narrow.on ? 4 : 5, plies)))}
     current={shown.length && shown.every((uci, i) => uci === line[i]) ? shown.length - 1 : undefined} onpick={(at) => onpick(m, at)} />
 {/snippet}
 
@@ -41,9 +41,10 @@
   {#if works}<p><b>{works.move.san}</b> works here.</p>{/if}
   {#each told as m (m.move.uci)}
     {@const loses = losesSomething(m)}
+    {@const lost = loses ? whatItLoses(m) : ''}
     <div class="judged">
-      {@render row(m, loses ? 'Mistake' : 'Fine', `${m.move.san}, ${loses ? 'a mistake' : 'fine'}`)}
-      {#if loses || wrong(m)}<p>{#if wrong(m)}<b>{loses ? 'You missed this one.' : markedForNothing(m)}</b>{/if} {loses ? whatItLoses(m) : ''}</p>{/if}
+      {@render row(m, loses ? 'Mistake' : 'Fine', `${m.move.san}, ${loses ? 'a mistake' : 'fine'}`, movesCounted(lost, m))}
+      {#if loses || wrong(m)}<p>{#if wrong(m)}<b>{loses ? 'You missed this one.' : markedForNothing(m)}</b>{/if} {lost}</p>{/if}
     </div>
   {/each}
   {#if works}

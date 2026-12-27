@@ -198,12 +198,13 @@ const TOLD: Record<Compared['verdict'], string> = { worse: 'worse, more than luc
 /** The score in each opening of these games, each against all the Player's others. The colours apart: a name says nothing about who chose it. */
 function byOpening(some: readonly OwnGame[], mine: readonly OwnGame[]): string[] {
   const lines = (['white', 'black'] as const).flatMap((side) => {
-    const of = some.filter((g) => g.player_side === side);
+    // The rated ones, as the score is theirs: with others among them the two didn't agree.
+    const of = some.filter((g) => g.player_side === side && played(g));
     return families(of).slice(0, OPENINGS_SHOWN).flatMap((name) => {
       const these = of.filter((g) => family(g) === name);
       const c = compare(these, mine.filter((g) => !these.includes(g)), SPREAD.opening);
       return c ? [`${name} as ${SIDE_NAMES[side]}: ${tally(these)}, ${percent(c.score)} where ${percent(c.expected)} is expected, ${TOLD[c.verdict]}`] : [];
     });
   });
-  return lines.length ? [`By opening, most played first: ${lines.join('; ')}.`] : [];
+  return lines.length ? [`By opening, in rated games, most played first: ${lines.join('; ')}.`] : [];
 }

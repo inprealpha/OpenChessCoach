@@ -66,7 +66,7 @@ describe('answers from results', () => {
   it('holds the Player’s clock against their opponents’ in the same games', () => {
     const a = timed(200, 40, 6, { left: { own: 0.45, theirs: 0.625 } });
     expect(a).toEqual({ verdict: 'more', because: [
-      'In your last 200 rated games your time ran out 40 times, and your opponents’ 6 times.',
+      'In your last 200 rated games slower than bullet your time ran out 40 times, and your opponents’ 6 times.',
       'After 20 moves you usually have 45% of your time left, and your opponents 63%.',
     ] });
     expect(timed(200, 6, 40).verdict).toBe('less');

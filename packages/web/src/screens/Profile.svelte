@@ -64,7 +64,7 @@
 
   /** How often the Player goes wrong; null until the desktop has looked through enough games. */
   let rate = $state.raw<MistakeRate | null>(null);
-  const RATE_AFTER = `Shows once your desktop has looked through ${RATE_GAMES} of your games.`;
+  const RATE_AFTER = `Shows once your desktop has looked for second chances in ${RATE_GAMES} of your games.`;
   const perForty = (n: number): string => (Math.abs(n - 1) < 0.05 ? '1 mistake' : `${n.toFixed(1)} mistakes`);
 
   /** Opens the form; from "Link an account" it starts at the Site, the part the Player came for. */

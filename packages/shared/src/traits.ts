@@ -244,7 +244,7 @@ function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
   return {
     verdict,
     because: [
-      `In your last ${timed.length} rated games your time ran out ${count(own, 'time')}, and your opponents’ ${count(theirs, 'time')}.`,
+      `In your last ${timed.length} rated games slower than bullet your time ran out ${count(own, 'time')}, and your opponents’ ${count(theirs, 'time')}.`,
       ...(lefts.length < CLOCK_GAMES ? [] : [`After ${CLOCK_AT} moves you usually have ${usually(lefts.map((l) => l.own))} of your time left, and your opponents ${usually(lefts.map((l) => l.theirs))}.`]),
     ],
   };

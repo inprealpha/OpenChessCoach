@@ -493,6 +493,8 @@ const underway = new WeakMap<AppContext, Promise<void>>();
 
 /** The games waiting to be looked through, the one being looked through among them. */
 const queues = new WeakMap<AppContext, number[]>();
+/** Those of them that the Player waits for. */
+const waitedFor = new WeakMap<AppContext, ReadonlySet<number>>();
 
 /**
  * Looks through the games not seen yet, and says how far that is. A game the Player is waiting for
@@ -508,6 +510,7 @@ function scanSoon(app: AppContext, ids: readonly number[], first = false): Secon
   const left = unseen.filter((id) => !failed.has(id));
   const queue = queues.get(app) ?? [];
   queues.set(app, first ? [...left, ...queue.filter((id) => !left.includes(id))] : [...queue, ...left.filter((id) => !queue.includes(id))]);
+  if (first) waitedFor.set(app, new Set(left));
   if (left.length && !running.has(app) && !app.stopping.aborted) {
     const work = scanGames(app).finally(() => {
       running.delete(app);
@@ -543,6 +546,16 @@ export async function lookThrough(app: AppContext, gameId: number): Promise<void
 /** The sound moves of a game that Second chances kept as held, the most dangerous first. */
 export function heldMoves(db: Db, gameId: number): KnownMistake[] {
   return all<Row>(db, ROWS('WHERE c.game_id = ?'), gameId).map(mistakeIn).filter((m) => m.held).sort((a, b) => b.held!.danger - a.held!.danger);
+}
+
+/** Newest games looked through that hold enough to practise on for a day. */
+const FIRST_GAMES = 2;
+
+/** Resolves once Second chances has something to ask and the Player waits for no game, so that other work can go before the rest of it. */
+export async function chancesFirst(app: AppContext): Promise<void> {
+  const enough = () => one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM game_scans')!.n >= FIRST_GAMES;
+  const waits = () => queues.get(app)!.some((id) => waitedFor.get(app)?.has(id));
+  while (running.has(app) && (!enough() || waits())) await underway.get(app);
 }
 
 /** Resolves when no game is being looked through, for tests and coachctl. */

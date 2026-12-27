@@ -1,5 +1,6 @@
 // What the Engine's quick look at a game (turns.ts) saw go wrong in it, by kind, for telling the Coach about games without a Review.
-import { moveLabel, playLine } from '@chess-coach/shared/chess';
+import { moveLabel, playLine, type Side } from '@chess-coach/shared/chess';
+import { loosePieces, VALUE } from '@chess-coach/shared/coach/explain';
 import { GRADE_THRESHOLDS, standing } from '@chess-coach/shared/grader';
 import type { Did, Idea } from '@chess-coach/shared/ideas';
 import { ABOUT, WON, type Turn } from '@chess-coach/shared/traits';
@@ -70,12 +71,18 @@ const NAMES: Record<Idea, string> = {
   'knight-fork': 'a knight fork', fork: 'a fork', skewer: 'a skewer', 'discovered-attack': 'a discovered attack', mate: 'a mate in one or two', 'free-piece': 'a free piece',
 };
 
-/** Such as "14. Nf3?? allowed a fork, left something to be taken". */
+/** The most valuable piece that can be taken after a move. By name: told only that "something" was left, the Coach took it for the piece that moved. */
+function leftPiece(fen: string, side: Side): string {
+  const [most] = loosePieces(fen).map((l) => l.piece).filter((p) => p.side === side).sort((a, b) => VALUE[b.role] - VALUE[a.role]);
+  return most ? `the ${most.role} on ${most.square}` : 'something';
+}
+
+/** Such as "14. Nf3?? allowed a fork, left the bishop on c4 to be taken". */
 export function quickLookSays(game: OwnGame, look: QuickLook, kind: MistakeKind = 'any'): string {
   const s = worstOf(kind, look);
   if (!s) return 'No mistake that mattered.';
   const move = playLine(game.start_fen, game.moves.split(' ').slice(0, s.ply)).at(-1)!;
   const sign = s.loss >= GRADE_THRESHOLDS.Blunder ? '??' : isMistake(s) ? '?' : '';
-  const what = [...s.ideas.filter((i) => i.did !== 'took').map((i) => `${i.did} ${NAMES[i.idea]}`), ...(s.left ? ['left something to be taken'] : [])];
+  const what = [...s.ideas.filter((i) => i.did !== 'took' && !(s.left && i.did === 'allowed' && i.idea === 'free-piece')).map((i) => `${i.did} ${NAMES[i.idea]}`), ...(s.left ? [`left ${leftPiece(move.fenAfter, game.player_side)} to be taken`] : [])];
   return `${moveLabel(move.fenBefore, `${move.san}${sign}`)} ${what.join(', ')}`.trim();
 }

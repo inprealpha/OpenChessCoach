@@ -128,10 +128,10 @@ export function repeatSays({ state, times, wrong, since, move }: Omit<Repeat, 't
 
 export const ideaLine = (i: Omit<IdeaRecord, 'again'>): string => `${LISTED_IDEAS[i.idea as ListedIdea]}: ${ideaSays(i)}`;
 
-const VERDICT = { more: 'weak at', less: 'good at', no: 'like other players', unsure: 'too early to say' } as const;
+const VERDICT = { more: 'weak at', less: 'good at', no: 'like other players', unsure: 'no clear difference' } as const;
 const RATING = { up: 'Getting better', down: 'Slipped', same: 'No clear change' } as const;
 /** What the counts beside other players leave out, for somebody who plays it: next to the number of games it would look like a mistake. */
-export const withoutBullet = ({ kinds }: PlayerClock): string => (kinds.some((k) => /bullet$/.test(k.name)) ? 'Your bullet games aren’t compared with other players’.' : '');
+export const withoutBullet = ({ kinds }: PlayerClock): string => (kinds.some((k) => k.looked && /bullet$/.test(k.name)) ? 'Your bullet games aren’t compared with other players’.' : '');
 
 /** How many repeated positions the Coach hears of, of each kind. */
 const TOLD_REPEATS = 3;
@@ -147,12 +147,12 @@ function ratingLine(s: RatingStory): string {
 
 /** Everything the app has counted about the Player, a sentence or two each, what stands out first, for a question about themselves. */
 export function pictureLines({ traits, repeats, ideas, games, clock }: PlayerPicture, ratings: readonly RatingStory[] = []): string[] {
-  const { kinds } = clock;
+  const kinds = clock.kinds.filter((k) => k.looked);
   const told = (state: RepeatState) => repeats.filter((r) => r.state === state).slice(0, TOLD_REPEATS);
   const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}. ${t.because.join(' ')}`));
   return [
     ...ratings.map(ratingLine),
-    `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.games} ${k.name}`).join(', ')})` : ''}. ${withoutBullet(clock)}`.trim(),
+    `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.looked} ${k.name}`).join(', ')})` : ''}. ${withoutBullet(clock)}`.trim(),
     ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),
     ...traitLines('more', 'less'),
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)}`),

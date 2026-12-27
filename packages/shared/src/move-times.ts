@@ -85,11 +85,13 @@ export function clockText(seconds: number): string {
 /** The Player's clock in games of one kind, such as "Lichess blitz". */
 export interface ClockRecord {
   name: string;
-  games: number;
+  /** Those the Engine has looked through. */
+  looked: number;
+  /** Of all of them, looked through or not. */
   lost: number;
-  /** Lost because their time ran out, and of those, in a winning position. */
+  /** Lost because their time ran out, and of those, in a winning position; undefined until the Engine has looked through them all. */
   onTime: number;
-  winning: number;
+  winning: number | undefined;
 }
 
 interface Quick {
@@ -108,7 +110,7 @@ export interface PlayerClock {
 /** The site's words for a pool, and the share of losses in it that are on time, as `ranOut` counts them. Lichess and chess.com, 2026, the same from 600 to 1800 within a few points. */
 const TYPICAL = { bullet: 'about half', blitz: 'about 1 in 5', rapid: 'about 1 in 20' };
 /** Fewer mistakes than this say nothing about how quickly they are played. */
-const MIN_MISTAKES = 10;
+const MIN_MISTAKES = 30;
 
 /**
  * How a game's record says that the loser's clock ran down. That isn't always too little time: in rapid, four in ten had
@@ -124,8 +126,9 @@ export function ranOut(termination: string | undefined, times?: GameTimes, loser
 function kindSays({ name, lost, onTime, winning }: ClockRecord): string {
   if (!lost) return '';
   const typical = Object.entries(TYPICAL).find(([pool]) => name.endsWith(pool))?.[1];
-  const inWon = winning ? `, ${winning === onTime ? (winning === 1 ? 'in a winning position' : 'all in winning positions') : `${winning} of them in a winning position`}` : onTime ? `, ${onTime === 1 ? 'not' : 'none of them'} in a winning position` : '';
-  return `${name}: ${onTime || 'none'} of your ${lost} ${lost === 1 ? 'loss' : 'losses'} ${onTime === 1 ? 'was' : 'were'} on time${inWon}${typical ? ` (other players: ${typical})` : ''}.`;
+  const losses = lost === 1 ? `your only loss was${onTime ? '' : 'n’t'} on time` : `${onTime || 'none'} of your ${lost} losses ${onTime === 1 ? 'was' : 'were'} on time`;
+  const inWon = !onTime || winning === undefined ? '' : onTime === 1 ? ` You were${winning ? '' : 'n’t'} winning then.` : ` You were winning in ${winning === onTime ? 'all' : winning || 'none'} of them.`;
+  return `${name}: ${losses}${typical ? ` (other players: ${typical})` : ''}.${inWon}`;
 }
 
 const share = ({ of, quick }: Quick) => `${Math.round((100 * quick) / of)}%`;

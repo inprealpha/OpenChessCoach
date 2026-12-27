@@ -23,10 +23,19 @@ function open(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
+/** Safari can drop the connection while the app is in the background, sometimes without saying so: then it is opened once more. */
+async function begin(mode: IDBTransactionMode, options?: IDBTransactionOptions): Promise<IDBTransaction> {
+  try {
+    return (await open()).transaction(STORE, mode, options);
+  } catch {
+    dbPromise = undefined;
+    return (await open()).transaction(STORE, mode, options);
+  }
+}
+
 async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const db = await open();
+  const tx = await begin(mode);
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, mode);
     const req = fn(tx.objectStore(STORE));
     tx.oncomplete = () => resolve(req.result);
     // A commit can abort even after every individual request succeeded.
@@ -41,9 +50,8 @@ export async function editStore<T>(
   keys: string[],
   edit: (get: <V>(key: string) => V | undefined, set: (key: string, value: unknown) => void) => T,
 ): Promise<T> {
-  const db = await open();
+  const tx = await begin('readwrite', { durability: 'strict' });
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite', { durability: 'strict' });
     const kv = tx.objectStore(STORE);
     const reads = new Map(keys.map((key) => [key, kv.get(key)]));
     let result: T;
@@ -63,47 +71,58 @@ export async function editStore<T>(
   });
 }
 
-/** Like editStore, for what must go on where the browser refuses to store it: then the change lasts until the tab closes. `edit` may run twice. */
-export async function editWork<T>(keys: string[], edit: Parameters<typeof editStore<T>>[1]): Promise<T> {
-  try {
-    const result = await editStore(keys, (get, set) => {
-      // What was refused before goes with it, as soon as there is room again.
-      for (const key of keys) if (inMemory.has(key)) set(key, inMemory.get(key));
-      return edit((key) => (inMemory.has(key) ? structuredClone(inMemory.get(key)) as never : get(key)), set);
-    });
-    for (const key of keys) inMemory.delete(key);
-    return result;
-  } catch {
-    const now = new Map(await Promise.all(keys.map(async (key) => [key, structuredClone(await store.get(key))] as const)));
-    return edit((key) => now.get(key) as never, (key, value) => void inMemory.set(key, structuredClone(value)));
-  }
+type Edit<T> = Parameters<typeof editStore<T>>[1];
+
+/** Changes this browser refused to store, oldest first. They are made again on what is stored by then, which another tab may have changed. */
+let refused: { keys: string[]; edit: Edit<unknown> }[] = [];
+let working: Promise<unknown> = Promise.resolve();
+
+/**
+ * Like editStore, for the Player's own work, which must go on where the browser refuses to store it:
+ * then the change lasts until the tab closes. `edit` runs again until it is stored, so it only
+ * depends on what it reads.
+ */
+export function editWork<T>(keys: string[], edit: Edit<T>): Promise<T> {
+  const task = working.then(async () => {
+    const all = [...new Set([...refused.flatMap((r) => r.keys), ...keys])];
+    const attempt: Edit<T> = (get, set) => {
+      const changed = new Map<string, unknown>();
+      const now: typeof get = (key) => (changed.has(key) ? changed.get(key) as never : get(key));
+      const change: typeof set = (key, value) => {
+        changed.set(key, value);
+        set(key, value);
+      };
+      for (const r of refused) r.edit(now, change);
+      return edit(now, change);
+    };
+    try {
+      const result = await editStore(all, attempt).catch(() => editStore(all, attempt));
+      refused = [];
+      inMemory.clear();
+      return result;
+    } catch {
+      const stored = new Map(await Promise.all(all.map(async (key) => [key, await fromDisk(key)] as const)));
+      const result = attempt((key) => stored.get(key) as never, (key, value) => void inMemory.set(key, value));
+      refused.push({ keys, edit });
+      return result;
+    }
+  });
+  working = task.catch(() => undefined);
+  return task;
 }
+
+const fromDisk = (key: string): Promise<unknown> => run<unknown>('readonly', (s) => s.get(key)).catch(() => undefined);
 
 export const store = {
   async get<T>(key: string): Promise<T | undefined> {
-    if (inMemory.has(key)) return inMemory.get(key) as T;
-    try {
-      return (await run('readonly', (s) => s.get(key))) as T | undefined;
-    } catch {
-      return undefined;
-    }
+    return (inMemory.has(key) ? inMemory.get(key) : await fromDisk(key)) as T | undefined;
   },
+  /** For what the app can do without, such as a copy of what the desktop has. The Player's own work goes through editWork. */
   async set(key: string, value: unknown): Promise<void> {
-    const copy: unknown = structuredClone(value);
     try {
-      await run('readwrite', (s) => s.put(copy, key));
-      inMemory.delete(key);
+      await run('readwrite', (s) => s.put(structuredClone(value), key));
     } catch {
-      // A full disk or private browsing can refuse it; the app still works for this session.
-      inMemory.set(key, copy);
-    }
-  },
-  async del(key: string): Promise<void> {
-    inMemory.delete(key);
-    try {
-      await run('readwrite', (s) => s.delete(key));
-    } catch {
-      // ignore
+      // A full disk or private browsing can refuse it.
     }
   },
 };
@@ -123,7 +142,8 @@ function clearPrivate(s: IDBObjectStore): void {
   s.delete('games');
   s.delete('profile');
   for (const key of PRIVATE_KEYS) s.delete(key);
-  for (const key of ['games', 'profile', ...PRIVATE_KEYS]) inMemory.delete(key);
+  refused = refused.filter((r) => !r.keys.some((key) => PRIVATE_KEYS.includes(key)));
+  for (const key of PRIVATE_KEYS) inMemory.delete(key);
 }
 
 /** The device token lives in IndexedDB, mirrored in localStorage so it survives either being cleared. */

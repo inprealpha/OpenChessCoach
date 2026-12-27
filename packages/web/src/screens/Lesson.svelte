@@ -60,7 +60,7 @@
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
-  import { store } from '../lib/storage.ts';
+  import { editWork, store } from '../lib/storage.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   let { lessonId }: { lessonId: string } = $props();
 
@@ -342,7 +342,7 @@
 
   /** Keeps the step to resume from on this device, and saves the progress on the desktop or, while it can't be reached, until it is back. */
   async function saveProgress(s: number, completed: boolean): Promise<void> {
-    await store.set(`lesson:${lessonId}`, completed ? 0 : s);
+    await editWork([`lesson:${lessonId}`], (_, set) => set(`lesson:${lessonId}`, completed ? 0 : s));
     await saveLessonProgress(lessonId, s, completed);
   }
 

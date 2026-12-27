@@ -6,7 +6,8 @@ import { startVerifyInstance } from '../../packages/backend/src/verify/instance.
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 import { legalMoves } from '../../packages/shared/src/chess.ts';
 import type { Engine } from '../../packages/shared/src/engine.ts';
-import { connection, expect, fenOf, play, resign, storedOnDevice, test } from '../fixtures/app.ts';
+import type { KeptChances } from '../../packages/shared/src/protocol.ts';
+import { connection, expect, fenOf, play, resign, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { answerTo, tryMove, twoToTry, type ChanceRow } from '../fixtures/second-chances.ts';
 
 const NOTICE = 'This device can’t save what you do now';
@@ -21,10 +22,20 @@ async function fillStorage(page: Page): Promise<void> {
       queueMicrotask(() => this.transaction.abort());
       return request;
     };
+    const setItem = Storage.prototype.setItem;
     Storage.prototype.setItem = () => {
       throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
     };
+    Object.assign(window, { makeRoom: () => { IDBObjectStore.prototype.put = put; Storage.prototype.setItem = setItem; } });
   });
+}
+
+/** Waits until this device keeps the day's two positions, with what it needs to judge them. */
+async function keepTwo(page: Page, app: AppFixture): Promise<void> {
+  await twoToTry(app);
+  await page.reload();
+  const kept = async () => new Set(((await storedOnDevice(page, 'chances')) as KeptChances | null)?.positions.map((k) => k.chance.gameId)).size;
+  await expect.poll(kept, { timeout: 40_000 }).toBe(2);
 }
 
 /** Goes to a screen without loading the page again, which would lose what is only in memory. */
@@ -52,9 +63,7 @@ test('storage full and the desktop there: a finished Engine Game goes straight t
 });
 
 test('storage full and the desktop away: a try, a Puzzle and a Lesson are kept until the desktop is back', async ({ paired: page, app }) => {
-  await twoToTry(app);
-  await page.reload();
-  await expect.poll(() => storedOnDevice(page, 'chances'), { timeout: 40_000 }).toMatchObject({ positions: [{}, {}] });
+  await keepTwo(page, app);
   await expect(connection(page)).toHaveText(/Desktop connected/);
   const known = await app.rows<ChanceRow>('second_chances');
   const { port } = app.app;
@@ -71,12 +80,7 @@ test('storage full and the desktop away: a try, a Puzzle and a Lesson are kept u
   await expect(page.getByText(NOTICE)).toBeVisible();
 
   await go(page, '#/puzzles');
-  const puzzle = page.getByRole('group', { name: 'Puzzle board' });
-  const first = await puzzle.getAttribute('data-fen');
-  await page.getByRole('button', { name: 'Hint' }).click();
-  await page.getByRole('button', { name: /^Show/ }).first().click();
-  await page.getByRole('button', { name: /^Next/ }).first().click();
-  await expect(puzzle).not.toHaveAttribute('data-fen', first!);
+  await nextPuzzle(page);
 
   await go(page, '#/lesson/blunder-check');
   await page.getByRole('button', { name: 'Start the Lesson' }).click();
@@ -90,6 +94,90 @@ test('storage full and the desktop away: a try, a Puzzle and a Lesson are kept u
     await expect(page.getByText(NOTICE)).toHaveCount(0);
     const count = (table: string) => (back.app.db.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
     await expect.poll(() => [count('chance_tries'), count('puzzle_attempts'), count('lesson_progress')]).toEqual([1, 1, 1]);
+  } finally {
+    await back.stop({ keepData: true });
+  }
+});
+
+/** The next writes this browser refuses: one, or the connection to its database dropped with nothing said, as Safari does in the background. */
+async function failOnce(page: Page, how: 'write' | 'connection'): Promise<void> {
+  await page.evaluate((what) => {
+    if (what === 'write') {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+        IDBObjectStore.prototype.put = put;
+        const request = put.apply(this, args);
+        queueMicrotask(() => this.transaction.abort());
+        return request;
+      };
+    } else {
+      const start = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function () {
+        IDBDatabase.prototype.transaction = start;
+        this.close();
+        throw new DOMException('Connection to Indexed Database server lost.', 'UnknownError');
+      };
+    }
+  }, how);
+}
+
+async function nextPuzzle(page: Page): Promise<void> {
+  const puzzle = page.getByRole('group', { name: 'Puzzle board' });
+  const before = await puzzle.getAttribute('data-fen');
+  await page.getByRole('button', { name: 'Hint' }).click();
+  await page.getByRole('button', { name: 'Show the solution' }).click();
+  await page.getByRole('button', { name: 'Next Puzzle' }).click();
+  await expect(puzzle).not.toHaveAttribute('data-fen', before!);
+}
+
+for (const how of ['write', 'connection'] as const) {
+  test(`one failed ${how} is made again: nothing lost, nothing twice, nothing said`, { tag: '@browsers' }, async ({ paired: page, app }) => {
+    const { port } = app.app;
+    await go(page, '#/puzzles');
+    await expect(page.getByRole('group', { name: 'Puzzle board' })).toBeVisible();
+    await app.stop({ keepData: true });
+    await expect(connection(page)).toHaveText(/Desktop offline/);
+    await failOnce(page, how);
+    await nextPuzzle(page);
+    await expect.poll(() => storedOnDevice(page, 'puzzlesUnsent')).toHaveLength(1);
+    await nextPuzzle(page);
+    await expect.poll(() => storedOnDevice(page, 'puzzlesUnsent')).toHaveLength(2);
+    await expect(page.getByText(NOTICE)).toHaveCount(0);
+    const back = await startVerifyInstance({ dataDir: app.dataDir, port });
+    try {
+      await expect(connection(page)).toHaveText(/Desktop connected/, { timeout: 30_000 });
+      await expect.poll(() => storedOnDevice(page, 'puzzlesUnsent')).toEqual([]);
+      expect(back.app.db.prepare('SELECT count(*) AS n FROM puzzle_attempts').get()).toEqual({ n: 2 });
+    } finally {
+      await back.stop({ keepData: true });
+    }
+  });
+}
+
+test('what one tab couldn’t store doesn’t overwrite what another tab stored since', { tag: '@browsers' }, async ({ paired: page, app }) => {
+  const other = await page.context().newPage();
+  await go(page, '#/puzzles');
+  await expect(page.getByRole('group', { name: 'Puzzle board' })).toBeVisible();
+  await other.goto(`${app.url}/#/puzzles`);
+  await expect(other.getByRole('group', { name: 'Puzzle board' })).toBeVisible();
+  const { port } = app.app;
+  await app.stop({ keepData: true });
+  await expect(connection(page)).toHaveText(/Desktop offline/);
+  await expect(connection(other)).toHaveText(/Desktop offline/);
+  await fillStorage(page);
+  await nextPuzzle(page);
+  await expect(page.getByText(NOTICE)).toBeVisible();
+  await nextPuzzle(other);
+  await expect.poll(() => storedOnDevice(page, 'puzzlesUnsent')).toHaveLength(1);
+  await page.evaluate(() => (window as unknown as { makeRoom: () => void }).makeRoom());
+  await nextPuzzle(page);
+  await expect.poll(() => storedOnDevice(page, 'puzzlesUnsent')).toHaveLength(3);
+  await expect(page.getByText(NOTICE)).toHaveCount(0);
+  await other.close();
+  const back = await startVerifyInstance({ dataDir: app.dataDir, port });
+  try {
+    await expect.poll(() => storedOnDevice(page, 'puzzlesUnsent'), { timeout: 30_000 }).toEqual([]);
+    expect(back.app.db.prepare('SELECT count(*) AS n FROM puzzle_attempts').get()).toEqual({ n: 3 });
   } finally {
     await back.stop({ keepData: true });
   }
@@ -118,7 +206,7 @@ test.describe('the desktop’s Engine stops', () => {
 
   test('a second chance and a Lesson move are judged by this browser’s Engine', async ({ paired: page, app }) => {
     broken = false;
-    await twoToTry(app);
+    await keepTwo(page, app);
     broken = true;
     await go(page, '#/second-chances');
     // A move the kept answer doesn't list, so an Engine has to judge it.

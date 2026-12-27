@@ -22,7 +22,7 @@ export interface SoFar {
 
 /** Wrong moves and a Hint count from the moment they happen: a phone reloads a page whenever it likes. */
 export function keepSoFar(id: string, soFar: SoFar): Promise<void> {
-  return store.set(SO_FAR, { id, ...soFar }).catch(() => undefined);
+  return editWork([SO_FAR], (_, set) => set(SO_FAR, { id, ...soFar }));
 }
 
 export async function soFar(id: string): Promise<SoFar> {
@@ -32,9 +32,10 @@ export async function soFar(id: string): Promise<SoFar> {
 
 export async function savePuzzleProgress(attempt: Attempt) {
   const id = attempt.puzzleId;
+  const at = Date.now();
   const progress = await editWork([PENDING, DONE, MISSED, AGAIN, SO_FAR], (get, set) => {
     const attempts = get<Attempt[]>(PENDING) ?? [];
-    set(PENDING, [...attempts, { ...attempt, at: Date.now() }]);
+    set(PENDING, [...attempts, { ...attempt, at }]);
     const done = get<string[]>(DONE) ?? [];
     if (!done.includes(id)) done.push(id);
     const missed = (get<string[]>(MISSED) ?? []).filter((i) => i !== id);

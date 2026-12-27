@@ -69,12 +69,17 @@ it('says what is left when both sides have taken, unless it is won back', () => 
   expect(said('r4rk1/2pq1pp1/p1np3p/1pbBp2n/4P3/P1PP1N1P/1P1B1PP1/R2QK2R', 'Nxe5')).toBe('Nxe5 puts the knight where Black’s knight can take it.');
 });
 
-it('names no amount bigger than what two deep searches show, at any of the other people’s positions', () => {
-  const said = (file.positions as unknown as NewPosition[]).flatMap(amountsSaid);
+// In parts: all of them take half the time one test may, and on a slow machine all of it.
+const PARTS = 4;
+it.each(Array.from({ length: PARTS }, (_, i) => i))('names no amount bigger than what two deep searches show, at any of the other people’s positions (part %i)', (part) => {
+  const said = (file.positions as unknown as NewPosition[]).filter((_, i) => i % PARTS === part).flatMap(amountsSaid);
   const lines = deep as DeepLines;
   // Not looked at yet: run data-prep/amounts.ts.
   expect(said.filter((s) => !lines[s.key]?.length).map((s) => `${s.key}: ${s.text}`)).toEqual([]);
   expect(said.filter((s) => tooMuch(s, lines[s.key]!)).map((s) => `${s.key}: ${s.text}`)).toEqual([]);
+});
+
+it('sees that a piece comes back for the one that went', () => {
   // One that left, 17. Qg5: the bishop goes, and a piece comes back for it.
   const left = { key: '', fen: 'r1b2rk1/ppp3p1/2n2qQB/1N1p4/4p3/8/PPP2PPP/R4RK1 w - - 2 17', uci: 'g6g5', text: 'White loses a bishop for a pawn' };
   const line = ['f6h6 g5h6 g7h6 b5c7 a8b8 c7d5 c8e6 a1d1 b8d8 d5c3 c6d4 c3e4 e6f5 d1e1 d4c2 e1e2 c2d4 e2e3 f5d7 e4c3 d4f5 e3e1 d7c6 e1d1'];

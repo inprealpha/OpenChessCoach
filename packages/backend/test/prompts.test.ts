@@ -76,6 +76,12 @@ describe('the Coach’s instructions', () => {
     for (const b of [tried, found]) expect(replySchema(b)).toMatchObject({ required: ['text'] });
   });
 
+  it('tell after a try that fails only the answer the screen draws', () => {
+    const second = { ...reply, san: 'exd5', uci: 'e6d5', line: 'Bxb7 Bxb7' };
+    expect(userPrompt({ ...tried, replies: [reply, second] })).toContain('After it the best answer, with what follows: Nxa6 exd5 Qxd5.\n');
+    expect(userPrompt({ ...blunder, replies: [reply, second] })).toContain('or exd5 Bxb7 Bxb7.');
+  });
+
   it('give a Why Question one length, first or later, under a Review or not', () => {
     for (const more of [{}, { shown: 'r' }, { summary: 's' }, { summary: 's', shown: 'r' }]) {
       expect(userPrompt(brief({ question: 'why?', ...more })).match(/\d+ words|sentences are enough/g)).toHaveLength(1);

@@ -100,7 +100,7 @@ describe('answers from the moves', () => {
     expect(answerTopic('free', chances(298, 2)).verdict).toBe('less');
     // One more miss than usual in 20 says nothing.
     expect(answerTopic('free', chances(18, 2)).verdict).toBe('unsure');
-    expect(answerTopic('mates', chances(20, 20, 'mate'))).toEqual({ verdict: 'more', because: ['You had a mate in one or two moves 40 times and went for mate 20 times (50%). Players of your strength do in 83%.'] });
+    expect(answerTopic('mates', chances(20, 20, 'mate'))).toEqual({ verdict: 'more', because: ['You had a mate in one or two moves 40 times and played one 20 times (50%). Players of your strength do in 74%.'] });
   });
   it('leaves decided positions out of the rates', () => {
     const decided = looked(0, 9, { before: -0.8 });

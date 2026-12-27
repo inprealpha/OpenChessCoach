@@ -93,10 +93,10 @@ const WON = 0.7;
 /** What players of a rating score from such games, and their spread; measured from 1000 to 2200. */
 const WON_GAMES = { at1500: 0.803, per100: 0.0202, spread: 0.081, noise: 0.369 };
 
-/** The share of chances for an idea that players of a rating miss, as the log of the odds: measured from 600 to 2100 on 28 people's games (docs/research/play-questions.md). */
-const MISSED: Record<Idea, { at1500: number; per100: number }> = {
+/** The share of chances for an idea that players of a rating miss, as the log of the odds: measured from 600 to 2100 on 28 people's games (docs/research/play-questions.md). `upTo`: from this rating on it stays the same. */
+const MISSED: Record<Idea, { at1500: number; per100: number; upTo?: number }> = {
   'free-piece': { at1500: -2.5, per100: -0.133 },
-  mate: { at1500: -1.6, per100: -0.056 },
+  mate: { at1500: -1.171, per100: -0.146, upTo: 1400 },
   'knight-fork': { at1500: -0.94, per100: -0.029 },
   fork: { at1500: -0.85, per100: -0.088 },
   skewer: { at1500: -0.75, per100: -0.043 },
@@ -104,10 +104,10 @@ const MISSED: Record<Idea, { at1500: number; per100: number }> = {
 };
 /** `times`: how many times the odds of players of that rating. */
 const typicallyMissed = (idea: Idea, rating: number, times = 1) =>
-  1 / (1 + Math.exp(-(MISSED[idea].at1500 + (MISSED[idea].per100 * (Math.min(2100, Math.max(600, rating)) - 1500)) / 100)) / times);
+  1 / (1 + Math.exp(-(MISSED[idea].at1500 + (MISSED[idea].per100 * (Math.min(MISSED[idea].upTo ?? 2100, Math.max(600, rating)) - 1500)) / 100)) / times);
 export const typicallyFound = (idea: Idea, rating: number): number => 1 - typicallyMissed(idea, rating);
 /** Where chances come often enough to tell players apart: their spread, and how much noisier it is than a coin toss a chance. */
-const CHANCE_SPREAD = { free: { spread: 0.25, clumps: 1.12 }, mates: { spread: 0.35, clumps: 1.38 } };
+const CHANCE_SPREAD = { free: { spread: 0.25, clumps: 1.12 }, mates: { spread: 0.24, clumps: 1.36 } };
 
 /** Differences smaller than this change nothing a Player would do: 5 points in 100 games, or a fifth more mistakes. */
 const MATTERS = { points: 0.05, times: Math.log(1.2) };
@@ -245,7 +245,7 @@ function taken(record: PlayRecord): PlayAnswer {
 
 const FOUND = {
   free: (took: number, all: number, typical: string) => `You could simply take a piece, or take one back, ${count(all, 'time')}, and you did ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
-  mates: (took: number, all: number, typical: string) => `You had a mate in one or two moves ${count(all, 'time')} and went for mate ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
+  mates: (took: number, all: number, typical: string) => `You had a mate in one or two moves ${count(all, 'time')} and played one ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
 };
 
 function chances(topic: keyof typeof CHANCES, { looked, rating }: PlayRecord): PlayAnswer {

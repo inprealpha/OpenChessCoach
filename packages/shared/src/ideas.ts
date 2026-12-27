@@ -32,6 +32,11 @@ export function ideaOf(fen: string, line: readonly string[], score: Score): Idea
   return first.captured && first.captured !== 'pawn' && outcome.line.length <= 2 ? 'free-piece' : null;
 }
 
+/** Whether the move played still mates within `MATE_IN` moves, itself included. The Engine counts from this move where it is one of its candidates, and otherwise from the one after. */
+function matesQuickly({ uci, san, playedScore: { mate = 0 }, candidates }: GradedMove): boolean {
+  return san.endsWith('#') || (mate > 0 && mate <= (candidates.some((c) => c.uci === uci) ? MATE_IN : MATE_IN - 1));
+}
+
 /** What the Player did about an idea: played their own, went wrong instead of playing it, or made a mistake that gave it to the opponent. */
 export type Did = 'took' | 'missed' | 'allowed';
 
@@ -43,13 +48,13 @@ export interface IdeaSeen {
 
 /**
  * Each named idea in a game that was the Player's to play or to stop, while the game was open. A chance
- * passed up for something as good isn't missed, and says nothing; but a mate is there to be played, and only another mate is as good.
+ * passed up for something as good isn't missed, and says nothing; but a quick mate is there to be played, and only another quick one is as good.
  */
 export function ideasIn(moves: readonly GradedMove[], side: Side): IdeaSeen[] {
   return moves.flatMap((m): IdeaSeen[] => {
     const best = m.candidates[0];
     if (m.side !== side || !best) return [];
-    if (best.score.mate && ideaOf(m.fenBefore, best.pv, best.score) === 'mate') return [{ ply: m.ply, idea: 'mate', did: (m.playedScore.mate ?? 0) > 0 || m.san.endsWith('#') ? 'took' : 'missed' }];
+    if (best.score.mate && ideaOf(m.fenBefore, best.pv, best.score) === 'mate') return [{ ply: m.ply, idea: 'mate', did: matesQuickly(m) ? 'took' : 'missed' }];
     if (Math.abs(winningChances(best.score)) >= DECIDED) return [];
     const bad = isBadGrade(m.grade);
     const took = best.uci === m.uci;

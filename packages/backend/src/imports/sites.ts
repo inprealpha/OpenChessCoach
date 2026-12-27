@@ -2,6 +2,7 @@
 // app can never be used to look at a game that is still being played.
 import { parseSinglePgn, type ParsedGame } from '@chess-coach/shared/pgn';
 import type { RatingSite } from '@chess-coach/shared/protocol';
+import { SITE_NAME } from '@chess-coach/shared/rating';
 import { AppError } from '../errors.ts';
 import { breathe, headerDate, READ_AT_ONCE } from '../games.ts';
 import { CHESSCOM_GAME } from './identity.ts';
@@ -41,8 +42,6 @@ export interface SiteOptions {
   /** Only games before this time (ms, as the site orders games), for a stretch of the past. */
   until?: number;
 }
-
-const SITE_NAME: Record<RatingSite, string> = { lichess: 'Lichess', chesscom: 'chess.com' };
 
 /** An error from the caller's own code while an answer streams in, passed on untouched. */
 class CallerError extends Error {

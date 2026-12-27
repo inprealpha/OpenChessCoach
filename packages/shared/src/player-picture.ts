@@ -4,7 +4,7 @@
 // for the Coach, who only puts it into words. It is counted again each time and never stored.
 import type { Did, Idea, IdeaSeen } from './ideas.ts';
 import { answerTopic, PLAY_TOPICS, TRAITS, typicallyFound, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
-import type { RatingStory } from './rating.ts';
+import { ratingName, type RatingStory } from './rating.ts';
 
 /** One time the Player had a position in a game, with their move there. */
 export interface Visit {
@@ -71,6 +71,8 @@ export interface IdeaRecord {
 export interface PlayerPicture {
   /** Games the Engine has looked through. */
   games: number;
+  /** Which kinds of games those are, such as "chess.com rapid", most first. Without a site or a time control a game has no kind. */
+  kinds: { name: string; games: number }[];
   /** While it is still looking through more of them. */
   looking: { done: number; total: number } | null;
   traits: Trait[];
@@ -122,17 +124,26 @@ export function repeatSays({ state, times, wrong, since, move }: Omit<Repeat, 't
 export const ideaLine = (i: Omit<IdeaRecord, 'again'>): string => `${LISTED_IDEAS[i.idea as ListedIdea]}: ${ideaSays(i)}`;
 
 const VERDICT = { more: 'weak at', less: 'good at', no: 'like other players', unsure: 'too early to say' } as const;
-const RATING = { up: 'getting better', down: 'slipped', same: 'no clear change', early: 'too early to say' } as const;
+const RATING = { up: 'Getting better', down: 'Slipped', same: 'No clear change' } as const;
 /** How many repeated positions the Coach hears of, of each kind. */
 const TOLD_REPEATS = 3;
 
+/** One of the Player's ratings: where it is, how far it has come in how many games, and whether that is more than luck. */
+function ratingLine(s: RatingStory): string {
+  const name = `Rating, ${ratingName(s)}: ${s.now} now`;
+  if (s.verdict === 'early') return `${name}, after ${count(s.games, 'rated game')} in the past year. Too early to say whether it is getting better.`;
+  const moved = s.now === s.then ? 'the same as' : `${s.now > s.then ? 'up' : 'down'} ${Math.abs(s.now - s.then)} from ${s.then} in`;
+  const since = new Date(s.since).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  return `${name}, ${moved} ${since}, ${s.games} rated games ago. ${RATING[s.verdict]}${s.sure || s.verdict === 'same' ? '' : ', probably'}.`;
+}
+
 /** Everything the app has counted about the Player, a sentence or two each, what stands out first, for a question about themselves. */
-export function pictureLines({ traits, repeats, ideas, games }: PlayerPicture, story?: RatingStory): string[] {
+export function pictureLines({ traits, repeats, ideas, games, kinds }: PlayerPicture, ratings: readonly RatingStory[] = []): string[] {
   const told = (state: RepeatState) => repeats.filter((r) => r.state === state).slice(0, TOLD_REPEATS);
   const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}. ${t.because.join(' ')}`));
   return [
-    `Counted in the Player's last ${count(games, 'game')}.`,
-    ...(story ? [`Rating (${story.pool}): ${story.now} now${story.verdict === 'early' ? '' : `, ${story.then} in ${new Date(story.since).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`}. ${RATING[story.verdict]}${story.sure || story.verdict === 'same' || story.verdict === 'early' ? '' : ', probably'}.`] : []),
+    ...ratings.map(ratingLine),
+    `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.games} ${k.name}`).join(', ')})` : ''}.`,
     ...traitLines('more', 'less'),
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)}`),
     ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)}`),

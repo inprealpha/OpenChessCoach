@@ -3,7 +3,7 @@
 // Without it every question met a Coach that had never seen another game of theirs. All of it is read
 // from the saved games, Reviews and tries at each question, so there is no memory to go stale.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { moveLabel, otherSide, playUci, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
+import { moveLabel, otherSide, outcomeOf, playLine, playUci, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
 import { clip, explained } from '@chess-coach/shared/coach/brief';
 import { describeFacts, moveFacts, type MoveFact } from '@chess-coach/shared/coach/explain';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
@@ -13,7 +13,7 @@ import { ratingName } from '@chess-coach/shared/rating';
 import { practiceDay } from '@chess-coach/shared/second-chance';
 import type { KnownMistake } from '@chess-coach/shared/chance-answer';
 import { all, one } from './db.ts';
-import { gameRatings } from './game-record.ts';
+import { gameRatings, pgnHeaders } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { lostOnTime, ownRows, scoreOf, timesOf, type OwnGame } from './player-picture.ts';
 import { quickLooks, quickLookSays } from './quick-look.ts';
@@ -41,8 +41,23 @@ export function dayOf(playedAt: string, now: Date): string {
 }
 
 export const outcome = (g: OwnGame) => ({ 1: 'won', 0: 'lost' })[scoreOf(g)] ?? 'drew';
-/** With how it ended when the clock decided it. */
-export const ending = (g: OwnGame) => (lostOnTime(g) ? 'lost on time' : outcome(g));
+/** With how a lost one ended, as far as its record says: somebody who resigns level games loses for no reason their moves show. */
+export function ending(g: OwnGame): string {
+  if (outcome(g) !== 'lost') return outcome(g);
+  if (lostOnTime(g)) return 'lost on time';
+  const last = playLine(g.start_fen, g.moves.split(' ')).at(-1);
+  if (last && outcomeOf(last.fenAfter)) return 'lost by checkmate';
+  const { Termination: how = '' } = pgnHeaders(g.pgn);
+  if (/abandoned/i.test(how)) return 'lost by leaving the game';
+  // Lichess calls every game "Normal" that ended on the board or by resigning.
+  return / by resignation$/.test(how) || (g.source === 'lichess' && how === 'Normal') ? 'lost by resigning' : 'lost';
+}
+
+/** "Lichess rapid, " before the rest of a game's line; '' where its record doesn't say. */
+export function kindOf(g: OwnGame): string {
+  const { site, pool } = gameRatings(g);
+  return site && pool ? `${ratingName({ site, pool })}, ` : '';
+}
 
 /** " (3 s, 8:12 left)": how long a move took and the clock when the turn began; '' where nobody knows. */
 function timeOf(times: GameTimes | undefined, ply: number): string {
@@ -114,7 +129,7 @@ export function latelyLines(app: AppContext, except?: number): string[] {
       const later = tries.get(positionKey(move.fenBefore))?.findLast((t) => t.at > Date.parse(g.played_at));
       return `${moveLabel(move.fenBefore, signed(move))}${timeOf(timesOf(g), move.ply)} ${reason}${later ? ` (In Second chances since: ${triedSays(move.fenBefore, later)}.)` : ''}`.trim();
     });
-    return `${dayOf(g.played_at, now)}, ${SIDE_NAMES[g.player_side]}, ${g.opening}, ${ending(g)} in ${Math.ceil(g.moves.split(' ').length / 2)} moves.${clocksAtEnd(g)} ${
+    return `${dayOf(g.played_at, now)}, ${kindOf(g)}${SIDE_NAMES[g.player_side]}, ${g.opening}, ${ending(g)} in ${Math.ceil(g.moves.split(' ').length / 2)} moves.${clocksAtEnd(g)} ${
       mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : look ? quickLookSays(g, look) : 'Not looked through yet.'}`;
   });
   return [...weekLine(week), ...triesLine([...tries.values()].flat().filter((t) => t.at >= since)), ...lines];

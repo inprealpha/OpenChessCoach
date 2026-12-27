@@ -134,6 +134,17 @@ it('tells the Coach each of the Player’s ratings by name, and which kinds of g
   ]);
 });
 
+it('holds no bullet against what is typical, and says so', async () => {
+  const { app, c } = await withGames();
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  expect((await trait(c, 'taken')).because[0]).toContain('In 12 games you left');
+  app.app.db.prepare(`UPDATE games SET pgn = replace(pgn, '[Result', '[TimeControl "60+0"]\n[Result') WHERE id IN (SELECT id FROM games ORDER BY played_at LIMIT 5)`).run();
+  expect((await trait(c, 'taken')).because[0]).toBe('It takes 10 games against other people, slower than bullet. You have 7 so far.');
+  await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What are my weaknesses?' });
+  expect(app.coach.lastBrief?.player?.join('\n')).toContain("in the Player's last 12 games (5 Lichess bullet). Your bullet games aren’t compared");
+});
+
 it('counts losses on time, those in a winning position apart, and mistakes played at once', async () => {
   const app = await instance({ seed: 'empty' });
   const c = await client(app);

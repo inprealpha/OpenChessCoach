@@ -2,14 +2,16 @@
 // fit, how the Player scored and whether that is more than luck. That verdict is worked out here and never by the
 // model: somebody who may ask many things always finds a pattern, and in most players it is chance.
 import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
-import { expectedScore, fairlyJudged, type PlayedGame } from '@chess-coach/shared/traits';
-import { gameRatings } from './game-record.ts';
+import { expectedScore, fairlyJudged, luckInTen, type PlayedGame } from '@chess-coach/shared/traits';
+import { gameRatings, speedOf, type Speed } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
-import { dayOf, ending, mistakesIn, outcome } from './lately.ts';
+import { dayOf, ending, kindOf, mistakesIn, outcome } from './lately.ts';
 import { ownRows, played, type OwnGame } from './player-picture.ts';
 import { quickLooks, quickLookSays, worstOf, type MistakeKind, type QuickLook } from './quick-look.ts';
 
 export interface GameFilters {
+  /** Only these games, and what they are held against: each speed has a rating of its own. */
+  speed?: Speed | undefined;
   opening?: string | undefined;
   color?: Side | undefined;
   result?: 'won' | 'lost' | 'drew' | undefined;
@@ -17,6 +19,8 @@ export interface GameFilters {
   /** Days, as "2026-12-01", the first and the last included. */
   from?: string | undefined;
   to?: string | undefined;
+  /** Of those that fit the rest, so many of the newest. */
+  newest?: number | undefined;
   minMoves?: number | undefined;
   maxMoves?: number | undefined;
   /** They were winning, and didn't win. */
@@ -35,6 +39,8 @@ const LENGTH = 'How good that score is says nothing about how they play long or 
 const STRONGER_BY = 30;
 /** What chess.com moves a rating by after one game, where the game before it doesn't tell. */
 const USUAL_STEP = 8;
+/** No limit, to SQLite. */
+const EVERY = -1;
 /** How many games are told one by one. */
 const SHOWN = 5;
 /** Fewer rated games than this say nothing. */
@@ -111,15 +117,32 @@ function standingAt(lost: readonly OwnGame[], move: number | undefined, looks: R
 
 const tally = (of: readonly OwnGame[]) => (['won', 'lost', 'drew'] as const).map((o) => `${o} ${of.filter((g) => outcome(g) === o).length}`).join(', ');
 
+/** How far from luck a difference between two shares has to be, in standard deviations, before it is said flatly: the Coach may ask about every kind of mistake in every kind of game. */
+const FAR = 3.3;
+
+/** Whether a kind of mistake comes in more or fewer of some games than of the others; '' where there are too few. */
+function shareLine([a, n]: readonly [number, number], [b, m]: readonly [number, number]): string {
+  if (Math.min(n, m) < ENOUGH) return ' Too few games to say whether that is more than luck.';
+  const p = (a + b) / (n + m);
+  const noise = Math.sqrt(p * (1 - p) * (1 / n + 1 / m));
+  const gap = a / n - b / m;
+  const inTen = noise ? luckInTen(gap, noise) : 10;
+  if (inTen) return ` That difference is not more than luck, which alone gives one that size about ${inTen} ${inTen === 1 ? 'time' : 'times'} in 10.`;
+  return Math.abs(gap) >= FAR * noise ? ' That difference is more than luck.' : ' Luck seldom gives a difference that size, but over many kinds of games it always gives one somewhere: a hint, and no more.';
+}
+
 /** The games that fit, for the Coach to read. */
 export function findGames(app: AppContext, f: GameFilters): string {
   for (const day of [f.from, f.to]) if (day && !DAY.test(day)) return `Write a day as 2026-12-31, not "${day}".`;
-  const mine = ownRows(app.db);
-  if (!mine.length) return 'There are no games of theirs yet.';
+  const all = ownRows(app.db, EVERY);
+  if (!all.length) return 'There are no games of theirs yet.';
+  const mine = f.speed ? all.filter((g) => speedOf(g) === f.speed) : all;
+  if (!mine.length) return `None of their ${all.length} games is ${f.speed}.`;
+  const games = f.speed ? `${f.speed} games` : 'games';
   const now = app.clock.now();
   const stronger = f.opponent ? strongerBy(mine) : new Map<number, number>();
   const wanted = f.opening ? plain(f.opening).split(' ') : [];
-  const some = mine.filter((g) => {
+  const fit = mine.filter((g) => {
     const day = localDay(g.played_at);
     const moves = moveCount(g);
     const opening = plain(g.opening).split(' ');
@@ -129,11 +152,12 @@ export function findGames(app: AppContext, f: GameFilters): string {
       && (!f.from || day >= f.from) && (!f.to || day <= f.to)
       && moves >= (f.minMoves ?? 0) && moves <= (f.maxMoves ?? Infinity);
   });
-  if (!some.length) return `None of the ${mine.length} games fits.${wanted.length ? ` The openings they play most: ${families(mine).slice(0, 12).join(', ')}.` : ''}`;
+  const some = fit.slice(0, f.newest);
+  if (!some.length) return `None of the ${mine.length} ${games} since ${dayOf(mine.at(-1)!.played_at, now)} fits.${wanted.length ? ` The openings they play most: ${families(mine).slice(0, 12).join(', ')}.` : ''}`;
   const others = mine.filter((g) => !some.includes(g));
   const spread = Math.max(
     wanted.length ? SPREAD.opening : 0, f.color ? SPREAD.color : 0, f.opponent ? SPREAD.opponent : 0,
-    f.from ?? f.to ? SPREAD.dates : 0,
+    f.from ?? f.to ?? f.newest ? SPREAD.dates : 0,
   );
 
   // What is only asked for in the games they lost is held against their other losses: most losses have a mistake in them.
@@ -147,18 +171,19 @@ export function findGames(app: AppContext, f: GameFilters): string {
   const picky = f.gotAway || f.mistake !== undefined;
   const share = (of: readonly OwnGame[]) => {
     const looked = ended(of).filter((g) => looks.has(g.id));
-    return `${looked.filter(wrong).length} of ${looked.length}`;
+    return [looked.filter(wrong).length, looked.length] as const;
   };
+  const [here, there] = [share(some), share(others)];
   const listed = ended(some).filter((g) => !picky || wrong(g));
   return [
-    `${some.length} of their ${mine.length} games since ${dayOf(mine.at(-1)!.played_at, now)}: ${tally(some)}.`,
+    `${some.length} of their ${mine.length} ${games} since ${dayOf(mine.at(-1)!.played_at, now)}: ${tally(some)}.`,
     ...(byLength ? [LENGTH, ...standingAt(some.filter((g) => outcome(g) === 'lost'), f.minMoves, looks)] : others.length && spread ? [scoreLine(compare(some, others, spread))] : []),
-    ...(picky ? [`Counted in the games${f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${share(some)} fit "${[f.gotAway && 'were winning and didn’t win', f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${share(others)}.` : ''} How often other players do that isn’t counted here.`] : []),
+    ...(!picky ? [] : !here[1] ? ['None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && 'were winning and didn’t win', f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''} How often other players do that isn’t counted here.`]),
     ...listed.slice(0, SHOWN).map((g) => {
       const p = played(g);
       const look = looks.get(g.id);
       const says = (!f.mistake || f.mistake === 'any') && mistakesIn(app, g, 1) || (look ? quickLookSays(g, look, f.mistake) : 'Not looked through yet.');
-      return `${dayOf(g.played_at, now)}, ${SIDE_NAMES[g.player_side]}, ${g.opening}, ${ending(g)} in ${moveCount(g)} moves${p ? ` (${p.rating} against ${p.opponent})` : ''}. ${says}`;
+      return `${dayOf(g.played_at, now)}, ${kindOf(g)}${SIDE_NAMES[g.player_side]}, ${g.opening}, ${ending(g)} in ${moveCount(g)} moves${p ? ` (${p.rating} against ${p.opponent})` : ''}. ${says}`;
     }),
     ...(listed.length > SHOWN ? [`Those are the newest ${SHOWN} of ${listed.length}.`] : []),
     ...(wanted.length || f.result || picky || byLength ? [] : byOpening(some, mine)),

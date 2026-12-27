@@ -36,8 +36,11 @@ function check(req: CoachRequest): void {
   }
 }
 
-/** The Player's games for one answer of the Coach's. */
-const gamesFor = (app: AppContext) => new GamesTool(localDay(app.clock.now()), (filters) => findGames(app, filters));
+/** The Player's games for one answer of the Coach's; `say` tells the Player that it looks. */
+const gamesFor = (app: AppContext, say: (status: string) => void) => new GamesTool(localDay(app.clock.now()), (filters) => {
+  say('The Coach is looking through your games…');
+  return findGames(app, filters);
+});
 
 /** The request with the desktop Engine's facts, and what people play after a line from its position. */
 async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
@@ -99,7 +102,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
       const options: AskOptions = {
-        ...(ask.lately ? { games: gamesFor(app) } : {}),
+        ...(ask.lately ? { games: gamesFor(app, (status) => delta('', status)) } : {}),
         signal, engine: app.desktopEngine, onStatus: (status) => delta('', status), onChecked: (lines) => delta('', '', lines),
         ...(people ? { people } : {}),
       };

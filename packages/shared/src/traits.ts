@@ -194,7 +194,7 @@ const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const few = (what: string): PlayAnswer => ({ verdict: 'few', because: [what] });
 
 /** How many times in ten luck alone gives a gap at least this big. */
-const luckInTen = (gap: number, noise: number) => Math.round(20 * below(-Math.abs(gap) / noise));
+export const luckInTen = (gap: number, noise: number) => Math.round(20 * below(-Math.abs(gap) / noise));
 
 /** After this many moves the clocks are compared. */
 export const CLOCK_AT = 20;
@@ -203,7 +203,7 @@ export const usually = (xs: readonly number[]) => percent([...xs].sort((a, b) =>
 
 function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
   const timed = games.filter((g) => g.ranOut !== undefined);
-  if (timed.length < CLOCK_GAMES) return few(`It takes ${CLOCK_GAMES} rated games with a clock. You have ${timed.length} so far.`);
+  if (timed.length < CLOCK_GAMES) return few(`It takes ${CLOCK_GAMES} rated games with a clock, slower than bullet. You have ${timed.length} so far.`);
   const [own, theirs] = (['own', 'theirs'] as const).map((who) => timed.filter((g) => g.ranOut === who).length) as [number, number];
   // One more on the clock than there were, so that a few games without any don't look certain.
   const verdict = judge(seenGap((own - theirs) / timed.length, Math.sqrt(own + theirs + 1) / timed.length), ON_TIME, MATTERS.points, said);
@@ -269,7 +269,7 @@ function wonGames({ looked, rating }: PlayRecord, said?: Verdict): PlayAnswer {
 function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const left = turns.filter(ABOUT.taken).length;
-  if (record.looked.length < LOOKED_GAMES) return few(`It takes ${LOOKED_GAMES} games against other people. You have ${record.looked.length} so far.`);
+  if (record.looked.length < LOOKED_GAMES) return few(`It takes ${LOOKED_GAMES} games against other people, slower than bullet. You have ${record.looked.length} so far.`);
   const { clumps, spread } = TAKEN;
   const typical = typicallyTaken(record.rating);
   const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times, said);

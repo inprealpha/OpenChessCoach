@@ -2,6 +2,7 @@
 // The model says which games; the counting, and whether a score is more than luck, stay in code.
 import { z } from 'zod';
 import type { GameFilters } from '../find-games.ts';
+import { SPEEDS } from '../game-record.ts';
 import { MISTAKE_KINDS } from '../quick-look.ts';
 
 /** Few answers need more than two, and each costs about two seconds. */
@@ -13,10 +14,12 @@ export const GAMES_TOOL_DESCRIPTION = "Finds the Player's games that fit all the
 export const GAME_FILTERS = {
   opening: z.string().optional().describe('Part of an opening\'s name, such as "Caro-Kann".'),
   color: z.enum(['white', 'black']).optional().describe('What the Player had.'),
+  speed: z.enum(SPEEDS).optional().describe('Only these games, held against the others at this speed.'),
   opponent: z.enum(['stronger', 'weaker']).optional().describe('By rating.'),
   from: z.string().optional().describe('First day, as 2026-12-01.'),
   to: z.string().optional().describe('Last day.'),
-  minMoves: z.number().optional().describe('The least number of moves.'),
+  newest: z.number().int().positive().optional().describe('Only the newest so many of them, such as 20.'),
+  minMoves: z.number().optional().describe('The least number of moves. A long game is one from 41 moves on.'),
   maxMoves: z.number().optional(),
   result: z.enum(['won', 'lost', 'drew']).optional().describe('List only these. The score is still over all that fit.'),
   gotAway: z.boolean().optional().describe('List and count only games they were winning and didn’t win.'),

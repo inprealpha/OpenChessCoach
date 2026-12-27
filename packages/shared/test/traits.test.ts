@@ -96,7 +96,7 @@ describe('answers from the moves', () => {
   it('says only what is missing, never something the Player has', () => {
     const few = (n: number, ...turns: Partial<Turn>[]) => record({ looked: Array.from({ length: n }, () => ({ at: 0, score: 0.5, ideas: [], turns: turns.map(turn) })) });
     // Games without a mistake can be counted: only the games are asked for.
-    expect(words(answerTopic('taken', few(9, { ply: 1 }, { ply: 3 })))).toBe('It takes 10 games against other people. You have 9 so far.');
+    expect(words(answerTopic('taken', few(9, { ply: 1 }, { ply: 3 })))).toBe('It takes 10 games against other people, slower than bullet. You have 9 so far.');
     expect(answerTopic('taken', few(10, { ply: 1 }, { ply: 3 })).verdict).not.toBe('few');
     // Ten games with ten mistakes, and nothing after move 10 to compare them with.
     expect(answerTopic('opening-moves', few(10, { ply: 1, loss: 0.3 }, { ply: 3 })).because).toEqual(['It takes more games to compare these moves with your later ones. You have 10 so far.']);

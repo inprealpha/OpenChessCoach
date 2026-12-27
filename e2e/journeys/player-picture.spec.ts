@@ -30,7 +30,7 @@ for (const width of [1280, 390, 320]) {
     // What twelve short games can't show is said to be open.
     await region.getByText('Also counted').click();
     await expect(region.getByRole('heading', { name: 'Keeping enough time too early to say' })).toBeVisible();
-    await expect(region.getByText(/It takes 20 rated games with a clock\./)).toBeVisible();
+    await expect(region.getByText(/It takes 20 rated games with a clock, slower than bullet\./)).toBeVisible();
     await expect(region.getByText('Lichess blitz: 1 of your 6 losses was on time, not in a winning position (other players: about 1 in 4).')).toBeVisible();
     expect(await app.rows('coach_calls')).toEqual([]);
 

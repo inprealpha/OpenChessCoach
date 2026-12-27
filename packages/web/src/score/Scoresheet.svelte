@@ -85,6 +85,8 @@
   const side = $derived(game.playerSide);
   const player = $derived(SIDE_NAMES[side]);
   const own = $derived(variation.active);
+  /** With the Coach off there is nobody to ask (the same rule as AskDock), and before the first move nothing to ask about. */
+  const askable = $derived(api.coach.provider !== 'off' && (own || line.cursor > 0));
   const path = $derived(variation.line);
   const current = $derived(line.cursor);
   const moves = $derived(scoreMoves(line.moves, review));
@@ -480,7 +482,7 @@
       <a role="menuitem" href="#/">Main menu</a>
     {/if}
     {#if waiting && begin}
-      {#if phone && api.coach.provider !== 'off'}<button type="button" role="menuitem" onclick={openQuestion}>Ask why</button>{/if}
+      {#if phone && askable}<button type="button" role="menuitem" onclick={openQuestion}>Ask why</button>{/if}
       {#if movable}<button type="button" role="menuitem" onclick={startTrial}>Try this position</button>{/if}
     {/if}
     {#if phone}<a role="menuitem" href="#/profile" onclick={onutility}>Player Profile</a>{/if}
@@ -721,8 +723,7 @@
     {#if waiting && begin}
       {@render begin()}
     {:else}
-    <!-- With the Coach off there is nobody to ask (the same rule as AskDock). -->
-    {#if phone && !ready && api.coach.provider !== 'off'}
+    {#if phone && !ready && askable}
       <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
     {/if}
     {#if stored}

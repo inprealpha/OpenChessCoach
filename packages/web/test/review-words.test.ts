@@ -191,3 +191,34 @@ it('says of the Player’s sound move what it loses, before what else it does', 
   expect(boardNote([m], 1, 'white')).toBe('Nh5 loses a rook. White is still far ahead.');
   expect(boardNote([m], 1, 'black') ?? '').not.toContain('loses');
 });
+
+it('says that a sound move lost a piece where the reply that was played took it, whatever the next search prefers', () => {
+  const pv = (moves: string) => moves.split(' ');
+  const fenBefore = '8/p2rkppp/8/8/5N2/4b1B1/PPbN2PP/3RK2R w K - 4 25';
+  const [rc1, bxd2] = playLine(fenBefore, ['d1c1', 'e3d2']);
+  const history = [
+    { ...rc1, ply: 1, side: 'white', grade: 'Good', playedScore: { cp: 491 }, candidates: [
+      { uci: 'e1e2', san: 'Ke2', score: { cp: 599 }, pv: pv('e1e2 e3f4 g3f4 e7f8 d1c1 c2d3 e2f2') },
+      { uci: 'd1c1', san: 'Rc1', score: { cp: 491 }, pv: pv('d1c1 e3d2 e1e2 c2f5 c1c5 f5g4 e2f2') },
+    ] },
+    { ...bxd2, ply: 2, side: 'black', grade: 'Good', playedScore: { cp: -494 }, candidates: [{ uci: 'c2a4', san: 'Ba4', score: { cp: -463 }, pv: pv('c2a4 c1c4 e3d2 e1f2 e7f8 c4a4') }] },
+  ] as unknown as GradedMove[];
+  expect(boardNote(history, 1, 'white')).toBe('Rc1 loses a knight. White is still far ahead.');
+  // Another reply was played: then the search of the position stands.
+  const [, other] = playLine(fenBefore, ['d1c1', 'c2a4']);
+  expect(boardNote([history[0]!, { ...history[1]!, ...other }], 1, 'white')).not.toMatch(/loses/);
+});
+
+it('doesn’t say that a piece was lost where the Player can simply take back', () => {
+  const pv = (moves: string) => moves.split(' ');
+  // The queen on d2 was gone before Ke2, and the king takes the knight: Black has won a queen for a knight, whatever White plays.
+  const [ke2, nxd2] = playLine('r2qkb1r/1p4pp/p3pnp1/3p4/5BP1/2NP1n1P/PPPQ1P2/R3KB1R w KQkq - 2 14', ['e1e2', 'f3d2']);
+  const history = [
+    { ...ke2, ply: 1, side: 'white', grade: 'Good', playedScore: { cp: -515 }, candidates: [
+      { uci: 'e1d1', san: 'Kd1', score: { cp: -495 }, pv: pv('e1d1 f3d2 f4d2 f8c5 f1g2 c5f2 h1f1') },
+      { uci: 'e1e2', san: 'Ke2', score: { cp: -515 }, pv: pv('e1e2 f3d2 f1g2 d2f3 g2f3 f8d6 f4d6 d8d6') },
+    ] },
+    { ...nxd2, ply: 2, side: 'black', grade: 'Best', playedScore: { cp: 515 }, candidates: [{ uci: 'f3d2', san: 'Nxd2', score: { cp: 515 }, pv: pv('f3d2 f4d2 f8e7 f1g2 e8g8 h1e1') }] },
+  ] as unknown as GradedMove[];
+  expect(boardNote(history, 1, 'white') ?? '').not.toMatch(/loses/);
+});

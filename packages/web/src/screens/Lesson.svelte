@@ -177,7 +177,7 @@
   const alsoRight = $derived(phase === 'feedback' && result !== null && lessonMove && !mates && result.uci !== node?.main);
   /** What the Player asked about this decision's move, over the Coach's answer to it. */
   const question = $derived.by(() => {
-    const said = coach.entries.filter((e) => e.from === 'player' && (!answers || e.id > heard)).at(-1)?.text;
+    const said = coach.entries.filter((e) => e.from === 'player' && e.id > heard).at(-1)?.text;
     return result && said && !said.startsWith(result.san) ? said : undefined;
   });
   /** How often players at the Player's level choose the move the Player chose, without the others, which would show the answer. */

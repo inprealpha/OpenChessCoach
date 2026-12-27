@@ -21,3 +21,9 @@ export function askAbout(move: { fenBefore: string; san: string } | undefined, s
 export function askThought(move: { fenBefore: string; san: string }, short = false): string {
   return short ? 'I played it because…' : `I played ${moveLabel(move.fenBefore, move.san)} because…`;
 }
+
+/** Whether the Player's words name a move, with or without its check: "why not Qc1?" names Qc1+. */
+export function namesMove(words: string, san: string): boolean {
+  const bare = san.replace(/[+#]$/, '');
+  return words.split(/[^\w=-]+/).includes(bare);
+}

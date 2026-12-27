@@ -376,6 +376,8 @@
   :global(.board-screen .side) > .coach.fill { flex: 1 1 auto; max-height: none; border-top-color: transparent; }
   .coach.fill .log-wrap { flex: 1 1 auto; contain: size; }
   .coach.fill .log, .coach.fill:focus-within .log { flex: 1 1 auto; max-height: none; }
+  /* Where the page scrolls, no panel gives the conversation its height. */
+  :global(html.page-scrolls) .coach.fill .log-wrap:has(.entry) { flex: none; height: 40dvh; }
   /* As in a chat, the newest message sits right above the Ask box, and earlier ones above it. */
   .coach.fill .log > :first-child { margin-top: auto; }
   .entry { margin: 0; line-height: 1.45; }

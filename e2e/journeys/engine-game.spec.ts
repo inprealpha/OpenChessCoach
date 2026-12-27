@@ -243,7 +243,7 @@ test('once the game ends, the board and the controls are cleared: no arrows, no 
   await startGame(paired, app.url);
   // The Coach panel says what it is for before it has anything to say.
   const coach = paired.getByRole('region', { name: 'Coach' });
-  await expect(coach).toContainText('The game stops only when you give something away, and you can take it back. Everything else waits until the end. Press Hint for a nudge.');
+  await expect(coach).toContainText('The game stops only when a move badly hurts your chances of winning, and you can take it back. Everything else waits until the end. Press Hint for a nudge.');
   await moveAndWaitForReply(paired, 'e2e4', 2);
   const board = paired.getByRole('group', { name: BOARD });
   // Nothing on the screen looks for the opponent's threat in the Player's place.
@@ -382,6 +382,26 @@ test('the opponent offered first follows the Player’s linked rating', async ({
     await expect(paired.getByRole('radio', { name: 'Strong' })).toBeInViewport({ ratio: 1 });
     await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
+});
+
+test('a desktop slow to answer leaves the opponent this device last offered', async ({ paired, app }) => {
+  app.app.db.prepare("UPDATE profile SET rating = 1500, rating_site = 'chesscom', rating_username = 'someone'").run();
+  app.app.db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'chess_rapid', NULL)").run();
+  await paired.goto(`${app.url}/#/engine-game`);
+  await expect(paired.getByText('You are about 1620 there.')).toBeVisible();
+  // It never says who the opponents are.
+  await paired.routeWebSocket(/\/ws\b/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((m) => {
+      if ((JSON.parse(String(m)) as { type: string }).type !== 'opponent.info') server.send(m);
+    });
+  });
+  await paired.goto(`${app.url}/#/`);
+  await paired.reload();
+  await expect(connection(paired)).toHaveText(/Desktop connected/);
+  await paired.getByRole('link', { name: /^Play a game/ }).click();
+  await expect(paired.getByRole('radio', { name: 'About 1600' })).toBeChecked();
+  await expect(paired.getByText('You are about 1620 there.')).toBeVisible();
 });
 
 test('after a lost game the Player is offered an opponent nearer to their level, and a strength they pick stays', async ({ paired, app }) => {
@@ -1320,7 +1340,7 @@ test.describe('Live Coaching', () => {
     await paired.request.post(`${app.url}/__verify/coach/status`, { headers: { authorization: `Bearer ${app.token}` }, data: { unavailable: 'The Coach is off for this test.' } });
     await startGame(paired, app.url);
     // The app has words of its own, so nothing says that the Coach is away.
-    await expect(paired.getByRole('region', { name: 'Coach' })).toContainText('The game stops only when you give something away');
+    await expect(paired.getByRole('region', { name: 'Coach' })).toContainText('The game stops only when a move badly hurts your chances of winning');
     await expect(paired.getByRole('main')).not.toContainText(/Coach unavailable|The Coach is off/);
     await expect(paired.getByRole('checkbox', { name: 'Live Coaching in this game' })).toBeChecked();
     await moveAndWaitForReply(paired, 'e2e4', 2);

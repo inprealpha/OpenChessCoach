@@ -301,7 +301,7 @@ test('no card starts or ends with a blank band', async ({ paired, app }) => {
     // The card's padding is its spacing: the first and last things shown in it add no margin of their own.
     const extra = await rows.evaluateAll((cards) =>
       cards.flatMap((card) => {
-        const shown = [...card.children].filter((el) => el.getClientRects().length > 0);
+        const shown = [...card.children].filter((el) => el.getClientRects().length > 0 && !el.classList.contains('visually-hidden'));
         const first = shown[0];
         const last = shown[shown.length - 1];
         const out: string[] = [];

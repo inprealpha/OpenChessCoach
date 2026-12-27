@@ -183,13 +183,13 @@
   {#if !boxOnly}
     {#if readingReply && !thread.busy}
       <header>
-        <h2>Coach</h2>
+        <svelte:element this={aboutPlayer ? 'h3' : 'h2'}>Coach</svelte:element>
         <button type="button" class="done" onclick={done}>Done</button>
       </header>
     {:else if !quiet}
       <!-- Beside the Ask box, "Coach ready" says nothing new: only a screen reader hears it. -->
       <header class:visually-hidden={available && !thread.busy}>
-        <h2>Coach</h2>
+        <svelte:element this={aboutPlayer ? 'h3' : 'h2'}>Coach</svelte:element>
         <span class="status" role="status">
           {#if thread.busy}Answering…{:else if available}Coach ready{:else}Coach unavailable{/if}
         </span>
@@ -309,7 +309,7 @@
   header button { font-size: var(--type-14); padding: 0.3rem 0.6rem; }
   .off { color: var(--muted); font-size: var(--type-14); text-align: center; }
   .off a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: var(--weight-strong); }
-  h2 { margin: 0; font-size: var(--type-16); }
+  h2, h3 { margin: 0; font-size: var(--type-16); }
   .status { font-size: var(--type-13); color: var(--muted); margin-left: auto; }
   .reason { margin: 0; font-size: var(--type-14); }
   .empty { margin: 0; font-size: var(--type-14); color: var(--muted); }
@@ -365,7 +365,7 @@
       padding: 0 0.2rem 0 2.5rem; font-size: var(--type-14); line-height: 1.45; color: var(--muted); text-decoration: underline;
       background: linear-gradient(to right, transparent, var(--bg) 2rem);
     }
-    h2 { font-size: var(--type-14); }
+    h2, h3 { font-size: var(--type-14); }
     .status { font-size: var(--type-12); }
     .thumb-row > form { flex-wrap: nowrap; }
     .thumb-row > form > input { flex-basis: 0; }

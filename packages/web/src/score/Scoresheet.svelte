@@ -29,7 +29,7 @@
   import Summary from './Summary.svelte';
   import TestingMove from './TestingMove.svelte';
   import { profile } from '../lib/profile.svelte.ts';
-  import { chances, continuation, gameInfo, material, notation, options, scoreMoves, value, valueSpoken } from './score.ts';
+  import { chances, continuation, gameInfo, material, notation, options, resignedWith, scoreMoves, value, valueSpoken } from './score.ts';
   import { boardNote, recaptureMate, shortMate } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
   import { leftOut, winningDecision } from '@chess-coach/shared/key-moments';
@@ -307,8 +307,8 @@
     if (focus) return toYou(explained?.works ?? '', side);
     if (here) return 'This saved Review has no grade for this move. Try a move or ask the Coach about it.';
     if (win) return 'You found a winning combination. Try it again with the next moves hidden.';
-    const stopped = lostWhileWinning(game, review);
-    if (stopped) return stopped;
+    const ended = lostWhileWinning(game, review) ?? resignedWith(game, review);
+    if (ended) return ended;
     if (review.overview) return review.overview.text;
     return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'Play a move here or step through the game.';
   });

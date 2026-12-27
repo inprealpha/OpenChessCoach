@@ -21,6 +21,8 @@ interface Seen {
 export interface QuickLook {
   /** The Player was winning at some point, before it was over. */
   hadWon: boolean;
+  /** How they stood when it ended, in hundredths of a pawn. */
+  ended?: number;
   /** Whether they were losing when this move began. */
   losingAt: (move: number) => boolean;
   seen: Seen[];
@@ -28,14 +30,14 @@ export interface QuickLook {
 
 /** Every game the Engine has looked through this way. */
 export function quickLooks({ db }: AppContext): Map<number, QuickLook> {
-  return new Map([...keptTurns(db)].map(([id, { turns, ideas }]) => {
+  return new Map([...keptTurns(db)].map(([id, { turns, ideas, ended }]) => {
     // A quick mate also counts in a decided position, which has no turn.
     const plies = new Set([...turns, ...ideas].map((t) => t.ply));
     const seen = [...plies].map((ply) => {
       const { loss = 0, left = false } = turns.find((t) => t.ply === ply) ?? {};
       return { ply, loss, left, ideas: ideas.filter((i) => i.ply === ply) };
     });
-    return [id, { hadWon: turns.some((t) => t.before >= WON), losingAt: (move) => losingAt(turns, move), seen }];
+    return [id, { ...(ended === undefined ? {} : { ended }), hadWon: turns.some((t) => t.before >= WON), losingAt: (move) => losingAt(turns, move), seen }];
   }));
 }
 

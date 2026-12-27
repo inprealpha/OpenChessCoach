@@ -159,6 +159,8 @@ it('counts losses on time, those in a winning position apart, not games they lef
   await c.request('play.picture', {});
   await lookIdle(app.app.context);
   expect((await c.request('play.picture', {})).clock).toEqual({ kinds: [{ name: 'Lichess rapid', games: 4, lost: 4, onTime: 1, winning: 1 }], moves: { of: 5, quick: 2 }, mistakes: { of: 2, quick: 2 } });
+  // Of the two that weren't lost on time, they were a queen up when they resigned the second and a queen down in the last.
+  expect(await trait(c, 'resigning')).toMatchObject({ verdict: 'few', game: 2 });
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'How many games did I lose on time?' });
   const { player, lately } = app.coach.lastBrief!;
   expect(player).toContain('The clock: Lichess rapid: 1 of your 4 losses was on time, in a winning position (other players: about 1 in 20).');

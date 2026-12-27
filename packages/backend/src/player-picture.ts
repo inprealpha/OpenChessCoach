@@ -7,7 +7,7 @@ import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grad
 import { ideaOf } from '@chess-coach/shared/ideas';
 import { alikeFor, sameAnswer, type Faced } from '@chess-coach/shared/same-decision';
 import { isDecided } from '@chess-coach/shared/key-moments';
-import { CHANCES, CLOCK_AT, gamesBehind, missedIn, missedToo, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
+import { CHANCES, CLOCK_AT, gamesBehind, missedToo, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
 import { ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Seen, type Trait, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameSource } from '@chess-coach/shared/protocol';
 import { gameTimes, isQuick, PLENTY, ranOut, timeControl, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
@@ -236,7 +236,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
     traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t), last: lastSeen(gamesBehind(t.topic, record, t.mostly)) })),
     repeats: known.map((r) => ({ ...r, tryIt: oneToTry(app, r.positions, due.map((d) => d.position)) })),
-    ideas: ideaRecords(record.looked.toReversed().flatMap((g) => g.ideas), record.rating).map((i) => ({ ...i, again: missed(i.idea), last: lastSeen(record.looked.flatMap((game) => { const ply = missedIn(i.idea, game); return ply ? [{ game, ply }] : []; })) })),
+    ideas: ideaRecords(record.looked.toReversed().flatMap((g) => g.ideas), record.rating),
   };
 
   function againFor({ topic, mostly }: Pick<Trait, 'topic' | 'mostly'>): string | null {

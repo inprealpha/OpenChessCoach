@@ -65,7 +65,7 @@ export type Verdict = 'more' | 'less' | 'no' | 'unsure' | 'few';
 
 export interface PlayAnswer {
   verdict: Verdict;
-  /** The Player's own numbers and how sure they are. No rule for the next game: rules of thumb teach next to nothing, a position from their own games does. What was measured to help such players may be said (`EXTRA_SECONDS`). */
+  /** The Player's own numbers. No rule for the next game: rules of thumb teach next to nothing, a position from their own games does. What was measured to help such players may be said (`EXTRA_SECONDS`). */
   because: string[];
   /** For pieces left to be taken: the kind that is more of theirs than of other players'. */
   mostly?: 'already' | 'moved';
@@ -162,8 +162,8 @@ const MIN_TURNS = 20;
 const MIN_MISTAKES = 10;
 const MIN_CHANCES = 20;
 const CLOCK_GAMES = 20;
-/** A count over the Player's games says nothing about fewer. */
-const LOOKED_GAMES = 10;
+/** From so many games slower than bullet on, there is something to work on. */
+export const LOOKED_GAMES = 10;
 
 /** The normal distribution's share below `z` (Abramowitz and Stegun 26.2.17, right to 7 decimals). */
 function below(z: number): number {
@@ -219,7 +219,7 @@ const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.lengt
 const inForty = (share: number) => (40 * share).toFixed(1);
 const percent = (x: number) => `${Math.round(100 * Math.min(1, Math.max(0, x)))}%`;
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-const few = (what: string): PlayAnswer => ({ verdict: 'few', because: [what] });
+const FEW: PlayAnswer = { verdict: 'few', because: [] };
 
 /** How many times in ten luck alone gives a gap at least this big. */
 export const luckInTen = (gap: number, noise: number) => Math.round(20 * below(-Math.abs(gap) / noise));
@@ -270,7 +270,7 @@ function extraSeconds(timed: readonly PlayedGame[]): string | undefined {
 
 function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
   const timed = games.filter((g) => g.ranOut !== undefined);
-  if (timed.length < CLOCK_GAMES) return few(`It takes ${CLOCK_GAMES} rated games with a clock, slower than bullet. You have ${timed.length} so far.`);
+  if (timed.length < CLOCK_GAMES) return FEW;
   const [own, theirs] = (['own', 'theirs'] as const).map((who) => timed.filter((g) => g.ranOut === who).length) as [number, number];
   // One more on the clock than there were, so that a few games without any don't look certain.
   const verdict = judge(seenGap((own - theirs) / timed.length, Math.sqrt(own + theirs + 1) / timed.length), ON_TIME, MATTERS.points, said);
@@ -287,7 +287,7 @@ function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
 }
 
 function resigning({ looked }: PlayRecord, said?: Verdict): PlayAnswer {
-  if (looked.length < CLOCK_GAMES) return few(`It takes ${CLOCK_GAMES} games against other people, slower than bullet. You have ${looked.length} so far.`);
+  if (looked.length < CLOCK_GAMES) return FEW;
   const [own, theirs] = (['own', 'theirs'] as const).map((who) => looked.filter((g) => g.gaveUp === who).length) as [number, number];
   const verdict = judge(seenGap((own - theirs) / looked.length, Math.sqrt(own + theirs + 1) / looked.length), RESIGNS.spread, RESIGNS.matters, said);
   return { verdict, because: [`In your last ${looked.length} games slower than bullet you resigned ${count(own, 'time')} when the game wasn’t lost yet, and your opponents ${count(theirs, 'time')}.${own ? ` From such positions ${STILL_SAVED}.` : ''}`] };
@@ -314,7 +314,7 @@ function openingMoves(record: PlayRecord, said?: Verdict): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const [early, later] = [turns.filter(ABOUT['opening-moves']), turns.filter((t) => t.ply > FIRST_MOVES)];
   const [wrong, wrongLater] = [early.filter(isMistake).length, later.filter(isMistake).length];
-  if (early.length < MIN_TURNS || later.length < MIN_TURNS || wrong + wrongLater < MIN_MISTAKES) return few(`It takes more games to compare these moves with your later ones. You have ${record.looked.length} so far.`);
+  if (early.length < MIN_TURNS || later.length < MIN_TURNS || wrong + wrongLater < MIN_MISTAKES) return FEW;
   const typical = EARLY.at1500 + (EARLY.per100 * (clampRating(record.rating) - 1500)) / 100;
   // Of all the mistakes, how many come early depends only on how often they happen there and later.
   const odds = (early.length / later.length) * Math.exp(typical);
@@ -322,24 +322,18 @@ function openingMoves(record: PlayRecord, said?: Verdict): PlayAnswer {
     const share = 1 / (1 + 1 / (odds * Math.exp(d)));
     return (wrong * Math.log(share) + wrongLater * Math.log(1 - share)) / EARLY.clumps;
   }, EARLY.spread, MATTERS.times, said);
-  const seen = wrong / early.length;
-  const expected = (wrongLater / later.length) * Math.exp(typical);
-  const numbers = `While the game was open, you went wrong on ${wrong} of your ${early.length} moves up to move 10 (${percent(seen)}). For a player of your strength, going by the rest of your moves, it would be ${percent(expected)}.`;
-  if (verdict === 'unsure') return { verdict, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
-  return { verdict, because: [numbers, ...(verdict === 'no' && seen >= expected * Math.exp(MATTERS.times) ? ['The gap looks like luck.'] : [])] };
+  return { verdict, because: [`While the game was open, you went wrong on ${wrong} of your ${early.length} moves up to move 10 (${percent(wrong / early.length)}). For a player of your strength, going by the rest of your moves, it would be ${percent((wrongLater / later.length) * Math.exp(typical))}.`] };
 }
 
 function wonGames({ looked, rating }: PlayRecord, said?: Verdict): PlayAnswer {
   const won = looked.filter((g) => g.turns.some(ABOUT['won-games']));
-  if (won.length < MIN_GAMES) return few(`It takes ${MIN_GAMES} games in which you were winning but it wasn’t over yet. You have had ${won.length} in ${count(looked.length, 'game')}.`);
+  if (won.length < MIN_GAMES) return FEW;
   const typical = Math.min(0.95, WON_GAMES.at1500 + (WON_GAMES.per100 * (clampRating(rating) - 1500)) / 100);
   const seen = mean(won.map((g) => g.score));
   const noise = WON_GAMES.noise / Math.sqrt(won.length);
   const onTime = won.filter((g) => g.onTime).length;
   const verdict = judge(seenGap(typical - seen, noise), WON_GAMES.spread, MATTERS.points, said);
-  const numbers = `In ${count(won.length, 'game')} you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.${onTime ? ` Of the ${won.filter((g) => g.score < 1).length} you didn’t win, ${onTime} ${onTime === 1 ? 'was' : 'were'} lost on time.` : ''}`;
-  if (verdict === 'unsure') return { verdict, because: [numbers, 'Players do differ here. More games will settle it.'] };
-  return { verdict, because: [numbers] };
+  return { verdict, because: [`In ${count(won.length, 'game')} you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.${onTime ? ` Of the ${won.filter((g) => g.score < 1).length} you didn’t win, ${onTime} ${onTime === 1 ? 'was' : 'were'} lost on time.` : ''}`] };
 }
 
 /** Whether more of what they leave could be taken already, or was moved there, than for others. */
@@ -367,7 +361,7 @@ function leftHow(turns: readonly Turn[], mostly: PlayAnswer['mostly']): string {
 function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const left = turns.filter(ABOUT.taken).length;
-  if (record.looked.length < LOOKED_GAMES) return few(`It takes ${LOOKED_GAMES} games against other people, slower than bullet. You have ${record.looked.length} so far.`);
+  if (record.looked.length < LOOKED_GAMES) return FEW;
   const { clumps, spread } = TAKEN;
   const typical = typicallyTaken(record.rating);
   const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times, said);
@@ -375,7 +369,7 @@ function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
   const numbers = `In ${count(record.looked.length, 'game')} you left a piece or pawn to be taken ${count(left, 'time')}, taken or not: ${inForty(left / turns.length)} in every 40 moves while the game was open. Players of your strength do it ${inForty(typical)} times.`;
   return {
     verdict,
-    because: [numbers, ...(left ? [leftHow(turns, mostly)] : []), ...(verdict === 'unsure' ? [`Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] : [])],
+    because: [numbers, ...(left ? [leftHow(turns, mostly)] : [])],
     ...(mostly ? { mostly } : {}),
   };
 }
@@ -388,7 +382,7 @@ const FOUND = {
 function chances(topic: keyof typeof CHANCES, { looked, rating }: PlayRecord, said?: Verdict): PlayAnswer {
   const seen = looked.flatMap((g) => g.ideas).filter((s) => s.idea === CHANCES[topic]);
   const [took, missed] = [seen.filter((s) => s.did === 'took').length, seen.filter((s) => s.did === 'missed').length];
-  if (took + missed < MIN_CHANCES) return few(`It takes ${MIN_CHANCES} chances. You have had ${took + missed} in ${count(looked.length, 'game')}.`);
+  if (took + missed < MIN_CHANCES) return FEW;
   const { spread, clumps } = CHANCE_SPREAD[topic];
   const share = (d: number) => typicallyMissed(CHANCES[topic], rating, Math.exp(d));
   const verdict = judge((d) => (missed * Math.log(share(d)) + took * Math.log(1 - share(d))) / clumps, spread, MATTERS.times, said);
@@ -408,7 +402,7 @@ const worst = ({ turns }: LookedGame, counts: (t: Turn) => boolean) => turns.fil
 /** Whether a move that left something also missed a chance: then that is what its Review and Second chances talk about, and it shows nobody how they leave pieces. */
 export const missedToo = ({ ideas }: Pick<LookedGame, 'ideas'>, { ply }: Pick<Turn, 'ply'>): boolean => ideas.some((s) => s.ply === ply && s.did === 'missed');
 /** The Player's last missed chance for an idea in a game. */
-export const missedIn = (idea: Idea, { ideas }: LookedGame): number | undefined => ideas.findLast((s) => s.idea === idea && s.did === 'missed')?.ply;
+const missedIn = (idea: Idea, { ideas }: LookedGame): number | undefined => ideas.findLast((s) => s.idea === idea && s.did === 'missed')?.ply;
 
 /**
  * The games in which what an answer counts went wrong, newest first, with the move where it did; without one, it was the

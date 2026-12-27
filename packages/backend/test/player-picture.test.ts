@@ -27,12 +27,12 @@ const trait = async (c: Client, topic: string) => (await c.request('play.picture
 it('counts from the games the Player has now, and keeps nothing', async () => {
   const { app, c } = await withGames();
   app.app.db.prepare(`UPDATE games SET pgn = replace(pgn, '[Result', '[TimeControl "600"]\n[Result')`).run();
-  const time = await trait(c, 'time');
-  expect(time).toMatchObject({ verdict: 'few', again: null });
-  expect(time.because[0]).toContain('You have 12 so far.');
+  const lost = async () => (await c.request('play.picture', {})).clock.kinds[0]?.lost;
+  expect(await trait(c, 'time')).toMatchObject({ verdict: 'few', again: null });
+  expect(await lost()).toBe(6);
   // A deleted game no longer counts, with nothing to clean up.
-  await c.request('games.delete', { gameId: rows<{ id: number }>(app, "SELECT id FROM games WHERE player_side = 'black' LIMIT 1")[0]!.id });
-  expect((await trait(c, 'time')).because[0]).toContain('You have 11 so far.');
+  await c.request('games.delete', { gameId: rows<{ id: number }>(app, "SELECT id FROM games WHERE player_side = 'black' AND result = '1-0' LIMIT 1")[0]!.id });
+  expect(await lost()).toBe(5);
   expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
   await lookIdle(app.app.context);
 });
@@ -147,7 +147,7 @@ it('holds no bullet against what is typical, and says so', async () => {
   await lookIdle(app.app.context);
   expect((await trait(c, 'taken')).because[0]).toContain('In 12 games you left');
   app.app.db.prepare(`UPDATE games SET pgn = replace(pgn, '[Result', '[TimeControl "60+0"]\n[Result') WHERE id IN (SELECT id FROM games ORDER BY played_at LIMIT 5)`).run();
-  expect((await trait(c, 'taken')).because[0]).toBe('It takes 10 games against other people, slower than bullet. You have 7 so far.');
+  expect((await trait(c, 'taken')).verdict).toBe('few');
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What are my weaknesses?' });
   expect(app.coach.lastBrief?.player?.join('\n')).toContain("in the Player's last 12 games (5 Lichess bullet). Your bullet games aren’t compared");
 });

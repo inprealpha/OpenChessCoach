@@ -63,6 +63,9 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
     .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: weak at. More numbers.', 'Keeping enough time: not settled. Numbers.']);
   expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Like others.'], again: null, last: [], change: { better: true, says: 'Then and now.' } }] }).slice(1))
     .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: better than before. Then and now.', 'Keeping your pieces safe: like other players. Like others.']);
+  // Ideas come last, as a brief that is too long loses its end.
+  expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'no', because: ['Numbers.'], again: null, last: [], change: null }], ideas: [{ idea: 'fork', chances: ['took', 'took', 'took'], typical: 0.7, allowed: 0 }] }).slice(1))
+    .toEqual(['Keeping enough time: like other players. Numbers.', 'Other forks: You found 3 of 3. Players of your strength find 7 in 10.']);
   // Every loss on time is counted, also when there are none: without the number, a small model makes one up.
   expect(pictureLines({ ...picture, clock: { kinds: [{ name: 'chess.com blitz', looked: 9, lost: 4, onTime: 0, winning: 0 }], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } }).slice(1))
     .toEqual(['The clock: chess.com blitz: none of your 4 losses were on time (other players: about 1 in 5).']);

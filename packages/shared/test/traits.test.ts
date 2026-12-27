@@ -133,13 +133,13 @@ describe('answers from the moves', () => {
     expect(left(35, 5)).toMatchObject({ mostly: 'already', because: [expect.any(String), expect.stringContaining('without cover. More of yours could be taken already than of other players’. Together')] });
     expect(left(5, 35)).toMatchObject({ mostly: 'moved' });
   });
-  it('says only what is missing, never something the Player has', () => {
+  it('needs only what it counts', () => {
     const few = (n: number, ...turns: Partial<Turn>[]) => record({ looked: Array.from({ length: n }, () => ({ at: 0, score: 0.5, ideas: [], turns: turns.map(turn) })) });
     // Games without a mistake can be counted: only the games are asked for.
-    expect(words(answerTopic('taken', few(9, { ply: 1 }, { ply: 3 })))).toBe('It takes 10 games against other people, slower than bullet. You have 9 so far.');
+    expect(answerTopic('taken', few(9, { ply: 1 }, { ply: 3 })).verdict).toBe('few');
     expect(answerTopic('taken', few(10, { ply: 1 }, { ply: 3 })).verdict).not.toBe('few');
     // Ten games with ten mistakes, and nothing after move 10 to compare them with.
-    expect(answerTopic('opening-moves', few(10, { ply: 1, loss: 0.3 }, { ply: 3 })).because).toEqual(['It takes more games to compare these moves with your later ones. You have 10 so far.']);
+    expect(answerTopic('opening-moves', few(10, { ply: 1, loss: 0.3 }, { ply: 3 })).verdict).toBe('few');
   });
   it('counts free pieces and mates against players of the same rating', () => {
     const chances = (took: number, missed: number, idea: 'mate' | 'free-piece' = 'free-piece') => record({ looked: [{ at: 0, score: 1, turns: [], ideas: Array.from({ length: took + missed }, (_, i) => ({ ply: i, idea, did: i < took ? 'took' as const : 'missed' as const })) }] });

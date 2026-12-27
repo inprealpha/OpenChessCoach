@@ -35,7 +35,6 @@ for (const width of [1280, 390, 320]) {
     // What twelve short games can't show is said to be open.
     await region.getByText('Also counted').click();
     await expect(region.getByRole('heading', { name: 'Keeping enough time too few games yet' })).toBeVisible();
-    await expect(region.getByText(/It takes 20 rated games with a clock, slower than bullet\./)).toBeVisible();
     // All about the clock stands in one place.
     await expect(region.getByRole('listitem').filter({ hasText: 'Keeping enough time' })).toContainText('Lichess blitz: 1 of your 6 losses was on time (other players: about 1 in 5). You weren’t winning then.');
     expect(await app.rows('coach_calls')).toEqual([]);
@@ -208,6 +207,7 @@ for (const width of [1280, 390]) {
     const says = 'In 3 nearly identical positions after Qxd5 you went wrong 2 of 3 times, each time with Qg4. The last time you got it right.';
     const entry = section(page).getByRole('listitem').filter({ hasText: says });
     await expect(entry).toBeVisible({ timeout: 60_000 });
+    await expect(section(page).getByText('What to work on stands here after 10 games slower than bullet.')).toBeVisible();
     await expect(entry.getByRole('link')).toHaveText(['2 Jan, 4. Qg4', '1 Jan, 3. Qg4', '3 Jan', 'Try it again']);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await entry.scrollIntoViewIfNeeded();

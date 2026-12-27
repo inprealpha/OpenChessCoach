@@ -78,7 +78,11 @@ export interface Trait extends PlayAnswer {
   change: Change | null;
 }
 
-/** An idea in the Player's games. It is no verdict: chances are too few to tell players apart, and luck gives anybody a run of them. So these are counts, beside what is typical. */
+/**
+ * An idea in the Player's games, for the Coach. It is no verdict: chances are too few to tell players apart, and luck gives
+ * anybody a run of them. So these are counts, beside what is typical. The Player Profile doesn't show them: of five strangers
+ * who read it, none could do anything with "You found 9 of 9".
+ */
 export interface IdeaRecord {
   idea: Idea;
   /** Each chance to play it, oldest first. */
@@ -87,9 +91,6 @@ export interface IdeaRecord {
   typical: number;
   /** How often a mistake of theirs gave it to the opponent. */
   allowed: number;
-  again: string | null;
-  /** The newest they missed. */
-  last: Seen[];
 }
 
 export interface PlayerPicture {
@@ -104,13 +105,13 @@ export interface PlayerPicture {
 }
 
 /** The ideas that are listed by name. Free pieces and mates come up often enough to be a trait. */
-export const LISTED_IDEAS = {
+const LISTED_IDEAS = {
   'knight-fork': 'Knight forks',
   fork: 'Other forks',
   skewer: 'Skewers',
   'discovered-attack': 'Discovered attacks',
 } as const satisfies Partial<Record<Idea, string>>;
-export type ListedIdea = keyof typeof LISTED_IDEAS;
+type ListedIdea = keyof typeof LISTED_IDEAS;
 const LISTED = Object.keys(LISTED_IDEAS) as ListedIdea[];
 /** Fewer chances than this aren't worth a line. */
 const MIN_IDEA_CHANCES = 3;
@@ -119,7 +120,7 @@ const MIN_IDEA_CHANCES = 3;
 export const traitsOf = (record: PlayRecord, ever: readonly LookedGame[]): Omit<Trait, 'again' | 'last'>[] => PLAY_TOPICS.map((topic) => ({ topic, ...answerTopic(topic, record), change: changeIn(topic, ever) }));
 
 /** The named ideas seen in the Player's games, oldest game first. */
-export function ideaRecords(seen: readonly IdeaSeen[], rating: number): Omit<IdeaRecord, 'again' | 'last'>[] {
+export function ideaRecords(seen: readonly IdeaSeen[], rating: number): IdeaRecord[] {
   return LISTED.flatMap((idea) => {
     const of = seen.filter((s) => s.idea === idea);
     const chances = of.flatMap((s) => (s.did === 'allowed' ? [] : [s.did]));
@@ -130,7 +131,7 @@ export function ideaRecords(seen: readonly IdeaSeen[], rating: number): Omit<Ide
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** What the count of an idea says, the run at its end included. */
-export function ideaSays({ chances, typical, allowed }: Omit<IdeaRecord, 'idea' | 'again' | 'last'>): string {
+export function ideaSays({ chances, typical, allowed }: Omit<IdeaRecord, 'idea'>): string {
   const found = chances.filter((c) => c === 'took').length;
   const run = chances.length - 1 - chances.findLastIndex((c) => c !== chances.at(-1));
   const last = run < 3 || run === chances.length ? '' : chances.at(-1) === 'took' ? `, the last ${run} in a row` : `, but none of the last ${run}`;
@@ -191,7 +192,7 @@ function piecesSay({ mostly }: Pick<Trait, 'mostly'>): string {
 
 // ---------- For the Coach ----------
 
-export const ideaLine = (i: Omit<IdeaRecord, 'again' | 'last'>): string => `${LISTED_IDEAS[i.idea as ListedIdea]}: ${ideaSays(i)}`;
+export const ideaLine = (i: IdeaRecord): string => `${LISTED_IDEAS[i.idea as ListedIdea]}: ${ideaSays(i)}`;
 
 const VERDICT = { more: 'weak at', less: 'good at', no: 'like other players', unsure: 'not settled' } as const;
 const RATING = { up: 'Getting better', down: 'Slipped', same: 'No clear change' } as const;
@@ -216,7 +217,7 @@ function ratingLine(s: RatingStory): string {
   return `${name}, ${moved} ${since}, ${s.games} rated games ago. ${RATING[s.verdict]}${s.sure || s.verdict === 'same' ? '' : ', probably'}.`;
 }
 
-/** Everything the app has counted about the Player, a sentence or two each, what stands out first, for a question about themselves. */
+/** Everything the app has counted about the Player, a sentence or two each, for a question about themselves. What matters most comes first: a brief that is too long loses its end. */
 export function pictureLines(picture: PlayerPicture, ratings: readonly RatingStory[] = []): string[] {
   const { traits, repeats, ideas, games, clock } = picture;
   const work = workOn(picture);
@@ -231,8 +232,8 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
     ...traitLines('more', 'less'),
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
     ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
-    ...ideas.map(ideaLine),
     ...clockSays(clock).map((says) => `The clock: ${says}`),
     ...traitLines('no', 'unsure'),
+    ...ideas.map(ideaLine),
   ];
 }

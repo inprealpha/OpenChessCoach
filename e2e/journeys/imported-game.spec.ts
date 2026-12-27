@@ -860,7 +860,6 @@ test('without a Coach, a Review with no key moments says so in a way that fits h
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   await expect(paired.getByRole('status').filter({ hasText: 'Imported: Alex vs Sam' })).toBeVisible();
   await paired.getByRole('link', { name: 'Review: Sam, 2021-02-03' }).click();
-  await paired.getByRole('button', { name: 'Start the Review' }).click();
   // With no moment to open, the Review starts on its summary.
   const region = paired.getByRole('region', { name: 'Game summary' });
   await expect(region).toBeVisible({ timeout: 90_000 });

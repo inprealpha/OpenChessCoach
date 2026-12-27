@@ -126,10 +126,19 @@ test('a game just lost leads the menu, one tap from the move that cost most, als
     const { now } = Date;
     Date.now = () => now() + 20 * 60_000;
   });
+  // Every card there is to press from here on. The wait itself can be over before a look at the page.
+  await page.evaluate(() => {
+    const offered = ((window as unknown as { offered: string[] }).offered = [] as string[]);
+    new MutationObserver(() => {
+      const card = document.querySelector('nav .next:has(a) .name')?.textContent;
+      if (card && card !== offered.at(-1)) offered.push(card);
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
   await show('visible');
-  // Nothing to press until it is known what to offer.
-  await expect(next.getByRole('link')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Second chance' })).toContainText('You lost to marta_k');
+  await expect(page.getByRole('link', { name: 'Choose your move' })).toBeVisible();
+  // Nothing to press until it was known what to offer.
+  expect(await page.evaluate(() => (window as unknown as { offered: string[] }).offered)).toEqual(['You lost to marta_k']);
   await page.getByRole('link', { name: 'Choose your move' }).click();
   await expect(page).toHaveURL(/#\/second-chances\?game=\d+&position=/);
   await expect(page.getByText('marta_k · move 4')).toBeVisible();

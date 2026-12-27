@@ -9,6 +9,7 @@ import { isDecided } from '@chess-coach/shared/key-moments';
 import { ABOUT, CHANCES, type LookedGame, type PlayedGame, type PlayRecord, type PlayTopic } from '@chess-coach/shared/traits';
 import { ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameSource } from '@chess-coach/shared/protocol';
+import { ratingName } from '@chess-coach/shared/rating';
 import { all, one, type Db } from './db.ts';
 import { gameRatings, ownersGame } from './game-record.ts';
 import { getGame } from './games.ts';
@@ -38,6 +39,7 @@ interface Row {
   black: string;
   player_side: Side;
   result: string;
+  played_at: string;
 }
 
 const SCORE: Record<string, number> = { '1-0': 1, '0-1': 0, '1/2-1/2': 0.5 };
@@ -50,14 +52,14 @@ const scoreOf = (g: Pick<Row, 'result' | 'player_side'>) => {
 function ownRows(db: Db): Row[] {
   const profile = getProfile(db);
   const copies = copiesOf(db);
-  return all<Row>(db, `SELECT id, start_fen, source, pgn, moves, white, black, player_side, result FROM games
+  return all<Row>(db, `SELECT id, start_fen, source, pgn, moves, white, black, player_side, result, played_at FROM games
     WHERE source NOT IN ('sample', 'engine') ORDER BY played_at DESC, id DESC LIMIT ?`, RESULT_GAMES)
     .filter((g) => !copies.has(g.id) && ownersGame(profile, g));
 }
 
 function played(g: Row): PlayedGame | undefined {
-  const { white, black } = gameRatings(g);
-  if (!white || !black) return undefined;
+  const { white, black, casual } = gameRatings(g);
+  if (!white || !black || casual) return undefined;
   const isWhite = g.player_side === 'white';
   return {
     white: isWhite, score: scoreOf(g), rating: isWhite ? white : black, opponent: isWhite ? black : white,
@@ -67,12 +69,12 @@ function played(g: Row): PlayedGame | undefined {
 
 type Looked = LookedGame & { row: Row };
 
-/** The games the Engine has looked through, newest first. */
-function lookedGames(db: Db, rows: readonly Row[]): Looked[] {
+/** Which of the newest `most` games the Engine has looked through, newest first. */
+function lookedGames(db: Db, rows: readonly Row[], most = LOOK_GAMES): Looked[] {
   const kept = new Map(all<{ game_id: number; turns: string; ideas: string }>(db, 'SELECT game_id, turns, ideas FROM game_turns WHERE ideas IS NOT NULL').map((t) => [t.game_id, t]));
-  return rows.slice(0, LOOK_GAMES).flatMap((row) => {
+  return rows.slice(0, most).flatMap((row) => {
     const t = kept.get(row.id);
-    return t ? [{ row, score: scoreOf(row), turns: readTurns(t.turns), ideas: readIdeas(t.ideas) }] : [];
+    return t ? [{ row, at: Date.parse(row.played_at), score: scoreOf(row), turns: readTurns(t.turns), ideas: readIdeas(t.ideas) }] : [];
   });
 }
 
@@ -92,6 +94,15 @@ function recordOf(db: Db, rows: readonly Row[], looked: readonly Looked[]): Play
   return { games, looked, rating: mean(then) ?? knownPlayerMaiaRating(db) ?? mean(games.slice(0, 20).map((g) => g.rating)) ?? DEFAULT_RATING };
 }
 
+function kindsOf(looked: readonly Looked[]): PlayerPicture['kinds'] {
+  const kinds = new Map<string, number>();
+  for (const { row } of looked) {
+    const { site, pool } = gameRatings(row);
+    if (site && pool) kinds.set(ratingName({ site, pool }), (kinds.get(ratingName({ site, pool })) ?? 0) + 1);
+  }
+  return [...kinds].map(([name, games]) => ({ name, games })).sort((a, b) => b.games - a.games);
+}
+
 export function pictureOf(app: AppContext): PlayerPicture {
   const { db } = app;
   const rows = ownRows(db);
@@ -109,8 +120,9 @@ export function pictureOf(app: AppContext): PlayerPicture {
   const record = recordOf(db, rows, looked);
   return {
     games: looked.length,
+    kinds: kindsOf(looked),
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
-    traits: traitsOf(record).map((t) => ({ ...t, again: againFor(t.topic) })),
+    traits: traitsOf(record, lookedGames(db, rows, RESULT_GAMES)).map((t) => ({ ...t, again: againFor(t.topic) })),
     repeats: known.map((r) => ({ ...r, tryIt: due.some((d) => d.position === r.position) })),
     ideas: ideaRecords(looked.toReversed().flatMap((g) => g.ideas), record.rating).map((i) => ({ ...i, again: missed(i.idea) })),
   };
@@ -125,7 +137,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
 // ---------- For the Coach ----------
 
 /** Everything counted about the Player, for a question about themselves. */
-export const everythingAbout = (app: AppContext): string[] => pictureLines(pictureOf(app), ratingStories(app.db)[0]);
+export const everythingAbout = (app: AppContext): string[] => pictureLines(pictureOf(app), ratingStories(app.db));
 
 /** With fewer chances at an idea, how the Player does with it says too little to bring up beside a move. */
 const CHANCES_BESIDE_A_MOVE = 10;

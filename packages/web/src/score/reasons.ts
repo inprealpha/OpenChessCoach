@@ -58,14 +58,13 @@ function say(f: MoveFact, to: string): string {
   }).join(' and ');
 }
 
-/** `untold`: that the move takes something is no reason to play it, so nothing is said of it. */
-function facts(fen: string, uci: string, line: readonly string[], kinds: readonly MoveFact['kind'][], untold = false): string {
+function facts(fen: string, uci: string, line: readonly string[], kinds: readonly MoveFact['kind'][]): string {
   // A capture that is taken back ends in what the other side does, and a pin in what the pinning piece
   // does, so nothing can follow them: it would read as that piece's doing.
   const last = (f: MoveFact) => Number(f.kind === 'pinned-attackers' || (f.kind === 'takes' && !!f.trade));
   const found = moveFacts(fen, uci, line).filter((f) => kinds.includes(f.kind));
   const plies = readLine(fen, [uci, ...line]);
-  return found.map((f) => sharpest(f, found, plies, untold ? undefined : plies[0]?.captured)).filter((f) => f !== undefined).sort((a, b) => last(a) - last(b)).map((f) => say(f, uci.slice(2, 4))).join(' and ');
+  return found.map((f) => sharpest(f, found, plies, plies[0]?.captured)).filter((f) => f !== undefined).sort((a, b) => last(a) - last(b)).map((f) => say(f, uci.slice(2, 4))).join(' and ');
 }
 
 const attacked = (f: MoveFact): readonly PieceAt[] => (f.kind === 'attacks' ? f.targets.map((t) => t.piece) : f.kind === 'double-attack' ? f.targets : []);
@@ -493,7 +492,7 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
   // Nor is one that is taken back at a loss: what it is for comes later in the line.
   const [back] = readLine(move.fenAfter, line);
   const gives = !!move.captured && back?.capturedAt === move.to && VALUE[move.promotion ?? move.role] - VALUE[move.captured] > 1;
-  const does = facts(fen, uci, line, same || gives ? GOOD.filter((k) => k !== 'takes') : GOOD, same || gives);
+  const does = facts(fen, uci, line, same || gives ? GOOD.filter((k) => k !== 'takes') : GOOD);
   // Nothing can take it back, and the score says that it is won: the other side can still win as much elsewhere.
   const keeps = move.captured === 'pawn' ? worthAPawn(fen, move.side, score) : !!won && won.gain > 0;
   const free = !!move.captured && keeps && !(won && won.gain > 0 && won.line.length > 1) && !same && !gives && back?.capturedAt !== move.to && !legalMoves(move.fenAfter).some((u) => u.slice(2, 4) === move.to);

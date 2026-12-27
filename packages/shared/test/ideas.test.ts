@@ -25,7 +25,8 @@ function moveFrom(fen: string, uci: string, best: { pv: string[]; score: Score }
   const played = playLine(fen, [uci])[0]!;
   const lines = (l: { pv: string[]; score: Score }) => [{ ...l, depth: 10 }];
   const first = gradeFromAnalyses(1, uci, { fen, depth: 10, lines: lines(best) }, { fen: played.fenAfter, depth: 10, lines: lines(after) });
-  const reply = gradeFromAnalyses(2, after.pv[0]!, { fen: played.fenAfter, depth: 10, lines: lines(after) }, undefined);
+  if (!after.pv[0]) return [first];
+  const reply = gradeFromAnalyses(2, after.pv[0], { fen: played.fenAfter, depth: 10, lines: lines(after) }, undefined);
   return [first, reply];
 }
 
@@ -42,9 +43,32 @@ it('says whether the Player took a chance, missed it or gave the opponent one', 
   expect(ideasIn(moveFrom(step, 'd7e8', { pv: ['a8a1'], score: { cp: 0 } }, best), 'black')).toEqual([{ ply: 1, idea: 'knight-fork', did: 'allowed' }]);
 });
 
+it.each([
+  ['a piece for a piece is a trade, and no chance', '4k3/8/8/3q4/8/3Q4/8/3RK3 b - - 0 1', []],
+  ['a piece given for a pawn is one', '4k3/8/8/3q4/8/3P4/8/3RK3 b - - 0 1', [{ ply: 2, idea: 'free-piece', did: 'took' }]],
+])('taking back: %s', (_what, fen, seen) => {
+  const [takes, back] = playLine(fen, ['d5d3', 'd1d3']);
+  const grade = (ply: number, m: typeof takes, before: Score, after: Score, pv: string[]) =>
+    gradeFromAnalyses(ply, m!.uci, { fen: m!.fenBefore, depth: 10, lines: [{ score: before, pv: [m!.uci], depth: 10 }] }, { fen: m!.fenAfter, depth: 10, lines: [{ score: after, pv, depth: 10 }] });
+  const game = [grade(1, takes, { cp: 0 }, { cp: 300 }, ['d1d3']), grade(2, back, { cp: 300 }, { cp: -300 }, ['e8e7'])];
+  expect(ideasIn(game, 'white')).toEqual(seen);
+});
+
 it('counts a mate as missed however well the Player still stands', () => {
   const fen = '6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1';
   const best = { pv: ['a1a8'], score: { mate: 1 } };
   expect(ideasIn(moveFrom(fen, 'a1a7', best, { pv: ['g7g6'], score: { cp: -1500 } }), 'white')).toEqual([{ ply: 1, idea: 'mate', did: 'missed' }]);
-  expect(ideasIn(moveFrom(fen, 'a1a7', best, { pv: ['g7g6'], score: { mate: -3 } }), 'white')).toEqual([{ ply: 1, idea: 'mate', did: 'took' }]);
+  expect(ideasIn(moveFrom(fen, 'a1a7', best, { pv: ['g7g6'], score: { mate: -3 } }), 'white')).toEqual([{ ply: 1, idea: 'mate', did: 'missed' }]);
+});
+
+it('counts a quick mate as found only when the move played still mates within two', () => {
+  // From one real game: White had mate on the board move after move, and it ended in stalemate.
+  const did = (fen: string, uci: string, best: string, mate: number, after: { pv: string[]; score: Score }) => ideasIn(moveFrom(fen, uci, { pv: [best], score: { mate } }, after), 'white')[0]?.did;
+  const start = '8/QR6/2p5/8/2kP4/4K3/PPr5/8 w - - 3 30';
+  expect(did(start, 'a7c5', 'a7c5', 1, { pv: [], score: { cp: 0 } })).toBe('took');
+  expect(did(start, 'a7a4', 'a7c5', 1, { pv: ['c4d5'], score: { mate: -2 } })).toBe('missed');
+  // The Engine counts from the next move here, so this one mates in two.
+  expect(did(start, 'a7a4', 'a7c5', 1, { pv: ['c4d5'], score: { mate: -1 } })).toBe('took');
+  // Stalemate.
+  expect(did('8/P2k4/1R6/2Q5/3P4/4K3/1P6/8 w - - 1 38', 'a7a8r', 'b6b7', 2, { pv: [], score: { cp: 0 } })).toBe('missed');
 });

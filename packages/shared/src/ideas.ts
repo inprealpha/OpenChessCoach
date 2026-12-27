@@ -32,6 +32,11 @@ export function ideaOf(fen: string, line: readonly string[], score: Score): Idea
   return first.captured && first.captured !== 'pawn' && outcome.line.length <= 2 ? 'free-piece' : null;
 }
 
+/** Whether the move played still mates within `MATE_IN` moves, itself included. The Engine counts from this move where it is one of its candidates, and otherwise from the one after. */
+function matesQuickly({ uci, san, playedScore: { mate = 0 }, candidates }: GradedMove): boolean {
+  return san.endsWith('#') || (mate > 0 && mate <= (candidates.some((c) => c.uci === uci) ? MATE_IN : MATE_IN - 1));
+}
+
 /** What the Player did about an idea: played their own, went wrong instead of playing it, or made a mistake that gave it to the opponent. */
 export type Did = 'took' | 'missed' | 'allowed';
 
@@ -41,19 +46,27 @@ export interface IdeaSeen {
   did: Did;
 }
 
+/** Whether `uci` takes back a piece for a piece: 1 in 25 of those are missed, 1 in 4 of the pieces simply left. */
+function isTrade(previous: GradedMove | undefined, uci: string): boolean {
+  if (previous?.uci.slice(2, 4) !== uci.slice(2, 4)) return false;
+  const taken = readLine(previous.fenBefore, [previous.uci])[0]?.captured;
+  return taken !== undefined && taken !== 'pawn';
+}
+
 /**
  * Each named idea in a game that was the Player's to play or to stop, while the game was open. A chance
- * passed up for something as good isn't missed, and says nothing; but a mate is there to be played, and only another mate is as good.
+ * passed up for something as good isn't missed, and says nothing; but a quick mate is there to be played, and only another quick one is as good.
  */
 export function ideasIn(moves: readonly GradedMove[], side: Side): IdeaSeen[] {
   return moves.flatMap((m): IdeaSeen[] => {
     const best = m.candidates[0];
     if (m.side !== side || !best) return [];
-    if (best.score.mate && ideaOf(m.fenBefore, best.pv, best.score) === 'mate') return [{ ply: m.ply, idea: 'mate', did: (m.playedScore.mate ?? 0) > 0 || m.san.endsWith('#') ? 'took' : 'missed' }];
+    if (best.score.mate && ideaOf(m.fenBefore, best.pv, best.score) === 'mate') return [{ ply: m.ply, idea: 'mate', did: matesQuickly(m) ? 'took' : 'missed' }];
     if (Math.abs(winningChances(best.score)) >= DECIDED) return [];
     const bad = isBadGrade(m.grade);
     const took = best.uci === m.uci;
-    const mine = took || bad ? ideaOf(m.fenBefore, best.pv, best.score) : null;
+    const idea = took || bad ? ideaOf(m.fenBefore, best.pv, best.score) : null;
+    const mine = idea === 'free-piece' && isTrade(moves[m.ply - 2], best.uci) ? null : idea;
     const replies = bad ? repliesTo(moves, m.ply) : [];
     const reply = moves[m.ply]?.candidates[0];
     const theirs = replies.length && reply ? ideaOf(m.fenAfter, replies, reply.score) : null;

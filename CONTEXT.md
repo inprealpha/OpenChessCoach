@@ -116,5 +116,5 @@ A way of being taught the Player asked for, such as "show me the plan too", kept
 _Avoid_: Teaching style, learning preference
 
 **Trait**:
-Something players of the same rating really differ in, such as winning won games or keeping their pieces safe. The Player is good or weak at it only when their games show more than chance does; otherwise they are like other players, or it is too early to say.
+Something players of the same rating really differ in, such as winning won games or keeping their pieces safe. The Player is good or weak at it only when their games show more than chance does; otherwise they are like other players, or it is too early to say. Held against their own older games, they can also have got better or worse at it.
 _Avoid_: Insight, statistic, weakness report

@@ -87,6 +87,21 @@ it('compares the Player with others rated as they were in these games, not as th
   expect(await typical()).toBe('2.4');
 });
 
+it('tells the Coach each of the Player’s ratings by name, and which kinds of games were counted', async () => {
+  const { app, c } = await withGames();
+  // Four of the twelve were blitz, and the Player's rating there is another one.
+  app.app.db.prepare(`UPDATE games SET source = 'lichess', pgn = replace(pgn, '[Result', '[Event "Rated rapid game"]\n[Result')`).run();
+  app.app.db.prepare(`UPDATE games SET pgn = replace(replace(pgn, 'Rated rapid', 'Rated blitz'), '"1500"', '"1210"') WHERE id IN (SELECT id FROM games ORDER BY played_at LIMIT 4)`).run();
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'Is my blitz rating improving?' });
+  expect(app.coach.lastBrief?.player?.slice(0, 3)).toEqual([
+    'Rating, Lichess rapid: 1500 now, after 8 rated games in the past year. Too early to say whether it is getting better.',
+    'Rating, Lichess blitz: 1210 now, after 4 rated games in the past year. Too early to say whether it is getting better.',
+    "Counted in the Player's last 12 games (8 Lichess rapid, 4 Lichess blitz).",
+  ]);
+});
+
 it('looks through the newest games first, also those that come in meanwhile', async () => {
   const { app, c } = await withGames();
   const swept: string[] = [];

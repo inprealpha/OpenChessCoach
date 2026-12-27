@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, moveLabel } from '@chess-coach/shared/chess';
 import type { RequestBody } from '@chess-coach/shared/protocol';
 import { scanIdle } from '../src/second-chances.ts';
 import { copyGame } from '../src/verify/seed.ts';
@@ -69,4 +69,37 @@ it('says for a question about the Player what went wrong in each game, and wheth
   const [, tries, since] = await about();
   expect(tries).toBe('Second chances in the last 7 days: 1 of their own positions tried, 1 right at once.');
   expect(since).toContain('(In Second chances since: right once.)');
+});
+
+/** Second chances at a mistake from a game of today, and what the Coach hears of it afterwards. */
+async function secondChance() {
+  const { app, c, review } = await twoEvenings();
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  const { chance } = await c.request('chances.next', {});
+  const { fenBefore, uci, candidates } = review.moves[chance!.ply - 1]!;
+  const better = candidates[0]!;
+  const heard = async () => {
+    await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'Did I find it?' });
+    return app.coach.lastBrief!.lately!.join('\n');
+  };
+  return { c, position: chance!.position, wrong: uci, better: better.uci, found: `wrong at first, then found ${moveLabel(fenBefore, better.san)}`, heard };
+}
+
+it('tells the Coach that the Player found the move when they tried again', async () => {
+  const { c, position, wrong, better, found, heard } = await secondChance();
+  expect(await c.request('chances.answer', { position, uci: wrong })).toMatchObject({ sound: false });
+  expect(await heard()).toContain('(In Second chances since: wrong again.)');
+  expect(await c.request('chances.answer', { position, uci: better })).toMatchObject({ sound: true });
+  expect(await heard()).toContain(`(In Second chances since: ${found}.)`);
+  // Right at once is another thing.
+  expect(await heard()).toContain('1 of their own positions tried, 0 right at once.');
+});
+
+it('doesn’t say they found a move that they were shown', async () => {
+  const { c, position, wrong, better, heard } = await secondChance();
+  await c.request('chances.answer', { position, uci: wrong });
+  await c.request('chances.answer', { position, uci: null });
+  await c.request('chances.answer', { position, uci: better });
+  expect(await heard()).toContain('(In Second chances since: wrong again.)');
 });

@@ -112,6 +112,8 @@ export interface Brief {
   player?: string[];
   /** The Player's other games, newest first, with what went wrong in each (lately.ts). */
   lately?: string[];
+  /** What the Coach told the Player about their play in earlier conversations, newest first (told.ts). */
+  told?: string[];
   /** The whole game the move is from. */
   wholeGame?: CoachAsk['wholeGame'];
   /** How the Player asked to be taught, in their own words, oldest first. */
@@ -173,7 +175,7 @@ export class BriefTooLargeError extends Error {
 
 /** Throws when a brief is over budget. The backend runs it before every Coach call. */
 export function assertBriefWithinBudget(brief: Brief): void {
-  const { lately: _lately, wholeGame: _game, ...rest } = brief;
+  const { lately: _lately, told: _told, wholeGame: _game, ...rest } = brief;
   const size = briefSize(rest);
   if (size > BRIEF_BUDGET) throw new BriefTooLargeError(size);
 }
@@ -287,9 +289,10 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
   return withGames(fitToBudget(brief), ask);
 }
 
-/** Adds the Player's games, the oldest left out first when they don't all fit. */
-function withGames(brief: Brief, { lately = [], wholeGame }: CoachAsk): Brief {
+/** Adds the Player's games, the oldest left out first when they don't all fit, and what the Coach said about them before, which takes no game's place. */
+function withGames(brief: Brief, { lately = [], told = [], wholeGame }: CoachAsk): Brief {
   if (wholeGame) brief.wholeGame = { ...wholeGame, moves: clip(wholeGame.moves, 1500) };
+  if (told.length) brief.told = [...told];
   if (lately.length) brief.lately = [...lately];
   while (brief.lately && gamesSize(brief) > GAMES_BUDGET) brief.lately.pop();
   return brief;

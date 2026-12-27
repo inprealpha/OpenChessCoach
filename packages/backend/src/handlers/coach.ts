@@ -17,6 +17,7 @@ import { beingExplained, withReviewScores } from '../reviews.ts';
 import { historyFromSans, peopleFrom } from '../tempting-moves/ask.ts';
 import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
 import { getProfile } from '../profile.ts';
+import { toldLines } from '../told.ts';
 import { countToday } from '../usage.ts';
 import type { AppContext, HandlerMap } from './index.ts';
 
@@ -42,7 +43,7 @@ const gamesFor = (app: AppContext) => new GamesTool(localDay(app.clock.now()), (
 async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
   if (req.job === 'about-player') {
     const { question = '', threadId } = req;
-    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), ...(threadId ? { threadId } : {}) } };
+    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), told: toldLines(app, app.coach.saidIn(threadId)), ...(threadId ? { threadId } : {}) } };
   }
   const rating = knownPlayerMaiaRating(app.db);
   const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);
@@ -54,6 +55,7 @@ async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): 
   // Only for what somebody typed: with nothing to ask of it, it would only distract from the move.
   if (req.job === 'why' && req.question?.trim() && ask.ownGame !== false && !ask.lessonFocus && !req.hideWinningChances) {
     ask.lately = latelyLines(app, game?.id);
+    ask.told = toldLines(app, []);
     const whole = game && wholeGame(app, game.id);
     if (whole) ask.wholeGame = whole;
   }

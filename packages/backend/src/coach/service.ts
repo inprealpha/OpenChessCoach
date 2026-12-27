@@ -503,8 +503,13 @@ export class CoachService {
     if (tool) await this.lookFirst(tool, ask, options);
   }
 
-  private threadOf(ask: CoachAsk): string | undefined {
-    return ask.threadId ? `${this.provider}:${ask.threadId}` : undefined;
+  private threadOf({ threadId }: Pick<CoachAsk, 'threadId'>): string | undefined {
+    return threadId ? `${this.provider}:${threadId}` : undefined;
+  }
+
+  /** The Coach's last answers in a conversation. */
+  saidIn(threadId: string | undefined): string[] {
+    return (this.threads.get(this.threadOf({ threadId }) ?? '') ?? []).map((t) => t.answer);
   }
 
   /** Builds and checks the brief exactly as a Coach call would. */

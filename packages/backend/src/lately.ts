@@ -112,12 +112,19 @@ export function latelyLines(app: AppContext, except?: number): string[] {
     const look = looks.get(g.id);
     const mistakes = wrong?.map(({ move, reason }) => {
       const later = tries.get(positionKey(move.fenBefore))?.findLast((t) => t.at > Date.parse(g.played_at));
-      return `${moveLabel(move.fenBefore, signed(move))}${timeOf(timesOf(g), move.ply)} ${reason}${later ? ` (In Second chances since: ${later.sound ? 'right once' : 'wrong again'}.)` : ''}`.trim();
+      return `${moveLabel(move.fenBefore, signed(move))}${timeOf(timesOf(g), move.ply)} ${reason}${later ? ` (In Second chances since: ${triedSays(move.fenBefore, later)}.)` : ''}`.trim();
     });
     return `${dayOf(g.played_at, now)}, ${SIDE_NAMES[g.player_side]}, ${g.opening}, ${ending(g)} in ${Math.ceil(g.moves.split(' ').length / 2)} moves.${clocksAtEnd(g)} ${
       mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : look ? quickLookSays(g, look) : 'Not looked through yet.'}`;
   });
   return [...weekLine(week), ...triesLine([...tries.values()].flat().filter((t) => t.at >= since)), ...lines];
+}
+
+/** How the Player's last go at one of their mistakes went. */
+function triedSays(fen: string, { sound, found }: { sound: boolean; found?: string }): string {
+  if (sound) return 'right once';
+  const right = found && playUci(fen, found);
+  return right ? `wrong at first, then found ${moveLabel(fen, right.san)}` : 'wrong again';
 }
 
 function weekLine(week: readonly OwnGame[]): string[] {

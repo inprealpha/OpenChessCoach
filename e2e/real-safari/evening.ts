@@ -191,7 +191,7 @@ const parts: Record<string, Part> = {
     await landed(phone, 'g1f3');
     await phone.write('plays-on');
   },
-  async icon(phone) {
+  async icon(phone, app) {
     await phone.write('safari');
     await phone.tap('More');
     await sleep(1500);
@@ -207,6 +207,12 @@ const parts: Record<string, Part> = {
       await phone.drag(screen.width / 2, screen.height * 0.85, screen.width / 2, screen.height * 0.3);
       await sleep(1200);
     }
+    // The sheet is still growing: a tap now would hit the row beside it.
+    for (let y = -1; ; await sleep(700)) {
+      const row = await phone.find('Add to Home Screen');
+      if (row.y === y) break;
+      y = row.y;
+    }
     await phone.tap('Add to Home Screen');
     await sleep(2500);
     await phone.write('add');
@@ -216,9 +222,18 @@ const parts: Record<string, Part> = {
     await phone.write('home-screen');
     await phone.tap('Chess Coach', { type: 'Icon' });
     await sleep(6000);
-    await phone.picture('opened-from-the-icon');
-    await sleep(15_000);
+    await phone.find('Pair this device', { timeout: 60_000 });
     await phone.write('opened-from-the-icon');
+    // No picture until the code is gone from the screen.
+    await phone.tap('Pairing code', { type: 'TextField' });
+    await sleep(1500);
+    await phone.type(`${app.code}\n`);
+    await phone.find(/^Lessons/, { timeout: 30_000 });
+    await phone.write('paired-there-too');
+    await phone.home();
+    await phone.tap('Chess Coach', { type: 'Icon' });
+    await sleep(3000);
+    await phone.write('opened-again');
   },
 };
 
@@ -241,7 +256,9 @@ for (const name of pick) {
   } catch (error) {
     failed++;
     console.log(`FAILED  ${name}: ${(error as Error).message.replaceAll(app.code, '…')}`);
-    await phone.write('failed').catch(() => {});
+    // Never a picture with the pairing code in it, even of a phone that is about to be thrown away.
+    const code = await phone.things().then((all) => all.some((t) => `${t.name} ${t.value}`.replaceAll(' ', '').toUpperCase().includes(app.code)), () => true);
+    if (!code) await phone.write('failed').catch(() => {});
   }
   await app.stop();
 }

@@ -122,7 +122,7 @@
       {#if anotherWay}
         <p class="muted small">It connected through Cloudflare, whose address changes each time OpenChessCoach starts: after a restart, scan the new code in Settings, under Away from home.</p>
       {/if}
-      <p class="muted small">On your phone, add it to the Home Screen from the browser’s Share button or menu, to open it from there next time.</p>
+      <p class="muted small">On your phone, add it to the Home Screen from the browser’s Share button or menu, to open it from there next time. On an iPhone it asks for the pairing code there, once: the code is in Settings.</p>
     {/if}
   </div>
 </div>

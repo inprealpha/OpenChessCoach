@@ -144,6 +144,10 @@ jobs:
           path: dist-standalone
       - name: Install and run without system Node.js
         run: node scripts/standalone-smoke.ts "dist-standalone/openchesscoach-${{ matrix.target }}.${{ matrix.ext }}"
+      - name: Time the download
+        if: matrix.target == 'win-x64'
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\time-download.ps1 scripts\install.ps1 https://github.com/PowerShell/PowerShell/releases/download/v7.4.6/PowerShell-7.4.6-win-x64.zip %RUNNER_TEMP%\dl
 
   publish:
     name: Publish to npm and GitHub Releases

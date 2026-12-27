@@ -52,6 +52,8 @@ const said = (fen: string, san: string) => whatItLoses(moves.find((m) => m.move.
 
 it('says why taking back is no help where the piece looks guarded', () => {
   expect(said('r1b2rk1/pp2bppp/2n1p3/q2p4/N2pnB2/2P1P2P/PP1NBPP1/R2Q1RK1', 'cxd4')).toBe('White loses a knight for a pawn (12… Nxd2). Taking back gives the queen for a knight (13. Qxd2 Qxd2).');
+  // The bishop that checks first is taken too.
+  expect(said('r1bq1rk1/ppp2ppp/2nbp3/8/3Pp2N/4P3/PPP1BPPP/R1BQ1RK1', 'd5')).toMatch(/ Taking back gives the queen for a bishop \(10\. Qxd5 Bxh2\+ 11\. Kxh2 Qxd5\)\.$/);
   expect(said('1k1r3r/ppp3pp/4pn2/1N6/1b6/8/Pq1BQPPP/3R1RK1', 'Qxe6')).toBe('White loses a bishop for a pawn (15… Bxd2). Taking back loses the knight on b5 (16. Rxd2 Qxb5).');
   expect(said('rn2kb1r/ppp1q1pp/5p2/3n4/6b1/5N2/PPPPBP1P/RNBQK2R', 'h3')).toMatch(/ The bishop on e2 is pinned, so it can’t take back\.$/);
   expect(said('r4k1r/pbpp1qb1/1pn1pN2/4P3/3P1Q2/2PBR3/PP3PPP/R5K1', 'Bxf6')).toMatch(/ Taking back allows mate in 2\.$/);

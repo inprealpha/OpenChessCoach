@@ -589,6 +589,15 @@ export function openingControl(fen: string, uci: string): string | undefined {
   return `controls ${list(squares)}${diagonal}`;
 }
 
+/** Several facts about one move, each in plain words. Taking the piece that gives check is one capture, even en passant: it is said once. */
+export function describeFacts(facts: readonly MoveFact[]): string[] {
+  const takesChecker = facts.some((f) => f.kind === 'answers-check' && f.how === 'takes') && facts.some((f) => f.kind === 'takes');
+  return facts.flatMap((f) => {
+    if (takesChecker && f.kind === 'answers-check') return [];
+    return takesChecker && f.kind === 'takes' ? `answers the check as it ${describeFact(f)}` : describeFact(f);
+  });
+}
+
 /** A move fact in plain words, as the brief gives it to the Coach. Every piece but the moved one is named with its side. */
 export function describeFact(f: MoveFact): string {
   switch (f.kind) {
@@ -859,7 +868,7 @@ export function pieces(roles: readonly Role[]): string {
 }
 
 /** "a, b and c". */
-function list(items: readonly string[]): string {
+export function list(items: readonly string[]): string {
   return items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : (items[0] ?? '');
 }
 

@@ -3,9 +3,10 @@
   // about each, the ones they got wrong first, and where all three are, sees one that works. No Engine and no Coach is asked: the lines come along.
   import { playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import type { AnsweredMove } from '@chess-coach/shared/protocol';
+  import { list } from '@chess-coach/shared/coach/explain';
   import { losesSomething } from '@chess-coach/shared/second-chance';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { whatItLoses } from '../lib/what-it-loses.ts';
+  import { whatEachLoses } from '../lib/what-it-loses.ts';
   import { whatWorks } from '../lib/what-works.ts';
   import { markedForNothing } from '../lib/wrong-try.ts';
   import MoveRow from './MoveRow.svelte';
@@ -28,6 +29,9 @@
   const right = $derived(three.filter((m) => !wrong(m)).length);
   /** In the order they are told: the ones the Player got wrong first. */
   const told = $derived([...three].sort((a, b) => Number(wrong(b)) - Number(wrong(a))));
+  const mistakes = $derived(told.filter(losesSomething));
+  const reasons = $derived(whatEachLoses(mistakes));
+  const missed = $derived(mistakes.filter(wrong).map((m) => m.move.san));
 </script>
 
 {#snippet row(m: AnsweredMove, name: string, label: string)}
@@ -37,13 +41,14 @@
 {/snippet}
 
 {#if over}
-  <p class="lead"><strong>{right === 3 ? 'All three right.' : `${right || 'None'} of 3 right.`}</strong></p>
+  <p class="lead"><strong>{right === 3 ? 'All three right.' : `${right || 'None'} of 3 right.`}</strong>
+    {#if missed.length}You missed that {list(missed)} {missed.length > 1 ? 'are mistakes' : 'is a mistake'}.{/if}</p>
   {#if works}<p><b>{works.move.san}</b> works here.</p>{/if}
   {#each told as m (m.move.uci)}
     {@const loses = losesSomething(m)}
     <div class="judged">
       {@render row(m, loses ? 'Mistake' : 'Fine', `${m.move.san}, ${loses ? 'a mistake' : 'fine'}`)}
-      {#if loses || wrong(m)}<p>{#if wrong(m)}<b>{loses ? 'You missed this one.' : markedForNothing(m)}</b>{/if} {loses ? whatItLoses(m) : ''}</p>{/if}
+      {#if loses}<p>{reasons[mistakes.indexOf(m)]}</p>{:else if wrong(m)}<p><b>{markedForNothing(m)}</b></p>{/if}
     </div>
   {/each}
   {#if works}

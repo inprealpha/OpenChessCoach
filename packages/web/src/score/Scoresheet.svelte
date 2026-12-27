@@ -29,7 +29,7 @@
   import Summary from './Summary.svelte';
   import TestingMove from './TestingMove.svelte';
   import { profile } from '../lib/profile.svelte.ts';
-  import { chances, continuation, gameInfo, material, notation, options, scoreMoves, value } from './score.ts';
+  import { chances, continuation, gameInfo, material, notation, options, scoreMoves, value, valueSpoken } from './score.ts';
   import { boardNote, recaptureMate, shortMate } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
   import { leftOut, winningDecision } from '@chess-coach/shared/key-moments';
@@ -622,7 +622,7 @@
 {#snippet pair()}
   {#if focus && played}
     <div class="pair" class:single={!first || !best || best.played}>
-      <button type="button" class="choice" aria-label={`${before ? 'Show after' : 'Show before'} ${label}, ${focus.grade}. ${played.text}`}
+      <button type="button" class="choice" aria-label={`${before ? 'Show after' : 'Show before'} ${label}, ${focus.grade}. ${valueSpoken(played)}`}
         onclick={() => pick(current, !before)}>
         <span class="name">
           <strong class:long={label.length + notation(focus.grade).length > 10}>{label}{notation(focus.grade)}</strong>
@@ -631,7 +631,7 @@
         {@render reading(played)}
       </button>
       {#if first && best && !best.played}
-        <button type="button" class="choice best" aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best'}. ${best.chances.text}`} data-trial="best" onclick={() => tryMove(first.uci)}>
+        <button type="button" class="choice best" aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best'}. ${valueSpoken(best.chances)}`} data-trial="best" onclick={() => tryMove(first.uci)}>
           <span class="name"><strong class:long={first.label.length > 10}>{first.label}{comparable ? '' : '!'}</strong><span>{comparable ? 'Also good' : 'Best'}</span></span>
           {@render reading(best.chances)}
         </button>
@@ -829,7 +829,7 @@
   {#if tried}
     <p class="verdict">
       <strong>{decisionLabel} · {tried.grade}</strong>
-      {#if mark}<span title={mark.text}>{reply ? 'After ' + reply.san + ' · ' : ''}{mark.mate ? value(mark) : `${player} ${value(mark)}`}</span>{/if}
+      {#if mark}<span title={valueSpoken(mark)}>{reply ? 'After ' + reply.san + ' · ' : ''}{mark.mate ? value(mark) : `${player} ${value(mark)}`}</span>{/if}
     </p>
   {:else if path.cursor && tried === undefined}
     <p role="status">Checking {decisionLabel}…</p>

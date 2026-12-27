@@ -209,6 +209,13 @@ export interface FoundFalse {
   because: string;
 }
 
+/** A move of the answer's that was played in one of the Player's games, as the answer writes it. */
+export interface NamedGame {
+  text: string;
+  gameId: number;
+  ply: number;
+}
+
 /** What clients receive: the guarded reply. */
 export interface CoachReply {
   text: string;
@@ -221,6 +228,8 @@ export interface CoachReply {
   engineQuestions: number;
   /** The lines the Engine looked at for this answer, for the Player to play through on the board. */
   checked?: CheckedLine[];
+  /** The Player's games it names, in the order of its words, where only one can be meant. */
+  games?: NamedGame[];
   /** What was false in it, when that was the whole reason why the Player's move fails and only the better move is left. */
   lostReason?: FoundFalse[];
   /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep. */

@@ -170,3 +170,23 @@ for (const width of [1280, 390]) {
     await expect.poll(async () => Math.abs((await last.nth(1).boundingBox())!.y - 300)).toBeLessThan(40);
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a game that the Coach names opens at its move, and the answer is still there afterwards`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    await playedGames(app);
+    await page.goto(`${app.url}/#/profile`);
+    await expect(section(page).getByText(/^You went wrong in the same position 6 of 6/)).toBeVisible({ timeout: 60_000 });
+    // One game had the first move, and several the second.
+    app.app.db.prepare("UPDATE games SET moves = 'e2e4 d7d5 e4d5 d8d5 b1c3 d5a5' WHERE played_at LIKE '2026-01-11%'").run();
+    app.coach.script({ kind: 'reply', reply: { text: 'You did better with 3. Nc3 on 11 January than with 3. Qg4 before.', arrows: [], highlights: [] } });
+    await section(page).getByRole('textbox', { name: 'Your question' }).fill('Where did I do better?');
+    await section(page).getByRole('button', { name: 'Ask the Coach' }).click();
+    const answer = section(page).getByText('You did better with');
+    await expect(answer.getByRole('link')).toHaveText(['3. Nc3']);
+    await answer.getByRole('link').click();
+    await expect(page).toHaveURL(/#\/review\/\d+\?.*ply=5/);
+    await page.goBack();
+    await expect(answer).toBeInViewport();
+  });
+}

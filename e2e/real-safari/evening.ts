@@ -199,7 +199,7 @@ const parts: Record<string, Part> = {
     await phone.tap(/^Share/);
     await sleep(2500);
     await phone.write('share-sheet');
-    if (await phone.has('View More')) await phone.tapOnceStill('View More');
+    if (await phone.has('View More')) await phone.tapInShareSheet('View More');
     await sleep(1500);
     await phone.write('view-more');
     for (let i = 0; i < 3 && !(await phone.has('Add to Home Screen')); i++) {
@@ -207,7 +207,7 @@ const parts: Record<string, Part> = {
       await phone.drag(screen.width / 2, screen.height * 0.85, screen.width / 2, screen.height * 0.3);
       await sleep(1200);
     }
-    await phone.tapOnceStill('Add to Home Screen');
+    await phone.tapInShareSheet('Add to Home Screen');
     await sleep(2500);
     await phone.write('add');
     await phone.tap('Add', { type: 'Button' });
@@ -231,6 +231,21 @@ const parts: Record<string, Part> = {
   },
 };
 
+parts.drags = async (phone, _app, url) => {
+  const lost: string[] = [];
+  for (const where of ['second-chances', 'board']) for (let i = 0; i < 12; i++) {
+    phone.open(`${url}/?n=${where}${i}#/${where}`);
+    await phone.square('e2');
+    const before = await placement(phone);
+    if (i % 2) await sleep(4000);
+    await phone.dragMove(anyMove(before, 'w'));
+    await sleep(1500);
+    const kept = (await placement(phone)) === before;
+    if (kept) { await phone.write(`lost-${where}-${i}`); }
+    lost.push(`${where} ${i}: ${kept ? 'LOST' : 'moved'}`);
+  }
+  console.log(lost.join('\n'));
+};
 let failed = 0;
 const pick = only ? only.split(',') : Object.keys(parts);
 for (const name of pick) {

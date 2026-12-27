@@ -105,12 +105,12 @@ export class IPhone {
     const t = await this.find(name, options);
     await this.tapAt(t.x + t.width / 2, t.y + t.height / 2);
   }
-  /** For a sheet that slides in and grows: a tap on the way would hit the row beside it. */
-  async tapOnceStill(name: string | RegExp): Promise<void> {
+  /** In Safari's share sheet, once it stands still. On a large phone it reports its rows from its own corner. */
+  async tapInShareSheet(name: string): Promise<void> {
     for (let y = NaN; ; await sleep(700)) {
-      const t = await this.find(name);
-      if (t.y === y) return this.tapAt(t.x + t.width / 2, t.y + t.height / 2);
-      y = t.y;
+      const [row, sheet, top] = [await this.find(name), await this.find('ActivityListView'), await this.find(/./, { type: 'NavigationBar' })];
+      if (row.y + sheet.y === y) return this.tapAt(row.x + row.width / 2 + sheet.x - top.x, row.y + row.height / 2 + sheet.y - top.y);
+      y = row.y + sheet.y;
     }
   }
   /** A square is a button like "e2, white pawn". */

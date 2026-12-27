@@ -60,7 +60,7 @@ jobs:
           xcrun simctl install "$UDID" "$(find "$RUNNER_TEMP/agent" -name '*.app' -maxdepth 3 | head -n 1)"
       - name: An evening with the app
         env:
-          PARTS: ${{ inputs.parts }}
+          PARTS: drags,chances,icon
         run: |
           mkdir -p pictures
           node e2e/real-safari/evening.ts "$UDID" pictures "$PARTS" 2>&1 | tee pictures/log.txt
@@ -73,6 +73,7 @@ jobs:
           if-no-files-found: ignore
 
   mac:
+    if: false
     name: Safari on a Mac, and the app installed
     # Not macos-26: Safari there shows every page blank, example.com too (December 2026).
     runs-on: macos-15

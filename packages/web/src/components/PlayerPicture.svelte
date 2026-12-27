@@ -24,14 +24,16 @@
     { title: 'What goes well', verdict: 'less', state: 'over' },
     { title: 'What goes wrong', verdict: 'more', state: 'again' },
   ];
-  const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
-    title,
-    traits: picture?.traits.filter((t) => t.verdict === verdict) ?? [],
-    repeats: picture?.repeats.filter((r) => r.state === state).slice(0, SHOWN) ?? [],
-  })).filter((s) => s.traits.length + s.repeats.length));
   /** Counted, but no strength and no weakness: the ideas too, as chances for them are too few to tell. */
   const OPEN: Partial<Record<Trait['verdict'], string>> = { no: 'like other players', unsure: 'too early to say', few: 'too early to say' };
-  const open = $derived(picture?.traits.filter((t) => OPEN[t.verdict]) ?? []);
+  /** Somebody who got better at what others got better at too has no strength in it, and should hear of it all the same. */
+  const verdictOf = ({ verdict, change }: Trait): Trait['verdict'] => (change && OPEN[verdict] ? (change.better ? 'less' : 'more') : verdict);
+  const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
+    title,
+    traits: picture?.traits.filter((t) => verdictOf(t) === verdict).sort((a, b) => Number(!a.change) - Number(!b.change)) ?? [],
+    repeats: picture?.repeats.filter((r) => r.state === state).slice(0, SHOWN) ?? [],
+  })).filter((s) => s.traits.length + s.repeats.length));
+  const open = $derived(picture?.traits.filter((t) => OPEN[verdictOf(t)]) ?? []);
   const again = (position: string) => `#/second-chances?position=${encodeURIComponent(position)}`;
 
   const coach = new CoachThread();
@@ -41,8 +43,10 @@
 </script>
 
 {#snippet trait(t: Trait)}
+  {@const label = t.change ? `${t.change.better ? 'better' : 'worse'} than before` : OPEN[t.verdict]}
   <li>
-    <h4>{TRAITS[t.topic]} {#if OPEN[t.verdict]}<span class="muted">{OPEN[t.verdict]}</span>{/if}</h4>
+    <h4>{TRAITS[t.topic]} {#if label}<span class="muted">{label}</span>{/if}</h4>
+    {#if t.change}<p class="muted">{t.change.says}</p>{/if}
     {#each t.because as line (line)}<p class="muted">{line}</p>{/each}
     {#if t.again && t.verdict === 'more'}<a href={again(t.again)}>Play one of these again</a>{/if}
   </li>

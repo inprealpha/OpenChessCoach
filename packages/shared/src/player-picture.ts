@@ -3,7 +3,7 @@
 // ideas they find or miss, such as knight forks. The app counts all of it, for the Player Profile and
 // for the Coach, who only puts it into words. It is counted again each time and never stored.
 import type { Did, Idea, IdeaSeen } from './ideas.ts';
-import { answerTopic, PLAY_TOPICS, TRAITS, typicallyFound, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
+import { answerTopic, changeIn, PLAY_TOPICS, TRAITS, typicallyFound, type Change, type LookedGame, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
 import { ratingName, type RatingStory } from './rating.ts';
 
 /** One time the Player had a position in a game, with their move there. */
@@ -54,6 +54,8 @@ export interface Trait extends PlayAnswer {
   topic: PlayTopic;
   /** One of the Player's own mistakes of this kind, to play again as a second chance. */
   again: string | null;
+  /** How they got better or worse at it themselves, whatever others do. */
+  change: Change | null;
 }
 
 /** An idea in the Player's games. It is no verdict: chances are too few to tell players apart, and luck gives anybody a run of them. So these are counts, beside what is typical. */
@@ -92,7 +94,8 @@ const LISTED = Object.keys(LISTED_IDEAS) as ListedIdea[];
 /** Fewer chances than this aren't worth a line. */
 const MIN_IDEA_CHANCES = 3;
 
-export const traitsOf = (record: PlayRecord): Omit<Trait, 'again'>[] => PLAY_TOPICS.map((topic) => ({ topic, ...answerTopic(topic, record) }));
+/** `ever`: every game the Engine has looked through, newest first, however far back. */
+export const traitsOf = (record: PlayRecord, ever: readonly LookedGame[]): Omit<Trait, 'again'>[] => PLAY_TOPICS.map((topic) => ({ topic, ...answerTopic(topic, record), change: changeIn(topic, ever) }));
 
 /** The named ideas seen in the Player's games, oldest game first. */
 export function ideaRecords(seen: readonly IdeaSeen[], rating: number): Omit<IdeaRecord, 'again'>[] {
@@ -144,6 +147,7 @@ export function pictureLines({ traits, repeats, ideas, games, kinds }: PlayerPic
   return [
     ...ratings.map(ratingLine),
     `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.games} ${k.name}`).join(', ')})` : ''}.`,
+    ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),
     ...traitLines('more', 'less'),
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)}`),
     ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)}`),

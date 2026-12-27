@@ -79,7 +79,8 @@ it('names no amount bigger than what two deep searches show, at any of the other
   const left = { key: '', fen: 'r1b2rk1/ppp3p1/2n2qQB/1N1p4/4p3/8/PPP2PPP/R4RK1 w - - 2 17', uci: 'g6g5', text: 'White loses a bishop for a pawn' };
   const line = ['f6h6 g5h6 g7h6 b5c7 a8b8 c7d5 c8e6 a1d1 b8d8 d5c3 c6d4 c3e4 e6f5 d1e1 d4c2 e1e2 c2d4 e2e3 f5d7 e4c3 d4f5 e3e1 d7c6 e1d1'];
   expect([1, 2].map((by) => tooMuch({ ...left, by }, line))).toEqual([false, true]);
-});
+  // Half a minute on GitHub's machines, and twice that on a slow one.
+}, 180_000);
 
 it('says what the move cost, not what was missing before it', () => {
   // White has a rook for a knight and two pawns before the move, and gives the rook for a bishop.

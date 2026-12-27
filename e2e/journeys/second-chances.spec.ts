@@ -1021,7 +1021,11 @@ test.describe('other people’s positions', () => {
           await expect(words.getByRole('group', { name: `${m.move.san}, ${loses ? 'a mistake' : 'fine'}`, exact: true })).toHaveCount(1);
           seen[loses ? 'loses' : 'safe']++;
         }
-        await expect(words.getByText(/^You (missed|marked)/)).toHaveCount(right ? 0 : 3);
+        // Marked for nothing is said at each move. The missed ones are named together, once.
+        const missed = right ? [] : three.filter(losesSomething).map((m) => m.move.san);
+        await expect(words.getByText(/^You marked/)).toHaveCount(right ? 0 : 3 - missed.length);
+        await expect(words.getByText('You missed that ')).toHaveCount(missed.length ? 1 : 0);
+        for (const san of missed) await expect(words.getByText('You missed that ')).toContainText(san);
         // The answer to the first one they got wrong is played on the board.
         if (!right) await expect.poll(async () => { const now = await fenOf(page); return three.some((m) => m.replies[0] && playUci(m.move.fenAfter, m.replies[0])!.fenAfter.split(' ')[0] === now.split(' ')[0]); }).toBe(true);
         await next(page);

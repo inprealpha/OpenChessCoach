@@ -81,8 +81,8 @@
         <li class:current={v.cursor === i + 1}>
           <button type="button" onclick={() => v.ongoto(i + 1)} aria-label={`Variation move ${label(m)} ${m.san}${v.grades[i] ? `, ${v.grades[i]}` : ''}`}>
             <span class="no">{label(m)}</span>
-            <span class="san">{m.san}</span>
-            {#if v.grades[i]}<GradeBadge grade={v.grades[i] as MoveGrade} />{/if}
+            <span class="said"><span class="san">{m.san}</span>
+            {#if v.grades[i]}<GradeBadge grade={v.grades[i] as MoveGrade} />{/if}</span>
           </button>
         </li>
       {/each}
@@ -99,8 +99,8 @@
     <li class:current={cursor === i + 1} data-ply={i + 1} class:white class:black={!white} class:opens-black={!white && (i === 0 || anchor === i)}>
       <button type="button" onclick={() => ongoto?.(i + 1)} aria-label={`Move ${label(m)} ${m.san}${grades[i] ? `, ${grades[i]}` : ''}`}>
         <span class="no" aria-hidden="true">{label(m)}</span>
-        <span class="san">{m.san}</span>
-        {#if grades[i]}<GradeBadge grade={grades[i] as MoveGrade} />{/if}
+        <span class="said"><span class="san">{m.san}</span>
+        {#if grades[i]}<GradeBadge grade={grades[i] as MoveGrade} />{/if}</span>
       </button>
     </li>
     {#if variation && anchor === i + 1}{@render branch(variation)}{/if}
@@ -125,10 +125,8 @@
   button {
     width: 100%;
     display: flex;
-    /* Where a move and its grade don't fit beside each other, the grade goes under it. */
-    flex-wrap: wrap;
-    gap: 0 0.3rem;
-    align-items: center;
+    gap: 0.3rem;
+    align-items: baseline;
     border: 1px solid transparent;
     background: none;
     color: inherit;
@@ -157,7 +155,9 @@
     gap: 0.25rem;
   }
   .variation .no { min-width: 0; }
-  .no { color: var(--muted); min-width: 2.2rem; font-variant-numeric: tabular-nums; }
+  /* Where a move and its grade don't fit beside each other, the grade goes under it. */
+  .said { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.3rem; min-width: 0; }
+  .no { color: var(--muted); min-width: 1.6rem; font-variant-numeric: tabular-nums; }
   /* The number shows once per row, before White's move; Black's keeps it for a screen reader only. */
   .black:not(.opens-black) .no { visibility: hidden; width: 0; min-width: 0; }
   .san { font-weight: var(--weight-strong); }
@@ -166,7 +166,7 @@
   .strip { display: flex; position: relative; max-height: none; padding-inline-end: 1px; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; border-block: 1px solid var(--line); }
   .strip > li { flex: none; border: 0; padding: 0; }
   .strip > .white { padding: 0; }
-  .strip button { flex-wrap: nowrap; width: auto; min-width: 44px; min-height: 42px; justify-content: center; gap: 0; padding: 0 5px; border: 0; background: none; white-space: nowrap; font-size: var(--type-16); letter-spacing: var(--space-tight); }
+  .strip button { align-items: center; width: auto; min-width: 44px; min-height: 42px; justify-content: center; gap: 0; padding: 0 5px; border: 0; background: none; white-space: nowrap; font-size: var(--type-16); letter-spacing: var(--space-tight); }
   .strip .no { min-width: 0; margin-right: 3px; color: inherit; font-weight: var(--weight-medium); }
   .strip .san { font-weight: var(--weight-medium); padding-block: 3px; }
   .strip .current button { background: none; font-weight: var(--weight-bold); }

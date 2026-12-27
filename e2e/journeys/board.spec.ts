@@ -837,6 +837,11 @@ test('a graded move on the Board shows its Move Grade symbol, and the symbol fol
   await expect(paired.getByRole('button', { name: 'Move 3… Nf6, Blunder', exact: true })).toBeVisible();
   await expect(symbols).toHaveCount(1);
   await expect(board(paired).getByRole('img', { name: 'Blunder on f6' })).toBeVisible();
+  // In the list a grade stands with its move, never under the row's number.
+  const row = paired.getByRole('button', { name: 'Move 2. Qh5, Inaccuracy' });
+  const left = async (words: string) => (await row.getByText(words).last().boundingBox())?.x ?? 0;
+  await paired.getByRole('tab', { name: 'Moves' }).click();
+  expect(await left('Inaccuracy')).toBeGreaterThanOrEqual(await left('Qh5'));
   // Each step shows the symbol of the move that reached the position, none at the start.
   await paired.getByRole('button', { name: 'Previous move' }).click();
   await expect(board(paired).getByRole('img', { name: 'Blunder on f6' })).toHaveCount(0);

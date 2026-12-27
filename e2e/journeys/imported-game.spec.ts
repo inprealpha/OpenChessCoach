@@ -384,6 +384,36 @@ test('clearing an import box clears the message from the last import', async ({ 
   await expect(paired.getByRole('status').filter({ hasText: 'Imported' })).toHaveCount(0);
 });
 
+test('on a phone, the import forms wait for the list above them instead of jumping under it', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 390, height: 664 });
+  let release = (): void => {};
+  const answered = new Promise<void>((resolve) => (release = resolve));
+  await paired.routeWebSocket(/\/ws\b/, (ws) => {
+    const server = ws.connectToServer();
+    const lists = new Set<string>();
+    ws.onMessage((m) => {
+      const msg = JSON.parse(String(m)) as { id: string; type: string };
+      if (msg.type === 'games.list') lists.add(msg.id);
+      server.send(m);
+    });
+    server.onMessage((m) => {
+      const msg = JSON.parse(String(m)) as { id?: string };
+      if (msg.id && lists.has(msg.id)) void answered.then(() => ws.send(m));
+      else ws.send(m);
+    });
+  });
+  // A new page load, so the connection goes through the route. This device has no list of its own yet.
+  await paired.reload();
+  await paired.goto(`${app.url}/#/games`);
+  await expect(paired.getByRole('heading', { name: 'Your games', level: 1 })).toBeVisible();
+  const username = paired.getByPlaceholder('Username');
+  await expect(username).toBeAttached();
+  await expect(username).toBeHidden();
+  release();
+  await expect(paired.getByRole('table', { name: 'Game list' })).toBeVisible();
+  await expect(username).toBeVisible();
+});
+
 test('typing the next username while the list still loads keeps the cursor in the box', async ({ paired, app }) => {
   // The import has answered, but the list it refreshes is slow.
   let holding = false;

@@ -221,7 +221,7 @@
   {#if api.state === 'unpaired'}
     <Pair />
   {:else if api.state === 'starting' || !profile.loaded}
-    <p class="screen muted">Connecting to your desktop…</p>
+    <p class="screen page muted connecting">Connecting to your desktop…</p>
   {:else if route.name === 'first-run' || (needsFirstRun && route.name === '')}
     <FirstRun />
   {:else if route.name === 'board'}
@@ -253,6 +253,9 @@
 <SignsDialog />
 
 <style>
+  /* Mostly over before it could be read. */
+  .connecting { animation: appear 0s 0.6s both; }
+  @keyframes appear { from { visibility: hidden; } }
   /* Hide the app's header only once the screen's own navigation is available. */
   :global(body:has(.folio)) .top { display: none; }
   .top {

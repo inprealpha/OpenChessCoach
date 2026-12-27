@@ -279,8 +279,8 @@
   <nav aria-label="Main menu">
     {#if undecided}
       <div class="next hold" aria-hidden="true">
-        <h2 style:visibility="hidden">Second chance</h2><span class="measure">&nbsp;</span>
-        <div class="art"></div>
+        <h2 style:color="transparent">Second chance</h2><span class="measure">&nbsp;</span>
+        <div class="art"><Diagram fen={undefined} side="white" /></div>
         <p class="name"></p>
       </div>
     {:else if searching}
@@ -310,7 +310,7 @@
           <p class="name game">Your Engine Game: move {playing.moveNumber}, you play {SIDE_NAMES[playing.playerSide]}.</p>
           <a class="button" href="#/engine-game">Continue your game <Icon name="arrow" /></a>
         {:else if offered}
-          <p class="name">{loss ? 'You lost to' : 'Your game against'} {offered.opponent}</p>
+          <p class="name" class:long={offered.opponent.length > 12}>{loss ? 'You lost to' : 'Your game against'} {offered.opponent}</p>
           <a class="button" href={`#/second-chances?${loss ? `game=${loss.gameId}&` : ''}position=${encodeURIComponent(offered.position)}`}>Choose your move <Icon name="arrow" /></a>
         {:else if playNext}
           <p class="name">Done for today</p>
@@ -399,7 +399,6 @@
   .next h2 { grid-area: 1 / 1 / 2 / -1; }
   .measure { grid-area: 1 / 2; justify-self: end; color: var(--muted); text-transform: uppercase; font: 500 var(--type-11) var(--mono); letter-spacing: var(--space-wide); }
   .art { grid-area: 2 / 1 / 3 / -1; margin: 16px 0 14px; }
-  .art:empty { aspect-ratio: 1; }
   .name { overflow-wrap: anywhere; font-size: var(--type-title); font-weight: var(--weight-heavy); line-height: 1.08; padding-right: 10px; letter-spacing: var(--space-tighter); text-wrap: balance; }
   .name.game { font-size: var(--type-20); line-height: 1.2; }
   .button, button { display: flex; align-items: center; justify-content: center; text-align: center; gap: 9px; min-height: 44px; padding: 6px 14px; font-weight: var(--weight-bold); line-height: 1.15; }
@@ -438,6 +437,8 @@
     .next h2 { grid-area: 1 / 2; font: 500 var(--type-12) var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); min-height: 0; color: var(--muted); border: 0; }
     .name { grid-area: 2 / 2; padding: 0; font-weight: var(--weight-heavy); line-height: 1.03; margin-top: 7px; }
     .name.game { grid-row: 2 / 4; font-size: var(--type-18); }
+    /* A username has no place to break: smaller, it mostly fits on its line. */
+    .name.long { font-size: var(--type-18); }
     .measure { grid-area: 3 / 2; align-self: start; justify-self: start; text-transform: none; font: 500 var(--type-14) Inter, sans-serif; letter-spacing: var(--space-text); margin-top: 6px; }
     .measure span { display: none; }
     .next .button { grid-area: 4 / 2; padding: 5px 6px; margin-top: 14px; font-size: var(--type-15); }
@@ -457,6 +458,7 @@
   }
   @media (max-width: 355px) {
     .name, .name.game { font-size: var(--type-18); }
+    .name.long { font-size: var(--type-16); }
     .measure { font-size: var(--type-12); }
     .next .button, .buttons > * { font-size: var(--type-14); }
     .next .button :global(svg) { display: none; }

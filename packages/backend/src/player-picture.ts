@@ -58,8 +58,8 @@ function ownRows(db: Db): Row[] {
 }
 
 function played(g: Row): PlayedGame | undefined {
-  const { white, black } = gameRatings(g);
-  if (!white || !black) return undefined;
+  const { white, black, casual } = gameRatings(g);
+  if (!white || !black || casual) return undefined;
   const isWhite = g.player_side === 'white';
   return {
     white: isWhite, score: scoreOf(g), rating: isWhite ? white : black, opponent: isWhite ? black : white,

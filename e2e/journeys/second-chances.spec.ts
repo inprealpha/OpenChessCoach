@@ -966,7 +966,10 @@ test('away for days, a position still comes back when it is due', async ({ paire
   await page.reload();
   await expect(page.getByText('You have tried this one before.')).toBeVisible();
   expect(await fenOf(page)).toBe(start);
-  await giveUp(page, app, wrongAt(await fenOf(page)));
+  await tryMove(page, wrongAt(await fenOf(page)));
+  // Known here too: this device keeps the tries.
+  await expect(page.getByText('You played this in the game and yesterday too.')).toBeVisible();
+  await page.getByRole('button', { name: 'Show me' }).click();
   await expect(page.getByText('This one will be back.')).toBeVisible();
 
   const back = await startVerifyInstance({ dataDir: app.dataDir, port });

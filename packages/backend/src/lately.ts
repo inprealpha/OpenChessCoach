@@ -3,18 +3,19 @@
 // Without it every question met a Coach that had never seen another game of theirs. All of it is read
 // from the saved games, Reviews and tries at each question, so there is no memory to go stale.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { moveLabel, playUci, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
+import { moveLabel, otherSide, playUci, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
 import { clip, explained } from '@chess-coach/shared/coach/brief';
 import { describeFacts, moveFacts, type MoveFact } from '@chess-coach/shared/coach/explain';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
-import type { MoveGrade } from '@chess-coach/shared/grader';
+import { isBadGrade, type MoveGrade } from '@chess-coach/shared/grader';
+import { clockText, type GameTimes } from '@chess-coach/shared/move-times';
 import { ratingName } from '@chess-coach/shared/rating';
 import { practiceDay } from '@chess-coach/shared/second-chance';
 import type { KnownMistake } from '@chess-coach/shared/chance-answer';
 import { all, one } from './db.ts';
 import { gameRatings } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
-import { ownRows, scoreOf, type OwnGame } from './player-picture.ts';
+import { lostOnTime, ownRows, scoreOf, timesOf, type OwnGame } from './player-picture.ts';
 import { quickLooks, quickLookSays } from './quick-look.ts';
 import { getReview } from './reviews.ts';
 import { firstTries } from './second-chances.ts';
@@ -40,6 +41,21 @@ export function dayOf(playedAt: string, now: Date): string {
 }
 
 export const outcome = (g: OwnGame) => ({ 1: 'won', 0: 'lost' })[scoreOf(g)] ?? 'drew';
+/** With how it ended when the clock decided it. */
+export const ending = (g: OwnGame) => (lostOnTime(g) ? 'lost on time' : outcome(g));
+
+/** " (3 s, 8:12 left)": how long a move took and the clock when the turn began; '' where nobody knows. */
+function timeOf(times: GameTimes | undefined, ply: number): string {
+  const time = times?.moves[ply - 1];
+  return time ? ` (${Math.floor(time.spent)} s, ${clockText(time.left)} left)` : '';
+}
+
+/** What the clocks showed at the end of a game; '' for one without move times. */
+function clocksAtEnd(g: OwnGame): string {
+  const times = timesOf(g);
+  const [own, other] = [times?.end[g.player_side], times?.end[otherSide(g.player_side)]];
+  return times && own !== undefined && other !== undefined ? ` Clocks at the end: the Player ${clockText(own)}, the opponent ${clockText(other)}, of ${clockText(times.base)}.` : '';
+}
 
 /** What went wrong with a move: what the Coach said of it, up to the better move, else what it loses or what the best reply does. */
 function reasonOf(move: GradedMove, [reply, ...then]: readonly string[], said: string): string {
@@ -96,9 +112,9 @@ export function latelyLines(app: AppContext, except?: number): string[] {
     const look = looks.get(g.id);
     const mistakes = wrong?.map(({ move, reason }) => {
       const later = tries.get(positionKey(move.fenBefore))?.findLast((t) => t.at > Date.parse(g.played_at));
-      return `${moveLabel(move.fenBefore, signed(move))} ${reason}${later ? ` (In Second chances since: ${later.sound ? 'right once' : 'wrong again'}.)` : ''}`.trim();
+      return `${moveLabel(move.fenBefore, signed(move))}${timeOf(timesOf(g), move.ply)} ${reason}${later ? ` (In Second chances since: ${later.sound ? 'right once' : 'wrong again'}.)` : ''}`.trim();
     });
-    return `${dayOf(g.played_at, now)}, ${SIDE_NAMES[g.player_side]}, ${g.opening}, ${outcome(g)} in ${Math.ceil(g.moves.split(' ').length / 2)} moves. ${
+    return `${dayOf(g.played_at, now)}, ${SIDE_NAMES[g.player_side]}, ${g.opening}, ${ending(g)} in ${Math.ceil(g.moves.split(' ').length / 2)} moves.${clocksAtEnd(g)} ${
       mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : look ? quickLookSays(g, look) : 'Not looked through yet.'}`;
   });
   return [...weekLine(week), ...triesLine([...tries.values()].flat().filter((t) => t.at >= since)), ...lines];
@@ -130,6 +146,6 @@ export function wholeGame({ db }: AppContext, gameId: number): CoachAsk['wholeGa
   const review = getReview(db, gameId);
   const game = ownRows(db).find((g) => g.id === gameId);
   if (!review || !game) return undefined;
-  const moves = review.moves.map((m, i) => (m.side === 'white' || i === 0 ? moveLabel(m.fenBefore, signed(m)) : signed(m))).join(' ');
-  return { ended: `The Player had ${SIDE_NAMES[game.player_side]} and ${outcome(game)}.`, moves, ...(review.overview ? { story: review.overview.text } : {}) };
+  const moves = review.moves.map((m, i) => (m.side === 'white' || i === 0 ? moveLabel(m.fenBefore, signed(m)) : signed(m)) + (m.side === game.player_side && isBadGrade(m.grade) ? timeOf(timesOf(game), m.ply) : '')).join(' ');
+  return { ended: `The Player had ${SIDE_NAMES[game.player_side]} and ${ending(game)}.${clocksAtEnd(game)}`, moves, ...(review.overview ? { story: review.overview.text } : {}) };
 }

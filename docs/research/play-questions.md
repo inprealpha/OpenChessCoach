@@ -166,3 +166,13 @@ Six of the seven changes were for the better. Where 40 games or more came after 
 - **The first ten moves** came out at −1.00 ± 0.04 and −0.116 ± 0.008, close to the first measurement (−0.926 and −0.103), and not at the −0.71 and −0.039 of the one before this. That one had 287 games from above 1600, by 19 people, and made 7 of the first 11 players here good at them at some time and none weak. The app uses −0.97 and −0.11.
 - **Mates** in one or two, where any later mate counts as found: −1.52 ± 0.09 and −0.09 ± 0.01. With the rule of “Mates, counted again” above, these games gave the second column of its table.
 - Pieces left to be taken (1.00 times the typical share) and won games (81.4 in 100 against 81.6) held.
+
+## The clock
+
+27 December 2026, the first hours of November 2026 on Lichess, blitz to classical, players from 600 to 2200.
+
+- **Losses on time** (about 390,000 decided games): about 1 in 10 in rapid, 1 in 4 in blitz and half in bullet, the same from 600 to 2000 within a few points. 3 minutes without an increment has 1 in 3, 5 minutes 1 in 5.
+- **Time left in the other losses** (22,600): the middle one had 59 to 67% left in rapid, 44 to 47% in blitz.
+- **Moves within 3 seconds, with 5 minutes or more left** (about 25,000 rapid and classical games seen from one side, 87,000 mistakes): 29 to 37% of all moves in rapid and 19 to 21% of mistakes; in classical 21 to 24% and 11 to 19%. So quick moves go wrong less often than others, as they are the easy ones. That is why both numbers are said, and why the app never tells anybody to slow down.
+- **Lost on time in a winning position** is read from the last move the app keeps for a game. Against Lichess's evaluations before and after the last move it agreed in 804 of 840 won positions and called 1 of 3,503 others won.
+- **In a Review** the line about a move's time stands at 18% of key moments in rapid, 11 to 15% in classical and 1% in blitz. That somebody had 20 seconds or fewer left stands at about 4% in blitz.

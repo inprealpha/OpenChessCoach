@@ -4,6 +4,7 @@
 // for the Coach, who only puts it into words. It is counted again each time and never stored.
 import type { Did, Idea, IdeaSeen } from './ideas.ts';
 import { answerTopic, changeIn, PLAY_TOPICS, TRAITS, typicallyFound, type Change, type LookedGame, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
+import { clockSays, type PlayerClock } from './move-times.ts';
 import { ratingName, type RatingStory } from './rating.ts';
 
 /** One time the Player had a position in a game, with their move there. */
@@ -80,6 +81,7 @@ export interface PlayerPicture {
   traits: Trait[];
   repeats: Repeat[];
   ideas: IdeaRecord[];
+  clock: PlayerClock;
 }
 
 /** The ideas that are listed by name. Free pieces and mates come up often enough to be a trait. */
@@ -141,7 +143,7 @@ function ratingLine(s: RatingStory): string {
 }
 
 /** Everything the app has counted about the Player, a sentence or two each, what stands out first, for a question about themselves. */
-export function pictureLines({ traits, repeats, ideas, games, kinds }: PlayerPicture, ratings: readonly RatingStory[] = []): string[] {
+export function pictureLines({ traits, repeats, ideas, games, kinds, clock }: PlayerPicture, ratings: readonly RatingStory[] = []): string[] {
   const told = (state: RepeatState) => repeats.filter((r) => r.state === state).slice(0, TOLD_REPEATS);
   const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}. ${t.because.join(' ')}`));
   return [
@@ -152,6 +154,7 @@ export function pictureLines({ traits, repeats, ideas, games, kinds }: PlayerPic
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)}`),
     ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)}`),
     ...ideas.map(ideaLine),
+    ...clockSays(clock).map((says) => `The clock: ${says}`),
     ...traitLines('no', 'unsure'),
   ];
 }

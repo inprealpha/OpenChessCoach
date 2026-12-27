@@ -3,7 +3,7 @@
 // said to the Player: each is left out unless the board and the Engine's line confirm it.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { isLegalUci, legalMoves, moveLabel, otherSide, outcomeOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
-import { describeFact, describeOutcome, guardsOf, lineOutcome, materialOver, moveFacts, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
+import { describeFact, describeOutcome, goesThrough, guardsOf, lineOutcome, materialOver, moveFacts, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import { isSoundGrade, standing, winningChances, type MoveGrade } from '@chess-coach/shared/grader';
@@ -431,6 +431,24 @@ export function whatItAllows(m: GradedMove, replies: readonly string[], further:
 export function namesSound(m: GradedMove): (words: string) => boolean {
   const sound = soundOptions(m).map((c) => c.san);
   return (words) => namedIn(words, sound) !== undefined;
+}
+
+/**
+ * Why the answer the Player expected to their sound move fails. `wrong` is the move that goes wrong here: where
+ * the same answer beat it, that it no longer works is what the Player's move achieved.
+ */
+export function whyExpectedFails(own: Pick<GradedMove, 'san' | 'uci'>, { san, fails }: NonNullable<SecondChanceAnswer['expected']>, wrong?: Failed): Reasons | undefined {
+  if (!fails) return undefined;
+  const { move, replies, further } = fails;
+  const reasons = whyWrong(move, replies, null, further, 'shown');
+  const [first] = readLine(move.fenAfter, replies);
+  const words = reasons.why.join(' ');
+  // The reason can be a capture that only works a move later, after a check: then the move to find is the first one.
+  const named = !first || words.includes(first.san) || (!!words && !!first.captured && (first.capturedAt === move.uci.slice(2, 4) || words.includes(` on ${first.capturedAt}`)));
+  const plays = named ? [] : [`${SIDE_NAMES[first.side]} has ${first.san}${words ? ' first' : ''}.`];
+  const opened = first && first.from !== own.uci.slice(2, 4) && goesThrough(first, own.uci.slice(0, 2)) ? [`${own.san} opened the way for ${named ? first.san : 'it'}.`] : [];
+  const why = named ? [...reasons.why, ...opened] : [...plays, ...opened, ...reasons.why];
+  return { ...reasons, why: [`You expected ${san}, but ${wrong?.replies[0] === move.uci ? 'now it' : 'it'} fails.`, ...why] };
 }
 
 /** What the Player played as the opponent's best answer, next to what the Engine answers: `best`, and `them` by name. */

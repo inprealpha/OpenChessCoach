@@ -5,7 +5,7 @@ import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
 import { expectedScore, fairlyJudged, type PlayedGame } from '@chess-coach/shared/traits';
 import { gameRatings } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
-import { dayOf, mistakesIn, outcome } from './lately.ts';
+import { dayOf, ending, mistakesIn, outcome } from './lately.ts';
 import { ownRows, played, type OwnGame } from './player-picture.ts';
 import { quickLooks, quickLookSays, worstOf, type MistakeKind } from './quick-look.ts';
 
@@ -145,7 +145,7 @@ export function findGames(app: AppContext, f: GameFilters): string {
       const p = played(g);
       const look = looks.get(g.id);
       const says = (!f.mistake || f.mistake === 'any') && mistakesIn(app, g, 1) || (look ? quickLookSays(g, look, f.mistake) : 'Not looked through yet.');
-      return `${dayOf(g.played_at, now)}, ${SIDE_NAMES[g.player_side]}, ${g.opening}, ${outcome(g)} in ${moveCount(g)} moves${p ? ` (${p.rating} against ${p.opponent})` : ''}. ${says}`;
+      return `${dayOf(g.played_at, now)}, ${SIDE_NAMES[g.player_side]}, ${g.opening}, ${ending(g)} in ${moveCount(g)} moves${p ? ` (${p.rating} against ${p.opponent})` : ''}. ${says}`;
     }),
     ...(listed.length > SHOWN ? [`Those are the newest ${SHOWN} of ${listed.length}.`] : []),
     ...(wanted.length || f.result || picky || (f.minMoves ?? f.maxMoves) ? [] : byOpening(some, mine)),

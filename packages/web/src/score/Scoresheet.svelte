@@ -34,6 +34,7 @@
   import { moveTrace } from '../lib/move-trace.ts';
   import { leftOut, winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
+  import { gameTimes, timeSays } from '@chess-coach/shared/move-times';
   import { lostWhileWinning } from '@chess-coach/shared/overview';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
@@ -133,11 +134,12 @@
   });
   /** Said at the last key moment, where the count ends. */
   const others = $derived(reviewingOwnSide ? leftOut(review.moves, game.playerSide, review.moments) : undefined);
+  const times = $derived(gameTimes(game.pgn));
   /**
    * One line more, at most, beside why the move failed and what was better. A second kind
    * of line goes after this one, for where it says nothing, and not beside it.
    */
-  const more = $derived((current === review.moments.at(-1)?.ply ? others : undefined) ?? (commonest?.ply === current ? wentWrongToo(commonest.common) : undefined));
+  const more = $derived((current === review.moments.at(-1)?.ply ? others : undefined) ?? (focus && ownMoments.includes(current) ? timeSays(times, focus) : undefined) ?? (commonest?.ply === current ? wentWrongToo(commonest.common) : undefined));
   $effect(() => {
     if (!own && api.state === 'online') void movePointsStore.ask(review, [...(explained ? [current] : []), ...ownMoments]);
   });

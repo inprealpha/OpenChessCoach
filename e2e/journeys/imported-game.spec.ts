@@ -870,6 +870,31 @@ test('without a Coach, a Review with no key moments says so in a way that fits h
   await expect(region).not.toContainText('decided');
 });
 
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a Review says of a mistake played at once, with time in hand, how long it took`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    const desktop = await CoachClient.connect(app.url, app.token);
+    // White gives a knight away at move 4 in two seconds, and the queen at move 6 after a minute and a half.
+    const clocks = ['10:00', '10:00', '9:55', '9:50', '9:40', '9:41', '9:38', '9:35', '9:20', '9:12', '7:50', '9:10', '7:45', '9:01'];
+    const sans = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'd6', 'Nxe5', 'dxe5', 'd3', 'Nf6', 'Qg4', 'Bxg4', 'h3', 'Be6'];
+    const pgn = `[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n[TimeControl "600"]\n\n${sans.map((san, i) => `${i % 2 ? '' : `${i / 2 + 1}. `}${san} {[%clk 0:${clocks[i]!.padStart(5, '0')}]}`).join(' ')} 0-1`;
+    const { game } = await desktop.request('games.importPgn', { pgn, playerSide: 'white' });
+    await desktop.request('review.start', { gameId: game.id });
+    const said = paired.getByText('You played Nxe5 in 2 seconds, with 9 minutes left.');
+    const at = async (ply: number, move: RegExp) => {
+      await paired.goto(`${app.url}/#/review/${game.id}?ply=${ply}`);
+      await paired.reload();
+      await expect(paired.getByRole('img', { name: `Move played: ${sans[ply - 1]}, Blunder` })).toBeVisible({ timeout: 90_000 });
+      if (width === 390) await paired.getByRole('button', { name: move }).click();
+    };
+    await at(7, /^Nxe5/);
+    await expect(said).toBeInViewport({ ratio: 1 });
+    await at(11, /^Qg4/);
+    await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible();
+    await expect(paired.getByText(/You played \S+ in|seconds left/)).toHaveCount(0);
+  });
+}
+
 test('a game lost on time while winning opens on its summary, which says so', async ({ paired, app }) => {
   const desktop = await CoachClient.connect(app.url, app.token);
   // White gives a knight away at move 4, then wins Black's queen, and loses on time.

@@ -8,7 +8,7 @@ import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { KnownMistake } from './chance-answer.ts';
 import type { LevelRecord } from './player-level.ts';
-import type { PlayAnswer, PlayTopic } from './play-questions.ts';
+import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
 import type { MistakeRate, Tally, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
@@ -17,7 +17,7 @@ import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;
 
 // ---------- Domain types ----------
 
@@ -67,14 +67,6 @@ export interface GameSummary {
   /** When the game was played; null when its PGN doesn't say. */
   date: string | null;
   hasReview: boolean;
-}
-
-export interface PlayQuestionAnswer {
-  answer: PlayAnswer;
-  /** While the Engine is still looking through games this answer needs: how many it counts already. */
-  looking: { done: number; total: number } | null;
-  /** One of the Player's own mistakes of the kind asked about, to play again as a second chance. */
-  again: string | null;
 }
 
 /** Games that arrived from the Player's linked account in the last day and have no Review yet. */
@@ -320,8 +312,8 @@ export interface KeptChances {
 export const MAX_QUESTION_LENGTH = 300;
 
 /** The Coach jobs a client may ask for. */
-export type ClientJob = 'review-moment' | 'why' | 'lesson-turn' | 'live-coaching' | 'try';
-export const CLIENT_JOBS: readonly ClientJob[] = ['review-moment', 'why', 'lesson-turn', 'live-coaching', 'try'];
+export type ClientJob = 'review-moment' | 'why' | 'lesson-turn' | 'live-coaching' | 'try' | 'about-player';
+export const CLIENT_JOBS: readonly ClientJob[] = ['review-moment', 'why', 'lesson-turn', 'live-coaching', 'try', 'about-player'];
 /** One sentence about the move just played, which the Player waits for: from the Engine's lines alone, on Opus only. */
 export const saidInPlay = (job: CoachJob): boolean => job === 'live-coaching' || job === 'try';
 /**
@@ -517,8 +509,8 @@ export interface RequestMap {
     res: PlayerProfile;
   };
 
-  /** A question a Player asks about their own play, answered from the games they have now. */
-  'play.answer': { req: { topic: PlayTopic }; res: PlayQuestionAnswer };
+  /** Who the Player is, counted from the games they have now. */
+  'play.picture': { req: Record<string, never>; res: PlayerPicture };
 
   /** Whether the Player is getting better, by their own ratings, the one to show first first. `fetching`: their games of the past year are on their way. */
   'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };
@@ -728,7 +720,7 @@ export type ServerEvent =
   /** The Player's second chances changed: a try, an answer read in a Review, or games looked through. */
   | { kind: 'chances' }
   /** The Engine looked through more games, or games of the past year came in, so answers about the Player's own play may have changed. */
-  | { kind: 'play-answers' }
+  | { kind: 'player-picture' }
   /** The Player did or changed something, on this device or another, so what a screen shows may be out of date. */
   | { kind: 'changed' }
   /** A device paired: whether a phone is now paired, so a screen showing the QR code says so without fetching it again. */

@@ -104,6 +104,8 @@ export interface GameFacts {
 /** A Coach request with the desktop Engine's facts added. Every chess fact in it comes from the Engine. */
 export interface CoachAsk {
   job: CoachJob;
+  /** What the app has counted in the Player's own games: everything for a question about themselves, else only what is about this move. Only the desktop sets it. */
+  player?: string[];
   /** Follow-up questions in the same thread share a short summary, never the full history. */
   threadId?: string;
   /** The position the candidates were computed in: before the move under discussion, if there is one. */

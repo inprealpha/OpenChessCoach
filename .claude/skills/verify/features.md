@@ -121,12 +121,12 @@ Any board once the answer is out. Journey: `explore`.
 - The game's own next move steps along the game. Any other move starts a line, and `Back to …` drops it.
 - A question about such a line sends only its moves, so the Coach quotes no score from the Review.
 
-## Your rating and questions about your play
+## Your rating and How you play
 
-Regions of `#/profile`. Journeys: `rating`, `play-questions`.
+Regions of `#/profile`. Journeys: `rating`, `player-picture`.
 
 - The recorded sites have too few games for either. The journeys bring their own.
-- Neither asks the Coach.
+- Only the question box in How you play asks the Coach. Opening the screen starts the Engine on the newest 300 games, and the region follows along.
 
 ## Away from the desktop
 

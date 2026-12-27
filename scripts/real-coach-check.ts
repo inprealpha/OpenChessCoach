@@ -45,7 +45,7 @@ const STATUS_CONTEXT = 'real Coach';
 export const CHECK_MODEL = 'haiku';
 const SLACK = 1.25;
 /** Looser than what the job's instructions in prompts.ts ask for, so that a hard position passes. A warning above it, a failure above SLACK. */
-const MAX_WORDS: Record<CoachJob, number> = { 'review-overview': 90, 'review-moment': 60, why: 80, 'lesson-turn': 45, 'live-coaching': 25, try: 35 };
+const MAX_WORDS: Record<CoachJob, number> = { 'review-overview': 90, 'review-moment': 60, why: 80, 'lesson-turn': 45, 'live-coaching': 25, try: 35, 'about-player': 70 };
 /**
  * Avoided terms that mean the Coach stepped out of its role: a refusal, or talk about itself as an
  * AI or about "the user". That is a structural failure, not a wording slip, so these fail the check.
@@ -302,6 +302,9 @@ async function driveEveryJob(client: CoachClient, root: URL): Promise<Received[]
   for (const m of review.moments) {
     out.push({ job: 'review-moment', reply: { text: m.explanation, arrows: [], highlights: [], stripped: 0, model: '', engineQuestions: 0 } });
   }
+
+  // A question about the Player themselves, answered from what the app has counted.
+  out.push({ job: 'about-player', reply: await client.request('coach.ask', { job: 'about-player', fen: AFTER_E4_D5, recentMoves: [], question: 'What should I work on?' }) });
 
   // Asking the Engine: a Why Question the brief alone doesn't settle, so the Coach may ask the Engine.
   out.push({

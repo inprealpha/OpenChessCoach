@@ -26,7 +26,7 @@
     { title: 'What goes wrong', verdict: 'more', state: 'again' },
   ];
   /** Counted, but no strength and no weakness: the ideas too, as chances for them are too few to tell. */
-  const OPEN: Partial<Record<Trait['verdict'], string>> = { no: 'like other players', unsure: 'no clear difference', few: 'too few games yet' };
+  const OPEN: Partial<Record<Trait['verdict'], string>> = { no: 'like other players', unsure: 'not settled', few: 'too few games yet' };
   /** Somebody who got better at what others got better at too has no strength in it, and should hear of it all the same. */
   const verdictOf = ({ verdict, change }: Trait): Trait['verdict'] => (change && OPEN[verdict] ? (change.better ? 'less' : 'more') : verdict);
   const sides = $derived(SIDES.map(({ title, verdict, state }) => ({

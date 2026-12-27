@@ -128,7 +128,7 @@ export function repeatSays({ state, times, wrong, since, move }: Omit<Repeat, 't
 
 export const ideaLine = (i: Omit<IdeaRecord, 'again'>): string => `${LISTED_IDEAS[i.idea as ListedIdea]}: ${ideaSays(i)}`;
 
-const VERDICT = { more: 'weak at', less: 'good at', no: 'like other players', unsure: 'no clear difference' } as const;
+const VERDICT = { more: 'weak at', less: 'good at', no: 'like other players', unsure: 'not settled' } as const;
 const RATING = { up: 'Getting better', down: 'Slipped', same: 'No clear change' } as const;
 /** What the counts beside other players leave out, for somebody who plays it: next to the number of games it would look like a mistake. */
 export const withoutBullet = ({ kinds }: PlayerClock): string => (kinds.some((k) => k.looked && /bullet$/.test(k.name)) ? 'Your bullet games aren’t compared with other players’.' : '');

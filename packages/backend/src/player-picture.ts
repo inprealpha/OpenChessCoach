@@ -192,11 +192,21 @@ function clockIn(rows: readonly Row[], looked: readonly Looked[]): PlayerClock {
 /** How many of the games behind a number are linked. */
 const LAST = 3;
 
+/** The last move of such a start of a game, as a scoresheet writes it. Playing dozens of games through takes a while, and their moves never change. */
+const labels = new Map<string, string>();
+function labelOf(startFen: string, moves: readonly string[]): string {
+  const key = `${startFen} ${moves.join(' ')}`;
+  if (!labels.has(key)) {
+    const { fenBefore, san } = playLine(startFen, moves).at(-1)!;
+    labels.set(key, moveLabel(fenBefore, san));
+  }
+  return labels.get(key)!;
+}
+
 /** The newest of the games behind a number, each with the move to look at: the game's last one where none is named. */
 const lastSeen = (behind: readonly { game: { row: Row }; ply?: number }[]): Seen[] => behind.filter(({ game }) => game.row.moves).slice(0, LAST).map(({ game: { row }, ply }) => {
   const moves = row.moves.split(' ').slice(0, ply);
-  const { fenBefore, san } = playLine(row.start_fen, moves).at(-1)!;
-  return { gameId: row.id, ply: moves.length, playedAt: row.played_at, move: moveLabel(fenBefore, san) };
+  return { gameId: row.id, ply: moves.length, playedAt: row.played_at, move: labelOf(row.start_fen, moves) };
 });
 
 export function pictureOf(app: AppContext): PlayerPicture {

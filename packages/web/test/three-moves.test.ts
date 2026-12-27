@@ -9,7 +9,7 @@ import { NewPositions, type NewPosition } from '../../backend/src/new-positions.
 import { behind } from '@chess-coach/shared/material-down';
 import { amountsSaid, tooMuch, type DeepLines } from '../../../data-prep/amounts-said.ts';
 import { costsMoreThanAPawn, losesLater, staysBehind } from '../../../data-prep/behind-later.ts';
-import { movesCounted, whatItLoses } from '../src/lib/what-it-loses.ts';
+import { movesCounted, whatEachLoses, whatItLoses } from '../src/lib/what-it-loses.ts';
 import { whatWorks } from '../src/lib/what-works.ts';
 import { markedForNothing } from '../src/lib/wrong-try.ts';
 
@@ -128,6 +128,24 @@ it('never says that nothing goes after a safe move the Player marked: the pawn t
   expect(said.filter((w) => / cost a pawn/.test(w)).length).toBeGreaterThan(20);
   const c3 = moves.find((m) => m.move.san === 'c3' && m.move.fenBefore.startsWith('r1b1k2r/1pp1qppp/p2b1n2/2p1N3/3PPB2/'))!;
   expect(markedForNothing(c3)).toMatch(/ can cost a pawn/);
+});
+
+it('gives a reason once, however many of the three go wrong for it', () => {
+  let shared = 0;
+  for (const p of all) {
+    const said = whatEachLoses(list.get(p.position)!.three!.filter(losesSomething));
+    const first = said.map((words) => words.split(/(?<=[^\d…]\.) (?=[A-Z])/)[0]!);
+    const own = first.filter((words) => !words.startsWith('The same thing goes wrong as after '));
+    expect(new Set(own).size, p.position).toBe(own.length);
+    shared += first.length - own.length;
+  }
+  expect(shared).toBeGreaterThan(50);
+  const three = (fen: string) => whatEachLoses(list.get(all.find((p) => p.position.startsWith(`${fen} `))!.position)!.three!.filter(losesSomething));
+  expect(three('1r4k1/1Pn2ppp/p1N5/8/P2r4/6P1/P6P/1R4K1')).toEqual([
+    'Rdd8 puts the rook where White’s knight can take it. Black loses a rook.',
+    'The rook on b8 was already under attack, and White’s knight can take it. Black loses a rook for a pawn.',
+    'The same thing goes wrong as after Rxa4. Black loses a rook.',
+  ]);
 });
 
 it('has a sound move to show wherever all three are mistakes, and says what it does where the lines show it', () => {

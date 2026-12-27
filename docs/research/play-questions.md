@@ -122,3 +122,9 @@ When the Engine, its quick depth or the Mistake threshold changes: run `EngineSe
 No verdict turned into its opposite. After 10 games, 71 of 72 answers were "too early to say". Nearly nobody in this group got over a mistake early enough to follow it (one position, right all 48 times after), so that claim rests on the 89 tries above.
 
 **What was wrong:** with the numbers used until then, all six players from 1391 up went wrong more in the first ten moves than "a player of your strength". So what is typical was measured again with the app's own Engine, on 1,803 games of 80 other people. The first ten moves came out at −0.710 ± 0.066, and −0.039 ± 0.016 for each 100 points, and the app now uses that. At 1800, half as many mistakes again are normal as the old numbers said. Pieces left to be taken, free pieces, mates and forks held. Discovered attacks are missed more often than skewers, which had shared a row.
+
+## Which rating to compare with
+
+27 December 2026, three more Lichess players, their newest 300 games each in the running app. Two of them play rapid and have a blitz rating 300 and 540 points lower, which is the one Maia-3 is given. Held against it, one of them was told of three strengths they don't have: 2.6 pieces left to be taken in 40 moves beside a "typical" 5.3, where players rated as they were in these games leave 2.4. So the app takes the mean of what the Player was rated in the games it counts, which is also how the typical numbers were measured.
+
+Of the pieces these three could simply take, 36%, 60% and 73% were pieces to take back after a trade, and those are hardly ever missed. The typical share holds them too, so the comparison is fair, but the app says "or take one back".

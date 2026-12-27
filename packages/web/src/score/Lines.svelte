@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
-  import { value, type Option } from './score.ts';
+  import { valueOfLine, type Option } from './score.ts';
   import Icon from './Icon.svelte';
 
   // Closed until the Player asks for it: the explanation above gives the move played and the best one.
@@ -69,7 +69,7 @@
             <span class="bar"><i style:width={option.chances.percent + '%'}></i></span>
           {/if}
         {/if}
-        <b class:mate={option.chances.mate && !pawns}>{value(option.chances, pawns)}</b>
+        <b class:mate={option.chances.mate && !pawns}>{valueOfLine(option.chances, pawns)}</b>
         <Icon name="right" size={14} />
       </button>
     {/each}

@@ -6,6 +6,7 @@
   import { MAX_QUESTION_LENGTH } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { pastSecondTap } from '../lib/second-tap.ts';
   import { coachReason } from '../lib/try-again.ts';
   import type { CoachThread, Entry, WhyAsk } from '../lib/coach.svelte.ts';
 
@@ -146,6 +147,9 @@
     (matchMedia('(pointer: coarse)').matches ? log : whyInput)?.focus({ preventScroll: true });
   }
 
+  /** In the Player Profile the box moves down for the answer, and Cancel comes up under the pointer that has just pressed Ask: a second press isn't meant for it. */
+  let justAsked = $state(false);
+
   async function submit(e: SubmitEvent): Promise<void> {
     e.preventDefault();
     if (!available || thread.busy || !onwhy || closed) return;
@@ -153,6 +157,8 @@
     const restore = onrestore;
     const calls = thread.calls;
     question = '';
+    justAsked = aboutPlayer;
+    void pastSecondTap().then(() => (justAsked = false));
     if (narrow.on) whyInput?.blur();
     const reply = onwhy(asked);
     if (canExpand) reading = lastId;
@@ -194,7 +200,7 @@
           {#if thread.busy}Answering…{:else if available}Coach ready{:else}Coach unavailable{/if}
         </span>
         {#if thread.busy}
-          <button type="button" class="secondary" aria-label="Cancel Coach request" onclick={() => thread.cancel()}>Cancel</button>
+          <button type="button" class="secondary" aria-label="Cancel Coach request" onclick={() => { if (!justAsked) thread.cancel(); }}>Cancel</button>
         {:else if !available && api.coach.retryable && api.state === 'online'}
           <button type="button" class="secondary" onclick={() => thread.retryCoach()}>Check again</button>
         {/if}

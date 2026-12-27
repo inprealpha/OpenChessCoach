@@ -3,7 +3,7 @@
 import { gradeFromAnalyses, type GradedMove } from './analysis.ts';
 import { outcomeOf, playLine, playUci } from './chess.ts';
 import type { Analysis } from './engine.ts';
-import { isBadGrade, isSoundGrade, negateScore } from './grader.ts';
+import { isBadGrade, isSoundGrade, negateScore, standing, winningChances } from './grader.ts';
 import { betterOptions } from './key-moments.ts';
 import type { SecondChanceAnswer } from './protocol.ts';
 import { isFirst, schedule, worksIn, type Try } from './second-chance.ts';
@@ -44,11 +44,12 @@ export function mistakeFor<T extends KnownMistake>(mistakes: readonly T[], uci: 
 const before = (m: KnownMistake): Analysis => ({ fen: m.fenBefore, depth: 0, lines: m.candidates.map(({ score, pv }) => ({ score, pv, depth: 0 })) });
 
 /**
- * A move the desktop's Engine has already looked at: the game's own, or one of its candidates, whose
+ * A move the desktop's Engine has already looked at: the game's own, the trap, or one of its candidates, whose
  * score is what its Move Grade comes from. Null for any other, which needs a search after it.
  */
 export function alreadyGraded(mistake: KnownMistake, uci: string): TriedMove | null {
   if (uci === mistake.uci) return { move: mistake, replies: mistake.replies };
+  if (uci === mistake.held?.trap.move.uci) return mistake.held.trap;
   const candidate = mistake.candidates.find((c) => c.uci === uci);
   if (!candidate) return null;
   const move = gradeFromAnalyses(mistake.ply, uci, before(mistake), undefined);
@@ -155,7 +156,8 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
             best: mistake.candidates[0]!.pv,
             bestScore: mistake.candidates[0]!.score,
             bestFurther: why.best,
-            alsoSound: betterOptions(mistake).slice(1).map((o) => o.uci),
+            // Where all is lost, a move that gives up another piece costs hardly any chances: that isn't "fine".
+            alsoSound: standing(winningChances(mistake.candidates[0]!.score)) === 'losing' ? [] : betterOptions(mistake).slice(1).map((o) => o.uci),
             // Other people's are asked once.
             done: plan.done || mistake.level !== undefined,
           }

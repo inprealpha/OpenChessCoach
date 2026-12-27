@@ -83,10 +83,13 @@ export class EngineService {
   private readonly cache = new Map<string, Promise<Analysis>>();
   private readonly start: () => Promise<Engine>;
   readonly settings: EngineSettings;
+  private readonly deeperLines: (fen: string) => Analysis['lines'];
 
-  constructor(start: () => Promise<Engine>, settings: EngineSettings) {
+  /** `deeperLines` come with the app, and stand before what the Engine finds itself. */
+  constructor(start: () => Promise<Engine>, settings: EngineSettings, deeperLines: (fen: string) => Analysis['lines'] = () => []) {
     this.start = start;
     this.settings = settings;
+    this.deeperLines = deeperLines;
   }
 
   private async get(): Promise<Engine> {
@@ -126,7 +129,10 @@ export class EngineService {
       });
     }
     // A cancelled search rejects, and the catch below takes it out of the cache.
-    const analysis = this.get().then((e) => e.analyse(fen, { multiPv, depth: this.settings.depth, waiting, ...(signal ? { signal } : {}) }));
+    const analysis = this.get().then((e) => e.analyse(fen, { multiPv, depth: this.settings.depth, waiting, ...(signal ? { signal } : {}) })).then((found) => {
+      const known = this.deeperLines(fen);
+      return known.length ? { ...found, lines: [...known, ...found.lines.filter((l) => !known.some((k) => k.pv[0] === l.pv[0]))].slice(0, multiPv) } : found;
+    });
     this.cache.set(key, analysis);
     analysis.catch(() => this.cache.get(key) === analysis && this.cache.delete(key));
     if (this.cache.size > CACHE_SIZE) this.cache.delete(this.cache.keys().next().value as string);

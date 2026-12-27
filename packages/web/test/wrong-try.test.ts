@@ -29,7 +29,7 @@ it('says that the piece is taken back also where a check comes first', () => {
 
 it('says what the move cost, and what was missing before it only as that', () => {
   const pawn = said('rnb1kb1r/ppppqppp/7n/4p2Q/2B1P3/5N2/PPPP1PPP/RNB1K2R b KQkq - 5 4', 'g7g6', -184, 0.27, 'h5e5 e7e5 f3e5 d7d6 e5f3 f8g7 d2d4 b8c6 c2c3');
-  expect(pawn).toMatchObject({ why: ['White’s queen takes the pawn on e5, and Black takes back.', 'Black loses a pawn.'], cost: 'Black loses a pawn.', now: 'Black went from level to worse.' });
+  expect(pawn).toMatchObject({ why: ['White’s queen takes the pawn on e5, Black takes back, and White takes again.', 'Black loses a pawn.'], cost: 'Black loses a pawn.', now: 'Black went from level to worse.' });
   const trade = said('4r1k1/ppp3pp/8/8/3P2n1/2PKN1PP/PP6/4R3 b - - 0 26', 'g4e3', -263, 0.43, 'e1e3 e8e3 d3e3 g8f7 b2b4 f7e6 e3e4 a7a6 c3c4 c7c6');
   expect(trade).toMatchObject({ why: ['After the trade, Black is still a pawn down.'], cost: 'After the trade, Black is still a pawn down.', now: 'Black went from level to worse.' });
 });

@@ -360,14 +360,14 @@ function winningChancesOf(ask: CoachAsk, after: PositionScore | undefined, ratin
 }
 
 /** Without it the Coach says that the Player's Mistakes cost them the game. */
-const RAN_OUT = 'The Player was winning on the board and lost because their time ran out: no move cost them the game. The app says so right above your text, so don\'t say it again.';
+const STOPPED = 'The Player was winning on the board and lost on time or by leaving the game: no move cost them the game. The app says so right above your text, so don\'t say it again.';
 
 /** The overview's facts about the whole game, for the Player on `playerSide`. */
 function gameBrief(game: GameFacts): NonNullable<Brief['game']> {
   return {
     opening: clip(game.opening, MAX_LESSON_NAME),
     result: clip(game.result, 8),
-    ...(game.ranOutWinning ? { ending: RAN_OUT } : {}),
+    ...(game.lostWhileWinning ? { ending: STOPPED } : {}),
     ...(game.end ? { playerAtTheEnd: game.end } : {}),
     moves: game.moves.map(({ label, side, grade, stood, only }) => ({
       move: label, by: side, grade, ...(stood ? { player: `${stood.before}, then ${stood.after}` } : {}), ...(only ? { only } : {}),

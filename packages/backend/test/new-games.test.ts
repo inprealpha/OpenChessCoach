@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
+import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import type { RatingSite } from '@chess-coach/shared/protocol';
 import { getMeta } from '../src/db.ts';
 import { CHESSCOM, LICHESS } from '../src/imports/sites.ts';
@@ -64,7 +65,9 @@ function line({ id, at, moves = '1. e4 e5 2. Nf3 Nc6', status = 'resign', rated 
   return { id, status, variant: 'standard', createdAt: at, pgn };
 }
 
-function link(app: VerifyInstance, username = 'Owner', site: RatingSite = 'lichess'): void {
+/** Links the account, for a Player who has games enough already, unless `games` says otherwise: with few, the past year comes in at once. */
+function link(app: VerifyInstance, username = 'Owner', site: RatingSite = 'lichess', games = 10): void {
+  for (let i = 0; i < games; i++) app.app.db.prepare("INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at) VALUES ('imported', 'pgn', ?, '', ?, '', 'Owner', 'rival', 'white', '1-0', '', '2020-01-01', '2020-01-01')").run(`old-${i}`, INITIAL_FEN);
   updateProfile(app.app.db, { rating: { site, username, rating: 1500, pool: 'rapid' } });
 }
 
@@ -105,6 +108,32 @@ it('brings in the last 30 days once, then only what was played since, each game 
   app.clock.advance(5 * MINUTE);
   expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 0, count: 2 });
   expect(fromSite(app)).toEqual(['recent01', 'justnow1']);
+});
+
+it('brings in the past year at once for a Player who hardly played this month', async () => {
+  const site = lichess([{ id: 'ancient1', at: NOW - 400 * DAY }, { id: 'inayear1', at: NOW - 300 * DAY }, { id: 'inayear2', at: NOW - 60 * DAY }]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app, 'Owner', 'lichess', 0);
+  const c = await client(app);
+  // They came in by themselves, but none of them is news.
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 2, count: 0 });
+  expect(fromSite(app)).toEqual(['inayear1', 'inayear2']);
+  const asked = site.asked.length;
+  app.clock.advance(5 * MINUTE);
+  await c.request('games.new', { look: true });
+  expect(site.asked).toHaveLength(asked + 1);
+});
+
+it('gets the past year at a later look when the site failed halfway', async () => {
+  const site = lichess([{ id: 'inayear1', at: NOW - 300 * DAY }]);
+  let broken = true;
+  const app = await instance({ seed: 'empty', fetch: ((input, init) => broken && String(input).includes('until=') ? Promise.resolve(new Response('', { status: 500 })) : site.fetch(input, init)) as typeof fetch });
+  link(app, 'Owner', 'lichess', 0);
+  const c = await client(app);
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 0 });
+  broken = false;
+  app.clock.advance(5 * MINUTE);
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 1 });
 });
 
 it('tells a player who left the game from one whose time ran out, which Lichess writes the same way', async () => {

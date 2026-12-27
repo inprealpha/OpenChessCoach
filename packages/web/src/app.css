@@ -26,6 +26,7 @@
   --accent-text: #fffefa;
   --primary: #272524;
   --played-ink: #1b2b47;
+  --wrong-ink: #a60c49;
   --primary-text: #fffefa;
   --danger: #a12020;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -86,6 +87,7 @@
     --accent-text: #241b18;
     --primary: #f2eeea;
     --played-ink: #c4d5fa;
+    --wrong-ink: #ff8ab5;
     --primary-text: #1c1b1a;
     --danger: #ff9a90;
   }

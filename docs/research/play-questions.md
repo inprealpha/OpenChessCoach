@@ -203,6 +203,26 @@ What does set players apart after move 40 is the clock: with both clocks known, 
 
 Players in the fifth with the most clock trouble who had no game with extra seconds in the first half gained too when they tried it, 4.2 ± 1.2 at three minutes. It is the same from under 1200 to 2000. Made-up results without any effect give 0, and 5 points put into them come back as 5. So the app says it to those who are weak at keeping enough time and mostly play 3+0 or 5+0, and to nobody else. October 2026, counted afterwards, says the same: +6.3 ± 0.9, +5.6 ± 1.6 and −0.4 ± 2.1 for the weak ones. Not measured on chess.com.
 
+## No other choice suits one kind of player
+
+27 December 2026. Extra seconds suit whose time runs out. Does another choice suit players with another habit? All 93 million rated Lichess games of November 2026 from bullet up, bots left out, counted as above: habits from the 1st to the 15th, results from the 16th to the 30th, each player against themselves, less what made-up results give. Nine choices, and for each the highest and lowest tenth in five habits: losses on time, resigning, walking away, time left after 20 moves, and results that come in runs. Mark, set before: 3 points in 100 games, unlike other players, in November and again in October.
+
+| Choice | Everybody, November | October | Furthest group in November | The same group in October |
+| --- | --- | --- | --- | --- |
+| Next game within a minute of a loss, not after half an hour | +0.3 ± 0.1 | +0.4 ± 0.1 | +1.8 ± 0.3 | +1.8 ± 0.3 |
+| The same after three losses in a row | 0.0 ± 0.2 | 0.0 ± 0.2 | −1.6 ± 0.6 | −0.6 ± 0.6 |
+| Ten minutes or longer right after bullet | −2.0 ± 1.0 | −2.3 ± 1.0 | −3.8 ± 4.6 | +2.0 ± 4.5 |
+| First game of a sitting, not the second or third | −0.6 ± 0.1 | −0.5 ± 0.1 | −1.1 ± 0.2 | −1.1 ± 0.2 |
+| Tenth game or later, not the first three | +0.7 ± 0.1 | +0.7 ± 0.1 | +1.7 ± 0.2 | +1.5 ± 0.2 |
+| Rematch after a loss, not somebody new | −1.7 ± 0.2 | −1.5 ± 0.1 | −2.6 ± 0.5 | −2.3 ± 0.4 |
+| 1.e4, not 1.d4 | −1.0 ± 0.2 | −1.3 ± 0.2 | −1.5 ± 0.8 | −1.6 ± 0.8 |
+| 1...e5, not 1...c5 | −2.2 ± 0.4 | −1.9 ± 0.4 | −4.3 ± 1.4 | −1.8 ± 1.2 |
+| 1...d5, not 1...Nf6 | −1.3 ± 0.5 | −1.1 ± 0.5 | −2.6 ± 1.8 | −2.3 ± 1.8 |
+
+**Nothing passes.** Of the 90 looks two passed in November, both for 1...c5 over 1...e5: quick players (in the table) and those whose results come in runs (−3.7 ± 1.5). In October they were −1.8 and −2.5, near everybody's −1.9. One look passed in October only. Bullet before a long game is rare, 1 player in 35 did both, so its groups are too small to rule out 4 points. What does belong to a kind of player is again the clock: whose time runs out gains 1.5 to 1.8 by playing on at once after a loss, and in long sittings. It is real, and too little to tell anybody. So the app gives no such advice, and more habits needn't be tried on these choices.
+
+**Nor do people relax when they are winning.** On average they spend 4% less time on a move three pawns ahead than in a level position with the same clock. Some slow down there and some speed up, and that is weakly a habit (halves agree at 0.35). The fifth who slow down most score 6 points in 100 fewer won games than the fifth who speed up most, with ratings, evaluation and both clocks alike. But they score 5 fewer from level positions too, and it is mostly losses on time: the clock, which the app already tells them about. October says the same.
+
 ## Resigning too early
 
 27 December 2026. What does it cost to resign, and does it belong to a person? Marks set before: 1.5 points in 100 games for a third of the players under 1600, or 1 resignation in 10 in a position that is held or won 3 times in 10.

@@ -226,7 +226,9 @@ for (const name of pick) {
   const started = Date.now();
   try {
     phone.open(`${url}/#pair=${app.code}`);
-    await phone.find(/Second chances/, { timeout: 60_000 });
+    await phone.find(/^Lessons/, { timeout: 60_000 });
+    // iOS 26 greets a new phone with a word about its menu.
+    if (await phone.has('Close', 1500)) await phone.tap('Close');
     await parts[name]!(phone, app, url);
     console.log(`ok      ${name} (${Math.round((Date.now() - started) / 1000)} s)`);
   } catch (error) {

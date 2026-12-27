@@ -11,8 +11,8 @@ const AGENT_APP = 'com.facebook.WebDriverAgentRunner.xctrunner';
 const SAFARI = 'com.apple.mobilesafari';
 
 export interface Box { x: number; y: number; width: number; height: number }
-export interface Thing extends Box { type: string; name: string; value: string; visible: boolean }
-interface Node { type: string; label?: string | null; name?: string | null; value?: string | null; isVisible?: string | boolean; rect: Box; children?: Node[] }
+export interface Thing extends Box { type: string; name: string; value: string }
+interface Node { type: string; label?: string | null; name?: string | null; value?: string | null; rect: Box; children?: Node[] }
 
 const simctl = (...args: string[]) => execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
@@ -70,10 +70,12 @@ export class IPhone {
   async things(): Promise<Thing[]> {
     const all: Thing[] = [];
     const walk = (n: Node) => {
-      all.push({ ...n.rect, type: n.type, name: n.label ?? n.name ?? '', value: n.value ?? '', visible: String(n.isVisible) === '1' || String(n.isVisible) === 'true' });
+      all.push({ ...n.rect, type: n.type, name: n.label ?? n.name ?? '', value: n.value ?? '' });
       n.children?.forEach(walk);
     };
-    walk(await this.in<Node>('GET', '/source?format=json'));
+    // Asking what is visible costs seconds in which the page stands still, long enough for the app to
+    // believe its desktop has gone. So a thing counts as on show when its middle is on the screen.
+    walk(await this.in<Node>('GET', '/source?format=json&excluded_attributes=visible,accessible,enabled,focused'));
     return all;
   }
 
@@ -82,7 +84,8 @@ export class IPhone {
     for (;;) {
       const things = await this.things().catch(() => []);
       const same = things.filter((t) => (typeof name === 'string' ? t.name === name : name.test(t.name)) && (!type || t.type === type) && t.width > 0 && t.height > 0);
-      const found = same.find((t) => t.visible) ?? same[0];
+      const screen = things[0]!;
+      const found = same.find((t) => t.y + t.height / 2 > 0 && t.y + t.height / 2 < screen.height && t.x + t.width / 2 > 0 && t.x + t.width / 2 < screen.width) ?? same[0];
       if (found) return found;
       if (Date.now() > until) throw new Error(`Nothing is called ${String(name)}. On the screen: ${[...new Set(things.map((t) => t.name).filter(Boolean))].join(' | ').slice(0, 1500)}`);
       await sleep(300);
@@ -145,7 +148,7 @@ export class IPhone {
   /** What the screen holds, in words, beside its picture. */
   async write(name: string): Promise<void> {
     await this.picture(name);
-    const lines = (await this.things()).filter((t) => t.name || t.value).map((t) => `${t.visible ? ' ' : '-'} ${t.type} [${[t.x, t.y, t.width, t.height].map(Math.round).join(' ')}] ${t.name}${t.value && t.value !== t.name ? ` = ${t.value}` : ''}`);
+    const lines = (await this.things()).filter((t) => t.name || t.value).map((t) => `${t.type} [${[t.x, t.y, t.width, t.height].map(Math.round).join(' ')}] ${t.name}${t.value && t.value !== t.name ? ` = ${t.value}` : ''}`);
     writeFileSync(join(this.pictures, `${String(this.shot).padStart(2, '0')}-${name}.txt`), lines.join('\n'));
   }
 }

@@ -11,6 +11,7 @@ import {
   type AgentSessionEvent,
   type ToolDefinition,
 } from '@earendil-works/pi-coding-agent';
+import { GAME_FILTERS_JSON, GAMES_TOOL, GAMES_TOOL_DESCRIPTION, type GamesTool } from './games-tool.ts';
 import type { EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
 import type { CoachModels, CoachStatus } from '@chess-coach/shared/protocol';
@@ -100,6 +101,16 @@ function buildAskEngineTool(engine: CoachEngine): ToolDefinition {
         details: { refused: answer.refused },
       };
     },
+  };
+}
+
+function buildGamesTool(games: GamesTool): ToolDefinition {
+  return {
+    name: GAMES_TOOL,
+    label: 'Find games',
+    description: GAMES_TOOL_DESCRIPTION,
+    parameters: GAME_FILTERS_JSON as unknown as ToolDefinition['parameters'],
+    execute: async (_toolCallId, params) => ({ content: [{ type: 'text', text: games.find(params) }], details: {} }),
   };
 }
 
@@ -218,12 +229,12 @@ export class PiCoach implements CoachPort {
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     const started = Date.now();
-    const engine = call.engine;
+    const { engine, games } = call;
     const systemPrompt =
       systemPromptFor(call) +
       `\n\n${fencedReply(call.brief)}`;
 
-    const customTools = engine ? [buildAskEngineTool(engine)] : [];
+    const customTools = [...(engine ? [buildAskEngineTool(engine)] : []), ...(games ? [buildGamesTool(games)] : [])];
     const { model, effort } = await this.similar.pick(call.model);
     const session = await this.createSession({
       model,
@@ -283,7 +294,7 @@ export class PiCoach implements CoachPort {
         const ae = event.assistantMessageEvent;
         if (ae.type === 'text_delta' && ae.delta) {
           currentTurnText += ae.delta;
-          if (!engine || engine.exhausted) flushSafeProse(false);
+          if (!games && (!engine || engine.exhausted)) flushSafeProse(false);
         } else if (ae.type === 'error') {
           streamError = ae.error.errorMessage || 'Pi returned an error.';
         }

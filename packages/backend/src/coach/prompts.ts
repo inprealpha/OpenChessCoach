@@ -158,17 +158,21 @@ export function engineToolPrompt(maxQuestions: number): string {
   return `You also have Stockfish, a strong chess engine, as the tool ask_engine. Whether you use it is up to you, at most ${maxQuestions} times. The answers read like the brief, and you may use their moves and facts in the same way.`;
 }
 
+/** For what the Player typed about their own play. */
+const gamesToolPrompt = ({ maxCalls, today }: NonNullable<CoachCall['games']>): string => `You can look through all the Player's games with the tool find_my_games, at most ${maxCalls} times. Use it when the brief doesn't hold the answer, such as for an opening, a colour, a kind of opponent, a stretch of time or a kind of mistake. Today is ${today}. Its numbers are right. It also says whether a score is more than luck: if it isn't, tell the Player so, and don't call it a weakness or a strength.`;
+
 /** What the app has already asked the Engine for this question. */
 const LOOKED = `After the brief comes "looked": one or two positions after it that matter for this question, checked by the engine. Read them like the brief.`;
 const LIKELY = `"likely" is what people at this level often play there. Say how many as "playedBy" does. It doesn't mean the move is good.`;
 
 /** The Coach's instructions for a call. */
-export function systemPromptFor({ brief, looked, people, engine }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine'>): string {
+export function systemPromptFor({ brief, looked, people, engine, games }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine' | 'games'>): string {
   if (saidInPlay(brief.job)) return TRUE;
-  if (brief.job === 'about-player') return ABOUT_THEM;
+  if (brief.job === 'about-player') return games ? `${ABOUT_THEM}\n\n${gamesToolPrompt(games)}` : ABOUT_THEM;
   return [
     SYSTEM_PROMPT,
     engine && engineToolPrompt(engine.questionsLeft),
+    games && gamesToolPrompt(games),
     looked && LOOKED,
     (looked || engine) && people && LIKELY,
   ].filter(Boolean).join('\n\n');

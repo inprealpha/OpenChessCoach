@@ -1,0 +1,86 @@
+import { expect, it } from 'vitest';
+import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import { findGames, type GameFilters } from '../src/find-games.ts';
+import { client, instance } from './helpers.ts';
+
+type App = Awaited<ReturnType<typeof instance>>;
+interface Game { won: boolean; opening?: string; side?: 'white' | 'black'; mine?: number; theirs?: number; daysAgo?: number; moves?: number }
+
+/** One rated chess.com game of the Player's, with the ratings its PGN gives. */
+function add({ app: { db, context } }: App, { won, opening = 'Italian Game', side = 'white', mine = 1000, theirs = 1000, daysAgo = 1, moves = 30 }: Game): number {
+  const [white, black] = side === 'white' ? [mine, theirs] : [theirs, mine];
+  const at = new Date(context.clock.now().getTime() - daysAgo * 86_400_000).toISOString();
+  const n = Number((db.prepare('SELECT count(*) AS n FROM games').get() as { n: number }).n);
+  return Number(db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+    VALUES ('imported', 'chesscom', ?, ?, ?, ?, 'a', 'b', ?, ?, ?, ?, ?)`).run(
+    `g${n}`, `[WhiteElo "${white}"]\n[BlackElo "${black}"]\n[TimeControl "600"]\n\n1. e4 *`, INITIAL_FEN, Array.from({ length: moves / 2 }, () => 'e2e4 e7e5 e1e2 e8e7').join(' '),
+    side, won === (side === 'white') ? '1-0' : '0-1', opening, at, at).lastInsertRowid);
+}
+
+const many = (app: App, n: number, wins: number, game: Omit<Game, 'won'>) => Array.from({ length: n }, (_, i) => add(app, { ...game, won: i < wins }));
+const empty = () => instance({ seed: 'empty' });
+const find = (app: App, f: GameFilters) => findGames(app.app.context, f);
+
+it('says that a bad score in an opening is luck unless it is far more than luck does', async () => {
+  const app = await empty();
+  many(app, 15, 5, { opening: 'Three Knights Opening' });
+  many(app, 300, 60, { opening: 'Caro-Kann Defense: Advance Variation', side: 'black' });
+  many(app, 300, 170, {});
+  expect(find(app, { opening: 'three knights' })).toMatch(/^15 of their 615 games since .*: won 5, lost 10, drew 0\.\n.*a score of 33%.*not more than luck/);
+  expect(find(app, { opening: 'Caro Kann Defence' })).toMatch(/a score of 20%.*worse than in the other games, and more than luck/);
+  expect(find(app, { opening: 'Dutch' })).toMatch(/^None of the 615 games fits\. The openings they play most: .*Caro-Kann Defense/);
+});
+
+it('calls nothing more than luck that luck alone does one time in ten', async () => {
+  const app = await empty();
+  many(app, 24, 8, { moves: 16 });
+  many(app, 300, 150, {});
+  expect(find(app, { maxMoves: 20 })).toMatch(/a score of 33%.*not more than luck.* about 1 time in 10/);
+});
+
+it('takes the ratings before the game, which chess.com writes down after it', async () => {
+  const app = await empty();
+  // Ten losses and ten wins between equals, by turns: after each the loser looks 32 points weaker.
+  for (let i = 0; i < 20; i++) add(app, { won: i % 2 === 1, mine: i % 2 ? 1016 : 1000, theirs: i % 2 ? 984 : 1016 + 16, daysAgo: 30 - i });
+  add(app, { won: false, mine: 1000, theirs: 1200, daysAgo: 1 });
+  expect(find(app, { opponent: 'stronger' })).toMatch(/^1 of their 21 games/);
+  expect(find(app, { opponent: 'weaker' })).toMatch(/^None/);
+});
+
+it('counts a kind of mistake against the other games that ended the same way', async () => {
+  const app = await empty();
+  const looked = (id: number, left: number) => app.app.db.prepare('INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, ?)').run(id, JSON.stringify([[1, 0.8, left ? 0.4 : 0, left]]), '[]');
+  looked(add(app, { won: false, opening: 'Ruy Lopez' }), 1);
+  looked(add(app, { won: false }), 1);
+  looked(add(app, { won: false }), 0);
+  looked(add(app, { won: true }), 0);
+  const text = find(app, { opening: 'Ruy', result: 'lost', mistake: 'left a piece' });
+  expect(text).toContain('Counted in the games they lost that were looked through move by move: 1 of 1 fit "left a piece". Of the others: 1 of 2.');
+  expect(text).toContain('Yesterday, White, Ruy Lopez, lost in 30 moves (1000 against 1000). 1. e4?? left something to be taken');
+  expect(find(app, { gotAway: true })).toContain('3 of 4 fit "were winning and didn’t win"');
+});
+
+it('lets the Coach look for what the Player typed about their play, and for nothing else', async () => {
+  const app = await empty();
+  const c = await client(app);
+  add(app, { won: true });
+  const asked = async (job: 'about-player' | 'why', question?: string) => {
+    await c.request('coach.ask', { job, fen: INITIAL_FEN, recentMoves: [], playerSide: 'white', ...(question ? { question } : { moveUci: 'f2f3' }) });
+    return app.coach.lastGames;
+  };
+  expect((await asked('about-player', 'How do I do in the Italian?'))?.find({ opening: 'Italian' })).toMatch(/^1 of their 1 games/);
+  expect(await asked('why', 'Do I often do this?')).toBeDefined();
+  expect(await asked('why')).toBeUndefined();
+});
+
+it('stops the Coach after a few looks, and tells it what a filter should be', async () => {
+  const app = await empty();
+  const c = await client(app);
+  add(app, { won: true });
+  await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'And as Black?' });
+  const games = app.coach.lastGames!;
+  expect(games.find({ color: 'blue' })).toMatch(/^That didn't fit/);
+  expect(games.find({ from: 'last week' })).toMatch(/^Write a day as/);
+  for (let i = 2; i < games.maxCalls; i++) games.find({});
+  expect(games.find({})).toBe('You have looked often enough. Answer now.');
+});

@@ -92,7 +92,7 @@ const typicallyTaken = (rating: number) => {
 };
 
 /** Games in which the Player's winning chance reached this were won, as good as. */
-const WON = 0.7;
+export const WON = 0.7;
 /** What players of a rating score from such games, and their spread; measured from 1000 to 2200. */
 const WON_GAMES = { at1500: 0.803, per100: 0.0202, spread: 0.081, noise: 0.369 };
 
@@ -161,6 +161,15 @@ export function judge(evidence: Evidence, spread: number, matters: number, said?
   return all - more - less >= sure('no') ? 'no' : 'unsure';
 }
 
+/**
+ * Whether a gap in score between some of the Player's games and their others is more than luck, where players' true
+ * scores differ by `spread`. `less`: less trouble, so a better score there.
+ */
+export function fairlyJudged(gap: number, some: number, others: number, spread: number): { verdict: 'more' | 'less' | 'no' | 'unsure'; luckInTen: number } {
+  const noise = GAME_NOISE * Math.sqrt(1 / some + 1 / others);
+  return { verdict: judge(seenGap(-gap, noise), spread, MATTERS.points / 2), luckInTen: luckInTen(gap, noise) };
+}
+
 /** The score ratings predict, White's first move included; fitted on the same 7.1 million games. */
 export function expectedScore(g: Pick<PlayedGame, 'rating' | 'opponent' | 'white'>): number {
   return 1 / (1 + 10 ** (-(0.845 * (g.rating - g.opponent) + (g.white ? 10.7 : -10.7)) / 400));
@@ -174,10 +183,10 @@ const percent = (x: number) => `${Math.round(100 * Math.min(1, Math.max(0, x)))}
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const few = (what: string): PlayAnswer => ({ verdict: 'few', because: [what] });
 
-/** How often luck alone gives a gap at least this big. */
+/** How many times in ten luck alone gives a gap at least this big. */
+const luckInTen = (gap: number, noise: number) => Math.round(20 * below(-Math.abs(gap) / noise));
 function luck(gap: number, noise: number): string {
-  const p = 2 * below(-Math.abs(gap) / noise);
-  const inTen = Math.round(p * 10);
+  const inTen = luckInTen(gap, noise);
   return inTen >= 1 ? `Luck alone gives a gap that size ${inTen >= 10 ? 'nearly every time' : `about ${inTen} ${inTen === 1 ? 'time' : 'times'} in 10`}.` : 'Luck alone seldom gives a gap that size.';
 }
 

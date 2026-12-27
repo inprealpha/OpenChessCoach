@@ -15,6 +15,7 @@ import { all, one } from './db.ts';
 import { gameRatings } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { ownRows, scoreOf, type OwnGame } from './player-picture.ts';
+import { quickLooks, quickLookSays } from './quick-look.ts';
 import { getReview } from './reviews.ts';
 import { firstTries } from './second-chances.ts';
 
@@ -31,14 +32,14 @@ const SIGNS: Partial<Record<MoveGrade, string>> = { Inaccuracy: '?!', Mistake: '
 const signed = ({ san, grade }: Pick<GradedMove, 'san' | 'grade'>) => `${san}${SIGNS[grade] ?? ''}`;
 
 /** "today", "yesterday", else "Monday 21 December", by the desktop's calendar. */
-function dayOf(playedAt: string, now: Date): string {
+export function dayOf(playedAt: string, now: Date): string {
   const at = new Date(playedAt);
   const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((midnight(now) - midnight(at)) / 86_400_000);
-  return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : at.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : at.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) }).replace(',', '');
 }
 
-const outcome = (g: OwnGame) => ({ 1: 'won', 0: 'lost' })[scoreOf(g)] ?? 'drew';
+export const outcome = (g: OwnGame) => ({ 1: 'won', 0: 'lost' })[scoreOf(g)] ?? 'drew';
 
 /** What went wrong with a move: what the Coach said of it, up to the better move, else what it loses or what the best reply does. */
 function reasonOf(move: GradedMove, [reply, ...then]: readonly string[], said: string): string {
@@ -76,6 +77,10 @@ function wrongIn({ db }: AppContext, { id }: OwnGame): Wrong[] | undefined {
   return found.sort((a, b) => b.move.winLoss - a.move.winLoss).slice(0, MISTAKES).sort((a, b) => a.move.ply - b.move.ply);
 }
 
+/** The `most` mistakes that cost the most in a game, with what went wrong. Empty for a game with none, or that nobody has looked through. */
+export const mistakesIn = (app: AppContext, game: OwnGame, most: number): string => (wrongIn(app, game) ?? [])
+  .toSorted((a, b) => b.move.winLoss - a.move.winLoss).slice(0, most).map(({ move, reason }) => `${moveLabel(move.fenBefore, signed(move))} ${reason}`.trim()).join(' | ');
+
 /** The Player's newest games, newest first, a line each, after one about the past week. `except` is the game the question is about. */
 export function latelyLines(app: AppContext, except?: number): string[] {
   const { db, clock } = app;
@@ -84,15 +89,17 @@ export function latelyLines(app: AppContext, except?: number): string[] {
   if (!rows.length) return [];
   const since = practiceDay(now.getTime(), 1 - WEEK);
   const tries = firstTries(db);
+  const looks = quickLooks(app);
   const week = rows.filter((g) => Date.parse(g.played_at) >= since);
   const lines = rows.filter((g) => g.id !== except).slice(0, GAMES).map((g) => {
     const wrong = wrongIn(app, g);
+    const look = looks.get(g.id);
     const mistakes = wrong?.map(({ move, reason }) => {
       const later = tries.get(positionKey(move.fenBefore))?.findLast((t) => t.at > Date.parse(g.played_at));
       return `${moveLabel(move.fenBefore, signed(move))} ${reason}${later ? ` (In Second chances since: ${later.sound ? 'right once' : 'wrong again'}.)` : ''}`.trim();
     });
     return `${dayOf(g.played_at, now)}, ${SIDE_NAMES[g.player_side]}, ${g.opening}, ${outcome(g)} in ${Math.ceil(g.moves.split(' ').length / 2)} moves. ${
-      mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : 'Not looked through yet.'}`;
+      mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : look ? quickLookSays(g, look) : 'Not looked through yet.'}`;
   });
   return [...weekLine(week), ...triesLine([...tries.values()].flat().filter((t) => t.at >= since)), ...lines];
 }

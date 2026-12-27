@@ -56,6 +56,17 @@ describe('a rating over a year', () => {
     expect(verdict(year(51))).not.toBe('early');
     expect(ratingStory(RAPID, [])).toBeNull();
   });
+  it('promises no more games than it may take, before it knows', () => {
+    // 1500, 1506, 1500: too few to tell whether the account is new.
+    for (const n of [2, 12, 31]) expect(ratingStory(RAPID, Array.from({ length: n }, (_, i) => ({ at: NOW + i * DAY, rating: 1500 + 6 * (i % 2) })))).toMatchObject({ verdict: 'early', needs: 51 });
+  });
+  it('draws the rating the comparison starts from, also with more games that day', () => {
+    // Two hours apart: up by 88 on the first day, then 1572 or 1580.
+    const games = Array.from({ length: 54 }, (_, i) => ({ at: Date.parse('2025-12-28T00:00:00Z') + (i * DAY) / 12, rating: i < 12 ? 1500 + 8 * i : i % 2 ? 1572 : 1580 }));
+    const { line, then, now } = ratingStory(RAPID, games)!;
+    expect([then, now]).toEqual([1500, 1572]);
+    expect(line.map(([, rating]) => rating)).toEqual([1500, 1588, 1572, 1572, 1572, 1572]);
+  });
   it('takes the first games of a new account for finding a level, not for progress', () => {
     // From 1500 down to 1000 in a dozen games, then level.
     const finding = Array.from({ length: 12 }, (_, i) => ({ at: NOW - 361 * DAY + i, rating: 1500 - 45 * i }));

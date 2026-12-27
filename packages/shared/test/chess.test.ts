@@ -103,6 +103,23 @@ describe('illegalReason', () => {
     );
   });
 
+  it.each([
+    ['k4r2/8/8/8/8/8/8/4K2R w K - 0 1', 'g1', 'White’s king can’t castle through check: the rook on f8 attacks f1.'],
+    ['4k2r/8/8/8/8/8/8/K4R2 b k - 0 1', 'g8', 'Black’s king can’t castle through check: the rook on f1 attacks f8.'],
+    ['3r3k/8/8/8/8/8/8/R3K3 w Q - 0 1', 'c1', 'White’s king can’t castle through check: the rook on d8 attacks d1.'],
+    ['k3r3/8/8/8/8/8/8/4K2R w K - 0 1', 'g1', 'White’s king is in check from the rook on e8, and it can’t castle out of check.'],
+    ['k5r1/8/8/8/8/8/8/4K2R w K - 0 1', 'g1', 'White’s king can’t castle into check: the rook on g8 attacks g1.'],
+    ['k7/8/8/8/8/8/8/4KN1R w K - 0 1', 'g1', 'White can’t castle yet: the knight on f1 is in the way.'],
+    // The king dropped on its own rook, as Lichess allows.
+    ['7k/8/8/8/8/8/8/RN2K3 w Q - 0 1', 'a1', 'White can’t castle yet: the knight on b1 is in the way.'],
+    ['r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w kq - 8 6', 'g1', 'White can’t castle on this side any more: the king or that rook has moved.'],
+    // Only b1 is attacked, which the king never crosses; and no rook to castle with.
+    ['1r5k/8/8/8/8/8/8/R3K3 w Q - 0 1', 'c1', undefined],
+    ['7k/8/8/8/8/8/8/4K3 w - - 0 1', 'g1', undefined],
+  ])('says what stops the king from castling: %s to %s', (fen, to, words) => {
+    expect(illegalReason(fen, fen.includes(' b ') ? 'e8' : 'e1', to)).toBe(words);
+  });
+
   it('gives no reason for a legal move, or for a move the piece can’t make at all', () => {
     expect(illegalReason(pinned, 'e1', 'd1')).toBeUndefined();
     expect(illegalReason(pinned, 'e2', 'e4')).toBeUndefined();

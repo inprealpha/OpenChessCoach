@@ -51,7 +51,7 @@ for (const [width, height] of [[1280, 800], [390, 664], [320, 568]] as const) {
     await page.goto(`${app.url}/#/profile`);
     // The first look brought 30 days; opening the Player Profile brings in the rest of the year.
     await expect(region(page).getByTestId('rating-verdict')).toHaveText('You’re getting better.');
-    await expect(region(page).getByText(/^Up 155 in 219 games since February 2025\. Nine times in ten, luck alone moves it \d\d or less\.$/)).toBeVisible();
+    await expect(region(page).getByText(/^Up 155 in 219 games, from 1500 in February 2025\. Nine times in ten, luck alone moves it \d\d or less\.$/)).toBeVisible();
     await expect(region(page).getByText('1655', { exact: true })).toBeVisible();
     await expect(region(page).getByRole('img', { name: /^On Lichess rapid, your rating went from 1500 in February 2025 to 1655\. Nine times in ten, luck alone would leave it between 14\d\d and 15\d\d\.$/ })).toBeVisible();
     await expect(region(page).getByRole('status')).toHaveCount(0);
@@ -97,5 +97,5 @@ test('without an account, and with too few games, it says what is missing', asyn
   await expect.poll(async () => (await app.rows('games')).length).toBeGreaterThan(10);
   await page.goto(`${app.url}/#/profile`);
   await expect(region(page).getByTestId('rating-verdict')).toHaveText('Too early to say.');
-  await expect(region(page).getByText('It takes 51 rated games at one time control to tell progress from luck. You have 20 here.')).toBeVisible();
+  await expect(region(page).getByText('It takes at least 51 rated games at one time control to tell progress from luck. You have 20 here.')).toBeVisible();
 });

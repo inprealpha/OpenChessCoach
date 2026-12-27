@@ -4,6 +4,7 @@ import type { Brief } from '@chess-coach/shared/coach/brief';
 import type { EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRawReply } from '@chess-coach/shared/coach/types';
 import type { CoachJob, CoachModels, CoachSelection, CoachStatus } from '@chess-coach/shared/protocol';
+import type { GamesTool } from './games-tool.ts';
 
 export interface CoachCall {
   job: CoachJob;
@@ -13,6 +14,8 @@ export interface CoachCall {
   signal?: AbortSignal;
   /** The desktop's Engine, which the Coach may ask while it answers. */
   engine?: CoachEngine;
+  /** The Player's saved games, which the Coach may look through while it answers what they typed. */
+  games?: GamesTool;
   /** What the app already asked the Engine for a Why Question, as JSON for the Coach to read. */
   looked?: string;
   /** Whether the Engine's answers say what people at the Player's level often play. */

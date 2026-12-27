@@ -61,7 +61,7 @@ export function ownRows(db: Db): Row[] {
     .filter((g) => !copies.has(g.id) && ownersGame(profile, g));
 }
 
-function played(g: Row): PlayedGame | undefined {
+export function played(g: Row): PlayedGame | undefined {
   const { white, black, casual } = gameRatings(g);
   if (!white || !black || casual) return undefined;
   const isWhite = g.player_side === 'white';

@@ -17,6 +17,7 @@ import { getSettings, modelFor } from '../settings.ts';
 import { historyFromSans } from '../tempting-moves/ask.ts';
 import { withCoachDeadline } from './deadline.ts';
 import { containsInternalText, wholeSentences } from './parse.ts';
+import type { GamesTool } from './games-tool.ts';
 import { engineLimits, EngineTool, type AskPeople, type EngineCall } from './engine-tool.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachPort } from './port.ts';
 import { proofPrompt } from './prompts.ts';
@@ -39,6 +40,8 @@ export interface AskOptions {
   signal?: AbortSignal;
   /** The desktop's Engine, which the Coach may ask. */
   engine?: EngineService;
+  /** The Player's games, for something they typed about their play. */
+  games?: GamesTool;
   /** Hears what the Coach is doing while no text streams, such as asking the Engine. */
   onStatus?: (status: string) => void;
   /** Hears the lines the app had the Engine look at, before the Coach has said anything. */
@@ -373,6 +376,7 @@ export class CoachService {
           ...(signal ? { signal } : {}),
           ...(looked.length ? { looked: JSON.stringify(looked) } : {}),
           ...(why && options.people ? { people: true } : {}),
+          ...(options.games && canAsk ? { games: options.games } : {}),
           ...(tool && canAsk ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
         },
         // Another provider's deltas can contain the input or tool chatter, and a Lesson's answer is

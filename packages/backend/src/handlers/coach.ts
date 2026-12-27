@@ -6,9 +6,11 @@ import { AppError } from '../errors.ts';
 import { LEFT_LESSON } from '../counts.ts';
 import { withCoachDeadline } from '../coach/deadline.ts';
 import type { AskPeople } from '../coach/engine-tool.ts';
+import { GamesTool } from '../coach/games-tool.ts';
 import type { AskOptions } from '../coach/service.ts';
 import { ownersGame } from '../game-record.ts';
 import { aboutMove, everythingAbout } from '../player-picture.ts';
+import { findGames, localDay } from '../find-games.ts';
 import { findGame } from '../games.ts';
 import { latelyLines, wholeGame } from '../lately.ts';
 import { beingExplained, withReviewScores } from '../reviews.ts';
@@ -32,6 +34,9 @@ function check(req: CoachRequest): void {
     throw new AppError('bad-request', `A question can be at most ${MAX_QUESTION_LENGTH} characters.`);
   }
 }
+
+/** The Player's games for one answer of the Coach's. */
+const gamesFor = (app: AppContext) => new GamesTool(localDay(app.clock.now()), (filters) => findGames(app, filters));
 
 /** The request with the desktop Engine's facts, and what people play after a line from its position. */
 async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
@@ -92,6 +97,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
       const options: AskOptions = {
+        ...(ask.lately ? { games: gamesFor(app) } : {}),
         signal, engine: app.desktopEngine, onStatus: (status) => delta('', status), onChecked: (lines) => delta('', '', lines),
         ...(people ? { people } : {}),
       };

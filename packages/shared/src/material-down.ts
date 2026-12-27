@@ -1,7 +1,7 @@
 // How far behind a side is once the captures and checks of a line are over, in words.
 import type { GradedMove } from './analysis.ts';
 import { piecesOf, SIDE_NAMES, type Side } from './chess.ts';
-import { pieces, readLine, worth, type LinePly, type VALUE } from './coach/explain.ts';
+import { pieces, readLine, VALUE, worth, type LinePly } from './coach/explain.ts';
 import { isSoundGrade, standing, winningChances } from './grader.ts';
 
 type Role = keyof typeof VALUE;
@@ -63,9 +63,16 @@ export interface GoesAnyway {
   check: boolean;
 }
 
+/** Whether what takes a piece at `i` is taken there itself, and is worth as much: that piece is traded, not lost. */
+function wonBack(line: readonly LinePly[], i: number): boolean {
+  const { captured, to } = line[i]!;
+  const next = line.slice(i + 1).find((p) => p.from === to || p.capturedAt === to);
+  return !!captured && !!next?.captured && next.capturedAt === to && VALUE[next.captured] >= VALUE[captured];
+}
+
 /**
  * The biggest piece that goes in `own`, the move played and the line after it, when the very same one goes in the
- * `best` line too and as much is lost there: that it goes is then not why the move fails.
+ * `best` line too, for nothing as good, and as much is lost there: that it goes is then not why the move fails.
  */
 export function goesAnyway(side: Side, before: string, own: readonly string[], best: readonly string[]): GoesAnyway | undefined {
   const [mine, other] = [own, best].map((uci) => {
@@ -77,11 +84,12 @@ export function goesAnyway(side: Side, before: string, own: readonly string[], b
       // Where it stood before the line, should it have moved on the way.
       from: line.slice(0, i).reduceRight((at, q) => (q.side === side && q.to === at ? q.from : at), p.capturedAt!),
       check: p.san.endsWith('+'),
+      traded: wonBack(line, i),
     }]));
     return { taken, gone: rest && goneSince(side, before, rest.fenAfter) };
   });
   const goes = mine?.taken.find((t) => t.role === mine.gone?.short[0]);
-  const too = goes && other?.taken.find((t) => t.from === goes.from);
+  const too = goes && other?.taken.find((t) => t.from === goes.from && !t.traded);
   return too && mine?.gone && other?.gone && mine.gone.by >= 1 && mine.gone.by - other.gone.by < 1 ? { role: goes.role, check: goes.check && !too.check } : undefined;
 }
 

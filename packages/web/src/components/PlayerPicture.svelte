@@ -3,7 +3,7 @@
   // positions they keep going wrong in and those they got over, and the ideas they find. The desktop
   // counts it afresh on every visit; nothing here is kept.
   import { TRAITS } from '@chess-coach/shared/traits';
-  import { ideaSays, LISTED_IDEAS, repeatSays, type ListedIdea, type PlayerPicture, type RepeatState, type Trait } from '@chess-coach/shared/player-picture';
+  import { ideaSays, LISTED_IDEAS, repeatSays, withoutBullet, type ListedIdea, type PlayerPicture, type RepeatState, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { api } from '../lib/api.svelte.ts';
@@ -63,7 +63,7 @@
       {#if picture.looking && picture.looking.done < picture.looking.total}
         <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along.</span>
       {:else}
-        {picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}.` : 'This fills in from games you play against other people.'}
+        {picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. ${withoutBullet(picture.kinds)}` : 'This fills in from games you play against other people.'}
         {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}
       {/if}
     </p>

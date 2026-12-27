@@ -499,7 +499,7 @@ export function comesLater({ fenBefore, uci }: Pick<GradedMove, 'fenBefore' | 'u
 }
 
 /**
- * "The rook goes after Kf5 too, but not with check.": said after `why` where all that shows is a piece that goes, and
+ * "The rook is lost after Kf5 too, but not with check.": said after `why` where all that shows is a piece that goes, and
  * the best move doesn't keep it either. `best` names that move, or is "the best move" while it stays back.
  */
 export function goesToo(goes: GoesAnyway | undefined, best: string, why: readonly string[]): string | undefined {
@@ -509,7 +509,7 @@ export function goesToo(goes: GoesAnyway | undefined, best: string, why: readonl
   // What the reply attacks besides says more than the piece it takes.
   if (!counted && / attacks /.test(said)) return undefined;
   const names = counted ? ` loses an? ${goes.role}\\b` : `\\b${goes.role} (?:on [a-h][1-8]|where)\\b`;
-  return new RegExp(names).test(said) ? `The ${goes.role} goes after ${best} too${goes.check ? ', but not with check' : ''}.` : undefined;
+  return new RegExp(names).test(said) ? `The ${goes.role} is lost after ${best} too${goes.check ? ', but not with check' : ''}.` : undefined;
 }
 
 /** "If White takes the rook, Nd3+ attacks two pieces at once: …": what a piece is given up for, by the move after it is taken. */

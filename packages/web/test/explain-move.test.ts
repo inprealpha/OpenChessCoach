@@ -102,7 +102,10 @@ it('says where the piece that goes after the mistake goes after the best move to
   // 45… Kh3 46. Kxd4+ and 45… Kf5 46. Kxd4: the check is all the difference (issue 763).
   const fen = 'r7/6R1/8/8/p2r2k1/R3K3/5p2/8 b - - 1 45';
   expect(explain(fen, 'g4h3', { cp: -445 }, ['g4f5', 'e3d4', 'f5f6', 'g7g3', 'f2f1q', 'g3f3', 'f1f3', 'a3f3'], { cp: 0 }, ['e3d4', 'h3h2', 'a3f3', 'f2f1q', 'f3f1']).fails)
-    .toBe('The rook on d4 was already under attack, and White’s king can take it. Black loses a rook. The rook goes after Kf5 too, but not with check.');
+    .toBe('The rook on d4 was already under attack, and White’s king can take it. Black loses a rook. The rook is lost after Kf5 too, but not with check.');
   // Where the best move keeps it, that it goes is the reason.
   expect(explain(fen, 'g4h3', { cp: -445 }, ['g4f5', 'a3f3', 'a8e8'], { cp: 0 }, ['e3d4', 'h3h2', 'a3f3', 'f2f1q', 'f3f1']).fails).not.toContain('too');
+  // Nor where the best move only trades it: 9… Bd7 10. Nxc6 b5 11. Qd4 Bxc6.
+  expect(explain('r1b1kb1r/1pq2ppp/p1nppn2/8/2QNP3/2N1B3/PPP2PPP/2KR1B1R b kq - 0 9', 'b7b5', { cp: -400 }, ['c8d7', 'd4c6', 'b7b5', 'c4d4', 'd7c6', 'f1d3', 'f8e7', 'f2f3'], { cp: 0 },
+    ['c4c6', 'c7c6', 'd4c6', 'c8d7', 'c6b4', 'd6d5', 'a2a3']).fails).toMatch(/loses a knight(?!.*too)/);
 });

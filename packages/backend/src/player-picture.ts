@@ -12,7 +12,7 @@ import type { GameSource } from '@chess-coach/shared/protocol';
 import { gameTimes, isQuick, PLENTY, ranOut, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
 import { ratingName } from '@chess-coach/shared/rating';
 import { all, one, type Db } from './db.ts';
-import { gameRatings, ownersGame, pgnHeaders } from './game-record.ts';
+import { gameRatings, ownersGame, pgnHeaders, speedOf } from './game-record.ts';
 import { getGame } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
 import { openingName } from './openings.ts';
@@ -53,11 +53,11 @@ export const scoreOf = (g: Pick<Row, 'result' | 'player_side'>) => {
 };
 
 /** The Player's own finished games against people, newest first. */
-export function ownRows(db: Db): Row[] {
+export function ownRows(db: Db, most = RESULT_GAMES): Row[] {
   const profile = getProfile(db);
   const copies = copiesOf(db);
   return all<Row>(db, `SELECT id, start_fen, opening, source, pgn, moves, white, black, player_side, result, played_at FROM games
-    WHERE source NOT IN ('sample', 'engine') ORDER BY played_at DESC, id DESC LIMIT ?`, RESULT_GAMES)
+    WHERE source NOT IN ('sample', 'engine') ORDER BY played_at DESC, id DESC LIMIT ?`, most)
     .filter((g) => !copies.has(g.id) && ownersGame(profile, g));
 }
 
@@ -85,11 +85,18 @@ function lookedGames(db: Db, rows: readonly Row[], most = LOOK_GAMES): Looked[] 
 const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined);
 
 /**
+ * The games whose moves can be held against other players': what is typical was measured on games slower than bullet.
+ * Somebody normal in rapid leaves twice as many pieces in a night of bullet, and was told that this is their weakness.
+ */
+const comparable = (looked: readonly Looked[]): Looked[] => looked.filter(({ row }) => speedOf(row) !== 'bullet');
+
+/**
  * The rating is the one the Player had in the games that are counted, not the one they have now: after
  * climbing from 900 to 1500, their older games would look weak beside 1500, and somebody who plays rapid
  * isn't as strong as their old blitz rating.
  */
-function recordOf(db: Db, rows: readonly Row[], looked: readonly Looked[]): PlayRecord {
+function recordOf(db: Db, rows: readonly Row[], all: readonly Looked[]): PlayRecord {
+  const looked = comparable(all);
   const games = rows.flatMap((g) => played(g) ?? []);
   const then = looked.flatMap(({ row }) => {
     const { site, pool, [row.player_side]: rating } = gameRatings(row);
@@ -185,9 +192,9 @@ export function pictureOf(app: AppContext): PlayerPicture {
     kinds: kindsOf(looked),
     clock: clockIn(looked),
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
-    traits: traitsOf(record, lookedGames(db, rows, RESULT_GAMES)).map((t) => ({ ...t, again: againFor(t.topic) })),
+    traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t.topic) })),
     repeats: known.map((r) => ({ ...r, tryIt: due.some((d) => d.position === r.position) })),
-    ideas: ideaRecords(looked.toReversed().flatMap((g) => g.ideas), record.rating).map((i) => ({ ...i, again: missed(i.idea) })),
+    ideas: ideaRecords(record.looked.toReversed().flatMap((g) => g.ideas), record.rating).map((i) => ({ ...i, again: missed(i.idea) })),
   };
 
   function againFor(topic: PlayTopic): string | null {
@@ -215,7 +222,8 @@ export function aboutMove({ db }: AppContext, ask: Pick<CoachAsk, 'fen' | 'move'
   const [best, reply] = [ask.candidates[0], ask.replies?.[0]];
   const after = playUci(ask.fen, ask.move.uci)?.fenAfter;
   const ideas = [best && ideaOf(ask.fen, best.pv, best.score), after && reply && ideaOf(after, reply.pv, reply.score)];
-  const records = ideaRecords(looked.toReversed().flatMap((g) => g.ideas), recordOf(db, rows, looked).rating).filter((r) => ideas.includes(r.idea) && r.chances.length >= CHANCES_BESIDE_A_MOVE);
+  const record = recordOf(db, rows, looked);
+  const records = ideaRecords(record.looked.toReversed().flatMap((g) => g.ideas), record.rating).filter((r) => ideas.includes(r.idea) && r.chances.length >= CHANCES_BESIDE_A_MOVE);
   return [...(here ? [repeatSays(here)] : []), ...records.map(ideaLine)];
 }
 

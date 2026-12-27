@@ -27,7 +27,7 @@ it('tells the Coach of the other games and of the whole of this one, when the Pl
   const brief = app.coach.lastBrief!;
   expect(brief.lately!.join('\n')).toMatch(/^The last 7 days: 2 games, /);
   expect(brief.lately!.filter((l) => l.startsWith('Today'))).toEqual([]);
-  expect(brief.lately!.filter((l) => l.startsWith('Yesterday, White, '))).toHaveLength(1);
+  expect(brief.lately!.filter((l) => l.startsWith('Yesterday, '))).toHaveLength(1);
   expect(brief.wholeGame!.moves).toMatch(/^1\. e4 e5 2\. /);
   const mistakes = review.moves.filter((m) => m.grade === 'Mistake');
   expect(mistakes).not.toEqual([]);
@@ -55,7 +55,7 @@ it('says for a question about the Player what went wrong in each game, and wheth
     await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What went wrong today?' });
     return app.coach.lastBrief!.lately!;
   };
-  const today = (await about()).find((l) => l.startsWith('Today, White, '))!;
+  const today = (await about()).find((l) => l.startsWith('Today, '))!;
   expect(today).toMatch(/\d+\. \S+\?\?? \w/);
   expect(today).not.toMatch(/was better|Second chances/);
   // Yesterday's has no Review, so its mistakes come from the Engine alone.

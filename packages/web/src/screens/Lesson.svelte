@@ -45,6 +45,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { lessonArrows, lessonHighlights } from '../lib/arrows.ts';
   import { askAbout } from '../lib/ask.ts';
+  import { keyboardOpen } from '../lib/keyboard.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
@@ -94,25 +95,11 @@
   // On iOS the keyboard pans and shortens only the visual viewport. Keep both the position and
   // the focused field in that rectangle, leaving pinch zoom and normal page scrolling alone.
   let keyboard = $state<{ height: number; top: number }>();
-  let dbg = $state<string[]>([]);
-  const variant = /fix=(\w)/.exec(location.hash)?.[1] ?? 'a';
   $effect(() => {
     const v = window.visualViewport;
     if (!v || !narrow.on || phase === 'intro') return;
-    const t0 = performance.now();
-    const note = (what: string) => {
-      const b = document.querySelector('.board-screen')?.getBoundingClientRect();
-      const line = `${what} h${Math.round(v.height)} o${Math.round(v.offsetTop)} p${Math.round(v.pageTop)} sy${Math.round(scrollY)} ih${innerHeight} ch${document.documentElement.clientHeight} bt${Math.round(b?.top ?? 0)} bh${Math.round(b?.height ?? 0)}`;
-      if (dbg.at(-1)?.split('@')[0] !== line) dbg = [...dbg, `${line}@${Math.round(performance.now() - t0)}`];
-    };
-    const poll = setInterval(() => {
-      note('poll');
-      if (variant === 'b' && keyboard && (v.offsetTop || v.pageTop)) window.scrollTo(0, 0);
-      if (variant === 'c' && keyboard && keyboard.top !== v.offsetTop) keyboard = { height: v.height, top: v.offsetTop };
-    }, 60);
-    const fit = (e?: Event) => {
-      note(e?.type ?? 'start');
-      const open = v.scale === 1 && v.height < window.innerHeight - 100;
+    const fit = () => {
+      const open = keyboardOpen(v);
       keyboard = open ? { height: v.height, top: v.offsetTop } : undefined;
       const field = document.activeElement;
       if (open && field instanceof HTMLTextAreaElement) {
@@ -123,7 +110,6 @@
     v.addEventListener('resize', fit);
     v.addEventListener('scroll', fit);
     return () => {
-      clearInterval(poll);
       v.removeEventListener('resize', fit);
       v.removeEventListener('scroll', fit);
       keyboard = undefined;
@@ -623,8 +609,6 @@
     phase === 'done' ? coach.highlights : lessonHighlights(coach.highlights, boardFen, shownLast?.uci, playerSide),
   );
 </script>
-<p style="position:fixed;top:0;font-size:2px;opacity:.02;pointer-events:none;margin:0">DBG {dbg.join(' | ')}</p>
-
 
 <section class="screen" class:page={phase === 'intro'} class:overview={phase === 'intro'} class:board-screen={lesson && phase !== 'intro' && part} class:just-shown={justShown}
   class:composing={!!keyboard}

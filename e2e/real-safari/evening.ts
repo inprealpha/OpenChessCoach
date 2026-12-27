@@ -56,7 +56,7 @@ const parts: Record<string, Part> = {
     await phone.picture('menu-again');
   },
   async board(phone, _app, url) {
-    phone.open(`${url}/#/board`);
+    phone.open(`${url}#/board`);
     await phone.square('e2');
     await phone.write('board');
     // From the very edge of the screen, where Safari listens for its own swipe back.
@@ -139,10 +139,10 @@ const parts: Record<string, Part> = {
     await phone.write('upright-again');
   },
   async lesson(phone, _app, url) {
-    phone.open(`${url}/#/lessons`);
+    phone.open(`${url}#/lessons`);
     await phone.find(/Caro-Kann/);
     await phone.write('lessons');
-    phone.open(`${url}/#/lesson/caro-kann`);
+    phone.open(`${url}#/lesson/caro-kann`);
     await phone.find('Start the Lesson');
     await phone.write('intro');
     await phone.tap('Start the Lesson');
@@ -159,22 +159,6 @@ const parts: Record<string, Part> = {
     await phone.tapMove('c7c6');
     await sleep(4000);
     await phone.write('played');
-  },
-  async variants(phone, _app, url) {
-    for (const v of ['a', 'b', 'c']) {
-      phone.open(`${url}/?v=${v}#/lesson/caro-kann?fix=${v}`);
-      await phone.tap('Start the Lesson');
-      const box = await phone.find(/^Explain/, { type: 'TextView' });
-      await phone.tapAt(box.x + box.width / 2, box.y + box.height / 2);
-      await sleep(1500);
-      await phone.write(`${v}-keyboard`);
-      await phone.type('It takes');
-      await sleep(500);
-      await phone.write(`${v}-typed`);
-      await phone.tap('Done').catch(() => {});
-      await sleep(1000);
-      await phone.write(`${v}-closed`);
-    }
   },
   async screens(phone, _app, url) {
     // Not Settings: it shows the pairing code, and anybody can open these pictures.
@@ -215,6 +199,8 @@ const parts: Record<string, Part> = {
     await phone.tap(/^Share/);
     await sleep(2500);
     await phone.write('share-sheet');
+    if (await phone.has('View More')) await phone.tap('View More');
+    await sleep(1000);
     for (let i = 0; i < 3 && !(await phone.has('Add to Home Screen')); i++) {
       const screen = (await phone.things())[0]!;
       await phone.drag(screen.width / 2, screen.height * 0.85, screen.width / 2, screen.height * 0.3);
@@ -227,12 +213,14 @@ const parts: Record<string, Part> = {
     await sleep(3000);
     await phone.home();
     await phone.write('home-screen');
-    await phone.tap(/^OpenChessCoach|^OpenChess/, { type: 'Icon' });
+    await phone.tap('Chess Coach', { type: 'Icon' });
     await sleep(6000);
     await phone.write('opened-from-the-icon');
   },
 };
 
+parts.lesson2 = (p, a, url) => parts.lesson!(p, a, `${url}/?s=1`);
+parts.board2 = (p, a, url) => parts.board!(p, a, `${url}/?s=1`);
 let failed = 0;
 const pick = only ? only.split(',') : Object.keys(parts);
 for (const name of pick) {

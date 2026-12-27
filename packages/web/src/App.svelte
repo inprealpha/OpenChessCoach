@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { keyboardOpen } from './lib/keyboard.ts';
   import { untrack } from 'svelte';
   import { api } from './lib/api.svelte.ts';
   import { lessonCatalogue } from './lib/content.ts';
@@ -85,19 +86,32 @@
     if (api.state === 'online' && !onPhoneOrTablet) void phone.load();
   });
 
-  // Safari resizes the visual viewport, not dvh, when the keyboard opens.
+  // Safari resizes the visual viewport, not dvh, when the keyboard opens, and scrolls the page to the
+  // box that was tapped. A board screen then fits what is left, but only where that is on the page.
   $effect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
-    const resize = () => {
-      const root = document.documentElement;
-      if (viewport.scale === 1 && viewport.height < root.clientHeight - 100) {
-        root.style.setProperty('--visible-height', `${viewport.height}px`);
-      } else root.style.removeProperty('--visible-height');
+    const { classList, style } = document.documentElement;
+    const fit = () => {
+      const open = keyboardOpen(viewport);
+      classList.toggle('keyboard', open);
+      if (open && location.search.includes('s=1')) {
+        style.setProperty('--visible-height', `${viewport.height}px`);
+        if (viewport.pageTop) requestAnimationFrame(() => window.scrollTo(0, 0));
+        return;
+      }
+      for (const [name, px] of [['--visible-height', viewport.height], ['--visible-top', viewport.pageTop]] as const) {
+        if (open) style.setProperty(name, `${px}px`);
+        else style.removeProperty(name);
+      }
     };
-    resize();
-    viewport.addEventListener('resize', resize);
-    return () => viewport.removeEventListener('resize', resize);
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+    };
   });
 
   const route = $derived(router.route);

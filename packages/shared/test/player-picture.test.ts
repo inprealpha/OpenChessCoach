@@ -11,8 +11,8 @@ describe('the same position again', () => {
   });
   const repeat: Repeat = { position: 'p', state: 'again', opening: 'Italian Game', move: '5. Nc3', times: 5, wrong: 4, since: 0, tryIt: true };
   it('says what happened, and never the better move', () => {
-    expect(repeatSays(repeat)).toBe('You went wrong here 4 of 5 times, last with 5. Nc3.');
-    expect(repeatSays({ ...repeat, state: 'over', times: 7, wrong: 3, since: 4 })).toBe('You went wrong here 3 times, last with 5. Nc3. Since then you found a good move 4 times in a row.');
+    expect(repeatSays(repeat)).toBe('You went wrong in the same position 4 of 5 times, last with 5. Nc3.');
+    expect(repeatSays({ ...repeat, state: 'over', times: 7, wrong: 3, since: 4 })).toBe('You went wrong in the same position 3 times, last with 5. Nc3. You haven’t in the 4 times since.');
   });
 });
 

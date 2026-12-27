@@ -87,16 +87,16 @@ describe('coachctl', () => {
     expect((await ctl('request', 'games.get', '--body', '[1]', ...target)).json).toMatchObject({ ok: false, error: '--body is not a JSON object.' });
   });
 
-  it('lives through days of Second chances: what the Player missed is back the next day', async () => {
+  it('lives through days of Second chances: what is new comes first, then what the Player missed is back', async () => {
     const file = join(mkdtempSync(join(tmpdir(), 'pgn-')), 'games.pgn');
     writeFileSync(file, SEED_GAME_PGN);
     const live = async (found: string) => {
       const app = await instance({ seed: 'empty' });
-      return (await ctl('days', '--file', file, '--names', 'bijean', '--days', '2', '--found', found, '--url', app.url, '--token', app.token)).json;
+      return (await ctl('days', '--file', file, '--names', 'bijean', '--days', '3', '--found', found, '--url', app.url, '--token', app.token)).json;
     };
     // The game's two mistakes have one answer, so each day asks for one of them.
-    expect(await live('0')).toMatchObject({ ok: true, problems: [], days: [{ day: 1, games: 1, sitting: 'n', found: 0 }, { day: 2, sitting: 'b', found: 0 }] });
-    expect(await live('100')).toMatchObject({ ok: true, problems: [], days: [{ sitting: 'n', found: 1 }, { sitting: 'n', found: 1 }] });
+    expect(await live('0')).toMatchObject({ ok: true, problems: [], days: [{ day: 1, games: 1, sitting: 'n', found: 0 }, { day: 2, sitting: 'n', found: 0 }, { day: 3, sitting: 'b', found: 0 }] });
+    expect(await live('100')).toMatchObject({ ok: true, problems: [], days: [{ sitting: 'n', found: 1 }, { sitting: 'n', found: 1 }, { sitting: '' }] });
   });
 
   it('every command has --help, and errors name the fix', async () => {

@@ -293,6 +293,8 @@ export interface KeptChance {
   tries: LoggedTry[];
   /** How much the position is worth the Player's time (`worth`). */
   worth: number;
+  /** As in `Waiting`. */
+  gamesSince: number;
 }
 
 export interface LoggedTry extends Try {

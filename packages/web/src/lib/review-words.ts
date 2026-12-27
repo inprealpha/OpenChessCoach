@@ -7,6 +7,7 @@ import { soundButLoses } from '@chess-coach/shared/material-down';
 import { repliesTo } from '@chess-coach/shared/second-chance-why';
 import { whyRight } from '../score/reasons.ts';
 import { moveTrace } from './move-trace.ts';
+import { toYou } from './to-you.ts';
 import notes from './opening-notes.json' with { type: 'json' };
 import plans from './opening-plans.json' with { type: 'json' };
 
@@ -134,12 +135,14 @@ export function boardNote(history: readonly GradedMove[], ply: number, side?: Si
   if (!m || !isSoundGrade(m.grade)) return;
   if (ply === history.length && outcomeOfLine(history[0]!.fenBefore, history)) return;
   const finish = shortMate(history, ply, m);
-  if (finish || m.playedScore?.mate === -1) return finish;
+  // The Opening's notes stay as they are: they are about the Opening.
+  const say = (words: string | undefined) => words && toYou(words, side);
+  if (finish || m.playedScore?.mate === -1) return say(finish);
   const loses = m.side === side && (soundButLoses(m, repliesTo(history, ply)) ?? losesToReply(m, history[ply]));
-  if (loses) return loses;
+  if (loses) return say(loses);
   const opening = openingNote(history, ply);
   if (opening) return [opening, side && openingPlan(history, ply, side)].filter(Boolean).join(' ');
-  return recaptureMate(history, ply)?.text ?? (m.san.includes('x') ? captureNote(history, ply) : undefined) ?? moveTrace(m, history[ply - 2])?.text;
+  return say(recaptureMate(history, ply)?.text ?? (m.san.includes('x') ? captureNote(history, ply) : undefined) ?? moveTrace(m, history[ply - 2])?.text);
 }
 
 /** What a move that takes something took. The line after it doesn't count what the other side has just taken, so then nobody "wins" anything. */

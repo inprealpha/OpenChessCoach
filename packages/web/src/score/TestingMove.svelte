@@ -4,6 +4,7 @@
   import { onMount, tick } from 'svelte';
   import { otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { inTen, type TestingMove } from '@chess-coach/shared/testing-move';
+  import { toYou } from '../lib/to-you.ts';
   import { whyTrapFails } from './explain-move.ts';
 
   let { testing, side, picked, onpick, onshow, arrived }: {
@@ -21,7 +22,7 @@
   const count = $derived(['', '', 'Both', 'All three', 'All four'][testing.moves.length]);
   const hardest = $derived(testing.moves.find((m) => m.uci === testing.uci)!);
   const trap = $derived(testing.trap);
-  const why = $derived(whyTrapFails(trap, testing.point));
+  const why = $derived(toYou(whyTrapFails(trap, testing.point), side));
 
   let section = $state<HTMLElement>();
   let list = $state<HTMLElement>();

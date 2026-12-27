@@ -41,6 +41,7 @@
   import { movePointsStore } from '../lib/move-points.svelte.ts';
   import { heldMovesStore } from '../lib/held-moves.svelte.ts';
   import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
+  import { toYou } from '../lib/to-you.ts';
   import { explainMove, whyTrapFails } from './explain-move.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
@@ -123,7 +124,7 @@
   const points = $derived(movePointsStore.of(review, current));
   const explained = $derived(focus && explainMove(review.moves, current, points));
   // The checked reason is there at once. The Coach's words say the same and more, so they take its place.
-  const reason = $derived(moment?.explanation || explained?.fails || undefined);
+  const reason = $derived(moment?.explanation || toYou(explained?.fails ?? '', side) || undefined);
   /** The mistake most players at this level make too. Known once all of the Player's own key moments have been looked at. */
   const commonest = $derived.by(() => {
     if (!reviewingOwnSide) return;
@@ -151,7 +152,7 @@
   const held = $derived(reviewingOwnSide ? heldMovesStore.of(review) : undefined);
   const praise = $derived(held?.ply === current && !reason ? {
     usual: `${goWrongWhereHeld(held.danger)}, most often with ${held.trap.move.san}.`,
-    why: whyTrapFails(held.trap, held.trap.further),
+    why: toYou(whyTrapFails(held.trap, held.trap.further), side),
     line: [held.trap.move.uci, ...held.trap.replies.slice(0, 1)],
   } : undefined);
   /** The Player opened the question and hasn't picked: the best move, the grades and the comparison wait. */
@@ -266,29 +267,31 @@
       if (opponent.waiting) return `${turn} is choosing a reply to ${path.lastMove?.san}.`;
       if (hideReply) return 'Find a way out of check.';
       if (opponent.failed) return `No reply came through. Play ${turn} or try again.`;
+      // Playing both sides, the Player is neither.
+      const you = opponent.enabled ? plays : undefined;
       const last = variation.shownGrade;
       const finish = last && shortMate(history, history.length, last, last.replyUci);
       if (hideMove && suggestion?.san.endsWith('#')) return `${turn} has mate in one. Can you find it?`;
-      if (finish && !hideMove) return finish;
+      if (finish && !hideMove) return toYou(finish, you);
       const trap = recaptureMate(history, history.length);
-      if (trap) return trap.text;
+      if (trap) return toYou(trap.text, you);
       if (resume) return `Play ${turn}’s move or ask for a reply.`;
       const response = reply ?? (suggestion ? path.lastMove : undefined);
       if (response) {
         if (history.at(-2)?.san.endsWith('+')) {
           const answer = moveTrace(response, history.at(-2));
-          if (answer?.kind === 'escape' || answer?.kind === 'block') return answer.text;
+          if (answer?.kind === 'escape' || answer?.kind === 'block') return toYou(answer.text, you);
         }
         const note = afterReply(response, follow);
         if (note) return note;
       }
-      if (hideMove && path.lastMove) return moveTrace(path.lastMove, history.at(-2))?.text ?? `What would you play as ${turn}?`;
+      if (hideMove && path.lastMove) return toYou(moveTrace(path.lastMove, history.at(-2))?.text ?? '', you) || `What would you play as ${turn}?`;
       if (tried && !reply && !isSoundGrade(tried.grade)) {
-        return consequence(tried, tried.replyUci) ?? '';
+        return toYou(consequence(tried, tried.replyUci) ?? '', you);
       }
       if (path.lastMove && (reply || (tried && tried.playedScore.mate === undefined && isSoundGrade(tried.grade)))) {
         const fact = moveTrace(path.lastMove, history.at(-2));
-        if (fact) return fact.text;
+        if (fact) return toYou(fact.text, you);
       }
       if (!opponent.enabled) return follow ? `Try ${follow.san} or play a reply of your own.` : `You play both sides. ${turn} to move.`;
       if (turnOf(boardFen) !== plays) return path.atEnd ? `Move a piece for ${turn}.` : `Choose another reply for ${turn}, or step forward.`;
@@ -299,7 +302,7 @@
     if (praise) return `You got this right. ${praise.usual}`;
     if (boardChange) return boardChange;
     // Nothing true to say about the move: the better one can still speak, and otherwise the grade and the chances do.
-    if (focus) return explained?.works ?? '';
+    if (focus) return toYou(explained?.works ?? '', side);
     if (here) return 'This saved Review has no grade for this move. Try a move or ask the Coach about it.';
     if (win) return 'You found a winning combination. Try it again with the next moves hidden.';
     const stopped = lostWhileWinning(game, review);
@@ -684,7 +687,7 @@
             <small>{comparable ? 'Also good' : 'Best'}</small>
             {@render whose(best.chances)}
           </div>
-          {#if explained?.works && !moment?.explanation}<p>{@render marked(explained.works)}</p>{/if}
+          {#if explained?.works && !moment?.explanation}<p>{@render marked(toYou(explained.works, side))}</p>{/if}
         {/if}
         {#if more}<p class="more">{more}</p>{/if}
       </section>

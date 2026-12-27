@@ -38,6 +38,7 @@
   import { askInPlay, LOOKING } from '../lib/in-play.ts';
   import { soundButLoses } from '@chess-coach/shared/material-down';
   import { isPlain } from '../lib/own-move.ts';
+  import { toYou } from '../lib/to-you.ts';
   import { whyTryFails } from '../lib/wrong-try.ts';
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
@@ -513,13 +514,14 @@
 {/snippet}
 
 <!-- Words that start with the move they are about. "Nxd5 Black plays Nxd5" would read as one move printed twice. -->
-{#snippet named(san: string, words: string, isBest = false)}
-  {@const next = /^(?:White|Black|If)\b/.test(words)}
-  {next ? 'After ' : ''}<b class:san={isBest}>{san}</b>{next ? `, ${words.replace(/^If/, 'if')}` : words.startsWith(`${san} `) ? words.slice(san.length) : `: ${words}`}
+{#snippet named(san: string, reason: string, isBest = false)}
+  {@const words = toYou(reason, side)}
+  {@const next = /^(?:White|Black|If|Your?)\b/.test(words)}
+  {next ? 'After ' : ''}<b class:san={isBest}>{san}</b>{next ? `, ${words.replace(/^(?:If|You)/, (w) => w.toLowerCase())}` : words.startsWith(`${san} `) ? words.slice(san.length) : `: ${words}`}
 {/snippet}
 
 <!-- Why the Player's own move works or fails: the Coach's words, or the app's. -->
-{#snippet whyOwn(apps: string)}{#if coachs.waiting}<span class="muted">{LOOKING}</span>{:else}{coachs.words ?? apps}{/if}{/snippet}
+{#snippet whyOwn(apps: string)}{#if coachs.waiting}<span class="muted">{LOOKING}</span>{:else}{coachs.words ?? toYou(apps, side)}{/if}{/snippet}
 
 <!-- What the best move does: by its name, unless the words above are about it. -->
 {#snippet whyBest()}
@@ -596,7 +598,7 @@
                   {#if !solution.held}<p>No trap here: players rated about {chance.level} usually play a move that works.</p>{/if}
                 {:else if !solution.held}
                   <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the {place}{lesson ? ` “${lesson}”` : ''}{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
-                  <p>{solution.explained || whyWrong}</p>
+                  <p>{solution.explained || toYou(whyWrong, side)}</p>
                 {/if}
                 {#if invite}<p><strong>{invite}</strong></p>{/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}

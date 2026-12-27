@@ -59,6 +59,7 @@
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
   import { ownMove, whatItAllows, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { toYou } from '../lib/to-you.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { whatIsLeft } from '../lib/wrong-try.ts';
 
@@ -615,7 +616,7 @@
     const search = (fen: string, multiPv?: number) => (open() ? analyse(fen, undefined, multiPv) : Promise.reject(new Error('The choice is made.')));
     const points = await movePoints(search, g, pv);
     if (!open()) return;
-    offer.better.why = whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score, points.best, { uci: g.uci, replies: pv }).why.join(' ');
+    offer.better.why = toYou(whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score, points.best, { uci: g.uci, replies: pv }).why.join(' '), g.side);
     await persist();
   }
 
@@ -628,7 +629,7 @@
     if (!asksReply || legalMoves(m.fenAfter).length < 2 || lookAt(m)) return undefined;
     const found = await findings(g).catch(() => undefined);
     const comment = found && whatItAllows(g, found.pv, found.further);
-    return comment ? { comment, reply: found!.pv[0]!, asks: { found: whatItAllows(g, found.pv, found.further, true) ?? comment } } : undefined;
+    return comment ? { comment: toYou(comment, g.side), reply: found!.pv[0]!, asks: { found: toYou(whatItAllows(g, found.pv, found.further, true) ?? comment, g.side) } } : undefined;
   }
 
   /** The question already asked about a Blunder, in this game. */
@@ -723,9 +724,9 @@
   /** Why the move fails, or the most that can be said. */
   async function whatWentWrong(g: GradedMove): Promise<string> {
     const found = await findings(g).catch(() => undefined);
-    return found
+    return toYou(found
       ? whatItAllows(g, found.pv, found.further) ?? whatIsLeft(g, found.pv, found.further)
-      : whatIsLeft(g, (await lineAfter(g).catch(() => ({ pv: [] }))).pv, {});
+      : whatIsLeft(g, (await lineAfter(g).catch(() => ({ pv: [] }))).pv, {}), g.side);
   }
 
   /** The move the Player missed, from the search that graded theirs, so it costs no other. */
@@ -733,7 +734,7 @@
     const best = g.candidates[0];
     if (!best || best.uci === g.uci) return undefined;
     const replies = g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1) ?? [];
-    return { uci: best.uci, san: best.san, why: whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score, {}, { uci: g.uci, replies }).why.join(' ') };
+    return { uci: best.uci, san: best.san, why: toYou(whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score, {}, { uci: g.uci, replies }).why.join(' '), g.side) };
   }
 
   function sayBetter(better: BetterMove | undefined): void {

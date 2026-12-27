@@ -30,6 +30,7 @@
   import { gradeMark } from '../lib/grades.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
+  import { moveSeen } from '../lib/slide.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import { askInPlay, LOOKING } from '../lib/in-play.ts';
@@ -79,8 +80,8 @@
   let failed = $state.raw<{ move: { fenBefore: string; san: string; uci: string }; replies: string[] }>();
   /** Of three moves to judge, those the Player says are mistakes, in UCI. */
   let marked = $state.raw<string[]>([]);
-  /** The verdict has only just come: on a phone the way on stands where Check stood, and a second tap there would skip it. */
-  let justJudged = $state(false);
+  /** The verdict has only just come: on a phone Next stands where Check stood, and Ask why where Show me did. A second tap would skip or cover it. */
+  let justShown = $state(false);
   /** On a phone the Ask box opens over the words, and the board stays. */
   let asking = $state(false);
   /** Whether what is awaited is the answer itself, asked for with `Show me`. */
@@ -337,13 +338,17 @@
     if (move) marked = marked.includes(move) ? marked.filter((m) => m !== move) : [...marked, move];
   }
 
+  function holdSecondTap(): void {
+    justShown = true;
+    void pastSecondTap().then(() => (justShown = false));
+  }
+
   /** The verdict on all three. The answer to the first one the Player got wrong is played on the board. */
   async function judge(): Promise<void> {
     const about = chance!;
     notice = '';
     status = 'over';
-    justJudged = true;
-    void pastSecondTap().then(() => (justJudged = false));
+    holdSecondTap();
     const wrong = three!.find((m) => losesSomething(m) !== marked.includes(m.move.uci));
     if (wrong) {
       showAnswered(wrong, 0);
@@ -391,7 +396,8 @@
     showing = uci === null;
     status = 'checking';
     try {
-      const got = await answerChance(asked.position, uci, look);
+      // The verdict takes the Player's answer off the board again, often before it has got there.
+      const [got] = await Promise.all([answerChance(asked.position, uci, look), look && moveSeen()]);
       waiting = await waitingTries();
       if (gone || chance !== asked) return;
       answer = got;
@@ -403,6 +409,7 @@
         return;
       }
       status = 'over';
+      if (showing) holdSecondTap();
       // The Engine's line is there to step through, whichever move solved it.
       const { best } = got.solution;
       show(uci && uci !== best[0] ? [uci, ...got.replies] : best, 1);
@@ -532,7 +539,7 @@
 {/snippet}
 
 {#if chance}
-  <section class="screen board-screen chances" class:just-judged={justJudged} bind:this={screen}>
+  <section class="screen board-screen chances" class:just-shown={justShown} bind:this={screen}>
     <Mast title="Second chances" back={gameId ? { href: '#/games', text: 'Games' } : { href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More' }} onflip={() => (flipped = !flipped)}>
       {#snippet line()}<p class="head-line">{others ? 'Move' : `${lesson ? 'Lesson' : chance?.opponent} · move`} {where}</p>{/snippet}
       {#snippet tools()}{#if status === 'over' && variation.active}<VariationBar place="header" back="Undo" label="Back to the position" onback={() => variation.leave()} />{/if}{/snippet}
@@ -706,7 +713,7 @@
   .words + .rows { border-top: 1px solid var(--text); border-bottom: 0; }
   .gap { display: grid; place-items: center; padding: 0 0.7rem; height: 1.85rem; margin-left: 0.35rem; border-radius: var(--round-chip); background: var(--accent); color: var(--accent-text); font-weight: var(--weight-heavy); }
   .gap.busy { opacity: 0.55; }
-  .just-judged :global(.dock button) { pointer-events: none; }
+  .just-shown :global(.dock button) { pointer-events: none; }
   .words { padding-top: 0.8rem; }
   .words :global(p) { margin: 0 0 0.6rem; font-size: var(--type-15); line-height: 1.36; text-wrap: pretty; }
   .words :global(.lead) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin-bottom: 0.4rem; font-size: var(--type-lead); line-height: 1.1; letter-spacing: var(--space-tightest); }

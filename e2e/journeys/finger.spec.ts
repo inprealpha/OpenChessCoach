@@ -40,7 +40,17 @@ for (const [width, height] of [[390, 664], [320, 568]] as const) {
       await expect(board(paired)).toHaveAttribute('data-fen', AFTER_E4);
     });
 
-    test('so does a drag', async ({ paired, app, browserName }) => {
+    test('a double tap just beside a piece picks it up and puts it down, and plays nothing', async ({ paired, app }) => {
+      await paired.goto(`${app.url}/#/board`);
+      const { x, y } = await point(paired, 'e3', -0.35);
+      await paired.touchscreen.tap(x, y);
+      await expect(square(paired, 'e2')).toHaveAttribute('aria-pressed', 'true');
+      await paired.touchscreen.tap(x, y);
+      await expect(square(paired, 'e2')).toHaveAttribute('aria-pressed', 'false');
+      await expect(board(paired)).toHaveAttribute('data-fen', INITIAL_FEN);
+    });
+
+    test('a drag from just beside a piece to just beside its square plays the move', async ({ paired, app, browserName }) => {
       test.skip(browserName !== 'chromium', 'only Chromium can be sent a real touch drag');
       await paired.goto(`${app.url}/#/board`);
       const touch = await paired.context().newCDPSession(paired);
@@ -52,6 +62,22 @@ for (const [width, height] of [[390, 664], [320, 568]] as const) {
     });
   });
 }
+
+test('a slow drag carries the piece too, and a press that slips on its square picks it up', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/board`);
+  const [from, to] = [await point(paired, 'e2'), await point(paired, 'e4')];
+  await paired.mouse.move(from.x, from.y);
+  await paired.mouse.down();
+  await paired.mouse.move(from.x + 10, from.y, { steps: 5 });
+  await paired.mouse.up();
+  await expect(square(paired, 'e2')).toHaveAttribute('aria-pressed', 'true');
+  await paired.mouse.move(from.x, from.y);
+  await paired.mouse.down();
+  // Two pixels at a time.
+  await paired.mouse.move(to.x, to.y, { steps: Math.ceil((from.y - to.y) / 2) });
+  await paired.mouse.up();
+  await expect(board(paired)).toHaveAttribute('data-fen', AFTER_E4);
+});
 
 test('a mouse gets exactly the square under it', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/board`);

@@ -6,7 +6,8 @@
   import { tick, untrack } from 'svelte';
   import { illegalReason, isCheck, isPromotion, legalDests, piecesOf, SIDE_NAMES, turnOf, type BoardPiece, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { ARROW_LOOK, coachArrows, drawOrder, hides, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
-  import { meantCell, REACH } from '../lib/finger.ts';
+  import { SLIDE_MS } from '../lib/slide.ts';
+  import { FINGER_SLIP, meantCell, MOUSE_SLIP, REACH } from '../lib/finger.ts';
   import type { GradeMark } from '../lib/grades.ts';
   import { moveInWords, positionInWords, turnInWords } from '../lib/spoken.ts';
   import GradeSymbol from './GradeSymbol.svelte';
@@ -55,7 +56,7 @@
   let selected = $state<string | null>(null);
   $effect(() => { onwarning?.(message); });
   let promotion = $state<{ from: string; to: string } | null>(null);
-  let drag = $state<{ from: string; piece: BoardPiece; x: number; y: number; moved: boolean } | null>(null);
+  let drag = $state<{ from: string; piece: BoardPiece; start: { x: number; y: number }; x: number; y: number; moved: boolean } | null>(null);
   let boardEl: HTMLDivElement | undefined = $state();
   let chooser = $state<HTMLDialogElement>();
   let cursor = $state<string>();
@@ -64,6 +65,8 @@
   let byPointer = $state(false);
   /** Whether the last press was a finger's, which lands less exactly than a mouse. */
   let byFinger = false;
+  /** The square touched to pick up the piece in hand, where that was beside the piece's own. */
+  let beside: string | null = null;
 
   const pieces = $derived(new Map(piecesOf(fen).map((p) => [p.square, p])));
   const toMove = $derived(turnOf(fen));
@@ -107,8 +110,6 @@
     message = '';
   });
 
-  /** How long a piece takes to slide to its new square, as on Lichess. */
-  const SLIDE_MS = 180;
   interface Drawing {
     fen: string;
     pieces: Map<string, BoardPiece>;
@@ -365,6 +366,11 @@
     const at = (col: number, row: number): string => squares[row * 8 + col] as string;
     if (x < 0 || x >= 8 || y < 0 || y >= 8) return null;
     if (!byFinger) return at(Math.floor(x), Math.floor(y));
+    // The same touch again still means the piece, so a double tap beside it plays no move.
+    if (from && !dragged && at(Math.floor(x), Math.floor(y)) === beside) {
+      const { col, row } = meantCell(x, y, REACH.pickUp, (c, r) => at(c, r) === from);
+      if (at(col, row) === from) return from;
+    }
     const { col, row } = meantCell(x, y, from ? REACH.putDown : REACH.pickUp, (c, r) => {
       const sq = at(c, r);
       if (from && (sq === from || dests.get(from)?.includes(sq) || castlingTo(from, sq))) return true;
@@ -379,12 +385,12 @@
     if (!sq) return;
     const p = pieces.get(sq);
     if (!p || !canMove || p.color !== toMove || e.button !== 0) return;
-    drag = { from: sq, piece: p, x: e.clientX, y: e.clientY, moved: false };
+    drag = { from: sq, piece: p, start: { x: e.clientX, y: e.clientY }, x: e.clientX, y: e.clientY, moved: false };
   }
 
   function pointerMove(e: PointerEvent): void {
     if (!drag) return;
-    const moved = drag.moved || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6;
+    const moved = drag.moved || Math.hypot(e.clientX - drag.start.x, e.clientY - drag.start.y) > (byFinger ? FINGER_SLIP : MOUSE_SLIP);
     drag = { ...drag, x: e.clientX, y: e.clientY, moved };
   }
 
@@ -394,7 +400,9 @@
     if (d.moved) {
       usedPointer(d.from);
       const target = squareAt(e, d.from, true);
-      if (target) attempt(d.from, target, true);
+      // Let go on its own square, it was only a press that slipped.
+      if (target === d.from) selected = selected === d.from ? null : d.from;
+      else if (target) attempt(d.from, target, true);
       // Let the click that follows a drag be ignored.
       setTimeout(() => (drag = null), 0);
     } else drag = null;
@@ -462,7 +470,10 @@
                 data-square={sq}
                 onfocus={() => onfocus(sq)}
                 onkeydown={(e) => onkeydown(e, sq)}
-                onclick={(e) => click((e.detail > 0 && squareAt(e, selected)) || sq, e.detail > 0)}
+                onclick={(e) => {
+                  click((e.detail > 0 && squareAt(e, selected)) || sq, e.detail > 0);
+                  beside = selected && selected !== sq ? sq : null;
+                }}
                 onpointerdown={pointerDown}
               >
                 {#if p && !(drag?.moved && drag.from === sq)}

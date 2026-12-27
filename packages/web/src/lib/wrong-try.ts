@@ -94,7 +94,7 @@ function pieceLost(m: GradedMove, plies: readonly LinePly[], wins: LinePoint['wi
   if (!square) return undefined;
   const outcome = describeOutcome(o, false).replace(' gives up ', ' loses ');
   // Put there only after the try: named by the reply that wins it, if that is the move before.
-  if (plies.slice(0, at).some((p) => p.to === square)) return at === 2 ? { words: `${SIDE_NAMES[plies[0]!.side]} plays ${plies[0]!.san}, and ${outcome}.`, at } : undefined;
+  if (plies.slice(0, at).some((p) => p.to === square)) return at === 2 ? { words: `${SIDE_NAMES[plies[0]!.side]} plays ${plies[0]!.san}${inPassing(plies[0]!)}, and ${outcome}.`, at } : undefined;
   const words = outcome.replace(` a ${role}`, ` the ${role} on ${square}`);
   return { words: `${words[0]!.toUpperCase()}${words.slice(1)}${at > 2 ? ' a few moves on' : ''}.`, at, square };
 }

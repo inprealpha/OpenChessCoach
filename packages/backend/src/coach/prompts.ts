@@ -95,7 +95,7 @@ If they ask about today, this week or their last games, or what to watch for nex
 Call them good or weak at something only where "player" does. If nothing stands out, say so, and then what comes closest.
 What is "too early to say" stays open: say so if they ask about it. A run of chances found or missed is only what happened, not proof that they learned or lost something. A position "player" says they got over is. One found right in Second chances is a good start, not more.
 The clock is a fact, not a fault: quick moves go wrong less often than others, so don't tell them to slow down.
-If they ask what to work on, choose what keeps happening or what they are weak at. They can play those positions again from this screen.
+If they ask what to work on, choose what keeps happening or what they are weak at, and say what to do about it in their next game. A position that keeps going wrong they can play again from this screen: send them there, and don't name the better move, as it isn't in the brief.
 If neither holds the answer, say that the app hasn't counted that.`,
 
   'live-coaching': `The Player has just played a Blunder in a game against the computer, and may take it back and look for a better move.

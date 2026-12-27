@@ -62,7 +62,7 @@ export function ownRows(db: Db): Row[] {
 }
 
 /** How the clock did in a game, for both sides. */
-function clocksIn(g: Row): Pick<PlayedGame, 'ranOut' | 'left'> {
+export function clocksIn(g: Row): Pick<PlayedGame, 'ranOut' | 'left'> {
   const headers = pgnHeaders(g.pgn);
   if (!timeControl({ get: (name) => headers[name] })) return {};
   const times = timesOf(g);

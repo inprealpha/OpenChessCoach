@@ -65,3 +65,16 @@ it('counts what went wrong since, and calls it a change only when luck can’t b
   // One game says nothing about before.
   expect(await season(often, 3, often, 1)).toContain('left something to be taken in 3, went wrong');
 });
+
+it('tells how much time they had left after twenty moves, then and since', async () => {
+  const app = await instance({ seed: 'empty' });
+  const { context, db } = app.app;
+  const now = context.clock.now().getTime();
+  const add = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+    VALUES ('imported', 'pgn', ?, ?, ?, 'e2e4', 'Us', 'Them', 'white', '1-0', '', ?, '2025-12-31')`);
+  const game = (id: string, left: string, at: number) => add.run(id, `[TimeControl "600"]\n\n${Array.from({ length: 42 }, (_, i) => `${i % 2 ? '' : `${i / 2 + 1}. `}${[['Nf3', 'Nf6'], ['Ng1', 'Ng8']][(i >> 1) % 2]![i % 2]} {[%clk 0:0${left}:00]}`).join(' ')} 1-0`, INITIAL_FEN, new Date(at).toISOString());
+  for (let i = 0; i < 20; i++) game(`b${i}`, '3', now - 86_400_000 * (10 + i));
+  for (let i = 0; i < 3; i++) game(`s${i}`, '6', now - 60_000 * (i + 1));
+  db.prepare("INSERT INTO coach_calls (coach, job, model, brief, raw_reply, at) VALUES ('fake', 'about-player', 'opus', '{\"question\":\"What now?\"}', '{\"text\":\"Look at your clock at move 20.\"}', ?)").run(new Date(now - 86_400_000 * 5).toISOString());
+  expect(toldLines(context, [])[0]).toContain('After 20 moves they usually had 60% of their time left (before: 30%).');
+});

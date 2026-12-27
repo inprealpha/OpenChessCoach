@@ -198,7 +198,8 @@ const luckInTen = (gap: number, noise: number) => Math.round(20 * below(-Math.ab
 
 /** After this many moves the clocks are compared. */
 export const CLOCK_AT = 20;
-const usually = (xs: readonly number[]) => percent([...xs].sort((a, b) => a - b)[xs.length >> 1]!);
+/** The middle one, as a percentage. */
+export const usually = (xs: readonly number[]) => percent([...xs].sort((a, b) => a - b)[xs.length >> 1]!);
 
 function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
   const timed = games.filter((g) => g.ranOut !== undefined);

@@ -113,10 +113,18 @@ for (const width of [1280, 390, 320]) {
 
     // The board is free now, and the Coach answers for the move on it.
     if (width < 820) await openQuestion(page);
+    const could = mistake.candidates[1]!.uci;
+    await app.script({ kind: 'reply', reply: { text: 'Look at the king.', arrows: [{ uci: could, brush: 'red' }], highlights: [] } });
     await page.getByRole('button', { name: 'Ask the Coach why' }).click();
     await coachIdle(page);
+    const drawn = page.getByRole('img', { name: new RegExp(`^Arrow ${could.slice(0, 2)} to ${could.slice(2, 4)}`) });
+    await expect(drawn).toBeVisible();
     expect((await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job === 'why')).toHaveLength(1);
-    if (width < 820) await page.getByRole('button', { name: 'Close question' }).click();
+    // Its arrows go with it.
+    if (width < 820) {
+      await page.getByRole('button', { name: 'Close question' }).click();
+      await expect(drawn).toHaveCount(0);
+    }
 
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect.poll(() => fenOf(page)).not.toBe(start);
@@ -308,6 +316,24 @@ test.describe('why the Player’s own move works or fails', () => {
     await tryMove(page, uci);
     await expect(words).toContainText(coachs ? 'Your rook is gone.' : 'Qc6 misses a forced mate.');
     expect(await jobs(app)).toEqual(coachs ? ['try'] : []);
+  });
+
+  for (const works of [true, false]) test(`what stands below stays where it is when the Coach’s words about a move that ${works ? 'works' : 'fails'} arrive`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { mistake, best, words } = await openFirst(page, app);
+    let answer: () => void = () => undefined;
+    app.coach.ask = () => new Promise((done) => {
+      answer = () => done({ text: 'Your bishop now looks straight at the king, and your rook can join it on the next move, so Black has to give something up.', arrows: [], highlights: [] });
+    });
+    await tryMove(page, works ? best.uci : mistake.uci);
+    await expect(words).toContainText('Looking at why…');
+    // On a phone the moves stand under the words.
+    const below = works ? words.locator('.point') : page.locator('.words + .rows');
+    const top = async () => Math.round((await below.boundingBox())!.y);
+    const before = await top();
+    answer();
+    await expect(words).toContainText('Your bishop now looks');
+    expect(await top()).toBe(before);
   });
 
   test('without a Coach the app says it, and nothing seems to be missing', async ({ paired: page, app }) => {

@@ -57,6 +57,8 @@
 
   async function close(): Promise<void> {
     asking = false;
+    // They belong to the answer, which is no longer on the screen.
+    thread.clearAnnotations();
     await tick();
     askButton?.focus({ preventScroll: true });
   }

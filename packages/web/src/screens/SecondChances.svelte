@@ -58,7 +58,7 @@
   let chance = $state.raw<SecondChance | null>(null);
   let answer = $state.raw<SecondChanceAnswer>();
   /** Why the Player's own move works or fails, in the Coach's words, or that they are on their way. */
-  let coachs = $state<{ waiting: boolean; words?: string }>({ waiting: false });
+  let coachs = $state<{ asked?: boolean; waiting: boolean; words?: string }>({ waiting: false });
   let status = $state<'loading' | 'solving' | 'answering' | 'checking' | 'wrong' | 'over' | 'none'>('loading');
   let error = $state('');
   /** Why another position is on the board than the one the Player was solving. */
@@ -428,9 +428,9 @@
     coachs = { waiting: false };
     const { move } = about;
     if (!move || !api.coachReady || loses || isPlain(about, whyFailed) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
-    coachs = { waiting: true };
+    coachs = { asked: true, waiting: true };
     const words = await askInPlay({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci }).inTime();
-    if (answer === about) coachs = { waiting: false, ...(words ? { words } : {}) };
+    if (answer === about) coachs = { asked: true, waiting: false, ...(words ? { words } : {}) };
   }
 
   async function again(): Promise<void> {
@@ -520,7 +520,7 @@
 
 <!-- What the best move does: by its name, unless the words above are about it. -->
 {#snippet whyBest()}
-  {#if best && saysBest}{@const words = told(best)}<p>{#if own || !answer?.sound}{@render named(bestLine[0]!.san, words, true)}{:else}{@render whyOwn(words)}{/if}</p>{/if}
+  {#if best && saysBest}{@const words = told(best)}<p class:coachs={coachs.asked && !own && answer?.sound}>{#if own || !answer?.sound}{@render named(bestLine[0]!.san, words, true)}{:else}{@render whyOwn(words)}{/if}</p>{/if}
 {/snippet}
 
 <!-- The last line, however it ended: where the position is from, whether it returns, and where the try is. -->
@@ -582,7 +582,7 @@
                 {#if solution.held && !others}<p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}</p>{/if}
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
                 <!-- The move named above comes first, with its reason: on a phone the rest is a scroll away. The move that goes wrong is named where its reason starts. -->
-                {#if own}<p>{@render whyOwn(told(own))}</p>{/if}
+                {#if own}<p class:coachs={coachs.asked}>{@render whyOwn(told(own))}</p>{/if}
                 {@render whyBest()}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
@@ -604,7 +604,7 @@
               {:else if status === 'wrong' && answer?.move}
                 <div>
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
-                  <p>
+                  <p class:coachs={coachs.asked}>
                     {@render looked()}
                     {@render whyOwn(whyFailed)}
                     {#if answer.repeated}<span class="muted">You played this in the {place} too.</span>{/if}
@@ -718,6 +718,9 @@
   .words :global(p) { margin: 0 0 0.6rem; font-size: var(--type-15); line-height: 1.36; text-wrap: pretty; }
   .words :global(.lead) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin-bottom: 0.4rem; font-size: var(--type-lead); line-height: 1.1; letter-spacing: var(--space-tightest); }
   .words :global(.lead strong) { font-weight: var(--weight-heavy); }
+  /* As much room as the Coach's words mostly take, so nothing moves when they arrive while the Player reads on. */
+  .coachs { min-height: 3lh; }
+  .lead + .coachs { min-height: 4lh; }
   .words .point { margin-bottom: 0.15rem; padding-top: 0.2rem; }
   .point b { font-size: var(--type-18); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
   .point .muted { font-size: var(--type-14); }

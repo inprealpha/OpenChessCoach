@@ -918,7 +918,6 @@
   .said > :global(.coach .log) { max-height: none; }
   .said > :global(.coach .log > .from-player) { display: none; }
   .said > :global(.coach .log > .earlier) { order: 1; }
-  .said > :global(.coach > header.idle) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   /* Focused when the Lesson ends, so the keyboard carries on from it: no ring after a click. */
   .done { scroll-margin-top: 0.5rem; margin-top: 0.4rem; }
   .done:focus:not(:focus-visible) { outline: none; }

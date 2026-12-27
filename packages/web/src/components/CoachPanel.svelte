@@ -184,7 +184,8 @@
         <button type="button" class="done" onclick={done}>Done</button>
       </header>
     {:else if !quiet}
-      <header class:idle={available && !thread.busy}>
+      <!-- Beside the Ask box, "Coach ready" says nothing new: only a screen reader hears it. -->
+      <header class:visually-hidden={available && !thread.busy}>
         <h2>Coach</h2>
         <span class="status" role="status">
           {#if thread.busy}Answering…{:else if available}Coach ready{:else}Coach unavailable{/if}
@@ -363,8 +364,6 @@
       padding: 0 0.2rem 0 2.5rem; font-size: var(--type-14); line-height: 1.45; color: var(--muted); text-decoration: underline;
       background: linear-gradient(to right, transparent, var(--bg) 2rem);
     }
-    /* Its name and "Coach ready" cost a phone a line: said only while it works or can't. */
-    header.idle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     h2 { font-size: var(--type-14); }
     .status { font-size: var(--type-12); }
     .thumb-row > form { flex-wrap: nowrap; }

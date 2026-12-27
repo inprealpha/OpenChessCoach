@@ -39,7 +39,7 @@
   }
 </script>
 
-<header class="frame-head mast" class:long>
+<header class="frame-head" class:long>
   {#if narrow.on && away.back}
     <ReviewReturn onback={away.back} />
   {:else}
@@ -69,6 +69,8 @@
 </header>
 
 <style>
+  .frame-head { display: flex; align-items: center; gap: 0.9rem; height: 2.5rem; margin: 0 0 0.5rem; }
+  h1 { font-size: var(--type-18); }
   .back { display: inline-flex; align-items: center; gap: 3px; min-height: var(--tap); flex: none; color: var(--text); font-size: var(--type-15); font-weight: var(--weight-medium); text-decoration: none; white-space: nowrap; }
   .back:hover { text-decoration: underline; text-underline-offset: 3px; }
   .title { display: flex; align-items: baseline; gap: 0.75rem; min-width: 0; }
@@ -77,13 +79,20 @@
   .state { padding: 0.5rem 0.9rem; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--type-13); }
   @media (min-width: 821px) {
     .back { padding-right: 0.9rem; border-right: 1px solid var(--line); }
-    .mast { gap: 0.9rem; }
   }
   @media (max-width: 820px) {
-    .mast > :global(:first-child) { justify-self: start; }
+    /* The way back, the name over its context, the menu. */
+    .frame-head {
+      display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); gap: 0 8px;
+      height: var(--app-head); margin: 0 -0.75rem; padding: 0 0 0 6px; box-shadow: inset 0 calc(-1 * var(--hair)) var(--line);
+    }
+    :global(html.page-scrolls) .frame-head { height: auto; min-height: var(--app-head); }
+    .frame-head > :global(:first-child) { justify-self: start; }
+    /* The padding keeps the tail of a "g" clear of the clipping; the margin takes its room back. */
+    h1 { max-width: 100%; padding-block: 0.15em; margin-block: -0.15em; font-size: var(--type-16); line-height: 1.1; font-weight: var(--weight-heavy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .title { flex-direction: column; align-items: center; gap: 1px; text-align: center; }
     .long .back { min-width: var(--tap); }
-    .long h1 { font-size: clamp(12px, 3.8vw, 16px); line-height: 1.05; letter-spacing: var(--space-tighter); white-space: normal; text-wrap: balance; }
+    .long h1 { font-size: clamp(12px, 3.8vw, 16px); line-height: 1.05; white-space: normal; text-wrap: balance; }
     .frame-tools { justify-self: end; margin: 0; gap: 0; }
     .frame-tools > :global(.menu-button > button) { width: var(--tap); height: var(--tap); padding: 0; border: 0; }
     .frame-tools > :global(.menu-button .menu) { min-width: 13rem; max-height: calc(var(--usable-height) - 4rem); overflow-y: auto; }

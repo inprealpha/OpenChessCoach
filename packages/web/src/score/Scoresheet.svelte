@@ -1041,7 +1041,7 @@
   .own .detail p { margin-block: 8px; }
   .ask-panel { display: flex; border-top: 1px solid var(--text); min-height: var(--foot); max-height: 54%; }
   .ask-panel :global(.coach) { min-height: 0; width: 100%; display: flex; border: 0; box-shadow: none; background: none; padding: 8px 0 0; gap: 6px; }
-  .ask-panel :global(.coach header.idle), .ask-panel :global(.coach .long) { display: none; }
+  .ask-panel :global(.coach .long) { display: none; }
   .ask-panel :global(.coach .short) { display: inline; }
   .ask-panel :global(form) { flex-wrap: nowrap; gap: 8px; }
   .ask-panel :global(.thumb-row) { min-width: 0; }
@@ -1096,8 +1096,10 @@
       display: flex; flex-direction: column; min-height: 505px; font-size: var(--type-15);
     }
     .mast { height: var(--head); flex: none; padding-inline: 6px; border-bottom: 0; box-shadow: inset 0 -1px var(--line); font-size: var(--type-15); display: grid; grid-template-columns: 79px minmax(0, 1fr) 79px; gap: 0; }
+    /* The padding keeps the tail of a "g" clear of the clipping. */
+    .mast h1 { max-width: 100%; padding-block: 0.15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mast .title { flex-direction: column; align-items: center; gap: 1px; border-left: 0; padding: 0; position: relative; }
-    .mast .title h1 { font-weight: var(--weight-heavy); font-size: calc(16.5px + var(--room) * .021); line-height: 1.1; max-width: 100%; }
+    .mast .title h1 { font-weight: var(--weight-heavy); font-size: calc(16.5px + var(--room) * .021); line-height: 1.1; }
     .mast .title :is(span, .saved) { font-size: calc(12px + var(--room) * .011); line-height: 1.1; }
     .mast .saved { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-weight: var(--weight-medium); }
     .mast .saved::before { content: ''; position: absolute; inset: 50% 0 auto; transform: translateY(-50%); height: 44px; }
@@ -1227,7 +1229,7 @@
     .ask-panel :global(button[type=submit]) { color: var(--primary-text); background: var(--primary); }
     .ask-panel :global(button[type=submit]::after) { display: none; }
     .ask-panel :global(.log) { max-height: none; }
-    .ask-panel :global(.log-actions), .ask-panel :global(.read-all) { display: none; }
+    .ask-panel :global(.read-all) { display: none; }
   }
   /* One short header replaces both player strips. */
   .small:not(.question) { --bar: 0px; --pair: 50px; min-height: 437px; }

@@ -225,17 +225,17 @@
   {/if}
 {/snippet}
 
-<section class="screen page settings">
+<section class="screen page columns settings">
   <header><h1>Settings</h1></header>
   {#if api.state !== 'online'}
-    <p class="card" role="status">
+    <p role="status">
       {#if stopped}OpenChessCoach has stopped. Open it again from its icon on your desktop. Your games are saved.
       {:else}Settings live on your desktop, which can’t be reached right now.{/if}
     </p>
   {:else if settings && pairing}
     <div class="column">
       {#if api.coachProviders?.length}
-        <fieldset class="card" aria-label="Choose a Coach" data-testid="coach-backend-card">
+        <fieldset aria-label="Choose a Coach" data-testid="coach-backend-card">
           <legend>Choose a Coach</legend>
           <p class="small">The Engine works on your devices. Coaching can send positions, moves, questions and relevant Player Profile details to the provider you choose. Its prices, limits and privacy terms apply.</p>
           <label class="option">
@@ -278,13 +278,13 @@
           {@render said('provider')}
         </fieldset>
       {:else if settings.coachProvider === 'off'}
-        <section class="card">
+        <section>
           <h2>Coach off</h2>
           <p>Play, learn and review moves with the Engine. {api.coach.reason}</p>
         </section>
       {/if}
       {#if settings.coachProvider === 'claude'}
-        <fieldset class="card" aria-label="Coach quality">
+        <fieldset aria-label="Coach quality">
           <legend>Coach quality</legend>
           {#each COACH_QUALITIES as q (q)}
             <label class="option">
@@ -301,7 +301,7 @@
       {/if}
 
       {#if other && similar}
-        <fieldset class="card" aria-label="Coach quality">
+        <fieldset aria-label="Coach quality">
           <legend>Coach quality</legend>
           <label class="option">
             <input type="radio" name="otherQuality" value="own" checked={settings.otherQuality === 'own'} onchange={() => update('quality', { otherQuality: 'own' })} />
@@ -325,7 +325,7 @@
       {/if}
 
       {#if settings.coachProvider !== 'off' || settings.wishes.length}
-        <section class="card" aria-label="How the Coach teaches you">
+        <section aria-label="How the Coach teaches you">
           <h2 tabindex="-1" bind:this={wishesHeading}>How the Coach teaches you</h2>
           <p class="small">Say it as you would to a person, such as “short answers please” or “show me the plan too”. The Coach goes by it in Reviews and when you ask.</p>
           {#if settings.wishes.length}
@@ -352,7 +352,7 @@
       {/if}
 
       {#if usage.sharing?.available}
-        <section class="card" aria-label="Help make the app better">
+        <section aria-label="Help make the app better">
           <h2>Help make the app better</h2>
           <label class="check">
             <input
@@ -368,7 +368,7 @@
         </section>
       {/if}
       {#if predictions?.model === 'failed'}
-        <section class="card" aria-label="Local move predictions">
+        <section aria-label="Local move predictions">
           <h2>Local move predictions</h2>
           <p class="muted small">Maia-3 guesses the moves people play. It plays your rated opponents and tells the Coach what people play. It downloads once from GitHub (21 MB), and devices that can play offline keep a smaller copy (5 MB). No moves go to another provider.</p>
           <p class="small warning" role="status">Predictions are off, and the Engine plays your rated opponents. {predictions.detail}</p>
@@ -378,7 +378,7 @@
     </div>
 
     <div class="column">
-      <section class="card" aria-label="Pairing">
+      <section aria-label="Pairing">
         <h2>Pair another device</h2>
         <p>Scan this with a phone on the same Wi-Fi as your desktop. Keep the code, links and screenshots private.</p>
         <!-- eslint-disable-next-line svelte/no-at-html-tags -- the desktop draws this SVG from its own pairing URL -->
@@ -400,7 +400,7 @@
         {@render said('pairing')}
       </section>
 
-      <section class="card" aria-label="Away from home">
+      <section aria-label="Away from home">
         <h2>Away from home</h2>
         <label class="check">
           <input
@@ -432,7 +432,7 @@
       </section>
 
       {#if api.canStop && !onPhoneOrTablet}
-        <section class="card" aria-label="Stop the app">
+        <section aria-label="Stop the app">
           <h2>Stop the app</h2>
           <p class="muted small">OpenChessCoach keeps running after you close this tab, so your phone can reach it. Open it again from its icon.</p>
           <button type="button" class="secondary" onclick={stopApp}>Stop OpenChessCoach</button>
@@ -443,7 +443,7 @@
     <p class="muted">Loading…</p>
   {/if}
   {#if message}<p class="error" role="alert">{message}</p>{/if}
-  <section class="card" aria-label="Something wrong?">
+  <section aria-label="Something wrong?">
     <h2>Something wrong?</h2>
     <p class="small">Say what happened, and add this line. Reports on GitHub are public.</p>
     <CopyLine text={about} label="Copy the line" />
@@ -451,7 +451,7 @@
   </section>
   <!-- Shown even when the desktop can't be reached: the AGPL asks that everyone using the app over
        a network, on the Wi-Fi or through the tunnel, is offered its source. -->
-  <section class="card about" aria-label="About">
+  <section class="about" aria-label="About">
     <h2>About OpenChessCoach</h2>
     <p class="small">
       OpenChessCoach is free software. You can read, change and share its source code under the GNU GPL, version 3 or later.
@@ -465,12 +465,6 @@
 </section>
 
 <style>
-  .settings {
-    max-width: 45rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px;
-  }
-  .column { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
-  .settings > :not(.column) { grid-column: 1 / -1; }
-  .settings .card { min-width: 0; margin: 0; border: 0; padding: 0; background: none; border-radius: 0; }
   legend, .option strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   legend + p { margin-top: 0; padding-block: 10px 2px; }
   p, .settings .outcome { margin: 10px 0 0; }
@@ -503,7 +497,6 @@
   .qr { width: min(220px, 100%); margin: 12px 0; background: white; padding: 4px; border-radius: var(--round-chip); }
   .qr :global(svg) { width: 100%; height: auto; display: block; }
   .address { font-family: var(--mono); }
-  .card { overflow-wrap: anywhere; }
   .code { font: 500 var(--type-23) var(--mono); letter-spacing: var(--space-wide); margin: 4px 0 10px; }
   .link { display: block; margin: 4px 0; }
   button { margin-top: 10px; }
@@ -513,7 +506,6 @@
     .option strong { font-size: var(--type-16); }
   }
   @media (min-width: 920px) {
-    .settings { max-width: 72rem; grid-template-columns: 1fr 1fr; column-gap: clamp(40px, 5vw, 72px); }
     .about .small { max-width: 80ch; }
   }
 </style>

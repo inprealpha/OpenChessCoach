@@ -261,7 +261,7 @@
         </p>
       </div>
     {/if}
-    <section class="card phone-step" aria-labelledby="phone-step-title">
+    <section class="phone-step" aria-labelledby="phone-step-title">
       <h2 id="phone-step-title" tabindex="-1" bind:this={phoneHeading}>Play on your phone</h2>
       <p>Keep your pairing code private.</p>
       <PhonePairing info={phone.info} />
@@ -276,7 +276,7 @@
       </div>
     </section>
   {:else if step === 'coach'}
-    <section class="card coach-step" aria-labelledby="coach-step-title">
+    <section class="coach-step" aria-labelledby="coach-step-title">
       <h2 id="coach-step-title" tabindex="-1" bind:this={coachHeading}>Talk to a Coach</h2>
       <p>Ask why about any move, and have your games explained in words.</p>
       <p class="muted">Its answers count towards your plan’s limits or your API key. It is sent positions, moves, your questions and parts of your Player Profile, also as you play.</p>
@@ -289,8 +289,8 @@
       {#if error}<p class="error" role="alert">{error}</p>{/if}
     </section>
   {:else if step === 'where'}
-    <form class="card where" onsubmit={link} bind:this={where}>
-      <fieldset class="card">
+    <form class="where" onsubmit={link} bind:this={where}>
+      <fieldset>
         <legend>Where do you play?</legend>
         {#each SITES as s (s.site)}
           <label class="option">
@@ -330,7 +330,7 @@
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     {@render privacy()}
   {:else}
-    <fieldset class="card levels" bind:this={levels}>
+    <fieldset class="levels" bind:this={levels}>
       <legend>Your level <span class="meta">Online play</span></legend>
       {#each PLAYER_LEVELS as l (l)}
         {@const { name, description } = LEVEL_TEXT[l]}
@@ -345,7 +345,7 @@
       {/each}
     </fieldset>
 
-    <div class="card suggest">
+    <div class="suggest">
       {#if firstLesson}
         <p class="lesson" aria-live="polite">
           <span class="meta">Start here</span>
@@ -372,7 +372,6 @@
   p { margin: 0; }
   .lead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 5px; }
   .muted, .error { font-size: var(--type-14); line-height: 1.35; }
-  .first-run .card { min-width: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }
   legend, .name, .lesson { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .meta {
     color: var(--muted); font: 500 var(--type-11)/1.35 var(--mono); letter-spacing: var(--space-wide);
@@ -402,7 +401,7 @@
   button.link { background: none; color: var(--accent); border-radius: 0; padding: 0; }
   button.link:hover { text-decoration: underline; }
   .back { justify-self: start; align-self: start; }
-  .first-run .suggest { padding-top: 12px; border-top: 2px solid var(--text); display: grid; gap: 12px; }
+  .suggest { padding-top: 12px; border-top: 2px solid var(--text); display: grid; gap: 12px; }
   .levels .option:last-child { border-bottom: none; padding-bottom: 0; }
   .lesson strong { text-align: right; font-weight: var(--weight-strong); letter-spacing: var(--space-tight); }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

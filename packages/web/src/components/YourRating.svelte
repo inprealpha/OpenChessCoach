@@ -61,7 +61,7 @@
   }
 </script>
 
-<section class="card" aria-label="Your rating">
+<section aria-label="Your rating">
   <h2>Your rating</h2>
   {#if story && (account || story.verdict !== 'early')}
     <p class="now"><strong>{(under?.r ?? story.now).toLocaleString('en-GB', { useGrouping: false })}</strong> <span class="muted">{under ? day(under.t) : nameOf(story)}</span></p>
@@ -106,7 +106,6 @@
 </section>
 
 <style>
-  .card { min-width: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; overflow-wrap: anywhere; }
   p { margin: 8px 0 0; }
   .muted { font-size: var(--type-14); line-height: 1.4; }
   .now strong { font-size: var(--type-title); line-height: 1.1; letter-spacing: var(--space-tighter); font-variant-numeric: tabular-nums; }

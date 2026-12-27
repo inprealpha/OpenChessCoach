@@ -33,7 +33,7 @@
   });
 </script>
 
-<section class="card" aria-label="Questions about your play">
+<section aria-label="Questions about your play">
   <h2>Questions about your play</h2>
   <p class="muted">Answered from your own games, and only as surely as they allow.</p>
   <ul>
@@ -60,7 +60,6 @@
 </section>
 
 <style>
-  .card { min-width: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; overflow-wrap: anywhere; }
   h3 { margin: 0; font-size: var(--type-16); }
   ul { margin: 6px 0 0; padding: 0; list-style: none; }
   li { border-bottom: 1px solid var(--line); }

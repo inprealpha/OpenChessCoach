@@ -59,11 +59,14 @@ export class IPhone {
 
   /** Never print the address: it can hold the pairing code. */
   open(url: string): void {
-    try {
-      simctl('openurl', this.udid, url);
-    } catch {
-      throw new Error('Safari didn’t open the address');
+    // A simulator that has only just started answers too late now and then.
+    for (let i = 0; i < 3; i++) {
+      try {
+        simctl('openurl', this.udid, url);
+        return;
+      } catch { /* once more */ }
     }
+    throw new Error('Safari didn’t open the address');
   }
 
   /** Everything on the screen, Safari's own controls included. */

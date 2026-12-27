@@ -31,8 +31,8 @@ async function landed(phone: IPhone, uci: string): Promise<void> {
 }
 
 /** Types a question to the Coach with the phone's own keyboard. */
-async function ask(phone: IPhone): Promise<void> {
-  await phone.tap(/^Ask why/);
+async function ask(phone: IPhone, opens = true): Promise<void> {
+  if (opens) await phone.tap(/^Ask why/);
   await sleep(1500);
   await phone.write('question');
   const box = await phone.find(/./, { type: 'TextField' }).catch(() => phone.find(/./, { type: 'TextView' }));
@@ -67,7 +67,9 @@ const parts: Record<string, Part> = {
       await landed(phone, move);
     }
     await phone.write('seven-moves');
-    await ask(phone);
+    await phone.tap('Coach', { type: 'Button' });
+    await phone.write('coach');
+    await ask(phone, false);
     await phone.turn('LANDSCAPE');
     await phone.write('sideways');
     await phone.turn('PORTRAIT');
@@ -158,6 +160,22 @@ const parts: Record<string, Part> = {
     await sleep(4000);
     await phone.write('played');
   },
+  async variants(phone, _app, url) {
+    for (const v of ['a', 'b', 'c']) {
+      phone.open(`${url}/?v=${v}#/lesson/caro-kann?fix=${v}`);
+      await phone.tap('Start the Lesson');
+      const box = await phone.find(/^Explain/, { type: 'TextView' });
+      await phone.tapAt(box.x + box.width / 2, box.y + box.height / 2);
+      await sleep(1500);
+      await phone.write(`${v}-keyboard`);
+      await phone.type('It takes');
+      await sleep(500);
+      await phone.write(`${v}-typed`);
+      await phone.tap('Done').catch(() => {});
+      await sleep(1000);
+      await phone.write(`${v}-closed`);
+    }
+  },
   async screens(phone, _app, url) {
     // Not Settings: it shows the pairing code, and anybody can open these pictures.
     for (const where of ['games', 'games/import', 'puzzles', 'profile']) {
@@ -191,10 +209,10 @@ const parts: Record<string, Part> = {
   },
   async icon(phone) {
     await phone.write('safari');
-    await phone.tap(/^(More|Share|Page Menu)$/);
+    await phone.tap('More');
     await sleep(1500);
     await phone.write('more');
-    if (await phone.has('Share')) await phone.tap('Share');
+    await phone.tap(/^Share/);
     await sleep(2500);
     await phone.write('share-sheet');
     for (let i = 0; i < 3 && !(await phone.has('Add to Home Screen')); i++) {

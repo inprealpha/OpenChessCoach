@@ -251,8 +251,8 @@ it('knows a mistake the Player keeps making and one they got over, and offers th
   const { repeats } = await c.request('play.picture', {});
   const givesQueen = positionAfter('e2e4', 'd7d5', 'e4d5', 'd8d5');
   expect(repeats).toEqual([
-    { position: givesQueen, state: 'again', opening: expect.stringContaining('Scandinavian') as string, moves: [{ move: '3. Qg4', times: 3 }], last: [expect.objectContaining({ ply: 5, move: '3. Qg4' }), expect.anything(), expect.anything()], times: 3, wrong: 3, since: 0, tryIt: true },
-    { position: positionAfter('e2e4', 'e7e5', 'd1h5'), state: 'over', opening: expect.any(String) as string, moves: [{ move: '2… g6', times: 2 }], last: [expect.objectContaining({ ply: 4 }), expect.anything()], times: 5, wrong: 2, since: 3, tryIt: true },
+    { positions: [givesQueen], state: 'again', opening: expect.stringContaining('Scandinavian') as string, moves: [{ move: '3. Qg4', times: 3 }], last: [expect.objectContaining({ ply: 5, move: '3. Qg4' }), expect.anything(), expect.anything()], times: 3, wrong: 3, since: 0, right: [], tryIt: givesQueen },
+    { positions: [positionAfter('e2e4', 'e7e5', 'd1h5')], state: 'over', opening: expect.any(String) as string, moves: [{ move: '2… g6', times: 2 }], last: [expect.objectContaining({ ply: 4 }), expect.anything()], times: 5, wrong: 2, since: 3, right: [expect.anything(), expect.anything(), expect.anything()], tryIt: positionAfter('e2e4', 'e7e5', 'd1h5') },
   ]);
   expect((await c.request('chances.next', { position: givesQueen })).chance).toMatchObject({ position: givesQueen });
 
@@ -263,6 +263,30 @@ it('knows a mistake the Player keeps making and one they got over, and offers th
   expect(app.coach.lastBrief?.player?.[0]).toBe('You went wrong in the same position 3 of 3 times, each time with 3. Qg4.');
   await ask('b1c3');
   expect(app.coach.lastBrief).not.toHaveProperty('player');
+});
+
+it('sees one decision in positions that hardly differ, and asks the second one only when the first is no longer fresh', async () => {
+  // The queen goes to g4 again, where the bishop takes it, whatever the pawns on the edge do.
+  const plain = { side: 'white' as const, moves: '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4' };
+  const edge = { side: 'white' as const, moves: '1. a4 d5 2. e4 a6 3. exd5 Qxd5 4. Qg4 Bxg4' };
+  const right = { side: 'white' as const, moves: '1. h3 d5 2. e4 h6 3. exd5 Qxd5 4. Nc3 Qa5' };
+  // Here the queen on g4 is safe: another decision, though all the rest is alike.
+  const covered = { side: 'white' as const, moves: '1. e4 d5 2. exd5 e6 3. dxe6 Bxe6 4. d4 Bd5' };
+  const { app, c } = await withOpenings([plain, edge, covered, right]);
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  const first = positionAfter('e2e4', 'd7d5', 'e4d5', 'd8d5');
+  const second = positionAfter('a2a4', 'd7d5', 'e2e4', 'a7a6', 'e4d5', 'd8d5');
+  const known = async () => (await c.request('play.picture', {})).repeats;
+  expect(await known()).toMatchObject([{
+    positions: [second, first, positionAfter('h2h3', 'd7d5', 'e2e4', 'h7h6', 'e4d5', 'd8d5')], state: 'again', asked: 'Qxd5', moves: [{ move: 'Qg4', times: 2 }], times: 3, wrong: 2, since: 1,
+    last: [{ move: '4. Qg4' }, { move: '3. Qg4' }], right: [{ move: '4. Nc3' }], tryIt: second,
+  }]);
+  // Solved once, it comes back in some days, and until then the other position would only repeat the answer.
+  await c.request('chances.answer', { position: second, uci: 'b1c3' });
+  expect((await known())[0]!.tryIt).toBeNull();
+  app.clock.advance(8 * 86_400_000);
+  expect((await known())[0]!.tryIt).toBe(first);
 });
 
 it('offers a move that went wrong for the first ten moves, not a newer one that was right', async () => {
@@ -288,7 +312,7 @@ it('keeps offering a mistake that repeats once it is older than the games Second
   await c.request('play.picture', {});
   await lookIdle(app.app.context);
   const position = positionAfter('e2e4', 'd7d5', 'e4d5', 'd8d5');
-  expect((await c.request('play.picture', {})).repeats).toMatchObject([{ position, state: 'again', tryIt: true }]);
+  expect((await c.request('play.picture', {})).repeats).toMatchObject([{ positions: [position], state: 'again', tryIt: position }]);
   // It is asked when the Player comes for it, and stays out of the day's own.
   expect((await c.request('chances.next', { position })).chance?.position).toBe(position);
   expect((await c.request('chances.next', { own: true })).chance?.position).not.toBe(position);

@@ -30,6 +30,10 @@ export interface Turn {
   loss: number;
   /** It was a mistake, and the opponent could take something of the Player's and come out ahead: how that came about. */
   left?: Left | undefined;
+  /** What the Engine would have played, as UCI. */
+  best?: string | undefined;
+  /** What it answers to a mistake. */
+  reply?: string | undefined;
 }
 
 /** What was left to be taken: could be taken before the move too, is the piece that moved, or was safe until another one moved. */

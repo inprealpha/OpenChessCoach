@@ -257,3 +257,19 @@ Whether anybody scores more once they are told isn't known. The app says it in t
 ## One thing to work on
 
 Of the 20 players followed for a year, counted every 25 games from the hundredth on, 76 in 100 times there was no weakness, the clock and resigning not looked at, 21 times one and 3 times more. So "How you play" says first what to work on, and to most people that nothing stands out. Which one comes first where there are several goes by what 300 rating points are made of: 116 of them are pieces left to be taken and 44 missed chances.
+
+## The same decision in another position
+
+27 December 2026 (issue 783). 79 Lichess players rated 900 to 2100, their newest 300 rated blitz or rapid games, the first 20 moves while the game was open, Stockfish 17.1 at depth 10. A player goes back to h5 with the bishop after h3, six times, twice from a slightly different position: is that one mistake? Several meanings were tried. Each needs the same wrong move by the same piece, wrong in both positions. The test: two of their last three times wrong with that move, and now a position they had never met.
+
+| What else is the same | Wrong again | Players of their rating in those positions, by Maia-3 | Other players' own moves there | More than from identical positions, usual player |
+| --- | --- | --- | --- | --- |
+| The opponent's last move, any board | 42% | 34% | 30% | 23 |
+| The opponent's last move, at most 6 squares differ | 43% | 27% | 24% | 2 |
+| **Two of three: the opponent's last move, the better move, the punishment; at most 8 squares differ (what the app does)** | **53%** (212 times, 61 people) | **27%** | **25%** | **3** |
+
+- They played the very same wrong move in 38%, where Maia-3 expects 9%. Twenty of the 79 were known from before. The others alone give the same picture: 55% against 27%.
+- Identical positions give the usual player 10.
+- Read by an AI, 40 pairs drawn at random each time, knowing what was being tested: with only the opponent's move and 6 squares, about 30 were one mistake with one reason; with two of the three, 37.
+- After three right in a row they are right the next time in 82% (274 times), so "you got over it" holds here too. After one right move it is 47%, after two 66%: the app goes on calling it a mistake that repeats and says that the last time was right.
+- On 23 December "the same idea in another position" had failed. It matched how a mistake was punished. This matches the move on the board as well.

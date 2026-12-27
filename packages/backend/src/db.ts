@@ -472,6 +472,8 @@ export const MIGRATIONS: string[] = [
   'ALTER TABLE game_turns ADD COLUMN ended INTEGER; UPDATE game_turns SET ideas = NULL;',
   // How a piece came to be left to be taken (`Left`). Looked for again.
   'UPDATE game_turns SET ideas = NULL;',
+  // What the Engine would have played, and what it answers to a mistake: whether two positions are the same decision. Looked for again.
+  'UPDATE game_turns SET ideas = NULL; DELETE FROM checked_moves; ALTER TABLE checked_moves ADD COLUMN reply TEXT;',
 ];
 
 /** Tables `coachctl db get` may read. */

@@ -466,6 +466,8 @@ export const MIGRATIONS: string[] = [
   `,
   // Looked for again: a piece taken back in a trade no longer counts as one left to take.
   'UPDATE game_turns SET ideas = NULL;',
+  // The past year is fetched once more, for the move times that weren't kept before.
+  "UPDATE meta SET value = json_remove(value, '$.past') WHERE key LIKE 'look:%';",
 ];
 
 /** Tables `coachctl db get` may read. */

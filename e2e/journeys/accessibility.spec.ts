@@ -227,7 +227,7 @@ test('a second chance says what to do and the verdict, and each screen opens wit
   await expect.poll(async () => (await heard()).join(' ')).toMatch(/11\. Bxf7\+ \? ?Mistake .*You played this in the game too\./);
 
   await page.getByRole('button', { name: 'Try again' }).press('Enter');
-  await expect(board(page).locator(':focus')).toHaveCount(1);
+  await expect(board(page)).toBeFocused();
   if (page.viewportSize()!.width > 820) {
     // A link in the app's own header stays, and the focus goes to the new screen all the same.
     await page.getByRole('link', { name: 'Settings' }).press('Enter');

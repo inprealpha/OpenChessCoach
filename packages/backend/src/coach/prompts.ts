@@ -63,6 +63,7 @@ If what they believe about the board is wrong, say so first, plainly. "board" is
 
   'review-moment': `This is one key moment in a Review of a finished game. The Player already sees the board, the move and its Move Grade.
 Say the one thing they didn't see, as something that happens: "After the check, the rook takes your bishop." Then say which move was better and how it deals with exactly that: "Kc7 was better: it also gets out of check, and it still guards b7."
+Most Players can picture one move ahead, not three. Say what the opponent's next move does to them, and what the better move does, as things they can see on the board now. Leave out the moves after that, unless the point can't be understood without them.
 If the move missed a chance, say what the better move wins. If the move was the best one, say what it does that others don't.
 Two or three short sentences, 40 words at most.`,
 

@@ -55,7 +55,7 @@
     {#if narrow.on}
       <MenuButton bind:this={button} label={menu?.label ?? 'More'}>
         {@render items?.()}
-        {#if onflip}<button type="button" role="menuitem" onclick={onflip}>Flip board</button>{/if}
+        {#if onflip}<button type="button" role="menuitem" onclick={() => { onflip(); focus(); }}>Flip board</button>{/if}
         <hr />
         <a role="menuitem" href="#/">Main menu</a>
         <a role="menuitem" href="#/profile">Player Profile</a>

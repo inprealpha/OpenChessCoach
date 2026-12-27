@@ -6,7 +6,7 @@
   // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts). Why the
   // Player's own move works or fails, the Coach says when it is there in time, and otherwise the app.
   // Below COMPARES_BELOW other people's positions ask something else: which of three moves are mistakes.
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy } from 'svelte';
   import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import { withoutLines } from '@chess-coach/shared/kept-back';
@@ -28,6 +28,7 @@
   import { Line } from '../lib/game.svelte.ts';
   import { winsPawn } from '@chess-coach/shared/second-chance-why';
   import { gradeMark } from '../lib/grades.ts';
+  import { landIfLost } from '../lib/screen-focus.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
   import { moveSeen } from '../lib/slide.ts';
@@ -66,7 +67,6 @@
   let more = $state(false);
   /** Tries on this device that the desktop doesn't have yet. */
   let waiting = $state(0);
-  let screen = $state<HTMLElement>();
   /** The position the Coach's arrows belong to. */
   let explained = $state<string | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -297,18 +297,12 @@
     // The position the menu asked for is behind the Player: opening the page again mustn't bring it back.
     if (first) history.replaceState(history.state, '', '#/second-chances');
     await load();
-    await focusBoard();
+    await landIfLost();
   }
 
   async function askMore(): Promise<void> {
     more = true;
     await nextOne();
-  }
-
-  /** The button just pressed went away: the keyboard goes to the board, not to the top of the page. */
-  async function focusBoard(): Promise<void> {
-    await tick();
-    if (document.activeElement === document.body) screen?.querySelector<HTMLElement>('.board [tabindex="0"]')?.focus({ preventScroll: true });
   }
 
   /** The Player's move. Unless it ends the game or leaves one answer, they look for the best answer to it first. */
@@ -328,7 +322,7 @@
     ready = performance.now();
     // The verdict is ready by the time the Player has their answer, so the question costs no waiting.
     lookAhead(chance.position, uci);
-    await focusBoard();
+    await landIfLost();
   }
 
   /** Marks one of the three moves as a mistake, or takes the mark off: below the board, or by playing it there. */
@@ -358,7 +352,7 @@
         if (chance === about && line.cursor === root + 1 && !variation.active) line.goTo(root + 2);
       }, 900);
     }
-    await focusBoard();
+    await landIfLost();
     try {
       await judgeChance(about, marked);
       waiting = await waitingTries();
@@ -374,7 +368,7 @@
     line.takeBack();
     status = 'solving';
     ready = performance.now();
-    await focusBoard();
+    await landIfLost();
   }
 
   async function expect(reply: string): Promise<void> {
@@ -425,7 +419,7 @@
       if (uci) line.takeBack();
       error = err instanceof ApiError ? err.message : 'That move could not be checked. Try it again.';
     }
-    await focusBoard();
+    await landIfLost();
   }
 
   /** Has the Coach say why the Player's own move works or fails. What has been read is never replaced. */
@@ -442,7 +436,7 @@
     line.reset(chance!.startFen, chance!.moves);
     answer = undefined;
     ask();
-    await focusBoard();
+    await landIfLost();
   }
 
   /** Puts a line from the position on the board, `at` moves into it. */
@@ -543,7 +537,7 @@
 {/snippet}
 
 {#if chance}
-  <section class="screen board-screen chances" class:just-shown={justShown} bind:this={screen}>
+  <section class="screen board-screen chances" class:just-shown={justShown}>
     <Mast title="Second chances" back={gameId ? { href: '#/games', text: 'Games' } : { href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More' }} onflip={() => (flipped = !flipped)}>
       {#snippet line()}<p class="head-line">{others ? 'Move' : `${lesson ? 'Lesson' : chance?.opponent} · move`} {where}</p>{/snippet}
       {#snippet tools()}{#if status === 'over' && variation.active}<VariationBar place="header" back="Undo" label="Back to the position" onback={() => variation.leave()} />{/if}{/snippet}

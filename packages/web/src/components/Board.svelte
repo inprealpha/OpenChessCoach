@@ -65,6 +65,8 @@
   let byPointer = $state(false);
   /** Whether the last press was a finger's, which lands less exactly than a mouse. */
   let byFinger = false;
+  /** A press on a piece that can't be moved now: dragging it is answered as pressing it is. */
+  let refused: { x: number; y: number } | null = null;
   /** The square touched to pick up the piece in hand, where that was beside the piece's own. */
   let beside: string | null = null;
 
@@ -90,6 +92,7 @@
   // A new position drops what was said about the last one, such as "That move isn’t legal.".
   $effect(() => {
     void fen;
+    refused = null;
     selected = null;
     promotion = null;
     message = '';
@@ -105,6 +108,7 @@
     void movable;
     void refusal;
     drag = null;
+    refused = null;
     selected = null;
     promotion = null;
     message = '';
@@ -328,6 +332,11 @@
     cursor = focused ?? sq;
   }
 
+  /** Says why a piece can't be moved now. */
+  function refuse(): void {
+    message = canMove ? `It’s ${SIDE_NAMES[toMove]}’s move.` : movable === 'none' ? refusal : 'It’s not your move.';
+  }
+
   function click(sq: string, pointer: boolean): void {
     if (drag?.moved) return;
     if (pointer) usedPointer(sq);
@@ -343,15 +352,13 @@
       return;
     }
     if (!canMove) {
-      if (p) message = movable === 'none' ? refusal : 'It’s not your move.';
+      if (p) refuse();
       return;
     }
     if (p && p.color === toMove) {
       selected = sq;
       message = '';
-    } else if (p) {
-      message = `It’s ${SIDE_NAMES[toMove]}’s move.`;
-    }
+    } else if (p) refuse();
   }
 
   /**
@@ -384,17 +391,27 @@
     const sq = squareAt(e, selected);
     if (!sq) return;
     const p = pieces.get(sq);
-    if (!p || !canMove || p.color !== toMove || e.button !== 0) return;
+    if (!p || e.button !== 0) return;
+    if (!canMove || p.color !== toMove) {
+      refused = { x: e.clientX, y: e.clientY };
+      return;
+    }
     drag = { from: sq, piece: p, start: { x: e.clientX, y: e.clientY }, x: e.clientX, y: e.clientY, moved: false };
   }
 
   function pointerMove(e: PointerEvent): void {
     if (!drag) return;
-    const moved = drag.moved || Math.hypot(e.clientX - drag.start.x, e.clientY - drag.start.y) > (byFinger ? FINGER_SLIP : MOUSE_SLIP);
+    const moved = drag.moved || slipped(e, drag.start);
     drag = { ...drag, x: e.clientX, y: e.clientY, moved };
   }
 
+  function slipped(e: PointerEvent, start: { x: number; y: number }): boolean {
+    return Math.hypot(e.clientX - start.x, e.clientY - start.y) > (byFinger ? FINGER_SLIP : MOUSE_SLIP);
+  }
+
   function pointerUp(e: PointerEvent): void {
+    if (refused && slipped(e, refused)) refuse();
+    refused = null;
     if (!drag) return;
     const d = drag;
     if (d.moved) {
@@ -410,6 +427,7 @@
 
   function cancelDrag(): void {
     drag = null;
+    refused = null;
   }
 
   function center(sq: string): { x: number; y: number } {

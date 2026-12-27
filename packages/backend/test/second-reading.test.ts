@@ -16,6 +16,7 @@ describe('taking false words out', () => {
     ['a clause in the middle', 'Rb1 was better: it gets out of check, keeps the pawn, and guards b7.', ' keeps the pawn,', 'Rb1 was better: it gets out of check, and guards b7.'],
     ['the start of a sentence', 'After that, the rook takes.', 'After that, ', 'The rook takes.'],
     ['a move stays small', 'Then exd4 wins a pawn.', 'Then ', 'exd4 wins a pawn.'],
+    ['the dots of Black’s move stay', 'Your knight is stuck, and ...h6 chases it. d4 was better: it keeps the knight home, and fights for the centre.', ' it keeps the knight home, and', 'Your knight is stuck, and …h6 chases it. d4 was better: fights for the centre.'],
     ['a whole sentence', 'It hangs. The rook takes it.', 'It hangs.', 'The rook takes it.'],
   ])('%s', (_, text, out, left) => {
     expect(takeOut(text, found(out))).toEqual({ text: left, out: [out] });

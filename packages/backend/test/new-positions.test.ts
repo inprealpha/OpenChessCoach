@@ -198,6 +198,20 @@ it('asks a Player below the line only which of three moves are mistakes, and aga
   expect(rows(app, `SELECT first FROM chance_tries WHERE position = '${first.position}'`)).toEqual([{ first: 1 }, { first: 1 }]);
 });
 
+it('still asks again about three moves they were wrong about, once their rating is above the line', async () => {
+  const { app, c } = await scanned('empty');
+  const first = (await c.request('chances.next', {})).chance!;
+  await c.request('chances.judged', { position: first.position, losing: said(first, false) });
+  app.app.db.prepare("UPDATE profile SET level = 'club'").run();
+  app.clock.advance(DAY);
+  const again = (await c.request('chances.next', {})).chance!;
+  expect(again.position).toBe(first.position);
+  expect(again.three).toEqual(first.three);
+  await c.request('chances.judged', { position: again.position, losing: said(again, true) });
+  // What is new is a move to find.
+  expect((await c.request('chances.next', {})).chance).not.toHaveProperty('three');
+});
+
 it('gives somebody who misses all of them new ones every day, and coachctl days finds nothing wrong with that', async () => {
   const { app, c } = await scanned('empty');
   const { days, problems } = await liveDays(c, async (ms) => app.clock.advance(ms), { games: [], names: [], start: 0, perDay: 0, days: 4, positions: 8, found: 0 });

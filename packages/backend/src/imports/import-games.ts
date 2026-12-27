@@ -1,5 +1,7 @@
 // Saves the games a site hands over, batch by batch: the one path behind an import by username and
 // the automatic look for new games.
+import { clockComment } from '@chess-coach/shared/move-times';
+import type { ParsedGame } from '@chess-coach/shared/pgn';
 import type { RatingSite, ResponseBody } from '@chess-coach/shared/protocol';
 import { transaction } from '../db.ts';
 import { importSiteGame, playingGames, setPlaying } from '../games.ts';
@@ -58,7 +60,7 @@ export async function importGames(app: AppContext, run: ImportRun): Promise<void
         // A game asked for again by id is older than the import point already reached.
         if (!rechecked.length) batchNewest = Math.max(batchNewest, g.time);
         setPlaying(db, site, username, g.sourceId, false);
-        const result = importSiteGame(db, clock, g.site, g.sourceId, g.game, username, rebuildPgn(g.game.headers, g.game.sans, g.game.result));
+        const result = importSiteGame(db, clock, g.site, g.sourceId, g.game, username, rebuildPgn(g.game));
         // A game the Player deleted counts as neither.
         if (result === 'duplicate') duplicates++;
         else if (result !== 'deleted') ids.push(result.id);
@@ -81,7 +83,8 @@ function escapePgnTag(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
-function rebuildPgn(headers: Record<string, string>, sans: string[], result: string): string {
+/** The game as it is saved: the site's comments go, apart from each move's clock time. */
+function rebuildPgn({ headers, sans, clocks, result }: ParsedGame): string {
   const head = Object.entries(headers)
     .map(([k, v]) => `[${k} "${escapePgnTag(v)}"]`)
     .join('\n');
@@ -89,6 +92,8 @@ function rebuildPgn(headers: Record<string, string>, sans: string[], result: str
   sans.forEach((s, i) => {
     if (i % 2 === 0) body.push(`${i / 2 + 1}.`);
     body.push(s);
+    const clock = clocks[i];
+    if (clock !== undefined) body.push(clockComment(clock));
   });
   return `${head}\n\n${body.join(' ')} ${result}\n`;
 }

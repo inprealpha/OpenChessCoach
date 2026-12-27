@@ -57,6 +57,14 @@ describe('the desktop’s Engine', () => {
     expect(last).toMatchObject({ ply: 13, san: 'Ng1', playedScore: { cp: 0 }, grade: 'Blunder' });
   });
 
+  it('says the Engine stopped when a search fails, so that a browser can use its own', async () => {
+    const cause = new Error('The Engine stopped (1).');
+    const failing = { analyse: () => Promise.reject(cause) } as unknown as Engine;
+    const service = new EngineService(() => Promise.resolve(failing), VERIFY_ENGINE);
+    await expect(service.analyse(INITIAL_FEN)).rejects.toMatchObject({ code: 'engine-unavailable', cause });
+    await expect(service.gradeGame(['e2e4'])).rejects.toMatchObject({ code: 'engine-unavailable', cause });
+  });
+
   it('stops grading a game for a cancelled Review with a cancelled error', async () => {
     const service = new EngineService(() => createNodeEngine(), VERIFY_ENGINE);
     await expect(service.gradeGame(['e2e4', 'e7e5'], undefined, undefined, AbortSignal.abort())).rejects.toMatchObject({ code: 'cancelled' });

@@ -9,7 +9,7 @@ import { chooseToday, isFirst, isSameTry, judgedTry, readingCounts, settle } fro
 import { api, ApiError } from './api.svelte.ts';
 import { desktopFirst } from './engine/desktop-first.ts';
 import { analyse } from './engine/engine.svelte.ts';
-import { CHANCE_TRIES, KEPT_CHANCES, store } from './storage.ts';
+import { CHANCE_TRIES, editWork, KEPT_CHANCES, store } from './storage.ts';
 
 /** What the desktop sent, with how far its clock is ahead of this device's. */
 interface Kept extends KeptChances {
@@ -36,10 +36,14 @@ export const sync = $state({ count: 0 });
 
 const held = async () => (await store.get<HeldTry[]>(CHANCE_TRIES)) ?? [];
 
-/** One change to the held tries at a time: each reads the list and writes it back. */
+/** The last change to the held tries, so that a read comes after it. */
 let writing: Promise<unknown> = Promise.resolve();
-function change(edit: (tries: HeldTry[]) => HeldTry[]): Promise<void> {
-  const done = writing.then(async () => store.set(CHANCE_TRIES, edit(await held())));
+function change(edit: (tries: HeldTry[]) => HeldTry[], fresh?: Kept): Promise<void> {
+  const done = editWork([CHANCE_TRIES, KEPT_CHANCES], (get, set) => {
+    set(CHANCE_TRIES, edit(get<HeldTry[]>(CHANCE_TRIES) ?? []));
+    // Another tab may have heard from the desktop since.
+    if (fresh && fresh.now >= (get<Kept>(KEPT_CHANCES)?.now ?? 0)) set(KEPT_CHANCES, fresh);
+  });
   writing = done.catch(() => undefined);
   return done;
 }
@@ -102,8 +106,8 @@ export async function answerChance(position: string, uci: string | null, look?: 
     // Held here too, so leaving the desktop a moment later doesn't bring the position back.
     if (known) await hold(answer.sound, isFirst(known.tries, here!.now), true);
     return answer;
-  }, async () => {
-    if (!known) throw away('Your desktop can’t be reached, and this device hasn’t kept this position. Try again once it’s back.');
+  }, async (desktopSaid) => {
+    if (!known) throw desktopSaid ?? away('Your desktop can’t be reached, and this device hasn’t kept this position. Try again once it’s back.');
     const mistake = mistakeFor(known.mistakes, uci);
     const tried = uci === null ? null : alreadyGraded(mistake, uci) ?? gradeTried(mistake, uci, await analyse(playUci(mistake.fenBefore, uci)!.fenAfter));
     // The answer counts without its reasons, so a search that fails only leaves them out.
@@ -177,8 +181,7 @@ export function syncChances(): Promise<void> {
     // What the desktop has now is in its answer; a try made while it answers isn't, and stays.
     const included = (await held()).filter((t) => t.sent).map((t) => t.at);
     const kept = await api.request('chances.keep', {});
-    await store.set(KEPT_CHANCES, { ...kept, ahead: kept.now - Date.now() } satisfies Kept);
-    await change((tries) => tries.filter((t) => !included.includes(t.at)));
+    await change((tries) => tries.filter((t) => !included.includes(t.at)), { ...kept, ahead: kept.now - Date.now() });
     if (sent) sync.count++;
   })().catch(() => {
     // kept for the next time the desktop is back

@@ -23,6 +23,7 @@
   import type { BoardArrow } from '../lib/arrows.ts';
   import { askAbout, askThought } from '../lib/ask.ts';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
+  import { lostOnClosing } from '../lib/in-memory.ts';
   import { answerChance, judgeChance, lookAhead, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -522,7 +523,7 @@
 {#snippet ends(returns: boolean)}
   {#if others}From somebody else’s game on Lichess.{/if}
   {#if returns}This one will be back.{:else if !others}It won’t come back.{/if}
-  {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}
+  {#if waiting && api.state === 'offline' && !lostOnClosing()}Saved on this device until your desktop is back.{/if}
 {/snippet}
 
 <!-- What the Player expected the opponent to answer, next to what the Engine answers. -->
@@ -685,7 +686,7 @@
         {/each}
       </ul>
     {/if}
-    {#if waiting && !error}<p class="muted">Saved on this device: {waiting} {waiting === 1 ? 'try' : 'tries'}, for your desktop when it’s back.</p>{/if}
+    {#if waiting && !error && !lostOnClosing()}<p class="muted">Saved on this device: {waiting} {waiting === 1 ? 'try' : 'tries'}, for your desktop when it’s back.</p>{/if}
   </section>
 {/if}
 

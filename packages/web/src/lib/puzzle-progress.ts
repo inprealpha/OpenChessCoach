@@ -1,11 +1,12 @@
 // The desktop hears of every attempt at a Puzzle and says what the Player's devices did together.
 import type { RequestBody } from '@chess-coach/shared/protocol';
 import { api } from './api.svelte.ts';
+import { WORK } from './in-memory.ts';
 import { profile } from './profile.svelte.ts';
-import { editStore, store } from './storage.ts';
+import { editWork, store } from './storage.ts';
 
 type Attempt = Omit<RequestBody<'puzzles.record'>, 'now'>;
-const PENDING = 'puzzlesUnsent';
+const PENDING = WORK.puzzles;
 const DONE = 'puzzlesDone';
 const MISSED = 'puzzlesMissed';
 /** Done Puzzles this device offers again: it is alone in that until they are done once more. */
@@ -21,7 +22,7 @@ export interface SoFar {
 
 /** Wrong moves and a Hint count from the moment they happen: a phone reloads a page whenever it likes. */
 export function keepSoFar(id: string, soFar: SoFar): Promise<void> {
-  return store.set(SO_FAR, { id, ...soFar }).catch(() => undefined);
+  return editWork([SO_FAR], (_, set) => set(SO_FAR, { id, ...soFar }));
 }
 
 export async function soFar(id: string): Promise<SoFar> {
@@ -31,9 +32,10 @@ export async function soFar(id: string): Promise<SoFar> {
 
 export async function savePuzzleProgress(attempt: Attempt) {
   const id = attempt.puzzleId;
-  const progress = await editStore([PENDING, DONE, MISSED, AGAIN, SO_FAR], (get, set) => {
+  const at = Date.now();
+  const progress = await editWork([PENDING, DONE, MISSED, AGAIN, SO_FAR], (get, set) => {
     const attempts = get<Attempt[]>(PENDING) ?? [];
-    set(PENDING, [...attempts, { ...attempt, at: Date.now() }]);
+    set(PENDING, [...attempts, { ...attempt, at }]);
     const done = get<string[]>(DONE) ?? [];
     if (!done.includes(id)) done.push(id);
     const missed = (get<string[]>(MISSED) ?? []).filter((i) => i !== id);
@@ -50,7 +52,7 @@ export async function savePuzzleProgress(attempt: Attempt) {
 
 /** Lets done Puzzles be picked again on this device. */
 export function offerAgain(ids: readonly string[]): Promise<void> {
-  return editStore([DONE, AGAIN], (get, set) => {
+  return editWork([DONE, AGAIN], (get, set) => {
     set(DONE, (get<string[]>(DONE) ?? []).filter((id) => !ids.includes(id)));
     set(AGAIN, [...(get<string[]>(AGAIN) ?? []), ...ids]);
   });
@@ -67,13 +69,13 @@ export function syncPuzzleProgress(): Promise<void> {
       if (profile.profile) profile.set({ ...profile.profile, puzzles: stats });
       // An interrupted acknowledgement can be delivered again safely. The
       // desktop counts the first attempt made at each Puzzle, across all devices.
-      await editStore([PENDING], (get, set) => {
+      await editWork([PENDING], (get, set) => {
         set(PENDING, (get<Attempt[]>(PENDING) ?? []).filter((a) => a.puzzleId !== attempt.puzzleId || a.at !== attempt.at));
       });
     }
     // What the Player did on any device. A Puzzle the desktop hasn't heard of stays as this device has it.
     const all = await api.request('puzzles.progress', {});
-    await editStore([PENDING, DONE, MISSED, AGAIN], (get, set) => {
+    await editWork([PENDING, DONE, MISSED, AGAIN], (get, set) => {
       if (get<Attempt[]>(PENDING)?.length) return;
       const again = get<string[]>(AGAIN) ?? [];
       set(DONE, [...new Set([...(get<string[]>(DONE) ?? []), ...all.done])].filter((id) => !again.includes(id)));

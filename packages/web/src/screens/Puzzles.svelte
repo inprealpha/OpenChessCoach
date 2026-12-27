@@ -244,13 +244,7 @@
     status = found ? 'solved' : 'shown';
     feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : helped ? 'Solved with a Hint.' : 'Solved without a wrong move.') : '';
     const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0 && !helped, mistakes };
-    try {
-      const progress = await savePuzzleProgress(attempt);
-      done = progress.done;
-      missed = progress.missed;
-    } catch {
-      feedback = `${feedback} This device couldn’t save this attempt. Check your storage.`.trim();
-    }
+    ({ done, missed } = await savePuzzleProgress(attempt));
   }
 
   /** A nudge towards the move to find, from the Puzzle's own line. Pressed again for the same move, it shows the solution. */

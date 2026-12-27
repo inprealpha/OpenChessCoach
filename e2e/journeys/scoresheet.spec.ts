@@ -152,6 +152,9 @@ test('the summary button beside the moves is there only when it opens something'
   await btn(page, 'Back to Review').click();
   await page.keyboard.press('ArrowRight');
   await expect(summary).toHaveCount(0);
+  await btn(page, /^Try this position|^Try a move/).click();
+  await expect(open).toHaveCount(0);
+  await btn(page, 'Back to Review').click();
   await open.click();
   await expect(summary).toBeVisible();
 });

@@ -38,6 +38,7 @@ interface Row {
   black: string;
   player_side: Side;
   result: string;
+  played_at: string;
 }
 
 const SCORE: Record<string, number> = { '1-0': 1, '0-1': 0, '1/2-1/2': 0.5 };
@@ -50,7 +51,7 @@ const scoreOf = (g: Pick<Row, 'result' | 'player_side'>) => {
 function ownRows(db: Db): Row[] {
   const profile = getProfile(db);
   const copies = copiesOf(db);
-  return all<Row>(db, `SELECT id, start_fen, source, pgn, moves, white, black, player_side, result FROM games
+  return all<Row>(db, `SELECT id, start_fen, source, pgn, moves, white, black, player_side, result, played_at FROM games
     WHERE source NOT IN ('sample', 'engine') ORDER BY played_at DESC, id DESC LIMIT ?`, RESULT_GAMES)
     .filter((g) => !copies.has(g.id) && ownersGame(profile, g));
 }
@@ -67,12 +68,12 @@ function played(g: Row): PlayedGame | undefined {
 
 type Looked = LookedGame & { row: Row };
 
-/** The games the Engine has looked through, newest first. */
-function lookedGames(db: Db, rows: readonly Row[]): Looked[] {
+/** Which of the newest `most` games the Engine has looked through, newest first. */
+function lookedGames(db: Db, rows: readonly Row[], most = LOOK_GAMES): Looked[] {
   const kept = new Map(all<{ game_id: number; turns: string; ideas: string }>(db, 'SELECT game_id, turns, ideas FROM game_turns WHERE ideas IS NOT NULL').map((t) => [t.game_id, t]));
-  return rows.slice(0, LOOK_GAMES).flatMap((row) => {
+  return rows.slice(0, most).flatMap((row) => {
     const t = kept.get(row.id);
-    return t ? [{ row, score: scoreOf(row), turns: readTurns(t.turns), ideas: readIdeas(t.ideas) }] : [];
+    return t ? [{ row, at: Date.parse(row.played_at), score: scoreOf(row), turns: readTurns(t.turns), ideas: readIdeas(t.ideas) }] : [];
   });
 }
 
@@ -110,7 +111,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
   return {
     games: looked.length,
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
-    traits: traitsOf(record).map((t) => ({ ...t, again: againFor(t.topic) })),
+    traits: traitsOf(record, lookedGames(db, rows, RESULT_GAMES)).map((t) => ({ ...t, again: againFor(t.topic) })),
     repeats: known.map((r) => ({ ...r, tryIt: due.some((d) => d.position === r.position) })),
     ideas: ideaRecords(looked.toReversed().flatMap((g) => g.ideas), record.rating).map((i) => ({ ...i, again: missed(i.idea) })),
   };

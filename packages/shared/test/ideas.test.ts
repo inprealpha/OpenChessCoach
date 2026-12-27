@@ -42,6 +42,17 @@ it('says whether the Player took a chance, missed it or gave the opponent one', 
   expect(ideasIn(moveFrom(step, 'd7e8', { pv: ['a8a1'], score: { cp: 0 } }, best), 'black')).toEqual([{ ply: 1, idea: 'knight-fork', did: 'allowed' }]);
 });
 
+it.each([
+  ['a piece for a piece is a trade, and no chance', '4k3/8/8/3q4/8/3Q4/8/3RK3 b - - 0 1', []],
+  ['a piece given for a pawn is one', '4k3/8/8/3q4/8/3P4/8/3RK3 b - - 0 1', [{ ply: 2, idea: 'free-piece', did: 'took' }]],
+])('taking back: %s', (_what, fen, seen) => {
+  const [takes, back] = playLine(fen, ['d5d3', 'd1d3']);
+  const grade = (ply: number, m: typeof takes, before: Score, after: Score, pv: string[]) =>
+    gradeFromAnalyses(ply, m!.uci, { fen: m!.fenBefore, depth: 10, lines: [{ score: before, pv: [m!.uci], depth: 10 }] }, { fen: m!.fenAfter, depth: 10, lines: [{ score: after, pv, depth: 10 }] });
+  const game = [grade(1, takes, { cp: 0 }, { cp: 300 }, ['d1d3']), grade(2, back, { cp: 300 }, { cp: -300 }, ['e8e7'])];
+  expect(ideasIn(game, 'white')).toEqual(seen);
+});
+
 it('counts a mate as missed however well the Player still stands', () => {
   const fen = '6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1';
   const best = { pv: ['a1a8'], score: { mate: 1 } };

@@ -32,6 +32,10 @@
       { title: 'Weak at', traits: of('more') },
     ].filter((g) => g.traits.length);
   });
+  const changed = $derived([true, false].flatMap((better) => {
+    const traits = picture?.traits.filter((t) => t.change?.better === better) ?? [];
+    return traits.length ? [{ title: better ? 'Better than before' : 'Worse than before', traits }] : [];
+  }));
   const ordinary = $derived(picture?.traits.filter((t) => t.verdict === 'no') ?? []);
   const open = $derived(picture?.traits.filter((t) => t.verdict === 'unsure' || t.verdict === 'few') ?? []);
   const again = (position: string) => `#/second-chances?position=${encodeURIComponent(position)}`;
@@ -62,6 +66,10 @@
       {#if picture.looking}<span role="status">{picture.looking.done < picture.looking.total ? `Your desktop has looked through ${picture.looking.done} of ${picture.looking.total} games. This follows along.` : 'Your desktop is now checking the positions that came back.'}</span>{/if}
     </p>
     {#if picture.games && api.coach.provider !== 'off'}<CoachPanel thread={coach} onwhy={ask} placeholder={ASK} aboutPlayer standalone />{/if}
+    {#each changed as g (g.title)}
+      <h3>{g.title}</h3>
+      <ul>{#each g.traits as t (t.topic)}<li><h4>{TRAITS[t.topic]}</h4><p class="muted">{t.change?.says}</p></li>{/each}</ul>
+    {/each}
     {#each groups as g (g.title)}
       <h3>{g.title}</h3>
       <ul>{#each g.traits as t (t.topic)}{@render trait(t)}{/each}</ul>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerTopic, expectedScore, judge, PLAY_TOPICS, seenGap, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
+import { answerTopic, changeIn, expectedScore, judge, PLAY_TOPICS, seenGap, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
 
 /** Games between equals, won, drawn and lost in turn, each changed by `with`. */
 function games(n: number, change: (i: number) => Partial<PlayedGame> = () => ({})): PlayedGame[] {
@@ -52,6 +52,7 @@ describe('answers from results', () => {
 describe('answers from the moves', () => {
   /** Forty games of 30 turns: `wrong` of every 30 are mistakes, and so are `there` of 10 more in the kind asked about. */
   const looked = (wrong: number, there: number, kind: Partial<Turn>, score = 0.5): LookedGame[] => Array.from({ length: 40 }, () => ({
+    at: 0,
     score,
     ideas: [],
     turns: [
@@ -85,7 +86,7 @@ describe('answers from the moves', () => {
     expect(answerTopic('taken', record({ looked: leaves(3), rating: 200 })).because[0]).toContain('do it 6.7 times.');
   });
   it('says only what is missing, never something the Player has', () => {
-    const few = (n: number, ...turns: Partial<Turn>[]) => record({ looked: Array.from({ length: n }, () => ({ score: 0.5, ideas: [], turns: turns.map(turn) })) });
+    const few = (n: number, ...turns: Partial<Turn>[]) => record({ looked: Array.from({ length: n }, () => ({ at: 0, score: 0.5, ideas: [], turns: turns.map(turn) })) });
     // Games without a mistake can be counted: only the games are asked for.
     expect(words(answerTopic('taken', few(9, { ply: 1 }, { ply: 3 })))).toBe('It takes 10 games against other people. You have 9 so far.');
     expect(answerTopic('taken', few(10, { ply: 1 }, { ply: 3 })).verdict).not.toBe('few');
@@ -93,14 +94,24 @@ describe('answers from the moves', () => {
     expect(answerTopic('opening-moves', few(10, { ply: 1, loss: 0.3 }, { ply: 3 })).because).toEqual(['It takes more games to compare these moves with your later ones. You have 10 so far.']);
   });
   it('counts free pieces and mates against players of the same rating', () => {
-    const chances = (took: number, missed: number, idea: 'mate' | 'free-piece' = 'free-piece') => record({ looked: [{ score: 1, turns: [], ideas: Array.from({ length: took + missed }, (_, i) => ({ ply: i, idea, did: i < took ? 'took' as const : 'missed' as const })) }] });
+    const chances = (took: number, missed: number, idea: 'mate' | 'free-piece' = 'free-piece') => record({ looked: [{ at: 0, score: 1, turns: [], ideas: Array.from({ length: took + missed }, (_, i) => ({ ply: i, idea, did: i < took ? 'took' as const : 'missed' as const })) }] });
     expect(answerTopic('free', chances(15, 4)).verdict).toBe('few');
-    // At 1500 people take 92 in 100.
-    expect(answerTopic('free', chances(150, 50))).toEqual({ verdict: 'more', because: ['You could simply take a piece, or take one back, 200 times, and you did 150 times (75%). Players of your strength do in 92%.'] });
+    // At 1500 people take 83 in 100.
+    expect(answerTopic('free', chances(130, 70))).toEqual({ verdict: 'more', because: ['You could simply take a piece 200 times, trades left out, and you did 130 times (65%). Players of your strength do in 83%.'] });
     expect(answerTopic('free', chances(298, 2)).verdict).toBe('less');
     // One more miss than usual in 20 says nothing.
-    expect(answerTopic('free', chances(18, 2)).verdict).toBe('unsure');
-    expect(answerTopic('mates', chances(20, 20, 'mate'))).toEqual({ verdict: 'more', because: ['You had a mate in one or two moves 40 times and went for mate 20 times (50%). Players of your strength do in 83%.'] });
+    expect(answerTopic('free', chances(16, 4)).verdict).toBe('unsure');
+    expect(answerTopic('mates', chances(20, 20, 'mate'))).toEqual({ verdict: 'more', because: ['You had a mate in one or two moves 40 times and went for mate 20 times (50%). Players of your strength do in 82%.'] });
+  });
+  it('still says a strength it said, until the games make it a coin toss', () => {
+    const mates = (missed: number, n: number): LookedGame[] => Array.from({ length: n }, (_, i) => ({ at: 0, score: 1, turns: [], ideas: [{ ply: 1, idea: 'mate', did: i < missed ? 'missed' : 'took' }] }));
+    const verdict = (...newestFirst: LookedGame[][]) => answerTopic('mates', record({ looked: newestFirst.flat() })).verdict;
+    const [strong, worse] = [mates(4, 75), mates(7, 25)];
+    expect(verdict(strong)).toBe('less');
+    expect(verdict(worse, strong)).toBe('less');
+    // The same games the other way round never said it.
+    expect(verdict(strong, worse)).toBe('unsure');
+    expect(verdict(mates(12, 25), strong)).toBe('unsure');
   });
   it('leaves decided positions out of the rates', () => {
     const decided = looked(0, 9, { before: -0.8 });
@@ -108,10 +119,31 @@ describe('answers from the moves', () => {
   });
 });
 
+describe('whether the Player changed', () => {
+  /** Games a day apart, newest first, in which `left(i)` of ten moves leave something to be taken. */
+  const games = (n: number, left: (i: number) => number): LookedGame[] => Array.from({ length: n }, (_, i) => ({
+    at: Date.UTC(2026, 11, 27) - i * 86_400_000, score: 0.5, ideas: [], turns: Array.from({ length: 10 }, (_, t) => turn({ left: t < left(i) })),
+  }));
+  const often = (i: number) => Number(i % 2 === 0);
+  const seldom = (i: number) => Number(i % 4 === 0);
+
+  it('says what got better and what got worse, with the numbers then and now', () => {
+    expect(changeIn('taken', games(300, (i) => (i < 150 ? seldom(i) : often(i))))).toEqual({ better: true, says: 'In your last 150 games you left something to be taken 1.0 times in every 40 moves while the game was open. In the 150 up to July 2026 it was 2.0.' });
+    expect(changeIn('taken', games(300, (i) => (i < 150 ? often(i) : seldom(i))))).toMatchObject({ better: false });
+  });
+  it('says nothing where nothing changed, or luck could be all of it, or there are too few games', () => {
+    expect(changeIn('taken', games(400, often))).toBeNull();
+    expect(changeIn('taken', games(300, (i) => (i < 150 && i % 10 === 0 ? 0 : often(i))))).toBeNull();
+    expect(changeIn('taken', games(299, (i) => (i < 150 ? seldom(i) : often(i))))).toBeNull();
+    expect(changeIn('taken', games(300, () => 0))).toBeNull();
+    expect(changeIn('won-games', games(300, often))).toBeNull();
+  });
+});
+
 it('says every trait in short, whole sentences', () => {
   const all = record({
     games: games(200, (i) => ({ opponent: 1400 + (i % 5) * 60, moves: 20 + (i % 40) })),
-    looked: Array.from({ length: 40 }, (_, g) => ({ score: g % 2, ideas: Array.from({ length: 4 }, (_, i) => ({ ply: i, idea: i % 2 ? 'mate' as const : 'free-piece' as const, did: (g + i) % 5 ? 'took' as const : 'missed' as const })), turns: Array.from({ length: 40 }, (_, i) => turn({ ply: i * 2, before: ((i + g) % 9) / 5 - 0.8, loss: (i + g) % 8 ? 0 : 0.3 })) })),
+    looked: Array.from({ length: 40 }, (_, g) => ({ at: 0, score: g % 2, ideas: Array.from({ length: 4 }, (_, i) => ({ ply: i, idea: i % 2 ? 'mate' as const : 'free-piece' as const, did: (g + i) % 5 ? 'took' as const : 'missed' as const })), turns: Array.from({ length: 40 }, (_, i) => turn({ ply: i * 2, before: ((i + g) % 9) / 5 - 0.8, loss: (i + g) % 8 ? 0 : 0.3 })) })),
   });
   for (const topic of PLAY_TOPICS) {
     const a = answerTopic(topic, all);

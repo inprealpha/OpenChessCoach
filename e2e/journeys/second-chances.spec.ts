@@ -188,7 +188,9 @@ for (const width of [1280, 390]) {
     for (const uci of legalMoves(after)) if (!poor && (await desktopEngine.grade(after, uci)).move.grade === 'Blunder') poor = uci;
     await tryMove(page, best.uci, poor);
     await expect(page.getByText(`${best.san} works.`)).toBeInViewport();
-    await expect(page.getByText(`You expected ${playUci(after, poor)!.san}, but Black has `)).toBeInViewport();
+    await expect(page.getByText(new RegExp(`^You expected ${playUci(after, poor)!.san}, but (now )?it fails\\. .`))).toBeInViewport();
+    // The line that shows it starts with the two moves the Player made.
+    await expect(page.getByRole('group', { name: 'Your move and the answer you expected' }).getByRole('button')).toContainText([best.san, playUci(after, poor)!.san, /./]);
     expect(await app.rows('chance_tries')).toMatchObject([
       { uci: mistake.uci, reply: replies[0], reply_good: 1, taken_back: `${best.uci} ${mistake.uci}`, rules: CHANCE_RULES },
       { uci: best.uci, reply: poor, reply_good: 0, taken_back: '' },
@@ -215,7 +217,7 @@ test('the answer named to a best move is the one in the line on the screen, also
   best.pv = [best.uci, ...lines[1]!.pv];
   app.app.db.prepare('UPDATE second_chances SET data = ? WHERE position = ?').run(JSON.stringify(mistake), row.position);
   let poor = '';
-  for (const uci of legalMoves(after)) if (!poor && (await desktopEngine.grade(after, uci)).move.grade === 'Blunder') poor = uci;
+  for (const uci of legalMoves(after)) if (!poor && (await desktopEngine.grade(after, uci)).move.grade === 'Inaccuracy') poor = uci;
   await tryMove(page, best.uci, poor);
   await expect(page.getByText(`You expected ${playUci(after, poor)!.san}, but Black has ${playUci(after, lines[1]!.pv[0]!)!.san}.`)).toBeVisible();
 });

@@ -43,7 +43,7 @@
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
   import { whyItFails } from '../score/explain-move.ts';
-  import { comesLater, ownMove, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { comesLater, ownMove, whatWasExpected, whyExpectedFails, whyRight } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them. */
   let { gameId, first }: {
@@ -178,6 +178,10 @@
   /** On a phone two or three rows of moves left half a sentence of the reason in view, so the rows stand under it. */
   const wordsFirst = $derived(narrow.on && (status === 'over' || status === 'wrong'));
   const phoneAsking = $derived(narrow.on && asking && status === 'over');
+  /** What beats the answer the Player expected, and the line that shows it: their move, that answer, and what comes next. */
+  const guess = $derived(answer?.move && answer.expected && whyExpectedFails(answer.move, answer.expected, against));
+  const guessed = $derived(guess && answer?.move ? [answer.move.uci, answer.expected!.uci, ...answer.expected!.fails!.replies] : []);
+  const guessLine = $derived(playLine(rootFen, guessed.slice(0, plies((guess?.plies ?? 0) + 1))));
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
   /** The best move has something of its own to say, next to the Player's: not nothing, and not the same again. */
   const bestAdds = $derived(!own || (!!best?.why.length && best.why.join(' ').replaceAll(bestLine[0]!.san, '') !== own.why.join(' ').replaceAll(answer!.move!.san, '')));
@@ -497,6 +501,7 @@
     {#if status === 'over' && solution}
       {#if !solution.held && !others}<!-- Not "Game": only its first move was played there. -->{@render row(solution.game.move.grade, gameLine, [solution.game.move.uci, ...solution.game.replies], `The ${place}’s move and the best answer`)}{/if}
       {#if own && answer?.move}{@render row('Yours', ownLine, [answer.move.uci, ...answer.replies], 'Your line')}{/if}
+      {#if guess}{@render row('Guess', guessLine, guessed, 'Your move and the answer you expected')}{/if}
       {#if solution.held}{@render row('Trap', trapLine, [solution.held.trap.move.uci, ...solution.held.trap.replies], 'The usual mistake')}{/if}
       {@render row('Best', bestLine, solution.best, 'The best line', true)}
     {:else if status === 'wrong' && answer?.move}
@@ -538,7 +543,7 @@
 <!-- What the Player expected the opponent to answer, next to what the Engine answers. -->
 {#snippet looked()}
   {#if answer?.expected && answer.move}
-    {whatWasExpected(answer.expected, bestAnswer, SIDE_NAMES[otherSide(side)])}
+    {guess ? toYou(guess.why.join(' '), side) : whatWasExpected(answer.expected, bestAnswer, SIDE_NAMES[otherSide(side)])}
   {/if}
 {/snippet}
 

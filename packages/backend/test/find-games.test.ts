@@ -39,6 +39,13 @@ it('counts by opening only the rated games, as the score beside it does', async 
   expect(find(app, {})).toContain('Italian Game as White: won 5, lost 15, drew 0, 25% where');
 });
 
+it('says how many of the losses were on time', async () => {
+  const app = await empty();
+  const ids = many(app, 5, 2, {});
+  app.app.db.prepare("UPDATE games SET pgn = '[Termination \"b won on time\"]\n' || pgn WHERE id = ?").run(ids.at(-1)!);
+  expect(find(app, {})).toContain('Lost on time: 1 of the 3.');
+});
+
 it('calls nothing more than luck that luck alone does one time in ten', async () => {
   const app = await empty();
   many(app, 24, 7, { side: 'black' });

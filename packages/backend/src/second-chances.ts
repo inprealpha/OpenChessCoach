@@ -80,10 +80,10 @@ const isHeld = (rows: readonly Row[]) => rows.length > 0 && rows.every(heldIn);
 export const isOwn = (profile: PlayerProfile, g: GameSummary) => g.source !== 'sample' && ownersGame(profile, g);
 
 /** The Player's own newest games. */
-function ownGames(db: Db) {
+function ownGames(db: Db, most = SCAN_GAMES) {
   const profile = getProfile(db);
   const copies = copiesOf(db);
-  return listGames(db, 0, LIST_LIMIT).filter((g) => isOwn(profile, g) && !copies.has(g.id)).slice(0, SCAN_GAMES);
+  return listGames(db, 0, LIST_LIMIT).filter((g) => isOwn(profile, g) && !copies.has(g.id)).slice(0, most);
 }
 
 /** Games that are in the list twice, from two sources: all but the first copy, so none counts double. */
@@ -257,7 +257,8 @@ export function nextChance(app: AppContext, { more = false, gameId, position, ow
     ...today,
     fresh: fresh.length,
     scan,
-    rate: mistakeRate(games.flatMap((g) => counts.get(g.id) ?? [])),
+    // From the newest that were looked through: after forty new games there would be none for a while.
+    rate: mistakeRate((only ? games : ownGames(db, LIST_LIMIT)).flatMap((g) => counts.get(g.id) ?? [])),
     everTried: everTried(db),
   };
 }

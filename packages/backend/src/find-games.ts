@@ -6,7 +6,7 @@ import { expectedScore, fairlyJudged, luckApart, SELDOM, type PlayedGame } from 
 import { gameRatings, speedOf, type Speed } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf, gameLine, mistakesIn, moveCount, outcome } from './lately.ts';
-import { ownRows, played, type OwnGame } from './player-picture.ts';
+import { lostOnTime, ownRows, played, type OwnGame } from './player-picture.ts';
 import { quickLooks, quickLookSays, worstOf, type MistakeKind, type QuickLook } from './quick-look.ts';
 
 export interface GameFilters {
@@ -116,6 +116,12 @@ function standingAt(lost: readonly OwnGame[], move: number | undefined, looks: R
 
 const tally = (of: readonly OwnGame[]) => (['won', 'lost', 'drew'] as const).map((o) => `${o} ${of.filter((g) => outcome(g) === o).length}`).join(', ');
 
+/** How many of the losses were on time; nothing without a loss. */
+function onTime(of: readonly OwnGame[]): string[] {
+  const lost = of.filter((g) => outcome(g) === 'lost');
+  return lost.length ? [`Lost on time: ${lost.filter(lostOnTime).length} of the ${lost.length}.`] : [];
+}
+
 /** Whether a kind of mistake comes in more or fewer of some games than of the others; '' where there are too few. */
 function shareLine(here: readonly [number, number], others: readonly [number, number]): string {
   if (Math.min(here[1], others[1]) < ENOUGH) return ' Too few games to say whether that is more than luck.';
@@ -172,6 +178,7 @@ export function findGames(app: AppContext, f: GameFilters): string {
   return [
     `${some.length} of their ${mine.length} ${games} since ${dayOf(mine.at(-1)!.played_at, now)}: ${tally(some)}.`,
     ...(byLength ? [LENGTH, ...standingAt(some.filter((g) => outcome(g) === 'lost'), f.minMoves, looks)] : others.length && spread ? [scoreLine(compare(some, others, spread))] : []),
+    ...onTime(some),
     ...(!picky ? [] : !here[1] ? ['None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && 'were winning and didn’t win', f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''} How often other players do that isn’t counted here.`]),
     ...listed.slice(0, SHOWN).map((g) => {
       const p = played(g);

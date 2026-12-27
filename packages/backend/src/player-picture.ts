@@ -19,7 +19,7 @@ import type { AppContext } from './handlers/index.ts';
 import { openingName } from './openings.ts';
 import { getProfile } from './profile.ts';
 import { ratingStories } from './rating.ts';
-import { chancesFirst, copiesOf, reachOf, save, scanIdle, toTry } from './second-chances.ts';
+import { chancesFirst, copiesOf, reachOf, save, toTry } from './second-chances.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
 import { knownPlayerMaiaRating, maiaRating } from './tempting-moves/rating.ts';
 import { keepTurns, keptTurns } from './turns.ts';
@@ -28,11 +28,6 @@ import { keepTurns, keptTurns } from './turns.ts';
 const RESULT_GAMES = 1000;
 /** How many of those the Engine looks through, in about ten minutes of its spare time: with 100, few positions come up often enough to repeat a mistake in. */
 const LOOK_GAMES = 300;
-/**
- * The newest of them go before all but the first of Second chances' own, which take twenty seconds each and these two:
- * on the first evening, and after every new game, neither the Player Profile nor the Coach could say anything for a quarter of an hour.
- */
-const NEWEST = 100;
 /** A position is one the Player knows only early in the game: this many plies in, hardly any comes back. */
 const REPEAT_PLIES = 40;
 
@@ -366,9 +361,9 @@ async function look(app: AppContext): Promise<void> {
   };
   // Stopping closes the database, so nothing is read after it.
   for (let i = 1; !app.stopping.aborted; i++) {
-    if (nextToLook(app, ownRows(app.db, NEWEST)) !== undefined) await chancesFirst(app);
-    // The older ones wait until Second chances is through with its own games, and are then searched once.
-    else await scanIdle(app);
+    // Not until all of Second chances' games are done: they take twenty seconds each and these two, and on the first evening
+    // and after an evening of new games neither the Player Profile nor the Coach could say anything for a quarter of an hour.
+    await chancesFirst(app);
     if (app.stopping.aborted) return;
     const id = nextToLook(app, ownRows(app.db));
     if (id === undefined) break;

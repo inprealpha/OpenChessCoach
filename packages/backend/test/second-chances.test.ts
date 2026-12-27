@@ -304,6 +304,20 @@ it('has nothing to try in the sample game or a friend\'s', async () => {
   expect(rows(app, 'SELECT * FROM game_scans')).toEqual([]);
 });
 
+it('goes on counting mistakes over the games looked through when many new ones arrive', async () => {
+  const { app, c, db } = await scanned();
+  for (let i = 0; i < 4; i++) copyGame(db);
+  const { rate } = await c.request('chances.next', {});
+  expect(rate).toMatchObject({ games: 5 });
+  vi.spyOn(app.app.context.desktopEngine, 'sweep').mockImplementation(() => new Promise(() => {}));
+  for (let i = 0; i < 40; i++) {
+    const id = copyGame(db);
+    db.prepare("UPDATE games SET played_at = '2030-01-01T00:00:00.000Z' WHERE id = ?").run(id);
+    db.prepare('DELETE FROM game_scans WHERE game_id = ?').run(id);
+  }
+  expect((await c.request('chances.next', {})).rate).toEqual(rate);
+});
+
 it('looks through the game the Player is waiting for before the others', async () => {
   const app = await instance();
   const c = await client(app);

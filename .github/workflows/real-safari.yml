@@ -21,12 +21,11 @@ concurrency:
 
 jobs:
   iphone:
-    name: ${{ matrix.phone }}, iOS ${{ matrix.ios }}, ${{ matrix.parts }}
+    name: ${{ matrix.phone }}, iOS ${{ matrix.ios }}
     strategy:
       fail-fast: false
       matrix:
         phone: [iPhone SE (3rd generation), iPhone 17 Pro Max]
-        parts: ['icon']
         include:
           - { phone: iPhone SE (3rd generation), os: macos-15, xcode: '26.2', ios: '26.2' }
           - { phone: iPhone 17 Pro Max, os: macos-26, xcode: '26.5', ios: '26.5' }
@@ -59,29 +58,24 @@ jobs:
           unzip -q "$RUNNER_TEMP/agent.zip" -d "$RUNNER_TEMP/agent"
           xcrun simctl bootstatus "$UDID" -b > /dev/null
           xcrun simctl install "$UDID" "$(find "$RUNNER_TEMP/agent" -name '*.app' -maxdepth 3 | head -n 1)"
-          xcrun simctl listapps "$UDID" | grep -i webdriver || true
       - name: An evening with the app
         env:
-          PARTS: ${{ inputs.parts || matrix.parts }}
+          PARTS: ${{ inputs.parts }}
         run: |
           mkdir -p pictures
           node e2e/real-safari/evening.ts "$UDID" pictures "$PARTS" 2>&1 | tee pictures/log.txt
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: ${{ matrix.phone }} ${{ strategy.job-index }}
+          name: ${{ matrix.phone }}
           path: pictures/
           retention-days: 14
           if-no-files-found: ignore
 
   mac:
-    if: false
-    name: Safari on ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15]
-    runs-on: ${{ matrix.os }}
+    name: Safari on a Mac, and the app installed
+    # Not macos-26: Safari there shows every page blank, example.com too (December 2026).
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -99,12 +93,10 @@ jobs:
       - name: Install it as INSTALL.md says, and open it from its icon
         if: ${{ !cancelled() }}
         run: |
-          set -x
           npm pack -w packages/backend > /dev/null
           node scripts/build-standalone.ts --target current --tarball openchesscoach-*.tgz --out dist-standalone > /dev/null
           fw=/usr/libexec/ApplicationFirewall/socketfilterfw
           exec > >(tee pictures/install.txt) 2>&1
-          defaults read com.apple.LaunchServices/com.apple.launchservices.secure 2>/dev/null | grep -B3 -A3 -i 'https\?;' || echo "Safari is the default browser"
           bash scripts/install.sh --archive dist-standalone/openchesscoach-darwin-arm64.tar.gz
           sleep 12
           screencapture -x pictures/install-1-first-start.png
@@ -119,7 +111,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: ${{ matrix.os }}
+          name: Mac
           path: pictures/
 
   # While this is being built: the pictures where they can be looked at without GitHub's artifact store.

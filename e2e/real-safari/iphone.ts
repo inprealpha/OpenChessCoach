@@ -105,6 +105,14 @@ export class IPhone {
     const t = await this.find(name, options);
     await this.tapAt(t.x + t.width / 2, t.y + t.height / 2);
   }
+  /** For a sheet that slides in and grows: a tap on the way would hit the row beside it. */
+  async tapOnceStill(name: string | RegExp): Promise<void> {
+    for (let y = NaN; ; await sleep(700)) {
+      const t = await this.find(name);
+      if (t.y === y) return this.tapAt(t.x + t.width / 2, t.y + t.height / 2);
+      y = t.y;
+    }
+  }
   /** A square is a button like "e2, white pawn". */
   square(name: string): Promise<Thing> {
     return this.find(new RegExp(`^${name}, `));

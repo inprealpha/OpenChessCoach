@@ -199,7 +199,7 @@ const parts: Record<string, Part> = {
     await phone.tap(/^Share/);
     await sleep(2500);
     await phone.write('share-sheet');
-    if (await phone.has('View More')) await phone.tap('View More');
+    if (await phone.has('View More')) await phone.tapOnceStill('View More');
     await sleep(1500);
     await phone.write('view-more');
     for (let i = 0; i < 3 && !(await phone.has('Add to Home Screen')); i++) {
@@ -207,13 +207,7 @@ const parts: Record<string, Part> = {
       await phone.drag(screen.width / 2, screen.height * 0.85, screen.width / 2, screen.height * 0.3);
       await sleep(1200);
     }
-    // The sheet is still growing: a tap now would hit the row beside it.
-    for (let y = -1; ; await sleep(700)) {
-      const row = await phone.find('Add to Home Screen');
-      if (row.y === y) break;
-      y = row.y;
-    }
-    await phone.tap('Add to Home Screen');
+    await phone.tapOnceStill('Add to Home Screen');
     await sleep(2500);
     await phone.write('add');
     await phone.tap('Add', { type: 'Button' });

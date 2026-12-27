@@ -7,7 +7,7 @@ import { all } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
 import { speedOf } from './game-record.ts';
 import { dayOf } from './lately.ts';
-import { clocksIn, lostOnTime, ownRows, type OwnGame } from './player-picture.ts';
+import { clocksIn, gaveUp, lostOnTime, ownRows, type OwnGame } from './player-picture.ts';
 import { quickLooks, worstOf, type MistakeKind, type QuickLook } from './quick-look.ts';
 
 /** How many earlier answers the Coach is reminded of. */
@@ -45,6 +45,10 @@ function sinceThen(since: readonly OwnGame[], before: readonly OwnGame[], looks:
   const seen = (of: readonly OwnGame[]) => like(of).flatMap((g) => looks.get(g.id) ?? []);
   const [now, then] = [seen(since), seen(before)];
   const counts = now.length ? Object.entries(COUNTED).map(([kind, says]) => `${says} in ${held(now, then, (l) => !!worstOf(kind as MistakeKind, l))}`) : [];
+  // Of the games looked through, as only their last position says whether it was too early.
+  const early = (g: OwnGame) => gaveUp(g, looks.get(g.id)?.ended).gaveUp === 'own';
+  const known = (of: readonly OwnGame[]) => like(of).filter((g) => looks.get(g.id)?.ended !== undefined);
+  if (known(since).length) counts.push(`resigned when it wasn't lost yet in ${held(known(since), known(before), early)}`);
   const leftOut = like(since).length < since.length ? ', bullet left out' : '';
   return `Games since: ${since.length}. They lost on time in ${held(like(since), like(before), lostOnTime)}${leftOut}.${clockThen(like(since), like(before))}${counts.length ? ` In the ${now.length} looked through${leftOut}, they ${counts.join(', ')}.` : ''}`;
 }

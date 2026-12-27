@@ -10,6 +10,7 @@ import { CHANCES, CLOCK_AT, wentWrong, type LookedGame, type PlayedGame, type Pl
 import { ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameSource } from '@chess-coach/shared/protocol';
 import { gameTimes, isQuick, PLENTY, ranOut, timeControl, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
+import { couldBeSaved, resignedOrMated } from '@chess-coach/shared/resigning';
 import { ratingName } from '@chess-coach/shared/rating';
 import { all, one, type Db } from './db.ts';
 import { gameRatings, ownersGame, pgnHeaders, speedOf } from './game-record.ts';
@@ -84,12 +85,19 @@ export function played(g: Row): PlayedGame | undefined {
 
 type Looked = LookedGame & { row: Row };
 
+/** Who resigned while the game could still be saved, from how the Player stood at the end of it. */
+export function gaveUp(g: Row, ended: number | undefined): Pick<LookedGame, 'gaveUp'> {
+  if (ended === undefined || !resignedOrMated(g)) return {};
+  const own = scoreOf(g) === 0;
+  return couldBeSaved(own ? ended : -ended) ? { gaveUp: own ? 'own' : 'theirs' } : {};
+}
+
 /** Which of the newest `most` games the Engine has looked through, newest first. */
 function lookedGames(db: Db, rows: readonly Row[], most = LOOK_GAMES): Looked[] {
   const kept = keptTurns(db);
   return rows.slice(0, most).flatMap((row) => {
     const t = kept.get(row.id);
-    return t ? [{ row, at: Date.parse(row.played_at), score: scoreOf(row), onTime: lostOnTime(row), ...t }] : [];
+    return t ? [{ row, at: Date.parse(row.played_at), score: scoreOf(row), onTime: lostOnTime(row), ...gaveUp(row, t.ended), turns: t.turns, ideas: t.ideas }] : [];
   });
 }
 
@@ -190,13 +198,13 @@ export function pictureOf(app: AppContext): PlayerPicture {
     games: looked.length,
     clock: clockIn(looked),
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
-    traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t.topic) })),
+    traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t.topic), game: t.topic === 'resigning' ? comparable(looked).find((g) => g.gaveUp === 'own')?.row.id ?? null : null })),
     repeats: known.map((r) => ({ ...r, tryIt: due.some((d) => d.position === r.position) })),
     ideas: ideaRecords(record.looked.toReversed().flatMap((g) => g.ideas), record.rating).map((i) => ({ ...i, again: missed(i.idea) })),
   };
 
   function againFor(topic: PlayTopic): string | null {
-    if (topic === 'time') return null;
+    if (topic === 'time' || topic === 'resigning') return null;
     if (topic === 'free' || topic === 'mates') return missed(CHANCES[topic]);
     return again((g, ply) => g.turns.some((t) => t.ply === ply && wentWrong(topic, t)));
   }

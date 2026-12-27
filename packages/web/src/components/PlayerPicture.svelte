@@ -51,6 +51,7 @@
     {#if t.change}<p class="muted">{t.change.says}</p>{/if}
     {#each t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
     {#if t.again && t.verdict === 'more'}<a href={again(t.again)}>Play one of these again</a>{/if}
+    {#if t.game && t.verdict === 'more'}<a href={`#/review/${t.game}?view=score&start=1`}>See the last one</a>{/if}
   </li>
 {/snippet}
 

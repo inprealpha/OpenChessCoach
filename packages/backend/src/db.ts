@@ -468,6 +468,8 @@ export const MIGRATIONS: string[] = [
   'UPDATE game_turns SET ideas = NULL;',
   // The past year is fetched once more, for the move times that weren't kept before.
   "UPDATE meta SET value = json_remove(value, '$.past') WHERE key LIKE 'look:%';",
+  // How the Player stood when the game ended, in hundredths of a pawn: whether a resignation came too early. Looked for again.
+  'ALTER TABLE game_turns ADD COLUMN ended INTEGER; UPDATE game_turns SET ideas = NULL;',
 ];
 
 /** Tables `coachctl db get` may read. */

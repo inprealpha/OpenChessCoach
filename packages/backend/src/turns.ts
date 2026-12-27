@@ -5,6 +5,7 @@ import type { Side } from '@chess-coach/shared/chess';
 import { loosePieces } from '@chess-coach/shared/coach/explain';
 import { isBadGrade, winningChances } from '@chess-coach/shared/grader';
 import { isDecided } from '@chess-coach/shared/key-moments';
+import { endFor } from '@chess-coach/shared/resigning';
 import { ideasIn, type IdeaSeen } from '@chess-coach/shared/ideas';
 import type { Turn } from '@chess-coach/shared/traits';
 import { all, type Db } from './db.ts';
@@ -25,14 +26,14 @@ function turnsIn(swept: readonly GradedMove[], side: Side): Turn[] {
 }
 
 export function keepTurns(db: Db, gameId: number, swept: readonly GradedMove[], side: Side): void {
-  db.prepare('INSERT OR REPLACE INTO game_turns (game_id, turns, ideas) VALUES (?, ?, ?)')
-    .run(gameId, JSON.stringify(turnsIn(swept, side).map((t) => [t.ply, t.before, t.loss, Number(t.left)])), JSON.stringify(ideasIn(swept, side).map((s) => [s.ply, s.idea, s.did])));
+  db.prepare('INSERT OR REPLACE INTO game_turns (game_id, turns, ideas, ended) VALUES (?, ?, ?, ?)')
+    .run(gameId, JSON.stringify(turnsIn(swept, side).map((t) => [t.ply, t.before, t.loss, Number(t.left)])), JSON.stringify(ideasIn(swept, side).map((s) => [s.ply, s.idea, s.did])), endFor(swept, side) ?? null);
 }
 
 /** What was kept of every game looked through. */
-export const keptTurns = (db: Db): Map<number, { turns: Turn[]; ideas: IdeaSeen[] }> =>
-  new Map(all<{ game_id: number; turns: string; ideas: string }>(db, 'SELECT game_id, turns, ideas FROM game_turns WHERE ideas IS NOT NULL')
-    .map(({ game_id, turns, ideas }) => [game_id, { turns: readTurns(turns), ideas: readIdeas(ideas) }]));
+export const keptTurns = (db: Db): Map<number, { turns: Turn[]; ideas: IdeaSeen[]; ended?: number }> =>
+  new Map(all<{ game_id: number; turns: string; ideas: string; ended: number | null }>(db, 'SELECT game_id, turns, ideas, ended FROM game_turns WHERE ideas IS NOT NULL')
+    .map(({ game_id, turns, ideas, ended }) => [game_id, { turns: readTurns(turns), ideas: readIdeas(ideas), ...(ended === null ? {} : { ended }) }]));
 
 const readIdeas = (json: string): IdeaSeen[] =>
   (JSON.parse(json) as [IdeaSeen['ply'], IdeaSeen['idea'], IdeaSeen['did']][]).map(([ply, idea, did]) => ({ ply, idea, did }));

@@ -8,6 +8,7 @@ import type { MoveGrade } from '@chess-coach/shared/grader';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
 import type { GameDetail, Review } from '@chess-coach/shared/protocol';
+import { resignedEarly } from '@chess-coach/shared/resigning';
 import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
 import { GRADE_LOOK } from '../lib/grades.ts';
 import { profile } from '../lib/profile.svelte.ts';
@@ -35,6 +36,12 @@ export function valueOfLine(c: WinningChances, pawns = false): string {
 export function chances(review: Review, ply: number, side: Side): WinningChances | undefined {
   const at = scoreAfterPly(review.moves, ply);
   return at ? winningChancesFor(at.score, at.pov, side, { rating: profile.lichessRating, before: at.before }) : undefined;
+}
+
+/** What to say of a game the Player resigned too early: the chances they still had. */
+export function resignedWith(game: GameDetail, review: Review): string | undefined {
+  const left = resignedEarly(game, review) && chances(review, review.moves.length, game.playerSide);
+  return left ? `You resigned, but your winning chances were still ${left.short}.` : undefined;
 }
 
 /** The mover's Winning Chances with the best move and after the one played: a mistake never raises them. */

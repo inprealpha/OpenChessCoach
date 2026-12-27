@@ -190,3 +190,21 @@ Six of the seven changes were for the better. Where 40 games or more came after 
 The weak ones resign 27% of their losses (others 42%, the good ones 60%): they play on in lost games until those are long. For 31 of the 37 most of the gap was there at move 40. The other 6 all lose on time more often than their opponents do. So long games are no trait any more, and the Coach's tool gives no verdict on games of some length.
 
 What does set players apart after move 40 is the clock: with both clocks known, the true spread between them falls from 4.5 to 3.0 points in 100 games. How much more often a player's time runs out than the opponents' in the same games differs by 6 points in 100 games between players (one standard deviation, luck taken off), one half of a player's games agrees with the other (correlation 0.85), and it has nothing to do with resigning (−0.1). Without the games that were lost anyway when the time ran out, the order of the players is the same (0.93). In the newest 300 games 15 of 150 players are "weak at" it and 18 "good at" it. Of 21 who had a verdict in the 300 games before, 16 have the same one and none the opposite.
+
+## Resigning too early
+
+27 December 2026. What does it cost to resign, and does it belong to a person? Marks set before: 1.5 points in 100 games for a third of the players under 1600, or 1 resignation in 10 in a position that is held or won 3 times in 10.
+
+**The price, three ways.** The first two on 350,000 rapid player-games with Lichess's evaluations, November 2026, players under 1600.
+
+1. What do people who hardly ever resign (at most 1 loss in 4, by their other games) score from positions like those in which others resign: evaluation, material, move, both clocks and ratings alike? 8 points in 100 at the average resignation, so 1.6 to 2.0 points in 100 games.
+2. Who gets as far behind and seldom resigns, against who often does: 3 to 6 points in 100 for each game not resigned, so about 1.1 points in 100 games. This one asks nothing of the positions, but whoever plays on for their rating is weaker for it on the board.
+3. Maia-3 played on, eight times each, from 240 positions somebody had resigned and 240 with evaluations like theirs in which nobody did. At the same evaluation it scored 4 to 6 points less from those that were resigned: they are worse than they look. From the others it scored what people really did (37 and 21 in 100, people 37 and 23).
+
+So it is a little over 1 point in 100 games, under the first mark, and the first count of 2 to 3 was too high. Most of it isn't in lost positions but in the resignations that come far too early: to 5.5 pawns behind by Lichess's evaluation, 3.6 by this app's Engine, somebody who plays on still scores 25 in 100. That is 1 resignation in 9 on Lichess and 1 in 10 on chess.com. Further behind it is 18 and then 9.
+
+**It belongs to a person.** On 140 chess.com players (up to 600 games each, 29,700 resignations, Stockfish 17.1 at depth 14), half resign too early in fewer than 1 of 100 games, a quarter in 3 or more and one in ten in 5 or more. One half of a player's games agrees with the other at 0.93. Held against their opponents in the same games, as with the clock, the true spread is 2.6 in 100 games. 14 of 140 are "weak at" it in their newest 300 games and 13 "good at" it. It holds in games not counted yet: the 9 players who were weak at it in their first 100 games did it 8.0 times in 100 games after that, their opponents 2.1 times, and none of the 9 did it less than their opponents. After 300 games it was 12 players, 7.3 against 2.0, and one of them less.
+
+**What those games look like** (2,900 of them): 28% weren't even a pawn behind, some of those people will simply have had to leave; 31% had just lost a piece or more; 21% were over within ten moves; 4% were short of time.
+
+Whether anybody scores more once they are told isn't known. The app says it in the Review of such a game and counts it, and gives no advice about lost ones.

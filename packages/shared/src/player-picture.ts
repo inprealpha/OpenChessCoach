@@ -55,6 +55,8 @@ export interface Trait extends PlayAnswer {
   topic: PlayTopic;
   /** One of the Player's own mistakes of this kind, to play again as a second chance. */
   again: string | null;
+  /** The newest game they resigned too early, for that trait. */
+  game: number | null;
   /** How they got better or worse at it themselves, whatever others do. */
   change: Change | null;
 }
@@ -95,7 +97,7 @@ const LISTED = Object.keys(LISTED_IDEAS) as ListedIdea[];
 const MIN_IDEA_CHANCES = 3;
 
 /** `ever`: every game the Engine has looked through, newest first, however far back. */
-export const traitsOf = (record: PlayRecord, ever: readonly LookedGame[]): Omit<Trait, 'again'>[] => PLAY_TOPICS.map((topic) => ({ topic, ...answerTopic(topic, record), change: changeIn(topic, ever) }));
+export const traitsOf = (record: PlayRecord, ever: readonly LookedGame[]): Omit<Trait, 'again' | 'game'>[] => PLAY_TOPICS.map((topic) => ({ topic, ...answerTopic(topic, record), change: changeIn(topic, ever) }));
 
 /** The named ideas seen in the Player's games, oldest game first. */
 export function ideaRecords(seen: readonly IdeaSeen[], rating: number): Omit<IdeaRecord, 'again'>[] {

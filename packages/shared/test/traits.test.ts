@@ -47,6 +47,19 @@ describe('answers from results', () => {
   it('asks for more games before it says anything', () => {
     for (const topic of PLAY_TOPICS) expect(answerTopic(topic, record({ games: games(4) })).verdict).toBe('few');
   });
+  it('holds games resigned too early against the opponents’ in the same games', () => {
+    const looked = (n: number, own: number, theirs: number): LookedGame[] => Array.from({ length: n }, (_, i) => {
+      const at = (i * 37) % n;
+      return { at: 0, score: 0.5, turns: [], ideas: [], ...(at < own ? { gaveUp: 'own' as const } : at < own + theirs ? { gaveUp: 'theirs' as const } : {}) };
+    });
+    const of = (n: number, own: number, theirs: number) => answerTopic('resigning', record({ looked: looked(n, own, theirs) }));
+    expect(of(300, 36, 12)).toEqual({ verdict: 'more', because: ['In your last 300 games you resigned 36 times when the game wasn’t lost yet, and your opponents 12 times. From such positions players of your strength still win or draw about 1 game in 5.'] });
+    expect(of(300, 0, 24)).toEqual({ verdict: 'less', because: ['In your last 300 games you resigned 0 times when the game wasn’t lost yet, and your opponents 24 times.'] });
+    expect(of(300, 13, 12).verdict).toBe('no');
+    // Three in an evening are no habit yet.
+    expect(of(20, 3, 0).verdict).not.toBe('more');
+    expect(of(19, 9, 0).verdict).toBe('few');
+  });
   /** `own` and `theirs`: in how many of the games whose time ran out, spread over all of them. */
   const timed = (n: number, own: number, theirs: number, change: Partial<PlayedGame> = {}) =>
     answerTopic('time', record({ games: games(n, (i) => { const at = (i * 37) % n; return { ranOut: at < own ? 'own' : at < own + theirs ? 'theirs' : 'nobody', ...change }; }) }));

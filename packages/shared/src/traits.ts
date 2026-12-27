@@ -4,6 +4,7 @@
 // call, and nothing is kept: it is counted again each time, so it can't outlive the games it came from.
 import { GRADE_THRESHOLDS } from './grader.ts';
 import type { Idea, IdeaSeen } from './ideas.ts';
+import { STILL_SAVED } from './resigning.ts';
 
 /** One finished game against a rated opponent, as its record gives it. */
 export interface PlayedGame {
@@ -35,6 +36,8 @@ export interface LookedGame {
   score: number;
   /** The Player's time ran out. */
   onTime?: boolean;
+  /** Who resigned while the game could still be saved. */
+  gaveUp?: 'own' | 'theirs';
   turns: readonly Turn[];
   ideas: readonly IdeaSeen[];
 }
@@ -64,6 +67,7 @@ export const TRAITS = {
   mates: 'Seeing a quick mate',
   'opening-moves': 'The first ten moves',
   time: 'Keeping enough time',
+  resigning: 'Resigning only when it’s lost',
 } as const;
 export type PlayTopic = keyof typeof TRAITS;
 export const PLAY_TOPICS = Object.keys(TRAITS) as PlayTopic[];
@@ -80,6 +84,12 @@ export const PLAY_TOPICS = Object.keys(TRAITS) as PlayTopic[];
  * (docs/research/play-questions.md).
  */
 const ON_TIME = 0.06;
+/**
+ * How much more often a player resigns too early than their opponents do, as a share of their games. The true spread is
+ * 0.026, but most players hardly do it and a few do it all the time: a little wider finds those few after 100 games,
+ * and in their later games they still did it four times as often. Two in 100 games cost half a point.
+ */
+const RESIGNS = { spread: 0.035, matters: 0.02 };
 /** How far one game's score is from what the ratings predict, one standard deviation. */
 const GAME_NOISE = 0.453;
 
@@ -240,6 +250,13 @@ function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
   };
 }
 
+function resigning({ looked }: PlayRecord, said?: Verdict): PlayAnswer {
+  if (looked.length < CLOCK_GAMES) return few(`It takes ${CLOCK_GAMES} games against other people, slower than bullet. You have ${looked.length} so far.`);
+  const [own, theirs] = (['own', 'theirs'] as const).map((who) => looked.filter((g) => g.gaveUp === who).length) as [number, number];
+  const verdict = judge(seenGap((own - theirs) / looked.length, Math.sqrt(own + theirs + 1) / looked.length), RESIGNS.spread, RESIGNS.matters, said);
+  return { verdict, because: [`In your last ${looked.length} games you resigned ${count(own, 'time')} when the game wasn’t lost yet, and your opponents ${count(theirs, 'time')}.${own ? ` From such positions ${STILL_SAVED}.` : ''}`] };
+}
+
 const FIRST_MOVES = 20;
 
 /** The Player's decisions that what is counted from the moves is about. */
@@ -369,6 +386,7 @@ const ANSWERS: Record<PlayTopic, (record: PlayRecord, said?: Verdict) => PlayAns
   mates: (record, said) => chances('mates', record, said),
   'opening-moves': openingMoves,
   time,
+  resigning,
 };
 
 export function answerTopic(topic: PlayTopic, { games, looked, rating }: PlayRecord): PlayAnswer {

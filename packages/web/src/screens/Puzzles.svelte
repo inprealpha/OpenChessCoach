@@ -20,6 +20,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { hintFor } from '../lib/hint.ts';
+  import { showWords } from '../lib/large-text.ts';
   import { lessonCatalogue, loadPuzzles } from '../lib/content.ts';
   import { loadContent } from '../lib/load-content.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -46,6 +47,7 @@
   let feedback = $state('');
   /** Why the last wrong move fails, once the Engine has looked: it stays while the Player tries again. */
   let reason = $state('');
+  let verdict = $state<HTMLElement>();
   /** Counts up whenever the Player goes on, so a reason that comes late is dropped. */
   let looks = 0;
   let busy = $state(false);
@@ -198,6 +200,7 @@
       void keepSoFar(puzzle.id, { mistakes, helped });
       void explain(played);
       feedback = `${played.san} is not the move. Try again.`;
+      void showWords(() => verdict);
       busy = true;
       await pause(600);
       line.takeBack();
@@ -230,7 +233,9 @@
     try {
       const g = await gradeForCoach(1, fenBefore, uci, fenAfter);
       const { pv, further } = await whatFollows(g);
-      if (look === looks) reason = whyNotThePuzzleMove(g, pv, further, solution);
+      if (look !== looks) return;
+      reason = whyNotThePuzzleMove(g, pv, further, solution);
+      void showWords(() => verdict);
     } catch {
       // Without an Engine the Player knows that it isn't the move, as before.
     }
@@ -263,6 +268,7 @@
     forgetReason();
     // It belongs to this decision and disappears with it, leaving the solution's moves in view.
     feedback = hintFor(line.fen, puzzle.moves.slice(index));
+    void showWords(() => verdict);
   }
 
   async function showSolution(): Promise<void> {
@@ -419,8 +425,10 @@
                 {#if status === 'solved'}You found the best move for {SIDE_NAMES[solver]}.{:else if status === 'shown'}The solution for {SIDE_NAMES[solver]} is on the board.{:else}Find the best move for {SIDE_NAMES[solver]}.{/if}
               </strong>
             </p>
-            <p role="status" aria-live="polite" class:error={feedback.includes('not the move')}>{feedback}</p>
-            <p role="status" aria-live="polite" class="reason">{reason}</p>
+            <div bind:this={verdict}>
+              <p role="status" aria-live="polite" class:error={feedback.includes('not the move')}>{feedback}</p>
+              <p role="status" aria-live="polite" class="reason">{reason}</p>
+            </div>
           </section>
           <p class="muted small credit">From a real game in the Lichess puzzle database (CC0).</p>
         </div>

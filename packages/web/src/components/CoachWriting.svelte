@@ -13,4 +13,5 @@
 
 <style>
   p { margin: 0; line-height: 1.45; }
+  .link { padding: 0; border: 0; background: none; font: inherit; color: var(--accent); text-decoration: underline; }
 </style>

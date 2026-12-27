@@ -484,6 +484,13 @@
   async function respond(ply: number, m: PlayedMove): Promise<void> {
     const playing = game;
     if (!playing) return;
+    const moves = [...line.moves.slice(0, ply - 1).map((l) => l.uci), m.uci];
+    await gradeAndReply(playing, ply, m);
+    // Only now: the desktop reads the move with the model that also finds the opponent's, which the Player waits for.
+    if (api.state === 'online' && line.startFen === INITIAL_FEN && isRatedOpponent(playing.strength)) void api.request('opponent.heard', { moves }).catch(() => undefined);
+  }
+
+  async function gradeAndReply(playing: NonNullable<typeof game>, ply: number, m: PlayedMove): Promise<void> {
     const goesOn = () => game === playing && !playing.result;
     thinking = true;
     let onFine = (): void => undefined;
@@ -510,9 +517,6 @@
   /** Every move the Player makes gets its Move Grade. */
   async function grade(ply: number, m: PlayedMove, onFine: () => void): Promise<GradedMove> {
     const playing = game;
-    if (api.state === 'online' && line.startFen === INITIAL_FEN && playing && isRatedOpponent(playing.strength)) {
-      void api.request('opponent.heard', { moves: [...line.moves.slice(0, ply - 1).map((l) => l.uci), m.uci] }).catch(() => undefined);
-    }
     // With the moves before it, so a move that repeats a position a third time is graded as a draw.
     let counts = false;
     const keep = (g: GradedMove): void => {

@@ -611,6 +611,8 @@ export interface RequestMap {
   'chances.opened': { req: { position: string }; res: Record<string, never> };
   /** The Player read, in a game's Review, what they should have played at `ply`. `at` as in `chances.answer`. */
   'chances.seen': { req: { gameId: number; ply: number; at?: number }; res: Record<string, never> };
+  /** The Player may soon ask for this answer: the desktop searches for it now, and says and records nothing. */
+  'chances.ahead': { req: { position: string; uci: string | null }; res: Record<string, never> };
   /**
    * Grades a move in a second chance and records the try; a null move shows the answer. `at` is for a
    * try made while the desktop was away, in milliseconds on the desktop's clock: it takes its place

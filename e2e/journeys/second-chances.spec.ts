@@ -10,7 +10,7 @@ import { copyGame } from '../../packages/backend/src/verify/seed.ts';
 import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
 import { CHANCE_RULES, losesSomething } from '../../packages/shared/src/second-chance.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
-import { INITIAL_FEN, legalMoves, playLine, playUci } from '../../packages/shared/src/chess.ts';
+import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '../../packages/shared/src/chess.ts';
 import { answerFirstRun, board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, setUp, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { NewPositions, type NewPosition } from '../../packages/backend/src/new-positions.ts';
 import { answerTo, tryMove, twoToTry, type ChanceRow } from '../fixtures/second-chances.ts';
@@ -1077,16 +1077,21 @@ test.describe('other people’s positions', () => {
   }
 
   test('are searched while the Player still thinks, so the verdict needn’t wait', async ({ paired: page, app }) => {
-    const searched: unknown[] = [];
+    const ahead: unknown[] = [];
     page.on('websocket', (ws) => ws.on('framesent', (f) => {
-      const sent = JSON.parse(String(f.payload)) as { type?: string; fen?: string };
-      if (sent.type === 'engine.analyse') searched.push(sent.fen);
+      const sent = JSON.parse(String(f.payload)) as { type?: string; position?: string; uci?: string | null };
+      if (sent.type === 'chances.ahead') ahead.push([sent.position, sent.uci]);
     }));
     stronger(app);
     await page.goto(`${app.url}/#/second-chances`);
     await page.reload();
     const start = await fenOf(page);
-    await expect.poll(() => searched).toContain(start);
+    await expect.poll(() => ahead).toContainEqual([positionKey(start), null]);
+    const { uci } = known(start);
+    for (const square of [uci.slice(0, 2), uci.slice(2, 4)]) await page.locator(`[data-square="${square}"]`).click();
+    // Asked for the answer to it.
+    await expect(page.getByText(/^Now play/)).toBeVisible();
+    await expect.poll(() => ahead).toContainEqual([positionKey(start), uci]);
   });
 
   test('are other people’s work for the Coach too: only what the Player tried is theirs', async ({ paired: page, app }) => {

@@ -1,8 +1,8 @@
-import { answerChance, chanceJudged, chanceOpened, chanceSeen, keepChances, nextChance } from '../second-chances.ts';
+import { answerChance, chanceJudged, chanceOpened, chanceSeen, keepChances, lookAhead, nextChance } from '../second-chances.ts';
 import { AppError } from '../errors.ts';
 import type { HandlerMap } from './index.ts';
 
-export const chanceHandlers: HandlerMap<'chances.next' | 'chances.opened' | 'chances.seen' | 'chances.answer' | 'chances.judged' | 'chances.keep'> = {
+export const chanceHandlers: HandlerMap<'chances.next' | 'chances.opened' | 'chances.seen' | 'chances.ahead' | 'chances.answer' | 'chances.judged' | 'chances.keep'> = {
   'chances.next': async (req, { app }) => nextChance(app, req),
   'chances.opened': async (req, { app }) => {
     chanceOpened(app, req.position);
@@ -13,6 +13,10 @@ export const chanceHandlers: HandlerMap<'chances.next' | 'chances.opened' | 'cha
     await Promise.resolve();
     if (!connected()) throw new AppError('cancelled', 'The connection closed first.');
     chanceSeen(app, req);
+    return {};
+  },
+  'chances.ahead': async (req, { app, signal }) => {
+    await lookAhead(app, req, signal);
     return {};
   },
   'chances.answer': async (req, ctx) => answerChance(ctx.app, req, ctx),

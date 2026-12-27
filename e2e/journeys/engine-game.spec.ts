@@ -148,7 +148,8 @@ test('the desktop looks at each move while the game is played, so the Review and
   // On a slow machine the first move is graded for the Player there, as the browser's Engine still
   // loads. It has answered by the second, which nobody waits for.
   expect(looks()[1]!.ahead).toBe(true);
-  expect(sent.filter((m) => m.type === 'opponent.heard').map((m) => m.moves)).toEqual([['e2e4'], ['e2e4', 'd7d5', 'e4d5']]);
+  // After the opponent's move, which the Player waits for and the same model finds.
+  await expect.poll(() => sent.filter((m) => m.type === 'opponent.heard').map((m) => m.moves)).toEqual([['e2e4'], ['e2e4', 'd7d5', 'e4d5']]);
 });
 
 test('the end of a game gives a move the grade its Review will give it: the desktop’s, which looks deeper', async ({ paired, app }) => {

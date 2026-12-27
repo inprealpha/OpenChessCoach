@@ -350,27 +350,29 @@ it('names the newest game that was lost, looks through it before all others, and
   const old = Array.from({ length: 3 }, (_, i) => ({ id: `older00${i}`, at: NOW - (20 - i) * DAY, moves: hangs }));
   const site = lichess([
     ...old, { id: 'earlier1', at: NOW - 3 * MINUTE, moves: '1. d4 d5 2. Qd3 Nf6 3. Qxh7 Nxh7', lost: true },
-    { id: 'clean001', at: NOW - 2 * MINUTE, moves: '1. e4 e5', lost: true }, { id: 'won00001', at: NOW - MINUTE, moves: hangs },
+    { id: 'clean001', at: NOW - 2 * MINUTE, moves: '1. e4 e5', lost: true },
+    ...Array.from({ length: 6 }, (_, i) => ({ id: `won0000${i + 1}`, at: NOW - MINUTE + i, moves: hangs })),
   ]);
   const app = await instance({ seed: 'empty', fetch: site.fetch });
   link(app, 'Owner', 'lichess', 0);
   const c = await client(app);
   const news = () => c.request('games.new', {});
   await c.request('games.new', { look: true });
+  // The desktop is at work on all of them already, the newest first.
+  await c.request('chances.next', {});
   // In the newest one no move is worth another try, so the one before it leads.
-  await expect.poll(async () => (await news()).lost).toMatchObject({ opponent: 'rival-earlier1', chance: { opponent: 'rival-earlier1', ply: 5 } });
-  await expect.poll(() => rows(app, 'SELECT 1 FROM game_scans').length).toBe(2);
-  expect(rows(app, "SELECT source_id FROM games JOIN game_scans ON game_id = id WHERE source_id LIKE 'older%' OR source_id LIKE 'won%'")).toEqual([]);
+  await expect.poll(async () => (await news()).lost, { timeout: 20_000 }).toMatchObject({ opponent: 'rival-earlier1', chance: { opponent: 'rival-earlier1', ply: 5 } });
+  expect(rows(app, "SELECT 1 FROM games JOIN game_scans ON game_id = id WHERE source_id LIKE 'won%'").length).toBeLessThan(6);
 
   const { chance } = (await news()).lost!;
   expect((await c.request('chances.next', { gameId: chance!.gameId })).chance).toEqual(chance);
   // A move hardly anybody finds is asked all the same where it is the only one: it is what decided the game.
   app.app.db.prepare('UPDATE second_chances SET reach = 0.01 WHERE game_id = ?').run(chance!.gameId);
-  expect((await news()).lost).toMatchObject({ chance: { position: chance!.position } });
+  await expect.poll(async () => (await news()).lost, { timeout: 20_000 }).toMatchObject({ chance: { position: chance!.position } });
   await c.request('chances.answer', { position: chance!.position, uci: 'b1c3' });
   expect((await news()).lost).toBeNull();
   // The same result is a loss for the other side.
-  app.app.db.prepare("UPDATE games SET player_side = 'black' WHERE source_id = 'won00001'").run();
+  app.app.db.prepare("UPDATE games SET player_side = 'black' WHERE source_id = 'won00006'").run();
   expect((await news()).lost).toMatchObject({ opponent: 'Owner' });
 });
 

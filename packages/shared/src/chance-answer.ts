@@ -5,6 +5,7 @@ import { outcomeOf, playLine, playUci } from './chess.ts';
 import type { Analysis } from './engine.ts';
 import { isBadGrade, isSoundGrade, negateScore, standing, winningChances } from './grader.ts';
 import { soundOptions } from './key-moments.ts';
+import { goesAnyway } from './material-down.ts';
 import type { SecondChanceAnswer } from './protocol.ts';
 import { isFirst, schedule, worksIn, type Try } from './second-chance.ts';
 import { chanceIn, movePoints, pawnIn, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
@@ -143,6 +144,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
   const plan = schedule([...tries, logged], !!held || !!mistake.lesson);
   const chance = chanceIn(mistake);
   const open = tried && !sound ? beforeAnswer(mistake, tried) : undefined;
+  const anyway = tried && !sound ? goesAnyway(mistake.side, mistake.fenBefore, [tried.move.uci, ...tried.replies], mistake.candidates[0]!.pv) : undefined;
   // A threat that comes later in the line is told with every move before it, the answer included.
   const told = open !== undefined && (why.further.threat?.at ?? 0) > open;
   return {
@@ -156,6 +158,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
       ...(tried?.expected ? { expected: tried.expected } : {}),
       chance,
       ...(tried && !sound && !chance && pawnIn(mistake) ? { pawn: true as const } : {}),
+      ...(anyway ? { goesAnyway: anyway } : {}),
       further: told ? { ...why.further, threat: undefined } : why.further,
       solution: sound || !tried
         ? {

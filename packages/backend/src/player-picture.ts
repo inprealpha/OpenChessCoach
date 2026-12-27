@@ -6,7 +6,7 @@ import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grader';
 import { ideaOf } from '@chess-coach/shared/ideas';
 import { isDecided } from '@chess-coach/shared/key-moments';
-import { ABOUT, CHANCES, type LookedGame, type PlayedGame, type PlayRecord, type PlayTopic } from '@chess-coach/shared/traits';
+import { CHANCES, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type PlayTopic } from '@chess-coach/shared/traits';
 import { ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameSource } from '@chess-coach/shared/protocol';
 import { gameTimes, isQuick, PLENTY, ranOut, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
@@ -193,7 +193,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
   function againFor(topic: PlayTopic): string | null {
     if (topic === 'long-games') return null;
     if (topic === 'free' || topic === 'mates') return missed(CHANCES[topic]);
-    return again((g, ply) => g.turns.some((t) => t.ply === ply && ABOUT[topic](t)));
+    return again((g, ply) => g.turns.some((t) => t.ply === ply && wentWrong(topic, t)));
   }
 }
 

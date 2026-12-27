@@ -455,7 +455,7 @@ export class CoachService {
    */
   private async readAgain(ask: CoachAsk, brief: Brief, reply: CoachReply, { engine, signal }: AskOptions, provider: CoachSelection): Promise<string[]> {
     const { coach } = this;
-    if (ask.job !== 'review-moment' || reply.model !== 'opus' || !engine || !coach.proofread) return [];
+    if (ask.job !== 'review-moment' || !reply.text || reply.model !== 'opus' || !engine || !coach.proofread) return [];
     const late = AbortSignal.timeout(SECOND_READING_MS);
     const stop = signal ? AbortSignal.any([signal, late]) : late;
     try {

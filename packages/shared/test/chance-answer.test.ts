@@ -77,3 +77,13 @@ it('needs no search for the trap, which comes with its line: on a phone away fro
   expect(alreadyGraded({ ...mistake, held: { danger: 0.4, trap } }, 'a4a7')).toBe(trap);
   expect(alreadyGraded(mistake, 'a4a7')).toBeNull();
 });
+
+it('says with a failed try which piece the best move gives up too, and never which move that is', () => {
+  const fen = 'r7/6R1/8/8/p2r2k1/R3K3/5p2/8 b - - 1 45';
+  const rook: KnownMistake = {
+    ply: 90, side: 'black', ...playUci(fen, 'g4h3')!, grade: 'Blunder', winLoss: 0.7, playedScore: { cp: -445 },
+    candidates: [{ uci: 'g4f5', san: 'Kf5', score: { cp: 0 }, pv: ['g4f5', 'e3d4', 'f5f6', 'g7g3', 'f2f1q'] }], replies: ['e3d4', 'h3h2', 'a3f3', 'f2f1q'],
+  };
+  expect(answer(rook).goesAnyway).toEqual({ role: 'rook', check: true });
+  expect(answer({ ...rook, candidates: [{ uci: 'g4f5', san: 'Kf5', score: { cp: 0 }, pv: ['g4f5', 'a3f3', 'a8e8'] }] })).not.toHaveProperty('goesAnyway');
+});

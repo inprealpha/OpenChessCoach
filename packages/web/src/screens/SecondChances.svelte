@@ -36,14 +36,14 @@
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import { askInPlay, LOOKING } from '../lib/in-play.ts';
-  import { soundButLoses } from '@chess-coach/shared/material-down';
+  import { goesAnyway, soundButLoses } from '@chess-coach/shared/material-down';
   import { isPlain } from '../lib/own-move.ts';
   import { toYou } from '../lib/to-you.ts';
   import { whyTryFails } from '../lib/wrong-try.ts';
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
   import { whyItFails } from '../score/explain-move.ts';
-  import { comesLater, ownMove, whatWasExpected, whyExpectedFails, whyRight } from '../score/reasons.ts';
+  import { comesLater, goesToo, ownMove, whatWasExpected, whyExpectedFails, whyRight } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them. */
   let { gameId, first }: {
@@ -115,8 +115,9 @@
   const failing = $derived(solution?.held?.trap ?? (others ? undefined : solution?.game));
   // What the best move gives stands above the game's move, and below the usual mistake.
   const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, solution?.held ? 'hidden' : 'shown', winsPawn(rootFen, solution?.best ?? [], solution?.bestScore) >= 0) : undefined);
+  const inGameToo = $derived(inGame && failing && solution && goesToo(goesAnyway(failing.move.side, rootFen, [failing.move.uci, ...failing.replies], solution.best), playLine(rootFen, solution.best.slice(0, 1))[0]!.san, inGame.why));
   /** Why the move that goes wrong here does. */
-  const whyWrong = $derived(inGame && failing ? [...inGame.why, inGame.now, comesLater(failing.move, solution?.best ?? []) ?? ''].join(' ').trim() : '');
+  const whyWrong = $derived(inGame && failing ? [...inGame.why, inGameToo, inGame.now, comesLater(failing.move, solution?.best ?? [])].filter(Boolean).join(' ') : '');
   /** What a sound move is compared with. */
   const against = $derived(failing && { uci: failing.move.uci, replies: failing.replies });
   /** What the best move threatens and stops: all of it where the Player found it, and otherwise what the game's move doesn't. */
@@ -197,7 +198,7 @@
   /** The moves of that line in brackets go too, once it reaches such a move. */
   const untold = (words: string) => (answer?.open === undefined ? words : withoutLines(words));
   /** Why the move that failed does, in the app's words. */
-  const whyFailed = $derived(answer?.move && punished ? [untold((answer.expected?.san === bestAnswer && punished.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished.why.join(' '))), punished.now].join(' ') : '');
+  const whyFailed = $derived(answer?.move && punished ? [untold((answer.expected?.san === bestAnswer && punished.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished.why.join(' '))), goesToo(answer.goesAnyway, 'the best move', punished.why), punished.now].filter((s) => s !== undefined).join(' ') : '');
   const triedLine = $derived(playLine(rootFen, tried.slice(0, plies(punished?.plies))));
   const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!) : []);
 

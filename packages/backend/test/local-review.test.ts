@@ -54,6 +54,17 @@ describe('Engine results survive missing commentary', () => {
     expect(rows(app, 'SELECT * FROM review_pending')).toHaveLength(0);
   });
 
+  it('leaves out words that call the wrong move best, and asks for them only once', async () => {
+    const { app, c } = await seededGame();
+    const review = await c.request('review.start', { gameId: 1 });
+    const { ply } = review.moments[0]!;
+    app.coach.script({ kind: 'reply', reply: { text: '**Best move:** Kh1.' } });
+    await expect(c.request('review.explain', { gameId: 1, ply })).rejects.toMatchObject({ code: 'coach-error' });
+    const after = (await c.request('review.get', { gameId: 1 })).review!;
+    expect(after.moments[0]!.explanation).toBe('');
+    expect(app.coach.briefs).toHaveLength(1);
+  });
+
   it('commits a full Review at once or not at all, including a failed database write', async () => {
     const { app, c } = await seededGame();
     app.app.db.exec("CREATE TRIGGER interrupted BEFORE INSERT ON review_pending BEGIN SELECT RAISE(ABORT, 'full'); END;");

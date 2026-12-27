@@ -326,6 +326,8 @@ async function explainMoment(deps: ReviewDeps, review: Review, ply: number, sign
   // The app's own reason can't stand in: at such moves it often has none.
   const reply = first.lostReason ? await write(first.lostReason).catch(() => first) : first;
   signal?.throwIfAborted();
+  // Saved without words, the moment would be asked about again at once, and again after that.
+  if (!reply.text) throw new AppError('coach-error', 'The Coach’s answer didn’t fit the position. Try asking again.');
   const explained: KeyMoment = {
     ...localMoment(m),
     explanation: reply.text,

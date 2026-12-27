@@ -216,6 +216,9 @@ export const CHANCES = { free: 'free-piece', mates: 'mate' } as const satisfies 
 /** What is typical, but for pieces left to be taken, was fitted from 1000 to 2200; from 400 on it is as at 1000 (docs/research/low-ratings.md). */
 const clampRating = (rating: number) => Math.min(2200, Math.max(1000, rating));
 const isMistake = (t: Turn) => t.loss >= GRADE_THRESHOLDS.Mistake;
+/** Whether the Player went wrong with a move of the kind `about`: many of those it counts were good. */
+export const wentWrong = (about: keyof typeof ABOUT, t: Turn): boolean => ABOUT[about](t) && isMistake(t);
+
 function openingMoves(record: PlayRecord, said?: Verdict): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const [early, later] = [turns.filter(ABOUT['opening-moves']), turns.filter((t) => t.ply > FIRST_MOVES)];

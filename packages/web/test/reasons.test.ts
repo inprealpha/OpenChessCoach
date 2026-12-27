@@ -378,7 +378,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
 
   it('says what the Player expected the opponent to answer, next to what the Engine answers', () => {
     expect(whatWasExpected({ san: 'Nxa6', grade: 'Best' }, 'Nxa6', 'Black')).toBe('You found Black’s best answer.');
-    expect(whatWasExpected({ san: 'bxa6', grade: 'Good' }, 'Nxa6', 'Black')).toBe('Your bxa6 is a good answer too.');
+    expect(whatWasExpected({ san: 'bxa6', grade: 'Good' }, 'Nxa6', 'Black')).toBe('bxa6 is a good answer for Black too.');
     // An Inaccuracy can be to walk into mate at once, where another move holds out.
     for (const grade of ['Inaccuracy', 'Blunder'] as const) expect(whatWasExpected({ san: 'dxe4', grade }, 'Nxa6', 'Black')).toBe('You expected dxe4, but Black has Nxa6.');
   });

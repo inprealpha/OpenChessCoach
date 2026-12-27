@@ -32,6 +32,7 @@
   import { landIfLost } from '../lib/screen-focus.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
+  import { playedBefore } from '../lib/played-before.ts';
   import { moveSeen } from '../lib/slide.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
@@ -78,8 +79,8 @@
   let ready = 0;
   let moveMs = 0;
   let takenBack: string[] = [];
-  /** The Player's last move here that failed, with what refutes it. */
-  let failed = $state.raw<{ move: { fenBefore: string; san: string; uci: string }; replies: string[] }>();
+  /** The Player's last move here that failed, with what refutes it; one that failed on an earlier day too (`again`) stays. */
+  let failed = $state.raw<{ move: { fenBefore: string; san: string; uci: string }; replies: string[]; again: boolean }>();
   /** Of three moves to judge, those the Player says are mistakes, in UCI. */
   let marked = $state.raw<string[]>([]);
   /** The verdict has only just come: on a phone Next stands where Check stood, and Ask why where Show me did. A second tap would skip or cover it. */
@@ -169,13 +170,13 @@
    */
   const idea = $derived.by(() => {
     if (status !== 'over' || !solution || !api.coachReady || coach.entries.length || variation.active) return undefined;
-    // Found after a wrong try: the screen is about the move that works, and so is the Ask box.
-    if (failed && answer?.sound) return undefined;
+    // Found after a wrong try: the screen is about the move that works, and so is the Ask box. Unless they keep choosing the wrong one.
+    if (failed && !failed.again && answer?.sound) return undefined;
     const theirs = failed ?? (solution.held || others ? undefined : solution.game);
     const at = line.moves[root];
     return theirs && line.cursor === root + 1 && (at?.uci === theirs.move.uci || at?.uci === (answer?.move?.uci ?? solution.best[0])) ? theirs : undefined;
   });
-  const invite = $derived(idea && `What was your idea with ${idea.move.san}?`);
+  const invite = $derived(idea && (failed?.again ? `What draws you to ${idea.move.san}?` : `What was your idea with ${idea.move.san}?`));
   /** On a phone two or three rows of moves left half a sentence of the reason in view, so the rows stand under it. */
   const wordsFirst = $derived(narrow.on && (status === 'over' || status === 'wrong'));
   const phoneAsking = $derived(narrow.on && asking && status === 'over');
@@ -405,7 +406,7 @@
       void askWhy(got);
       if (!got.solution) {
         if (look) show([uci!], 1);
-        if (got.move) failed = { move: got.move, replies: got.replies };
+        if (got.move && !failed?.again) failed = { move: got.move, replies: got.replies, again: !!got.before };
         status = 'wrong';
         return;
       }
@@ -439,7 +440,7 @@
     if (answer === about) coachs = { asked: true, waiting: false, ...(words ? { words } : {}) };
   }
 
-  async function again(): Promise<void> {
+  async function tryAgain(): Promise<void> {
     line.reset(chance!.startFen, chance!.moves);
     answer = undefined;
     ask();
@@ -583,7 +584,7 @@
                 {#if status === 'over'}
                   <p class="muted">{@render ends(!judgedRight(three, marked) && chance.tried + 1 < ASKED_AT_MOST)}</p>
                 {:else}
-                  <p class="muted">{notice || `${chance.tried ? 'You have tried this one before. ' : ''}It may be none of them, or all three.${learning ? ` After each one, look at ${SIDE_NAMES[otherSide(side)]}’s checks and captures.` : ''}`}</p>
+                  <p class="muted">{notice || `${chance.tried ? 'You have tried this one before. ' : found?.scan.total ? 'From somebody else’s game, so it’s new to you. ' : ''}It may be none of them, or all three.${learning ? ` After each one, look at ${SIDE_NAMES[otherSide(side)]}’s checks and captures.` : ''}`}</p>
                 {/if}
               {:else if status === 'over' && solution}
                 <p class="lead">
@@ -595,6 +596,8 @@
                 <!-- The move named above comes first, with its reason: on a phone the rest is a scroll away. The move that goes wrong is named where its reason starts. -->
                 {#if own}<p class:coachs={coachs.asked}>{@render whyOwn(told(own))}</p>{/if}
                 {@render whyBest()}
+                <!-- In view, and before the game's move, which may be another one. -->
+                {#if invite && failed?.again}<p><strong>{invite}</strong></p>{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
                   <p>{goWrongWhereHeld(danger, chance.level)}, most often with <b>{trap.move.san}</b>.</p>
@@ -606,7 +609,7 @@
                   <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the {place}{lesson ? ` “${lesson}”` : ''}{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
                   <p>{solution.explained || toYou(whyWrong, side)}</p>
                 {/if}
-                {#if invite}<p><strong>{invite}</strong></p>{/if}
+                {#if invite && !failed?.again}<p><strong>{invite}</strong></p>{/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
                 <p class="muted">{@render ends(!solution.done)}</p>
                 {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
@@ -615,10 +618,11 @@
               {:else if status === 'wrong' && answer?.move}
                 <div>
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
+                  {#if answer.before}<p class="before">{playedBefore(answer.before, answer.repeated ? place : undefined, Date.now())}</p>{/if}
                   <p class:coachs={coachs.asked}>
                     {@render looked()}
                     {@render whyOwn(whyFailed)}
-                    {#if answer.repeated}<span class="muted">You played this in the {place} too.</span>{/if}
+                    {#if answer.repeated && !answer.before}<span class="muted">You played this in the {place} too.</span>{/if}
                   </p>
                 </div>
               {:else if status === 'answering'}
@@ -631,7 +635,7 @@
                 {:else}
                   {#if notice}<p>{notice}</p>{/if}
                   <p class="muted">
-                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.scan.running ? '' : found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else if lesson}From a Lesson, where your first move went wrong.{:else if !others}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
+                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.scan.running ? '' : found.fresh > 1 ? `${found.fresh} moves to try in this game.` : 'The last one in this game.'}{:else if lesson}From a Lesson, where your first move went wrong.{:else if others}{found?.scan.total ? 'From somebody else’s game, so it’s new to you.' : ''}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
                     {#if learning}{gameId || chance.tried || others || lesson ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
                   </p>
                 {/if}
@@ -651,7 +655,7 @@
           <div class="action-bar">
             {#if status === 'wrong'}
               <button type="button" onclick={() => submit(null)}><Icon name="bulb" /> Show me</button>
-              <button type="button" class="primary" onclick={again}><Icon name="retry" /> Try again</button>
+              <button type="button" class="primary" onclick={tryAgain}><Icon name="retry" /> Try again</button>
             {:else if status === 'answering'}
               <button type="button" onclick={takeBack}><Icon name="retry" /> Take it back</button>
             {:else}<p class="muted">Play your move first. Then you can see the answer.</p>{/if}
@@ -732,6 +736,7 @@
   /* As much room as the Coach's words mostly take, so nothing moves when they arrive while the Player reads on. */
   .coachs { min-height: 3lh; }
   .lead + .coachs { min-height: 4lh; }
+  .words .before { margin-bottom: 0.3rem; }
   .words .point { margin-bottom: 0.15rem; padding-top: 0.2rem; }
   .point b { font-size: var(--type-18); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
   .point .muted { font-size: var(--type-14); }

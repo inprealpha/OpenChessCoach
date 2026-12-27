@@ -19,14 +19,12 @@ export async function keepGames(games: GameSummary[], total: number): Promise<vo
 
 /** The list this device kept, or null when it kept none. */
 export async function keptGames(): Promise<(KeptList & { readable: number[] }) | null> {
-  // Before the list came a page at a time, this device kept the whole list as a plain array.
-  const kept = await store.get<KeptList | GameSummary[]>(KEY);
+  const kept = await store.get<KeptList>(KEY);
   // A Review can be opened directly from the main menu before the first
   // visit to the game list. Put the playable copies first when offline.
   const recent = (await keptReviews()).map(item => item.game);
   if (!kept && !recent.length) return null;
-  const list = Array.isArray(kept) ? { games: kept, total: kept.length } : kept;
   const readable = recent.map(game => game.id);
-  const games = [...recent, ...(list?.games ?? []).filter(game => !readable.includes(game.id))];
-  return { games, total: Math.max(games.length, list?.total ?? 0), readable };
+  const games = [...recent, ...(kept?.games ?? []).filter(game => !readable.includes(game.id))];
+  return { games, total: Math.max(games.length, kept?.total ?? 0), readable };
 }

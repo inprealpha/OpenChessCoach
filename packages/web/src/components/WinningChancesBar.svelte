@@ -126,7 +126,6 @@
       margin-bottom: 0;
     }
     .track { border-radius: 0; box-shadow: none; }
-    .percent { font-size: var(--type-11); }
     .fill { height: 100%; width: var(--share); }
     .percent { top: 50%; transform: translateY(-50%); left: auto; right: 0.35rem; width: auto; }
     .percent.start { top: 50%; bottom: auto; right: auto; left: 0.35rem; }

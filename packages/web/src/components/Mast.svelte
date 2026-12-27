@@ -75,7 +75,6 @@
   .back:hover { text-decoration: underline; text-underline-offset: 3px; }
   .title { display: flex; align-items: baseline; gap: 0.75rem; min-width: 0; }
   hr { width: 100%; margin: 0.2rem 0; border: 0; border-top: 1px solid var(--line); }
-  hr:first-child { display: none; }
   .state { padding: 0.5rem 0.9rem; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--type-13); }
   @media (min-width: 821px) {
     .back { padding-right: 0.9rem; border-right: 1px solid var(--line); }

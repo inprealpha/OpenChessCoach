@@ -46,13 +46,12 @@ export interface Saved {
 }
 
 export function recordOf(g: Saved): EngineGameRecord {
-  if (!g.result || !g.termination) throw new Error('The game is still being played.');
+  if (!g.result || !g.termination || !g.finishedAt) throw new Error('The game is still being played.');
   return {
     clientId: g.clientId, playerSide: g.playerSide, strength: g.strength, moves: [...g.moves],
     ...(g.from ? { startFen: positionAfter(g.from)! } : {}),
     result: g.result, termination: g.termination, startedAt: g.startedAt,
-    // Older clients did not keep the finish time.
-    finishedAt: g.finishedAt ?? g.startedAt,
+    finishedAt: g.finishedAt,
     ...(g.looks?.length ? { looks: g.looks.map(({ reason: _, grade: __, ...look }) => look) } : {}),
   };
 }

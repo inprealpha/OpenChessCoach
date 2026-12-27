@@ -944,10 +944,8 @@
   .title { min-width: 0; margin-right: auto; flex-direction: column; align-items: flex-start; gap: 1px; }
   .title :is(h1, span) { max-width: 100%; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   .title > span { color: var(--muted); }
-  .title > span:not(.compact-turn) { display: block; color: var(--muted); font-size: var(--type-12); line-height: 1.2; }
+  .title > span:not(.compact-turn) { display: block; font-size: var(--type-12); line-height: 1.2; }
   h1 { font-size: var(--type-16); line-height: 1.15; margin: 0; letter-spacing: var(--space-tighter); font-weight: var(--weight-heavy); }
-  .mast h1 { font-size: var(--type-16); font-weight: var(--weight-heavy); }
-  .mast .title { margin: 0; }
   .state { color: var(--muted); font-size: var(--type-13); }
   .tools { margin-left: auto; }
   .tools a { width: var(--tap); justify-content: center; border-radius: var(--round-field); }
@@ -966,7 +964,6 @@
   .centre { display: grid; align-self: center; grid-template-rows: var(--bar) var(--board-max) var(--bar) var(--foot); }
   .diagram { width: var(--board-max); place-self: center; }
   .warning { color: var(--danger); font-weight: var(--weight-strong); }
-  .diagram :global(.board) { border-radius: 0; }
   .diagram :global(.under) { position: absolute; top: 100%; width: 100%; margin: 0; padding: 0; min-height: 0; z-index: 5; pointer-events: none; }
   .diagram :global(.legend), .diagram :global(.board-status) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .diagram :global(.keys) { background: var(--bg); padding: 4px; min-height: var(--bar); width: 100%; text-align: center; }
@@ -978,9 +975,8 @@
   .stepper :global(.step:hover) { background: var(--inset); }
   /* The board's column has no room for the words. The arrow and the button's title say what it found. */
   .transport :global(.threat-button) { display: flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 6px; border: 0; }
-  .transport :global(.threat-button:not([aria-pressed='true'])) { background: none; }
   .transport :global(.threat-button .t-icon) { display: block; }
-  .transport :global(.threat-button :is(.words-long, .words-short)) { display: none; }
+  .transport :global(.threat-button .words) { display: none; }
   .when { font-size: var(--type-13); padding-inline: 6px; }
   .when[aria-pressed=false] { color: var(--muted); font-weight: var(--weight-text); }
   .when + .when { border-left: 1px solid var(--line); border-radius: 0; }
@@ -1005,7 +1001,6 @@
   .point .tool { min-height: 42px; }
   .point small { font-size: var(--type-13); font-weight: var(--weight-strong); }
   .words p { font-size: var(--type-16); line-height: 1.32; font-weight: var(--weight-text); text-wrap: pretty; }
-  .words strong { font-weight: var(--weight-bold); }
   .words p.more { padding-block: 10px 14px; border-top: 1px solid var(--line); }
   .point + p { padding-bottom: 18px; }
   .trap { min-height: 40px; margin-block: 8px 16px; }
@@ -1036,21 +1031,16 @@
   .auto i::before { content: ''; height: 16px; width: 16px; border-radius: 50%; background: var(--bg); }
   .auto[aria-checked="true"] i { background: var(--primary-text); justify-content: end; }
   .auto[aria-checked="true"] i::before { background: var(--primary); }
-  .branch-note { margin-block: 12px; }
-  .branch-note + p { margin-block: 8px; }
   .own .detail p { margin-block: 8px; }
   .ask-panel { display: flex; border-top: 1px solid var(--text); min-height: var(--foot); max-height: 54%; }
-  .ask-panel :global(.coach) { min-height: 0; width: 100%; display: flex; border: 0; box-shadow: none; background: none; padding: 8px 0 0; gap: 6px; }
+  .ask-panel :global(.coach) { min-height: 0; width: 100%; border: 0; padding: 8px 0 0; gap: 6px; }
   .ask-panel :global(.coach .long) { display: none; }
   .ask-panel :global(.coach .short) { display: inline; }
   .ask-panel :global(form) { flex-wrap: nowrap; gap: 8px; }
   .ask-panel :global(.thumb-row) { min-width: 0; }
   .ask-panel :global(form input), .ask-panel :global(button[type=submit]) { font-size: var(--type-14); min-height: 38px; padding: 6px 10px; }
   .ask-panel :global(form input) { background: transparent; }
-  .ask-panel:not(.answered) { height: var(--foot); }
   .ask-panel:not(.answered) :global(.coach) { gap: 0; }
-  .ask-panel:has(:global(.chars-left:not([hidden]))) { height: auto; }
-  .ask-panel :global(form input::placeholder) { color: var(--muted); }
   .ask-panel :global(button[type=submit]) { white-space: nowrap; background: var(--inset); color: var(--text); font-weight: var(--weight-bold); }
   .ask-panel :global(button[type=submit]::after) { content: ''; display: inline-block; width: 1em; height: 1em; margin-left: .3em; vertical-align: -.15em; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 5v8H5m5-5l-5 5 5 5'/%3E%3C/svg%3E") center / contain no-repeat; }
   .ask-panel :global(.log) { max-height: 230px; }
@@ -1098,14 +1088,13 @@
     .mast { height: var(--head); flex: none; padding-inline: 6px; border-bottom: 0; box-shadow: inset 0 -1px var(--line); font-size: var(--type-15); display: grid; grid-template-columns: 79px minmax(0, 1fr) 79px; gap: 0; }
     /* The padding keeps the tail of a "g" clear of the clipping. */
     .mast h1 { max-width: 100%; padding-block: 0.15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mast .title { flex-direction: column; align-items: center; gap: 1px; border-left: 0; padding: 0; position: relative; }
+    .mast .title { flex-direction: column; align-items: center; gap: 1px; border-left: 0; margin: 0; padding: 0; position: relative; }
     .mast .title h1 { font-weight: var(--weight-heavy); font-size: calc(16.5px + var(--room) * .021); line-height: 1.1; }
     .mast .title :is(span, .saved) { font-size: calc(12px + var(--room) * .011); line-height: 1.1; }
     .mast .saved { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-weight: var(--weight-medium); }
     .mast .saved::before { content: ''; position: absolute; inset: 50% 0 auto; transform: translateY(-50%); height: 44px; }
     .mast :global(.menu-button) { justify-self: end; }
     .mast a, .mast > button { gap: 3px; justify-content: start; min-height: 44px; font-weight: var(--weight-medium); }
-    .mast .tool { padding: 0; }
     .desk { display: flex; flex-direction: column; gap: 0; flex: 1; min-height: 0; padding: 0; width: min(100%, 552px); }
     .centre { display: flex; flex-direction: column; flex: none; align-self: stretch; }
     .diagram { flex: none; }
@@ -1157,7 +1146,7 @@
     }
     .start { display: flex; align-items: center; min-height: var(--pair); padding-inline: var(--edge); border-block: 1px solid var(--line); }
     .detail { padding: 0 var(--edge); }
-    .branch-note { margin-block: 8px 0; line-height: 1.3; }
+    .branch-note { line-height: 1.3; }
 
     .full {
       --head: 44px; --foot: 53px;
@@ -1233,7 +1222,6 @@
   }
   /* One short header replaces both player strips. */
   .small:not(.question) { --bar: 0px; --pair: 50px; min-height: 437px; }
-  .small .title .compact-turn { max-width: 100%; white-space: nowrap; }
   .small .compact-turn span { flex: 0 1 auto; display: block; overflow: hidden; text-overflow: ellipsis; }
   .small .choice strong { font-size: var(--type-20); margin-bottom: 2px; }
   .small .choice strong.long { font-size: var(--type-15); }
@@ -1266,7 +1254,6 @@
     .question .ask-panel { padding: 0; }
     .mast .state { display: none; }
     .choice strong { font-size: clamp(19px, 2.7vw, 24px); }
-    .choice strong.long { font-size: var(--type-16); }
     .caption { overflow: auto; font-size: clamp(15px, 2.2vw, 18px); }
     .caption span { -webkit-line-clamp: 3; line-clamp: 3; }
     .actions { padding-inline: 0; }
@@ -1284,7 +1271,6 @@
     .choice { padding-left: 6px; }
     .choice.best { padding-left: 10px; }
     .choice strong { font-size: var(--type-20); }
-    .choice strong.long { font-size: var(--type-16); }
     .caption { font-size: var(--type-14); }
     .mast .title h1 { font-size: var(--type-15); }
     .full .mast .state { display: none; }
@@ -1301,7 +1287,7 @@
     height: auto; min-height: var(--viewport); --pair: auto;
     --board-max: min(var(--usable-width), 500px, calc(var(--viewport) - 1rem));
     .mast { height: auto; min-height: var(--head); display: flex; gap: 8px; }
-    .mast .title { flex: 1; margin: 0; }
+    .mast .title { flex: 1; }
     .mast .state { display: none; }
     .mast h1 { white-space: normal; }
     .mast .title :is(h1, span) { white-space: normal; text-align: center; }

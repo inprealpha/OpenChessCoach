@@ -508,7 +508,6 @@ export interface RequestMap {
   'pairing.info': { req: Record<string, never>; res: PairingInfo };
   /** Revokes every device token and the pairing code. The caller gets a fresh token so it stays paired. */
   'pairing.reset': { req: Record<string, never>; res: { token: string } };
-  /** The Player put off pairing a phone: ask again in a few days, or with `never`, not again. */
 
   'profile.get': { req: Record<string, never>; res: PlayerProfile };
   'profile.update': {
@@ -675,7 +674,6 @@ export interface RequestMap {
   'usage.share': { req: { share: boolean }; res: UsageSharing };
   'usage.opened': { req: { screen: Screen }; res: Record<string, never> };
 }
-
 
 export type RequestType = keyof RequestMap;
 export type RequestBody<K extends RequestType> = RequestMap[K]['req'];

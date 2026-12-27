@@ -723,7 +723,7 @@
   .confirm p { margin: 0 0 0.4rem; }
   .refused { margin: 0.2rem 0 0.4rem; }
   .more-games { align-self: center; }
-  fieldset { display: flex; gap: 1rem; border: 1px solid var(--line); border-radius: var(--round-field); }
+  fieldset { display: flex; gap: 1rem; margin: 0 2px; padding: 0.35em 0.75em 0.625em; border: 1px solid var(--line); border-radius: var(--round-field); }
   .names { display: block; min-width: 0; }
   .names .list { display: grid; max-height: 240px; overflow-y: auto; }
   .names label { display: flex; align-items: center; gap: 8px; min-height: 44px; overflow-wrap: anywhere; }
@@ -746,17 +746,14 @@
     .wide-only { display: none; }
     .narrow-only { display: block; font-size: var(--type-13); margin-top: 3px; line-height: 1.24; font-weight: var(--weight-text); }
     table { font-size: var(--type-14); }
-    .actions a { min-height: 44px; display: inline-flex; align-items: center; }
     .actions .more { min-width: 44px; min-height: 44px; }
     .actions:last-child { width: 105px; }
     .actions:has(.more) { white-space: nowrap; }
     .menu { white-space: normal; width: max-content; max-width: 85vw; }
-    .row input { max-width: 100%; }
     td { padding: 10px 3px; }
     .heading { gap: 6px; }
     .jump { font-size: var(--type-13); }
     .actions { padding-right: 0; white-space: normal; }
-    .more { margin-left: 0.15rem; }
   }
   /* With large text (lib/large-text.ts) a game's menu goes under its Review. */
   :global(html.page-scrolls) .actions:has(.more) { white-space: normal; }

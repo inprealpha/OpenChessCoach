@@ -97,7 +97,7 @@
 <style>
   .dock { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); }
   .dock.open { flex: 1 1 auto; border-top-color: var(--text); }
-  .dock > :global(.coach) { border: 0; border-radius: 0; background: var(--bg); padding: 0.25rem var(--panel-pad, 0.75rem) 0.6rem; }
+  .dock > :global(.coach) { border: 0; padding: 0.25rem var(--panel-pad, 0.75rem) 0.6rem; }
   /* The way on above it is the one main button. */
   .action-bar + :global(.coach button[type=submit]) { background: var(--inset); color: var(--text); }
   .open > :global(.coach) { flex: 1 1 auto; min-height: 0; }

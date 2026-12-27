@@ -243,7 +243,7 @@
               onchange={() => update('provider', { coachProvider: 'off' })} />
             <span>
               <strong>Coach off</strong>
-              <span class="muted small cost">Play, learn and review moves with the Engine. No Coach calls.</span>
+              <span class="muted small">Play, learn and review moves with the Engine. No Coach calls.</span>
             </span>
           </label>
           {#each api.coachProviders as p (p.provider)}
@@ -259,11 +259,11 @@
               <span>
                 <strong>{p.label}</strong>
                 {#if !p.available}
-                  <span class="muted small cost">{setup[p.provider]}</span>
+                  <span class="muted small">{setup[p.provider]}</span>
                 {:else if p.provider === 'claude'}
-                  <span class="muted small cost">Installed on your desktop.</span>
+                  <span class="muted small">Installed on your desktop.</span>
                 {:else}
-                  <span class="muted small cost">{similar && settings.coachProvider === p.provider ? '' : `Uses your ${p.label} default model. `}{p.supportsEngineTool ? '' : 'The Engine checks the position first. This Coach can’t ask it for more.'}</span>
+                  <span class="muted small">{similar && settings.coachProvider === p.provider ? '' : `Uses your ${p.label} default model. `}{p.supportsEngineTool ? '' : 'The Engine checks the position first. This Coach can’t ask it for more.'}</span>
                 {/if}
               </span>
             </label>
@@ -291,7 +291,7 @@
               <input type="radio" name="quality" value={q} checked={settings.quality === q} onchange={() => update('quality', { quality: q })} />
               <span>
                 <strong>{QUALITY_TEXT[q].name} <span class="meta">{QUALITY_TEXT[q].usage}</span></strong>
-                <span class="muted small cost">{QUALITY_TEXT[q].description}</span>
+                <span class="muted small">{QUALITY_TEXT[q].description}</span>
               </span>
             </label>
           {/each}
@@ -307,7 +307,7 @@
             <input type="radio" name="otherQuality" value="own" checked={settings.otherQuality === 'own'} onchange={() => update('quality', { otherQuality: 'own' })} />
             <span>
               <strong>Your own default</strong>
-              <span class="muted small cost">The model you set in {activeProviderLabel}.</span>
+              <span class="muted small">The model you set in {activeProviderLabel}.</span>
             </span>
           </label>
           {#each COACH_QUALITIES as q (q)}
@@ -315,7 +315,7 @@
               <input type="radio" name="otherQuality" value={q} checked={settings.otherQuality === q} onchange={() => update('quality', { otherQuality: q })} />
               <span>
                 <strong>{QUALITY_TEXT[q].name} <span class="meta">{QUALITY_TEXT[q].usage}</span></strong>
-                <span class="muted small cost">{similar[q]} for everything.</span>
+                <span class="muted small">{similar[q]} for everything.</span>
               </span>
             </label>
           {/each}
@@ -465,30 +465,22 @@
 </section>
 
 <style>
-  legend, .option strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  legend { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   legend + p { margin-top: 0; padding-block: 10px 2px; }
   p, .settings .outcome { margin: 10px 0 0; }
   .small { font-size: var(--type-14); line-height: 1.32; }
-  .meta { font: 500 var(--type-11)/1.35 var(--mono); letter-spacing: var(--space-wide); color: var(--muted); text-transform: uppercase; flex: none; }
-  .settings label:is(.check, .option) {
-    display: flex; width: 100%; gap: 12px; align-items: center; cursor: pointer; min-height: var(--tap);
-  }
   label:has(input:disabled) { cursor: not-allowed; }
   input { cursor: inherit; accent-color: var(--text); margin: 0; width: 20px; height: 20px; flex: none; }
   .settings label.check {
-    align-items: start; padding: 15px 0 6px;
+    display: flex; gap: 12px; align-items: start; width: 100%; min-height: var(--tap); cursor: pointer; padding: 15px 0 6px;
     font-size: var(--type-15); font-weight: var(--weight-strong); line-height: 1.3; letter-spacing: var(--space-tight); text-wrap: balance;
   }
   .check + .muted { margin: 0 0 0 32px; }
-  .option { padding: 9px 0; border-bottom: 1px solid var(--line); }
-  .option > span { flex: 1; }
-  .option strong { font-size: var(--type-16); line-height: 1.24; letter-spacing: var(--space-tight); font-weight: var(--weight-bold); }
   .wishes { list-style: none; margin: 0; padding: 0; }
   .wishes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); }
   .wishes button, .add button { margin: 0; flex: none; }
   .add { display: flex; gap: 8px; margin-top: 12px; }
   .settings .add input { flex: 1; min-width: 0; width: auto; height: auto; min-height: var(--tap); cursor: text; }
-  .cost { display: block; margin-top: 1px; }
   .outcome { font-weight: var(--weight-strong); scroll-margin-block: 1rem; }
   .warning {
     padding: 8px 10px; border-left: 3px solid var(--accent);
@@ -502,9 +494,6 @@
   button { margin-top: 10px; }
   .links { display: flex; flex-wrap: wrap; column-gap: 20px; margin: 0; }
   a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: var(--weight-strong); }
-  @media (max-width: 360px) {
-    .option strong { font-size: var(--type-16); }
-  }
   @media (min-width: 920px) {
     .about .small { max-width: 80ch; }
   }

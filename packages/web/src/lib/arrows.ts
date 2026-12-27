@@ -48,7 +48,7 @@ const BRUSH_KIND: Record<Brush, ArrowKind> = { green: 'best', blue: 'alt', red: 
  */
 export function coachArrows(arrows: readonly Arrow[], played?: string): BoardArrow[] {
   return arrows.map((a) => {
-    // A brush the Coach doesn't know, from an older desktop, draws as another move.
+    // A Review kept by v0.5.3 can hold a brush that isn't one of the four: it draws as another move.
     const kind = played && `${a.from}${a.to}` === played.slice(0, 4) ? 'played' : (BRUSH_KIND[a.brush] ?? 'alt');
     return { from: a.from, to: a.to, kind, label: `Arrow ${a.from} to ${a.to} (${ARROW_LOOK[kind].legend})` };
   });

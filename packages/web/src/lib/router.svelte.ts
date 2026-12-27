@@ -38,7 +38,7 @@ const savedPlaces = {
     try {
       sessionStorage.setItem(`place:${key}`, String(y));
     } catch {
-      // kept in memory only
+      // Without storage, a step opens at its top.
     }
   },
 };
@@ -54,8 +54,6 @@ class Router {
   // Only links opened here have parents. Never infer a distance from
   // history.length, which also counts visits to other sites.
   #parent = new Map<string, string>();
-  /** Where the Player had scrolled to on each step since the page loaded. */
-  #places = new Map<string, number>();
   /** The place to put back on the step showing, once its screen has rendered. */
   #restore: number | undefined;
   /** Whether the step's screen is still loading its content (`loadsLater`). */
@@ -111,7 +109,7 @@ class Router {
     this.#key = key;
     this.#loading = false;
     this.#keeping = true;
-    this.#restore = step ? (this.#places.get(key) ?? savedPlaces.get(key)) : undefined;
+    this.#restore = step ? savedPlaces.get(key) : undefined;
     const moved = next.name !== this.route.name || next.params.join('/') !== this.route.params.join('/');
     this.route = next;
     // A new step opens at the top of its screen, not at the scroll position of the one before.
@@ -147,7 +145,6 @@ class Router {
     // restore the decision's scroll offset after the intro has rendered.
     history.scrollRestoration = 'manual';
     this.#keeping = false;
-    this.#places.set(this.#key, 0);
     savedPlaces.set(this.#key, 0);
   }
 
@@ -166,7 +163,6 @@ class Router {
   #remember(key = this.#key, leaving = false): void {
     if (!this.#keeping || this.#loading || this.#restore !== undefined) return;
     if (!leaving && stepOf(history.state)?.key !== key) return;
-    this.#places.set(key, scrollY);
     savedPlaces.set(key, scrollY);
   }
 

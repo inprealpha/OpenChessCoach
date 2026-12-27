@@ -295,7 +295,7 @@
         {#each SITES as s (s.site)}
           <label class="option">
             <input type="radio" name="site" value={s.site} bind:group={site} onchange={typedAgain} />
-            <span class="choice name">{s.name}</span>
+            <span><strong>{s.name}</strong></span>
           </label>
         {/each}
       </fieldset>
@@ -337,8 +337,8 @@
         <label class="option">
           <input type="radio" name="level" value={l} bind:group={level}
             aria-label={`${name}: ${description} Online: rated ${BANDS[l].label}.`} />
-          <span class="choice">
-            <span class="name">{name} <span class="meta">{BANDS[l].label}</span></span>
+          <span>
+            <strong>{name} <span class="meta">{BANDS[l].label}</span></strong>
             <span class="muted">{description}</span>
           </span>
         </label>
@@ -372,21 +372,7 @@
   p { margin: 0; }
   .lead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 5px; }
   .muted, .error { font-size: var(--type-14); line-height: 1.35; }
-  legend, .name, .lesson { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .meta {
-    color: var(--muted); font: 500 var(--type-11)/1.35 var(--mono); letter-spacing: var(--space-wide);
-    text-transform: uppercase; flex: none;
-  }
-  .first-run label.option {
-    display: flex; align-items: center; width: 100%; gap: 12px; padding: 9px 0;
-    border-bottom: 1px solid var(--line); cursor: pointer;
-  }
-  input[type='radio'] {
-    width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--text); cursor: pointer;
-  }
-  .choice { flex: 1; }
-  .name { font-size: var(--type-16); font-weight: var(--weight-bold); letter-spacing: var(--space-tight); line-height: 1.24; }
-  .choice .muted { display: block; margin-top: 1px; }
+  legend, .lesson { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .where { display: grid; gap: 12px; }
   .where .option { min-height: 58px; }
   .username { display: grid; gap: 6px; font-size: var(--type-14); font-weight: var(--weight-strong); }
@@ -395,7 +381,6 @@
     padding-inline: 11px;
   }
   .where .actions { margin-top: 4px; }
-  input::placeholder { color: var(--muted); opacity: 1; }
   input[aria-invalid='true'] { border-color: var(--danger); }
   button { padding: 8px 13px; }
   button.link { background: none; color: var(--accent); border-radius: 0; padding: 0; }
@@ -411,7 +396,7 @@
   .next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
   @media (min-width: 680px) {
     .first-run { gap: 16px; }
-    .first-run label.option { padding-block: 7px; }
+    .first-run .option { padding-block: 7px; }
   }
   @media (max-width: 360px) {
     .actions button { padding-inline: 10px; text-wrap: balance; }

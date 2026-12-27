@@ -128,6 +128,7 @@ input, select, textarea {
   border-radius: var(--round-field);
   padding: 0.45rem 0.6rem;
 }
+::placeholder { color: var(--muted); opacity: 1; }
 a { color: var(--accent); }
 h1, h2, h3 { letter-spacing: var(--space-tighter); line-height: 1.18; }
 h1 { font-size: var(--type-title); margin: 0; }
@@ -143,7 +144,6 @@ h1:focus { outline: none; }
 .screen { max-width: var(--screen-max); margin: 0 auto; padding: 0.75rem; }
 .board-layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, var(--board-max)) minmax(min(21.5rem, 55%), 1fr); align-items: start; }
 @media (max-width: 820px) { .board-layout { grid-template-columns: 1fr; } }
-.side { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 
 /* A page is a screen without a board: its name over a thick rule, and sections under thin ones. */
 .page { max-width: 72rem; padding: clamp(16px, 4vw, 32px); }
@@ -166,6 +166,14 @@ h1:focus { outline: none; }
 .page legend { float: left; width: 100%; }
 .page legend + * { clear: both; }
 .page h2:focus { outline: none; }
+/* A short fact beside a name. */
+.page .meta { flex: none; color: var(--muted); font: 500 var(--type-11)/1.35 var(--mono); letter-spacing: var(--space-wide); text-transform: uppercase; }
+/* One of several to choose from: its name, and a line about it. */
+.page .option { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--tap); padding: 9px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.page .option > input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--text); cursor: inherit; }
+.page .option > span { flex: 1; }
+.page .option strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--type-16); line-height: 1.24; font-weight: var(--weight-bold); letter-spacing: var(--space-tight); }
+.page .option .muted { display: block; margin-top: 1px; }
 .page :is(button, a.button) { min-height: var(--tap); font-size: var(--type-15); }
 @media (max-width: 360px) { .page :is(h2, legend, .as-heading) { font-size: var(--type-18); } }
 
@@ -191,7 +199,6 @@ h1:focus { outline: none; }
 }
 .thumb-row > button.step:hover { background: color-mix(in srgb, var(--text) 8%, var(--inset)); }
 .thumb-row form > :is(button, input) { border-radius: var(--round); min-height: 2.75rem; }
-.thumb-row form > input { background: var(--panel); }
 /* Steps alone: wide targets, the way back on the left and the way on on the right. */
 .thumb-row:not(:has(> form)) > button.step { flex: 1 1 0; }
 /* While the Player tries their own line: the way back, at the top of the panel, never scrolled away. */
@@ -207,11 +214,11 @@ h1:focus { outline: none; }
 .panel-body[hidden] { display: none; }
 /* The panel as one card, as in the guidelines' sketches: its tabs at the top, its content
    scrolling inside it, and the Coach's Ask box docked at its foot, ruled off rather than a card of
-   its own. A screen opts in with `.side.panel`. */
+   its own. */
 .board-screen .side.panel {
   --panel-pad: 0.85rem;
-  background: var(--bg); border-block: 1px solid var(--line); border-radius: 0;
-  gap: 0; overflow: hidden;
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+  background: var(--bg); border-block: 1px solid var(--line);
 }
 .board-screen .side.panel > .panel-body { padding: 0.6rem var(--panel-pad) 0.75rem; }
 /* The panel's sections are parts of the one card, ruled off from each other, not cards in a card. */
@@ -221,7 +228,7 @@ h1:focus { outline: none; }
 .board-screen .side.panel .panel-body ol.moves:not(.strip) { max-height: none; overflow: visible; }
 /* Tabs sit flush with the card's top edge. */
 .board-screen .side.panel > .panel-body:has(> .tabs) { padding-top: 0; }
-.board-screen .side.panel > .coach { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--bg); box-shadow: none; padding-inline: var(--panel-pad); }
+.board-screen .side.panel > .coach { padding-inline: var(--panel-pad); }
 
 @media (min-width: 821px) {
   /* One screen tall: the header line on one row, and the board sized to fit under it with its bar. */
@@ -233,14 +240,14 @@ h1:focus { outline: none; }
   }
   .board-screen .head-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .board-screen .board-layout { height: var(--frame-h); align-items: stretch; }
-  .board-screen .side { min-height: 0; height: var(--frame-h); gap: 0.6rem; }
+  .board-screen .side { height: var(--frame-h); }
   /* A long list of moves gives way before the Coach's words do, or their last line is cut. */
   .board-screen .panel-body { flex: 1 1000 auto; min-height: 0; overflow-y: auto; padding-right: 0.15rem; }
   .board-screen .side > .coach { flex: 0 1 auto; max-height: 60%; min-height: 0; }
   /* Large text can leave less space for words than a phone does. Keep the
      buttons' names and the move stamp, and switch to the phone icons. */
   @container board-frame (max-width: 52rem) {
-    .frame-tools :is(.flip .words, .threat-button .words-long) { display: none; }
+    .frame-tools :is(.flip, .threat-button) .words { display: none; }
     .frame-tools .threat-button .t-icon { display: block; }
     .frame-tools :is(.flip, .threat-button) { min-width: var(--tap); padding-inline: 0.35rem; }
   }
@@ -252,28 +259,17 @@ h1:focus { outline: none; }
   .screen :is(input, textarea, select) { font-size: var(--type-16); max-width: 100%; }
   /* The board edge to edge, as wide as the screen: the biggest squares to tap. */
   .board-screen .board-col { margin-inline: -0.75rem; padding: 0; border-bottom: var(--hair) solid var(--line); }
-  .board-screen .board-col .board { border-radius: 0; box-shadow: none; }
-  .board-screen .board-layout > .side { gap: 0.5rem; padding-top: 0.5rem; }
-  /* Every control a thumb can reach: at least 44 px tall. */
-  .board-screen :is(.panel-body, .frame-tools, .variation-bar, .side > .coach) :is(button:not(.link), summary, select) { min-height: var(--tap); }
-  .board-screen .side > .coach { margin-inline: -0.75rem; box-shadow: 0 -6px 16px rgb(0 0 0 / 12%); }
-  .frame-tools { gap: 0.25rem; }
-  .frame-tools > button, .frame-tools > .menu-button > button { min-width: var(--tap); min-height: var(--tap); padding-inline: 0.55rem; font-size: var(--type-14); }
-  .frame-tools button:is(.flip, .threat-button) { border: 0; border-radius: var(--round-field); padding-inline: 0.4rem; }
-  .frame-tools button:is(.flip, .threat-button):not([aria-pressed='true']) { background: none; }
-  .frame-tools .threat-button:not([aria-pressed='true']) { color: var(--text); }
-  .frame-tools .threat-button .words-long { display: none; }
+  .frame-tools > button, .frame-tools > .menu-button > button { min-width: var(--tap); padding-inline: 0.55rem; }
+  .frame-tools button.threat-button { border: 0; padding-inline: 0.4rem; }
+  .frame-tools .threat-button .words { display: none; }
   .frame-tools .threat-button .t-icon { display: block; }
-  .frame-tools .threat-button:has(.t-icon) .words-short { display: none; }
   .thumb-row > .step.edge { display: none; }
-  .frame-tools > .back { white-space: nowrap; }
-  .thumb-row > .step { min-width: var(--tap); min-height: var(--tap); }
   /* On every screen, the controls a thumb taps are at least 44 px (guidelines, Controls); links in
      running text and the board's own squares keep their size. */
   .screen :is(button:not(.link), a.button, summary, select):not(.board *) { min-height: var(--tap); }
   .screen td.actions :is(a, button) { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); justify-content: center; }
   .screen :is(input[type='checkbox'], input[type='radio']) { width: 1.25rem; height: 1.25rem; }
-  .screen label:has(> :is(input[type='checkbox'], input[type='radio'])) { min-height: var(--tap); display: inline-flex; align-items: center; gap: 0.45rem; }
+  .screen label:where(:has(> :is(input[type='checkbox'], input[type='radio']))) { min-height: var(--tap); display: inline-flex; align-items: center; gap: 0.45rem; }
 }
 /* A phone has one toolbar, a playable board and a reading pane. Allocate space
    from the actual height below the toolbar (and the Puzzle picker), not a device list. */
@@ -294,7 +290,6 @@ h1:focus { outline: none; }
     --board-max: min(var(--board-cap), max(8rem, 100cqh - var(--panel-room, 13rem)));
     flex: none; border-bottom: 0; padding-bottom: 0.2rem;
   }
-  .board-screen .board-layout > .side { flex: 1 1 auto; min-height: 0; }
   /* Words that go on under the bar at the foot fade into it. */
   .board-screen .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; mask-image: linear-gradient(black calc(100% - 10px), transparent); }
   .board-screen .side > .coach { flex: 0 0 auto; }
@@ -303,9 +298,9 @@ h1:focus { outline: none; }
   html:has(.board-screen > .board-layout) { overscroll-behavior: none; }
   .board-screen .board-layout > .side.panel {
     --panel-pad: 0.75rem;
-    margin-inline: -0.75rem; border-width: var(--hair) 0 0; border-radius: 0; gap: 0; padding-top: 0;
+    flex: 1 1 auto; margin-inline: -0.75rem; border-width: var(--hair) 0 0;
   }
-  .board-screen .side.panel > .coach { margin-inline: 0; padding-bottom: 8px; box-shadow: none; border-radius: 0; }
+  .board-screen .side.panel > .coach { padding-bottom: 8px; }
   /* Keep the scroll container alive: WebKit forgets its position with display: none. */
   .board-screen .side.panel:has(> .coach.reading) > .panel-body {
     visibility: hidden; flex: none; height: 0; padding-block: 0;
@@ -315,8 +310,6 @@ h1:focus { outline: none; }
   .thumb-row :is(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .thumb-row button:active:not(:disabled) { filter: brightness(0.9); }
   .thumb-row input { width: 0; }
-  .thumb-row form > input::placeholder { color: var(--muted); opacity: 1; }
-  .thumb-row form > button { font-weight: var(--weight-strong); }
 }
 /* Turn the phone sideways: keep both halves in view, rather than stacking
    the controls a full screen below the position. */

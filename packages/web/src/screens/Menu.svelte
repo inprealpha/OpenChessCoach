@@ -374,7 +374,7 @@
   .activities:only-child { grid-column: 1 / -1; width: min(100%, 600px); margin: auto; }
   h1, h2, p, ul { margin: 0; }
   h1, h2 { font-size: var(--type-23); letter-spacing: var(--space-tighter); font-weight: var(--weight-heavy); }
-  a { text-decoration: none; color: var(--text); }
+  a:where(:not(.button)) { text-decoration: none; color: var(--text); }
   @media (hover: hover) { a:not(.button):hover { color: var(--accent); } }
   .next { position: relative; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .next h2, h1 { display: flex; align-items: center; border-bottom: 2px solid var(--text); min-height: 46px; font-size: var(--type-20); }
@@ -384,10 +384,9 @@
   .art:empty { aspect-ratio: 1; }
   .name { overflow-wrap: anywhere; font-size: var(--type-title); font-weight: var(--weight-heavy); line-height: 1.08; padding-right: 10px; letter-spacing: var(--space-tighter); text-wrap: balance; }
   .name.game { font-size: var(--type-20); line-height: 1.2; }
-  .button, button { display: flex; align-items: center; justify-content: center; text-align: center; gap: 9px; min-height: 44px; padding: 6px 14px; background: var(--primary); color: var(--primary-text); border-radius: var(--round); font-weight: var(--weight-bold); line-height: 1.15; letter-spacing: var(--space-tight); }
+  .button, button { display: flex; align-items: center; justify-content: center; text-align: center; gap: 9px; min-height: 44px; padding: 6px 14px; font-weight: var(--weight-bold); line-height: 1.15; }
   .next .button::before { content: ''; position: absolute; inset: 0; }
   .button:hover { opacity: .87; }
-  .secondary { background: none; color: var(--text); }
   .secondary:hover { border-color: var(--text); }
   [aria-disabled=true] { opacity: .55; pointer-events: none; }
   ul { list-style: none; padding: 0; }
@@ -431,7 +430,6 @@
     h2 { font-size: var(--type-20); }
     .main { min-height: 76px; gap: 12px; }
     li:has(.more) .main { gap: 9px; }
-    li:has(.more) h2 { font-size: var(--type-20); }
     .more { margin-left: 5px; padding-left: 9px; }
     .piece { width: 38px; height: 38px; }
     .main .muted { font-size: var(--type-14); }

@@ -156,7 +156,6 @@
     flex-wrap: wrap;
     gap: 0.25rem;
   }
-  .variation button { width: auto; }
   .variation .no { min-width: 0; }
   .no { color: var(--muted); min-width: 2.2rem; font-variant-numeric: tabular-nums; }
   /* The number shows once per row, before White's move; Black's keeps it for a screen reader only. */

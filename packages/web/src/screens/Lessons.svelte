@@ -142,7 +142,6 @@
 
 <style>
   h1, h2, h3, p, ul { margin: 0; }
-  h3 { letter-spacing: var(--space-tighter); line-height: 1.15; font-weight: var(--weight-heavy); }
   .intro { max-width: 46rem; margin-top: 12px; line-height: 1.4; }
   .small { font-size: var(--type-14); }
 
@@ -152,10 +151,7 @@
   .next h2 { padding: 0; border: 0; font: 500 var(--type-12) var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); color: var(--muted); }
   .next h3 { font-size: var(--type-lead); font-weight: var(--weight-heavy); line-height: 1.08; }
   .next .why { font-weight: var(--weight-strong); }
-  .button {
-    display: flex; align-items: center; min-height: var(--tap); margin-top: 6px; padding: 6px 18px;
-    background: var(--primary); color: var(--primary-text); border-radius: var(--round); text-decoration: none; font-weight: var(--weight-bold); line-height: 1.15; letter-spacing: var(--space-tight);
-  }
+  .button { margin-top: 6px; padding: 6px 18px; font-weight: var(--weight-bold); line-height: 1.15; }
   .button:hover { opacity: .87; }
 
   .jump ul { list-style: none; padding: 0; display: grid; border-top: 2px solid var(--text); }

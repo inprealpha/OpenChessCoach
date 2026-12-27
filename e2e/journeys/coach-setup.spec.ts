@@ -6,7 +6,7 @@ import type { CoachProvider } from '../../packages/shared/src/protocol.ts';
 import { connection, expect, phoneLater, test } from '../fixtures/app.ts';
 
 const port = (provider: CoachProvider) => ({
-  name: provider, provider, supportsEngineTool: false,
+  name: provider, provider,
   status: async () => ({ state: 'ready', provider }),
   ask: async () => ({ text: `This is ${PROVIDER_LABELS[provider]}.`, arrows: [], highlights: [] }),
 }) as CoachPort;

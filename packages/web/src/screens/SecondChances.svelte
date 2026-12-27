@@ -36,14 +36,14 @@
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import { askInPlay, LOOKING } from '../lib/in-play.ts';
-  import { soundButLoses } from '@chess-coach/shared/material-down';
+  import { goesAnyway, soundButLoses } from '@chess-coach/shared/material-down';
   import { isPlain } from '../lib/own-move.ts';
   import { toYou } from '../lib/to-you.ts';
   import { whyTryFails } from '../lib/wrong-try.ts';
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
   import { whyItFails } from '../score/explain-move.ts';
-  import { comesLater, ownMove, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { comesLater, goesToo, ownMove, whatWasExpected, whyExpectedFails, whyRight } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them. */
   let { gameId, first }: {
@@ -115,8 +115,9 @@
   const failing = $derived(solution?.held?.trap ?? (others ? undefined : solution?.game));
   // What the best move gives stands above the game's move, and below the usual mistake.
   const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, solution?.held ? 'hidden' : 'shown', winsPawn(rootFen, solution?.best ?? [], solution?.bestScore) >= 0) : undefined);
+  const inGameToo = $derived(inGame && failing && solution && goesToo(goesAnyway(failing.move.side, rootFen, [failing.move.uci, ...failing.replies], solution.best), playLine(rootFen, solution.best.slice(0, 1))[0]!.san, inGame.why));
   /** Why the move that goes wrong here does. */
-  const whyWrong = $derived(inGame && failing ? [...inGame.why, inGame.now, comesLater(failing.move, solution?.best ?? []) ?? ''].join(' ').trim() : '');
+  const whyWrong = $derived(inGame && failing ? [...inGame.why, inGameToo, inGame.now, comesLater(failing.move, solution?.best ?? [])].filter(Boolean).join(' ') : '');
   /** What a sound move is compared with. */
   const against = $derived(failing && { uci: failing.move.uci, replies: failing.replies });
   /** What the best move threatens and stops: all of it where the Player found it, and otherwise what the game's move doesn't. */
@@ -178,6 +179,10 @@
   /** On a phone two or three rows of moves left half a sentence of the reason in view, so the rows stand under it. */
   const wordsFirst = $derived(narrow.on && (status === 'over' || status === 'wrong'));
   const phoneAsking = $derived(narrow.on && asking && status === 'over');
+  /** What beats the answer the Player expected, and the line that shows it: their move, that answer, and what comes next. */
+  const guess = $derived(answer?.move && answer.expected && whyExpectedFails(answer.move, answer.expected, against));
+  const guessed = $derived(guess && answer?.move ? [answer.move.uci, answer.expected!.uci, ...answer.expected!.fails!.replies] : []);
+  const guessLine = $derived(playLine(rootFen, guessed.slice(0, plies((guess?.plies ?? 0) + 1))));
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
   /** The best move has something of its own to say, next to the Player's: not nothing, and not the same again. */
   const bestAdds = $derived(!own || (!!best?.why.length && best.why.join(' ').replaceAll(bestLine[0]!.san, '') !== own.why.join(' ').replaceAll(answer!.move!.san, '')));
@@ -193,7 +198,7 @@
   /** The moves of that line in brackets go too, once it reaches such a move. */
   const untold = (words: string) => (answer?.open === undefined ? words : withoutLines(words));
   /** Why the move that failed does, in the app's words. */
-  const whyFailed = $derived(answer?.move && punished ? [untold((answer.expected?.san === bestAnswer && punished.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished.why.join(' '))), punished.now].join(' ') : '');
+  const whyFailed = $derived(answer?.move && punished ? [untold((answer.expected?.san === bestAnswer && punished.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished.why.join(' '))), goesToo(answer.goesAnyway, 'the best move', punished.why), punished.now].filter((s) => s !== undefined).join(' ') : '');
   const triedLine = $derived(playLine(rootFen, tried.slice(0, plies(punished?.plies))));
   const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!) : []);
 
@@ -497,6 +502,7 @@
     {#if status === 'over' && solution}
       {#if !solution.held && !others}<!-- Not "Game": only its first move was played there. -->{@render row(solution.game.move.grade, gameLine, [solution.game.move.uci, ...solution.game.replies], `The ${place}’s move and the best answer`)}{/if}
       {#if own && answer?.move}{@render row('Yours', ownLine, [answer.move.uci, ...answer.replies], 'Your line')}{/if}
+      {#if guess}{@render row('Guess', guessLine, guessed, 'Your move and the answer you expected')}{/if}
       {#if solution.held}{@render row('Trap', trapLine, [solution.held.trap.move.uci, ...solution.held.trap.replies], 'The usual mistake')}{/if}
       {@render row('Best', bestLine, solution.best, 'The best line', true)}
     {:else if status === 'wrong' && answer?.move}
@@ -538,7 +544,7 @@
 <!-- What the Player expected the opponent to answer, next to what the Engine answers. -->
 {#snippet looked()}
   {#if answer?.expected && answer.move}
-    {whatWasExpected(answer.expected, bestAnswer, SIDE_NAMES[otherSide(side)])}
+    {guess ? toYou(guess.why.join(' '), side) : whatWasExpected(answer.expected, bestAnswer, SIDE_NAMES[otherSide(side)])}
   {/if}
 {/snippet}
 

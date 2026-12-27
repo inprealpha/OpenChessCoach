@@ -107,11 +107,16 @@ function triesOf(db: Db, which = 'level IS NULL'): Map<string, LoggedTry[]> {
   return new Map([...out].map(([position, tries]) => [position, settle(tries)]));
 }
 
-/** The first try of each day at the Player's own positions, oldest first: the ones that say whether they knew it. `before`: they had tried it on an earlier day. */
-export function firstTries(db: Db): Map<string, { at: number; sound: boolean; before: boolean }[]> {
+/** The first try of each day at the Player's own positions, oldest first: the ones that say whether they knew it. `before`: they had tried it on an earlier day. `found`: the move that worked when they tried again after a wrong one, before anything was shown. */
+export function firstTries(db: Db): Map<string, { at: number; sound: boolean; before: boolean; found?: string }[]> {
   return new Map([...triesOf(db)].map(([position, tries]) => {
     const first = tries.filter((t) => t.first && !t.shown);
-    return [position, first.map(({ at, sound }, i) => ({ at, sound, before: i > 0 }))];
+    return [position, first.map((t, i) => {
+      const again = tries.slice(tries.indexOf(t) + 1, i + 1 < first.length ? tries.indexOf(first[i + 1]!) : undefined);
+      const end = again.findIndex((a) => a.sound || a.shown);
+      const found = t.sound || !again[end]?.sound ? null : again[end].uci;
+      return { at: t.at, sound: t.sound, before: i > 0, ...(found ? { found } : {}) };
+    })];
   }));
 }
 
@@ -606,6 +611,8 @@ async function scanGame(app: AppContext, game: GameDetail): Promise<void> {
     for (const position of [...found, ...(held ?? [])]) save(db, game.id, position);
     keepTurns(db, game.id, swept, game.playerSide);
   });
+  // "How you play" counts this game from now on, long before the last one is looked through.
+  app.broadcast({ kind: 'player-picture' });
 }
 
 interface Found {

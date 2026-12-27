@@ -4,6 +4,7 @@ import type { Brief } from '@chess-coach/shared/coach/brief';
 import type { EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRawReply } from '@chess-coach/shared/coach/types';
 import type { CoachJob, CoachModels, CoachSelection, CoachStatus } from '@chess-coach/shared/protocol';
+import type { GamesTool } from './games-tool.ts';
 
 export interface CoachCall {
   job: CoachJob;
@@ -13,6 +14,8 @@ export interface CoachCall {
   signal?: AbortSignal;
   /** The desktop's Engine, which the Coach may ask while it answers. */
   engine?: CoachEngine;
+  /** The Player's saved games, which the Coach may look through while it answers what they typed. */
+  games?: GamesTool;
   /** What the app already asked the Engine for a Why Question, as JSON for the Coach to read. */
   looked?: string;
   /** Whether the Engine's answers say what people at the Player's level often play. */
@@ -21,7 +24,7 @@ export interface CoachCall {
   deadlineMs?: number;
 }
 
-/** The one tool the Coach can be given: questions to the desktop's Engine, answered as text for the Coach to read. */
+/** One of the Coach's two tools: questions to the desktop's Engine, answered as text for the Coach to read. */
 export interface CoachEngine {
   readonly maxQuestions: number;
   /** How many of them are left: fewer than `maxQuestions` once the app has asked the first. */
@@ -50,8 +53,6 @@ export interface CoachPort {
   readonly name: 'real' | 'codex' | 'pi' | 'opencode' | 'fake' | 'off';
   /** Which Coach backend this port talks to, when it is a real provider. */
   readonly provider?: CoachSelection;
-  /** Whether this backend can ask the Engine mid-answer (the `ask_engine` tool). Defaults to true when omitted. */
-  readonly supportsEngineTool?: boolean;
   ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply>;
   /** Names what is false in an answer. Only a Coach this was measured with has it. */
   proofread?(call: ProofCall): Promise<FalseWords[]>;

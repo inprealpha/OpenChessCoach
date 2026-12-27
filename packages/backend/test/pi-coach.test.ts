@@ -96,7 +96,6 @@ describe('PiCoach', () => {
 
     expect(coach.name).toBe('pi');
     expect(coach.provider).toBe('pi');
-    expect(coach.supportsEngineTool).toBe(true);
     expect(disposed).toBe(true);
     expect(deltas.join('')).not.toContain('```');
     expect(deltas.join('').trim()).toBe('Bb5 develops the bishop and puts pressure on c6.');

@@ -72,6 +72,18 @@ it('lets Second chances go first, and doesn’t look through the same games besi
   expect((await c.request('play.picture', {})).games).toBe(12);
 });
 
+it('tells a screen that follows along of each game Second chances has looked through, not only of the last', async () => {
+  const { app, c } = await withGames();
+  const heard = () => c.events.filter((e) => e.kind === 'player-picture').length;
+  const before = heard();
+  await Promise.all([c.request('chances.next', {}), c.request('play.picture', {})]);
+  await vi.waitFor(() => expect(heard()).toBeGreaterThan(before), 20_000);
+  const picture = await c.request('play.picture', {});
+  expect(picture.games).toBeGreaterThan(0);
+  expect(picture.games).toBeLessThan(12);
+  await lookIdle(app.app.context);
+});
+
 it('compares the Player with others rated as they were in these games, not as they are now or in other time controls', async () => {
   const { app, c } = await withGames();
   await c.request('play.picture', {});
@@ -100,6 +112,27 @@ it('tells the Coach each of the Player’s ratings by name, and which kinds of g
     'Rating, Lichess blitz: 1210 now, after 4 rated games in the past year. Too early to say whether it is getting better.',
     "Counted in the Player's last 12 games (8 Lichess rapid, 4 Lichess blitz).",
   ]);
+});
+
+it('counts losses on time, those in a winning position apart, and mistakes played at once', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  app.app.db.prepare("UPDATE profile SET onboarded = 1, rating = 1500, rating_site = 'lichess', rating_username = 'Us' WHERE id = 1").run();
+  // The Player is White: Black gives a queen away at move 3, or White does at once with 9 minutes left.
+  const won = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Qg5 4. Nxg5 Nf6 5. d3';
+  const hung = '1. e4 {[%clk 0:10:00]} d5 {[%clk 0:10:00]} 2. exd5 {[%clk 0:09:00]} Qxd5 {[%clk 0:09:50]} 3. Qg4 {[%clk 0:08:58]} Bxg4 {[%clk 0:09:40]}';
+  const games = [[won, 'a6', 'Time forfeit'], [won, 'b6', 'Normal'], [hung, '', 'Time forfeit'], [`${hung} 4. f3 {[%clk 0:08:00]}`, '', 'Normal']];
+  for (const [i, [moves, last, how]] of games.entries()) {
+    await c.request('games.importPgn', { pgn: `[Event "Rated rapid game"]\n[Site "https://lichess.org/abcdef0${i}"]\n[White "Us"]\n[Black "Them"]\n[UTCDate "2026.01.0${i + 1}"]\n[TimeControl "600+0"]\n[Termination "${how}"]\n\n${moves} ${last} 0-1` });
+  }
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  expect((await c.request('play.picture', {})).clock).toEqual({ kinds: [{ name: 'Lichess rapid', games: 4, lost: 4, onTime: 2, winning: 1 }], moves: { of: 5, quick: 2 }, mistakes: { of: 2, quick: 2 } });
+  await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'How many games did I lose on time?' });
+  const { player, lately } = app.coach.lastBrief!;
+  expect(player).toContain('The clock: Lichess rapid: 2 of your 4 losses were on time, 1 of them in a winning position (other players: about 1 in 10).');
+  expect(lately!.filter((l) => l.includes('lost on time in'))).toHaveLength(2);
+  expect(lately!.filter((l) => l.includes('Clocks at the end: the Player 8:00, the opponent 9:40, of 10:00.'))).toHaveLength(1);
 });
 
 it('looks through the newest games first, also those that come in meanwhile', async () => {
@@ -171,6 +204,22 @@ it('knows a mistake the Player keeps making and one they got over, and offers th
   expect(app.coach.lastBrief?.player?.[0]).toBe('You went wrong in the same position 3 of 3 times, last with 3. Qg4.');
   await ask('b1c3');
   expect(app.coach.lastBrief).not.toHaveProperty('player');
+});
+
+it('offers a move that went wrong for the first ten moves, not a newer one that was right', async () => {
+  const queen = { side: 'white' as const, moves: '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4' };
+  const { app, c } = await withOpenings([queen, { side: 'white', moves: '1. d4 d5 2. c4 e6 3. Nc3 Nf6' }]);
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  // The newest game's 2. c4, as a position the Player held: Second chances asks about those too (issue 764).
+  const { db } = app.app;
+  const held = positionAfter('d2d4', 'd7d5');
+  const wrong = rows<{ data: string }>(app, 'SELECT data FROM second_chances')[0]!;
+  db.prepare('INSERT INTO second_chances (game_id, ply, position, win_loss, reach, data) SELECT id, 3, ?, 0, 1, ? FROM games ORDER BY played_at DESC LIMIT 1').run(held, wrong.data);
+  expect(rows(app, 'SELECT position FROM second_chances')).toHaveLength(2);
+  expect((await trait(c, 'opening-moves')).again).toBe(positionAfter('e2e4', 'd7d5', 'e4d5', 'd8d5'));
 });
 
 it('keeps offering a mistake that repeats once it is older than the games Second chances looks through', async () => {

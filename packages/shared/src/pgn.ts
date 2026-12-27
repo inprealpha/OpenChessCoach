@@ -2,6 +2,7 @@
 // parses is a game every screen can show.
 import { makeFen } from 'chessops/fen';
 import { parsePgn as parseGames, startingPosition, type PgnNodeData, type Game } from 'chessops/pgn';
+import { clockOf } from './move-times.ts';
 import { INITIAL_FEN, moveNumberOf, outcomeOf, playSan, positionKey, recordedGameStatus, standardPosition, turnOf, type Side } from './chess.ts';
 
 export interface ParsedGame {
@@ -10,6 +11,8 @@ export interface ParsedGame {
   /** Mainline moves in UCI. */
   moves: string[];
   sans: string[];
+  /** Seconds the player had left after each move, where the PGN says. */
+  clocks: (number | undefined)[];
   result: string;
   /** False for a game whose result is still "*". */
   finished: boolean;
@@ -208,6 +211,7 @@ function toParsedStrict(game: Game<PgnNodeData>): ParsedGame {
   const startFen = headers.FEN ? makeFen(standard.toSetup()) : INITIAL_FEN;
   const moves: string[] = [];
   const sans: string[] = [];
+  const clocks: (number | undefined)[] = [];
   let fen = startFen;
   const seen = new Map([[positionKey(fen), 1]]);
   let ended = recordedGameStatus(fen, 1) === 'ended';
@@ -221,6 +225,7 @@ function toParsedStrict(game: Game<PgnNodeData>): ParsedGame {
     }
     moves.push(played.uci);
     sans.push(played.san);
+    clocks.push(clockOf(node));
     fen = played.fenAfter;
     const key = positionKey(fen);
     const occurrences = (seen.get(key) ?? 0) + 1;
@@ -235,7 +240,7 @@ function toParsedStrict(game: Game<PgnNodeData>): ParsedGame {
   if (given !== '*' && given !== result) {
     throw new PgnImportError(`The final position gives ${result}, but the PGN says ${given}. Check the moves and correct the result.`);
   }
-  return { headers, startFen, moves, sans, result, finished: result !== '*' };
+  return { headers, startFen, moves, sans, clocks, result, finished: result !== '*' };
 }
 
 /** A stable hash of the starting position and moves, used for the built-in sample. */

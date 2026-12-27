@@ -6,15 +6,18 @@ import { AppError } from '../errors.ts';
 import { LEFT_LESSON } from '../counts.ts';
 import { withCoachDeadline } from '../coach/deadline.ts';
 import type { AskPeople } from '../coach/engine-tool.ts';
+import { GamesTool } from '../coach/games-tool.ts';
 import type { AskOptions } from '../coach/service.ts';
 import { ownersGame } from '../game-record.ts';
 import { aboutMove, everythingAbout } from '../player-picture.ts';
+import { findGames, localDay } from '../find-games.ts';
 import { findGame } from '../games.ts';
 import { latelyLines, wholeGame } from '../lately.ts';
 import { beingExplained, withReviewScores } from '../reviews.ts';
 import { historyFromSans, peopleFrom } from '../tempting-moves/ask.ts';
 import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
 import { getProfile } from '../profile.ts';
+import { toldLines } from '../told.ts';
 import { countToday } from '../usage.ts';
 import type { AppContext, HandlerMap } from './index.ts';
 
@@ -33,11 +36,14 @@ function check(req: CoachRequest): void {
   }
 }
 
+/** The Player's games for one answer of the Coach's. */
+const gamesFor = (app: AppContext) => new GamesTool(localDay(app.clock.now()), (filters) => findGames(app, filters));
+
 /** The request with the desktop Engine's facts, and what people play after a line from its position. */
 async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
   if (req.job === 'about-player') {
     const { question = '', threadId } = req;
-    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), ...(threadId ? { threadId } : {}) } };
+    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), told: toldLines(app, app.coach.saidIn(threadId)), ...(threadId ? { threadId } : {}) } };
   }
   const rating = knownPlayerMaiaRating(app.db);
   const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);
@@ -49,6 +55,7 @@ async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): 
   // Only for what somebody typed: with nothing to ask of it, it would only distract from the move.
   if (req.job === 'why' && req.question?.trim() && ask.ownGame !== false && !ask.lessonFocus && !req.hideWinningChances) {
     ask.lately = latelyLines(app, game?.id);
+    ask.told = toldLines(app, []);
     const whole = game && wholeGame(app, game.id);
     if (whole) ask.wholeGame = whole;
   }
@@ -92,6 +99,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
       const options: AskOptions = {
+        ...(ask.lately ? { games: gamesFor(app) } : {}),
         signal, engine: app.desktopEngine, onStatus: (status) => delta('', status), onChecked: (lines) => delta('', '', lines),
         ...(people ? { people } : {}),
       };

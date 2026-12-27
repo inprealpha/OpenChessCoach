@@ -3,15 +3,16 @@
 // stale. No Coach call, no upload.
 import { INITIAL_FEN, legalMoves, moveLabel, playLine, playUci, positionKey, turnOf, type Side } from '@chess-coach/shared/chess';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
-import { GRADE_THRESHOLDS, isBadGrade } from '@chess-coach/shared/grader';
+import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grader';
 import { ideaOf } from '@chess-coach/shared/ideas';
 import { isDecided } from '@chess-coach/shared/key-moments';
-import { ABOUT, CHANCES, type LookedGame, type PlayedGame, type PlayRecord, type PlayTopic } from '@chess-coach/shared/traits';
+import { CHANCES, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type PlayTopic } from '@chess-coach/shared/traits';
 import { ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameSource } from '@chess-coach/shared/protocol';
+import { gameTimes, isQuick, PLENTY, ranOut, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
 import { ratingName } from '@chess-coach/shared/rating';
 import { all, one, type Db } from './db.ts';
-import { gameRatings, ownersGame } from './game-record.ts';
+import { gameRatings, ownersGame, pgnHeaders } from './game-record.ts';
 import { getGame } from './games.ts';
 import type { AppContext } from './handlers/index.ts';
 import { openingName } from './openings.ts';
@@ -60,7 +61,7 @@ export function ownRows(db: Db): Row[] {
     .filter((g) => !copies.has(g.id) && ownersGame(profile, g));
 }
 
-function played(g: Row): PlayedGame | undefined {
+export function played(g: Row): PlayedGame | undefined {
   const { white, black, casual } = gameRatings(g);
   if (!white || !black || casual) return undefined;
   const isWhite = g.player_side === 'white';
@@ -106,6 +107,64 @@ function kindsOf(looked: readonly Looked[]): PlayerPicture['kinds'] {
   return [...kinds].map(([name, games]) => ({ name, games })).sort((a, b) => b.games - a.games);
 }
 
+/** A game's clock never changes, and reading hundreds of them takes a while. */
+const times = new Map<string, ReturnType<typeof gameTimes>>();
+export function timesOf({ pgn }: Pick<Row, 'pgn'>): ReturnType<typeof gameTimes> {
+  if (!times.has(pgn)) times.set(pgn, gameTimes(pgn));
+  return times.get(pgn);
+}
+
+/** Whether the Player lost because their time ran out. */
+export const lostOnTime = (g: Row): boolean => scoreOf(g) === 0 && ranOut(pgnHeaders(g.pgn).Termination);
+
+/** Whether the Player stood winning around their last move. Moves in a decided game aren't kept, so where the last one is missing, the one before it says which way it was decided. */
+function endedWinning({ row, turns }: Looked): boolean {
+  const last = turns.at(-1);
+  if (!last) return false;
+  const after = last.before - last.loss;
+  const plies = row.moves.split(' ').length;
+  return last.ply < plies - 1 ? after > 0 : [last.before, after].every((chances) => standing(chances) === 'winning');
+}
+
+const MIN_LEFT = 5;
+
+function clockIn(looked: readonly Looked[]): PlayerClock {
+  const kinds = new Map<string, ClockRecord & { lefts: number[] }>();
+  const moves = { of: 0, quick: 0 };
+  const mistakes = { of: 0, quick: 0 };
+  for (const game of looked) {
+    const { row, turns } = game;
+    const { site, pool } = gameRatings(row);
+    const clock = timesOf(row);
+    for (const { ply, loss } of turns) {
+      const time = clock?.moves[ply - 1];
+      if (!time || time.left < PLENTY) continue;
+      for (const count of loss >= GRADE_THRESHOLDS.Mistake ? [moves, mistakes] : [moves]) {
+        count.of++;
+        count.quick += Number(isQuick(time));
+      }
+    }
+    if (!site || !pool) continue;
+    const name = ratingName({ site, pool });
+    const of = kinds.get(name) ?? { name, games: 0, lost: 0, onTime: 0, winning: 0, lefts: [] };
+    kinds.set(name, of);
+    of.games++;
+    if (scoreOf(row) !== 0) continue;
+    of.lost++;
+    const left = clock?.end[row.player_side];
+    if (lostOnTime(row)) {
+      of.onTime++;
+      if (endedWinning(game)) of.winning++;
+    } else if (clock?.base && left !== undefined) of.lefts.push(left / clock.base);
+  }
+  return {
+    kinds: [...kinds.values()].sort((a, b) => b.games - a.games)
+      .map(({ lefts, ...kind }) => ({ ...kind, ...(lefts.length < MIN_LEFT ? {} : { left: lefts.sort((a, b) => a - b)[lefts.length >> 1]! }) })),
+    moves,
+    mistakes,
+  };
+}
+
 export function pictureOf(app: AppContext): PlayerPicture {
   const { db } = app;
   const rows = ownRows(db);
@@ -124,6 +183,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
   return {
     games: looked.length,
     kinds: kindsOf(looked),
+    clock: clockIn(looked),
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
     traits: traitsOf(record, lookedGames(db, rows, RESULT_GAMES)).map((t) => ({ ...t, again: againFor(t.topic) })),
     repeats: known.map((r) => ({ ...r, tryIt: due.some((d) => d.position === r.position) })),
@@ -133,7 +193,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
   function againFor(topic: PlayTopic): string | null {
     if (topic === 'long-games') return null;
     if (topic === 'free' || topic === 'mates') return missed(CHANCES[topic]);
-    return again((g, ply) => g.turns.some((t) => t.ply === ply && ABOUT[topic](t)));
+    return again((g, ply) => g.turns.some((t) => t.ply === ply && wentWrong(topic, t)));
   }
 }
 

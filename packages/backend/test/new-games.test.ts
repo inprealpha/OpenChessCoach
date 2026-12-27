@@ -390,6 +390,30 @@ it('works from chess.com’s monthly archives too', async () => {
   expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 2, count: 3 });
 });
 
+it('keeps how long each move took, and adds it to a game that was saved without', async () => {
+  const timed = { id: 'withtime', at: NOW - DAY, moves: '1. e4 { [%clk 0:10:00] } 1... e5 { [%clk 0:09:58] } 2. Nf3 { [%clk 0:09:55] }' };
+  const site = lichess([timed]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  const c = await client(app);
+  await c.request('games.new', { look: true });
+  expect(site.asked.find((u) => u.pathname.startsWith('/api/games/user/'))!.searchParams.get('clocks')).toBe('true');
+  const saved = () => rows<{ pgn: string }>(app, "SELECT pgn FROM games WHERE source_id = 'withtime'")[0]!.pgn;
+  const pgn = saved();
+  expect(pgn).toContain('1. e4 {[%clk 0:10:00]} e5 {[%clk 0:09:58]} 2. Nf3 {[%clk 0:09:55]} 1-0');
+  const { db } = app.app;
+  const again = async (as: string) => {
+    db.prepare("UPDATE games SET pgn = ? WHERE source_id = 'withtime'").run(as);
+    db.prepare("DELETE FROM meta WHERE key LIKE 'look:%'").run();
+    await c.request('games.new', { look: true });
+    return saved();
+  };
+  expect(await again(pgn.replace(/ \{.*?\}/g, ''))).toBe(pgn);
+  // The Player's own paste of it, with what they wrote.
+  const own = pgn.replace(/ \{.*?\}/g, '').replace('Nf3', 'Nf3 {My plan}');
+  expect(await again(own)).toBe(own);
+});
+
 describe('the past year, for the Player’s rating', () => {
   const past = [{ id: 'ancient1', at: NOW - 400 * DAY }, { id: 'inayear1', at: NOW - 300 * DAY }, { id: 'inayear2', at: NOW - 60 * DAY }, { id: 'recent01', at: NOW - DAY }];
   const fetched = async (c: Awaited<ReturnType<typeof client>>) => expect.poll(async () => (await c.request('play.rating', {})).fetching).toBe(false);

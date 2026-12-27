@@ -89,11 +89,12 @@ Two or three short sentences, 40 words at most.`,
 "player" beside a move is how the Player stood before it and after it. The brief doesn't say what a move won or lost, so don't say it either. The Review goes through the key moments itself, so don't do that here.
 Write a move as its "move" field does, with the number: "24… Nxf2". No arrows and no highlights.`,
 
-  'about-player': `The Player asks about their own chess. There is no position. "player" is what the app has counted in all their games. "lately" is their newest games, newest first, with the one or two mistakes that cost the most in each ("??" marks a Blunder, "?" a Mistake). Both are right. Answer from them, and from nothing else you know or guess about them.
+  'about-player': `The Player asks about their own chess. There is no position. "player" is what the app has counted in all their games. "lately" is their newest games, newest first, with the one or two mistakes that cost the most in each ("??" marks a Blunder, "?" a Mistake). "(3 s, 8:12 left)" after a move is how long it took and the clock before it. Both are right. Answer from them, and from nothing else you know or guess about them.
 Pick the one or two things that answer the question. Two or three short sentences, 50 words at most, with the numbers or the games that show it.
 If they ask about today, this week or their last games, or what to watch for next, answer from "lately": say what went wrong in more than one game, and in which. Call mistakes the same only if the same thing went wrong.
 Call them good or weak at something only where "player" does. If nothing stands out, say so, and then what comes closest.
 What is "too early to say" stays open: say so if they ask about it. A run of chances found or missed is only what happened, not proof that they learned or lost something. A position "player" says they got over is. One found right in Second chances is a good start, not more.
+The clock is a fact, not a fault: quick moves go wrong less often than others, so don't tell them to slow down.
 If they ask what to work on, choose what keeps happening or what they are weak at. They can play those positions again from this screen.
 If neither holds the answer, say that the app hasn't counted that.`,
 
@@ -135,8 +136,12 @@ Answer everything up to it: say what the opponent's move does or threatens, and 
 const BEEN_HERE = `"player" is what the app has counted in the Player's own games about this very move. If they go wrong here again and again, or meet this idea often, say it in one short sentence, with the number: "You've gone wrong here in 3 of 4 games." Say no more about them than it does.`;
 
 /** What the Coach remembers of the Player's other games. Most questions are about the move alone. */
-const THEIR_GAMES = `"lately" is the Player's other games, newest first, with the one or two mistakes that cost the most in each. "wholeGame" is this game: "??" marks a Blunder, "?" a Mistake, "?!" an Inaccuracy.
+const THEIR_GAMES = `"lately" is the Player's other games, newest first, with the one or two mistakes that cost the most in each. "wholeGame" is this game: "??" marks a Blunder, "?" a Mistake, "?!" an Inaccuracy. "(3 s, 8:12 left)" after a move is how long it took and the clock before it.
 If the question is about the move alone, leave both out. If it is about another moment of this game, how the game went, their other games, or whether something keeps happening, answer from them and say which game and day. Call two mistakes the same only if the same thing went wrong in both. If nothing there is like this one, say so.`;
+
+/** The Coach's own earlier answers about the Player. */
+const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, answer with those counts: how often it went wrong since, and how often before. "lately" has only the worst mistakes of each game, so a mistake that isn't there may still have happened. Say that something changed only where it says "clearly". Otherwise it is too early to tell, though a game without the mistake is a good start.
+If they ask what to work on or watch for, begin from what you told them last: stay with it while it still goes wrong, and say so. Leave "told" out of every other answer.`;
 
 /** The Player said how they want to be taught. */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.
@@ -158,17 +163,21 @@ export function engineToolPrompt(maxQuestions: number): string {
   return `You also have Stockfish, a strong chess engine, as the tool ask_engine. Whether you use it is up to you, at most ${maxQuestions} times. The answers read like the brief, and you may use their moves and facts in the same way.`;
 }
 
+/** For what the Player typed about their own play. */
+const gamesToolPrompt = ({ maxCalls, today }: NonNullable<CoachCall['games']>): string => `You can look through all the Player's games with the tool find_my_games, at most ${maxCalls} times. Use it when the brief doesn't hold the answer, such as for an opening, a colour, a kind of opponent, a stretch of time or a kind of mistake. Today is ${today}. Its numbers are right. It also says whether a score is more than luck: if it isn't, tell the Player so, and don't call it a weakness or a strength.`;
+
 /** What the app has already asked the Engine for this question. */
 const LOOKED = `After the brief comes "looked": one or two positions after it that matter for this question, checked by the engine. Read them like the brief.`;
 const LIKELY = `"likely" is what people at this level often play there. Say how many as "playedBy" does. It doesn't mean the move is good.`;
 
 /** The Coach's instructions for a call. */
-export function systemPromptFor({ brief, looked, people, engine }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine'>): string {
+export function systemPromptFor({ brief, looked, people, engine, games }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine' | 'games'>): string {
   if (saidInPlay(brief.job)) return TRUE;
-  if (brief.job === 'about-player') return ABOUT_THEM;
+  if (brief.job === 'about-player') return games ? `${ABOUT_THEM}\n\n${gamesToolPrompt(games)}` : ABOUT_THEM;
   return [
     SYSTEM_PROMPT,
     engine && engineToolPrompt(engine.questionsLeft),
+    games && gamesToolPrompt(games),
     looked && LOOKED,
     (looked || engine) && people && LIKELY,
   ].filter(Boolean).join('\n\n');
@@ -225,8 +234,8 @@ function taskInPlay({ job, move, question, candidates }: Brief): string {
 export function userPrompt(brief: Brief, looked?: string): string {
   if (saidInPlay(brief.job)) return `${linesOf(brief)}\n\n${taskInPlay(brief)}`;
   if (brief.job === 'about-player') {
-    const { level, rating, question, player, lately, summary, wishes } = brief;
-    return [JOBS[brief.job], summary && '"summary" is the conversation so far.', wishes && WISHES, `Brief:\n${JSON.stringify({ level, rating, player, lately, wishes, summary, question })}`].filter(Boolean).join('\n\n');
+    const { level, rating, question, player, lately, told, summary, wishes } = brief;
+    return [JOBS[brief.job], told && TOLD, summary && '"summary" is the conversation so far.', wishes && WISHES, `Brief:\n${JSON.stringify({ level, rating, player, lately, told, wishes, summary, question })}`].filter(Boolean).join('\n\n');
   }
   const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : brief.job === 'lesson-turn' ? lessonTurn(brief) : JOBS[brief.job];
   return [
@@ -238,6 +247,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
     brief.job === 'why' && brief.shown && ALREADY_READ,
     brief.job === 'why' && brief.player && BEEN_HERE,
     (brief.lately || brief.wholeGame) && THEIR_GAMES,
+    brief.told && TOLD,
     brief.wishes && WISHES,
     brief.focus?.next && keepNext(brief.focus.next),
     whoseTurn(brief),

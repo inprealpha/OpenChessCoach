@@ -4,6 +4,7 @@
   // counts it afresh on every visit; nothing here is kept.
   import { TRAITS } from '@chess-coach/shared/traits';
   import { ideaSays, LISTED_IDEAS, repeatSays, type ListedIdea, type PlayerPicture, type RepeatState, type Trait } from '@chess-coach/shared/player-picture';
+  import { clockSays } from '@chess-coach/shared/move-times';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { api } from '../lib/api.svelte.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
@@ -34,6 +35,7 @@
     repeats: picture?.repeats.filter((r) => r.state === state).slice(0, SHOWN) ?? [],
   })).filter((s) => s.traits.length + s.repeats.length));
   const open = $derived(picture?.traits.filter((t) => OPEN[verdictOf(t)]) ?? []);
+  const clock = $derived(picture ? clockSays(picture.clock) : []);
   const again = (position: string) => `#/second-chances?position=${encodeURIComponent(position)}`;
 
   const coach = new CoachThread();
@@ -81,7 +83,7 @@
     {/each}
     {#if picture.games}
       <details>
-        <summary><strong>Also counted</strong><span class="muted">{[...picture.ideas.map((i) => LISTED_IDEAS[i.idea as ListedIdea]), ...open.map((t) => TRAITS[t.topic])].join(', ')}</span></summary>
+        <summary><strong>Also counted</strong><span class="muted">{[...picture.ideas.map((i) => LISTED_IDEAS[i.idea as ListedIdea]), ...(clock.length ? ['The clock'] : []), ...open.map((t) => TRAITS[t.topic])].join(', ')}</span></summary>
         <ul>
           {#each picture.ideas as i (i.idea)}
             <li>
@@ -90,6 +92,12 @@
               {#if i.again}<a href={again(i.again)}>Play one you missed</a>{/if}
             </li>
           {/each}
+          {#if clock.length}
+            <li>
+              <h4>The clock</h4>
+              {#each clock as line (line)}<p class="muted">{line}</p>{/each}
+            </li>
+          {/if}
           {#each open as t (t.topic)}{@render trait(t)}{/each}
         </ul>
       </details>

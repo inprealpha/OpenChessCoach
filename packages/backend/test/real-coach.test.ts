@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { Options, query } from '@anthropic-ai/claude-agent-sdk';
 import type { Brief } from '@chess-coach/shared/coach/brief';
-import { ENGINE_TOOL_NAME, RealCoach, COACH_OUTPUT_TOKENS } from '../src/coach/real.ts';
+import { GamesTool } from '../src/coach/games-tool.ts';
+import { ENGINE_TOOL_NAME, GAMES_TOOL_NAME, RealCoach, COACH_OUTPUT_TOKENS } from '../src/coach/real.ts';
 import { EXPIRED_FIX } from '../src/claude-check.ts';
 import { CoachUnavailableError, CoachUnreachedError } from '../src/coach/port.ts';
 import { EngineTool } from '../src/coach/engine-tool.ts';
@@ -87,6 +88,16 @@ describe('the real Coach', () => {
     // The rest of the environment still reaches Claude Code, so it finds the owner's login.
     expect(options?.env?.PATH).toBe(process.env.PATH);
     expect(options?.systemPrompt).toContain('ask_engine');
+  });
+
+  it('can look through the Player’s games when it is given them, and is told how', async () => {
+    const seen: Options[] = [];
+    const games = new GamesTool('2026-12-27', () => 'none');
+    await new RealCoach({ query: fakeQuery(seen) }).ask({ job: 'about-player', model: 'haiku', brief: { ...brief, job: 'about-player' }, games }, () => {});
+    expect(seen[0]).toMatchObject({ tools: [], allowedTools: [GAMES_TOOL_NAME], maxTurns: 3 + games.maxCalls });
+    expect(Object.keys(seen[0]?.mcpServers ?? {})).toEqual(['games']);
+    expect(seen[0]?.systemPrompt).toContain('find_my_games');
+    expect(seen[0]?.systemPrompt).toContain('2026-12-27');
   });
 
   it('thinks as much as the app says, whatever level the owner exports for their own Claude Code', async () => {

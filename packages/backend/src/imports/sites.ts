@@ -237,7 +237,7 @@ const LICHESS_VOID = new Set(['aborted', 'noStart', 'unknownFinish']);
 const LICHESS_IDS_MAX = 300;
 
 async function lichessGames(opts: SiteOptions, username: string, since: number, playing: readonly string[], onBatch: OnBatch): Promise<void> {
-  const shape = { pgnInJson: 'true', opening: 'true', clocks: 'false', evals: 'false' };
+  const shape = { pgnInJson: 'true', opening: 'true', clocks: 'true', evals: 'false' };
   const params = new URLSearchParams({
     // Games still being played come too: Lichess picks games by when they started, so the import
     // moves past them and asks for each again by id next time.

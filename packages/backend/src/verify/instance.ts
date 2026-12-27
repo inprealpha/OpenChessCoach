@@ -78,19 +78,18 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
   const dataDir = options.dataDir ?? mkdtempSync(join(tmpdir(), 'chess-coach-verify-'));
   const clock = new FakeClock();
   const coach = new FakeCoach({ chunkDelayMs: options.chunkDelayMs ?? 5, recordings: coachRecordings() });
-  const fakeFor = (provider: 'claude' | 'codex' | 'pi' | 'opencode', supportsEngineTool: boolean): CoachPort => ({
+  const fakeFor = (provider: 'claude' | 'codex' | 'pi' | 'opencode'): CoachPort => ({
     name: 'fake',
     provider,
-    supportsEngineTool,
     ask: (call, onText) => coach.ask(call, onText),
     status: () => coach.status(),
   });
   const routedCoach = new CoachRouter({
     providers: {
-      claude: fakeFor('claude', true),
-      codex: { ...fakeFor('codex', false), similarModels: async () => ({ thrifty: 'gpt-6-luna', balanced: 'gpt-6.2-sol', best: 'gpt-6.3-astra' }) },
-      pi: fakeFor('pi', true),
-      opencode: fakeFor('opencode', false),
+      claude: fakeFor('claude'),
+      codex: { ...fakeFor('codex'), similarModels: async () => ({ thrifty: 'gpt-6-luna', balanced: 'gpt-6.2-sol', best: 'gpt-6.3-astra' }) },
+      pi: fakeFor('pi'),
+      opencode: fakeFor('opencode'),
     },
     initial: 'claude',
   });

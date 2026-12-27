@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { clockComment, clockSays, clockText, gameTimes, ranOut, timeSays, type ClockRecord } from '../src/move-times.ts';
+
+const pgn = (control: string, moves: string, more = '') => `[TimeControl "${control}"]\n${more}\n${moves} *`;
+const at = (clock: string) => `{[%clk ${clock}]}`;
+
+describe('the times in a PGN', () => {
+  it('takes the increment off, and leaves each side’s first move out', () => {
+    const times = gameTimes(pgn('600+5', `1. e4 ${at('0:10:05')} e5 ${at('0:09:50')} 2. Nf3 ${at('0:10:07')} Nc6 ${at('0:09:00.5')} 3. Bc4 ${at('0:12:00')}`))!;
+    expect(times.base).toBe(600);
+    expect(times.moves).toEqual([undefined, undefined, { left: 605, spent: 3 }, { left: 590, spent: 54.5 }, { left: 607, spent: 0 }]);
+    expect(times.end).toEqual({ white: 720, black: 540.5 });
+  });
+  it('knows whose clock it is when Black moves first, and reads no time from a variation', () => {
+    const times = gameTimes(pgn('60', `1... e5 ${at('0:00:50')} (1... d5 ${at('0:00:01')}) 2. Nf3 ${at('0:00:40')}`, '[SetUp "1"]\n[FEN "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"]\n'))!;
+    expect(times.end).toEqual({ black: 50, white: 40 });
+  });
+  it.each([
+    ['played over days', pgn('1/86400', `1. e4 ${at('23:00:00')}`)],
+    ['without times', pgn('600', '1. e4 e5')],
+    ['without a time control', `1. e4 ${at('0:10:00')} *`],
+  ])('has none for a game %s', (_, text) => {
+    expect(gameTimes(text)).toBeUndefined();
+  });
+  it('writes a clock as it reads one', () => {
+    expect(gameTimes(pgn('60', `1. e4 ${clockComment(58.9)}`))!.end.white).toBe(58.9);
+  });
+});
+
+it.each([
+  [{ spent: 3.9, left: 480 }, 'You played Bg5 in 3 seconds, with 8 minutes left.'],
+  [{ spent: 0, left: 300 }, 'You played Bg5 in 1 second, with 5 minutes left.'],
+  [{ spent: 4, left: 480 }, undefined],
+  [{ spent: 1, left: 299 }, undefined],
+  [{ spent: 1, left: 14 }, 'You had 14 seconds left.'],
+  [undefined, undefined],
+])('beside a mistake, %o says %s', (time, says) => {
+  expect(timeSays({ base: 600, moves: [time], end: {} }, { ply: 1, san: 'Bg5' })).toBe(says);
+});
+
+it('says nothing of seconds left in bullet until there are hardly any', () => {
+  const says = (left: number) => timeSays({ base: 60, moves: [{ spent: 1, left }], end: {} }, { ply: 1, san: 'Bg5' });
+  expect([says(14), says(6)]).toEqual([undefined, 'You had 6 seconds left.']);
+});
+
+it('writes a clock as a clock', () => {
+  expect([5, 492.9, 3725].map(clockText)).toEqual(['0:05', '8:12', '1:02:05']);
+});
+
+it('tells a loss on time from other endings', () => {
+  expect(['Time forfeit', 'Sam won on time', 'Sam won by resignation', 'Normal', 'Abandoned', undefined].map(ranOut)).toEqual([true, true, false, false, false, false]);
+});
+
+describe('over many games', () => {
+  const kind = (rest: Partial<ClockRecord>): ClockRecord => ({ name: 'Lichess blitz', games: 40, lost: 12, onTime: 0, winning: 0, ...rest });
+  const says = (...kinds: ClockRecord[]) => clockSays({ kinds, moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } });
+  it('counts losses on time, none of them too, beside what is typical', () => {
+    expect(says(kind({}))).toEqual(['Lichess blitz: none of your 12 losses were on time (other players: about 1 in 4).']);
+    expect(says(kind({ onTime: 5, winning: 2, left: 0.42 }))).toEqual([
+      'Lichess blitz: 5 of your 12 losses were on time, 2 of them in a winning position (other players: about 1 in 4). In the others you usually had 42% of your time left (other players: about 45%).',
+    ]);
+    expect(says(kind({ name: 'Lichess classical', lost: 1, onTime: 1, winning: 1 }))).toEqual(['Lichess classical: 1 of your 1 loss was on time, in a winning position.']);
+    expect(says(kind({ lost: 0 }))).toEqual([]);
+  });
+  it('says how many mistakes were quick only once there are ten', () => {
+    expect(clockSays({ kinds: [], moves: { of: 90, quick: 30 }, mistakes: { of: 9, quick: 9 } })).toEqual([]);
+    expect(clockSays({ kinds: [], moves: { of: 90, quick: 30 }, mistakes: { of: 10, quick: 2 } })).toEqual(['With 5 minutes or more left, you played 33% of your moves within 3 seconds (other players: about 35%), and 20% of your mistakes (about 20%).']);
+  });
+});

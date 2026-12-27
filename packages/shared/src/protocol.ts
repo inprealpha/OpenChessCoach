@@ -11,6 +11,7 @@ import type { LevelRecord } from './player-level.ts';
 import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
 import type { MistakeRate, Tally, Try } from './second-chance.ts';
+import type { GoesAnyway } from './material-down.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { TestingMove } from './testing-move.ts';
 import type { Threat } from './threat.ts';
@@ -246,11 +247,19 @@ export interface SecondChanceAnswer {
   /** The Player played the same move again as in the game. */
   repeated: boolean;
   /** What the Player expected the opponent to answer, and what that answer is worth. */
-  expected?: { uci: string; san: string; grade: MoveGrade };
+  expected?: {
+    uci: string;
+    san: string;
+    grade: MoveGrade;
+    /** Where the Player's move works and that answer is a Mistake or Blunder: what beats it. */
+    fails?: { move: GradedMove; replies: string[]; further: LinePoint };
+  };
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
   chance: 'mate' | 'material' | null;
   /** Where `chance` is null: the best move wins a pawn, or wins one back. */
   pawn?: true;
+  /** The piece that goes after the failed try, where the best move doesn't keep it either. */
+  goesAnyway?: GoesAnyway;
   /** What the line after the move tried shows beyond its first moves. */
   further: SoundPoint;
   /** Only once the position is over: found, or shown. */
@@ -343,8 +352,6 @@ export interface CoachProviderInfo {
   available: boolean;
   /** Plain-language reason when this backend is not ready. */
   reason?: string;
-  /** Whether this backend can ask the Engine mid-answer. */
-  supportsEngineTool: boolean;
 }
 
 export interface Settings {

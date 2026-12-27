@@ -10,7 +10,7 @@ async function playedGames(app: AppFixture): Promise<void> {
   const pgn = Array.from({ length: 12 }, (_, i) => {
     const [white, black] = i % 2 ? ['Them', 'Us'] : ['Us', 'Them'];
     const moves = i % 2 === 0 ? '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4' : i < 4 ? '1. e4 e5 2. Qh5 g6 3. Qxe5+ Qe7' : '1. e4 e5 2. Qh5 Nc6 3. Bc4 g6';
-    return `[White "${white}"]\n[Black "${black}"]\n[Result "0-1"]\n[UTCDate "2026.01.${String(i + 1).padStart(2, '0')}"]\n[UTCTime "18:00:00"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n\n${moves} 0-1`;
+    return `[White "${white}"]\n[Black "${black}"]\n[Result "0-1"]\n[UTCDate "2026.01.${String(i + 1).padStart(2, '0')}"]\n[UTCTime "18:00:00"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[Site "https://lichess.org/abcdef${String(i).padStart(2, '0')}"]\n[TimeControl "300+0"]\n[Termination "${i === 4 ? 'Time forfeit' : 'Normal'}"]\n\n${moves} 0-1`;
   }).join('\n\n');
   expect(await c.request('games.importPgns', { pgn, names: ['Us'] })).toMatchObject({ imported: 12 });
   await c.close();
@@ -31,6 +31,7 @@ for (const width of [1280, 390, 320]) {
     await region.getByText('Also counted').click();
     await expect(region.getByRole('heading', { name: 'Long games too early to say' })).toBeVisible();
     await expect(region.getByText(/It takes at least 5 rated games on each side of move 40\./)).toBeVisible();
+    await expect(region.getByText('Lichess blitz: 1 of your 6 losses was on time, not in a winning position (other players: about 1 in 4).')).toBeVisible();
     expect(await app.rows('coach_calls')).toEqual([]);
 
     await region.getByRole('textbox', { name: 'Your question' }).fill('Am I repeating any mistakes?');
@@ -40,6 +41,12 @@ for (const width of [1280, 390, 320]) {
     // The page scrolls, so the answer stands there whole.
     expect(await answer.evaluate((e) => e.parentElement!.scrollHeight - e.parentElement!.clientHeight)).toBeLessThanOrEqual(1);
     expect(await app.rows<{ job: string }>('coach_calls')).toMatchObject([{ job: 'about-player' }]);
+    // Another evening is another conversation, and the Coach still knows what it said.
+    await page.reload();
+    await region.getByRole('textbox', { name: 'Your question' }).fill('Did I do better at that?');
+    await region.getByRole('button', { name: 'Ask the Coach' }).click();
+    await expect(answer).toBeVisible();
+    expect(app.coach.briefs.at(-1)?.told).toEqual([expect.stringMatching(/^Today, they asked: “Am I repeating any mistakes\?” You said: “Counted in your games: .*” (They have played|Games since)/)]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 }

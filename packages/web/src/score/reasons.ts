@@ -3,7 +3,7 @@
 // said to the Player: each is left out unless the board and the Engine's line confirm it.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { isLegalUci, legalMoves, moveLabel, otherSide, outcomeOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
-import { describeFact, describeOutcome, guardsOf, lineOutcome, materialOver, moveFacts, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
+import { describeFact, describeOutcome, goesThrough, guardsOf, lineOutcome, materialOver, moveFacts, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import { isSoundGrade, standing, winningChances, type MoveGrade } from '@chess-coach/shared/grader';
@@ -12,7 +12,7 @@ import { chanceIn, threatOutcome, winsLater, winsPawn, worthAPawn, type LinePoin
 import { namedIn, withoutLines } from '@chess-coach/shared/kept-back';
 import { soundOptions } from '@chess-coach/shared/key-moments';
 import { nullMoveFen } from '@chess-coach/shared/threat';
-import { behind, quiet } from '@chess-coach/shared/material-down';
+import { behind, quiet, type GoesAnyway } from '@chess-coach/shared/material-down';
 import { gainsTime, prevents, type Failed } from './prevents.ts';
 
 export interface Reasons {
@@ -433,6 +433,24 @@ export function namesSound(m: GradedMove): (words: string) => boolean {
   return (words) => namedIn(words, sound) !== undefined;
 }
 
+/**
+ * Why the answer the Player expected to their sound move fails. `wrong` is the move that goes wrong here: where
+ * the same answer beat it, that it no longer works is what the Player's move achieved.
+ */
+export function whyExpectedFails(own: Pick<GradedMove, 'san' | 'uci'>, { san, fails }: NonNullable<SecondChanceAnswer['expected']>, wrong?: Failed): Reasons | undefined {
+  if (!fails) return undefined;
+  const { move, replies, further } = fails;
+  const reasons = whyWrong(move, replies, null, further, 'shown');
+  const [first] = readLine(move.fenAfter, replies);
+  const words = reasons.why.join(' ');
+  // The reason can be a capture that only works a move later, after a check: then the move to find is the first one.
+  const named = !first || words.includes(first.san) || (!!words && !!first.captured && (first.capturedAt === move.uci.slice(2, 4) || words.includes(` on ${first.capturedAt}`)));
+  const plays = named ? [] : [`${SIDE_NAMES[first.side]} has ${first.san}${words ? ' first' : ''}.`];
+  const opened = first && first.from !== own.uci.slice(2, 4) && goesThrough(first, own.uci.slice(0, 2)) ? [`${own.san} opened the way for ${named ? first.san : 'it'}.`] : [];
+  const why = named ? [...reasons.why, ...opened] : [...plays, ...opened, ...reasons.why];
+  return { ...reasons, why: [`You expected ${san}, but ${wrong?.replies[0] === move.uci ? 'now it' : 'it'} fails.`, ...why] };
+}
+
 /** What the Player played as the opponent's best answer, next to what the Engine answers: `best`, and `them` by name. */
 export function whatWasExpected({ san, grade }: { san: string; grade: MoveGrade }, best: string | undefined, them: string): string {
   return san === best ? `You found ${them}’s best answer.` : isSoundGrade(grade) ? `Your ${san} is a good answer too.` : `You expected ${san}, but ${them} has ${best}.`;
@@ -478,6 +496,20 @@ export function comesLater({ fenBefore, uci }: Pick<GradedMove, 'fenBefore' | 'u
   const [move] = readLine(fenBefore, [uci]);
   const next = readLine(fenBefore, best)[2];
   return move && next?.uci === uci && next.role === move.role && next.captured === move.captured ? `In the best line, ${next.san} comes a move later.` : undefined;
+}
+
+/**
+ * "The rook goes after Kf5 too, but not with check.": said after `why` where all that shows is a piece that goes, and
+ * the best move doesn't keep it either. `best` names that move, or is "the best move" while it stays back.
+ */
+export function goesToo(goes: GoesAnyway | undefined, best: string, why: readonly string[]): string | undefined {
+  const said = why.join(' ');
+  if (!goes || /threatening|checkmate| mates? in |In the Engine’s line|promotes/.test(said)) return undefined;
+  const counted = / loses /.test(said);
+  // What the reply attacks besides says more than the piece it takes.
+  if (!counted && / attacks /.test(said)) return undefined;
+  const names = counted ? ` loses an? ${goes.role}\\b` : `\\b${goes.role} (?:on [a-h][1-8]|where)\\b`;
+  return new RegExp(names).test(said) ? `The ${goes.role} goes after ${best} too${goes.check ? ', but not with check' : ''}.` : undefined;
 }
 
 /** "If White takes the rook, Nd3+ attacks two pieces at once: …": what a piece is given up for, by the move after it is taken. */

@@ -3,8 +3,9 @@
 import { gradeFromAnalyses, type GradedMove } from './analysis.ts';
 import { outcomeOf, playLine, playUci } from './chess.ts';
 import type { Analysis } from './engine.ts';
-import { isSoundGrade, negateScore, standing, winningChances } from './grader.ts';
+import { isBadGrade, isSoundGrade, negateScore, standing, winningChances } from './grader.ts';
 import { soundOptions } from './key-moments.ts';
+import { goesAnyway } from './material-down.ts';
 import type { SecondChanceAnswer } from './protocol.ts';
 import { isFirst, schedule, worksIn, type Try } from './second-chance.ts';
 import { chanceIn, movePoints, pawnIn, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
@@ -65,9 +66,10 @@ export function gradeTried(mistake: KnownMistake, uci: string, after: Analysis):
 
 /**
  * The Player's own answer for the opponent, graded as a move of the opponent's: the Engine's choice among
- * equals is no reason to say no.
+ * equals is no reason to say no. Where their move works and this answer to it fails, what beats the answer
+ * comes with it: often that is what their move achieved.
  */
-export async function expecting(analyse: Analyse, { move, replies }: { move: Pick<GradedMove, 'ply' | 'fenAfter'>; replies: readonly string[] }, uci: string): Promise<TriedMove['expected']> {
+export async function expecting(analyse: Analyse, { move, replies }: { move: Pick<GradedMove, 'ply' | 'fenAfter'> & Partial<Pick<GradedMove, 'grade'>>; replies: readonly string[] }, uci: string): Promise<TriedMove['expected']> {
   const played = playUci(move.fenAfter, uci);
   if (!played) return undefined;
   const { san, fenAfter } = played;
@@ -75,8 +77,14 @@ export async function expecting(analyse: Analyse, { move, replies }: { move: Pic
   if (best) return { uci: played.uci, san, grade: 'Best' };
   const before = await analyse(move.fenAfter);
   // A move the Engine lists there already has its score.
-  const after = outcomeOf(fenAfter) || before.lines.some((l) => l.pv[0] === played.uci) ? undefined : await analyse(fenAfter);
-  return { uci: played.uci, san, grade: gradeFromAnalyses(move.ply + 1, uci, before, after).grade };
+  const listed = before.lines.find((l) => l.pv[0] === played.uci);
+  const after = outcomeOf(fenAfter) || listed ? undefined : await analyse(fenAfter);
+  const graded = gradeFromAnalyses(move.ply + 1, uci, before, after);
+  const expected = { uci: played.uci, san, grade: graded.grade };
+  if (!move.grade || !isSoundGrade(move.grade) || !isBadGrade(graded.grade)) return expected;
+  const against = after?.lines[0]?.pv ?? listed?.pv.slice(1) ?? [];
+  const further = await whyFails(analyse, move.fenAfter, played.uci, { pv: against, score: negateScore(graded.playedScore) }, before.lines[0]!);
+  return { ...expected, fails: { move: bare(graded), replies: against, further } };
 }
 
 /** Without the candidates, which would give the answer away. */
@@ -136,6 +144,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
   const plan = schedule([...tries, logged], !!held || !!mistake.lesson);
   const chance = chanceIn(mistake);
   const open = tried && !sound ? beforeAnswer(mistake, tried) : undefined;
+  const anyway = tried && !sound ? goesAnyway(mistake.side, mistake.fenBefore, [tried.move.uci, ...tried.replies], mistake.candidates[0]!.pv) : undefined;
   // A threat that comes later in the line is told with every move before it, the answer included.
   const told = open !== undefined && (why.further.threat?.at ?? 0) > open;
   return {
@@ -149,6 +158,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
       ...(tried?.expected ? { expected: tried.expected } : {}),
       chance,
       ...(tried && !sound && !chance && pawnIn(mistake) ? { pawn: true as const } : {}),
+      ...(anyway ? { goesAnyway: anyway } : {}),
       further: told ? { ...why.further, threat: undefined } : why.further,
       solution: sound || !tried
         ? {

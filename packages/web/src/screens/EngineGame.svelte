@@ -17,6 +17,7 @@
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { isDecided } from '@chess-coach/shared/key-moments';
+  import { goesAnyway } from '@chess-coach/shared/material-down';
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
@@ -58,7 +59,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
-  import { ownMove, whatItAllows, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { goesToo, ownMove, whatItAllows, whatWasExpected, whyRight } from '../score/reasons.ts';
   import { toYou } from '../lib/to-you.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { whatIsLeft } from '../lib/wrong-try.ts';
@@ -629,7 +630,7 @@
     if (!asksReply || legalMoves(m.fenAfter).length < 2 || lookAt(m)) return undefined;
     const found = await findings(g).catch(() => undefined);
     const comment = found && whatItAllows(g, found.pv, found.further);
-    return comment ? { comment: toYou(comment, g.side), reply: found!.pv[0]!, asks: { found: toYou(whatItAllows(g, found.pv, found.further, true) ?? comment, g.side) } } : undefined;
+    return comment ? { comment: toYou(orAnyway(g, found.pv, comment), g.side), reply: found.pv[0]!, asks: { found: toYou(orAnyway(g, found.pv, whatItAllows(g, found.pv, found.further, true) ?? comment), g.side) } } : undefined;
   }
 
   /** The question already asked about a Blunder, in this game. */
@@ -721,11 +722,15 @@
     return { pv, further: await whyFails(search, g.fenBefore, g.uci, { pv, score }, best) };
   }
 
+  /** `said`, and where the piece it names goes after the best move too, that. */
+  const orAnyway = (g: GradedMove, replies: string[], said: string) =>
+    [said, goesToo(goesAnyway(g.side, g.fenBefore, [g.uci, ...replies], g.candidates[0]!.pv), 'the best move', [said])].filter(Boolean).join(' ');
+
   /** Why the move fails, or the most that can be said. */
   async function whatWentWrong(g: GradedMove): Promise<string> {
     const found = await findings(g).catch(() => undefined);
     return toYou(found
-      ? whatItAllows(g, found.pv, found.further) ?? whatIsLeft(g, found.pv, found.further)
+      ? orAnyway(g, found.pv, whatItAllows(g, found.pv, found.further) ?? whatIsLeft(g, found.pv, found.further))
       : whatIsLeft(g, (await lineAfter(g).catch(() => ({ pv: [] }))).pv, {}), g.side);
   }
 

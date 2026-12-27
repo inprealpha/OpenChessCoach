@@ -13,7 +13,7 @@ const MAX_ARROWS = 4;
 const MAX_HIGHLIGHTS = 4;
 
 export interface GuardResult {
-  /** The reply's words, or none when they gave a move away. */
+  /** The reply's words, or none when they gave a move away or called the wrong one best. */
   text: string;
   arrows: Arrow[];
   highlights: string[];
@@ -56,6 +56,17 @@ export function answeredMoves(brief: Brief, answered: readonly EngineMove[]): Se
   return out;
 }
 
+/** "Best move: Bxc3" and "The best move was Bxc3", at the start of a sentence: elsewhere it can be about a later position. */
+const CALLED_BEST = /(?:^|[.!?\n]\s*)\**(?:The best move\**\s*(?:is|was)|Best move\s*\**\s*:)\s*\**\s*(?:\d+\.+\s*)?((?:[KQRBN][a-h]?[1-8]?x?|[a-h]x)?[a-h][1-8](?:=[QRBN])?|O-O(?:-O)?)(?![\w-])/g;
+
+/** A move that the words call best though the Engine didn't list it for the side to move: a small model wrote the opponent's reply there. An answer to a question can speak of any position. */
+function wronglyBest({ question, move, candidates }: Brief, text: string): string | undefined {
+  if (question || !candidates.length) return undefined;
+  const plain = (san: string) => san.replace(/[+#x]/g, '');
+  const listed = [...candidates, ...(move ? [move] : [])].map((c) => plain(c.san));
+  return [...text.matchAll(CALLED_BEST)].map((m) => m[1]!).find((san) => !listed.includes(plain(san)));
+}
+
 /** `kept` are the moves the Player may still find (`keptBack`). */
 export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly EngineMove[] = [], kept: readonly string[] = []): GuardResult {
   const allowed = allowedMoves(brief);
@@ -96,6 +107,8 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
   const told = [brief.move, ...(brief.replies ?? []), brief.threat].map((m) => m && `${m.san}, ${m.uci.slice(2, 4)}`).join(', ');
   const leak = namedIn(raw.text, kept.filter((san) => !namedIn(told, [san])));
   if (leak) stripped.push(`text gives ${leak} away, which the Player may still find`);
+  const wrong = wronglyBest(brief, raw.text);
+  if (wrong) stripped.push(`text calls ${wrong} the best move, which the Engine didn't list`);
   // The app has words of its own to put there.
-  return { text: leak ? '' : raw.text, arrows, highlights, stripped };
+  return { text: leak || wrong ? '' : raw.text, arrows, highlights, stripped };
 }

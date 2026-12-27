@@ -585,6 +585,15 @@ it('keeps what the Player expected the opponent to answer, and says no to a good
   for (const m of [best, good, bad]) {
     if (m) expect(await c.request('chances.answer', { position, uci: known.uci, look: { ...look, reply: m.uci } })).toMatchObject({ sound: false, solution: null, expected: { uci: m.uci, san: m.san, grade: m.grade } });
   }
+  // Why an answer fails comes only once the Player's own move works: before that, their move is what fails.
+  expect((await c.request('chances.answer', { position, uci: known.uci, look: { ...look, reply: bad.uci } })).expected).not.toHaveProperty('fails');
+  const works = known.candidates[0].uci;
+  const after = playLine(known.fenBefore, [works])[0]!.fenAfter;
+  let beaten: { uci: string; san: string } | undefined;
+  for (const uci of legalMoves(after)) if (!beaten) { const { move } = await c.request('engine.grade', { fen: after, uci, ply: known.ply + 1 }); if (move.grade === 'Blunder') beaten = move; }
+  const { fails } = (await c.request('chances.answer', { position, uci: works, look: { ...look, reply: beaten!.uci } })).expected!;
+  expect(fails).toMatchObject({ move: { uci: beaten!.uci, fenBefore: after, candidates: [] }, replies: expect.arrayContaining([expect.any(String)]) });
+  db.exec('DELETE FROM chance_tries WHERE id > 3');
   expect(await c.request('chances.answer', { position, uci: null })).not.toHaveProperty('expected');
   const stored = rows(app, 'SELECT uci, reply, reply_good, taken_back, move_ms, reply_ms FROM chance_tries ORDER BY id');
   expect(stored[0]).toEqual({ uci: known.uci, reply: best.uci, reply_good: 1, taken_back: 'a2a3 h2h3', move_ms: 4000, reply_ms: 2500 });

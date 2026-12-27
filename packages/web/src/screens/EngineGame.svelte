@@ -44,6 +44,7 @@
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
+  import { showWords } from '../lib/large-text.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { askInPlay, type InPlay } from '../lib/in-play.ts';
   import { levelAway, saveFinishedEngineGame, syncOfflineGames } from '../lib/offline.ts';
@@ -97,17 +98,22 @@
   $effect(() => {
     void [over, profile.level];
     let current = true;
+    let answered = false;
     const offer = (level: LevelRecord) => {
       if (current) next = offeredOpponent(level);
     };
+    // What this device knows, at once: a desktop that has just come back takes a while to answer.
+    void store.get<number>('opponentScaleRating').then((r) => (ownRating ??= r ?? null));
+    void levelAway().then((level) => {
+      if (!answered) offer(level);
+    });
     if (api.state !== 'online') {
       opponents = null;
       void store.get<boolean>('asksReplyInPlay').then((r) => (asksReply = r ?? true));
-      void store.get<number>('opponentScaleRating').then((r) => (ownRating ??= r ?? null));
-      void levelAway().then(offer);
     } else {
       syncOfflineGames().then(() => api.request('opponent.info', {})).then(
         (info) => {
+          answered = true;
           opponents = info;
           ownRating = info.rating;
           void store.set('opponentScaleRating', info.rating);
@@ -411,13 +417,15 @@
     look.leave();
   }
 
+  const status = (): HTMLElement | undefined => screen?.querySelector<HTMLElement>('.game-status') ?? undefined;
+
   /**
    * The game's status card at the panel's top, from its first line: a phone's short panel may be
    * scrolled past it, to a move looked back at, when the game ends or asks for a choice.
    */
   async function statusInView(): Promise<void> {
-    await tick();
-    const card = screen?.querySelector<HTMLElement>('.game-status');
+    await showWords(status);
+    const card = status();
     const panel = card?.closest<HTMLElement>('.panel-body');
     if (card && panel) panel.scrollTop += card.getBoundingClientRect().top - panel.getBoundingClientRect().top;
   }
@@ -689,6 +697,7 @@
     }, answered);
     if (game?.offer !== offer) return;
     offer.comment = comment;
+    void showWords(status);
     await persist();
   }
 
@@ -740,6 +749,7 @@
     game.offer.shown = true;
     keepLook(line.lastMove!, game.offer, { told: true });
     sayBetter(game.offer.better);
+    void showWords(status);
     // The button goes once it is pressed: the keyboard goes on to the choice beside it.
     await tick();
     if (document.activeElement === document.body) screen?.querySelector<HTMLElement>('.choices .primary')?.focus({ preventScroll: true });

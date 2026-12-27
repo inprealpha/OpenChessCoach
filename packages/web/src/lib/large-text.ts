@@ -1,3 +1,5 @@
+import { tick } from 'svelte';
+
 /** Text this much larger than usual leaves a phone no room for a board and its words at once. */
 const LARGE = 1.4;
 
@@ -23,4 +25,19 @@ export function watchTextSize(): void {
   phone.addEventListener('change', mark);
   short.addEventListener('change', mark);
   mark();
+}
+
+/**
+ * Brings what a board screen says next into view while it scrolls as a page: the board fills the
+ * window, and words that arrive under it would go unseen. Clear of the buttons stuck at the foot,
+ * with the first line in view where the whole is too tall. Any other board screen shows its words itself.
+ */
+export async function showWords(words: () => HTMLElement | undefined): Promise<void> {
+  await tick();
+  const el = words();
+  if (!el || !document.documentElement.classList.contains('page-scrolls')) return;
+  const foot = innerHeight - (el.closest('.side')?.querySelector<HTMLElement>('.action-bar')?.offsetHeight ?? 0);
+  const { top, bottom } = el.getBoundingClientRect();
+  if (bottom > foot) scrollBy(0, Math.min(bottom - foot, top));
+  else if (top < 0) scrollBy(0, top);
 }

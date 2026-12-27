@@ -6,6 +6,7 @@
   import { tick } from 'svelte';
   import type { CoachThread, WhyAsk } from '../lib/coach.svelte.ts';
   import { api } from '../lib/api.svelte.ts';
+  import { showWords } from '../lib/large-text.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import type { Step } from '../lib/variation.svelte.ts';
   import Icon from '../score/Icon.svelte';
@@ -41,6 +42,12 @@
   export function focusNext(): void {
     nextButton?.focus();
   }
+
+  // Opened, and with each question and answer, the conversation and its box stand whole in the window.
+  $effect(() => {
+    void [thread.entries.length, thread.busy];
+    if (narrow.on && asking) void showWords(() => root);
+  });
 
   async function open(): Promise<void> {
     asking = true;

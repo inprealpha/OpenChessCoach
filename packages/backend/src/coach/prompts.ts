@@ -50,17 +50,31 @@ const THEIR_LANGUAGE = `Write in the language the Player typed in, or the one th
 const typedWith = (what: string): string => `The Player typed something with the move. Answer that first, in one short sentence. Then tell them ${what} If they ask for that move, for a clue or whether it is a certain piece, the answer is "The button “${LESSON_BUTTONS.lessonMove}” shows it."
 Always give the reason too. At most 30 words in all. ${THEIR_LANGUAGE} Speak to "you", in plain words.`;
 
-/** What to look for beyond a Lesson's notes. */
-const THEIR_ANSWER = 'Look first at the opponent\'s best answer: say what it threatens, takes or allows. If it does nothing to the Player, say what goes wrong after another move they might have played.';
-/** The same where that answer would tell the Lesson's next move, so the brief has none (`stopBefore`). */
-const OTHER_MOVES = 'Say what goes wrong after another move they might have played, one of the "candidates".';
+/**
+ * After the Lesson's own move. The brief has no replies where they would tell the Lesson's next move (`stopBefore`), or
+ * after a checkmate. It is asked for a fault only in a move that has one: at one decision in four every listed move is sound.
+ */
+function lessonTurn({ replies, candidates, move, lesson, question }: Brief): string {
+  const others = candidates.filter((c) => c.uci !== move?.uci);
+  const weaker = others.some((c) => !isSoundGrade(c.grade));
+  return [
+    `This is one decision in a Lesson. The Player found the right move and has already read "lesson.notes".
+Don't repeat the notes. Say the one thing they leave out.`,
+    replies && "Look first at the opponent's best answer: say what it threatens, takes or allows.",
+    weaker && `${replies ? 'If it does nothing to the Player, say' : 'Say'} what goes wrong after another move they might have played, one of the "candidates".`,
+    !weaker && others.length > 0 && 'The other "candidates" are good moves too, so find no fault in them.',
+    `If there are no notes, say what the move does.
+One or two short sentences, 30 words at most.`,
+    !lesson?.last && "The Lesson asks for the Player's next move right after this, so don't name it or hint at it.",
+  ].filter(Boolean).join(' ') + (question ? `\n\n${ANSWER_FIRST}` : '');
+}
 
 /** For a question with no position in it. */
 const ABOUT_THEM = `You are the Coach in a chess app, sitting beside the Player. Say it as your own, in short, plain sentences, to "you". Don't mention the brief. Answer in the language the Player writes in.
 Put your answer in "text", without headings or lists. Leave the arrows and highlights empty.`;
 
 /** What each job asks for. */
-const JOBS: Record<CoachJob, string> = {
+const JOBS: Record<Exclude<CoachJob, 'lesson-turn'>, string> = {
   why: `Answer the Player's question directly, in about 30 words unless they want more.
 If they say what they were thinking, start with that: what was right about it, and what it missed.
 If what they believe about the board is wrong, say so first, plainly. "board" is what is really there after the move.`,
@@ -74,10 +88,6 @@ Two or three short sentences, 40 words at most.`,
   'review-overview': `This is the summary of a whole finished game. In two or three sentences, tell the Player the story of the game: who stood better when, and which move or two decided it, theirs or the opponent's. If they let a won game go, or were let back into a lost one, say so.
 "player" beside a move is how the Player stood before it and after it. The brief doesn't say what a move won or lost, so don't say it either. The Review goes through the key moments itself, so don't do that here.
 Write a move as its "move" field does, with the number: "24… Nxf2". No arrows and no highlights.`,
-
-  'lesson-turn': `This is one decision in a Lesson. The Player found the right move and has already read "lesson.notes".
-Don't repeat the notes. Say the one thing they leave out. ${THEIR_ANSWER} If there are no notes, say what the move does.
-One or two short sentences, 30 words at most. The Lesson asks for the Player's next move right after this, so don't name it or hint at it.`,
 
   'about-player': `The Player asks about their own chess. There is no position. "player" is what the app has counted in their games, and it is right. Answer from it, and from nothing else you know or guess about them.
 Pick the one or two things that answer the question. Two or three short sentences, 50 words at most, with the numbers that show it.
@@ -198,7 +208,7 @@ const toldTheMove = (candidates: Brief['candidates']): boolean => candidates.som
 
 function taskInPlay({ job, move, question, candidates }: Brief): string {
   const sound = job === 'try' && isSoundGrade(move!.grade);
-  if (!question) return sound ? FOUND_IT : JOBS[job];
+  if (!question) return sound ? FOUND_IT : job === 'try' ? JOBS.try : JOBS['live-coaching'];
   return sound
     ? `The Player has just played a sound move in a Lesson. The Lesson wants another one, and they may try again.\n${typedWith('what their move does, and that the Lesson is after another one. Never name or hint at that one.')}`
     : `The Player has just tried a move in a Lesson that fails, and may try again.\n${typedWith(toldTheMove(candidates)
@@ -213,11 +223,10 @@ export function userPrompt(brief: Brief, looked?: string): string {
     const { level, rating, question, player, summary, wishes } = brief;
     return [JOBS[brief.job], summary && '"summary" is the conversation so far.', wishes && WISHES, `Brief:\n${JSON.stringify({ level, rating, player, wishes, summary, question })}`].filter(Boolean).join('\n\n');
   }
-  const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : JOBS[brief.job];
+  const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : brief.job === 'lesson-turn' ? lessonTurn(brief) : JOBS[brief.job];
   return [
-    brief.replies ? job : job.replace(THEIR_ANSWER, OTHER_MOVES),
+    job,
     job === JOBS.why && !brief.shown && BETTER_MOVE,
-    job === JOBS['lesson-turn'] && brief.question && ANSWER_FIRST,
     brief.ownGame === false && NOT_THEIR_GAME,
     brief.othersMoves !== undefined && OTHERS_MOVES,
     brief.judged && JUDGED_MOVE,

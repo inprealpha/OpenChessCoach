@@ -94,7 +94,7 @@
   let asking = $state(false);
 
   /** What the Player can practise: every Lesson mixed, then each Lesson that has Puzzles, with this device's progress on them. */
-  const mixed = $derived({ id: '', name: 'Mixed: every Lesson', ...progressOn(all.map((p) => p.id)) });
+  const mixed = $derived({ id: '', name: 'Mixed', ...progressOn(all.map((p) => p.id)) });
   const sets = $derived(
     lessonCatalogue
       .map((l) => ({ id: l.id, name: l.name, track: l.track, ...progressOn(all.filter((p) => p.lessonId === l.id).map((p) => p.id)) }))
@@ -340,7 +340,7 @@
   </Mast>
   {#if all.length}
     {#if opening && !lesson}
-      <p role="note">There are no Puzzles for {lessonCatalogue.find((l) => l.id === opening)?.name ?? 'that link'}, so these are from every Lesson.</p>
+      <p role="note">There are no Puzzles for {lessonCatalogue.find((l) => l.id === opening)?.name ?? 'that link'}, so these are mixed.</p>
     {/if}
     <!-- Links, not a select: an arrow key on a closed select changes it, and the set would change under the Player. -->
     <div class="picker">
@@ -366,7 +366,7 @@
       <!-- On a phone the set's name is left to screen readers, so the line shares the choice's row; where the count is
            too wide for what the choice leaves, the count to try again goes under it, within the same row. -->
       <p id="puzzle-progress" class="muted small">
-        <span class="set-name">{lessonName ?? 'Every Lesson'}:</span> <span class="phrase">{here.done.length ? `${here.done.length} of ${here.count} done` : `${here.count} Puzzles`}{here.missed.length ? '' : '.'}</span>{here.missed.length ? ' ' : ''}{#if here.missed.length}<span class="phrase">({here.missed.length} to try again).</span>{/if}
+        <span class="set-name">{lessonName ?? 'Mixed'}:</span> <span class="phrase">{here.done.length ? `${here.done.length} of ${here.count} done` : `${here.count} Puzzles`}{here.missed.length ? '' : '.'}</span>{here.missed.length ? ' ' : ''}{#if here.missed.length}<span class="phrase">({here.missed.length} to try again).</span>{/if}
       </p>
     </div>
   {/if}
@@ -385,7 +385,7 @@
         <button type="button" class="secondary" onclick={() => tryAgain(pool)}>Start {lessonName ? 'these' : 'all the'} Puzzles again</button>
       </div>
       <p>
-        {#if lesson}<a href="#/puzzles">Puzzles from every Lesson</a>{:else}<a href="#/lessons">Lessons</a>{/if}
+        {#if lesson}<a href="#/puzzles">Mixed Puzzles</a>{:else}<a href="#/lessons">Lessons</a>{/if}
       </p>
     </section>
   {:else if puzzle}

@@ -196,7 +196,7 @@ test('when a Lesson’s Puzzles run out, an offline miss still counts after a su
   }
   const done = paired.getByRole('region', { name: 'No more Puzzles' });
   await expect(done).toContainText('You have done every Two Knights Defence Puzzle.');
-  await expect(done.getByRole('link', { name: 'Puzzles from every Lesson' })).toHaveAttribute('href', '#/puzzles');
+  await expect(done.getByRole('link', { name: 'Mixed Puzzles' })).toHaveAttribute('href', '#/puzzles');
   await expect.poll(() => storedOnDevice(paired, 'puzzlesUnsent')).toHaveLength(count);
   expect(await app.rows('puzzle_attempts')).toHaveLength(0);
   offline = false;
@@ -229,11 +229,11 @@ test('the Player chooses what to practise: every Lesson mixed, or one Theme, ope
   await paired.goto(`${app.url}/#/puzzles`);
   const { choice, sets } = picker(paired);
   // Closed, so the Puzzle comes first; the progress line says how far the Player got.
-  await expect(paired.getByText(`Every Lesson: ${puzzles.length} Puzzles.`)).toBeVisible();
+  await expect(paired.getByText(`Mixed: ${puzzles.length} Puzzles.`)).toBeVisible();
   await expect(sets).toBeHidden();
   await choice.click();
   // Mixed is the default: every Lesson's Puzzles, near the Player's level.
-  await expect(sets.locator('[aria-current="page"]')).toHaveText(`Mixed: every Lesson ${puzzles.length} Puzzles`);
+  await expect(sets.locator('[aria-current="page"]')).toHaveText(`Mixed ${puzzles.length} Puzzles`);
   // Each Theme, opening and endgame with Puzzles is offered, with how many it has; a Lesson without Puzzles isn't.
   await expect(sets.getByRole('list', { name: 'Themes' }).getByRole('link', { name: /^Pins/ })).toHaveText(`Pins ${count('pins')} Puzzles`);
   await expect(sets.getByRole('list', { name: 'Openings' }).getByRole('link', { name: /^Italian Game/ })).toHaveText(`Italian Game ${count('italian-game')} Puzzles`);
@@ -266,7 +266,7 @@ test('the Player chooses what to practise: every Lesson mixed, or one Theme, ope
   await expect(paired).toHaveURL(/#\/puzzles$/);
   await expect(paired.getByRole('heading', { name: 'Puzzles', exact: true })).toBeVisible();
   await current(paired);
-  await expect(paired.getByText(`Every Lesson: 2 of ${puzzles.length} done (1 to try again).`)).toBeVisible();
+  await expect(paired.getByText(`Mixed: 2 of ${puzzles.length} done (1 to try again).`)).toBeVisible();
 
   // On a phone every set's name and progress wraps inside the screen, and the page never scrolls sideways.
   await paired.setViewportSize({ width: 390, height: 844 });
@@ -335,10 +335,10 @@ test('the Mixed choice counts only the Puzzles in the data', async ({ paired, ap
   );
   await paired.reload();
   await current(paired);
-  await expect(paired.getByText(`Every Lesson: ${puzzles.length} Puzzles.`)).toBeVisible();
+  await expect(paired.getByText(`Mixed: ${puzzles.length} Puzzles.`)).toBeVisible();
   const { choice, sets } = picker(paired);
   await choice.click();
-  await expect(sets.getByRole('link', { name: /^Mixed/ })).toHaveText(`Mixed: every Lesson ${puzzles.length} Puzzles`);
+  await expect(sets.getByRole('link', { name: /^Mixed/ })).toHaveText(`Mixed ${puzzles.length} Puzzles`);
 });
 
 test('a link to a Lesson without Puzzles, or to none, serves every Lesson’s Puzzles and says so', async ({ paired, app }) => {
@@ -347,14 +347,14 @@ test('a link to a Lesson without Puzzles, or to none, serves every Lesson’s Pu
     ['no-such-lesson', 'that link'],
   ]) {
     await paired.goto(`${app.url}/#/puzzles/${link}`);
-    await expect(paired.getByRole('note')).toHaveText(`There are no Puzzles for ${name}, so these are from every Lesson.`);
+    await expect(paired.getByRole('note')).toHaveText(`There are no Puzzles for ${name}, so these are mixed.`);
     await expect(paired.getByRole('heading', { name: 'Puzzles', exact: true })).toBeVisible();
     await expect(paired).toHaveTitle('Puzzles · OpenChessCoach');
     await current(paired);
-    await expect(paired.getByText(`Every Lesson: ${puzzles.length} Puzzles.`)).toBeVisible();
+    await expect(paired.getByText(`Mixed: ${puzzles.length} Puzzles.`)).toBeVisible();
     const { choice, sets } = picker(paired);
     await choice.click();
-    await expect(sets.locator('[aria-current="page"]')).toHaveText(`Mixed: every Lesson ${puzzles.length} Puzzles`);
+    await expect(sets.locator('[aria-current="page"]')).toHaveText(`Mixed ${puzzles.length} Puzzles`);
   }
 });
 

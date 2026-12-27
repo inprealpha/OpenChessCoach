@@ -68,7 +68,7 @@ Away from home, **Settings → Away from home** makes a free Cloudflare address,
 ## Your data
 
 - Your games stay on your computer, in `%APPDATA%\ai-chess-coach` on Windows, `~/Library/Application Support/ai-chess-coach` on macOS or `~/.local/share/ai-chess-coach` on Linux. Stop the app before you copy or move that folder.
-- A Coach you choose is sent positions, moves, Engine lines and your questions, with your level, your rating and how you asked to be taught.
+- A Coach you choose is sent positions, moves, Engine lines and your questions, with your level, your rating, how you asked to be taught and what the app counted about your play.
 - Lichess or Chess.com is asked for your games and rating. GitHub is asked once for Maia (21 MB), which plays the rated opponents on your own devices, and once a day whether a newer version is out.
 - How you use the app is sent to nobody.
 

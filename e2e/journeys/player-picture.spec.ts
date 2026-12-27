@@ -23,8 +23,9 @@ for (const width of [1280, 390, 320]) {
     await playedGames(app);
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
-    await expect(region.getByText('You went wrong in the same position 6 of 6 times, last with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
-    await expect(region.getByText('You went wrong in the same position 2 times, last with 2… g6. You haven’t in the 4 times since.')).toBeVisible();
+    await expect(region.getByText('You went wrong in the same position 6 of 6 times, each time with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
+    await expect(region.getByText('Last wrong:').locator('..').getByRole('link', { name: /, 3\. Qg4$/ })).toHaveCount(3);
+    await expect(region.getByText('You went wrong in the same position 2 times, each time with 2… g6. You haven’t in the 4 times since.')).toBeVisible();
     await expect(region.getByRole('heading', { level: 3, name: /^What/ })).toHaveText(['What to work on', 'What goes wrong', 'What goes well']);
     await expect(region.getByText('No weakness stands out so far.')).toBeVisible();
     await expect(region.getByText(/could be taken before your move too, \d+ you moved to where they could be taken/)).toBeVisible();
@@ -71,7 +72,7 @@ for (const width of [1280, 390]) {
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
     await expect(region.getByRole('heading', { name: 'Keeping your pieces safe better than before' })).toBeVisible();
-    const says = 'In your last 150 games you left something to be taken 0.3 times in every 40 moves while the game was open. In the 150 up to May 2026 it was 1.0.';
+    const says = 'In your last 150 games slower than bullet you left something to be taken 0.3 times in every 40 moves while the game was open. In the 150 up to May 2026 it was 1.0.';
     await expect(region.getByText(says)).toBeVisible();
     await region.getByRole('textbox', { name: 'Your question' }).fill('Am I getting better at anything?');
     await region.getByRole('button', { name: 'Ask the Coach' }).click();
@@ -180,7 +181,7 @@ for (const width of [1280, 390]) {
     // One game had the first move, and several the second.
     app.app.db.prepare("UPDATE games SET moves = 'e2e4 d7d5 e4d5 d8d5 b1c3 d5a5' WHERE played_at LIKE '2026-01-11%'").run();
     app.coach.script({ kind: 'reply', reply: { text: 'You did better with 3. Nc3 on 11 January than with 3. Qg4 before.', arrows: [], highlights: [] } });
-    await section(page).getByRole('textbox', { name: 'Your question' }).fill('Where did I do better?');
+    await section(page).getByRole('textbox', { name: 'Your question' }).fill('Was 3. Nc3 better?');
     await section(page).getByRole('button', { name: 'Ask the Coach' }).click();
     const answer = section(page).getByText('You did better with');
     await expect(answer.getByRole('link')).toHaveText(['3. Nc3']);

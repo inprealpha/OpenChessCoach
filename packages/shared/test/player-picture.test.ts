@@ -11,10 +11,11 @@ describe('the same position again', () => {
   it.each([['xx', 'again'], ['x.x', 'again'], ['....xx', 'again'], ['x..x', null], ['x', null], ['...', null], ['', null], ['xx.', null], ['xx..', null], ['xx...', 'over'], ['x.x....', 'over'], ['x.....x...', null], ['xxxxx...x', null]])('%s: %s', (s, state) => {
     expect(repeatState(visits(s))).toBe(state);
   });
-  const repeat: Repeat = { position: 'p', state: 'again', opening: 'Italian Game', move: '5. Nc3', times: 5, wrong: 4, since: 0, tryIt: true };
+  const repeat: Repeat = { position: 'p', state: 'again', opening: 'Italian Game', moves: [{ move: '5. Nc3', times: 4 }], times: 5, wrong: 4, since: 0, last: [], tryIt: true };
   it('says what happened, and never the better move', () => {
-    expect(repeatSays(repeat)).toBe('You went wrong in the same position 4 of 5 times, last with 5. Nc3.');
-    expect(repeatSays({ ...repeat, state: 'over', times: 7, wrong: 3, since: 4 })).toBe('You went wrong in the same position 3 times, last with 5. Nc3. You haven’t in the 4 times since.');
+    expect(repeatSays(repeat)).toBe('You went wrong in the same position 4 of 5 times, each time with 5. Nc3.');
+    expect(repeatSays({ ...repeat, moves: [{ move: '5. Nc3', times: 2 }, { move: '5. d3', times: 1 }, { move: '5. h3', times: 1 }] })).toBe('You went wrong in the same position 4 of 5 times, with 5. Nc3 (2), 5. d3 (1) and 5. h3 (1).');
+    expect(repeatSays({ ...repeat, state: 'over', times: 7, wrong: 3, since: 4 })).toBe('You went wrong in the same position 3 times, each time with 5. Nc3. You haven’t in the 4 times since.');
   });
 });
 

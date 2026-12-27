@@ -37,12 +37,10 @@ function check(req: CoachRequest): void {
   }
 }
 
-/** The Player's games for one answer of the Coach's; `say` tells the Player that it looks, and `found` keeps what it was told. */
-const gamesFor = (app: AppContext, say: (status: string) => void, found: string[]) => new GamesTool(localDay(app.clock.now()), (filters) => {
+/** The Player's games for one answer of the Coach's; `say` tells the Player that it looks. */
+const gamesFor = (app: AppContext, say: (status: string) => void) => new GamesTool(localDay(app.clock.now()), (filters) => {
   say('The Coach is looking through your games…');
-  const says = findGames(app, filters);
-  found.push(...says.split('\n'));
-  return says;
+  return findGames(app, filters);
 });
 
 /** The request with the desktop Engine's facts, and what people play after a line from its position. */
@@ -104,10 +102,9 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       if (req.job === 'try' && !ask.move) throw new AppError('bad-request', 'There is no move to explain.');
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
-      const found: string[] = [];
       const said = req.job === 'about-player' ? app.coach.saidIn(req.threadId) : [];
       const options: AskOptions = {
-        ...(ask.lately ? { games: gamesFor(app, (status) => delta('', status), found) } : {}),
+        ...(ask.lately ? { games: gamesFor(app, (status) => delta('', status)) } : {}),
         signal, engine: app.desktopEngine, onStatus: (status) => delta('', status), onChecked: (lines) => delta('', '', lines),
         ...(people ? { people } : {}),
       };
@@ -126,7 +123,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
         ...(deadlineMs ? { deadlineMs: deadlineMs - (Date.now() - started) - 500 } : {}),
       });
       if (req.job !== 'about-player') return reply;
-      const games = gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...found], [...(ask.told ?? []), ...said]);
+      const games = gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said]);
       return games.length ? { ...reply, games } : reply;
     }, deadlineMs).catch((err: unknown) => {
       // Still connected: the Player went on, and didn't close the app.

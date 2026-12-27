@@ -19,7 +19,7 @@
   import VariationBar from '../components/VariationBar.svelte';
   import { api } from '../lib/api.svelte.ts';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
-  import { hintFor } from '../lib/hint.ts';
+  import { hintFor, mateIfTakenBack } from '../lib/hint.ts';
   import { showWords } from '../lib/large-text.ts';
   import { lessonCatalogue, loadPuzzles } from '../lib/content.ts';
   import { loadContent } from '../lib/load-content.svelte.ts';
@@ -248,6 +248,10 @@
   async function finish(found: boolean): Promise<void> {
     if (!puzzle) return;
     status = found ? 'solved' : 'shown';
+    // Its last move can look like a mere trade.
+    const last = line.moves.at(-1)!;
+    const mate = last.san.includes('x') && mateIfTakenBack({ ...last, to: last.uci.slice(2, 4) });
+    if (mate) reason = `If ${SIDE_NAMES[otherSide(solver)]} takes back, ${mate.replace('#', '')} is checkmate.`;
     feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : helped ? 'Solved with a Hint.' : 'Solved without a wrong move.') : '';
     const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0 && !helped, mistakes };
     ({ done, missed } = await savePuzzleProgress(attempt));

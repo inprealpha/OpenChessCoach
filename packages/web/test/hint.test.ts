@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { legalMoves, piecesOf, playLine, playUci, turnOf } from '@chess-coach/shared/chess';
 import type { LessonData } from '@chess-coach/shared/content/lessons';
 import type { SoundPoint } from '@chess-coach/shared/second-chance-why';
-import { hintFor } from '../src/lib/hint.ts';
+import { hintFor, mateIfTakenBack } from '../src/lib/hint.ts';
 
 const said = (fen: string, line: string, further?: SoundPoint, cp = 100) => hintFor(fen, line.split(' '), { cp }, further);
 
@@ -42,6 +42,16 @@ it('says when a capture costs more than it takes, and when the cheapest capture 
   // The only capture on the board: no word of a capture.
   expect(said('r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 5 4', 'f6e4 c3e4 d7d5 c4d3 d5e4', undefined, 0)).toBe('Hint · Look at every check, capture and threat, for both sides.');
   expect(said('rn2k2r/1bqpb1pp/pp2p3/2pNP3/8/5N2/PPP1BPPP/R1BQ1RK1 b kq - 0 11', 'b7d5 d1d5', undefined, 0)).toBe('Hint · One of White’s pieces can be taken in more than one way. Which one, and which way is best?');
+});
+
+it('says that taking back allows mate, where a capture only looks like a trade', () => {
+  const fen = 'rn2k2r/pb3ppp/4p3/1N5q/2pP2n1/2P2N2/PPB2PP1/R1BQ1RK1 b kq - 4 13';
+  expect(hintFor(fen, ['b7f3'])).toBe('Hint · You can take one of White’s pieces, and to take back would allow checkmate. Which one?');
+  const taken = (at: string, uci: string) => mateIfTakenBack({ to: uci.slice(2, 4), fenAfter: playUci(at, uci)!.fenAfter });
+  // With the queen or with the pawn.
+  expect(taken(fen, 'b7f3')).toBe('Qh2#');
+  // Without the pawn on f2 the king gets away there: only a trade.
+  expect(taken('rn2k2r/pb3ppp/4p3/1N5q/2pP2n1/2P2N2/PPB3P1/R1BQ1RK1 b kq - 4 13', 'b7f3')).toBeUndefined();
 });
 
 it('says when more than one check takes something', () => {

@@ -53,8 +53,8 @@ describe('answers from results', () => {
       return { at: 0, score: 0.5, turns: [], ideas: [], ...(at < own ? { gaveUp: 'own' as const } : at < own + theirs ? { gaveUp: 'theirs' as const } : {}) };
     });
     const of = (n: number, own: number, theirs: number) => answerTopic('resigning', record({ looked: looked(n, own, theirs) }));
-    expect(of(300, 36, 12)).toEqual({ verdict: 'more', because: ['In your last 300 games you resigned 36 times when the game wasn’t lost yet, and your opponents 12 times. From such positions players of your strength still win or draw about 1 game in 5.'] });
-    expect(of(300, 0, 24)).toEqual({ verdict: 'less', because: ['In your last 300 games you resigned 0 times when the game wasn’t lost yet, and your opponents 24 times.'] });
+    expect(of(300, 36, 12)).toEqual({ verdict: 'more', because: ['In your last 300 games slower than bullet you resigned 36 times when the game wasn’t lost yet, and your opponents 12 times. From such positions players of your strength still win or draw about 1 game in 5.'] });
+    expect(of(300, 0, 24)).toEqual({ verdict: 'less', because: ['In your last 300 games slower than bullet you resigned 0 times when the game wasn’t lost yet, and your opponents 24 times.'] });
     expect(of(300, 13, 12).verdict).toBe('no');
     // Three in an evening are no habit yet.
     expect(of(20, 3, 0).verdict).not.toBe('more');
@@ -176,7 +176,7 @@ describe('whether the Player changed', () => {
   const seldom = (i: number) => Number(i % 4 === 0);
 
   it('says what got better and what got worse, with the numbers then and now', () => {
-    expect(changeIn('taken', games(300, (i) => (i < 150 ? seldom(i) : often(i))))).toEqual({ better: true, says: 'In your last 150 games you left something to be taken 1.0 times in every 40 moves while the game was open. In the 150 up to July 2026 it was 2.0.' });
+    expect(changeIn('taken', games(300, (i) => (i < 150 ? seldom(i) : often(i))))).toEqual({ better: true, says: 'In your last 150 games slower than bullet you left something to be taken 1.0 times in every 40 moves while the game was open. In the 150 up to July 2026 it was 2.0.' });
     expect(changeIn('taken', games(300, (i) => (i < 150 ? often(i) : seldom(i))))).toMatchObject({ better: false });
   });
   it('says nothing where nothing changed, or luck could be all of it, or there are too few games', () => {

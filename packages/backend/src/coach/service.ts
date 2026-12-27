@@ -16,6 +16,7 @@ import type { EngineService } from '../engine/service.ts';
 import { getSettings, modelFor } from '../settings.ts';
 import { historyFromSans } from '../tempting-moves/ask.ts';
 import { withCoachDeadline } from './deadline.ts';
+import { movesFromNowhere } from '@chess-coach/shared/coach/moves-named';
 import { containsInternalText, wholeSentences } from './parse.ts';
 import type { GamesTool } from './games-tool.ts';
 import { engineLimits, EngineTool, type AskPeople, type EngineCall } from './engine-tool.ts';
@@ -420,6 +421,12 @@ export class CoachService {
     if (!raw.text.trim()) {
       this.log(coachName, ask, model, brief, raw, [], tool?.calls);
       throw new AppError('coach-error', 'The Coach couldn’t answer: its reply was empty. Try asking again.');
+    }
+    // Its own words come back to it as what it told the Player, so a move of no game would be believed again tomorrow.
+    const madeUp = ask.job === 'about-player' ? movesFromNowhere(raw.text, [ask.question, brief.summary, ...[brief.player, brief.lately, brief.told, options.games?.said].flatMap((of) => of ?? [])].join('\n')) : [];
+    if (madeUp.length) {
+      this.log(coachName, ask, model, brief, null, madeUp.map(({ text }) => `text names ${text}, which is in no game it was told of`));
+      throw new AppError('coach-error', `The Coach named ${madeUp[0]!.text}, a move it saw in none of your games, so its answer isn’t shown. Try asking again.`);
     }
     // Moves the Engine's answers gave the Coach count as Engine output; a move it made up is still stripped.
     const guarded = guardReply(brief, raw, tool?.moves, keptBack(ask));

@@ -416,6 +416,21 @@ test('a Puzzle of several moves offers a Hint again for each move to find', asyn
   await expect(paired.getByRole('button', { name: 'Show the solution' })).toHaveCount(0);
 });
 
+test('a capture that only looks like a trade: the Hint asks where taking back allows mate, and the solved Puzzle names it', async ({ paired, app }) => {
+  // The Player is offered this one: every other is left out of the file.
+  const only = puzzles.find((p) => p.id === '71emT')!;
+  await paired.route(/\/puzzles-[^/]*\.json$/, (route) => route.fulfill({ json: { puzzles: [only] } }));
+  await paired.goto(`${app.url}/#/puzzles/${only.lessonId}`);
+  await paired.reload();
+  expect((await current(paired)).id).toBe(only.id);
+  await solveStepwise(paired, only.moves.slice(0, -1));
+  await paired.getByRole('button', { name: 'Hint', exact: true }).click();
+  await expect(paired.getByText('Hint · You can take one of White’s pieces, and to take back would allow checkmate. Which one?')).toBeVisible();
+  await solveStepwise(paired, only.moves.slice(-2));
+  await expect(paired.getByText('Solved with a Hint.')).toBeVisible();
+  await expect(paired.getByText('If White takes back, Qh2 is checkmate.')).toBeVisible();
+});
+
 test('a Puzzle solved with a Hint isn’t counted as solved alone, and can be tried again', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/puzzles/italian-game`);
   const puzzle = await current(paired);

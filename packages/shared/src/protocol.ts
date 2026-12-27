@@ -246,7 +246,13 @@ export interface SecondChanceAnswer {
   /** The Player played the same move again as in the game. */
   repeated: boolean;
   /** What the Player expected the opponent to answer, and what that answer is worth. */
-  expected?: { uci: string; san: string; grade: MoveGrade };
+  expected?: {
+    uci: string;
+    san: string;
+    grade: MoveGrade;
+    /** Where the Player's move works and that answer is a Mistake or Blunder: what beats it. */
+    fails?: { move: GradedMove; replies: string[]; further: LinePoint };
+  };
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
   chance: 'mate' | 'material' | null;
   /** Where `chance` is null: the best move wins a pawn, or wins one back. */

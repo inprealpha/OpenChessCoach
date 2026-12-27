@@ -72,6 +72,18 @@ it('lets Second chances go first, and doesn’t look through the same games besi
   expect((await c.request('play.picture', {})).games).toBe(12);
 });
 
+it('tells a screen that follows along of each game Second chances has looked through, not only of the last', async () => {
+  const { app, c } = await withGames();
+  const heard = () => c.events.filter((e) => e.kind === 'player-picture').length;
+  const before = heard();
+  await Promise.all([c.request('chances.next', {}), c.request('play.picture', {})]);
+  await vi.waitFor(() => expect(heard()).toBeGreaterThan(before), 20_000);
+  const picture = await c.request('play.picture', {});
+  expect(picture.games).toBeGreaterThan(0);
+  expect(picture.games).toBeLessThan(12);
+  await lookIdle(app.app.context);
+});
+
 it('compares the Player with others rated as they were in these games, not as they are now or in other time controls', async () => {
   const { app, c } = await withGames();
   await c.request('play.picture', {});

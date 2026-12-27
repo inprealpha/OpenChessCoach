@@ -606,6 +606,8 @@ async function scanGame(app: AppContext, game: GameDetail): Promise<void> {
     for (const position of [...found, ...(held ?? [])]) save(db, game.id, position);
     keepTurns(db, game.id, swept, game.playerSide);
   });
+  // "How you play" counts this game from now on, long before the last one is looked through.
+  app.broadcast({ kind: 'player-picture' });
 }
 
 interface Found {

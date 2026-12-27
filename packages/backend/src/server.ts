@@ -327,7 +327,8 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device, workin
     const ctx: RequestContext = {
       app: context,
       device,
-      signal: abort.signal,
+      // Also when the app closes: Codex and OpenCode went on answering a desktop that had quit.
+      signal: AbortSignal.any([abort.signal, context.stopping]),
       cancelCoach: (requestId) => {
         const request = inflight.get(requestId);
         if (request?.type !== 'coach.ask' || request.abort.signal.aborted) return false;

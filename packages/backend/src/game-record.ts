@@ -61,6 +61,15 @@ export function poolOf(site: RatingSite, timeControl: string | undefined): strin
   return total < 180 ? 'chess_bullet' : total < 600 ? 'chess_blitz' : 'chess_rapid';
 }
 
+export const SPEEDS = ['bullet', 'blitz', 'rapid', 'classical', 'daily'] as const;
+export type Speed = (typeof SPEEDS)[number];
+
+/** How fast a game was, in the words both sites share; undefined where its record doesn't say. */
+export function speedOf(game: Pick<GameDetail, 'source' | 'pgn'>): Speed | undefined {
+  const pool = gameRatings(game).pool?.replace('chess_', '').toLowerCase();
+  return pool === 'ultrabullet' ? 'bullet' : pool === 'correspondence' ? 'daily' : SPEEDS.find((s) => s === pool);
+}
+
 /** Each player's rating as the game's record gives it, with its site and pool. */
 export function gameRatings(game: Pick<GameDetail, 'source' | 'pgn'>): GameRatings {
   // An Engine Game's PGN is the app's own, and the Engine's strength is no rating.

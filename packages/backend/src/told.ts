@@ -4,6 +4,7 @@
 import { clip } from '@chess-coach/shared/coach/brief';
 import { all } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
+import { speedOf } from './game-record.ts';
 import { dayOf, outcome } from './lately.ts';
 import { ownRows, type OwnGame } from './player-picture.ts';
 import { quickLooks, worstOf, type MistakeKind, type QuickLook } from './quick-look.ts';
@@ -45,7 +46,9 @@ function change(now: number, of: number, before: number): string {
 /** What the games since then show, held against those before. */
 function sinceThen(since: readonly OwnGame[], before: readonly OwnGame[], looks: ReadonlyMap<number, QuickLook>): string {
   if (!since.length) return 'They have played no game since.';
-  const seen = (of: readonly OwnGame[]) => of.flatMap((g) => looks.get(g.id) ?? []);
+  // Bullet has far more of every mistake, so an evening of it would look like a change.
+  const bullet = since.every((g) => speedOf(g) === 'bullet');
+  const seen = (of: readonly OwnGame[]) => of.flatMap((g) => ((speedOf(g) === 'bullet') === bullet && looks.get(g.id)) || []);
   const [now, then] = [seen(since), seen(before)];
   const counts = now.length ? Object.entries(COUNTED).map(([kind, says]) => {
     const [a, b] = [now, then].map((of) => of.filter((l) => worstOf(kind as MistakeKind, l)).length) as [number, number];
@@ -53,7 +56,7 @@ function sinceThen(since: readonly OwnGame[], before: readonly OwnGame[], looks:
   }) : [];
   const long = since.filter((g) => Math.ceil(g.moves.split(' ').length / 2) > LONG);
   const how = (['won', 'lost', 'drew'] as const).map((o) => `${o} ${long.filter((g) => outcome(g) === o).length}`).join(', ');
-  return `Games since: ${since.length}.${counts.length ? ` In the ${now.length} looked through, they ${counts.join(', ')}.` : ''} Past move ${LONG}: ${long.length ? `${long.length}, ${how}` : 'none'}.`;
+  return `Games since: ${since.length}.${counts.length ? ` In the ${now.length} looked through${now.length < since.length && since.some((g) => speedOf(g) === 'bullet') && !bullet ? ', bullet left out' : ''}, they ${counts.join(', ')}.` : ''} Past move ${LONG}: ${long.length ? `${long.length}, ${how}` : 'none'}.`;
 }
 
 /** What the Coach told them, newest first. `except`: its answers in this conversation, which it hears of anyway. */

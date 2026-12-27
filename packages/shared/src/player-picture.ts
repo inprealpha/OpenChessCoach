@@ -130,6 +130,9 @@ export const ideaLine = (i: Omit<IdeaRecord, 'again'>): string => `${LISTED_IDEA
 
 const VERDICT = { more: 'weak at', less: 'good at', no: 'like other players', unsure: 'too early to say' } as const;
 const RATING = { up: 'Getting better', down: 'Slipped', same: 'No clear change' } as const;
+/** What the counts beside other players leave out, for somebody who plays it: next to the number of games it would look like a mistake. */
+export const withoutBullet = (kinds: PlayerPicture['kinds']): string => (kinds.some((k) => /bullet$/.test(k.name)) ? 'Your bullet games aren’t compared with other players’.' : '');
+
 /** How many repeated positions the Coach hears of, of each kind. */
 const TOLD_REPEATS = 3;
 
@@ -148,7 +151,7 @@ export function pictureLines({ traits, repeats, ideas, games, kinds, clock }: Pl
   const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}. ${t.because.join(' ')}`));
   return [
     ...ratings.map(ratingLine),
-    `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.games} ${k.name}`).join(', ')})` : ''}.`,
+    `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.games} ${k.name}`).join(', ')})` : ''}. ${withoutBullet(kinds)}`.trim(),
     ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),
     ...traitLines('more', 'less'),
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)}`),

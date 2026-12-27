@@ -81,6 +81,22 @@ describe('CoachRouter', () => {
     await expect.poll(() => c.events.findLast((e) => e.kind === 'coach-status')).toMatchObject({ status: { provider: 'opencode', state: 'ready' } });
   });
 
+  it('stops a call when the desktop closes, so that no program goes on answering', async () => {
+    const port = stubPort('codex', 'codex', 'Answer.');
+    const app = await instance({ coachPort: port });
+    const c = await client(app);
+    let signal: AbortSignal | undefined;
+    port.ask = (call) => new Promise((_, reject) => {
+      signal = call.signal;
+      call.signal?.addEventListener('abort', () => reject(new Error('Stopped.')));
+    });
+    const asked = c.request('coach.ask', question).catch(() => undefined);
+    await expect.poll(() => signal).toBeDefined();
+    await app.app.close();
+    expect(signal?.aborted).toBe(true);
+    await asked;
+  });
+
   it('stops a hung call without replaying it or sending late answers', async () => {
     const port = stubPort('opencode', 'opencode', 'Answer.');
     const app = await instance({ coachPort: port });

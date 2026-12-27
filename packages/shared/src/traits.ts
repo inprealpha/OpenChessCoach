@@ -184,7 +184,7 @@ const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const few = (what: string): PlayAnswer => ({ verdict: 'few', because: [what] });
 
 /** How many times in ten luck alone gives a gap at least this big. */
-const luckInTen = (gap: number, noise: number) => Math.round(20 * below(-Math.abs(gap) / noise));
+export const luckInTen = (gap: number, noise: number) => Math.round(20 * below(-Math.abs(gap) / noise));
 function luck(gap: number, noise: number): string {
   const inTen = luckInTen(gap, noise);
   return inTen >= 1 ? `Luck alone gives a gap that size ${inTen >= 10 ? 'nearly every time' : `about ${inTen} ${inTen === 1 ? 'time' : 'times'} in 10`}.` : 'Luck alone seldom gives a gap that size.';
@@ -253,7 +253,7 @@ function wonGames({ looked, rating }: PlayRecord, said?: Verdict): PlayAnswer {
 function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const left = turns.filter(ABOUT.taken).length;
-  if (record.looked.length < LOOKED_GAMES) return few(`It takes ${LOOKED_GAMES} games against other people. You have ${record.looked.length} so far.`);
+  if (record.looked.length < LOOKED_GAMES) return few(`It takes ${LOOKED_GAMES} games against other people, slower than bullet. You have ${record.looked.length} so far.`);
   const { clumps, spread } = TAKEN;
   const typical = typicallyTaken(record.rating);
   const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times, said);

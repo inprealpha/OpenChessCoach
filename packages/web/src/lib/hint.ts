@@ -10,11 +10,17 @@ import { nullMoveFen } from '@chess-coach/shared/threat';
 /** A mate the Player can be told to look for: longer ones are the Engine's. */
 const MATE_IN = 5;
 
+/** Where a closer look would leave one move: the only check, or the only capture. */
+const ANYTHING = 'Look at every check, capture and threat, for both sides.';
+const CHECK = /[+#]$/, CAPTURE = /x/, CHECK_THAT_TAKES = /x.*[+#]$/;
+/** Whether the Player still has to choose once a Hint says "a check" or "take something". */
+const several = (fen: string, kind: RegExp): boolean => leavesChoice(fen, (uci) => kind.test(playUci(fen, uci)!.san));
+
 /** `line` is the Engine's line from `fen`, starting with the move the Hint is about. */
 export function hintFor(fen: string, line: readonly string[], score?: Score, further: SoundPoint = {}): string {
   const plies = readLine(fen, line);
   const [move] = plies;
-  const clue = !move ? 'Look at every check, capture and threat, for both sides.' : inCheck(fen, move) ?? mates(fen, plies, score) ?? takes(fen, move, plies, score) ?? checks(fen, plies, line, further) ?? about(fen, move, line, further) ?? better(fen, move);
+  const clue = !move ? ANYTHING : inCheck(fen, move) ?? mates(fen, plies, score) ?? takes(fen, move, plies, score) ?? checks(fen, plies, line, further) ?? about(fen, move, line, further) ?? better(fen, move);
   return `Hint · ${clue}`;
 }
 
@@ -43,21 +49,25 @@ function forcesMate(fen: string, uci: string, n: number): boolean {
 
 function mates(fen: string, plies: readonly LinePly[], score: Score | undefined): string | undefined {
   const move = plies[0]!;
-  if (move.san.endsWith('#')) return 'Look for a check that leaves the king no escape.';
   // A Puzzle's or a Lesson's own line has no score.
   const mate = score ? (score.mate ?? 0) : plies.at(-1)!.san.endsWith('#') && plies.at(-1)!.side === move.side ? (plies.length + 1) / 2 : 0;
   if (mate <= 0 || mate > MATE_IN || (!score && !forcesMate(fen, move.uci, mate))) return undefined;
-  return move.san.endsWith('+') ? 'You can force checkmate. Look at your checks.' : move.captured ? 'You can force checkmate, and the first move takes something.' : 'You can force checkmate, and the first move isn’t a check. Which of your pieces isn’t helping yet?';
+  // The same words for a quiet move as for the only check, so that they don't tell which it is.
+  if (!CHECK.test(move.san) || !several(fen, CHECK)) return `You can force checkmate. Where can ${SIDE_NAMES[otherSide(move.side)]}’s king go now, and where after your move?`;
+  return mate === 1 ? 'Look for a check that leaves the king no escape.' : 'You can force checkmate. Look at your checks.';
 }
 
 function takes(fen: string, move: LinePly, plies: readonly LinePly[], score: Score | undefined): string | undefined {
   if (!move.captured) return undefined;
   const them = SIDE_NAMES[otherSide(move.side)];
-  if (move.san.endsWith('+')) return `Look at your checks. ${leavesChoice(fen, (uci) => /x.*\+/.test(playUci(fen, uci)!.san)) ? 'More than one of them takes something. Which is best?' : 'One of them takes something too.'}`;
+  if (CHECK.test(move.san)) return several(fen, CHECK_THAT_TAKES) ? 'Look at your checks. More than one of them takes something. Which is best?' : undefined;
   const kind = move.captured === 'pawn' ? 'pawns' : 'pieces';
-  const loose = loosePieces(fen).find((l) => l.piece.square === move.capturedAt);
-  if (loose && !guardsOf(fen, move.capturedAt!).length) return `Nothing guards one of ${them}’s ${kind}. Which one?`;
-  if (loose?.defended) return move.role !== 'king' && VALUE[move.role] < VALUE[move.captured] ? `One of ${them}’s ${kind} can be taken by something worth less. Which one?` : `One of ${them}’s ${kind} can be taken in more than one way. Which one, and which way is best?`;
+  const loose = loosePieces(fen).filter((l) => l.piece.side !== move.side && (l.piece.role === 'pawn') === (move.captured === 'pawn'));
+  const taken = loose.find((l) => l.piece.square === move.capturedAt);
+  const free = loose.filter((l) => !l.defended && !guardsOf(fen, l.piece.square).length);
+  if (free.includes(taken!)) return `Which of ${them}’s ${kind} are unguarded?${free.length > 1 ? ` What could ${them} do after you take each one?` : ''}`;
+  if (!several(fen, CAPTURE)) return ANYTHING;
+  if (taken?.defended) return move.role !== 'king' && VALUE[move.role] < VALUE[move.captured] ? `One of ${them}’s ${kind} can be taken by something worth less. Which one?` : `One of ${them}’s ${kind} can be taken in more than one way. Which one, and which way is best?`;
   return lineOutcome(move.side, plies, score).gain > 0
     ? `One of ${them}’s ${kind} looks guarded, and you can take it all the same. Which one?`
     : VALUE[move.role] > VALUE[move.captured] ? `You can take one of ${them}’s ${kind} with something worth more. What could you do after ${them} takes back?`
@@ -66,9 +76,13 @@ function takes(fen: string, move: LinePly, plies: readonly LinePly[], score: Sco
 
 function checks(fen: string, [move, , next]: readonly LinePly[], line: readonly string[], further: SoundPoint): string | undefined {
   if (!move?.san.endsWith('+')) return undefined;
-  const more = moveFacts(fen, move.uci, line.slice(1)).some((f) => f.kind === 'double-attack' || f.kind === 'attacks' || f.kind === 'skewer');
-  return `Look at your checks. ${more ? 'One of them attacks something else as well.' : next?.from === move.to && next.captured ? 'One of them goes on to take something.' : further.wins ? 'One of them wins something a few moves on.'
-    : `How can ${SIDE_NAMES[otherSide(move.side)]} answer them?`}`;
+  const facts = moveFacts(fen, move.uci, line.slice(1)).map((f) => f.kind);
+  const two = facts.includes('double-attack') || facts.includes('attacks');
+  const them = SIDE_NAMES[otherSide(move.side)];
+  const behind = !two && facts.includes('skewer') && `What could you take if ${them}’s king stepped aside?`;
+  if (!several(fen, CHECK)) return behind || (two ? 'Can you make two threats with one move?' : ANYTHING);
+  return `Look at your checks. ${behind || (two ? 'One of them attacks something else as well.' : next?.from === move.to && next.captured ? 'One of them goes on to take something.' : further.wins ? 'One of them wins something a few moves on.'
+    : `How can ${them} answer them?`)}`;
 }
 
 /** What the move does to a piece: it saves one, attacks one, meets a threat, or starts to win something. */
@@ -78,8 +92,8 @@ function about(fen: string, move: LinePly, line: readonly string[], further: Sou
   if (facts.some((f) => f.kind === 'double-attack')) return `One move attacks two of ${them}’s pieces at once. Which two?`;
   const open = loosePieces(fen).filter((l) => l.piece.side === move.side && l.piece.role !== 'pawn');
   const still = loosePieces(move.fenAfter).filter((l) => l.piece.side === move.side);
-  if (open.some((l) => l.piece.square === move.from) && !still.some((l) => l.piece.square === move.to)) return `${them} can take one of your pieces. Which one, and where is it safe?`;
-  if (open.some((l) => l.piece.square !== move.from && !still.some((s) => s.piece.square === l.piece.square))) return `${them} can take one of your pieces. Which one, and how can you keep it?`;
+  // The best answer can be to let it be taken and take back.
+  if (open.some((l) => !still.some((s) => s.piece.square === (l.piece.square === move.from ? move.to : l.piece.square)))) return `${them} can take one of your pieces. Which one, and what can you do about it?`;
   const attacked = facts.flatMap((f) => (f.kind === 'attacks' ? f.targets : [])).find((l) => l.piece.side !== move.side)?.piece;
   const passed = further.threat && nullMoveFen(move.fenAfter);
   const [threat] = passed ? readLine(passed, further.threat!.pv) : [];
@@ -101,7 +115,7 @@ function better(fen: string, move: LinePly): string {
   const them = SIDE_NAMES[otherSide(move.side)];
   if (move.san.startsWith('O-O')) return 'Is your king where it should be?';
   const own = pressed(fen, move);
-  const support = own && `${them} is aiming at your ${own.role} on ${own.square}. How can you support it?`;
+  const support = own && `${them} is aiming at your ${own.role} on ${own.square}. How can you guard it or get in the way?`;
   const reach = attackedBy(move.fenAfter, move.to);
   const theirs = piecesOf(fen).filter((p) => p.color !== move.side && p.role !== 'king' && reach.includes(p.square)).sort((a, b) => VALUE[b.role] - VALUE[a.role]);
   if (move.role === 'pawn') {
@@ -115,7 +129,7 @@ function better(fen: string, move: LinePly): string {
   if (support) return support;
   // With hardly a pawn left, every file is open.
   const open = [...'abcdefgh'].filter((file) => !piecesOf(fen).some((p) => p.role === 'pawn' && p.square[0] === file));
-  if (move.role === 'rook' && move.from[0] !== move.to[0] && open.length <= 4 && open.includes(move.to[0]!)) return 'Which file has no pawns on it, and who is using it?';
+  if (move.role === 'rook' && move.from[0] !== move.to[0] && open.length <= 4 && open.includes(move.to[0]!)) return 'Look for a file with no pawns on it. Who is using it?';
   const before = attackedBy(fen, move.from);
   // A piece that stands guarded and is worth no more is under no pressure.
   const hit = theirs.find((p) => !before.includes(p.square) && (VALUE[p.role] > VALUE[move.role] || !guardsOf(move.fenAfter, p.square).length));

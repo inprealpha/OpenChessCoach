@@ -25,9 +25,11 @@ for (const width of [1280, 390, 320]) {
     const region = section(page);
     await expect(region.getByText('You went wrong in the same position 6 of 6 times, last with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
     await expect(region.getByText('You went wrong in the same position 2 times, last with 2… g6. You haven’t in the 4 times since.')).toBeVisible();
+    await expect(region.getByRole('heading', { level: 3, name: /^What/ })).toHaveText(['What goes well', 'What goes wrong']);
     await expect(region.getByText(/Your desktop has looked through/)).toHaveCount(0);
     // What twelve short games can't show is said to be open.
-    await region.getByText('Too early to say').click();
+    await region.getByText('Also counted').click();
+    await expect(region.getByRole('heading', { name: 'Long games too early to say' })).toBeVisible();
     await expect(region.getByText(/It takes at least 5 rated games on each side of move 40\./)).toBeVisible();
     expect(await app.rows('coach_calls')).toEqual([]);
 

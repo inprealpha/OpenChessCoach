@@ -64,47 +64,6 @@
    ]
   },
   {
-   "title": "A piece and a pawn down",
-   "fen": "4kb1B/1bq2p1p/4pQ2/2p1N3/1n2P3/1p6/2r2PPP/3R2K1 w - - 6 25",
-   "side": "white",
-   "keyIdea": "Force the only real defender of a square away with a check, and the square is open for mate.",
-   "text": "From a game played on Lichess. You are White, and you are a piece and a pawn down. Your queen and knight both aim at f7. Count what guards it.",
-   "url": "https://lichess.org/training/Lnh28",
-   "line": "Rd8+ Qxd8 Qxf7#",
-   "notes": [
-    {
-     "ply": 0,
-     "san": "Rd8+",
-     "text": "Step one, the deflection: a rook sacrifice with check. The king cannot take, because your queen guards d8, so Black's queen must take. It leaves the seventh rank, where it guarded f7."
-    },
-    {
-     "ply": 2,
-     "san": "Qxf7#",
-     "text": "Step two, the mate: the knight on e5 guards your queen, Black's own queen and bishop block d8 and f8, and your queen covers the rest."
-    }
-   ],
-   "wrong": [
-    {
-     "fen": "4kb1B/1bq2p1p/4pQ2/2p1N3/1n2P3/1p6/2r2PPP/3R2K1 w - - 6 25",
-     "moves": {
-      "Rd7": "This threatens checkmate, but your rook leaves the back rank, so Black's rook can come down to c1 and force checkmate first.",
-      "Bg7": "There is a checkmate here, but this move leaves Black's queen free to keep guarding against it.",
-      "Nd7": "Black's queen takes your knight. If your rook takes back, it leaves your back rank, and Black's rook checkmates you there. There was a checkmate for you instead.",
-      "h3": "There is a checkmate here, but this move gives Black's knight time to come back to c6 and help defend.",
-      "Nxf7": "There is a forced mate here, but this leaves Black's queen free to go to d7 and win your knight.",
-      "g3": "There is a checkmate here, but this move doesn't disturb Black's queen, which keeps guarding against it."
-     }
-    },
-    {
-     "fen": "3qkb1B/1b3p1p/4pQ2/2p1N3/1n2P3/1p6/2r2PPP/6K1 w - - 0 26",
-     "moves": {
-      "Qxd8+": "There is a checkmate here, but this only trades queens: the king takes back and gets away.",
-      "Nxf7": "This doesn't stop Black's threat: the queen or rook can checkmate your king on the back row right away."
-     }
-    }
-   ]
-  },
-  {
    "title": "Far behind",
    "fen": "2r2Q2/1b5k/5nNP/1p1p4/6P1/q4PN1/npPQ4/1K1R3R b - - 0 27",
    "side": "black",

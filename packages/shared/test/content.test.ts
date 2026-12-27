@@ -48,6 +48,19 @@ describe('Lesson data', () => {
     expect(keptOpenText(lesson, openTexts)).toEqual([]);
   });
 
+  it('never solves two positions by exactly the same moves', () => {
+    const seen = new Map<string, string>();
+    const twice: string[] = [];
+    for (const l of lessons) for (const p of l.parts) {
+      const moves = p.nodes.map((n) => n.mainSan).join(' ');
+      const at = `${l.id}, "${p.title}"`;
+      const before = seen.get(moves);
+      if (before) twice.push(`${at} repeats ${before}: ${moves}`);
+      seen.set(moves, at);
+    }
+    expect(twice).toEqual([]);
+  });
+
   it('has no prior knowledge going round in a circle', () => {
     expect(priorKnowledgeCycles(lessons)).toEqual([]);
     const circle = [
@@ -300,6 +313,13 @@ describe('Puzzle data', () => {
     for (const l of lessons.filter((x) => x.puzzleTags.length || x.puzzleThemes.length)) {
       expect(all.filter((p) => p.lessonId === l.id).length, l.id).toBeGreaterThanOrEqual(5);
     }
+  });
+
+  it('starts no Puzzle from a position that a Lesson explains', () => {
+    const board = (fen: string) => fen.split(' ')[0]!;
+    const explained = new Map(lessons.flatMap((l) => l.parts.flatMap((p) => p.nodes.map((n) => [board(n.fen), `${l.id}, "${p.title}"`]))));
+    const repeats = [...puzzles.puzzles, ...themePuzzles.puzzles].flatMap((p) => (explained.has(board(p.fen)) ? `${p.id} is ${explained.get(board(p.fen))}` : []));
+    expect(repeats).toEqual([]);
   });
 
   it('fails on an illegal move and on a Puzzle outside its Lesson', () => {

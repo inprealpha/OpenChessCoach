@@ -40,8 +40,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 13: what the Player missed in a Lesson takes turns with other people's new ones.
  * 14: from COMPARES_BELOW up four of five of other people's positions have a trap, not half.
  * 15: the day starts with a mistake from the newest game, and fewer held positions are among the new ones.
+ * 16: a wrong move that also failed on an earlier day is named as the same one, and its reason asked for.
  */
-export const CHANCE_RULES = 15;
+export const CHANCE_RULES = 16;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -119,6 +120,14 @@ export function practiceDay(at: number, days = 0): number {
 export function isOpen(tries: readonly Try[], now: number): boolean {
   const last = tries.at(-1);
   return !!last && !last.sound && !last.shown && last.at >= practiceDay(now);
+}
+
+/** The last earlier day on which this move failed here: see `SecondChanceAnswer.before`. */
+export function failedBefore(tries: readonly (Try & { uci: string | null })[], uci: string, now: number): { days: number; found: boolean } | undefined {
+  const at = tries.findLastIndex((t) => t.uci === uci && !t.sound && t.at < practiceDay(now));
+  if (at < 0) return undefined;
+  const end = tries.slice(at + 1).find((t) => t.sound || t.shown);
+  return { days: daysUntil(now, tries[at]!.at), found: !!end?.sound && practiceDay(end.at) === practiceDay(tries[at]!.at) };
 }
 
 /** Whole days from now until `due`: 0 today, 1 tomorrow. */

@@ -1,0 +1,15 @@
+// The same wrong move again: what a Player hears before the reason, so they know it as one they keep choosing.
+import { practiceDay } from '@chess-coach/shared/second-chance';
+import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
+
+/**
+ * `place`: where the Player played it first, when they did. Only the last day is named: a list of three
+ * read like a telling-off. That they found a better move then is worth knowing before they try again;
+ * which one stays unsaid.
+ */
+export function playedBefore({ days, found }: NonNullable<SecondChanceAnswer['before']>, place: string | undefined, now: number): string {
+  // The desktop counts the days, and this device names them. The weekday a week ago is today's.
+  const day = days === 1 ? 'yesterday'
+    : `on ${new Date(practiceDay(now, -days)).toLocaleDateString('en-GB', days < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long' })}`;
+  return `You played this ${place ? `in the ${place} and ` : ''}${day}${found ? ', then found a better move' : ' too'}.`;
+}

@@ -246,6 +246,8 @@ export interface SecondChanceAnswer {
   open?: number;
   /** The Player played the same move again as in the game. */
   repeated: boolean;
+  /** The last earlier day on which the Player tried this same move here and it failed: how many days ago, and whether they then found one that works. */
+  before?: { days: number; found: boolean };
   /** What the Player expected the opponent to answer, and what that answer is worth. */
   expected?: {
     uci: string;

@@ -344,10 +344,7 @@ export class CoachService {
     const cancel = () => stop.abort();
     signal?.addEventListener('abort', cancel, { once: true });
     const why = ask.job === 'why';
-    const canAsk = this.coach.supportsEngineTool !== false;
-    // A Why Question on every model and every Coach: one that takes no tool still gets what the app
-    // looks at first.
-    const tool = why || canAsk ? this.engineTool(ask, options, stop.signal) : undefined;
+    const tool = this.engineTool(ask, options, stop.signal);
     // What the Coach has written so far, and the sentences of it the Player has seen, which stay as they are.
     let written = '';
     let shown = '';
@@ -376,8 +373,8 @@ export class CoachService {
           ...(signal ? { signal } : {}),
           ...(looked.length ? { looked: JSON.stringify(looked) } : {}),
           ...(why && options.people ? { people: true } : {}),
-          ...(options.games && canAsk ? { games: options.games } : {}),
-          ...(tool && canAsk ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
+          ...(options.games ? { games: options.games } : {}),
+          ...(tool ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
         },
         // Another provider's deltas can contain the input or tool chatter, and a Lesson's answer is
         // checked as a whole. Those are shown once they are complete and checked, below.

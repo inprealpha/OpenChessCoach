@@ -80,10 +80,6 @@ export class CoachRouter implements CoachPort {
     return this.active;
   }
 
-  get supportsEngineTool(): boolean {
-    return this.current?.supportsEngineTool ?? true;
-  }
-
   async ask(call: CoachCall, onText: (delta: string) => void) {
     if (this.active === 'off') throw new CoachUnavailableError(this.offReason());
     const target = this.current;
@@ -143,7 +139,6 @@ export class CoachRouter implements CoachPort {
         label: PROVIDER_LABELS[provider],
         available: !!port,
         ...(!port ? { reason: this.unavailableReasons[provider] ?? `${PROVIDER_LABELS[provider]} is not available on this desktop.` } : {}),
-        supportsEngineTool: port ? port.supportsEngineTool !== false : provider !== 'codex' && provider !== 'opencode',
       };
     });
   }

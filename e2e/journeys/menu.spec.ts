@@ -436,16 +436,14 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, an
   await expect(qualityCard.getByRole('status')).toHaveText('Saved.');
   expect(await app.rows<{ key: string; value: string }>('settings')).toContainEqual({ key: 'otherQuality', value: '"best"' });
 
-  // Without such a list a Coach runs on its own default model. Only Pi can ask the Engine more while it answers.
-  for (const [name, model, asks] of [['OpenCode', 'Uses your OpenCode default model.', false], ['Pi', 'Uses your Pi default model.', true]] as const) {
+  // Without such a list a Coach runs on its own default model.
+  for (const [name, model] of [['OpenCode', 'Uses your OpenCode default model.'], ['Pi', 'Uses your Pi default model.']] as const) {
     const choice = backendCard.getByRole('radio', { name: new RegExp(`^${name}`) });
     await choice.check();
     await expect(backendCard.getByText('Saved.')).toBeVisible();
     await expect(qualityCard).toHaveCount(0);
     const option = backendCard.locator('label').filter({ hasText: model });
     await expect(option.getByRole('radio')).toBeChecked();
-    if (asks) await expect(option).not.toContainText('ask it for more');
-    else await expect(option).toContainText('The Engine checks the position first. This Coach can’t ask it for more.');
   }
 
   // Persisted in the desktop database and survives a reload.

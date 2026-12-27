@@ -27,6 +27,15 @@ export async function listCodexModels(path = 'codex'): Promise<ListedModel[]> {
   return models.filter((m) => m.visibility === 'list').map((m) => ({ id: m.slug }));
 }
 
+/**
+ * The names of the MCP servers the owner's Codex would start in the folder `cwd`: a project can add its own.
+ * Plugins' are left out, as the Coach has plugins off.
+ */
+export async function listCodexServers(path = 'codex', cwd?: string, signal?: AbortSignal): Promise<string[]> {
+  const { stdout } = await promisify(execFile)(path, ['mcp', 'list', '--json', '--disable', 'plugins'], { timeout: 15_000, windowsHide: true, ...(cwd ? { cwd } : {}), ...(signal ? { signal } : {}) });
+  return (JSON.parse(stdout) as { name: string }[]).map((s) => s.name);
+}
+
 export const CODEX_LOGIN_FIX = 'Run `codex login` in a terminal to sign in with your ChatGPT subscription, or set `OPENAI_API_KEY`.';
 
 const CODEX_INSTALL_FIX =

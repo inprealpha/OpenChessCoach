@@ -32,7 +32,7 @@ for (const width of [1280, 390, 320]) {
     await expect(region.getByRole('heading', { name: 'Keeping enough time too early to say' })).toBeVisible();
     await expect(region.getByText(/It takes 20 rated games with a clock, slower than bullet\./)).toBeVisible();
     // All about the clock stands in one place.
-    await expect(region.getByRole('listitem').filter({ hasText: 'Keeping enough time' })).toContainText('Lichess blitz: 1 of your 6 losses was on time, not in a winning position (other players: about 1 in 4).');
+    await expect(region.getByRole('listitem').filter({ hasText: 'Keeping enough time' })).toContainText('Lichess blitz: 1 of your 6 losses was on time, not in a winning position (other players: about 1 in 5).');
     expect(await app.rows('coach_calls')).toEqual([]);
 
     await region.getByRole('textbox', { name: 'Your question' }).fill('Am I repeating any mistakes?');

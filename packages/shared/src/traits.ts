@@ -17,6 +17,8 @@ export interface PlayedGame {
   ranOut?: 'own' | 'theirs' | 'nobody';
   /** The share of their time each side had left after `CLOCK_AT` moves, in games that went on that long. */
   left?: { own: number; theirs: number };
+  /** The time control, in seconds. */
+  control?: { base: number; increment: number };
 }
 
 /** One of the Player's own decisions while the game was still open, from the Engine's quick look. */
@@ -55,7 +57,7 @@ export type Verdict = 'more' | 'less' | 'no' | 'unsure' | 'few';
 
 export interface PlayAnswer {
   verdict: Verdict;
-  /** The Player's own numbers and how sure they are. No rule for the next game: rules of thumb teach next to nothing, a position from their own games does. */
+  /** The Player's own numbers and how sure they are. No rule for the next game: rules of thumb teach next to nothing, a position from their own games does. What was measured to help such players may be said (`EXTRA_SECONDS`). */
   because: string[];
 }
 
@@ -234,6 +236,22 @@ export const CLOCK_AT = 20;
 /** The middle one, as a percentage. */
 export const usually = (xs: readonly number[]) => percent([...xs].sort((a, b) => a - b)[xs.length >> 1]!);
 
+/**
+ * What players who are weak at keeping enough time score more with extra seconds than the same players without, in
+ * points in 100 games, by the minutes they start with. Others gain nothing, and at ten minutes nor do these
+ * (docs/research/play-questions.md).
+ */
+const EXTRA_SECONDS = [
+  { minutes: 3, seconds: 2, spelled: 'two', points: 6 },
+  { minutes: 5, seconds: 3, spelled: 'three', points: 5 },
+];
+
+/** For somebody short of time: the games they mostly play, with extra seconds. Undefined where that wasn't measured to help. */
+function extraSeconds(timed: readonly PlayedGame[]): string | undefined {
+  const most = EXTRA_SECONDS.find(({ minutes }) => 2 * timed.filter(({ control }) => control?.base === 60 * minutes && !control.increment).length > timed.length);
+  return most && `Players whose time runs out as often scored about ${most.points} points more in 100 games at ${most.minutes}+${most.seconds}, with ${most.spelled} extra seconds for every move, than at ${most.minutes}+0.`;
+}
+
 function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
   const timed = games.filter((g) => g.ranOut !== undefined);
   if (timed.length < CLOCK_GAMES) return few(`It takes ${CLOCK_GAMES} rated games with a clock, slower than bullet. You have ${timed.length} so far.`);
@@ -241,11 +259,13 @@ function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
   // One more on the clock than there were, so that a few games without any don't look certain.
   const verdict = judge(seenGap((own - theirs) / timed.length, Math.sqrt(own + theirs + 1) / timed.length), ON_TIME, MATTERS.points, said);
   const lefts = timed.flatMap((g) => g.left ?? []);
+  const extra = verdict === 'more' ? extraSeconds(timed) : undefined;
   return {
     verdict,
     because: [
       `In your last ${timed.length} rated games slower than bullet your time ran out ${count(own, 'time')}, and your opponents’ ${count(theirs, 'time')}.`,
       ...(lefts.length < CLOCK_GAMES ? [] : [`After ${CLOCK_AT} moves you usually have ${usually(lefts.map((l) => l.own))} of your time left, and your opponents ${usually(lefts.map((l) => l.theirs))}.`]),
+      ...(extra ? [extra] : []),
     ],
   };
 }

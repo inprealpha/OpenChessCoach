@@ -812,6 +812,7 @@ test('the app’s own words keep the answer hidden on a failed Coach call and le
   await play(paired, 'f6g8', board);
   await expect(choice).toContainText(decisions(readLesson('attack-and-defend'))[0]!.node.notes!.text);
   await paired.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(paired.getByText(/^Decision 2 of /)).toBeVisible();
   await play(paired, 'g8e7', board);
   await expect(paired.getByRole('region', { name: 'Your choice' })).toContainText('Before taking an undefended piece');
 });

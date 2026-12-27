@@ -189,7 +189,9 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
     await playedGames(app);
     await page.goto(`${app.url}/#/profile`);
-    const last = section(page).getByRole('link', { name: /^\d+ Jan, / });
+    // The position that came back has links to the same games, once the desktop has checked it.
+    await expect(section(page).getByText('You went wrong in the same position 6 of 6 times')).toBeVisible({ timeout: 60_000 });
+    const last = section(page).locator('.work').getByRole('link', { name: /^\d+ Jan, / });
     await expect(last).toHaveText(['11 Jan, 3. Qg4', '9 Jan, 3. Qg4', '7 Jan, 3. Qg4'], { timeout: 60_000 });
     for (const box of await last.evaluateAll((links) => links.map((a) => a.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

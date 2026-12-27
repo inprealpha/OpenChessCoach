@@ -33,6 +33,7 @@
   import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
   import { whatFollows } from '../lib/other-move.ts';
   import { whyNotThePuzzleMove } from '../lib/puzzle-reason.ts';
+  import { landIfLost } from '../lib/screen-focus.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   let { opening }: { opening?: string | undefined } = $props();
@@ -168,6 +169,7 @@
     if (!p) {
       puzzle = null;
       status = 'empty';
+      await landIfLost();
       return;
     }
     puzzle = p;
@@ -175,6 +177,7 @@
     line.reset(p.fen);
     status = 'solving';
     busy = true;
+    await landIfLost();
     await pause(500);
     line.play(p.moves[0] as string);
     index = 1;
@@ -275,6 +278,7 @@
     if (!puzzle) return;
     forgetReason();
     busy = true;
+    await landIfLost();
     while (index < puzzle.moves.length) {
       line.play(puzzle.moves[index] as string);
       index++;

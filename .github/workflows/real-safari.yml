@@ -15,16 +15,21 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: real-safari-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   iphone:
-    name: ${{ matrix.phone }}, iOS ${{ matrix.ios }}
+    name: ${{ matrix.phone }}, iOS ${{ matrix.ios }}, ${{ matrix.parts }}
     strategy:
       fail-fast: false
       matrix:
+        phone: [iPhone SE (3rd generation), iPhone 17 Pro Max]
+        parts: ['menu,board,game,icon', 'chances,review,lesson,screens,away']
         include:
-          - { os: macos-15, xcode: '26.2', ios: '26.2', phone: iPhone SE (3rd generation) }
-          - { os: macos-26, xcode: '26.5', ios: '26.5', phone: iPhone 17e }
-          - { os: macos-26, xcode: '26.5', ios: '26.5', phone: iPhone 17 Pro Max }
+          - { phone: iPhone SE (3rd generation), os: macos-15, xcode: '26.2', ios: '26.2' }
+          - { phone: iPhone 17 Pro Max, os: macos-26, xcode: '26.5', ios: '26.5' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -57,12 +62,34 @@ jobs:
           xcrun simctl listapps "$UDID" | grep -i webdriver || true
       - name: An evening with the app
         env:
-          PARTS: ${{ inputs.parts }}
-        run: node e2e/real-safari/evening.ts "$UDID" pictures "$PARTS"
+          PARTS: ${{ inputs.parts || matrix.parts }}
+        run: |
+          mkdir -p pictures
+          node e2e/real-safari/evening.ts "$UDID" pictures "$PARTS" 2>&1 | tee pictures/log.txt
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: pictures-${{ matrix.phone }}
+          name: ${{ matrix.phone }} ${{ strategy.job-index }}
           path: pictures/
           retention-days: 14
           if-no-files-found: ignore
+
+  # While this is being built: the pictures where they can be looked at without GitHub's artifact store.
+  show:
+    needs: iphone
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          git init -q -b pr-748-evidence
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Pictures from run $GITHUB_RUN_ID"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" pr-748-evidence

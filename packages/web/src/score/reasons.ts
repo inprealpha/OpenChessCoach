@@ -214,8 +214,8 @@ function threatSentence(fen: string, line: readonly string[], point: LinePoint):
   const move = threat && plies[threat.at];
   const what = move && threatens(move.fenAfter, threat);
   if (!what) return undefined;
-  const before = threat.at ? `After ${numberedMoves(fen, line.slice(0, threat.at)).map((m) => m.label).join(' ')}, ` : '';
-  return sentence(`${before}${SIDE_NAMES[move.side]} plays ${move.san}, threatening ${what}`);
+  const before = threat.at ? `After ${numberedMoves(fen, line.slice(0, threat.at)).map((m, i) => m.label + inPassing(plies[i]!)).join(' ')}, ` : '';
+  return sentence(`${before}${SIDE_NAMES[move.side]} plays ${move.san}${inPassing(move)}, threatening ${what}`);
 }
 
 /** Which move of the line takes what it wins. */

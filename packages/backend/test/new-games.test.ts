@@ -374,6 +374,11 @@ it('names the newest game that was lost, looks through it before all others, and
   // The same result is a loss for the other side.
   app.app.db.prepare("UPDATE games SET player_side = 'black' WHERE source_id = 'won00006'").run();
   expect((await news()).lost).toMatchObject({ opponent: 'Owner' });
+  // Reviewed, it is done with: the loss before it doesn't take its place at the head of the menu.
+  app.app.db.prepare("DELETE FROM chance_tries").run();
+  expect((await news()).lost).not.toBeNull();
+  await c.request('review.start', { gameId: app.app.db.prepare("SELECT id FROM games WHERE source_id = 'won00006'").get()!.id as number });
+  expect((await news()).lost).toBeNull();
 });
 
 it('counts an unrated chess.com game in no rating and in no count of rated games', async () => {

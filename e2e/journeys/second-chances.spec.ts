@@ -455,7 +455,7 @@ for (const width of [1280, 390, 320]) {
     await expect(board(page)).toHaveAccessibleName('Second chance board');
     const first = await answerTo(app, await fenOf(page));
     expect(first.ply).toBe(23);
-    await expect(page.getByText('The last one in this game.')).toBeInViewport();
+    await expect(page.getByText('One move to try in this game.')).toBeInViewport();
     await expect(page.getByText(first.san, { exact: false })).toHaveCount(0);
     await tryMove(page, first.candidates[0]!.uci);
     await expect(page.getByText('This one will be back.')).toBeVisible();
@@ -472,6 +472,25 @@ for (const width of [1280, 390, 320]) {
     await expect.poll(async () => (await app.rows('reviews')).length).toBe(1);
   });
 }
+
+test('after a game’s last try the Player hears which costlier move was too hard to ask, and that others are back', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${app.url}/#/second-chances?game=1`);
+  await expect(board(page)).toHaveAccessibleName('Second chance board');
+  await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+  // Maia-3, which verify mode never loads, finds move 21 too hard for nearly everybody.
+  app.app.db.prepare('UPDATE second_chances SET reach = CASE ply WHEN 21 THEN 0.01 ELSE 1 END, win_loss = CASE ply WHEN 21 THEN 0.9 ELSE 0.3 END').run();
+  await tryMove(page, (await answerTo(app, await fenOf(page))).candidates[0]!.uci);
+  await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+  await expect(page.getByText('11. Bxf7+ cost you more, but hardly anybody at your level finds a better move there. The Review shows it.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Play a game' })).toBeVisible();
+  // The same position, back from another day.
+  app.app.db.prepare("UPDATE chance_tries SET at = '2020-01-01T00:00:00.000Z'").run();
+  await page.reload();
+  await expect(page.getByText('One position you tried before is back today.')).toBeVisible();
+  await page.getByRole('link', { name: 'Try it' }).click();
+  await expect(page.getByText('You have tried this one before.')).toBeVisible();
+});
 
 for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
   test.describe(`at ${width}px, with a game where the Player was winning`, () => {

@@ -229,6 +229,13 @@ export interface SecondChances {
   rate: MistakeRate | null;
   /** How many different positions the Player has ever tried: the first few come with how it works. */
   everTried: number;
+  /** Only for one game, once nothing in it is left to try. */
+  after?: {
+    /** The move that cost the Player more than any they were asked about, as "13… Bg6": hardly anybody at their level finds a better one. */
+    tooHard?: string;
+    /** How many positions of any game are ready to come back now. */
+    due: number;
+  };
 }
 
 /** A sound move of the Player's where many go wrong, and the wrong move they make most often. */

@@ -5,7 +5,7 @@ import type { GradedMove } from './analysis.ts';
 import { moveLabel, type Side } from './chess.ts';
 import type { GameFacts, GameMoveFact } from './coach/types.ts';
 import type { Score } from './engine.ts';
-import { standing, winningChances, type Standing } from './grader.ts';
+import { GRADE_THRESHOLDS, isSoundGrade, standing, winningChances, type Standing } from './grader.ts';
 import { pickStandouts } from './key-moments.ts';
 import { finishedScore, scoreAfterPly, type PositionScore } from './position-score.ts';
 import type { GameDetail, OverviewMove, Review } from './protocol.ts';
@@ -58,14 +58,29 @@ export function overviewSegments(text: string, moves: readonly OverviewMove[]): 
   return out;
 }
 
-const standingOf = ({ score, pov }: PositionScore, side: Side): Standing => standing((pov === side ? 1 : -1) * winningChances(score));
+const chancesOf = ({ score, pov }: PositionScore, side: Side): number => (pov === side ? 1 : -1) * winningChances(score);
+const standingOf = (at: PositionScore, side: Side): Standing => standing(chancesOf(at, side));
 
-function moveFact(m: GradedMove, playerSide: Side): GameMoveFact {
+/**
+ * How the Player stands as the game goes on. A line between two standings is thin: where the Engine's
+ * number crosses it by less than an Inaccuracy, nothing happened that a story should tell.
+ */
+function teller(playerSide: Side): (at: PositionScore, settled?: Standing) => Standing {
+  let told: { standing: Standing; chances: number } | undefined;
+  return (at, settled) => {
+    const chances = chancesOf(at, playerSide);
+    if (settled) told = { standing: settled, chances };
+    else if (!told || Math.abs(chances - told.chances) >= GRADE_THRESHOLDS.Inaccuracy) told = { standing: standing(chances), chances };
+    return told.standing;
+  };
+}
+
+function moveFact(m: GradedMove, stands: ReturnType<typeof teller>, settled?: Standing): GameMoveFact {
   const fact = { ply: m.ply, side: m.side, uci: m.uci, san: m.san, label: moveLabel(m.fenBefore, m.san), grade: m.grade };
   const best = m.candidates[0];
   if (!best) return fact;
-  const stood = (score: Score) => standingOf({ score, pov: m.side }, playerSide);
-  return { ...fact, stood: { before: stood(best.score), after: stood(m.playedScore) } };
+  const at = (score: Score) => ({ score, pov: m.side });
+  return { ...fact, stood: { before: stands(at(best.score)), after: stands(at(m.playedScore), settled) } };
 }
 
 /** How a game's record says that somebody ran out of time or left, and what the summary of such a game opens with. */
@@ -88,7 +103,10 @@ export function lostWhileWinning(game: Pick<GameDetail, 'pgn'>, review: Pick<Rev
   return winning ? STOPPED.find(([how]) => how.test(game.pgn))?.[1] : undefined;
 }
 
-/** The move after which one side stood winning to the end. It may be only an Inaccuracy, the last of several. */
+/**
+ * The move after which one side stood winning to the end. It may be only an Inaccuracy, the last of several. A sound
+ * move wins nothing, though the Engine's number may cross the line on it: then it is the other side's last slip before it.
+ */
 function settlingMove(graded: readonly GradedMove[]): GradedMove | undefined {
   const at = (ply: number) => {
     const score = scoreAfterPly(graded, ply);
@@ -98,7 +116,12 @@ function settlingMove(graded: readonly GradedMove[]): GradedMove | undefined {
   const end = at(ply);
   if (end !== 'winning' && end !== 'losing') return undefined;
   while (at(ply) === end) ply--;
-  return graded[ply];
+  const crossed = graded[ply];
+  if (!crossed || !isSoundGrade(crossed.grade)) return crossed;
+  const loser = end === 'winning' ? 'black' : 'white';
+  const slip = graded.slice(0, ply).findLast((m) => m.side === loser && !isSoundGrade(m.grade));
+  const near = slip && Math.abs(winningChances(slip.playedScore) + 0.5) < GRADE_THRESHOLDS.Inaccuracy;
+  return near ? slip : crossed;
 }
 
 /** The whole game for the overview's brief, from the Review's own graded moves. No move's full analysis. */
@@ -108,12 +131,11 @@ export function gameFacts(game: Pick<GameDetail, 'opening' | 'result' | 'playerS
   const moves = [...moments.map((move) => ({ move, only: false })), ...pickStandouts(graded, new Set(moments.map((m) => m.ply)))];
   const settling = settlingMove(graded);
   if (settling && !moves.some(({ move }) => move === settling)) moves.push({ move: settling, only: false });
-  return {
-    opening: game.opening,
-    result: game.result,
-    ...(at ? { end: standingOf(at, game.playerSide) } : {}),
-    moves: moves.map(({ move, only }) => ({ ...moveFact(move, game.playerSide), only })).sort((a, b) => a.ply - b.ply),
-  };
+  const final = scoreAfterPly(graded, graded.length);
+  const stands = teller(game.playerSide);
+  const told = moves.sort((a, b) => a.move.ply - b.move.ply)
+    .map(({ move, only }) => ({ ...moveFact(move, stands, move === settling && final ? standingOf(final, game.playerSide) : undefined), only }));
+  return { opening: game.opening, result: game.result, ...(at ? { end: stands(at) } : {}), moves: told };
 }
 
 /**

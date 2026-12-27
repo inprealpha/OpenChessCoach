@@ -417,11 +417,8 @@ test('a Puzzle of several moves offers a Hint again for each move to find', asyn
 });
 
 test('a capture that only looks like a trade: the Hint asks where taking back allows mate, and the solved Puzzle names it', async ({ paired, app }) => {
-  // The Player is offered this one: every other is left out of the file.
   const only = puzzles.find((p) => p.id === '71emT')!;
-  await paired.route(/\/puzzles-[^/]*\.json$/, (route) => route.fulfill({ json: { puzzles: [only] } }));
-  await paired.goto(`${app.url}/#/puzzles/${only.lessonId}`);
-  await paired.reload();
+  await onlyPuzzle(paired, app.url, only.id);
   expect((await current(paired)).id).toBe(only.id);
   await solveStepwise(paired, only.moves.slice(0, -1));
   await paired.getByRole('button', { name: 'Hint', exact: true }).click();

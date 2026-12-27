@@ -556,7 +556,7 @@ const FIRST_GAMES = 2;
 export async function chancesFirst(app: AppContext): Promise<void> {
   const enough = () => one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM game_scans')!.n >= FIRST_GAMES;
   const waits = () => queues.get(app)!.some((id) => waitedFor.get(app)?.has(id));
-  while (running.has(app) && (!enough() || waits())) await underway.get(app);
+  while (!app.stopping.aborted && running.has(app) && (!enough() || waits())) await underway.get(app);
 }
 
 /** Resolves when no game is being looked through, for tests and coachctl. */

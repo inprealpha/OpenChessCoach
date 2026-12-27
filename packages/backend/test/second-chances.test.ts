@@ -6,7 +6,7 @@ import type { SecondChance } from '@chess-coach/shared/protocol';
 import { asksReply, CHANCE_RULES, chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
-import { scanIdle } from '../src/second-chances.ts';
+import { chancesFirst, scanIdle } from '../src/second-chances.ts';
 import { copyGame, mistakesApart } from '../src/verify/seed.ts';
 import type { VerifyOptions } from '../src/verify/instance.ts';
 import { client, instance, rows, reviewed, sentAsleep } from './helpers.ts';
@@ -302,6 +302,19 @@ it('has nothing to try in the sample game or a friend\'s', async () => {
   app.app.db.prepare("UPDATE games SET source = 'sample' WHERE id = 1").run();
   expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ chance: null, scan: { total: 0, running: false } });
   expect(rows(app, 'SELECT * FROM game_scans')).toEqual([]);
+});
+
+it('reads nothing more once the desktop is stopped while other work waits for the first games', async () => {
+  const app = await instance();
+  const c = await client(app);
+  app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  let end!: () => void;
+  vi.spyOn(app.app.context.desktopEngine, 'sweep').mockImplementation(() => new Promise((_, no) => { end = () => no(new Error('stopped')); }));
+  await c.request('chances.next', {});
+  const waiting = chancesFirst(app.app.context);
+  await app.app.close();
+  end();
+  await expect(waiting).resolves.toBeUndefined();
 });
 
 it('goes on counting mistakes over the games looked through when many new ones arrive', async () => {

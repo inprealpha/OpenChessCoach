@@ -74,7 +74,7 @@ for (const width of [1280, 390, 320]) {
     await tryMove(page, mistake.uci);
     await expect(page.getByText('You played this in the game too.')).toBeInViewport();
     await expect(page.getByText(mistake.candidates[0]!.san)).toHaveCount(0);
-    await expect(page.getByText(/White (went from|is still|was) /)).toBeInViewport();
+    await expect(page.getByText(/You (went from|are still|were) /)).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 });
     // What the reply leads to is there to step through, and naming it doesn't name a better move.
     const next = page.getByRole('group', { name: 'What happens next' });
@@ -236,7 +236,7 @@ test.describe('why the Player’s own move works or fails', () => {
     await app.script({ kind: 'reply', reply: { text: FAILS } });
     await tryMove(page, mistake.uci);
     await expect(words).toContainText(FAILS);
-    await expect(words).not.toContainText(/went from|is still|threatening/);
+    await expect(words).not.toContainText(/went from|(is|are) still|threatening/);
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(words).not.toContainText(FAILS);
     await app.script({ kind: 'reply', reply: { text: WORKS } });
@@ -264,7 +264,7 @@ test.describe('why the Player’s own move works or fails', () => {
     const { mistake, best, words } = await openFirst(page, app);
     await app.script({ kind: 'reply', reply: { text: `Playing ${best.san} was better.` } });
     await tryMove(page, mistake.uci);
-    await expect(words).toContainText(/went from|is still/);
+    await expect(words).toContainText(/went from|(is|are) still/);
     expect(await jobs(app)).toEqual(['try']);
     await expect(words).not.toContainText(best.san);
   });
@@ -283,7 +283,7 @@ test.describe('why the Player’s own move works or fails', () => {
     await expect(words).toContainText(`${mistake.san}`);
     await expect(words).toContainText('Looking at why…');
     await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled();
-    await expect(words).toContainText(/went from|is still/, { timeout: 20_000 });
+    await expect(words).toContainText(/went from|(is|are) still/, { timeout: 20_000 });
     // Nobody reads it any more, so it doesn't go on writing.
     await expect.poll(() => writing).toBe(0);
     // A try before the sentence for the last one is there: only the new one is written about.
@@ -341,7 +341,7 @@ test.describe('why the Player’s own move works or fails', () => {
     await page.reload();
     const { mistake, words } = await openFirst(page, app);
     await tryMove(page, mistake.uci);
-    await expect(words).toContainText(/went from|is still/);
+    await expect(words).toContainText(/went from|(is|are) still/);
     await expect(page.getByRole('main')).not.toContainText(/Looking at why|The Coach is off/);
     expect(await jobs(app)).toEqual([]);
   });
@@ -388,7 +388,7 @@ test('the line after a wrong try stops before it plays the answer, until the pos
 
 // Two games of the public Lichess database. In the first the cost names its line, in the second a threat comes late in it.
 for (const [white, position, uci, reply, says, best] of [
-  ['metrolog', '1r3rk1/p1p3pp/2p5/2Pp4/1P1Pq3/P3p1bP/2BKQ1P1/R1B4R w - -', 'e2e3', 'e4g2', 'White loses a rook for a pawn', 'Kc3'],
+  ['metrolog', '1r3rk1/p1p3pp/2p5/2Pp4/1P1Pq3/P3p1bP/2BKQ1P1/R1B4R w - -', 'e2e3', 'e4g2', 'You lose a rook for a pawn', 'Kc3'],
   ['bijean', 'r1bq1rk1/ppp2ppp/2n5/8/1bBPp3/P4N2/1P3PPP/R1BQ1RK1 w - -', 'c1e3', 'e4f3', 'The knight on f3 was already under attack', 'axb4'],
 ] as const) {
   test(`after a wrong try in the game of ${white}, the words don’t name ${best}, which works`, async ({ paired: page, app }) => {
@@ -811,7 +811,7 @@ for (const width of [1280, 390, 320]) {
     // The game's own move, with the reason; then one the desktop's Engine never listed; then the best.
     await tryMove(page, mistake.uci);
     await expect(page.getByText('You played this in the game too.')).toBeInViewport();
-    await expect(page.getByText(/White (went from|is still|was) /)).toBeInViewport();
+    await expect(page.getByText(/You (went from|are still|were) /)).toBeInViewport();
     await page.getByRole('button', { name: 'Try again' }).click();
     const listed = [mistake.uci, ...mistake.candidates.map((c) => c.uci)];
     const other = legalMoves(start).find((m) => !listed.includes(m) && m.length === 4)!;

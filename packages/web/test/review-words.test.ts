@@ -188,7 +188,7 @@ it('says of the Player’s sound move what it loses, before what else it does', 
     { uci: 'g1g6', san: 'Rxg6', score: { cp: 659 }, pv: 'g1g6 h7g6 g7e8 a6b4 c1b1 b8c8'.split(' ') },
     { uci: 'g7h5', san: 'Nh5', score: { cp: 616 }, pv: 'g7h5 g6g1 e1e2 a6b4 a2a3 g1c1 e3c1'.split(' ') },
   ] } as unknown as GradedMove;
-  expect(boardNote([m], 1, 'white')).toBe('Nh5 loses a rook. White is still far ahead.');
+  expect(boardNote([m], 1, 'white')).toBe('Nh5 loses a rook. You are still far ahead.');
   expect(boardNote([m], 1, 'black') ?? '').not.toContain('loses');
 });
 
@@ -203,7 +203,7 @@ it('says that a sound move lost a piece where the reply that was played took it,
     ] },
     { ...bxd2, ply: 2, side: 'black', grade: 'Good', playedScore: { cp: -494 }, candidates: [{ uci: 'c2a4', san: 'Ba4', score: { cp: -463 }, pv: pv('c2a4 c1c4 e3d2 e1f2 e7f8 c4a4') }] },
   ] as unknown as GradedMove[];
-  expect(boardNote(history, 1, 'white')).toBe('Rc1 loses a knight. White is still far ahead.');
+  expect(boardNote(history, 1, 'white')).toBe('Rc1 loses a knight. You are still far ahead.');
   // Another reply was played: then the search of the position stands.
   const [, other] = playLine(fenBefore, ['d1c1', 'c2a4']);
   expect(boardNote([history[0]!, { ...history[1]!, ...other }], 1, 'white')).not.toMatch(/loses/);

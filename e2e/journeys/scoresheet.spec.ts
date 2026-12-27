@@ -307,7 +307,7 @@ test.describe('reading and playing in a mobile browser', () => {
     await choose(24);
     await expect(ribbon.locator('[aria-current="step"]')).toContainText('Qd5');
     await choose(48);
-    await expect(btn(page, /If White takes back with Rxd1, Black has checkmate with Rxd1#/)).toBeVisible();
+    await expect(btn(page, /If you take back with Rxd1, Black has checkmate with Rxd1#/)).toBeVisible();
     await fits(page);
     expect(await app.rows('coach_calls')).toEqual(calls);
   });

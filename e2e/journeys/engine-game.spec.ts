@@ -1107,14 +1107,14 @@ test.describe('Live Coaching', () => {
       await expect(status).toContainText('Ba6 is a Blunder. Play Black’s best answer on the board.');
       for (const name of ['Black’s reply', 'Carry on', 'Take the move back']) await expect(paired.getByRole('button', { name })).toBeEnabled();
       await expect(threat).toHaveCount(0);
-      await expect(paired.getByText(/loses a bishop|Nxa6|exd5/)).toHaveCount(0);
+      await expect(paired.getByText(/loses? a bishop|Nxa6|exd5/)).toHaveCount(0);
       // Nor does the panel send them to a Hint button that isn't there now.
       await expect(paired.getByText('Press Hint for a nudge')).toHaveCount(0);
     }
     const asked = await board.getAttribute('data-fen');
     await play(paired, 'b8a6', BOARD);
     // They saw it themselves, so only what it costs is said, and the game waits where it was.
-    await expect(said).toContainText('You found Black’s best answer. White loses a bishop');
+    await expect(said).toContainText('You found Black’s best answer. You lose a bishop');
     await expect(said).not.toContainText('puts the bishop where');
     await expect(status).toContainText('Take the move back, or carry on?');
     await expect(threat).toHaveCount(1);
@@ -1126,7 +1126,7 @@ test.describe('Live Coaching', () => {
 
     // The same move again isn't asked about twice.
     await play(paired, 'f1a6', BOARD);
-    await expect(said).toContainText('Ba6 puts the bishop where Black’s knight can take it. White loses a bishop');
+    await expect(said).toContainText('Ba6 puts the bishop where Black’s knight can take it. You lose a bishop');
     await expect(status).toContainText('Take the move back, or carry on?');
     await paired.getByRole('button', { name: 'Carry on' }).click();
     await expect(status).toContainText('Your move');
@@ -1144,7 +1144,7 @@ test.describe('Live Coaching', () => {
     await expect(status).toContainText('What does Black play now?');
     await play(paired, 'h7h6', BOARD);
     await expect(said).toContainText('You expected h6, but Black has Bxg4.');
-    await expect(said).toContainText('White loses a queen');
+    await expect(said).toContainText('You lose a queen');
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await expect(status).toContainText('Your move');
     // Unanswered: the move goes back in one press, and the game goes on in one press.
@@ -1168,7 +1168,7 @@ test.describe('Live Coaching', () => {
     await paired.context().route('**/engine/*.wasm', () => undefined);
     await paired.reload();
     await play(paired, 'f1a6', BOARD);
-    await expect(paired.getByLabel('Coach conversation')).toContainText('Ba6 puts the bishop where Black’s knight can take it. White loses a bishop');
+    await expect(paired.getByLabel('Coach conversation')).toContainText('Ba6 puts the bishop where Black’s knight can take it. You lose a bishop');
   });
 
   test('a Player who nearly always finds the answer isn’t asked for it in a game', async ({ paired, app }) => {
@@ -1195,7 +1195,7 @@ test.describe('Live Coaching', () => {
     await expect(said).toContainText('Looking at why…');
     await expect(said).not.toContainText('Ba6 puts', { timeout: 1 });
     await paired.reload();
-    await expect(said).toContainText('Ba6 puts the bishop where Black’s knight can take it. White loses a bishop');
+    await expect(said).toContainText('Ba6 puts the bishop where Black’s knight can take it. You lose a bishop');
   });
 
   test('after a Blunder the better move shows only when the Player asks, and taking the move back keeps it hidden', async ({ paired, app }) => {
@@ -1209,7 +1209,7 @@ test.describe('Live Coaching', () => {
     const best = paired.getByRole('group', { name: BOARD }).getByRole('img', { name: /Engine’s best|\(best\)/ });
     const showMe = paired.getByRole('button', { name: 'Better move' });
     // What the move allows, in words and on the board; not what was better.
-    await expect(said).toContainText('Ba6 puts the bishop where Black’s knight can take it. White loses a bishop.');
+    await expect(said).toContainText('Ba6 puts the bishop where Black’s knight can take it. You lose a bishop.');
     await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Reply: Black answers Nxa6 (b8 to a6)' })).toHaveCount(1);
     await expect(said).not.toContainText('exd5');
     await expect(best).toHaveCount(0);
@@ -1283,7 +1283,7 @@ test.describe('Live Coaching', () => {
     await play(paired, 'b8a6', BOARD);
     const said = paired.getByLabel('Coach conversation');
     await expect(said).toContainText(`You found Black’s best answer. ${COACHS}`);
-    await expect(said).not.toContainText('White loses a bishop');
+    await expect(said).not.toContainText('You lose a bishop');
     // The same move again gets the same words, and no other call.
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await play(paired, 'f1a6', BOARD);
@@ -1298,12 +1298,12 @@ test.describe('Live Coaching', () => {
     await play(paired, 'f1a6', BOARD);
     await expect.poll(() => app.rows('coach_calls')).toHaveLength(1);
     await paired.getByRole('button', { name: 'Black’s reply' }).click();
-    await expect(paired.getByLabel('Coach conversation')).toContainText('Black’s knight can take it. White loses a bishop');
+    await expect(paired.getByLabel('Coach conversation')).toContainText('Black’s knight can take it. You lose a bishop');
     await expect(paired.getByText(/exd5/)).toHaveCount(0);
   });
 
   test('a Coach that is still writing when the Player answers is waited for, and not for long', async ({ paired, app }) => {
-    const allows = 'Black’s knight can take it. White loses a bishop';
+    const allows = 'Black’s knight can take it. You lose a bishop';
     let answer = (): void => undefined;
     const ask = app.coach.ask.bind(app.coach);
     app.coach.ask = async (...call) => {
@@ -1333,7 +1333,7 @@ test.describe('Live Coaching', () => {
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await play(paired, 'd1g4', BOARD);
     await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Take the move back, or carry on?');
-    await expect(said).toContainText('White loses a queen', { timeout: 20_000 });
+    await expect(said).toContainText('You lose a queen', { timeout: 20_000 });
   });
 
   test('without a Coach a Blunder still stops the game, says what it allows and keeps the better move back', async ({ paired, app }) => {
@@ -1346,7 +1346,7 @@ test.describe('Live Coaching', () => {
     await moveAndWaitForReply(paired, 'e2e4', 2);
     await blunder(paired);
     const said = paired.getByLabel('Coach conversation');
-    const allows = 'Ba6 puts the bishop where Black’s knight can take it. White loses a bishop';
+    const allows = 'Ba6 puts the bishop where Black’s knight can take it. You lose a bishop';
     await expect(said).toContainText(allows);
     await expect(paired.getByRole('group', { name: BOARD }).getByRole('img', { name: 'Reply: Black answers Nxa6 (b8 to a6)' })).toHaveCount(1);
     await expect(paired.getByText(/exd5/)).toHaveCount(0);
@@ -1650,7 +1650,7 @@ test.describe('Live Coaching', () => {
     await expect(better).toBeVisible();
     release();
     // The reason goes where it was asked for, above the better move, which stays.
-    await expect(conversation).toContainText(/White loses a bishop.*\s+The better move was exd5/);
+    await expect(conversation).toContainText(/You lose a bishop.*\s+The better move was exd5/);
   });
 
   for (const live of [true, false]) test(`with Live Coaching ${live ? 'on' : 'off'}, a Mistake goes by unmentioned until the game is over`, async ({ paired, app }) => {

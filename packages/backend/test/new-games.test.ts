@@ -356,7 +356,7 @@ it('counts an unrated chess.com game in no rating and in no count of rated games
       ? Response.json({ archives: [`${CHESSCOM}/pub/player/owner/games/2026/01`] })
       : Response.json({ games: [game(1, true), game(2, false), game(3, true)] })),
   });
-  link(app, 'Owner', 'chesscom');
+  link(app, 'Owner', 'chesscom', 0);
   const c = await client(app);
   expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 3 });
   expect(ratingStories(app.app.db)).toMatchObject([{ pool: 'chess_rapid', games: 2 }]);

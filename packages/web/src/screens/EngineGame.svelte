@@ -63,7 +63,6 @@
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
   let { from }: { from?: PlayOnFrom | undefined } = $props();
 
-
   const slot = currentSlot();
   let closed = false;
   let separate = $state(false);
@@ -111,11 +110,8 @@
           opponents = info;
           ownRating = info.rating;
           void store.set('opponentScaleRating', info.rating);
-          // A desktop from before these were added doesn't say.
-          asksReply = info.asksReply ?? true;
+          asksReply = info.asksReply;
           void store.set('asksReplyInPlay', asksReply);
-          // Nor about the level.
-          if (!info.level) return void levelAway().then(offer);
           offer(info.level);
           void store.set('levelRecord', info.level);
         },
@@ -990,13 +986,7 @@
 
   function resultText(g: Saved): string {
     if (g.result === '1/2-1/2') return g.termination === 'draw agreed' ? 'Draw agreed.' : `Draw by ${g.termination}.`;
-    return `${outcomeOf(g) === 'won' ? 'You won' : 'The Engine won'} by ${g.termination}.`;
-  }
-
-  /** How the game went for the Player, which colours the end-of-game card. */
-  function outcomeOf(g: Saved): 'won' | 'lost' | 'drawn' {
-    if (g.result === '1/2-1/2') return 'drawn';
-    return (g.result === '1-0') === (g.playerSide === 'white') ? 'won' : 'lost';
+    return `${(g.result === '1-0') === (g.playerSide === 'white') ? 'You won' : 'The Engine won'} by ${g.termination}.`;
   }
 </script>
 
@@ -1145,7 +1135,7 @@
               onconfirm={newGame}
             />
           {/if}
-          <div class="card game-status" class:ended={finished} data-outcome={game.result ? outcomeOf(game) : undefined}>
+          <div class="card game-status" class:ended={finished}>
             <div class="live" role="status" aria-live="polite" aria-label="Game status">
               {#if game.result}
                 <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} {takenBack} />
@@ -1243,10 +1233,8 @@
   }
   /* Keep the controls centred beside the diagram without stretching the rows on a large screen. */
   .preview { grid-row: 1 / 5; align-self: center; }
-  fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
   .colours { align-self: end; }
   .colours h2 { margin: 0 0 10px; }
-  .options { clear: both; }
   .opponent { padding-top: 12px; }
   .opponent strong { color: var(--text); }
   .setup label:has(input) {
@@ -1304,14 +1292,13 @@
     .engine-game.preparing { --space: 10px; }
     .setup label:has(input) { min-height: var(--tap); }
     .preview { width: min(100%, 145px); justify-self: center; }
-    legend { padding-bottom: 6px; }
     .opponent { padding-top: 8px; }
   }
   @media (max-width: 370px) {
     .setup label span { width: 23px; height: 23px; }
   }
   .action-bar { border-top: 1px solid var(--line); }
-  .toggle { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+  .toggle { display: flex; align-items: center; gap: 0.45rem; cursor: pointer; }
   /* A switch, as the Review's Auto reply. */
   .toggle input[type='checkbox'] {
     appearance: none; flex: none; display: flex; align-items: center; width: 34px; height: 21px; margin: 0; padding: 2px;
@@ -1352,8 +1339,6 @@
   .engine-game .side .said > :global(.coach:not(.reading) .log) { max-height: none; }
   .engine-game .side .said > :global(.coach:not(.reading) .entry) { line-height: 1.45; }
   .said > :global(.coach .log > :is(.earlier, .from-player)) { display: none; }
-  /* The end-of-game card: a band in the colour of how it went, the colours of the Move Grades. */
-  .game-status.ended { border-left: 6px solid var(--outcome); }
   .game-status.ended, .game-status.ended > .live { gap: 0.55rem; }
   .end-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.3rem; }
   /* While the game waits on this device, the note takes Review this game's place beside New game,
@@ -1361,9 +1346,6 @@
   .end-actions:has(.queued) { flex-wrap: nowrap; }
   .end-actions > :is(button, .button) { flex: none; white-space: nowrap; padding-inline: 1.1rem; }
   .queued { flex: 1 1 auto; min-width: 0; font-size: var(--type-14); line-height: 1.3; }
-  .game-status[data-outcome='won'] { --outcome: #145c26; }
-  .game-status[data-outcome='drawn'] { --outcome: #7a5a00; }
-  .game-status[data-outcome='lost'] { --outcome: #7b8088; }
   /* The bar at the panel's top while the board is away from the game's latest position. */
   .away-bar {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.6rem;
@@ -1373,7 +1355,7 @@
   .away-actions { display: flex; gap: 0.4rem; }
   @media (max-width: 820px) {
     .engine-game { --panel-room: 11.75rem; }
-    .engine-game .board-layout > .side.panel { --panel-pad: 1rem; border-radius: 0; box-shadow: none; }
+    .engine-game .board-layout > .side.panel { --panel-pad: 1rem; }
     .engine-game .playing .panel-body > .card.game-status { padding-block: 0; border: 0; }
     .engine-game .side.playing > .panel-body { gap: 0.5rem; padding-block: 0.25rem 0.5rem; }
     .engine-game .playing > :global(.coach) { padding-block: 0 0.3rem; border: 0; }
@@ -1435,9 +1417,8 @@
       height: var(--height); grid-template-columns: var(--board-max) minmax(0, 1fr); align-items: stretch;
     }
     .engine-game .board-col { margin: 0; border-bottom: 0; }
-    .engine-game .board-layout > .side.panel { --panel-pad: 0.75rem; gap: 0; padding-top: 0; min-height: 0; }
-    .engine-game .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-    .engine-game .side.panel > :global(.coach) { flex-shrink: 0; margin-inline: 0; box-shadow: none; max-height: 55%; overflow-y: auto; }
+    .engine-game .board-layout > .side.panel { --panel-pad: 0.75rem; }
+    .engine-game .side.panel > :global(.coach) { flex-shrink: 0; max-height: 55%; overflow-y: auto; }
   }
   @media (min-width: 821px) and (max-height: 559px) {
     .engine-game .side.panel > .panel-body { padding-block: 0.35rem; gap: 0.25rem; }

@@ -114,17 +114,17 @@
   const SITE_NAME = { lichess: 'Lichess', chesscom: 'chess.com' };
 </script>
 
-<section class="screen page profile">
+<section class="screen page columns">
   <header><h1>Player Profile</h1></header>
   {#if !p}
     <p class="muted">Your Player Profile lives on your desktop, which hasn’t been reached yet.</p>
   {:else}
     {#if api.state === 'offline'}
       <!-- Says why the buttons below are greyed out. -->
-      <p class="card muted" role="note">Your Player Profile lives on your desktop, which can’t be reached right now. You can change it once it’s back.</p>
+      <p class="muted" role="note">Your Player Profile lives on your desktop, which can’t be reached right now. You can change it once it’s back.</p>
     {/if}
     <div class="column">
-      <section class="card details" aria-label="Level and account">
+      <section aria-label="Level and account">
         {#if editing}
           <form onsubmit={(event) => { event.preventDefault(); void save(); }}>
             {#if !site || p.rating === null}
@@ -189,7 +189,7 @@
 
       <!-- One number over many games, and nothing about change: the rating above notices that sooner. A
            few games can't show in which opening, or against which kind of move, a Player is weak. -->
-      <section class="card" aria-label="Your mistakes">
+      <section aria-label="Your mistakes">
         <h2>Your mistakes</h2>
         {#if rate}
           <p class="rate"><strong data-testid="mistake-rate">{perForty(rate.per40)}</strong> in every 40 moves while the game was open, over your last {rate.games} games.</p>
@@ -202,7 +202,7 @@
 
     <div class="column">
       <PlayQuestions />
-      <section class="card" aria-label="Lesson progress">
+      <section aria-label="Lesson progress">
         <h2>Lesson progress</h2>
         {#if begun.length}
           <ul>
@@ -229,12 +229,6 @@
 </section>
 
 <style>
-  .profile {
-    max-width: 45rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px;
-  }
-  .column { min-width: 0; display: flex; flex-direction: column; gap: 24px; }
-  .profile > :not(.column) { grid-column: 1 / -1; }
-  .profile .card { min-width: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; overflow-wrap: anywhere; }
   h2:not(:first-child) { margin-top: 22px; }
   p, ul { font-size: var(--type-15); margin: 10px 0 0; }
   .small, .muted { font-size: var(--type-14); line-height: 1.35; }
@@ -254,8 +248,7 @@
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
   .edit { width: 100%; margin-top: 14px; }
   .level { justify-content: space-between; }
-  fieldset { min-width: 0; border: 0; padding: 0; margin: 22px 0 0; }
-  fieldset:first-child { margin-top: 0; }
+  fieldset:not(:first-child) { margin-top: 22px; }
   .account .muted { padding-top: 10px; margin: 0; }
   .login { display: grid; grid-template-columns: minmax(7.6rem, 36%) minmax(0, 1fr); gap: 9px; margin-top: 10px; }
   .login label { display: grid; gap: 4px; min-width: 0; font-size: var(--type-14); font-weight: var(--weight-strong); }
@@ -269,8 +262,5 @@
     .fact > strong { min-width: 3.4rem; }
     .browse { margin-top: 10px; }
     .browse a { margin-left: 0; }
-  }
-  @media (min-width: 920px) {
-    .profile { max-width: 72rem; grid-template-columns: 1fr 1fr; column-gap: clamp(40px, 5vw, 72px); }
   }
 </style>

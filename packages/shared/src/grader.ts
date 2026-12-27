@@ -111,10 +111,6 @@ export function isSoundGrade(grade: MoveGrade): boolean {
   return grade === 'Best' || grade === 'Good';
 }
 
-export function gradeRank(grade: MoveGrade): number {
-  return MOVE_GRADES.indexOf(grade);
-}
-
 export type Standing = 'winning' | 'better' | 'level' | 'worse' | 'losing';
 
 /** Winning chances from -1 to 1: half a pawn up is better, about three pawns is winning. */

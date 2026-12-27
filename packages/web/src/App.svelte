@@ -236,7 +236,7 @@
 
 <style>
   /* Hide the app's header only once the screen's own navigation is available. */
-  :global(body:has(.folio, .timing, .frame-head:not(.mast) .review-return)) .top { display: none; }
+  :global(body:has(.folio)) .top { display: none; }
   .top {
     height: var(--app-head);
     display: flex;
@@ -273,11 +273,11 @@
     .top { padding-inline: 12px 4px; }
     .conn { margin-right: 0; }
     /* A board screen has its own top line. The connection stays announced, and shows when it is lost. */
-    :global(body:has(.mast.frame-head)) .top { position: absolute; top: var(--safe-top); right: var(--safe-right); z-index: 11; width: 0; height: 0; padding: 0; border: 0; overflow: visible; }
-    :global(body:has(.mast.frame-head)) .top > :global(:not(.end)), :global(body:has(.mast.frame-head)) .icon { display: none; }
-    :global(body:has(.mast.frame-head)) .conn { position: absolute; top: 6px; right: 6px; margin: 0; pointer-events: none; }
-    :global(body:has(.mast.frame-head)) .conn::before { margin: 0; }
-    :global(body:has(.mast.frame-head)) .conn.online::before { opacity: 0; }
+    :global(body:has(.frame-head)) .top { position: absolute; top: var(--safe-top); right: var(--safe-right); z-index: 11; width: 0; height: 0; padding: 0; border: 0; overflow: visible; }
+    :global(body:has(.frame-head)) .top > :global(:not(.end)), :global(body:has(.frame-head)) .icon { display: none; }
+    :global(body:has(.frame-head)) .conn { position: absolute; top: 6px; right: 6px; margin: 0; pointer-events: none; }
+    :global(body:has(.frame-head)) .conn::before { margin: 0; }
+    :global(body:has(.frame-head)) .conn.online::before { opacity: 0; }
   }
   /* Five places leave no room for the words between a phone and a full desktop: the dot stays. */
   @media (max-width: 1000px) { .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }

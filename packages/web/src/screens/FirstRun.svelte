@@ -261,7 +261,7 @@
         </p>
       </div>
     {/if}
-    <section class="card phone-step" aria-labelledby="phone-step-title">
+    <section class="phone-step" aria-labelledby="phone-step-title">
       <h2 id="phone-step-title" tabindex="-1" bind:this={phoneHeading}>Play on your phone</h2>
       <p>Keep your pairing code private.</p>
       <PhonePairing info={phone.info} />
@@ -276,7 +276,7 @@
       </div>
     </section>
   {:else if step === 'coach'}
-    <section class="card coach-step" aria-labelledby="coach-step-title">
+    <section class="coach-step" aria-labelledby="coach-step-title">
       <h2 id="coach-step-title" tabindex="-1" bind:this={coachHeading}>Talk to a Coach</h2>
       <p>Ask why about any move, and have your games explained in words.</p>
       <p class="muted">Its answers count towards your plan’s limits or your API key. It is sent positions, moves, your questions and parts of your Player Profile, also as you play.</p>
@@ -289,13 +289,13 @@
       {#if error}<p class="error" role="alert">{error}</p>{/if}
     </section>
   {:else if step === 'where'}
-    <form class="card where" onsubmit={link} bind:this={where}>
-      <fieldset class="card">
+    <form class="where" onsubmit={link} bind:this={where}>
+      <fieldset>
         <legend>Where do you play?</legend>
         {#each SITES as s (s.site)}
           <label class="option">
             <input type="radio" name="site" value={s.site} bind:group={site} onchange={typedAgain} />
-            <span class="choice name">{s.name}</span>
+            <span><strong>{s.name}</strong></span>
           </label>
         {/each}
       </fieldset>
@@ -330,22 +330,22 @@
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     {@render privacy()}
   {:else}
-    <fieldset class="card levels" bind:this={levels}>
+    <fieldset class="levels" bind:this={levels}>
       <legend>Your level <span class="meta">Online play</span></legend>
       {#each PLAYER_LEVELS as l (l)}
         {@const { name, description } = LEVEL_TEXT[l]}
         <label class="option">
           <input type="radio" name="level" value={l} bind:group={level}
             aria-label={`${name}: ${description} Online: rated ${BANDS[l].label}.`} />
-          <span class="choice">
-            <span class="name">{name} <span class="meta">{BANDS[l].label}</span></span>
+          <span>
+            <strong>{name} <span class="meta">{BANDS[l].label}</span></strong>
             <span class="muted">{description}</span>
           </span>
         </label>
       {/each}
     </fieldset>
 
-    <div class="card suggest">
+    <div class="suggest">
       {#if firstLesson}
         <p class="lesson" aria-live="polite">
           <span class="meta">Start here</span>
@@ -372,22 +372,7 @@
   p { margin: 0; }
   .lead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 5px; }
   .muted, .error { font-size: var(--type-14); line-height: 1.35; }
-  .first-run .card { min-width: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }
-  legend, .name, .lesson { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .meta {
-    color: var(--muted); font: 500 var(--type-11)/1.35 var(--mono); letter-spacing: var(--space-wide);
-    text-transform: uppercase; flex: none;
-  }
-  .first-run label.option {
-    display: flex; align-items: center; width: 100%; gap: 12px; padding: 9px 0;
-    border-bottom: 1px solid var(--line); cursor: pointer;
-  }
-  input[type='radio'] {
-    width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--text); cursor: pointer;
-  }
-  .choice { flex: 1; }
-  .name { font-size: var(--type-16); font-weight: var(--weight-bold); letter-spacing: var(--space-tight); line-height: 1.24; }
-  .choice .muted { display: block; margin-top: 1px; }
+  legend, .lesson { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .where { display: grid; gap: 12px; }
   .where .option { min-height: 58px; }
   .username { display: grid; gap: 6px; font-size: var(--type-14); font-weight: var(--weight-strong); }
@@ -396,13 +381,12 @@
     padding-inline: 11px;
   }
   .where .actions { margin-top: 4px; }
-  input::placeholder { color: var(--muted); opacity: 1; }
   input[aria-invalid='true'] { border-color: var(--danger); }
   button { padding: 8px 13px; }
   button.link { background: none; color: var(--accent); border-radius: 0; padding: 0; }
   button.link:hover { text-decoration: underline; }
   .back { justify-self: start; align-self: start; }
-  .first-run .suggest { padding-top: 12px; border-top: 2px solid var(--text); display: grid; gap: 12px; }
+  .suggest { padding-top: 12px; border-top: 2px solid var(--text); display: grid; gap: 12px; }
   .levels .option:last-child { border-bottom: none; padding-bottom: 0; }
   .lesson strong { text-align: right; font-weight: var(--weight-strong); letter-spacing: var(--space-tight); }
   .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -412,7 +396,7 @@
   .next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 16px; }
   @media (min-width: 680px) {
     .first-run { gap: 16px; }
-    .first-run label.option { padding-block: 7px; }
+    .first-run .option { padding-block: 7px; }
   }
   @media (max-width: 360px) {
     .actions button { padding-inline: 10px; text-wrap: balance; }

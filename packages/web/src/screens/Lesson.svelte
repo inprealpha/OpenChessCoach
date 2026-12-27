@@ -887,7 +887,7 @@
   /* Until a move has been made there's no Ask box. Lead with the Coach's prompt, then the
      position and optional explanation. Answers after a move stay docked beside the Ask box. */
   .board-screen .side.deciding > :global(.coach) {
-    background: transparent; margin-inline: var(--panel-pad); border: 0; border-bottom: 1px solid var(--line);
+    margin-inline: var(--panel-pad); border: 0; border-bottom: 1px solid var(--line);
     padding: 1rem 0; font-size: var(--type-18); font-weight: var(--weight-strong); letter-spacing: var(--space-tight);
   }
   .deciding :global(.coach .entry) { line-height: 1.34; }
@@ -918,7 +918,6 @@
   .said > :global(.coach .log) { max-height: none; }
   .said > :global(.coach .log > .from-player) { display: none; }
   .said > :global(.coach .log > .earlier) { order: 1; }
-  .said > :global(.coach > header.idle) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   /* Focused when the Lesson ends, so the keyboard carries on from it: no ring after a click. */
   .done { scroll-margin-top: 0.5rem; margin-top: 0.4rem; }
   .done:focus:not(:focus-visible) { outline: none; }

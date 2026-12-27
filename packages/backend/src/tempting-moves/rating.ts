@@ -2,9 +2,10 @@
 // that scale. The Player Profile shows the Player's rating from Lichess or chess.com, from the first
 // pool they have played (rapid first); the desktop also records which pool that is and their blitz
 // rating there. Maia-3 gets, in order:
-//   - the blitz rating: Lichess blitz as it is, chess.com blitz converted;
-//   - else the Profile's rating when its pool converts soundly: Lichess rapid as it is (the nearest
-//     pool on the same site), chess.com rapid converted;
+//   - the Profile's rating when its pool converts soundly: Lichess rapid and blitz as they are, chess.com
+//     rapid and blitz converted. So rapid goes before blitz: slow games are what the app is about, and a
+//     blitz rating is often from a few games or years ago (docs/research/rapid-or-blitz.md);
+//   - else the blitz rating, for somebody who has played no rapid;
 //   - else the level read from the Player's Engine Games (player-level.ts);
 //   - else, before their first one, 1500: Lichess classical, bullet or correspondence, chess.com daily or bullet, and a
 //     rating linked before the desktop recorded its pool.
@@ -58,11 +59,11 @@ export interface PlayerRating {
 
 /** The Player's rating on the Lichess blitz scale Maia-3 learned, by the rules above; undefined where they say 1500, which is no baseline for a comparison. */
 export function maiaRating({ rating, site, pool, blitz }: PlayerRating): number | undefined {
-  if (blitz && Number.isFinite(blitz)) return site === 'chesscom' ? convert(CHESSCOM_BLITZ_TO_LICHESS_BLITZ, blitz) : Math.round(blitz);
-  if (!rating || !Number.isFinite(rating)) return undefined;
-  if (site === 'lichess' && (pool === 'rapid' || pool === 'blitz')) return Math.round(rating);
-  if (site === 'chesscom' && pool === 'chess_rapid') return convert(CHESSCOM_RAPID_TO_LICHESS_BLITZ, rating);
-  return undefined;
+  if (rating && site === 'lichess' && (pool === 'rapid' || pool === 'blitz')) return Math.round(rating);
+  if (rating && site === 'chesscom' && pool === 'chess_rapid') return convert(CHESSCOM_RAPID_TO_LICHESS_BLITZ, rating);
+  if (rating && site === 'chesscom' && pool === 'chess_blitz') return convert(CHESSCOM_BLITZ_TO_LICHESS_BLITZ, rating);
+  if (!blitz) return undefined;
+  return site === 'chesscom' ? convert(CHESSCOM_BLITZ_TO_LICHESS_BLITZ, blitz) : Math.round(blitz);
 }
 
 /** The Player's rating for Maia-3: the linked one, else what their Engine Games show. */

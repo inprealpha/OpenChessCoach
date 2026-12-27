@@ -755,6 +755,63 @@ test('missed on three days, a position is let go, and the screen says so', async
   expect(await fenOf(page)).not.toBe(start);
 });
 
+for (const width of [1280, 390, 320]) {
+  test(`at ${width}px, a wrong move that failed on an earlier day is named as the same one, and its reason asked for`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
+    await twoToTry(app);
+    await page.goto(`${app.url}/#/second-chances`);
+    await expect(board(page)).toBeVisible();
+    const start = await fenOf(page);
+    const mistake = await answerTo(app, start);
+    let other = '';
+    for (const uci of legalMoves(start)) {
+      if (uci !== mistake.uci && (await app.app.context.desktopEngine.grade(start, uci, mistake.ply)).move.grade === 'Blunder') { other = uci; break; }
+    }
+    const { san } = playUci(start, other)!;
+    const words = page.getByRole('region', { name: 'Second chance' }).locator('.words');
+    const again = words.getByText(/You played this /);
+    const tryIt = page.getByRole('button', { name: 'Try again' });
+    const asks = words.getByText(`What draws you to ${san}?`);
+    const find = async () => {
+      await tryIt.click();
+      await tryMove(page, mistake.candidates[0]!.uci);
+      await expect(words.getByText(`${mistake.candidates[0]!.san} works.`)).toBeVisible();
+    };
+
+    // The first day, and the same move twice in one sitting: nothing to say yet.
+    for (let i = 0; i < 2; i++) {
+      await tryMove(page, other);
+      await expect(tryIt).toBeVisible();
+      await expect(again).toHaveCount(0);
+      if (!i) await tryIt.click();
+    }
+    await find();
+    await expect(asks).toHaveCount(0);
+
+    app.clock.advance(DAY);
+    // A new position starts the day, and this one comes back after it.
+    app.app.db.prepare('DELETE FROM second_chances WHERE position <> ?').run(positionKey(start));
+    await page.reload();
+    await expect(page.getByText('You have tried this one before.')).toBeVisible();
+    await tryMove(page, other);
+    await expect(words.getByText('You played this yesterday, then found a better move.')).toBeInViewport();
+    // Not which one.
+    await expect(words).not.toContainText(mistake.candidates[0]!.san);
+    await find();
+    // The one thing nobody else knows is asked, where they see it.
+    await expect(asks).toBeInViewport();
+    if (width !== 1280) await openQuestion(page);
+    const box = page.getByRole('textbox', { name: 'Your Why Question' });
+    await box.fill('it looks active');
+    await box.press('Enter');
+    await coachIdle(page);
+    const calls = (await app.rows<{ job: string; brief: string }>('coach_calls')).filter((c) => c.job === 'why');
+    expect(calls.map((c) => JSON.parse(c.brief))).toMatchObject([{ question: 'it looks active', move: { san } }]);
+    expect(await fenOf(page)).toBe(playUci(start, other)!.fenAfter);
+    await expect(asks).toHaveCount(0);
+  });
+}
+
 test('a mistake the Review has just explained waits until tomorrow', async ({ paired: page, app }) => {
   await twoToTry(app);
   await page.goto(`${app.url}/#/review/1?view=score`);
@@ -1146,6 +1203,16 @@ test.describe('other people’s positions', () => {
       importPgn(app.app.db, app.clock, '[White "Owner"]\n[Black "marta_k"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 1-0', 'white');
       await page.goto(`${app.url}/#/second-chances`);
       await expect(page.getByText('You found 7 of today’s 8 positions at the first try. No Mistakes or Blunders are waiting in your last games.')).toBeVisible();
+    });
+  }
+
+  for (const level of ['beginner', 'club'] as const) {
+    test(`a Player (${level}) with games of their own hears beforehand that this one isn’t from them`, async ({ paired: page, app }) => {
+      await setUp(page);
+      if (level === 'club') stronger(app);
+      importPgn(app.app.db, app.clock, '[White "Owner"]\n[Black "marta_k"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 1-0', 'white');
+      await page.goto(`${app.url}/#/second-chances`);
+      await expect(page.getByText('From somebody else’s game, so it’s new to you.')).toBeInViewport({ ratio: 1 });
     });
   }
 

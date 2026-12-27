@@ -6,8 +6,8 @@ import type { Analysis } from './engine.ts';
 import { isBadGrade, isSoundGrade, negateScore, standing, winningChances } from './grader.ts';
 import { soundOptions } from './key-moments.ts';
 import { goesAnyway } from './material-down.ts';
-import type { SecondChanceAnswer } from './protocol.ts';
-import { isFirst, schedule, worksIn, type Try } from './second-chance.ts';
+import type { LoggedTry, SecondChanceAnswer } from './protocol.ts';
+import { failedBefore, isFirst, schedule, worksIn, type Try } from './second-chance.ts';
 import { chanceIn, movePoints, pawnIn, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
 
 /** The Player's own mistake as the desktop's Engine graded it, with its line after the move. */
@@ -137,12 +137,13 @@ export async function reasonsFor(analyse: Analyse, mistake: KnownMistake, tried:
  * What the Player is told after a try at `at` (null: they asked to be shown), and the try to log.
  * `tries` are the earlier ones, oldest first; `explained` is what the Coach wrote in the game's Review.
  */
-export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: readonly Try[], at: number, why: Reasons, explained?: string): { answer: SecondChanceAnswer; logged: Try } {
+export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: readonly LoggedTry[], at: number, why: Reasons, explained?: string): { answer: SecondChanceAnswer; logged: Try } {
   const sound = !!tried && isSoundGrade(tried.move.grade);
   const logged: Try = { at, first: isFirst(tries, at), sound, shown: !tried };
   const { held } = mistake;
   const plan = schedule([...tries, logged], !!held || !!mistake.lesson);
   const chance = chanceIn(mistake);
+  const failed = tried && !sound ? failedBefore(tries, tried.move.uci, at) : undefined;
   const open = tried && !sound ? beforeAnswer(mistake, tried) : undefined;
   const anyway = tried && !sound ? goesAnyway(mistake.side, mistake.fenBefore, [tried.move.uci, ...tried.replies], mistake.candidates[0]!.pv) : undefined;
   // A threat that comes later in the line is told with every move before it, the answer included.
@@ -155,6 +156,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
       ...(open === undefined ? {} : { open }),
       sound,
       repeated: mistake.level === undefined && tried?.move.uci === mistake.uci,
+      ...(failed ? { before: failed } : {}),
       ...(tried?.expected ? { expected: tried.expected } : {}),
       chance,
       ...(tried && !sound && !chance && pawnIn(mistake) ? { pawn: true as const } : {}),

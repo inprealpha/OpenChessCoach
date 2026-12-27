@@ -87,3 +87,22 @@ it('says with a failed try which piece the best move gives up too, and never whi
   expect(answer(rook).goesAnyway).toEqual({ role: 'rook', check: true });
   expect(answer({ ...rook, candidates: [{ uci: 'g4f5', san: 'Kf5', score: { cp: 0 }, pv: ['g4f5', 'a3f3', 'a8e8'] }] })).not.toHaveProperty('goesAnyway');
 });
+
+it('knows a wrong move that failed on an earlier day, and whether a better one was found after it', () => {
+  const day = (d: number, minute = 0) => new Date(2026, 11, d, 20, minute).getTime();
+  const wrong = (at: number, uci: string, first = true) => ({ at, uci, first, sound: false });
+  const right = (at: number) => ({ at, uci: 'h1h8', first: false, sound: true });
+  const shown = (at: number) => ({ at, uci: null, first: false, sound: false, shown: true });
+  const before = (...tries: Parameters<typeof answerTo>[2]) => answerTo(mistake, { move: mistake, replies: mistake.replies }, tries, day(27), NO_REASONS).answer.before;
+  expect(before()).toBeUndefined();
+  // Another wrong move is no repeat, and neither is the same one a minute ago.
+  expect(before(wrong(day(26), 'a2a3'), wrong(day(27), 'c1c2'))).toBeUndefined();
+  expect(before(wrong(day(23), 'c1c2'), wrong(day(23, 1), 'a2a3', false), right(day(23, 2)))).toEqual({ days: 4, found: true });
+  // Tried twice that day, then shown: once, and not found.
+  expect(before(wrong(day(26), 'c1c2'), wrong(day(26, 1), 'c1c2', false), shown(day(26, 2)), right(day(26, 3)))).toEqual({ days: 1, found: false });
+  // The last day counts. Left open that evening and found the next: not after it.
+  expect(before(wrong(day(20), 'c1c2'), right(day(21)), wrong(day(24), 'c1c2'))).toEqual({ days: 3, found: false });
+  expect(before(wrong(day(20), 'c1c2'), right(day(21)))).toEqual({ days: 7, found: false });
+  // A move that works is no failure, however often it was tried.
+  expect(answerTo(mistake, alreadyGraded(mistake, 'h1h8'), [right(day(26))], day(27), NO_REASONS).answer).not.toHaveProperty('before');
+});

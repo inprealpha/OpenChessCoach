@@ -24,7 +24,7 @@ export interface CoachCall {
   deadlineMs?: number;
 }
 
-/** The one tool the Coach can be given: questions to the desktop's Engine, answered as text for the Coach to read. */
+/** One of the Coach's two tools: questions to the desktop's Engine, answered as text for the Coach to read. */
 export interface CoachEngine {
   readonly maxQuestions: number;
   /** How many of them are left: fewer than `maxQuestions` once the app has asked the first. */
@@ -53,8 +53,6 @@ export interface CoachPort {
   readonly name: 'real' | 'codex' | 'pi' | 'opencode' | 'fake' | 'off';
   /** Which Coach backend this port talks to, when it is a real provider. */
   readonly provider?: CoachSelection;
-  /** Whether this backend can ask the Engine mid-answer (the `ask_engine` tool). Defaults to true when omitted. */
-  readonly supportsEngineTool?: boolean;
   ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply>;
   /** Names what is false in an answer. Only a Coach this was measured with has it. */
   proofread?(call: ProofCall): Promise<FalseWords[]>;

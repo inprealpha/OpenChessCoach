@@ -11,8 +11,6 @@ import {
   type AgentSessionEvent,
   type ToolDefinition,
 } from '@earendil-works/pi-coding-agent';
-import { GAME_FILTERS_JSON, GAMES_TOOL, GAMES_TOOL_DESCRIPTION, type GamesTool } from './games-tool.ts';
-import type { EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
 import type { CoachModels, CoachStatus } from '@chess-coach/shared/protocol';
 import { PI_LOGIN_FIX, checkPi, isPiAuthError, isPiLimitError, type PiCheckResult } from '../pi-check.ts';
@@ -22,11 +20,11 @@ import {
   CoachLimitError,
   CoachUnavailableError,
   type CoachCall,
-  type CoachEngine,
   type CoachPort,
 } from './port.ts';
 import { SimilarModels, similarModels } from './similar-models.ts';
 import { fencedReply, systemPromptFor, userPrompt } from './prompts.ts';
+import { coachTools, type CoachTool } from './tools.ts';
 
 /** How long a call with the Engine tool may take before it is aborted (matches `RealCoach`). */
 const ENGINE_DEADLINE_MS = 90_000;
@@ -65,52 +63,16 @@ export interface PiCoachOptions {
   deadlineMs?: number;
 }
 
-const ASK_ENGINE_PARAMETERS = {
-  type: 'object',
-  properties: {
-    line: {
-      type: 'array',
-      items: { type: 'string' },
-      description: "SAN moves played one after another from the brief's fen. Leave out for the brief's position.",
-    },
-    move: {
-      type: 'string',
-      description: 'One SAN move in the position after the line, to grade and explain.',
-    },
-    deeper: { type: 'boolean', description: 'Search further ahead, for a position the first look leaves unexplained. Slower.' },
-  },
-  additionalProperties: false,
-} as const;
-
-function buildAskEngineTool(engine: CoachEngine): ToolDefinition {
+function piTool({ name, description, inputSchema, run }: CoachTool): ToolDefinition {
   return {
-    name: 'ask_engine',
-    label: 'Ask chess engine',
-    description: `Ask the Engine about the position after a line of moves from the brief's position, and optionally one move there. At most ${engine.questionsLeft} questions per answer.`,
-    parameters: ASK_ENGINE_PARAMETERS as unknown as ToolDefinition['parameters'],
+    name,
+    label: name,
+    description,
+    parameters: inputSchema as unknown as ToolDefinition['parameters'],
     async execute(_toolCallId, params) {
-      const args = (params ?? {}) as Record<string, unknown>;
-      const question: EngineQuestion = {
-        ...(Array.isArray(args.line) ? { line: args.line.filter((m): m is string => typeof m === 'string') } : {}),
-        ...(typeof args.move === 'string' ? { move: args.move } : {}),
-        ...(args.deeper === true ? { deeper: true } : {}),
-      };
-      const answer = await engine.ask(question);
-      return {
-        content: [{ type: 'text', text: answer.text }],
-        details: { refused: answer.refused },
-      };
+      const { text, refused } = await run(params);
+      return { content: [{ type: 'text', text }], details: { refused } };
     },
-  };
-}
-
-function buildGamesTool(games: GamesTool): ToolDefinition {
-  return {
-    name: GAMES_TOOL,
-    label: 'Find games',
-    description: GAMES_TOOL_DESCRIPTION,
-    parameters: GAME_FILTERS_JSON as unknown as ToolDefinition['parameters'],
-    execute: async (_toolCallId, params) => ({ content: [{ type: 'text', text: games.find(params) }], details: {} }),
   };
 }
 
@@ -194,7 +156,6 @@ async function defaultCreateSession(req: PiSessionRequest): Promise<PiSessionLik
 export class PiCoach implements CoachPort {
   readonly name = 'pi' as const;
   readonly provider = 'pi' as const;
-  readonly supportsEngineTool = true;
 
   private readonly createSession: (req: PiSessionRequest) => Promise<PiSessionLike>;
   private readonly checkAuth: () => Promise<PiCheckResult>;
@@ -234,7 +195,7 @@ export class PiCoach implements CoachPort {
       systemPromptFor(call) +
       `\n\n${fencedReply(call.brief)}`;
 
-    const customTools = [...(engine ? [buildAskEngineTool(engine)] : []), ...(games ? [buildGamesTool(games)] : [])];
+    const customTools = coachTools(call).map(piTool);
     const { model, effort } = await this.similar.pick(call.model);
     const session = await this.createSession({
       model,

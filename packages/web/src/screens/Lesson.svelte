@@ -45,6 +45,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { lessonArrows, lessonHighlights } from '../lib/arrows.ts';
   import { askAbout } from '../lib/ask.ts';
+  import { keyboardOpen } from '../lib/keyboard.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
@@ -98,7 +99,7 @@
     const v = window.visualViewport;
     if (!v || !narrow.on || phase === 'intro') return;
     const fit = () => {
-      const open = v.scale === 1 && v.height < window.innerHeight - 100;
+      const open = keyboardOpen(v);
       keyboard = open ? { height: v.height, top: v.offsetTop } : undefined;
       const field = document.activeElement;
       if (open && field instanceof HTMLTextAreaElement) {

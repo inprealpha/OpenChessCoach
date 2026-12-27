@@ -51,6 +51,15 @@ test('typing the code pairs the browser', async ({ page, app }) => {
   await expect(connection(page)).toHaveText(/Desktop connected/);
 });
 
+test('an iPhone’s Home Screen, which doesn’t know Safari’s pairing, says why it asks again', async ({ page, app }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  await page.goto(app.url);
+  await expect(page.getByRole('heading', { name: 'Pair the app on your Home Screen' })).toBeVisible();
+  await page.getByLabel('Pairing code').fill(app.code);
+  await page.getByRole('button', { name: 'Pair this device' }).click();
+  await expect(connection(page)).toHaveText(/Desktop connected/);
+});
+
 test('resetting pairing revokes every other device', async ({ paired, app, browser }) => {
   const other = await browser.newPage();
   await other.goto(`${app.url}/#pair=${app.code}`);

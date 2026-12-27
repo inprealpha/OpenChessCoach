@@ -64,7 +64,7 @@ Away from home, **Settings → Away from home** makes a free Cloudflare address,
 On this version:
 
 - Codex, Pi and OpenCode with a real sign-in. All three worked in older versions, in November and December 2026.
-- A real phone, on Wi-Fi or through Cloudflare. We test in Safari’s and Chrome’s engines, at phone size.
+- A real phone, on Wi-Fi or through Cloudflare. We tried the real Safari on two simulated iPhones, and test in Chrome’s engine at phone size.
 - Tailscale, on any version. The steps come from its manual.
 - Somebody’s own Mac or PC. GitHub’s computers install and start it on Windows, macOS and Linux.
 

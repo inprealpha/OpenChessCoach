@@ -47,6 +47,29 @@ test('the Ask dock clears the keyboard below a camera cutout', { tag: '@browsers
   }, { timeout: 3000 }).toBeLessThanOrEqual(380);
 });
 
+// Measured in the real Safari of iOS 26: the keyboard shortens innerHeight too, and Safari scrolls the
+// page to the box that was tapped, which took the board off the screen.
+for (const [where, name] of [['board', 'Your Why Question'], ['lesson/caro-kann', 'Explain your thinking (optional)']] as const) {
+  test(`the board stays above the keyboard while typing in ${where}`, { tag: '@browsers' }, async ({ paired: page, app }) => {
+    await page.goto(`${app.url}/#/${where}`);
+    if (where !== 'board') await page.getByRole('button', { name: 'Start the Lesson' }).tap();
+    const box = page.getByLabel(name);
+    await box.tap();
+    await page.evaluate(() => {
+      document.documentElement.style.paddingBottom = '400px';
+      window.scrollTo(0, 320);
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 476 });
+    });
+    await keyboard(page, 476);
+    for (const part of [board(page), box]) {
+      await expect.poll(async () => {
+        const { y, height } = (await part.boundingBox())!;
+        return y >= 0 && y + height <= 476;
+      }).toBe(true);
+    }
+  });
+}
+
 test('the Scoresheet clears the camera, home indicator and keyboard through rotation', async ({ paired: page, app, browserName }) => {
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
   await finishedReview(app);

@@ -372,7 +372,7 @@ function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
   const typical = typicallyTaken(record.rating);
   const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times, said);
   const mostly = mostlyLeft(record.looked);
-  const numbers = `In ${count(record.looked.length, 'game')} you left something to be taken ${count(left, 'time')}: ${inForty(left / turns.length)} in every 40 moves while the game was open. Players of your strength do it ${inForty(typical)} times.`;
+  const numbers = `In ${count(record.looked.length, 'game')} you left a piece or pawn to be taken ${count(left, 'time')}, taken or not: ${inForty(left / turns.length)} in every 40 moves while the game was open. Players of your strength do it ${inForty(typical)} times.`;
   return {
     verdict,
     because: [numbers, ...(left ? [leftHow(turns, mostly)] : []), ...(verdict === 'unsure' ? [`Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] : [])],
@@ -400,8 +400,13 @@ function chances(topic: keyof typeof CHANCES, { looked, rating }: PlayRecord, sa
 /** What the last games behind a number are called, where they are only a part of what it counts. */
 export const LAST_ONES: Partial<Record<PlayTopic, string>> = { 'won-games': 'Last not won', free: 'Last missed', mates: 'Last missed' };
 
+/** The same where only one kind of lost piece is linked. */
+export const LAST_OF: Record<NonNullable<PlayAnswer['mostly']>, string> = { already: 'Last left there', moved: 'Last moved there' };
+
 /** The move that cost the most, of those that count. */
 const worst = ({ turns }: LookedGame, counts: (t: Turn) => boolean) => turns.filter((t) => open(t) && counts(t)).sort((a, b) => b.loss - a.loss)[0]?.ply;
+/** Whether a move that left something also missed a chance: then that is what its Review and Second chances talk about, and it shows nobody how they leave pieces. */
+export const missedToo = ({ ideas }: Pick<LookedGame, 'ideas'>, { ply }: Pick<Turn, 'ply'>): boolean => ideas.some((s) => s.ply === ply && s.did === 'missed');
 /** The Player's last missed chance for an idea in a game. */
 export const missedIn = (idea: Idea, { ideas }: LookedGame): number | undefined => ideas.findLast((s) => s.idea === idea && s.did === 'missed')?.ply;
 
@@ -416,7 +421,7 @@ export function gamesBehind<P extends PlayedGame, L extends LookedGame>(topic: P
   const at = (g: L): number | undefined => {
     switch (topic) {
       case 'won-games': return g.score < 1 ? (g.turns.findLast((t) => wentWrong('won-games', t)) ?? g.turns.findLast(ABOUT['won-games']))?.ply : undefined;
-      case 'taken': return worst(g, (t) => (mostly ? t.left === mostly : ABOUT.taken(t)));
+      case 'taken': return worst(g, (t) => (mostly ? t.left === mostly : ABOUT.taken(t)) && !missedToo(g, t));
       case 'opening-moves': return worst(g, (t) => wentWrong('opening-moves', t));
       case 'free': case 'mates': return missedIn(CHANCES[topic], g);
     }

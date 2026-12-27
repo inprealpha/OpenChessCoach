@@ -118,7 +118,7 @@ describe('answers from the moves', () => {
     const typical = answerTopic('taken', record({ looked: leaves(1).map((g, i) => (i % 2 ? g : { ...g, turns: g.turns.map((t) => ({ ...t, left: undefined })) })) }));
     expect(typical).toMatchObject({ verdict: 'less' });
     expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more' });
-    expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left something to be taken 120 times: 3.0 in every 40 moves while the game was open. Players of your strength do it 2.4 times.');
+    expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left a piece or pawn to be taken 120 times, taken or not: 3.0 in every 40 moves while the game was open. Players of your strength do it 2.4 times.');
     // Below 1000 it rises faster, down to 400 (docs/research/low-ratings.md).
     const beginner = answerTopic('taken', record({ looked: leaves(3), rating: 500 }));
     expect(beginner).toMatchObject({ verdict: 'less' });
@@ -212,6 +212,10 @@ describe('the games behind a number', () => {
     ];
     expect(gamesBehind('taken', { games: [], looked })).toEqual([{ game: looked[0], ply: 21 }, { game: looked[2], ply: 15 }]);
     expect(gamesBehind('taken', { games: [], looked }, 'moved').map((b) => b.ply)).toEqual([11, 15]);
+  });
+  it('leave out a move whose mistake was a missed chance, whatever else it left', () => {
+    const missed = game({ turns: [turn({ ply: 30, loss: 0.5, left: 'already' }), turn({ ply: 40, loss: 0.3, left: 'already' })], ideas: [{ ply: 30, idea: 'free-piece', did: 'missed' }] });
+    expect(gamesBehind('taken', { games: [], looked: [missed] })).toEqual([{ game: missed, ply: 40 }]);
   });
   it('are as many as the number says', () => {
     const played = games(60, (i) => ({ ranOut: i % 4 ? 'nobody' : i % 8 ? 'theirs' : 'own' }));

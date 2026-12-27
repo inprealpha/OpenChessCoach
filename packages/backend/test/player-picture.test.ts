@@ -134,7 +134,7 @@ it('tells the Coach each of the Player’s ratings by name, and which kinds of g
   await lookIdle(app.app.context);
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'Is my blitz rating improving?' });
   expect(app.coach.lastBrief?.player?.slice(0, 4)).toEqual([
-    'What to work on: No weakness stands out so far. What stronger players do better, most of all, is to leave less to be taken.',
+    'What to work on: Before each move, look at what could be taken after it. No weakness stands out so far. But what stronger players do better, most of all, is to leave less to be taken.',
     'Rating, Lichess rapid: 1500 now, after 8 rated games in the past year. Too early to say whether it is getting better.',
     'Rating, Lichess blitz: 1210 now, after 4 rated games in the past year. Too early to say whether it is getting better.',
     "Counted in the Player's last 12 games (8 Lichess rapid, 4 Lichess blitz).",
@@ -168,7 +168,7 @@ it('counts losses on time, those in a winning position apart, not games they lef
   await lookIdle(app.app.context);
   expect((await c.request('play.picture', {})).clock).toEqual({ kinds: [{ name: 'Lichess rapid', looked: 4, lost: 4, onTime: 1, winning: 1 }], moves: { of: 5, quick: 2 }, mistakes: { of: 2, quick: 2 } });
   // Of the two that weren't lost on time, they were a queen up when they resigned the second and a queen down in the last.
-  expect(await trait(c, 'resigning')).toMatchObject({ verdict: 'few', last: [{ gameId: 2, ply: 10, move: '5… b6' }] });
+  expect(await trait(c, 'resigning')).toMatchObject({ verdict: 'few', last: [{ gameId: 2, ply: 10, move: 'move 5' }] });
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'How many games did I lose on time?' });
   const { player, lately } = app.coach.lastBrief!;
   expect(player).toContain('The clock: Lichess rapid: 1 of your 4 losses was on time (other players: about 1 in 20). You were winning then.');
@@ -255,6 +255,11 @@ it('knows a mistake the Player keeps making and one they got over, and offers th
     { positions: [positionAfter('e2e4', 'e7e5', 'd1h5')], state: 'over', opening: expect.any(String) as string, moves: [{ move: '2… g6', times: 2 }], last: [expect.objectContaining({ ply: 4 }), expect.anything()], times: 5, wrong: 2, since: 3, right: [expect.anything(), expect.anything(), expect.anything()], tryIt: positionAfter('e2e4', 'e7e5', 'd1h5') },
   ]);
   expect((await c.request('chances.next', { position: givesQueen })).chance).toMatchObject({ position: givesQueen });
+  // One of the moves there is new, and the search that counts hasn't got to it: what the others show still stands.
+  app.app.db.prepare("DELETE FROM checked_moves WHERE uci = 'b8c6'").run();
+  expect((await c.request('play.picture', {})).repeats.map((r) => r.wrong)).toEqual([3, 2]);
+  await lookIdle(app.app.context);
+  expect((await c.request('play.picture', {})).repeats).toEqual(repeats);
 
   // The Coach hears of it when the Player asks about that move, and of nothing when they ask about another.
   const fen = playLine(INITIAL_FEN, ['e2e4', 'd7d5', 'e4d5', 'd8d5']).at(-1)!.fenAfter;
@@ -327,7 +332,7 @@ it('gives the Coach the whole picture, and no position, for a question about the
   expect(reply).toMatchObject({ arrows: [], engineQuestions: 0 });
   const brief = app.coach.lastBrief!;
   expect(brief).toMatchObject({ job: 'about-player', question: 'What should I work on?', candidates: [] });
-  expect(brief.player!.slice(0, 2)).toEqual(['What to work on: No weakness stands out so far. What stronger players do better, most of all, is to leave less to be taken.', "Counted in the Player's last 12 games."]);
+  expect(brief.player!.slice(0, 2)).toEqual(['What to work on: Before each move, look at what could be taken after it. No weakness stands out so far. But what stronger players do better, most of all, is to leave less to be taken.', "Counted in the Player's last 12 games."]);
   await expect(ask()).rejects.toThrow('There is no question.');
 });
 

@@ -1,5 +1,5 @@
 // What the Engine's quick look at a game (turns.ts) saw go wrong in it, by kind, for telling the Coach about games without a Review.
-import { moveLabel, playLine } from '@chess-coach/shared/chess';
+import { moveLabel, playLine, playUci } from '@chess-coach/shared/chess';
 import { GRADE_THRESHOLDS, standing } from '@chess-coach/shared/grader';
 import type { Did, Idea } from '@chess-coach/shared/ideas';
 import { ABOUT, WON, type Left, type Turn } from '@chess-coach/shared/traits';
@@ -15,6 +15,8 @@ interface Seen {
   ply: number;
   loss: number;
   left?: Turn['left'];
+  /** What the Engine answers to a mistake. */
+  reply?: Turn['reply'];
   ideas: { idea: Idea; did: Did }[];
 }
 
@@ -34,8 +36,8 @@ export function quickLooks({ db }: AppContext): Map<number, QuickLook> {
     // A quick mate also counts in a decided position, which has no turn.
     const plies = new Set([...turns, ...ideas].map((t) => t.ply));
     const seen = [...plies].map((ply) => {
-      const { loss = 0, left } = turns.find((t) => t.ply === ply) ?? {};
-      return { ply, loss, left, ideas: ideas.filter((i) => i.ply === ply) };
+      const { loss = 0, left, reply } = turns.find((t) => t.ply === ply) ?? {};
+      return { ply, loss, left, reply, ideas: ideas.filter((i) => i.ply === ply) };
     });
     return [id, { ...(ended === undefined ? {} : { ended }), hadWon: turns.some((t) => t.before >= WON), losingAt: (move) => losingAt(turns, move), seen }];
   }));
@@ -63,8 +65,9 @@ const WAS: Record<MistakeKind, (s: Seen) => boolean> = {
   'in the first ten moves': (s) => isMistake(s) && ABOUT['opening-moves'](s),
 };
 
-/** The Player's worst move of this kind in a game. */
-export const worstOf = (kind: MistakeKind, { seen }: QuickLook): Seen | undefined => seen.filter(WAS[kind]).sort((a, b) => b.loss - a.loss)[0];
+/** The Player's worst moves of this kind in a game, the worst first. */
+const worstOf = (kind: MistakeKind, { seen }: QuickLook): Seen[] => seen.filter(WAS[kind]).sort((a, b) => b.loss - a.loss);
+export const hasOf = (kind: MistakeKind, look: QuickLook): boolean => look.seen.some(WAS[kind]);
 
 const NAMES: Record<Idea, string> = {
   'knight-fork': 'a knight fork', fork: 'a fork', skewer: 'a skewer', 'discovered-attack': 'a discovered attack', mate: 'a mate in one or two', 'free-piece': 'a free piece',
@@ -77,12 +80,29 @@ function leftSays(move: Parameters<typeof leftBehind>[0]): string {
   return left ? `left the ${left.piece.role} on ${left.piece.square} to be taken (${HOW[left.how]})` : 'left something to be taken';
 }
 
-/** Such as "14. Nf3?? allowed a fork, left the bishop on c4 to be taken". */
-export function quickLookSays(game: OwnGame, look: QuickLook, kind: MistakeKind = 'any'): string {
-  const s = worstOf(kind, look);
-  if (!s) return 'No mistake that mattered.';
+/**
+ * " (the opponent answered 11… b5, not 11… Bxg4)": what they did about a mistake, where it wasn't the Engine's answer. Told only
+ * of the mistake, the Coach said that it lost a piece that was never taken, and the game with it.
+ * '' where they did find it, or took on the same square with something else.
+ */
+export function letOff({ start_fen, moves }: Pick<OwnGame, 'start_fen' | 'moves'>, ply: number, reply: string | undefined): string {
+  const then = moves.split(' ')[ply];
+  if (!reply || !then || then.slice(2, 4) === reply.slice(2, 4)) return '';
+  const { fenBefore, san } = playLine(start_fen, moves.split(' ').slice(0, ply + 1)).at(-1)!;
+  const best = playUci(fenBefore, reply);
+  return best ? ` (the opponent answered ${moveLabel(fenBefore, san)}, not ${moveLabel(fenBefore, best.san)})` : '';
+}
+
+/** The `most` worst of a kind, such as "14. Nf3?? allowed a fork, left the bishop on c4 to be taken". */
+export function quickLookSays(game: OwnGame, look: QuickLook, kind: MistakeKind = 'any', most = 1): string {
+  const worst = worstOf(kind, look).slice(0, most).sort((a, b) => a.ply - b.ply);
+  return worst.map((s) => seenSays(game, s)).join(' | ') || 'No mistake that mattered.';
+}
+
+function seenSays(game: OwnGame, s: Seen): string {
   const move = playLine(game.start_fen, game.moves.split(' ').slice(0, s.ply)).at(-1)!;
   const sign = s.loss >= GRADE_THRESHOLDS.Blunder ? '??' : isMistake(s) ? '?' : '';
   const what = [...s.ideas.filter((i) => i.did !== 'took' && !(s.left && i.did === 'allowed' && i.idea === 'free-piece')).map((i) => `${i.did} ${NAMES[i.idea]}`), ...(s.left ? [leftSays({ ...move, side: game.player_side })] : [])];
-  return `${moveLabel(move.fenBefore, `${move.san}${sign}`)} ${what.join(', ')}`.trim();
+  const allowed = s.left || s.ideas.some((i) => i.did === 'allowed');
+  return `${moveLabel(move.fenBefore, `${move.san}${sign}`)} ${what.join(', ')}`.trim() + (allowed ? letOff(game, s.ply, s.reply) : '');
 }

@@ -9,7 +9,7 @@ import type { AppContext } from './handlers/index.ts';
 import { speedOf } from './game-record.ts';
 import { dayOf } from './lately.ts';
 import { clocksIn, gaveUp, lostOnTime, ownRows, type OwnGame } from './player-picture.ts';
-import { quickLooks, worstOf, type MistakeKind, type QuickLook } from './quick-look.ts';
+import { quickLooks, hasOf, type MistakeKind, type QuickLook } from './quick-look.ts';
 
 /** How many earlier answers the Coach is reminded of. */
 const TOLD = 3;
@@ -45,7 +45,7 @@ function sinceThen(since: readonly OwnGame[], before: readonly OwnGame[], looks:
   const like = (of: readonly OwnGame[]) => of.filter((g) => (speedOf(g) === 'bullet') === bullet);
   const seen = (of: readonly OwnGame[]) => like(of).flatMap((g) => looks.get(g.id) ?? []);
   const [now, then] = [seen(since), seen(before)];
-  const counts = now.length ? Object.entries(COUNTED).map(([kind, says]) => `${says} in ${held(now, then, (l) => !!worstOf(kind as MistakeKind, l))}`) : [];
+  const counts = now.length ? Object.entries(COUNTED).map(([kind, says]) => `${says} in ${held(now, then, (l) => hasOf(kind as MistakeKind, l))}`) : [];
   // Of the games looked through, as only their last position says whether it was too early.
   const early = (g: OwnGame) => gaveUp(g, looks.get(g.id)?.ended).gaveUp === 'own';
   const known = (of: readonly OwnGame[]) => like(of).filter((g) => looks.get(g.id)?.ended !== undefined);

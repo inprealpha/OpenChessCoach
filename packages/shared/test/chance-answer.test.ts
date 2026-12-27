@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { answerTo, NO_REASONS, type KnownMistake } from '../src/chance-answer.ts';
+import { alreadyGraded, answerTo, NO_REASONS, type KnownMistake } from '../src/chance-answer.ts';
 import { playUci } from '../src/chess.ts';
 
 // From a Lichess game of October 2026: 21. Kc2 leaves the rook on h8, which White could have taken, for
@@ -54,4 +54,16 @@ it('leaves out a threat that comes after the answer in the line, until the posit
   expect(further(0)).toMatchObject({ threat: threat(0) });
   expect(further(2)).toEqual({ wins: { from: 0, to: 3 } });
   expect(further(2, true)).toMatchObject({ threat: threat(2) });
+});
+
+it('calls no other move fine when the position is lost already', () => {
+  const at = (best: number, next: number): KnownMistake => ({ ...mistake, candidates: [{ ...mistake.candidates[0]!, score: { cp: best } }, { ...mistake.candidates[1]!, score: { cp: next } }] });
+  expect(answer(at(-250, -260), true).solution!.alsoSound).toEqual(['f2f4']);
+  expect(answer(at(-500, -510), true).solution!.alsoSound).toEqual([]);
+});
+
+it('needs no search for the trap, which comes with its line: on a phone away from the desktop too', () => {
+  const trap = { move: { ...mistake, uci: 'a4a7' }, replies: ['b8a7'] };
+  expect(alreadyGraded({ ...mistake, held: { danger: 0.4, trap } }, 'a4a7')).toBe(trap);
+  expect(alreadyGraded(mistake, 'a4a7')).toBeNull();
 });

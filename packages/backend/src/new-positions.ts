@@ -4,14 +4,14 @@
 // (data-prep/new-positions.ts, data-prep/three-moves.ts), and never count as the Player's mistakes.
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import type { KnownMistake } from '@chess-coach/shared/chance-answer';
-import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, playLine, playUci, positionKey } from '@chess-coach/shared/chess';
 import type { Analysis, Score } from '@chess-coach/shared/engine';
 import { isBadGrade } from '@chess-coach/shared/grader';
 import type { AnsweredMove } from '@chess-coach/shared/protocol';
 import { COMPARES_BELOW } from '@chess-coach/shared/second-chance';
 
-/** An Engine line as the file keeps it: its moves, and centipawns or "#3". */
-type Line = [string, number | string];
+/** An Engine line as the file keeps it: its moves, and centipawns or "#3". One marked was looked at deeper (data-prep/amounts.ts), as the usual depth names too much. */
+type Line = [pv: string, score: number | string, deeper?: 'deeper'];
 
 export interface NewPosition {
   /** Players of about this rating played the game, on Lichess's scale. */
@@ -36,6 +36,7 @@ export interface OtherPosition {
   three?: AnsweredMove[];
 }
 
+const isDeeper = (line: Line) => line[2] !== undefined;
 const scoreOf = (kept: number | string): Score => (typeof kept === 'number' ? { cp: kept } : { mate: Number(kept.slice(1)) });
 const analysis = (fen: string, lines: readonly Line[]): Analysis => ({ fen, depth: 0, lines: lines.flatMap(([pv, score]) => (pv ? [{ pv: pv.split(' '), score: scoreOf(score), depth: 0 }] : [])) });
 
@@ -60,6 +61,7 @@ function read({ level, position, game, best, trap, three }: NewPosition): OtherP
 export class NewPositions {
   private readonly list: readonly NewPosition[];
   private readonly opened = new Map<string, OtherPosition | undefined>();
+  private deeper: Map<string, readonly Line[]> | undefined;
 
   constructor(list: readonly NewPosition[]) {
     this.list = list;
@@ -85,5 +87,14 @@ export class NewPositions {
   private open(p: NewPosition): OtherPosition | undefined {
     if (!this.opened.has(p.position)) this.opened.set(p.position, read(p));
     return this.opened.get(p.position);
+  }
+
+  /** The lines at `fen` that were looked at deeper: there the desktop's Engine says these, not what it finds itself, and so does the Coach. */
+  deeperLines(fen: string): Analysis['lines'] {
+    this.deeper ??= new Map(this.list.flatMap(({ position, best, trap, three = [] }): [string, readonly Line[]][] => [
+      ...(best.some(isDeeper) ? [[position, best] as [string, readonly Line[]]] : []),
+      ...[...(trap ? [trap] : []), ...three].filter((m) => isDeeper(m.after)).map(({ uci, after }): [string, readonly Line[]] => [positionKey(playUci(`${position} 0 1`, uci)!.fenAfter), [after]]),
+    ]));
+    return analysis(fen, this.deeper.get(positionKey(fen)) ?? []).lines;
   }
 }

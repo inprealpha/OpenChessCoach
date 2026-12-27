@@ -578,14 +578,15 @@
                 <p class="lead">
                   {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
                 </p>
+                <!-- At once, or it looks as if a move that was fine came back as a mistake. -->
+                {#if solution.held && !others}<p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}</p>{/if}
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
                 <!-- The move named above comes first, with its reason: on a phone the rest is a scroll away. The move that goes wrong is named where its reason starts. -->
                 {#if own}<p>{@render whyOwn(told(own))}</p>{/if}
                 {@render whyBest()}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
-                  <p>{#if others}{:else if answer?.repeated}You played it in the game too.{:else}You played {solution.game.move.san} in the game, which works{answer?.sound ? ' too' : ''}.{/if}
-                    {goWrongWhereHeld(danger, chance.level)}, most often with <b>{trap.move.san}</b>.</p>
+                  <p>{goWrongWhereHeld(danger, chance.level)}, most often with <b>{trap.move.san}</b>.</p>
                   {#if inGame}<p>{@render named(trap.move.san, whyWrong)}</p>{/if}
                 {/if}
                 {#if others}

@@ -1,6 +1,7 @@
 // Feature map: How you play, in the Player Profile.
 import type { Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
+import { SCAN_GAMES } from '../../packages/backend/src/second-chances.ts';
 import { expect, test, type AppFixture } from '../fixtures/app.ts';
 
 /** Twelve rated games of the linked Player: as White they give their queen away on move 3 every time, as Black they did so twice on move 2 and have known better since. */
@@ -88,7 +89,12 @@ for (const width of [1280, 390]) {
       VALUES ('imported', 'pgn', ?, '[WhiteElo "1500"]\n[BlackElo "1500"]\n\n1. e4 *', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4', 'Us', 'Them', 'white', '1-0', '', ?, '2026-12-27')`);
     const looked = db.prepare('INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, ?)');
     const turns = JSON.stringify(Array.from({ length: 20 }, (_, t) => [21 + 2 * t, 0, 0, 0]));
-    for (let i = 0; i < 12; i++) looked.run(game.run(`g${i}`, new Date(Date.UTC(2026, 0, 1 + i)).toISOString()).lastInsertRowid, turns, JSON.stringify([[1, 'knight-fork', i < 6 ? 'missed' : 'took']]));
+    // The newest ones hold no chance: the desktop looks through those again for Second chances, and counts what it finds.
+    const chances = 12;
+    for (let i = 0; i < chances + SCAN_GAMES; i++) {
+      const { lastInsertRowid } = game.run(`g${i}`, new Date(Date.UTC(2026, 0, 1 + i)).toISOString());
+      looked.run(lastInsertRowid, turns, JSON.stringify(i < chances ? [[1, 'knight-fork', i < chances / 2 ? 'missed' : 'took']] : []));
+    }
     await page.goto(`${app.url}/#/profile`);
     const forks = section(page).getByRole('listitem').filter({ hasText: 'Knight forks' });
     await expect(forks).toContainText('Knight forks better than before');
@@ -100,7 +106,7 @@ for (const width of [1280, 390]) {
     await expect(section(page).getByText(/Counted in your games/)).toBeVisible();
     expect(JSON.stringify(app.coach.briefs.at(-1))).toContain(`Knight forks: better than before. ${says}`);
 
-    db.prepare(`UPDATE game_turns SET ideas = '[[1,"knight-fork","missed"]]'`).run();
+    db.prepare(`UPDATE game_turns SET ideas = replace(ideas, 'took', 'missed')`).run();
     await page.reload();
     await expect(section(page).getByRole('heading', { name: 'What goes wrong' })).toBeVisible();
     await expect(forks).toContainText('You found 0 of 12. Players of your strength find 7 in 10.');

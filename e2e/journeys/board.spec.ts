@@ -1787,3 +1787,12 @@ test('Board keeps the line, grades, cursor and unsent question across a visit, B
   await expect(moves).toHaveCount(0);
   expect(await app.rows('coach_calls')).toHaveLength(0);
 });
+
+test('on the smallest phone, no Move Grade covers the next move in the list', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 320, height: 568 });
+  await paired.goto(`${app.url}/#/board`);
+  for (const uci of ['e2e4', 'e7e5', 'd1h5', 'b8c6']) await play(paired, uci);
+  const item = paired.getByRole('button', { name: 'Move 2. Qh5, Inaccuracy' });
+  await expect(item).toBeVisible();
+  expect(await item.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});

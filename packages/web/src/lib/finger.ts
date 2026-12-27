@@ -4,6 +4,10 @@
 /** How far beside a square a touch still counts for it, in squares. A wrong piece is put down with one more tap, a wrong move can lose a game, so picking up forgives more. */
 export const REACH = { pickUp: 0.25, putDown: 0.1 };
 
+/** How far a press may slip, in pixels from where it began, before it is a drag. A finger's is what Chrome on a phone forgives. */
+export const FINGER_SLIP = 15;
+export const MOUSE_SLIP = 6;
+
 /**
  * The square a touch at `x`, `y` meant, both counted in squares from the board's top left corner.
  * The touched square, if it makes sense. If not, the one square that does within `reach`: with two

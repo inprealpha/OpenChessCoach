@@ -117,6 +117,9 @@ export function pictureOf(app: AppContext): PlayerPicture {
 /** Everything counted about the Player, for a question about themselves. */
 export const everythingAbout = (app: AppContext): string[] => pictureLines(pictureOf(app), ratingStories(app.db)[0]);
 
+/** With fewer chances at an idea, how the Player does with it says too little to bring up beside a move. */
+const CHANCES_BESIDE_A_MOVE = 10;
+
 /** What was counted about this very move: how often the Player went wrong in its position, and how they do with the idea it missed or allowed. */
 export function aboutMove({ db }: AppContext, ask: Pick<CoachAsk, 'fen' | 'move' | 'candidates' | 'replies'>): string[] {
   if (!ask.move || !isBadGrade(ask.move.grade)) return [];
@@ -127,7 +130,7 @@ export function aboutMove({ db }: AppContext, ask: Pick<CoachAsk, 'fen' | 'move'
   const [best, reply] = [ask.candidates[0], ask.replies?.[0]];
   const after = playUci(ask.fen, ask.move.uci)?.fenAfter;
   const ideas = [best && ideaOf(ask.fen, best.pv, best.score), after && reply && ideaOf(after, reply.pv, reply.score)];
-  const records = ideaRecords(looked.toReversed().flatMap((g) => g.ideas), recordOf(db, rows, looked).rating).filter((r) => ideas.includes(r.idea));
+  const records = ideaRecords(looked.toReversed().flatMap((g) => g.ideas), recordOf(db, rows, looked).rating).filter((r) => ideas.includes(r.idea) && r.chances.length >= CHANCES_BESIDE_A_MOVE);
   return [...(here ? [repeatSays(here)] : []), ...records.map(ideaLine)];
 }
 

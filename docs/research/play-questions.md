@@ -48,7 +48,7 @@ The Engine's quick look (depth 10) isn't Lichess's analysis: over the same 313 g
 | Leaving something to be taken, share of moves (measured again, below) | −3.290 | −0.094 above 1000, −0.173 below |
 | Points from won games | 0.803 | 0.020 |
 
-Leaving something to be taken was measured again the same day, on 1,630 games of November 2026 from 400 to 2200 (`low-ratings.md`). The first numbers, −3.280 and −0.155, came from games of 2014 and were off by more than a fifth both above 1800 and around 1000. The other rows held.
+Leaving something to be taken was measured again the same day, on 1,630 games of November 2026 from 400 to 2200 (`low-ratings.md`). The first numbers, −3.280 and −0.155, came from games of 2014 and were off by more than a fifth both above 1800 and around 1000. The other rows held, but for the first 10 moves above 1400: see the last section.
 
 ## Do the answers hold?
 
@@ -102,7 +102,23 @@ When the Engine, its quick depth or the Mistake threshold changes: run `EngineSe
 | Mate in one or two | 46 | 20% | −1.60 | −0.056 | 0.35 | 1.38 |
 | Knight forks | 4 | 30% | −0.94 | −0.029 | 0.46 | 1.06 |
 | Other forks | 7 | 36% | −0.85 | −0.088 | 0.31 | 1.08 |
-| Skewers and discovered attacks | 4 | 37% | −0.67 | −0.043 | 0.36 | 1.07 |
+| Skewers | 2 | 32% | −0.75 | −0.043 | 0.36 | 1.07 |
+| Discovered attacks | 2 | 48% | −0.10 | −0.043 | 0.36 | 1.07 |
 
 - **Forks are too rare for a verdict.** A run such as "missed three, then found five" is as common when the same player's chances are put in a random order. So the app shows the run and says nothing about what it means.
 - **The same position is another matter.** Every one of the 28 had 4 to 36 positions in the first 20 moves where they went wrong twice or more. After going wrong in two of the last three, they were right the next time in 44% (481 tries). After two or more wrong and then three right in a row, they were right in 79% (89 tries); in a random order that happens half as often, and then 63% are right. So "you keep going wrong here" and "you got over this" are said about positions only.
+
+## Is it true of players nobody had measured?
+
+27 December 2026: 12 other Lichess players rated 736 to 2001, their newest 300 games each, through the app's own code with Stockfish 17.1, which calls about a fifth more moves mistakes than the app's smaller Engine. What it says after some games was held against the same player's later ones.
+
+| After | Weak or good at something | The later games lean the same way | "You keep going wrong here" | Wrong again the next time |
+| --- | --- | --- | --- | --- |
+| 10 games | 1 | 1 of 1 | 0 | |
+| 50 games | 12 | 11 of 12 | 8 | 4 of 5 |
+| 100 games | 15 | 14 of 15 | 25 | 11 of 16 |
+| 200 games | 24 | 23 of 24 | 51 | 11 of 20 |
+
+No verdict turned into its opposite. After 10 games, 71 of 72 answers were "too early to say". Nearly nobody in this group got over a mistake early enough to follow it (one position, right all 48 times after), so that claim rests on the 89 tries above.
+
+**What was wrong:** with the numbers used until then, all six players from 1391 up went wrong more in the first ten moves than "a player of your strength". So what is typical was measured again with the app's own Engine, on 1,803 games of 80 other people. The first ten moves came out at −0.710 ± 0.066, and −0.039 ± 0.016 for each 100 points, and the app now uses that. At 1800, half as many mistakes again are normal as the old numbers said. Pieces left to be taken, free pieces, mates and forks held. Discovered attacks are missed more often than skewers, which had shared a row.

@@ -72,7 +72,7 @@ const LONG_GAMES = 0.092;
 const GAME_NOISE = 0.453;
 
 /** Mistakes in the first ten moves: how many times as often they happen there as later at 1500 (log), how that changes per 100 points, players' true spread, and how much noisier it is than a coin toss per mistake, because mistakes come together in games. */
-const EARLY = { at1500: -0.926, per100: -0.103, spread: 0.31, clumps: 1.27 };
+const EARLY = { at1500: -0.71, per100: -0.039, spread: 0.31, clumps: 1.27 };
 
 /** Beyond this a game is decided, and mistakes in it are rare: rates count the moves before that. */
 const OPEN = 0.7;
@@ -99,8 +99,8 @@ const MISSED: Record<Idea, { at1500: number; per100: number }> = {
   mate: { at1500: -1.6, per100: -0.056 },
   'knight-fork': { at1500: -0.94, per100: -0.029 },
   fork: { at1500: -0.85, per100: -0.088 },
-  skewer: { at1500: -0.67, per100: -0.043 },
-  'discovered-attack': { at1500: -0.67, per100: -0.043 },
+  skewer: { at1500: -0.75, per100: -0.043 },
+  'discovered-attack': { at1500: -0.1, per100: -0.043 },
 };
 /** `times`: how many times the odds of players of that rating. */
 const typicallyMissed = (idea: Idea, rating: number, times = 1) =>

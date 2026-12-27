@@ -127,7 +127,10 @@ export function boardNote(history: readonly GradedMove[], ply: number, side?: Si
   if (ply === history.length && outcomeOfLine(history[0]!.fenBefore, history)) return;
   const finish = shortMate(history, ply, m);
   if (finish || m.playedScore?.mate === -1) return finish;
-  const loses = m.side === side && soundButLoses(m, repliesTo(history, ply));
+  // The search of the next position may prefer another reply, but where the one played takes the piece, the Player saw it go.
+  const line = m.candidates.find((c) => c.uci === m.uci)?.pv.slice(1) ?? [];
+  const taken = history[ply]?.san.includes('x') && history[ply].uci === line[0];
+  const loses = m.side === side && (soundButLoses(m, repliesTo(history, ply)) ?? (taken ? soundButLoses(m, line) : undefined));
   if (loses) return loses;
   const opening = openingNote(history, ply);
   if (opening) return [opening, side && openingPlan(history, ply, side)].filter(Boolean).join(' ');

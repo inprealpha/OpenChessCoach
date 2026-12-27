@@ -934,6 +934,25 @@ test('with something typed, one answer from the Coach stands in place of the app
   expect((await lessonBriefs(app)).map((b) => b.question)).toEqual(['is it safe there?', 'it takes the centre']);
 });
 
+test('what the Coach was asked about one move doesn’t stand under the next', async ({ paired, app }) => {
+  const lesson = readLesson('italian-game');
+  const boardName = `${lesson.name} Lesson board`;
+  const [first, second] = decisions(lesson);
+  const other = second!.node.popular.casual.find((p) => p.uci !== second!.node.main)!;
+  await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
+  await paired.getByRole('button', { name: 'Start the Lesson' }).click();
+  await paired.getByLabel('Explain your thinking (optional)').fill('it takes the centre');
+  await play(paired, first!.node.main, boardName);
+  await expect.poll(async () => (await lessonBriefs(app)).length).toBe(1);
+  await coachIdle(paired);
+  await paired.getByRole('button', { name: 'Continue' }).click();
+  await play(paired, other.uci, boardName);
+  const choice = paired.getByRole('region', { name: 'Your choice' });
+  await expect(choice).toContainText(`You played ${other.san}`);
+  // It stays under "Earlier", after "You:".
+  await expect(choice.getByText(`${first!.node.mainSan}: it takes the centre`, { exact: true })).toHaveCount(0);
+});
+
 test('a Coach that gives the Lesson’s move away is not heard', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/lesson/italian-game`);
   await paired.getByRole('button', { name: 'Start the Lesson' }).click();

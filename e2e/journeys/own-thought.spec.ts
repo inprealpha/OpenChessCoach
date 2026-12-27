@@ -113,6 +113,24 @@ for (const width of [1280, 390, 320]) {
   });
 }
 
+test('a question about the move that works in a second chance keeps that move on the board', async ({ paired: page, app }) => {
+  await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+  await page.goto(`${app.url}/#/second-chances`);
+  await expect(board(page)).toHaveAccessibleName('Second chance board');
+  const mistake = await answerTo(app, await fenOf(page));
+  const best = mistake.candidates[0]!;
+  await tryMove(page, best.uci);
+  await expect(page.getByText(`${best.san} works.`)).toBeVisible();
+  const shown = await fenOf(page);
+  const question = `What if they take my pawn after ${best.san}?`;
+  await box(page).fill(question);
+  await box(page).press('Enter');
+  await coachIdle(page);
+  const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
+  expect(JSON.parse(calls.filter((c) => c.job === 'why').at(-1)!.brief)).toMatchObject({ question, move: { san: best.san } });
+  expect(await fenOf(page)).toBe(shown);
+});
+
 test.describe('with a game where the Player was winning', () => {
   test.use({ seed: 'empty' });
   test('a second chance asks about the move that just failed, rather than the one from the game', async ({ paired: page, app }) => {

@@ -21,7 +21,7 @@
   import VariationBar from '../components/VariationBar.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import type { BoardArrow } from '../lib/arrows.ts';
-  import { askAbout, askThought } from '../lib/ask.ts';
+  import { askAbout, askThought, namesMove } from '../lib/ask.ts';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { answerChance, judgeChance, lookAhead, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
@@ -477,9 +477,13 @@
 
   async function why(question: string): Promise<void> {
     if (!chance) return;
-    // The answer is about the move they explain, so that move is on the board with it.
+    // The answer is about the move they explain, or the one that works where they ask about that: it is on the board with the answer.
     const explains = idea ?? judged;
-    if (explains) show([explains.move.uci, ...explains.replies], 1);
+    const works = idea && !namesMove(question, idea.move.san) && ([
+      [answer?.move, answer?.replies], [bestLine[0], solution?.best.slice(1)],
+    ] as const).find(([move]) => move && move.uci !== idea.move.uci && namesMove(question, move.san));
+    if (works) show([works[0]!.uci, ...works[1]!], 1);
+    else if (explains) show([explains.move.uci, ...explains.replies], 1);
     explained = fen;
     await coach.why(whyAbout(), question);
   }

@@ -133,7 +133,7 @@
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
   const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
   /** Until the first answer about a position is in, and for a Player who has practised today, which games they have. */
-  const undecided = $derived(!playing && (newGames.waiting && !coming ? newGames.looking || !lost : !slow && (!looked || (games === null && Boolean(chances?.today.tried)))));
+  const undecided = $derived(!playing && (newGames.waiting && !coming ? newGames.waiting === 'site' || !lost : !slow && (!looked || (games === null && Boolean(chances?.today.tried)))));
   let arrived = newGames.arrived;
   $effect(() => {
     void api.changes;

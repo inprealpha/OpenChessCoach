@@ -19,9 +19,10 @@ class NewGamesState {
   looking = $state(false);
   /**
    * The Player has just come to the app, perhaps from a game they lost: the main menu's card waits a
-   * moment for it, as it never changes once it offers something.
+   * moment for it, as it never changes once it offers something. First for the site's answer, then for
+   * the desktop to look through the lost game.
    */
-  waiting = $state(false);
+  waiting = $state<'site' | 'game'>();
   private busy = false;
   private lookedAt = -Infinity;
 
@@ -53,16 +54,18 @@ class NewGamesState {
   }
 
   private async wait(): Promise<void> {
-    this.waiting = true;
+    this.waiting = 'site';
     const started = performance.now();
     const passed = () => performance.now() - started;
     const pause = () => new Promise((r) => setTimeout(r, ASK_EVERY / 4));
     do await pause(); while (this.busy && passed() < SITE_MS);
-    while (!this.busy && this.found.lost && !this.found.lost.chance && api.state === 'online' && passed() < LOSS_MS) {
+    // A slow site: what the menu has is from before it answered.
+    if (!this.busy) this.waiting = 'game';
+    while (this.waiting === 'game' && this.found.lost && !this.found.lost.chance && api.state === 'online' && passed() < LOSS_MS) {
       await new Promise((r) => setTimeout(r, ASK_EVERY));
       await this.refresh();
     }
-    this.waiting = false;
+    this.waiting = undefined;
   }
 }
 

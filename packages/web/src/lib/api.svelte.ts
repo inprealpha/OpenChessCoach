@@ -82,7 +82,7 @@ class Api {
   /** Hears that the Player's second chances changed on the desktop (kept-chances.svelte.ts). */
   onChances: (() => void) | null = null;
   /** The Engine looked through more games, so answers about the Player's own play may have changed. */
-  playAnswers = $state(0);
+  playerPicture = $state(0);
 
   private token: string | null = null;
   private ws: WebSocket | null = null;
@@ -359,7 +359,7 @@ class Api {
       if (e.kind === 'pairing-reset') this.pairingResets++;
       if (e.kind === 'newer-version') this.newer = e.newer;
       if (e.kind === 'chances') this.onChances?.();
-      if (e.kind === 'play-answers') this.playAnswers++;
+      if (e.kind === 'player-picture') this.playerPicture++;
       // One device can send a whole evening at once.
       if (e.kind === 'changed') this.changed ??= setTimeout(() => {
         this.changed = undefined;

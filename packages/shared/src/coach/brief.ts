@@ -105,6 +105,8 @@ export interface Brief {
    * the Engine, which would tell it, and it can't keep back what it doesn't know. Not once the Player named it.
    */
   focus?: { lesson?: string; learningGoal: string; keyIdea?: string; next?: string };
+  /** What the app has counted in the Player's own games (player-picture.ts), a sentence or two each. */
+  player?: string[];
   /** How the Player asked to be taught, in their own words, oldest first. */
   wishes?: string[];
   /** With wishes: the opening the game came from. */
@@ -265,6 +267,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     brief.wishes = [...wishes];
     if (ask.openingName) brief.opening = clip(ask.openingName, MAX_LESSON_NAME);
   }
+  if (ask.player?.length) brief.player = [...ask.player];
   if (ask.shown) brief.shown = clip(ask.shown, MAX_NOTES);
   if (ask.question?.trim()) brief.question = clip(ask.question.trim(), MAX_QUESTION);
   if (brief.question && ask.move && (ask.job === 'lesson-turn' || ask.job === 'try' || (ask.job === 'why' && !summary?.trim()))) {
@@ -539,6 +542,7 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   // The facts about the weaker alternatives go first: the best moves, the move and the moves the Player asked about matter most.
   (b) => { b.candidates.slice(2).forEach((c) => { if (!c.asked) delete c.does; }); b.replies?.slice(1).forEach((r) => delete r.does); },
   (b) => { b.candidates.slice(1).forEach((c) => { if (!c.asked) { delete c.does; delete c.result; } }); },
+  (b) => { if (b.job !== 'about-player') delete b.player; },
   (b) => { if (b.summary) b.summary = b.summary.split(' | ').at(-1)!; },
   (b) => { if (b.lesson) b.lesson.notes = clip(b.lesson.notes, 300); },
   (b) => { b.candidates.forEach((c) => { if (!c.asked) c.line = c.line.split(' ').slice(0, 2).join(' '); }); },
@@ -551,6 +555,8 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   (b) => { if (b.board) b.board = b.board.slice(0, 3); },
   (b) => { if (b.question) b.question = clip(b.question, 200); },
   (b) => { delete b.summary; },
+  // Listed with what matters most first.
+  (b) => { while (b.player && briefSize(b) > BRIEF_BUDGET) b.player.pop(); },
   // Last, the facts on the key moves themselves.
   (b) => { b.replies?.forEach((r) => delete r.does); b.candidates.forEach((c) => { delete c.does; delete c.result; }); },
   (b) => { if (b.move) { delete b.move.does; delete b.move.result; } },

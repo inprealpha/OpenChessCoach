@@ -16,7 +16,7 @@
 
   $effect(() => {
     void api.reconnects;
-    void api.playAnswers;
+    void api.playerPicture;
     // Another account has other games.
     void account?.username;
     if (api.state !== 'online') return;

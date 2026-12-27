@@ -24,7 +24,7 @@ import type { OtherPosition } from './new-positions.ts';
 import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
-import { keepTurns, turnsIn } from './turns.ts';
+import { keepTurns } from './turns.ts';
 
 /** How many of the Player's newest games are looked through: the mistake rate is over the same. */
 export const SCAN_GAMES = RATE_OVER;
@@ -107,7 +107,8 @@ function triesOf(db: Db, which = 'level IS NULL'): Map<string, LoggedTry[]> {
   return new Map([...out].map(([position, tries]) => [position, settle(tries)]));
 }
 
-function entries(db: Db, games: ReadonlySet<number>): Entry[] {
+/** Every position from `games`, and of older ones those the Player has begun with and `also`. */
+function entries(db: Db, games: ReadonlySet<number>, also: ReadonlySet<string> = new Set()): Entry[] {
   const tries = triesOf(db);
   const byPosition = new Map<string, Row[]>();
   const newestFirst = all<Row>(db, ROWS());
@@ -115,7 +116,7 @@ function entries(db: Db, games: ReadonlySet<number>): Entry[] {
   for (const row of newestFirst) {
     const known = byPosition.get(row.position);
     // An older game still brings back what the Player already started on, but nothing new.
-    if (!games.has(row.game_id) && !tries.has(row.position)) continue;
+    if (!games.has(row.game_id) && !tries.has(row.position) && !also.has(row.position)) continue;
     if (known) known.push(row);
     else byPosition.set(row.position, [row]);
   }
@@ -234,7 +235,7 @@ export function nextChance(app: AppContext, { more = false, gameId, position, ow
   const games = !only ? ownGames(db) : isOwn(getProfile(db), only) ? [only] : [];
   const scan = scanSoon(app, games.map((g) => g.id), !!only);
   const now = clock.now().getTime();
-  const known = !only ? entries(db, new Set(games.map((g) => g.id))) : games.length ? fromGame(db, only.id) : [];
+  const known = !only ? entries(db, new Set(games.map((g) => g.id)), new Set(position === undefined ? [] : [position])) : games.length ? fromGame(db, only.id) : [];
   const { next, fresh, ...today } = chooseToday<Entry | Other>(only ? known : [...known, ...missedInLessons(app), ...others(app, ENOUGH)], now, { more, asked: position, inOrder: !!only, own });
   const counts = new Map(all<{ game_id: number } & GameCount>(db, 'SELECT game_id, decisions, mistakes FROM game_scans').map((r) => [r.game_id, r]));
   return {
@@ -273,13 +274,14 @@ export function keepChances(app: AppContext): KeptChances {
 
 const everTried = (db: Db) => one<{ n: number }>(db, 'SELECT count(DISTINCT position) AS n FROM chance_tries WHERE first = 1')!.n;
 
-/** Positions the Player could try now, from their newest game back. */
-export function toTry({ db, clock }: AppContext): { gameId: number; ply: number; position: string }[] {
-  const games = ownGames(db).map((g) => g.id);
-  const known = entries(db, new Set(games));
+/** Positions the Player could try now, `also` those of older games, from their newest game back. */
+export function toTry({ db, clock }: AppContext, also?: ReadonlySet<string>): { gameId: number; ply: number; position: string }[] {
+  const known = entries(db, new Set(ownGames(db).map((g) => g.id)), also);
   const now = clock.now().getTime();
   const due = known.filter((e) => (e.tries.length ? (schedule(e.tries).due ?? Infinity) <= now : e.inReach));
-  return games.flatMap((id) => due.flatMap((e) => e.rows.filter((r) => r.game_id === id).map((r) => ({ gameId: id, ply: r.ply, position: e.position }))));
+  const newest = new Map(all<{ id: number }>(db, 'SELECT id FROM games ORDER BY played_at DESC, id DESC').map(({ id }, i) => [id, i]));
+  return due.flatMap((e) => e.rows.map((r) => ({ gameId: r.game_id, ply: r.ply, position: e.position })))
+    .sort((a, b) => newest.get(a.gameId)! - newest.get(b.gameId)! || a.ply - b.ply);
 }
 
 /**
@@ -593,7 +595,7 @@ async function scanGame(app: AppContext, game: GameDetail): Promise<void> {
     db.prepare('DELETE FROM second_chances WHERE game_id = ?').run(game.id);
     db.prepare('INSERT OR REPLACE INTO game_scans (game_id, scanned_at, decisions, mistakes, held) VALUES (?, ?, ?, ?, ?)').run(game.id, iso(clock), decisions, found.length, held?.length ?? null);
     for (const position of [...found, ...(held ?? [])]) save(db, game.id, position);
-    keepTurns(db, game.id, turnsIn(swept, game.playerSide));
+    keepTurns(db, game.id, swept, game.playerSide);
   });
 }
 
@@ -604,7 +606,7 @@ interface Found {
   held?: Held;
 }
 
-function save(db: Db, gameId: number, { move, replies, reach, held }: Found): void {
+export function save(db: Db, gameId: number, { move, replies, reach, held }: Found): void {
   // A held position is worth what the usual mistake there costs, times how many get past it (`worth`).
   db.prepare('INSERT OR REPLACE INTO second_chances (game_id, ply, position, win_loss, reach, data) VALUES (?, ?, ?, ?, ?, ?)')
     .run(gameId, move.ply, positionKey(move.fenBefore), held?.trap.move.winLoss ?? move.winLoss, reach, JSON.stringify({ ...move, replies, ...(held ? { held } : {}) }));
@@ -647,7 +649,7 @@ async function heldPositions(app: AppContext, game: GameDetail, swept: readonly 
 }
 
 /** How often players at the Player's rating find a sound move here; null without Maia-3. */
-async function reachOf(app: AppContext, game: GameDetail, move: GradedMove): Promise<number | null> {
+export async function reachOf(app: AppContext, game: GameDetail, move: GradedMove): Promise<number | null> {
   const likely = await guessAt(app, game, move.ply);
   if (!likely) return null;
   const sound = [move.candidates[0]!.uci, ...betterOptions(move).map((o) => o.uci)];

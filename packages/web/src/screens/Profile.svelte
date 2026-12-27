@@ -1,12 +1,12 @@
 <script lang="ts">
-  // The Player Profile: level, account, rating (YourRating), how often they go wrong, questions about their play and Lesson progress.
+  // The Player Profile: level, account, rating (YourRating), how often they go wrong, how they play and Lesson progress.
   import { tick } from 'svelte';
   import { PLAYER_LEVELS, type PlayerLevel, type RatingSite } from '@chess-coach/shared/protocol';
   import { decisionsMade } from '@chess-coach/shared/content/course';
   import { RATE_GAMES, type MistakeRate } from '@chess-coach/shared/second-chance';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
-  import PlayQuestions from '../components/PlayQuestions.svelte';
+  import PlayerPicture from '../components/PlayerPicture.svelte';
   import YourRating from '../components/YourRating.svelte';
   import { profile } from '../lib/profile.svelte.ts';
 
@@ -201,7 +201,7 @@
     </div>
 
     <div class="column">
-      <PlayQuestions />
+      <PlayerPicture />
       <section aria-label="Lesson progress">
         <h2>Lesson progress</h2>
         {#if begun.length}

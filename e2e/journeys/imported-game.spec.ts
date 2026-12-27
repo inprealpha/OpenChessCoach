@@ -404,6 +404,8 @@ test('on a phone, the import forms wait for the list above them instead of jumpi
   });
   // A new page load, so the connection goes through the route. This device has no list of its own yet.
   await paired.reload();
+  // Connected first: a desktop that is slow to connect counts as away for a moment, and then the forms show at once.
+  await expect(paired.getByRole('status', { name: 'Connection' })).toHaveText('Desktop connected');
   await paired.goto(`${app.url}/#/games`);
   await expect(paired.getByRole('heading', { name: 'Your games', level: 1 })).toBeVisible();
   const username = paired.getByPlaceholder('Username');

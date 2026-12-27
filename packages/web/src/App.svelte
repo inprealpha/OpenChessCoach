@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { keyboardOpen } from './lib/keyboard.ts';
   import { untrack } from 'svelte';
   import { api } from './lib/api.svelte.ts';
   import { lessonCatalogue } from './lib/content.ts';
+  import { keyboardOpen } from './lib/keyboard.ts';
+  import { narrow } from './lib/narrow.svelte.ts';
   import { pageTitle } from './lib/page-title.svelte.ts';
   import { phone } from './lib/phone.svelte.ts';
   import { playOnFrom } from './lib/play-on.ts';
@@ -86,24 +87,18 @@
     if (api.state === 'online' && !onPhoneOrTablet) void phone.load();
   });
 
-  // Safari resizes the visual viewport, not dvh, when the keyboard opens, and scrolls the page to the
-  // box that was tapped. A board screen then fits what is left, but only where that is on the page.
+  // Safari resizes the visual viewport, not dvh, when the keyboard opens. A board screen then fits
+  // above the keyboard, but Safari has already scrolled the page to the box that was tapped, which
+  // would leave the board off the top of the screen: scroll back.
   $effect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
-    const { classList, style } = document.documentElement;
+    const root = document.documentElement;
     const fit = () => {
-      const open = keyboardOpen(viewport);
-      classList.toggle('keyboard', open);
-      if (open && location.search.includes('s=1')) {
-        style.setProperty('--visible-height', `${viewport.height}px`);
-        if (viewport.pageTop) requestAnimationFrame(() => window.scrollTo(0, 0));
-        return;
-      }
-      for (const [name, px] of [['--visible-height', viewport.height], ['--visible-top', viewport.pageTop]] as const) {
-        if (open) style.setProperty(name, `${px}px`);
-        else style.removeProperty(name);
-      }
+      if (!keyboardOpen(viewport)) return root.style.removeProperty('--visible-height');
+      root.style.setProperty('--visible-height', `${viewport.height}px`);
+      const fits = narrow.on && !root.classList.contains('page-scrolls') && document.querySelector('.board-screen > .board-layout');
+      if (fits && viewport.pageTop) requestAnimationFrame(() => window.scrollTo(0, 0));
     };
     fit();
     viewport.addEventListener('resize', fit);

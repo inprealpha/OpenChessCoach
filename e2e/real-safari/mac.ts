@@ -70,6 +70,7 @@ try {
   await ask('POST', '/window/rect', { width: 1280, height: 860 });
   await ask('POST', '/url', { url: `${app.url}/#pair=${app.code}` });
   await find(/Second chances/);
+  while (!(await run<boolean>("return document.body.innerText.includes('Desktop connected')"))) await sleep(200);
   console.log(JSON.stringify(await run('return { size: [innerWidth, innerHeight], isolated: crossOriginIsolated, shared: typeof SharedArrayBuffer, worker: !!navigator.serviceWorker?.controller, touch: navigator.maxTouchPoints }')));
   await picture('menu');
   await go('#/board');

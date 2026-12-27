@@ -1,6 +1,7 @@
 // The offline store: IndexedDB holds the pairing token, the cached game list, an
 // Engine Game in progress and the queue of Engine Games finished while the desktop was away.
 import { forgetDrafts } from './board-draft.ts';
+import { inMemory, WORK } from './in-memory.ts';
 const DB_NAME = 'ai-chess-coach';
 const STORE = 'kv';
 
@@ -62,8 +63,25 @@ export async function editStore<T>(
   });
 }
 
+/** Like editStore, for what must go on where the browser refuses to store it: then the change lasts until the tab closes. `edit` may run twice. */
+export async function editWork<T>(keys: string[], edit: Parameters<typeof editStore<T>>[1]): Promise<T> {
+  try {
+    const result = await editStore(keys, (get, set) => {
+      // What was refused before goes with it, as soon as there is room again.
+      for (const key of keys) if (inMemory.has(key)) set(key, inMemory.get(key));
+      return edit((key) => (inMemory.has(key) ? structuredClone(inMemory.get(key)) as never : get(key)), set);
+    });
+    for (const key of keys) inMemory.delete(key);
+    return result;
+  } catch {
+    const now = new Map(await Promise.all(keys.map(async (key) => [key, structuredClone(await store.get(key))] as const)));
+    return edit((key) => now.get(key) as never, (key, value) => void inMemory.set(key, structuredClone(value)));
+  }
+}
+
 export const store = {
   async get<T>(key: string): Promise<T | undefined> {
+    if (inMemory.has(key)) return inMemory.get(key) as T;
     try {
       return (await run('readonly', (s) => s.get(key))) as T | undefined;
     } catch {
@@ -71,13 +89,17 @@ export const store = {
     }
   },
   async set(key: string, value: unknown): Promise<void> {
+    const copy: unknown = structuredClone(value);
     try {
-      await run('readwrite', (s) => s.put(structuredClone(value), key));
+      await run('readwrite', (s) => s.put(copy, key));
+      inMemory.delete(key);
     } catch {
-      // Private browsing can refuse IndexedDB; the app still works for this session.
+      // A full disk or private browsing can refuse it; the app still works for this session.
+      inMemory.set(key, copy);
     }
   },
   async del(key: string): Promise<void> {
+    inMemory.delete(key);
     try {
       await run('readwrite', (s) => s.delete(key));
     } catch {
@@ -92,7 +114,7 @@ export const store = {
 const KEPT_REVIEWS = 'saved-reviews';
 /** The Player's second chances kept for when the desktop can't be reached, and the tries it doesn't have yet. */
 export const KEPT_CHANCES = 'chances';
-export const CHANCE_TRIES = 'chance-tries';
+export const CHANCE_TRIES = WORK.chances;
 const PRIVATE_KEYS = [KEPT_REVIEWS, KEPT_CHANCES, CHANCE_TRIES, 'opponentScaleRating', 'levelRecord'];
 const TOKEN_KEY = 'chess-coach.token';
 
@@ -101,6 +123,7 @@ function clearPrivate(s: IDBObjectStore): void {
   s.delete('games');
   s.delete('profile');
   for (const key of PRIVATE_KEYS) s.delete(key);
+  for (const key of ['games', 'profile', ...PRIVATE_KEYS]) inMemory.delete(key);
 }
 
 /** The device token lives in IndexedDB, mirrored in localStorage so it survives either being cleared. */

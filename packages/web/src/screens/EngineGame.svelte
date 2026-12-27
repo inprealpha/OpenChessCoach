@@ -304,17 +304,23 @@
   }
 
   async function persist(): Promise<void> {
-    if (!game) return;
+    if (!await keep()) saveFailed = true;
+  }
+
+  /** False when this device can't keep the game. */
+  async function keep(): Promise<boolean> {
+    if (!game) return true;
     const editing = game;
     try {
       const kept = await slot.write($state.snapshot(game));
-      if (game !== editing || !kept) return;
+      if (game !== editing || !kept) return true;
       game.clientId = kept.clientId;
       separate = slot.separate;
       saveFailed = false;
       if (kept.saved) saved = kept.saved;
+      return true;
     } catch {
-      if (game === editing) saveFailed = true;
+      return game !== editing;
     }
   }
 
@@ -840,10 +846,17 @@
     const ending = game;
     saving = true;
     try {
-      if (!saved || saveFailed) await persist();
-      if (game !== ending || saveFailed || saved !== 'queued') return;
+      const kept = (saved && !saveFailed) || await keep();
+      if (game !== ending || (kept && saved !== 'queued')) return;
       const where = await saveFinishedEngineGame(recordOf(game));
-      if (game === ending) saved = where;
+      if (game !== ending) return;
+      if (!kept) {
+        // The desktop can still have what this device couldn't keep. Without it this tab holds the only copy.
+        saveFailed = where === 'queued';
+        if (saveFailed) return;
+        await slot.given();
+      }
+      saved = where;
     } finally {
       if (game === ending) saving = false;
     }

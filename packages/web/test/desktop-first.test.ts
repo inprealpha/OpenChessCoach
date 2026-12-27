@@ -25,6 +25,12 @@ describe('desktop first, else the browser', () => {
     expect(await desktopFirst(true, failing('engine-unavailable'), browser)).toBe('browser');
   });
 
+  it('tells the browser’s part what the desktop said, for when it can’t answer either', async () => {
+    const neither = (said?: unknown) => Promise.reject(said instanceof Error ? said : new Error('asked nobody'));
+    await expect(desktopFirst(true, failing('engine-unavailable'), neither)).rejects.toMatchObject({ code: 'engine-unavailable' });
+    await expect(desktopFirst(false, failing('engine-unavailable'), neither)).rejects.toThrow('asked nobody');
+  });
+
   it('lets any other desktop error through instead of hiding it behind the browser’s answer', async () => {
     await expect(desktopFirst(true, failing('bad-request'), browser)).rejects.toMatchObject({ code: 'bad-request' });
     await expect(desktopFirst(true, failing('internal'), browser)).rejects.toMatchObject({ code: 'internal' });

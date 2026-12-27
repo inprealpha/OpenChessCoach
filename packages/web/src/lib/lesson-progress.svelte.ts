@@ -5,10 +5,11 @@
 import { decisionsMade } from '@chess-coach/shared/content/course';
 import type { LessonProgress } from '@chess-coach/shared/protocol';
 import { api } from './api.svelte.ts';
+import { WORK } from './in-memory.ts';
 import { profile } from './profile.svelte.ts';
-import { editStore, store } from './storage.ts';
+import { editWork, store } from './storage.ts';
 
-const UNSENT = 'lessonProgressUnsent';
+const UNSENT = WORK.lessons;
 
 /** Progress the desktop hasn't taken yet, one entry per Lesson. Raw, not reactive inside: IndexedDB can't store a reactive proxy. */
 let unsent = $state.raw<LessonProgress[]>([]);
@@ -17,16 +18,11 @@ const loaded = store.get<LessonProgress[]>(UNSENT).then((list) => {
 });
 
 async function changeUnsent(change: (list: LessonProgress[]) => LessonProgress[]): Promise<void> {
-  try {
-    unsent = await editStore([UNSENT], (get, set) => {
-      const list = change(get<LessonProgress[]>(UNSENT) ?? []);
-      set(UNSENT, list);
-      return list;
-    });
-  } catch {
-    // A browser without storage can still send progress to the desktop.
-    unsent = change(unsent);
-  }
+  unsent = await editWork([UNSENT], (get, set) => {
+    const list = change(get<LessonProgress[]>(UNSENT) ?? []);
+    set(UNSENT, list);
+    return list;
+  });
 }
 
 function acknowledge(item: LessonProgress): Promise<void> {

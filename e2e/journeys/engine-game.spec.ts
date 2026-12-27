@@ -1,5 +1,6 @@
 // Feature map: Engine Game, Live Coaching and Hints.
 import type { Page } from '@playwright/test';
+import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
 import { INITIAL_FEN, playUci, turnOf } from '../../packages/shared/src/chess.ts';
 import { RATING_FOR_LEVEL } from '../../packages/shared/src/opponent.ts';
 import { winningChancesFor } from '../../packages/shared/src/winning-chances.ts';
@@ -1836,7 +1837,7 @@ test('a stale toggle and divergent moves in another tab preserve both games and 
   await second.close();
 });
 
-test('a failed local transaction never says saved, blocks replacement and retries once', async ({ paired: page, app }) => {
+test('with the desktop away, a failed local transaction never says saved, blocks replacement and retries once', async ({ paired: page, app }) => {
   await startGame(page, app.url);
   await moveAndWaitForReply(page, 'e2e4', 2);
   await page.evaluate(() => {
@@ -1848,14 +1849,23 @@ test('a failed local transaction never says saved, blocks replacement and retrie
     };
     Object.assign(window, { restoreStorage: () => { IDBObjectStore.prototype.put = original; } });
   });
+  const { port } = app.app;
+  await app.stop({ keepData: true });
+  await expect(connection(page)).toHaveText(/Desktop offline/);
   await resign(page);
   await expect(page.getByRole('alert')).toContainText('Not saved');
   await expect(page.getByText(/^Saved on this device/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'New game' })).toBeDisabled();
-  expect(await engineResults(app)).toHaveLength(0);
   await page.evaluate(() => (window as unknown as { restoreStorage: () => void }).restoreStorage());
   await page.getByRole('button', { name: 'Retry save' }).click();
-  await expect(page.getByRole('link', { name: 'Review this game' })).toBeVisible();
-  expect(await engineResults(app)).toMatchObject([{ moves: 'e2e4 d7d5', result: '0-1' }]);
-  expect(await storedOnDevice(page, 'offlineQueue')).toEqual([]);
+  await expect(page.getByText(/^Saved on this device/)).toBeVisible();
+  const back = await startVerifyInstance({ dataDir: app.dataDir, port });
+  try {
+    await expect(page.getByRole('link', { name: 'Review this game' })).toBeVisible({ timeout: 30_000 });
+    const games = back.app.db.prepare("SELECT moves, result FROM games WHERE source = 'engine'").all();
+    expect(games).toMatchObject([{ moves: 'e2e4 d7d5', result: '0-1' }]);
+    expect(await storedOnDevice(page, 'offlineQueue')).toEqual([]);
+  } finally {
+    await back.stop({ keepData: true });
+  }
 });

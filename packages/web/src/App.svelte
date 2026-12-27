@@ -31,6 +31,7 @@
   import EngineGame from './screens/EngineGame.svelte';
   import PlayOut from './screens/PlayOut.svelte';
   import { newGames } from './lib/new-games.svelte.ts';
+  import { lostOnClosing } from './lib/in-memory.ts';
   import { syncOfflineGames } from './lib/offline.ts';
   import { isScreen, SCREENS } from '@chess-coach/shared/usage';
   import { usage } from './lib/usage.svelte.ts';
@@ -40,6 +41,12 @@
   import { engineStatus, retryEngine } from './lib/engine/engine.svelte.ts';
 
   let noticeHeight = $state(0);
+
+  /** The desktop takes the Player's work as soon as it is there: only without it can closing the tab lose some. */
+  const losing = $derived(api.state === 'offline' && lostOnClosing());
+  function warn(event: BeforeUnloadEvent): void {
+    if (losing) event.preventDefault();
+  }
 
   $effect(() => {
     void api.reconnects;
@@ -158,7 +165,7 @@
   });
 </script>
 
-<svelte:window onfocus={() => newGames.look()} />
+<svelte:window onfocus={() => newGames.look()} onbeforeunload={warn} />
 <!-- Coming back from the site's own app or tab: the game just played there is what the Player wants to see. -->
 <svelte:document onvisibilitychange={() => newGames.look()} />
 <header class="top" class:visiting={!!away}>
@@ -187,6 +194,8 @@
     <p class="notice" role="alert">Your desktop updated. Reload to sync.
       <button type="button" onclick={() => location.reload()}>Reload app</button>
     </p>
+  {:else if losing}
+    <p class="notice error" role="alert">This device can’t save what you do now: its storage is full or turned off. Keep this tab open until your desktop is back.</p>
   {:else if engineStatus.error}
     <p class="notice error" role="alert">{engineStatus.error}
       <button type="button" class="secondary" onclick={retryEngine}>Retry Engine</button>

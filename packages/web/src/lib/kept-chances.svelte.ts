@@ -102,8 +102,8 @@ export async function answerChance(position: string, uci: string | null, look?: 
     // Held here too, so leaving the desktop a moment later doesn't bring the position back.
     if (known) await hold(answer.sound, isFirst(known.tries, here!.now), true);
     return answer;
-  }, async () => {
-    if (!known) throw away('Your desktop can’t be reached, and this device hasn’t kept this position. Try again once it’s back.');
+  }, async (desktopSaid) => {
+    if (!known) throw desktopSaid ?? away('Your desktop can’t be reached, and this device hasn’t kept this position. Try again once it’s back.');
     const mistake = mistakeFor(known.mistakes, uci);
     const tried = uci === null ? null : alreadyGraded(mistake, uci) ?? gradeTried(mistake, uci, await analyse(playUci(mistake.fenBefore, uci)!.fenAfter));
     // The answer counts without its reasons, so a search that fails only leaves them out.

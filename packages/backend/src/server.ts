@@ -346,6 +346,7 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device, workin
         if (CHANGES.has(type)) context.broadcast({ kind: 'changed' });
       })
       .catch((err: unknown) => {
+        if (err instanceof AppError && err.cause) context.log(`Request ${type} failed: ${String(err.cause)}`);
         if (err instanceof AppError) send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: err.code, message: err.message, ...(err.until ? { until: err.until.toISOString() } : {}) });
         else {
           // Cut off because the app is closing: no fault, and the database may be closed by now.

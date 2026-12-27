@@ -6,15 +6,16 @@ const UNREACHABLE: ReadonlySet<ErrorCode | 'offline'> = new Set(['offline', 'eng
 
 /**
  * Asks the desktop when it is connected, and the browser when it is not or when it drops out or
- * its Engine can't start. Any other error from the desktop is passed on, not hidden.
+ * its Engine fails. The browser's part hears what the desktop said. Any other error from the desktop is passed on, not hidden.
  */
-export async function desktopFirst<T>(connected: boolean, desktop: () => Promise<T>, browser: () => Promise<T>): Promise<T> {
+export async function desktopFirst<T>(connected: boolean, desktop: () => Promise<T>, browser: (desktopSaid?: unknown) => Promise<T>): Promise<T> {
   if (connected) {
     try {
       return await desktop();
     } catch (err) {
       const code = (err as { code?: unknown } | null)?.code;
       if (!UNREACHABLE.has(code as ErrorCode)) throw err;
+      return browser(err);
     }
   }
   return browser();

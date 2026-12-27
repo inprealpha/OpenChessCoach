@@ -1,5 +1,5 @@
 // What the Player is good and weak at, counted from their own games: whether they win won games, keep
-// their pieces, see a quick mate. Each count is held against what is typical at their rating and starts
+// their pieces, see a quick mate, have enough time. Each count is held against what is typical at their rating and starts
 // from how far players really differ, so a gap that luck explains is never told as a trait. No Coach
 // call, and nothing is kept: it is counted again each time, so it can't outlive the games it came from.
 import { GRADE_THRESHOLDS } from './grader.ts';
@@ -12,8 +12,10 @@ export interface PlayedGame {
   score: number;
   rating: number;
   opponent: number;
-  /** Full moves played. */
-  moves: number;
+  /** Whose time ran out; undefined for a game without a clock. */
+  ranOut?: 'own' | 'theirs' | 'nobody';
+  /** The share of their time each side had left after `CLOCK_AT` moves, in games that went on that long. */
+  left?: { own: number; theirs: number };
 }
 
 /** One of the Player's own decisions while the game was still open, from the Engine's quick look. */
@@ -31,6 +33,8 @@ export interface LookedGame {
   /** When it was played. */
   at: number;
   score: number;
+  /** The Player's time ran out. */
+  onTime?: boolean;
   turns: readonly Turn[];
   ideas: readonly IdeaSeen[];
 }
@@ -59,7 +63,7 @@ export const TRAITS = {
   free: 'Taking pieces when you can',
   mates: 'Seeing a quick mate',
   'opening-moves': 'The first ten moves',
-  'long-games': 'Long games',
+  time: 'Keeping enough time',
 } as const;
 export type PlayTopic = keyof typeof TRAITS;
 export const PLAY_TOPICS = Object.keys(TRAITS) as PlayTopic[];
@@ -69,8 +73,13 @@ export const PLAY_TOPICS = Object.keys(TRAITS) as PlayTopic[];
 // games looked through by this app's own Engine at its quick depth, and how far players differ from it
 // from 9.2 million moves of 925 players (docs/research/play-questions.md says how to measure again).
 
-/** Results in long games: one standard deviation of players' true differences, in points a game. */
-const LONG_GAMES = 0.092;
+/**
+ * How much more often a player's time runs out than their opponents', as a share of their games: one standard deviation
+ * of the true differences. The opponents' clocks in the same games are the measure, so no time control needs its own number.
+ * It stands where long games stood: those mostly showed who doesn't resign, as players "weak" at them were lost before move 40
+ * (docs/research/play-questions.md).
+ */
+const ON_TIME = 0.06;
 /** How far one game's score is from what the ratings predict, one standard deviation. */
 const GAME_NOISE = 0.453;
 
@@ -124,6 +133,7 @@ const MIN_GAMES = 5;
 const MIN_TURNS = 20;
 const MIN_MISTAKES = 10;
 const MIN_CHANCES = 20;
+const CLOCK_GAMES = 20;
 /** A count over the Player's games says nothing about fewer. */
 const LOOKED_GAMES = 10;
 
@@ -185,21 +195,26 @@ const few = (what: string): PlayAnswer => ({ verdict: 'few', because: [what] });
 
 /** How many times in ten luck alone gives a gap at least this big. */
 export const luckInTen = (gap: number, noise: number) => Math.round(20 * below(-Math.abs(gap) / noise));
-function luck(gap: number, noise: number): string {
-  const inTen = luckInTen(gap, noise);
-  return inTen >= 1 ? `Luck alone gives a gap that size ${inTen >= 10 ? 'nearly every time' : `about ${inTen} ${inTen === 1 ? 'time' : 'times'} in 10`}.` : 'Luck alone seldom gives a gap that size.';
-}
 
-function longGames({ games }: PlayRecord, said?: Verdict): PlayAnswer {
-  const long = games.filter((g) => g.moves > 40);
-  const short = games.filter((g) => g.moves <= 40);
-  if (long.length < MIN_GAMES || short.length < MIN_GAMES) return few('It takes at least 5 rated games on each side of move 40.');
-  const over = (gs: readonly PlayedGame[]) => mean(gs.map((g) => g.score - expectedScore(g)));
-  const gap = over(long) - over(short);
-  const noise = GAME_NOISE * Math.sqrt(1 / long.length + 1 / short.length);
-  const verdict = judge(seenGap(-gap, noise), LONG_GAMES, MATTERS.points, said);
-  const numbers = `Of your last ${games.length} rated games, ${long.length} went past move 40, and you scored ${percent(mean(long.map((g) => g.score)))} in them. Going by the ratings and your other games, it would be ${percent(mean(long.map(expectedScore)) + over(short))}.`;
-  return { verdict, because: [numbers, luck(gap, noise)] };
+/** After this many moves the clocks are compared. */
+export const CLOCK_AT = 20;
+/** The middle one, as a percentage. */
+export const usually = (xs: readonly number[]) => percent([...xs].sort((a, b) => a - b)[xs.length >> 1]!);
+
+function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
+  const timed = games.filter((g) => g.ranOut !== undefined);
+  if (timed.length < CLOCK_GAMES) return few(`It takes ${CLOCK_GAMES} rated games with a clock, slower than bullet. You have ${timed.length} so far.`);
+  const [own, theirs] = (['own', 'theirs'] as const).map((who) => timed.filter((g) => g.ranOut === who).length) as [number, number];
+  // One more on the clock than there were, so that a few games without any don't look certain.
+  const verdict = judge(seenGap((own - theirs) / timed.length, Math.sqrt(own + theirs + 1) / timed.length), ON_TIME, MATTERS.points, said);
+  const lefts = timed.flatMap((g) => g.left ?? []);
+  return {
+    verdict,
+    because: [
+      `In your last ${timed.length} rated games your time ran out ${count(own, 'time')}, and your opponents’ ${count(theirs, 'time')}.`,
+      ...(lefts.length < CLOCK_GAMES ? [] : [`After ${CLOCK_AT} moves you usually have ${usually(lefts.map((l) => l.own))} of your time left, and your opponents ${usually(lefts.map((l) => l.theirs))}.`]),
+    ],
+  };
 }
 
 const FIRST_MOVES = 20;
@@ -244,8 +259,9 @@ function wonGames({ looked, rating }: PlayRecord, said?: Verdict): PlayAnswer {
   const typical = Math.min(0.95, WON_GAMES.at1500 + (WON_GAMES.per100 * (clampRating(rating) - 1500)) / 100);
   const seen = mean(won.map((g) => g.score));
   const noise = WON_GAMES.noise / Math.sqrt(won.length);
+  const onTime = won.filter((g) => g.onTime).length;
   const verdict = judge(seenGap(typical - seen, noise), WON_GAMES.spread, MATTERS.points, said);
-  const numbers = `In ${count(won.length, 'game')} you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.`;
+  const numbers = `In ${count(won.length, 'game')} you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.${onTime ? ` Of the ${won.filter((g) => g.score < 1).length} you didn’t win, ${onTime} ${onTime === 1 ? 'was' : 'were'} lost on time.` : ''}`;
   if (verdict === 'unsure') return { verdict, because: [numbers, 'Players do differ here. More games will settle it.'] };
   return { verdict, because: [numbers] };
 }
@@ -329,7 +345,7 @@ const ANSWERS: Record<PlayTopic, (record: PlayRecord, said?: Verdict) => PlayAns
   free: (record, said) => chances('free', record, said),
   mates: (record, said) => chances('mates', record, said),
   'opening-moves': openingMoves,
-  'long-games': longGames,
+  time,
 };
 
 export function answerTopic(topic: PlayTopic, { games, looked, rating }: PlayRecord): PlayAnswer {

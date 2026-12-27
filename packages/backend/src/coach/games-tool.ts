@@ -19,7 +19,7 @@ export const GAME_FILTERS = {
   from: z.string().optional().describe('First day, as 2026-12-01.'),
   to: z.string().optional().describe('Last day.'),
   newest: z.number().int().positive().optional().describe('Only the newest so many of them, such as 20.'),
-  minMoves: z.number().optional().describe('The least number of moves. The app calls a game long past move 40, so from 41.'),
+  minMoves: z.number().optional().describe('The least number of moves. A long game is one from 41 moves on.'),
   maxMoves: z.number().optional(),
   result: z.enum(['won', 'lost', 'drew']).optional().describe('List only these. The score is still over all that fit.'),
   gotAway: z.boolean().optional().describe('List and count only games they were winning and didn’t win.'),

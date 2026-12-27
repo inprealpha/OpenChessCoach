@@ -33,9 +33,24 @@ it('says that a bad score in an opening is luck unless it is far more than luck 
 
 it('calls nothing more than luck that luck alone does one time in ten', async () => {
   const app = await empty();
-  many(app, 24, 8, { moves: 16 });
+  many(app, 24, 7, { side: 'black' });
   many(app, 300, 150, {});
-  expect(find(app, { maxMoves: 20 })).toMatch(/a score of 33%.*not more than luck.* about 1 time in 10/);
+  expect(find(app, { color: 'black' })).toMatch(/a score of 29%.*not more than luck.* about 1 time in 10/);
+});
+
+it('never takes who plays on in lost games for somebody weak at long ones', async () => {
+  const app = await empty();
+  const looked = (id: number, turns: number[][]) => app.app.db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')").run(id, JSON.stringify(turns));
+  // Losing when move 41 begins; lost since move 25, so without a turn after it; and level until move 50.
+  looked(add(app, { won: false, moves: 60 }), [[81, -0.7, 0, 0]]);
+  looked(add(app, { won: false, moves: 60 }), [[49, -0.2, 0.7, 0]]);
+  looked(add(app, { won: false, moves: 60 }), [[81, 0, 0, 0], [99, 0, 0.9, 0]]);
+  many(app, 30, 0, { moves: 60 });
+  many(app, 60, 60, {});
+  const text = find(app, { minMoves: 41 });
+  expect(text).toContain('whoever seldom resigns loses more long ones');
+  expect(text).toContain('Of the 3 they lost that were looked through, they were already losing at move 41 in 2.');
+  expect(text).not.toMatch(/luck|expected/);
 });
 
 it('takes the ratings before the game, which chess.com writes down after it', async () => {

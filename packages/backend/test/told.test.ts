@@ -22,7 +22,7 @@ it('reminds the Coach in a new conversation of what it told the Player before, a
   db.prepare('UPDATE games SET played_at = ? WHERE id = 1').run(new Date(clock.now().getTime() - 60_000).toISOString());
   const { told } = await ask('Did I do it?', 'wednesday');
   expect(told).toHaveLength(3);
-  expect(told!.at(-1)).toMatch(/^\w+day \d+ \w+, they asked: .* Games since: 1\. .*Past move 40: none\.$/);
+  expect(told!.at(-1)).toMatch(/^\w+day \d+ \w+, they asked: .* Games since: 1\. They lost on time in 0\./);
 });
 
 it('reminds the Coach of it too when the Player types a question in a Review, and not when nothing was typed', async () => {
@@ -58,7 +58,7 @@ async function season(before: (i: number) => boolean, since: number, left: (i: n
 it('counts what went wrong since, and calls it a change only when luck can’t be it', async () => {
   const often = (i: number) => i % 10 < 7;
   // Three games without it happen by luck one time in 37.
-  expect(await season(often, 3, () => false)).toContain('Games since: 3. In the 3 looked through, they left something to be taken in 0 (before: 70 in 100 games), went wrong in the first ten moves in 0 (before: 0 in 100 games)');
+  expect(await season(often, 3, () => false)).toContain('Games since: 3. They lost on time in 0 (before: 0 in 100 games). In the 3 looked through, they left something to be taken in 0 (before: 70 in 100 games), went wrong in the first ten moves in 0 (before: 0 in 100 games)');
   expect(await season(often, 40, (i) => i % 10 < 3)).toContain('left something to be taken in 12 (before: 70 in 100 games, clearly fewer)');
   expect(await season((i) => i % 10 < 3, 40, often)).toContain('left something to be taken in 28 (before: 30 in 100 games, clearly more)');
   expect(await season(often, 40, (i) => i % 10 < 6)).toContain('left something to be taken in 24 (before: 70 in 100 games)');
@@ -66,9 +66,22 @@ it('counts what went wrong since, and calls it a change only when luck can’t b
   expect(await season(often, 3, often, 1)).toContain('left something to be taken in 3, went wrong');
 });
 
+it('tells how much time they had left after twenty moves, then and since', async () => {
+  const app = await instance({ seed: 'empty' });
+  const { context, db } = app.app;
+  const now = context.clock.now().getTime();
+  const add = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+    VALUES ('imported', 'pgn', ?, ?, ?, 'e2e4', 'Us', 'Them', 'white', '1-0', '', ?, '2025-12-31')`);
+  const game = (id: string, left: string, at: number) => add.run(id, `[TimeControl "600"]\n\n${Array.from({ length: 42 }, (_, i) => `${i % 2 ? '' : `${i / 2 + 1}. `}${[['Nf3', 'Nf6'], ['Ng1', 'Ng8']][(i >> 1) % 2]![i % 2]} {[%clk 0:0${left}:00]}`).join(' ')} 1-0`, INITIAL_FEN, new Date(at).toISOString());
+  for (let i = 0; i < 20; i++) game(`b${i}`, '3', now - 86_400_000 * (10 + i));
+  for (let i = 0; i < 3; i++) game(`s${i}`, '6', now - 60_000 * (i + 1));
+  db.prepare("INSERT INTO coach_calls (coach, job, model, brief, raw_reply, at) VALUES ('fake', 'about-player', 'opus', '{\"question\":\"What now?\"}', '{\"text\":\"Look at your clock at move 20.\"}', ?)").run(new Date(now - 86_400_000 * 5).toISOString());
+  expect(toldLines(context, [])[0]).toContain('After 20 moves they usually had 60% of their time left (before: 30%).');
+});
+
 it('takes no evening of bullet for a change', async () => {
   const often = (i: number) => i % 10 < 3;
-  expect(await season(often, 40, (i) => i % 2 === 0 || often(i), 100, (i) => i % 2 === 0)).toContain('Games since: 40. In the 20 looked through, bullet left out, they left something to be taken in 4 (before: 30 in 100 games)');
+  expect(await season(often, 40, (i) => i % 2 === 0 || often(i), 100, (i) => i % 2 === 0)).toContain('Games since: 40. They lost on time in 0 (before: 0 in 100 games), bullet left out. In the 20 looked through, bullet left out, they left something to be taken in 4 (before: 30 in 100 games)');
   // With nothing but bullet since, there is none before to hold it against.
   expect(await season(often, 40, () => true, 100, () => true)).toContain('In the 40 looked through, they left something to be taken in 40, went');
 });

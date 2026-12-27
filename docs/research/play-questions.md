@@ -176,3 +176,16 @@ Six of the seven changes were for the better. Where 40 games or more came after 
 - **Moves within 3 seconds, with 5 minutes or more left** (about 25,000 rapid and classical games seen from one side, 87,000 mistakes): 29 to 37% of all moves in rapid and 19 to 21% of mistakes; in classical 21 to 24% and 11 to 19%. So quick moves go wrong less often than others, as they are the easy ones. That is why both numbers are said, and why the app never tells anybody to slow down.
 - **Lost on time in a winning position** is read from the last move the app keeps for a game. Against Lichess's evaluations before and after the last move it agreed in 804 of 840 won positions and called 1 of 3,503 others won.
 - **In a Review** the line about a move's time stands at 18% of key moments in rapid, 11 to 15% in classical and 1% in blitz. That somebody had 20 seconds or fewer left stands at about 4% in blitz.
+
+## Long games say who doesn't resign
+
+27 December 2026: 151 chess.com players picked at random, rated 500 to 1900, up to 1,000 rated games each of their rapid or blitz. "Long games: weak at" stood at 37 of them, and it held in later games. Stockfish 17.1 (depth 14) looked at the position after move 40 in all their 31,864 long games, and the score was held against what players of that rating make of such a position.
+
+| | Players | Score in long games against the short ones | of that, the position at move 40 | what they made of it |
+| --- | --- | --- | --- | --- |
+| Weak at | 37 | −14.7 points in 100 games | −12.5 | −2.2 |
+| Good at | 39 | +15.6 | +12.2 | +3.4 |
+
+The weak ones resign 27% of their losses (others 42%, the good ones 60%): they play on in lost games until those are long. For 31 of the 37 most of the gap was there at move 40. The other 6 all lose on time more often than their opponents do. So long games are no trait any more, and the Coach's tool gives no verdict on games of some length.
+
+What does set players apart after move 40 is the clock: with both clocks known, the true spread between them falls from 4.5 to 3.0 points in 100 games. How much more often a player's time runs out than the opponents' in the same games differs by 6 points in 100 games between players (one standard deviation, luck taken off), one half of a player's games agrees with the other (correlation 0.85), and it has nothing to do with resigning (−0.1). Without the games that were lost anyway when the time ran out, the order of the players is the same (0.93). In the newest 300 games 15 of 150 players are "weak at" it and 18 "good at" it. Of 21 who had a verdict in the 300 games before, 16 have the same one and none the opposite.

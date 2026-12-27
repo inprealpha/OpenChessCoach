@@ -4,8 +4,8 @@ import { lookIdle } from '../src/player-picture.ts';
 import { scanIdle } from '../src/second-chances.ts';
 import { client, instance, rows } from './helpers.ts';
 
-/** An instance with 12 rated games of the linked Player, each day one, White and Black in turn: with `long`, the Black ones go past move 40. */
-async function withGames(long = false) {
+/** An instance with 12 rated games of the linked Player, each day one, White and Black in turn. */
+async function withGames() {
   const app = await instance({ seed: 'empty' });
   const c = await client(app);
   app.app.db.prepare("UPDATE profile SET onboarded = 1, rating = 1500, rating_site = 'lichess', rating_username = 'Us' WHERE id = 1").run();
@@ -14,10 +14,7 @@ async function withGames(long = false) {
     const [white, black] = i % 2 ? ['Them', 'Us'] : ['Us', 'Them'];
     // Two plies differ, so no game counts as a copy of another.
     const tail = ['a3 a6', 'h3 h6', 'a4 g5', 'h4 h5', 'd3 b6', 'f3 b5'][i >> 1];
-    // Knights going round, with a pawn move halfway so that nothing repeats five times.
-    const round = ['Nc6', 'Na5', 'Nc4', 'Nd6', 'Nf5', 'Nd4'];
-    const more = long && i % 2 ? Array.from({ length: 36 }, (_, m) => `${m === 17 ? 'g3' : m % 2 === Number(m > 17) ? 'Nc3' : 'Nb1'} ${round[m % 6]}`).join(' ') : '';
-    const pgn = `[White "${white}"]\n[Black "${black}"]\n[Result "${i % 4 < 2 ? '1-0' : '0-1'}"]\n[UTCDate "2026.01.${String(i + 1).padStart(2, '0')}"]\n[UTCTime "18:00:00"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[Site "https://lichess.org/abcdef${String(i).padStart(2, '0')}"]\n\n${lines[i % 2]} 7. ${tail} ${more} ${i % 4 < 2 ? '1-0' : '0-1'}`;
+    const pgn = `[White "${white}"]\n[Black "${black}"]\n[Result "${i % 4 < 2 ? '1-0' : '0-1'}"]\n[UTCDate "2026.01.${String(i + 1).padStart(2, '0')}"]\n[UTCTime "18:00:00"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[Site "https://lichess.org/abcdef${String(i).padStart(2, '0')}"]\n\n${lines[i % 2]} 7. ${tail} ${i % 4 < 2 ? '1-0' : '0-1'}`;
     await c.request('games.importPgn', { pgn });
   }
   return { app, c };
@@ -27,14 +24,37 @@ type Client = Awaited<ReturnType<typeof client>>;
 const trait = async (c: Client, topic: string) => (await c.request('play.picture', {})).traits.find((t) => t.topic === topic)!;
 
 it('counts from the games the Player has now, and keeps nothing', async () => {
-  const { app, c } = await withGames(true);
-  const long = await trait(c, 'long-games');
-  expect(long).toMatchObject({ verdict: 'unsure', again: null });
-  expect(long.because[0]).toContain('6 went past move 40');
+  const { app, c } = await withGames();
+  app.app.db.prepare(`UPDATE games SET pgn = replace(pgn, '[Result', '[TimeControl "600"]\n[Result')`).run();
+  const time = await trait(c, 'time');
+  expect(time).toMatchObject({ verdict: 'few', again: null });
+  expect(time.because[0]).toContain('You have 12 so far.');
   // A deleted game no longer counts, with nothing to clean up.
   await c.request('games.delete', { gameId: rows<{ id: number }>(app, "SELECT id FROM games WHERE player_side = 'black' LIMIT 1")[0]!.id });
-  expect((await trait(c, 'long-games')).because[0]).toContain('5 went past move 40');
+  expect((await trait(c, 'time')).because[0]).toContain('You have 11 so far.');
   expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
+  await lookIdle(app.app.context);
+});
+
+it('holds the Player’s clock against the opponents’, with White and with Black', async () => {
+  const { app, c } = await withGames();
+  // White has 6 minutes left when move 21 begins, and Black 3.
+  const clocks = Array.from({ length: 21 }, (_, m) => (m < 19 ? ['0:10:00', '0:10:00'] : ['0:06:00', '0:03:00'])).flat();
+  const moves = clocks.map((clk, i) => `${i % 2 ? '' : `${i / 2 + 1}. `}${[['Nf3', 'Nf6'], ['Ng1', 'Ng8']][(i >> 1) % 2]![i % 2]} {[%clk ${clk}]}`).join(' ');
+  const add = app.app.db.prepare("UPDATE games SET player_side = ?, result = ?, pgn = ? WHERE id = ?");
+  const ids = rows<{ id: number }>(app, 'SELECT id FROM games').map((g) => g.id);
+  const copy = app.app.db.prepare("INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at) SELECT kind, source, source_id || 'b', pgn, start_fen, moves || ' a2a4', white, black, player_side, result, opening, played_at, imported_at FROM games WHERE id = ?");
+  for (const id of [...ids]) ids.push(Number(copy.run(id).lastInsertRowid));
+  // The Player is Black in 16 of 24 and loses 10 of those on time; as White they win 4 on time.
+  ids.forEach((id, i) => {
+    const side = i < 16 ? 'black' : 'white';
+    add.run(side, '1-0', `[White "${side === 'white' ? 'Us' : 'Them'}"]\n[Black "${side === 'white' ? 'Them' : 'Us'}"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[TimeControl "600"]\n[Termination "${i < 10 || i >= 20 ? 'Time forfeit' : 'Normal'}"]\n\n${moves} 1-0`, id);
+  });
+  app.app.db.exec("UPDATE games SET white = 'Us', black = 'Them' WHERE player_side = 'white'; UPDATE games SET white = 'Them', black = 'Us' WHERE player_side = 'black'");
+  expect((await trait(c, 'time')).because).toEqual([
+    'In your last 24 rated games your time ran out 10 times, and your opponents’ 4 times.',
+    'After 20 moves you usually have 30% of your time left, and your opponents 60%.',
+  ]);
   await lookIdle(app.app.context);
 });
 

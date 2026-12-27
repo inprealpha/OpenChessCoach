@@ -4,7 +4,7 @@ import { answerTopic, changeIn, expectedScore, judge, PLAY_TOPICS, seenGap, type
 /** Games between equals, won, drawn and lost in turn, each changed by `with`. */
 function games(n: number, change: (i: number) => Partial<PlayedGame> = () => ({})): PlayedGame[] {
   return Array.from({ length: n }, (_, i) => ({
-    white: i % 2 === 0, score: [1, 0.5, 0, 0.5][(i >> 1) % 4]!, rating: 1500, opponent: 1500, moves: 30, ...change(i),
+    white: i % 2 === 0, score: [1, 0.5, 0, 0.5][(i >> 1) % 4]!, rating: 1500, opponent: 1500, ...change(i),
   }));
 }
 const turn = (change: Partial<Turn> = {}): Turn => ({ ply: 30, before: 0, loss: 0, left: false, ...change });
@@ -37,15 +37,22 @@ describe('answers from results', () => {
   it('asks for more games before it says anything', () => {
     for (const topic of PLAY_TOPICS) expect(answerTopic(topic, record({ games: games(4) })).verdict).toBe('few');
   });
-  it('finds real trouble in long games', () => {
-    const a = answerTopic('long-games', record({ games: games(300, (i) => (i % 2 ? { moves: 60, score: i % 10 === 1 ? 1 : 0 } : { score: i % 10 ? 1 : 0 })) }));
-    expect(a).toMatchObject({ verdict: 'more' });
+  /** `own` and `theirs`: in how many of the games whose time ran out, spread over all of them. */
+  const timed = (n: number, own: number, theirs: number, change: Partial<PlayedGame> = {}) =>
+    answerTopic('time', record({ games: games(n, (i) => { const at = (i * 37) % n; return { ranOut: at < own ? 'own' : at < own + theirs ? 'theirs' : 'nobody', ...change }; }) }));
+  it('holds the Player’s clock against their opponents’ in the same games', () => {
+    const a = timed(200, 40, 6, { left: { own: 0.45, theirs: 0.625 } });
+    expect(a).toEqual({ verdict: 'more', because: [
+      'In your last 200 rated games your time ran out 40 times, and your opponents’ 6 times.',
+      'After 20 moves you usually have 45% of your time left, and your opponents 63%.',
+    ] });
+    expect(timed(200, 6, 40).verdict).toBe('less');
+    // In blitz everybody's time runs out now and then.
+    expect(timed(200, 40, 40).verdict).toBe('no');
   });
-  it('doesn’t call a bad run in long games a weakness', () => {
-    const a = answerTopic('long-games', record({ games: games(20, (i) => ({ moves: i % 2 ? 60 : 30, score: i % 2 ? (i < 6 ? 1 : 0) : i < 12 ? 1 : 0 })) }));
-    expect(a).toMatchObject({ verdict: 'unsure' });
-    expect(a.because[0]).toBe('Of your last 20 rated games, 10 went past move 40, and you scored 30% in them. Going by the ratings and your other games, it would be 57%.');
-    expect(a.because[1]).toMatch(/^Luck alone gives a gap that size about \d times? in 10\./);
+  it('says nothing yet about a few games, or about games without a clock', () => {
+    expect(timed(25, 3, 0).verdict).toBe('unsure');
+    expect(answerTopic('time', record({ games: games(200) })).verdict).toBe('few');
   });
 });
 
@@ -70,6 +77,7 @@ describe('answers from the moves', () => {
     const won = (score: number) => looked(3, 0, { before: 0.8 }, score);
     expect(answerTopic('won-games', record({ looked: won(0.5) }))).toMatchObject({ verdict: 'more' });
     expect(answerTopic('won-games', record({ looked: won(0.5) })).because[0]).toBe('In 40 games you were winning but it wasn’t over yet, and you scored 50% in them. Players of your strength score 80% from there.');
+    expect(words(answerTopic('won-games', record({ looked: won(0.5).map((g, i) => ({ ...g, onTime: i < 15 })) })))).toContain('from there. Of the 40 you didn’t win, 15 were lost on time.');
     expect(answerTopic('won-games', record({ looked: won(1) })).verdict).toBe('less');
     expect(answerTopic('won-games', record({ looked: won(1).slice(0, 4) })).verdict).toBe('few');
   });
@@ -142,7 +150,7 @@ describe('whether the Player changed', () => {
 
 it('says every trait in short, whole sentences', () => {
   const all = record({
-    games: games(200, (i) => ({ opponent: 1400 + (i % 5) * 60, moves: 20 + (i % 40) })),
+    games: games(200, (i) => ({ opponent: 1400 + (i % 5) * 60, ranOut: i % 9 ? 'nobody' : 'own', left: { own: 0.5, theirs: 0.6 } })),
     looked: Array.from({ length: 40 }, (_, g) => ({ at: 0, score: g % 2, ideas: Array.from({ length: 4 }, (_, i) => ({ ply: i, idea: i % 2 ? 'mate' as const : 'free-piece' as const, did: (g + i) % 5 ? 'took' as const : 'missed' as const })), turns: Array.from({ length: 40 }, (_, i) => turn({ ply: i * 2, before: ((i + g) % 9) / 5 - 0.8, loss: (i + g) % 8 ? 0 : 0.3 })) })),
   });
   for (const topic of PLAY_TOPICS) {

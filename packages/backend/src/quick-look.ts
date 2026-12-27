@@ -1,8 +1,8 @@
 // What the Engine's quick look at a game (turns.ts) saw go wrong in it, by kind, for telling the Coach about games without a Review.
 import { moveLabel, playLine } from '@chess-coach/shared/chess';
-import { GRADE_THRESHOLDS } from '@chess-coach/shared/grader';
+import { GRADE_THRESHOLDS, standing } from '@chess-coach/shared/grader';
 import type { Did, Idea } from '@chess-coach/shared/ideas';
-import { ABOUT, WON } from '@chess-coach/shared/traits';
+import { ABOUT, WON, type Turn } from '@chess-coach/shared/traits';
 import { all } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
 import type { OwnGame } from './player-picture.ts';
@@ -22,6 +22,8 @@ interface Seen {
 export interface QuickLook {
   /** The Player was winning at some point, before it was over. */
   hadWon: boolean;
+  /** Whether they were losing when this move began. */
+  losingAt: (move: number) => boolean;
   seen: Seen[];
 }
 
@@ -36,8 +38,16 @@ export function quickLooks({ db }: AppContext): Map<number, QuickLook> {
       const { loss = 0, left = false } = turns.find((t) => t.ply === ply) ?? {};
       return { ply, loss, left, ideas: ideas.filter((i) => i.ply === ply) };
     });
-    return [r.game_id, { hadWon: turns.some((t) => t.before >= WON), seen }];
+    return [r.game_id, { hadWon: turns.some((t) => t.before >= WON), losingAt: (move) => losingAt(turns, move), seen }];
   }));
+}
+
+/** A decided position has no turn, so before one the last turn says which way it went. */
+function losingAt(turns: readonly Turn[], move: number): boolean {
+  const next = turns.find((t) => t.ply >= 2 * move - 1);
+  const last = turns.findLast((t) => t.ply < 2 * move - 1);
+  if (next && next.ply <= 2 * move) return standing(next.before) === 'losing';
+  return !!last && last.before - last.loss < 0;
 }
 
 const FORKS: readonly Idea[] = ['knight-fork', 'fork'];

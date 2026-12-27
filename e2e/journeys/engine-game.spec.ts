@@ -108,7 +108,7 @@ test('a phone keeps the game controls and shows the chosen side and strength eve
     await expect(paired.getByRole('heading', { name: 'Engine Game' })).toBeInViewport({ ratio: 1 });
   }
   await show.click();
-  await expect(paired.getByLabel('Coach conversation')).toContainText('The Engine’s move:');
+  await expect(paired.getByLabel('Coach conversation')).toContainText('Try ');
 });
 
 test('play to resignation, resume after a reload, save and review the game', { tag: '@browsers' }, async ({ paired, app }) => {
@@ -268,7 +268,7 @@ test('the Engine’s shown move does not stay on the board once the game ends', 
   await expect(board.getByRole('img', { name: /^Arrow / })).toHaveCount(0);
   // Nothing the Coach said during play stays once the game is over: the card says how it went.
   await expect(paired.getByRole('region', { name: 'Coach' })).toHaveCount(0);
-  await expect(paired.getByText('The Engine’s move:')).toHaveCount(0);
+  await expect(paired.getByText('Try ')).toHaveCount(0);
 });
 
 test('the game list and the Review name the Engine by the level the Player chose', async ({ paired, app }) => {
@@ -1706,11 +1706,11 @@ test('the first Hint gives the idea with no move, the second shows the Engine’
 
   await paired.getByRole('button', { name: 'Show the move' }).click();
   await expect(paired.getByRole('img', { name: /^Arrow \w\d to \w\d \(best\)$/ })).toHaveCount(1);
-  await expect(conversation).toContainText('The Engine’s move:');
+  await expect(conversation).toContainText('Try ');
   expect(await app.rows('coach_calls')).toHaveLength(0);
   // Once they play, the Hint is about a position that is gone.
   await moveAndWaitForReply(paired, 'e2e4', 2);
-  await expect(conversation.getByText('The Engine’s move:')).toBeHidden();
+  await expect(conversation.getByText('Try ')).toBeHidden();
   await expect(paired.getByRole('region', { name: 'Coach', exact: true })).toContainText('Press Hint for a nudge.');
 });
 
@@ -1751,7 +1751,7 @@ test('Show the move adds the Engine’s move to the Coach log once per position'
   await startGame(paired, app.url);
   await paired.getByRole('button', { name: 'Hint' }).click();
   await coachIdle(paired);
-  const engineMove = paired.getByLabel('Coach conversation').getByText(/The Engine’s move:/);
+  const engineMove = paired.getByLabel('Coach conversation').getByText(/Try /);
   await paired.getByRole('button', { name: 'Show the move' }).click();
   await expect(engineMove).toHaveCount(1);
   await paired.getByRole('button', { name: 'Show the move' }).click();

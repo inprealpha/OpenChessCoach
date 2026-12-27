@@ -65,6 +65,27 @@ test.describe('a fresh install', () => {
     await phone.context().close();
   });
 
+  test('a connection that drops for a moment, as when the laptop sleeps, leaves the QR code up', async ({ page, app }) => {
+    let away = false;
+    let drop = () => {};
+    await page.routeWebSocket(/./, (ws) => {
+      if (away) return void ws.close();
+      ws.connectToServer();
+      drop = () => void ws.close();
+    });
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await answerFirstRun(page);
+    const qr = page.getByRole('region', { name: 'Play on your phone' }).getByRole('figure', { name: 'Pairing QR code' });
+    await expect(qr).toBeVisible();
+    away = true;
+    drop();
+    await expect(connection(page)).toHaveText(/Desktop offline/);
+    away = false;
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await page.waitForTimeout(500);
+    await expect(qr).toBeVisible();
+  });
+
   test('a Player who set up on their phone isn’t asked again on the desktop', async ({ page, app, browser }) => {
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(page.getByRole('button', { name: 'Find my games' })).toBeVisible();

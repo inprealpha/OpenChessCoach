@@ -260,8 +260,8 @@ export function isCheck(fen: string): boolean {
 /**
  * Why a move the Player tried isn't legal, in the words a beginner needs, when the reason is about
  * their own king: the king would be in check on its new square, the king is in check and the move
- * doesn't get it out, or the piece is pinned to the king. Undefined for a legal move and for any
- * other reason, such as a piece that doesn't move that way.
+ * doesn't get it out, the piece is pinned to the king, or it can't castle. Undefined for a legal move
+ * and for any other reason, such as a piece that doesn't move that way.
  */
 export function illegalReason(fen: string, from: string, to: string): string | undefined {
   const pos = positionFromFen(fen);
@@ -271,6 +271,7 @@ export function illegalReason(fen: string, from: string, to: string): string | u
   const piece = pos.board.get(f);
   const ctx = pos.ctx();
   if (!piece || piece.color !== pos.turn || ctx.king === undefined || pos.dests(f, ctx).has(t)) return undefined;
+  if (piece.role === 'king' && f === (piece.color === 'white' ? 4 : 60) && f >> 3 === t >> 3 && Math.abs(t - f) > 1) return whyNoCastling(pos, f, t > f);
   // Where the piece could go if its king didn't matter: any other square breaks how the piece moves.
   if (!pos.dests(f, { ...ctx, king: undefined }).has(t)) return undefined;
   // By colour: a Player who looks for the opponent's answer moves the other side too.
@@ -282,6 +283,28 @@ export function illegalReason(fen: string, from: string, to: string): string | u
   const by = pinner === undefined ? undefined : pos.board.get(pinner);
   if (pinner === undefined || !by) return undefined;
   return `${side}’s ${piece.role} on ${from} is pinned to its king by the ${by.role} on ${makeSquare(pinner)}: moving it would put that king in check.`;
+}
+
+/** Why the king on `f`, its first square, can't castle: undefined without a rook of its own in that corner. */
+function whyNoCastling(pos: Chess, f: number, kingside: boolean): string | undefined {
+  const us = pos.turn;
+  const side = SIDE_NAMES[us];
+  const corner = kingside ? f + 3 : f - 4;
+  const rook = pos.board.get(corner);
+  if (rook?.role !== 'rook' || rook.color !== us) return undefined;
+  if (pos.castles.rook[us][kingside ? 'h' : 'a'] === undefined) return `${side} can’t castle on this side any more: the king or that rook has moved.`;
+  const named = (sq: number) => `${pos.board.get(sq)!.role} on ${makeSquare(sq)}`;
+  const attacker = (sq: number) => pos.kingAttackers(sq, opposite(us), pos.board.occupied.without(f)).first();
+  const checker = attacker(f);
+  if (checker !== undefined) return `${side}’s king is in check from the ${named(checker)}, and it can’t castle out of check.`;
+  const way = kingside ? [f + 1, f + 2] : [f - 1, f - 2, f - 3];
+  const blocker = way.find((sq) => pos.board.occupied.has(sq));
+  if (blocker !== undefined) return `${side} can’t castle yet: the ${named(blocker)} is in the way.`;
+  const [through, end] = way as [number, number];
+  const past = attacker(through);
+  if (past !== undefined) return `${side}’s king can’t castle through check: the ${named(past)} attacks ${makeSquare(through)}.`;
+  const there = attacker(end);
+  return there === undefined ? undefined : `${side}’s king can’t castle into check: the ${named(there)} attacks ${makeSquare(end)}.`;
 }
 
 /** FEN without the move counters, used as a key for positions reached by any move order. */

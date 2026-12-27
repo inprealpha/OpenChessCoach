@@ -38,7 +38,7 @@ export interface RatingStory {
    * spell, beside how far half of all players, and one in ten, fall somewhere in any 100 games.
    */
   fall: { by: number; best: number; at: number; half: number; tenth: number } | null;
-  /** The last rating of each day played, oldest first: [when, rating]. */
+  /** Where the comparison starts, then the last rating of each day played, oldest first: [when, rating]. */
   line: [number, number][];
 }
 
@@ -72,10 +72,12 @@ export function ratingStory(of: Pick<RatingStory, 'site' | 'pool'>, all: readonl
   const year = all.filter((g) => last.at - g.at <= RATING_DAYS * DAY);
   const step = median(steps(year.slice(-RECENT)));
   // Set beside the twenty games after them, never the latest: those move the rating less and less, and would take a verdict back.
-  const unsettled = median(steps(year.slice(0, 11))) > 1.5 * median(steps(year.slice(10, 31)));
+  // Until those are in, nobody knows: `needs` is then the least it takes.
+  const unsettled = year.length > 30 && median(steps(year.slice(0, 11))) > 1.5 * median(steps(year.slice(10, 31)));
   const games = year.slice(unsettled ? SETTLES_IN : 0);
   const first = games[0] ?? last;
-  const line = [...new Map(games.map((g): [number, [number, number]] => [Math.floor(g.at / DAY), [g.at, g.rating]])).values()];
+  const days = [...new Map(games.map((g): [number, [number, number]] => [Math.floor(g.at / DAY), [g.at, g.rating]])).values()];
+  const line: RatingStory['line'] = days[0] && days[0][0] !== first.at ? [[first.at, first.rating], ...days] : days;
   const needs = RATING_GAMES + (unsettled ? SETTLES_IN : 0) + 1;
   const story = { ...of, now: last.rating, then: first.rating, since: first.at, games: games.length - 1, needs, luck: Math.round(luckIn(games.length - 1, step)), line };
   if (year.length < needs || !step) return { ...story, verdict: 'early', sure: false, then: last.rating, games: year.length, fall: null };

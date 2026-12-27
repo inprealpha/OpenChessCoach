@@ -351,7 +351,7 @@
     settingUp = false;
     const n = p.moves.length;
     setupNote = n
-      ? `Game set up at its first position: step through its ${n} move${n === 1 ? '' : 's'} with the arrow keys.`
+      ? `Game set up at its first position. Step through its ${n} move${n === 1 ? '' : 's'} with Next move, or the right arrow key.`
       : `Position set up: ${SIDE_NAMES[turnOf(p.startFen)]} to move.`;
     return true;
   }

@@ -997,7 +997,7 @@
       else if (best) {
         hintArrow = { from: best.uci.slice(0, 2), to: best.uci.slice(2, 4), brush: 'green' };
         shownMove = { fen, arrow: hintArrow };
-        coach.say(`The Engine’s move: ${best.san}.`);
+        coach.say(`Try ${best.san}.`);
       }
     } finally {
       hinting = false;

@@ -33,9 +33,11 @@
   const day = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
   function because({ verdict, now, then, since, games, needs, luck }: RatingStory): string {
-    if (verdict === 'early') return `It takes ${needs} rated games at one time control to tell progress from luck. You have ${games} here.`;
-    const moved = now === then ? 'The same after' : `${now > then ? 'Up' : 'Down'} ${Math.abs(now - then)} in`;
-    return `${moved} ${games.toLocaleString()} games since ${month(since)}. Nine times in ten, luck alone moves it ${luck} or less.${verdict === 'down' ? ' On average, about a third comes back in the next 100 games.' : ''}`;
+    if (verdict === 'early' && games >= needs) return 'Your rating here hasn’t moved lately, so there is no telling yet how far luck alone moves it.';
+    if (verdict === 'early') return `It takes at least ${needs} rated games at one time control to tell progress from luck. You have ${games} here.`;
+    const many = `${games.toLocaleString()} games`;
+    const moved = now === then ? `Still ${now} after ${many} since` : `${now > then ? 'Up' : 'Down'} ${Math.abs(now - then)} in ${many}, from ${then} in`;
+    return `${moved} ${month(since)}. Nine times in ten, luck alone moves it ${luck} or less.${verdict === 'down' ? ' On average, about a third comes back in the next 100 games.' : ''}`;
   }
 
   // ---------- The line ----------

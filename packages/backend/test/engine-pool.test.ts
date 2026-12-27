@@ -40,8 +40,8 @@ describe('the pool of Engines', () => {
     expect(progress).toEqual(FENS.map((_, i) => i + 1));
   });
 
-  it('starts more Engines with the work, one of them not for the background, and ends them after a rest', async () => {
-    pool = await EnginePool.start(3, 50);
+  it('starts more Engines with the work, only some of them for the background, and ends them after a rest', async () => {
+    pool = await EnginePool.start(3, 2, 50);
     const [first] = pids(pool);
     expect(pids(pool)).toHaveLength(1);
     const games = Promise.all(FENS.map((fen) => pool!.analyse(fen, { ...AT, waiting: 'nobody' })));
@@ -55,8 +55,18 @@ describe('the pool of Engines', () => {
     expect((await pool.analyse(INITIAL_FEN, AT)).depth).toBe(8);
   });
 
+  it('leaves half of the processor alone while nobody waits, on a laptop whose two cores count as four', async () => {
+    pool = await EnginePool.forDesktop(4);
+    const games = Promise.all(FENS.map((fen) => pool!.analyse(fen, { ...AT, waiting: 'nobody' })));
+    expect(pids(pool)).toHaveLength(1);
+    // A Review the Player asks for gets them all.
+    const review = Promise.all(FENS.map((fen) => pool!.analyse(fen, { ...AT, waiting: 'review' })));
+    expect(pids(pool)).toHaveLength(4);
+    await Promise.all([games, review]);
+  });
+
   it('searches first what the Player waits for, then the Review, then what nobody waits for', async () => {
-    pool = await EnginePool.start(2);
+    pool = await EnginePool.start(2, 1);
     const order: string[] = [];
     const ask = (waiting: Waiting, fen: string) => pool!.analyse(fen, { ...AT, waiting }).then(() => order.push(waiting));
     // The background has one Engine here, busy with a search that doesn't end by itself.

@@ -16,7 +16,7 @@ import type { AppContext } from './handlers/index.ts';
 import { openingName } from './openings.ts';
 import { getProfile } from './profile.ts';
 import { ratingStories } from './rating.ts';
-import { copiesOf, reachOf, save, toTry } from './second-chances.ts';
+import { copiesOf, reachOf, save, scanIdle, toTry } from './second-chances.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
 import { knownPlayerMaiaRating, maiaRating } from './tempting-moves/rating.ts';
 import { keepTurns, readIdeas, readTurns } from './turns.ts';
@@ -264,7 +264,10 @@ async function look(app: AppContext): Promise<void> {
       app.log(`Player picture, ${what}: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
-  for (let i = 1; !app.stopping.aborted; i++) {
+  for (let i = 1; ; i++) {
+    // Second chances looks through the newest games itself, and the Player practises with what it finds.
+    await scanIdle(app);
+    if (app.stopping.aborted) return;
     const id = nextToLook(app, ownRows(app.db));
     if (id === undefined) break;
     await attempt(id, `game ${id}`, async () => {

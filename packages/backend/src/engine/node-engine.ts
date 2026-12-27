@@ -3,7 +3,6 @@
 // same evaluation in both places, and multi-threaded for the scripts that prepare data.
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { UciEngine } from '@chess-coach/shared/uci-engine';
 
@@ -38,11 +37,6 @@ export function createNodeEngine(threads = 1): Promise<UciEngine> {
     engine.catch(() => shared.delete(build));
   }
   return engine;
-}
-
-/** The threads for work nobody waits for: all but one core, between 1 and 4. The Engines are one more (pool.ts), as one is kept free. */
-export function desktopThreads(cores = availableParallelism()): number {
-  return Math.max(1, Math.min(4, cores - 1));
 }
 
 /**

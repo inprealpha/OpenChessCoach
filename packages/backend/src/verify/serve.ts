@@ -23,8 +23,8 @@ try {
   // Several Engines and what earlier runs found: the same answers as one Engine, sooner.
   const memory = flags['engine-memory'];
   const engineStarter = async () => {
-    const [{ remembering, memoryOnDisk }, { EnginePool }, { desktopThreads }] = await Promise.all([import('./remembered-engine.ts'), import('../engine/pool.ts'), import('../engine/node-engine.ts')]);
-    return remembering(await EnginePool.start(desktopThreads() + 1), memoryOnDisk(String(memory)));
+    const [{ remembering, memoryOnDisk }, { EnginePool }] = await Promise.all([import('./remembered-engine.ts'), import('../engine/pool.ts')]);
+    return remembering(await EnginePool.forDesktop(), memoryOnDisk(String(memory)));
   };
   const { default: newPositions } = await import('../../../../data/new-positions.json', { with: { type: 'json' } });
   const instance = await startVerifyInstance({

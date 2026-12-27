@@ -113,7 +113,7 @@ _Avoid_: Memory, weakness profile, player model
 
 **Same decision**:
 Two positions in which the Player has the same thing to decide: the same move would be wrong in both, few squares differ, and two of these three are the same: the opponent's last move, the better move and how the mistake is punished. The app works it out; the Coach never decides that two mistakes are one.
-_Avoid_: Same idea, pattern, similar position
+_Avoid_: Same idea, similar position
 
 **Wish**:
 A way of being taught the Player asked for, such as "show me the plan too", kept in their own words once they said yes to it.

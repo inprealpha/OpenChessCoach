@@ -473,7 +473,17 @@ export const MIGRATIONS: string[] = [
   // How a piece came to be left to be taken (`Left`). Looked for again.
   'UPDATE game_turns SET ideas = NULL;',
   // What the Engine would have played, and what it answers to a mistake: whether two positions are the same decision. Looked for again.
-  'UPDATE game_turns SET ideas = NULL; DELETE FROM checked_moves; ALTER TABLE checked_moves ADD COLUMN reply TEXT;',
+  `
+  UPDATE game_turns SET ideas = NULL;
+  DROP TABLE checked_moves;
+  CREATE TABLE checked_moves (
+    position TEXT NOT NULL,
+    uci TEXT NOT NULL,
+    wrong INTEGER NOT NULL,
+    reply TEXT,
+    PRIMARY KEY (position, uci)
+  );
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */

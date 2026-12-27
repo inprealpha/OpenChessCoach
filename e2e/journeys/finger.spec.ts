@@ -92,3 +92,13 @@ test('a mouse gets exactly the square under it', async ({ paired, app }) => {
   await expect(square(paired, 'e2')).toHaveAttribute('aria-pressed', 'false');
   await expect(board(paired)).toHaveAttribute('data-fen', INITIAL_FEN);
 });
+
+test('dragging a piece that can’t be moved says why, as pressing it does', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/board`);
+  await square(paired, 'e7').dragTo(square(paired, 'e5'));
+  await expect(paired.getByText('It’s White’s move.', { exact: true })).toBeVisible();
+  await expect(board(paired)).toHaveAttribute('data-fen', INITIAL_FEN);
+  await square(paired, 'e2').dragTo(square(paired, 'e4'));
+  await expect(board(paired)).toHaveAttribute('data-fen', AFTER_E4);
+  await expect(paired.getByText('It’s White’s move.')).toHaveCount(0);
+});

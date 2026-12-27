@@ -1009,7 +1009,7 @@
 {#snippet signsItem()}<button type="button" role="menuitem" onclick={() => signs.show(() => mast?.focus())}>{SIGNS}</button>{/snippet}
 
 {#snippet hintButton()}
-  <button type="button" class="hint" onclick={hint} disabled={!playerToMove || coach.busy || hinting}
+  <button type="button" class="hint" onclick={hint} disabled={!playerToMove || coach.busy} aria-disabled={hinting || undefined}
     title={awaitingChoice ? 'Hint comes back once you’ve decided on the take-back' : undefined}><Icon name="bulb" /> {hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
 {/snippet}
 

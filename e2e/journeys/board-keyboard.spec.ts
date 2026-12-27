@@ -2,6 +2,7 @@
 // whole move there, even after a flip, without asking the step buttons to change position.
 import { INITIAL_FEN, playUci } from '../../packages/shared/src/chess.ts';
 import { board, expect, fenOf, play, setUpBoard, square, storedOnDevice, test } from '../fixtures/app.ts';
+import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
 test('F belongs to the board, leaving links and typing alone', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/board`);
@@ -340,5 +341,63 @@ test.describe('touch selection', () => {
     await pawn.tap();
     await square(paired, 'e4').tap();
     await expect(square(paired, 'e4')).toHaveAccessibleName('e4, white pawn');
+  });
+});
+
+test.describe('a button that goes away leaves the keyboard on the board, not at the top of the page', () => {
+  test('in a Puzzle: Show the solution and Next Puzzle', async ({ paired: page, app }) => {
+    await page.goto(`${app.url}/#/puzzles`);
+    const hint = page.getByRole('button', { name: 'Hint' });
+    await expect(hint).toBeEnabled();
+    await hint.press('Enter');
+    await page.getByRole('button', { name: 'Show the solution' }).press('Enter');
+    await expect(board(page)).toBeFocused();
+    const next = page.getByRole('button', { name: 'Next Puzzle' });
+    await expect(next).toBeVisible();
+    await expect(board(page)).toBeFocused();
+    // The arrow keys step through the solution from there.
+    const end = await fenOf(page);
+    await page.keyboard.press('ArrowLeft');
+    await expect(board(page)).not.toHaveAttribute('data-fen', end);
+    await next.press('Enter');
+    await expect(next).toHaveCount(0);
+    await expect(board(page)).toBeFocused();
+  });
+
+  test('in Second chances: Show me, and the last Next, which leads to the heading', async ({ paired: page, app }) => {
+    await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 40_000 }).toBe(1);
+    await page.goto(`${app.url}/#/second-chances`);
+    await tryMove(page, (await answerTo(app, await fenOf(page))).uci);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await tryMove(page, (await answerTo(app, await fenOf(page))).uci);
+    await page.getByRole('button', { name: 'Show me' }).click();
+    const next = page.getByRole('button', { name: 'Next position' });
+    await expect(next).toBeVisible();
+    await expect(board(page)).toBeFocused();
+    const best = await fenOf(page);
+    await page.keyboard.press('ArrowRight');
+    await expect(board(page)).not.toHaveAttribute('data-fen', best);
+    await next.press('Enter');
+    await expect(page.getByText('Nothing left for today.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Second chances' })).toBeFocused();
+  });
+
+  test('in an Engine Game: Hint keeps it, and the next press shows the move', async ({ paired: page, app }) => {
+    await page.goto(`${app.url}/#/engine-game`);
+    await page.getByRole('button', { name: 'Start the Engine Game' }).press('Enter');
+    await page.getByRole('button', { name: 'Hint' }).press('Enter');
+    const show = page.getByRole('button', { name: 'Show the move' });
+    await expect(show).toBeEnabled();
+    await expect(show).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByLabel('Coach conversation')).toContainText('The Engine’s move:');
+    await expect(show).toBeFocused();
+    // An answer to an item of the menu leaves the keyboard on the menu's button.
+    const menu = page.getByRole('button', { name: 'Game options' });
+    await menu.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Offer a draw' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('The Engine declines the draw.')).toBeVisible();
+    await expect(menu).toBeFocused();
   });
 });

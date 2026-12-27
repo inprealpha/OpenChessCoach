@@ -47,12 +47,14 @@
   const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
     title,
     traits: rest.filter((t) => standsOut(t) === verdict).sort((a, b) => Number(!a.change) - Number(!b.change)),
+    forks: picture?.forks?.verdict === verdict ? picture.forks : null,
     repeats: picture?.repeats.filter((r) => r.state === state).slice(0, SHOWN) ?? [],
-  })).filter((s) => s.traits.length + s.repeats.length));
+  })).filter((s) => s.traits.length + s.repeats.length || s.forks));
   const clock = $derived(picture ? clockSays(picture.clock) : []);
   /** Those whose numbers people want to read even where they are like everybody's. Strangers stopped at a list of all of them; the Coach has the rest. */
   const counted = $derived(rest.filter((t) => OPEN[standsOut(t)] && ((t.topic === 'time' && clock.length > 0) || (t.verdict !== 'few' && ['taken', 'won-games', 'time'].includes(t.topic)))));
   const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const versus = ({ better }: { better: boolean }) => `${better ? 'better' : 'worse'} than before`;
   const again = (position: string) => `#/second-chances?position=${encodeURIComponent(position)}`;
 
   /** Also what an empty box asks. Above it stands what to work on, where there is something. */
@@ -78,7 +80,7 @@
 {/snippet}
 
 {#snippet trait(t: Trait)}
-  {@const label = t.change ? `${t.change.better ? 'better' : 'worse'} than before` : OPEN[t.verdict]}
+  {@const label = t.change ? versus(t.change) : OPEN[t.verdict]}
   <li>
     <h4>{TRAITS[t.topic]} {#if label}<span class="muted">{label}</span>{/if}</h4>
     {@render lines(t)}
@@ -107,10 +109,18 @@
       </div>
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}<CoachPanel thread={coach} onwhy={ask} placeholder={suggested} aboutPlayer standalone />{/if}
-    {#each sides as { title, traits, repeats } (title)}
+    {#each sides as { title, traits, forks, repeats } (title)}
       <h3>{title}</h3>
       <ul>
         {#each traits as t (t.topic)}{@render trait(t)}{/each}
+        {#if forks}
+          <li>
+            <h4>Knight forks {#if forks.change}<span class="muted">{versus(forks.change)}</span>{/if}</h4>
+            <p class="muted">{forks.says}</p>
+            {@render lastOnes('Last missed', forks.last)}
+            {#if forks.verdict === 'more' && forks.again}<a href={again(forks.again)}>Play one you missed</a>{/if}
+          </li>
+        {/if}
         {#each repeats as r (r.positions[0])}
           <li>
             <h4>{r.opening}</h4>

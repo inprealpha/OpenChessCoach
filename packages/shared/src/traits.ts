@@ -402,7 +402,7 @@ const worst = ({ turns }: LookedGame, counts: (t: Turn) => boolean) => turns.fil
 /** Whether a move that left something also missed a chance: then that is what its Review and Second chances talk about, and it shows nobody how they leave pieces. */
 export const missedToo = ({ ideas }: Pick<LookedGame, 'ideas'>, { ply }: Pick<Turn, 'ply'>): boolean => ideas.some((s) => s.ply === ply && s.did === 'missed');
 /** The Player's last missed chance for an idea in a game. */
-const missedIn = (idea: Idea, { ideas }: LookedGame): number | undefined => ideas.findLast((s) => s.idea === idea && s.did === 'missed')?.ply;
+export const missedIn = (idea: Idea, { ideas }: LookedGame): number | undefined => ideas.findLast((s) => s.idea === idea && s.did === 'missed')?.ply;
 
 /**
  * The games in which what an answer counts went wrong, newest first, with the move where it did; without one, it was the

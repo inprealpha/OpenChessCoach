@@ -80,6 +80,34 @@ for (const width of [1280, 390]) {
     await expect(region.getByText(/Counted in your games/)).toBeVisible();
     expect(JSON.stringify(app.coach.briefs.at(-1))).toContain(`Keeping your pieces safe: better than before. ${says}`);
   });
+  test(`at ${width}px, a Player who learned to see knight forks, or keeps missing them, reads it, and so does the Coach`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    const { db } = app.app;
+    db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
+    const game = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+      VALUES ('imported', 'pgn', ?, '[WhiteElo "1500"]\n[BlackElo "1500"]\n\n1. e4 *', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4', 'Us', 'Them', 'white', '1-0', '', ?, '2026-12-27')`);
+    const looked = db.prepare('INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, ?)');
+    const turns = JSON.stringify(Array.from({ length: 20 }, (_, t) => [21 + 2 * t, 0, 0, 0]));
+    for (let i = 0; i < 12; i++) looked.run(game.run(`g${i}`, new Date(Date.UTC(2026, 0, 1 + i)).toISOString()).lastInsertRowid, turns, JSON.stringify([[1, 'knight-fork', i < 6 ? 'missed' : 'took']]));
+    await page.goto(`${app.url}/#/profile`);
+    const forks = section(page).getByRole('listitem').filter({ hasText: 'Knight forks' });
+    await expect(forks).toContainText('Knight forks better than before');
+    const says = 'You found 6 of the last 6, and 0 of the 6 before. Players of your strength find 7 in 10.';
+    await expect(forks).toContainText(says);
+    await expect(section(page).getByRole('heading', { name: 'What goes well' })).toBeVisible();
+    await section(page).getByRole('textbox', { name: 'Your question' }).fill('Am I better at knight forks?');
+    await section(page).getByRole('button', { name: 'Ask the Coach' }).click();
+    await expect(section(page).getByText(/Counted in your games/)).toBeVisible();
+    expect(JSON.stringify(app.coach.briefs.at(-1))).toContain(`Knight forks: better than before. ${says}`);
+
+    db.prepare(`UPDATE game_turns SET ideas = '[[1,"knight-fork","missed"]]'`).run();
+    await page.reload();
+    await expect(section(page).getByRole('heading', { name: 'What goes wrong' })).toBeVisible();
+    await expect(forks).toContainText('You found 0 of 12. Players of your strength find 7 in 10.');
+    await expect(forks.getByRole('link')).toHaveText(['12 Jan, 1. e4', '11 Jan, 1. e4', '10 Jan, 1. e4']);
+    await expect(section(page).getByText(/^Only knight forks stand out as a weakness so far\./)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
   test(`at ${width}px, pressing Ask twice doesn’t cancel the question`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
     await playedGames(app);

@@ -3,7 +3,7 @@
 // ideas they find or miss, such as knight forks. The app counts all of it, for the Player Profile and
 // for the Coach, who only puts it into words. It is counted again each time and never stored.
 import type { Did, Idea, IdeaSeen } from './ideas.ts';
-import { answerTopic, changeIn, PLAY_TOPICS, TRAITS, typicallyFound, type Change, type LookedGame, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
+import { answerTopic, changeIn, luckApart, PLAY_TOPICS, TRAITS, typicallyFound, type Change, type LookedGame, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
 import { clockSays, type PlayerClock } from './move-times.ts';
 import { ratingName, type RatingStory } from './rating.ts';
 
@@ -80,8 +80,8 @@ export interface Trait extends PlayAnswer {
 
 /**
  * An idea in the Player's games, for the Coach. It is no verdict: chances are too few to tell players apart, and luck gives
- * anybody a run of them. So these are counts, beside what is typical. The Player Profile doesn't show them: of five strangers
- * who read it, none could do anything with "You found 9 of 9".
+ * anybody a run of them. So these are counts, beside what is typical. Of five strangers who read them on the Player Profile,
+ * none could do anything with "You found 9 of 9", so it shows only what `forksIn` finds.
  */
 export interface IdeaRecord {
   idea: Idea;
@@ -102,6 +102,16 @@ export interface PlayerPicture {
   repeats: Repeat[];
   ideas: IdeaRecord[];
   clock: PlayerClock;
+  /** Null unless the Player is clearly weak or good at them, or has clearly changed. */
+  forks: (Forks & Pick<Trait, 'again' | 'last'>) | null;
+}
+
+/** What stands out about the Player's knight forks. */
+export interface Forks {
+  verdict: 'more' | 'less';
+  /** Against their own older chances. */
+  change: Pick<Change, 'better'> | null;
+  says: string;
 }
 
 /** The ideas that are listed by name. Free pieces and mates come up often enough to be a trait. */
@@ -136,6 +146,27 @@ export function ideaSays({ chances, typical, allowed }: Omit<IdeaRecord, 'idea'>
   const run = chances.length - 1 - chances.findLastIndex((c) => c !== chances.at(-1));
   const last = run < 3 || run === chances.length ? '' : chances.at(-1) === 'took' ? `, the last ${run} in a row` : `, but none of the last ${run}`;
   return `You found ${found} of ${chances.length}${last}. Players of your strength find ${Math.round(10 * typical)} in 10.${allowed ? ` Your mistakes gave opponents ${allowed}.` : ''}`;
+}
+
+/** Luck alone gives this less often. In 300 games there are about 12 knight forks: at 1 in 100, half of those who find only 3 in 10 would hear nothing. */
+const FORKS_CLEAR = 0.02;
+
+/** Whether the Player is clearly better or worse at knight forks than they were, or else than players of their strength. */
+export function forksIn(ideas: readonly IdeaRecord[]): Forks | null {
+  const forks = ideas.find((i) => i.idea === 'knight-fork');
+  if (!forks) return null;
+  const { chances, typical } = forks;
+  const found = (of: readonly Did[]): [number, number] => [of.filter((c) => c === 'took').length, of.length];
+  const half = chances.length >> 1;
+  const [then, now, all] = [found(chances.slice(0, half)), found(chances.slice(half)), found(chances)];
+  const share = ([took, of]: [number, number]) => took / of;
+  if (luckApart(then, now) < FORKS_CLEAR) {
+    const better = share(now) > share(then);
+    return { verdict: better ? 'less' : 'more', change: { better }, says: `You found ${now[0]} of the last ${now[1]}, and ${then[0]} of the ${then[1]} before. Players of your strength find ${Math.round(10 * typical)} in 10.` };
+  }
+  // Players of a strength are so many that their share is as good as exact.
+  if (luckApart(all, [Math.round(10_000 * typical), 10_000]) < FORKS_CLEAR) return { verdict: share(all) > typical ? 'less' : 'more', change: null, says: ideaSays(forks) };
+  return null;
 }
 
 /** Told only of the last wrong move, the Coach said that it was the one they repeat, or that it couldn't tell. */
@@ -174,14 +205,14 @@ export const standsOut = ({ verdict, change }: Pick<Trait, 'verdict' | 'change'>
  * "No weakness stands out so far." in its place took it for "nothing to say", and found what to do in the small print.
  * Null while too few games say anything.
  */
-export function workOn({ traits }: Pick<PlayerPicture, 'traits'>): { says: string; why?: string; trait?: Trait } | null {
+export function workOn({ traits, forks }: Pick<PlayerPicture, 'traits' | 'forks'>): { says: string; why?: string; trait?: Trait } | null {
   for (const [topic, says] of WORK) {
     const trait = traits.find((t) => t.topic === topic && standsOut(t) === 'more');
     if (trait) return { says: topic === 'taken' ? piecesSay(trait) : says, trait };
   }
   const pieces = traits.find((t) => t.topic === 'taken');
   if (!pieces || pieces.verdict === 'few') return null;
-  const none = 'No weakness stands out so far.';
+  const none = forks?.verdict === 'more' ? 'Only knight forks stand out as a weakness so far.' : 'No weakness stands out so far.';
   if (standsOut(pieces) === 'less') return { says: none };
   return { says: piecesSay(pieces), why: `${none} But what stronger players do better, most of all, is to leave less to be taken.`, trait: pieces };
 }
@@ -219,7 +250,7 @@ function ratingLine(s: RatingStory): string {
 
 /** Everything the app has counted about the Player, a sentence or two each, for a question about themselves. What matters most comes first: a brief that is too long loses its end. */
 export function pictureLines(picture: PlayerPicture, ratings: readonly RatingStory[] = []): string[] {
-  const { traits, repeats, ideas, games, clock } = picture;
+  const { traits, repeats, ideas, forks, games, clock } = picture;
   const work = workOn(picture);
   const kinds = clock.kinds.filter((k) => k.looked);
   const told = (state: RepeatState) => repeats.filter((r) => r.state === state).slice(0, TOLD_REPEATS);
@@ -230,10 +261,11 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
     `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.looked} ${k.name}`).join(', ')})` : ''}. ${withoutBullet(clock)}`.trim(),
     ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),
     ...traitLines('more', 'less'),
+    ...(forks ? [`${LISTED_IDEAS['knight-fork']}: ${forks.change ? (forks.change.better ? 'better than before' : 'worse than before') : VERDICT[forks.verdict]}. ${forks.says}`] : []),
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
     ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
     ...clockSays(clock).map((says) => `The clock: ${says}`),
     ...traitLines('no', 'unsure'),
-    ...ideas.map(ideaLine),
+    ...ideas.filter((i) => !forks || i.idea !== 'knight-fork').map(ideaLine),
   ];
 }

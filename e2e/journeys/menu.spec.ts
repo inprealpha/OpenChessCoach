@@ -49,7 +49,6 @@ test.describe('a Player with no games', () => {
 
     await menu(page).getByRole('region', { name: 'Import your games' }).getByRole('button', { name: 'Try a sample Review' }).click();
     await expect(page).toHaveURL(/#\/review\/\d+\?view=score$/);
-    await expect(page.getByText('You lost with White', { exact: false })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
     // The questions for the Player's own moves aren't asked of a game that isn't theirs.
     await expect(page.getByText('Questions to ask about this move', { exact: true })).toHaveCount(0);

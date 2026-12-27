@@ -113,8 +113,8 @@ export function ideaSays({ chances, typical, allowed }: Omit<IdeaRecord, 'idea' 
 
 export function repeatSays({ state, times, wrong, since, move }: Omit<Repeat, 'tryIt'>): string {
   return state === 'again'
-    ? `You went wrong here ${wrong} of ${times} times, last with ${move}.`
-    : `You went wrong here ${count(wrong, 'time')}, last with ${move}. Since then you found a good move ${since} times in a row.`;
+    ? `You went wrong in the same position ${wrong} of ${times} times, last with ${move}.`
+    : `You went wrong in the same position ${count(wrong, 'time')}, last with ${move}. You haven’t in the ${since} times since.`;
 }
 
 // ---------- For the Coach ----------

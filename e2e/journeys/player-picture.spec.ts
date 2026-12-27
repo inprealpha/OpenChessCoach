@@ -23,8 +23,8 @@ for (const width of [1280, 390, 320]) {
     await playedGames(app);
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
-    await expect(region.getByText('You went wrong here 6 of 6 times, last with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
-    await expect(region.getByText('You went wrong here 2 times, last with 2… g6. Since then you found a good move 4 times in a row.')).toBeVisible();
+    await expect(region.getByText('You went wrong in the same position 6 of 6 times, last with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
+    await expect(region.getByText('You went wrong in the same position 2 times, last with 2… g6. You haven’t in the 4 times since.')).toBeVisible();
     await expect(region.getByText(/Your desktop has looked through/)).toHaveCount(0);
     // What twelve short games can't show is said to be open.
     await region.getByText('Too early to say').click();
@@ -39,6 +39,28 @@ for (const width of [1280, 390, 320]) {
     expect(await answer.evaluate((e) => e.parentElement!.scrollHeight - e.parentElement!.clientHeight)).toBeLessThanOrEqual(1);
     expect(await app.rows<{ job: string }>('coach_calls')).toMatchObject([{ job: 'about-player' }]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, pressing Ask twice doesn’t cancel the question`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    await playedGames(app);
+    const answer = app.coach.ask.bind(app.coach);
+    app.coach.ask = async (...call) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return answer(...call);
+    };
+    await page.goto(`${app.url}/#/profile`);
+    const ask = section(page).getByRole('button', { name: 'Ask the Coach' });
+    await expect(ask).toBeVisible({ timeout: 60_000 });
+    await ask.scrollIntoViewIfNeeded();
+    const { x, y, width: w, height: h } = (await ask.boundingBox())!;
+    await page.mouse.click(x + w / 2, y + h / 2);
+    await page.waitForTimeout(200);
+    await page.mouse.click(x + w / 2, y + h / 2);
+    await expect(section(page).getByText(/Counted in your games/)).toBeVisible();
+    await expect(section(page).getByText('Coach request cancelled.')).toHaveCount(0);
   });
 }
 

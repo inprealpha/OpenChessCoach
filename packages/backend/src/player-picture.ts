@@ -18,7 +18,7 @@ import { getProfile } from './profile.ts';
 import { ratingStories } from './rating.ts';
 import { copiesOf, reachOf, save, toTry } from './second-chances.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
-import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
+import { knownPlayerMaiaRating, maiaRating } from './tempting-moves/rating.ts';
 import { keepTurns, readIdeas, readTurns } from './turns.ts';
 
 /** The Player's newest games whose results count: older ones say less about today. */
@@ -76,10 +76,20 @@ function lookedGames(db: Db, rows: readonly Row[]): Looked[] {
   });
 }
 
-function recordOf(db: Db, rows: readonly Row[], looked: readonly LookedGame[]): PlayRecord {
+const mean = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined);
+
+/**
+ * The rating is the one the Player had in the games that are counted, not the one they have now: after
+ * climbing from 900 to 1500, their older games would look weak beside 1500, and somebody who plays rapid
+ * isn't as strong as their old blitz rating.
+ */
+function recordOf(db: Db, rows: readonly Row[], looked: readonly Looked[]): PlayRecord {
   const games = rows.flatMap((g) => played(g) ?? []);
-  const ratings = games.slice(0, 20).map((g) => g.rating).sort((a, b) => a - b);
-  return { games, looked, rating: knownPlayerMaiaRating(db) ?? ratings[ratings.length >> 1] ?? DEFAULT_RATING };
+  const then = looked.flatMap(({ row }) => {
+    const { site, pool, [row.player_side]: rating } = gameRatings(row);
+    return (rating && maiaRating({ rating, site, pool, blitz: pool?.endsWith('blitz') ? rating : null })) || [];
+  });
+  return { games, looked, rating: mean(then) ?? knownPlayerMaiaRating(db) ?? mean(games.slice(0, 20).map((g) => g.rating)) ?? DEFAULT_RATING };
 }
 
 export function pictureOf(app: AppContext): PlayerPicture {
@@ -222,12 +232,10 @@ const failed = new WeakMap<AppContext, Set<number>>();
 /** Whether the Engine is looking through games the picture still misses; starts it when it isn't. */
 function lookSoon(app: AppContext, rows: readonly Row[]): boolean {
   if (running.has(app)) return true;
-  const known = new Set(all<{ game_id: number }>(app.db, 'SELECT game_id FROM game_turns WHERE ideas IS NOT NULL').map((r) => r.game_id));
-  const left = rows.slice(0, LOOK_GAMES).map((g) => g.id).filter((id) => !known.has(id) && !failed.get(app)?.has(id));
   const checked = checkedMoves(app.db);
   const unchecked = !failed.get(app)?.has(CHECKING) && returning(lookedGames(app.db, rows)).some((visits) => visits.some((v) => !checked.has(`${v.position} ${v.uci}`)));
-  if ((!left.length && !unchecked) || app.stopping.aborted) return false;
-  running.set(app, look(app, left).finally(() => {
+  if ((nextToLook(app, rows) === undefined && !unchecked) || app.stopping.aborted) return false;
+  running.set(app, look(app).finally(() => {
     running.delete(app);
     if (!app.stopping.aborted) app.broadcast({ kind: 'player-picture' });
   }));
@@ -240,7 +248,13 @@ const CHECK_EVERY = 50;
 /** In `failed`: the positions that came back, which belong to no single game. */
 const CHECKING = 0;
 
-async function look(app: AppContext, ids: readonly number[]): Promise<void> {
+/** The newest game that wasn't looked through yet. Asked again after each game: the past year comes in meanwhile, oldest first. */
+function nextToLook(app: AppContext, rows: readonly Row[]): number | undefined {
+  const known = new Set(all<{ game_id: number }>(app.db, 'SELECT game_id FROM game_turns WHERE ideas IS NOT NULL').map((r) => r.game_id));
+  return rows.slice(0, LOOK_GAMES).find((g) => !known.has(g.id) && !failed.get(app)?.has(g.id))?.id;
+}
+
+async function look(app: AppContext): Promise<void> {
   const attempt = async (id: number, what: string, work: () => Promise<void>) => {
     try {
       await work();
@@ -250,16 +264,16 @@ async function look(app: AppContext, ids: readonly number[]): Promise<void> {
       app.log(`Player picture, ${what}: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
-  for (const [i, id] of ids.entries()) {
-    if (app.stopping.aborted) return;
-    // Deleted, or looked through for Second chances meanwhile.
-    if (one(app.db, 'SELECT 1 FROM games WHERE id = ? AND id NOT IN (SELECT game_id FROM game_turns WHERE ideas IS NOT NULL)', id)) await attempt(id, `game ${id}`, async () => {
+  for (let i = 1; !app.stopping.aborted; i++) {
+    const id = nextToLook(app, ownRows(app.db));
+    if (id === undefined) break;
+    await attempt(id, `game ${id}`, async () => {
       const game = getGame(app.db, id);
       const swept = await app.desktopEngine.sweep(game.moves, game.startFen, app.stopping);
       if (sideOf(app.db, id) === game.playerSide) keepTurns(app.db, id, swept, game.playerSide);
     });
-    if (i % CHECK_EVERY === CHECK_EVERY - 1) await attempt(CHECKING, 'positions that came back', () => checkReturning(app));
-    if (i % TELL_EVERY === TELL_EVERY - 1) app.broadcast({ kind: 'player-picture' });
+    if (i % CHECK_EVERY === 0) await attempt(CHECKING, 'positions that came back', () => checkReturning(app));
+    if (i % TELL_EVERY === 0) app.broadcast({ kind: 'player-picture' });
   }
   if (!app.stopping.aborted) await attempt(CHECKING, 'positions that came back', () => checkReturning(app));
 }

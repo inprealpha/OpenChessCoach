@@ -687,7 +687,7 @@
       <p>{ofGame}</p>
       {#if found.after?.tooHard}<p><b>{found.after.tooHard}</b> cost you more, but hardly anybody at your level finds a better move there. The Review shows it.</p>{/if}
       {#if found.after?.due}<p>{found.after.due === 1 ? 'One position you tried before is' : `${found.after.due} positions you tried before are`} back today.</p>{/if}
-      <div class="button-row"><a class="button" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a>{#if found.after?.due}<a class="button secondary" href="#/second-chances">Try {found.after.due === 1 ? 'it' : 'them'}</a>{:else}<a class="button secondary" href="#/engine-game">Play a game</a>{/if}</div>
+      <div class="button-row"><a class="button" href={`#/review/${gameId}?view=score&start=1&ply=0`}>Open the Review</a>{#if found.after?.due}<a class="button secondary" href="#/second-chances">Try {found.after.due === 1 ? 'it' : 'them'}</a>{:else}<a class="button secondary" href="#/engine-game">Play a game</a>{/if}</div>
     {:else if !found.scan.total}
       <p>{#if today}{today} Nothing left for today. {whenBack(found.backIn, 'The next one')} With games of your own, your own mistakes come here too.{:else}Positions where you went wrong in your own games come back here. Import a game or play one first.{/if}</p>
       <div class="button-row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>

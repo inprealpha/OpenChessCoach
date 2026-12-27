@@ -177,6 +177,12 @@
       if (router.route.query.try === '1') trialMove();
       return;
     }
+    // Straight from trying their mistakes, the Player hears the story of the game first: it gives nothing away any more.
+    if (router.route.query.ply === '0') {
+      goto(0);
+      detailsOpen = true;
+      return;
+    }
     // Keep the sample walkthrough on its bishop sacrifice at both Engine depths.
     const example = game.source === 'sample' && saved.moments.find((m) => m.san === 'Bxf7+');
     // A game lost on time or by leaving while winning wasn't lost by a move: it opens on the summary, which says so.

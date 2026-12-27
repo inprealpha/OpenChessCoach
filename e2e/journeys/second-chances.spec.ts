@@ -468,6 +468,10 @@ for (const width of [1280, 390, 320]) {
     await expect.poll(async () => (await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job.startsWith('review-')).length).toBe(3);
     await page.getByRole('link', { name: 'Open the Review' }).click();
     await expect(page.getByRole('button', { name: 'Start the Review' })).toHaveCount(0);
+    // With their mistakes tried, the Player reads the story of the game first, and goes on through its moments in order.
+    await expect(page.getByRole('heading', { name: 'Game summary' })).toBeInViewport();
+    await expect(page.getByRole('region', { name: 'Game summary' })).toContainText('The game turned on two choices');
+    await expect(page.getByRole('button', { name: 'First key moment' })).toBeInViewport();
     await expect(page.getByText('worth another try')).toHaveCount(0);
     await expect.poll(async () => (await app.rows('reviews')).length).toBe(1);
   });

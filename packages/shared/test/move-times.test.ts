@@ -35,11 +35,11 @@ it.each([
   [{ spent: 1, left: 14 }, 'You had 14 seconds left.'],
   [undefined, undefined],
 ])('beside a mistake, %o says %s', (time, says) => {
-  expect(timeSays({ base: 600, moves: [time], end: {} }, { ply: 1, san: 'Bg5' })).toBe(says);
+  expect(timeSays({ base: 600, increment: 0, moves: [time], end: {} }, { ply: 1, san: 'Bg5' })).toBe(says);
 });
 
 it('says nothing of seconds left in bullet until there are hardly any', () => {
-  const says = (left: number) => timeSays({ base: 60, moves: [{ spent: 1, left }], end: {} }, { ply: 1, san: 'Bg5' });
+  const says = (left: number) => timeSays({ base: 60, increment: 0, moves: [{ spent: 1, left }], end: {} }, { ply: 1, san: 'Bg5' });
   expect([says(14), says(6)]).toEqual([undefined, 'You had 6 seconds left.']);
 });
 
@@ -48,16 +48,24 @@ it('writes a clock as a clock', () => {
 });
 
 it('tells a loss on time from other endings', () => {
-  expect(['Time forfeit', 'Sam won on time', 'Sam won by resignation', 'Normal', 'Abandoned', undefined].map(ranOut)).toEqual([true, true, false, false, false, false]);
+  expect(['Time forfeit', 'Sam won on time', 'Sam won by resignation', 'Normal', 'Abandoned', undefined].map((how) => ranOut(how))).toEqual([true, true, false, false, false, false]);
+});
+
+it('takes somebody whose clock ran down from plenty for having left the game', () => {
+  const lost = (white: number, base = 600, increment = 0) => ranOut('Time forfeit', { base, increment, moves: [], end: { white, black: 5 } }, 'white');
+  expect([lost(8), lost(120), lost(121), lost(500)]).toEqual([true, true, false, false]);
+  // With extra seconds a move, more is left when it gets tight.
+  expect([lost(50, 180, 2), lost(100, 180, 2)]).toEqual([true, false]);
+  expect(ranOut('Time forfeit', { base: 600, increment: 0, moves: [], end: { black: 5 } }, 'white')).toBe(true);
 });
 
 describe('over many games', () => {
   const kind = (rest: Partial<ClockRecord>): ClockRecord => ({ name: 'Lichess blitz', games: 40, lost: 12, onTime: 0, winning: 0, ...rest });
   const says = (...kinds: ClockRecord[]) => clockSays({ kinds, moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } });
   it('counts losses on time, none of them too, beside what is typical', () => {
-    expect(says(kind({}))).toEqual(['Lichess blitz: none of your 12 losses were on time (other players: about 1 in 4).']);
+    expect(says(kind({}))).toEqual(['Lichess blitz: none of your 12 losses were on time (other players: about 1 in 5).']);
     expect(says(kind({ onTime: 5, winning: 2 }))).toEqual([
-      'Lichess blitz: 5 of your 12 losses were on time, 2 of them in a winning position (other players: about 1 in 4).',
+      'Lichess blitz: 5 of your 12 losses were on time, 2 of them in a winning position (other players: about 1 in 5).',
     ]);
     expect(says(kind({ name: 'Lichess classical', lost: 1, onTime: 1, winning: 1 }))).toEqual(['Lichess classical: 1 of your 1 loss was on time, in a winning position.']);
     expect(says(kind({ lost: 0 }))).toEqual([]);

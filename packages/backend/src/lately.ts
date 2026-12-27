@@ -8,7 +8,7 @@ import { clip, explained } from '@chess-coach/shared/coach/brief';
 import { describeFacts, moveFacts, type MoveFact } from '@chess-coach/shared/coach/explain';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { isBadGrade, type MoveGrade } from '@chess-coach/shared/grader';
-import { clockText, type GameTimes } from '@chess-coach/shared/move-times';
+import { clockText, ranOut, type GameTimes } from '@chess-coach/shared/move-times';
 import { ratingName } from '@chess-coach/shared/rating';
 import { practiceDay } from '@chess-coach/shared/second-chance';
 import type { KnownMistake } from '@chess-coach/shared/chance-answer';
@@ -48,7 +48,8 @@ function ending(g: OwnGame): string {
   const last = playLine(g.start_fen, g.moves.split(' ')).at(-1);
   if (last && outcomeOf(last.fenAfter)) return 'lost by checkmate';
   const { Termination: how = '' } = pgnHeaders(g.pgn);
-  if (/abandoned/i.test(how)) return 'lost by leaving the game';
+  // On time, but with plenty of it left.
+  if (/abandoned/i.test(how) || ranOut(how)) return 'lost by leaving the game';
   // Lichess calls every game "Normal" that ended on the board or by resigning.
   return / by resignation$/.test(how) || (g.source === 'lichess' && how === 'Normal') ? 'lost by resigning' : 'lost';
 }

@@ -2,6 +2,7 @@
 // log of its calls, with what was counted in the games since. The counting is done here and never by the model, which
 // is told only of the worst mistakes of each game and took a mistake it wasn't told of for one that didn't happen.
 import { clip } from '@chess-coach/shared/coach/brief';
+import { movesFromNowhere } from '@chess-coach/shared/coach/moves-named';
 import { CLOCK_AT, luckApart, SELDOM, usually } from '@chess-coach/shared/traits';
 import { all } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
@@ -57,9 +58,10 @@ function sinceThen(since: readonly OwnGame[], before: readonly OwnGame[], looks:
 export function toldLines(app: AppContext, except: readonly string[]): string[] {
   const mine = ownRows(app.db);
   const looks = quickLooks(app);
-  return all<{ at: string; question: string; text: string }>(app.db, `SELECT at, brief ->> '$.question' AS question, raw_reply ->> '$.text' AS text
+  return all<{ at: string; question: string; given: string; text: string }>(app.db, `SELECT at, brief ->> '$.question' AS question, concat_ws(' ', brief ->> '$.player', brief ->> '$.lately', brief ->> '$.summary') AS given, raw_reply ->> '$.text' AS text
     FROM coach_calls WHERE job = 'about-player' AND raw_reply IS NOT NULL ORDER BY id DESC`)
-    .filter(({ text }) => text && !except.includes(text)).slice(0, TOLD).map(({ at, question, text }) => {
+    // The games say what was played, not its own words about them: one move told wrong was told again on other days.
+    .filter(({ given, text }) => text && !except.includes(text) && !movesFromNowhere(text, given).length).slice(0, TOLD).map(({ at, question, text }) => {
       const since = mine.filter((g) => Date.parse(g.played_at) > Date.parse(at));
       return `${dayOf(at, app.clock.now())}, they asked: “${clip(question, 120)}” You said: “${clip(text, 400)}” ${sinceThen(since, mine.slice(since.length), looks)}`;
     });

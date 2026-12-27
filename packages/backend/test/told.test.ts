@@ -25,6 +25,30 @@ it('reminds the Coach in a new conversation of what it told the Player before, a
   expect(told!.at(-1)).toMatch(/^\w+day \d+ \w+, they asked: .* Games since: 1\. They lost on time in 0\./);
 });
 
+it('never hears of a move again that it named and that was in no game', async () => {
+  const app = await instance({ seed: 'empty' });
+  const { context, db } = app.app;
+  const said = (text: string) => db.prepare("INSERT INTO coach_calls (coach, job, model, brief, raw_reply, at) VALUES ('fake', 'about-player', 'opus', ?, ?, '2025-12-31T12:00:00.000Z')")
+    .run(JSON.stringify({ question: 'What now?', lately: ['Monday, White, Pirc Defense. 16. Bg5? h6 attacks the bishop.'] }), JSON.stringify({ text }));
+  said('You keep playing 21. Bg5.');
+  said('Look again at 16. Bg5.');
+  expect(toldLines(context, []).map((l) => l.match(/You said: “(.*?)”/)![1])).toEqual(['Look again at 16. Bg5.']);
+});
+
+it('doesn’t show an answer with a move of no game, and doesn’t take it for what it told the Player', async () => {
+  const app = await instance();
+  const c = await client(app);
+  app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  const ask = (question: string, text: string) => {
+    app.coach.script({ kind: 'reply', reply: { text } });
+    return c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, threadId: 'one' });
+  };
+  await expect(ask('What do I repeat?', 'You keep playing 21. Bg5.')).rejects.toThrow('The Coach named 21. Bg5, a move it saw in none of your games, so its answer isn’t shown. Try asking again.');
+  expect(toldLines(app.app.context, [])).toEqual([]);
+  // Asked about by the Player, it can be denied.
+  expect((await ask('Did I play 21.Bg5?', 'No, 21. Bg5 is in none of them.')).text).toContain('21. Bg5');
+});
+
 it('reminds the Coach of it too when the Player types a question in a Review, and not when nothing was typed', async () => {
   const app = await instance();
   const c = await client(app);

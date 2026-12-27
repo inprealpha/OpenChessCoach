@@ -286,7 +286,7 @@ function resigning({ looked }: PlayRecord, said?: Verdict): PlayAnswer {
   if (looked.length < CLOCK_GAMES) return few(`It takes ${CLOCK_GAMES} games against other people, slower than bullet. You have ${looked.length} so far.`);
   const [own, theirs] = (['own', 'theirs'] as const).map((who) => looked.filter((g) => g.gaveUp === who).length) as [number, number];
   const verdict = judge(seenGap((own - theirs) / looked.length, Math.sqrt(own + theirs + 1) / looked.length), RESIGNS.spread, RESIGNS.matters, said);
-  return { verdict, because: [`In your last ${looked.length} games you resigned ${count(own, 'time')} when the game wasn’t lost yet, and your opponents ${count(theirs, 'time')}.${own ? ` From such positions ${STILL_SAVED}.` : ''}`] };
+  return { verdict, because: [`In your last ${looked.length} games slower than bullet you resigned ${count(own, 'time')} when the game wasn’t lost yet, and your opponents ${count(theirs, 'time')}.${own ? ` From such positions ${STILL_SAVED}.` : ''}`] };
 }
 
 const FIRST_MOVES = 20;
@@ -460,7 +460,7 @@ export function changeIn(topic: PlayTopic, looked: readonly LookedGame[]): Chang
       continue;
     }
     const until = new Date(games.at(-SIDE_GAMES)!.at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-    said = { better, says: `In your last ${SIDE_GAMES} games you ${change.says(change.number(now.share))} while the game was open. In the ${SIDE_GAMES} up to ${until} it was ${change.number(then.share)}.` };
+    said = { better, says: `In your last ${SIDE_GAMES} games slower than bullet you ${change.says(change.number(now.share))} while the game was open. In the ${SIDE_GAMES} up to ${until} it was ${change.number(then.share)}.` };
   }
   return said;
 }

@@ -122,6 +122,7 @@
           <li>
             <h4>{r.opening}</h4>
             <p class="muted">{repeatSays(r)}</p>
+            {#if r.state === 'again'}{@render lastOnes('Last wrong', r.last)}{/if}
             {#if r.tryIt && r.state === 'again'}<a href={again(r.position)}>Try it again</a>{/if}
           </li>
         {/each}

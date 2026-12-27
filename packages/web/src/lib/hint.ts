@@ -57,6 +57,16 @@ function mates(fen: string, plies: readonly LinePly[], score: Score | undefined)
   return mate === 1 ? 'Look for a check that leaves the king no escape.' : 'You can force checkmate. Look at your checks.';
 }
 
+/** The mate that follows if the other side takes back what took, each way it can: "Qh2#". '' where it isn't the same move each time; undefined where a way of taking back is safe, or there is none. */
+export function mateIfTakenBack({ to, fenAfter }: Pick<LinePly, 'to' | 'fenAfter'>): string | undefined {
+  const mates = legalMoves(fenAfter).filter((uci) => uci.slice(2, 4) === to).map((back) => {
+    const { fenAfter: then } = playUci(fenAfter, back)!;
+    return legalMoves(then).map((uci) => playUci(then, uci)!.san).filter((san) => san.endsWith('#'));
+  });
+  if (!mates.length || mates.some((m) => !m.length)) return undefined;
+  return mates[0]!.find((san) => mates.every((m) => m.includes(san))) ?? '';
+}
+
 function takes(fen: string, move: LinePly, plies: readonly LinePly[], score: Score | undefined): string | undefined {
   if (!move.captured) return undefined;
   const them = SIDE_NAMES[otherSide(move.side)];
@@ -71,6 +81,7 @@ function takes(fen: string, move: LinePly, plies: readonly LinePly[], score: Sco
   return lineOutcome(move.side, plies, score).gain > 0
     ? `One of ${them}’s ${kind} looks guarded, and you can take it all the same. Which one?`
     : VALUE[move.role] > VALUE[move.captured] ? `You can take one of ${them}’s ${kind} with something worth more. What could you do after ${them} takes back?`
+    : mateIfTakenBack(move) !== undefined ? `You can take one of ${them}’s ${kind}, and to take back would allow checkmate. Which one?`
     : `You can trade off one of ${them}’s ${kind}. Which one bothers you most?`;
 }
 

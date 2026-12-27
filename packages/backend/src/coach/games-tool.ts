@@ -31,6 +31,8 @@ const Filters = z.object(GAME_FILTERS);
 export class GamesTool {
   readonly maxCalls = MAX_CALLS;
   private asked = 0;
+  /** What it has answered, line by line. */
+  readonly said: string[] = [];
   private readonly look: (filters: GameFilters) => string;
   /** The day by the desktop's calendar, as "2026-12-27". */
   readonly today: string;
@@ -43,6 +45,9 @@ export class GamesTool {
   find(args: unknown): string {
     if (++this.asked > MAX_CALLS) return 'You have looked often enough. Answer now.';
     const filters = Filters.safeParse(args ?? {});
-    return filters.success ? this.look(filters.data) : `That didn't fit: ${z.prettifyError(filters.error)}`;
+    if (!filters.success) return `That didn't fit: ${z.prettifyError(filters.error)}`;
+    const says = this.look(filters.data);
+    this.said.push(...says.split('\n'));
+    return says;
   }
 }

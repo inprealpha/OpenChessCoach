@@ -41,12 +41,14 @@ export interface Repeat {
   position: string;
   state: RepeatState;
   opening: string;
-  /** The wrong move they last played there, as a scoresheet writes it: "6. Nc3". */
-  move: string;
+  /** The wrong moves they played there, as a scoresheet writes them, and how often: "6. Nc3". The most played first. */
+  moves: { move: string; times: number }[];
   times: number;
   wrong: number;
   /** Right moves since the last wrong one. */
   since: number;
+  /** The newest games in which they went wrong there. */
+  last: Seen[];
   /** Second chances can ask it now. */
   tryIt: boolean;
 }
@@ -129,10 +131,12 @@ export function ideaSays({ chances, typical, allowed }: Omit<IdeaRecord, 'idea' 
   return `You found ${found} of ${chances.length}${last}. Players of your strength find ${Math.round(10 * typical)} in 10.${allowed ? ` Your mistakes gave opponents ${allowed}.` : ''}`;
 }
 
-export function repeatSays({ state, times, wrong, since, move }: Omit<Repeat, 'tryIt'>): string {
+/** Told only of the last wrong move, the Coach said that it was the one they repeat, or that it couldn't tell. */
+export function repeatSays({ state, times, wrong, since, moves }: Omit<Repeat, 'tryIt' | 'last'>): string {
+  const played = moves.length === 1 ? `each time with ${moves[0]!.move}` : `with ${moves.map((m) => `${m.move} (${m.times})`).join(', ').replace(/, (?!.*, )/, ' and ')}`;
   return state === 'again'
-    ? `You went wrong in the same position ${wrong} of ${times} times, last with ${move}.`
-    : `You went wrong in the same position ${count(wrong, 'time')}, last with ${move}. You haven’t in the ${since} times since.`;
+    ? `You went wrong in the same position ${wrong} of ${times} times, ${played}.`
+    : `You went wrong in the same position ${count(wrong, 'time')}, ${played}. You haven’t in the ${since} times since.`;
 }
 
 // ---------- The one thing to work on ----------
@@ -184,6 +188,9 @@ export const withoutBullet = ({ kinds }: PlayerClock): string => (kinds.some((k)
 /** How many repeated positions the Coach hears of, of each kind. */
 const TOLD_REPEATS = 3;
 
+/** When they last went wrong in a repeated position, for the Coach to name the games by. */
+const lastDays = ({ last, moves }: Repeat): string => `Wrong there most recently on ${last.map((g) => `${new Date(g.playedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}${moves.length > 1 ? ` (${g.move})` : ''}`).join(', ')}.`;
+
 /** One of the Player's ratings: where it is, how far it has come in how many games, and whether that is more than luck. */
 function ratingLine(s: RatingStory): string {
   const name = `Rating, ${ratingName(s)}: ${s.now} now`;
@@ -206,8 +213,8 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
     `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.looked} ${k.name}`).join(', ')})` : ''}. ${withoutBullet(clock)}`.trim(),
     ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),
     ...traitLines('more', 'less'),
-    ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)}`),
-    ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)}`),
+    ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
+    ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
     ...ideas.map(ideaLine),
     ...clockSays(clock).map((says) => `The clock: ${says}`),
     ...traitLines('no', 'unsure'),

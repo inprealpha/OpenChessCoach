@@ -161,7 +161,7 @@ it('counts losses on time, those in a winning position apart, not games they lef
   const hung = '1. e4 {[%clk 0:10:00]} d5 {[%clk 0:10:00]} 2. exd5 {[%clk 0:09:00]} Qxd5 {[%clk 0:09:50]} 3. Qg4 {[%clk 0:08:58]} Bxg4 {[%clk 0:09:40]}';
   const games = [[won, 'a6', 'Time forfeit'], [won, 'b6', 'Normal'], [hung, '', 'Time forfeit'], [`${hung} 4. f3 {[%clk 0:08:00]}`, '', 'Normal']];
   for (const [i, [moves, last, how]] of games.entries()) {
-    await c.request('games.importPgn', { pgn: `[Event "Rated rapid game"]\n[Site "https://lichess.org/abcdef0${i}"]\n[White "Us"]\n[Black "Them"]\n[UTCDate "2026.01.0${i + 1}"]\n[TimeControl "600+0"]\n[Termination "${how}"]\n\n${moves} ${last} 0-1` });
+    await c.request('games.importPgn', { pgn: `[Event "Rated rapid game"]\n[Site "https://lichess.org/abcdef0${i}"]\n[White "Us"]\n[Black "Them"]\n[UTCDate "2026.01.0${i + 1}"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[TimeControl "600+0"]\n[Termination "${how}"]\n\n${moves} ${last} 0-1` });
   }
   // The clock needs no Engine: every loss on time counts before a game is looked through.
   expect((await c.request('play.picture', {})).clock.kinds).toEqual([{ name: 'Lichess rapid', looked: 0, lost: 4, onTime: 1 }]);
@@ -174,6 +174,24 @@ it('counts losses on time, those in a winning position apart, not games they lef
   expect(player).toContain('The clock: Lichess rapid: 1 of your 4 losses was on time (other players: about 1 in 20). You were winning then.');
   for (const how of ['lost on time in', 'lost by leaving the game in']) expect(lately!.filter((l) => l.includes(how))).toHaveLength(1);
   expect(lately!.filter((l) => l.includes('Clocks at the end: the Player 8:00, the opponent 9:40, of 10:00.'))).toHaveLength(1);
+});
+
+it('counts losses on time by speed in the games whose number stands beside them, however much bullet came after', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  const { db } = app.app;
+  db.prepare("UPDATE profile SET onboarded = 1, rating = 1500, rating_site = 'lichess', rating_username = 'Us' WHERE id = 1").run();
+  const add = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+    VALUES ('imported', 'pgn', ?, ?, ?, 'e2e4', 'Us', 'Them', 'white', '0-1', '', ?, '2026-01-01')`);
+  const lost = (i: number, seconds: number, how: string) => {
+    const id = add.run(`${i}`, `[Site "https://lichess.org/x"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[TimeControl "${seconds}+0"]\n[Termination "${how}"]\n\n1. e4 0-1`, INITIAL_FEN, new Date(Date.UTC(2025, 0, 1, i)).toISOString()).lastInsertRowid;
+    db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, '[]', '[]')").run(id);
+  };
+  for (let i = 0; i < 30; i++) lost(i, 600, i < 12 ? 'Time forfeit' : 'Normal');
+  for (let i = 30; i < 340; i++) lost(i, 60, i % 2 ? 'Time forfeit' : 'Normal');
+  const { clock, traits } = await c.request('play.picture', {});
+  expect(traits.find((t) => t.topic === 'time')!.because[0]).toContain('In your last 30 rated games slower than bullet your time ran out 12 times');
+  expect(clock.kinds).toMatchObject([{ name: 'Lichess bullet', looked: 300, lost: 300, onTime: 150 }, { name: 'Lichess rapid', looked: 0, lost: 30, onTime: 12 }]);
 });
 
 it('looks through the newest games first, also those that come in meanwhile', async () => {
@@ -233,8 +251,8 @@ it('knows a mistake the Player keeps making and one they got over, and offers th
   const { repeats } = await c.request('play.picture', {});
   const givesQueen = positionAfter('e2e4', 'd7d5', 'e4d5', 'd8d5');
   expect(repeats).toEqual([
-    { position: givesQueen, state: 'again', opening: expect.stringContaining('Scandinavian') as string, move: '3. Qg4', times: 3, wrong: 3, since: 0, tryIt: true },
-    { position: positionAfter('e2e4', 'e7e5', 'd1h5'), state: 'over', opening: expect.any(String) as string, move: '2… g6', times: 5, wrong: 2, since: 3, tryIt: true },
+    { position: givesQueen, state: 'again', opening: expect.stringContaining('Scandinavian') as string, moves: [{ move: '3. Qg4', times: 3 }], last: [expect.objectContaining({ ply: 5, move: '3. Qg4' }), expect.anything(), expect.anything()], times: 3, wrong: 3, since: 0, tryIt: true },
+    { position: positionAfter('e2e4', 'e7e5', 'd1h5'), state: 'over', opening: expect.any(String) as string, moves: [{ move: '2… g6', times: 2 }], last: [expect.objectContaining({ ply: 4 }), expect.anything()], times: 5, wrong: 2, since: 3, tryIt: true },
   ]);
   expect((await c.request('chances.next', { position: givesQueen })).chance).toMatchObject({ position: givesQueen });
 
@@ -242,7 +260,7 @@ it('knows a mistake the Player keeps making and one they got over, and offers th
   const fen = playLine(INITIAL_FEN, ['e2e4', 'd7d5', 'e4d5', 'd8d5']).at(-1)!.fenAfter;
   const ask = (moveUci: string) => c.request('coach.ask', { job: 'why', fen, recentMoves: ['e4', 'd5', 'exd5', 'Qxd5'], playerSide: 'white', moveUci, question: 'Why?' });
   await ask('d1g4');
-  expect(app.coach.lastBrief?.player?.[0]).toBe('You went wrong in the same position 3 of 3 times, last with 3. Qg4.');
+  expect(app.coach.lastBrief?.player?.[0]).toBe('You went wrong in the same position 3 of 3 times, each time with 3. Qg4.');
   await ask('b1c3');
   expect(app.coach.lastBrief).not.toHaveProperty('player');
 });

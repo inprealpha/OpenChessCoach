@@ -155,13 +155,23 @@ function endedWinning({ row, turns }: Looked): boolean {
   return last.ply < plies - 1 ? after > 0 : [last.before, after].every((chances) => standing(chances) === 'winning');
 }
 
-/** Losses on time are counted in all of `rows`, as the clock needs no Engine: counted in a few, they didn't add up to what stands beside them. */
-function clockIn(rows: readonly Row[], looked: readonly Looked[]): PlayerClock {
+/** Losses are counted in `timed`, the games that the numbers beside them are from, looked through or not: counted in others, they didn't add up. */
+function clockIn(timed: readonly Row[], looked: readonly Looked[]): PlayerClock {
   const kinds = new Map<string, ClockRecord>();
+  const kindOf = (row: Row): ClockRecord | undefined => {
+    const { site, pool } = gameRatings(row);
+    if (!site || !pool) return undefined;
+    const name = ratingName({ site, pool });
+    const of = kinds.get(name) ?? { name, looked: 0, lost: 0, onTime: 0, winning: 0 };
+    kinds.set(name, of);
+    return of;
+  };
   const seen = new Map(looked.map((g) => [g.row.id, g]));
   const moves = { of: 0, quick: 0 };
   const mistakes = { of: 0, quick: 0 };
   for (const { row, turns } of looked) {
+    const kind = kindOf(row);
+    if (kind) kind.looked++;
     const clock = timesOf(row);
     for (const { ply, loss } of turns) {
       const time = clock?.moves[ply - 1];
@@ -172,18 +182,13 @@ function clockIn(rows: readonly Row[], looked: readonly Looked[]): PlayerClock {
       }
     }
   }
-  for (const row of rows) {
-    const { site, pool } = gameRatings(row);
-    if (!site || !pool) continue;
-    const game = seen.get(row.id);
-    const name = ratingName({ site, pool });
-    const of = kinds.get(name) ?? { name, looked: 0, lost: 0, onTime: 0, winning: 0 };
-    kinds.set(name, of);
-    of.looked += Number(!!game);
-    if (scoreOf(row) !== 0) continue;
+  for (const row of timed.filter((g) => scoreOf(g) === 0)) {
+    const of = kindOf(row);
+    if (!of) continue;
     of.lost++;
     if (!lostOnTime(row)) continue;
     of.onTime++;
+    const game = seen.get(row.id);
     of.winning = game && of.winning !== undefined ? of.winning + Number(endedWinning(game)) : undefined;
   }
   return { kinds: [...kinds.values()].sort((a, b) => b.looked - a.looked), moves, mistakes };
@@ -226,7 +231,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
   const record = recordOf(db, rows, looked);
   return {
     games: looked.length,
-    clock: clockIn(rows.slice(0, LOOK_GAMES), looked),
+    clock: clockIn([...record.games.map((g) => g.row), ...rows.slice(0, LOOK_GAMES).filter((g) => speedOf(g) === 'bullet' && played(g))], looked),
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
     traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t), last: lastSeen(gamesBehind(t.topic, record, t.mostly)) })),
     repeats: known.map((r) => ({ ...r, tryIt: due.some((d) => d.position === r.position) })),
@@ -309,13 +314,18 @@ function repeats(db: Db, looked: readonly Looked[]): Omit<Repeat, 'tryIt'>[] {
     });
     const state = visits.length === quick.length && repeatState(visits);
     if (!state) return [];
-    const last = visits.findLast((v) => v.wrong)!;
-    const moves = last.row.moves.split(' ').slice(0, last.ply);
-    const { fenBefore, san } = playLine(last.row.start_fen, moves).at(-1)!;
+    const wrong = visits.filter((v) => v.wrong).toReversed();
+    const [last] = wrong as [typeof wrong[number]];
+    const to = (v: QuickVisit) => v.row.moves.split(' ').slice(0, v.ply);
+    // By the move, as the same position can come up a move later.
+    const times = new Map<string, QuickVisit[]>();
+    for (const v of wrong) times.set(v.uci, [...(times.get(v.uci) ?? []), v]);
     return [{
-      cost: visits.reduce((sum, v) => sum + (v.wrong ? v.loss : 0), 0),
-      position: last.position, state, opening: openingName(moves, last.row.start_fen === INITIAL_FEN ? undefined : last.row.start_fen), move: moveLabel(fenBefore, san),
-      times: visits.length, wrong: visits.filter((v) => v.wrong).length, since: visits.length - 1 - visits.indexOf(last),
+      cost: wrong.reduce((sum, v) => sum + v.loss, 0),
+      position: last.position, state, opening: openingName(to(last), last.row.start_fen === INITIAL_FEN ? undefined : last.row.start_fen),
+      moves: [...times.values()].sort((a, b) => b.length - a.length).map((of) => ({ move: labelOf(of[0]!.row.start_fen, to(of[0]!)), times: of.length })),
+      times: visits.length, wrong: wrong.length, since: visits.length - 1 - visits.indexOf(last),
+      last: lastSeen(wrong.map((v) => ({ game: v, ply: v.ply }))),
     }];
   }).sort((a, b) => b.cost - a.cost).map(({ cost: _cost, ...repeat }) => repeat);
 }

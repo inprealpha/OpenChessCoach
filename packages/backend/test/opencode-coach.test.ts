@@ -14,7 +14,7 @@ import {
   type OpenCodeV2ClientLike,
   type OpenCodeV2Event,
 } from '../src/coach/opencode.ts';
-import { CoachLimitError, CoachUnavailableError } from '../src/coach/port.ts';
+import { CoachDeadlineError, CoachLimitError, CoachUnavailableError } from '../src/coach/port.ts';
 import { checkOpenCode, isOpenCodeAuthError, isOpenCodeLimitError } from '../src/opencode-check.ts';
 
 const BRIEF: Brief = {
@@ -383,7 +383,7 @@ describe('OpenCodeCoach', () => {
   it("runs the app's own tools for the call that brought them, and stops one that only goes on asking", async () => {
     const steps: string[] = [];
     const run = async (toolCalls: number) => {
-      const tool = (i: number) => ({ type: 'message.part.updated', properties: { part: { type: 'tool', sessionID: 'sess-3', callID: `c${i}`, tool: 'openchesscoach_ask_engine' } } }) as unknown as Event;
+      const tool = (i: number) => ({ type: 'message.part.updated', properties: { part: { type: 'tool', sessionID: 'sess-3', callID: `c${i}`, tool: 'openchesscoach_call_ask_engine' } } }) as unknown as Event;
       const client = {
         mcp: {
           add: async ({ directory, name, config }) => {
@@ -396,7 +396,7 @@ describe('OpenCodeCoach', () => {
         },
         session: {
           create: async ({ permission }) => {
-            expect(permission).toEqual([{ permission: '*', pattern: '*', action: 'ask' }, { permission: 'openchesscoach_*', pattern: '*', action: 'allow' }]);
+            expect(permission).toEqual([{ permission: '*', pattern: '*', action: 'ask' }, { permission: 'openchesscoach_call_*', pattern: '*', action: 'allow' }]);
             return { data: { id: 'sess-3' } };
           },
           prompt: async (_params, opts) => {
@@ -417,8 +417,18 @@ describe('OpenCodeCoach', () => {
       return (await coach.ask({ job: 'why', model: 'default', brief: BRIEF, engine }, () => {})).text;
     };
     expect(await run(3)).toBe('Bb5 pins the knight.');
-    expect(steps).toEqual([expect.stringContaining('openchesscoach: {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"Good."}]'), 'openchesscoach off']);
+    expect(steps).toEqual([expect.stringContaining('openchesscoach_call: {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"Good."}]'), 'openchesscoach_call off']);
     await expect(run(4)).rejects.toThrow(/unexpected tool call/);
+  });
+
+  it("stops when asked to, while one of the owner's own servers keeps OpenCode waiting", async () => {
+    const client = { mcp: { add: () => new Promise(() => {}), disconnect: () => new Promise(() => {}) } } as unknown as OpenCodeClientLike;
+    const coach = new OpenCodeCoach({
+      createInstance: async () => ({ client, server: { url: 'http://127.0.0.1:12345', close: () => {} } }),
+      checkAuth: async () => ({ ok: true, path: '/usr/local/bin/opencode', authSource: 'opencode-cli' }),
+    });
+    const engine = { maxQuestions: 2, questionsLeft: 2, maxCalls: 3, exhausted: false, ask: async () => ({ text: 'Good.', refused: false }) };
+    await expect(coach.ask({ job: 'why', model: 'default', brief: BRIEF, engine, deadlineMs: 50 }, () => {})).rejects.toBeInstanceOf(CoachDeadlineError);
   });
 
   it('falls back to parsing JSON text when structured output is absent', async () => {

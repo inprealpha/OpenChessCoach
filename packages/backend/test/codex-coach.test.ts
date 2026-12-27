@@ -188,7 +188,7 @@ describe("CodexCoach's tools", () => {
       ask = () => fetch(url!, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ id: 1, method: 'tools/call', params: { name: 'ask_engine', arguments: { move: 'Bb5' } } }) });
       expect(await (await ask()).json()).toMatchObject({ result: { content: [{ text: 'Looked at Bb5.' }] } });
       yield { type: 'item.completed', item: { type: 'agent_message', text: 'Let me look.' } };
-      yield started('openchesscoach');
+      yield started('openchesscoach_call');
       yield answer;
     });
     const shown: string[] = [];
@@ -206,14 +206,14 @@ describe("CodexCoach's tools", () => {
   });
 
   it('end the answer of a Coach that only goes on asking, and of one that is late', async () => {
-    await expect(coachWith(Array.from({ length: 4 }, () => started('openchesscoach'))).ask(call(), () => {})).rejects.toThrow(/kept calling tools/);
+    await expect(coachWith(Array.from({ length: 4 }, () => started('openchesscoach_call'))).ask(call(), () => {})).rejects.toThrow(/kept calling tools/);
     const late = coachWith(async function* () { await new Promise((_, reject) => { setTimeout(() => reject(new Error('aborted')), 60); }); yield answer; });
     await expect(late.ask(call({ deadlineMs: 20 }), () => {})).rejects.toBeInstanceOf(CoachDeadlineError);
   });
 
   it('need a Codex that knows the settings which shut the rest off', async () => {
     const old = coachWith([{ type: 'error', message: 'Codex Exec exited with code 1: Error loading config.toml: data did not match any variant' }]);
-    await expect(old.ask(call(), () => {})).rejects.toThrow(/Update Codex/);
+    await expect(old.ask(call(), () => {})).rejects.toThrow(/0\.150 or newer/);
   });
 });
 

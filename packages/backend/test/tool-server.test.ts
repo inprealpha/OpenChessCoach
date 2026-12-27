@@ -42,6 +42,9 @@ describe('the tool server', () => {
     expect((await run('find_my_games', {})).body).toHaveProperty('error');
     expect((await run('ask_engine', { line: 'e4' })).body).toMatchObject({ result: { isError: true } });
     expect(asked).toEqual([]);
+    server.close();
+    server = await serveTools([{ name: 'broken', description: '', inputSchema: {}, run: async () => { throw new Error('secret path'); } }]);
+    expect((await run('broken', {})).body).toMatchObject({ result: { isError: true, content: [{ text: 'That didn’t work. Answer without it.' }] } });
     expect((await send('not json')).status).toBe(400);
     expect((await send('x'.repeat(100_000))).status).toBe(400);
   });

@@ -148,7 +148,7 @@ export class CodexCoach implements CoachPort {
 
     try {
       const tools = coachTools(call);
-      const theirs = await this.listServers(this.codexPath);
+      const theirs = await this.listServers(this.codexPath, workingDirectory, signal);
       server = tools.length ? await serveTools(tools) : undefined;
       const thread = this.createClient({
         ...(this.codexPath ? { codexPathOverride: this.codexPath } : {}),
@@ -201,7 +201,7 @@ export class CodexCoach implements CoachPort {
 
   private throwMappedError(message: string): never {
     if (message.includes('Error loading config.toml')) {
-      throw new CoachUnavailableError('Codex on the desktop couldn’t start with the app’s settings. Update Codex, then ask again.');
+      throw new CoachUnavailableError('Codex on the desktop couldn’t start with the app’s settings. The Coach needs Codex 0.150 or newer. Update it, then ask again.');
     }
     if (isCodexLimitError(message)) {
       throw new CoachLimitError('Your Codex usage limit has been reached.');

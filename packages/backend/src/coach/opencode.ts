@@ -893,11 +893,15 @@ export class OpenCodeCoach implements CoachPort {
       if (tools.length) {
         server = await serveTools(tools);
         // Known only in this call's own folder, so no other session sees it.
-        const added = await client.mcp?.add({
+        ctx.signal.throwIfAborted();
+        // OpenCode first starts the owner's own servers, and one of them may never answer.
+        const stopped = new Promise<never>((_, reject) => { ctx.signal.addEventListener('abort', () => reject(ctx.signal.reason), { once: true }); });
+        stopped.catch(() => {});
+        const added = await Promise.race([stopped, client.mcp?.add({
           directory: ctx.workingDirectory,
           name: TOOL_SERVER,
           config: { type: 'remote', url: server.url, headers: { Authorization: `Bearer ${server.token}` }, oauth: false },
-        });
+        })]);
         if (added?.error) throw this.mapError(formatOpenCodeError(added.error));
       }
       const created = await client.session.create({
@@ -1084,7 +1088,7 @@ export class OpenCodeCoach implements CoachPort {
       }
       if (server) {
         server.close();
-        await client.mcp?.disconnect({ name: TOOL_SERVER, directory: ctx.workingDirectory }).catch(() => {});
+        void client.mcp?.disconnect({ name: TOOL_SERVER, directory: ctx.workingDirectory }).catch(() => {});
       }
     }
   }

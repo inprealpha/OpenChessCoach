@@ -6,8 +6,8 @@ import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { CoachTool } from './tools.ts';
 
-/** The server's name to Codex and OpenCode, which put it before each tool's. */
-export const TOOL_SERVER = 'openchesscoach';
+/** The server's name to Codex and OpenCode, which put it before each tool's. One of the owner's own with this name would clash. */
+export const TOOL_SERVER = 'openchesscoach_call';
 const MAX_BODY = 64 * 1024;
 
 export interface ToolServer {
@@ -36,8 +36,9 @@ export async function serveTools(tools: readonly CoachTool[]): Promise<ToolServe
       if (req.method !== 'POST') return void res.writeHead(405, { Allow: 'POST' }).end();
       const message = JSON.parse(await readBody(req)) as Message;
       if (message.id === undefined) return void res.writeHead(202).end();
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ jsonrpc: '2.0', id: message.id, ...(await answer(tools, message)) }));
-    })().catch(() => res.headersSent ? res.end() : res.writeHead(400).end());
+      const reply = JSON.stringify({ jsonrpc: '2.0', id: message.id, ...(await answer(tools, message)) });
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(reply);
+    })().catch(() => res.writeHead(400).end());
   });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
@@ -64,7 +65,7 @@ async function answer(tools: readonly CoachTool[], { method, params }: Message):
     case 'tools/call': {
       const tool = tools.find((t) => t.name === params?.name);
       if (!tool) return { error: { code: -32602, message: 'There is no such tool.' } };
-      const { text, refused } = await tool.run(params?.arguments);
+      const { text, refused } = await tool.run(params?.arguments).catch(() => ({ text: 'That didn’t work. Answer without it.', refused: true }));
       return { result: { content: [{ type: 'text', text }], isError: refused } };
     }
     default:

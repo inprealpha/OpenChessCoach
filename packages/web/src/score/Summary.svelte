@@ -4,7 +4,7 @@
   // takes the board to it.
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { moveLabel, otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { overviewSegments, RAN_OUT_WINNING, ranOutWinning } from '@chess-coach/shared/overview';
+  import { lostWhileWinning, overviewSegments } from '@chess-coach/shared/overview';
   import { noMoments } from '@chess-coach/shared/key-moments';
   import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
   import type { GameDetail, HeldMove, Review } from '@chess-coach/shared/protocol';
@@ -40,6 +40,8 @@
 
   const heldMove = $derived(held && review.moves[held.ply - 1]);
 
+  const stopped = $derived(lostWhileWinning(game, review));
+
   /** What a Review with no key moments says, unless the Coach's overview is there to say it. */
   const none = $derived(noMoments(review.moves, game.playerSide, game.result === (game.playerSide === 'white' ? '1-0' : '0-1'), game.takenBack));
 </script>
@@ -51,7 +53,7 @@
 {#snippet part(name: string)}<svelte:element this={withMoves ? 'h2' : 'h3'} class="part">{name}</svelte:element>{/snippet}
 
 <section aria-label="Game summary">
-  {#if ranOutWinning(game, review)}<p>{RAN_OUT_WINNING}</p>{/if}
+  {#if stopped}<p>{stopped}</p>{/if}
   {#if overview}
     <p class="overview">{#each overview.segments as part, i (i)}{#if part.move}{@render link(part.move.ply, `${part.move.label}, ${part.move.grade}`, part.text)}{:else}{part.text}{/if}{/each}</p>
     {#if overview.unlinked.length}

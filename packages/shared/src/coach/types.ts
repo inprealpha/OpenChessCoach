@@ -97,8 +97,8 @@ export interface GameFacts {
   moves: (GameMoveFact & { only: boolean })[];
   /** How the Player stood when it stopped, unless mate or a drawn position ended it. */
   end?: Standing;
-  /** The Player lost on time while winning, which the app says above the overview. */
-  ranOutWinning?: boolean;
+  /** The Player lost on time or by leaving while winning, which the app says above the overview. */
+  lostWhileWinning?: boolean;
 }
 
 /** A Coach request with the desktop Engine's facts added. Every chess fact in it comes from the Engine. */

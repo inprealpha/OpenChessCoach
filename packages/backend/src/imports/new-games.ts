@@ -5,7 +5,7 @@ import type { NewGames, PlayerProfile } from '@chess-coach/shared/protocol';
 import { RATING_DAYS } from '@chess-coach/shared/rating';
 import { all, getMeta, one, setMeta } from '../db.ts';
 import { AppError, savingProblem } from '../errors.ts';
-import { getGame, importedThrough, setImportedThrough } from '../games.ts';
+import { countGames, getGame, importedThrough, setImportedThrough } from '../games.ts';
 import type { AppContext } from '../handlers/index.ts';
 import { getProfile, updateProfile } from '../profile.ts';
 import { followRating } from '../rating.ts';
@@ -16,10 +16,13 @@ import { fetchRating, isImporting } from './sites.ts';
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 /**
- * How far back the first look goes. The rest of the year comes once the Player looks at their rating
- * (`fetchPastYear`), and the whole history only when they fetch it.
+ * How far back the first look goes. The rest of the year comes at once for a Player with few games
+ * (`FEW_GAMES`), for others once they look at their rating (`fetchPastYear`), and the whole history
+ * only when they fetch it.
  */
 const FIRST_LOOK = 30 * DAY;
+/** Fewer than this give about a week of Second chances: somebody who hardly played this month still has mistakes of their own. */
+const FEW_GAMES = 10;
 /** The least time between two looks, however many devices are open. */
 const LOOK_EVERY = 30_000;
 /** After a failure: a minute (the desktop may just have woken up), then twice as long each time. */
@@ -83,7 +86,7 @@ export async function stopLooking(app: AppContext): Promise<void> {
   await Promise.all(now.map((run) => run?.done));
 }
 
-const past = new WeakMap<AppContext, { done: Promise<void>; stop: AbortController }>();
+const past = new WeakMap<AppContext, { done: Promise<unknown>; stop: AbortController }>();
 
 /**
  * Brings in the linked account's games of the past year, which a rating is judged over,
@@ -121,14 +124,15 @@ function stretch(app: AppContext, account: Account): Look['past'] {
   return left.from < left.until ? left : undefined;
 }
 
-async function pastYear(app: AppContext, account: Account, stopped: AbortSignal): Promise<void> {
+/** Fetches what is missing of the past year, and gives how many games came. */
+async function pastYear(app: AppContext, account: Account, stopped: AbortSignal): Promise<number> {
+  const counts: ImportCounts = { imported: 0, duplicates: 0, skippedUnfinished: 0, unreadable: 0 };
   const left = stretch(app, account);
-  if (!left || stopped.aborted || app.stopping.aborted) return;
+  if (!left || stopped.aborted || app.stopping.aborted) return 0;
   const save = (state: Partial<Look>) => setMeta(app.db, lookKey(account), JSON.stringify({ ...savedLook(app, account), ...state }));
   try {
     await importGames(app, {
-      ...account, since: left.from, until: left.until,
-      counts: { imported: 0, duplicates: 0, skippedUnfinished: 0, unreadable: 0 },
+      ...account, since: left.from, until: left.until, counts,
       signal: AbortSignal.any([app.stopping, stopped]),
       saved: (reached) => {
         save({ past: { ...left, from: Math.min(reached, left.until) } });
@@ -137,9 +141,9 @@ async function pastYear(app: AppContext, account: Account, stopped: AbortSignal)
     });
     save({ past: { from: left.until, until: left.until }, failures: 0 });
   } catch (err) {
-    if (app.stopping.aborted || (err instanceof AppError && err.code === 'cancelled')) return;
-    leaveAlone(app, account, err);
+    if (!app.stopping.aborted && !(err instanceof AppError && err.code === 'cancelled')) leaveAlone(app, account, err);
   }
+  return counts.imported;
 }
 
 /** After a failure the site is asked again later, and later still each time. */
@@ -179,6 +183,7 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
     if (counts.imported && before.through) followRating(db);
     await lateRating(app, account, AbortSignal.any([app.stopping, stopped]));
     save({ askAgain: clock.now().getTime() + LOOK_EVERY, failures: 0 });
+    if (countGames(db) < FEW_GAMES) return counts.imported + (await pastYear(app, account, stopped));
   } catch (err) {
     const code = err instanceof AppError ? err.code : undefined;
     // Stopped for something the Player asked for: no fault of the site's.

@@ -204,7 +204,7 @@ it('says why a piece that could be taken back is lost', () => {
   expect(withoutLines(fork)).not.toContain('Taking back');
   // 16… Qxd2 17. bxc4: only Black could take back there.
   const queens = played('r4rk1/pp4p1/2n1pn1p/q2p4/N1pP4/4P1P1/PP1Q1PBP/R3R1K1 w - - 1 16', 'b2b3', { cp: -900 }, { cp: 180 });
-  expect(whyWrong(queens, 'a5d2 b3c4 b7b6 c4d5 e6d5 e1c1 c6a5 a2a3 g8h8 c1c7 a5c4 a1b1'.split(' ')).why.join(' ')).toMatch(/^The queen on d2 was already under attack.* loses a queen[^.]*\(16… Qxd2 17\. bxc4\)\.$/);
+  expect(whyWrong(queens, 'a5d2 b3c4 b7b6 c4d5 e6d5 e1c1 c6a5 a2a3 g8h8 c1c7 a5c4 a1b1'.split(' ')).why.join(' ')).toMatch(/^The queen on d2 was already under attack.* loses a queen[^.(]*\.$/);
 });
 
 it('names what a threat takes for certain, not what else goes in the line', () => {
@@ -248,7 +248,7 @@ it('never tells the same gain or loss twice', () => {
 it('names the queen a mistake loses, not the bishop that goes after it', () => {
   const queenGoes = reviewed('r2b1rk1/3p1ppp/3P4/1PPb2q1/p2pN3/P2B2P1/4QP1P/R4RK1 b - - 1 23', 'g5h5', -726, ['e4f6', 'd8f6', 'e2h5', 'd5e4', 'd3e4', 'g7g6'],
     { pv: ['g5e5'], cp: -256 });
-  expect(explainMove(queenGoes, 1)!.fails).toMatch(/Black loses a queen for a knight \(24\. Nf6\+ Bxf6 25\. Qxh5\)\.$/);
+  expect(explainMove(queenGoes, 1)!.fails).toMatch(/Black loses a queen for a knight\.$/);
 });
 
 it('counts a rook given up on the way to what the line wins', () => {
@@ -339,16 +339,18 @@ describe('what a Mistake allows, for Live Coaching', () => {
   });
 
   it('leaves the line out where it plays a sound move the Player could still choose', () => {
-    // 4. Bc4 loses the bishop, and Nxd4, played a move later in the line, was sound at once.
+    // 14. gxf4 loses a bishop to a fork, and Ke2, played a move later in the line, was sound at once.
+    const fork = (more: [string, string, number][]) => whatItAllows(mistake('r1bk3r/ppp1n1b1/4p2p/4n1p1/5p2/5NPP/PPP2P1B/RN2KB1R w KQ - 0 14', 'g3f4', { cp: -500 }, [['Nxe5', 'f3e5', 0], ...more]), ['e5f3', 'e1e2', 'f3h2', 'f1g2', 'g5f4', 'b1c3'], {});
+    expect(fork([])).toContain('(14… Nxf3+ 15. Ke2 Nxh2)');
+    expect(fork([['Ke2', 'e1e2', -10]])).not.toContain('Ke2');
+    // 4. Bc4 leaves a bishop to be taken: the sentence says it all.
     const fen = 'rnbqkbnr/ppp2ppp/8/3p4/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4';
     const line = ['d5c4', 'f3d4', 'b8c6', 'd4c6', 'd8d1', 'e1d1', 'b7c6'];
     const words = 'Bc4 puts the bishop where Black’s pawn can take it. White loses a bishop for a pawn';
     const best: [string, string, number, string[]] = ['exd5', 'e4d5', 33, ['e4d5', 'd8d5']];
-    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {})).toBe(`${words} (4… dxc4 5. Nxd4).`);
-    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best, ['Nxd4', 'f3d4', 1]]), line, {})).toBe(`${words}.`);
-    // To a Player who found the reply themselves, only what it costs, with the same move kept out.
-    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {}, true)).toBe('White loses a bishop for a pawn (4… dxc4 5. Nxd4).');
-    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best, ['Nxd4', 'f3d4', 1]]), line, {}, true)).toBe('White loses a bishop for a pawn.');
+    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {})).toBe(`${words}.`);
+    // To a Player who found the reply themselves, only what it costs.
+    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {}, true)).toBe('White loses a bishop for a pawn.');
   });
 
   it('says nothing where the reason itself names a sound move the Player could still choose', () => {

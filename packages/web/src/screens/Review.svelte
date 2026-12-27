@@ -9,7 +9,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { otherSide, outcomeOfLine, playUci, positionKey, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
-  import { ranOutWinning } from '@chess-coach/shared/overview';
+  import { lostWhileWinning } from '@chess-coach/shared/overview';
   import { sideOf } from '@chess-coach/shared/pgn';
   import type { GameDetail, GameSummary, Review, ReviewWords } from '@chess-coach/shared/protocol';
   import Scoresheet from '../score/Scoresheet.svelte';
@@ -173,8 +173,8 @@
     }
     // Keep the sample walkthrough on its bishop sacrifice at both Engine depths.
     const example = game.source === 'sample' && saved.moments.find((m) => m.san === 'Bxf7+');
-    // A game lost on time while winning wasn't lost by a move: it opens on the summary, which says so.
-    const first = example || (ranOutWinning(game, saved) ? undefined : openingMoment(saved));
+    // A game lost on time or by leaving while winning wasn't lost by a move: it opens on the summary, which says so.
+    const first = example || (lostWhileWinning(game, saved) ? undefined : openingMoment(saved));
     goto(first ? first.ply : 0, true);
   }
 

@@ -68,21 +68,24 @@ function moveFact(m: GradedMove, playerSide: Side): GameMoveFact {
   return { ...fact, stood: { before: stood(best.score), after: stood(m.playedScore) } };
 }
 
-/** Opens the summary of a game `ranOutWinning` is true for. */
-export const RAN_OUT_WINNING = 'You were winning when your time ran out.';
+/** How a game's record says that somebody ran out of time or left, and what the summary of such a game opens with. */
+const STOPPED: readonly [RegExp, string][] = [
+  [/^\[Termination "(?:Time forfeit|.* won on time)"\]/im, 'You were winning when your time ran out.'],
+  [/^\[Termination ".* won - game abandoned"\]/im, 'You were winning when you left the game or lost the connection.'],
+];
 
 /**
- * Whether the Player lost on time in a position the Engine calls winning for them, about three pawns
- * up or more: before the last move as well as after it, since one blunder by an opponent who is ahead
- * doesn't make it a won game. Lichess writes "Time forfeit" in the game's record, chess.com "Sam won on time".
+ * What to say of a game the Player lost on time, or by leaving it, in a position the Engine calls winning for
+ * them, about three pawns up or more: before the last move as well as after it, since one blunder by an opponent
+ * who is ahead doesn't make it a won game. Undefined for any other game.
  */
-export function ranOutWinning(game: Pick<GameDetail, 'pgn'>, review: Pick<Review, 'result' | 'playerSide' | 'moves'>): boolean {
-  if (review.result !== (review.playerSide === 'white' ? '0-1' : '1-0')) return false;
-  if (!/^\[Termination "(?:Time forfeit|.* won on time)"\]/im.test(game.pgn)) return false;
-  return [1, 0].every((back) => {
+export function lostWhileWinning(game: Pick<GameDetail, 'pgn'>, review: Pick<Review, 'result' | 'playerSide' | 'moves'>): string | undefined {
+  if (review.result !== (review.playerSide === 'white' ? '0-1' : '1-0')) return undefined;
+  const winning = [1, 0].every((back) => {
     const at = scoreAfterPly(review.moves, review.moves.length - back);
     return !!at && standingOf(at, review.playerSide) === 'winning';
   });
+  return winning ? STOPPED.find(([how]) => how.test(game.pgn))?.[1] : undefined;
 }
 
 /** The move after which one side stood winning to the end. It may be only an Inaccuracy, the last of several. */

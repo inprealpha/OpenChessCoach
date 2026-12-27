@@ -356,7 +356,10 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const caused = point && !because?.startsWith(`${m.san} stops guarding the `) ? undefined : because;
   const reason = point && !caused ? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes', ...POINT])}` : caused;
   if (lost && lost.gain < 0) {
-    const cost = `${result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)}${mated ? '' : noBetterBack(lost, readLine(m.fenBefore, [m.uci, ...replies]))}`;
+    // The reason named the piece and what takes it: the moves would only say it again.
+    const [piece, more] = lost.losses.filter((r) => r !== 'pawn');
+    const told = !!caused && !!piece && !more && !/ stops guarding [a-h][1-8],/.test(caused) && caused.includes(`he ${piece} `);
+    const cost = `${result(lost, m.fenAfter, replies.slice(0, told ? 1 : Math.max(1, lost.line.length - 1)), !!reason)}${mated ? '' : noBetterBack(lost, readLine(m.fenBefore, [m.uci, ...replies]))}`;
     return { why: [...(reason ? [sentence(reason)] : []), cost, ...(mated ? [mated] : [])], cost, now, plies: Math.max(2, lost.line.length) };
   }
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
@@ -364,8 +367,10 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const later = laterSentence(m.fenAfter, replies, further, m.side, readLine(m.fenBefore, [m.uci]));
   const passed = chance ? whatItMissed(m, replies, chance, answer) : undefined;
   const missed = passed ? sentence(`${m.san} misses ${passed}`) : undefined;
-  if (missed && !later && after > -0.18) return { why: [missed], now, plies: rest };
-  const threat = point ? undefined : threatSentence(m.fenAfter, replies, further);
+  // A piece or a mate that was there to be taken at once is what a Player can see: it comes before what the reply prepares.
+  if (missed && !later && (after > -0.18 || (answer === 'named' && !reply.captured && missedAtOnce(m)))) return { why: [missed], now, plies: rest };
+  // A threat that comes only after more moves is too far to follow where something plainer is known.
+  const threat = point || (because && further.threat?.at) ? undefined : threatSentence(m.fenAfter, replies, further);
   const more = [threat, later].filter((s) => s !== undefined);
   // Why it isn't taken back says more than what else the reply attacks.
   const takes = caused ?? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes'])}`;
@@ -373,6 +378,13 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   // Whoever took the piece themselves needn't hear that it could be taken.
   const cost = reason?.startsWith(`${m.san} puts the `) ? { cost: more.join(' ') } : {};
   return { why: why.length || !missed ? why : [missed], ...cost, now, plies: rest };
+}
+
+/** Whether the best move `m` passed up takes a piece with the move itself, or mates soon. */
+function missedAtOnce(m: GradedMove): boolean {
+  const passed = passedUp(m);
+  const [take] = readLine(m.fenBefore, [m.candidates[0]!.uci]);
+  return !!passed && !passed.later && (!!passed.won.mate || (passed.won.gain > 2 && !!take?.captured));
 }
 
 /** What `m` missed, which another way to take the same piece did not. */

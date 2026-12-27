@@ -252,12 +252,13 @@
     {@const linked = profile.profile?.ratingSource}
     {#if linked && profile.profile?.rating}
       {@const { rating, level } = profile.profile}
+      {@const came = Math.max(newGames.found.count, newGames.arrived)}
       <div class="found" role="status">
         <p><strong>Rated {rating} on {linked.site === 'lichess' ? 'Lichess' : 'chess.com'}.</strong> The app starts you at {LEVEL_TEXT[level].name}.</p>
         <p class="muted">
-          {#if newGames.found.count}{newGames.found.count} {newGames.found.count === 1 ? 'game is' : 'games are'} in. The app is looking for moves worth another try.
-          {:else if newGames.looking}Bringing in your games from the last 30 days…
-          {:else}No games from the last 30 days came in. You can import older ones later.{/if}
+          {#if came}{came} {came === 1 ? 'game is' : 'games are'} in. The app is looking for moves worth another try.
+          {:else if newGames.looking}Bringing in your games…
+          {:else}No games from the past year came in. You can import older ones later.{/if}
         </p>
       </div>
     {/if}

@@ -201,7 +201,7 @@ What does set players apart after move 40 is the clock: with both clocks known, 
 | 5+3 against 5+0 | +4.3 ± 1.5 (595) | −1.0 ± 0.6 | −5.7 ± 3.0 |
 | 10+5 against 10+0 | +1.4 ± 2.3 (427) | −3.3 ± 0.5 | −0.2 ± 7.8 |
 
-Players in the fifth with the most clock trouble who had no game with extra seconds in the first half gained too when they tried it, 4.2 ± 1.2 at three minutes. It is the same from under 1200 to 2000. Made-up results without any effect give 0, and 5 points put into them come back as 5. So the app says it to those who are weak at keeping enough time and mostly play 3+0 or 5+0, and to nobody else. Not measured on chess.com.
+Players in the fifth with the most clock trouble who had no game with extra seconds in the first half gained too when they tried it, 4.2 ± 1.2 at three minutes. It is the same from under 1200 to 2000. Made-up results without any effect give 0, and 5 points put into them come back as 5. So the app says it to those who are weak at keeping enough time and mostly play 3+0 or 5+0, and to nobody else. October 2026, counted afterwards, says the same: +6.3 ± 0.9, +5.6 ± 1.6 and −0.4 ± 2.1 for the weak ones. Not measured on chess.com.
 
 ## Resigning too early
 

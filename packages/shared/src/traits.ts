@@ -243,7 +243,7 @@ export const usually = (xs: readonly number[]) => percent([...xs].sort((a, b) =>
  */
 const EXTRA_SECONDS = [
   { minutes: 3, seconds: 2, spelled: 'two', points: 6 },
-  { minutes: 5, seconds: 3, spelled: 'three', points: 4 },
+  { minutes: 5, seconds: 3, spelled: 'three', points: 5 },
 ];
 
 /** For somebody short of time: the games they mostly play, with extra seconds. Undefined where that wasn't measured to help. */

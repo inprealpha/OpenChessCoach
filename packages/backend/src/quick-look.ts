@@ -2,13 +2,13 @@
 import { moveLabel, playLine } from '@chess-coach/shared/chess';
 import { GRADE_THRESHOLDS } from '@chess-coach/shared/grader';
 import type { Did, Idea } from '@chess-coach/shared/ideas';
-import { WON } from '@chess-coach/shared/traits';
+import { ABOUT, WON } from '@chess-coach/shared/traits';
 import { all } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
 import type { OwnGame } from './player-picture.ts';
 import { readIdeas, readTurns } from './turns.ts';
 
-export const MISTAKE_KINDS = ['any', 'left a piece', 'missed a free piece', 'missed a mate', 'missed a fork', 'allowed a mate', 'allowed a fork'] as const;
+export const MISTAKE_KINDS = ['any', 'left a piece', 'missed a free piece', 'missed a mate', 'missed a fork', 'allowed a mate', 'allowed a fork', 'in the first ten moves'] as const;
 export type MistakeKind = (typeof MISTAKE_KINDS)[number];
 
 /** One of the Player's moves that the quick look says something about. */
@@ -51,6 +51,7 @@ const WAS: Record<MistakeKind, (s: Seen) => boolean> = {
   'missed a fork': did('missed', FORKS),
   'allowed a mate': did('allowed', ['mate']),
   'allowed a fork': did('allowed', FORKS),
+  'in the first ten moves': (s) => isMistake(s) && ABOUT['opening-moves'](s),
 };
 
 /** The Player's worst move of this kind in a game. */

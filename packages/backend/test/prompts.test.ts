@@ -30,6 +30,7 @@ const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; t
   'a try that fails, with something typed': { brief: brief({ ...tried, question: 'is it safe there?' }) },
   'a sound move that isn’t the Lesson’s, with something typed': { brief: brief({ ...found, question: 'is it safe there?' }) },
   'a Why Question': { brief: brief({ question: 'why?' }), people: true, tool: true },
+  'the longest question in a Review, after the Coach told them what to work on': { brief: brief({ question: 'did I do it again?', lately: ['l'], told: ['t'] }), tool: true },
   'the longest first question, after the opponent’s move': { brief: brief({ question: 'why?', playerSide: 'black', move: { san: 'e4' } as Brief['move'], replies: [{ san: 'e5' }] as Brief['replies'] }), people: true, tool: true },
   'the longest Why Question': { brief: brief({ question: 'why?', summary: 's', ownGame: false, wishes: ['w'] }), looked: 'l', people: true, tool: true },
 };

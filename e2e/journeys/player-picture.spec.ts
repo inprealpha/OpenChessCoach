@@ -41,6 +41,12 @@ for (const width of [1280, 390, 320]) {
     // The page scrolls, so the answer stands there whole.
     expect(await answer.evaluate((e) => e.parentElement!.scrollHeight - e.parentElement!.clientHeight)).toBeLessThanOrEqual(1);
     expect(await app.rows<{ job: string }>('coach_calls')).toMatchObject([{ job: 'about-player' }]);
+    // Another evening is another conversation, and the Coach still knows what it said.
+    await page.reload();
+    await region.getByRole('textbox', { name: 'Your question' }).fill('Did I do better at that?');
+    await region.getByRole('button', { name: 'Ask the Coach' }).click();
+    await expect(answer).toBeVisible();
+    expect(app.coach.briefs.at(-1)?.told).toEqual([expect.stringMatching(/^Today, they asked: “Am I repeating any mistakes\?” You said: “Counted in your games: .*” (They have played|Games since)/)]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 }

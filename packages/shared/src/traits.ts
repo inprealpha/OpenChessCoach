@@ -207,7 +207,7 @@ const FIRST_MOVES = 20;
 /** The Player's decisions that what is counted from the moves is about. */
 export const ABOUT = {
   'won-games': (t: Turn) => t.before >= WON,
-  'opening-moves': (t: Turn) => t.ply <= FIRST_MOVES,
+  'opening-moves': (t: Pick<Turn, 'ply'>) => t.ply <= FIRST_MOVES,
   taken: (t: Turn) => t.left,
 };
 /** The chances that what is counted from the named ideas is about. */

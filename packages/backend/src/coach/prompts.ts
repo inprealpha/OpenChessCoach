@@ -139,6 +139,10 @@ const BEEN_HERE = `"player" is what the app has counted in the Player's own game
 const THEIR_GAMES = `"lately" is the Player's other games, newest first, with the one or two mistakes that cost the most in each. "wholeGame" is this game: "??" marks a Blunder, "?" a Mistake, "?!" an Inaccuracy. "(3 s, 8:12 left)" after a move is how long it took and the clock before it.
 If the question is about the move alone, leave both out. If it is about another moment of this game, how the game went, their other games, or whether something keeps happening, answer from them and say which game and day. Call two mistakes the same only if the same thing went wrong in both. If nothing there is like this one, say so.`;
 
+/** The Coach's own earlier answers about the Player. */
+const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, answer with those counts: how often it went wrong since, and how often before. "lately" has only the worst mistakes of each game, so a mistake that isn't there may still have happened. Say that something changed only where it says "clearly". Otherwise it is too early to tell, though a game without the mistake is a good start.
+If they ask what to work on or watch for, begin from what you told them last: stay with it while it still goes wrong, and say so. Leave "told" out of every other answer.`;
+
 /** The Player said how they want to be taught. */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.
 - If they want something more, such as the plan, add a sentence for it.
@@ -230,8 +234,8 @@ function taskInPlay({ job, move, question, candidates }: Brief): string {
 export function userPrompt(brief: Brief, looked?: string): string {
   if (saidInPlay(brief.job)) return `${linesOf(brief)}\n\n${taskInPlay(brief)}`;
   if (brief.job === 'about-player') {
-    const { level, rating, question, player, lately, summary, wishes } = brief;
-    return [JOBS[brief.job], summary && '"summary" is the conversation so far.', wishes && WISHES, `Brief:\n${JSON.stringify({ level, rating, player, lately, wishes, summary, question })}`].filter(Boolean).join('\n\n');
+    const { level, rating, question, player, lately, told, summary, wishes } = brief;
+    return [JOBS[brief.job], told && TOLD, summary && '"summary" is the conversation so far.', wishes && WISHES, `Brief:\n${JSON.stringify({ level, rating, player, lately, told, wishes, summary, question })}`].filter(Boolean).join('\n\n');
   }
   const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : brief.job === 'lesson-turn' ? lessonTurn(brief) : JOBS[brief.job];
   return [
@@ -243,6 +247,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
     brief.job === 'why' && brief.shown && ALREADY_READ,
     brief.job === 'why' && brief.player && BEEN_HERE,
     (brief.lately || brief.wholeGame) && THEIR_GAMES,
+    brief.told && TOLD,
     brief.wishes && WISHES,
     brief.focus?.next && keepNext(brief.focus.next),
     whoseTurn(brief),

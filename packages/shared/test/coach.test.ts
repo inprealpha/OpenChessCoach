@@ -122,6 +122,10 @@ describe('the Coach brief', () => {
     const real = brief({ mate: 3 });
     expect(real.ifPlayerPassed).toMatchObject({ san, after: expect.stringContaining('is winning') });
     expect(real.ifPlayerPassed).not.toHaveProperty('harmless');
+    // A mate is a real danger, also to a Player who is lost already.
+    const lost = buildBrief({ ask: { ...ask, candidates: [{ ...ask.candidates[0]!, score: { mate: -3 } }], feared: { uci, san, pv, score: { mate: 1 } } }, profile });
+    expect(lost.ifPlayerPassed).toMatchObject({ san, after: expect.stringContaining('is winning') });
+    expect(lost.ifPlayerPassed).not.toHaveProperty('harmless');
     expect(briefSize(real)).toBeLessThanOrEqual(BRIEF_BUDGET);
   });
 
@@ -190,6 +194,9 @@ describe('the Coach brief', () => {
     const lesson = { opening: 'Italian Game', notes: '' };
     expect(buildBrief({ ask: { ...ask, lesson }, profile }).focus).toEqual(goalAndIdea);
     expect(buildBrief({ ask: { ...ask, lesson: { ...lesson, opening: 'Another Lesson' } }, profile }).focus).toEqual(lessonFocus);
+    // The Coach keeps the next move back only where there is one to find.
+    expect(buildBrief({ ask: { ...ask, lesson }, profile }).lesson).toHaveProperty('last', true);
+    expect(buildBrief({ ask: { ...ask, lesson, toFind: 'a3' }, profile }).lesson).not.toHaveProperty('last');
     expect(buildBrief({ ask: { ...ask, lessonFocus: undefined }, profile })).not.toHaveProperty('focus');
     // A Lesson with no goal or key idea has no point to keep the Coach on.
     expect(buildBrief({ ask: { ...ask, lessonFocus: { lesson: 'Italian Game', learningGoal: ' ', keyIdea: '' } }, profile })).not.toHaveProperty('focus');
@@ -202,7 +209,7 @@ describe('the Coach brief', () => {
       ask: {
         job: 'lesson-turn', fen, recentMoves: ['d4', 'd5', 'c4'], playerSide: 'black', move: { uci: 'e7e6', san: 'e6', grade: 'Best', playedScore: { cp: -30 } },
         candidates: [{ uci: 'e7e6', san: 'e6', score: { cp: -30 }, pv: ['e7e6', 'b1c3', 'g8f6'] }], replies,
-        lesson: { opening: 'Queen’s Gambit', notes: '' }, lessonFocus: { lesson: 'Queen’s Gambit', learningGoal: 'Meet 2. c4.', keyIdea: '', next },
+        lesson: { opening: 'Queen’s Gambit', notes: '' }, lessonFocus: { lesson: 'Queen’s Gambit', learningGoal: 'Meet 2. c4.', keyIdea: '' }, toFind: next,
       },
       profile,
     }).replies?.map((r) => [r.san, r.line]);
@@ -222,7 +229,7 @@ describe('the Coach brief', () => {
       move: { uci: 'e4d3', san: 'Kxd3', grade: 'Blunder', playedScore: { cp: -500 } },
       candidates: [mate], asked: [mate, poor], replies: [{ uci: 'f2f3', san: 'Rf3+', score: { cp: 500 }, pv: ['f2f3', 'd3c4', 'f3b3'] }],
       question: 'why cant i just play rb8, or rb7',
-      lesson: { opening: 'Back-rank mate', notes: '', answer: 'b3b8' },
+      toFind: 'Rb8+',
     };
     const brief = buildBrief({ ask, profile });
     expect(brief.candidates.map((c) => [c.san, c.asked])).toEqual([['Rb8+', true], ['Rb7', true]]);

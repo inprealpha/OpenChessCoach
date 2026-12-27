@@ -295,13 +295,13 @@ test('no card starts or ends with a blank band', async ({ paired, app }) => {
   for (const route of ['', 'games', 'engine-game', 'settings', 'profile', 'first-run']) {
     await paired.goto(`${app.url}/#/${route}`);
     // On the lists, rows are separated by rules. Require them to render and
-    // check the same spacing there and on every remaining card.
-    const rows = paired.getByRole('main').locator('.menu a.main, .games form, .engine-game form.setup:visible, .card:visible');
+    // check the same spacing there and on every section and card.
+    const rows = paired.getByRole('main').locator('.menu a.main, .games form, .engine-game form.setup:visible, .columns section:visible, .first-run > :not(header):visible, .card:visible');
     await expect(rows.first()).toBeVisible();
     // The card's padding is its spacing: the first and last things shown in it add no margin of their own.
     const extra = await rows.evaluateAll((cards) =>
       cards.flatMap((card) => {
-        const shown = [...card.children].filter((el) => el.getClientRects().length > 0);
+        const shown = [...card.children].filter((el) => el.getClientRects().length > 0 && !el.classList.contains('visually-hidden'));
         const first = shown[0];
         const last = shown[shown.length - 1];
         const out: string[] = [];

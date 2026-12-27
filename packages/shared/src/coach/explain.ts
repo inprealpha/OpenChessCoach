@@ -208,7 +208,7 @@ function tally(side: Side, line: readonly LinePly[]): Pick<LineOutcome, 'gains' 
       }
     }
   }
-  let gain = sum(gains) - sum(losses);
+  let gain = worth(gains) - worth(losses);
   for (const p of promoted.values()) gain += (p.side === side ? 1 : -1) * (VALUE[p.role] - VALUE.pawn);
   return { gains, losses, gain, ...(promoted.size ? { promotions: [...promoted.values()] } : {}) };
 }
@@ -229,9 +229,9 @@ export function worthSaying(o: LineOutcome, fen: string, score: Score): boolean 
 }
 
 /** `side`'s material minus the other side's, in pawns. */
-function materialBalance(fen: string, side: Side): number {
+export function materialBalance(fen: string, side: Side, value = VALUE): number {
   let total = 0;
-  for (const [, piece] of positionFromFen(fen).board) total += piece.color === side ? VALUE[piece.role] : -VALUE[piece.role];
+  for (const [, piece] of positionFromFen(fen).board) total += piece.color === side ? value[piece.role] : -value[piece.role];
   return total;
 }
 
@@ -254,7 +254,7 @@ export function describeOutcome(o: LineOutcome, withMoves = true): string {
   const { gains, losses } = o;
   const parts: string[] = [];
   if (gains.length && losses.length) {
-    parts.push(sum(gains) >= sum(losses) ? `${name} wins ${pieces(gains)} for ${pieces(losses)}` : `${name} gives up ${pieces(losses)} for ${pieces(gains)}`);
+    parts.push(worth(gains) >= worth(losses) ? `${name} wins ${pieces(gains)} for ${pieces(losses)}` : `${name} gives up ${pieces(losses)} for ${pieces(gains)}`);
   } else if (gains.length) parts.push(`${name} wins ${pieces(gains)}`);
   else if (losses.length) parts.push(`${name} loses ${pieces(losses)}`);
   let subject = parts.length ? o.side : undefined;
@@ -589,6 +589,15 @@ export function openingControl(fen: string, uci: string): string | undefined {
   return `controls ${list(squares)}${diagonal}`;
 }
 
+/** Several facts about one move, each in plain words. Taking the piece that gives check is one capture, even en passant: it is said once. */
+export function describeFacts(facts: readonly MoveFact[]): string[] {
+  const takesChecker = facts.some((f) => f.kind === 'answers-check' && f.how === 'takes') && facts.some((f) => f.kind === 'takes');
+  return facts.flatMap((f) => {
+    if (takesChecker && f.kind === 'answers-check') return [];
+    return takesChecker && f.kind === 'takes' ? `answers the check as it ${describeFact(f)}` : describeFact(f);
+  });
+}
+
 /** A move fact in plain words, as the brief gives it to the Coach. Every piece but the moved one is named with its side. */
 export function describeFact(f: MoveFact): string {
   switch (f.kind) {
@@ -835,7 +844,8 @@ function rank(role: Role | undefined): number {
   return role === undefined || role === 'king' ? 100 : VALUE[role];
 }
 
-function sum(roles: readonly Role[]): number {
+/** What pieces are worth together, in pawns. */
+export function worth(roles: readonly Role[]): number {
   return roles.reduce((total, r) => total + VALUE[r], 0);
 }
 
@@ -858,7 +868,7 @@ export function pieces(roles: readonly Role[]): string {
 }
 
 /** "a, b and c". */
-function list(items: readonly string[]): string {
+export function list(items: readonly string[]): string {
   return items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : (items[0] ?? '');
 }
 

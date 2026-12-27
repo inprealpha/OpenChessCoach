@@ -1,8 +1,10 @@
 // Feature map: the app without a mouse, without seeing the board, and with large text. The first
 // journey runs axe over every screen; the others hold what no tool can check.
+import { readFileSync } from 'node:fs';
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { INITIAL_FEN, legalMoves, playUci } from '../../packages/shared/src/chess.ts';
+import type { PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
 import type { Screen } from '../../packages/shared/src/usage.ts';
 import { board, connection, expect, fenOf, endWithQf3, finishedReview, openSummary, play, resign, reviewMade, square, test } from '../fixtures/app.ts';
 import { listen } from '../fixtures/ear.ts';
@@ -227,7 +229,7 @@ test('a second chance says what to do and the verdict, and each screen opens wit
   await expect.poll(async () => (await heard()).join(' ')).toMatch(/11\. Bxf7\+ \? ?Mistake .*You played this in the game too\./);
 
   await page.getByRole('button', { name: 'Try again' }).press('Enter');
-  await expect(board(page).locator(':focus')).toHaveCount(1);
+  await expect(board(page)).toBeFocused();
   if (page.viewportSize()!.width > 820) {
     // A link in the app's own header stays, and the focus goes to the new screen all the same.
     await page.getByRole('link', { name: 'Settings' }).press('Enter');
@@ -401,6 +403,32 @@ test.describe('with text at twice its size on a phone', () => {
     await expect(said).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: 'Take the move back' })).toBeInViewport({ ratio: 1 });
     expect(await tooWide(page)).toBeLessThanOrEqual(0);
+  });
+
+  test('what a Puzzle and the Coach say next comes into view under the board', async ({ paired: page, app }) => {
+    await page.goto(`${app.url}/#/puzzles/italian-game`);
+    await page.reload();
+    const BOARD = 'Puzzle board';
+    await expect(page.getByText(/^Find the best move for/)).toBeVisible();
+    const id = await page.locator('[data-puzzle-id]').getAttribute('data-puzzle-id');
+    const { puzzles } = JSON.parse(readFileSync(new URL('../../data/puzzles.json', import.meta.url), 'utf8')) as PuzzleFile;
+    const { fen: start, moves } = puzzles.find((p) => p.id === id)!;
+    // The opponent's move that sets the Puzzle is played for the Player.
+    const fen = playUci(start, moves[0]!)!.fenAfter;
+    await expect(board(page, BOARD)).toHaveAttribute('data-fen', fen);
+    await play(page, legalMoves(fen).find((m) => m !== moves[1])!, BOARD);
+    await expect(page.getByText(/is not the move\. Try again\./)).toBeInViewport({ ratio: 1 });
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.getByRole('button', { name: 'Hint', exact: true }).click();
+    await expect(page.getByText(/^Hint · /)).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Show the solution' }).click();
+    await page.getByRole('button', { name: 'Ask why' }).click();
+    await app.script({ kind: 'reply', reply: { text: 'The knight guards that square.' } });
+    const box = page.getByRole('textbox', { name: 'Your Why Question' });
+    await box.fill('Why?');
+    await box.press('Enter');
+    await expect(page.getByText('The knight guards that square.')).toBeInViewport({ ratio: 1 });
+    await expect(box).toBeInViewport({ ratio: 1 });
   });
 });
 

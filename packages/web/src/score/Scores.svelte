@@ -7,11 +7,13 @@
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
 
-  let { review, moves: all, game, current, result, through, onpick, onsummary, title }: {
+  let { review, moves: all, game, current, result, through, onpick, onsummary, summarisable, title }: {
     review: Review; moves: ScoreMove[]; game: GameDetail; current: number; result: string; through?: number;
     onpick: (ply: number) => void;
     /** Opens the game's summary. Without it, this is the summary's own list, which scrolls with the rest. */
     onsummary?: () => void;
+    /** Whether it would show now. */
+    summarisable?: boolean;
     /** The game's name, over its moves. */
     title?: Snippet;
   } = $props();
@@ -91,8 +93,8 @@
     </div>
   </div>
   <div class="key">{#if dots.length}<span>{SIDE_NAMES[side]} chances</span><span>50% line</span>{/if}</div>
-  <!-- At the start of the game the summary is what is shown, and with a try there no move of the game is. -->
-  {#if onsummary && current && review.moves.length}
+  <!-- At the start of the game the summary is what is shown. -->
+  {#if onsummary && summarisable && current && review.moves.length}
   <button type="button" class="summary" onclick={onsummary}>
     <Icon name="book" size={16} /> Game summary <span>{rows.length} {rows.length === 1 ? 'move' : 'moves'}</span>
   </button>
@@ -103,15 +105,15 @@
   .record { container: record / inline-size; --chart: 26%; display: grid; grid-template-rows: var(--bar) 25px minmax(0, 1fr) var(--bar) var(--foot); min-width: 0; }
   header, .key, .summary { display: flex; align-items: center; gap: 9px; }
   header { border-bottom: 2px solid currentColor; }
-  header h2 { margin: 0 auto 0 0; font-size: 18px; }
+  header h2 { margin: 0 auto 0 0; font-size: var(--type-18); }
   header b { white-space: nowrap; }
   .summary { border-top: 1px solid var(--text); }
-  button { padding: 0; border-radius: 0; background: none; color: var(--text); font-size: 14px; }
+  button { padding: 0; border-radius: 0; background: none; color: var(--text); font-size: var(--type-14); }
   button:hover { background: var(--inset); }
   button:focus-visible { outline-offset: -2px; }
-  .key, header span, .summary span { color: var(--muted); font-size: 13px; font-weight: 480; }
+  .key, header span, .summary span { color: var(--muted); font-size: var(--type-13); font-weight: var(--weight-text); }
   .key { justify-content: space-between; border-top: 1px solid var(--text); }
-  .key span:last-child { text-align: right; font: 11.5px var(--mono); }
+  .key span:last-child { text-align: right; font: var(--type-12) var(--mono); }
   .key span:last-child::before { content: ''; display: inline-block; height: 11px; margin-right: 5px; border-left: 1px dashed currentColor; vertical-align: -.07em; }
   @container record (max-width: 218px) {
     .summary span { display: none; }
@@ -122,7 +124,7 @@
     display: grid; grid-template-columns: 13% repeat(2, minmax(0,1fr)) var(--chart);
     box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--text) 21%, transparent);
   }
-  .score-head, .score-row > span { color: var(--muted); font: 12px var(--mono); }
+  .score-head, .score-row > span { color: var(--muted); font: var(--type-12) var(--mono); }
   .score-head { text-transform: uppercase; padding-block: 4px; }
   .score-head span { padding-left: 5px; }
   .score-head span:last-child { padding: 0; text-align: center; }
@@ -131,11 +133,11 @@
   .score-row { height: 24px; }
   .score-row.selected { background: var(--inset); }
   .score-row > span { padding-left: 5px; display: flex; align-items: center; }
-  .score-row button { font-weight: 470; text-align: left; padding-left: 5px; letter-spacing: -.025em; white-space: nowrap; }
-  .score-row button.long { font-size: clamp(11px, 1vw, 13px); letter-spacing: -.045em; padding-left: 1px; }
-  .score-row .marked { font-weight: 655; }
+  .score-row button { font-weight: var(--weight-text); text-align: left; padding-left: 5px; letter-spacing: var(--space-tight); white-space: nowrap; }
+  .score-row button.long { font-size: clamp(11px, 1vw, 13px); letter-spacing: var(--space-tighter); padding-left: 1px; }
+  .score-row .marked { font-weight: var(--weight-bold); }
   strong { color: var(--played-ink); margin-left: 2px; }
-  .score-row button[aria-current] { color: var(--primary-text); background: var(--primary); font-weight: 680; }
+  .score-row button[aria-current] { color: var(--primary-text); background: var(--primary); font-weight: var(--weight-bold); }
   [aria-current] strong { color: inherit; }
   .graph { position: absolute; inset: 0 1.8% 0 auto; width: calc(var(--chart) - 3.6%); pointer-events: none; }
   svg { width: 100%; height: 100%; }

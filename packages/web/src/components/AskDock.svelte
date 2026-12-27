@@ -6,6 +6,7 @@
   import { tick } from 'svelte';
   import type { CoachThread, WhyAsk } from '../lib/coach.svelte.ts';
   import { api } from '../lib/api.svelte.ts';
+  import { showWords } from '../lib/large-text.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import type { Step } from '../lib/variation.svelte.ts';
   import Icon from '../score/Icon.svelte';
@@ -42,6 +43,12 @@
     nextButton?.focus();
   }
 
+  // Opened, and with each question and answer, the conversation and its box stand whole in the window.
+  $effect(() => {
+    void [thread.entries.length, thread.busy];
+    if (narrow.on && asking) void showWords(() => root);
+  });
+
   async function open(): Promise<void> {
     asking = true;
     await tick();
@@ -50,6 +57,8 @@
 
   async function close(): Promise<void> {
     asking = false;
+    // They belong to the answer, which is no longer on the screen.
+    thread.clearAnnotations();
     await tick();
     askButton?.focus({ preventScroll: true });
   }
@@ -97,12 +106,11 @@
 <style>
   .dock { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); }
   .dock.open { flex: 1 1 auto; border-top-color: var(--text); }
-  .dock > :global(.coach) { border: 0; border-radius: 0; background: var(--bg); padding: 0.25rem var(--panel-pad, 0.75rem) 0.6rem; }
-  .dock > :global(.coach > header.idle) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .dock > :global(.coach) { border: 0; padding: 0.25rem var(--panel-pad, 0.75rem) 0.6rem; }
   /* The way on above it is the one main button. */
   .action-bar + :global(.coach button[type=submit]) { background: var(--inset); color: var(--text); }
   .open > :global(.coach) { flex: 1 1 auto; min-height: 0; }
   header { flex: none; display: flex; align-items: center; justify-content: space-between; padding-left: 0.75rem; }
-  h2 { margin: 0; font-size: 1.05rem; font-weight: 720; }
+  h2 { margin: 0; font-size: var(--type-16); font-weight: var(--weight-heavy); }
   header button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; color: var(--text); }
 </style>

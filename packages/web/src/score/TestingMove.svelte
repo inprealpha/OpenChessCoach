@@ -73,14 +73,14 @@
   .testing { margin: 18px 0; padding-top: 14px; border-top: 1px solid var(--line); }
   /* Until the Player picks, the question stands alone. */
   .testing:first-child { margin-top: 0; border-top: 0; }
-  h3 { scroll-margin-top: 6px; margin: 0 0 4px; font-size: 16px; font-weight: 725; letter-spacing: -.035em; }
+  h3 { scroll-margin-top: 6px; margin: 0 0 4px; font-size: var(--type-16); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
   p { margin: 0 0 10px; line-height: 1.45; text-wrap: pretty; }
   ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; scroll-margin-top: 8px; }
   li { display: grid; align-content: start; text-align: center; }
-  li button { min-height: 44px; padding: 0 4px; font-weight: 600; }
+  li button { min-height: 44px; padding: 0 4px; font-weight: var(--weight-strong); }
   .picked { border-color: var(--text); }
   li span { margin-top: 4px; }
-  .hardest span { font-weight: 725; }
+  .hardest span { font-weight: var(--weight-heavy); }
   li small { color: var(--muted); }
   @media (pointer: coarse) { button { min-height: 44px; } }
 </style>

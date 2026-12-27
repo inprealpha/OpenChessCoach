@@ -173,6 +173,8 @@
   });
   /** The positions to try today: those that came back, what is left of the day's new ones, and other people's. */
   const today = $derived(chances ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) + chances.others : 0);
+  /** The first few games are still being looked through, so the day's number isn't known yet. */
+  const counting = $derived(Boolean(chances?.scan.running && chances.newToday + chances.fresh < NEW_PER_DAY));
   /** More than this isn't a day's work, and someone who practises ten minutes a day would watch the number grow. */
   const PLENTY = 2 * NEW_PER_DAY;
   let opponent = $state<number>();
@@ -183,7 +185,7 @@
     if (!chances || (!chances.scan.total && !today)) return 'Your mistakes come back here.';
     if (playNext && today) return `${today > PLENTY ? 'Plenty' : today} more, if you like.`;
     if (today > PLENTY) return 'Plenty to try today.';
-    if (today) return `${today} ${today === 1 ? 'position' : 'positions'} to try today.`;
+    if (today && !counting) return `${today} ${today === 1 ? 'position' : 'positions'} to try today.`;
     if (chances.scan.running) return `Looking through your games: ${chances.scan.done} of ${chances.scan.total}.`;
     if (playNext) return 'New ones come from the games you play.';
     return chances.fresh ? 'Done for today.' : 'Nothing left for today.';
@@ -279,7 +281,7 @@
       <section class="next" aria-labelledby="continue-heading">
         <h2 id="continue-heading">{playing || (resume && !offered && !playNext) ? 'Continue' : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
         {#if !playing && offered}
-          <span class="measure">{SIDE_NAMES[side]} to play{today > 1 && today <= PLENTY ? ` · 1 of ${today} today` : ''}</span>
+          <span class="measure">{SIDE_NAMES[side]} to play{today > 1 && today <= PLENTY && !counting ? ` · 1 of ${today} today` : ''}</span>
         {:else if playNext}
           <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
         {:else if !playing && lesson}
@@ -373,21 +375,20 @@
   nav { display: grid; grid-template-columns: minmax(0, clamp(380px, 100dvh - 264px, 548px)) minmax(330px, 1fr); gap: var(--gutter); }
   .activities:only-child { grid-column: 1 / -1; width: min(100%, 600px); margin: auto; }
   h1, h2, p, ul { margin: 0; }
-  h1, h2 { font-size: 23px; letter-spacing: -.044em; font-weight: 715; }
-  a { text-decoration: none; color: var(--text); }
+  h1, h2 { font-size: var(--type-23); letter-spacing: var(--space-tighter); font-weight: var(--weight-heavy); }
+  a:where(:not(.button)) { text-decoration: none; color: var(--text); }
   @media (hover: hover) { a:not(.button):hover { color: var(--accent); } }
   .next { position: relative; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .next h2, h1 { display: flex; align-items: center; border-bottom: 2px solid var(--text); min-height: 46px; font-size: 21px; }
+  .next h2, h1 { display: flex; align-items: center; border-bottom: 2px solid var(--text); min-height: 46px; font-size: var(--type-20); }
   .next h2 { grid-area: 1 / 1 / 2 / -1; }
-  .measure { grid-area: 1 / 2; justify-self: end; color: var(--muted); text-transform: uppercase; font: 500 11px var(--mono); letter-spacing: .04em; }
+  .measure { grid-area: 1 / 2; justify-self: end; color: var(--muted); text-transform: uppercase; font: 500 var(--type-11) var(--mono); letter-spacing: var(--space-wide); }
   .art { grid-area: 2 / 1 / 3 / -1; margin: 16px 0 14px; }
   .art:empty { aspect-ratio: 1; }
-  .name { overflow-wrap: anywhere; font-size: clamp(21px, 2.2vw, 30px); font-weight: 730; line-height: 1.08; padding-right: 10px; letter-spacing: -.045em; text-wrap: balance; }
-  .name.game { font-size: 19px; line-height: 1.2; }
-  .button, button { display: flex; align-items: center; justify-content: center; text-align: center; gap: 9px; min-height: 44px; padding: 6px 14px; background: var(--primary); color: var(--primary-text); border-radius: 13px; font-weight: 645; line-height: 1.15; letter-spacing: -.02em; }
+  .name { overflow-wrap: anywhere; font-size: var(--type-title); font-weight: var(--weight-heavy); line-height: 1.08; padding-right: 10px; letter-spacing: var(--space-tighter); text-wrap: balance; }
+  .name.game { font-size: var(--type-20); line-height: 1.2; }
+  .button, button { display: flex; align-items: center; justify-content: center; text-align: center; gap: 9px; min-height: 44px; padding: 6px 14px; font-weight: var(--weight-bold); line-height: 1.15; }
   .next .button::before { content: ''; position: absolute; inset: 0; }
   .button:hover { opacity: .87; }
-  .secondary { background: none; color: var(--text); }
   .secondary:hover { border-color: var(--text); }
   [aria-disabled=true] { opacity: .55; pointer-events: none; }
   ul { list-style: none; padding: 0; }
@@ -395,19 +396,19 @@
   .main, .latest a { display: flex; flex: 1; gap: 14px; align-items: center; min-height: 88px; padding: 12px 0; }
   .piece { width: 45px; height: 45px; flex: none; }
   .main div, .latest div { display: flex; flex-direction: column; gap: 4px; flex: 1; }
-  .main .muted, .import p, .latest .muted { font-size: 16px; line-height: 1.3; font-weight: 455; letter-spacing: -.015em; }
+  .main .muted, .import p, .latest .muted { font-size: var(--type-16); line-height: 1.3; font-weight: var(--weight-text); letter-spacing: var(--space-text); }
   .main .one-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .main, .main div { min-width: 0; }
   .main .works { color: var(--text); }
-  .more { min-height: 44px; padding-left: 12px; margin-left: 12px; border-left: 1px solid var(--line); color: var(--accent); font-weight: 620; font-size: 14px; display: flex; align-items: center; }
+  .more { min-height: 44px; padding-left: 12px; margin-left: 12px; border-left: 1px solid var(--line); color: var(--accent); font-weight: var(--weight-strong); font-size: var(--type-14); display: flex; align-items: center; }
   .more:hover, .latest a:hover { text-decoration: underline; }
   .import, .latest { display: grid; gap: 8px; padding: 20px 0; margin-top: 40px; border-top: 2px solid var(--text); }
-  .latest a { min-height: 64px; gap: 6px; padding-top: 6px; font-weight: 630; }
+  .latest a { min-height: 64px; gap: 6px; padding-top: 6px; font-weight: var(--weight-strong); }
   .latest div { overflow-wrap: anywhere; }
   .latest { grid-template-columns: minmax(0, 1fr); }
   .latest div { min-width: 0; }
   .latest .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .latest .moments { color: var(--accent); font-size: 14px; }
+  .latest .moments { color: var(--accent); font-size: var(--type-14); }
   .latest a + a { border-top: 1px solid var(--line); }
   .latest a.all { min-height: var(--tap); padding: 0; color: var(--accent); }
   .buttons { display: flex; gap: 8px; padding-top: 6px; }
@@ -418,33 +419,32 @@
     nav { display: block; }
     .next { padding-block: 19px; border-bottom: 2px solid var(--text); grid-template-columns: 43% 1fr; grid-template-rows: auto auto auto auto; column-gap: clamp(12px,4.8vw,22px); }
     .art { grid-area: 1 / 1 / 5 / 2; margin: 0; }
-    .next h2 { grid-area: 1 / 2; font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .075em; min-height: 0; color: var(--muted); border: 0; }
-    .name { grid-area: 2 / 2; padding: 0; font-size: clamp(21px, 6.6vw, 29px); font-weight: 760; line-height: 1.03; margin-top: 7px; }
-    .name.game { grid-row: 2 / 4; font-size: 18px; }
-    .measure { grid-area: 3 / 2; justify-self: start; text-transform: none; font: 500 14px Inter, sans-serif; letter-spacing: -.015em; margin-top: 6px; }
+    .next h2 { grid-area: 1 / 2; font: 500 var(--type-12) var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); min-height: 0; color: var(--muted); border: 0; }
+    .name { grid-area: 2 / 2; padding: 0; font-weight: var(--weight-heavy); line-height: 1.03; margin-top: 7px; }
+    .name.game { grid-row: 2 / 4; font-size: var(--type-18); }
+    .measure { grid-area: 3 / 2; justify-self: start; text-transform: none; font: 500 var(--type-14) Inter, sans-serif; letter-spacing: var(--space-text); margin-top: 6px; }
     .measure span { display: none; }
-    .next .button { grid-area: 4 / 2; padding: 5px 6px; margin-top: 14px; font-size: 15px; }
+    .next .button { grid-area: 4 / 2; padding: 5px 6px; margin-top: 14px; font-size: var(--type-15); }
     /* As tall as the card it becomes, with a name over three lines and its button: the rows below stay where they are. */
     .hold .name { min-height: 3.09em; }
     .hold::after { content: ''; grid-area: 4 / 2; height: 44px; margin-top: 14px; }
     h1 { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    h2 { font-size: 20px; }
+    h2 { font-size: var(--type-20); }
     .main { min-height: 76px; gap: 12px; }
     li:has(.more) .main { gap: 9px; }
-    li:has(.more) h2 { font-size: 19px; }
     .more { margin-left: 5px; padding-left: 9px; }
     .piece { width: 38px; height: 38px; }
-    .main .muted { font-size: 14px; }
-    .import p, .latest .muted { font-size: 15px; }
+    .main .muted { font-size: var(--type-14); }
+    .import p, .latest .muted { font-size: var(--type-15); }
     .import, .latest { margin: 0; border: 0; }
-    .buttons > * { font-size: 15px; }
+    .buttons > * { font-size: var(--type-15); }
   }
   @media (max-width: 355px) {
-    .name, .name.game { font-size: 18px; }
-    .measure { font-size: 12px; }
-    .next .button, .buttons > * { font-size: 14px; }
+    .name, .name.game { font-size: var(--type-18); }
+    .measure { font-size: var(--type-12); }
+    .next .button, .buttons > * { font-size: var(--type-14); }
     .next .button :global(svg) { display: none; }
-    .more { margin-left: 4px; padding-left: 8px; font-size: 13px; width: 64px; }
+    .more { margin-left: 4px; padding-left: 8px; font-size: var(--type-13); width: 64px; }
   }
   @media (max-width: 760px) and (max-height: 660px) {
     .next, .import { padding-block: 12px; }

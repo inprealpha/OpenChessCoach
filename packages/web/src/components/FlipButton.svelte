@@ -16,7 +16,6 @@
 
 <svelte:window {onkeydown} />
 
-<!-- On a phone the arrows alone, so the header line keeps to one row; the name stays "Flip board". -->
 {#if !keysOnly}
 <button type="button" class="secondary flip" onclick={onflip} aria-label="Flip board" aria-keyshortcuts="F" title="Flip board (F)"
   ><Icon name="flip" size={16} /><span aria-hidden="true" class="words">Flip board</span></button
@@ -26,7 +25,4 @@
 <style>
   .flip { display: inline-flex; align-items: center; justify-content: center; }
   .words { margin-left: 0.3rem; }
-  @media (max-width: 820px) {
-    .words { display: none; }
-  }
 </style>

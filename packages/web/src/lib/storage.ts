@@ -1,6 +1,7 @@
 // The offline store: IndexedDB holds the pairing token, the cached game list, an
 // Engine Game in progress and the queue of Engine Games finished while the desktop was away.
 import { forgetDrafts } from './board-draft.ts';
+import { inMemory, WORK } from './in-memory.ts';
 const DB_NAME = 'ai-chess-coach';
 const STORE = 'kv';
 
@@ -22,10 +23,19 @@ function open(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
+/** Safari can drop the connection while the app is in the background, sometimes without saying so: then it is opened once more. */
+async function begin(mode: IDBTransactionMode, options?: IDBTransactionOptions): Promise<IDBTransaction> {
+  try {
+    return (await open()).transaction(STORE, mode, options);
+  } catch {
+    dbPromise = undefined;
+    return (await open()).transaction(STORE, mode, options);
+  }
+}
+
 async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const db = await open();
+  const tx = await begin(mode);
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, mode);
     const req = fn(tx.objectStore(STORE));
     tx.oncomplete = () => resolve(req.result);
     // A commit can abort even after every individual request succeeded.
@@ -40,9 +50,8 @@ export async function editStore<T>(
   keys: string[],
   edit: (get: <V>(key: string) => V | undefined, set: (key: string, value: unknown) => void) => T,
 ): Promise<T> {
-  const db = await open();
+  const tx = await begin('readwrite', { durability: 'strict' });
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite', { durability: 'strict' });
     const kv = tx.objectStore(STORE);
     const reads = new Map(keys.map((key) => [key, kv.get(key)]));
     let result: T;
@@ -62,39 +71,70 @@ export async function editStore<T>(
   });
 }
 
+type Edit<T> = Parameters<typeof editStore<T>>[1];
+
+/** Changes this browser refused to store, oldest first. They are made again on what is stored by then, which another tab may have changed. */
+let refused: { keys: string[]; edit: Edit<unknown> }[] = [];
+let working: Promise<unknown> = Promise.resolve();
+
+/**
+ * Like editStore, for the Player's own work, which must go on where the browser refuses to store it:
+ * then the change lasts until the tab closes. `edit` runs again until it is stored, so it only
+ * depends on what it reads.
+ */
+export function editWork<T>(keys: string[], edit: Edit<T>): Promise<T> {
+  const task = working.then(async () => {
+    const all = [...new Set([...refused.flatMap((r) => r.keys), ...keys])];
+    const attempt: Edit<T> = (get, set) => {
+      const changed = new Map<string, unknown>();
+      const now: typeof get = (key) => (changed.has(key) ? changed.get(key) as never : get(key));
+      const change: typeof set = (key, value) => {
+        changed.set(key, value);
+        set(key, value);
+      };
+      for (const r of refused) r.edit(now, change);
+      return edit(now, change);
+    };
+    try {
+      const result = await editStore(all, attempt).catch(() => editStore(all, attempt));
+      refused = [];
+      inMemory.clear();
+      return result;
+    } catch {
+      const stored = new Map(await Promise.all(all.map(async (key) => [key, await fromDisk(key)] as const)));
+      const result = attempt((key) => stored.get(key) as never, (key, value) => void inMemory.set(key, value));
+      refused.push({ keys, edit });
+      return result;
+    }
+  });
+  working = task.catch(() => undefined);
+  return task;
+}
+
+const fromDisk = (key: string): Promise<unknown> => run<unknown>('readonly', (s) => s.get(key)).catch(() => undefined);
+
 export const store = {
   async get<T>(key: string): Promise<T | undefined> {
-    try {
-      return (await run('readonly', (s) => s.get(key))) as T | undefined;
-    } catch {
-      return undefined;
-    }
+    return (inMemory.has(key) ? inMemory.get(key) : await fromDisk(key)) as T | undefined;
   },
+  /** For what the app can do without, such as a copy of what the desktop has. The Player's own work goes through editWork. */
   async set(key: string, value: unknown): Promise<void> {
     try {
       await run('readwrite', (s) => s.put(structuredClone(value), key));
     } catch {
-      // Private browsing can refuse IndexedDB; the app still works for this session.
-    }
-  },
-  async del(key: string): Promise<void> {
-    try {
-      await run('readwrite', (s) => s.delete(key));
-    } catch {
-      // ignore
+      // A full disk or private browsing can refuse it.
     }
   },
 };
 
 // Private to one pairing in this browser, so replaced atomically with it, including when this
 // origin is used by a new desktop: the Reviews kept for reading offline, the second chances, the
-// Player's rating on the opponents' scale, what is known about their level, and what older versions kept, which
-// nothing reads now: the opponent to offer next and the practice answers.
+// Player's rating on the opponents' scale and what is known about their level.
 const KEPT_REVIEWS = 'saved-reviews';
 /** The Player's second chances kept for when the desktop can't be reached, and the tries it doesn't have yet. */
 export const KEPT_CHANCES = 'chances';
-export const CHANCE_TRIES = 'chance-tries';
-const PRIVATE_KEYS = [KEPT_REVIEWS, KEPT_CHANCES, CHANCE_TRIES, 'opponentScaleRating', 'levelRecord', 'nextOpponent', 'reasoning-practice', 'reply-practice'];
+export const CHANCE_TRIES = WORK.chances;
+const PRIVATE_KEYS = [KEPT_REVIEWS, KEPT_CHANCES, CHANCE_TRIES, 'opponentScaleRating', 'levelRecord'];
 const TOKEN_KEY = 'chess-coach.token';
 
 function clearPrivate(s: IDBObjectStore): void {
@@ -102,6 +142,8 @@ function clearPrivate(s: IDBObjectStore): void {
   s.delete('games');
   s.delete('profile');
   for (const key of PRIVATE_KEYS) s.delete(key);
+  refused = refused.filter((r) => !r.keys.some((key) => PRIVATE_KEYS.includes(key)));
+  for (const key of PRIVATE_KEYS) inMemory.delete(key);
 }
 
 /** The device token lives in IndexedDB, mirrored in localStorage so it survives either being cleared. */

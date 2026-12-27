@@ -5,7 +5,7 @@ import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type Grad
 import { INITIAL_FEN, isValidFen, playLine, playUci, questionMove, recordedGameStatus, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
 import { moveFeared, movesInWords, withoutTheirMoves } from '@chess-coach/shared/coach/players-words';
 import { JUDGED, type CoachAsk, type CoachRequest } from '@chess-coach/shared/coach/types';
-import { EngineCancelled, MOST_NODES, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
+import { EngineCancelled, MOST_NODES, type AnalyseOptions, type Analysis, type Engine, type Waiting } from '@chess-coach/shared/engine';
 import { saidInPlay } from '@chess-coach/shared/protocol';
 import { findThreat, nullMoveFen, type Threat } from '@chess-coach/shared/threat';
 import { AppError } from '../errors.ts';
@@ -19,7 +19,7 @@ export interface EngineSettings {
 export const DESKTOP_ENGINE: EngineSettings = { depth: 16, multiPv: 5 };
 
 const CACHE_SIZE = 2000;
-/** A tenth of the time of a Review's search. What is typical for a play question was measured at this depth, on one thread. */
+/** A tenth of the time of a Review's search. What is typical of players was measured at this depth, on one thread. */
 export const SWEEP_DEPTH = 10;
 /** A Coach question that asks for a longer look: this many plies more than the usual depth, over fewer lines. */
 const DEEPER_BY = 4;
@@ -57,20 +57,10 @@ const plainText = (text: string): string => text.replace(/\p{Cc}/gu, ' ').toWell
 
 /** A client's Lesson context, checked field by field so a malformed one is refused rather than breaking the brief. */
 function lessonOf(value: unknown): NonNullable<CoachAsk['lesson']> {
-  if (
-    !isRecord(value) ||
-    typeof value.opening !== 'string' ||
-    typeof value.notes !== 'string' ||
-    (value.answer !== undefined && typeof value.answer !== 'string')
-  ) {
+  if (!isRecord(value) || typeof value.opening !== 'string' || typeof value.notes !== 'string') {
     throw new AppError('bad-request', 'The Lesson context is not valid.');
   }
-  return {
-    opening: plainText(value.opening),
-    notes: plainText(value.notes),
-    // Only the guard reads it, and only if it is a legal move.
-    ...(typeof value.answer === 'string' ? { answer: value.answer } : {}),
-  };
+  return { opening: plainText(value.opening), notes: plainText(value.notes) };
 }
 
 /**
@@ -85,8 +75,6 @@ function lessonFocusOf(value: unknown): NonNullable<CoachAsk['lessonFocus']> {
     lesson: plainText(value.lesson),
     learningGoal: plainText(value.learningGoal),
     keyIdea: plainText(value.keyIdea),
-    // It goes into the Coach's instructions, so nothing but a move gets through.
-    ...(typeof value.next === 'string' && /^[KQRBNOa-h1-8x=+#-]{2,8}$/.test(value.next) ? { next: value.next } : {}),
   };
 }
 
@@ -95,10 +83,13 @@ export class EngineService {
   private readonly cache = new Map<string, Promise<Analysis>>();
   private readonly start: () => Promise<Engine>;
   readonly settings: EngineSettings;
+  private readonly deeperLines: (fen: string) => Analysis['lines'];
 
-  constructor(start: () => Promise<Engine>, settings: EngineSettings) {
+  /** `deeperLines` come with the app, and stand before what the Engine finds itself. */
+  constructor(start: () => Promise<Engine>, settings: EngineSettings, deeperLines: (fen: string) => Analysis['lines'] = () => []) {
     this.start = start;
     this.settings = settings;
+    this.deeperLines = deeperLines;
   }
 
   private async get(): Promise<Engine> {
@@ -107,6 +98,17 @@ export class EngineService {
       throw new AppError('engine-unavailable', `The Engine couldn’t start on the desktop: ${err instanceof Error ? err.message : String(err)}`);
     });
     return this.engine;
+  }
+
+  /** A search. An Engine that fails is said as that, so that a device can use its own. */
+  private async search(fen: string, options: AnalyseOptions): Promise<Analysis> {
+    const engine = await this.get();
+    try {
+      return await engine.analyse(fen, options);
+    } catch (err) {
+      if (err instanceof EngineCancelled) throw err;
+      throw Object.assign(new AppError('engine-unavailable', 'The Engine stopped on the desktop. Try again.'), { cause: err });
+    }
   }
 
   /** How many positions the Engine searches at a time. */
@@ -138,7 +140,10 @@ export class EngineService {
       });
     }
     // A cancelled search rejects, and the catch below takes it out of the cache.
-    const analysis = this.get().then((e) => e.analyse(fen, { multiPv, depth: this.settings.depth, waiting, ...(signal ? { signal } : {}) }));
+    const analysis = this.search(fen, { multiPv, depth: this.settings.depth, waiting, ...(signal ? { signal } : {}) }).then((found) => {
+      const known = this.deeperLines(fen);
+      return known.length ? { ...found, lines: [...known, ...found.lines.filter((l) => !known.some((k) => k.pv[0] === l.pv[0]))].slice(0, multiPv) } : found;
+    });
     this.cache.set(key, analysis);
     analysis.catch(() => this.cache.get(key) === analysis && this.cache.delete(key));
     if (this.cache.size > CACHE_SIZE) this.cache.delete(this.cache.keys().next().value as string);
@@ -152,8 +157,7 @@ export class EngineService {
   async analyseDeeper(fen: string, signal?: AbortSignal): Promise<Analysis> {
     if (!isValidFen(fen)) throw new AppError('bad-request', 'The position is not valid.');
     if (recordedGameStatus(fen, 1) === 'ended') return { fen, depth: 0, lines: [] };
-    const engine = await this.get();
-    return engine.analyse(fen, { multiPv: DEEPER_LINES, depth: this.settings.depth + DEEPER_BY, nodes: DEEPER_NODES, ...(signal ? { signal } : {}) });
+    return this.search(fen, { multiPv: DEEPER_LINES, depth: this.settings.depth + DEEPER_BY, nodes: DEEPER_NODES, ...(signal ? { signal } : {}) });
   }
 
   /**
@@ -204,7 +208,7 @@ export class EngineService {
     const quick: Engine = {
       lanes: engine.lanes ?? 1,
       analyse: async (fen, options) => {
-        const found = seen?.get(fen) ?? await engine.analyse(fen, { ...options, signal, waiting });
+        const found = seen?.get(fen) ?? await this.search(fen, { ...options, signal, waiting });
         seen?.set(fen, found);
         return found;
       },
@@ -236,6 +240,8 @@ export class EngineService {
       ...(question ? { question } : {}),
       ...(req.lesson !== undefined ? { lesson: lessonOf(req.lesson) } : {}),
       ...(req.lessonFocus !== undefined ? { lessonFocus: lessonFocusOf(req.lessonFocus) } : {}),
+      // It goes into the Coach's instructions, so nothing but a move gets through.
+      ...(typeof req.toFind === 'string' && /^[KQRBNOa-h1-8x=+#-]{2,8}$/.test(req.toFind) ? { toFind: req.toFind } : {}),
       ...(typeof req.shown === 'string' && req.shown ? { shown: plainText(req.shown) } : {}),
       ...(req.hideWinningChances === true ? { hideWinningChances: true } : {}),
       ...(req.chancesSide === 'white' || req.chancesSide === 'black' ? { chancesSide: req.chancesSide } : {}),

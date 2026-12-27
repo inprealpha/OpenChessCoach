@@ -499,9 +499,8 @@
   }
 
   // Changing or unlinking the account can't make a friend's saved Review the Player's own.
-  // An older desktop may omit counted. Require a positive record and check the current side too.
   const reviewingOwnSide = $derived.by(() => {
-    if (!game || game.source === 'sample' || review?.counted !== true || !profile.profile) return false;
+    if (!game || game.source === 'sample' || !review?.counted || !profile.profile) return false;
     const account = profile.profile.ratingSource;
     if (!account || game.source !== account.site) return true;
     return sideOf({ White: game.white, Black: game.black }, account.username) === game.playerSide;
@@ -710,17 +709,17 @@
 <style>
   .starting { display: grid; gap: 0.75rem; padding-block: 0.75rem; }
   .starting p { margin: 0; line-height: 1.4; }
-  h3 { margin: 0 0 0.2rem; font-size: clamp(1.4rem, 6vw, 1.7rem); line-height: 1.1; font-weight: 780; letter-spacing: -.05em; }
+  h3 { margin: 0 0 0.2rem; font-size: var(--type-lead); line-height: 1.1; font-weight: var(--weight-heavy); letter-spacing: var(--space-tightest); }
   /* On a short phone the names are in the top line: the offer comes straight under how it went. */
   @media (max-width: 820px) { .starting { gap: 0.5rem; padding-block: 0.5rem; } .starting p { line-height: 1.3; } }
   @media (max-width: 760px) and (max-height: 640px) { .starting { gap: 0.4rem; padding-block: 0.4rem; } }
   .begin { display: grid; flex: 1; gap: 0.5rem; padding-top: 0.5rem; }
-  .begin > * { min-height: var(--tap); border-radius: 13px; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
-  .begin a { background: var(--primary); color: var(--primary-text); font-weight: 650; text-decoration: none; }
+  .begin > * { min-height: var(--tap); display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+  .begin a { background: var(--primary); color: var(--primary-text); font-weight: var(--weight-bold); text-decoration: none; }
   .begin .light { background: var(--inset); color: var(--text); }
   .pending-review {
     display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
-    flex-wrap: wrap; font-size: 0.85rem; font-weight: 550; color: var(--muted);
+    flex-wrap: wrap; font-size: var(--type-14); font-weight: var(--weight-medium); color: var(--muted);
     padding: 0.35rem 0; border-bottom: 1px solid var(--line);
   }
   .pending-review a {

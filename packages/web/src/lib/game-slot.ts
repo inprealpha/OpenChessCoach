@@ -46,13 +46,12 @@ export interface Saved {
 }
 
 export function recordOf(g: Saved): EngineGameRecord {
-  if (!g.result || !g.termination) throw new Error('The game is still being played.');
+  if (!g.result || !g.termination || !g.finishedAt) throw new Error('The game is still being played.');
   return {
     clientId: g.clientId, playerSide: g.playerSide, strength: g.strength, moves: [...g.moves],
     ...(g.from ? { startFen: positionAfter(g.from)! } : {}),
     result: g.result, termination: g.termination, startedAt: g.startedAt,
-    // Older clients did not keep the finish time.
-    finishedAt: g.finishedAt ?? g.startedAt,
+    finishedAt: g.finishedAt,
     ...(g.looks?.length ? { looks: g.looks.map(({ reason: _, grade: __, ...look }) => look) } : {}),
   };
 }
@@ -101,6 +100,18 @@ export class GameSlot {
     return this.previous;
   }
 
+  /** The desktop has the game that this device couldn't keep. An older state of it here would only come back unfinished. */
+  async given(): Promise<void> {
+    this.keptOrGiven();
+    await this.write(undefined).catch(() => undefined);
+  }
+
+  private keptOrGiven(): void {
+    if (!this.failed) return;
+    unsaved = undefined;
+    window.removeEventListener('beforeunload', warn);
+  }
+
   // Serialize this tab's edits so each can compare against its predecessor.
   write(game: Saved | undefined): Promise<Saved | undefined> {
     const task = this.writes.then(() => this.commit(game));
@@ -140,10 +151,7 @@ export class GameSlot {
       this.separate = separate;
       if (next && separate) sessionStorage.setItem(BRANCH, JSON.stringify(next));
       else if (hadBranch) sessionStorage.removeItem(BRANCH);
-      if (this.failed) {
-        unsaved = undefined;
-        window.removeEventListener('beforeunload', warn);
-      }
+      this.keptOrGiven();
       return next;
     } catch (error) {
       if (game) {

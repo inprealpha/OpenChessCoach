@@ -530,17 +530,17 @@
 <style>
   .tab-panel { display: flex; flex-direction: column; gap: 0.6rem; }
   .tab-panel[hidden] { display: none; }
-  .none { margin: 0; font-size: 0.9rem; }
+  .none { margin: 0; font-size: var(--type-14); }
   /* An Engine line on the board for a moment: the header line says so, in the accent colour. */
-  .head-line.previewing { color: var(--accent); font-weight: 600; }
+  .head-line.previewing { color: var(--accent); font-weight: var(--weight-strong); }
   /* On the Coach tab the panel's body is its tabs, and the conversation takes the room below them. */
-  .side:has(> :global(.coach.fill)) > .panel-body { flex: 0 1 auto; padding-bottom: 0; }
-  .result { margin: 0.5rem 0 0; text-align: center; font-weight: 600; }
+  .side:has(> :global(.coach.fill)) > .panel-body { flex: 0 1 auto; padding-bottom: 0; mask-image: none; }
+  .result { margin: 0.5rem 0 0; text-align: center; font-weight: var(--weight-strong); }
   .result:empty { margin: 0; }
   .setup { display: grid; gap: 0.5rem; }
-  .setup label { font-size: 0.9rem; }
-  .setup textarea { width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: 0.85rem; }
+  .setup label { font-size: var(--type-14); }
+  .setup textarea { width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: var(--type-14); }
   /* A FEN in the message has no spaces to wrap at on a phone. */
-  .setup .error { margin: 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+  .setup .error { margin: 0; font-size: var(--type-14); overflow-wrap: anywhere; }
   .setup .actions { display: flex; gap: 0.5rem; }
 </style>

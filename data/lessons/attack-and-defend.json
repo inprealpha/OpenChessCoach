@@ -249,12 +249,12 @@
       "club": []
      },
      "notes": {
-      "text": "A knight that attacks a knight is attacked by it in return. Nothing guards the black knight on d6, so your knight takes it, and you are a whole piece up. Moving your knight away would also have saved it, but you would have missed a free piece."
+      "text": "A knight that attacks a knight is attacked by it in return. Nothing guards the black knight on d6, so your knight takes it, and you are a whole piece up. Your knight can then hold back Black's pawns. Moving it away would have saved it too, but Black's knight would have helped those pawns, and you would be losing."
      },
      "wrong": {
       "f5h4": "There is a free piece to win here. This check only lets Black's king step away and attack your knight.",
       "c2c4": "This leaves your knight attacked with nothing guarding it, so Black can take it for free.",
-      "f5g7": "There is a free piece to win here. This saves your knight, but leaves Black's knight free to attack."
+      "f5g7": "There was a free piece to win. Now Black's knight can jump to e4: if your f3 pawn takes it, Black's f4 pawn moves up with check, and Black is winning."
      }
     }
    ]

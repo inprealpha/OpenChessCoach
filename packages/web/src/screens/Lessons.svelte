@@ -74,8 +74,8 @@
   });
 </script>
 
-<section class="screen lessons">
-  <h1>Lessons</h1>
+<section class="screen page">
+  <header><h1>Lessons</h1></header>
   <p class="muted intro">
     From your first moves to the end of intermediate level, in four tracks. Open any Lesson at any time. In each one you choose moves, the Engine grades each choice and the app
     explains it.
@@ -141,51 +141,45 @@
 </section>
 
 <style>
-  .lessons { max-width: 1140px; }
   h1, h2, h3, p, ul { margin: 0; }
-  h1, h2, h3 { letter-spacing: -.04em; line-height: 1.15; font-weight: 720; }
-  h1 { font-size: clamp(25px, 6.1vw, 32px); }
-  .intro { max-width: 46rem; margin-top: 6px; line-height: 1.4; }
-  .small { font-size: 14px; }
+  .intro { max-width: 46rem; margin-top: 12px; line-height: 1.4; }
+  .small { font-size: var(--type-14); }
 
   /* The next Lesson, then the tracks: beside it on a wide screen, under it otherwise. */
   .top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px clamp(28px, 4vw, 60px); margin: 22px 0 0; }
   .next { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; border-top: 2px solid var(--text); padding-top: 12px; }
-  .next h2 { font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-  .next h3 { font-size: clamp(24px, 2.6vw, 32px); font-weight: 750; line-height: 1.08; }
-  .next .why { font-weight: 620; }
-  .button {
-    display: flex; align-items: center; min-height: var(--tap); margin-top: 6px; padding: 6px 18px;
-    background: var(--primary); color: var(--primary-text); border-radius: 13px; text-decoration: none; font-weight: 645; line-height: 1.15; letter-spacing: -.02em;
-  }
+  .next h2 { padding: 0; border: 0; font: 500 var(--type-12) var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); color: var(--muted); }
+  .next h3 { font-size: var(--type-lead); font-weight: var(--weight-heavy); line-height: 1.08; }
+  .next .why { font-weight: var(--weight-strong); }
+  .button { margin-top: 6px; padding: 6px 18px; font-weight: var(--weight-bold); line-height: 1.15; }
   .button:hover { opacity: .87; }
 
   .jump ul { list-style: none; padding: 0; display: grid; border-top: 2px solid var(--text); }
   .jump li { border-bottom: 1px solid var(--line); }
   .jump a {
     display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; min-height: var(--tap); padding: 11px 0;
-    color: var(--text); text-decoration: none; font-size: 16px; line-height: 1.3;
+    color: var(--text); text-decoration: none; font-size: var(--type-16); line-height: 1.3;
   }
-  .jump strong { font-weight: 670; letter-spacing: -.02em; }
+  .jump strong { font-weight: var(--weight-bold); letter-spacing: var(--space-tight); }
   .jump span { white-space: nowrap; font-variant-numeric: tabular-nums; }
   @media (hover: hover) { .jump a:hover, .item:hover strong { color: var(--accent); } }
 
   .track { margin-top: 40px; }
-  .track > h2 { font-size: 23px; padding-bottom: 9px; border-bottom: 2px solid var(--text); scroll-margin-top: calc(var(--app-head) + 12px); }
+  .track > h2 { scroll-margin-top: calc(var(--app-head) + 12px); }
   /* Focused by a jump link so the keyboard carries on from the track: a quiet ring, none after a click. */
-  .track > h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  .track > h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--round-chip); }
   .track > h2:focus:not(:focus-visible) { outline: none; }
   .track > p { margin-top: 9px; line-height: 1.4; }
-  .track > h3 { margin-top: 22px; padding-bottom: 7px; font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .track > h3 { margin-top: 22px; padding-bottom: 7px; font: 500 var(--type-12) var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); color: var(--muted); border-bottom: 1px solid var(--line); }
   .list { list-style: none; padding: 0; display: grid; }
   .list li { border-bottom: 1px solid var(--line); }
   .item { display: flex; flex-direction: column; gap: 3px; height: 100%; padding: 12px 0; text-decoration: none; color: var(--text); }
-  .item strong { font-size: 17px; font-weight: 690; letter-spacing: -.025em; line-height: 1.2; }
+  .item strong { font-size: var(--type-16); font-weight: var(--weight-bold); letter-spacing: var(--space-tight); line-height: 1.2; }
   /* The goal in short: the Lesson's intro shows it whole. */
-  .goal { font-size: 15px; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .goal { font-size: var(--type-15); line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   /* How long the Lesson is and how far the Player got, on one line under the goal. */
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; margin-top: auto; padding-top: 2px; }
-  .progress { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .progress { font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--muted); }
   .progress.started { color: var(--text); }
   .progress.complete { color: var(--accent); }
   .progress.complete > :global(svg) { display: inline-block; vertical-align: -.1em; }
@@ -196,7 +190,7 @@
   @media (max-width: 699px) {
     .goal, .about { display: none; }
     .item { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--tap); padding: 9px 0; }
-    .item strong { font-size: 16px; font-weight: 640; }
+    .item strong { font-size: var(--type-16); font-weight: var(--weight-strong); }
     .foot { flex-wrap: nowrap; margin: 0; padding: 0; white-space: nowrap; }
     .side { display: inline; }
     .track { margin-top: 34px; }

@@ -31,6 +31,7 @@
   import EngineGame from './screens/EngineGame.svelte';
   import PlayOut from './screens/PlayOut.svelte';
   import { newGames } from './lib/new-games.svelte.ts';
+  import { lostOnClosing } from './lib/in-memory.ts';
   import { syncOfflineGames } from './lib/offline.ts';
   import { isScreen, SCREENS } from '@chess-coach/shared/usage';
   import { usage } from './lib/usage.svelte.ts';
@@ -40,6 +41,12 @@
   import { engineStatus, retryEngine } from './lib/engine/engine.svelte.ts';
 
   let noticeHeight = $state(0);
+
+  /** The desktop takes the Player's work as soon as it is there: only without it can closing the tab lose some. */
+  const losing = $derived(api.state === 'offline' && lostOnClosing());
+  function warn(event: BeforeUnloadEvent): void {
+    if (losing) event.preventDefault();
+  }
 
   $effect(() => {
     void api.reconnects;
@@ -158,7 +165,7 @@
   });
 </script>
 
-<svelte:window onfocus={() => newGames.look()} />
+<svelte:window onfocus={() => newGames.look()} onbeforeunload={warn} />
 <!-- Coming back from the site's own app or tab: the game just played there is what the Player wants to see. -->
 <svelte:document onvisibilitychange={() => newGames.look()} />
 <header class="top" class:visiting={!!away}>
@@ -187,6 +194,8 @@
     <p class="notice" role="alert">Your desktop updated. Reload to sync.
       <button type="button" onclick={() => location.reload()}>Reload app</button>
     </p>
+  {:else if losing}
+    <p class="notice error" role="alert">This device can’t save what you do now: its storage is full or turned off. Keep this tab open until your desktop is back.</p>
   {:else if engineStatus.error}
     <p class="notice error" role="alert">{engineStatus.error}
       <button type="button" class="secondary" onclick={retryEngine}>Retry Engine</button>
@@ -236,7 +245,7 @@
 
 <style>
   /* Hide the app's header only once the screen's own navigation is available. */
-  :global(body:has(.folio, .timing, .frame-head:not(.mast) .review-return)) .top { display: none; }
+  :global(body:has(.folio)) .top { display: none; }
   .top {
     height: var(--app-head);
     display: flex;
@@ -253,16 +262,16 @@
     background: var(--bg); pointer-events: none;
   }
   :global(html:has(.top.visiting)) { scroll-padding-top: calc(var(--safe-top) + var(--app-head)); }
-  .notice { display: flex; align-items: center; gap: .75rem; margin: 0; padding: .5rem .75rem; border-bottom: 1px solid var(--line); font-size: .92rem; }
+  .notice { display: flex; align-items: center; gap: .75rem; margin: 0; padding: .5rem .75rem; border-bottom: 1px solid var(--line); font-size: var(--type-15); }
   .notice button { flex: none; min-height: var(--tap); }
-  .brand { display: flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 0; overflow: hidden; font-size: 20px; font-weight: 790; letter-spacing: -.06em; text-decoration: none; color: var(--text); white-space: nowrap; }
+  .brand { display: flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 0; overflow: hidden; font-size: var(--type-20); font-weight: var(--weight-heavy); letter-spacing: var(--space-tightest); text-decoration: none; color: var(--text); white-space: nowrap; }
   .brand span { width: 30px; height: 30px; flex: none; }
   .brand:focus-visible { outline-offset: -2px; }
   .end { display: flex; flex-shrink: 0; align-items: center; margin-left: auto; }
-  .icon { display: inline-flex; min-width: var(--tap); min-height: var(--tap); align-items: center; justify-content: center; border-radius: 8px; color: var(--text); }
+  .icon { display: inline-flex; min-width: var(--tap); min-height: var(--tap); align-items: center; justify-content: center; border-radius: var(--round-field); color: var(--text); }
   .icon:hover { background: var(--inset); }
   .icon[aria-current='page'] { color: var(--accent); }
-  .conn { font-size: 0.8rem; color: var(--muted); margin-right: 0.6rem; white-space: nowrap; }
+  .conn { font-size: var(--type-13); color: var(--muted); margin-right: 0.6rem; white-space: nowrap; }
   .conn::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--line); }
   .conn.online::before { background: #2e9b47; }
   /* A ring, not only another colour: on a phone the mark stands alone. */
@@ -273,13 +282,13 @@
     .top { padding-inline: 12px 4px; }
     .conn { margin-right: 0; }
     /* A board screen has its own top line. The connection stays announced, and shows when it is lost. */
-    :global(body:has(.mast.frame-head)) .top { position: absolute; top: var(--safe-top); right: var(--safe-right); z-index: 11; width: 0; height: 0; padding: 0; border: 0; overflow: visible; }
-    :global(body:has(.mast.frame-head)) .top > :global(:not(.end)), :global(body:has(.mast.frame-head)) .icon { display: none; }
-    :global(body:has(.mast.frame-head)) .conn { position: absolute; top: 6px; right: 6px; margin: 0; pointer-events: none; }
-    :global(body:has(.mast.frame-head)) .conn::before { margin: 0; }
-    :global(body:has(.mast.frame-head)) .conn.online::before { opacity: 0; }
+    :global(body:has(.frame-head)) .top { position: absolute; top: var(--safe-top); right: var(--safe-right); z-index: 11; width: 0; height: 0; padding: 0; border: 0; overflow: visible; }
+    :global(body:has(.frame-head)) .top > :global(:not(.end)), :global(body:has(.frame-head)) .icon { display: none; }
+    :global(body:has(.frame-head)) .conn { position: absolute; top: 6px; right: 6px; margin: 0; pointer-events: none; }
+    :global(body:has(.frame-head)) .conn::before { margin: 0; }
+    :global(body:has(.frame-head)) .conn.online::before { opacity: 0; }
   }
   /* Five places leave no room for the words between a phone and a full desktop: the dot stays. */
   @media (max-width: 1000px) { .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
-  @media (max-width: 360px) { .brand { font-size: 16px; gap: 3px; } .brand span { width: 22px; height: 22px; } }
+  @media (max-width: 360px) { .brand { font-size: var(--type-16); gap: 3px; } .brand span { width: 22px; height: 22px; } }
 </style>

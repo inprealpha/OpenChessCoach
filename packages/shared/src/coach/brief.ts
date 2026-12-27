@@ -1,7 +1,7 @@
 // Builds the compact, fresh brief every Coach call starts from.
 import { boardFacts } from './players-words.ts';
 import type { Candidate } from '../analysis.ts';
-import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, sansIn, SIDE_NAMES, turnOf, uciToSan, type Side } from '../chess.ts';
+import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, sansIn, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import { formatScore, GRADE_THRESHOLDS, gradeMove, isSoundGrade, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
 import { namedIn, tells } from '../kept-back.ts';
@@ -9,7 +9,7 @@ import { finishedScore, type PositionScore } from '../position-score.ts';
 import { saidInPlay, type CoachJob, type PlayerLevel, type PlayerProfile } from '../protocol.ts';
 import { isForcing, nullMoveFen } from '../threat.ts';
 import { winningChancesFor } from '../winning-chances.ts';
-import { describeFact, describeOutcome, lineOutcome, landsOpen, moveFacts, openingControl, readLine, worthSaying, type MoveFact, type Previous } from './explain.ts';
+import { describeFacts, describeOutcome, lineOutcome, landsOpen, moveFacts, openingControl, readLine, worthSaying, type MoveFact, type Previous } from './explain.ts';
 import type { CoachAsk, FoundFalse, GameFacts, Judged } from './types.ts';
 import { WISH_JOBS } from './wishes.ts';
 
@@ -92,11 +92,12 @@ export interface Brief {
   threat?: { by: Side; san: string; uci: string; line: string; ignored?: true };
   /**
    * The opponent's move the Player says they saw coming, played in `fen` after a pass: what it does, and either that it
-   * is `harmless`, costing the Player less than an Inaccuracy, or who stood better `before` it and stands better `after`.
+   * is `harmless`, costing the Player less than an Inaccuracy and no mate, or who stood better `before` it and stands better `after`.
    */
   ifPlayerPassed?: { san: string; line: string; does?: string; result?: string } & ({ harmless: true } | { before: string; after: string });
   /** A Lesson turn's context. */
-  lesson?: { opening: string; notes: string };
+  /** `last`: the Player has no move to find after this one, in this part. */
+  lesson?: { opening: string; notes: string; last?: true };
   /**
    * During a Lesson, on every Coach call: the Lesson, its learning goal and the current part's key
    * idea, so the Coach stays on the Lesson's point. The Lesson's aim, never an Engine fact.
@@ -105,6 +106,8 @@ export interface Brief {
    * the Engine, which would tell it, and it can't keep back what it doesn't know. Not once the Player named it.
    */
   focus?: { lesson?: string; learningGoal: string; keyIdea?: string; next?: string };
+  /** What the app has counted in the Player's own games (player-picture.ts), a sentence or two each. */
+  player?: string[];
   /** How the Player asked to be taught, in their own words, oldest first. */
   wishes?: string[];
   /** With wishes: the opening the game came from. */
@@ -246,6 +249,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     brief.lesson = {
       opening: clip(ask.lesson.opening, MAX_LESSON_NAME),
       notes: clip(ask.lesson.notes, MAX_NOTES),
+      ...(ask.toFind ? {} : { last: true as const }),
     };
   }
   const focus = ask.lessonFocus;
@@ -259,12 +263,13 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
       ...(nextToFind(ask) ? { next: nextToFind(ask) } : {}),
     };
   }
-  if (focus?.next && ask.job !== 'why') stopBefore(brief, focus.next);
+  if (ask.toFind && ask.job === 'lesson-turn') stopBefore(brief, ask.toFind);
   if (ask.game) brief.game = gameBrief(ask.game);
   if (wishes?.length && (WISH_JOBS.includes(ask.job) || saidInPlay(ask.job))) {
     brief.wishes = [...wishes];
     if (ask.openingName) brief.opening = clip(ask.openingName, MAX_LESSON_NAME);
   }
+  if (ask.player?.length) brief.player = [...ask.player];
   if (ask.shown) brief.shown = clip(ask.shown, MAX_NOTES);
   if (ask.question?.trim()) brief.question = clip(ask.question.trim(), MAX_QUESTION);
   if (brief.question && ask.move && (ask.job === 'lesson-turn' || ask.job === 'try' || (ask.job === 'why' && !summary?.trim()))) {
@@ -280,17 +285,16 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
  * Second chance, the Engine's sound ones. After any move that isn't the Lesson's, the Lesson's own too.
  * Never one the Player played or asked about. Empty for every other job.
  */
-export function keptBack(ask: CoachAsk): string[] {
-  if (!ask.move || !saidInPlay(ask.job) || (isSoundGrade(ask.move.grade) && !ask.lesson?.answer)) return [];
-  const sound = briefCandidates(ask.fen, ask.candidates, MAX_CANDIDATES, () => ({})).filter((c) => isSoundGrade(c.grade)).map((c) => c.uci);
-  const named = [ask.move, ...(ask.asked ?? [])].map((m) => m.uci);
-  return [...new Set([...sound, ...(ask.lesson?.answer ? [ask.lesson.answer] : [])])].filter((uci) => !named.includes(uci)).flatMap((uci) => uciToSan(ask.fen, uci) ?? []);
+export function keptBack({ job, fen, move, candidates, asked = [], toFind }: CoachAsk): string[] {
+  if (!move || !saidInPlay(job) || (isSoundGrade(move.grade) && !toFind)) return [];
+  const sound = briefCandidates(fen, candidates, MAX_CANDIDATES, () => ({})).filter((c) => isSoundGrade(c.grade)).map((c) => c.san);
+  const named = [move, ...asked].map((m) => m.san);
+  return [...new Set([...sound, ...(toFind ? [toFind] : [])])].filter((san) => !named.includes(san));
 }
 
 /** The move the Lesson asks for next, while a Why Question's answer mustn't tell it: not once the Player named it. */
-export function nextToFind({ job, lessonFocus, question }: CoachAsk): string | undefined {
-  const next = lessonFocus?.next;
-  return job === 'why' && next && !namedIn(sansIn(question ?? '', { pushes: true }).join(' '), [next]) ? next : undefined;
+export function nextToFind({ job, toFind, question }: CoachAsk): string | undefined {
+  return job === 'why' && toFind && !namedIn(sansIn(question ?? '', { pushes: true }).join(' '), [toFind]) ? toFind : undefined;
 }
 
 /**
@@ -411,11 +415,13 @@ function fearedOf({ fen, feared, candidates: [best] }: CoachAsk): Brief['ifPlaye
   const played = passed && playUci(passed, feared.uci);
   if (!played || !best) return undefined;
   const cost = winningChances(best.score) - winningChances(negateScore(feared.score));
+  // A mate costs little when the Player is lost anyway, but they saw a real danger.
+  const mates = (feared.score.mate ?? 0) > 0;
   return {
     san: played.san,
     line: linesSan(played.fenAfter, feared.pv.slice(1, LINE_PLIES)),
     ...explained(passed, feared.uci, feared.pv.slice(1), feared.score),
-    ...(cost < GRADE_THRESHOLDS.Inaccuracy
+    ...(cost < GRADE_THRESHOLDS.Inaccuracy && !mates
       ? { harmless: true as const }
       : { before: standingAfter(best.score, turnOf(fen)), after: standingAfter(feared.score, turnOf(passed)) }),
   };
@@ -476,12 +482,7 @@ export function explained(fen: string, uci: string, line: readonly string[], sco
   );
   const open = recommended && !does.some((f) => f.kind === 'leaves' && f.moved) && landsOpen(fen, uci);
   if (open) does.push(open);
-  // Taking the checker is one capture, even en passant. Say it once, keeping the landing square.
-  const takesChecker = does.some((f) => f.kind === 'answers-check' && f.how === 'takes');
-  if (does.length) out.does = does.flatMap((f) => {
-    if (takesChecker && f.kind === 'answers-check') return [];
-    return takesChecker && f.kind === 'takes' ? `answers the check as it ${describeFact(f)}` : describeFact(f);
-  }).join('; ');
+  if (does.length) out.does = describeFacts(does).join('; ');
   else {
     const reason = openingControl(fen, uci);
     if (reason) out.does = reason;
@@ -545,6 +546,7 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   // The facts about the weaker alternatives go first: the best moves, the move and the moves the Player asked about matter most.
   (b) => { b.candidates.slice(2).forEach((c) => { if (!c.asked) delete c.does; }); b.replies?.slice(1).forEach((r) => delete r.does); },
   (b) => { b.candidates.slice(1).forEach((c) => { if (!c.asked) { delete c.does; delete c.result; } }); },
+  (b) => { if (b.job !== 'about-player') delete b.player; },
   (b) => { if (b.summary) b.summary = b.summary.split(' | ').at(-1)!; },
   (b) => { if (b.lesson) b.lesson.notes = clip(b.lesson.notes, 300); },
   (b) => { b.candidates.forEach((c) => { if (!c.asked) c.line = c.line.split(' ').slice(0, 2).join(' '); }); },
@@ -557,6 +559,8 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
   (b) => { if (b.board) b.board = b.board.slice(0, 3); },
   (b) => { if (b.question) b.question = clip(b.question, 200); },
   (b) => { delete b.summary; },
+  // Listed with what matters most first.
+  (b) => { while (b.player && briefSize(b) > BRIEF_BUDGET) b.player.pop(); },
   // Last, the facts on the key moves themselves.
   (b) => { b.replies?.forEach((r) => delete r.does); b.candidates.forEach((c) => { delete c.does; delete c.result; }); },
   (b) => { if (b.move) { delete b.move.does; delete b.move.result; } },

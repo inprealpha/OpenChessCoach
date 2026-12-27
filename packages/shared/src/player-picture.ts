@@ -1,0 +1,142 @@
+// Who the Player is as a chess player, as far as their own games show it: what they are good and weak
+// at, the positions where they go wrong time after time and the ones they have got over, and the
+// ideas they find or miss, such as knight forks. The app counts all of it, for the Player Profile and
+// for the Coach, who only puts it into words. It is counted again each time and never stored.
+import type { Did, Idea, IdeaSeen } from './ideas.ts';
+import { answerTopic, PLAY_TOPICS, TRAITS, typicallyFound, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
+import type { RatingStory } from './rating.ts';
+
+/** One time the Player had a position in a game, with their move there. */
+export interface Visit {
+  gameId: number;
+  ply: number;
+  uci: string;
+  /** A Mistake or a Blunder, by the search that counts. */
+  wrong: boolean;
+}
+
+/** `again`: still going wrong there. `over`: went wrong there before, and right every time since. */
+export type RepeatState = 'again' | 'over';
+
+/** How many right moves in a row it takes to have got over a mistake. */
+const RIGHT_SINCE = 3;
+
+/**
+ * Whether the Player keeps going wrong in a position, by their moves there, oldest first. In real
+ * players' games, somebody who went wrong two of the last three times is right the next time in 4 of 10,
+ * and after three right moves in a row in 8 of 10 (docs/research/play-questions.md).
+ */
+export function repeatState(visits: readonly Pick<Visit, 'wrong'>[]): RepeatState | null {
+  const lastWrong = visits.findLastIndex((v) => v.wrong);
+  const until = visits.slice(0, lastWrong + 1);
+  const wrong = until.filter((v) => v.wrong).length;
+  if (wrong < 2) return null;
+  const since = visits.length - until.length;
+  if (since >= RIGHT_SINCE) return wrong * 2 >= until.length ? 'over' : null;
+  return since === 0 && visits.slice(-3).filter((v) => v.wrong).length >= 2 ? 'again' : null;
+}
+
+export interface Repeat {
+  position: string;
+  state: RepeatState;
+  opening: string;
+  /** The wrong move they last played there, as a scoresheet writes it: "6. Nc3". */
+  move: string;
+  times: number;
+  wrong: number;
+  /** Right moves since the last wrong one. */
+  since: number;
+  /** Second chances can ask it now. */
+  tryIt: boolean;
+}
+
+export interface Trait extends PlayAnswer {
+  topic: PlayTopic;
+  /** One of the Player's own mistakes of this kind, to play again as a second chance. */
+  again: string | null;
+}
+
+/** An idea in the Player's games. It is no verdict: chances are too few to tell players apart, and luck gives anybody a run of them. So these are counts, beside what is typical. */
+export interface IdeaRecord {
+  idea: Idea;
+  /** Each chance to play it, oldest first. */
+  chances: Exclude<Did, 'allowed'>[];
+  /** The share of them that players of their rating find. */
+  typical: number;
+  /** How often a mistake of theirs gave it to the opponent. */
+  allowed: number;
+  again: string | null;
+}
+
+export interface PlayerPicture {
+  /** Games the Engine has looked through. */
+  games: number;
+  /** While it is still looking through more of them. */
+  looking: { done: number; total: number } | null;
+  traits: Trait[];
+  repeats: Repeat[];
+  ideas: IdeaRecord[];
+}
+
+/** The ideas that are listed by name. Free pieces and mates come up often enough to be a trait. */
+export const LISTED_IDEAS = {
+  'knight-fork': 'Knight forks',
+  fork: 'Other forks',
+  skewer: 'Skewers',
+  'discovered-attack': 'Discovered attacks',
+} as const satisfies Partial<Record<Idea, string>>;
+export type ListedIdea = keyof typeof LISTED_IDEAS;
+const LISTED = Object.keys(LISTED_IDEAS) as ListedIdea[];
+/** Fewer chances than this aren't worth a line. */
+const MIN_IDEA_CHANCES = 3;
+
+export const traitsOf = (record: PlayRecord): Omit<Trait, 'again'>[] => PLAY_TOPICS.map((topic) => ({ topic, ...answerTopic(topic, record) }));
+
+/** The named ideas seen in the Player's games, oldest game first. */
+export function ideaRecords(seen: readonly IdeaSeen[], rating: number): Omit<IdeaRecord, 'again'>[] {
+  return LISTED.flatMap((idea) => {
+    const of = seen.filter((s) => s.idea === idea);
+    const chances = of.flatMap((s) => (s.did === 'allowed' ? [] : [s.did]));
+    return chances.length >= MIN_IDEA_CHANCES ? [{ idea, chances, typical: typicallyFound(idea, rating), allowed: of.length - chances.length }] : [];
+  });
+}
+
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+/** What the count of an idea says, the run at its end included. */
+export function ideaSays({ chances, typical, allowed }: Omit<IdeaRecord, 'idea' | 'again'>): string {
+  const found = chances.filter((c) => c === 'took').length;
+  const run = chances.length - 1 - chances.findLastIndex((c) => c !== chances.at(-1));
+  const last = run < 3 || run === chances.length ? '' : chances.at(-1) === 'took' ? `, the last ${run} in a row` : `, but none of the last ${run}`;
+  return `You found ${found} of ${chances.length}${last}. Players of your strength find ${Math.round(10 * typical)} in 10.${allowed ? ` Your mistakes gave opponents ${allowed}.` : ''}`;
+}
+
+export function repeatSays({ state, times, wrong, since, move }: Omit<Repeat, 'tryIt'>): string {
+  return state === 'again'
+    ? `You went wrong in the same position ${wrong} of ${times} times, last with ${move}.`
+    : `You went wrong in the same position ${count(wrong, 'time')}, last with ${move}. You haven’t in the ${since} times since.`;
+}
+
+// ---------- For the Coach ----------
+
+export const ideaLine = (i: Omit<IdeaRecord, 'again'>): string => `${LISTED_IDEAS[i.idea as ListedIdea]}: ${ideaSays(i)}`;
+
+const VERDICT = { more: 'weak at', less: 'good at', no: 'like other players', unsure: 'too early to say' } as const;
+const RATING = { up: 'getting better', down: 'slipped', same: 'no clear change', early: 'too early to say' } as const;
+/** How many repeated positions the Coach hears of, of each kind. */
+const TOLD_REPEATS = 3;
+
+/** Everything the app has counted about the Player, a sentence or two each, what stands out first, for a question about themselves. */
+export function pictureLines({ traits, repeats, ideas, games }: PlayerPicture, story?: RatingStory): string[] {
+  const told = (state: RepeatState) => repeats.filter((r) => r.state === state).slice(0, TOLD_REPEATS);
+  const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}. ${t.because.join(' ')}`));
+  return [
+    `Counted in the Player's last ${count(games, 'game')}.`,
+    ...(story ? [`Rating (${story.pool}): ${story.now} now${story.verdict === 'early' ? '' : `, ${story.then} in ${new Date(story.since).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`}. ${RATING[story.verdict]}${story.sure || story.verdict === 'same' || story.verdict === 'early' ? '' : ', probably'}.`] : []),
+    ...traitLines('more', 'less'),
+    ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)}`),
+    ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)}`),
+    ...ideas.map(ideaLine),
+    ...traitLines('no', 'unsure'),
+  ];
+}

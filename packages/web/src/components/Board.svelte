@@ -6,6 +6,8 @@
   import { tick, untrack } from 'svelte';
   import { illegalReason, isCheck, isPromotion, legalDests, piecesOf, SIDE_NAMES, turnOf, type BoardPiece, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { ARROW_LOOK, coachArrows, drawOrder, hides, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
+  import { SLIDE_MS } from '../lib/slide.ts';
+  import { FINGER_SLIP, meantCell, MOUSE_SLIP, REACH } from '../lib/finger.ts';
   import type { GradeMark } from '../lib/grades.ts';
   import { moveInWords, positionInWords, turnInWords } from '../lib/spoken.ts';
   import GradeSymbol from './GradeSymbol.svelte';
@@ -54,13 +56,19 @@
   let selected = $state<string | null>(null);
   $effect(() => { onwarning?.(message); });
   let promotion = $state<{ from: string; to: string } | null>(null);
-  let drag = $state<{ from: string; piece: BoardPiece; x: number; y: number; moved: boolean } | null>(null);
+  let drag = $state<{ from: string; piece: BoardPiece; start: { x: number; y: number }; x: number; y: number; moved: boolean } | null>(null);
   let boardEl: HTMLDivElement | undefined = $state();
   let chooser = $state<HTMLDialogElement>();
   let cursor = $state<string>();
   // One Tab stop, initially where the near king's pawn starts, then where the Player left it.
   const tabStop = $derived(cursor ?? (orientation === 'white' ? 'e2' : 'e7'));
   let byPointer = $state(false);
+  /** Whether the last press was a finger's, which lands less exactly than a mouse. */
+  let byFinger = false;
+  /** A press on a piece that can't be moved now: dragging it is answered as pressing it is. */
+  let refused: { x: number; y: number } | null = null;
+  /** The square touched to pick up the piece in hand, where that was beside the piece's own. */
+  let beside: string | null = null;
 
   const pieces = $derived(new Map(piecesOf(fen).map((p) => [p.square, p])));
   const toMove = $derived(turnOf(fen));
@@ -84,6 +92,7 @@
   // A new position drops what was said about the last one, such as "That move isn’t legal.".
   $effect(() => {
     void fen;
+    refused = null;
     selected = null;
     promotion = null;
     message = '';
@@ -99,13 +108,12 @@
     void movable;
     void refusal;
     drag = null;
+    refused = null;
     selected = null;
     promotion = null;
     message = '';
   });
 
-  /** How long a piece takes to slide to its new square, as on Lichess. */
-  const SLIDE_MS = 180;
   interface Drawing {
     fen: string;
     pieces: Map<string, BoardPiece>;
@@ -324,6 +332,11 @@
     cursor = focused ?? sq;
   }
 
+  /** Says why a piece can't be moved now. */
+  function refuse(): void {
+    message = canMove ? `It’s ${SIDE_NAMES[toMove]}’s move.` : movable === 'none' ? refusal : 'It’s not your move.';
+  }
+
   function click(sq: string, pointer: boolean): void {
     if (drag?.moved) return;
     if (pointer) usedPointer(sq);
@@ -339,45 +352,74 @@
       return;
     }
     if (!canMove) {
-      if (p) message = movable === 'none' ? refusal : 'It’s not your move.';
+      if (p) refuse();
       return;
     }
     if (p && p.color === toMove) {
       selected = sq;
       message = '';
-    } else if (p) {
-      message = `It’s ${SIDE_NAMES[toMove]}’s move.`;
-    }
+    } else if (p) refuse();
   }
 
-  function squareAt(x: number, y: number): string | null {
+  /**
+   * The square meant by a press or a release: the one under it, or for a finger the one it just
+   * missed. `from` is the piece in hand, and a piece being `dragged` can't be exchanged for another.
+   */
+  function squareAt(e: MouseEvent, from: string | null, dragged = false): string | null {
     if (!boardEl) return null;
     const rect = boardEl.getBoundingClientRect();
-    const col = Math.floor(((x - rect.left) / rect.width) * 8);
-    const row = Math.floor(((y - rect.top) / rect.height) * 8);
-    if (col < 0 || col > 7 || row < 0 || row > 7) return null;
-    return squares[row * 8 + col] ?? null;
+    const x = ((e.clientX - rect.left) / rect.width) * 8;
+    const y = ((e.clientY - rect.top) / rect.height) * 8;
+    const at = (col: number, row: number): string => squares[row * 8 + col] as string;
+    if (x < 0 || x >= 8 || y < 0 || y >= 8) return null;
+    if (!byFinger) return at(Math.floor(x), Math.floor(y));
+    // The same touch again still means the piece, so a double tap beside it plays no move.
+    if (from && !dragged && at(Math.floor(x), Math.floor(y)) === beside) {
+      const { col, row } = meantCell(x, y, REACH.pickUp, (c, r) => at(c, r) === from);
+      if (at(col, row) === from) return from;
+    }
+    const { col, row } = meantCell(x, y, from ? REACH.putDown : REACH.pickUp, (c, r) => {
+      const sq = at(c, r);
+      if (from && (sq === from || dests.get(from)?.includes(sq) || castlingTo(from, sq))) return true;
+      return !dragged && dests.has(sq);
+    });
+    return at(col, row);
   }
 
-  function pointerDown(e: PointerEvent, sq: string): void {
+  function pointerDown(e: PointerEvent): void {
+    byFinger = e.pointerType === 'touch';
+    const sq = squareAt(e, selected);
+    if (!sq) return;
     const p = pieces.get(sq);
-    if (!p || !canMove || p.color !== toMove || e.button !== 0) return;
-    drag = { from: sq, piece: p, x: e.clientX, y: e.clientY, moved: false };
+    if (!p || e.button !== 0) return;
+    if (!canMove || p.color !== toMove) {
+      refused = { x: e.clientX, y: e.clientY };
+      return;
+    }
+    drag = { from: sq, piece: p, start: { x: e.clientX, y: e.clientY }, x: e.clientX, y: e.clientY, moved: false };
   }
 
   function pointerMove(e: PointerEvent): void {
     if (!drag) return;
-    const moved = drag.moved || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6;
+    const moved = drag.moved || slipped(e, drag.start);
     drag = { ...drag, x: e.clientX, y: e.clientY, moved };
   }
 
+  function slipped(e: PointerEvent, start: { x: number; y: number }): boolean {
+    return Math.hypot(e.clientX - start.x, e.clientY - start.y) > (byFinger ? FINGER_SLIP : MOUSE_SLIP);
+  }
+
   function pointerUp(e: PointerEvent): void {
+    if (refused && slipped(e, refused)) refuse();
+    refused = null;
     if (!drag) return;
     const d = drag;
     if (d.moved) {
       usedPointer(d.from);
-      const target = squareAt(e.clientX, e.clientY);
-      if (target) attempt(d.from, target, true);
+      const target = squareAt(e, d.from, true);
+      // Let go on its own square, it was only a press that slipped.
+      if (target === d.from) selected = selected === d.from ? null : d.from;
+      else if (target) attempt(d.from, target, true);
       // Let the click that follows a drag be ignored.
       setTimeout(() => (drag = null), 0);
     } else drag = null;
@@ -385,6 +427,7 @@
 
   function cancelDrag(): void {
     drag = null;
+    refused = null;
   }
 
   function center(sq: string): { x: number; y: number } {
@@ -445,8 +488,11 @@
                 data-square={sq}
                 onfocus={() => onfocus(sq)}
                 onkeydown={(e) => onkeydown(e, sq)}
-                onclick={(e) => click(sq, e.detail > 0)}
-                onpointerdown={(e) => pointerDown(e, sq)}
+                onclick={(e) => {
+                  click((e.detail > 0 && squareAt(e, selected)) || sq, e.detail > 0);
+                  beside = selected && selected !== sq ? sq : null;
+                }}
+                onpointerdown={pointerDown}
               >
                 {#if p && !(drag?.moved && drag.from === sq)}
                   <Piece role={p.role} color={p.color} />
@@ -642,14 +688,14 @@
   .sq:focus-visible { outline: 3px solid var(--arrow-played); outline-offset: -3px; }
   /* The check glow fades to the page colour, dark in dark mode. */
   .sq.check:focus-visible { outline-color: var(--text); }
-  .keys { display: none; color: var(--muted); font-size: 0.8rem; }
+  .keys { display: none; color: var(--muted); font-size: var(--type-13); }
   .wrap:has(.squares:not(.by-pointer) .sq:focus-visible) .keys:not(.quiet) { display: block; }
   /* Allow for the foot of the rook on small boards. */
   .coord {
     position: absolute;
     z-index: 1;
     font-size: clamp(7px, 3.125cqw, var(--coord-size, 11px));
-    font-weight: 495;
+    font-weight: var(--weight-medium);
     line-height: 1;
     color: #100f0d;
     pointer-events: none;
@@ -684,7 +730,7 @@
     justify-content: center;
     background: var(--panel, #fff);
     padding: 0.75rem;
-    border-radius: 8px;
+    border-radius: var(--round-field);
     box-shadow: 0 4px 20px rgb(0 0 0 / 40%);
   }
   .promotion::backdrop { background: rgb(0 0 0 / 30%); }
@@ -693,7 +739,7 @@
     width: 56px;
     height: 56px;
     padding: 0;
-    border-radius: 6px;
+    border-radius: var(--round-chip);
     border: 1px solid #ccc;
     background: #f7f7f7;
     color: #222;
@@ -711,20 +757,20 @@
   }
   .board-status {
     margin: 0;
-    font-size: 0.9rem;
+    font-size: var(--type-14);
     color: var(--muted, #555);
     text-align: center;
   }
-  .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.1rem 0.75rem; margin: 0; padding: 0; font-size: 0.8rem; color: var(--muted, #555); }
+  .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.1rem 0.75rem; margin: 0; padding: 0; font-size: var(--type-13); color: var(--muted, #555); }
   .legend li { display: inline-flex; align-items: center; gap: 0.3rem; }
   /* On a phone the line under the board is as short as its words: every pixel is the panel's. */
   @media (max-width: 820px) {
-    .legend { gap: 0 0.5rem; font-size: 0.68rem; line-height: 1.2; }
+    .legend { gap: 0 0.5rem; font-size: var(--type-11); line-height: 1.2; }
     /* Keep the board anchored and give an unused legend line back to the panel. */
     .under { min-height: 0; margin-top: 0; }
     .under:has(.legend, .feedback) { margin-top: 0.1rem; }
-    .board-status { font-size: 0.8rem; line-height: 1.2; }
-    .keys { font-size: 0.68rem; line-height: 1.2; }
+    .board-status { font-size: var(--type-13); line-height: 1.2; }
+    .keys { font-size: var(--type-11); line-height: 1.2; }
   }
   .swatch { display: inline-block; width: 1.1rem; height: 0.22rem; border-radius: 2px; background: var(--swatch); }
   /* The played arrow's navy is drawn on the board's grey. On a dark page it needs an edge. */
@@ -740,7 +786,7 @@
     .sq.light { background: #fafafa; }
     .sq.dark { background: #929292; }
     .sq :global(.piece) { filter: drop-shadow(0 0 1px #000); }
-    .coord { color: #000; font-weight: 750; }
+    .coord { color: #000; font-weight: var(--weight-heavy); }
     .sq.last::before { --mark: linear-gradient(black 0 0); }
     .sq.selected, .sq.highlight { box-shadow: inset 0 0 0 3px CanvasText, inset 0 0 0 5px Canvas; }
     .sq.dest::after {
@@ -757,7 +803,7 @@
     .sq.check::after {
       content: '+';
       position: absolute; top: 5%; right: 5%; z-index: 2;
-      font-size: 3.2cqw; font-weight: 800; line-height: 1;
+      font-size: 3.2cqw; font-weight: var(--weight-heavy); line-height: 1;
       border-radius: 50%; padding: .1em .2em;
       color: Canvas; background: CanvasText; border: 1px solid Canvas;
     }

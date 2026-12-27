@@ -6,7 +6,7 @@
   // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts). Why the
   // Player's own move works or fails, the Coach says when it is there in time, and otherwise the app.
   // Below COMPARES_BELOW other people's positions ask something else: which of three moves are mistakes.
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy } from 'svelte';
   import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import { withoutLines } from '@chess-coach/shared/kept-back';
@@ -21,16 +21,18 @@
   import VariationBar from '../components/VariationBar.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import type { BoardArrow } from '../lib/arrows.ts';
-  import { askAbout, askThought } from '../lib/ask.ts';
+  import { askAbout, askThought, namesMove } from '../lib/ask.ts';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
-  import { analyseForCoach } from '../lib/engine/engine.svelte.ts';
-  import { answerChance, judgeChance, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
+  import { lostOnClosing } from '../lib/in-memory.ts';
+  import { answerChance, judgeChance, lookAhead, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { winsPawn } from '@chess-coach/shared/second-chance-why';
   import { gradeMark } from '../lib/grades.ts';
+  import { landIfLost } from '../lib/screen-focus.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
+  import { moveSeen } from '../lib/slide.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import { askInPlay, LOOKING } from '../lib/in-play.ts';
@@ -56,7 +58,7 @@
   let chance = $state.raw<SecondChance | null>(null);
   let answer = $state.raw<SecondChanceAnswer>();
   /** Why the Player's own move works or fails, in the Coach's words, or that they are on their way. */
-  let coachs = $state<{ waiting: boolean; words?: string }>({ waiting: false });
+  let coachs = $state<{ asked?: boolean; waiting: boolean; words?: string }>({ waiting: false });
   let status = $state<'loading' | 'solving' | 'answering' | 'checking' | 'wrong' | 'over' | 'none'>('loading');
   let error = $state('');
   /** Why another position is on the board than the one the Player was solving. */
@@ -66,7 +68,6 @@
   let more = $state(false);
   /** Tries on this device that the desktop doesn't have yet. */
   let waiting = $state(0);
-  let screen = $state<HTMLElement>();
   /** The position the Coach's arrows belong to. */
   let explained = $state<string | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -80,8 +81,8 @@
   let failed = $state.raw<{ move: { fenBefore: string; san: string; uci: string }; replies: string[] }>();
   /** Of three moves to judge, those the Player says are mistakes, in UCI. */
   let marked = $state.raw<string[]>([]);
-  /** The verdict has only just come: on a phone the way on stands where Check stood, and a second tap there would skip it. */
-  let justJudged = $state(false);
+  /** The verdict has only just come: on a phone Next stands where Check stood, and Ask why where Show me did. A second tap would skip or cover it. */
+  let justShown = $state(false);
   /** On a phone the Ask box opens over the words, and the board stays. */
   let asking = $state(false);
   /** Whether what is awaited is the answer itself, asked for with `Show me`. */
@@ -279,8 +280,8 @@
     asking = false;
     variation.leave();
     line.reset(next.startFen, next.moves);
-    // One of other people's was never searched here. While the Player thinks is the time for it.
-    if (next.level !== undefined && !next.three) void analyseForCoach(line.fen).catch(() => undefined);
+    // The verdict on three moves needs no search.
+    if (!next.three) lookAhead(next.position, null);
     ask();
   }
 
@@ -297,18 +298,12 @@
     // The position the menu asked for is behind the Player: opening the page again mustn't bring it back.
     if (first) history.replaceState(history.state, '', '#/second-chances');
     await load();
-    await focusBoard();
+    await landIfLost();
   }
 
   async function askMore(): Promise<void> {
     more = true;
     await nextOne();
-  }
-
-  /** The button just pressed went away: the keyboard goes to the board, not to the top of the page. */
-  async function focusBoard(): Promise<void> {
-    await tick();
-    if (document.activeElement === document.body) screen?.querySelector<HTMLElement>('.board [tabindex="0"]')?.focus({ preventScroll: true });
   }
 
   /** The Player's move. Unless it ends the game or leaves one answer, they look for the best answer to it first. */
@@ -326,9 +321,9 @@
     notice = '';
     status = 'answering';
     ready = performance.now();
-    // Its grade is ready by the time the Player has their answer, so the question costs no waiting.
-    void analyseForCoach(played.fenAfter).catch(() => undefined);
-    await focusBoard();
+    // The verdict is ready by the time the Player has their answer, so the question costs no waiting.
+    lookAhead(chance.position, uci);
+    await landIfLost();
   }
 
   /** Marks one of the three moves as a mistake, or takes the mark off: below the board, or by playing it there. */
@@ -338,13 +333,17 @@
     if (move) marked = marked.includes(move) ? marked.filter((m) => m !== move) : [...marked, move];
   }
 
+  function holdSecondTap(): void {
+    justShown = true;
+    void pastSecondTap().then(() => (justShown = false));
+  }
+
   /** The verdict on all three. The answer to the first one the Player got wrong is played on the board. */
   async function judge(): Promise<void> {
     const about = chance!;
     notice = '';
     status = 'over';
-    justJudged = true;
-    void pastSecondTap().then(() => (justJudged = false));
+    holdSecondTap();
     const wrong = three!.find((m) => losesSomething(m) !== marked.includes(m.move.uci));
     if (wrong) {
       showAnswered(wrong, 0);
@@ -354,7 +353,7 @@
         if (chance === about && line.cursor === root + 1 && !variation.active) line.goTo(root + 2);
       }, 900);
     }
-    await focusBoard();
+    await landIfLost();
     try {
       await judgeChance(about, marked);
       waiting = await waitingTries();
@@ -370,7 +369,7 @@
     line.takeBack();
     status = 'solving';
     ready = performance.now();
-    await focusBoard();
+    await landIfLost();
   }
 
   async function expect(reply: string): Promise<void> {
@@ -392,7 +391,8 @@
     showing = uci === null;
     status = 'checking';
     try {
-      const got = await answerChance(asked.position, uci, look);
+      // The verdict takes the Player's answer off the board again, often before it has got there.
+      const [got] = await Promise.all([answerChance(asked.position, uci, look), look && moveSeen()]);
       waiting = await waitingTries();
       if (gone || chance !== asked) return;
       answer = got;
@@ -404,6 +404,7 @@
         return;
       }
       status = 'over';
+      if (showing) holdSecondTap();
       // The Engine's line is there to step through, whichever move solved it.
       const { best } = got.solution;
       show(uci && uci !== best[0] ? [uci, ...got.replies] : best, 1);
@@ -419,7 +420,7 @@
       if (uci) line.takeBack();
       error = err instanceof ApiError ? err.message : 'That move could not be checked. Try it again.';
     }
-    await focusBoard();
+    await landIfLost();
   }
 
   /** Has the Coach say why the Player's own move works or fails. What has been read is never replaced. */
@@ -427,16 +428,16 @@
     coachs = { waiting: false };
     const { move } = about;
     if (!move || !api.coachReady || loses || isPlain(about, whyFailed) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
-    coachs = { waiting: true };
+    coachs = { asked: true, waiting: true };
     const words = await askInPlay({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci }).inTime();
-    if (answer === about) coachs = { waiting: false, ...(words ? { words } : {}) };
+    if (answer === about) coachs = { asked: true, waiting: false, ...(words ? { words } : {}) };
   }
 
   async function again(): Promise<void> {
     line.reset(chance!.startFen, chance!.moves);
     answer = undefined;
     ask();
-    await focusBoard();
+    await landIfLost();
   }
 
   /** Puts a line from the position on the board, `at` moves into it. */
@@ -471,9 +472,13 @@
 
   async function why(question: string): Promise<void> {
     if (!chance) return;
-    // The answer is about the move they explain, so that move is on the board with it.
+    // The answer is about the move they explain, or the one that works where they ask about that: it is on the board with the answer.
     const explains = idea ?? judged;
-    if (explains) show([explains.move.uci, ...explains.replies], 1);
+    const works = idea && !namesMove(question, idea.move.san) && ([
+      [answer?.move, answer?.replies], [bestLine[0], solution?.best.slice(1)],
+    ] as const).find(([move]) => move && move.uci !== idea.move.uci && namesMove(question, move.san));
+    if (works) show([works[0]!.uci, ...works[1]!], 1);
+    else if (explains) show([explains.move.uci, ...explains.replies], 1);
     explained = fen;
     await coach.why(whyAbout(), question);
   }
@@ -515,7 +520,14 @@
 
 <!-- What the best move does: by its name, unless the words above are about it. -->
 {#snippet whyBest()}
-  {#if best && saysBest}{@const words = told(best)}<p>{#if own || !answer?.sound}{@render named(bestLine[0]!.san, words, true)}{:else}{@render whyOwn(words)}{/if}</p>{/if}
+  {#if best && saysBest}{@const words = told(best)}<p class:coachs={coachs.asked && !own && answer?.sound}>{#if own || !answer?.sound}{@render named(bestLine[0]!.san, words, true)}{:else}{@render whyOwn(words)}{/if}</p>{/if}
+{/snippet}
+
+<!-- The last line, however it ended: where the position is from, whether it returns, and where the try is. -->
+{#snippet ends(returns: boolean)}
+  {#if others}From somebody else’s game on Lichess.{/if}
+  {#if returns}This one will be back.{:else if !others}It won’t come back.{/if}
+  {#if waiting && api.state === 'offline' && !lostOnClosing()}Saved on this device until your desktop is back.{/if}
 {/snippet}
 
 <!-- What the Player expected the opponent to answer, next to what the Engine answers. -->
@@ -526,7 +538,7 @@
 {/snippet}
 
 {#if chance}
-  <section class="screen board-screen chances" class:just-judged={justJudged} bind:this={screen}>
+  <section class="screen board-screen chances" class:just-shown={justShown}>
     <Mast title="Second chances" back={gameId ? { href: '#/games', text: 'Games' } : { href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More' }} onflip={() => (flipped = !flipped)}>
       {#snippet line()}<p class="head-line">{others ? 'Move' : `${lesson ? 'Lesson' : chance?.opponent} · move`} {where}</p>{/snippet}
       {#snippet tools()}{#if status === 'over' && variation.active}<VariationBar place="header" back="Undo" label="Back to the position" onback={() => variation.leave()} />{/if}{/snippet}
@@ -558,7 +570,7 @@
               {#if three}
                 <ThreeMoves {three} works={chance.works} {marked} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered} />
                 {#if status === 'over'}
-                  <p class="muted">From somebody else’s game on Lichess. {#if !judgedRight(three, marked) && chance.tried + 1 < ASKED_AT_MOST}It comes back another day. {/if}{#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
+                  <p class="muted">{@render ends(!judgedRight(three, marked) && chance.tried + 1 < ASKED_AT_MOST)}</p>
                 {:else}
                   <p class="muted">{notice || `${chance.tried ? 'You have tried this one before. ' : ''}It may be none of them, or all three.${learning ? ` After each one, look at ${SIDE_NAMES[otherSide(side)]}’s checks and captures.` : ''}`}</p>
                 {/if}
@@ -566,14 +578,15 @@
                 <p class="lead">
                   {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
                 </p>
+                <!-- At once, or it looks as if a move that was fine came back as a mistake. -->
+                {#if solution.held && !others}<p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}</p>{/if}
                 {#if answer?.expected}<p>{@render looked()}</p>{/if}
                 <!-- The move named above comes first, with its reason: on a phone the rest is a scroll away. The move that goes wrong is named where its reason starts. -->
-                {#if own}<p>{@render whyOwn(told(own))}</p>{/if}
+                {#if own}<p class:coachs={coachs.asked}>{@render whyOwn(told(own))}</p>{/if}
                 {@render whyBest()}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
-                  <p>{#if others}{:else if answer?.repeated}You played it in the game too.{:else}You played {solution.game.move.san} in the game, which works{answer?.sound ? ' too' : ''}.{/if}
-                    {goWrongWhereHeld(danger, chance.level)}, most often with <b>{trap.move.san}</b>.</p>
+                  <p>{goWrongWhereHeld(danger, chance.level)}, most often with <b>{trap.move.san}</b>.</p>
                   {#if inGame}<p>{@render named(trap.move.san, whyWrong)}</p>{/if}
                 {/if}
                 {#if others}
@@ -584,15 +597,14 @@
                 {/if}
                 {#if invite}<p><strong>{invite}</strong></p>{/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
-                <p class="muted">{others ? 'From somebody else’s game on Lichess.' : lesson && solution.done ? 'It won’t come back.' : solution.fixed ? (solution.held ? 'You got it right in the game and again now. It won’t come back.' : 'You found it at once on three different days. It won’t come back.') : solution.done ? 'That was your third go. It won’t come back.' : 'This one will be back.'}
-                  {#if waiting && api.state === 'offline'}Saved on this device until your desktop is back.{/if}</p>
+                <p class="muted">{@render ends(!solution.done)}</p>
                 {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
                 <!-- The Review would give away the moves still to try. -->
                 {#if !gameId && !others && !lesson && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
               {:else if status === 'wrong' && answer?.move}
                 <div>
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
-                  <p>
+                  <p class:coachs={coachs.asked}>
                     {@render looked()}
                     {@render whyOwn(whyFailed)}
                     {#if answer.repeated}<span class="muted">You played this in the {place} too.</span>{/if}
@@ -638,8 +650,8 @@
     </div>
   </section>
 {:else}
-  <section class="screen rest">
-    <h1>Second chances</h1>
+  <section class="screen page narrow rest">
+    <header><h1>Second chances</h1></header>
     {#if error && api.state === 'offline'}
       {#if gameId}
         <p role="status">This game is on your desktop, which can’t be reached right now.</p>
@@ -679,42 +691,44 @@
         {/each}
       </ul>
     {/if}
-    {#if waiting && !error}<p class="muted">Saved on this device: {waiting} {waiting === 1 ? 'try' : 'tries'}, for your desktop when it’s back.</p>{/if}
+    {#if waiting && !error && !lostOnClosing()}<p class="muted">Saved on this device: {waiting} {waiting === 1 ? 'try' : 'tries'}, for your desktop when it’s back.</p>{/if}
   </section>
 {/if}
 
 <style>
   /* Without a position, a page of ruled rows, like the main menu's. */
-  .rest { max-width: 680px; padding-top: clamp(10px, 4vh, 42px); }
-  .rest h1 { margin: 0 0 1rem; padding-bottom: 10px; border-bottom: 2px solid var(--text); font-size: 27px; font-weight: 725; line-height: 1.16; letter-spacing: -.04em; }
-  .rest > p { margin: 0 0 1rem; font-size: 1.12rem; line-height: 1.4; text-wrap: pretty; }
+  .rest > header { margin-bottom: 1rem; }
+  .rest > p { margin: 0 0 1rem; font-size: var(--type-18); line-height: 1.4; text-wrap: pretty; }
   .ways { list-style: none; margin: 1.25rem 0 0; padding: 0; border-top: 1px solid var(--text); }
   .ways li { border-bottom: 1px solid var(--line); }
   .ways a { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 0; color: var(--text); text-decoration: none; }
   @media (hover: hover) { .ways a:hover { color: var(--accent); } }
   .ways a > span:nth-child(2) { flex: 1; }
-  .ways b { display: block; margin-bottom: 2px; font-size: 1.12rem; font-weight: 725; letter-spacing: -.04em; }
-  .ways .muted { font-size: 15px; line-height: 1.3; }
+  .ways b { display: block; margin-bottom: 2px; font-size: var(--type-18); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
+  .ways .muted { font-size: var(--type-15); line-height: 1.3; }
   .piece { width: 36px; flex: none; aspect-ratio: 1; }
   /* The board keeps one size from the question to the answer. */
   .chances { --panel-room: 14.5rem; }
   .rows { border-bottom: 1px solid var(--text); }
   .words + .rows { border-top: 1px solid var(--text); border-bottom: 0; }
-  .gap { display: grid; place-items: center; padding: 0 0.7rem; height: 1.85rem; margin-left: 0.35rem; border-radius: 6px; background: var(--accent); color: var(--accent-text); font-weight: 760; }
+  .gap { display: grid; place-items: center; padding: 0 0.7rem; height: 1.85rem; margin-left: 0.35rem; border-radius: var(--round-chip); background: var(--accent); color: var(--accent-text); font-weight: var(--weight-heavy); }
   .gap.busy { opacity: 0.55; }
-  .just-judged :global(.dock button) { pointer-events: none; }
+  .just-shown :global(.dock button) { pointer-events: none; }
   .words { padding-top: 0.8rem; }
-  .words :global(p) { margin: 0 0 0.6rem; font-size: 0.97rem; line-height: 1.36; text-wrap: pretty; }
-  .words :global(.lead) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin-bottom: 0.4rem; font-size: clamp(1.3rem, 5.8vw, 1.7rem); line-height: 1.1; letter-spacing: -.05em; }
-  .words :global(.lead strong) { font-weight: 780; }
+  .words :global(p) { margin: 0 0 0.6rem; font-size: var(--type-15); line-height: 1.36; text-wrap: pretty; }
+  .words :global(.lead) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin-bottom: 0.4rem; font-size: var(--type-lead); line-height: 1.1; letter-spacing: var(--space-tightest); }
+  .words :global(.lead strong) { font-weight: var(--weight-heavy); }
+  /* As much room as the Coach's words mostly take, so nothing moves when they arrive while the Player reads on. */
+  .coachs { min-height: 3lh; }
+  .lead + .coachs { min-height: 4lh; }
   .words .point { margin-bottom: 0.15rem; padding-top: 0.2rem; }
-  .point b { font-size: 1.12rem; font-weight: 740; letter-spacing: -.04em; }
-  .point .muted { font-size: 0.9rem; }
+  .point b { font-size: var(--type-18); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
+  .point .muted { font-size: var(--type-14); }
   .san { color: var(--accent); }
-  .whole { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; color: var(--text); font-weight: 620; text-decoration: none; }
+  .whole { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; color: var(--text); font-weight: var(--weight-strong); text-decoration: none; }
   .whole:hover { text-decoration: underline; text-underline-offset: 3px; }
   .action-bar { border-top: 1px solid var(--line); }
-  .action-bar p { margin: 0; align-self: center; font-size: 0.9rem; }
+  .action-bar p { margin: 0; align-self: center; font-size: var(--type-14); }
   .button-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.25rem 0 0.75rem; }
   progress { width: min(100%, 24rem); accent-color: var(--accent); }
   @media (min-width: 821px) {
@@ -723,8 +737,8 @@
     .chances .side.panel > .panel-body { padding-block: 0; }
     .rows { border-top: 1px solid var(--text); margin-top: 0; }
     .words { padding-top: 1.4rem; }
-    .words :global(.lead) { font-size: 1.9rem; margin-bottom: 0.7rem; }
-    .words :global(p) { font-size: 1.03rem; margin-bottom: 0.9rem; }
+    .words :global(.lead) { margin-bottom: 0.7rem; }
+    .words :global(p) { font-size: var(--type-16); margin-bottom: 0.9rem; }
     .action-bar { padding-block: 10px; }
   }
   @media (max-width: 820px) {

@@ -125,15 +125,17 @@
   button {
     width: 100%;
     display: flex;
-    gap: 0.3rem;
+    /* Where a move and its grade don't fit beside each other, the grade goes under it. */
+    flex-wrap: wrap;
+    gap: 0 0.3rem;
     align-items: center;
     border: 1px solid transparent;
     background: none;
     color: inherit;
-    border-radius: 6px;
+    border-radius: var(--round-chip);
     padding: 0.2rem 0.4rem;
     font: inherit;
-    font-size: 0.9rem;
+    font-size: var(--type-14);
     text-align: left;
   }
   .moves > li { border-bottom: 1px solid var(--line); padding-block: 2px; }
@@ -141,7 +143,7 @@
   .moves > .white { padding-right: 4px; }
   button:hover { background: var(--inset); }
   .current button { background: color-mix(in srgb, var(--text) 11%, transparent); }
-  .current .san { font-weight: 740; }
+  .current .san { font-weight: var(--weight-heavy); }
   /* The game's move stays marked, less strongly, while the board shows the variation. */
   .exploring > .current > button { border: 1px dashed var(--line); background: none; }
   .variation { grid-column: 1 / -1; }
@@ -154,22 +156,21 @@
     flex-wrap: wrap;
     gap: 0.25rem;
   }
-  .variation button { width: auto; }
   .variation .no { min-width: 0; }
   .no { color: var(--muted); min-width: 2.2rem; font-variant-numeric: tabular-nums; }
   /* The number shows once per row, before White's move; Black's keeps it for a screen reader only. */
   .black:not(.opens-black) .no { visibility: hidden; width: 0; min-width: 0; }
-  .san { font-weight: 600; }
+  .san { font-weight: var(--weight-strong); }
   /* One line, with the chosen move in the middle. A label cut by the edge could read as another move, so it waits. */
   /* The end's pixel: a strip scrolls by whole pixels, which would shave the newest move. */
   .strip { display: flex; position: relative; max-height: none; padding-inline-end: 1px; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; border-block: 1px solid var(--line); }
   .strip > li { flex: none; border: 0; padding: 0; }
   .strip > .white { padding: 0; }
-  .strip button { width: auto; min-width: 44px; min-height: 42px; justify-content: center; gap: 0; padding: 0 5px; border: 0; background: none; white-space: nowrap; font-size: 0.97rem; letter-spacing: -.027em; }
-  .strip .no { min-width: 0; margin-right: 3px; color: inherit; font-weight: 500; }
-  .strip .san { font-weight: 500; padding-block: 3px; }
-  .strip .current button { background: none; font-weight: 700; }
-  .strip .current button .san { font-weight: 740; box-shadow: 0 2px var(--text); }
+  .strip button { flex-wrap: nowrap; width: auto; min-width: 44px; min-height: 42px; justify-content: center; gap: 0; padding: 0 5px; border: 0; background: none; white-space: nowrap; font-size: var(--type-16); letter-spacing: var(--space-tight); }
+  .strip .no { min-width: 0; margin-right: 3px; color: inherit; font-weight: var(--weight-medium); }
+  .strip .san { font-weight: var(--weight-medium); padding-block: 3px; }
+  .strip .current button { background: none; font-weight: var(--weight-bold); }
+  .strip .current button .san { font-weight: var(--weight-heavy); box-shadow: 0 2px var(--text); }
   .strip button:focus-visible { outline-offset: -2px; }
   .strip button:global([data-cut]):not(:focus-visible) { opacity: 0; pointer-events: none; }
 </style>

@@ -6,7 +6,7 @@
 // try (chance-answer.ts), never before it: comparing with the better move would tell what it is.
 import type { GradedMove } from './analysis.ts';
 import { isCheck, isLegalUci, isValidFen, outcomeOf, turnOf, type Side } from './chess.ts';
-import { lineOutcome, readLine, VALUE, worthSaying, type LineOutcome, type LinePly } from './coach/explain.ts';
+import { lineOutcome, materialBalance, readLine, VALUE, worthSaying, type LineOutcome, type LinePly } from './coach/explain.ts';
 import type { Analysis, Score } from './engine.ts';
 import { GRADE_THRESHOLDS, negateScore, winningChances } from './grader.ts';
 import { isForcing, nullMoveFen } from './threat.ts';
@@ -53,15 +53,6 @@ const MIN_GAIN = 2;
 /** From this score on, in centipawns, scores hardly grow with material, so they can't confirm a count: only that it stays does. */
 const DECISIVE = 700;
 
-const LETTERS: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
-
-/** `side`'s material minus the other side's, in pawns. */
-function balance(fen: string, side: Side, counted = /[a-z]/i): number {
-  let total = 0;
-  for (const c of fen.split(' ')[0]!) if (counted.test(c)) total += (LETTERS[c.toLowerCase()] ?? 0) * ((c < 'a') === (side === 'white') ? 1 : -1);
-  return total;
-}
-
 /** Pieces from the biggest down. */
 const biggest = (roles: LineOutcome['gains']) => [...roles].sort((a, b) => VALUE[b] - VALUE[a]);
 
@@ -102,7 +93,7 @@ async function threatIn(analyse: Analyse, fen: string): Promise<ScoredLine | und
 export function winsLater(fen: string, line: ScoredLine, played?: { fen: string; san: string }): LinePoint['wins'] {
   const plies = readLine(fen, line.pv);
   const side = turnOf(fen);
-  const start = balance(played?.fen ?? fen, side);
+  const start = materialBalance(played?.fen ?? fen, side);
   for (let from = 0; from < Math.min(plies.length, LATEST_PLY); from++) {
     // An exchange starts with a capture, check or promotion after a quiet move, by either side: a piece
     // that can't be saved often takes something before it goes.
@@ -114,7 +105,7 @@ export function winsLater(fen: string, line: ScoredLine, played?: { fen: string;
     if (o.mate || o.gain < MIN_GAIN || to > plies.length - STAYS_PLIES) continue;
     if (!worthSaying(o, before, line.score) && !(o.settled && (line.score.cp ?? 0) >= DECISIVE)) continue;
     const quiet = plies.map((p, i) => ({ i, fen: p.fenAfter })).filter(({ i }) => i >= to - 1 && !takes(plies[i + 1]) && (i === to - 1 || !takes(plies[i])));
-    if (quiet.length > 1 && quiet.every((q) => balance(q.fen, side) - start >= MIN_GAIN)) return { from, to };
+    if (quiet.length > 1 && quiet.every((q) => materialBalance(q.fen, side) - start >= MIN_GAIN)) return { from, to };
   }
   return undefined;
 }
@@ -190,7 +181,7 @@ function losesAnyway(fen: string, best: ScoredLine): boolean {
   const plies = readLine(fen, best.pv);
   const last = plies.findLastIndex((p, i) => !takes(p) && !takes(plies[i + 1]));
   const side = turnOf(fen);
-  return last >= 0 && balance(plies[last]!.fenAfter, side) - balance(fen, side) <= -MIN_GAIN;
+  return last >= 0 && materialBalance(plies[last]!.fenAfter, side) - materialBalance(fen, side) <= -MIN_GAIN;
 }
 
 /**
@@ -224,7 +215,7 @@ export function chanceIn(m: GradedMove): 'mate' | 'material' | null {
  * stands a pawn better than the material on the board. With less, the pawn mostly comes back, or the other
  * side has enough for it: played on with Stockfish, 12 of 124 such pawns were not won, against 31 of 186 without this.
  */
-export const worthAPawn = (fen: string, side: Side, { cp }: Score): boolean => cp === undefined || cp / 100 - balance(fen, side) >= 1;
+export const worthAPawn = (fen: string, side: Side, { cp }: Score): boolean => cp === undefined || cp / 100 - materialBalance(fen, side) >= 1;
 
 /** Whether the best line soon wins a pawn, or wins one back, and keeps it: too little for `chanceIn`, but often all that a Mistake let go. */
 export const pawnIn = (m: GradedMove): boolean => winsPawn(m.fenBefore, m.candidates[0]?.pv ?? [], m.candidates[0]?.score) >= 0;
@@ -233,15 +224,15 @@ export const pawnIn = (m: GradedMove): boolean => winsPawn(m.fenBefore, m.candid
 export function winsPawn(fen: string, line: readonly string[], score?: Score): number {
   const plies = readLine(fen, line);
   const side = turnOf(fen);
-  const start = balance(fen, side);
+  const start = materialBalance(fen, side);
   if (score && !worthAPawn(fen, side, score)) return -1;
   const first = plies.findIndex((p) => p.side === side && takes(p));
   if (first < 0 || first >= 2 * THREAT_MOVES + 1) return -1;
   const after = plies.filter((p, i) => i >= first && !takes(plies[i + 1]) && (i === first || !takes(p) || !takes(plies[i - 1]) || p.side === side));
   // Two pieces for a rook count as a pawn more, and are no pawn.
-  const pieces = (at: string) => balance(at, side, /[nbrq]/i);
+  const pieces = (at: string) => materialBalance(at, side, { ...VALUE, pawn: 0 });
   if (after.length < STAYS_PLIES || pieces(after[0]!.fenAfter) !== pieces(fen)) return -1;
-  const won = after.map((p) => balance(p.fenAfter, side) - start);
+  const won = after.map((p) => materialBalance(p.fenAfter, side) - start);
   return won[0] === 1 && won.every((w) => w >= 1) ? first : -1;
 }
 

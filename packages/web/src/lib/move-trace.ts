@@ -1,4 +1,5 @@
 import { otherSide, positionFromFen, SIDE_NAMES, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+import { VALUE } from '@chess-coach/shared/coach/explain';
 
 type Position = ReturnType<typeof positionFromFen>;
 type Hit = { from: number; to: number };
@@ -70,7 +71,7 @@ export function moveTrace(played: PlayedMove, prior?: PlayedMove, next?: PlayedM
   const us = before.turn, them = after.turn, board = after.board;
   const role = (s: number) => board.getRole(s)!;
   const piece = (s: number) => `${role(s)} on ${name(s)}`;
-  const weight = (s: number) => ({ pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 })[role(s)];
+  const weight = (s: number) => VALUE[role(s)];
   const king = board.kingOf(us)!;
   const pinnedNow = (s: number) => after.kingAttackers(king, them, board.occupied.without(s)).nonEmpty();
   const our = attacks(after, us);

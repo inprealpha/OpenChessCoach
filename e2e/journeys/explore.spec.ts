@@ -118,7 +118,7 @@ test('a complete Lesson’s final board takes moves; during the Lesson a refused
   const piece = (await board.getByRole('button', { name: /, (white|black) / }).first().getAttribute('data-square')) ?? '';
   await square(paired, piece, BOARD).click();
   const said = board.locator('..').getByRole('status');
-  await expect(said).toHaveText('Press Continue for the Lesson’s next move.');
+  await expect(said).toHaveText('Press Continue to finish the Lesson.');
 
   await paired.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(paired.getByRole('region', { name: 'Lesson complete' })).toBeVisible();

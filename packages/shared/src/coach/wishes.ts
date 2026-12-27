@@ -6,7 +6,7 @@ export const MAX_WISHES = 8;
 export const MAX_WISH_LENGTH = 120;
 
 /** The Coach jobs that get the Player's wishes: the ones where keeping them was measured. */
-export const WISH_JOBS: readonly CoachJob[] = ['why', 'review-moment'];
+export const WISH_JOBS: readonly CoachJob[] = ['why', 'review-moment', 'about-player'];
 
 export const tidyWish = (wish: string): string => wish.replace(/\s+/g, ' ').trim();
 

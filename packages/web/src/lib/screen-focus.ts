@@ -1,3 +1,5 @@
+import { tick } from 'svelte';
+
 /** How long a screen that loads its content has to show its heading. */
 const PATIENCE_MS = 10_000;
 
@@ -52,12 +54,9 @@ export function keepPlace(main: HTMLElement): () => void {
   };
   const check = (): void => {
     const gone = last && (!last.isConnected || last.matches(':disabled'));
-    if (!gone || (document.activeElement && document.activeElement !== document.body && document.activeElement !== last)) return;
+    if (!gone || (document.activeElement !== last && !focusLost())) return;
     last = undefined;
-    const to = [...main.querySelectorAll<HTMLElement>('.board')].find(seen) ?? [...main.querySelectorAll('h1')].find(seen);
-    if (!to) return;
-    if (!to.hasAttribute('tabindex')) to.tabIndex = -1;
-    to.focus({ preventScroll: true });
+    toBoard(main);
   };
   const watch = new MutationObserver(() => {
     cancelAnimationFrame(frame);
@@ -70,6 +69,30 @@ export function keepPlace(main: HTMLElement): () => void {
     watch.disconnect();
     for (const e of ['focusin', 'pointerdown', 'click']) main.removeEventListener(e, remember);
   };
+}
+
+/**
+ * For a screen that knows when its button went away or was switched off, once it has nothing better to
+ * give the focus to: the board, or without one the heading. The board and not a square, so the arrow
+ * keys still step through the moves.
+ */
+export async function landIfLost(): Promise<void> {
+  await tick();
+  const main = document.querySelector('main');
+  if (main && focusLost()) toBoard(main);
+}
+
+/** Nothing has the focus, or a button that is switched off, which loses it a moment later. */
+function focusLost(): boolean {
+  const at = document.activeElement;
+  return !at || at === document.body || at.matches(':disabled');
+}
+
+function toBoard(main: HTMLElement): void {
+  const to = [...main.querySelectorAll<HTMLElement>('.board')].find(seen) ?? [...main.querySelectorAll('h1')].find(seen);
+  if (!to) return;
+  if (!to.hasAttribute('tabindex')) to.tabIndex = -1;
+  to.focus({ preventScroll: true });
 }
 
 function seen(el: Element): boolean {

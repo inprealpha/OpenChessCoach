@@ -142,7 +142,7 @@ export function engine(): Promise<BrowserEngine> {
     } catch {
       // On plain HTTP the Engine files may not have loaded before the Wi-Fi
       // dropped. Keep pending searches alive instead of caching rejections.
-      if (api.reconnects === connection || api.state !== 'online') await pause('The Engine couldn’t start. Check your connection.');
+      if (api.reconnects === connection || api.state !== 'online') await pause(api.state === 'online' ? 'The Engine couldn’t start in this browser. The app keeps trying.' : 'The Engine couldn’t start. Check your connection.');
       engineStatus.error = null;
       starting = undefined;
       return engine();

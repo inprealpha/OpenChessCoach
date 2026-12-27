@@ -21,6 +21,7 @@
   let status = $state<'playing' | 'won' | 'lost'>('playing');
   let message = $state('');
   let thinking = $state(false);
+  let flipped = $state(false);
   let hintArrow = $state<{ from: string; to: string; brush: 'green' } | null>(null);
   const line = new Line();
 
@@ -111,48 +112,46 @@
   {:else if !lesson || !playOut}
     <p class="muted">Loading…</p>
   {:else}
-    <Mast title={narrow.on ? 'Play it out' : `${lesson.name}: play it out`} back={{ href: '#/lessons', text: 'Lessons', label: 'Back to the Lessons' }}>
+    <Mast title={narrow.on ? 'Play it out' : `${lesson.name}: play it out`} back={{ href: '#/lessons', text: 'Lessons', label: 'Back to the Lessons' }} onflip={() => (flipped = !flipped)}>
       {#snippet line()}{#if narrow.on}<p class="head-line">{lesson?.name}</p>{/if}{/snippet}
     </Mast>
     <div class="board-layout">
       <div class="board-col">
         <Board
           fen={line.fen}
-          orientation={playOut.side}
+          orientation={flipped ? otherSide(playOut.side) : playOut.side}
           movable={playerToMove ? playOut.side : 'none'}
           lastMove={line.lastMove}
           arrows={hintArrow ? [hintArrow] : []}
           {onmove}
+          refusal={thinking ? 'It’s the Engine’s move.' : ''}
           label="Play-out board"
         />
       </div>
-      <div class="side panel-body">
-        <section class="card" aria-label="Play it out">
+      <section class="side panel" aria-label="Play it out">
+        <div class="panel-body">
           <h2>{playOut.title}</h2>
           <p>You play {SIDE_NAMES[playOut.side]} against the Engine at full strength. Use what the Lesson showed you.</p>
           <p role="status" class:won={status === 'won'}>{message}</p>
           <p class="muted" aria-live="polite">{!thinking ? `${playerMoves} ${playerMoves === 1 ? 'move' : 'moves'} played` : engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</p>
-          <div class="row">
-            {#if status === 'playing'}
-              <!-- The Engine's choice for the Player's own side, not its reply. -->
-              <button type="button" class="secondary" onclick={hint} disabled={!playerToMove}>Show the best move</button>
-            {/if}
-            <button type="button" class={status === 'playing' ? 'secondary' : ''} onclick={restart} disabled={thinking}>Start again</button>
-          </div>
-        </section>
-        <p><a href={`#/lesson/${lesson.id}`}>Back to the Lesson</a></p>
-      </div>
+          <p><a href={`#/lesson/${lesson.id}`}>Back to the Lesson</a></p>
+        </div>
+        <div class="action-bar">
+          {#if status === 'playing'}
+            <!-- The Engine's choice for the Player's own side, not its reply. -->
+            <button type="button" onclick={hint} disabled={!playerToMove}>Show the best move</button>
+          {/if}
+          <button type="button" class={status === 'playing' ? '' : 'primary'} onclick={restart} disabled={thinking}>Start again</button>
+        </div>
+      </section>
     </div>
   {/if}
 </section>
 
 <style>
-  h2 { font-size: 1rem; margin: 0 0 0.4rem; }
-  .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .won { font-weight: 700; }
-  @media (max-width: 820px) {
-    .side .card { padding: 0; border: none; background: transparent; }
-    .side p { margin: 0.4rem 0; }
-    .side a { display: inline-flex; align-items: center; min-height: var(--tap); }
-  }
+  h2 { margin: 0; font-size: var(--type-lead); font-weight: var(--weight-heavy); letter-spacing: var(--space-tightest); line-height: 1.12; }
+  p { margin: 0; line-height: 1.36; }
+  a { display: inline-flex; align-items: center; min-height: var(--tap); }
+  .won { font-weight: var(--weight-bold); }
+  .action-bar { border-top: 1px solid var(--line); }
 </style>

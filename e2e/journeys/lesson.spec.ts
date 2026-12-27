@@ -37,6 +37,7 @@ interface CoachAskFrame {
   job: string;
   moveUci?: string;
   lessonFocus?: unknown;
+  toFind?: string;
 }
 
 /**
@@ -532,9 +533,10 @@ test('every Coach call in a Lesson carries the Lesson’s learning goal and the 
   await coachIdle(paired);
 
   // The page sends it with a Lesson turn and a Why Question alike.
-  const focus = { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea, next: next.node.mainSan };
+  const focus = { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: part.keyIdea };
   expect(sent.map((f) => f.job)).toEqual(['lesson-turn', 'why']);
   expect(sent.map((f) => f.lessonFocus)).toEqual([focus, focus]);
+  expect(sent.map((f) => f.toFind)).toEqual([next.node.mainSan, next.node.mainSan]);
   // The desktop puts it in each brief as `focus`. Only a question's names the next decision's answer, to keep it back.
   const briefs = (await app.rows<{ job: string; brief: string }>('coach_calls')).map((c) => ({ job: c.job, focus: JSON.parse(c.brief).focus }));
   expect(briefs.map((b) => b.job)).toEqual(['lesson-turn', 'why']);
@@ -574,8 +576,9 @@ test('a thinking Lesson, played to the end: each Coach call carries its part’s
   const parts = [...steps.map((s) => s.part), last];
   expect(sent.map((f) => f.job)).toEqual([...steps.map(() => 'lesson-turn'), 'why']);
   // Each names the part's next answer, for the brief's lines to stop before; the last has none left.
-  const nexts = steps.map((s, i) => (steps[i + 1]?.partIndex === s.partIndex ? { next: steps[i + 1]!.node.mainSan } : {}));
-  expect(sent.map((f) => f.lessonFocus)).toEqual(parts.map((p, i) => ({ lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea, ...nexts[i] })));
+  const nexts = steps.map((s, i) => (steps[i + 1]?.partIndex === s.partIndex ? steps[i + 1]!.node.mainSan : undefined));
+  expect(sent.map((f) => f.lessonFocus)).toEqual(parts.map((p) => ({ lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea })));
+  expect(sent.map((f) => f.toFind)).toEqual([...nexts, undefined]);
   expect(sent[sent.length - 1]).not.toHaveProperty('moveUci');
   const briefs = (await app.rows<{ job: string; brief: string }>('coach_calls')).map((c) => ({ job: c.job, brief: JSON.parse(c.brief) as { fen: string; focus?: unknown; move?: unknown } }));
   expect(briefs.map((b) => b.job)).toEqual(sent.map((f) => f.job));
@@ -929,6 +932,25 @@ test('with something typed, one answer from the Coach stands in place of the app
   }
   expect(sent.map((f) => f.job)).toEqual(['try', 'try']);
   expect((await lessonBriefs(app)).map((b) => b.question)).toEqual(['is it safe there?', 'it takes the centre']);
+});
+
+test('what the Coach was asked about one move doesn’t stand under the next', async ({ paired, app }) => {
+  const lesson = readLesson('italian-game');
+  const boardName = `${lesson.name} Lesson board`;
+  const [first, second] = decisions(lesson);
+  const other = second!.node.popular.casual.find((p) => p.uci !== second!.node.main)!;
+  await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
+  await paired.getByRole('button', { name: 'Start the Lesson' }).click();
+  await paired.getByLabel('Explain your thinking (optional)').fill('it takes the centre');
+  await play(paired, first!.node.main, boardName);
+  await expect.poll(async () => (await lessonBriefs(app)).length).toBe(1);
+  await coachIdle(paired);
+  await paired.getByRole('button', { name: 'Continue' }).click();
+  await play(paired, other.uci, boardName);
+  const choice = paired.getByRole('region', { name: 'Your choice' });
+  await expect(choice).toContainText(`You played ${other.san}`);
+  // It stays under "Earlier", after "You:".
+  await expect(choice.getByText(`${first!.node.mainSan}: it takes the centre`, { exact: true })).toHaveCount(0);
 });
 
 test('a Coach that gives the Lesson’s move away is not heard', async ({ paired, app }) => {

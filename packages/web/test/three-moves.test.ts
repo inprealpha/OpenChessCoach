@@ -1,13 +1,15 @@
 // What is said about three moves to judge, over every one that ships.
 import { expect, it } from 'vitest';
 import file from '../../../data/new-positions.json' with { type: 'json' };
+import deep from '../../../data-prep/new-positions-deep.json' with { type: 'json' };
 import { readLine } from '@chess-coach/shared/coach/explain';
 import { negateScore, winningChances } from '@chess-coach/shared/grader';
 import { losesSomething } from '@chess-coach/shared/second-chance';
 import { NewPositions, type NewPosition } from '../../backend/src/new-positions.ts';
 import { behind } from '@chess-coach/shared/material-down';
+import { amountsSaid, tooMuch, type DeepLines } from '../../../data-prep/amounts-said.ts';
 import { costsMoreThanAPawn, losesLater, staysBehind } from '../../../data-prep/behind-later.ts';
-import { whatItLoses } from '../src/lib/what-it-loses.ts';
+import { whatEachLoses, whatItLoses } from '../src/lib/what-it-loses.ts';
 import { whatWorks } from '../src/lib/what-works.ts';
 import { markedForNothing } from '../src/lib/wrong-try.ts';
 
@@ -50,8 +52,9 @@ const said = (fen: string, san: string) => whatItLoses(moves.find((m) => m.move.
 
 it('says why taking back is no help where the piece looks guarded', () => {
   expect(said('r1b2rk1/pp2bppp/2n1p3/q2p4/N2pnB2/2P1P2P/PP1NBPP1/R2Q1RK1', 'cxd4')).toBe('White loses a knight for a pawn (12… Nxd2). Taking back gives the queen for a knight (13. Qxd2 Qxd2).');
-  expect(said('2q2r1k/3b2p1/r4n1p/1pQN4/1Pp1P3/6PP/P5B1/3R1RK1', 'Bxh3')).toBe('Black loses a bishop for a pawn (27. Bxh3). Taking back loses the rook on f8 (27… Qxh3 28. Qxf8+).');
-  expect(said('1r4k1/1Pn2ppp/p1N5/8/P2r4/6P1/P6P/1R4K1', 'Rdd8')).toMatch(/ Taking back lets White’s b-pawn become a queen \(32… Rxd8 33\. b8=Q\)\.$/);
+  // The bishop that checks first is taken too.
+  expect(said('r1bq1rk1/ppp2ppp/2nbp3/8/3Pp2N/4P3/PPP1BPPP/R1BQ1RK1', 'd5')).toMatch(/ Taking back gives the queen for a bishop \(10\. Qxd5 Bxh2\+ 11\. Kxh2 Qxd5\)\.$/);
+  expect(said('1k1r3r/ppp3pp/4pn2/1N6/1b6/8/Pq1BQPPP/3R1RK1', 'Qxe6')).toBe('White loses a bishop for a pawn (15… Bxd2). Taking back loses the knight on b5 (16. Rxd2 Qxb5).');
   expect(said('rn2kb1r/ppp1q1pp/5p2/3n4/6b1/5N2/PPPPBP1P/RNBQK2R', 'h3')).toMatch(/ The bishop on e2 is pinned, so it can’t take back\.$/);
   expect(said('r4k1r/pbpp1qb1/1pn1pN2/4P3/3P1Q2/2PBR3/PP3PPP/R5K1', 'Bxf6')).toMatch(/ Taking back allows mate in 2\.$/);
   expect(said('rn1qkbnr/p6p/bpp1ppp1/1N1p2B1/3PP3/6Q1/PPP2PPP/R3KBNR', 'Bf4')).toBe('White loses a knight (8… Bxb5). White can take back, but then so can Black (9. Bxb5 cxb5).');
@@ -67,6 +70,23 @@ it('says what is left when both sides have taken, unless it is won back', () => 
   // 15. d4 wins the knight back.
   expect(said('r4rk1/2pq1pp1/p1np3p/1pbBp2n/4P3/P1PP1N1P/1P1B1PP1/R2QK2R', 'Nxe5')).toBe('Nxe5 puts the knight where Black’s knight can take it.');
 });
+
+// In parts: all of them take half the time one test may, and on a slow machine all of it.
+const PARTS = 4;
+it.each(Array.from({ length: PARTS }, (_, i) => i))('names no amount bigger than what two deep searches show, at any of the other people’s positions (part %i)', (part) => {
+  const said = (file.positions as unknown as NewPosition[]).filter((_, i) => i % PARTS === part).flatMap(amountsSaid);
+  const lines = deep as DeepLines;
+  // Not looked at yet: run data-prep/amounts.ts.
+  expect(said.filter((s) => !lines[s.key]?.length).map((s) => `${s.key}: ${s.text}`)).toEqual([]);
+  expect(said.filter((s) => tooMuch(s, lines[s.key]!)).map((s) => `${s.key}: ${s.text}`)).toEqual([]);
+});
+
+it('sees that a piece comes back for the one that went', () => {
+  // One that left, 17. Qg5: the bishop goes, and a piece comes back for it.
+  const left = { key: '', fen: 'r1b2rk1/ppp3p1/2n2qQB/1N1p4/4p3/8/PPP2PPP/R4RK1 w - - 2 17', uci: 'g6g5', text: 'White loses a bishop for a pawn' };
+  const line = ['f6h6 g5h6 g7h6 b5c7 a8b8 c7d5 c8e6 a1d1 b8d8 d5c3 c6d4 c3e4 e6f5 d1e1 d4c2 e1e2 c2d4 e2e3 f5d7 e4c3 d4f5 e3e1 d7c6 e1d1'];
+  expect([1, 2].map((by) => tooMuch({ ...left, by }, line))).toEqual([false, true]);
+}, 180_000);
 
 it('says what the move cost, not what was missing before it', () => {
   // White has a rook for a knight and two pawns before the move, and gives the rook for a bishop.
@@ -100,6 +120,24 @@ it('never says that nothing goes after a safe move the Player marked: the pawn t
   expect(said.filter((w) => / cost a pawn/.test(w)).length).toBeGreaterThan(20);
   const c3 = moves.find((m) => m.move.san === 'c3' && m.move.fenBefore.startsWith('r1b1k2r/1pp1qppp/p2b1n2/2p1N3/3PPB2/'))!;
   expect(markedForNothing(c3)).toMatch(/ can cost a pawn/);
+});
+
+it('gives a reason once, however many of the three go wrong for it', () => {
+  let shared = 0;
+  for (const p of all) {
+    const said = whatEachLoses(list.get(p.position)!.three!.filter(losesSomething));
+    const first = said.map((words) => words.split(/(?<=[^\d…]\.) (?=[A-Z])/)[0]!);
+    const own = first.filter((words) => !words.startsWith('The same thing goes wrong as after '));
+    expect(new Set(own).size, p.position).toBe(own.length);
+    shared += first.length - own.length;
+  }
+  expect(shared).toBeGreaterThan(50);
+  const three = (fen: string) => whatEachLoses(list.get(all.find((p) => p.position.startsWith(`${fen} `))!.position)!.three!.filter(losesSomething));
+  expect(three('1r4k1/1Pn2ppp/p1N5/8/P2r4/6P1/P6P/1R4K1')).toEqual([
+    'Rdd8 puts the rook where White’s knight can take it. Black loses a rook.',
+    'The rook on b8 was already under attack, and White’s knight can take it. Black loses a rook for a pawn.',
+    'The same thing goes wrong as after Rxa4. Black loses a rook.',
+  ]);
 });
 
 it('has a sound move to show wherever all three are mistakes, and says what it does where the lines show it', () => {

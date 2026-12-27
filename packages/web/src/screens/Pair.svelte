@@ -14,8 +14,8 @@
   }
 </script>
 
-<section class="screen pair">
-  <h1>This device isn’t paired</h1>
+<section class="screen page narrow">
+  <header><h1>This device isn’t paired</h1></header>
   <p>
     To use the Coach, scan the QR code shown in the terminal on your desktop, or open Settings on a paired device. You can also
     type the pairing code here.
@@ -30,7 +30,6 @@
 </section>
 
 <style>
-  .pair { max-width: 34rem; }
   form { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-  label { width: 100%; font-weight: 600; }
+  label { width: 100%; font-weight: var(--weight-strong); }
 </style>

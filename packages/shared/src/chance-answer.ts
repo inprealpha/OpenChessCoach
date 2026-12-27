@@ -3,7 +3,7 @@
 import { gradeFromAnalyses, type GradedMove } from './analysis.ts';
 import { outcomeOf, playLine, playUci } from './chess.ts';
 import type { Analysis } from './engine.ts';
-import { isBadGrade, isSoundGrade, negateScore } from './grader.ts';
+import { isSoundGrade, negateScore, standing, winningChances } from './grader.ts';
 import { betterOptions } from './key-moments.ts';
 import type { SecondChanceAnswer } from './protocol.ts';
 import { isFirst, schedule, worksIn, type Try } from './second-chance.ts';
@@ -44,11 +44,12 @@ export function mistakeFor<T extends KnownMistake>(mistakes: readonly T[], uci: 
 const before = (m: KnownMistake): Analysis => ({ fen: m.fenBefore, depth: 0, lines: m.candidates.map(({ score, pv }) => ({ score, pv, depth: 0 })) });
 
 /**
- * A move the desktop's Engine has already looked at: the game's own, or one of its candidates, whose
+ * A move the desktop's Engine has already looked at: the game's own, the trap, or one of its candidates, whose
  * score is what its Move Grade comes from. Null for any other, which needs a search after it.
  */
 export function alreadyGraded(mistake: KnownMistake, uci: string): TriedMove | null {
   if (uci === mistake.uci) return { move: mistake, replies: mistake.replies };
+  if (uci === mistake.held?.trap.move.uci) return mistake.held.trap;
   const candidate = mistake.candidates.find((c) => c.uci === uci);
   if (!candidate) return null;
   const move = gradeFromAnalyses(mistake.ply, uci, before(mistake), undefined);
@@ -63,16 +64,19 @@ export function gradeTried(mistake: KnownMistake, uci: string, after: Analysis):
 }
 
 /**
- * The Player's own answer for the opponent. Any that is as good as the best one, give or take an
- * Inaccuracy, will do: the Engine's choice among equals is no reason to say no.
+ * The Player's own answer for the opponent, graded as a move of the opponent's: the Engine's choice among
+ * equals is no reason to say no.
  */
 export async function expecting(analyse: Analyse, { move, replies }: { move: Pick<GradedMove, 'ply' | 'fenAfter'>; replies: readonly string[] }, uci: string): Promise<TriedMove['expected']> {
   const played = playUci(move.fenAfter, uci);
   if (!played) return undefined;
   const { san, fenAfter } = played;
   const best = replies[0] && playUci(move.fenAfter, replies[0])?.san === san;
-  const good = best || !isBadGrade(gradeFromAnalyses(move.ply + 1, uci, await analyse(move.fenAfter), outcomeOf(fenAfter) ? undefined : await analyse(fenAfter)).grade);
-  return { uci: played.uci, san, good };
+  if (best) return { uci: played.uci, san, grade: 'Best' };
+  const before = await analyse(move.fenAfter);
+  // A move the Engine lists there already has its score.
+  const after = outcomeOf(fenAfter) || before.lines.some((l) => l.pv[0] === played.uci) ? undefined : await analyse(fenAfter);
+  return { uci: played.uci, san, grade: gradeFromAnalyses(move.ply + 1, uci, before, after).grade };
 }
 
 /** Without the candidates, which would give the answer away. */
@@ -151,9 +155,9 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
             best: mistake.candidates[0]!.pv,
             bestScore: mistake.candidates[0]!.score,
             bestFurther: why.best,
-            alsoSound: betterOptions(mistake).slice(1).map((o) => o.uci),
+            // Where all is lost, a move that gives up another piece costs hardly any chances: that isn't "fine".
+            alsoSound: standing(winningChances(mistake.candidates[0]!.score)) === 'losing' ? [] : betterOptions(mistake).slice(1).map((o) => o.uci),
             // Other people's are asked once.
-            fixed: plan.fixed && mistake.level === undefined,
             done: plan.done || mistake.level !== undefined,
           }
         : null,

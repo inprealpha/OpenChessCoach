@@ -119,6 +119,14 @@ export function shortMate(history: readonly PlayedMove[], ply: number, m: Graded
   }
 }
 
+/** The search of the next position may prefer another reply. Where the one that was played takes the piece, and the Player can't take back, the piece is gone all the same. */
+function losesToReply(m: GradedMove, reply: PlayedMove | undefined): string | undefined {
+  const line = m.candidates.find((c) => c.uci === m.uci)?.pv.slice(1) ?? [];
+  if (!reply?.san.includes('x') || reply.uci !== line[0]) return;
+  const takesBack = legalMoves(reply.fenAfter).some((uci) => uci.slice(2, 4) === reply.uci.slice(2, 4));
+  return takesBack ? undefined : soundButLoses(m, line);
+}
+
 /** A short observation for an ordinary move, visible with the resulting position.
  * Never let an unrelated attack become an explanation of a mistake. */
 export function boardNote(history: readonly GradedMove[], ply: number, side?: Side | null): string | undefined {
@@ -127,7 +135,7 @@ export function boardNote(history: readonly GradedMove[], ply: number, side?: Si
   if (ply === history.length && outcomeOfLine(history[0]!.fenBefore, history)) return;
   const finish = shortMate(history, ply, m);
   if (finish || m.playedScore?.mate === -1) return finish;
-  const loses = m.side === side && soundButLoses(m, repliesTo(history, ply));
+  const loses = m.side === side && (soundButLoses(m, repliesTo(history, ply)) ?? losesToReply(m, history[ply]));
   if (loses) return loses;
   const opening = openingNote(history, ply);
   if (opening) return [opening, side && openingPlan(history, ply, side)].filter(Boolean).join(' ');

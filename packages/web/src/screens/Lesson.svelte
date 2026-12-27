@@ -60,7 +60,7 @@
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
-  import { store } from '../lib/storage.ts';
+  import { editWork, store } from '../lib/storage.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   let { lessonId }: { lessonId: string } = $props();
 
@@ -81,6 +81,7 @@
   let hintLevel = $state(0);
   let hintArrow = $state<{ from: string; to: string; brush: 'green' } | null>(null);
   let grading = $state(false);
+  let flipped = $state(false);
   let advancing = $state(false);
   /** The Lesson's move has only just come: its Continue stands where the one before it stood, and a second tap there would skip the note. */
   let justShown = $state(false);
@@ -176,7 +177,7 @@
   const alsoRight = $derived(phase === 'feedback' && result !== null && lessonMove && !mates && result.uci !== node?.main);
   /** What the Player asked about this decision's move, over the Coach's answer to it. */
   const question = $derived.by(() => {
-    const said = coach.entries.filter((e) => e.from === 'player' && (!answers || e.id > heard)).at(-1)?.text;
+    const said = coach.entries.filter((e) => e.from === 'player' && e.id > heard).at(-1)?.text;
     return result && said && !said.startsWith(result.san) ? said : undefined;
   });
   /** How often players at the Player's level choose the move the Player chose, without the others, which would show the answer. */
@@ -206,6 +207,8 @@
   const lastOfPart = $derived(current !== undefined && decisionList[step + 1]?.partIndex !== current.partIndex);
   /** Whether the move on the board ends its part: the part's last decision, or a checkmate before it. */
   const endsPart = $derived(lastOfPart || (phase === 'feedback' && mates));
+  /** Whether Continue completes the Lesson. */
+  const finishes = $derived(endsPart && current?.partIndex === decisionList.at(-1)?.partIndex);
   /** Whether it is the first of its part: the part's text describes the position it starts from. */
   const firstOfPart = $derived(current !== undefined && decisionList[step - 1]?.partIndex !== current.partIndex);
   /** The opponent's move that led to this decision. */
@@ -248,11 +251,11 @@
   });
 
   /** The Lesson's learning goal and the part's key idea, sent with every Coach call during the Lesson. */
-  function lessonFocus(p: LessonPart | undefined = part): Pick<CoachRequest, 'lessonFocus'> {
+  function lessonFocus(p: LessonPart | undefined = part): Pick<CoachRequest, 'lessonFocus' | 'toFind'> {
     if (!lesson || !p) return {};
     // The desktop ends the Engine's lines before the next decision's answer.
     const next = phase !== 'done' ? decisionList[step + 1] : undefined;
-    return { lessonFocus: { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea, ...(next?.part === p ? { next: next.node.mainSan } : {}) } };
+    return { lessonFocus: { lesson: lesson.name, learningGoal: lesson.goal, keyIdea: p.keyIdea }, ...(next?.part === p ? { toFind: next.node.mainSan } : {}) };
   }
 
   /**
@@ -282,6 +285,7 @@
       return;
     }
     lesson = data;
+    flipped = false;
     const local = (await store.get<number>(`lesson:${id}`)) ?? 0;
     let saved = local;
     if (api.state === 'online') {
@@ -340,7 +344,7 @@
 
   /** Keeps the step to resume from on this device, and saves the progress on the desktop or, while it can't be reached, until it is back. */
   async function saveProgress(s: number, completed: boolean): Promise<void> {
-    await store.set(`lesson:${lessonId}`, completed ? 0 : s);
+    await editWork([`lesson:${lessonId}`], (_, set) => set(`lesson:${lessonId}`, completed ? 0 : s));
     await saveLessonProgress(lessonId, s, completed);
   }
 
@@ -396,7 +400,7 @@
       const asks = api.coachReady && !found && (!!question || (!written && missed !== MATE_MISSED && !isSoundGrade(g.grade) && !outcomeOf(g.fenAfter)));
       const [apps, coachs] = await Promise.all([
         written ?? sayOfOtherMove(g),
-        asks ? askInPlay({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, ...(question ? { question } : {}), lesson: { opening: lesson.name, notes: '', answer: node.main } }).inTime() : undefined,
+        asks ? askInPlay({ job: 'try', fen: node.fen, recentMoves: [], playerSide: side, moveUci: g.uci, ...(question ? { question } : {}), toFind: node.mainSan }).inTime() : undefined,
       ]);
       // The Player has gone on meanwhile.
       if (at !== tries) return;
@@ -526,7 +530,7 @@
    * A Lesson hides the Winning Chances bar so it doesn't give the answer away, and so does the Coach.
    * Like every Coach call in a Lesson, a Why Question carries the Lesson's goal and the part's key idea.
    */
-  function whyContext(): Pick<CoachRequest, 'playerSide' | 'hideWinningChances' | 'lessonFocus'> {
+  function whyContext(): Pick<CoachRequest, 'playerSide' | 'hideWinningChances' | 'lessonFocus' | 'toFind'> {
     return {
       ...(part ? { playerSide: part.side } : {}),
       hideWinningChances: true,
@@ -555,7 +559,7 @@
     if (phase === 'decide') return grading ? 'The Engine is grading your move.' : coach.busy ? 'One moment: the Coach is answering.' : '';
     if (phase === 'feedback' && otherMove) return answers ? 'Try another move, or show the best answer.' : 'Try another move, or continue with the Lesson’s move.';
     if (answers && (phase === 'feedback' || phase === 'shown')) return 'Press Continue to choose your own move.';
-    if (phase === 'feedback' || phase === 'shown') return 'Press Continue for the Lesson’s next move.';
+    if (phase === 'feedback' || phase === 'shown') return alsoRight ? 'Press Continue for the Lesson’s move.' : finishes ? 'Press Continue to finish the Lesson.' : 'Press Continue for the Lesson’s next move.';
     return '';
   });
 
@@ -605,7 +609,7 @@
   );
 </script>
 
-<section class="screen" class:overview={phase === 'intro'} class:board-screen={lesson && phase !== 'intro' && part} class:just-shown={justShown}
+<section class="screen" class:page={phase === 'intro'} class:overview={phase === 'intro'} class:board-screen={lesson && phase !== 'intro' && part} class:just-shown={justShown}
   class:composing={!!keyboard}
   style:--visual-height={keyboard ? keyboard.height + 'px' : undefined} style:--offset={keyboard ? keyboard.top + 'px' : undefined}>
   {#if loading.failed}
@@ -648,12 +652,12 @@
       </div>
     {/snippet}
     {#if phase === 'intro' || !part}
-      <header class="frame-head title">
+      <header class="title">
         <h1>{lesson.name}</h1>
         <a class="back" href="#/lessons" aria-label="Back to the Lessons"><Icon name="left" size={17} /> <span class="long">Back to the</span> Lessons</a>
       </header>
     {:else}
-      <Mast title={lesson.name} back={{ href: '#/lessons', text: 'Lessons', label: 'Back to the Lessons' }}>
+      <Mast title={lesson.name} back={{ href: '#/lessons', text: 'Lessons', label: 'Back to the Lessons' }} onflip={() => (flipped = !flipped)}>
         {#snippet line()}
           <p class="head-line" aria-live="polite">{#if phase === 'done'}Lesson complete{:else}Decision {step + 1} of {decisionList.length}{/if}</p>
         {/snippet}
@@ -718,7 +722,7 @@
           <Board
             bind:this={board}
             fen={boardFen}
-            orientation={part.side}
+            orientation={flipped ? otherSide(part.side) : part.side}
             movable={phase === 'done' ? 'both' : phase === 'decide' && !grading && !coach.busy ? (answers ? theirSide : part.side) : 'none'}
             lastMove={shownLast}
             {arrows}
@@ -875,90 +879,82 @@
 
 <style>
   .popular h2 span { white-space: nowrap; }
-  .title { justify-content: flex-start; }
-  .title h1 { margin: 0; }
-  .back { margin-left: auto; font-size: 0.9rem; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); font-weight: 580; text-decoration: none; }
+  .back { margin-left: auto; font-size: var(--type-14); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); font-weight: var(--weight-strong); text-decoration: none; }
   .back:hover { text-decoration: underline; }
   .action-bar { border-top: 1px solid var(--line); }
   .just-shown :global(.dock button) { pointer-events: none; }
   /* Under the board: the legend line. On a phone the panel keeps room for the part's title and the
      decision's prompt. */
-  .board-screen { --under-board: 2.5rem; --panel-room: 13.75rem; }
-  .board-screen:has(.deciding) { --panel-room: 14.5rem; }
+  .board-screen { --under-board: 2.5rem; --panel-room: 14.3rem; }
   /* Until a move has been made there's no Ask box. Lead with the Coach's prompt, then the
      position and optional explanation. Answers after a move stay docked beside the Ask box. */
   .board-screen .side.deciding > :global(.coach) {
-    background: transparent; margin-inline: var(--panel-pad); border: 0; border-bottom: 1px solid var(--line);
-    padding: 1rem 0; font-size: 1.125rem; font-weight: 600; letter-spacing: -.025em;
+    margin-inline: var(--panel-pad); border: 0; border-bottom: 1px solid var(--line);
+    padding: 1rem 0; font-size: var(--type-18); font-weight: var(--weight-strong); letter-spacing: var(--space-tight);
   }
   .deciding :global(.coach .entry) { line-height: 1.34; }
-  .deciding :global(.coach .earlier) { font-weight: 450; }
+  .deciding :global(.coach .earlier) { font-weight: var(--weight-text); }
   .deciding :global(.coach .read-all span) { background: var(--bg); }
   /* Leave room for the key idea, the Lesson's own move or the next Lesson on short phones. */
   .board-screen:has(.choice.shown, .key-idea) { --panel-room: 15.25rem; }
-  .overview { max-width: 72rem; padding: clamp(16px, 4.1vw, 32px); }
-  .overview .title { align-items: center; padding-bottom: 12px; margin: 0 0 22px; border-bottom: 2px solid var(--text); }
-  .overview h1 { font-size: clamp(25px, 6.9vw, 32px); font-weight: 755; letter-spacing: -.049em; }
+  .title { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.8rem; margin-bottom: 22px; }
   .intro { display: grid; grid-template-columns: 2fr 3fr; align-items: start; gap: 22px clamp(40px, 5vw, 72px); }
   .intro .goal, .intro .reading { display: grid; gap: 13px; min-width: 0; }
   .intro p { margin: 0; }
-  .intro h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.036em; }
-  .intro .track { font: 500 .8rem/1.35 var(--mono); text-transform: uppercase; letter-spacing: .035em; }
-  .intro .scope { font-size: .9rem; }
-  .intro button { min-height: 48px; border-radius: 13px; }
+  .intro .track { font: 500 var(--type-13)/1.35 var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); }
+  .intro .scope { font-size: var(--type-14); }
+  .intro button { min-height: 48px; }
   .intro .notation { border-top: 1px solid var(--line); }
   .intro summary { line-height: var(--tap); }
   .built-on { padding-bottom: 4px; border-bottom: 1px solid var(--line); }
   .built-on ul { margin: 4px 0 0; padding: 0; list-style: none; }
   .built-on li { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
-  .built-on a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 600; text-decoration: none; }
+  .built-on a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: var(--weight-strong); text-decoration: none; }
   .built-on a:hover { text-decoration: underline; }
-  .built-on .complete { color: var(--accent); font-weight: 600; }
+  .built-on .complete { color: var(--accent); font-weight: var(--weight-strong); }
   .key-idea { margin: 0.6rem 0 0; }
-  .lead { font-size: clamp(1.15rem, 5vw, 1.4rem); line-height: 1.2; letter-spacing: -.04em; font-weight: 600; }
-  .lead strong { font-weight: 780; }
+  .lead { font-size: var(--type-lead); line-height: 1.2; letter-spacing: var(--space-tightest); font-weight: var(--weight-heavy); }
   /* The Coach on the move just played: its words alone, as part of the page. */
-  .asked { margin: 0 0 0.25rem; font-weight: 700; }
+  .asked { margin: 0 0 0.25rem; font-weight: var(--weight-bold); }
   .said > :global(.coach) { padding: 0; border: 0; background: none; }
   .said > :global(.coach .log) { max-height: none; }
   .said > :global(.coach .log > .from-player) { display: none; }
   .said > :global(.coach .log > .earlier) { order: 1; }
-  .said > :global(.coach > header.idle) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   /* Focused when the Lesson ends, so the keyboard carries on from it: no ring after a click. */
-  .done { scroll-margin-top: 0.5rem; }
+  .done { scroll-margin-top: 0.5rem; margin-top: 0.4rem; }
   .done:focus:not(:focus-visible) { outline: none; }
   /* The list of signs: one quiet line until opened. */
-  .notation { font-size: 0.85rem; max-width: 42rem; }
+  .notation { font-size: var(--type-14); max-width: 42rem; }
   .notation summary, .began summary { cursor: pointer; color: var(--muted); }
   .notation summary:hover, .began summary:hover { color: var(--text); }
-  .began { margin: 0.5rem 0; font-size: 0.9rem; }
+  .began { margin: 0.5rem 0; font-size: var(--type-14); }
   .began p { margin: 0.4rem 0 0; }
   .more { list-style: none; padding: 0; margin: 0.8rem 0 0; border-top: 1px solid var(--text); }
   .more li { border-bottom: 1px solid var(--line); }
-  .more a { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: var(--tap); padding-block: 0.4rem; color: var(--text); font-weight: 600; text-decoration: none; }
+  .more a { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: var(--tap); padding-block: 0.4rem; color: var(--text); font-weight: var(--weight-strong); text-decoration: none; }
   @media (hover: hover) { .more a:hover { color: var(--accent); } }
   .credit { color: var(--muted); }
-  .small { font-size: 0.8rem; }
-  .typed { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; font-weight: 550; }
+  .small { font-size: var(--type-13); }
+  .typed { display: flex; flex-direction: column; gap: 0.25rem; font-size: var(--type-14); font-weight: var(--weight-medium); }
   /* Two lines that wrap, so the example and the Player's own words show whole on any phone's font. */
-  .typed textarea { width: 100%; box-sizing: border-box; resize: vertical; font-size: 1rem; font-weight: 425; }
+  .typed textarea { width: 100%; box-sizing: border-box; resize: vertical; font-size: var(--type-16); font-weight: var(--weight-text); }
   .note { margin: -0.5rem 0 0; }
-  h2 { font-size: 0.95rem; margin: 0.6rem 0 0.3rem; }
+  h2 { font-size: var(--type-15); margin: 0.6rem 0 0.3rem; }
   section[aria-label='Position'] h2 { margin-top: 0; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--type-14); }
   td { padding: 0.15rem 0.3rem; }
   .bar { width: 60%; }
-  .bar span { display: block; height: 0.7rem; background: var(--text); border-radius: 3px; min-width: 2px; }
-  tr.mine td { font-weight: 700; }
+  .bar span { display: block; height: 0.7rem; background: var(--text); border-radius: var(--round-chip); min-width: 2px; }
+  tr.mine td { font-weight: var(--weight-bold); }
   /* On a phone the panel scrolls under the board: put the Player's choice and Continue first, before
      the position's text, so no decision needs scrolling. The Coach's reply is docked at the foot. */
   @media (max-width: 820px) {
     .overview { max-width: 42rem; }
-    .overview .title { gap: 0 10px; margin-bottom: 16px; }
-    .overview .title h1 { flex: 1 1 min-content; }
+    .title { gap: 0 10px; margin-bottom: 16px; }
+    .title h1 { flex: 1 1 min-content; }
     .intro { grid-template-columns: 1fr; }
     .intro .reading { padding-top: 16px; border-top: 1px solid var(--line); }
-    .board-screen .side.deciding > :global(.coach) { font-size: .9375rem; padding-block: .45rem .7rem; }
+    .board-screen .side.deciding > :global(.coach) { font-size: var(--type-15); padding-block: .45rem .7rem; }
     .board-screen .deciding :global(.coach:not(.reading) .log) { max-height: 4.1em; }
     .board-screen.composing {
       /* When the keyboard pans the page, use the intersection of

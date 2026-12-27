@@ -122,6 +122,8 @@ test('a part the Coach fails to write says so and is asked for again only on req
   await listed(page, /^12\. Bg5,/).click();
   await page.waitForTimeout(1000);
   expect(calls).toBe(1);
+  // A link in the sentence: the screen has its one filled button already.
+  await expect(page.getByRole('button', { name: 'Ask again' })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await page.getByRole('button', { name: 'Ask again' }).click();
   await expect(comparison(page)).toContainText(COACH);
   expect(calls).toBe(2);

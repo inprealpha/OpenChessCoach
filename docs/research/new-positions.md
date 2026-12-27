@@ -13,8 +13,8 @@ Each position without a trap was chosen for looking like one that has one: the s
 
 | Rated about | 800 | 1000 | 1200 | 1400 | 1600 | 1800 | All |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Positions | 166 | 230 | 266 | 215 | 180 | 160 | 1,217 |
-| With a trap | 83 | 115 | 133 | 172 | 144 | 128 | 775 |
+| Positions | 164 | 224 | 260 | 200 | 165 | 160 | 1,173 |
+| With a trap | 82 | 112 | 130 | 160 | 132 | 128 | 744 |
 
 Below 1400 half have a trap, whichever side moves, and in each four in a row two do: by chance alone, one first evening in 128 would have had no trap at all, or nothing else. There the question is which of three moves are mistakes.
 
@@ -32,7 +32,7 @@ Below 1400 half have a trap, whichever side moves, and in each four in a row two
 | Mark, written down first | Result |
 | --- | --- |
 | Graded again two plies deeper, 49 of 50 stay right | 100 of 100, and all 452 traps from 1400 up at the time |
-| Enough for a year at three a day: 1,095 | 1,217, from the nearest level first, then the next |
+| Enough for a year at three a day: 1,095 | 1,173, from the nearest level first, then the next |
 | Less than 100 KB on a phone | 37 KB for a week: the phone keeps 21, the rest stays on the desktop (284 KB in the download, compressed) |
 | Whose move it is, or how far on the Player is, doesn't tell a trap within 10 points | The same share for both sides, and for each half of a level within 1 in 100 |
 | No more words than for one of the Player's own | 137 for question and answer together on average, 176 for the Player's own |
@@ -45,8 +45,10 @@ A Player who does all eight a day and never plays gets through the set in about 
 
 ## Making more
 
-Run `data-prep/three-moves.ts` afterwards, or a Player below 1400 loses the three moves to judge.
+Run `data-prep/three-moves.ts` afterwards, or a Player below 1400 loses the three moves to judge. Then `data-prep/amounts.ts`, which checks every amount the app names there (“Black loses a rook”) with a much deeper search, and `data-prep/taking-back.ts`.
 
 `node data-prep/new-positions.ts <positions.jsonl> <graded.jsonl>` takes positions with the moves that led to them and how likely each move is, keeps what it has graded, and writes `data/new-positions.json`. When the Engine, its depth or the grades change, run it again with an empty second file, then with `--check`. A trap the app no longer grades as a Mistake is left out while the app runs.
 
 Ten were taken out later. In two, the app said that a bishop is lost where another piece comes back for it. The other eight went with them, so that four in five still have a trap whichever side moves.
+
+Another 44 went when every amount was checked with Stockfish, at last at depths 28 and 30: the app’s own lines are short, so it named more than is really lost or won at about 60 positions, and the wrong piece coming back at some more. Most kept their place with the deeper line, marked `deeper` in the file, which the desktop’s Engine then says there instead of its own. The others went, with partners, so that the shares above stay.

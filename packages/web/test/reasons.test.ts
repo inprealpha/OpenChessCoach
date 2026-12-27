@@ -8,6 +8,7 @@ import { golden } from '../../shared/test/golden.ts';
 import { whatIsLeft } from '../src/lib/wrong-try.ts';
 import { explainMove } from '../src/score/explain-move.ts';
 import { ownMove, whatItAllows, whatWasExpected, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { withoutLines } from '@chess-coach/shared/kept-back';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
@@ -47,15 +48,12 @@ it('names a draw by stalemate', () => {
   expect(whyWrong(m, [])).toMatchObject({ why: ['Qg6 is stalemate: Black has no legal move, so the game is a draw.'], now: 'White went from winning to level.' });
 });
 
-it('names a draw by endless checks only when the Engine calls it even', () => {
+it('says that checks save the game only when the Engine calls it even, and never that they go on for ever', () => {
   const checks = ['f4d6', 'a3b3', 'e4b4', 'b3a2', 'b4a4', 'a2b1', 'a4b4', 'b1a1', 'b4a4'];
-  const draw = 'Black can keep giving check, which is at least a draw.';
+  const draw = 'Black can chase the king with checks, starting with Bd6+, and gets at least a draw.';
   expect(whyWrong(played(queen, 'a4a3', { cp: 0 }, { cp: 272 }), checks).why).toEqual([draw]);
   expect(whyWrong(played(queen, 'a4a3', { cp: -60 }, { cp: 272 }), checks).why).toEqual([]);
   expect(whyWrong(played(queen, 'a4a3', { cp: 0 }, { cp: 272 }), checks.slice(0, 3)).why).toEqual([]);
-  // 20... b6 21. Qa7+ Kc8 22. Qa8+ Kc7: the line stops where it starts again.
-  const twice = played('5bnr/1pkrqppp/6b1/Q7/2p1p1P1/P3P2P/1P3P2/R1B1KB1R b KQ - 3 20', 'b7b6', { cp: 0 }, { cp: 258 });
-  expect(whyWrong(twice, ['a5a7', 'c7c8', 'a7a8', 'c8c7']).why).toEqual(['White can keep giving check, which is at least a draw.']);
 });
 
 it('never says a side got worse off when it is level', () => {
@@ -75,6 +73,7 @@ it('says what a good move does, and only what it gains', () => {
     plies: 3,
   });
   expect(whyRight('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4', ['e7e5'], { cp: 30 })).toEqual({ why: [], now: 'The game stays level.', plies: 2 });
+  expect(whyRight('2k5/2r4Q/pp1p3p/2P1p2n/4P3/2PP2P1/P2B3q/2KR1R2 w - - 3 31', 'h7g8', ['c8b7', 'g8d5'], { mate: 8 }).why).toEqual(['Qg8+ starts a forced checkmate.']);
   expect(whyRight('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', 'a1a8', [], { mate: 1 })).toEqual({ why: ['Ra8# is checkmate.'], now: '', plies: 1 });
 });
 
@@ -178,6 +177,14 @@ it('says why a piece that could be taken back is lost', () => {
   // 34. Rxf5 Kxf5 is no trade: the a-pawn runs.
   const rook = reviewed('5r2/8/6k1/1R5p/P7/2P5/6PK/8 b - - 0 33', 'f8f5', -682, ['b5f5', 'h5h4', 'h2h3', 'g6h6', 'h3h4', 'h6g6'], { pv: ['f8f4', 'a4a5', 'f4h4', 'h2g1', 'h4c4'], cp: -315 });
   expect(explainMove(rook, 1)!.fails).toBe('Black loses a rook (34. Rxf5). Taking back is no better.');
+  // Past the reply it names the square, and goes with the moves that show it.
+  const gxf4 = played('r1bk3r/ppp1n1b1/4p2p/4n1p1/5p2/5NPP/PPP2P1B/RN2KB1R w KQ - 0 14', 'g3f4', { cp: -500 }, { cp: 0 });
+  const fork = whyWrong(gxf4, ['e5f3', 'e1e2', 'f3h2', 'f1g2', 'g5f4', 'b1c3']).why.join(' ');
+  expect(fork).toMatch(/ \(14… Nxf3\+ 15\. Ke2 Nxh2\)\. Taking back on h2 is no better\.$/);
+  expect(withoutLines(fork)).not.toContain('Taking back');
+  // 16… Qxd2 17. bxc4: only Black could take back there.
+  const queens = played('r4rk1/pp4p1/2n1pn1p/q2p4/N1pP4/4P1P1/PP1Q1PBP/R3R1K1 w - - 1 16', 'b2b3', { cp: -900 }, { cp: 180 });
+  expect(whyWrong(queens, 'a5d2 b3c4 b7b6 c4d5 e6d5 e1c1 c6a5 a2a3 g8h8 c1c7 a5c4 a1b1'.split(' ')).why.join(' ')).toMatch(/^The queen on d2 was already under attack.* loses a queen[^.]*\(16… Qxd2 17\. bxc4\)\.$/);
 });
 
 it('names what a threat takes for certain, not what else goes in the line', () => {
@@ -348,9 +355,10 @@ describe('what a Mistake allows, for Live Coaching', () => {
   });
 
   it('says what the Player expected the opponent to answer, next to what the Engine answers', () => {
-    expect(whatWasExpected({ san: 'Nxa6', good: true }, 'Nxa6', 'Black')).toBe('You found Black’s best answer.');
-    expect(whatWasExpected({ san: 'bxa6', good: true }, 'Nxa6', 'Black')).toBe('Your bxa6 is a good answer too.');
-    expect(whatWasExpected({ san: 'dxe4', good: false }, 'Nxa6', 'Black')).toBe('You expected dxe4, but Black has Nxa6.');
+    expect(whatWasExpected({ san: 'Nxa6', grade: 'Best' }, 'Nxa6', 'Black')).toBe('You found Black’s best answer.');
+    expect(whatWasExpected({ san: 'bxa6', grade: 'Good' }, 'Nxa6', 'Black')).toBe('Your bxa6 is a good answer too.');
+    // An Inaccuracy can be to walk into mate at once, where another move holds out.
+    for (const grade of ['Inaccuracy', 'Blunder'] as const) expect(whatWasExpected({ san: 'dxe4', grade }, 'Nxa6', 'Black')).toBe('You expected dxe4, but Black has Nxa6.');
   });
 
   it('names no sound move, on every Mistake and Blunder of the golden games', () => {

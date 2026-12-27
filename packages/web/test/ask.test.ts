@@ -1,7 +1,7 @@
 // The Ask box names the move a Why Question asks about, as a scoresheet writes it.
 import { describe, expect, it } from 'vitest';
 import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
-import { askAbout, askThought } from '../src/lib/ask.ts';
+import { askAbout, askThought, namesMove } from '../src/lib/ask.ts';
 
 describe('askAbout', () => {
   const [e4, e5] = playLine(INITIAL_FEN, ['e2e4', 'e7e5']);
@@ -25,5 +25,18 @@ describe('askThought', () => {
   });
   it('leaves the move to the heading above it on a phone', () => {
     expect(askThought(e5!, true)).toBe('I played it because…');
+  });
+});
+
+describe('namesMove', () => {
+  it.each([
+    ['After a2 where is the mate?', 'a2', true],
+    ['why not Qc1', 'Qc1+', true],
+    ["Why can't White take my knight after Be6?", 'Be6', true],
+    ['I wanted to attack the queen', 'Qe7', false],
+    ['the rook on b1', 'Rb1', false],
+    ['is Rab8 any good?', 'Rb8', false],
+  ])('%s: %s is %s', (words, san, named) => {
+    expect(namesMove(words, san)).toBe(named);
   });
 });

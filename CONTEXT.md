@@ -96,7 +96,7 @@ A position from a real game where the Player must find the strongest continuatio
 _Avoid_: Exercise, tactic, problem
 
 **Second chance**:
-A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; it comes back on two later days at most, and is fixed when solved at the first try all three times. In the others they held, and the question doesn't say which it is. Positions from other people's games stand between them, to try once: most with a trap, some without. Below 1400 they ask something else: which of three moves lose something, and those judged wrong come back. A question the Player got wrong in a Lesson takes one of their turns, on another day. They are never counted as the Player's. After their move the Player may be asked for the opponent's **best answer**, and hears the verdict after that. Why their move works or fails, the Coach says on its best model, and otherwise the app does.
+A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; it comes back on two later days at most, and is fixed when solved at the first try all three times. In the others they held, and the question doesn't say which it is. The day's first new one is a mistake from their newest game that has one. Positions from other people's games stand between them, to try once: most with a trap, some without. Below 1400 they ask something else: which of three moves lose something, and those judged wrong come back. A question the Player got wrong in a Lesson takes one of their turns, on another day. They are never counted as the Player's. After their move the Player may be asked for the opponent's **best answer**, and hears the verdict after that. Why their move works or fails, the Coach says on its best model, and otherwise the app does.
 _Avoid_: Flashcard, mistake drill, second look
 
 **Held**:
@@ -108,13 +108,13 @@ Among moves that are equally sound, the one players of the opponent's level most
 _Avoid_: Trappy move, practical chance
 
 **Player Profile**:
-A structured, terse record of the Player's current level, how often they go wrong and Lesson progress, which the Coach consults only as far as the task needs.
+Who the Player is: their level, rating, how often they go wrong, how they play and Lesson progress. How they play is counted from their games each time it is asked for and never stored: their **traits**, the positions they keep going wrong in or got over, and the ideas, such as knight forks, they found, missed or gave the opponent. The Coach hears all of it when the Player asks about themselves, and what concerns the move when they ask about a move.
 _Avoid_: Memory, weakness profile, player model
 
 **Wish**:
 A way of being taught the Player asked for, such as "show me the plan too", kept in their own words once they said yes to it.
 _Avoid_: Teaching style, learning preference
 
-**Play question**:
-Something a Player wonders about their own play across their games ("Do I throw away won games?"), which the desktop answers by counting them. The answer starts from what is typical and is never stored.
+**Trait**:
+Something players of the same rating really differ in, such as winning won games or keeping their pieces safe. The Player is good or weak at it only when their games show more than chance does; otherwise they are like other players, or it is too early to say.
 _Avoid_: Insight, statistic, weakness report

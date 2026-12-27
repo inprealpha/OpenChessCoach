@@ -5,6 +5,7 @@ import type { GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, isValidFen, legalMoves, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
 import { lineOutcome, readLine } from '@chess-coach/shared/coach/explain';
 import { answerTo, expecting, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
+import type { Waiting as Whose } from '@chess-coach/shared/engine';
 import { isBadGrade, isSoundGrade, negateScore } from '@chess-coach/shared/grader';
 import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
 import { inLanes } from '@chess-coach/shared/lanes';
@@ -23,7 +24,7 @@ import type { OtherPosition } from './new-positions.ts';
 import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
-import { keepTurns, turnsIn } from './turns.ts';
+import { keepTurns } from './turns.ts';
 
 /** How many of the Player's newest games are looked through: the mistake rate is over the same. */
 export const SCAN_GAMES = RATE_OVER;
@@ -106,13 +107,16 @@ function triesOf(db: Db, which = 'level IS NULL'): Map<string, LoggedTry[]> {
   return new Map([...out].map(([position, tries]) => [position, settle(tries)]));
 }
 
-function entries(db: Db, games: ReadonlySet<number>): Entry[] {
+/** Every position from `games`, and of older ones those the Player has begun with and `also`. */
+function entries(db: Db, games: ReadonlySet<number>, also: ReadonlySet<string> = new Set()): Entry[] {
   const tries = triesOf(db);
   const byPosition = new Map<string, Row[]>();
-  for (const row of all<Row>(db, ROWS())) {
+  const newestFirst = all<Row>(db, ROWS());
+  const played = [...new Set(newestFirst.map((r) => r.game_id))];
+  for (const row of newestFirst) {
     const known = byPosition.get(row.position);
     // An older game still brings back what the Player already started on, but nothing new.
-    if (!games.has(row.game_id) && !tries.has(row.position)) continue;
+    if (!games.has(row.game_id) && !tries.has(row.position) && !also.has(row.position)) continue;
     if (known) known.push(row);
     else byPosition.set(row.position, [row]);
   }
@@ -123,6 +127,7 @@ function entries(db: Db, games: ReadonlySet<number>): Entry[] {
     position,
     game: rows[0]!.game_id,
     ply: rows[0]!.ply,
+    gamesSince: played.indexOf(rows[0]!.game_id),
     rows,
     held,
     mistake: () => mistakeIn(rows[0]!),
@@ -157,7 +162,7 @@ function others(app: AppContext, count: number): Other[] {
   });
   const next = newPositions.near(rating, count, (p) => tries.has(p) || own.has(p));
   return [...started, ...next].map((from) => ({
-    position: from.position, from, three: threeOf(from), level: from.level, tries: tries.get(from.position) ?? [], game: 0, ply: from.moves.length + 1, times: 0, worth: 0, inReach: true,
+    position: from.position, from, three: threeOf(from), level: from.level, tries: tries.get(from.position) ?? [], game: 0, ply: from.moves.length + 1, gamesSince: 0, times: 0, worth: 0, inReach: true,
   }));
 }
 
@@ -179,7 +184,7 @@ function missedInLessons({ db, clock }: AppContext): Other[] {
     const from = { moves: row.moves.split(' ').filter(Boolean), startFen: row.start_fen, known: JSON.parse(row.data) as KnownMistake };
     // A Lesson counts as one game: its next question often stands in the line shown after this one.
     const game = -rows.find((r) => r.lesson === row.lesson)!.id;
-    return { position: row.position, from, lesson: row.lesson, mistake: () => from.known, tries: tries.get(row.position) ?? [], game, ply: from.moves.length + 1, times: 0, worth: 0, inReach: true };
+    return { position: row.position, from, lesson: row.lesson, mistake: () => from.known, tries: tries.get(row.position) ?? [], game, ply: from.moves.length + 1, gamesSince: 0, times: 0, worth: 0, inReach: true };
   }).filter((e) => !schedule(e.tries, true).done || e.tries.at(-1)!.at >= start);
 }
 
@@ -230,7 +235,7 @@ export function nextChance(app: AppContext, { more = false, gameId, position, ow
   const games = !only ? ownGames(db) : isOwn(getProfile(db), only) ? [only] : [];
   const scan = scanSoon(app, games.map((g) => g.id), !!only);
   const now = clock.now().getTime();
-  const known = !only ? entries(db, new Set(games.map((g) => g.id))) : games.length ? fromGame(db, only.id) : [];
+  const known = !only ? entries(db, new Set(games.map((g) => g.id)), new Set(position === undefined ? [] : [position])) : games.length ? fromGame(db, only.id) : [];
   const { next, fresh, ...today } = chooseToday<Entry | Other>(only ? known : [...known, ...missedInLessons(app), ...others(app, ENOUGH)], now, { more, asked: position, inOrder: !!only, own });
   const counts = new Map(all<{ game_id: number } & GameCount>(db, 'SELECT game_id, decisions, mistakes FROM game_scans').map((r) => [r.game_id, r]));
   return {
@@ -260,6 +265,7 @@ export function keepChances(app: AppContext): KeptChances {
       mistakes: 'from' in e ? [e.from.known] : e.rows.map((r) => ({ ...mistakeIn(r), ...explained(db, r.game_id, r.ply) })),
       tries: e.tries,
       worth: e.worth,
+      gamesSince: e.gamesSince,
     })),
     games: games.size,
     everTried: everTried(db),
@@ -268,13 +274,14 @@ export function keepChances(app: AppContext): KeptChances {
 
 const everTried = (db: Db) => one<{ n: number }>(db, 'SELECT count(DISTINCT position) AS n FROM chance_tries WHERE first = 1')!.n;
 
-/** Positions the Player could try now, from their newest game back. */
-export function toTry({ db, clock }: AppContext): { gameId: number; ply: number; position: string }[] {
-  const games = ownGames(db).map((g) => g.id);
-  const known = entries(db, new Set(games));
+/** Positions the Player could try now, `also` those of older games, from their newest game back. */
+export function toTry({ db, clock }: AppContext, also?: ReadonlySet<string>): { gameId: number; ply: number; position: string }[] {
+  const known = entries(db, new Set(ownGames(db).map((g) => g.id)), also);
   const now = clock.now().getTime();
   const due = known.filter((e) => (e.tries.length ? (schedule(e.tries).due ?? Infinity) <= now : e.inReach));
-  return games.flatMap((id) => due.flatMap((e) => e.rows.filter((r) => r.game_id === id).map((r) => ({ gameId: id, ply: r.ply, position: e.position }))));
+  const newest = new Map(all<{ id: number }>(db, 'SELECT id FROM games ORDER BY played_at DESC, id DESC').map(({ id }, i) => [id, i]));
+  return due.flatMap((e) => e.rows.map((r) => ({ gameId: r.game_id, ply: r.ply, position: e.position })))
+    .sort((a, b) => newest.get(a.gameId)! - newest.get(b.gameId)! || a.ply - b.ply);
 }
 
 /**
@@ -363,22 +370,25 @@ function explained(db: Db, gameId: number, ply: number): { explained?: string } 
   return text ? { explained: text } : {};
 }
 
-export async function answerChance(app: AppContext, { position, uci, at, look }: RequestMap['chances.answer']['req'], { signal, connected }: Pick<RequestContext, 'signal' | 'connected'>): Promise<SecondChanceAnswer> {
-  const { db, clock, desktopEngine } = app;
+/** The mistake a second chance is about, and where it comes from. */
+function askedAbout(app: AppContext, position: string, uci: string | null) {
   if (typeof position !== 'string' || (uci !== null && typeof uci !== 'string')) throw new AppError('bad-request', 'That is not a move.');
-  checkTime(at);
-  if (look !== undefined && !isLook(look)) throw new AppError('bad-request', 'That is not an answer.');
-  const rows = all<Row>(db, ROWS('WHERE c.position = ?'), position);
+  const rows = all<Row>(app.db, ROWS('WHERE c.position = ?'), position);
   const other = rows.length ? undefined : app.newPositions.get(position) ?? missedInLessons(app).find((e) => e.position === position)?.from;
   if (!rows.length && !other) throw new AppError('not-found', 'That position is no longer in your second chances.');
   const mistakes = other ? [other.known] : rows.map(mistakeIn);
   const mistake = mistakeFor(mistakes, uci);
-  const from = rows[mistakes.indexOf(mistake)];
+  return { mistake, from: rows[mistakes.indexOf(mistake)], other };
+}
+
+/** Everything about a move in a second chance that takes the Engine; a null move is the answer itself. */
+async function lookInto(app: AppContext, { mistake, from }: ReturnType<typeof askedAbout>, { uci, at, look }: Omit<RequestMap['chances.answer']['req'], 'position'>, signal: AbortSignal, whose?: Whose) {
+  const { db, desktopEngine } = app;
   // Graded here, even when the device has done it already: the desktop's Engine is the one that counts.
-  const analyse = (fen: string, multiPv?: number) => desktopEngine.analyse(fen, multiPv, signal);
+  const analyse = (fen: string, multiPv?: number) => desktopEngine.analyse(fen, multiPv, signal, whose);
   const tried: TriedMove | null = uci === null ? null
     : uci === mistake.uci ? { move: mistake, replies: mistake.replies }
-    : await desktopEngine.grade(mistake.fenBefore, uci, mistake.ply, signal).then((g) => ({ move: g.move, replies: g.replies[0]?.pv ?? [] }));
+    : await desktopEngine.grade(mistake.fenBefore, uci, mistake.ply, signal, whose).then((g) => ({ move: g.move, replies: g.replies[0]?.pv ?? [] }));
   // A try made away has been explained there already.
   const over = !tried || isSoundGrade(tried.move.grade);
   const [why, common, expected] = await Promise.all([
@@ -387,6 +397,34 @@ export async function answerChance(app: AppContext, { position, uci, at, look }:
     tried && look ? expecting(analyse, tried, look.reply) : undefined,
   ]);
   if (tried && expected) tried.expected = expected;
+  return { tried, why, common };
+}
+
+/**
+ * Runs the searches behind an answer while the Player still thinks: the position's own once it is on the
+ * board, then those of the move they have in mind. The answer finds them in the Engine's memory.
+ */
+export async function lookAhead(app: AppContext, { position, uci }: RequestMap['chances.ahead']['req'], signal: AbortSignal): Promise<void> {
+  const asked = askedAbout(app, position, uci);
+  if (uci !== null) {
+    // The game's own move has its grade already, but not what every answer to it is worth.
+    const after = playLine(asked.mistake.fenBefore, [uci])[0]?.fenAfter;
+    await Promise.all([lookInto(app, asked, { uci }, signal), after && app.desktopEngine.analyse(after, undefined, signal)]);
+    return;
+  }
+  // With one Engine, what nobody has asked for yet would be in the way.
+  if (await app.desktopEngine.lanes() < 2) return;
+  await Promise.all([app.desktopEngine.analyse(asked.mistake.fenBefore, undefined, signal, 'nobody'), lookInto(app, asked, { uci }, signal, 'nobody')]);
+}
+
+export async function answerChance(app: AppContext, req: RequestMap['chances.answer']['req'], { signal, connected }: Pick<RequestContext, 'signal' | 'connected'>): Promise<SecondChanceAnswer> {
+  const { db, clock } = app;
+  const { position, at, look } = req;
+  checkTime(at);
+  if (look !== undefined && !isLook(look)) throw new AppError('bad-request', 'That is not an answer.');
+  const asked = askedAbout(app, position, req.uci);
+  const { mistake, from, other } = asked;
+  const { tried, why, common } = await lookInto(app, asked, req, signal);
   // A desktop waking from sleep reads what a device asked hours ago. Its Player has long had an answer
   // there, and the device sends that try with its own time.
   if (!connected()) throw new AppError('cancelled', 'The connection closed before that move was checked.');
@@ -398,7 +436,7 @@ export async function answerChance(app: AppContext, { position, uci, at, look }:
   if (at === undefined || !known.some((t) => isSameTry(t, { uci: played, at: when }))) {
     db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, reply, reply_good, taken_back, move_ms, reply_ms, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0, mistake.held ? 1 : 0, CHANCE_RULES,
-        ...(tried?.expected && look ? [tried.expected.uci, tried.expected.good ? 1 : 0, look.takenBack.join(' '), Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null, null]), other?.level ?? null);
+        ...(tried?.expected && look ? [tried.expected.uci, isBadGrade(tried.expected.grade) ? 0 : 1, look.takenBack.join(' '), Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null, null]), other?.level ?? null);
     app.broadcast({ kind: 'chances' });
   }
   return common !== undefined && answer.solution ? { ...answer, solution: { ...answer.solution, common } } : answer;
@@ -557,7 +595,7 @@ async function scanGame(app: AppContext, game: GameDetail): Promise<void> {
     db.prepare('DELETE FROM second_chances WHERE game_id = ?').run(game.id);
     db.prepare('INSERT OR REPLACE INTO game_scans (game_id, scanned_at, decisions, mistakes, held) VALUES (?, ?, ?, ?, ?)').run(game.id, iso(clock), decisions, found.length, held?.length ?? null);
     for (const position of [...found, ...(held ?? [])]) save(db, game.id, position);
-    keepTurns(db, game.id, turnsIn(swept, game.playerSide));
+    keepTurns(db, game.id, swept, game.playerSide);
   });
 }
 
@@ -568,7 +606,7 @@ interface Found {
   held?: Held;
 }
 
-function save(db: Db, gameId: number, { move, replies, reach, held }: Found): void {
+export function save(db: Db, gameId: number, { move, replies, reach, held }: Found): void {
   // A held position is worth what the usual mistake there costs, times how many get past it (`worth`).
   db.prepare('INSERT OR REPLACE INTO second_chances (game_id, ply, position, win_loss, reach, data) VALUES (?, ?, ?, ?, ?, ?)')
     .run(gameId, move.ply, positionKey(move.fenBefore), held?.trap.move.winLoss ?? move.winLoss, reach, JSON.stringify({ ...move, replies, ...(held ? { held } : {}) }));
@@ -611,7 +649,7 @@ async function heldPositions(app: AppContext, game: GameDetail, swept: readonly 
 }
 
 /** How often players at the Player's rating find a sound move here; null without Maia-3. */
-async function reachOf(app: AppContext, game: GameDetail, move: GradedMove): Promise<number | null> {
+export async function reachOf(app: AppContext, game: GameDetail, move: GradedMove): Promise<number | null> {
   const likely = await guessAt(app, game, move.ply);
   if (!likely) return null;
   const sound = [move.candidates[0]!.uci, ...betterOptions(move).map((o) => o.uci)];

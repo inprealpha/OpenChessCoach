@@ -1,19 +1,22 @@
 import { expect, it, vi } from 'vitest';
 import { alreadyGraded, answerTo, gradeTried, mistakeFor, reasonsFor } from '@chess-coach/shared/chance-answer';
 import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '@chess-coach/shared/chess';
+import type { Engine } from '@chess-coach/shared/engine';
 import type { SecondChance } from '@chess-coach/shared/protocol';
 import { asksReply, CHANCE_RULES, chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
 import { MIGRATIONS, openDb } from '../src/db.ts';
+import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { scanIdle } from '../src/second-chances.ts';
 import { copyGame, mistakesApart } from '../src/verify/seed.ts';
+import type { VerifyOptions } from '../src/verify/instance.ts';
 import { client, instance, rows, reviewed, sentAsleep } from './helpers.ts';
 
 const DAY = 86_400_000;
 const fenOf = (c: SecondChance) => playLine(c.startFen, c.moves).at(-1)?.fenAfter ?? c.startFen;
 
 /** An instance whose Player has the seeded game as their own, looked through. */
-async function scanned() {
-  const app = await instance();
+async function scanned(options: VerifyOptions = {}) {
+  const app = await instance(options);
   const c = await client(app);
   app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
   await c.request('chances.next', {});
@@ -51,17 +54,45 @@ it('refuses the game\'s own move, keeps the answer back, then says what the game
   expect(again.move!.candidates).toEqual([]);
   expect(playLine(again.move!.fenAfter, again.replies)).toHaveLength(again.replies.length);
   const shown = await c.request('chances.answer', { position: chance!.position, uci: null });
-  expect(shown).toMatchObject({ move: null, sound: false, solution: { fixed: false, game: { move: { uci: game.moves[chance!.ply - 1] } } } });
+  expect(shown).toMatchObject({ move: null, sound: false, solution: { done: false, game: { move: { uci: game.moves[chance!.ply - 1] } } } });
   const best = await c.request('chances.answer', { position: chance!.position, uci: shown.solution!.best[0]! });
   expect(best).toMatchObject({ sound: true, repeated: false });
   // Found only after a miss: it comes back tomorrow all the same.
   expect(await c.request('chances.next', {})).toMatchObject({ backIn: 1 });
 });
 
+it('has searched for an answer before the Player asks for it, and says nothing', async () => {
+  /** Those the Player waits for. */
+  let searches = 0;
+  const engineStarter = async () => {
+    const engine = await createNodeEngine(1);
+    return { lanes: 2, analyse: (fen, options) => (searches += options.waiting === 'player' ? 1 : 0, engine.analyse(fen, options)), dispose: () => engine.dispose() } satisfies Partial<Engine> as Engine;
+  };
+  const { app, c } = await scanned({ engineStarter });
+  const { position, ply } = (await c.request('chances.next', {})).chance!;
+  const own = (await c.request('games.get', { gameId: 1 })).moves[ply - 1]!;
+  const other = legalMoves(`${position} 0 1`).find((m) => m !== own)!;
+  // Any answer the Engine lists after the move, not only its best one, costs no search either.
+  const lookAfter = async (uci: string) => {
+    const reply = (await c.request('engine.analyse', { fen: playUci(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position).map((r) => JSON.parse(r.data))[0].fenBefore, uci)!.fenAfter })).lines[1]!.pv[0]!;
+    return { reply, takenBack: [], moveMs: 1, replyMs: 1 };
+  };
+  // As on a desktop that was started again since it looked through the game.
+  app.app.context.desktopEngine['cache'].clear();
+  for (const uci of [null, own, other]) {
+    expect(await c.request('chances.ahead', { position, uci })).toEqual({});
+    searches = 0;
+    const look = uci && { look: await lookAfter(uci) };
+    expect((await c.request('chances.answer', { position, uci, ...look })).solution === null).toBe(uci !== null);
+    expect([uci, searches]).toEqual([uci, 0]);
+  }
+  expect(rows(app, 'SELECT uci FROM chance_tries')).toEqual([{ uci: null }, { uci: own }, { uci: other }]);
+});
+
 it.each([
-  // Found at once three times: fixed. After a miss, the third day is the last too.
-  [true, [[0, false, 3], [3, false, 10], [10, true, null]]],
-  [false, [[1, false, 3], [3, false, null]]],
+  // Three days, found at once each time or not.
+  [true, [[0, 3], [3, 10], [10, null]]],
+  [false, [[1, 3], [3, null]]],
 ] as const)('brings a position back on two later days at most, found at once at first: %s', async (found, days) => {
   const { app, c } = await scannedApart();
   const { chance } = await c.request('chances.next', {});
@@ -71,10 +102,10 @@ it.each([
     expect((await c.request('chances.next', {})).chance!.position).not.toBe(position);
   }
   const best = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position)[0]!.data).candidates[0].uci;
-  for (const [later, fixed, backIn] of days) {
+  for (const [later, backIn] of days) {
     app.clock.advance(later * DAY);
-    expect((await c.request('chances.next', {})).chance).toMatchObject({ position });
-    expect((await c.request('chances.answer', { position, uci: best })).solution).toMatchObject({ fixed, done: backIn === null });
+    expect((await c.request('chances.next', { position })).chance).toMatchObject({ position });
+    expect((await c.request('chances.answer', { position, uci: best })).solution).toMatchObject({ done: backIn === null });
     expect(await c.request('chances.next', {})).toMatchObject({ backIn });
   }
   app.clock.advance(400 * DAY);
@@ -142,7 +173,7 @@ it('stops at the day\'s share of new positions unless the Player asks for more, 
   expect(await c.request('chances.next', {})).toMatchObject({ chance: null, newToday: NEW_PER_DAY, fresh: 2, due: 0 });
   expect((await c.request('chances.next', { more: true })).chance).not.toBeNull();
   app.clock.advance(DAY);
-  expect(await c.request('chances.next', {})).toMatchObject({ newToday: 0, due: NEW_PER_DAY, chance: { tried: 1 } });
+  expect(await c.request('chances.next', {})).toMatchObject({ newToday: 0, due: NEW_PER_DAY, chance: { tried: 0 } });
 });
 
 it('leaves out the sample game and other people\'s games', async () => {
@@ -238,7 +269,7 @@ it('refuses an answer without a move', async () => {
 it('works on a desktop that ran the 0.6 test build, which had its own migrations in the same places', async () => {
   const { app, db } = await scanned();
   const counted = rows(app, 'SELECT * FROM games');
-  db.exec('DROP TABLE game_scans; DROP TABLE second_chances; DROP TABLE chance_tries;');
+  db.exec('DROP TABLE game_scans; DROP TABLE second_chances; DROP TABLE chance_tries; DROP TABLE game_turns;');
   // That build had every migration up to the one that makes these tables again.
   db.prepare('UPDATE schema_version SET version = ?').run(MIGRATIONS.findLastIndex((sql) => sql.includes('CREATE TABLE IF NOT EXISTS game_scans')));
   openDb(app.dataDir).close();
@@ -259,7 +290,7 @@ it('goes through one game from its worst moment on, and keeps back what it has j
   expect(playLine(fenOf(first.chance!), over.solution!.best)[0]!.san).toBe('Ng5');
   for (const req of [{ gameId: 1 }, {}]) expect(await c.request('chances.next', req)).toMatchObject({ chance: null, fresh: 0, backIn: 1, today: { tried: 1, found: 0 } });
   app.clock.advance(DAY);
-  const next = await c.request('chances.next', {});
+  const next = await c.request('chances.next', { position: first.chance!.position });
   expect(next).toMatchObject({ due: 1, fresh: 1, chance: { ply: 23 } });
   await c.request('chances.answer', { position: next.chance!.position, uci: null });
   expect(await c.request('chances.next', {})).toMatchObject({ chance: null, fresh: 0 });
@@ -407,7 +438,7 @@ it('waits a day with a mistake whose answer the Player has read in the Review', 
   expect(await c.request('chances.next', {})).toMatchObject({ fresh: 1, newToday: 0, backIn: 1, today: { tried: 0 }, chance: { ply: 23 } });
   // Read again on the day it is due, it waits once more; found at once on a later day, it counts.
   app.clock.advance(DAY);
-  expect(await c.request('chances.next', {})).toMatchObject({ due: 1, chance: { position, tried: 0 } });
+  expect(await c.request('chances.next', { position })).toMatchObject({ due: 1, chance: { position, tried: 0 } });
   await c.request('chances.seen', { gameId: 2, ply: 21 });
   expect(await c.request('chances.next', {})).toMatchObject({ due: 0 });
   app.clock.advance(DAY);
@@ -551,8 +582,8 @@ it('keeps what the Player expected the opponent to answer, and says no to a good
   const good = graded.find((m) => m.grade === 'Good');
   const bad = graded.find((m) => m.grade === 'Blunder')!;
   const look = { takenBack: ['a2a3', 'h2h3'], moveMs: 4000.4, replyMs: 2500 };
-  for (const [m, isGood] of [[best, true], [good, true], [bad, false]] as const) {
-    if (m) expect(await c.request('chances.answer', { position, uci: known.uci, look: { ...look, reply: m.uci } })).toMatchObject({ sound: false, solution: null, expected: { uci: m.uci, san: m.san, good: isGood } });
+  for (const m of [best, good, bad]) {
+    if (m) expect(await c.request('chances.answer', { position, uci: known.uci, look: { ...look, reply: m.uci } })).toMatchObject({ sound: false, solution: null, expected: { uci: m.uci, san: m.san, grade: m.grade } });
   }
   expect(await c.request('chances.answer', { position, uci: null })).not.toHaveProperty('expected');
   const stored = rows(app, 'SELECT uci, reply, reply_good, taken_back, move_ms, reply_ms FROM chance_tries ORDER BY id');
@@ -579,8 +610,8 @@ it('searches the expected answer while it still works out the reasons', async ()
   const { app, c } = await scanned();
   const { position } = (await c.request('chances.next', {})).chance!;
   const known = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position)[0]!.data);
-  const reply = playUci(known.fenAfter, legalMoves(known.fenAfter).find((m) => m !== known.replies[0])!)!;
   const engine = app.app.context.desktopEngine;
+  const reply = playUci(known.fenAfter, legalMoves(known.fenAfter).find((m) => m !== known.replies[0])!)!;
   const search = engine.analyse.bind(engine);
   // The reasons' searches wait until the answer's own has started: one after the other, that never comes.
   let started = () => {};
@@ -592,7 +623,9 @@ it('searches the expected answer while it still works out the reasons', async ()
       held++;
       await asked;
     }
-    return search(fen, ...rest);
+    const found = await search(fen, ...rest);
+    // One that the Engine lists needs no search.
+    return fen === known.fenAfter ? { ...found, lines: found.lines.filter((l) => l.pv[0] !== reply.uci) } : found;
   });
   const look = { takenBack: [], moveMs: 1, replyMs: 1, reply: reply.uci };
   expect((await c.request('chances.answer', { position, uci: known.uci, look })).expected).toMatchObject({ uci: reply.uci });
@@ -673,7 +706,7 @@ it('finds where the Player held and many go wrong, says so only afterwards, and 
   expect(wrong).toMatchObject({ sound: false, repeated: false, solution: null });
   db.exec('DELETE FROM chance_tries');
   const right = await c.request('chances.answer', { position, uci: known.uci });
-  expect(right).toMatchObject({ sound: true, repeated: true, solution: { fixed: true, held: { trap: { move: { uci: known.held.trap.move.uci } } } } });
+  expect(right).toMatchObject({ sound: true, repeated: true, solution: { done: true, held: { trap: { move: { uci: known.held.trap.move.uci } } } } });
   expect(right.solution!.held!.danger).toBeGreaterThanOrEqual(0.35);
   expect(await c.request('chances.next', {})).toMatchObject({ backIn: null, today: { tried: 1, found: 1 } });
   expect(rows(app, 'SELECT DISTINCT held, rules FROM chance_tries')).toEqual([{ held: 1, rules: CHANCE_RULES }]);
@@ -700,7 +733,7 @@ it('names the hardest move the Player got right once in a Review, from what it f
   app.clock.advance(DAY);
   expect((await c.request('chances.next', { position: hardest.position })).chance!.position).toBe(hardest.position);
   // Held again, it is over.
-  expect(await c.request('chances.answer', { position: hardest.position, uci: hardest.uci })).toMatchObject({ sound: true, solution: { fixed: true } });
+  expect(await c.request('chances.answer', { position: hardest.position, uci: hardest.uci })).toMatchObject({ sound: true, solution: { done: true } });
   // Where fewer than about half go wrong, the Review says nothing.
   const under = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE ply = ?', hardest.ply)[0]!.data);
   db.prepare("DELETE FROM second_chances WHERE json_extract(data, '$.held') IS NOT NULL AND ply <> ?").run(hardest.ply);

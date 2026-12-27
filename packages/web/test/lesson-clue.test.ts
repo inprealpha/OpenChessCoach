@@ -12,6 +12,8 @@ function mistake(fen: string, uci: string, cp: number): GradedMove {
 it('says what a sound move does, and that the Lesson is after another', () => {
   const start = 'rnbqkbnr/ppp1pppp/8/8/2pP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3';
   expect(afterOtherMove(mistake(start, 'b1c3', 0), [], {})).toBe('Nc3 brings the knight out from its starting square. It is a sound move. This Lesson is after another one here.');
+  // Taking the piece that gives check is one capture.
+  expect(afterOtherMove(mistake('8/5k2/8/p7/5q2/1P2PKP1/8/8 w - - 0 50', 'g3f4', 0), ['f7f6'], {})).toBe('gxf4 answers the check as it takes Black’s queen on f4. It is a sound move. This Lesson is after another one here.');
   expect(afterOtherMove(mistake('8/4k3/8/3Q4/4K3/8/8/8 w - - 11 65', 'e4e5', 0), [], {})).toBe('Ke5 is a sound move. This Lesson is after another one here.');
 });
 

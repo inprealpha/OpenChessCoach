@@ -13,9 +13,7 @@ import type { AnsweredMove } from './protocol.ts';
 const DAY_STARTS = 4;
 /** Days until a position comes back, by how many times in a row it was solved at the first try. */
 export const RETURN_DAYS = [1, 3, 10] as const;
-/** Solved at the first try this many times in a row, on different days: it is fixed. */
-export const FIXED_AFTER = RETURN_DAYS.length;
-/** Asked on this many days, a position makes room for one the Player hasn't seen, fixed or not. */
+/** Asked on this many days, a position makes room for one the Player hasn't seen, found or not. */
 export const ASKED_AT_MOST = 3;
 /** About ten minutes of positions: with fewer of the Player's own waiting, other people's fill the day up to this. */
 export const ENOUGH = 8;
@@ -41,8 +39,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 12: a position whose answer another one of its game has just shown waits until the next day.
  * 13: what the Player missed in a Lesson takes turns with other people's new ones.
  * 14: from COMPARES_BELOW up four of five of other people's positions have a trap, not half.
+ * 15: the day starts with a mistake from the newest game, and fewer held positions are among the new ones.
  */
-export const CHANCE_RULES = 14;
+export const CHANCE_RULES = 15;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -98,10 +97,7 @@ export interface Try {
 }
 
 export interface Schedule {
-  /** First tries in a row, latest last, that were sound. */
-  streak: number;
-  fixed: boolean;
-  /** It won't come back: it is fixed, or was asked often enough. */
+  /** It won't come back: it has nothing left to teach, or was asked often enough. */
   done: boolean;
   /** When it is offered again: null for a position never tried, or one that is done. */
   due: number | null;
@@ -165,14 +161,13 @@ export function settle<T extends Try>(tries: readonly T[]): T[] {
 export function schedule(tries: readonly Try[], held = false): Schedule {
   const firsts = tries.filter((t) => t.first);
   const last = firsts.at(-1);
-  let streak = 0;
-  for (let i = firsts.length - 1; i >= 0 && firsts[i]!.sound; i--) streak++;
-  if (streak >= FIXED_AFTER || (held && streak > 0 && streak === firsts.length)) return { streak, fixed: true, done: true, due: null };
-  if (firsts.length >= ASKED_AT_MOST) return { streak, fixed: false, done: true, due: null };
+  /** First tries in a row, up to the last one, that were sound. */
+  const streak = firsts.length - 1 - firsts.findLastIndex((t) => !t.sound);
+  if (firsts.length >= ASKED_AT_MOST || (held && streak > 0 && streak === firsts.length)) return { done: true, due: null };
   // A Player who has just read the answer, here or in the game's Review, can't show they know it today.
   const seen = tries.findLast((t) => t.shown || !t.first);
   const due = Math.max(last ? practiceDay(last.at, RETURN_DAYS[streak]) : 0, seen ? practiceDay(seen.at, 1) : 0);
-  return { streak, fixed: false, done: false, due: due || null };
+  return { done: false, due: due || null };
 }
 
 /**
@@ -211,6 +206,8 @@ export interface Waiting {
   /** The game it is asked from, and the move there. */
   game: number;
   ply: number;
+  /** How many games with positions here the Player has played since that one: 0 is the newest. */
+  gamesSince: number;
   /** Oldest first. */
   tries: readonly Try[];
   /** In how many of the Player's games they went wrong here. */
@@ -232,11 +229,15 @@ export interface Waiting {
 
 /** Players at the Player's rating go wrong here at least this often: a position worth holding. */
 export const DANGER = 0.35;
-/** One new position in this many is one the Player held, so none says there is a mistake to find. */
-const HELD_EVERY = 3;
+/**
+ * After the day's first, one new position in this many is one the Player held, so none says there is a
+ * mistake to find. With a day's share this long, some days have none: four mistakes don't give the fifth away.
+ */
+const HELD_EVERY = NEW_PER_DAY;
 
 /**
- * New positions, best first, with held ones among them in places that change from day to day. With no
+ * New positions: the best one from the newest game that has a mistake, which is what a Player who has just
+ * lost comes for, then best first, with held ones among them in places that change from day to day. With no
  * mistake left at a mistake's turn the list ends: held positions alone would no longer be a question.
  * Each comes from the game asked about least so far, so a day isn't one game over and over. Where a
  * day's share does ask about a game twice, its earlier move comes first: the later position shows it.
@@ -248,10 +249,10 @@ function mix<T extends Waiting>(best: readonly T[], now: number): T[] {
   const out: T[] = [];
   const day = Math.floor(practiceDay(now) / 86_400_000);
   for (let i = 0; ; i++) {
-    const turn = (2 * day + Math.floor(i / HELD_EVERY)) % HELD_EVERY === i % HELD_EVERY;
+    const turn = i > 0 && (2 * day + Math.floor((i - 1) / HELD_EVERY)) % HELD_EVERY === (i - 1) % HELD_EVERY;
     const from = turn && left.held.length ? left.held : left.mistakes;
     if (!from.length) break;
-    const next = from.reduce((a, b) => (times(b) < times(a) ? b : a));
+    const next = i ? from.reduce((a, b) => (times(b) < times(a) ? b : a)) : from.reduce((a, b) => (b.gamesSince < a.gamesSince ? b : a));
     from.splice(from.indexOf(next), 1);
     asked.set(next.game, times(next) + 1);
     out.push(next);
@@ -281,8 +282,8 @@ export interface Today<T> {
   backIn: number | null;
 }
 
-const TURNS = ['back', 'unseen', 'other'] as const;
-/** Whose turn it is: of those with anything left, whoever had the fewest today, the Player's own before other people's. */
+const TURNS = ['unseen', 'back', 'other'] as const;
+/** Whose turn it is: of those with anything left, whoever had the fewest today: new ones start, for the newest game, and the Player's own come before other people's. */
 const turnOf = (had: Record<(typeof TURNS)[number], number>, left: Record<(typeof TURNS)[number], unknown>) =>
   TURNS.filter((t) => left[t]).sort((a, b) => had[a] - had[b])[0];
 
@@ -296,8 +297,8 @@ function inTurn<T>(waits: readonly T[], shows: (a: T, b: T) => boolean): T[] {
 }
 
 /**
- * The next position: the one left after a wrong move, then in turns one that has come back, a new one
- * until the day's share is done (or on, with `more`), and one from other people's games while the day
+ * The next position: the one left after a wrong move, then in turns a new one until the day's share is
+ * done (or on, with `more`), one that has come back, and one from other people's games while the day
  * has less than about ten minutes. With all that came back first, a Player who stops after
  * ten minutes met nothing new from the second week on. Other people's take turns in the same way: a
  * Player who missed all of yesterday's would only be asked those again, with the answers fresh in mind.

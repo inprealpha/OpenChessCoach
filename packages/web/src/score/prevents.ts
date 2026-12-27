@@ -4,7 +4,7 @@
 // it is true of many moves and seldom why this one was better.
 import { isLegalUci, legalMoves, piecesOf, SIDE_NAMES } from '@chess-coach/shared/chess';
 import { nullMoveFen } from '@chess-coach/shared/threat';
-import { guardsOf, loosePieces, pinnedBy, readLine, type LinePly, type PieceAt } from '@chess-coach/shared/coach/explain';
+import { guardsOf, loosePieces, pinnedBy, readLine, VALUE, type LinePly, type PieceAt } from '@chess-coach/shared/coach/explain';
 
 /** A move that fails, and the Engine's line that answers it. */
 export interface Failed {
@@ -26,7 +26,7 @@ function guardsToo(fen: string, line: readonly LinePly[], replies: readonly Line
   const goes = replies.slice(0, TAKEN_BY).filter((p) => p.side !== best.side && p.captured).map((p) => p.capturedAt);
   const other = piecesOf(fen).map((p) => ({ role: p.role, side: p.color, square: p.square }))
     .filter((p) => p.side === best.side && p.role !== 'king' && p.square !== best.from && (goes.includes(p.square) || looseOn(fen, p.square)))
-    .sort((a, b) => worth(b.role) - worth(a.role))
+    .sort((a, b) => VALUE[b.role] - VALUE[a.role])
     .find((p) => !looseOn(best.fenAfter, p.square) && stays(line, p.square) && guardsOf(best.fenAfter, p.square).some((g) => g.square === best.to) && !guardsOf(fen, p.square).some((g) => g.square === best.from));
   return other ? ` and guards the ${other.role} on ${other.square}` : '';
 }
@@ -41,11 +41,9 @@ function saves(fen: string, line: readonly LinePly[], failed: LinePly, take: Lin
     if (reached || looseOn(best.fenAfter, best.to) || !stays(line, best.to)) return undefined;
     const taker = `${SIDE_NAMES[take.side]}'s ${take.role}`;
     if (guardsOf(fen, square, take.side).some((g) => g.role === take.role)) return `takes the ${take.captured} out of reach of ${taker}${guardsToo(fen, line, replies)}`;
-    // Nothing on the board reaches it yet: the move that failed stood in the way, or the reply brings the taker there.
-    const moved = `moves the ${take.captured} off ${square}, which ${taker}`;
-    if (guardsOf(failed.fenAfter, square, take.side).some((g) => g.square === take.from)) return `${moved} reaches once the ${failed.role} on ${failed.from} moves`;
+    // Nothing on the board reaches it yet: the reply brings the taker there.
     const [reply] = readLine(best.fenAfter, [replies[0]!.uci]);
-    return reply?.to === take.from && !guardsOf(reply.fenAfter, best.to, take.side).some((g) => g.square === take.from) ? `${moved} would attack from ${take.from}` : undefined;
+    return reply?.to === take.from && !guardsOf(reply.fenAfter, best.to, take.side).some((g) => g.square === take.from) ? `moves the ${take.captured} off ${square}, which ${taker} would attack from ${take.from}` : undefined;
   }
   if (!looseOn(failed.fenAfter, square) || looseOn(best.fenAfter, square) || !stays(line, square)) return undefined;
   const before = guardsOf(fen, square);
@@ -59,8 +57,9 @@ function saves(fen: string, line: readonly LinePly[], failed: LinePly, take: Lin
 function covers(best: LinePly, reply: LinePly, mates: boolean): string | undefined {
   if (reply.captured || reply.role === 'king') return undefined;
   const piece = `${SIDE_NAMES[reply.side]}'s ${reply.role}`;
-  if (best.to === reply.to) return `keeps ${piece} off ${reply.to}`;
   const [there] = isLegalUci(best.fenAfter, reply.uci) ? readLine(best.fenAfter, [reply.uci]) : [];
+  // It can still take what stands there, and is taken back.
+  if (best.to === reply.to) return !there ? `keeps ${piece} off ${reply.to}` : looseOn(there.fenAfter, reply.to) ? `leaves ${piece} no safe way to ${reply.to}` : undefined;
   if (!there || !looseOn(there.fenAfter, reply.to) || looseOn(reply.fenAfter, reply.to)) return undefined;
   const before = guardsOf(reply.fenAfter, reply.to, best.side);
   const now = guardsOf(there.fenAfter, reply.to, best.side);
@@ -73,7 +72,7 @@ function covers(best: LinePly, reply: LinePly, mates: boolean): string | undefin
 /** What `best` does for one of its own pieces that could be taken already: it goes, or it is guarded now. */
 function rescues(fen: string, line: readonly LinePly[], replies: readonly LinePly[], what: (role: PieceAt['role']) => boolean): string | undefined {
   const best = line[0]!;
-  for (const l of loosePieces(fen).filter((x) => x.piece.side === best.side && what(x.piece.role)).sort((a, b) => worth(b.piece.role) - worth(a.piece.role))) {
+  for (const l of loosePieces(fen).filter((x) => x.piece.side === best.side && what(x.piece.role)).sort((a, b) => VALUE[b.piece.role] - VALUE[a.piece.role])) {
     const { piece, attacker } = l;
     const by = `${SIDE_NAMES[attacker.side]}'s ${attacker.role}`;
     if (best.from === piece.square) {
@@ -87,7 +86,6 @@ function rescues(fen: string, line: readonly LinePly[], replies: readonly LinePl
   }
   return undefined;
 }
-const worth = (role: PieceAt['role']) => ({ pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 })[role];
 
 /** The moved piece faces one of its own kind that it didn't attack before, and either side could take: a trade on offer. */
 function offers(fen: string, best: LinePly): string | undefined {
@@ -97,10 +95,7 @@ function offers(fen: string, best: LinePly): string | undefined {
   const take = legalMoves(best.fenAfter).map((u) => readLine(best.fenAfter, [u])[0]!).find((p) => p.capturedAt === best.to && p.role === best.role);
   if (!take || isLegalUci(fen, `${best.from}${take.from}`)) return undefined;
   const from = loosePieces(fen).find((l) => l.piece.square === best.from);
-  if (!from) return `offers to trade ${best.role}s`;
-  // Two knights: one that could take it, and another that now can.
-  const twins = from.attacker.role === best.role;
-  return `takes the ${best.role} out of reach of ${SIDE_NAMES[from.attacker.side]}'s ${from.attacker.role}${twins ? ` on ${from.attacker.square}` : ''} and offers to trade ${twins ? `it for the one on ${take.from}` : `${best.role}s`}`;
+  return `${from ? `takes the ${best.role} out of reach of ${SIDE_NAMES[from.attacker.side]}'s ${from.attacker.role} and ` : ''}offers to trade ${best.role}s`;
 }
 
 /** The moved piece goes for one it didn't attack before, and the other side has to move it. */
@@ -111,9 +106,13 @@ function drives(fen: string, line: readonly LinePly[]): string | undefined {
   return `attacks ${SIDE_NAMES[reply.side]}'s ${reply.role} on ${reply.from} and drives it away`;
 }
 
-function pins(best: LinePly): string | undefined {
+/** A pin, new or kept: one that was there already, by this piece or another, isn't what the move brings. */
+function pins(fen: string, best: LinePly): string | undefined {
   const pin = best.captured || looseOn(best.fenAfter, best.to) ? undefined : pinnedBy(best.fenAfter, best.to);
-  return pin && `pins ${SIDE_NAMES[pin.piece.side]}'s ${pin.piece.role} on ${pin.piece.square} to the ${pin.behind.role} on ${pin.behind.square}`;
+  if (!pin) return undefined;
+  const { piece, behind } = pin;
+  const kept = piecesOf(fen).some((p) => p.color === best.side && pinnedBy(fen, p.square)?.piece.square === piece.square);
+  return `${kept ? 'keeps' : 'pins'} ${SIDE_NAMES[piece.side]}'s ${piece.role} on ${piece.square} ${kept ? 'pinned ' : ''}to the ${behind.role} on ${behind.square}`;
 }
 
 /** Castling out of the way of a queen or rook on the king's file, with one piece between them at most. */
@@ -130,7 +129,7 @@ export function gainsTime(fen: string, best: readonly string[]): string | undefi
   const line = readLine(fen, best);
   const next = line[2];
   if (!next || !line[0]!.san.endsWith('+')) return undefined;
-  const other = loosePieces(fen).map((l) => l.piece).filter((p) => p.side === next.side && p.role !== 'pawn' && p.square !== line[0]!.from).sort((a, b) => worth(b.role) - worth(a.role))[0];
+  const other = loosePieces(fen).map((l) => l.piece).filter((p) => p.side === next.side && p.role !== 'pawn' && p.square !== line[0]!.from).sort((a, b) => VALUE[b.role] - VALUE[a.role])[0];
   if (!other || line[1]!.capturedAt === other.square) return undefined;
   // Another check saves nothing yet: it only puts the question off.
   if (next.from !== other.square && next.san.endsWith('+')) return undefined;
@@ -152,6 +151,6 @@ export function prevents(fen: string, best: readonly string[], failed?: Failed):
   const covered = replies[0] && covers(line[0], replies[0], mates);
   if (covered) return covered;
   // The biggest first: a piece, then what the move goes for, then the king, then a pawn.
-  return rescues(fen, line, replies, (role) => role !== 'pawn') ?? offers(fen, line[0]) ?? drives(fen, line) ?? pins(line[0])
+  return rescues(fen, line, replies, (role) => role !== 'pawn') ?? offers(fen, line[0]) ?? drives(fen, line) ?? pins(fen, line[0])
     ?? leavesFile(fen, line[0]) ?? rescues(fen, line, replies, (role) => role === 'pawn');
 }

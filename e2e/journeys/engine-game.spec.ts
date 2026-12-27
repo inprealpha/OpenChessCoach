@@ -1,5 +1,6 @@
 // Feature map: Engine Game, Live Coaching and Hints.
 import type { Page } from '@playwright/test';
+import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
 import { INITIAL_FEN, playUci, turnOf } from '../../packages/shared/src/chess.ts';
 import { RATING_FOR_LEVEL } from '../../packages/shared/src/opponent.ts';
 import { winningChancesFor } from '../../packages/shared/src/winning-chances.ts';
@@ -148,7 +149,8 @@ test('the desktop looks at each move while the game is played, so the Review and
   // On a slow machine the first move is graded for the Player there, as the browser's Engine still
   // loads. It has answered by the second, which nobody waits for.
   expect(looks()[1]!.ahead).toBe(true);
-  expect(sent.filter((m) => m.type === 'opponent.heard').map((m) => m.moves)).toEqual([['e2e4'], ['e2e4', 'd7d5', 'e4d5']]);
+  // After the opponent's move, which the Player waits for and the same model finds.
+  await expect.poll(() => sent.filter((m) => m.type === 'opponent.heard').map((m) => m.moves)).toEqual([['e2e4'], ['e2e4', 'd7d5', 'e4d5']]);
 });
 
 test('the end of a game gives a move the grade its Review will give it: the desktop’s, which looks deeper', async ({ paired, app }) => {
@@ -241,7 +243,7 @@ test('once the game ends, the board and the controls are cleared: no arrows, no 
   await startGame(paired, app.url);
   // The Coach panel says what it is for before it has anything to say.
   const coach = paired.getByRole('region', { name: 'Coach' });
-  await expect(coach).toContainText('The game stops only when you give something away, and you can take it back. Everything else waits until the end. Press Hint for a nudge.');
+  await expect(coach).toContainText('The game stops only when a move badly hurts your chances of winning, and you can take it back. Everything else waits until the end. Press Hint for a nudge.');
   await moveAndWaitForReply(paired, 'e2e4', 2);
   const board = paired.getByRole('group', { name: BOARD });
   // Nothing on the screen looks for the opponent's threat in the Player's place.
@@ -380,6 +382,26 @@ test('the opponent offered first follows the Player’s linked rating', async ({
     await expect(paired.getByRole('radio', { name: 'Strong' })).toBeInViewport({ ratio: 1 });
     await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
+});
+
+test('a desktop slow to answer leaves the opponent this device last offered', async ({ paired, app }) => {
+  app.app.db.prepare("UPDATE profile SET rating = 1500, rating_site = 'chesscom', rating_username = 'someone'").run();
+  app.app.db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'chess_rapid', NULL)").run();
+  await paired.goto(`${app.url}/#/engine-game`);
+  await expect(paired.getByText('You are about 1620 there.')).toBeVisible();
+  // It never says who the opponents are.
+  await paired.routeWebSocket(/\/ws\b/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((m) => {
+      if ((JSON.parse(String(m)) as { type: string }).type !== 'opponent.info') server.send(m);
+    });
+  });
+  await paired.goto(`${app.url}/#/`);
+  await paired.reload();
+  await expect(connection(paired)).toHaveText(/Desktop connected/);
+  await paired.getByRole('link', { name: /^Play a game/ }).click();
+  await expect(paired.getByRole('radio', { name: 'About 1600' })).toBeChecked();
+  await expect(paired.getByText('You are about 1620 there.')).toBeVisible();
 });
 
 test('after a lost game the Player is offered an opponent nearer to their level, and a strength they pick stays', async ({ paired, app }) => {
@@ -1318,7 +1340,7 @@ test.describe('Live Coaching', () => {
     await paired.request.post(`${app.url}/__verify/coach/status`, { headers: { authorization: `Bearer ${app.token}` }, data: { unavailable: 'The Coach is off for this test.' } });
     await startGame(paired, app.url);
     // The app has words of its own, so nothing says that the Coach is away.
-    await expect(paired.getByRole('region', { name: 'Coach' })).toContainText('The game stops only when you give something away');
+    await expect(paired.getByRole('region', { name: 'Coach' })).toContainText('The game stops only when a move badly hurts your chances of winning');
     await expect(paired.getByRole('main')).not.toContainText(/Coach unavailable|The Coach is off/);
     await expect(paired.getByRole('checkbox', { name: 'Live Coaching in this game' })).toBeChecked();
     await moveAndWaitForReply(paired, 'e2e4', 2);
@@ -1835,7 +1857,7 @@ test('a stale toggle and divergent moves in another tab preserve both games and 
   await second.close();
 });
 
-test('a failed local transaction never says saved, blocks replacement and retries once', async ({ paired: page, app }) => {
+test('with the desktop away, a failed local transaction never says saved, blocks replacement and retries once', async ({ paired: page, app }) => {
   await startGame(page, app.url);
   await moveAndWaitForReply(page, 'e2e4', 2);
   await page.evaluate(() => {
@@ -1847,14 +1869,23 @@ test('a failed local transaction never says saved, blocks replacement and retrie
     };
     Object.assign(window, { restoreStorage: () => { IDBObjectStore.prototype.put = original; } });
   });
+  const { port } = app.app;
+  await app.stop({ keepData: true });
+  await expect(connection(page)).toHaveText(/Desktop offline/);
   await resign(page);
   await expect(page.getByRole('alert')).toContainText('Not saved');
   await expect(page.getByText(/^Saved on this device/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'New game' })).toBeDisabled();
-  expect(await engineResults(app)).toHaveLength(0);
   await page.evaluate(() => (window as unknown as { restoreStorage: () => void }).restoreStorage());
   await page.getByRole('button', { name: 'Retry save' }).click();
-  await expect(page.getByRole('link', { name: 'Review this game' })).toBeVisible();
-  expect(await engineResults(app)).toMatchObject([{ moves: 'e2e4 d7d5', result: '0-1' }]);
-  expect(await storedOnDevice(page, 'offlineQueue')).toEqual([]);
+  await expect(page.getByText(/^Saved on this device/)).toBeVisible();
+  const back = await startVerifyInstance({ dataDir: app.dataDir, port });
+  try {
+    await expect(page.getByRole('link', { name: 'Review this game' })).toBeVisible({ timeout: 30_000 });
+    const games = back.app.db.prepare("SELECT moves, result FROM games WHERE source = 'engine'").all();
+    expect(games).toMatchObject([{ moves: 'e2e4 d7d5', result: '0-1' }]);
+    expect(await storedOnDevice(page, 'offlineQueue')).toEqual([]);
+  } finally {
+    await back.stop({ keepData: true });
+  }
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KnownMistake } from '../src/chance-answer.ts';
-import { chooseToday, freshFor, mistakeRate, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
+import { chooseToday, freshFor, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -9,23 +9,23 @@ const t = (day: number, sound: boolean, first = true): Try => ({ at: noon(day), 
 
 describe('when a second chance comes back', () => {
   it('is new until it is tried', () => {
-    expect(schedule([])).toEqual({ streak: 0, fixed: false, done: false, due: null });
+    expect(schedule([])).toEqual({ done: false, due: null });
   });
   it('comes back the next day after a wrong first try, even when it was then found', () => {
-    expect(schedule([t(0, false), t(0, true, false)])).toEqual({ streak: 0, fixed: false, done: false, due: four(1) });
+    expect(schedule([t(0, false), t(0, true, false)])).toEqual({ done: false, due: four(1) });
   });
-  it('comes back later each time it is found at once, and is fixed after three in a row', () => {
+  it('comes back later each time it is found at once, and no more after three in a row', () => {
     expect(schedule([t(0, true)]).due).toBe(four(3));
     expect(schedule([t(0, true), t(3, true)]).due).toBe(four(13));
-    expect(schedule([t(0, true), t(3, true), t(13, true)])).toEqual({ streak: 3, fixed: true, done: true, due: null });
+    expect(schedule([t(0, true), t(3, true), t(13, true)])).toEqual({ done: true, due: null });
   });
   it('waits until tomorrow with an answer the Player has just read, and keeps the count', () => {
     const seen = (day: number): Try => ({ at: noon(day), sound: false, first: false, shown: true });
-    expect(schedule([seen(0)])).toEqual({ streak: 0, fixed: false, done: false, due: four(1) });
-    expect(schedule([seen(0), t(1, true)])).toEqual({ streak: 1, fixed: false, done: false, due: four(4) });
+    expect(schedule([seen(0)])).toEqual({ done: false, due: four(1) });
+    expect(schedule([seen(0), t(1, true)])).toEqual({ done: false, due: four(4) });
     // Read on the day it came back: not today. Read while it was away anyway: no change.
-    expect(schedule([t(0, true), seen(3)])).toEqual({ streak: 1, fixed: false, done: false, due: four(4) });
-    expect(schedule([t(0, true), seen(1)])).toEqual({ streak: 1, fixed: false, done: false, due: four(3) });
+    expect(schedule([t(0, true), seen(3)])).toEqual({ done: false, due: four(4) });
+    expect(schedule([t(0, true), seen(1)])).toEqual({ done: false, due: four(3) });
   });
   it('counts a late evening as the same day', () => {
     const late = new Date(2026, 0, 2, 1, 30).getTime();
@@ -36,15 +36,15 @@ describe('when a second chance comes back', () => {
     // Found at noon on one device, but missed that morning on another whose try arrives later.
     const morning = { ...t(0, false), at: noon(0) - 3_600_000 };
     expect(settle([t(0, true), morning])).toEqual([morning, t(0, true, false)]);
-    expect(schedule(settle([t(0, true), morning]))).toEqual({ streak: 0, fixed: false, done: false, due: four(1) });
+    expect(schedule(settle([t(0, true), morning]))).toEqual({ done: false, due: four(1) });
     expect(settle([t(3, true), t(0, true)])).toEqual([t(0, true), t(3, true)]);
   });
   it('starts over after a miss', () => {
-    expect(schedule([t(0, true), t(3, false)])).toMatchObject({ streak: 0, fixed: false, due: four(4) });
+    expect(schedule([t(0, true), t(3, false)])).toMatchObject({ due: four(4) });
   });
-  it('is asked on three days at most, fixed or not', () => {
+  it('is asked on three days at most, found or not', () => {
     const missed = [t(0, false), t(0, true, false), t(1, true), t(4, false)];
-    expect(schedule(missed)).toEqual({ streak: 0, fixed: false, done: true, due: null });
+    expect(schedule(missed)).toEqual({ done: true, due: null });
     // Going back to it later is not a first try.
     expect(schedule([...missed, t(9, true, false)])).toMatchObject({ done: true, due: null });
   });
@@ -74,12 +74,25 @@ describe('the mistake rate', () => {
 describe('the new positions of a day', () => {
   const day = 86_400_000;
   const now = Date.UTC(2026, 11, 23, 12);
-  const at = (game: number, ply: number, worth: number, held = false) => ({ position: `${game}/${ply}`, game, ply, held, tries: [] as Try[], times: 1, worth, inReach: true });
+  const at = (game: number, ply: number, worth: number, held = false) => ({ position: `${game}/${ply}`, game, ply, gamesSince: 0, held, tries: [] as Try[], times: 1, worth, inReach: true });
   const names = (list: readonly { position: string }[]) => list.map((e) => e.position);
   const many = [at(1, 33, 0.9), at(1, 31, 0.8), at(1, 21, 0.7), at(2, 40, 0.6), at(3, 12, 0.5), at(4, 12, 0.4), at(5, 12, 0.3), at(6, 12, 0.2), at(7, 12, 0.1)];
 
   it('come from different games, the best of each first', () => {
     expect(names(chooseToday(many, now).fresh).slice(0, 7)).toEqual(['1/33', '2/40', '3/12', '4/12', '5/12', '6/12', '7/12']);
+  });
+
+  it('start with the costliest mistake of the newest game that has one', () => {
+    const since = (list: typeof many, games: Record<number, number>) => list.map((e) => ({ ...e, gamesSince: games[e.game] ?? 9 }));
+    // Game 8 is the newest, and the Player only held there. Nearly nobody finds the answer in game 9.
+    const all = since([...many, at(6, 30, 0.05), at(8, 25, 0.9, true), { ...at(9, 20, 0.9), inReach: false }], { 9: 0, 8: 1, 6: 2 });
+    for (let d = 0; d < 5; d++) expect(names(chooseToday(all, now + d * day).fresh)[0]).toBe('6/12');
+    expect(names(chooseToday(all, now).fresh.filter((e) => !e.held)).slice(0, 5)).toEqual(['6/12', '1/33', '2/40', '3/12', '4/12']);
+    // It comes before what came back, and once it was tried the next day starts with that game's other one.
+    const back = { ...at(20, 12, 0.5), tries: [{ at: now - 2 * day, first: true, sound: false }] as Try[] };
+    expect(chooseToday([...all, back], now).next!.position).toBe('6/12');
+    const tried = all.map((e) => (e.position === '6/12' ? { ...e, tries: [{ at: now, first: true, sound: true }] } : e));
+    expect(names(chooseToday(tried, now + day).fresh)[0]).toBe('6/30');
   });
 
   it('take a held position from another game where they can', () => {
@@ -105,7 +118,7 @@ describe('the new positions of a day', () => {
     expect(chooseToday(tried, now + day).next!.position).toBe('1/31');
   });
 
-  it('take turns with what came back, which goes first', () => {
+  it('take turns with what came back, and start', () => {
     const back = Array.from({ length: 8 }, (_, i) => ({ ...at(20 + i, 12, 0.5), tries: [{ at: now - 2 * day + i * 60_000, first: true, sound: false }] as Try[] }));
     let known = [...many, ...back];
     const sitting = (count: number, from: number) => Array.from({ length: count }, (_, i) => {
@@ -113,9 +126,9 @@ describe('the new positions of a day', () => {
       known = known.map((e) => (e === next ? { ...e, tries: [...e.tries, { at: from + i * 60_000, first: true, sound: true }] } : e));
       return next?.position;
     });
-    expect(sitting(4, now)).toEqual(['20/12', '1/33', '21/12', '2/40']);
+    expect(sitting(4, now)).toEqual(['1/33', '20/12', '2/40', '21/12']);
     // Later the same day it goes on from there; with the day's five new ones done, the rest came back.
-    expect(sitting(10, now + 3 * 3_600_000)).toEqual(['22/12', '3/12', '23/12', '4/12', '24/12', '5/12', '25/12', '26/12', '27/12', undefined]);
+    expect(sitting(10, now + 3 * 3_600_000)).toEqual(['3/12', '22/12', '4/12', '23/12', '5/12', '24/12', '25/12', '26/12', '27/12', undefined]);
   });
 
   it('are planned ahead as each day would choose them', () => {
@@ -131,7 +144,7 @@ describe('two positions of one game', () => {
   const before = '4k3/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1';
   /** Black passes with its king, so every move here can be played. */
   const at = (ply: number, best: string, game: string[], more: Partial<{ game: number; tries: Try[] }> = {}) => ({
-    position: String(ply), game: 1, ply, tries: [] as Try[], times: 1, worth: 1 / ply, inReach: true, ...more,
+    position: String(ply), game: 1, ply, gamesSince: 0, tries: [] as Try[], times: 1, worth: 1 / ply, inReach: true, ...more,
     mistake: () => ({ uci: game[0], replies: game.slice(1), fenBefore: before, side: 'white', candidates: [{ uci: best, san: '', score: { cp: 0 }, pv: [best] }] }) as unknown as KnownMistake,
   });
   const next = (all: ReturnType<typeof at>[], days = 0, inOrder = false) => chooseToday(all, now + days * 86_400_000, { inOrder }).next?.position;
@@ -188,16 +201,14 @@ describe('two positions of one game', () => {
 describe('positions the Player held', () => {
   const day = 86_400_000;
   const now = Date.UTC(2026, 11, 23, 12);
-  const at = (position: string, held: boolean, tries: Try[] = []) => ({ position, game: Number(position.split(' ')[1]) + (held ? 100 : 0), ply: 20, held, tries, times: held ? 0 : 1, worth: 0.2, inReach: true });
+  const at = (position: string, held: boolean, tries: Try[] = []) => ({ position, game: Number(position.split(' ')[1]) + (held ? 100 : 0), ply: 20, gamesSince: 0, held, tries, times: held ? 0 : 1, worth: 0.2, inReach: true });
   const known = [...Array.from({ length: 6 }, (_, i) => at(`wrong ${i}`, false)), ...Array.from({ length: 6 }, (_, i) => at(`held ${i}`, true))];
 
-  it('come up once in every three new positions, not always in the same place', () => {
-    const places = [0, 1, 2].map((d) => chooseToday(known, now + d * day).fresh.map((e) => e.held).slice(0, 6));
-    for (const order of places) {
-      expect(order.slice(0, 3).filter(Boolean)).toHaveLength(1);
-      expect(order.slice(3).filter(Boolean)).toHaveLength(1);
-    }
-    expect(new Set(places.map((o) => o.indexOf(true))).size).toBe(3);
+  it('come up at most once a day, never first, and in every other place equally often', () => {
+    const days = Array.from({ length: 25 }, (_, d) => chooseToday(known, now + d * day).fresh.slice(0, NEW_PER_DAY).map((e) => !!e.held));
+    for (const share of days) expect(share.filter(Boolean).length).toBeLessThanOrEqual(1);
+    // On five days of 25 none does, so four mistakes in a row don't say what the fifth is.
+    expect([0, 1, 2, 3, 4].map((place) => days.filter((share) => share[place]).length)).toEqual([0, 5, 5, 5, 5]);
   });
 
   it('keep the same order as the day goes on', () => {
@@ -212,16 +223,16 @@ describe('positions the Player held', () => {
 
   it('never come back once held again, and come back like a mistake once missed', () => {
     const held: Try = { at: now, first: true, sound: true };
-    expect(schedule([held], true)).toMatchObject({ fixed: true, done: true, due: null });
-    expect(schedule([{ ...held, sound: false }], true)).toMatchObject({ fixed: false, streak: 0 });
-    expect(schedule([{ ...held, sound: false }, { ...held, at: now + day }], true)).toMatchObject({ fixed: false, streak: 1 });
+    expect(schedule([held], true)).toMatchObject({ done: true, due: null });
+    expect(schedule([{ ...held, sound: false }], true)).toMatchObject({ done: false });
+    expect(schedule([{ ...held, sound: false }, { ...held, at: now + day }], true)).toMatchObject({ done: false });
   });
 });
 
 describe('other people’s positions', () => {
   const day = 86_400_000;
   const now = Date.UTC(2026, 11, 23, 12);
-  const at = (position: string, tries: Try[] = [], level?: number) => ({ position, game: Number(position.split(' ')[1]), ply: 20, tries, times: 1, worth: 0.2, inReach: true, ...(level ? { level } : {}) });
+  const at = (position: string, tries: Try[] = [], level?: number) => ({ position, game: Number(position.split(' ')[1]), ply: 20, gamesSince: 0, tries, times: 1, worth: 0.2, inReach: true, ...(level ? { level } : {}) });
   const fresh = Array.from({ length: 20 }, (_, i) => at(`new ${i}`));
   const back = Array.from({ length: 20 }, (_, i) => at(`back ${i}`, [{ at: now - 2 * day + i * 60_000, first: true, sound: false }]));
   const others = Array.from({ length: 30 }, (_, i) => at(`other ${i}`, [], 1200));
@@ -239,7 +250,7 @@ describe('other people’s positions', () => {
   };
 
   it('take turns with the Player’s own, which come first, for about ten minutes', () => {
-    expect(sitting([...fresh, ...back, ...others]).kinds).toBe('back new other back new other back new back new back new');
+    expect(sitting([...fresh, ...back, ...others]).kinds).toBe('new back other new back other new back new back new back');
   });
 
   it('fill the ten minutes when little or nothing of the Player’s own waits', () => {

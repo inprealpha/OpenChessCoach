@@ -42,14 +42,14 @@
   {/if}
 </div>
 <style>
-  .player { container-type: inline-size; display: flex; height: var(--bar); align-items: center; gap: 8px; min-width: 0; font-weight: 500; }
+  .player { container-type: inline-size; display: flex; height: var(--bar); align-items: center; gap: 8px; min-width: 0; font-weight: var(--weight-medium); }
   strong, .event { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  strong { font-size: 16px; letter-spacing: -.03em; font-weight: 715; }
+  strong { font-size: var(--type-16); letter-spacing: var(--space-tight); font-weight: var(--weight-heavy); }
   .token { background: #211f1e; border-radius: 50%; width: 13px; height: 13px; flex: none; box-shadow: inset 0 0 0 1px var(--muted); }
   .token.white { background: #fffdf8; }
-  .rating, .event { color: var(--muted); font-size: 13px; }
+  .rating, .event { color: var(--muted); font-size: var(--type-13); }
   .event { margin-left: auto; max-width: 35%; }
-  .pieces { display: flex; margin-left: 8px; align-items: center; max-width: 35%; gap: 0; flex: 0 1 auto; font-size: 13px; }
+  .pieces { display: flex; margin-left: 8px; align-items: center; max-width: 35%; gap: 0; flex: 0 1 auto; font-size: var(--type-13); }
   .taken { flex: 1 1 19px; width: 19px; height: 20px; min-width: 0; }
   .taken :global(.piece) { width: 20px; display: block; filter: drop-shadow(.25px .5px .6px #35251199); }
   @media (prefers-color-scheme: dark) {
@@ -58,18 +58,18 @@
     .taken :global(.piece) { filter: none; }
   }
   b { margin-left: 6px; flex: none; }
-  .turn { flex: none; margin-left: auto; border-radius: 30px; font-size: 13px; font-weight: 545; line-height: 1.32; padding: 3px 11px; background: var(--primary); color: var(--primary-text); }
+  .turn { flex: none; margin-left: auto; border-radius: 30px; font-size: var(--type-13); font-weight: var(--weight-medium); line-height: 1.32; padding: 3px 11px; background: var(--primary); color: var(--primary-text); }
   @media (max-width: 979px), (max-height: 559px), (max-width: 1139px) and (orientation: portrait) {
     .player { padding-inline: var(--edge); gap: 6px; }
     .pieces { margin-left: auto; }
     .event { display: none; }
-    .turn { padding: 2px 11px; font-size: 12.5px; font-weight: 520; }
+    .turn { padding: 2px 11px; font-size: var(--type-12); font-weight: var(--weight-medium); }
     .pieces + .turn { margin-left: 7px; }
     @media (max-height: 720px), (max-width: 359px) {
-      strong { font-size: 14px; }
-      .turn { font-size: 11.5px; padding-inline: 8px; line-height: 1.23; }
+      strong { font-size: var(--type-14); }
+      .turn { font-size: var(--type-12); padding-inline: 8px; line-height: 1.23; }
       .token { height: 12px; width: 12px; }
-      .pieces { font-size: 12px; }
+      .pieces { font-size: var(--type-12); }
       .taken { max-width: 15px; height: 16px; }
       .taken :global(.piece) { width: 16px; }
     }
@@ -79,7 +79,7 @@
     }
   }
   @container (max-width: 345px) {
-    .turn { font-size: 11px; padding-inline: 6px; }
+    .turn { font-size: var(--type-11); padding-inline: 6px; }
     .event, .player:has(.turn) .rating { display: none; }
     .pieces { max-width: 20%; }
   }

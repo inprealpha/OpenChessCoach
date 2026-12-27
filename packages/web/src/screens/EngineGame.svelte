@@ -40,9 +40,11 @@
   import { CoachThread } from '../lib/coach.svelte.ts';
   import { analyse, analyseForCoach, engineStatus, gradeInPlay } from '../lib/engine/engine.svelte.ts';
   import { hintFor } from '../lib/hint.ts';
+  import { landIfLost } from '../lib/screen-focus.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { LookBack, positionName } from '../lib/look-back.svelte.ts';
+  import { showWords } from '../lib/large-text.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { askInPlay, type InPlay } from '../lib/in-play.ts';
   import { levelAway, saveFinishedEngineGame, syncOfflineGames } from '../lib/offline.ts';
@@ -62,7 +64,6 @@
 
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
   let { from }: { from?: PlayOnFrom | undefined } = $props();
-
 
   const slot = currentSlot();
   let closed = false;
@@ -97,25 +98,27 @@
   $effect(() => {
     void [over, profile.level];
     let current = true;
+    let answered = false;
     const offer = (level: LevelRecord) => {
       if (current) next = offeredOpponent(level);
     };
+    // What this device knows, at once: a desktop that has just come back takes a while to answer.
+    void store.get<number>('opponentScaleRating').then((r) => (ownRating ??= r ?? null));
+    void levelAway().then((level) => {
+      if (!answered) offer(level);
+    });
     if (api.state !== 'online') {
       opponents = null;
       void store.get<boolean>('asksReplyInPlay').then((r) => (asksReply = r ?? true));
-      void store.get<number>('opponentScaleRating').then((r) => (ownRating ??= r ?? null));
-      void levelAway().then(offer);
     } else {
       syncOfflineGames().then(() => api.request('opponent.info', {})).then(
         (info) => {
+          answered = true;
           opponents = info;
           ownRating = info.rating;
           void store.set('opponentScaleRating', info.rating);
-          // A desktop from before these were added doesn't say.
-          asksReply = info.asksReply ?? true;
+          asksReply = info.asksReply;
           void store.set('asksReplyInPlay', asksReply);
-          // Nor about the level.
-          if (!info.level) return void levelAway().then(offer);
           offer(info.level);
           void store.set('levelRecord', info.level);
         },
@@ -180,9 +183,9 @@
   const coachIntro = $derived.by(() => {
     if (!game || away || awaitingChoice) return undefined;
     // On a phone the switch says the rest once the game is on.
-    if (narrow.on && line.moves.length) return game.live ? 'The game stops only when you give something away.' : undefined;
+    if (narrow.on && line.moves.length) return game.live ? 'The game stops only when a move badly hurts your chances of winning.' : undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
-    return 'The game stops only when you give something away, and you can take it back. Everything else waits until the end. Press Hint for a nudge.';
+    return 'The game stops only when a move badly hurts your chances of winning, and you can take it back. Everything else waits until the end. Press Hint for a nudge.';
   });
   /** The Player's own line before Analyze: it shows no Move Grades or Winning Chances, and the Engine searches only for the game. */
   const unanalyzed = $derived(variation.active && !variation.analyzed);
@@ -308,17 +311,23 @@
   }
 
   async function persist(): Promise<void> {
-    if (!game) return;
+    if (!await keep()) saveFailed = true;
+  }
+
+  /** False when this device can't keep the game. */
+  async function keep(): Promise<boolean> {
+    if (!game) return true;
     const editing = game;
     try {
       const kept = await slot.write($state.snapshot(game));
-      if (game !== editing || !kept) return;
+      if (game !== editing || !kept) return true;
       game.clientId = kept.clientId;
       separate = slot.separate;
       saveFailed = false;
       if (kept.saved) saved = kept.saved;
+      return true;
     } catch {
-      if (game === editing) saveFailed = true;
+      return game !== editing;
     }
   }
 
@@ -408,13 +417,15 @@
     look.leave();
   }
 
+  const status = (): HTMLElement | undefined => screen?.querySelector<HTMLElement>('.game-status') ?? undefined;
+
   /**
    * The game's status card at the panel's top, from its first line: a phone's short panel may be
    * scrolled past it, to a move looked back at, when the game ends or asks for a choice.
    */
   async function statusInView(): Promise<void> {
-    await tick();
-    const card = screen?.querySelector<HTMLElement>('.game-status');
+    await showWords(status);
+    const card = status();
     const panel = card?.closest<HTMLElement>('.panel-body');
     if (card && panel) panel.scrollTop += card.getBoundingClientRect().top - panel.getBoundingClientRect().top;
   }
@@ -484,6 +495,13 @@
   async function respond(ply: number, m: PlayedMove): Promise<void> {
     const playing = game;
     if (!playing) return;
+    const moves = [...line.moves.slice(0, ply - 1).map((l) => l.uci), m.uci];
+    await gradeAndReply(playing, ply, m);
+    // Only now: the desktop reads the move with the model that also finds the opponent's, which the Player waits for.
+    if (api.state === 'online' && line.startFen === INITIAL_FEN && isRatedOpponent(playing.strength)) void api.request('opponent.heard', { moves }).catch(() => undefined);
+  }
+
+  async function gradeAndReply(playing: NonNullable<typeof game>, ply: number, m: PlayedMove): Promise<void> {
     const goesOn = () => game === playing && !playing.result;
     thinking = true;
     let onFine = (): void => undefined;
@@ -510,9 +528,6 @@
   /** Every move the Player makes gets its Move Grade. */
   async function grade(ply: number, m: PlayedMove, onFine: () => void): Promise<GradedMove> {
     const playing = game;
-    if (api.state === 'online' && line.startFen === INITIAL_FEN && playing && isRatedOpponent(playing.strength)) {
-      void api.request('opponent.heard', { moves: [...line.moves.slice(0, ply - 1).map((l) => l.uci), m.uci] }).catch(() => undefined);
-    }
     // With the moves before it, so a move that repeats a position a third time is graded as a draw.
     let counts = false;
     const keep = (g: GradedMove): void => {
@@ -682,6 +697,7 @@
     }, answered);
     if (game?.offer !== offer) return;
     offer.comment = comment;
+    void showWords(status);
     await persist();
   }
 
@@ -733,6 +749,7 @@
     game.offer.shown = true;
     keepLook(line.lastMove!, game.offer, { told: true });
     sayBetter(game.offer.better);
+    void showWords(status);
     // The button goes once it is pressed: the keyboard goes on to the choice beside it.
     await tick();
     if (document.activeElement === document.body) screen?.querySelector<HTMLElement>('.choices .primary')?.focus({ preventScroll: true });
@@ -840,10 +857,17 @@
     const ending = game;
     saving = true;
     try {
-      if (!saved || saveFailed) await persist();
-      if (game !== ending || saveFailed || saved !== 'queued') return;
+      const kept = (saved && !saveFailed) || await keep();
+      if (game !== ending || (kept && saved !== 'queued')) return;
       const where = await saveFinishedEngineGame(recordOf(game));
-      if (game === ending) saved = where;
+      if (game !== ending) return;
+      if (!kept) {
+        // The desktop can still have what this device couldn't keep. Without it this tab holds the only copy.
+        saveFailed = where === 'queued';
+        if (saveFailed) return;
+        await slot.given();
+      }
+      saved = where;
     } finally {
       if (game === ending) saving = false;
     }
@@ -879,7 +903,11 @@
       // The score is from the side to move; turn it to the Engine's view.
       const score = top ? (turnOf(line.fen) === game.playerSide ? negateScore(top.score) : top.score) : { cp: 0 };
       if (acceptsDraw(score, line.moves.length)) await finish('1/2-1/2', 'draw agreed');
-      else notice = 'The Engine declines the draw.';
+      else {
+        notice = 'The Engine declines the draw.';
+        // The menu went with its item: the game goes on from the board.
+        void landIfLost();
+      }
     } finally {
       if (game === playing) thinking = false;
     }
@@ -986,13 +1014,7 @@
 
   function resultText(g: Saved): string {
     if (g.result === '1/2-1/2') return g.termination === 'draw agreed' ? 'Draw agreed.' : `Draw by ${g.termination}.`;
-    return `${outcomeOf(g) === 'won' ? 'You won' : 'The Engine won'} by ${g.termination}.`;
-  }
-
-  /** How the game went for the Player, which colours the end-of-game card. */
-  function outcomeOf(g: Saved): 'won' | 'lost' | 'drawn' {
-    if (g.result === '1/2-1/2') return 'drawn';
-    return (g.result === '1-0') === (g.playerSide === 'white') ? 'won' : 'lost';
+    return `${(g.result === '1-0') === (g.playerSide === 'white') ? 'You won' : 'The Engine won'} by ${g.termination}.`;
   }
 </script>
 
@@ -1015,7 +1037,7 @@
 {#snippet signsItem()}<button type="button" role="menuitem" onclick={() => signs.show(() => mast?.focus())}>{SIGNS}</button>{/snippet}
 
 {#snippet hintButton()}
-  <button type="button" class="hint" onclick={hint} disabled={!playerToMove || coach.busy || hinting}
+  <button type="button" class="hint" onclick={hint} disabled={!playerToMove || coach.busy} aria-disabled={hinting || undefined}
     title={awaitingChoice ? 'Hint comes back once you’ve decided on the take-back' : undefined}><Icon name="bulb" /> {hintLevel === 0 ? 'Hint' : 'Show the move'}</button>
 {/snippet}
 
@@ -1023,9 +1045,9 @@
   <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
 {/snippet}
 
-<section class="screen engine-game" class:board-screen={!!game} class:preparing={!game} bind:this={screen}>
+<section class="screen engine-game" class:page={!game} class:board-screen={!!game} class:preparing={!game} bind:this={screen}>
   {#if !game}
-    <header class="frame-head"><h1>Engine Game</h1></header>
+    <header><h1>Engine Game</h1></header>
   {:else}
     <Mast bind:this={mast} title={narrow.on ? `You play ${SIDE_NAMES[game.playerSide]}` : 'Engine Game'} name="Engine Game" back={{ href: '#/', text: 'Menu', label: 'Main menu' }}
       menu={{ label: 'Game options', text: 'Game' }} items={finished ? signsItem : gameItems} onflip={() => (flipped = !flipped)}>
@@ -1141,7 +1163,7 @@
               onconfirm={newGame}
             />
           {/if}
-          <div class="card game-status" class:ended={finished} data-outcome={game.result ? outcomeOf(game) : undefined}>
+          <div class="card game-status" class:ended={finished}>
             <div class="live" role="status" aria-live="polite" aria-label="Game status">
               {#if game.result}
                 <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} {takenBack} />
@@ -1231,32 +1253,23 @@
 </section>
 
 <style>
-  .engine-game.preparing { --space: clamp(16px, 3.6dvh, 28px); max-width: 72rem; padding: clamp(16px, 4.1vw, 32px); }
-  .engine-game.preparing .frame-head {
-    margin-bottom: var(--space); padding: 0 0 16px; height: auto; border-bottom: 2px solid var(--text);
-  }
-  .engine-game.preparing .frame-head h1 { font-size: clamp(25px, 6.9vw, 32px); font-weight: 755; letter-spacing: -.049em; }
+  .engine-game.preparing { --space: clamp(16px, 3.6dvh, 28px); }
+  .preparing > header { margin-bottom: var(--space); }
   .setup {
     display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
     grid-template-rows: 1fr auto auto 1fr; gap: var(--space) clamp(20px, 4vw, 52px);
   }
   /* Keep the controls centred beside the diagram without stretching the rows on a large screen. */
   .preview { grid-row: 1 / 5; align-self: center; }
-  fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
   .colours { align-self: end; }
-  .colours h2 { margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--text); font-size: 1.125rem; line-height: 1.2; font-weight: 675; letter-spacing: -.036em; }
-  legend {
-    float: left; width: 100%; padding: 0 0 10px; border-bottom: 1px solid var(--text);
-    font-size: 1.125rem; line-height: 1.2; font-weight: 675; letter-spacing: -.036em;
-  }
-  .options { clear: both; }
+  .colours h2 { margin: 0 0 10px; }
   .opponent { padding-top: 12px; }
   .opponent strong { color: var(--text); }
   .setup label:has(input) {
     display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer;
-    border-bottom: 1px solid var(--line); font-weight: 530; letter-spacing: -.025em;
+    border-bottom: 1px solid var(--line); font-weight: var(--weight-medium); letter-spacing: var(--space-tight);
   }
-  .setup label:has(:checked) { font-weight: 680; }
+  .setup label:has(:checked) { font-weight: var(--weight-bold); }
   .setup label span { margin-left: auto; width: 29px; height: 29px; flex: none; }
   .setup input[type='radio'] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--text); cursor: pointer; }
   /* The black king needs a light edge on a dark page, as the captured pieces have beside a Review. */
@@ -1276,14 +1289,14 @@
   /* Forced colours drop the ink: the system's own highlight marks the choice. */
   @media (forced-colors: active) { .strength label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
   .setup p { margin: 0; }
-  .setup button { border-radius: 13px; min-height: 48px; align-self: start; }
+  .setup button { min-height: 48px; align-self: start; }
   @media (max-width: 820px) {
     .engine-game.preparing { max-width: 35rem; padding-top: var(--space); }
     .setup { grid-template-columns: minmax(0, 47fr) minmax(0, 49fr); grid-template-rows: auto; column-gap: 4%; }
     .preview { grid-row: auto; }
     .colours { align-self: center; }
     .setup > :not(.preview, .colours) { grid-column: 1 / -1; }
-    .setup p { font-size: .875rem; }
+    .setup p { font-size: var(--type-14); }
   }
   /* The way on stays under the thumb, as in the bar beside a board, whatever is above it. */
   @media (max-width: 820px), (max-height: 500px) {
@@ -1293,50 +1306,45 @@
   /* A phone on its side: the diagram starts level with the choices and shows whole. */
   @media (min-width: 821px) and (max-height: 500px) {
     .engine-game.preparing { --space: 14px; padding-top: 12px; }
-    .engine-game.preparing .frame-head { padding-bottom: 8px; }
     .setup { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); grid-template-rows: auto; }
     .preview { align-self: start; }
     .setup label:has(input) { min-height: var(--tap); }
-    .strength .options { grid-template-columns: repeat(10, minmax(0, 1fr)); font-size: .875rem; }
+    .strength .options { grid-template-columns: repeat(10, minmax(0, 1fr)); font-size: var(--type-14); }
     .strength label:has(input):nth-child(5) { border-right: 1px solid var(--line); }
   }
   @media (max-width: 820px) and (max-height: 700px) {
     .engine-game.preparing { --space: 14px; }
-    .engine-game.preparing .frame-head { padding-bottom: 10px; }
     .setup label:has(input) { min-height: 46px; }
   }
   @media (max-width: 820px) and (max-height: 620px) {
     .engine-game.preparing { --space: 10px; }
-    .engine-game.preparing .frame-head { padding-bottom: 8px; }
     .setup label:has(input) { min-height: var(--tap); }
     .preview { width: min(100%, 145px); justify-self: center; }
-    legend { padding-bottom: 6px; }
     .opponent { padding-top: 8px; }
   }
   @media (max-width: 370px) {
     .setup label span { width: 23px; height: 23px; }
-    legend { font-size: 1rem; }
   }
   .action-bar { border-top: 1px solid var(--line); }
-  .toggle { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+  .toggle { display: flex; align-items: center; gap: 0.45rem; cursor: pointer; }
   /* A switch, as the Review's Auto reply. */
   .toggle input[type='checkbox'] {
     appearance: none; flex: none; display: flex; align-items: center; width: 34px; height: 21px; margin: 0; padding: 2px;
-    border: 0; border-radius: 12px; background: var(--muted); cursor: pointer;
+    border: 0; border-radius: var(--round); background: var(--muted); cursor: pointer;
   }
   .toggle input::before { content: ''; width: 17px; height: 17px; border-radius: 50%; background: var(--bg); transition: transform 0.15s; }
   .toggle input:checked { background: var(--primary); }
   .toggle input:checked::before { background: var(--primary-text); transform: translateX(13px); }
   @media (forced-colors: active) { .toggle input[type='checkbox'] { appearance: auto; } .toggle input::before { content: none; } }
   .turn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem; }
-  .turn strong { font-size: 1.25rem; letter-spacing: -0.045em; line-height: 1.2; }
+  .turn strong { font-size: var(--type-20); letter-spacing: var(--space-tighter); line-height: 1.2; }
   /* Leave room for two graded moves side by side on a small laptop. */
   .engine-game :global(.moves button) { flex-wrap: wrap; }
   @media (min-width: 821px) {
     .engine-game { --board-max: min(var(--board-cap), calc(var(--frame-h) - 3rem), calc(var(--usable-width) - 27rem)); }
     .engine-game .head-line { white-space: normal; line-height: 1.2; }
     .head-line span { white-space: nowrap; }
-    .turn strong { font-size: 1.6rem; }
+    .turn strong { font-size: var(--type-lead); }
     .engine-game .side.panel > .panel-body { padding-inline: 1.25rem; padding-block: 1.25rem; }
     /* The moves scroll under the status, in a box of their own: the newest one shows, and so does whose move it is or how the game ended. */
     .engine-game .side.panel .panel-body > :global(ol.moves:not(.strip)) { flex: 0 1 auto; min-height: 5.25rem; overflow-y: auto; }
@@ -1347,7 +1355,7 @@
   .choices button { flex: 1 1 auto; padding-inline: 6px; }
   @media (max-width: 380px) {
     .choices { gap: 5px; }
-    .choices button { gap: 5px; padding-inline: 5px; font-size: 13.5px; }
+    .choices button { gap: 5px; padding-inline: 5px; font-size: var(--type-13); }
   }
   /* The names alone fill the row there. */
   @media (max-width: 350px) { .choices button > :global(svg) { display: none; } }
@@ -1359,18 +1367,13 @@
   .engine-game .side .said > :global(.coach:not(.reading) .log) { max-height: none; }
   .engine-game .side .said > :global(.coach:not(.reading) .entry) { line-height: 1.45; }
   .said > :global(.coach .log > :is(.earlier, .from-player)) { display: none; }
-  /* The end-of-game card: a band in the colour of how it went, the colours of the Move Grades. */
-  .game-status.ended { border-left: 6px solid var(--outcome); }
   .game-status.ended, .game-status.ended > .live { gap: 0.55rem; }
   .end-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.3rem; }
   /* While the game waits on this device, the note takes Review this game's place beside New game,
      so the card is no taller than when it is saved. */
   .end-actions:has(.queued) { flex-wrap: nowrap; }
-  .end-actions > :is(button, .button) { flex: none; white-space: nowrap; border-radius: 13px; padding-inline: 1.1rem; }
-  .queued { flex: 1 1 auto; min-width: 0; font-size: 0.85rem; line-height: 1.3; }
-  .game-status[data-outcome='won'] { --outcome: #145c26; }
-  .game-status[data-outcome='drawn'] { --outcome: #7a5a00; }
-  .game-status[data-outcome='lost'] { --outcome: #7b8088; }
+  .end-actions > :is(button, .button) { flex: none; white-space: nowrap; padding-inline: 1.1rem; }
+  .queued { flex: 1 1 auto; min-width: 0; font-size: var(--type-14); line-height: 1.3; }
   /* The bar at the panel's top while the board is away from the game's latest position. */
   .away-bar {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.6rem;
@@ -1380,10 +1383,10 @@
   .away-actions { display: flex; gap: 0.4rem; }
   @media (max-width: 820px) {
     .engine-game { --panel-room: 11.75rem; }
-    .engine-game .board-layout > .side.panel { --panel-pad: 1rem; border-radius: 0; box-shadow: none; }
+    .engine-game .board-layout > .side.panel { --panel-pad: 1rem; }
     .engine-game .playing .panel-body > .card.game-status { padding-block: 0; border: 0; }
     .engine-game .side.playing > .panel-body { gap: 0.5rem; padding-block: 0.25rem 0.5rem; }
-    .engine-game .playing > :global(.coach) { padding-block: 0; border: 0; }
+    .engine-game .playing > :global(.coach) { padding-block: 0 0.3rem; border: 0; }
     .engine-game .side.opening > .panel-body { flex: none; }
     .engine-game .side.opening > :global(.coach) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
     /* The folded conversation can show four whole lines before the first
@@ -1391,16 +1394,16 @@
     .engine-game .side :global(.coach:not(.reading) .log) { max-height: 2.5rem; gap: 0; }
     .engine-game .side :global(.coach:not(.reading) .entry) { line-height: 1.25rem; }
     .engine-game .opening :global(.coach:not(.reading) .log) { max-height: 5rem; }
-    .opening :global(.empty) { font-size: 1rem; line-height: 1.3; color: var(--text); }
+    .opening :global(.empty) { font-size: var(--type-16); line-height: 1.3; color: var(--text); }
     /* Side by side, until large text leaves the switch no room. */
     .playing .game-status > .live { flex: 1 1 min-content; }
     /* "The Engine is thinking…" on one line beside the switch, so the list under it doesn't jump at every move. */
-    .playing .turn strong { font-size: 1.13rem; }
+    .playing .turn strong { font-size: var(--type-18); }
     .playing .game-status { flex-flow: row wrap; align-items: center; justify-content: space-between; min-height: 44px; }
-    .playing .toggle { flex: none; min-height: 44px; font-size: 0.93rem; font-weight: 600; letter-spacing: -0.025em; }
+    .playing .toggle { flex: none; min-height: 44px; font-size: var(--type-15); font-weight: var(--weight-strong); letter-spacing: var(--space-tight); }
     .playing .toggle i { font-style: normal; }
     .engine-game :global(.wc-bar) { height: 0.94rem; }
-    .engine-game:has(.said > :global(.coach)) { --panel-room: 15.25rem; }
+    .engine-game:has(.said > :global(.coach)) { --panel-room: 14.3rem; }
     .engine-game:has(.away-bar):has(:global(.variation)) { --panel-room: 15.75rem; }
     /* Looking back, the bar at the top says where the board is: whose move it is waits. */
     .engine-game .away-bar + .panel-body > .game-status:not(.ended) { display: none; }
@@ -1422,15 +1425,15 @@
   @media (min-height: 740px) and (max-width: 820px) and (max-aspect-ratio: 1/2) {
     .engine-game .board-layout > .side.opening { --panel-pad: 1.25rem; }
     .engine-game .side.opening > .panel-body { padding-block: 1rem 0.8rem; }
-    .opening .turn strong { font-size: 1.45rem; }
-    .opening :global(.empty) { font-size: 1.075rem; line-height: 1.4; }
+    .opening .turn strong { font-size: var(--type-23); }
+    .opening :global(.empty) { font-size: var(--type-16); line-height: 1.4; }
   }
   @media (max-width: 379px) {
-    .turn strong { font-size: 1.13rem; }
+    .turn strong { font-size: var(--type-18); }
     .playing .toggle i { display: none; }
     .playing .game-status { min-height: 32px; }
     .engine-game .side.playing > .panel-body { gap: 0; padding-block: 0; }
-    .opening :global(.empty) { font-size: 0.925rem; }
+    .opening :global(.empty) { font-size: var(--type-15); }
     .engine-game :global(.moves button) { gap: 0.2rem; padding-inline: 0.2rem; }
     .action-bar { gap: 5px; padding-block: 4px 5px; }
     .action-bar :is(:global(.step), .hint) { flex-basis: 44px; padding-inline: 6px; }
@@ -1442,15 +1445,14 @@
       height: var(--height); grid-template-columns: var(--board-max) minmax(0, 1fr); align-items: stretch;
     }
     .engine-game .board-col { margin: 0; border-bottom: 0; }
-    .engine-game .board-layout > .side.panel { --panel-pad: 0.75rem; gap: 0; padding-top: 0; min-height: 0; }
-    .engine-game .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-    .engine-game .side.panel > :global(.coach) { flex-shrink: 0; margin-inline: 0; box-shadow: none; max-height: 55%; overflow-y: auto; }
+    .engine-game .board-layout > .side.panel { --panel-pad: 0.75rem; }
+    .engine-game .side.panel > :global(.coach) { flex-shrink: 0; max-height: 55%; overflow-y: auto; }
   }
   @media (min-width: 821px) and (max-height: 559px) {
     .engine-game .side.panel > .panel-body { padding-block: 0.35rem; gap: 0.25rem; }
     .engine-game .panel-body > .card.game-status { padding-block: 0.1rem 0.25rem; }
-    .turn strong { font-size: 1.2rem; }
+    .turn strong { font-size: var(--type-20); }
     .engine-game .side.panel > :global(.coach) { padding-block: 0.25rem; }
-    .engine-game :global(.log) { gap: 0; font-size: 0.9rem; }
+    .engine-game :global(.log) { gap: 0; font-size: var(--type-14); }
   }
 </style>

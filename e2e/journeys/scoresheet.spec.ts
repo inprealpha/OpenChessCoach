@@ -152,6 +152,9 @@ test('the summary button beside the moves is there only when it opens something'
   await btn(page, 'Back to Review').click();
   await page.keyboard.press('ArrowRight');
   await expect(summary).toHaveCount(0);
+  await btn(page, /^Try this position|^Try a move/).click();
+  await expect(open).toHaveCount(0);
+  await btn(page, 'Back to Review').click();
   await open.click();
   await expect(summary).toBeVisible();
 });
@@ -731,6 +734,22 @@ test('with the Coach off, every mistake says why it fails and what the better mo
     await expect(btn(page, 'White mates in 2 (6. Bxf7+ Ke7 7. Nd5#).')).toBeVisible({ timeout: 60_000 });
     await expect(board(page)).toHaveAttribute('data-orientation', 'black');
     expect(await app.rows('coach_calls')).toEqual([]);
+  } finally {
+    await client.close();
+  }
+});
+
+test('on a phone, Ask why isn’t offered before the first move, where there is no move to ask about', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  const client = await CoachClient.connect(app.url, app.token);
+  try {
+    const { game } = await client.request('games.importPgn', { pgn: '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 1/2-1/2', playerSide: 'white' });
+    await page.goto(app.url + '/#/review/' + game.id + '?view=score');
+    await btn(page, 'Start the Review').click();
+    await expect(page.getByText('No key moments')).toBeVisible({ timeout: 60_000 });
+    await expect(btn(page, 'Ask why')).toHaveCount(0);
+    await btn(page, 'Next move').click();
+    await expect(btn(page, 'Ask why')).toBeVisible();
   } finally {
     await client.close();
   }

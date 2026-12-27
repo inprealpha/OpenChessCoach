@@ -97,10 +97,12 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     for (const s of sockets) if (s.readyState === s.OPEN) s.send(msg);
   };
   const coach = new CoachService(db, options.clock, options.coach, (status) => broadcast({ kind: 'coach-status', status }));
+  const newPositions = new NewPositions(options.newPositions ?? []);
   const desktopEngine = new EngineService(
     options.engineStarter ?? (() => (options.engine.singleThread ? createNodeEngine(1) : EnginePool.start(desktopThreads() + 1))),
     // Verify mode searches the same everywhere.
     options.engine.singleThread ? { depth: options.engine.depth, multiPv: options.engine.multiPv } : DESKTOP_ENGINE,
+    (fen) => newPositions.deeperLines(fen),
   );
   const log = options.log ?? (() => {});
 
@@ -166,7 +168,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     },
     stopping: stopping.signal,
     temptingMoves: options.temptingMoves ?? TemptingMovesService.fake(),
-    newPositions: new NewPositions(options.newPositions ?? []),
+    newPositions,
     ...(options.instance?.background ? { stop: options.instance.stop } : {}),
   };
 
@@ -344,6 +346,7 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device, workin
         if (CHANGES.has(type)) context.broadcast({ kind: 'changed' });
       })
       .catch((err: unknown) => {
+        if (err instanceof AppError && err.cause) context.log(`Request ${type} failed: ${String(err.cause)}`);
         if (err instanceof AppError) send({ v: PROTOCOL_VERSION, id, type: 'error', ok: false, code: err.code, message: err.message, ...(err.until ? { until: err.until.toISOString() } : {}) });
         else {
           // Cut off because the app is closing: no fault, and the database may be closed by now.

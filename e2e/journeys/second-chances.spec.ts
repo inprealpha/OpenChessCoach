@@ -10,7 +10,7 @@ import { copyGame } from '../../packages/backend/src/verify/seed.ts';
 import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
 import { CHANCE_RULES, losesSomething } from '../../packages/shared/src/second-chance.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
-import { INITIAL_FEN, legalMoves, playLine, playUci } from '../../packages/shared/src/chess.ts';
+import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '../../packages/shared/src/chess.ts';
 import { answerFirstRun, board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, setUp, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { NewPositions, type NewPosition } from '../../packages/backend/src/new-positions.ts';
 import { answerTo, tryMove, twoToTry, type ChanceRow } from '../fixtures/second-chances.ts';
@@ -113,10 +113,18 @@ for (const width of [1280, 390, 320]) {
 
     // The board is free now, and the Coach answers for the move on it.
     if (width < 820) await openQuestion(page);
+    const could = mistake.candidates[1]!.uci;
+    await app.script({ kind: 'reply', reply: { text: 'Look at the king.', arrows: [{ uci: could, brush: 'red' }], highlights: [] } });
     await page.getByRole('button', { name: 'Ask the Coach why' }).click();
     await coachIdle(page);
+    const drawn = page.getByRole('img', { name: new RegExp(`^Arrow ${could.slice(0, 2)} to ${could.slice(2, 4)}`) });
+    await expect(drawn).toBeVisible();
     expect((await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job === 'why')).toHaveLength(1);
-    if (width < 820) await page.getByRole('button', { name: 'Close question' }).click();
+    // Its arrows go with it.
+    if (width < 820) {
+      await page.getByRole('button', { name: 'Close question' }).click();
+      await expect(drawn).toHaveCount(0);
+    }
 
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect.poll(() => fenOf(page)).not.toBe(start);
@@ -308,6 +316,24 @@ test.describe('why the Player’s own move works or fails', () => {
     await tryMove(page, uci);
     await expect(words).toContainText(coachs ? 'Your rook is gone.' : 'Qc6 misses a forced mate.');
     expect(await jobs(app)).toEqual(coachs ? ['try'] : []);
+  });
+
+  for (const works of [true, false]) test(`what stands below stays where it is when the Coach’s words about a move that ${works ? 'works' : 'fails'} arrive`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { mistake, best, words } = await openFirst(page, app);
+    let answer: () => void = () => undefined;
+    app.coach.ask = () => new Promise((done) => {
+      answer = () => done({ text: 'Your bishop now looks straight at the king, and your rook can join it on the next move, so Black has to give something up.', arrows: [], highlights: [] });
+    });
+    await tryMove(page, works ? best.uci : mistake.uci);
+    await expect(words).toContainText('Looking at why…');
+    // On a phone the moves stand under the words.
+    const below = works ? words.locator('.point') : page.locator('.words + .rows');
+    const top = async () => Math.round((await below.boundingBox())!.y);
+    const before = await top();
+    answer();
+    await expect(words).toContainText('Your bishop now looks');
+    expect(await top()).toBe(before);
   });
 
   test('without a Coach the app says it, and nothing seems to be missing', async ({ paired: page, app }) => {
@@ -613,11 +639,11 @@ for (const width of [1280, 390]) {
     const held = (await app.rows<ChanceRow>('second_chances')).filter(isHeld);
     expect(held.length).toBeGreaterThan(0);
 
-    // Its turn comes within three days. Whatever is on the board, the words are the same.
+    // Its turn comes within five days. Whatever is on the board, the words are the same.
     const words = page.getByRole('region', { name: 'Second chance' });
     const asked: string[] = [];
     let row: ChanceRow | undefined;
-    for (let day = 0; day < 3 && !row; day++) {
+    for (let day = 0; day < 5 && !row; day++) {
       await page.goto(`${app.url}/#/`);
       await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(held[0]!.position)}`);
       await expect(page.getByText('What would you play for White?')).toBeInViewport();
@@ -632,9 +658,11 @@ for (const width of [1280, 390]) {
     const move = JSON.parse(row!.data) as KnownMistake;
     await tryMove(page, move.uci);
     await expect(page.getByText(`${move.san} works.`)).toBeInViewport();
+    // Before any reason, or it looks as if a move that was fine came back as a mistake.
+    await expect(words.getByRole('status')).toContainText(/ works\.\s*Best\s*You played it in the game too\./);
     await expect(page.getByText(/players at your level go wrong here, most often with /)).toBeInViewport();
     await expect(page.getByRole('group', { name: 'The usual mistake' })).toBeVisible();
-    await expect(page.getByText('You got it right in the game and again now. It won’t come back.')).toBeVisible();
+    await expect(page.getByText('It won’t come back.')).toBeVisible();
     expect((await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job !== 'try')).toEqual([]);
   });
 }
@@ -709,14 +737,17 @@ test('missed on three days, a position is let go, and the screen says so', async
   await page.goto(`${app.url}/#/second-chances`);
   await page.reload();
   const start = await fenOf(page);
-  for (const [day, said] of ['This one will be back.', 'This one will be back.', 'That was your third go. It won’t come back.'].entries()) {
+  for (const [day, said] of ['This one will be back.', 'This one will be back.', 'It won’t come back.'].entries()) {
     if (day) app.clock.advance(DAY);
+    // The new one of the day would come first.
+    await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(positionKey(start))}`);
     await page.reload();
     await expect.poll(() => fenOf(page)).toBe(start);
     await giveUp(page, app);
     await expect(page.getByText(said)).toBeVisible();
   }
   app.clock.advance(30 * DAY);
+  await page.goto(`${app.url}/#/second-chances`);
   await page.reload();
   await expect(board(page)).toBeVisible();
   expect(await fenOf(page)).not.toBe(start);
@@ -826,7 +857,7 @@ for (const width of [1280, 390, 320]) {
 }
 
 for (const width of [1280, 390]) {
-  test(`at ${width}px, a new position follows one that came back, and the menu names no large number`, async ({ paired: page, app }) => {
+  test(`at ${width}px, one that came back follows a new position, and the menu names no large number`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
     // Once the game is looked through: until then its positions are written anew.
     await twoToTry(app);
@@ -845,14 +876,14 @@ for (const width of [1280, 390]) {
     await expect(card).toContainText('White to play');
     await expect(card).not.toContainText('today');
     await card.getByRole('link', { name: 'Choose your move' }).click();
-    await expect(page.getByText('You have tried this one before.')).toBeVisible();
+    await expect(page.getByText(/^From your game against/)).toBeVisible();
 
-    tried.run('made up 0', new Date(now).toISOString());
+    tried.run(positionKey(await fenOf(page)), new Date(now).toISOString());
     await page.goto(`${app.url}/#/`);
     // With ten left, the day's count is back.
     await expect(card).toContainText('1 of 10 today');
     await card.getByRole('link', { name: 'Choose your move' }).click();
-    await expect(page.getByText(/^From your game against/)).toBeVisible();
+    await expect(page.getByText('You have tried this one before.')).toBeVisible();
   });
 }
 
@@ -940,6 +971,42 @@ test('a device that keeps nothing says how to change that, and a new pairing tak
   await expect(page.getByText('Open the app once while it’s on, and your next positions stay on this device')).toBeVisible();
 });
 
+test('a double tap on Show me shows the answer, not the Ask box over it', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto(`${app.url}/#/second-chances?game=1`);
+  const mistake = await answerTo(app, await fenOf(page));
+  await tryMove(page, mistake.uci);
+  const box = (await page.getByRole('button', { name: 'Show me' }).boundingBox())!;
+  const tap = () => page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await tap();
+  await expect(page.getByText(/ was the move\.$/)).toBeVisible();
+  await tap();
+  await expect(page.getByRole('button', { name: 'Close question' })).toHaveCount(0);
+  await expect(page.getByText(/ was the move\.$/)).toBeVisible();
+});
+
+test('the answer the Player gives lands on the board before the verdict takes it off again', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/second-chances?game=1`);
+  const mistake = await answerTo(app, await fenOf(page));
+  await play(page, mistake.uci);
+  await expect(page.getByText(/^Now play/)).toBeVisible();
+  const reply = legalMoves(await fenOf(page))[0]!;
+  const there = playUci(await fenOf(page), reply)!.fenAfter;
+  // The searches behind the verdict are done by now, so nothing else holds it back.
+  await page.waitForTimeout(2_000);
+  await page.evaluate((fen) => {
+    const board = document.querySelector<HTMLElement>('[data-fen]')!;
+    let from = 0;
+    new MutationObserver(() => {
+      if (board.dataset.fen === fen) from = performance.now();
+      else if (from) document.body.dataset.stood = String(performance.now() - from);
+    }).observe(board, { attributeFilter: ['data-fen'] });
+  }, there);
+  await play(page, reply);
+  await expect(page.locator('body')).toHaveAttribute('data-stood', /./);
+  expect(Number(await page.locator('body').getAttribute('data-stood'))).toBeGreaterThan(300);
+});
+
 test.describe('other people’s positions', () => {
   const newPositions = JSON.parse(readFileSync(new URL('../../data/new-positions.json', import.meta.url), 'utf8')).positions as NewPosition[];
   const list = new NewPositions(newPositions);
@@ -985,7 +1052,11 @@ test.describe('other people’s positions', () => {
           await expect(words.getByRole('group', { name: `${m.move.san}, ${loses ? 'a mistake' : 'fine'}`, exact: true })).toHaveCount(1);
           seen[loses ? 'loses' : 'safe']++;
         }
-        await expect(words.getByText(/^You (missed|marked)/)).toHaveCount(right ? 0 : 3);
+        // Marked for nothing is said at each move. The missed ones are named together, once.
+        const missed = right ? [] : three.filter(losesSomething).map((m) => m.move.san);
+        await expect(words.getByText(/^You marked/)).toHaveCount(right ? 0 : 3 - missed.length);
+        await expect(words.getByText('You missed that ')).toHaveCount(missed.length ? 1 : 0);
+        for (const san of missed) await expect(words.getByText('You missed that ')).toContainText(san);
         // The answer to the first one they got wrong is played on the board.
         if (!right) await expect.poll(async () => { const now = await fenOf(page); return three.some((m) => m.replies[0] && playUci(m.move.fenAfter, m.replies[0])!.fenAfter.split(' ')[0] === now.split(' ')[0]); }).toBe(true);
         await next(page);
@@ -1077,16 +1148,21 @@ test.describe('other people’s positions', () => {
   }
 
   test('are searched while the Player still thinks, so the verdict needn’t wait', async ({ paired: page, app }) => {
-    const searched: unknown[] = [];
+    const ahead: unknown[] = [];
     page.on('websocket', (ws) => ws.on('framesent', (f) => {
-      const sent = JSON.parse(String(f.payload)) as { type?: string; fen?: string };
-      if (sent.type === 'engine.analyse') searched.push(sent.fen);
+      const sent = JSON.parse(String(f.payload)) as { type?: string; position?: string; uci?: string | null };
+      if (sent.type === 'chances.ahead') ahead.push([sent.position, sent.uci]);
     }));
     stronger(app);
     await page.goto(`${app.url}/#/second-chances`);
     await page.reload();
     const start = await fenOf(page);
-    await expect.poll(() => searched).toContain(start);
+    await expect.poll(() => ahead).toContainEqual([positionKey(start), null]);
+    const { uci } = known(start);
+    for (const square of [uci.slice(0, 2), uci.slice(2, 4)]) await page.locator(`[data-square="${square}"]`).click();
+    // Asked for the answer to it.
+    await expect(page.getByText(/^Now play/)).toBeVisible();
+    await expect.poll(() => ahead).toContainEqual([positionKey(start), uci]);
   });
 
   test('are other people’s work for the Coach too: only what the Player tried is theirs', async ({ paired: page, app }) => {

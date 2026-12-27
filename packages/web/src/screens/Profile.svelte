@@ -1,12 +1,12 @@
 <script lang="ts">
-  // The Player Profile: level, account, rating (YourRating), how often they go wrong, questions about their play and Lesson progress.
+  // The Player Profile: level, account, rating (YourRating), how often they go wrong, how they play and Lesson progress.
   import { tick } from 'svelte';
   import { PLAYER_LEVELS, type PlayerLevel, type RatingSite } from '@chess-coach/shared/protocol';
   import { decisionsMade } from '@chess-coach/shared/content/course';
   import { RATE_GAMES, type MistakeRate } from '@chess-coach/shared/second-chance';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
-  import PlayQuestions from '../components/PlayQuestions.svelte';
+  import PlayerPicture from '../components/PlayerPicture.svelte';
   import YourRating from '../components/YourRating.svelte';
   import { profile } from '../lib/profile.svelte.ts';
 
@@ -114,21 +114,21 @@
   const SITE_NAME = { lichess: 'Lichess', chesscom: 'chess.com' };
 </script>
 
-<section class="screen profile">
-  <h1>Player Profile</h1>
+<section class="screen page columns">
+  <header><h1>Player Profile</h1></header>
   {#if !p}
     <p class="muted">Your Player Profile lives on your desktop, which hasn’t been reached yet.</p>
   {:else}
     {#if api.state === 'offline'}
       <!-- Says why the buttons below are greyed out. -->
-      <p class="card muted" role="note">Your Player Profile lives on your desktop, which can’t be reached right now. You can change it once it’s back.</p>
+      <p class="muted" role="note">Your Player Profile lives on your desktop, which can’t be reached right now. You can change it once it’s back.</p>
     {/if}
     <div class="column">
-      <section class="card details" aria-label="Level and account">
+      <section aria-label="Level and account">
         {#if editing}
           <form onsubmit={(event) => { event.preventDefault(); void save(); }}>
             {#if !site || p.rating === null}
-              <label class="level">
+              <label class="level as-heading">
                 Level
                 <select bind:value={level} aria-label="Level">
                   {#each PLAYER_LEVELS as l (l)}<option value={l}>{LEVEL_NAME[l]}</option>{/each}
@@ -189,7 +189,7 @@
 
       <!-- One number over many games, and nothing about change: the rating above notices that sooner. A
            few games can't show in which opening, or against which kind of move, a Player is weak. -->
-      <section class="card" aria-label="Your mistakes">
+      <section aria-label="Your mistakes">
         <h2>Your mistakes</h2>
         {#if rate}
           <p class="rate"><strong data-testid="mistake-rate">{perForty(rate.per40)}</strong> in every 40 moves while the game was open, over your last {rate.games} games.</p>
@@ -201,8 +201,8 @@
     </div>
 
     <div class="column">
-      <PlayQuestions />
-      <section class="card" aria-label="Lesson progress">
+      <PlayerPicture />
+      <section aria-label="Lesson progress">
         <h2>Lesson progress</h2>
         {#if begun.length}
           <ul>
@@ -229,62 +229,38 @@
 </section>
 
 <style>
-  .profile {
-    max-width: 45rem; padding: clamp(16px, 4vw, 32px); display: grid;
-    grid-template-columns: minmax(0, 1fr); gap: 22px;
-  }
-  .column { min-width: 0; display: flex; flex-direction: column; gap: 24px; }
-  .profile > :not(.column) { grid-column: 1 / -1; }
-  .profile .card { min-width: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; overflow-wrap: anywhere; }
-  h1 {
-    margin: 0; padding-bottom: 17px; border-bottom: 2px solid var(--text);
-    font-size: clamp(25px, 6.6vw, 32px); font-weight: 755; letter-spacing: -.049em;
-  }
-  h2, legend, .level {
-    font-size: 1.25rem; line-height: 1.2; font-weight: 680; letter-spacing: -.036em;
-    margin: 0; padding: 0 0 10px; border-bottom: 1px solid var(--text);
-  }
   h2:not(:first-child) { margin-top: 22px; }
-  p, ul { font-size: .96rem; margin: 10px 0 0; }
-  .small, .muted { font-size: .9rem; line-height: 1.35; }
+  p, ul { font-size: var(--type-15); margin: 10px 0 0; }
+  .small, .muted { font-size: var(--type-14); line-height: 1.35; }
   .fact, .browse, .level { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; }
-  .fact { margin: 0; min-height: var(--tap); border-bottom: 1px solid var(--line); font-size: 1rem; }
+  .fact { margin: 0; min-height: var(--tap); border-bottom: 1px solid var(--line); font-size: var(--type-16); }
   .fact > strong {
-    font: 500 .75rem var(--mono); color: var(--muted); letter-spacing: .04em;
+    font: 500 var(--type-12) var(--mono); color: var(--muted); letter-spacing: var(--space-wide);
     text-transform: uppercase; min-width: 4rem;
   }
-  .rate strong { font-size: 1.15rem; }
+  .rate strong { font-size: var(--type-18); }
   .browse { margin-top: 0; }
   .browse + p { margin-top: 0; }
-  a, .link { display: inline-flex; align-items: center; margin-left: auto; min-height: var(--tap); font-size: .9rem; font-weight: 620; color: var(--accent); text-decoration: none; }
+  a, .link { display: inline-flex; align-items: center; margin-left: auto; min-height: var(--tap); font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }
   .link { background: none; padding: 0; border: 0; border-radius: 0; }
   a:hover, .link:hover { text-decoration: underline; }
   ul { margin: 0; padding: 0; list-style: none; }
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
-  button { min-height: var(--tap); border-radius: 13px; padding-inline: 13px; font-size: .9375rem; }
   .edit { width: 100%; margin-top: 14px; }
   .level { justify-content: space-between; }
-  fieldset { min-width: 0; border: 0; padding: 0; margin: 22px 0 0; }
-  fieldset:first-child { margin-top: 0; }
-  legend { float: left; width: 100%; }
-  legend + * { clear: both; }
+  fieldset:not(:first-child) { margin-top: 22px; }
   .account .muted { padding-top: 10px; margin: 0; }
   .login { display: grid; grid-template-columns: minmax(7.6rem, 36%) minmax(0, 1fr); gap: 9px; margin-top: 10px; }
-  .login label { display: grid; gap: 4px; min-width: 0; font-size: .875rem; font-weight: 570; }
-  .login input, select { min-height: var(--tap); min-width: 0; font-size: 1rem; font-weight: 450; letter-spacing: -.015em; }
+  .login label { display: grid; gap: 4px; min-width: 0; font-size: var(--type-14); font-weight: var(--weight-strong); }
+  .login input, select { min-height: var(--tap); min-width: 0; font-size: var(--type-16); font-weight: var(--weight-text); letter-spacing: var(--space-text); }
   .login input, .login select { width: 100%; }
   input[aria-invalid='true'] { border-color: var(--danger); }
   .actions { display: flex; gap: 9px; margin-top: 18px; border-top: 2px solid var(--text); padding-top: 14px; }
   .actions button { flex: 1; }
   @media (max-width: 360px) {
-    .profile { padding-inline: 12px; }
-    h2, legend, .level { font-size: 1.125rem; }
     .login { grid-template-columns: 7.35rem minmax(0, 1fr); }
     .fact > strong { min-width: 3.4rem; }
     .browse { margin-top: 10px; }
     .browse a { margin-left: 0; }
-  }
-  @media (min-width: 920px) {
-    .profile { max-width: 72rem; grid-template-columns: 1fr 1fr; column-gap: clamp(40px, 5vw, 72px); }
   }
 </style>

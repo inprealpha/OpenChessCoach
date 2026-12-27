@@ -56,7 +56,7 @@ describe('one arrow colour per meaning', () => {
     expect(drawn[1]?.label).toBe('Arrow a3 to b4 (best)');
   });
 
-  it('draws a brush it doesn’t know, from an older desktop, as another move rather than failing', () => {
+  it('draws a brush it doesn’t know, from a Review v0.5.3 kept, as another move rather than failing', () => {
     expect(coachArrows([arrow('a3b4', 'orange' as Arrow['brush'])])[0]?.kind).toBe('alt');
   });
 

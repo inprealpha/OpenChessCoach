@@ -103,7 +103,7 @@ export function fetchPastYear(app: AppContext): boolean {
     if (!app.stopping.aborted) app.log(`Games of the past year: ${savingProblem(err) ?? String(err)}`);
   }).finally(() => {
     past.delete(app);
-    if (!app.stopping.aborted) app.broadcast({ kind: 'play-answers' });
+    if (!app.stopping.aborted) app.broadcast({ kind: 'player-picture' });
   });
   past.set(app, { done, stop });
   return true;
@@ -132,7 +132,7 @@ async function pastYear(app: AppContext, account: Account, stopped: AbortSignal)
       signal: AbortSignal.any([app.stopping, stopped]),
       saved: (reached) => {
         save({ past: { ...left, from: Math.min(reached, left.until) } });
-        app.broadcast({ kind: 'play-answers' });
+        app.broadcast({ kind: 'player-picture' });
       },
     });
     save({ past: { from: left.until, until: left.until }, failures: 0 });

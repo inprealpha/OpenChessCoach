@@ -8,7 +8,7 @@ import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { KnownMistake } from './chance-answer.ts';
 import type { LevelRecord } from './player-level.ts';
-import type { PlayAnswer, PlayTopic } from './play-questions.ts';
+import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
 import type { MistakeRate, Tally, Try } from './second-chance.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
@@ -17,7 +17,7 @@ import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
 /** Raised whenever a message changes shape, so a client running older code is told to reload. */
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;
 
 // ---------- Domain types ----------
 
@@ -67,14 +67,6 @@ export interface GameSummary {
   /** When the game was played; null when its PGN doesn't say. */
   date: string | null;
   hasReview: boolean;
-}
-
-export interface PlayQuestionAnswer {
-  answer: PlayAnswer;
-  /** While the Engine is still looking through games this answer needs: how many it counts already. */
-  looking: { done: number; total: number } | null;
-  /** One of the Player's own mistakes of the kind asked about, to play again as a second chance. */
-  again: string | null;
 }
 
 /** Games that arrived from the Player's linked account in the last day and have no Review yet. */
@@ -253,8 +245,8 @@ export interface SecondChanceAnswer {
   open?: number;
   /** The Player played the same move again as in the game. */
   repeated: boolean;
-  /** What the Player expected the opponent to answer, and whether it is as good as the best answer, give or take an Inaccuracy. */
-  expected?: { uci: string; san: string; good: boolean };
+  /** What the Player expected the opponent to answer, and what that answer is worth. */
+  expected?: { uci: string; san: string; grade: MoveGrade };
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
   chance: 'mate' | 'material' | null;
   /** Where `chance` is null: the best move wins a pawn, or wins one back. */
@@ -276,8 +268,7 @@ export interface SecondChanceAnswer {
     bestScore: Score;
     bestFurther: SoundPoint;
     alsoSound: string[];
-    fixed: boolean;
-    /** It won't come back: it is fixed, or was asked often enough. */
+    /** It won't come back (see `schedule`). */
     done: boolean;
   } | null;
 }
@@ -294,6 +285,8 @@ export interface KeptChance {
   tries: LoggedTry[];
   /** How much the position is worth the Player's time (`worth`). */
   worth: number;
+  /** As in `Waiting`. */
+  gamesSince: number;
 }
 
 export interface LoggedTry extends Try {
@@ -319,8 +312,8 @@ export interface KeptChances {
 export const MAX_QUESTION_LENGTH = 300;
 
 /** The Coach jobs a client may ask for. */
-export type ClientJob = 'review-moment' | 'why' | 'lesson-turn' | 'live-coaching' | 'try';
-export const CLIENT_JOBS: readonly ClientJob[] = ['review-moment', 'why', 'lesson-turn', 'live-coaching', 'try'];
+export type ClientJob = 'review-moment' | 'why' | 'lesson-turn' | 'live-coaching' | 'try' | 'about-player';
+export const CLIENT_JOBS: readonly ClientJob[] = ['review-moment', 'why', 'lesson-turn', 'live-coaching', 'try', 'about-player'];
 /** One sentence about the move just played, which the Player waits for: from the Engine's lines alone, on Opus only. */
 export const saidInPlay = (job: CoachJob): boolean => job === 'live-coaching' || job === 'try';
 /**
@@ -509,7 +502,6 @@ export interface RequestMap {
   'pairing.info': { req: Record<string, never>; res: PairingInfo };
   /** Revokes every device token and the pairing code. The caller gets a fresh token so it stays paired. */
   'pairing.reset': { req: Record<string, never>; res: { token: string } };
-  /** The Player put off pairing a phone: ask again in a few days, or with `never`, not again. */
 
   'profile.get': { req: Record<string, never>; res: PlayerProfile };
   'profile.update': {
@@ -517,8 +509,8 @@ export interface RequestMap {
     res: PlayerProfile;
   };
 
-  /** A question a Player asks about their own play, answered from the games they have now. */
-  'play.answer': { req: { topic: PlayTopic }; res: PlayQuestionAnswer };
+  /** Who the Player is, counted from the games they have now. */
+  'play.picture': { req: Record<string, never>; res: PlayerPicture };
 
   /** Whether the Player is getting better, by their own ratings, the one to show first first. `fetching`: their games of the past year are on their way. */
   'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };
@@ -612,6 +604,8 @@ export interface RequestMap {
   'chances.opened': { req: { position: string }; res: Record<string, never> };
   /** The Player read, in a game's Review, what they should have played at `ply`. `at` as in `chances.answer`. */
   'chances.seen': { req: { gameId: number; ply: number; at?: number }; res: Record<string, never> };
+  /** The Player may soon ask for this answer: the desktop searches for it now, and says and records nothing. */
+  'chances.ahead': { req: { position: string; uci: string | null }; res: Record<string, never> };
   /**
    * Grades a move in a second chance and records the try; a null move shows the answer. `at` is for a
    * try made while the desktop was away, in milliseconds on the desktop's clock: it takes its place
@@ -675,7 +669,6 @@ export interface RequestMap {
   'usage.opened': { req: { screen: Screen }; res: Record<string, never> };
 }
 
-
 export type RequestType = keyof RequestMap;
 export type RequestBody<K extends RequestType> = RequestMap[K]['req'];
 export type ResponseBody<K extends RequestType> = RequestMap[K]['res'];
@@ -727,7 +720,7 @@ export type ServerEvent =
   /** The Player's second chances changed: a try, an answer read in a Review, or games looked through. */
   | { kind: 'chances' }
   /** The Engine looked through more games, or games of the past year came in, so answers about the Player's own play may have changed. */
-  | { kind: 'play-answers' }
+  | { kind: 'player-picture' }
   /** The Player did or changed something, on this device or another, so what a screen shows may be out of date. */
   | { kind: 'changed' }
   /** A device paired: whether a phone is now paired, so a screen showing the QR code says so without fetching it again. */

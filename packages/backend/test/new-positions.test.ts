@@ -4,11 +4,11 @@ import file from '../../../data/new-positions.json' with { type: 'json' };
 import { INITIAL_FEN, legalMoves, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
 import { isBadGrade } from '@chess-coach/shared/grader';
 import { COMPARES_BELOW, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
-import { PLAY_TOPICS } from '@chess-coach/shared/play-questions';
 import { mistakesApart } from '../src/verify/seed.ts';
 import { weekCounts } from '../src/counts.ts';
 import { liveDays } from '../src/coachctl/days.ts';
 import { NewPositions, type NewPosition } from '../src/new-positions.ts';
+import { lookIdle } from '../src/player-picture.ts';
 import { scanIdle } from '../src/second-chances.ts';
 import type { SecondChance } from '@chess-coach/shared/protocol';
 import { client, instance, rows } from './helpers.ts';
@@ -50,9 +50,9 @@ it('hides a trap in half of them below 1400 and in four of five from there, whoe
     const here = all.filter((p) => p.level === level);
     for (const side of ['white', 'black']) expect(share(here.filter((p) => turnOf(fenOf(p)) === side)), `${level} ${side}`).toBeCloseTo(level < COMPARES_BELOW ? 0.5 : 0.8, 5);
   }
-  // And in about as many of what a Player who is asked for a move meets on any evening.
-  const near = new NewPositions(all).near(1450, 400, () => false);
-  for (let i = 0; i < 400; i += 8) {
+  // And in about as many of what a Player who is asked for a move meets on any evening, until those from 1400 up run out.
+  const near = new NewPositions(all).near(1450, 368, () => false);
+  for (let i = 0; i < near.length; i += 8) {
     const traps = near.slice(i, i + 8).filter((p) => p.known.held).length;
     expect(traps).toBeGreaterThanOrEqual(5);
   }
@@ -100,7 +100,7 @@ async function sitting(c: Awaited<ReturnType<typeof client>>, found = true): Pro
     }
     const other = new NewPositions(all).get(position);
     const { solution, sound } = await c.request('chances.answer', { position, uci: found && other ? other.known.uci : null });
-    expect(solution).toMatchObject(level === undefined ? {} : { done: true, fixed: false });
+    expect(solution).toMatchObject(level === undefined ? {} : { done: true });
     if (found && other) expect(sound).toBe(true);
   }
   return out;
@@ -131,7 +131,7 @@ it('asks again on another day what went wrong in a Lesson, three times at most',
       if (!chance) break;
       if (chance.lesson) out.push(chance);
       if (chance.three) await c.request('chances.judged', { position: chance.position, losing: said(chance, true) });
-      else expect((await c.request('chances.answer', { position: chance.position, uci: out.length === 1 && days === 1 ? wrong : right })).solution ?? {}).toMatchObject(days === 3 && chance.lesson ? { done: true, fixed: false } : {});
+      else expect((await c.request('chances.answer', { position: chance.position, uci: out.length === 1 && days === 1 ? wrong : right })).solution ?? {}).toMatchObject(days === 3 && chance.lesson ? { done: true } : {});
       if (days === 1 && chance.lesson) await c.request('chances.answer', { position: chance.position, uci: null });
     }
     return out;
@@ -213,6 +213,18 @@ it('asks a stronger Player for a move, as with their own positions', async () =>
   expect(chance).not.toHaveProperty('three');
 });
 
+it('has the desktop’s Engine say the deeper line where the usual depth names too much, to the Coach as well', async () => {
+  const { c } = await scanned('empty');
+  const deeper = all.find((p) => p.trap?.after[2])!;
+  const { replies } = await c.request('engine.grade', { fen: fenOf(deeper), uci: deeper.trap!.uci });
+  expect(replies[0]!.pv.join(' ')).toBe(deeper.trap!.after[0]);
+  // And to whoever plays the trap.
+  expect((await c.request('chances.answer', { position: deeper.position, uci: deeper.trap!.uci })).replies.join(' ')).toBe(deeper.trap!.after[0]);
+  const list = new NewPositions(all);
+  const usual = all.find((p) => p.trap && !p.trap.after[2])!;
+  expect(list.deeperLines(playLine(fenOf(usual), [usual.trap!.uci])[0]!.fenAfter)).toEqual([]);
+});
+
 it('gives nothing away, refuses the trap, and explains it as the usual mistake', async () => {
   const { app, c } = await scanned('empty');
   app.app.db.prepare("UPDATE profile SET level = 'club'").run();
@@ -225,7 +237,7 @@ it('gives nothing away, refuses the trap, and explains it as the usual mistake',
   expect(wrong).toMatchObject({ sound: false, repeated: false, solution: null });
   expect(isBadGrade(wrong.move!.grade)).toBe(true);
   const shown = await c.request('chances.answer', { position: trapped.position, uci: null });
-  expect(shown.solution).toMatchObject({ held: { danger: trapped.known.held!.danger, trap: { move: { uci: move.uci } } }, fixed: false, done: true });
+  expect(shown.solution).toMatchObject({ held: { danger: trapped.known.held!.danger, trap: { move: { uci: move.uci } } }, done: true });
   // Without a trap no move is called one.
   const plain = list.near(1200, 40, () => false).find((p) => !p.known.held)!;
   expect((await c.request('chances.answer', { position: plain.position, uci: null })).solution).not.toHaveProperty('held');
@@ -237,8 +249,10 @@ it('never counts as the Player’s mistakes, in no number', async () => {
   const about = async () => {
     // Those done today and left for today, and how often this screen has explained itself, are about the evening.
     const { today: _, others: _others, everTried: _ever, ...practice } = await c.request('chances.next', { own: true });
-    return { practice, profile: await c.request('profile.get', {}), questions: await Promise.all(PLAY_TOPICS.map((topic) => c.request('play.answer', { topic }))), weeks: weekCounts(db, app.clock).map(({ days: _days, ...counts }) => counts) };
+    return { practice, profile: await c.request('profile.get', {}), picture: await c.request('play.picture', {}), weeks: weekCounts(db, app.clock).map(({ days: _days, ...counts }) => counts) };
   };
+  await about();
+  await lookIdle(app.app.context);
   const before = await about();
   for (const [i, p] of new NewPositions(all).near(1200, 6, () => false).entries()) await c.request('chances.answer', { position: p.position, uci: i % 2 ? p.known.uci : null });
   expect(rows(app, 'SELECT * FROM chance_tries')).toHaveLength(6);

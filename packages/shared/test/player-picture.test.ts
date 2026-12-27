@@ -44,7 +44,7 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
     .toEqual(['Keeping your pieces safe: better than before. Then and now.', 'Keeping your pieces safe: like other players. Like others.']);
   // Every loss on time is counted, also when there are none: without the number, a small model makes one up.
   expect(pictureLines({ ...picture, clock: { kinds: [{ name: 'chess.com blitz', games: 9, lost: 4, onTime: 0, winning: 0 }], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } }).slice(1))
-    .toEqual(['The clock: chess.com blitz: none of your 4 losses were on time (other players: about 1 in 4).']);
+    .toEqual(['The clock: chess.com blitz: none of your 4 losses were on time (other players: about 1 in 5).']);
   // Each of their ratings by name, so that a question about one is never answered with another.
   const story = { site: 'chesscom', luck: 60, needs: 111, fall: null, since: Date.UTC(2026, 2, 5) } as const;
   const ratings: RatingStory[] = [

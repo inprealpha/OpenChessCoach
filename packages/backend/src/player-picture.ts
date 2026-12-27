@@ -1,7 +1,7 @@
 // Who the Player is, counted from their own games on the desktop (shared/player-picture.ts). It is
 // worked out each time it is asked for and never kept, so new games change it and nothing here can go
 // stale. No Coach call, no upload.
-import { INITIAL_FEN, legalMoves, moveLabel, playLine, playUci, positionKey, turnOf, type Side } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, legalMoves, moveLabel, otherSide, playLine, playUci, positionKey, turnOf, type Side } from '@chess-coach/shared/chess';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grader';
 import { ideaOf } from '@chess-coach/shared/ideas';
@@ -70,7 +70,7 @@ export function clocksIn(g: Row): Pick<PlayedGame, 'ranOut' | 'left' | 'control'
   const [white, black] = [0, 1].map((side) => times?.moves[2 * CLOCK_AT + side]?.left);
   return {
     control,
-    ranOut: !ranOut(headers.Termination) || scoreOf(g) === 0.5 ? 'nobody' : scoreOf(g) ? 'theirs' : 'own',
+    ranOut: !timeRanOut(g) ? 'nobody' : scoreOf(g) ? 'theirs' : 'own',
     ...(times && white !== undefined && black !== undefined ? { left: g.player_side === 'white' ? { own: white / times.base, theirs: black / times.base } : { own: black / times.base, theirs: white / times.base } } : {}),
   };
 }
@@ -125,8 +125,14 @@ export function timesOf({ pgn }: Pick<Row, 'pgn'>): ReturnType<typeof gameTimes>
   return times.get(pgn);
 }
 
+/** Whether one side lost because they had too little time, not by leaving the game while they still had plenty. */
+function timeRanOut(g: Row): boolean {
+  const score = scoreOf(g);
+  return score !== 0.5 && ranOut(pgnHeaders(g.pgn).Termination, timesOf(g), score ? otherSide(g.player_side) : g.player_side);
+}
+
 /** Whether the Player lost because their time ran out. */
-export const lostOnTime = (g: Row): boolean => scoreOf(g) === 0 && ranOut(pgnHeaders(g.pgn).Termination);
+export const lostOnTime = (g: Row): boolean => scoreOf(g) === 0 && timeRanOut(g);
 
 /** Whether the Player stood winning around their last move. Moves in a decided game aren't kept, so where the last one is missing, the one before it says which way it was decided. */
 function endedWinning({ row, turns }: Looked): boolean {

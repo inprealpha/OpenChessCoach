@@ -39,7 +39,7 @@ it('counts from the games the Player has now, and keeps nothing', async () => {
 it('holds the Player’s clock against the opponents’, with White and with Black', async () => {
   const { app, c } = await withGames();
   // White has 6 minutes left when move 21 begins, and Black 3.
-  const clocks = Array.from({ length: 21 }, (_, m) => (m < 19 ? ['0:10:00', '0:10:00'] : ['0:06:00', '0:03:00'])).flat();
+  const clocks = Array.from({ length: 21 }, (_, m) => (m < 19 ? ['0:10:00', '0:10:00'] : m < 20 ? ['0:06:00', '0:03:00'] : ['0:00:20', '0:00:10'])).flat();
   const moves = clocks.map((clk, i) => `${i % 2 ? '' : `${i / 2 + 1}. `}${[['Nf3', 'Nf6'], ['Ng1', 'Ng8']][(i >> 1) % 2]![i % 2]} {[%clk ${clk}]}`).join(' ');
   const add = app.app.db.prepare("UPDATE games SET player_side = ?, result = ?, pgn = ? WHERE id = ?");
   const ids = rows<{ id: number }>(app, 'SELECT id FROM games').map((g) => g.id);
@@ -145,7 +145,7 @@ it('holds no bullet against what is typical, and says so', async () => {
   expect(app.coach.lastBrief?.player?.join('\n')).toContain("in the Player's last 12 games (5 Lichess bullet). Your bullet games aren’t compared");
 });
 
-it('counts losses on time, those in a winning position apart, and mistakes played at once', async () => {
+it('counts losses on time, those in a winning position apart, not games they left with time to spare, and mistakes played at once', async () => {
   const app = await instance({ seed: 'empty' });
   const c = await client(app);
   app.app.db.prepare("UPDATE profile SET onboarded = 1, rating = 1500, rating_site = 'lichess', rating_username = 'Us' WHERE id = 1").run();
@@ -158,11 +158,11 @@ it('counts losses on time, those in a winning position apart, and mistakes playe
   }
   await c.request('play.picture', {});
   await lookIdle(app.app.context);
-  expect((await c.request('play.picture', {})).clock).toEqual({ kinds: [{ name: 'Lichess rapid', games: 4, lost: 4, onTime: 2, winning: 1 }], moves: { of: 5, quick: 2 }, mistakes: { of: 2, quick: 2 } });
+  expect((await c.request('play.picture', {})).clock).toEqual({ kinds: [{ name: 'Lichess rapid', games: 4, lost: 4, onTime: 1, winning: 1 }], moves: { of: 5, quick: 2 }, mistakes: { of: 2, quick: 2 } });
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'How many games did I lose on time?' });
   const { player, lately } = app.coach.lastBrief!;
-  expect(player).toContain('The clock: Lichess rapid: 2 of your 4 losses were on time, 1 of them in a winning position (other players: about 1 in 10).');
-  expect(lately!.filter((l) => l.includes('lost on time in'))).toHaveLength(2);
+  expect(player).toContain('The clock: Lichess rapid: 1 of your 4 losses was on time, in a winning position (other players: about 1 in 20).');
+  for (const how of ['lost on time in', 'lost by leaving the game in']) expect(lately!.filter((l) => l.includes(how))).toHaveLength(1);
   expect(lately!.filter((l) => l.includes('Clocks at the end: the Player 8:00, the opponent 9:40, of 10:00.'))).toHaveLength(1);
 });
 

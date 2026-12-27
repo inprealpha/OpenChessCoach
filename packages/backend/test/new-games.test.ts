@@ -369,6 +369,9 @@ it('names the newest game that was lost, looks through it before all others, and
   expect((await news()).lost).toMatchObject({ chance: { position: chance!.position } });
   await c.request('chances.answer', { position: chance!.position, uci: 'b1c3' });
   expect((await news()).lost).toBeNull();
+  // The same result is a loss for the other side.
+  app.app.db.prepare("UPDATE games SET player_side = 'black' WHERE source_id = 'won00001'").run();
+  expect((await news()).lost).toMatchObject({ opponent: 'Owner' });
 });
 
 it('counts an unrated chess.com game in no rating and in no count of rated games', async () => {

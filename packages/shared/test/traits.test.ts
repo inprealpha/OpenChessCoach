@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerTopic, changeIn, expectedScore, judge, luckApart, PLAY_TOPICS, seenGap, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
+import { answerTopic, changeIn, expectedScore, gamesBehind, judge, luckApart, PLAY_TOPICS, seenGap, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
 
 /** Games between equals, won, drawn and lost in turn, each changed by `with`. */
 function games(n: number, change: (i: number) => Partial<PlayedGame> = () => ({})): PlayedGame[] {
@@ -199,4 +199,31 @@ it('says every trait in short, whole sentences', () => {
     expect(words(a), topic).not.toMatch(/NaN|undefined|Infinity| {2}|\.\./);
     expect(a.because.at(-1), topic).toMatch(/[.]$/);
   }
+});
+
+describe('the games behind a number', () => {
+  const game = (change: Partial<LookedGame>): LookedGame => ({ at: 0, score: 0, turns: [], ideas: [], ...change });
+  it('are only those it counts, newest first, one move each', () => {
+    const left = (ply: number, loss: number, kind: Turn['left'], before = 0) => turn({ ply, loss, before, left: kind });
+    const looked = [
+      game({ turns: [left(11, 0.3, 'moved'), left(21, 0.5, 'already')] }),
+      game({ turns: [left(13, 0.4, 'moved', -0.8)] }), // Decided already, and not counted.
+      game({ turns: [left(15, 0.4, 'moved')] }),
+    ];
+    expect(gamesBehind('taken', { games: [], looked })).toEqual([{ game: looked[0], ply: 21 }, { game: looked[2], ply: 15 }]);
+    expect(gamesBehind('taken', { games: [], looked }, 'moved').map((b) => b.ply)).toEqual([11, 15]);
+  });
+  it('are as many as the number says', () => {
+    const played = games(60, (i) => ({ ranOut: i % 4 ? 'nobody' : i % 8 ? 'theirs' : 'own' }));
+    const time = gamesBehind('time', { games: played, looked: [] });
+    expect(words(answerTopic('time', record({ games: played })))).toContain(`your time ran out ${time.length} times`);
+    const looked = Array.from({ length: 60 }, (_, i) => game({ score: i % 3 ? 1 : 0, turns: [turn({ ply: 9, before: 0.8, loss: i ? 0 : 0.5 }), turn({ ply: 11, before: 0.75 }), turn({ ply: 13, before: 0 })], ...(i % 5 ? {} : { gaveUp: 'own' as const }), ideas: [{ ply: 7, idea: 'mate', did: i % 2 ? 'missed' : 'took' }] }));
+    const of = (topic: 'resigning' | 'won-games' | 'mates') => gamesBehind(topic, { games: [], looked });
+    const says = (topic: 'resigning' | 'won-games' | 'mates') => words(answerTopic(topic, record({ looked })));
+    expect(says('resigning')).toContain(`you resigned ${of('resigning').length} times`);
+    expect(says('won-games')).toContain(`you scored ${Math.round(100 * (1 - of('won-games').length / 60))}%`);
+    expect(says('mates')).toContain(`60 times and played one ${60 - of('mates').length} times`);
+    // At the mistake that let the win go, or where it was last there.
+    expect(of('won-games').slice(0, 2).map((b) => b.ply)).toEqual([9, 11]);
+  });
 });

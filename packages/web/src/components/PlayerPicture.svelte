@@ -2,12 +2,14 @@
   // Who the Player is as a chess player, from their own games: first the one thing to work on, then the other
   // strengths and weaknesses, and the positions they keep going wrong in and those they got over. The desktop
   // counts it afresh on every visit; nothing here is kept.
-  import { TRAITS } from '@chess-coach/shared/traits';
-  import { ideaSays, LISTED_IDEAS, repeatSays, standsOut, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Trait } from '@chess-coach/shared/player-picture';
+  import { LAST_ONES, TRAITS } from '@chess-coach/shared/traits';
+  import { ideaSays, LISTED_IDEAS, repeatSays, standsOut, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { api } from '../lib/api.svelte.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
+  import { foldOpen, rememberFold } from '../lib/folds.ts';
+  import { router } from '../lib/router.svelte.ts';
   import CoachPanel from './CoachPanel.svelte';
 
   let picture = $state.raw<PlayerPicture | null>(null);
@@ -17,6 +19,12 @@
     void api.playerPicture;
     if (api.state !== 'online') return;
     void api.request('play.picture', {}).then((p) => { picture = p; failed = false; }, () => { failed = true; });
+  });
+
+  // Back from one of the games leads to the place it was opened from.
+  const contentShown = router.loadsLater();
+  $effect(() => {
+    if (picture || failed || api.state === 'offline') contentShown();
   });
 
   /** More positions than this make a list nobody reads. */
@@ -45,6 +53,7 @@
   }));
   /** The other ideas come up too seldom to say anything. The Coach has them. */
   const forks = $derived(picture?.ideas.find((i) => i.idea === 'knight-fork'));
+  const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   const again = (position: string) => `#/second-chances?position=${encodeURIComponent(position)}`;
 
   const coach = new CoachThread();
@@ -59,11 +68,13 @@
 {#snippet lines(t: Trait)}
   {#if t.change}<p class="muted">{t.change.says}</p>{/if}
   {#each t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
+  {@render lastOnes(LAST_ONES[t.topic] ?? 'Last', t.last)}
 {/snippet}
 
-{#snippet links(t: Trait)}
-  {#if t.again}<a href={again(t.again)}>Play one of these again</a>{/if}
-  {#if t.game}<a href={`#/review/${t.game}?view=score&start=1`}>See the last one</a>{/if}
+{#snippet lastOnes(label: string, last: Seen[])}
+  {#if last.length}
+    <p class="last"><span class="muted">{label}:</span>{#each last as g (g.gameId)}<a href={`#/review/${g.gameId}?view=score&start=1&ply=${g.ply}`}>{day(g.playedAt)}, {g.move}</a>{/each}</p>
+  {/if}
 {/snippet}
 
 {#snippet trait(t: Trait)}
@@ -71,7 +82,7 @@
   <li>
     <h4>{TRAITS[t.topic]} {#if label}<span class="muted">{label}</span>{/if}</h4>
     {@render lines(t)}
-    {#if t.verdict === 'more'}{@render links(t)}{/if}
+    {#if t.verdict === 'more' && t.again}<a href={again(t.again)}>Play one of these again</a>{/if}
   </li>
 {/snippet}
 
@@ -93,7 +104,7 @@
         <h3>What to work on</h3>
         <p class="says">{work.says}</p>
         {#if work.why}<p class="muted">{work.why}</p>{/if}
-        {#if work.trait}{@render lines(work.trait)}{@render links(work.trait)}{/if}
+        {#if work.trait}{@render lines(work.trait)}{#if work.trait.again}<a href={again(work.trait.again)}>Play one of these again</a>{/if}{/if}
       </div>
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}<CoachPanel thread={coach} onwhy={ask} placeholder={suggested} aboutPlayer standalone />{/if}
@@ -111,7 +122,7 @@
       </ul>
     {/each}
     {#if picture.games}
-      <details>
+      <details open={foldOpen('also-counted', false)} ontoggle={(e) => rememberFold('also-counted', e.currentTarget.open)}>
         <summary><strong>Also counted</strong><span class="muted">{[...counted.map((t) => TRAITS[t.topic]), ...(forks ? [LISTED_IDEAS['knight-fork']] : [])].join(', ')}</span></summary>
         <ul>
           {#each counted as t (t.topic)}{@render trait(t)}{/each}
@@ -119,6 +130,7 @@
             <li>
               <h4>{LISTED_IDEAS['knight-fork']}</h4>
               <p class="muted">{ideaSays(forks)}</p>
+              {@render lastOnes('Last missed', forks.last)}
               {#if forks.again}<a href={again(forks.again)}>Play one you missed</a>{/if}
             </li>
           {/if}
@@ -148,6 +160,8 @@
   h2 + p { margin-top: 10px; }
   .muted { font-size: var(--type-14); line-height: 1.4; }
   a { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: -10px; font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }
+  .last { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; margin: -6px 0 -10px; }
+  .last a { margin-bottom: 0; }
   a:hover { text-decoration: underline; }
   /* Open, each has its own line. */
   details[open] summary .muted { display: none; }

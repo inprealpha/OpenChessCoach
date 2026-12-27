@@ -147,6 +147,12 @@
   });
   let words = $state.raw(new CoachWords());
 
+  /** The move a link leads to. */
+  function linkedPly(): number | undefined {
+    const ply = Number(router.route.query.ply);
+    return line.moves[ply - 1] && ply;
+  }
+
   /** Use the side and result that were current when this exact Review was read.
    * Never reset the board or the draft when only the explanations changed. */
   function showReview(saved: Review, initial: boolean, fromCache = false): void {
@@ -165,8 +171,8 @@
       beforeMove = false;
     }
     if (!initial || variation.active) return;
-    const target = Number(router.route.query.ply);
-    if (Number.isInteger(target) && target > 0 && target <= saved.moves.length) {
+    const target = linkedPly();
+    if (target) {
       goto(target, true);
       if (router.route.query.try === '1') trialMove();
       return;
@@ -226,8 +232,8 @@
         else {
           review = null;
           phase = 'ready';
-          // Before there is a Review, the game's last position says which game this is.
-          if (!resume) line.goTo(line.moves.length);
+          // Before there is a Review, the game's last position says which game this is, unless a link leads to a move.
+          if (!resume) goto(linkedPly() ?? line.moves.length, !!linkedPly());
         }
         // An already-saved set of grades can still be waiting on the Coach.
         const running = runningReview(id) ?? (reply.beingMade ? startReview(id, line.moves.length) : undefined);

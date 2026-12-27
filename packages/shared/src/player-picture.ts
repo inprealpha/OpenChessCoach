@@ -51,12 +51,21 @@ export interface Repeat {
   tryIt: boolean;
 }
 
+/** A move in one of the Player's games, to look at. */
+export interface Seen {
+  gameId: number;
+  ply: number;
+  playedAt: string;
+  /** As a scoresheet writes it: "12. Qxg8". */
+  move: string;
+}
+
 export interface Trait extends PlayAnswer {
   topic: PlayTopic;
   /** One of the Player's own mistakes of this kind, to play again as a second chance. */
   again: string | null;
-  /** The newest game they resigned too early, for that trait. */
-  game: number | null;
+  /** The newest games in which what it counts went wrong. */
+  last: Seen[];
   /** How they got better or worse at it themselves, whatever others do. */
   change: Change | null;
 }
@@ -71,6 +80,8 @@ export interface IdeaRecord {
   /** How often a mistake of theirs gave it to the opponent. */
   allowed: number;
   again: string | null;
+  /** The newest they missed. */
+  last: Seen[];
 }
 
 export interface PlayerPicture {
@@ -97,10 +108,10 @@ const LISTED = Object.keys(LISTED_IDEAS) as ListedIdea[];
 const MIN_IDEA_CHANCES = 3;
 
 /** `ever`: every game the Engine has looked through, newest first, however far back. */
-export const traitsOf = (record: PlayRecord, ever: readonly LookedGame[]): Omit<Trait, 'again' | 'game'>[] => PLAY_TOPICS.map((topic) => ({ topic, ...answerTopic(topic, record), change: changeIn(topic, ever) }));
+export const traitsOf = (record: PlayRecord, ever: readonly LookedGame[]): Omit<Trait, 'again' | 'last'>[] => PLAY_TOPICS.map((topic) => ({ topic, ...answerTopic(topic, record), change: changeIn(topic, ever) }));
 
 /** The named ideas seen in the Player's games, oldest game first. */
-export function ideaRecords(seen: readonly IdeaSeen[], rating: number): Omit<IdeaRecord, 'again'>[] {
+export function ideaRecords(seen: readonly IdeaSeen[], rating: number): Omit<IdeaRecord, 'again' | 'last'>[] {
   return LISTED.flatMap((idea) => {
     const of = seen.filter((s) => s.idea === idea);
     const chances = of.flatMap((s) => (s.did === 'allowed' ? [] : [s.did]));
@@ -111,7 +122,7 @@ export function ideaRecords(seen: readonly IdeaSeen[], rating: number): Omit<Ide
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** What the count of an idea says, the run at its end included. */
-export function ideaSays({ chances, typical, allowed }: Omit<IdeaRecord, 'idea' | 'again'>): string {
+export function ideaSays({ chances, typical, allowed }: Omit<IdeaRecord, 'idea' | 'again' | 'last'>): string {
   const found = chances.filter((c) => c === 'took').length;
   const run = chances.length - 1 - chances.findLastIndex((c) => c !== chances.at(-1));
   const last = run < 3 || run === chances.length ? '' : chances.at(-1) === 'took' ? `, the last ${run} in a row` : `, but none of the last ${run}`;
@@ -163,7 +174,7 @@ export function workOn({ traits }: Pick<PlayerPicture, 'traits'>): { says: strin
 
 // ---------- For the Coach ----------
 
-export const ideaLine = (i: Omit<IdeaRecord, 'again'>): string => `${LISTED_IDEAS[i.idea as ListedIdea]}: ${ideaSays(i)}`;
+export const ideaLine = (i: Omit<IdeaRecord, 'again' | 'last'>): string => `${LISTED_IDEAS[i.idea as ListedIdea]}: ${ideaSays(i)}`;
 
 const VERDICT = { more: 'weak at', less: 'good at', no: 'like other players', unsure: 'not settled' } as const;
 const RATING = { up: 'Getting better', down: 'Slipped', same: 'No clear change' } as const;

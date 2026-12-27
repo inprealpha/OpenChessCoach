@@ -391,6 +391,35 @@ function chances(topic: keyof typeof CHANCES, { looked, rating }: PlayRecord, sa
   return { verdict, because: [FOUND[topic](took, took + missed, percent(1 - share(0)))] };
 }
 
+// ---------- Which games were those? ----------
+
+/** What the last games behind a number are called, where they are only a part of what it counts. */
+export const LAST_ONES: Partial<Record<PlayTopic, string>> = { 'won-games': 'Last not won', free: 'Last missed', mates: 'Last missed' };
+
+/** The move that cost the most, of those that count. */
+const worst = ({ turns }: LookedGame, counts: (t: Turn) => boolean) => turns.filter((t) => open(t) && counts(t)).sort((a, b) => b.loss - a.loss)[0]?.ply;
+/** The Player's last missed chance for an idea in a game. */
+export const missedIn = (idea: Idea, { ideas }: LookedGame): number | undefined => ideas.findLast((s) => s.idea === idea && s.did === 'missed')?.ply;
+
+/**
+ * The games in which what an answer counts went wrong, newest first, with the move where it did; without one, it was the
+ * end of the game. From the record the answer counted, so nobody is sent to a game that isn't in the number.
+ * `mostly`: where one kind of lost piece is the Player's weakness, the games are of that kind.
+ */
+export function gamesBehind<P extends PlayedGame, L extends LookedGame>(topic: PlayTopic, { games, looked }: { games: readonly P[]; looked: readonly L[] }, mostly?: PlayAnswer['mostly']): { game: P | L; ply?: number }[] {
+  if (topic === 'time') return games.filter((g) => g.ranOut === 'own').map((game) => ({ game }));
+  if (topic === 'resigning') return looked.filter((g) => g.gaveUp === 'own').map((game) => ({ game }));
+  const at = (g: L): number | undefined => {
+    switch (topic) {
+      case 'won-games': return g.score < 1 ? (g.turns.findLast((t) => wentWrong('won-games', t)) ?? g.turns.findLast(ABOUT['won-games']))?.ply : undefined;
+      case 'taken': return worst(g, (t) => (mostly ? t.left === mostly : ABOUT.taken(t)));
+      case 'opening-moves': return worst(g, (t) => wentWrong('opening-moves', t));
+      case 'free': case 'mates': return missedIn(CHANCES[topic], g);
+    }
+  };
+  return looked.flatMap((game) => { const ply = at(game); return ply === undefined ? [] : [{ game, ply }]; });
+}
+
 // ---------- Has it changed? ----------
 // Others of the Player's rating get better with them, so somebody who climbs stays "like other players" in
 // everything above. This holds the Player against themselves, in what changes enough for games to show it.

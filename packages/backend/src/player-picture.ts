@@ -6,8 +6,8 @@ import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grader';
 import { ideaOf } from '@chess-coach/shared/ideas';
 import { isDecided } from '@chess-coach/shared/key-moments';
-import { CHANCES, CLOCK_AT, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
-import { ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Trait, type Visit } from '@chess-coach/shared/player-picture';
+import { CHANCES, CLOCK_AT, gamesBehind, missedIn, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
+import { ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Seen, type Trait, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameSource } from '@chess-coach/shared/protocol';
 import { gameTimes, isQuick, PLENTY, ranOut, timeControl, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
 import { couldBeSaved, resignedOrMated } from '@chess-coach/shared/resigning';
@@ -86,6 +86,10 @@ export function played(g: Row): PlayedGame | undefined {
 }
 
 type Looked = LookedGame & { row: Row };
+interface OwnRecord extends PlayRecord {
+  games: (PlayedGame & { row: Row })[];
+  looked: Looked[];
+}
 
 /** Who resigned while the game could still be saved, from how the Player stood at the end of it. */
 export function gaveUp(g: Row, ended: number | undefined): Pick<LookedGame, 'gaveUp'> {
@@ -116,9 +120,9 @@ const comparable = (looked: readonly Looked[]): Looked[] => looked.filter(({ row
  * climbing from 900 to 1500, their older games would look weak beside 1500, and somebody who plays rapid
  * isn't as strong as their old blitz rating.
  */
-function recordOf(db: Db, rows: readonly Row[], all: readonly Looked[]): PlayRecord {
+function recordOf(db: Db, rows: readonly Row[], all: readonly Looked[]): OwnRecord {
   const looked = comparable(all);
-  const games = rows.filter((g) => speedOf(g) !== 'bullet').slice(0, LOOK_GAMES).flatMap((g) => { const p = played(g); return p ? [{ ...p, ...clocksIn(g) }] : []; });
+  const games = rows.filter((g) => speedOf(g) !== 'bullet').slice(0, LOOK_GAMES).flatMap((g) => { const p = played(g); return p ? [{ ...p, ...clocksIn(g), row: g }] : []; });
   const then = looked.flatMap(({ row }) => {
     const { site, pool, [row.player_side]: rating } = gameRatings(row);
     return (rating && maiaRating({ rating, site, pool })) || [];
@@ -185,6 +189,16 @@ function clockIn(rows: readonly Row[], looked: readonly Looked[]): PlayerClock {
   return { kinds: [...kinds.values()].sort((a, b) => b.looked - a.looked), moves, mistakes };
 }
 
+/** How many of the games behind a number are linked. */
+const LAST = 3;
+
+/** The newest of the games behind a number, each with the move to look at: the game's last one where none is named. */
+const lastSeen = (behind: readonly { game: { row: Row }; ply?: number }[]): Seen[] => behind.filter(({ game }) => game.row.moves).slice(0, LAST).map(({ game: { row }, ply }) => {
+  const moves = row.moves.split(' ').slice(0, ply);
+  const { fenBefore, san } = playLine(row.start_fen, moves).at(-1)!;
+  return { gameId: row.id, ply: moves.length, playedAt: row.played_at, move: moveLabel(fenBefore, san) };
+});
+
 export function pictureOf(app: AppContext): PlayerPicture {
   const { db } = app;
   const rows = ownRows(db);
@@ -204,9 +218,9 @@ export function pictureOf(app: AppContext): PlayerPicture {
     games: looked.length,
     clock: clockIn(rows.slice(0, LOOK_GAMES), looked),
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
-    traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t), game: t.topic === 'resigning' ? comparable(looked).find((g) => g.gaveUp === 'own')?.row.id ?? null : null })),
+    traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t), last: lastSeen(gamesBehind(t.topic, record, t.mostly)) })),
     repeats: known.map((r) => ({ ...r, tryIt: due.some((d) => d.position === r.position) })),
-    ideas: ideaRecords(record.looked.toReversed().flatMap((g) => g.ideas), record.rating).map((i) => ({ ...i, again: missed(i.idea) })),
+    ideas: ideaRecords(record.looked.toReversed().flatMap((g) => g.ideas), record.rating).map((i) => ({ ...i, again: missed(i.idea), last: lastSeen(record.looked.flatMap((game) => { const ply = missedIn(i.idea, game); return ply ? [{ game, ply }] : []; })) })),
   };
 
   function againFor({ topic, mostly }: Pick<Trait, 'topic' | 'mostly'>): string | null {

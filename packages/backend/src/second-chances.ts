@@ -300,6 +300,18 @@ export function toTry({ db, clock }: AppContext, also?: ReadonlySet<string>): { 
 }
 
 /**
+ * Which position of one decision to try now, of those that are `due`: one they were never asked before one that comes back.
+ * None while another one waits to come back: its answer is still fresh, and it is the same here.
+ */
+export function oneToTry({ db, clock }: AppContext, positions: readonly string[], due: readonly string[]): string | null {
+  const tries = triesOf(db);
+  const now = clock.now().getTime();
+  if (positions.some((p) => (schedule(tries.get(p) ?? []).due ?? 0) > now)) return null;
+  const open = positions.filter((p) => due.includes(p));
+  return open.find((p) => !tries.has(p)) ?? open[0] ?? null;
+}
+
+/**
  * A mistake of the two kinds players grow out of first (see `worth`): it leaves the opponent mate, or a
  * capture or check that wins something, or it passes up a move that would have won something.
  */

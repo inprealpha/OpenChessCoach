@@ -16,7 +16,7 @@ export interface Visit {
   wrong: boolean;
 }
 
-/** `again`: still going wrong there. `over`: went wrong there before, and right every time since. */
+/** `again`: still going wrong there, even if the last time or two were right. `over`: went wrong there before, and right every time since. */
 export type RepeatState = 'again' | 'over';
 
 /** How many right moves in a row it takes to have got over a mistake. */
@@ -25,7 +25,7 @@ const RIGHT_SINCE = 3;
 /**
  * Whether the Player keeps going wrong in a position, by their moves there, oldest first. In real
  * players' games, somebody who went wrong two of the last three times is right the next time in 4 of 10,
- * and after three right moves in a row in 8 of 10 (docs/research/play-questions.md).
+ * after one right move in 5 of 10, and after three in a row in 8 of 10 (docs/research/play-questions.md).
  */
 export function repeatState(visits: readonly Pick<Visit, 'wrong'>[]): RepeatState | null {
   const lastWrong = visits.findLastIndex((v) => v.wrong);
@@ -34,14 +34,18 @@ export function repeatState(visits: readonly Pick<Visit, 'wrong'>[]): RepeatStat
   if (wrong < 2) return null;
   const since = visits.length - until.length;
   if (since >= RIGHT_SINCE) return wrong * 2 >= until.length ? 'over' : null;
-  return since === 0 && visits.slice(-3).filter((v) => v.wrong).length >= 2 ? 'again' : null;
+  return until.slice(-3).filter((v) => v.wrong).length >= 2 ? 'again' : null;
 }
 
+/** A decision the Player went wrong in more than once. */
 export interface Repeat {
-  position: string;
+  /** Where they had it: one position, or several where it is the same decision (same-decision.ts). The newest mistake's first. */
+  positions: string[];
   state: RepeatState;
   opening: string;
-  /** The wrong moves they played there, as a scoresheet writes them, and how often: "6. Nc3". The most played first. */
+  /** The opponent's move before it, where there are several positions and it was the same each time: "h3". */
+  asked?: string | undefined;
+  /** The wrong moves they played there, as a scoresheet writes them, and how often: "6. Nc3", or "Nc3" where there are several positions. The most played first. */
   moves: { move: string; times: number }[];
   times: number;
   wrong: number;
@@ -49,8 +53,10 @@ export interface Repeat {
   since: number;
   /** The newest games in which they went wrong there. */
   last: Seen[];
-  /** Second chances can ask it now. */
-  tryIt: boolean;
+  /** The newest games since, in which they got it right. */
+  right: Seen[];
+  /** The one of `positions` that Second chances can ask now. */
+  tryIt: string | null;
 }
 
 /** A move in one of the Player's games, to look at. */
@@ -132,11 +138,11 @@ export function ideaSays({ chances, typical, allowed }: Omit<IdeaRecord, 'idea' 
 }
 
 /** Told only of the last wrong move, the Coach said that it was the one they repeat, or that it couldn't tell. */
-export function repeatSays({ state, times, wrong, since, moves }: Omit<Repeat, 'tryIt' | 'last'>): string {
+export function repeatSays({ state, positions, asked, times, wrong, since, moves }: Omit<Repeat, 'tryIt' | 'last' | 'right'>): string {
   const played = moves.length === 1 ? `each time with ${moves[0]!.move}` : `with ${moves.map((m) => `${m.move} (${m.times})`).join(', ').replace(/, (?!.*, )/, ' and ')}`;
-  return state === 'again'
-    ? `You went wrong in the same position ${wrong} of ${times} times, ${played}.`
-    : `You went wrong in the same position ${count(wrong, 'time')}, ${played}. You haven’t in the ${since} times since.`;
+  const where = positions.length === 1 ? 'You went wrong in the same position' : `In ${positions.length} nearly identical positions${asked ? ` after ${asked}` : ''} you went wrong`;
+  if (state === 'over') return `${where} ${count(wrong, 'time')}, ${played}. You haven’t in the ${since} times since.`;
+  return `${where} ${wrong} of ${times} times, ${played}.${since ? ` The last ${since === 1 ? 'time' : `${since} times`} you got it right.` : ''}`;
 }
 
 // ---------- The one thing to work on ----------
@@ -188,8 +194,11 @@ export const withoutBullet = ({ kinds }: PlayerClock): string => (kinds.some((k)
 /** How many repeated positions the Coach hears of, of each kind. */
 const TOLD_REPEATS = 3;
 
-/** When they last went wrong in a repeated position, for the Coach to name the games by. */
-const lastDays = ({ last, moves }: Repeat): string => `Wrong there most recently on ${last.map((g) => `${new Date(g.playedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}${moves.length > 1 ? ` (${g.move})` : ''}`).join(', ')}.`;
+/** When they last had a repeated decision, for the Coach to name the games by. */
+function lastDays({ last, right, moves, positions }: Repeat): string {
+  const days = (of: Seen[], named: boolean) => of.map((g) => `${new Date(g.playedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}${named ? ` (${g.move})` : ''}`).join(', ');
+  return `Wrong there most recently on ${days(last, moves.length > 1 || positions.length > 1)}.${right.length ? ` Right there on ${days(right, true)}.` : ''}`;
+}
 
 /** One of the Player's ratings: where it is, how far it has come in how many games, and whether that is more than luck. */
 function ratingLine(s: RatingStory): string {

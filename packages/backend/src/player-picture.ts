@@ -5,6 +5,7 @@ import { INITIAL_FEN, legalMoves, moveLabel, otherSide, playLine, playUci, posit
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grader';
 import { ideaOf } from '@chess-coach/shared/ideas';
+import { alikeFor, sameAnswer, type Faced } from '@chess-coach/shared/same-decision';
 import { isDecided } from '@chess-coach/shared/key-moments';
 import { CHANCES, CLOCK_AT, gamesBehind, missedIn, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
 import { ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Seen, type Trait, type Visit } from '@chess-coach/shared/player-picture';
@@ -19,7 +20,7 @@ import type { AppContext } from './handlers/index.ts';
 import { openingName } from './openings.ts';
 import { getProfile } from './profile.ts';
 import { ratingStories } from './rating.ts';
-import { chancesFirst, copiesOf, reachOf, save, toTry } from './second-chances.ts';
+import { chancesFirst, copiesOf, oneToTry, reachOf, save, toTry } from './second-chances.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
 import { knownPlayerMaiaRating, maiaRating } from './tempting-moves/rating.ts';
 import { keepTurns, keptTurns } from './turns.ts';
@@ -220,7 +221,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
   const looking = lookSoon(app, rows);
   const looked = lookedGames(db, rows);
   const known = repeats(db, looked);
-  const due = toTry(app, new Set(known.map((r) => r.position)));
+  const due = toTry(app, new Set(known.flatMap((r) => r.positions)));
   const turns = new Map(looked.map((g) => [g.row.id, g]));
   /** The newest position Second chances can ask where the Player went wrong in this way. */
   const again = (about: (g: Looked, ply: number) => boolean) => due.find(({ gameId, ply }) => {
@@ -234,7 +235,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
     clock: clockIn([...record.games.map((g) => g.row), ...rows.slice(0, LOOK_GAMES).filter((g) => speedOf(g) === 'bullet' && played(g))], looked),
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
     traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t), last: lastSeen(gamesBehind(t.topic, record, t.mostly)) })),
-    repeats: known.map((r) => ({ ...r, tryIt: due.some((d) => d.position === r.position) })),
+    repeats: known.map((r) => ({ ...r, tryIt: oneToTry(app, r.positions, due.map((d) => d.position)) })),
     ideas: ideaRecords(record.looked.toReversed().flatMap((g) => g.ideas), record.rating).map((i) => ({ ...i, again: missed(i.idea), last: lastSeen(record.looked.flatMap((game) => { const ply = missedIn(i.idea, game); return ply ? [{ game, ply }] : []; })) })),
   };
 
@@ -260,7 +261,7 @@ export function aboutMove({ db }: AppContext, ask: Pick<CoachAsk, 'fen' | 'move'
   const rows = ownRows(db);
   const looked = lookedGames(db, rows);
   const position = positionKey(ask.fen);
-  const here = repeats(db, looked).find((r) => r.position === position);
+  const here = repeats(db, looked).find((r) => r.positions.includes(position));
   const [best, reply] = [ask.candidates[0], ask.replies?.[0]];
   const after = playUci(ask.fen, ask.move.uci)?.fenAfter;
   const ideas = [best && ideaOf(ask.fen, best.pv, best.score), after && reply && ideaOf(after, reply.pv, reply.score)];
@@ -269,7 +270,7 @@ export function aboutMove({ db }: AppContext, ask: Pick<CoachAsk, 'fen' | 'move'
   return [...(here ? [repeatSays(here)] : []), ...records.map(ideaLine)];
 }
 
-// ---------- The same position again ----------
+// ---------- The same decision again ----------
 
 /** A game's early positions with the Player to move, by ply. Playing hundreds of games through takes a while, and a game's moves never change. */
 const positions = new Map<string, Map<number, string>>();
@@ -283,69 +284,121 @@ function positionsIn({ start_fen, moves, player_side }: Row): Map<number, string
   return of;
 }
 
-type QuickVisit = Visit & { row: Row; position: string; loss: number };
-
-/** Each time the Player had the same position while the game was open, oldest first, where the quick look saw them go wrong more than once. */
-function returning(looked: readonly Looked[]): QuickVisit[][] {
-  const by = new Map<string, QuickVisit[]>();
-  for (const { row, turns } of looked.toReversed()) {
-    const at = positionsIn(row);
-    const moves = row.moves.split(' ');
-    for (const { ply, loss } of turns) {
-      const position = at.get(ply);
-      if (!position) continue;
-      const visits = by.get(position) ?? [];
-      by.set(position, visits);
-      visits.push({ gameId: row.id, ply, uci: moves[ply - 1]!, wrong: loss >= GRADE_THRESHOLDS.Mistake, loss, row, position });
-    }
-  }
-  return [...by.values()].filter((visits) => visits.filter((v) => v.wrong).length >= 2);
+/** One time the Player had a position while the game was open. Until the full search has looked at their move there, `wrong` is what the quick look says. */
+interface Met extends Visit, Faced {
+  row: Row;
+  loss: number;
+  /** What the Engine answers to their move, if it was wrong. */
+  reply?: string | undefined;
 }
 
-const checkedMoves = (db: Db) => new Map(all<{ position: string; uci: string; wrong: number }>(db, 'SELECT * FROM checked_moves').map((m) => [`${m.position} ${m.uci}`, m.wrong === 1]));
+/** What the search that counts says of moves in positions that came back. */
+type Checked = ReadonlyMap<string, { wrong: boolean; reply?: string | undefined }>;
+const at = (position: string, uci: string) => `${position} ${uci}`;
+const checkedMoves = (db: Db): Checked => new Map(all<{ position: string; uci: string; wrong: number; reply: string | null }>(db, 'SELECT * FROM checked_moves').map((m) => [at(m.position, m.uci), { wrong: m.wrong === 1, reply: m.reply ?? undefined }]));
 
-/** The positions the Player keeps going wrong in and those they got over, those that cost the most in all first. Only what the full search has confirmed. */
-function repeats(db: Db, looked: readonly Looked[]): Omit<Repeat, 'tryIt'>[] {
-  const checked = checkedMoves(db);
-  return returning(looked).flatMap((quick) => {
-    const visits = quick.flatMap((v) => {
-      const wrong = checked.get(`${v.position} ${v.uci}`);
-      return wrong === undefined ? [] : [{ ...v, wrong }];
+/** Every early position of these games with the Player to move, oldest first. */
+function metIn(looked: readonly Looked[], checked: Checked): Met[] {
+  return looked.toReversed().flatMap(({ row, turns }) => {
+    const known = positionsIn(row);
+    const moves = row.moves.split(' ');
+    return turns.flatMap(({ ply, loss, best, reply }) => {
+      const position = known.get(ply);
+      if (!position) return [];
+      const uci = moves[ply - 1]!;
+      const check = checked.get(at(position, uci));
+      return [{ gameId: row.id, ply, uci, wrong: check?.wrong ?? loss >= GRADE_THRESHOLDS.Mistake, loss, row, position, asked: moves[ply - 2], best, reply: check?.reply ?? reply }];
     });
-    const state = visits.length === quick.length && repeatState(visits);
+  });
+}
+
+/** One decision the Player went wrong in more than once, in one position or in several where it is the same. */
+interface Decision {
+  /** Each time they had it, oldest first. */
+  visits: Met[];
+  /** Moves the full search has still to look at before anything can be said. */
+  unchecked: { visit: Met; uci: string }[];
+}
+
+function returning(looked: readonly Looked[], checked: Checked): Decision[] {
+  const met = metIn(looked, checked);
+  const groups: Met[][] = [];
+  for (const m of met.filter((v) => v.wrong)) {
+    const mine = groups.filter((g) => g.some((w) => {
+      if (w.position === m.position) return true;
+      if (w.uci !== m.uci) return false;
+      const alike = alikeFor(m.uci, w, m);
+      return alike === 'yes' || (alike === 'answer' && sameAnswer(w, m));
+    }));
+    for (const g of mine) groups.splice(groups.indexOf(g), 1);
+    groups.push([...mine.flat(), m]);
+  }
+  return groups.filter((g) => g.length >= 2).map((wrong) => {
+    const positions = new Set(wrong.map((w) => w.position));
+    const mistakes = [...new Map(wrong.map((w) => [at(w.position, w.uci), w])).values()];
+    const unchecked: Decision['unchecked'] = [];
+    const visits = met.filter((v) => {
+      if (positions.has(v.position)) return true;
+      // Another move, in another position: the same decision if their mistake would have been one here too.
+      return mistakes.some((w) => {
+        const alike = alikeFor(w.uci, w, v);
+        const here = alike && checked.get(at(v.position, w.uci));
+        if (alike && !here) unchecked.push({ visit: v, uci: w.uci });
+        return !!here && here.wrong && (alike === 'yes' || sameAnswer(w, { position: v.position, reply: here.reply }));
+      });
+    });
+    return { visits, unchecked: [...unchecked, ...visits.filter((v) => !checked.has(at(v.position, v.uci))).map((visit) => ({ visit, uci: visit.uci }))] };
+  });
+}
+
+/** The decisions the Player keeps getting wrong and those they got over, those that cost the most in all first. Only what the full search has confirmed. */
+function repeats(db: Db, looked: readonly Looked[]): Omit<Repeat, 'tryIt'>[] {
+  return returning(looked, checkedMoves(db)).flatMap(({ visits, unchecked }) => {
+    const state = !unchecked.length && repeatState(visits);
     if (!state) return [];
     const wrong = visits.filter((v) => v.wrong).toReversed();
-    const [last] = wrong as [typeof wrong[number]];
-    const to = (v: QuickVisit) => v.row.moves.split(' ').slice(0, v.ply);
+    const [last] = wrong as [Met];
+    const to = (v: Met, ply = v.ply) => v.row.moves.split(' ').slice(0, ply);
+    const label = (v: Met, ply = v.ply) => labelOf(v.row.start_fen, to(v, ply));
+    // The newest mistake's position first.
+    const positions = [...new Set([...wrong, ...visits.toReversed()].map((v) => v.position))];
+    /** In several positions the same move has several numbers. */
+    const name = (moveLabel: string) => (positions.length > 1 ? moveLabel.replace(/^\S+ /, '') : moveLabel);
     // By the move, as the same position can come up a move later.
-    const times = new Map<string, QuickVisit[]>();
+    const times = new Map<string, Met[]>();
     for (const v of wrong) times.set(v.uci, [...(times.get(v.uci) ?? []), v]);
+    const since = visits.length - 1 - visits.indexOf(last);
+    const asked = positions.length > 1 && last.ply > 1 && visits.every((v) => v.asked === last.asked) ? name(label(last, last.ply - 1)) : undefined;
+    const seen = (of: readonly Met[]) => lastSeen(of.map((v) => ({ game: v, ply: v.ply })));
     return [{
       cost: wrong.reduce((sum, v) => sum + v.loss, 0),
-      position: last.position, state, opening: openingName(to(last), last.row.start_fen === INITIAL_FEN ? undefined : last.row.start_fen),
-      moves: [...times.values()].sort((a, b) => b.length - a.length).map((of) => ({ move: labelOf(of[0]!.row.start_fen, to(of[0]!)), times: of.length })),
-      times: visits.length, wrong: wrong.length, since: visits.length - 1 - visits.indexOf(last),
-      last: lastSeen(wrong.map((v) => ({ game: v, ply: v.ply }))),
+      positions, state, opening: openingName(to(last), last.row.start_fen === INITIAL_FEN ? undefined : last.row.start_fen), asked,
+      moves: [...times.values()].sort((a, b) => b.length - a.length).map((of) => ({ move: name(label(of[0]!)), times: of.length })),
+      times: visits.length, wrong: wrong.length, since,
+      last: seen(wrong), right: since ? seen(visits.slice(-since).toReversed()) : [],
     }];
   }).sort((a, b) => b.cost - a.cost).map(({ cost: _cost, ...repeat }) => repeat);
 }
 
-/** Has the search that counts look at every move the Player made in a position they went wrong in more than once, and keeps their newest mistake there to be played again. */
+/** Has the search that counts look at every move that says whether the Player keeps getting a decision wrong, and keeps their newest mistake in each position to be played again. */
 async function checkReturning(app: AppContext): Promise<void> {
   const { db, desktopEngine, stopping } = app;
-  const checked = checkedMoves(db);
-  for (const visits of returning(lookedGames(db, ownRows(db)))) {
-    for (const v of visits.toReversed()) {
-      const key = `${v.position} ${v.uci}`;
-      if (checked.has(key)) continue;
-      const game = getGame(db, v.gameId);
-      const { fenBefore } = playLine(game.startFen, game.moves.slice(0, v.ply)).at(-1)!;
-      const { move, replies } = await desktopEngine.grade(fenBefore, v.uci, v.ply, stopping, 'nobody');
+  const looked = lookedGames(db, ownRows(db));
+  // What it finds can bring two positions together or take them apart, and so ask for more.
+  for (;;) {
+    const checked = checkedMoves(db);
+    const next = new Map(returning(looked, checked).flatMap((d) => d.unchecked.toReversed()).map((u) => [at(u.visit.position, u.uci), u]));
+    if (!next.size) return;
+    for (const { visit, uci } of next.values()) {
+      const game = getGame(db, visit.gameId);
+      const { fenBefore } = playLine(game.startFen, game.moves.slice(0, visit.ply)).at(-1)!;
+      const { move, replies } = await desktopEngine.grade(fenBefore, uci, visit.ply, stopping, 'nobody');
       const wrong = isBadGrade(move.grade) && !isDecided(move) && legalMoves(fenBefore).length > 1;
-      const reach = wrong ? await reachOf(app, game, move) : null;
-      checked.set(key, wrong);
-      db.prepare('INSERT OR REPLACE INTO checked_moves (position, uci, wrong) VALUES (?, ?, ?)').run(v.position, v.uci, Number(wrong));
-      if (wrong && sideOf(db, v.gameId) === game.playerSide && !one(db, 'SELECT 1 FROM second_chances WHERE game_id = ? AND ply = ?', v.gameId, v.ply)) save(db, v.gameId, { move, replies: replies[0]?.pv ?? [], reach });
+      const played = uci === visit.uci;
+      const reach = wrong && played ? await reachOf(app, game, move) : null;
+      const reply = replies[0]?.pv ?? [];
+      db.prepare('INSERT OR REPLACE INTO checked_moves (position, uci, wrong, reply) VALUES (?, ?, ?, ?)').run(visit.position, uci, Number(wrong), reply[0] ?? null);
+      if (wrong && played && sideOf(db, visit.gameId) === game.playerSide && !one(db, 'SELECT 1 FROM second_chances WHERE game_id = ? AND ply = ?', visit.gameId, visit.ply)) save(db, visit.gameId, { move, replies: reply, reach });
     }
   }
 }
@@ -363,7 +416,7 @@ const failed = new WeakMap<AppContext, Set<number>>();
 function lookSoon(app: AppContext, rows: readonly Row[]): boolean {
   if (running.has(app)) return true;
   const checked = checkedMoves(app.db);
-  const unchecked = !failed.get(app)?.has(CHECKING) && returning(lookedGames(app.db, rows)).some((visits) => visits.some((v) => !checked.has(`${v.position} ${v.uci}`)));
+  const unchecked = !failed.get(app)?.has(CHECKING) && returning(lookedGames(app.db, rows), checked).some((d) => d.unchecked.length);
   if ((nextToLook(app, rows) === undefined && !unchecked) || app.stopping.aborted) return false;
   running.set(app, look(app).finally(() => {
     running.delete(app);

@@ -108,8 +108,12 @@ Among moves that are equally sound, the one players of the opponent's level most
 _Avoid_: Trappy move, practical chance
 
 **Player Profile**:
-Who the Player is: their level, rating, how often they go wrong, how they play and Lesson progress. How they play is counted from their games each time it is asked for and never stored: their **traits**, the positions they keep going wrong in or got over, and the ideas, such as knight forks, they found, missed or gave the opponent. The Coach hears all of it when the Player asks about themselves, and what concerns the move when they ask about a move.
+Who the Player is: their level, rating, how often they go wrong, how they play and Lesson progress. How they play is counted from their games each time it is asked for and never stored: their **traits**, the **decisions** they keep getting wrong or got over, and the ideas, such as knight forks, they found, missed or gave the opponent. The Coach hears all of it when the Player asks about themselves, and what concerns the move when they ask about a move.
 _Avoid_: Memory, weakness profile, player model
+
+**Same decision**:
+Two positions in which the Player has the same thing to decide: the same move would be wrong in both, few squares differ, and two of these three are the same: the opponent's last move, the better move and how the mistake is punished. The app works it out; the Coach never decides that two mistakes are one.
+_Avoid_: Same idea, similar position
 
 **Wish**:
 A way of being taught the Player asked for, such as "show me the plan too", kept in their own words once they said yes to it.

@@ -191,3 +191,30 @@ for (const width of [1280, 390]) {
     await expect(answer).toBeInViewport();
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, one mistake in two positions that hardly differ is one entry, and the last time it came up is told`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    app.app.db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
+    const c = await CoachClient.connect(app.url, app.token);
+    // The queen goes to g4, where the bishop takes it, whatever the pawns on the edge do. The third time she isn't given away.
+    const pgn = ['1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4', '1. a4 d5 2. e4 a6 3. exd5 Qxd5 4. Qg4 Bxg4', '1. h3 d5 2. e4 h6 3. exd5 Qxd5 4. Nc3 Qa5']
+      .map((moves, i) => `[White "Us"]\n[Black "Them"]\n[Result "0-1"]\n[UTCDate "2026.01.0${i + 1}"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[Site "https://lichess.org/abcdef0${i}"]\n\n${moves} 0-1`).join('\n\n');
+    await c.request('games.importPgns', { pgn, names: ['Us'] });
+    await c.close();
+    await page.goto(`${app.url}/#/profile`);
+    const says = 'In 3 nearly identical positions after Qxd5 you went wrong 2 of 3 times, each time with Qg4. The last time you got it right.';
+    const entry = section(page).getByRole('listitem').filter({ hasText: says });
+    await expect(entry).toBeVisible({ timeout: 60_000 });
+    await expect(entry.getByRole('link')).toHaveText(['2 Jan, 4. Qg4', '1 Jan, 3. Qg4', '3 Jan', 'Try it again']);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await entry.scrollIntoViewIfNeeded();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/decision-${width}.png` });
+
+    await section(page).getByRole('textbox', { name: 'Your question' }).fill('Am I repeating any mistakes?');
+    await section(page).getByRole('button', { name: 'Ask the Coach' }).click();
+    await expect.poll(() => app.coach.briefs.at(-1)?.player?.find((l) => l.startsWith('Keeps happening'))).toContain(`${says} Wrong there most recently on 2 January 2026 (4. Qg4), 1 January 2026 (3. Qg4). Right there on 3 January 2026 (4. Nc3).`);
+    await entry.getByRole('link', { name: 'Try it again' }).click();
+    await expect(page.getByLabel('Second chance board').first()).toBeVisible();
+  });
+}

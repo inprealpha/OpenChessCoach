@@ -77,9 +77,10 @@
   {@render lastOnes(LAST_ONES[t.topic] ?? 'Last', t.last)}
 {/snippet}
 
-{#snippet lastOnes(label: string, last: Seen[])}
+<!-- `unnamed`: without the move, which would give away what Second chances is about to ask. -->
+{#snippet lastOnes(label: string, last: Seen[], unnamed = false)}
   {#if last.length}
-    <p class="last"><span class="muted">{label}:</span>{#each last as g (g.gameId)}<a href={gameAt(g)}>{day(g.playedAt)}, {g.move}</a>{/each}</p>
+    <p class="last"><span class="muted">{label}:</span>{#each last as g (g.gameId)}<a href={gameAt(g)}>{day(g.playedAt)}{unnamed ? '' : `, ${g.move}`}</a>{/each}</p>
   {/if}
 {/snippet}
 
@@ -118,12 +119,12 @@
       <h3>{title}</h3>
       <ul>
         {#each traits as t (t.topic)}{@render trait(t)}{/each}
-        {#each repeats as r (r.position)}
+        {#each repeats as r (r.positions[0])}
           <li>
             <h4>{r.opening}</h4>
             <p class="muted">{repeatSays(r)}</p>
-            {#if r.state === 'again'}{@render lastOnes('Last wrong', r.last)}{/if}
-            {#if r.tryIt && r.state === 'again'}<a href={again(r.position)}>Try it again</a>{/if}
+            {#if r.state === 'again'}{@render lastOnes('Last wrong', r.last)}{@render lastOnes('Got it right', r.right, !!r.tryIt)}{/if}
+            {#if r.tryIt && r.state === 'again'}<a href={again(r.tryIt)}>Try it again</a>{/if}
           </li>
         {/each}
       </ul>

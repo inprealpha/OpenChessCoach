@@ -23,6 +23,7 @@ interface Played {
   at: number;
   moves?: string;
   status?: string;
+  lost?: boolean;
   /** The Player's rating before the game and how far the game moved it. */
   rated?: { event: string; before: number; moved: number };
 }
@@ -58,10 +59,10 @@ function lichess(games: Played[]) {
   return site;
 }
 
-function line({ id, at, moves = '1. e4 e5 2. Nf3 Nc6', status = 'resign', rated }: Played) {
+function line({ id, at, moves = '1. e4 e5 2. Nf3 Nc6', status = 'resign', rated, lost }: Played) {
   const over = status !== 'started';
   const [date, time] = new Date(at).toISOString().split('T') as [string, string];
-  const result = over ? '1-0' : '*';
+  const result = over ? (lost ? '0-1' : '1-0') : '*';
   const pgn = `[Site "${LICHESS}/${id}"]\n[White "Owner"]\n[Black "rival-${id}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n${['timeout', 'outoftime'].includes(status) ? '[Termination "Time forfeit"]\n' : ''}${rated ? `[Event "Rated ${rated.event} game"]\n[WhiteElo "${rated.before}"]\n[WhiteRatingDiff "${rated.moved}"]\n` : ''}\n${moves} ${result}\n`;
   return { id, status, variant: 'standard', createdAt: at, pgn };
 }
@@ -162,9 +163,9 @@ it('asks no site without a linked account, nor when a device only wants to know 
   const site = lichess([{ id: 'recent01', at: NOW - DAY }]);
   const app = await instance({ fetch: site.fetch });
   const c = await client(app);
-  expect(await c.request('games.new', { look: true })).toEqual({ arrived: 0, count: 0, games: [] });
+  expect(await c.request('games.new', { look: true })).toEqual({ arrived: 0, count: 0, games: [], lost: null });
   link(app);
-  expect(await c.request('games.new', {})).toEqual({ arrived: 0, count: 0, games: [] });
+  expect(await c.request('games.new', {})).toEqual({ arrived: 0, count: 0, games: [], lost: null });
   expect(site.asked).toEqual([]);
 });
 
@@ -201,7 +202,7 @@ it.each([
   const look = () => c.request('games.new', { look: true });
   let asked = 0;
   for (let failure = 0; failure < 12; failure++) {
-    expect(await look()).toEqual({ arrived: 0, count: 0, games: [] });
+    expect(await look()).toEqual({ arrived: 0, count: 0, games: [], lost: null });
     expect(site.asked).toHaveLength(++asked);
     const wait = Math.min(12 * 60 * MINUTE, first * 2 ** failure);
     app.clock.advance(wait - 1);
@@ -342,6 +343,32 @@ it('counts the moments worth another try, and a game is new until its Review, it
   expect((await c.request('games.new', {})).games.map((g) => g.opponent)).toEqual(['rival-waiting2', 'rival-waiting1']);
   app.clock.advance(DAY);
   expect(await c.request('games.new', {})).toMatchObject({ count: 0, games: [] });
+});
+
+it('names the newest game that was lost, looks through it before all others, and lets go of it once it was tried', async () => {
+  const hangs = '1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qg5 Qxg5';
+  const old = Array.from({ length: 3 }, (_, i) => ({ id: `older00${i}`, at: NOW - (20 - i) * DAY, moves: hangs }));
+  const site = lichess([
+    ...old, { id: 'earlier1', at: NOW - 3 * MINUTE, moves: '1. d4 d5 2. Qd3 Nf6 3. Qxh7 Nxh7', lost: true },
+    { id: 'clean001', at: NOW - 2 * MINUTE, moves: '1. e4 e5', lost: true }, { id: 'won00001', at: NOW - MINUTE, moves: hangs },
+  ]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app, 'Owner', 'lichess', 0);
+  const c = await client(app);
+  const news = () => c.request('games.new', {});
+  await c.request('games.new', { look: true });
+  // In the newest one no move is worth another try, so the one before it leads.
+  await expect.poll(async () => (await news()).lost).toMatchObject({ opponent: 'rival-earlier1', chance: { opponent: 'rival-earlier1', ply: 5 } });
+  await expect.poll(() => rows(app, 'SELECT 1 FROM game_scans').length).toBe(2);
+  expect(rows(app, "SELECT source_id FROM games JOIN game_scans ON game_id = id WHERE source_id LIKE 'older%' OR source_id LIKE 'won%'")).toEqual([]);
+
+  const { chance } = (await news()).lost!;
+  expect((await c.request('chances.next', { gameId: chance!.gameId })).chance).toEqual(chance);
+  // A move hardly anybody finds is asked all the same where it is the only one: it is what decided the game.
+  app.app.db.prepare('UPDATE second_chances SET reach = 0.01 WHERE game_id = ?').run(chance!.gameId);
+  expect((await news()).lost).toMatchObject({ chance: { position: chance!.position } });
+  await c.request('chances.answer', { position: chance!.position, uci: 'b1c3' });
+  expect((await news()).lost).toBeNull();
 });
 
 it('counts an unrated chess.com game in no rating and in no count of rated games', async () => {

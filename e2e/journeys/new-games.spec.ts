@@ -104,6 +104,45 @@ for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
   });
 }
 
+test('a game just lost leads the menu, one tap from the move that cost most, also for a Player who comes back from the site', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  site.games = [GAMES[1]!];
+  site.takes = 500;
+  link(app);
+  await open(page, app);
+  const next = page.getByRole('navigation', { name: 'Main menu' }).getByRole('region').first();
+  await expect(next.getByRole('link')).toBeVisible({ timeout: 10_000 });
+  await expect(next).not.toContainText('You lost');
+
+  // They play on the site, lose, win once more, and the page is still open when they come back.
+  site.games.push({ ...GAMES[0]!, at: NOW - 2 * HOUR }, LATER);
+  app.clock.advance(20 * 60_000);
+  const show = (state: string) => page.evaluate((s) => {
+    Object.defineProperty(document, 'visibilityState', { get: () => s, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, state);
+  await show('hidden');
+  await page.evaluate(() => {
+    const { now } = Date;
+    Date.now = () => now() + 20 * 60_000;
+  });
+  await show('visible');
+  // Nothing to press until it is known what to offer.
+  await expect(next.getByRole('link')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Second chance' })).toContainText('You lost to marta_k');
+  await page.getByRole('link', { name: 'Choose your move' }).click();
+  await expect(page).toHaveURL(/#\/second-chances\?game=\d+&position=/);
+  await expect(page.getByText('marta_k · move 4')).toBeVisible();
+});
+
+test('a game with nothing to try opens its Review by itself', async ({ page, app }) => {
+  link(app);
+  await open(page, app);
+  await page.getByRole('region', { name: '2 new games' }).getByRole('link', { name: /long_name/ }).click();
+  await expect(page.getByRole('region', { name: 'Game summary' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: 'Start the Review' })).toHaveCount(0);
+});
+
 test.describe('a fresh install', () => {
   test.use({ seed: 'empty' });
   for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 664 }]] as const) {
@@ -225,9 +264,9 @@ test('the menu gives the day’s number once enough games were looked through fo
   await page.reload();
   const card = page.getByRole('region', { name: 'Second chance' });
   await expect(card).toContainText('to play');
-  await expect(card).not.toContainText('today');
+  await expect(card).not.toContainText('to try');
   fresh = 5;
-  await expect(card).toContainText('1 of 9 today', { timeout: 10_000 });
+  await expect(card).toContainText('9 to try today', { timeout: 10_000 });
 });
 
 test('an open game list takes in the games that arrive', async ({ paired, app }) => {

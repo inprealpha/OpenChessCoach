@@ -224,18 +224,23 @@ export async function playedInLesson({ db, clock, desktopEngine, broadcast }: Ap
   broadcast({ kind: 'chances' });
 }
 
-/** The positions of one game worth trying before its Review: at most a day's share, the costliest first. */
-function fromGame(db: Db, gameId: number): Entry[] {
+/**
+ * The positions of one game worth trying before its Review: at most a day's share, the costliest first. Where all are too hard
+ * for nearly every player of the Player's strength, the costliest is asked all the same, `sure` that there is no other: it is what decided the game.
+ */
+function fromGame(db: Db, gameId: number, sure = true): Entry[] {
   // The Player saw the answer without a try, so these leave their places to others. They stay in the list: one may give away another.
   const onlySeen = (e: Entry) => e.tries.length > 0 && !e.tries.some((t) => t.first);
-  const of = entries(db, new Set([gameId]))
+  const all = entries(db, new Set([gameId]))
     .filter((e) => !e.held)
     .flatMap((e) => {
       const row = e.rows.find((r) => r.game_id === gameId);
       // Shown as this game's position, however often the Player went wrong there.
-      return row && e.inReach ? [{ ...e, rows: [row, ...e.rows.filter((r) => r !== row)] }] : [];
+      return row ? [{ ...e, rows: [row, ...e.rows.filter((r) => r !== row)] }] : [];
     })
     .sort((a, b) => b.worth - a.worth);
+  const hardest = all.toSorted((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss).slice(0, 1).map((e) => ({ ...e, inReach: true }));
+  const of = all.some((e) => e.inReach) || !sure ? all.filter((e) => e.inReach) : hardest;
   return [...of.filter(onlySeen), ...of.filter((e) => !onlySeen(e)).slice(0, NEW_PER_DAY)]
     .sort((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss);
 }
@@ -249,7 +254,7 @@ export function nextChance(app: AppContext, { more = false, gameId, position, ow
   const games = !only ? ownGames(db) : isOwn(getProfile(db), only) ? [only] : [];
   const scan = scanSoon(app, games.map((g) => g.id), !!only);
   const now = clock.now().getTime();
-  const known = !only ? entries(db, new Set(games.map((g) => g.id)), new Set(position === undefined ? [] : [position])) : games.length ? fromGame(db, only.id) : [];
+  const known = !only ? entries(db, new Set(games.map((g) => g.id)), new Set(position === undefined ? [] : [position])) : games.length ? fromGame(db, only.id, !scan.running) : [];
   const { next, fresh, ...today } = chooseToday<Entry | Other>(only ? known : [...known, ...missedInLessons(app), ...others(app, ENOUGH)], now, { more, asked: position, inOrder: !!only, own });
   const counts = new Map(all<{ game_id: number } & GameCount>(db, 'SELECT game_id, decisions, mistakes FROM game_scans').map((r) => [r.game_id, r]));
   return {
@@ -497,43 +502,85 @@ function isLook({ reply, takenBack, moveMs, replyMs }: Look): boolean {
 
 // ---------- Looking through games ----------
 
-const running = new WeakMap<AppContext, Promise<void>>();
-/** When looking through a game last failed, by game. */
-const failures = new WeakMap<AppContext, Map<number, number>>();
+/** What this desktop is looking through, and what waits. */
+interface Looking {
+  /** The games waiting, in their order. */
+  queue: number[];
+  /** Those being looked through now. */
+  now: Map<number, Promise<void>>;
+  /** Those of them that the Player waits for: the Engine takes them before what nobody waits for. */
+  waitedFor: Set<number>;
+  /** Of those: whether the mistake that cost most is known by now, or all of them. What is left then is only what the Player got right. */
+  known: Map<number, 'costliest' | 'all'>;
+  /** When looking through a game last failed, by game. */
+  failed: Map<number, number>;
+  /** The queue is being worked through, one game after another. */
+  busy: boolean;
+}
 
-/** The one game being looked through now. */
-const underway = new WeakMap<AppContext, Promise<void>>();
-
-/** The games waiting to be looked through, the one being looked through among them. */
-const queues = new WeakMap<AppContext, number[]>();
-/** Those of them that the Player waits for. */
-const waitedFor = new WeakMap<AppContext, ReadonlySet<number>>();
+const looking = new WeakMap<AppContext, Looking>();
+function lookingAt(app: AppContext): Looking {
+  const known = looking.get(app) ?? { queue: [], now: new Map(), waitedFor: new Set(), known: new Map(), failed: new Map(), busy: false };
+  looking.set(app, known);
+  return known;
+}
 
 /**
- * Looks through the games not seen yet, and says how far that is. A game the Player is waiting for
- * goes `first`: the others may take minutes.
+ * Looks through the games not seen yet, the ones given now before what waits already, and says how far that is. A game the
+ * Player is waiting for goes `first`, beside the one being looked through: the others may take minutes.
  */
 function scanSoon(app: AppContext, ids: readonly number[], first = false): SecondChances['scan'] {
   // A game looked through before Maia-3 was here is looked through again for the positions held in it.
   const maia = app.temptingMoves.status().source === 'maia';
   const seen = new Set(all<{ game_id: number }>(app.db, `SELECT game_id FROM game_scans ${maia ? 'WHERE held IS NOT NULL' : ''}`).map((r) => r.game_id));
   const now = app.clock.now().getTime();
-  const failed = new Set([...(failures.get(app) ?? [])].flatMap(([id, at]) => (now - at < RETRY_AFTER ? [id] : [])));
+  const at = lookingAt(app);
   const unseen = ids.filter((id) => !seen.has(id));
-  const left = unseen.filter((id) => !failed.has(id));
-  const queue = queues.get(app) ?? [];
-  queues.set(app, first ? [...left, ...queue.filter((id) => !left.includes(id))] : [...queue, ...left.filter((id) => !queue.includes(id))]);
-  if (first) waitedFor.set(app, new Set(left));
-  if (left.length && !running.has(app) && !app.stopping.aborted) {
-    const work = scanGames(app).finally(() => {
-      running.delete(app);
-      if (app.stopping.aborted) return;
-      app.broadcast({ kind: 'chances' });
-      void gradeAhead(app).catch((err: unknown) => app.stopping.aborted || app.log(`Grading ahead: ${String(err)}`));
-    });
-    running.set(app, work);
-  }
-  return { done: ids.length - unseen.length, total: ids.length, running: running.has(app) && (!first || left.length > 0), failed: unseen.length - left.length };
+  const left = unseen.filter((id) => !(now - (at.failed.get(id) ?? -Infinity) < RETRY_AFTER));
+  const others = at.queue.filter((id) => !left.includes(id));
+  if (first) {
+    at.queue = others;
+    for (const id of left) {
+      at.waitedFor.add(id);
+      void lookAt(app, id);
+    }
+  } else at.queue = [...left.filter((id) => !at.now.has(id)), ...others];
+  void workThrough(app);
+  return { done: ids.length - unseen.length, total: ids.length, running: first ? left.some((id) => at.known.get(id) !== 'all') : at.now.size > 0, failed: unseen.length - left.length };
+}
+
+/** One game after another, until none waits. */
+async function workThrough(app: AppContext): Promise<void> {
+  const at = lookingAt(app);
+  if (at.busy) return;
+  at.busy = true;
+  for (let id = at.queue.shift(); id !== undefined && !app.stopping.aborted; id = at.queue.shift()) await lookAt(app, id);
+  at.busy = false;
+}
+
+/** Looks through one game, or joins that. It never rejects: a game the Engine can't get through doesn't hold up the others. */
+function lookAt(app: AppContext, id: number): Promise<void> {
+  const at = lookingAt(app);
+  const already = at.now.get(id);
+  if (already || app.stopping.aborted) return already ?? Promise.resolve();
+  const work = (async () => {
+    // Deleted since the list was read, or its side changed while the Engine worked: see `scanGame`.
+    if (one(app.db, 'SELECT 1 FROM games WHERE id = ?', id)) await scanGame(app, getGame(app.db, id), () => (at.waitedFor.has(id) ? 'review' : 'nobody'));
+  })().catch((err: unknown) => {
+    if (app.stopping.aborted) return;
+    at.failed.set(id, app.clock.now().getTime());
+    app.log(`Second chances, game ${id}: ${err instanceof Error ? err.message : String(err)}`);
+  }).finally(() => {
+    at.now.delete(id);
+    at.known.delete(id);
+    // Whoever waited for it opens its Review next.
+    if (at.waitedFor.delete(id)) void gradeSoon(app, id);
+    if (app.stopping.aborted || at.now.size || at.queue.length) return;
+    app.broadcast({ kind: 'chances' });
+    void gradeAhead(app);
+  });
+  at.now.set(id, work);
+  return work;
 }
 
 /**
@@ -541,19 +588,28 @@ function scanSoon(app: AppContext, ids: readonly number[], first = false): Secon
  * Engine remembers it (engine/service.ts): no Review is saved that the Player didn't ask for.
  */
 async function gradeAhead(app: AppContext): Promise<void> {
-  // A single Engine, as in verify mode, takes work in the order it comes, so this would be in the Player's way.
-  if (await app.desktopEngine.lanes() < 2) return;
   for (const { id } of ownGames(app.db).filter((g) => !g.hasReview).slice(0, GRADED_AHEAD)) {
-    if (running.has(app) || app.stopping.aborted) return;
-    const { moves, startFen } = getGame(app.db, id);
-    await app.desktopEngine.gradeGame(moves, startFen, undefined, app.stopping, 'nobody');
+    if (lookingAt(app).now.size || app.stopping.aborted) return;
+    await gradeSoon(app, id, 'nobody');
+  }
+}
+
+/** Grades a game whose Review the Player may open next. */
+export async function gradeSoon(app: AppContext, gameId: number, whose: Whose = 'review'): Promise<void> {
+  try {
+    // A single Engine, as in verify mode, takes work in the order it comes, so this would be in the Player's way.
+    if (await app.desktopEngine.lanes() < 2) return;
+    const { moves, startFen, hasReview } = getGame(app.db, gameId);
+    if (!hasReview) await app.desktopEngine.gradeGame(moves, startFen, undefined, app.stopping, whose);
+  } catch (err) {
+    if (!app.stopping.aborted) app.log(`Grading ahead: ${String(err)}`);
   }
 }
 
 /** Looks through one game before the others, unless that is done already, and resolves once it is or can't be. */
 export async function lookThrough(app: AppContext, gameId: number): Promise<void> {
   scanSoon(app, [gameId], true);
-  while (running.has(app) && queues.get(app)!.includes(gameId)) await underway.get(app);
+  await lookingAt(app).now.get(gameId);
 }
 
 /** The sound moves of a game that Second chances kept as held, the most dangerous first. */
@@ -567,68 +623,61 @@ const FIRST_GAMES = 2;
 /** Resolves once Second chances has something to ask and the Player waits for no game, so that other work can go before the rest of it. */
 export async function chancesFirst(app: AppContext): Promise<void> {
   const enough = () => one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM game_scans')!.n >= FIRST_GAMES;
-  const waits = () => queues.get(app)!.some((id) => waitedFor.get(app)?.has(id));
-  while (!app.stopping.aborted && running.has(app) && (!enough() || waits())) await underway.get(app);
+  const at = lookingAt(app);
+  while (!app.stopping.aborted && at.now.size && (!enough() || at.waitedFor.size)) await Promise.race(at.now.values());
 }
+
+/** Whether the mistake that cost most in a game is certain, though other moves may still be looked at. */
+export const knowsCostliest = (app: AppContext, gameId: number): boolean => !lookingAt(app).now.has(gameId) || lookingAt(app).known.has(gameId);
 
 /** Resolves when no game is being looked through, for tests and coachctl. */
-export function scanIdle(app: AppContext): Promise<void> {
-  return running.get(app) ?? Promise.resolve();
-}
-
-async function scanGames(app: AppContext): Promise<void> {
-  const done = (id: number) => queues.set(app, queues.get(app)!.filter((x) => x !== id));
-  for (let id = queues.get(app)?.[0]; id !== undefined; done(id), id = queues.get(app)?.[0]) {
-    if (app.stopping.aborted) return;
-    // Deleted since the list was read, or its side changed while the Engine worked: see `scanGame`.
-    if (!one(app.db, 'SELECT 1 FROM games WHERE id = ?', id)) continue;
-    try {
-      const scan = scanGame(app, getGame(app.db, id));
-      underway.set(app, scan.catch(() => undefined));
-      await scan;
-    } catch (err) {
-      if (app.stopping.aborted) return;
-      // One game the Engine can't get through doesn't hold up the others.
-      const failed = failures.get(app) ?? new Map<number, number>();
-      failures.set(app, failed.set(id, app.clock.now().getTime()));
-      app.log(`Second chances, game ${id}: ${err instanceof Error ? err.message : String(err)}`);
-    }
-  }
+export async function scanIdle(app: AppContext): Promise<void> {
+  const at = lookingAt(app);
+  while (at.now.size) await Promise.all(at.now.values());
 }
 
 /**
  * One game: a quick pass finds where the Player may have gone wrong, then only those moves get the
- * search a Review would give them. Nobody waits for the searches here, so what the Player asks for
- * goes before them (engine/pool.ts). The biggest loss comes first and each mistake is saved once it
+ * search a Review would give them. `whose` says who waits for that, and what the Player asks for
+ * goes before what nobody does (engine/pool.ts). The biggest loss comes first and each mistake is saved once it
  * is certain, so the Player can start on it while the rest of the game is looked through; only a
  * finished game counts as seen.
  */
-async function scanGame(app: AppContext, game: GameDetail): Promise<void> {
+async function scanGame(app: AppContext, game: GameDetail, whose: () => Whose): Promise<void> {
   const { db, clock, desktopEngine, stopping } = app;
   // An Engine Game was searched properly while it was played, so that costs nothing again. The quick pass overlooks
   // about one Mistake in ten, and a Blunder that didn't stop the game has to be found here.
   const swept = game.source === 'engine'
-    ? await desktopEngine.gradeGame(game.moves, game.startFen, undefined, stopping, 'nobody')
-    : await desktopEngine.sweep(game.moves, game.startFen, stopping);
+    ? await desktopEngine.gradeGame(game.moves, game.startFen, undefined, stopping, whose())
+    : await desktopEngine.sweep(game.moves, game.startFen, stopping, undefined, whose());
   const found: Found[] = [];
   const toConfirm = suspects(swept, game.playerSide).sort((a, b) => b.winLoss - a.winLoss);
+  const { known } = lookingAt(app);
+  const left = new Set(toConfirm);
   await inLanes(toConfirm, await desktopEngine.lanes(), async (m) => {
+    await confirm(m);
+    left.delete(m);
+    const most = Math.max(...found.filter((f) => (f.reach ?? 1) >= MIN_REACH).map((f) => f.move.winLoss));
+    if ([...left].every((other) => other.winLoss < most)) known.set(game.id, 'costliest');
+  });
+  async function confirm(m: GradedMove): Promise<void> {
     if (legalMoves(m.fenBefore).length < 2) return;
-    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping, 'nobody');
+    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping, whose());
     if (!isBadGrade(move.grade) || isDecided(move)) return;
     const mistake: Found = { move, replies: replies[0]?.pv ?? [], reach: await reachOf(app, game, move) };
     found.push(mistake);
     if (sideUnchanged(db, game)) save(db, game.id, mistake);
-  });
+  }
   // A Mistake taken back during the game isn't among its moves. Where the move kept went wrong too, that one stands for the position.
   for (const { position, uci } of all<{ position: string; uci: string }>(db, 'SELECT position, uci FROM game_looks WHERE game_id = ? AND taken_back = 1', game.id)) {
     const ply = [game.startFen, ...swept.map((m) => m.fenAfter)].indexOf(position) + 1;
     if (!ply || found.some((f) => f.move.ply === ply) || legalMoves(position).length < 2) continue;
-    const { move, replies } = await desktopEngine.grade(position, uci, ply, stopping, 'nobody');
+    const { move, replies } = await desktopEngine.grade(position, uci, ply, stopping, whose());
     if (isBadGrade(move.grade) && !isDecided(move)) found.push({ move, replies: replies[0]?.pv ?? [], reach: await reachOf(app, game, move) });
   }
+  known.set(game.id, 'all');
   const decisions = swept.filter((m) => m.side === game.playerSide && !isDecided(m)).length;
-  const held = await heldPositions(app, game, swept, new Set(found.map((f) => f.move.ply)));
+  const held = await heldPositions(app, game, swept, new Set(found.map((f) => f.move.ply)), whose);
   transaction(db, () => {
     if (!sideUnchanged(db, game)) return;
     // What an attempt cut short left behind goes, along with what this one saved on the way.
@@ -664,7 +713,7 @@ function sideUnchanged(db: Db, game: GameDetail): boolean {
  * expects of them, graded by the Engine. A quick search says where to look, as for mistakes, and only
  * the most dangerous get the search that counts. Null without Maia-3 on this desktop.
  */
-async function heldPositions(app: AppContext, game: GameDetail, swept: readonly GradedMove[], wrong: ReadonlySet<number>): Promise<Found[] | null> {
+async function heldPositions(app: AppContext, game: GameDetail, swept: readonly GradedMove[], wrong: ReadonlySet<number>, whose: () => Whose): Promise<Found[] | null> {
   const { desktopEngine, stopping } = app;
   const dangers: { move: GradedMove; danger: number; trap: string }[] = [];
   for (const m of swept) {
@@ -673,7 +722,7 @@ async function heldPositions(app: AppContext, game: GameDetail, swept: readonly 
     if (!likely) return null;
     // The move played and the Engine's are sound. What is left may not be enough for danger.
     const often = await shareWrong(likely, (uci) => (uci === m.uci || uci === m.candidates[0]!.uci ? false : undefined), async (uci) => {
-      const [tried] = await desktopEngine.sweep([uci], m.fenBefore, stopping);
+      const [tried] = await desktopEngine.sweep([uci], m.fenBefore, stopping, undefined, whose());
       return !!tried && isBadGrade(tried.grade);
     }, DANGER);
     if (often) dangers.push({ move: m, danger: often.share, trap: often.trap });
@@ -681,9 +730,9 @@ async function heldPositions(app: AppContext, game: GameDetail, swept: readonly 
   const out: Found[] = [];
   for (const { move: m, danger, trap } of dangers.sort((a, b) => b.danger - a.danger)) {
     if (out.length === HELD_PER_GAME) break;
-    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping, 'nobody');
+    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping, whose());
     if (!isSoundGrade(move.grade) || isDecided(move)) continue;
-    const wrongMove = await desktopEngine.grade(m.fenBefore, trap, m.ply, stopping, 'nobody');
+    const wrongMove = await desktopEngine.grade(m.fenBefore, trap, m.ply, stopping, whose());
     if (!isBadGrade(wrongMove.move.grade)) continue;
     out.push({ move, replies: replies[0]?.pv ?? [], reach: 1 - danger, held: { danger, trap: { move: { ...wrongMove.move, candidates: [] }, replies: wrongMove.replies[0]?.pv ?? [] } } });
   }

@@ -75,6 +75,8 @@ export interface NewGames {
   count: number;
   /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
   games: (GameSummary & { moments: number | null })[];
+  /** The newest of them that the Player lost and hasn't tried again yet. No `chance`: the desktop is still looking for their first mistake in it. */
+  lost: { opponent: string; chance: SecondChance | null } | null;
 }
 
 /** How many games the game list sends at a time, newest first. */

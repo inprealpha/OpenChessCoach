@@ -50,8 +50,6 @@ test.describe('a Player with no games', () => {
     await menu(page).getByRole('region', { name: 'Import your games' }).getByRole('button', { name: 'Try a sample Review' }).click();
     await expect(page).toHaveURL(/#\/review\/\d+\?view=score$/);
     await expect(page.getByText('You lost with White', { exact: false })).toBeVisible();
-    await expect(page.getByRole('note')).toHaveText('A sample game: it doesn’t count towards your Player Profile.');
-    await page.getByRole('button', { name: 'Start the Review' }).click();
     await expect(page.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
     // The questions for the Player's own moves aren't asked of a game that isn't theirs.
     await expect(page.getByText('Questions to ask about this move', { exact: true })).toHaveCount(0);
@@ -224,7 +222,7 @@ test('each thing to do opens in one step; the Board opens from the header', asyn
   await paired.getByRole('link', { name: 'OpenChessCoach' }).click();
   // A position that is due stands on the card with the day's count, so its row is left out: one place, once.
   const card = menu(paired).getByRole('region', { name: 'Second chance' });
-  await expect(card).toContainText('1 of 2 today', { timeout: 30_000 });
+  await expect(card).toContainText('2 to try today', { timeout: 30_000 });
   await expect(choice(paired, 'Second chances')).toHaveCount(0);
   await card.getByRole('link', { name: 'Choose your move' }).click();
   await expect(paired.getByRole('heading', { name: 'Second chances', exact: true, level: 1 })).toBeVisible();

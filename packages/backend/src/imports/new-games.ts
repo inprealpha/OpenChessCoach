@@ -9,7 +9,7 @@ import { countGames, getGame, importedThrough, setImportedThrough } from '../gam
 import type { AppContext } from '../handlers/index.ts';
 import { getProfile, updateProfile } from '../profile.ts';
 import { followRating } from '../rating.ts';
-import { leftToTry } from '../second-chances.ts';
+import { knowsCostliest, leftToTry, nextChance } from '../second-chances.ts';
 import { importGames, type ImportCounts } from './import-games.ts';
 import { fetchRating, isImporting } from './sites.ts';
 
@@ -223,7 +223,22 @@ export function newGames(app: AppContext): NewGames {
   const ids = all<{ id: number }>(db, `SELECT id FROM games WHERE id IN (SELECT value FROM json_each(?))
       AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.game_id = games.id) ORDER BY played_at DESC, id DESC`,
     JSON.stringify(arrivals(app).map((a) => a.id))).map((g) => g.id);
-  return { count: ids.length, games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
+  return { count: ids.length, lost: newestLoss(app, ids), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
+}
+
+/**
+ * The newest of these games that the Player lost and hasn't begun to try again, which is what they open the app for: it is
+ * looked through before everything else. One in which no move of theirs is worth another try makes room for the loss before it.
+ */
+function newestLoss(app: AppContext, ids: readonly number[]): NewGames['lost'] {
+  for (const id of ids) {
+    const { result, playerSide, opponent } = summary(app, id);
+    if (result !== (playerSide === 'white' ? '0-1' : '1-0')) continue;
+    const { chance, scan, today } = nextChance(app, { gameId: id });
+    if (today.tried) return null;
+    if (chance || scan.running) return { opponent, chance: knowsCostliest(app, id) ? chance : null };
+  }
+  return null;
 }
 
 function summary(app: AppContext, id: number) {

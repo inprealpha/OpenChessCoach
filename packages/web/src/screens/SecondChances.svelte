@@ -216,7 +216,7 @@
     clearTimeout(timer);
     error = '';
     try {
-      const next = await nextChance(gameId ? { gameId } : { more, ...(first && !started ? { position: first } : {}) });
+      const next = await nextChance({ ...(gameId ? { gameId } : { more }), ...(first && !started ? { position: first } : {}) });
       waiting = await waitingTries();
       if (gone || chance) return;
       if (!next.chance) notice = '';
@@ -302,7 +302,7 @@
     chance = null;
     status = 'loading';
     // The position the menu asked for is behind the Player: opening the page again mustn't bring it back.
-    if (first) history.replaceState(history.state, '', '#/second-chances');
+    if (first) history.replaceState(history.state, '', `#/second-chances${gameId ? `?game=${gameId}` : ''}`);
     await load();
     await landIfLost();
   }
@@ -550,7 +550,7 @@
 
 {#if chance}
   <section class="screen board-screen chances" class:just-shown={justShown}>
-    <Mast title="Second chances" back={gameId ? { href: '#/games', text: 'Games' } : { href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More' }} onflip={() => (flipped = !flipped)}>
+    <Mast title="Second chances" back={{ href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More' }} onflip={() => (flipped = !flipped)}>
       {#snippet line()}<p class="head-line">{others ? 'Move' : `${lesson ? 'Lesson' : chance?.opponent} · move`} {where}</p>{/snippet}
       {#snippet tools()}{#if status === 'over' && variation.active}<VariationBar place="header" back="Undo" label="Back to the position" onback={() => variation.leave()} />{/if}{/snippet}
     </Mast>

@@ -1135,6 +1135,18 @@ test.describe('Live Coaching', () => {
     await expect.poll(() => app.rows('game_looks')).toEqual([expect.objectContaining({ uci: 'f1a6', reply: 'b8a6', reply_good: 1, reply_ms: null, taken_back: 1 })]);
   });
 
+  test('on a phone, the moves stay whole after a move was taken back and the game goes on', async ({ paired, app }) => {
+    await paired.setViewportSize({ width: 390, height: 664 });
+    await startGame(paired, app.url);
+    await moveAndWaitForReply(paired, 'e2e4', 2);
+    await blunder(paired);
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    await moveAndWaitForReply(paired, 'd2d3', 4);
+    // What was said about the Blunder folds away, and takes no room from the moves.
+    await expect(paired.getByText(/^Earlier \(\d+\)$/)).toBeVisible();
+    await expect(paired.getByRole('button', { name: /^Move 2\. d3/ })).toBeInViewport({ ratio: 0.99 });
+  });
+
   test('a wrong answer to a Blunder is corrected, and Carry on and Take the move back need no answer', async ({ paired, app }) => {
     await startGame(paired, app.url);
     await moveAndWaitForReply(paired, 'e2e4', 2);

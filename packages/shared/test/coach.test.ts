@@ -117,6 +117,15 @@ describe('the Coach brief', () => {
     expect(brief.summary).toBe(parts[3]);
   });
 
+  it('keeps the conversation about the Player’s play, however much was counted about them', () => {
+    const summary = 'About their own play: Coach said: Yesterday 27. Nd5 left your queen on e6. On Friday 6. exf4 left your bishop.';
+    const player = Array.from({ length: 30 }, (_, i) => `Trait ${i}: ${'x'.repeat(200)}`);
+    const about: CoachAsk = { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], candidates: [], player, question: 'What day was the second one?' };
+    const brief = buildBrief({ ask: about, profile, summary });
+    expect(brief.summary).toBe(summary);
+    expect(brief.player).toEqual(buildBrief({ ask: about, profile }).player);
+  });
+
   it('stays within its budget for a long game, with a huge question and summary', () => {
     const brief = buildBrief({ ask: longGameAsk(), profile, summary: 'y'.repeat(5000) });
     expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);

@@ -175,8 +175,8 @@ export class BriefTooLargeError extends Error {
 
 /** Throws when a brief is over budget. The backend runs it before every Coach call. */
 export function assertBriefWithinBudget(brief: Brief): void {
-  const { lately: _lately, told: _told, wholeGame: _game, ...rest } = brief;
-  const size = briefSize(rest);
+  const { lately: _lately, told: _told, wholeGame: _game, summary, ...rest } = brief;
+  const size = briefSize(brief.job === 'about-player' ? rest : { ...rest, summary } as Brief);
   if (size > BRIEF_BUDGET) throw new BriefTooLargeError(size);
 }
 
@@ -285,8 +285,10 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     const board = boardFacts(ask.fen, ask.move.uci, brief.question);
     if (board.length) brief.board = board;
   }
-  if (summary?.trim()) brief.summary = clip(summary.trim(), MAX_SUMMARY);
-  return withGames(fitToBudget(brief), ask);
+  const talk = summary?.trim() ? { summary: clip(summary.trim(), MAX_SUMMARY) } : {};
+  // What was counted fills the budget by itself. Without the talk so far, "the second one" was answered about another game.
+  if (ask.job === 'about-player') return withGames({ ...fitToBudget(brief), ...talk }, ask);
+  return withGames(fitToBudget({ ...brief, ...talk }), ask);
 }
 
 /** Adds the Player's games, the oldest left out first when they don't all fit, and what the Coach said about them before, which takes no game's place. */

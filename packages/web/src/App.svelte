@@ -2,6 +2,8 @@
   import { untrack } from 'svelte';
   import { api } from './lib/api.svelte.ts';
   import { lessonCatalogue } from './lib/content.ts';
+  import { keyboardOpen } from './lib/keyboard.ts';
+  import { narrow } from './lib/narrow.svelte.ts';
   import { pageTitle } from './lib/page-title.svelte.ts';
   import { phone } from './lib/phone.svelte.ts';
   import { playOnFrom } from './lib/play-on.ts';
@@ -85,19 +87,26 @@
     if (api.state === 'online' && !onPhoneOrTablet) void phone.load();
   });
 
-  // Safari resizes the visual viewport, not dvh, when the keyboard opens.
+  // Safari resizes the visual viewport, not dvh, when the keyboard opens. A board screen then fits
+  // above the keyboard, but Safari has already scrolled the page to the box that was tapped, which
+  // would leave the board off the top of the screen: scroll back.
   $effect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
-    const resize = () => {
-      const root = document.documentElement;
-      if (viewport.scale === 1 && viewport.height < root.clientHeight - 100) {
-        root.style.setProperty('--visible-height', `${viewport.height}px`);
-      } else root.style.removeProperty('--visible-height');
+    const root = document.documentElement;
+    const fit = () => {
+      if (!keyboardOpen(viewport)) return root.style.removeProperty('--visible-height');
+      root.style.setProperty('--visible-height', `${viewport.height}px`);
+      const fits = narrow.on && !root.classList.contains('page-scrolls') && document.querySelector('.board-screen > .board-layout');
+      if (fits && viewport.pageTop) requestAnimationFrame(() => window.scrollTo(0, 0));
     };
-    resize();
-    viewport.addEventListener('resize', resize);
-    return () => viewport.removeEventListener('resize', resize);
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+    };
   });
 
   const route = $derived(router.route);

@@ -1,0 +1,118 @@
+# The app in the real Safari of a simulated iPhone, with its bars, touches and keyboard. Playwright's
+# WebKit on Linux only imitates it. Run by hand (Actions, Real Safari, Run workflow), then look at
+# the pictures it keeps: most of what goes wrong here is seen, not caught by a check. About 30 minutes.
+name: Real Safari
+
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: Parts of the evening, with commas (all when empty)
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-safari-${{ github.ref }}
+  cancel-in-progress: true
+
+# So that a failed part isn't hidden by the log it is written to.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  iphone:
+    name: ${{ matrix.phone }}, iOS ${{ matrix.ios }}
+    strategy:
+      fail-fast: false
+      matrix:
+        phone: [iPhone SE (3rd generation), iPhone 17 Pro Max]
+        include:
+          - { phone: iPhone SE (3rd generation), os: macos-15, xcode: '26.2', ios: '26.2' }
+          - { phone: iPhone 17 Pro Max, os: macos-26, xcode: '26.5', ios: '26.5' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+      AGENT: v16.15.3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Start the iPhone
+        env:
+          PHONE: ${{ matrix.phone }}
+          IOS: ${{ matrix.ios }}
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r --arg p "$PHONE" --arg r "iOS-${IOS//./-}" \
+            '.devices | to_entries[] | select(.key | endswith($r)) | .value[] | select(.name == $p) | .udid' | head -n 1)
+          test -n "$udid" || { xcrun simctl list devices available; exit 1; }
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm run build -w @chess-coach/web
+      - name: Install what drives it
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/agent.zip" "https://github.com/appium/WebDriverAgent/releases/download/$AGENT/WebDriverAgentRunner-Build-Sim-arm64.zip"
+          unzip -q "$RUNNER_TEMP/agent.zip" -d "$RUNNER_TEMP/agent"
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl install "$UDID" "$(find "$RUNNER_TEMP/agent" -name '*.app' -maxdepth 3 | head -n 1)"
+      - name: An evening with the app
+        env:
+          PARTS: ${{ inputs.parts }}
+        run: |
+          mkdir -p pictures
+          node e2e/real-safari/evening.ts "$UDID" pictures "$PARTS" 2>&1 | tee pictures/log.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ matrix.phone }}
+          path: pictures/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  mac:
+    name: Safari on a Mac, and the app installed
+    # Not macos-26: Safari there shows every page blank, example.com too (December 2026).
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm run build
+      - run: |
+          mkdir -p pictures
+          sudo safaridriver --enable || true
+          defaults write com.apple.Safari AllowRemoteAutomation 1 || true
+          node e2e/real-safari/mac.ts pictures 2>&1 | tee pictures/log.txt
+      - name: Install it as INSTALL.md says, and open it from its icon
+        if: ${{ !cancelled() }}
+        run: |
+          npm pack -w packages/backend > /dev/null
+          node scripts/build-standalone.ts --target current --tarball openchesscoach-*.tgz --out dist-standalone > /dev/null
+          fw=/usr/libexec/ApplicationFirewall/socketfilterfw
+          exec > >(tee pictures/install.txt) 2>&1
+          bash scripts/install.sh --archive dist-standalone/openchesscoach-darwin-arm64.tar.gz
+          sleep 12
+          screencapture -x pictures/install-1-first-start.png
+          "$HOME/.local/bin/openchesscoach" --stop
+          sudo $fw --getglobalstate
+          sudo $fw --setglobalstate on
+          open "$HOME/Applications/OpenChessCoach.app"
+          sleep 15
+          screencapture -x pictures/install-2-icon-firewall-on.png
+          sudo $fw --listapps | tail -n 20
+          curl -s -o /dev/null -m 8 -w 'over Wi-Fi: %{http_code}\n' "http://$(ipconfig getifaddr en0):8737/" || true
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: Mac
+          path: pictures/

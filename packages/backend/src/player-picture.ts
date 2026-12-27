@@ -7,7 +7,7 @@ import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grad
 import { ideaOf } from '@chess-coach/shared/ideas';
 import { alikeFor, sameAnswer, type Faced } from '@chess-coach/shared/same-decision';
 import { isDecided } from '@chess-coach/shared/key-moments';
-import { CHANCES, CLOCK_AT, gamesBehind, missedIn, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
+import { CHANCES, CLOCK_AT, gamesBehind, missedIn, missedToo, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
 import { ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Seen, type Trait, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameSource } from '@chess-coach/shared/protocol';
 import { gameTimes, isQuick, PLENTY, ranOut, timeControl, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
@@ -209,10 +209,10 @@ function labelOf(startFen: string, moves: readonly string[]): string {
   return labels.get(key)!;
 }
 
-/** The newest of the games behind a number, each with the move to look at: the game's last one where none is named. */
+/** The newest of the games behind a number, each with the move to look at. Where none is named it is the end of the game, by its number: the last move is often the opponent's. */
 const lastSeen = (behind: readonly { game: { row: Row }; ply?: number }[]): Seen[] => behind.filter(({ game }) => game.row.moves).slice(0, LAST).map(({ game: { row }, ply }) => {
   const moves = row.moves.split(' ').slice(0, ply);
-  return { gameId: row.id, ply: moves.length, playedAt: row.played_at, move: labelOf(row.start_fen, moves) };
+  return { gameId: row.id, ply: moves.length, playedAt: row.played_at, move: ply ? labelOf(row.start_fen, moves) : `move ${Math.ceil(moves.length / 2)}` };
 });
 
 export function pictureOf(app: AppContext): PlayerPicture {
@@ -242,7 +242,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
   function againFor({ topic, mostly }: Pick<Trait, 'topic' | 'mostly'>): string | null {
     if (topic === 'time' || topic === 'resigning') return null;
     if (topic === 'free' || topic === 'mates') return missed(CHANCES[topic]);
-    const wrong = (of: (t: Turn) => boolean) => again((g, ply) => g.turns.some((t) => t.ply === ply && wentWrong(topic, t) && of(t)));
+    const wrong = (of: (t: Turn) => boolean) => again((g, ply) => g.turns.some((t) => t.ply === ply && wentWrong(topic, t) && of(t) && !(topic === 'taken' && missedToo(g, t))));
     return (mostly ? wrong((t) => t.left === mostly) : null) ?? wrong(() => true);
   }
 }
@@ -353,8 +353,11 @@ function returning(looked: readonly Looked[], checked: Checked): Decision[] {
 
 /** The decisions the Player keeps getting wrong and those they got over, those that cost the most in all first. Only what the full search has confirmed. */
 function repeats(db: Db, looked: readonly Looked[]): Omit<Repeat, 'tryIt'>[] {
-  return returning(looked, checkedMoves(db)).flatMap(({ visits, unchecked }) => {
-    const state = !unchecked.length && repeatState(visits);
+  const checked = checkedMoves(db);
+  return returning(looked, checked).flatMap((decision) => {
+    // Those still to be looked at are left out, not the whole entry: it came and went while new games were looked through.
+    const visits = decision.visits.filter((v) => checked.has(at(v.position, v.uci)));
+    const state = repeatState(visits);
     if (!state) return [];
     const wrong = visits.filter((v) => v.wrong).toReversed();
     const [last] = wrong as [Met];

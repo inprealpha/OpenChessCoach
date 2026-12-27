@@ -27,7 +27,9 @@ for (const width of [1280, 390, 320]) {
     await expect(region.getByText('Last wrong:').locator('..').getByRole('link', { name: /, 3\. Qg4$/ })).toHaveCount(3);
     await expect(region.getByText('You went wrong in the same position 2 times, each time with 2… g6. You haven’t in the 4 times since.')).toBeVisible();
     await expect(region.getByRole('heading', { level: 3, name: /^What/ })).toHaveText(['What to work on', 'What goes wrong', 'What goes well']);
-    await expect(region.getByText('No weakness stands out so far.')).toBeVisible();
+    // What to do comes first, and that it is no weakness second.
+    await expect(region.getByText(/^Before (each move|you move a piece), look at/)).toBeVisible();
+    await expect(region.getByText(/^No weakness stands out so far\. But what stronger players do better/)).toBeVisible();
     await expect(region.getByText(/could be taken before your move too, \d+ you moved to where they could be taken/)).toBeVisible();
     await expect(region.getByText(/Your desktop has looked through/)).toHaveCount(0);
     // What twelve short games can't show is said to be open.
@@ -107,7 +109,7 @@ for (const width of [1280, 390]) {
 test('“Your mistakes” follows the count while the Player Profile stays open', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/profile`);
   const mistakes = page.getByRole('region', { name: 'Your mistakes' });
-  await expect(mistakes.getByText('Shows once your desktop has looked for second chances in 5 of your games.')).toBeVisible();
+  await expect(mistakes.getByText('Shows once your desktop has looked closely at 5 of your games. The quicker look for “How you play” goes first.')).toBeVisible();
   // Only now: a quick desktop has looked through five before a page opened later shows anything.
   await playedGames(app);
   await expect(mistakes.getByText(/over your last 13 games\./)).toBeVisible({ timeout: 60_000 });

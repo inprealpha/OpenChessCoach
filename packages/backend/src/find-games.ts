@@ -7,7 +7,7 @@ import { gameRatings, speedOf, type Speed } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf, gameLine, mistakesIn, moveCount, outcome } from './lately.ts';
 import { lostOnTime, ownRows, played, type OwnGame } from './player-picture.ts';
-import { quickLooks, quickLookSays, worstOf, type MistakeKind, type QuickLook } from './quick-look.ts';
+import { hasOf, quickLooks, quickLookSays, type MistakeKind, type QuickLook } from './quick-look.ts';
 
 export interface GameFilters {
   /** Only these games, and what they are held against: each speed has a rating of its own. */
@@ -164,7 +164,7 @@ export function findGames(app: AppContext, f: GameFilters): string {
   const looks = quickLooks(app);
   const wrong = (g: OwnGame) => {
     const look = looks.get(g.id);
-    return !!look && (!f.gotAway || (look.hadWon && outcome(g) !== 'won')) && (!f.mistake || !!worstOf(f.mistake, look));
+    return !!look && (!f.gotAway || (look.hadWon && outcome(g) !== 'won')) && (!f.mistake || hasOf(f.mistake, look));
   };
   const ended = (of: readonly OwnGame[]) => (f.result ? of.filter((g) => outcome(g) === f.result) : of);
   const byLength = f.minMoves !== undefined || f.maxMoves !== undefined;

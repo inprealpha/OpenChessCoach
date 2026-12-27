@@ -45,7 +45,7 @@ describe('the one thing to work on', () => {
     ['the weakness that is worth the most', [trait('opening-moves', 'more'), trait('time', 'more'), trait('taken', 'no')], 'Keep more time on your clock.', 'time'],
     ['how they leave pieces', [trait('time', 'more'), trait('taken', 'more', { mostly: 'already' })], 'Before each move, look at which of your pieces can be taken already.', 'taken'],
     ['what got worse', [trait('taken', 'no'), trait('opening-moves', 'no', { change: { better: false, says: '' } })], 'Take care over the first ten moves.', 'opening-moves'],
-    ['that there is none, with how they leave pieces', [trait('taken', 'no', { mostly: 'already' }), trait('time', 'few')], 'No weakness stands out so far.', 'taken'],
+    ['what to do all the same where there is none', [trait('taken', 'no', { mostly: 'already' }), trait('time', 'few')], 'Before each move, look at which of your pieces can be taken already.', 'taken'],
     ['no pieces beside it for somebody good at keeping them', [trait('taken', 'less')], 'No weakness stands out so far.', undefined],
     ['nothing after a few games', [trait('taken', 'few')], undefined, undefined],
   ])('says %s', (_, traits, says, topic) => {

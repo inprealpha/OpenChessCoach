@@ -17,7 +17,7 @@ import { all, one } from './db.ts';
 import { gameRatings, pgnHeaders } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { lostOnTime, ownRows, scoreOf, timesOf, type OwnGame } from './player-picture.ts';
-import { quickLooks, quickLookSays } from './quick-look.ts';
+import { letOff, quickLooks, quickLookSays } from './quick-look.ts';
 import { getReview } from './reviews.ts';
 import { firstTries } from './second-chances.ts';
 
@@ -98,18 +98,17 @@ interface Wrong {
 }
 
 /** The mistakes that cost the most in a game: its Review's key moments, else what the desktop saw while looking for second chances. Undefined for a game nobody has looked through. */
-function wrongIn({ db }: AppContext, { id }: OwnGame): Wrong[] | undefined {
+function wrongIn({ db }: AppContext, game: OwnGame): Wrong[] | undefined {
+  const { id } = game;
   const review = getReview(db, id);
   if (!review && !one(db, 'SELECT 1 FROM game_scans WHERE game_id = ?', id)) return undefined;
+  const why = (move: GradedMove, replies: readonly string[], said: string): Wrong => ({ move, reason: `${reasonOf(move, replies, said)}${letOff(game, move.ply, replies[0])}`.trim() });
   const found = review
-    ? review.moments.map((m) => {
-      const move = review.moves[m.ply - 1]!;
-      return { move, reason: reasonOf(move, review.moves[m.ply]?.candidates[0]?.pv ?? [], m.explanation) };
-    })
+    ? review.moments.map((m) => why(review.moves[m.ply - 1]!, review.moves[m.ply]?.candidates[0]?.pv ?? [], m.explanation))
     : all<{ data: string }>(db, 'SELECT data FROM second_chances WHERE game_id = ?', id)
       .map((r) => JSON.parse(r.data) as KnownMistake)
       .filter((k) => !k.held)
-      .map((k) => ({ move: k, reason: reasonOf(k, k.replies, '') }));
+      .map((k) => why(k, k.replies, ''));
   return found.sort((a, b) => b.move.winLoss - a.move.winLoss).slice(0, MISTAKES).sort((a, b) => a.move.ply - b.move.ply);
 }
 
@@ -135,7 +134,7 @@ export function latelyLines(app: AppContext, except?: number): string[] {
       return `${moveLabel(move.fenBefore, signed(move))}${timeOf(timesOf(g), move.ply)} ${reason}${later ? ` (In Second chances since: ${triedSays(move.fenBefore, later)}.)` : ''}`.trim();
     });
     return `${gameLine(g, now)}.${clocksAtEnd(g)} ${
-      mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : look ? quickLookSays(g, look) : 'Not looked through yet.'}`;
+      mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : look ? quickLookSays(g, look, 'any', MISTAKES) : 'Not looked through yet.'}`;
   });
   return [...weekLine(week), ...triesLine([...tries.values()].flat().filter((t) => t.at >= since)), ...lines];
 }

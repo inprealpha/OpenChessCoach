@@ -9,7 +9,7 @@
   // Who the Player is as a chess player, from their own games: first the one thing to work on, then the other
   // strengths and weaknesses, and the positions they keep going wrong in and those they got over. The desktop
   // counts it afresh on every visit; nothing here is kept.
-  import { LAST_ONES, TRAITS } from '@chess-coach/shared/traits';
+  import { LAST_OF, LAST_ONES, TRAITS } from '@chess-coach/shared/traits';
   import { ideaSays, LISTED_IDEAS, repeatSays, standsOut, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
@@ -51,12 +51,12 @@
   })).filter((s) => s.traits.length + s.repeats.length));
   const clock = $derived(picture ? clockSays(picture.clock) : []);
   const open = $derived(rest.filter((t) => OPEN[standsOut(t)]));
-  /** Whose numbers people want to read even where they are like everybody's. The others are named: strangers stopped at a list of all of them. */
+  /** Whose numbers people want to read even where they are like everybody's. The others are named, or left out where nothing is settled: strangers stopped at a list of all of them. */
   const full = (t: Trait) => (t.topic === 'time' && clock.length > 0) || (t.verdict !== 'few' && ['taken', 'won-games', 'time'].includes(t.topic));
   const counted = $derived(open.filter(full));
-  const named = $derived(Object.entries(OPEN).flatMap(([verdict, says]) => {
+  const named = $derived((['no', 'few'] as const).flatMap((verdict) => {
     const of = open.filter((t) => t.verdict === verdict && !full(t));
-    return of.length ? [{ says, names: of.map((t) => TRAITS[t.topic]).join(', ') }] : [];
+    return of.length ? [{ says: OPEN[verdict]!, names: of.map((t) => TRAITS[t.topic]).join(', ') }] : [];
   }));
   /** The other ideas come up too seldom to say anything. The Coach has them. */
   const forks = $derived(picture?.ideas.find((i) => i.idea === 'knight-fork'));
@@ -64,7 +64,7 @@
   const again = (position: string) => `#/second-chances?position=${encodeURIComponent(position)}`;
 
   /** Also what an empty box asks. Above it stands what to work on, where there is something. */
-  const suggested = $derived(work?.trait && standsOut(work.trait) === 'more' ? 'How do I work on that?' : 'What should I work on?');
+  const suggested = $derived(work?.trait ? 'How do I work on that?' : 'What should I work on?');
   const ask = async (typed: string) => {
     const question = typed || suggested;
     await coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question }, question);
@@ -74,7 +74,7 @@
 {#snippet lines(t: Trait)}
   {#if t.change}<p class="muted">{t.change.says}</p>{/if}
   {#each t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
-  {@render lastOnes(LAST_ONES[t.topic] ?? 'Last', t.last)}
+  {@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'Last', t.last)}
 {/snippet}
 
 <!-- `unnamed`: without the move, which would give away what Second chances is about to ask. -->

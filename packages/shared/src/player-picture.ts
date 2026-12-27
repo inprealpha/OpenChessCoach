@@ -147,9 +147,10 @@ export function repeatSays({ state, positions, asked, times, wrong, since, moves
 
 // ---------- The one thing to work on ----------
 
+const LOOK = 'Before each move, look at what could be taken after it.';
 /** What to do about each weakness, the one worth the most first: most of what separates players 300 points apart is pieces left to be taken (docs/research/play-questions.md). */
 const WORK: [PlayTopic, string][] = [
-  ['taken', 'Before each move, look at what could be taken after it.'],
+  ['taken', LOOK],
   ['time', 'Keep more time on your clock.'],
   ['won-games', 'Finish the games you are winning.'],
   ['mates', 'Look for a quick mate.'],
@@ -168,18 +169,24 @@ export const standsOut = ({ verdict, change }: Pick<Trait, 'verdict' | 'change'>
 
 /**
  * What the Player should work on, for the Player Profile and the Coach alike, with the trait whose numbers belong to it.
- * Most people have no weakness that luck doesn't explain. They read that, and then how they leave pieces to be taken.
+ * Most people have no weakness that luck doesn't explain. They are told so, but under the thing to do: strangers who read
+ * "No weakness stands out so far." in its place took it for "nothing to say", and found what to do in the small print.
  * Null while too few games say anything.
  */
 export function workOn({ traits }: Pick<PlayerPicture, 'traits'>): { says: string; why?: string; trait?: Trait } | null {
   for (const [topic, says] of WORK) {
     const trait = traits.find((t) => t.topic === topic && standsOut(t) === 'more');
-    if (trait) return { says: trait.mostly && topic === 'taken' ? PIECES[trait.mostly] : says, trait };
+    if (trait) return { says: topic === 'taken' ? piecesSay(trait) : says, trait };
   }
   const pieces = traits.find((t) => t.topic === 'taken');
   if (!pieces || pieces.verdict === 'few') return null;
-  const says = 'No weakness stands out so far.';
-  return standsOut(pieces) === 'less' ? { says } : { says, why: 'What stronger players do better, most of all, is to leave less to be taken.', trait: pieces };
+  const none = 'No weakness stands out so far.';
+  if (standsOut(pieces) === 'less') return { says: none };
+  return { says: piecesSay(pieces), why: `${none} But what stronger players do better, most of all, is to leave less to be taken.`, trait: pieces };
+}
+
+function piecesSay({ mostly }: Pick<Trait, 'mostly'>): string {
+  return mostly ? PIECES[mostly] : LOOK;
 }
 
 // ---------- For the Coach ----------

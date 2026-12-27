@@ -321,7 +321,7 @@ async function chesscomGames(opts: SiteOptions, username: string, since: number,
   const to = opts.until === undefined ? '9999/12' : monthOf(opts.until);
   // One month at a time: chess.com limits parallel requests, not requests in a row.
   for (const archive of all.filter((a) => archiveMonth(a) >= from && archiveMonth(a) <= to)) {
-    type Month = { games?: { url: string; uuid?: string; pgn?: string; rules?: string; end_time?: number }[] };
+    type Month = { games?: { url: string; uuid?: string; pgn?: string; rules?: string; rated?: boolean; end_time?: number }[] };
     const { games = [] } = await request(opts, 'chesscom', archive, username, 'application/json', readJson<Month>);
     const [year, month] = archiveMonth(archive).split('/').map(Number) as [number, number];
     // A game with no end time isn't over; it counts as played when its month began. Only the
@@ -353,6 +353,8 @@ async function chesscomGames(opts: SiteOptions, username: string, since: number,
       // chess.com can send either its UUID or URL as the identifier. Keep the public
       // game link in the saved PGN so a later paste or fetch can use either form.
       if (CHESSCOM_GAME.test(g.url)) parsed.headers.Link = g.url;
+      // A chess.com PGN says "Live Chess" for rated and unrated games alike. Lichess calls the unrated ones casual.
+      if (g.rated === false) parsed.headers.Event = 'Casual game';
       batch.push({ site: 'chesscom', sourceId: g.uuid ?? g.url, game: parsed, finished, time });
       if (batch.length >= BATCH) hand();
     }

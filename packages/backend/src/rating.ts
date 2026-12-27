@@ -55,9 +55,9 @@ function ratedGames(db: Db): Rated[] {
   const ratings = new Map<string, Rated>();
   for (const g of rows) {
     if (copies.has(g.id) || !ownersGame(profile, g)) continue;
-    const { site, pool, [g.player_side]: rating } = gameRatings(g);
+    const { site, pool, casual, [g.player_side]: rating } = gameRatings(g);
     const headers = pgnHeaders(g.pgn);
-    if (!site || !pool || !rating || /^casual/i.test(headers.Event ?? '')) continue;
+    if (!site || !pool || !rating || casual) continue;
     // Lichess writes the rating before the game and how far the game moved it; chess.com the one after.
     const moved = Number(headers[g.player_side === 'white' ? 'WhiteRatingDiff' : 'BlackRatingDiff']) || 0;
     // By name too: a friend's games fetched from the other site are not one rating with the Player's.

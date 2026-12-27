@@ -1,7 +1,7 @@
 // Local prompts for the move being considered. No provider is needed.
 import { missedEnd, type GradedMove } from '@chess-coach/shared/analysis';
 import { uciToSan } from '@chess-coach/shared/chess';
-import { describeFact, moveFacts, openingControl, type MoveFact } from '@chess-coach/shared/coach/explain';
+import { describeFacts, moveFacts, openingControl, type MoveFact } from '@chess-coach/shared/coach/explain';
 import { movesInWords } from '@chess-coach/shared/coach/players-words';
 import { isSoundGrade, standing, winningChances } from '@chess-coach/shared/grader';
 import { withoutLines } from '@chess-coach/shared/kept-back';
@@ -20,7 +20,7 @@ const PLAIN: readonly MoveFact['kind'][] = ['takes', 'promotes', 'check', 'devel
  */
 export function afterOtherMove(move: GradedMove, replies: readonly string[], further: LinePoint): string {
   if (isSoundGrade(move.grade)) {
-    const facts = moveFacts(move.fenBefore, move.uci, replies).filter((f) => PLAIN.includes(f.kind)).slice(0, 2).map(describeFact);
+    const facts = describeFacts(moveFacts(move.fenBefore, move.uci, replies).filter((f) => PLAIN.includes(f.kind))).slice(0, 2);
     const does = facts.join(' and ') || openingControl(move.fenBefore, move.uci);
     return `${does ? `${move.san} ${does}.`.replaceAll('\'', '’') + ' It' : move.san} ${(move.playedScore.mate ?? 0) > 0 ? 'forces checkmate. This Lesson shows another way.' : 'is a sound move. This Lesson is after another one here.'}`;
   }

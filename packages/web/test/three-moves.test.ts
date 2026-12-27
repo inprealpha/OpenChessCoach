@@ -9,7 +9,7 @@ import { NewPositions, type NewPosition } from '../../backend/src/new-positions.
 import { behind } from '@chess-coach/shared/material-down';
 import { amountsSaid, tooMuch, type DeepLines } from '../../../data-prep/amounts-said.ts';
 import { costsMoreThanAPawn, losesLater, staysBehind } from '../../../data-prep/behind-later.ts';
-import { whatItLoses } from '../src/lib/what-it-loses.ts';
+import { whatEachLoses, whatItLoses } from '../src/lib/what-it-loses.ts';
 import { whatWorks } from '../src/lib/what-works.ts';
 import { markedForNothing } from '../src/lib/wrong-try.ts';
 
@@ -52,6 +52,8 @@ const said = (fen: string, san: string) => whatItLoses(moves.find((m) => m.move.
 
 it('says why taking back is no help where the piece looks guarded', () => {
   expect(said('r1b2rk1/pp2bppp/2n1p3/q2p4/N2pnB2/2P1P2P/PP1NBPP1/R2Q1RK1', 'cxd4')).toBe('White loses a knight for a pawn (12… Nxd2). Taking back gives the queen for a knight (13. Qxd2 Qxd2).');
+  // The bishop that checks first is taken too.
+  expect(said('r1bq1rk1/ppp2ppp/2nbp3/8/3Pp2N/4P3/PPP1BPPP/R1BQ1RK1', 'd5')).toMatch(/ Taking back gives the queen for a bishop \(10\. Qxd5 Bxh2\+ 11\. Kxh2 Qxd5\)\.$/);
   expect(said('1k1r3r/ppp3pp/4pn2/1N6/1b6/8/Pq1BQPPP/3R1RK1', 'Qxe6')).toBe('White loses a bishop for a pawn (15… Bxd2). Taking back loses the knight on b5 (16. Rxd2 Qxb5).');
   expect(said('rn2kb1r/ppp1q1pp/5p2/3n4/6b1/5N2/PPPPBP1P/RNBQK2R', 'h3')).toMatch(/ The bishop on e2 is pinned, so it can’t take back\.$/);
   expect(said('r4k1r/pbpp1qb1/1pn1pN2/4P3/3P1Q2/2PBR3/PP3PPP/R5K1', 'Bxf6')).toMatch(/ Taking back allows mate in 2\.$/);
@@ -118,6 +120,24 @@ it('never says that nothing goes after a safe move the Player marked: the pawn t
   expect(said.filter((w) => / cost a pawn/.test(w)).length).toBeGreaterThan(20);
   const c3 = moves.find((m) => m.move.san === 'c3' && m.move.fenBefore.startsWith('r1b1k2r/1pp1qppp/p2b1n2/2p1N3/3PPB2/'))!;
   expect(markedForNothing(c3)).toMatch(/ can cost a pawn/);
+});
+
+it('gives a reason once, however many of the three go wrong for it', () => {
+  let shared = 0;
+  for (const p of all) {
+    const said = whatEachLoses(list.get(p.position)!.three!.filter(losesSomething));
+    const first = said.map((words) => words.split(/(?<=[^\d…]\.) (?=[A-Z])/)[0]!);
+    const own = first.filter((words) => !words.startsWith('The same thing goes wrong as after '));
+    expect(new Set(own).size, p.position).toBe(own.length);
+    shared += first.length - own.length;
+  }
+  expect(shared).toBeGreaterThan(50);
+  const three = (fen: string) => whatEachLoses(list.get(all.find((p) => p.position.startsWith(`${fen} `))!.position)!.three!.filter(losesSomething));
+  expect(three('1r4k1/1Pn2ppp/p1N5/8/P2r4/6P1/P6P/1R4K1')).toEqual([
+    'Rdd8 puts the rook where White’s knight can take it. Black loses a rook.',
+    'The rook on b8 was already under attack, and White’s knight can take it. Black loses a rook for a pawn.',
+    'The same thing goes wrong as after Rxa4. Black loses a rook.',
+  ]);
 });
 
 it('has a sound move to show wherever all three are mistakes, and says what it does where the lines show it', () => {

@@ -38,8 +38,8 @@ export function namedIn(words: string, kept: readonly string[]): string | undefi
     || squares.some((to) => to.startsWith(lands(san))) || (castles && san.startsWith('O-O')));
 }
 
-/** The app's words without the moves they give in brackets: the Player's own next one there is often still the kept one. */
-export const withoutLines = (words: string): string => words.replace(/ \([^()]*\)/g, '');
+/** The app's words without the moves they give in brackets: the Player's own next one there is often still the kept one. Nor what they say of a capture that only those moves show. */
+export const withoutLines = (words: string): string => words.replace(/ \([^()]*\)| Taking back on [a-h][1-8] is no better\./g, '');
 
 /**
  * Whether words that point at the legal moves which `fits` still leave more than one: "your pawn on e3" or

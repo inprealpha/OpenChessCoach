@@ -36,7 +36,7 @@ export interface LookedGame {
 export interface PlayRecord {
   games: readonly PlayedGame[];
   looked: readonly LookedGame[];
-  /** The Player's rating on the Lichess scale, which the typical numbers are measured on. */
+  /** What the Player was rated in these games, on the Lichess scale, which the typical numbers are measured on. */
   rating: number;
 }
 
@@ -53,7 +53,7 @@ export interface PlayAnswer {
 export const TRAITS = {
   'won-games': 'Winning won games',
   taken: 'Keeping your pieces safe',
-  free: 'Taking what is left for you',
+  free: 'Taking pieces when you can',
   mates: 'Seeing a quick mate',
   'opening-moves': 'The first ten moves',
   'long-games': 'Long games',
@@ -163,7 +163,7 @@ export function expectedScore(g: Pick<PlayedGame, 'rating' | 'opponent' | 'white
 
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const percent = (x: number) => `${Math.round(100 * Math.min(1, Math.max(0, x)))}%`;
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const few = (what: string): PlayAnswer => ({ verdict: 'few', because: [what] });
 
 /** How often luck alone gives a gap at least this big. */
@@ -181,7 +181,7 @@ function longGames(games: readonly PlayedGame[]): PlayAnswer {
   const gap = over(long) - over(short);
   const noise = GAME_NOISE * Math.sqrt(1 / long.length + 1 / short.length);
   const verdict = judge(seenGap(-gap, noise), LONG_GAMES, MATTERS.points);
-  const numbers = `You scored ${percent(mean(long.map((g) => g.score)))} in games past move 40 (${count(long.length, 'game')}). Going by the ratings and your other games, it would be ${percent(mean(long.map(expectedScore)) + over(short))}.`;
+  const numbers = `Of your last ${games.length} rated games, ${long.length} went past move 40, and you scored ${percent(mean(long.map((g) => g.score)))} in them. Going by the ratings and your other games, it would be ${percent(mean(long.map(expectedScore)) + over(short))}.`;
   return { verdict, because: [numbers, luck(gap, noise)] };
 }
 
@@ -203,13 +203,7 @@ function openingMoves(record: PlayRecord): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const [early, later] = [turns.filter(ABOUT['opening-moves']), turns.filter((t) => t.ply > FIRST_MOVES)];
   const [wrong, wrongLater] = [early.filter(isMistake).length, later.filter(isMistake).length];
-  const missing = [
-    [MIN_TURNS - early.length, 'more move by move 10', 'more moves by move 10'],
-    [MIN_TURNS - later.length, 'more move after move 10', 'more moves after move 10'],
-    [MIN_MISTAKES - wrong - wrongLater, 'more mistake'],
-  ] as const;
-  const needs = missing.filter(([n]) => n > 0).map(([n, one, many]) => count(n, one, many));
-  if (needs.length) return few(`Still needed, while the game is open: ${needs.join(', ')}.`);
+  if (early.length < MIN_TURNS || later.length < MIN_TURNS || wrong + wrongLater < MIN_MISTAKES) return few(`It takes more games to compare these moves with your later ones. You have ${record.looked.length} so far.`);
   const typical = EARLY.at1500 + (EARLY.per100 * (clampRating(record.rating) - 1500)) / 100;
   // Of all the mistakes, how many come early depends only on how often they happen there and later.
   const odds = (early.length / later.length) * Math.exp(typical);
@@ -250,7 +244,7 @@ function taken(record: PlayRecord): PlayAnswer {
 }
 
 const FOUND = {
-  free: (took: number, all: number, typical: string) => `Your opponents left ${all} pieces you could simply take, with nothing else as good, and you took ${took} (${percent(took / all)}). Players of your strength take ${typical}.`,
+  free: (took: number, all: number, typical: string) => `You could simply take a piece, or take one back, ${count(all, 'time')}, and you did ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
   mates: (took: number, all: number, typical: string) => `You had a mate in one or two moves ${count(all, 'time')} and went for mate ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
 };
 

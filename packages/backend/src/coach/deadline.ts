@@ -30,7 +30,7 @@ export async function withCoachDeadline(
     if (!(err instanceof CoachDeadlineError)) throw err;
     const checked = soFar?.();
     if (checked) return checked;
-    throw new AppError('coach-error', `The Coach did not answer within ${Math.ceil(ms / 1000)} seconds. Try again when you’re ready.`);
+    throw new AppError('coach-error', `The Coach did not answer within ${Math.ceil(ms / 1000)} seconds.`);
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener('abort', cancel);

@@ -436,7 +436,7 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   if (at === undefined || !known.some((t) => isSameTry(t, { uci: played, at: when }))) {
     db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, reply, reply_good, taken_back, move_ms, reply_ms, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0, mistake.held ? 1 : 0, CHANCE_RULES,
-        ...(tried?.expected && look ? [tried.expected.uci, tried.expected.good ? 1 : 0, look.takenBack.join(' '), Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null, null]), other?.level ?? null);
+        ...(tried?.expected && look ? [tried.expected.uci, isBadGrade(tried.expected.grade) ? 0 : 1, look.takenBack.join(' '), Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null, null]), other?.level ?? null);
     app.broadcast({ kind: 'chances' });
   }
   return common !== undefined && answer.solution ? { ...answer, solution: { ...answer.solution, common } } : answer;

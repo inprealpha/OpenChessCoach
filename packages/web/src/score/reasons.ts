@@ -6,7 +6,7 @@ import { isLegalUci, legalMoves, moveLabel, otherSide, outcomeOf, SIDE_NAMES, tu
 import { describeFact, describeOutcome, guardsOf, lineOutcome, materialOver, moveFacts, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
-import { standing, winningChances } from '@chess-coach/shared/grader';
+import { isSoundGrade, standing, winningChances, type MoveGrade } from '@chess-coach/shared/grader';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, threatOutcome, winsLater, winsPawn, worthAPawn, type LinePoint, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { namedIn, withoutLines } from '@chess-coach/shared/kept-back';
@@ -106,12 +106,16 @@ function leadsTo(side: Side, plies: readonly LinePly[], score: Score): LineOutco
   return lineOutcome(side, plies.at(-1)?.san.endsWith('#') ? plies.slice(0, -1) : plies);
 }
 
-/** Whether the last piece that goes in `o` could be taken back for as much, though the line that `plies` play doesn't: on the board it looks like a trade. */
-function looksLikeATrade(o: LineOutcome, plies: readonly LinePly[]): boolean {
+/**
+ * " Taking back is no better.": the last piece that goes in `o` could be taken back for as much, though the line that `plies`
+ * play doesn't: on the board it looks like a trade. Past the reply, the square says which capture is meant.
+ */
+function noBetterBack(o: LineOutcome, plies: readonly LinePly[]): string {
   const at = plies.slice(0, o.line.length).findLastIndex((p) => p.captured);
   const [take, next] = at < 0 ? [] : plies.slice(at);
-  if (!take?.captured || !next || next.capturedAt === take.to || VALUE[take.captured] - VALUE[take.role] >= 2) return false;
-  return guardsOf(take.fenAfter, take.to, next.side).length > 0 && !guardsOf(take.fenAfter, take.to, take.side).length;
+  if (!take?.captured || take.side === o.side || !next || next.capturedAt === take.to || VALUE[take.captured] - VALUE[take.role] >= 2) return '';
+  if (!guardsOf(take.fenAfter, take.to, next.side).length || guardsOf(take.fenAfter, take.to, take.side).length) return '';
+  return ` Taking back ${at > 1 ? `on ${take.to} ` : ''}is no better.`;
 }
 
 /** What the Engine's line wins or loses for the side that moves, when that is worth saying. */
@@ -238,8 +242,8 @@ function toARest(fen: string, line: readonly string[]): number {
   return end;
 }
 
-/** Nothing but checks while the Engine calls it even: a draw that can't be avoided. */
-function endlessChecks(replies: readonly LinePly[], score: Score): boolean {
+/** Check after check while the Engine calls it even. That they never end isn't known: often a quiet move holds the draw in the end. */
+function savedByChecks(replies: readonly LinePly[], score: Score): boolean {
   const checks = replies.filter((_, i) => i % 2 === 0).slice(0, 3);
   return score.cp === 0 && checks.every((r) => r.san.endsWith('+')) && checks.length === 3;
 }
@@ -325,7 +329,7 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
     const allowed = answer === 'hidden' ? undefined : cause(m, replies);
     return { why: [...(allowed?.startsWith(`${m.san} stops guarding `) ? [sentence(allowed)] : []), result(lost, m.fenAfter, replies)], now: '', plies: replies.length + 1 };
   }
-  if (endlessChecks(line, m.playedScore)) return { why: [`${them} can keep giving check, which is at least a draw.`], now, plies: 6 };
+  if (savedByChecks(line, m.playedScore)) return { why: [`${them} can chase the king with checks, starting with ${reply.san}, and gets at least a draw.`], now, plies: 6 };
 
   // What the reply does on the board, and what the mistake did to allow it.
   const mated = backIsMate(reply, line[1]);
@@ -335,7 +339,7 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const caused = point && !because?.startsWith(`${m.san} stops guarding the `) ? undefined : because;
   const reason = point && !caused ? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes', ...POINT])}` : caused;
   if (lost && lost.gain < 0) {
-    const cost = `${result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)}${!mated && looksLikeATrade(lost, readLine(m.fenBefore, [m.uci, ...replies])) ? ' Taking back is no better.' : ''}`;
+    const cost = `${result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)}${mated ? '' : noBetterBack(lost, readLine(m.fenBefore, [m.uci, ...replies]))}`;
     return { why: [...(reason ? [sentence(reason)] : []), cost, ...(mated ? [mated] : [])], cost, now, plies: Math.max(2, lost.line.length) };
   }
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
@@ -401,8 +405,8 @@ export function namesSound(m: GradedMove): (words: string) => boolean {
 }
 
 /** What the Player played as the opponent's best answer, next to what the Engine answers: `best`, and `them` by name. */
-export function whatWasExpected({ san, good }: { san: string; good: boolean }, best: string | undefined, them: string): string {
-  return san === best ? `You found ${them}’s best answer.` : good ? `Your ${san} is a good answer too.` : `You expected ${san}, but ${them} has ${best}.`;
+export function whatWasExpected({ san, grade }: { san: string; grade: MoveGrade }, best: string | undefined, them: string): string {
+  return san === best ? `You found ${them}’s best answer.` : isSoundGrade(grade) ? `Your ${san} is a good answer too.` : `You expected ${san}, but ${them} has ${best}.`;
 }
 
 /** Both sides can have a move of the same name, such as Nxd5: `words` about the Player's `san` then say whose it is, next to the `answers` named before them. */

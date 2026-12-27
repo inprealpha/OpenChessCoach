@@ -41,6 +41,14 @@ it('says nothing where the move had already won as much as the reply takes', () 
   expect(soundButLoses(quiet, 'd6e5 f3g5 e8e7 e1d2 e7d6'.split(' '))).toBe('Be5 loses a bishop. White is still far ahead.');
 });
 
+it('says nothing where the piece was given for one that comes back later in the line', () => {
+  // The bishop goes, and two checks win the rook on h1.
+  const nxe4 = good('r2q1rk1/ppp2ppp/2p2n2/4N3/3PP1b1/2P2P2/P1P3PP/R1BQK2R b KQ - 0 9', 'f6e4', -192, 'g4e6 c1g5 c6c5 e1g1 d8d6 g5f4 f6h5 f4e3 c5d4 c3d4 c7c5 c2c3', -170);
+  const line = 'e5g4 d8h4 e1f1 e4g3 f1g1 g3h1 g1h1 f8e8 c1f4 h4e7 h1g1'.split(' ');
+  expect(soundButLoses(nxe4, line)).toBeUndefined();
+  expect(soundButLoses(nxe4, line.slice(0, 5))).toBe('Nxe4 loses a bishop for a pawn. Black was already worse.');
+});
+
 it('never says that a queen was lost where a pawn became one', () => {
   const ke2 = good('8/8/8/8/1k6/5K2/p7/8 w - - 0 52', 'f3e2', -900, 'f3f4 b4c5 f4f5 a2a1q', -900);
   expect(soundButLoses(ke2, 'a2a1q e2e3 a1e5 e3f3'.split(' '))).toBeUndefined();

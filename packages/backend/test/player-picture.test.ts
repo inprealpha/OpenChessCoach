@@ -30,10 +30,10 @@ it('counts from the games the Player has now, and keeps nothing', async () => {
   const { app, c } = await withGames(true);
   const long = await trait(c, 'long-games');
   expect(long).toMatchObject({ verdict: 'unsure', again: null });
-  expect(long.because[0]).toContain('(6 games)');
+  expect(long.because[0]).toContain('6 went past move 40');
   // A deleted game no longer counts, with nothing to clean up.
   await c.request('games.delete', { gameId: rows<{ id: number }>(app, "SELECT id FROM games WHERE player_side = 'black' LIMIT 1")[0]!.id });
-  expect((await trait(c, 'long-games')).because[0]).toContain('(5 games)');
+  expect((await trait(c, 'long-games')).because[0]).toContain('5 went past move 40');
   expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
   await lookIdle(app.app.context);
 });
@@ -61,6 +61,38 @@ it('has the Engine look through each game once, also one looked through before i
   expect((await c.request('play.picture', {})).looking).toEqual({ done: 11, total: 12 });
   await lookIdle(app.app.context);
   expect(rows(app, 'SELECT * FROM game_turns ORDER BY game_id')).toEqual(before);
+});
+
+it('compares the Player with others rated as they were in these games, not as they are now or in other time controls', async () => {
+  const { app, c } = await withGames();
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  const { db } = app.app;
+  // The profile's rating says 1500, and so did these games.
+  const typical = async () => /do it ([\d.]+) times/.exec((await trait(c, 'taken')).because[0]!)![1];
+  expect(await typical()).toBe('1.5');
+  db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'rapid', 900)").run();
+  db.prepare(`UPDATE games SET source = 'lichess', pgn = replace(pgn, '[Result', '[Event "Rated rapid game"]\n[Result')`).run();
+  expect(await typical()).toBe('1.5');
+  db.prepare(`UPDATE games SET pgn = replace(pgn, '"1500"', '"1000"')`).run();
+  expect(await typical()).toBe('2.4');
+});
+
+it('looks through the newest games first, also those that come in meanwhile', async () => {
+  const { app, c } = await withGames();
+  const swept: string[] = [];
+  const engine = app.app.context.desktopEngine;
+  const sweep = engine.sweep.bind(engine);
+  let imported: Promise<unknown> | undefined;
+  engine.sweep = async (moves, ...rest) => {
+    swept.push(moves.join(' '));
+    await (imported ??= c.request('games.importPgn', { pgn: '[White "Us"]\n[Black "Them"]\n[Result "1-0"]\n[UTCDate "2026.02.01"]\n\n1. d4 d5 2. c4 e6 1-0' }));
+    return sweep(moves, ...rest);
+  };
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  expect(swept).toHaveLength(13);
+  expect(swept[1]).toBe('d2d4 d7d5 c2c4 e7e6');
 });
 
 it('counts a game again from the other side when the Player says they were the other side', async () => {
@@ -112,7 +144,7 @@ it('knows a mistake the Player keeps making and one they got over, and offers th
   const fen = playLine(INITIAL_FEN, ['e2e4', 'd7d5', 'e4d5', 'd8d5']).at(-1)!.fenAfter;
   const ask = (moveUci: string) => c.request('coach.ask', { job: 'why', fen, recentMoves: ['e4', 'd5', 'exd5', 'Qxd5'], playerSide: 'white', moveUci, question: 'Why?' });
   await ask('d1g4');
-  expect(app.coach.lastBrief?.player?.[0]).toBe('You went wrong here 3 of 3 times, last with 3. Qg4.');
+  expect(app.coach.lastBrief?.player?.[0]).toBe('You went wrong in the same position 3 of 3 times, last with 3. Qg4.');
   await ask('b1c3');
   expect(app.coach.lastBrief).not.toHaveProperty('player');
 });

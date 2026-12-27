@@ -2,7 +2,7 @@
 // that looks guarded, or a move that looks like a trade, needs more: what is gone once both sides have
 // taken, and what goes wrong when the Player takes back.
 import { otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
-import { guardsOf, pieces, pinnedGuard, readLine, VALUE, type LinePly } from '@chess-coach/shared/coach/explain';
+import { guardsOf, materialOver, pieces, pinnedGuard, readLine, VALUE, type LinePly } from '@chess-coach/shared/coach/explain';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import { materialLost } from '@chess-coach/shared/material-down';
 import type { AnsweredMove } from '@chess-coach/shared/protocol';
@@ -24,6 +24,20 @@ export function whatItLoses(answered: AnsweredMove): string {
   // "… and White takes back." alone sounds like an even trade.
   const stands = !gone && why.length > 0 && why.every((s) => / takes back( later)?\.$/.test(s)) ? now : undefined;
   return [back ? said.replace(NO_BETTER, '') : said, gone ?? stands, back].filter(Boolean).join(' ');
+}
+
+/**
+ * What each of these moves loses, in the order they are read. Where one goes wrong for the same reason
+ * as one above it, only that is said, and whatever the first didn't say.
+ */
+export function whatEachLoses(answered: readonly AnsweredMove[]): string[] {
+  const above: { san: string; said: string[] }[] = [];
+  return answered.map((a) => {
+    const said = whatItLoses(a).split(/(?<=[^\d…]\.) (?=[A-Z])/);
+    const same = above.find((x) => x.said[0] === said[0]);
+    above.push({ san: a.move.san, said });
+    return same ? [`The same thing goes wrong as after ${same.san}.`, ...said.filter((s) => !same.said.includes(s))].join(' ') : said.join(' ');
+  });
 }
 
 /** "When the captures are over, White has lost a bishop for a pawn.": where the reason only says that something can be taken. */
@@ -55,7 +69,9 @@ function takingBack({ move, back }: AnsweredMove, plies: readonly LinePly[], sai
   if (!take || !hit) return undefined;
   const moves = `(${numberedMoves(reply.fenAfter, back.slice(0, at! + 2)).map((m) => m.label).join(' ')})`;
   if (hit.capturedAt === reply.to) {
-    return VALUE[take.role] > VALUE[reply.role] ? `Taking back gives the ${take.role} for ${pieces([reply.role])} ${moves}.` : `${SIDE_NAMES[move.side]} can take back, but then so can ${SIDE_NAMES[otherSide(move.side)]} ${moves}.`;
+    // With all that goes on the way: a bishop that checks first is taken too.
+    const { gains, losses } = materialOver(move.side, [take, ...rest.slice(0, at! + 1)]);
+    return VALUE[take.role] > VALUE[reply.role] && gains.length ? `Taking back gives ${losses.length === 1 ? `the ${losses[0]}` : pieces(losses)} for ${pieces(gains)} ${moves}.` : `${SIDE_NAMES[move.side]} can take back, but then so can ${SIDE_NAMES[otherSide(move.side)]} ${moves}.`;
   }
   return `Taking back loses the ${hit.captured} on ${hit.capturedAt} ${moves}.`;
 }

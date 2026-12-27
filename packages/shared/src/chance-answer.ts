@@ -3,7 +3,7 @@
 import { gradeFromAnalyses, type GradedMove } from './analysis.ts';
 import { outcomeOf, playLine, playUci } from './chess.ts';
 import type { Analysis } from './engine.ts';
-import { isBadGrade, isSoundGrade, negateScore, standing, winningChances } from './grader.ts';
+import { isSoundGrade, negateScore, standing, winningChances } from './grader.ts';
 import { betterOptions } from './key-moments.ts';
 import type { SecondChanceAnswer } from './protocol.ts';
 import { isFirst, schedule, worksIn, type Try } from './second-chance.ts';
@@ -64,20 +64,19 @@ export function gradeTried(mistake: KnownMistake, uci: string, after: Analysis):
 }
 
 /**
- * The Player's own answer for the opponent. Any that is as good as the best one, give or take an
- * Inaccuracy, will do: the Engine's choice among equals is no reason to say no.
+ * The Player's own answer for the opponent, graded as a move of the opponent's: the Engine's choice among
+ * equals is no reason to say no.
  */
 export async function expecting(analyse: Analyse, { move, replies }: { move: Pick<GradedMove, 'ply' | 'fenAfter'>; replies: readonly string[] }, uci: string): Promise<TriedMove['expected']> {
   const played = playUci(move.fenAfter, uci);
   if (!played) return undefined;
   const { san, fenAfter } = played;
   const best = replies[0] && playUci(move.fenAfter, replies[0])?.san === san;
-  if (best) return { uci: played.uci, san, good: true };
+  if (best) return { uci: played.uci, san, grade: 'Best' };
   const before = await analyse(move.fenAfter);
   // A move the Engine lists there already has its score.
   const after = outcomeOf(fenAfter) || before.lines.some((l) => l.pv[0] === played.uci) ? undefined : await analyse(fenAfter);
-  const good = !isBadGrade(gradeFromAnalyses(move.ply + 1, uci, before, after).grade);
-  return { uci: played.uci, san, good };
+  return { uci: played.uci, san, grade: gradeFromAnalyses(move.ply + 1, uci, before, after).grade };
 }
 
 /** Without the candidates, which would give the answer away. */

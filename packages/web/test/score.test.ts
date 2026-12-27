@@ -3,7 +3,7 @@ import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
 import { ranOutWinning } from '@chess-coach/shared/overview';
 import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
-import { chances, change, continuation, gameInfo, material, options, scoreRows, value } from '../src/score/score.ts';
+import { chances, change, continuation, gameInfo, material, options, scoreRows, value, valueOfLine, valueSpoken } from '../src/score/score.ts';
 
 vi.mock('../src/lib/profile.svelte.ts', () => ({ profile: { lichessRating: 1200 } }));
 
@@ -24,7 +24,7 @@ it('keeps a move missed by the top candidates, taking its reply from the next se
   expect(lines[1]?.chances).toEqual(chances(review, 1, 'white'));
   const mirror = chances(review, 1, 'black')!;
   expect(mirror.percent).toBeGreaterThan(50);
-  expect(value(mirror, true)).toBe('-6.00');
+  expect(valueOfLine(mirror, true)).toBe('-6.00');
   const before = chances(review, 0, 'white')!;
   expect(before.percent).toBeLessThan(50);
   expect(before.percent).toBeGreaterThan(lines[1]!.chances.percent);
@@ -40,13 +40,24 @@ it('goes on with a saved line only from its own position and moves', () => {
   expect(continuation(lines, [{ ...m!, fenBefore: INITIAL_FEN }])).toBeUndefined();
 });
 
+it('counts a mate only where one line is held against another: elsewhere the words count from a move earlier', () => {
+  // Rb8+ starts a mate in 2. Once it is played, one move is left.
+  const fen = '6k1/p4ppp/4p3/8/4K3/PR1r2P1/5r1P/8 w - - 0 32';
+  const missed = gradeFromAnalyses(1, 'e4d3', { fen, depth: 10, lines: [{ depth: 10, score: { mate: 2 }, pv: ['b3b8', 'd3d8', 'b8d8'] }] }, assessed(playUci(fen, 'e4d3')!.fenAfter, 500, 'f2f3'));
+  const [best] = options({ ...review, moves: [missed] }, missed, 'white');
+  expect(value(best!.chances)).toBe('White mates');
+  expect(valueSpoken(best!.chances)).toBe('White mates');
+  expect(valueOfLine(best!.chances)).toBe('White M1');
+});
+
 it('respects a setup starting with Black and checkmate on the board', () => {
   const from = playLine(INITIAL_FEN, ['f2f3', 'e7e5', 'g2g4']).at(-1)!.fenAfter;
   const mate = gradeFromAnalyses(1, 'd8h4', assessed(from, 999, 'd8h4'), undefined);
   expect(scoreRows([mate])).toEqual([{ number: 2, black: mate }]);
   const result = chances({ ...review, moves: [mate] }, 1, 'white')!;
   expect(value(result)).toBe('Black mates');
-  expect(value(result, true)).toBe('-M0');
+  expect(valueOfLine(result, true)).toBe('-M0');
+  expect(valueOfLine(result)).toBe('Black mates');
   expect(scoreRows([first, second])).toEqual([{ number: 18, white: first, black: second }]);
 });
 

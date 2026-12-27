@@ -58,8 +58,8 @@
     <p class="muted">{failed ? 'Your desktop couldn’t work this out. Open the Player Profile again to retry.' : 'Counting…'}</p>
   {:else}
     <p class="muted">
-      {#if picture.games}From your last {picture.games === 1 ? 'game' : `${picture.games} games`}, and only as surely as they allow.{:else}This fills in from games you play against other people.{/if}
-      {#if picture.looking}<span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along.</span>{/if}
+      {#if picture.games}From your last {picture.games === 1 ? 'game' : `${picture.games} games`}.{:else if !picture.looking}This fills in from games you play against other people.{/if}
+      {#if picture.looking}<span role="status">{picture.looking.done < picture.looking.total ? `Your desktop has looked through ${picture.looking.done} of ${picture.looking.total} games. This follows along.` : 'Your desktop is now checking the positions that came back.'}</span>{/if}
     </p>
     {#if picture.games && api.coach.provider !== 'off'}<CoachPanel thread={coach} onwhy={ask} placeholder={ASK} aboutPlayer standalone />{/if}
     {#each groups as g (g.title)}

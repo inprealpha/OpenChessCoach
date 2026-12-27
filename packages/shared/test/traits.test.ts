@@ -44,7 +44,7 @@ describe('answers from results', () => {
   it('doesn’t call a bad run in long games a weakness', () => {
     const a = answerTopic('long-games', record({ games: games(20, (i) => ({ moves: i % 2 ? 60 : 30, score: i % 2 ? (i < 6 ? 1 : 0) : i < 12 ? 1 : 0 })) }));
     expect(a).toMatchObject({ verdict: 'unsure' });
-    expect(a.because[0]).toBe('You scored 30% in games past move 40 (10 games). Going by the ratings and your other games, it would be 57%.');
+    expect(a.because[0]).toBe('Of your last 20 rated games, 10 went past move 40, and you scored 30% in them. Going by the ratings and your other games, it would be 57%.');
     expect(a.because[1]).toMatch(/^Luck alone gives a gap that size about \d times? in 10\./);
   });
 });
@@ -90,14 +90,13 @@ describe('answers from the moves', () => {
     expect(words(answerTopic('taken', few(9, { ply: 1 }, { ply: 3 })))).toBe('It takes 10 games against other people. You have 9 so far.');
     expect(answerTopic('taken', few(10, { ply: 1 }, { ply: 3 })).verdict).not.toBe('few');
     // Ten games with ten mistakes, and nothing after move 10 to compare them with.
-    expect(answerTopic('opening-moves', few(10, { ply: 1, loss: 0.3 }, { ply: 3 })).because).toEqual(['Still needed, while the game is open: 20 more moves after move 10.']);
-    expect(answerTopic('opening-moves', few(1, { ply: 1, loss: 0.3 }, { ply: 30 })).because).toEqual(['Still needed, while the game is open: 19 more moves by move 10, 19 more moves after move 10, 9 more mistakes.']);
+    expect(answerTopic('opening-moves', few(10, { ply: 1, loss: 0.3 }, { ply: 3 })).because).toEqual(['It takes more games to compare these moves with your later ones. You have 10 so far.']);
   });
   it('counts free pieces and mates against players of the same rating', () => {
     const chances = (took: number, missed: number, idea: 'mate' | 'free-piece' = 'free-piece') => record({ looked: [{ score: 1, turns: [], ideas: Array.from({ length: took + missed }, (_, i) => ({ ply: i, idea, did: i < took ? 'took' as const : 'missed' as const })) }] });
     expect(answerTopic('free', chances(15, 4)).verdict).toBe('few');
     // At 1500 people take 92 in 100.
-    expect(answerTopic('free', chances(150, 50))).toEqual({ verdict: 'more', because: ['Your opponents left 200 pieces you could simply take, with nothing else as good, and you took 150 (75%). Players of your strength take 92%.'] });
+    expect(answerTopic('free', chances(150, 50))).toEqual({ verdict: 'more', because: ['You could simply take a piece, or take one back, 200 times, and you did 150 times (75%). Players of your strength do in 92%.'] });
     expect(answerTopic('free', chances(298, 2)).verdict).toBe('less');
     // One more miss than usual in 20 says nothing.
     expect(answerTopic('free', chances(18, 2)).verdict).toBe('unsure');

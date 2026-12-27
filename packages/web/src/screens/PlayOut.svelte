@@ -124,6 +124,7 @@
           lastMove={line.lastMove}
           arrows={hintArrow ? [hintArrow] : []}
           {onmove}
+          refusal={thinking ? 'It’s the Engine’s move.' : ''}
           label="Play-out board"
         />
       </div>

@@ -59,6 +59,8 @@ export async function answersTo(brief: Brief, text: string, analyse: (fen: strin
 /** The text without `out`, with its commas, full stops and capitals put right. */
 function without(text: string, out: string): string {
   return text.replace(out, '')
+    // Black's move "...h6", whose dots end no sentence.
+    .replace(/\.{3}(?=\w)/g, '…')
     .replace(/\s+/g, ' ')
     .replace(/\s+([.,;:!?])/g, '$1')
     .replace(/[,;:]+\s*([.!?])/g, '$1')

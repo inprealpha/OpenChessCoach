@@ -120,7 +120,7 @@ button, a.button {
 }
 a.button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 :is(button, a.button).secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
+button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 input, select, textarea {
   background: var(--panel);
   color: var(--text);

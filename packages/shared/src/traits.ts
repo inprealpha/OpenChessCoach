@@ -96,7 +96,7 @@ const WON = 0.7;
 /** What players of a rating score from such games, and their spread; measured from 1000 to 2200. */
 const WON_GAMES = { at1500: 0.803, per100: 0.0202, spread: 0.081, noise: 0.369 };
 
-/** The share of chances for an idea that players of a rating miss, as the log of the odds: measured from 600 to 2100 on 28 people's games (docs/research/play-questions.md). */
+/** The share of chances for an idea that players of a rating miss, as the log of the odds: measured from 600 to 2100, the first two on 3,518 people's games and the others on 28 people's (docs/research/play-questions.md). */
 const MISSED: Record<Idea, { at1500: number; per100: number }> = {
   'free-piece': { at1500: -1.6, per100: -0.1 },
   mate: { at1500: -1.52, per100: -0.09 },

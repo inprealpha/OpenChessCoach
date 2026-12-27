@@ -10,7 +10,8 @@
   import type { GameDetail, HeldMove, Review } from '@chess-coach/shared/protocol';
   import CoachWriting from '../components/CoachWriting.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
-  import { change, value, type ScoreMove } from './score.ts';
+  import { playOnLink } from '../lib/play-on.ts';
+  import { change, resignedWith, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
   import Icon from './Icon.svelte';
 
@@ -41,6 +42,7 @@
   const heldMove = $derived(held && review.moves[held.ply - 1]);
 
   const stopped = $derived(lostWhileWinning(game, review));
+  const resigned = $derived(resignedWith(game, review));
 
   /** What a Review with no key moments says, unless the Coach's overview is there to say it. */
   const none = $derived(noMoments(review.moves, game.playerSide, game.result === (game.playerSide === 'white' ? '1-0' : '0-1'), game.takenBack));
@@ -54,6 +56,10 @@
 
 <section aria-label="Game summary">
   {#if stopped}<p>{stopped}</p>{/if}
+  {#if resigned}
+    <p>{resigned}</p>
+    <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide)}>Play on from where you resigned</a></div>
+  {/if}
   {#if overview}
     <p class="overview">{#each overview.segments as part, i (i)}{#if part.move}{@render link(part.move.ply, `${part.move.label}, ${part.move.grade}`, part.text)}{:else}{part.text}{/if}{/each}</p>
     {#if overview.unlinked.length}
@@ -112,6 +118,7 @@
   .to > :global(svg) { display: inline-block; vertical-align: -.05em; }
   section { padding-top: 14px; }
   p { margin: 0 0 14px; line-height: 1.45; text-wrap: pretty; }
+  .play-on { margin-bottom: 14px; }
   .part { margin: 18px 0 0; font-size: var(--type-16); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
   .part:first-child, div:empty + .part { margin-top: 0; }
   ol { list-style: none; margin: 6px 0 14px; padding: 0; border-top: 1px solid var(--text); }

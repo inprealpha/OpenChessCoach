@@ -35,12 +35,12 @@ describe('ideas', () => {
 });
 
 it('tells the Coach only what is known, and that it is open where it is', () => {
-  const traits = traitsOf({ games: [], looked: [], rating: 1500 }, []).map((t) => ({ ...t, again: null }));
+  const traits = traitsOf({ games: [], looked: [], rating: 1500 }, []).map((t) => ({ ...t, again: null, game: null }));
   const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
   expect(pictureLines(picture)).toEqual(["Counted in the Player's last 120 games."]);
-  expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'unsure', because: ['Numbers.'], again: null, change: null }, { topic: 'taken', verdict: 'more', because: ['More numbers.'], again: null, change: null }] }).slice(1))
+  expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'unsure', because: ['Numbers.'], again: null, game: null, change: null }, { topic: 'taken', verdict: 'more', because: ['More numbers.'], again: null, game: null, change: null }] }).slice(1))
     .toEqual(['Keeping your pieces safe: weak at. More numbers.', 'Keeping enough time: too early to say. Numbers.']);
-  expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Like others.'], again: null, change: { better: true, says: 'Then and now.' } }] }).slice(1))
+  expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Like others.'], again: null, game: null, change: { better: true, says: 'Then and now.' } }] }).slice(1))
     .toEqual(['Keeping your pieces safe: better than before. Then and now.', 'Keeping your pieces safe: like other players. Like others.']);
   // Every loss on time is counted, also when there are none: without the number, a small model makes one up.
   expect(pictureLines({ ...picture, clock: { kinds: [{ name: 'chess.com blitz', games: 9, lost: 4, onTime: 0, winning: 0 }], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } }).slice(1))

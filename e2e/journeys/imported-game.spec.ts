@@ -916,6 +916,23 @@ test('a game lost on time while winning opens on its summary, which says so', as
   await expect(summary.getByText('You were winning when your time ran out.')).toBeVisible();
 });
 
+test('a game resigned too early says what chances were left, and can be played on', async ({ paired, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  // White resigns a level game.
+  const { game } = await desktop.request('games.importPgn', { pgn: '[Site "https://lichess.org/abcdefgh"]\n[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n[Termination "Normal"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 0-1', playerSide: 'white' });
+  await desktop.request('review.start', { gameId: game.id });
+  await paired.goto(`${app.url}/#/review/${game.id}`);
+  const summary = paired.getByRole('region', { name: 'Game summary' });
+  await expect(summary.getByText(/^You resigned, but your winning chances were still \d\d%\.$/)).toBeVisible({ timeout: 90_000 });
+  // On a phone the line under the board says it, and leads to the summary.
+  await paired.setViewportSize({ width: 390, height: 844 });
+  await expect(summary).toHaveCount(0);
+  await paired.getByRole('button', { name: /^You resigned, but/ }).click();
+  await summary.getByRole('link', { name: 'Play on from where you resigned' }).click();
+  await paired.getByRole('button', { name: 'Play on', exact: true }).click();
+  await expect(paired.getByRole('button', { name: 'c3, white pawn' })).toBeVisible();
+});
+
 test.describe('a Review being made', () => {
   test('keeps going while the Player looks elsewhere, and shows its progress when they come back', async ({ page: paired, app }) => {
     const starts: string[] = [];

@@ -55,6 +55,26 @@ async function season(before: (i: number) => boolean, since: number, left: (i: n
   return toldLines(context, [])[0];
 }
 
+it('counts the games they resigned too early since then, of those it knows the end of', async () => {
+  const { app } = await instance({ seed: 'empty' });
+  const { db, context } = app;
+  db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
+  const now = context.clock.now().getTime();
+  const add = (id: string, at: number, how: string, ended: number) => {
+    const game = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+      VALUES ('imported', 'pgn', ?, ?, ?, 'e2e4', 'Us', 'Them', 'white', '0-1', '', ?, '2025-12-31')`).run(id, `[Site "https://lichess.org/x"]\n[TimeControl "600+0"]\n[Termination "${how}"]\n\n1. e4 0-1`, INITIAL_FEN, new Date(at).toISOString());
+    db.prepare("INSERT INTO game_turns (game_id, turns, ideas, ended) VALUES (?, '[]', '[]', ?)").run(game.lastInsertRowid, ended);
+  };
+  for (let i = 0; i < 40; i++) add(`b${i}`, now - 86_400_000 * (10 + i), 'Normal', i % 2 ? -200 : -900);
+  // Lost by then, in time trouble, and too early.
+  add('s1', now - 60_000, 'Normal', -900);
+  add('s2', now - 120_000, 'Time forfeit', -200);
+  add('s3', now - 180_000, 'Normal', -200);
+  db.prepare("INSERT INTO coach_calls (coach, job, model, brief, raw_reply, at) VALUES ('fake', 'about-player', 'opus', ?, ?, ?)")
+    .run(JSON.stringify({ question: 'What now?' }), JSON.stringify({ text: 'Play on.' }), new Date(now - 86_400_000 * 5).toISOString());
+  expect(toldLines(context, [])[0]).toContain("resigned when it wasn't lost yet in 1 (before: 50 in 100 games)");
+});
+
 it('counts what went wrong since, and calls it a change only when luck can’t be it', async () => {
   const often = (i: number) => i % 10 < 7;
   // Three games without it happen by luck one time in 37.

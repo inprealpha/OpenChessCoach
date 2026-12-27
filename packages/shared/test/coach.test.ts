@@ -122,6 +122,10 @@ describe('the Coach brief', () => {
     const real = brief({ mate: 3 });
     expect(real.ifPlayerPassed).toMatchObject({ san, after: expect.stringContaining('is winning') });
     expect(real.ifPlayerPassed).not.toHaveProperty('harmless');
+    // A mate is a real danger, also to a Player who is lost already.
+    const lost = buildBrief({ ask: { ...ask, candidates: [{ ...ask.candidates[0]!, score: { mate: -3 } }], feared: { uci, san, pv, score: { mate: 1 } } }, profile });
+    expect(lost.ifPlayerPassed).toMatchObject({ san, after: expect.stringContaining('is winning') });
+    expect(lost.ifPlayerPassed).not.toHaveProperty('harmless');
     expect(briefSize(real)).toBeLessThanOrEqual(BRIEF_BUDGET);
   });
 
@@ -190,6 +194,9 @@ describe('the Coach brief', () => {
     const lesson = { opening: 'Italian Game', notes: '' };
     expect(buildBrief({ ask: { ...ask, lesson }, profile }).focus).toEqual(goalAndIdea);
     expect(buildBrief({ ask: { ...ask, lesson: { ...lesson, opening: 'Another Lesson' } }, profile }).focus).toEqual(lessonFocus);
+    // The Coach keeps the next move back only where there is one to find.
+    expect(buildBrief({ ask: { ...ask, lesson }, profile }).lesson).toHaveProperty('last', true);
+    expect(buildBrief({ ask: { ...ask, lesson, toFind: 'a3' }, profile }).lesson).not.toHaveProperty('last');
     expect(buildBrief({ ask: { ...ask, lessonFocus: undefined }, profile })).not.toHaveProperty('focus');
     // A Lesson with no goal or key idea has no point to keep the Coach on.
     expect(buildBrief({ ask: { ...ask, lessonFocus: { lesson: 'Italian Game', learningGoal: ' ', keyIdea: '' } }, profile })).not.toHaveProperty('focus');

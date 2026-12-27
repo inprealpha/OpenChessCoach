@@ -207,6 +207,8 @@
   const lastOfPart = $derived(current !== undefined && decisionList[step + 1]?.partIndex !== current.partIndex);
   /** Whether the move on the board ends its part: the part's last decision, or a checkmate before it. */
   const endsPart = $derived(lastOfPart || (phase === 'feedback' && mates));
+  /** Whether Continue completes the Lesson. */
+  const finishes = $derived(endsPart && current?.partIndex === decisionList.at(-1)?.partIndex);
   /** Whether it is the first of its part: the part's text describes the position it starts from. */
   const firstOfPart = $derived(current !== undefined && decisionList[step - 1]?.partIndex !== current.partIndex);
   /** The opponent's move that led to this decision. */
@@ -557,7 +559,7 @@
     if (phase === 'decide') return grading ? 'The Engine is grading your move.' : coach.busy ? 'One moment: the Coach is answering.' : '';
     if (phase === 'feedback' && otherMove) return answers ? 'Try another move, or show the best answer.' : 'Try another move, or continue with the Lesson’s move.';
     if (answers && (phase === 'feedback' || phase === 'shown')) return 'Press Continue to choose your own move.';
-    if (phase === 'feedback' || phase === 'shown') return 'Press Continue for the Lesson’s next move.';
+    if (phase === 'feedback' || phase === 'shown') return alsoRight ? 'Press Continue for the Lesson’s move.' : finishes ? 'Press Continue to finish the Lesson.' : 'Press Continue for the Lesson’s next move.';
     return '';
   });
 

@@ -92,11 +92,12 @@ export interface Brief {
   threat?: { by: Side; san: string; uci: string; line: string; ignored?: true };
   /**
    * The opponent's move the Player says they saw coming, played in `fen` after a pass: what it does, and either that it
-   * is `harmless`, costing the Player less than an Inaccuracy, or who stood better `before` it and stands better `after`.
+   * is `harmless`, costing the Player less than an Inaccuracy and no mate, or who stood better `before` it and stands better `after`.
    */
   ifPlayerPassed?: { san: string; line: string; does?: string; result?: string } & ({ harmless: true } | { before: string; after: string });
   /** A Lesson turn's context. */
-  lesson?: { opening: string; notes: string };
+  /** `last`: the Player has no move to find after this one, in this part. */
+  lesson?: { opening: string; notes: string; last?: true };
   /**
    * During a Lesson, on every Coach call: the Lesson, its learning goal and the current part's key
    * idea, so the Coach stays on the Lesson's point. The Lesson's aim, never an Engine fact.
@@ -246,6 +247,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     brief.lesson = {
       opening: clip(ask.lesson.opening, MAX_LESSON_NAME),
       notes: clip(ask.lesson.notes, MAX_NOTES),
+      ...(ask.toFind ? {} : { last: true as const }),
     };
   }
   const focus = ask.lessonFocus;
@@ -410,11 +412,13 @@ function fearedOf({ fen, feared, candidates: [best] }: CoachAsk): Brief['ifPlaye
   const played = passed && playUci(passed, feared.uci);
   if (!played || !best) return undefined;
   const cost = winningChances(best.score) - winningChances(negateScore(feared.score));
+  // A mate costs little when the Player is lost anyway, but they saw a real danger.
+  const mates = (feared.score.mate ?? 0) > 0;
   return {
     san: played.san,
     line: linesSan(played.fenAfter, feared.pv.slice(1, LINE_PLIES)),
     ...explained(passed, feared.uci, feared.pv.slice(1), feared.score),
-    ...(cost < GRADE_THRESHOLDS.Inaccuracy
+    ...(cost < GRADE_THRESHOLDS.Inaccuracy && !mates
       ? { harmless: true as const }
       : { before: standingAfter(best.score, turnOf(fen)), after: standingAfter(feared.score, turnOf(passed)) }),
   };

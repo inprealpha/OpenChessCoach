@@ -1232,7 +1232,7 @@ test.describe('other people’s positions', () => {
       await tryMove(page, known(await fenOf(page)).held!.trap.move.uci);
       await page.getByRole('button', { name: 'Show me' }).click();
       await expect(page.getByText('Rf1 stops Black’s threat of Qxh1+')).toBeInViewport({ ratio: 1 });
-      await expect(page.getByRole('status').filter({ hasText: 'was the move.' })).toContainText(/Rf1 was the move\.\s*Rf1 stops .* most often with Bh6\.\s*Bh6 The rook on h1 was already under attack/);
+      await expect(page.getByRole('status').filter({ hasText: 'was the move.' })).toContainText(/Rf1 was the move\.\s*Rf1 stops .* most often with Bh6\.\s*Bh6: The rook on h1 was already under attack/);
     });
   });
 

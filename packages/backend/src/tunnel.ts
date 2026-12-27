@@ -2,7 +2,7 @@
 // applies exactly as on the LAN: the tunnel only forwards to the same port.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { chmodSync, createWriteStream, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { TunnelState } from '@chess-coach/shared/protocol';
@@ -93,6 +93,8 @@ export class TunnelManager {
 
 const RELEASES = 'https://github.com/cloudflare/cloudflared/releases/latest/download';
 
+const CLOUDFLARED = process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared';
+
 function cloudflaredAsset(): { name: string; archive: boolean } {
   const arch = process.arch === 'arm64' ? 'arm64' : process.arch === 'arm' ? 'arm' : 'amd64';
   if (process.platform === 'win32') return { name: `cloudflared-windows-${arch === 'arm64' ? 'amd64' : arch}.exe`, archive: false };
@@ -100,15 +102,17 @@ function cloudflaredAsset(): { name: string; archive: boolean } {
   return { name: `cloudflared-linux-${arch}`, archive: false };
 }
 
+/** The app's own cloudflared. Its folder names the system: a data folder brought from a Mac would otherwise have Linux run the Mac's program for ever. */
+export const ownCloudflared = (dataDir: string) => join(dataDir, 'bin', `${process.platform}-${process.arch}`, CLOUDFLARED);
+
 /** Finds cloudflared on PATH or in the data folder, downloading it on first use. */
 export async function ensureCloudflared(dataDir: string, log: (line: string) => void, signal?: AbortSignal): Promise<string> {
-  const exe = process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared';
-  const local = join(dataDir, 'bin', exe);
+  const local = ownCloudflared(dataDir);
   if (existsSync(local)) return local;
   for (const dir of (process.env.PATH ?? '').split(process.platform === 'win32' ? ';' : ':')) {
-    if (dir && existsSync(join(dir, exe))) return join(dir, exe);
+    if (dir && existsSync(join(dir, CLOUDFLARED))) return join(dir, CLOUDFLARED);
   }
-  mkdirSync(join(dataDir, 'bin'), { recursive: true });
+  mkdirSync(dirname(local), { recursive: true });
   const asset = cloudflaredAsset();
   log(`Downloading cloudflared (${asset.name}) for the away-from-home tunnel…`);
   const res = await fetch(`${RELEASES}/${asset.name}`, signal ? { signal } : {}).catch(() => {
@@ -119,7 +123,7 @@ export async function ensureCloudflared(dataDir: string, log: (line: string) => 
   await pipeline(Readable.fromWeb(res.body as import('node:stream/web').ReadableStream), createWriteStream(tmp));
   if (asset.archive) {
     await new Promise<void>((resolve, reject) => {
-      const tar = spawn('tar', ['-xzf', tmp, '-C', join(dataDir, 'bin')]);
+      const tar = spawn('tar', ['-xzf', tmp, '-C', dirname(local)]);
       tar.on('error', reject).on('exit', (code) => (code === 0 ? resolve() : reject(new Error('Could not unpack cloudflared.'))));
     });
   } else renameSync(tmp, local);
@@ -129,7 +133,7 @@ export async function ensureCloudflared(dataDir: string, log: (line: string) => 
 
 /** A cloudflared that the system won't run, as when an antivirus blocks it. The app's own copy goes, so the next try downloads a new one. */
 function blocked(dataDir: string, bin: string, err: NodeJS.ErrnoException): Error {
-  if (bin.startsWith(join(dataDir, 'bin'))) rmSync(bin, { force: true });
+  if (bin === ownCloudflared(dataDir)) rmSync(bin, { force: true });
   return new Error(`This desktop doesn’t let cloudflared run, the program behind the tunnel (${err.code ?? err.message}). An antivirus can be the reason.`);
 }
 

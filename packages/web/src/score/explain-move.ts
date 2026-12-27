@@ -88,5 +88,5 @@ function notTwice(m: GradedMove, replies: readonly string[], why: readonly strin
 
 /** Whether a sentence of `whyRight` says only what `side` wins: by a piece taken, a line's outcome or mate. */
 function tellsTheGain(words: string, side: Side): boolean {
-  return words.startsWith(IN_THE_LINE) || words.startsWith(`${SIDE_NAMES[side]} `) || words.endsWith(' is checkmate.') || /^\S+ takes [^,]* on [a-h][1-8](, and nothing can take back)?\.$/.test(words);
+  return words.startsWith(IN_THE_LINE) || words.startsWith(`${SIDE_NAMES[side]} `) || words.endsWith(' is checkmate.') || /^\S+ takes [^,]* on [a-h][1-8](, and .* (?:can take back|takes back [^.]*))?\.$/.test(words);
 }

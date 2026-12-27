@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
-import { ranOutWinning } from '@chess-coach/shared/overview';
+import { lostWhileWinning } from '@chess-coach/shared/overview';
 import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
 import { chances, change, continuation, gameInfo, material, options, scoreRows, value, valueOfLine, valueSpoken } from '../src/score/score.ts';
 
@@ -89,25 +89,25 @@ it('ends a saved continuation at the third occurrence of a position', () => {
   expect(option?.moves.map(m => m.san)).toEqual(['Ng1', 'Ng8']);
 });
 
-it('says the Player was winning when their time ran out only for a loss on time in a winning position', () => {
+it('says the Player was winning when their time ran out or they left only for such a loss in a winning position', () => {
   const ended = (how: string) => ({ pgn: `[White "Alex"]\n[Termination "${how}"]\n\n1. e4 0-1` });
   // Black is six pawns up after 18. d5, and after 18… Ne5 too.
   const lost: Review = { ...review, result: '0-1' };
   expect([1, 2].map((ply) => chances(lost, ply, 'white')!.percent < 35)).toEqual([true, true]);
   const black: Review = { ...lost, playerSide: 'black', result: '1-0' };
-  for (const how of ['Time forfeit', 'Sam won on time']) {
-    expect(ranOutWinning(ended(how), black)).toBe(true);
+  for (const [how, says] of [['Time forfeit', 'time ran out'], ['Sam won on time', 'time ran out'], ['Sam won - game abandoned', 'left the game']] as const) {
+    expect(lostWhileWinning(ended(how), black)).toContain(says);
     // Losing on the board as well, or the one who won.
-    expect(ranOutWinning(ended(how), lost)).toBe(false);
-    expect(ranOutWinning(ended(how), { ...black, result: '0-1' })).toBe(false);
+    expect(lostWhileWinning(ended(how), lost)).toBeUndefined();
+    expect(lostWhileWinning(ended(how), { ...black, result: '0-1' })).toBeUndefined();
     // Time against bare king: a draw.
-    expect(ranOutWinning(ended(how), { ...black, result: '1/2-1/2' })).toBe(false);
+    expect(lostWhileWinning(ended(how), { ...black, result: '1/2-1/2' })).toBeUndefined();
   }
-  for (const how of ['Normal', 'Abandoned', 'Sam won by resignation', 'Sam won - game abandoned']) expect(ranOutWinning(ended(how), black)).toBe(false);
-  expect(ranOutWinning({ pgn: '1. e4 0-1' }, black)).toBe(false);
+  for (const how of ['Normal', 'Abandoned', 'Sam won by resignation']) expect(lostWhileWinning(ended(how), black)).toBeUndefined();
+  expect(lostWhileWinning({ pgn: '1. e4 0-1' }, black)).toBeUndefined();
   // Level until the last move of the game.
-  expect(ranOutWinning(ended('Time forfeit'), { ...black, moves: [{ ...first, playedScore: { cp: 0 } }, second] })).toBe(false);
-  expect(ranOutWinning(ended('Time forfeit'), { ...black, moves: [] })).toBe(false);
+  expect(lostWhileWinning(ended('Time forfeit'), { ...black, moves: [{ ...first, playedScore: { cp: 0 } }, second] })).toBeUndefined();
+  expect(lostWhileWinning(ended('Time forfeit'), { ...black, moves: [] })).toBeUndefined();
 });
 
 it('a mistake never seems to raise the chances, even right after the opponent’s blunder', () => {

@@ -96,7 +96,8 @@ for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
     app.clock.advance(60_000);
     await page.reload();
     await expect(three).toBeVisible();
-    await expect.poll(() => site.asked).toBe(3);
+    // With so few games, the first look also asked for the past year.
+    await expect.poll(() => site.asked).toBe(4);
     expect((await app.rows<{ source_id: string }>('games')).map((g) => g.source_id).filter((id) => /001$/.test(id)).sort()).toEqual(['later001', 'queen001', 'quiet001']);
     await three.getByRole('link', { name: /marta_k/ }).click();
     await expect(page).toHaveURL(/#\/review\/\d+\?view=score$/);

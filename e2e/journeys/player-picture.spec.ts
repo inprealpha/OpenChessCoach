@@ -25,9 +25,11 @@ for (const width of [1280, 390, 320]) {
     const region = section(page);
     await expect(region.getByText('You went wrong in the same position 6 of 6 times, last with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
     await expect(region.getByText('You went wrong in the same position 2 times, last with 2… g6. You haven’t in the 4 times since.')).toBeVisible();
+    await expect(region.getByRole('heading', { level: 3, name: /^What/ })).toHaveText(['What goes well', 'What goes wrong']);
     await expect(region.getByText(/Your desktop has looked through/)).toHaveCount(0);
     // What twelve short games can't show is said to be open.
-    await region.getByText('Too early to say').click();
+    await region.getByText('Also counted').click();
+    await expect(region.getByRole('heading', { name: 'Long games too early to say' })).toBeVisible();
     await expect(region.getByText(/It takes at least 5 rated games on each side of move 40\./)).toBeVisible();
     expect(await app.rows('coach_calls')).toEqual([]);
 
@@ -43,6 +45,29 @@ for (const width of [1280, 390, 320]) {
 }
 
 for (const width of [1280, 390]) {
+  test(`at ${width}px, a Player who leaves less to be taken than before reads it, and so does the Coach`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    const { db } = app.app;
+    db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
+    // 300 games already looked through, a day apart: in every second of the older half they left something, and since then in every sixth.
+    const game = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+      VALUES ('imported', 'pgn', ?, '[WhiteElo "1500"]\n[BlackElo "1500"]\n\n1. e4 *', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4', 'Us', 'Them', 'white', '1-0', '', ?, '2026-12-27')`);
+    const looked = db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')");
+    for (let i = 0; i < 300; i++) {
+      const { lastInsertRowid } = game.run(`g${i}`, new Date(Date.UTC(2026, 0, 1 + i)).toISOString());
+      const left = i % (i < 150 ? 2 : 6) === 0;
+      looked.run(lastInsertRowid, JSON.stringify(Array.from({ length: 20 }, (_, t) => [21 + 2 * t, 0, left && !t ? 0.3 : 0, Number(left && !t)])));
+    }
+    await page.goto(`${app.url}/#/profile`);
+    const region = section(page);
+    await expect(region.getByRole('heading', { name: 'Keeping your pieces safe better than before' })).toBeVisible();
+    const says = 'In your last 150 games you left something to be taken 0.3 times in every 40 moves while the game was open. In the 150 up to May 2026 it was 1.0.';
+    await expect(region.getByText(says)).toBeVisible();
+    await region.getByRole('textbox', { name: 'Your question' }).fill('Am I getting better at anything?');
+    await region.getByRole('button', { name: 'Ask the Coach' }).click();
+    await expect(region.getByText(/Counted in your games/)).toBeVisible();
+    expect(JSON.stringify(app.coach.briefs.at(-1))).toContain(`Keeping your pieces safe: better than before. ${says}`);
+  });
   test(`at ${width}px, pressing Ask twice doesn’t cancel the question`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
     await playedGames(app);
@@ -63,6 +88,14 @@ for (const width of [1280, 390]) {
     await expect(section(page).getByText('Coach request cancelled.')).toHaveCount(0);
   });
 }
+
+test('“Your mistakes” follows the count while the Player Profile stays open', async ({ paired: page, app }) => {
+  await playedGames(app);
+  await page.goto(`${app.url}/#/profile`);
+  const mistakes = page.getByRole('region', { name: 'Your mistakes' });
+  await expect(mistakes.getByText('Shows once your desktop has looked through 5 of your games.')).toBeVisible();
+  await expect(mistakes.getByText(/over your last 13 games\./)).toBeVisible({ timeout: 60_000 });
+});
 
 test('a position the Player keeps going wrong in is one press from trying it again', async ({ paired: page, app }) => {
   await playedGames(app);

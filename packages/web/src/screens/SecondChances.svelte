@@ -515,7 +515,7 @@
 <!-- Words that start with the move they are about. "Nxd5 Black plays Nxd5" would read as one move printed twice. -->
 {#snippet named(san: string, words: string, isBest = false)}
   {@const next = /^(?:White|Black|If)\b/.test(words)}
-  {next ? 'After ' : ''}<b class:san={isBest}>{san}</b>{next ? `, ${words.replace(/^If/, 'if')}` : words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}
+  {next ? 'After ' : ''}<b class:san={isBest}>{san}</b>{next ? `, ${words.replace(/^If/, 'if')}` : words.startsWith(`${san} `) ? words.slice(san.length) : `: ${words}`}
 {/snippet}
 
 <!-- Why the Player's own move works or fails: the Coach's words, or the app's. -->

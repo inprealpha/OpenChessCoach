@@ -14,6 +14,10 @@ export interface RatedGame {
   rating: number;
 }
 
+export const SITE_NAME: Record<RatingSite, string> = { lichess: 'Lichess', chesscom: 'chess.com' };
+/** What a rating is called wherever the Player or the Coach reads of it, such as "chess.com rapid". */
+export const ratingName = ({ site, pool }: { site: RatingSite; pool: string }): string => `${SITE_NAME[site]} ${pool.replace('chess_', '').toLowerCase()}`;
+
 export type RatingVerdict = 'up' | 'down' | 'same' | 'early';
 
 /** One rating of the Player's (a site and time control) over the year up to its last game. */

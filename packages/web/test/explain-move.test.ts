@@ -14,9 +14,16 @@ function mistake(fen: string, uci: string, playedScore: Score, best: readonly st
 }
 const explain = (...args: Parameters<typeof mistake>) => explainMove(mistake(...args), 1)!;
 
+it('says first which piece could have been taken, not what the reply prepares', () => {
+  // 37. Bxc2 takes a queen that nothing guards. The reply goes to d2, which the king guarded.
+  const { fails, works } = explain('1k1r4/pp3ppp/8/4RB2/8/5P2/2q1K1nP/1R6 w - - 1 37', 'e2f1', { cp: -700 }, ['f5c2', 'g2f4', 'e2f2'], { cp: 780 }, ['c2d2', 'f5d3', 'g2e3']);
+  expect(fails).toBe('Kf1 misses Bxc2, which wins a queen.');
+  expect(works).toBe('');
+});
+
 it('says which pawn goes where nothing bigger does', () => {
   expect(explain('r3r1k1/pp3pb1/3p1npp/2qPp3/8/2N2PPK/PPP1N2P/R2Q1R2 w - - 4 19', 'c3a4', { cp: -268 }, ['c3e4', 'f6e4', 'f3e4', 'e8c8', 'e2c3', 'c5b6', 'a1b1', 'c8c4', 'd1f3'], { cp: -65 },
-    ['c5d5', 'd1d5', 'f6d5', 'e2c3', 'd5e3', 'f1f2', 'd6d5', 'c3d1', 'e3f5', 'a4c3', 'e8d8', 'f2d2']).fails).toBe('Black’s queen takes the pawn on d5, and White takes back. White loses a pawn.');
+    ['c5d5', 'd1d5', 'f6d5', 'e2c3', 'd5e3', 'f1f2', 'd6d5', 'c3d1', 'e3f5', 'a4c3', 'e8d8', 'f2d2']).fails).toBe('Black’s queen takes the pawn on d5, White takes back, and Black takes again. White loses a pawn.');
 });
 
 it('calls no pawn lost that comes back, or that the score does not miss', () => {

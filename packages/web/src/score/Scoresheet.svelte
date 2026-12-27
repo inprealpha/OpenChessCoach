@@ -34,7 +34,7 @@
   import { moveTrace } from '../lib/move-trace.ts';
   import { leftOut, winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
-  import { RAN_OUT_WINNING, ranOutWinning } from '@chess-coach/shared/overview';
+  import { lostWhileWinning } from '@chess-coach/shared/overview';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
   import { nextMoment, openingMoment, OVERVIEW } from '../lib/coach-parts.ts';
@@ -302,7 +302,8 @@
     if (focus) return explained?.works ?? '';
     if (here) return 'This saved Review has no grade for this move. Try a move or ask the Coach about it.';
     if (win) return 'You found a winning combination. Try it again with the next moves hidden.';
-    if (ranOutWinning(game, review)) return RAN_OUT_WINNING;
+    const stopped = lostWhileWinning(game, review);
+    if (stopped) return stopped;
     if (review.overview) return review.overview.text;
     return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'Play a move here or step through the game.';
   });

@@ -99,7 +99,7 @@ When the Engine, its quick depth or the Mistake threshold changes: run `EngineSe
 | | Chances in 100 games | Missed | At 1500 (log of the odds) | Per 100 points | True spread | Luck, against a coin toss |
 | --- | --- | --- | --- | --- | --- | --- |
 | A piece simply left to take | 145 | 11% | −2.50 | −0.133 | 0.25 | 1.12 |
-| Mate in one or two | 46 | 20% | −1.60 | −0.056 | 0.35 | 1.38 |
+| Mate in one or two (counted again, below) | 46 | 36% | −1.171, the same from 1400 up | −0.146 | 0.24 | 1.36 |
 | Knight forks | 4 | 30% | −0.94 | −0.029 | 0.46 | 1.06 |
 | Other forks | 7 | 36% | −0.85 | −0.088 | 0.31 | 1.08 |
 | Skewers | 2 | 32% | −0.75 | −0.043 | 0.36 | 1.07 |
@@ -107,6 +107,17 @@ When the Engine, its quick depth or the Mistake threshold changes: run `EngineSe
 
 - **Forks are too rare for a verdict.** A run such as "missed three, then found five" is as common when the same player's chances are put in a random order. So the app shows the run and says nothing about what it means.
 - **The same position is another matter.** Every one of the 28 had 4 to 36 positions in the first 20 moves where they went wrong twice or more. After going wrong in two of the last three, they were right the next time in 44% (481 tries). After two or more wrong and then three right in a row, they were right in 79% (89 tries); in a random order that happens half as often, and then 63% are right. So "you keep going wrong here" and "you got over this" are said about positions only.
+
+**Mates, counted again the same day.** At first any mate left on the board counted as found, however far off, and 20% were missed. But after 740 of the 4,751 chances in these games the mate took more than two moves: the Player had walked past the quick one. Now the move played has to mate within two itself. Whether it did was worked out exactly, without an Engine, here and in 1,628 more chances from 1,759 rated games of November 2026, each player once, from 400 to 2200. The app's own count agreed with the exact one in 1,627 of those. The two sets agree by rating from 600 on, and the numbers above are fitted on both:
+
+| | Missed, the 28 players | Missed, the 1,759 games |
+| --- | --- | --- |
+| 600 to 799 | 50% | 53% |
+| 800 to 999 | 40% | 39% |
+| 1000 to 1199 | 37% | 38% |
+| 1200 to 1399 | 28% | 30% |
+| 1400 to 1599 | 27% | 30% |
+| 1600 and up | 23% (401) | 33% (292) |
 
 ## Is it true of players nobody had measured?
 
@@ -127,4 +138,31 @@ No verdict turned into its opposite. After 10 games, 71 of 72 answers were "too 
 
 27 December 2026, three more Lichess players, their newest 300 games each in the running app. Two of them play rapid and have a blitz rating 300 and 540 points lower, which is the one Maia-3 is given. Held against it, one of them was told of three strengths they don't have: 2.6 pieces left to be taken in 40 moves beside a "typical" 5.3, where players rated as they were in these games leave 2.4. So the app takes the mean of what the Player was rated in the games it counts, which is also how the typical numbers were measured.
 
-Of the pieces these three could simply take, 36%, 60% and 73% were pieces to take back after a trade, and those are hardly ever missed. The typical share holds them too, so the comparison is fair, but the app says "or take one back".
+Of the pieces these three could simply take, 36%, 60% and 73% were pieces to take back after a trade, and those are hardly ever missed. The typical share holds them too, so the comparison is fair, but they are left out since (last section).
+
+## One player, week after week
+
+27 December 2026: 20 Lichess players through one year each, ten who climbed 190 points or more and ten who ended within 60 of where they began, 11,423 rated games. What the app says was worked out after every 25 games, with only the games up to then.
+
+**A strength came and went.** 60 times one was no longer said, and 26 of those times it was back within 100 games. Now an answer has to be surer before it is said, 75% instead of 70%, and then stays until it is a coin toss: 30 times, and 4 back. The numbers were chosen on 13 of the players. On the other seven it was 4 of 16 before and 1 of 13 after.
+
+**It never said that somebody got better.** Others of the same rating get better too, so a player who went from 1210 to 1862 stayed "like other players". So their newest 150 games are held against the oldest 150 of their last 1,000 that were looked through. It is said from 2.5 times luck's usual reach, and until 1.5.
+
+| | Hear of a change in the year |
+| --- | --- |
+| The ten who climbed | 5 |
+| The ten who stayed | 0 |
+| The same games in a random order | 1 in 10 |
+
+Six of the seven changes were for the better. Where 40 games or more came after the first time it was said, they held in all five. Only pieces left to be taken and the first ten moves change enough for this. Free pieces, mates and won games come up too seldom.
+
+**"You got over this" is rare.** It showed on 3% of visits, for 2 of the 20, as hardly any position comes back often enough. Going back further than 300 games didn't change that.
+
+## Measured again on 3,518 players
+
+27 December 2026: 1,759 rated blitz and rapid games of November 2026, 200 for each 200 points from 400 to 2200 (159 for the lowest), both sides counted and nobody twice, through the app's own Engine.
+
+- **A piece to take back isn't one that was left.** Of 5,224 pieces to take, 3,104 finished a trade, and 4% of those were missed; of the others 23%. So trades are left out: −1.60 ± 0.08 at 1500, and −0.10 ± 0.01 per 100 points. A piece that was given for a pawn still counts.
+- **The first ten moves** came out at −1.00 ± 0.04 and −0.116 ± 0.008, close to the first measurement (−0.926 and −0.103), and not at the −0.71 and −0.039 of the one before this. That one had 287 games from above 1600, by 19 people, and made 7 of the first 11 players here good at them at some time and none weak. The app uses −0.97 and −0.11.
+- **Mates** in one or two, where any later mate counts as found: −1.52 ± 0.09 and −0.09 ± 0.01. With the rule of “Mates, counted again” above, these games gave the second column of its table.
+- Pieces left to be taken (1.00 times the typical share) and won games (81.4 in 100 against 81.6) held.

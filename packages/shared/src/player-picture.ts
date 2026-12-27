@@ -3,8 +3,8 @@
 // ideas they find or miss, such as knight forks. The app counts all of it, for the Player Profile and
 // for the Coach, who only puts it into words. It is counted again each time and never stored.
 import type { Did, Idea, IdeaSeen } from './ideas.ts';
-import { answerTopic, PLAY_TOPICS, TRAITS, typicallyFound, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
-import type { RatingStory } from './rating.ts';
+import { answerTopic, changeIn, PLAY_TOPICS, TRAITS, typicallyFound, type Change, type LookedGame, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
+import { ratingName, type RatingStory } from './rating.ts';
 
 /** One time the Player had a position in a game, with their move there. */
 export interface Visit {
@@ -54,6 +54,8 @@ export interface Trait extends PlayAnswer {
   topic: PlayTopic;
   /** One of the Player's own mistakes of this kind, to play again as a second chance. */
   again: string | null;
+  /** How they got better or worse at it themselves, whatever others do. */
+  change: Change | null;
 }
 
 /** An idea in the Player's games. It is no verdict: chances are too few to tell players apart, and luck gives anybody a run of them. So these are counts, beside what is typical. */
@@ -71,6 +73,8 @@ export interface IdeaRecord {
 export interface PlayerPicture {
   /** Games the Engine has looked through. */
   games: number;
+  /** Which kinds of games those are, such as "chess.com rapid", most first. Without a site or a time control a game has no kind. */
+  kinds: { name: string; games: number }[];
   /** While it is still looking through more of them. */
   looking: { done: number; total: number } | null;
   traits: Trait[];
@@ -90,7 +94,8 @@ const LISTED = Object.keys(LISTED_IDEAS) as ListedIdea[];
 /** Fewer chances than this aren't worth a line. */
 const MIN_IDEA_CHANCES = 3;
 
-export const traitsOf = (record: PlayRecord): Omit<Trait, 'again'>[] => PLAY_TOPICS.map((topic) => ({ topic, ...answerTopic(topic, record) }));
+/** `ever`: every game the Engine has looked through, newest first, however far back. */
+export const traitsOf = (record: PlayRecord, ever: readonly LookedGame[]): Omit<Trait, 'again'>[] => PLAY_TOPICS.map((topic) => ({ topic, ...answerTopic(topic, record), change: changeIn(topic, ever) }));
 
 /** The named ideas seen in the Player's games, oldest game first. */
 export function ideaRecords(seen: readonly IdeaSeen[], rating: number): Omit<IdeaRecord, 'again'>[] {
@@ -122,17 +127,27 @@ export function repeatSays({ state, times, wrong, since, move }: Omit<Repeat, 't
 export const ideaLine = (i: Omit<IdeaRecord, 'again'>): string => `${LISTED_IDEAS[i.idea as ListedIdea]}: ${ideaSays(i)}`;
 
 const VERDICT = { more: 'weak at', less: 'good at', no: 'like other players', unsure: 'too early to say' } as const;
-const RATING = { up: 'getting better', down: 'slipped', same: 'no clear change', early: 'too early to say' } as const;
+const RATING = { up: 'Getting better', down: 'Slipped', same: 'No clear change' } as const;
 /** How many repeated positions the Coach hears of, of each kind. */
 const TOLD_REPEATS = 3;
 
+/** One of the Player's ratings: where it is, how far it has come in how many games, and whether that is more than luck. */
+function ratingLine(s: RatingStory): string {
+  const name = `Rating, ${ratingName(s)}: ${s.now} now`;
+  if (s.verdict === 'early') return `${name}, after ${count(s.games, 'rated game')} in the past year. Too early to say whether it is getting better.`;
+  const moved = s.now === s.then ? 'the same as' : `${s.now > s.then ? 'up' : 'down'} ${Math.abs(s.now - s.then)} from ${s.then} in`;
+  const since = new Date(s.since).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  return `${name}, ${moved} ${since}, ${s.games} rated games ago. ${RATING[s.verdict]}${s.sure || s.verdict === 'same' ? '' : ', probably'}.`;
+}
+
 /** Everything the app has counted about the Player, a sentence or two each, what stands out first, for a question about themselves. */
-export function pictureLines({ traits, repeats, ideas, games }: PlayerPicture, story?: RatingStory): string[] {
+export function pictureLines({ traits, repeats, ideas, games, kinds }: PlayerPicture, ratings: readonly RatingStory[] = []): string[] {
   const told = (state: RepeatState) => repeats.filter((r) => r.state === state).slice(0, TOLD_REPEATS);
   const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}. ${t.because.join(' ')}`));
   return [
-    `Counted in the Player's last ${count(games, 'game')}.`,
-    ...(story ? [`Rating (${story.pool}): ${story.now} now${story.verdict === 'early' ? '' : `, ${story.then} in ${new Date(story.since).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`}. ${RATING[story.verdict]}${story.sure || story.verdict === 'same' || story.verdict === 'early' ? '' : ', probably'}.`] : []),
+    ...ratings.map(ratingLine),
+    `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.games} ${k.name}`).join(', ')})` : ''}.`,
+    ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),
     ...traitLines('more', 'less'),
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)}`),
     ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)}`),

@@ -3,6 +3,7 @@
   import { tick } from 'svelte';
   import { PLAYER_LEVELS, type PlayerLevel, type RatingSite } from '@chess-coach/shared/protocol';
   import { decisionsMade } from '@chess-coach/shared/content/course';
+  import { SITE_NAME } from '@chess-coach/shared/rating';
   import { RATE_GAMES, type MistakeRate } from '@chess-coach/shared/second-chance';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
@@ -41,7 +42,24 @@
     void api.changes;
     if (api.state !== 'online') return;
     void profile.load();
-    void api.request('chances.next', {}).then((r) => { rate = r.rate; }, () => undefined);
+  });
+
+  // The rate counts the games Second chances has looked through, so it is asked again while that goes on,
+  // and when games come in: they are looked through from then on.
+  $effect(() => {
+    void api.changes;
+    void api.playerPicture;
+    if (api.state !== 'online') return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let left = false;
+    const ask = async () => {
+      const r = await api.request('chances.next', {}).catch(() => null);
+      if (left) return;
+      if (r) rate = r.rate;
+      if (r?.scan.running) timer = setTimeout(() => void ask(), 3000);
+    };
+    void ask();
+    return () => { left = true; clearTimeout(timer); };
   });
 
   /** How often the Player goes wrong; null until the desktop has looked through enough games. */
@@ -111,7 +129,6 @@
   }
 
   const LEVEL_NAME: Record<PlayerLevel, string> = { beginner: 'Beginner', casual: 'Casual', club: 'Club' };
-  const SITE_NAME = { lichess: 'Lichess', chesscom: 'chess.com' };
 </script>
 
 <section class="screen page columns">
@@ -137,7 +154,7 @@
             {/if}
             <fieldset class="account">
               <legend>Your online account</legend>
-              <p class="muted small">The Coach uses your rating to compare your moves with other players at your level. Games you finish there arrive when you open the app, starting with the last 30 days.</p>
+              <p class="muted small">The Coach uses your rating to compare your moves with other players at your level. Games you finish there arrive when you open the app.</p>
               <div class="login">
                 <label>
                   Site

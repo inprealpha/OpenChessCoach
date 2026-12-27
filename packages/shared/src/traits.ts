@@ -28,12 +28,15 @@ export interface Turn {
 }
 
 export interface LookedGame {
+  /** When it was played. */
+  at: number;
   score: number;
   turns: readonly Turn[];
   ideas: readonly IdeaSeen[];
 }
 
 export interface PlayRecord {
+  /** Newest first, as is `looked`. */
   games: readonly PlayedGame[];
   looked: readonly LookedGame[];
   /** What the Player was rated in these games, on the Lichess scale, which the typical numbers are measured on. */
@@ -72,7 +75,7 @@ const LONG_GAMES = 0.092;
 const GAME_NOISE = 0.453;
 
 /** Mistakes in the first ten moves: how many times as often they happen there as later at 1500 (log), how that changes per 100 points, players' true spread, and how much noisier it is than a coin toss per mistake, because mistakes come together in games. */
-const EARLY = { at1500: -0.71, per100: -0.039, spread: 0.31, clumps: 1.27 };
+const EARLY = { at1500: -0.97, per100: -0.11, spread: 0.31, clumps: 1.27 };
 
 /** Beyond this a game is decided, and mistakes in it are rare: rates count the moves before that. */
 const OPEN = 0.7;
@@ -93,10 +96,10 @@ const WON = 0.7;
 /** What players of a rating score from such games, and their spread; measured from 1000 to 2200. */
 const WON_GAMES = { at1500: 0.803, per100: 0.0202, spread: 0.081, noise: 0.369 };
 
-/** The share of chances for an idea that players of a rating miss, as the log of the odds: measured from 600 to 2100 on 28 people's games (docs/research/play-questions.md). */
-const MISSED: Record<Idea, { at1500: number; per100: number }> = {
-  'free-piece': { at1500: -2.5, per100: -0.133 },
-  mate: { at1500: -1.6, per100: -0.056 },
+/** The share of chances for an idea that players of a rating miss, as the log of the odds: measured from 600 to 2100, free pieces on 3,518 people's games, mates on those and 28 people's, the others on the 28 (docs/research/play-questions.md). `upTo`: from this rating on it stays the same. */
+const MISSED: Record<Idea, { at1500: number; per100: number; upTo?: number }> = {
+  'free-piece': { at1500: -1.6, per100: -0.1 },
+  mate: { at1500: -1.171, per100: -0.146, upTo: 1400 },
   'knight-fork': { at1500: -0.94, per100: -0.029 },
   fork: { at1500: -0.85, per100: -0.088 },
   skewer: { at1500: -0.75, per100: -0.043 },
@@ -104,15 +107,18 @@ const MISSED: Record<Idea, { at1500: number; per100: number }> = {
 };
 /** `times`: how many times the odds of players of that rating. */
 const typicallyMissed = (idea: Idea, rating: number, times = 1) =>
-  1 / (1 + Math.exp(-(MISSED[idea].at1500 + (MISSED[idea].per100 * (Math.min(2100, Math.max(600, rating)) - 1500)) / 100)) / times);
+  1 / (1 + Math.exp(-(MISSED[idea].at1500 + (MISSED[idea].per100 * (Math.min(MISSED[idea].upTo ?? 2100, Math.max(600, rating)) - 1500)) / 100)) / times);
 export const typicallyFound = (idea: Idea, rating: number): number => 1 - typicallyMissed(idea, rating);
 /** Where chances come often enough to tell players apart: their spread, and how much noisier it is than a coin toss a chance. */
-const CHANCE_SPREAD = { free: { spread: 0.25, clumps: 1.12 }, mates: { spread: 0.35, clumps: 1.38 } };
+const CHANCE_SPREAD = { free: { spread: 0.25, clumps: 1.12 }, mates: { spread: 0.24, clumps: 1.36 } };
 
 /** Differences smaller than this change nothing a Player would do: 5 points in 100 games, or a fifth more mistakes. */
 const MATTERS = { points: 0.05, times: Math.log(1.2) };
-/** How sure an answer has to be. */
-const SURE = 0.7;
+/** How sure an answer has to be, and how sure it is still said once it was: on one line for both, a strength came and went every few weeks. */
+const SURE = 0.75;
+const STILL_SURE = 0.5;
+/** Whether it was said already is worked out from the games up to then, this many ago. */
+const GAMES_AGO = [100, 75, 50, 25, 0];
 /** Fewer than this on either side says nothing yet. */
 const MIN_GAMES = 5;
 const MIN_TURNS = 20;
@@ -136,9 +142,9 @@ export const seenGap = (gap: number, noise: number): Evidence => (d) => -(((gap 
 /**
  * What to believe about a difference: start from how far players really differ (`spread`), weigh each
  * size by how well it explains what was seen, then ask how likely it is to be big enough to matter. A
- * positive difference is the trouble the question asks about.
+ * positive difference is the trouble the question asks about. `said`: the answer up to then.
  */
-export function judge(evidence: Evidence, spread: number, matters: number, sure = SURE): 'more' | 'less' | 'no' | 'unsure' {
+export function judge(evidence: Evidence, spread: number, matters: number, said?: Verdict): 'more' | 'less' | 'no' | 'unsure' {
   const sizes = Array.from({ length: 401 }, (_, i) => (i / 200 - 1) * 4 * spread);
   const logs = sizes.map((d) => evidence(d) - (d / spread) ** 2 / 2);
   const top = Math.max(...logs);
@@ -149,9 +155,10 @@ export function judge(evidence: Evidence, spread: number, matters: number, sure 
     if (d >= matters) more += weight;
     if (d <= -matters) less += weight;
   });
-  if (more >= sure * all) return 'more';
-  if (less >= sure * all) return 'less';
-  return all - more - less >= sure * all ? 'no' : 'unsure';
+  const sure = (side: Verdict) => (said === side ? STILL_SURE : SURE) * all;
+  if (more >= sure('more')) return 'more';
+  if (less >= sure('less')) return 'less';
+  return all - more - less >= sure('no') ? 'no' : 'unsure';
 }
 
 /** The score ratings predict, White's first move included; fitted on the same 7.1 million games. */
@@ -162,6 +169,7 @@ export function expectedScore(g: Pick<PlayedGame, 'rating' | 'opponent' | 'white
 // ---------- The answers ----------
 
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const inForty = (share: number) => (40 * share).toFixed(1);
 const percent = (x: number) => `${Math.round(100 * Math.min(1, Math.max(0, x)))}%`;
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const few = (what: string): PlayAnswer => ({ verdict: 'few', because: [what] });
@@ -173,14 +181,14 @@ function luck(gap: number, noise: number): string {
   return inTen >= 1 ? `Luck alone gives a gap that size ${inTen >= 10 ? 'nearly every time' : `about ${inTen} ${inTen === 1 ? 'time' : 'times'} in 10`}.` : 'Luck alone seldom gives a gap that size.';
 }
 
-function longGames(games: readonly PlayedGame[]): PlayAnswer {
+function longGames({ games }: PlayRecord, said?: Verdict): PlayAnswer {
   const long = games.filter((g) => g.moves > 40);
   const short = games.filter((g) => g.moves <= 40);
   if (long.length < MIN_GAMES || short.length < MIN_GAMES) return few('It takes at least 5 rated games on each side of move 40.');
   const over = (gs: readonly PlayedGame[]) => mean(gs.map((g) => g.score - expectedScore(g)));
   const gap = over(long) - over(short);
   const noise = GAME_NOISE * Math.sqrt(1 / long.length + 1 / short.length);
-  const verdict = judge(seenGap(-gap, noise), LONG_GAMES, MATTERS.points);
+  const verdict = judge(seenGap(-gap, noise), LONG_GAMES, MATTERS.points, said);
   const numbers = `Of your last ${games.length} rated games, ${long.length} went past move 40, and you scored ${percent(mean(long.map((g) => g.score)))} in them. Going by the ratings and your other games, it would be ${percent(mean(long.map(expectedScore)) + over(short))}.`;
   return { verdict, because: [numbers, luck(gap, noise)] };
 }
@@ -199,7 +207,7 @@ export const CHANCES = { free: 'free-piece', mates: 'mate' } as const satisfies 
 /** What is typical, but for pieces left to be taken, was fitted from 1000 to 2200; from 400 on it is as at 1000 (docs/research/low-ratings.md). */
 const clampRating = (rating: number) => Math.min(2200, Math.max(1000, rating));
 const isMistake = (t: Turn) => t.loss >= GRADE_THRESHOLDS.Mistake;
-function openingMoves(record: PlayRecord): PlayAnswer {
+function openingMoves(record: PlayRecord, said?: Verdict): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const [early, later] = [turns.filter(ABOUT['opening-moves']), turns.filter((t) => t.ply > FIRST_MOVES)];
   const [wrong, wrongLater] = [early.filter(isMistake).length, later.filter(isMistake).length];
@@ -210,7 +218,7 @@ function openingMoves(record: PlayRecord): PlayAnswer {
   const verdict = judge((d) => {
     const share = 1 / (1 + 1 / (odds * Math.exp(d)));
     return (wrong * Math.log(share) + wrongLater * Math.log(1 - share)) / EARLY.clumps;
-  }, EARLY.spread, MATTERS.times);
+  }, EARLY.spread, MATTERS.times, said);
   const seen = wrong / early.length;
   const expected = (wrongLater / later.length) * Math.exp(typical);
   const numbers = `While the game was open, you went wrong on ${wrong} of your ${early.length} moves up to move 10 (${percent(seen)}). For a player of your strength, going by the rest of your moves, it would be ${percent(expected)}.`;
@@ -218,53 +226,101 @@ function openingMoves(record: PlayRecord): PlayAnswer {
   return { verdict, because: [numbers, ...(verdict === 'no' && seen >= expected * Math.exp(MATTERS.times) ? ['The gap looks like luck.'] : [])] };
 }
 
-function wonGames({ looked, rating }: PlayRecord): PlayAnswer {
+function wonGames({ looked, rating }: PlayRecord, said?: Verdict): PlayAnswer {
   const won = looked.filter((g) => g.turns.some(ABOUT['won-games']));
   if (won.length < MIN_GAMES) return few(`It takes ${MIN_GAMES} games in which you were winning but it wasn’t over yet. You have had ${won.length} in ${count(looked.length, 'game')}.`);
   const typical = Math.min(0.95, WON_GAMES.at1500 + (WON_GAMES.per100 * (clampRating(rating) - 1500)) / 100);
   const seen = mean(won.map((g) => g.score));
   const noise = WON_GAMES.noise / Math.sqrt(won.length);
-  const verdict = judge(seenGap(typical - seen, noise), WON_GAMES.spread, MATTERS.points);
+  const verdict = judge(seenGap(typical - seen, noise), WON_GAMES.spread, MATTERS.points, said);
   const numbers = `In ${count(won.length, 'game')} you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.`;
   if (verdict === 'unsure') return { verdict, because: [numbers, 'Players do differ here. More games will settle it.'] };
   return { verdict, because: [numbers] };
 }
 
-function taken(record: PlayRecord): PlayAnswer {
+function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const left = turns.filter(ABOUT.taken).length;
   if (record.looked.length < LOOKED_GAMES) return few(`It takes ${LOOKED_GAMES} games against other people. You have ${record.looked.length} so far.`);
   const { clumps, spread } = TAKEN;
   const typical = typicallyTaken(record.rating);
-  const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times);
-  const inForty = (share: number) => (40 * share).toFixed(1);
+  const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times, said);
   const numbers = `In ${count(record.looked.length, 'game')} you left something to be taken ${count(left, 'time')}: ${inForty(left / turns.length)} in every 40 moves while the game was open. Players of your strength do it ${inForty(typical)} times.`;
   if (verdict === 'unsure') return { verdict, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
   return { verdict, because: [numbers] };
 }
 
 const FOUND = {
-  free: (took: number, all: number, typical: string) => `You could simply take a piece, or take one back, ${count(all, 'time')}, and you did ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
-  mates: (took: number, all: number, typical: string) => `You had a mate in one or two moves ${count(all, 'time')} and went for mate ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
+  free: (took: number, all: number, typical: string) => `You could simply take a piece ${count(all, 'time')}, trades left out, and you did ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
+  mates: (took: number, all: number, typical: string) => `You had a mate in one or two moves ${count(all, 'time')} and played one ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
 };
 
-function chances(topic: keyof typeof CHANCES, { looked, rating }: PlayRecord): PlayAnswer {
+function chances(topic: keyof typeof CHANCES, { looked, rating }: PlayRecord, said?: Verdict): PlayAnswer {
   const seen = looked.flatMap((g) => g.ideas).filter((s) => s.idea === CHANCES[topic]);
   const [took, missed] = [seen.filter((s) => s.did === 'took').length, seen.filter((s) => s.did === 'missed').length];
   if (took + missed < MIN_CHANCES) return few(`It takes ${MIN_CHANCES} chances. You have had ${took + missed} in ${count(looked.length, 'game')}.`);
   const { spread, clumps } = CHANCE_SPREAD[topic];
   const share = (d: number) => typicallyMissed(CHANCES[topic], rating, Math.exp(d));
-  const verdict = judge((d) => (missed * Math.log(share(d)) + took * Math.log(1 - share(d))) / clumps, spread, MATTERS.times);
+  const verdict = judge((d) => (missed * Math.log(share(d)) + took * Math.log(1 - share(d))) / clumps, spread, MATTERS.times, said);
   return { verdict, because: [FOUND[topic](took, took + missed, percent(1 - share(0)))] };
 }
 
-export function answerTopic(topic: PlayTopic, record: PlayRecord): PlayAnswer {
-  switch (topic) {
-    case 'won-games': return wonGames(record);
-    case 'taken': return taken(record);
-    case 'free':
-    case 'mates': return chances(topic, record);
-    case 'opening-moves': return openingMoves(record);
-    case 'long-games': return longGames(record.games);
+// ---------- Has it changed? ----------
+// Others of the Player's rating get better with them, so somebody who climbs stays "like other players" in
+// everything above. This holds the Player against themselves, in what changes enough for games to show it.
+
+/** How many games are held against as many older ones: with 100, luck speaks as often and a real change less. */
+const SIDE_GAMES = 150;
+/** How many times luck's usual reach a change is before it is said, and while it still is. In a year without any, 1 in 10 players hears of one (docs/research/play-questions.md). */
+const CHANGED = 2.5;
+const STILL_CHANGED = 1.5;
+const CHANGES: { [T in PlayTopic]?: { of: (t: Turn) => boolean; wrong: (t: Turn) => boolean; clumps: number; number: (share: number) => string; says: (number: string) => string } } = {
+  taken: { of: () => true, wrong: ABOUT.taken, clumps: TAKEN.clumps, number: inForty, says: (n) => `left something to be taken ${n} times in every 40 moves` },
+  'opening-moves': { of: ABOUT['opening-moves'], wrong: isMistake, clumps: EARLY.clumps, number: percent, says: (n) => `went wrong on ${n} of your moves up to move 10` },
+};
+
+export interface Change {
+  better: boolean;
+  /** The Player's own numbers, then and now. */
+  says: string;
+}
+
+/** What the Player got better or worse at since their oldest games in `looked`, newest first; null where luck could be all of it. */
+export function changeIn(topic: PlayTopic, looked: readonly LookedGame[]): Change | null {
+  const change = CHANGES[topic];
+  if (!change) return null;
+  let said: Change | null = null;
+  for (const ago of GAMES_AGO) {
+    const games = looked.slice(ago);
+    if (games.length < 2 * SIDE_GAMES) continue;
+    const [now, then] = [games.slice(0, SIDE_GAMES), games.slice(-SIDE_GAMES)].map((side) => {
+      const turns = side.flatMap((g) => g.turns).filter((t) => open(t) && change.of(t));
+      const wrong = turns.filter(change.wrong).length;
+      return { share: wrong / turns.length, wrong: wrong + 0.5, turns: turns.length };
+    }) as [Side, Side];
+    const size = Math.log(now.wrong / now.turns / (then.wrong / then.turns)) / Math.sqrt(change.clumps * (1 / now.wrong + 1 / then.wrong));
+    const better = size < 0;
+    if (!(Math.abs(size) >= (said?.better === better ? STILL_CHANGED : CHANGED))) {
+      said = null;
+      continue;
+    }
+    const until = new Date(games.at(-SIDE_GAMES)!.at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    said = { better, says: `In your last ${SIDE_GAMES} games you ${change.says(change.number(now.share))} while the game was open. In the ${SIDE_GAMES} up to ${until} it was ${change.number(then.share)}.` };
   }
+  return said;
+}
+type Side = Record<'share' | 'wrong' | 'turns', number>;
+
+const ANSWERS: Record<PlayTopic, (record: PlayRecord, said?: Verdict) => PlayAnswer> = {
+  'won-games': wonGames,
+  taken,
+  free: (record, said) => chances('free', record, said),
+  mates: (record, said) => chances('mates', record, said),
+  'opening-moves': openingMoves,
+  'long-games': longGames,
+};
+
+export function answerTopic(topic: PlayTopic, { games, looked, rating }: PlayRecord): PlayAnswer {
+  const [first, ...later] = GAMES_AGO.map((ago) => ({ games: games.slice(ago), looked: looked.slice(ago), rating }));
+  return later.reduce((before, then) => ANSWERS[topic](then, before.verdict), ANSWERS[topic](first!));
 }

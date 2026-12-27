@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { INITIAL_FEN, playLine, positionKey } from '@chess-coach/shared/chess';
 import { lookIdle } from '../src/player-picture.ts';
 import { scanIdle } from '../src/second-chances.ts';
@@ -63,6 +63,15 @@ it('has the Engine look through each game once, also one looked through before i
   expect(rows(app, 'SELECT * FROM game_turns ORDER BY game_id')).toEqual(before);
 });
 
+it('lets Second chances go first, and doesn’t look through the same games beside it', async () => {
+  const { app, c } = await withGames();
+  const sweep = vi.spyOn(app.app.context.desktopEngine, 'sweep');
+  await Promise.all([c.request('chances.next', {}), c.request('play.picture', {})]);
+  await lookIdle(app.app.context);
+  expect(sweep.mock.calls.filter(([moves]) => moves.length > 1)).toHaveLength(12);
+  expect((await c.request('play.picture', {})).games).toBe(12);
+});
+
 it('compares the Player with others rated as they were in these games, not as they are now or in other time controls', async () => {
   const { app, c } = await withGames();
   await c.request('play.picture', {});
@@ -76,6 +85,21 @@ it('compares the Player with others rated as they were in these games, not as th
   expect(await typical()).toBe('1.5');
   db.prepare(`UPDATE games SET pgn = replace(pgn, '"1500"', '"1000"')`).run();
   expect(await typical()).toBe('2.4');
+});
+
+it('tells the Coach each of the Player’s ratings by name, and which kinds of games were counted', async () => {
+  const { app, c } = await withGames();
+  // Four of the twelve were blitz, and the Player's rating there is another one.
+  app.app.db.prepare(`UPDATE games SET source = 'lichess', pgn = replace(pgn, '[Result', '[Event "Rated rapid game"]\n[Result')`).run();
+  app.app.db.prepare(`UPDATE games SET pgn = replace(replace(pgn, 'Rated rapid', 'Rated blitz'), '"1500"', '"1210"') WHERE id IN (SELECT id FROM games ORDER BY played_at LIMIT 4)`).run();
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'Is my blitz rating improving?' });
+  expect(app.coach.lastBrief?.player?.slice(0, 3)).toEqual([
+    'Rating, Lichess rapid: 1500 now, after 8 rated games in the past year. Too early to say whether it is getting better.',
+    'Rating, Lichess blitz: 1210 now, after 4 rated games in the past year. Too early to say whether it is getting better.',
+    "Counted in the Player's last 12 games (8 Lichess rapid, 4 Lichess blitz).",
+  ]);
 });
 
 it('looks through the newest games first, also those that come in meanwhile', async () => {

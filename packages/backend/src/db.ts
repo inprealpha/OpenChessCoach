@@ -464,6 +464,8 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (position, uci)
   );
   `,
+  // Looked for again: a piece taken back in a trade no longer counts as one left to take.
+  'UPDATE game_turns SET ideas = NULL;',
 ];
 
 /** Tables `coachctl db get` may read. */

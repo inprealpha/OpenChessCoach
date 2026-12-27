@@ -127,4 +127,31 @@ No verdict turned into its opposite. After 10 games, 71 of 72 answers were "too 
 
 27 December 2026, three more Lichess players, their newest 300 games each in the running app. Two of them play rapid and have a blitz rating 300 and 540 points lower, which is the one Maia-3 is given. Held against it, one of them was told of three strengths they don't have: 2.6 pieces left to be taken in 40 moves beside a "typical" 5.3, where players rated as they were in these games leave 2.4. So the app takes the mean of what the Player was rated in the games it counts, which is also how the typical numbers were measured.
 
-Of the pieces these three could simply take, 36%, 60% and 73% were pieces to take back after a trade, and those are hardly ever missed. The typical share holds them too, so the comparison is fair, but the app says "or take one back".
+Of the pieces these three could simply take, 36%, 60% and 73% were pieces to take back after a trade, and those are hardly ever missed. The typical share holds them too, so the comparison is fair, but they are left out since (last section).
+
+## One player, week after week
+
+27 December 2026: 20 Lichess players through one year each, ten who climbed 190 points or more and ten who ended within 60 of where they began, 11,423 rated games. What the app says was worked out after every 25 games, with only the games up to then.
+
+**A strength came and went.** 60 times one was no longer said, and 26 of those times it was back within 100 games. Now an answer has to be surer before it is said, 75% instead of 70%, and then stays until it is a coin toss: 30 times, and 4 back. The numbers were chosen on 13 of the players. On the other seven it was 4 of 16 before and 1 of 13 after.
+
+**It never said that somebody got better.** Others of the same rating get better too, so a player who went from 1210 to 1862 stayed "like other players". So their newest 150 games are held against the oldest 150 of their last 1,000 that were looked through. It is said from 2.5 times luck's usual reach, and until 1.5.
+
+| | Hear of a change in the year |
+| --- | --- |
+| The ten who climbed | 5 |
+| The ten who stayed | 0 |
+| The same games in a random order | 1 in 10 |
+
+Six of the seven changes were for the better. Where 40 games or more came after the first time it was said, they held in all five. Only pieces left to be taken and the first ten moves change enough for this. Free pieces, mates and won games come up too seldom.
+
+**"You got over this" is rare.** It showed on 3% of visits, for 2 of the 20, as hardly any position comes back often enough. Going back further than 300 games didn't change that.
+
+## Measured again on 3,518 players
+
+27 December 2026: 1,759 rated blitz and rapid games of November 2026, 200 for each 200 points from 400 to 2200 (159 for the lowest), both sides counted and nobody twice, through the app's own Engine.
+
+- **A piece to take back isn't one that was left.** Of 5,224 pieces to take, 3,104 finished a trade, and 4% of those were missed; of the others 23%. So trades are left out: −1.60 ± 0.08 at 1500, and −0.10 ± 0.01 per 100 points. A piece that was given for a pawn still counts.
+- **The first ten moves** came out at −1.00 ± 0.04 and −0.116 ± 0.008, close to the first measurement (−0.926 and −0.103), and not at the −0.71 and −0.039 of the one before this. That one had 287 games from above 1600, by 19 people, and made 7 of the first 11 players here good at them at some time and none weak. The app uses −0.97 and −0.11.
+- **Mates** in one or two: −1.52 ± 0.09 and −0.09 ± 0.01.
+- Pieces left to be taken (1.00 times the typical share) and won games (81.4 in 100 against 81.6) held.

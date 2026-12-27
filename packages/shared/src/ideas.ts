@@ -41,6 +41,13 @@ export interface IdeaSeen {
   did: Did;
 }
 
+/** Whether `uci` takes back a piece for a piece: 1 in 25 of those are missed, 1 in 4 of the pieces simply left. */
+function isTrade(previous: GradedMove | undefined, uci: string): boolean {
+  if (previous?.uci.slice(2, 4) !== uci.slice(2, 4)) return false;
+  const taken = readLine(previous.fenBefore, [previous.uci])[0]?.captured;
+  return taken !== undefined && taken !== 'pawn';
+}
+
 /**
  * Each named idea in a game that was the Player's to play or to stop, while the game was open. A chance
  * passed up for something as good isn't missed, and says nothing; but a mate is there to be played, and only another mate is as good.
@@ -53,7 +60,8 @@ export function ideasIn(moves: readonly GradedMove[], side: Side): IdeaSeen[] {
     if (Math.abs(winningChances(best.score)) >= DECIDED) return [];
     const bad = isBadGrade(m.grade);
     const took = best.uci === m.uci;
-    const mine = took || bad ? ideaOf(m.fenBefore, best.pv, best.score) : null;
+    const idea = took || bad ? ideaOf(m.fenBefore, best.pv, best.score) : null;
+    const mine = idea === 'free-piece' && isTrade(moves[m.ply - 2], best.uci) ? null : idea;
     const replies = bad ? repliesTo(moves, m.ply) : [];
     const reply = moves[m.ply]?.candidates[0];
     const theirs = replies.length && reply ? ideaOf(m.fenAfter, replies, reply.score) : null;

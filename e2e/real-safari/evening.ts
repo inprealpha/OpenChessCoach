@@ -231,21 +231,6 @@ const parts: Record<string, Part> = {
   },
 };
 
-parts.drags = async (phone, _app, url) => {
-  const lost: string[] = [];
-  for (const where of ['second-chances', 'board']) for (let i = 0; i < 12; i++) {
-    phone.open(`${url}/?n=${where}${i}#/${where}`);
-    await phone.square('e2');
-    const before = await placement(phone);
-    if (i % 2) await sleep(4000);
-    await phone.dragMove(anyMove(before, 'w'));
-    await sleep(1500);
-    const kept = (await placement(phone)) === before;
-    if (kept) { await phone.write(`lost-${where}-${i}`); }
-    lost.push(`${where} ${i}: ${kept ? 'LOST' : 'moved'}`);
-  }
-  console.log(lost.join('\n'));
-};
 let failed = 0;
 const pick = only ? only.split(',') : Object.keys(parts);
 for (const name of pick) {

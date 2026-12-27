@@ -1,6 +1,6 @@
 # The app in the real Safari of a simulated iPhone, with its bars, touches and keyboard. Playwright's
 # WebKit on Linux only imitates it. Run by hand (Actions, Real Safari, Run workflow), then look at
-# the pictures it keeps: most of what goes wrong here is seen, not caught by a check.
+# the pictures it keeps: most of what goes wrong here is seen, not caught by a check. About 30 minutes.
 name: Real Safari
 
 on:
@@ -9,8 +9,6 @@ on:
       parts:
         description: Parts of the evening, with commas (all when empty)
         default: ''
-  push:
-    branches: [claude/project-thread-gqtjg9]
 
 permissions:
   contents: read
@@ -18,6 +16,11 @@ permissions:
 concurrency:
   group: real-safari-${{ github.ref }}
   cancel-in-progress: true
+
+# So that a failed part isn't hidden by the log it is written to.
+defaults:
+  run:
+    shell: bash
 
 jobs:
   iphone:
@@ -60,11 +63,10 @@ jobs:
           xcrun simctl install "$UDID" "$(find "$RUNNER_TEMP/agent" -name '*.app' -maxdepth 3 | head -n 1)"
       - name: An evening with the app
         env:
-          PARTS: menu
+          PARTS: ${{ inputs.parts }}
         run: |
           mkdir -p pictures
           node e2e/real-safari/evening.ts "$UDID" pictures "$PARTS" 2>&1 | tee pictures/log.txt
-          node e2e/real-safari/alive.mjs "$UDID" 2>&1 | tee -a pictures/log.txt
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -74,7 +76,6 @@ jobs:
           if-no-files-found: ignore
 
   mac:
-    if: false
     name: Safari on a Mac, and the app installed
     # Not macos-26: Safari there shows every page blank, example.com too (December 2026).
     runs-on: macos-15
@@ -115,23 +116,3 @@ jobs:
         with:
           name: Mac
           path: pictures/
-
-  # While this is being built: the pictures where they can be looked at without GitHub's artifact store.
-  show:
-    needs: [iphone, mac]
-    if: ${{ always() && !cancelled() }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: out
-      - env:
-          TOKEN: ${{ github.token }}
-        run: |
-          cd out
-          git init -q -b pr-748-evidence
-          git add -A
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Pictures from run $GITHUB_RUN_ID"
-          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" pr-748-evidence

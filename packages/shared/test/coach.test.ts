@@ -7,6 +7,7 @@ import { negateScore } from '../src/grader.ts';
 import {
   assertBriefWithinBudget,
   BRIEF_BUDGET,
+  GAMES_BUDGET,
   BriefTooLargeError,
   briefSize,
   buildBrief,
@@ -84,6 +85,16 @@ describe('the Coach brief', () => {
     expect(theirs).toMatchObject({ level: 'casual', ownGame: false });
     expect(theirs).not.toHaveProperty('rating');
     expect(briefSize(buildBrief({ ask: { ...ask, ownGame: false }, profile, summary: 'y'.repeat(5000) }))).toBeLessThanOrEqual(BRIEF_BUDGET);
+  });
+
+  it('makes room for the Player’s games without taking any from the move, and drops the oldest first', () => {
+    const ask = longGameAsk();
+    const lately = Array.from({ length: 30 }, (_, i) => `Game ${i} ${'x'.repeat(200)}`);
+    const { lately: kept, wholeGame, ...rest } = buildBrief({ ask: { ...ask, lately, wholeGame: { ended: 'won', moves: 'm '.repeat(2000) } }, profile });
+    expect(rest).toEqual(buildBrief({ ask, profile }));
+    expect(kept!.length).toBeGreaterThan(5);
+    expect(kept).toEqual(lately.slice(0, kept!.length));
+    expect(JSON.stringify({ lately: kept, wholeGame }).length).toBeLessThanOrEqual(GAMES_BUDGET);
   });
 
   it('keeps the moves other people played apart from the Player’s own', () => {

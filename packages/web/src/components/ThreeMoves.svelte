@@ -6,6 +6,7 @@
   import { list } from '@chess-coach/shared/coach/explain';
   import { losesSomething } from '@chess-coach/shared/second-chance';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { toYou } from '../lib/to-you.ts';
   import { movesCounted, whatEachLoses } from '../lib/what-it-loses.ts';
   import { whatWorks } from '../lib/what-works.ts';
   import { markedForNothing } from '../lib/wrong-try.ts';
@@ -29,6 +30,7 @@
   const right = $derived(three.filter((m) => !wrong(m)).length);
   /** In the order they are told: the ones the Player got wrong first. */
   const told = $derived([...three].sort((a, b) => Number(wrong(b)) - Number(wrong(a))));
+  const side = $derived(three[0]!.move.side);
   const mistakes = $derived(told.filter(losesSomething));
   const reasons = $derived(whatEachLoses(mistakes));
   const missed = $derived(mistakes.filter(wrong).map((m) => m.move.san));
@@ -49,18 +51,18 @@
     {@const reason = reasons[mistakes.indexOf(m)] ?? ''}
     <div class="judged">
       {@render row(m, loses ? 'Mistake' : 'Fine', `${m.move.san}, ${loses ? 'a mistake' : 'fine'}`, movesCounted(reason, m))}
-      {#if loses}<p>{reason}</p>{:else if wrong(m)}<p><b>{markedForNothing(m)}</b></p>{/if}
+      {#if loses}<p>{toYou(reason, side)}</p>{:else if wrong(m)}<p><b>{markedForNothing(m)}</b></p>{/if}
     </div>
   {/each}
   {#if works}
     {@const why = whatWorks(works, told[0]!)}
     <div class="judged">
       {@render row(works, 'Best', `${works.move.san}, a move that works`)}
-      {#if why}<p>{why}</p>{/if}
+      {#if why}<p>{toYou(why, side)}</p>{/if}
     </div>
   {/if}
 {:else}
-  <p class="lead"><strong>Which of {SIDE_NAMES[three[0]!.move.side]}’s moves are mistakes?</strong></p>
+  <p class="lead"><strong>Which of {SIDE_NAMES[side]}’s moves are mistakes?</strong></p>
   <div class="three" role="group" aria-label="Moves that are mistakes">
     {#each three as { move } (move.uci)}
       <button type="button" aria-pressed={marked.includes(move.uci)} onclick={() => onmark(move.uci)}>{move.san}</button>

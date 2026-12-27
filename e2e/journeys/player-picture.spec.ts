@@ -90,10 +90,11 @@ for (const width of [1280, 390]) {
 }
 
 test('“Your mistakes” follows the count while the Player Profile stays open', async ({ paired: page, app }) => {
-  await playedGames(app);
   await page.goto(`${app.url}/#/profile`);
   const mistakes = page.getByRole('region', { name: 'Your mistakes' });
   await expect(mistakes.getByText('Shows once your desktop has looked through 5 of your games.')).toBeVisible();
+  // Only now: a quick desktop has looked through five before a page opened later shows anything.
+  await playedGames(app);
   await expect(mistakes.getByText(/over your last 13 games\./)).toBeVisible({ timeout: 60_000 });
 });
 

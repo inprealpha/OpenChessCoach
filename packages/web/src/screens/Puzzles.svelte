@@ -35,6 +35,7 @@
   import { whyNotThePuzzleMove } from '../lib/puzzle-reason.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { toYou } from '../lib/to-you.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   let { opening }: { opening?: string | undefined } = $props();
 
@@ -237,7 +238,7 @@
       const g = await gradeForCoach(1, fenBefore, uci, fenAfter);
       const { pv, further } = await whatFollows(g);
       if (look !== looks) return;
-      reason = whyNotThePuzzleMove(g, pv, further, solution);
+      reason = toYou(whyNotThePuzzleMove(g, pv, further, solution), g.side);
       void showWords(() => verdict);
     } catch {
       // Without an Engine the Player knows that it isn't the move, as before.

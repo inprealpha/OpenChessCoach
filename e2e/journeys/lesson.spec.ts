@@ -801,7 +801,7 @@ test('the app’s own words keep the answer hidden on a failed Coach call and le
   await play(paired, 'b2b4', board);
   const log = paired.getByLabel('Coach conversation');
   const choice = paired.getByRole('region', { name: 'Your choice' });
-  await expect(choice).toContainText('White loses a knight. The Coach couldn’t answer what you typed.');
+  await expect(choice).toContainText('You lose a knight. The Coach couldn’t answer what you typed.');
   await expect(choice).not.toContainText('Nxg8');
   await paired.getByRole('button', { name: 'Try another move' }).click();
   await expect(paired.getByLabel('Explain your thinking')).toHaveCount(0);

@@ -107,6 +107,14 @@ function triesOf(db: Db, which = 'level IS NULL'): Map<string, LoggedTry[]> {
   return new Map([...out].map(([position, tries]) => [position, settle(tries)]));
 }
 
+/** The first try of each day at the Player's own positions, oldest first: the ones that say whether they knew it. `before`: they had tried it on an earlier day. */
+export function firstTries(db: Db): Map<string, { at: number; sound: boolean; before: boolean }[]> {
+  return new Map([...triesOf(db)].map(([position, tries]) => {
+    const first = tries.filter((t) => t.first && !t.shown);
+    return [position, first.map(({ at, sound }, i) => ({ at, sound, before: i > 0 }))];
+  }));
+}
+
 /** Every position from `games`, and of older ones those the Player has begun with and `also`. */
 function entries(db: Db, games: ReadonlySet<number>, also: ReadonlySet<string> = new Set()): Entry[] {
   const tries = triesOf(db);

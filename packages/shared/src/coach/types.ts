@@ -106,6 +106,10 @@ export interface CoachAsk {
   job: CoachJob;
   /** What the app has counted in the Player's own games: everything for a question about themselves, else only what is about this move. Only the desktop sets it. */
   player?: string[];
+  /** Their newest games with what went wrong in each, for something they typed. Only the desktop sets it. */
+  lately?: string[];
+  /** The game the question is about, all of it: they ask about its opening from a move much later. Only the desktop sets it. */
+  wholeGame?: { ended: string; moves: string; story?: string };
   /** Follow-up questions in the same thread share a short summary, never the full history. */
   threadId?: string;
   /** The position the candidates were computed in: before the move under discussion, if there is one. */

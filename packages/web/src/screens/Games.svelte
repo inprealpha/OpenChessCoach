@@ -569,6 +569,9 @@
                         <button type="button" class="secondary" onclick={() => ask(g, 'delete')}>Delete game</button>
                       </div>
                     {/if}
+                  {:else if api.state !== 'offline'}
+                    <!-- Keeps the button's place, so no row grows when the desktop answers. -->
+                    <span class="more"></span>
                   {/if}
                 </td>
               </tr>

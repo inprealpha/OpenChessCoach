@@ -58,11 +58,29 @@ function say(f: MoveFact, to: string): string {
   }).join(' and ');
 }
 
-function facts(fen: string, uci: string, line: readonly string[], kinds: readonly MoveFact['kind'][]): string {
+/** `untold`: that the move takes something is no reason to play it, so nothing is said of it. */
+function facts(fen: string, uci: string, line: readonly string[], kinds: readonly MoveFact['kind'][], untold = false): string {
   // A capture that is taken back ends in what the other side does, and a pin in what the pinning piece
   // does, so nothing can follow them: it would read as that piece's doing.
   const last = (f: MoveFact) => Number(f.kind === 'pinned-attackers' || (f.kind === 'takes' && !!f.trade));
-  return moveFacts(fen, uci, line).filter((f) => kinds.includes(f.kind)).sort((a, b) => last(a) - last(b)).map((f) => say(f, uci.slice(2, 4))).join(' and ');
+  const found = moveFacts(fen, uci, line).filter((f) => kinds.includes(f.kind));
+  const plies = readLine(fen, [uci, ...line]);
+  return found.map((f) => sharpest(f, found, plies, untold ? undefined : plies[0]?.captured)).filter((f) => f !== undefined).sort((a, b) => last(a) - last(b)).map((f) => say(f, uci.slice(2, 4))).join(' and ');
+}
+
+const attacked = (f: MoveFact): readonly PieceAt[] => (f.kind === 'attacks' ? f.targets.map((t) => t.piece) : f.kind === 'double-attack' ? f.targets : []);
+
+/**
+ * An attack without the pawns, where anything bigger is attacked or `taken`, and of several pieces attacked one by
+ * one only the one that goes first: a list hides the one that matters.
+ */
+function sharpest(f: MoveFact, all: readonly MoveFact[], line: readonly LinePly[], taken: PieceAt['role'] = 'pawn'): MoveFact | undefined {
+  const bigger = (p: PieceAt) => p.role !== 'pawn';
+  if (!attacked(f).some(bigger)) return attacked(f).length && (taken !== 'pawn' || all.some((o) => attacked(o).some(bigger))) ? undefined : f;
+  if (f.kind === 'double-attack') return { ...f, targets: f.targets.filter(bigger).length > 1 ? f.targets.filter(bigger) : f.targets };
+  if (f.kind !== 'attacks') return f;
+  const goes = ({ piece }: (typeof f.targets)[number]) => line.findIndex((p) => p.capturedAt === piece.square);
+  return { ...f, targets: f.targets.filter((t) => bigger(t.piece)).sort((x, y) => goes(x) - goes(y)).slice(0, 1) };
 }
 
 /** What the mistake itself did: a piece it left to be taken, or a square it stopped guarding. */
@@ -444,6 +462,21 @@ function pawnSentence(fen: string, line: readonly string[], score: Score): strin
   return sentence(`${take.san} ${wins}${shows}`);
 }
 
+/** "In the best line, Qh4+ comes a move later.": then the move that failed was no bad idea, only too early. For once the answer is out. */
+export function comesLater({ fenBefore, uci }: Pick<GradedMove, 'fenBefore' | 'uci'>, best: readonly string[]): string | undefined {
+  const [move] = readLine(fenBefore, [uci]);
+  const next = readLine(fenBefore, best)[2];
+  return move && next?.uci === uci && next.role === move.role && next.captured === move.captured ? `In the best line, ${next.san} comes a move later.` : undefined;
+}
+
+/** "If White takes the rook, Nd3+ attacks two pieces at once: …": what a piece is given up for, by the move after it is taken. */
+function givenFor([move, back, next, ...rest]: readonly LinePly[]): string | undefined {
+  if (!move || !next || back?.capturedAt !== move.to || next.capturedAt === move.to || VALUE[move.promotion ?? move.role] - (move.captured ? VALUE[move.captured] : 0) < 2) return undefined;
+  const does = facts(back.fenAfter, next.uci, rest.map((p) => p.uci), GOOD);
+  // A pawn is not worth a piece.
+  return / (?!pawn)\w+ on [a-h][1-8]/.test(does.replace(/, and .*/, '')) ? sentence(`If ${SIDE_NAMES[back.side]} takes the ${move.promotion ?? move.role}, ${next.san} ${does}`) : undefined;
+}
+
 /** What a sound move does. `line` is the Engine's line after it, `score` the Engine's score of it for its side, and `failed` the move it is compared with. */
 export function whyRight(fen: string, uci: string, line: readonly string[], score: Score, points: SoundPoint = {}, failed?: Failed): Reasons {
   const [move] = readLine(fen, [uci]);
@@ -460,7 +493,7 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
   // Nor is one that is taken back at a loss: what it is for comes later in the line.
   const [back] = readLine(move.fenAfter, line);
   const gives = !!move.captured && back?.capturedAt === move.to && VALUE[move.promotion ?? move.role] - VALUE[move.captured] > 1;
-  const does = facts(fen, uci, line, same || gives ? GOOD.filter((k) => k !== 'takes') : GOOD);
+  const does = facts(fen, uci, line, same || gives ? GOOD.filter((k) => k !== 'takes') : GOOD, same || gives);
   // Nothing can take it back, and the score says that it is won: the other side can still win as much elsewhere.
   const keeps = move.captured === 'pawn' ? worthAPawn(fen, move.side, score) : !!won && won.gain > 0;
   const free = !!move.captured && keeps && !(won && won.gain > 0 && won.line.length > 1) && !same && !gives && back?.capturedAt !== move.to && !legalMoves(move.fenAfter).some((u) => u.slice(2, 4) === move.to);
@@ -475,6 +508,8 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
   // A piece that goes further on says more than the pawn.
   const pawn = tell || same || sooner || free || (further.wins && why.length > 1) || score.mate ? undefined : pawnSentence(fen, [uci, ...line], score);
   if (pawn?.startsWith(move.san) && (!why.length || /^\S+ takes [^,]* pawn on [a-h][1-8]\b/.test(why[0]!))) why.splice(0, 1, pawn);
+  const given = !tell && why.length < 2 && !why.some((s) => s === pawn || s.startsWith('In the Engine')) ? givenFor(plies) : undefined;
+  if (given) why.push(given);
   // It wins nothing itself: what it does about the reply to the other move.
   const instead = !why.length ? prevents(fen, [uci, ...line], failed) : undefined;
   const time = why.length < 2 && !score.mate && !tell ? gainsTime(fen, [uci, ...line]) : undefined;

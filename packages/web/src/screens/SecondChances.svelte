@@ -42,7 +42,7 @@
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
   import { whyItFails } from '../score/explain-move.ts';
-  import { ownMove, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { comesLater, ownMove, whatWasExpected, whyRight } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them. */
   let { gameId, first }: {
@@ -115,7 +115,7 @@
   // What the best move gives stands above the game's move, and below the usual mistake.
   const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, solution?.held ? 'hidden' : 'shown', winsPawn(rootFen, solution?.best ?? [], solution?.bestScore) >= 0) : undefined);
   /** Why the move that goes wrong here does. */
-  const whyWrong = $derived(inGame ? [...inGame.why, inGame.now].join(' ') : '');
+  const whyWrong = $derived(inGame && failing ? [...inGame.why, inGame.now, comesLater(failing.move, solution?.best ?? []) ?? ''].join(' ').trim() : '');
   /** What a sound move is compared with. */
   const against = $derived(failing && { uci: failing.move.uci, replies: failing.replies });
   /** What the best move threatens and stops: all of it where the Player found it, and otherwise what the game's move doesn't. */
@@ -194,7 +194,7 @@
   /** Why the move that failed does, in the app's words. */
   const whyFailed = $derived(answer?.move && punished ? [untold((answer.expected?.san === bestAnswer && punished.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished.why.join(' '))), punished.now].join(' ') : '');
   const triedLine = $derived(playLine(rootFen, tried.slice(0, plies(punished?.plies))));
-  const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!).filter((m) => m && m.uci !== answer?.move?.uci) : []);
+  const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!) : []);
 
   $effect(() => {
     void api.changes;
@@ -512,8 +512,11 @@
   </div>{/if}
 {/snippet}
 
-<!-- Words that start with the move they are about. -->
-{#snippet named(san: string, words: string, isBest = false)}<b class:san={isBest}>{san}</b>{words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}{/snippet}
+<!-- Words that start with the move they are about. "Nxd5 Black plays Nxd5" would read as one move printed twice. -->
+{#snippet named(san: string, words: string, isBest = false)}
+  {@const next = /^(?:White|Black|If)\b/.test(words)}
+  {next ? 'After ' : ''}<b class:san={isBest}>{san}</b>{next ? `, ${words.replace(/^If/, 'if')}` : words.startsWith(`${san} `) ? words.slice(san.length) : ` ${words}`}
+{/snippet}
 
 <!-- Why the Player's own move works or fails: the Coach's words, or the app's. -->
 {#snippet whyOwn(apps: string)}{#if coachs.waiting}<span class="muted">{LOOKING}</span>{:else}{coachs.words ?? apps}{/if}{/snippet}

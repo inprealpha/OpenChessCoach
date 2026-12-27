@@ -195,8 +195,8 @@ export async function whyWorks(analyse: Analyse, fen: string, line: ScoredLine, 
   const [threat, danger] = await Promise.all([firstThreat(analyse, fen, line), threatIn(analyse, fen)]);
   // A check puts every threat off for a move, which isn't stopping it.
   const allows = async (after: string) => (await pays(analyse, after, danger!.pv[0]!)) || (await takesLater(analyse, fen, after, danger!));
-  // A threat that the move which failed stops as well is no difference between the two.
-  const stops = danger && !isCheck(move.fenAfter) && !(await allows(move.fenAfter)) && (!wrong || await allows(wrong)) ? danger : undefined;
+  // A threat that the move which failed stops as well is no difference between the two. Mate at once is told all the same: it is what the position is about.
+  const stops = danger && !isCheck(move.fenAfter) && !(await allows(move.fenAfter)) && (!wrong || danger.score.mate === 1 || await allows(wrong)) ? danger : undefined;
   const own = threat?.at === 0 && !(wrong && (await threatIn(analyse, wrong))?.pv[0] === threat.pv[0]);
   return { ...(wins ? { wins } : {}), ...(own ? { threat } : {}), ...(stops ? { stops } : {}) };
 }

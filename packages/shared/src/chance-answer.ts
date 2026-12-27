@@ -4,7 +4,7 @@ import { gradeFromAnalyses, type GradedMove } from './analysis.ts';
 import { outcomeOf, playLine, playUci } from './chess.ts';
 import type { Analysis } from './engine.ts';
 import { isSoundGrade, negateScore, standing, winningChances } from './grader.ts';
-import { betterOptions } from './key-moments.ts';
+import { soundOptions } from './key-moments.ts';
 import type { SecondChanceAnswer } from './protocol.ts';
 import { isFirst, schedule, worksIn, type Try } from './second-chance.ts';
 import { chanceIn, movePoints, pawnIn, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
@@ -103,6 +103,9 @@ export interface Reasons {
   best: SoundPoint;
 }
 
+/** Other moves that work, named once a position is over. */
+const ALSO_NAMED = 2;
+
 export const NO_REASONS: Reasons = { further: {}, game: {}, best: {} };
 
 /** Finds the reasons with a few one-line searches; those of the solution only once the position is over. */
@@ -156,7 +159,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
             bestScore: mistake.candidates[0]!.score,
             bestFurther: why.best,
             // Where all is lost, a move that gives up another piece costs hardly any chances: that isn't "fine".
-            alsoSound: standing(winningChances(mistake.candidates[0]!.score)) === 'losing' ? [] : betterOptions(mistake).slice(1).map((o) => o.uci),
+            alsoSound: standing(winningChances(mistake.candidates[0]!.score)) === 'losing' ? [] : soundOptions(mistake).map((o) => o.uci).filter((uci) => uci !== mistake.candidates[0]!.uci && uci !== tried?.move.uci).slice(0, ALSO_NAMED),
             // Other people's are asked once.
             done: plan.done || mistake.level !== undefined,
           }

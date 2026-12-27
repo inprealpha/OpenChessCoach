@@ -62,12 +62,14 @@ export function ownRows(db: Db, most = RESULT_GAMES): Row[] {
 }
 
 /** How the clock did in a game, for both sides. */
-export function clocksIn(g: Row): Pick<PlayedGame, 'ranOut' | 'left'> {
+export function clocksIn(g: Row): Pick<PlayedGame, 'ranOut' | 'left' | 'control'> {
   const headers = pgnHeaders(g.pgn);
-  if (!timeControl({ get: (name) => headers[name] })) return {};
+  const control = timeControl({ get: (name) => headers[name] });
+  if (!control) return {};
   const times = timesOf(g);
   const [white, black] = [0, 1].map((side) => times?.moves[2 * CLOCK_AT + side]?.left);
   return {
+    control,
     ranOut: !ranOut(headers.Termination) || scoreOf(g) === 0.5 ? 'nobody' : scoreOf(g) ? 'theirs' : 'own',
     ...(times && white !== undefined && black !== undefined ? { left: g.player_side === 'white' ? { own: white / times.base, theirs: black / times.base } : { own: black / times.base, theirs: white / times.base } } : {}),
   };

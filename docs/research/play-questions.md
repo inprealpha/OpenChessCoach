@@ -189,3 +189,15 @@ Six of the seven changes were for the better. Where 40 games or more came after 
 The weak ones resign 27% of their losses (others 42%, the good ones 60%): they play on in lost games until those are long. For 31 of the 37 most of the gap was there at move 40. The other 6 all lose on time more often than their opponents do. So long games are no trait any more, and the Coach's tool gives no verdict on games of some length.
 
 What does set players apart after move 40 is the clock: with both clocks known, the true spread between them falls from 4.5 to 3.0 points in 100 games. How much more often a player's time runs out than the opponents' in the same games differs by 6 points in 100 games between players (one standard deviation, luck taken off), one half of a player's games agrees with the other (correlation 0.85), and it has nothing to do with resigning (−0.1). Without the games that were lost anyway when the time ran out, the order of the players is the same (0.93). In the newest 300 games 15 of 150 players are "weak at" it and 18 "good at" it. Of 21 who had a verdict in the 300 games before, 16 have the same one and none the opposite.
+
+## Extra seconds for whose time runs out
+
+27 December 2026: all rated Lichess games of November 2026 from 3 minutes up, 60 million, arenas and bots left out. Who runs out of time was read from the 1st to the 15th, in games without extra seconds, by the app's own rule. What they score was read from the 16th to the 30th, against what the ratings promise, each player against themselves: with extra seconds minus without, in points in 100 games.
+
+| | weak at keeping enough time | like other players | good at it |
+| --- | --- | --- | --- |
+| 3+2 against 3+0 | +5.8 ± 0.8 (1,106 players) | +0.3 ± 0.4 | −3.4 ± 1.2 |
+| 5+3 against 5+0 | +4.3 ± 1.5 (595) | −1.0 ± 0.6 | −5.7 ± 3.0 |
+| 10+5 against 10+0 | +1.4 ± 2.3 (427) | −3.3 ± 0.5 | −0.2 ± 7.8 |
+
+Players in the fifth with the most clock trouble who had no game with extra seconds in the first half gained too when they tried it, 4.2 ± 1.2 at three minutes. It is the same from under 1200 to 2000. Made-up results without any effect give 0, and 5 points put into them come back as 5. So the app says it to those who are weak at keeping enough time and mostly play 3+0 or 5+0, and to nobody else. Not measured on chess.com.

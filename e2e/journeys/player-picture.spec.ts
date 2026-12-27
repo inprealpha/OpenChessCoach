@@ -116,3 +116,27 @@ test('a position the Player keeps going wrong in is one press from trying it aga
   await expect(page.getByRole('group', { name: 'Second chance board' }).or(page.getByLabel('Second chance board')).first()).toBeVisible();
   expect((await app.rows<{ position: string }>('second_chances')).map((r) => r.position)).toContain(position);
 });
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, somebody whose time runs out at 3+0 reads what extra seconds did for others, and so does the Coach`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    const { db } = app.app;
+    db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
+    const game = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+      VALUES ('imported', 'pgn', ?, ?, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4', 'Us', 'Them', 'white', ?, '', ?, '2026-12-27')`);
+    for (let i = 0; i < 100; i++) {
+      const [result, ended] = i % 4 ? ['1-0', 'Normal'] : ['0-1', 'Time forfeit'];
+      game.run(`g${i}`, `[Site "https://lichess.org/x"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[TimeControl "180+0"]\n[Termination "${ended}"]\n\n1. e4 *`, result, new Date(Date.UTC(2026, 0, 1 + i)).toISOString());
+    }
+    await page.goto(`${app.url}/#/profile`);
+    const region = section(page);
+    await expect(region.getByRole('heading', { name: /^Keeping enough time/ })).toBeVisible();
+    const says = 'Players whose time runs out as often scored about 6 points more in 100 games at 3+2, with two extra seconds for every move, than at 3+0.';
+    await expect(region.getByText(says)).toBeVisible();
+    await region.getByRole('textbox', { name: 'Your question' }).fill('What can I do about my clock?');
+    await region.getByRole('button', { name: 'Ask the Coach' }).click();
+    await expect.poll(() => JSON.stringify(app.coach.briefs.at(-1) ?? '')).toContain(says);
+    await region.getByRole('heading', { name: /^Keeping enough time/ }).scrollIntoViewIfNeeded();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/clock-${width}.png` });
+  });
+}

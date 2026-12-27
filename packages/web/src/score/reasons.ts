@@ -12,7 +12,7 @@ import { chanceIn, threatOutcome, winsLater, winsPawn, worthAPawn, type LinePoin
 import { namedIn, withoutLines } from '@chess-coach/shared/kept-back';
 import { soundOptions } from '@chess-coach/shared/key-moments';
 import { nullMoveFen } from '@chess-coach/shared/threat';
-import { behind, quiet } from '@chess-coach/shared/material-down';
+import { behind, quiet, type GoesAnyway } from '@chess-coach/shared/material-down';
 import { gainsTime, prevents, type Failed } from './prevents.ts';
 
 export interface Reasons {
@@ -496,6 +496,20 @@ export function comesLater({ fenBefore, uci }: Pick<GradedMove, 'fenBefore' | 'u
   const [move] = readLine(fenBefore, [uci]);
   const next = readLine(fenBefore, best)[2];
   return move && next?.uci === uci && next.role === move.role && next.captured === move.captured ? `In the best line, ${next.san} comes a move later.` : undefined;
+}
+
+/**
+ * "The rook goes after Kf5 too, but not with check.": said after `why` where all that shows is a piece that goes, and
+ * the best move doesn't keep it either. `best` names that move, or is "the best move" while it stays back.
+ */
+export function goesToo(goes: GoesAnyway | undefined, best: string, why: readonly string[]): string | undefined {
+  const said = why.join(' ');
+  if (!goes || /threatening|checkmate| mates? in |In the Engine’s line|promotes/.test(said)) return undefined;
+  const counted = / loses /.test(said);
+  // What the reply attacks besides says more than the piece it takes.
+  if (!counted && / attacks /.test(said)) return undefined;
+  const names = counted ? ` loses an? ${goes.role}\\b` : `\\b${goes.role} (?:on [a-h][1-8]|where)\\b`;
+  return new RegExp(names).test(said) ? `The ${goes.role} goes after ${best} too${goes.check ? ', but not with check' : ''}.` : undefined;
 }
 
 /** "If White takes the rook, Nd3+ attacks two pieces at once: …": what a piece is given up for, by the move after it is taken. */

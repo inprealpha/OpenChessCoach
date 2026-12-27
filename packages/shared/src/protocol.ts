@@ -11,6 +11,7 @@ import type { LevelRecord } from './player-level.ts';
 import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
 import type { MistakeRate, Tally, Try } from './second-chance.ts';
+import type { GoesAnyway } from './material-down.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { TestingMove } from './testing-move.ts';
 import type { Threat } from './threat.ts';
@@ -257,6 +258,8 @@ export interface SecondChanceAnswer {
   chance: 'mate' | 'material' | null;
   /** Where `chance` is null: the best move wins a pawn, or wins one back. */
   pawn?: true;
+  /** The piece that goes after the failed try, where the best move doesn't keep it either. */
+  goesAnyway?: GoesAnyway;
   /** What the line after the move tried shows beyond its first moves. */
   further: SoundPoint;
   /** Only once the position is over: found, or shown. */

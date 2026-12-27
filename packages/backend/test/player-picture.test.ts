@@ -206,6 +206,22 @@ it('knows a mistake the Player keeps making and one they got over, and offers th
   expect(app.coach.lastBrief).not.toHaveProperty('player');
 });
 
+it('offers a move that went wrong for the first ten moves, not a newer one that was right', async () => {
+  const queen = { side: 'white' as const, moves: '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4' };
+  const { app, c } = await withOpenings([queen, { side: 'white', moves: '1. d4 d5 2. c4 e6 3. Nc3 Nf6' }]);
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  // The newest game's 2. c4, as a position the Player held: Second chances asks about those too (issue 764).
+  const { db } = app.app;
+  const held = positionAfter('d2d4', 'd7d5');
+  const wrong = rows<{ data: string }>(app, 'SELECT data FROM second_chances')[0]!;
+  db.prepare('INSERT INTO second_chances (game_id, ply, position, win_loss, reach, data) SELECT id, 3, ?, 0, 1, ? FROM games ORDER BY played_at DESC LIMIT 1').run(held, wrong.data);
+  expect(rows(app, 'SELECT position FROM second_chances')).toHaveLength(2);
+  expect((await trait(c, 'opening-moves')).again).toBe(positionAfter('e2e4', 'd7d5', 'e4d5', 'd8d5'));
+});
+
 it('keeps offering a mistake that repeats once it is older than the games Second chances looks through', async () => {
   const queen = { side: 'white' as const, moves: '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4' };
   const later = Array.from({ length: 40 }, (_, i) => ({ side: 'white' as const, moves: `1. d4 d5 2. c4 e6 3. Nc3 Nf6 ${i % 2 ? '4. Bg5' : '4. Nf3'}` }));

@@ -638,6 +638,24 @@ describe('the Coach-move guard', () => {
     expect(out.stripped).toHaveLength(1);
   });
 
+  it('drops words that call the opponent’s reply the best move', () => {
+    // 16. Bg5 Bxc3, and 16. Bd2 was best: from a small model (issue 766).
+    const fen = '2b4q/1ppnpkb1/3p2p1/7p/4P1nP/1PNPB3/2P2PP1/Q4RK1 w - - 1 16';
+    const about = (question?: string) => buildBrief({ profile, ask: {
+      job: question ? 'why' : 'review-moment', fen, recentMoves: ['h4', 'Ng4'], playerSide: 'white', ...(question ? { question } : {}),
+      move: { uci: 'e3g5', san: 'Bg5', grade: 'Mistake', playedScore: { cp: -200 } },
+      candidates: [{ uci: 'e3d2', san: 'Bd2', score: { cp: 0 }, pv: ['e3d2', 'g7c3', 'd2c3'] }],
+      replies: [{ uci: 'g7c3', san: 'Bxc3', score: { cp: 200 }, pv: ['g7c3'] }],
+    } });
+    const text = (best: string) => `Your move left that knight hanging. ${best}`;
+    const said = (words: string, question?: string) => guardReply(about(question), reply({ text: text(words) })).text;
+    expect(said('**Best move:** Bxc3 wins the knight.')).toBe('');
+    expect(said('The best move was Bxc3.')).toBe('');
+    for (const fine of ['**Best move:** Bd2 guards the knight.', 'The best move is 16. Bd2, as it guards the knight.', 'Black’s best move is Bxc3.', 'Then the best move is Bxc3.']) expect(said(fine)).toBe(text(fine));
+    // The Player can ask about any position.
+    expect(said('The best move is Bxc3.', 'What should Black play then?')).toBe(text('The best move is Bxc3.'));
+  });
+
   it('draws no circle where a kept arrow ends', () => {
     const better = brief.candidates[0]!.uci;
     const highlights = [better.slice(2, 4), better.slice(0, 2), 'a2', 'a2', 'z9', 'h1'];

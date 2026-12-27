@@ -332,7 +332,7 @@
      },
      "wrong": {
       "a1d1": "Black's queen can give check on b4 and force a queen trade. Without your queen, the attack loses most of its force.",
-      "b5d7": "Black's queen takes back on d7. Your pinning bishop is gone, and the f6 knight is no longer pinned to the queen.",
+      "b5d7": "Black's queen takes back on d7. Your b5 bishop is gone, and she has stepped out of your other bishop's pin on the f6 knight.",
       "g5f6": "Black doesn't have to take back yet. The queen checks on b4 first, trades queens, and your attack fades.",
       "b5c6": "The attacked rook simply moves to c8 and attacks your bishop. You then lose time retreating it.",
       "e1g1": "Black's queen can go to b4, which unpins the f6 knight and leads to a queen trade. Your attack fades.",
@@ -363,17 +363,17 @@
       "club": []
      },
      "notes": {
-      "text": "Black defended d7 with a rook. Your rook takes the knight anyway: after 13...Rxd7 the black rook on d7 is pinned too, and your other rook is ready to join."
+      "text": "Black defended d7 with a rook. Your rook takes the knight anyway. If the f6 knight takes back, your bishop on g5 takes the queen. If the rook takes back, your bishop on b5 pins it to the king, and your other rook is ready to join."
      },
      "wrong": {
-      "b3a4": "Black's queen can be won here, but this lets her slip away to b4 and force a queen trade.",
-      "g5f6": "This takes a knight, but Black takes back and your bishop aiming at the queen is gone. There was a way to win her instead.",
-      "b5d7": "There is a queen to win here. After this, Black's rook takes back, and the trades gain only a pawn.",
-      "d1d2": "Black's queen can be won here, but this gives Black time to push your g5 bishop into a trade with h6.",
-      "h1e1": "There is a way to win Black's queen here, but this leaves her free to reach b4 and trade herself off.",
-      "d1d3": "You can win Black's queen here, but this gives her time to go to b4 and trade herself for yours.",
-      "f2f4": "Black's queen can be won here, but this leaves her free to step to e6 and offer a queen trade.",
-      "g5e3": "There is a way to win Black's queen here, but this bishop retreat frees the f6 knight from its pin."
+      "b3a4": "The f6 knight can't safely leave while your bishop pins it to the queen. This gives her time to go to b4 and offer a trade.",
+      "g5f6": "This takes a knight, but Black takes back and your pinning bishop is gone. That pin gave you a way to win the queen.",
+      "b5d7": "Black's rook takes back. You have given up the bishop that could have pinned it to the king, and the trades gain only a pawn.",
+      "d1d2": "Black has time to chase your g5 bishop with h6. That bishop pins the f6 knight to the queen, and you had a chance to use the pin.",
+      "h1e1": "Black's queen can go to b4 and offer a trade. You had a chance to win her while the f6 knight was pinned to her.",
+      "d1d3": "This gives Black's queen time to go to b4 and offer a trade. The f6 knight is then no longer pinned and can help guard d7.",
+      "f2f4": "Black's queen can step to e6 and offer a trade. The f6 knight is then no longer pinned to her, and you had a chance to use that pin.",
+      "g5e3": "This bishop was pinning the f6 knight to the queen, and that pin gave you a way to win her. Now the knight is free."
      }
     },
     {
@@ -400,11 +400,11 @@
       "club": []
      },
      "notes": {
-      "text": "Every white piece is now in the attack, while Black's rook on h8 and bishop on f8 have still not moved. In the game, after 14...Qe6, Morphy finished with a queen sacrifice: 15.Bxd7+ Nxd7 16.Qb8+ Nxb8 17.Rd8 mate."
+      "text": "Your last piece joins the attack and backs up your bishop. The threat is Bxd7+: whichever piece takes back, Black's queen falls. In the game she stepped away with 14...Qe6, and Morphy finished with a queen sacrifice: 15.Bxd7+ Nxd7 16.Qb8+ Nxb8 17.Rd8 mate."
      },
      "wrong": {
-      "b5d7": "There's a chance to win Black's queen here. Cashing in on the pinned rook now gets only rook for bishop.",
-      "g5f6": "There's a chance to win Black's queen here. This trades off your pinning bishop and lets the tied-up queen out.",
+      "b5d7": "Black's queen takes back and is out of the pin, so you get only a rook for your bishop. You had time to build up first.",
+      "g5f6": "Black's queen takes back on f6, so your bishop no longer ties her down. The pinned rook on d7 couldn't run, so you had time to build up first.",
       "b3a4": "Black's king can step to d8, out of your bishop's pin. You then get only a rook for your bishop."
      }
     }

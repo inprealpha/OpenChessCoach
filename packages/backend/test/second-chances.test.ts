@@ -269,7 +269,7 @@ it('refuses an answer without a move', async () => {
 it('works on a desktop that ran the 0.6 test build, which had its own migrations in the same places', async () => {
   const { app, db } = await scanned();
   const counted = rows(app, 'SELECT * FROM games');
-  db.exec('DROP TABLE game_scans; DROP TABLE second_chances; DROP TABLE chance_tries;');
+  db.exec('DROP TABLE game_scans; DROP TABLE second_chances; DROP TABLE chance_tries; DROP TABLE game_turns;');
   // That build had every migration up to the one that makes these tables again.
   db.prepare('UPDATE schema_version SET version = ?').run(MIGRATIONS.findLastIndex((sql) => sql.includes('CREATE TABLE IF NOT EXISTS game_scans')));
   openDb(app.dataDir).close();

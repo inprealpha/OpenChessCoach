@@ -453,6 +453,17 @@ export const MIGRATIONS: string[] = [
   `,
   // Asked again: the question no longer offers a move that gives a piece away.
   'DELETE FROM testing_moves;',
+  // The named ideas in a game, such as a knight fork found or walked into (`IdeaSeen`), as JSON; null: not looked
+  // for yet. And what the search that counts says of moves in positions where the Player went wrong more than once.
+  `
+  ALTER TABLE game_turns ADD COLUMN ideas TEXT;
+  CREATE TABLE IF NOT EXISTS checked_moves (
+    position TEXT NOT NULL,
+    uci TEXT NOT NULL,
+    wrong INTEGER NOT NULL,
+    PRIMARY KEY (position, uci)
+  );
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -480,6 +491,7 @@ export const READABLE_TABLES = [
   'chance_opens',
   'day_counts',
   'game_turns',
+  'checked_moves',
   'game_looks',
   'game_levels',
   'coach_calls',

@@ -4,11 +4,11 @@ import file from '../../../data/new-positions.json' with { type: 'json' };
 import { INITIAL_FEN, legalMoves, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
 import { isBadGrade } from '@chess-coach/shared/grader';
 import { COMPARES_BELOW, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
-import { PLAY_TOPICS } from '@chess-coach/shared/play-questions';
 import { mistakesApart } from '../src/verify/seed.ts';
 import { weekCounts } from '../src/counts.ts';
 import { liveDays } from '../src/coachctl/days.ts';
 import { NewPositions, type NewPosition } from '../src/new-positions.ts';
+import { lookIdle } from '../src/player-picture.ts';
 import { scanIdle } from '../src/second-chances.ts';
 import type { SecondChance } from '@chess-coach/shared/protocol';
 import { client, instance, rows } from './helpers.ts';
@@ -249,8 +249,10 @@ it('never counts as the Player’s mistakes, in no number', async () => {
   const about = async () => {
     // Those done today and left for today, and how often this screen has explained itself, are about the evening.
     const { today: _, others: _others, everTried: _ever, ...practice } = await c.request('chances.next', { own: true });
-    return { practice, profile: await c.request('profile.get', {}), questions: await Promise.all(PLAY_TOPICS.map((topic) => c.request('play.answer', { topic }))), weeks: weekCounts(db, app.clock).map(({ days: _days, ...counts }) => counts) };
+    return { practice, profile: await c.request('profile.get', {}), picture: await c.request('play.picture', {}), weeks: weekCounts(db, app.clock).map(({ days: _days, ...counts }) => counts) };
   };
+  await about();
+  await lookIdle(app.app.context);
   const before = await about();
   for (const [i, p] of new NewPositions(all).near(1200, 6, () => false).entries()) await c.request('chances.answer', { position: p.position, uci: i % 2 ? p.known.uci : null });
   expect(rows(app, 'SELECT * FROM chance_tries')).toHaveLength(6);

@@ -166,6 +166,8 @@ export function templateReply(brief: Brief): CoachRawReply {
   switch (brief.job) {
     case 'review-overview':
       return overviewReply(brief);
+    case 'about-player':
+      return { text: `Counted in your games: ${brief.player?.slice(0, 3).join(' ')}`, arrows: [], highlights: [] };
     case 'lesson-turn': {
       const grade = brief.move?.grade ?? 'Good';
       const sound = grade === 'Best' || grade === 'Good';
@@ -211,6 +213,7 @@ export function templateReply(brief: Brief): CoachRawReply {
         if (asked.does) text += ` It ${asked.does}.`;
         if (asked.result) text += ` In the Engine's line, ${asked.result}.`;
       } else if (alt) text += ` ${alt.san} is graded ${alt.grade} because the Engine's line after it, ${alt.line || alt.san}, gives up some of the advantage.`;
+      if (brief.player) text += ` ${brief.player.join(' ')}`;
       if (brief.question) text += ' That answers your Why Question.';
       add(best, 'green');
       if (brief.move && brief.move.uci !== best?.uci) add(brief.move, 'red');

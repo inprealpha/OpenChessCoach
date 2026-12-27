@@ -530,7 +530,7 @@ export class CoachService {
    * isn't on the next.
    */
   private remember(threadId: string, ask: CoachAsk, answer: string): void {
-    const about = ask.move ? moveLabel(ask.fen, ask.move.san) : `the position at move ${moveNumberOf(ask.fen)}`;
+    const about = ask.job === 'about-player' ? 'their own play' : ask.move ? moveLabel(ask.fen, ask.move.san) : `the position at move ${moveNumberOf(ask.fen)}`;
     const turns = [...(this.threads.get(threadId) ?? []), { about, ...(ask.question ? { question: ask.question } : {}), answer }].slice(-REMEMBERED_TURNS);
     this.threads.delete(threadId);
     this.threads.set(threadId, turns);

@@ -1,5 +1,5 @@
 // The Player's ratings as the measure of whether they are getting better, read from the
-// games already on the desktop. Counted each time it is asked for, like a play question.
+// games already on the desktop. Counted each time it is asked for, like how they play (player-picture.ts).
 import { inRatingOrder, RATING_DAYS, ratingStory, type RatedGame, type RatingStory } from '@chess-coach/shared/rating';
 import type { GameSource } from '@chess-coach/shared/protocol';
 import type { Side } from '@chess-coach/shared/chess';

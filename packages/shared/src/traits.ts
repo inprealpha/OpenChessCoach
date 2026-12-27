@@ -28,9 +28,13 @@ export interface Turn {
   before: number;
   /** What the move gave up. */
   loss: number;
-  /** It was a mistake, and the opponent could take something of the Player's and come out ahead. */
-  left: boolean;
+  /** It was a mistake, and the opponent could take something of the Player's and come out ahead: how that came about. */
+  left?: Left | undefined;
 }
+
+/** What was left to be taken: could be taken before the move too, is the piece that moved, or was safe until another one moved. */
+export const LEFT = ['already', 'moved', 'uncovered'] as const;
+export type Left = (typeof LEFT)[number];
 
 export interface LookedGame {
   /** When it was played. */
@@ -59,6 +63,8 @@ export interface PlayAnswer {
   verdict: Verdict;
   /** The Player's own numbers and how sure they are. No rule for the next game: rules of thumb teach next to nothing, a position from their own games does. What was measured to help such players may be said (`EXTRA_SECONDS`). */
   because: string[];
+  /** For pieces left to be taken: the kind that is more of theirs than of other players'. */
+  mostly?: 'already' | 'moved';
 }
 
 /** What is counted, by the name it has when the Player is good at it or weak at it. Each differs between players: what is the same for everybody isn't here. */
@@ -111,6 +117,12 @@ const typicallyTaken = (rating: number) => {
   const r = Math.min(2200, Math.max(400, rating));
   return Math.exp(TAKEN.at1500 + (TAKEN.per100 * (Math.max(1000, r) - 1500) + TAKEN.per100Below1000 * Math.min(0, r - 1000)) / 100);
 };
+
+/**
+ * How many of the pieces left to be taken could be taken already, beside those moved there (log of the odds): the same
+ * from 300 to 2200. Players differ in it, and the two halves of their games agree (docs/research/play-questions.md).
+ */
+const ALREADY = { typical: 0.32, spread: 0.22, clumps: 1.09 };
 
 /** Games in which the Player's winning chance reached this were won, as good as. */
 export const WON = 0.7;
@@ -283,7 +295,7 @@ const FIRST_MOVES = 20;
 export const ABOUT = {
   'won-games': (t: Turn) => t.before >= WON,
   'opening-moves': (t: Pick<Turn, 'ply'>) => t.ply <= FIRST_MOVES,
-  taken: (t: Turn) => t.left,
+  taken: (t: Turn) => !!t.left,
 };
 /** The chances that what is counted from the named ideas is about. */
 export const CHANCES = { free: 'free-piece', mates: 'mate' } as const satisfies Partial<Record<PlayTopic, Idea>>;
@@ -326,6 +338,28 @@ function wonGames({ looked, rating }: PlayRecord, said?: Verdict): PlayAnswer {
   return { verdict, because: [numbers] };
 }
 
+/** Whether more of what they leave could be taken already, or was moved there, than for others. */
+function mostlyLeft(looked: readonly LookedGame[]): PlayAnswer['mostly'] {
+  const verdict = GAMES_AGO.reduce<Verdict | undefined>((said, ago) => {
+    const left = looked.slice(ago).flatMap((g) => g.turns).filter(open);
+    const [already, moved] = (['already', 'moved'] as const).map((kind) => left.filter((t) => t.left === kind).length) as [number, number];
+    return judge((d) => {
+      const share = 1 / (1 + Math.exp(-(ALREADY.typical + d)));
+      return (already * Math.log(share) + moved * Math.log(1 - share)) / ALREADY.clumps;
+    }, ALREADY.spread, MATTERS.times, said);
+  }, undefined);
+  return verdict === 'more' ? 'already' : verdict === 'less' ? 'moved' : undefined;
+}
+
+/** How the pieces came to be left, and what they are of all that went wrong. */
+function leftHow(turns: readonly Turn[], mostly: PlayAnswer['mostly']): string {
+  const lost = turns.filter(ABOUT.taken);
+  const [already, moved, uncovered] = LEFT.map((kind) => lost.filter((t) => t.left === kind).length) as [number, number, number];
+  const cost = (of: readonly Turn[]) => of.reduce((sum, t) => sum + t.loss, 0);
+  const more = mostly && (mostly === 'already' ? ' More of yours could be taken already than of other players’.' : ' More of yours were moved there than of other players’.');
+  return `${already} could be taken before your move too, ${moved} you moved to where they could be taken, and ${uncovered} your move left without cover.${more ?? ''} Together they are ${percent(cost(lost) / cost(turns.filter(isMistake)))} of what your mistakes cost.`;
+}
+
 function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const left = turns.filter(ABOUT.taken).length;
@@ -333,9 +367,13 @@ function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
   const { clumps, spread } = TAKEN;
   const typical = typicallyTaken(record.rating);
   const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times, said);
+  const mostly = mostlyLeft(record.looked);
   const numbers = `In ${count(record.looked.length, 'game')} you left something to be taken ${count(left, 'time')}: ${inForty(left / turns.length)} in every 40 moves while the game was open. Players of your strength do it ${inForty(typical)} times.`;
-  if (verdict === 'unsure') return { verdict, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
-  return { verdict, because: [numbers] };
+  return {
+    verdict,
+    because: [numbers, ...(left ? [leftHow(turns, mostly)] : []), ...(verdict === 'unsure' ? [`Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] : [])],
+    ...(mostly ? { mostly } : {}),
+  };
 }
 
 const FOUND = {

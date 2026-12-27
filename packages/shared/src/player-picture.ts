@@ -124,6 +124,43 @@ export function repeatSays({ state, times, wrong, since, move }: Omit<Repeat, 't
     : `You went wrong in the same position ${count(wrong, 'time')}, last with ${move}. You haven’t in the ${since} times since.`;
 }
 
+// ---------- The one thing to work on ----------
+
+/** What to do about each weakness, the one worth the most first: most of what separates players 300 points apart is pieces left to be taken (docs/research/play-questions.md). */
+const WORK: [PlayTopic, string][] = [
+  ['taken', 'Before each move, look at what could be taken after it.'],
+  ['time', 'Keep more time on your clock.'],
+  ['won-games', 'Finish the games you are winning.'],
+  ['mates', 'Look for a quick mate.'],
+  ['free', 'Take what is left for you to take.'],
+  ['opening-moves', 'Take care over the first ten moves.'],
+  ['resigning', 'Don’t resign before the game is lost.'],
+];
+const PIECES = {
+  already: 'Before each move, look at which of your pieces can be taken already.',
+  moved: 'Before you move a piece, look at what can take it where it lands.',
+};
+
+/** Somebody who got better at what others got better at too has no strength in it, and should hear of it all the same. */
+export const standsOut = ({ verdict, change }: Pick<Trait, 'verdict' | 'change'>): Trait['verdict'] =>
+  (change && verdict !== 'more' && verdict !== 'less' ? (change.better ? 'less' : 'more') : verdict);
+
+/**
+ * What the Player should work on, for the Player Profile and the Coach alike, with the trait whose numbers belong to it.
+ * Most people have no weakness that luck doesn't explain. They read that, and then how they leave pieces to be taken.
+ * Null while too few games say anything.
+ */
+export function workOn({ traits }: Pick<PlayerPicture, 'traits'>): { says: string; why?: string; trait?: Trait } | null {
+  for (const [topic, says] of WORK) {
+    const trait = traits.find((t) => t.topic === topic && standsOut(t) === 'more');
+    if (trait) return { says: trait.mostly && topic === 'taken' ? PIECES[trait.mostly] : says, trait };
+  }
+  const pieces = traits.find((t) => t.topic === 'taken');
+  if (!pieces || pieces.verdict === 'few') return null;
+  const says = 'No weakness stands out so far.';
+  return standsOut(pieces) === 'less' ? { says } : { says, why: 'What stronger players do better, most of all, is to leave less to be taken.', trait: pieces };
+}
+
 // ---------- For the Coach ----------
 
 export const ideaLine = (i: Omit<IdeaRecord, 'again'>): string => `${LISTED_IDEAS[i.idea as ListedIdea]}: ${ideaSays(i)}`;
@@ -146,11 +183,14 @@ function ratingLine(s: RatingStory): string {
 }
 
 /** Everything the app has counted about the Player, a sentence or two each, what stands out first, for a question about themselves. */
-export function pictureLines({ traits, repeats, ideas, games, clock }: PlayerPicture, ratings: readonly RatingStory[] = []): string[] {
+export function pictureLines(picture: PlayerPicture, ratings: readonly RatingStory[] = []): string[] {
+  const { traits, repeats, ideas, games, clock } = picture;
+  const work = workOn(picture);
   const kinds = clock.kinds.filter((k) => k.looked);
   const told = (state: RepeatState) => repeats.filter((r) => r.state === state).slice(0, TOLD_REPEATS);
   const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}. ${t.because.join(' ')}`));
   return [
+    ...(work ? [`What to work on: ${[work.says, work.why].filter(Boolean).join(' ')}`] : []),
     ...ratings.map(ratingLine),
     `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.looked} ${k.name}`).join(', ')})` : ''}. ${withoutBullet(clock)}`.trim(),
     ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),

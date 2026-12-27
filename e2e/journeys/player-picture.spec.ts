@@ -25,7 +25,9 @@ for (const width of [1280, 390, 320]) {
     const region = section(page);
     await expect(region.getByText('You went wrong in the same position 6 of 6 times, last with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
     await expect(region.getByText('You went wrong in the same position 2 times, last with 2… g6. You haven’t in the 4 times since.')).toBeVisible();
-    await expect(region.getByRole('heading', { level: 3, name: /^What/ })).toHaveText(['What goes well', 'What goes wrong']);
+    await expect(region.getByRole('heading', { level: 3, name: /^What/ })).toHaveText(['What to work on', 'What goes wrong', 'What goes well']);
+    await expect(region.getByText('No weakness stands out so far.')).toBeVisible();
+    await expect(region.getByText(/could be taken before your move too, \d+ you moved to where they could be taken/)).toBeVisible();
     await expect(region.getByText(/Your desktop has looked through/)).toHaveCount(0);
     // What twelve short games can't show is said to be open.
     await region.getByText('Also counted').click();
@@ -134,13 +136,14 @@ for (const width of [1280, 390]) {
     }
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
-    await expect(region.getByRole('heading', { name: /^Keeping enough time/ })).toBeVisible();
+    await expect(region.getByText('Keep more time on your clock.')).toBeVisible();
     const says = 'Players whose time runs out as often scored about 6 points more in 100 games at 3+2, with two extra seconds for every move, than at 3+0.';
     await expect(region.getByText(says)).toBeVisible();
     await region.getByRole('textbox', { name: 'Your question' }).fill('What can I do about my clock?');
     await region.getByRole('button', { name: 'Ask the Coach' }).click();
     await expect.poll(() => JSON.stringify(app.coach.briefs.at(-1) ?? '')).toContain(says);
-    await region.getByRole('heading', { name: /^Keeping enough time/ }).scrollIntoViewIfNeeded();
+    expect(app.coach.briefs.at(-1)?.player?.[0]).toBe('What to work on: Keep more time on your clock.');
+    await region.getByRole('heading', { name: 'What to work on' }).scrollIntoViewIfNeeded();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/clock-${width}.png` });
   });
 }

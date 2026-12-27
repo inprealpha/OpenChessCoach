@@ -1,9 +1,9 @@
 <script lang="ts">
-  // Who the Player is as a chess player, from their own games: strengths and weaknesses, the
-  // positions they keep going wrong in and those they got over, and the ideas they find. The desktop
+  // Who the Player is as a chess player, from their own games: first the one thing to work on, then the other
+  // strengths and weaknesses, and the positions they keep going wrong in and those they got over. The desktop
   // counts it afresh on every visit; nothing here is kept.
   import { TRAITS } from '@chess-coach/shared/traits';
-  import { ideaSays, LISTED_IDEAS, repeatSays, withoutBullet, type ListedIdea, type PlayerPicture, type RepeatState, type Trait } from '@chess-coach/shared/player-picture';
+  import { ideaSays, LISTED_IDEAS, repeatSays, standsOut, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { api } from '../lib/api.svelte.ts';
@@ -22,39 +22,56 @@
   /** More positions than this make a list nobody reads. */
   const SHOWN = 4;
   const SIDES: { title: string; verdict: Trait['verdict']; state: RepeatState }[] = [
-    { title: 'What goes well', verdict: 'less', state: 'over' },
     { title: 'What goes wrong', verdict: 'more', state: 'again' },
+    { title: 'What goes well', verdict: 'less', state: 'over' },
   ];
-  /** Counted, but no strength and no weakness: the ideas too, as chances for them are too few to tell. */
+  /** Counted, but no strength and no weakness. */
   const OPEN: Partial<Record<Trait['verdict'], string>> = { no: 'like other players', unsure: 'not settled', few: 'too few games yet' };
-  /** Somebody who got better at what others got better at too has no strength in it, and should hear of it all the same. */
-  const verdictOf = ({ verdict, change }: Trait): Trait['verdict'] => (change && OPEN[verdict] ? (change.better ? 'less' : 'more') : verdict);
+  const work = $derived(picture && workOn(picture));
+  const rest = $derived(picture?.traits.filter((t) => t !== work?.trait) ?? []);
   const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
     title,
-    traits: picture?.traits.filter((t) => verdictOf(t) === verdict).sort((a, b) => Number(!a.change) - Number(!b.change)) ?? [],
+    traits: rest.filter((t) => standsOut(t) === verdict).sort((a, b) => Number(!a.change) - Number(!b.change)),
     repeats: picture?.repeats.filter((r) => r.state === state).slice(0, SHOWN) ?? [],
   })).filter((s) => s.traits.length + s.repeats.length));
   const clock = $derived(picture ? clockSays(picture.clock) : []);
-  const open = $derived(picture?.traits.filter((t) => OPEN[verdictOf(t)]) ?? []);
-  /** Each with a line of its own that says nothing yet, they were most of a new Player's list. */
-  const empty = (t: Trait) => verdictOf(t) === 'few' && !(t.topic === 'time' && clock.length);
-  const [counted, later] = $derived([open.filter((t) => !empty(t)), open.filter(empty)]);
+  const open = $derived(rest.filter((t) => OPEN[standsOut(t)]));
+  /** Whose numbers people want to read even where they are like everybody's. The others are named: strangers stopped at a list of all of them. */
+  const full = (t: Trait) => (t.topic === 'time' && clock.length > 0) || (t.verdict !== 'few' && ['taken', 'won-games', 'time'].includes(t.topic));
+  const counted = $derived(open.filter(full));
+  const named = $derived(Object.entries(OPEN).flatMap(([verdict, says]) => {
+    const of = open.filter((t) => t.verdict === verdict && !full(t));
+    return of.length ? [{ says, names: of.map((t) => TRAITS[t.topic]).join(', ') }] : [];
+  }));
+  /** The other ideas come up too seldom to say anything. The Coach has them. */
+  const forks = $derived(picture?.ideas.find((i) => i.idea === 'knight-fork'));
   const again = (position: string) => `#/second-chances?position=${encodeURIComponent(position)}`;
 
   const coach = new CoachThread();
-  /** Also what an empty box asks. */
-  const ASK = 'What should I work on?';
-  const ask = async (question: string) => { await coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: question || ASK }, question || ASK); };
+  /** Also what an empty box asks. Above it stands what to work on, where there is something. */
+  const suggested = $derived(work?.trait && standsOut(work.trait) === 'more' ? 'How do I work on that?' : 'What should I work on?');
+  const ask = async (typed: string) => {
+    const question = typed || suggested;
+    await coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question }, question);
+  };
 </script>
+
+{#snippet lines(t: Trait)}
+  {#if t.change}<p class="muted">{t.change.says}</p>{/if}
+  {#each t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
+{/snippet}
+
+{#snippet links(t: Trait)}
+  {#if t.again}<a href={again(t.again)}>Play one of these again</a>{/if}
+  {#if t.game}<a href={`#/review/${t.game}?view=score&start=1`}>See the last one</a>{/if}
+{/snippet}
 
 {#snippet trait(t: Trait)}
   {@const label = t.change ? `${t.change.better ? 'better' : 'worse'} than before` : OPEN[t.verdict]}
   <li>
     <h4>{TRAITS[t.topic]} {#if label}<span class="muted">{label}</span>{/if}</h4>
-    {#if t.change}<p class="muted">{t.change.says}</p>{/if}
-    {#each t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
-    {#if t.again && t.verdict === 'more'}<a href={again(t.again)}>Play one of these again</a>{/if}
-    {#if t.game && t.verdict === 'more'}<a href={`#/review/${t.game}?view=score&start=1`}>See the last one</a>{/if}
+    {@render lines(t)}
+    {#if t.verdict === 'more'}{@render links(t)}{/if}
   </li>
 {/snippet}
 
@@ -71,7 +88,15 @@
         {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}
       {/if}
     </p>
-    {#if picture.games && api.coach.provider !== 'off'}<CoachPanel thread={coach} onwhy={ask} placeholder={ASK} aboutPlayer standalone />{/if}
+    {#if work}
+      <div class="work">
+        <h3>What to work on</h3>
+        <p class="says">{work.says}</p>
+        {#if work.why}<p class="muted">{work.why}</p>{/if}
+        {#if work.trait}{@render lines(work.trait)}{@render links(work.trait)}{/if}
+      </div>
+    {/if}
+    {#if picture.games && api.coach.provider !== 'off'}<CoachPanel thread={coach} onwhy={ask} placeholder={suggested} aboutPlayer standalone />{/if}
     {#each sides as { title, traits, repeats } (title)}
       <h3>{title}</h3>
       <ul>
@@ -87,22 +112,22 @@
     {/each}
     {#if picture.games}
       <details>
-        <summary><strong>Also counted</strong><span class="muted">{[...counted.map((t) => TRAITS[t.topic]), ...picture.ideas.map((i) => LISTED_IDEAS[i.idea as ListedIdea])].join(', ')}</span></summary>
+        <summary><strong>Also counted</strong><span class="muted">{[...counted.map((t) => TRAITS[t.topic]), ...(forks ? [LISTED_IDEAS['knight-fork']] : [])].join(', ')}</span></summary>
         <ul>
           {#each counted as t (t.topic)}{@render trait(t)}{/each}
-          {#each picture.ideas as i (i.idea)}
+          {#if forks}
             <li>
-              <h4>{LISTED_IDEAS[i.idea as ListedIdea]}</h4>
-              <p class="muted">{ideaSays(i)}</p>
-              {#if i.again}<a href={again(i.again)}>Play one you missed</a>{/if}
-            </li>
-          {/each}
-          {#if later.length}
-            <li>
-              <h4>Too few games yet</h4>
-              <p class="muted">{later.map((t) => TRAITS[t.topic]).join(', ')}</p>
+              <h4>{LISTED_IDEAS['knight-fork']}</h4>
+              <p class="muted">{ideaSays(forks)}</p>
+              {#if forks.again}<a href={again(forks.again)}>Play one you missed</a>{/if}
             </li>
           {/if}
+          {#each named as { says, names } (says)}
+            <li>
+              <h4>{says[0]!.toUpperCase() + says.slice(1)}</h4>
+              <p class="muted">{names}</p>
+            </li>
+          {/each}
         </ul>
       </details>
     {/if}
@@ -116,6 +141,7 @@
   h3 { margin: 18px 0 0; font: 500 var(--type-12) var(--mono); color: var(--muted); letter-spacing: var(--space-wide); text-transform: uppercase; }
   h4 { margin: 0; font-size: var(--type-16); letter-spacing: var(--space-text); }
   h4 span { margin-left: 4px; font-weight: var(--weight-text); }
+  .says { margin-top: 8px; font-size: var(--type-18); font-weight: var(--weight-strong); line-height: 1.3; letter-spacing: var(--space-text); text-wrap: balance; }
   ul { margin: 0; padding: 0; list-style: none; }
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
   p { margin: 4px 0 0; }

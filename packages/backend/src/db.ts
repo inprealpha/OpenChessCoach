@@ -470,6 +470,8 @@ export const MIGRATIONS: string[] = [
   "UPDATE meta SET value = json_remove(value, '$.past') WHERE key LIKE 'look:%';",
   // How the Player stood when the game ended, in hundredths of a pawn: whether a resignation came too early. Looked for again.
   'ALTER TABLE game_turns ADD COLUMN ended INTEGER; UPDATE game_turns SET ideas = NULL;',
+  // How a piece came to be left to be taken (`Left`). Looked for again.
+  'UPDATE game_turns SET ideas = NULL;',
 ];
 
 /** Tables `coachctl db get` may read. */

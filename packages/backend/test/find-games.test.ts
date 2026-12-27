@@ -152,5 +152,5 @@ it('names the piece that was left to be taken, which need not be the one that mo
   const id = add(app, { won: false });
   app.app.db.prepare("UPDATE games SET moves = 'e2e4 e7e5 d1h5 g8f6 a2a3 f6h5' WHERE id = ?").run(id);
   app.app.db.prepare('INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, ?)').run(id, '[[5, 0, 0.9, 1]]', '[[5, "free-piece", "allowed"]]');
-  expect(find(app, { mistake: 'left a piece' })).toMatch(/3\. a3\?\? left the queen on h5 to be taken$/);
+  expect(find(app, { mistake: 'left a piece' })).toMatch(/3\. a3\?\? left the queen on h5 to be taken \(it could be taken before the move too\)$/);
 });

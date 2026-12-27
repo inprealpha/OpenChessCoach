@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { INITIAL_FEN, playLine, positionKey } from '@chess-coach/shared/chess';
 import { lookIdle } from '../src/player-picture.ts';
 import { scanIdle } from '../src/second-chances.ts';
+import { leftBehind } from '../src/turns.ts';
 import { client, instance, rows } from './helpers.ts';
 
 /** An instance with 12 rated games of the linked Player, each day one, White and Black in turn. */
@@ -132,7 +133,8 @@ it('tells the Coach each of the Player’s ratings by name, and which kinds of g
   await c.request('play.picture', {});
   await lookIdle(app.app.context);
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'Is my blitz rating improving?' });
-  expect(app.coach.lastBrief?.player?.slice(0, 3)).toEqual([
+  expect(app.coach.lastBrief?.player?.slice(0, 4)).toEqual([
+    'What to work on: No weakness stands out so far. What stronger players do better, most of all, is to leave less to be taken.',
     'Rating, Lichess rapid: 1500 now, after 8 rated games in the past year. Too early to say whether it is getting better.',
     'Rating, Lichess blitz: 1210 now, after 4 rated games in the past year. Too early to say whether it is getting better.',
     "Counted in the Player's last 12 games (8 Lichess rapid, 4 Lichess blitz).",
@@ -283,6 +285,18 @@ it('gives the Coach the whole picture, and no position, for a question about the
   expect(reply).toMatchObject({ arrows: [], engineQuestions: 0 });
   const brief = app.coach.lastBrief!;
   expect(brief).toMatchObject({ job: 'about-player', question: 'What should I work on?', candidates: [] });
-  expect(brief.player![0]).toBe("Counted in the Player's last 12 games.");
+  expect(brief.player!.slice(0, 2)).toEqual(['What to work on: No weakness stands out so far. What stronger players do better, most of all, is to leave less to be taken.', "Counted in the Player's last 12 games."]);
   await expect(ask()).rejects.toThrow('There is no question.');
+});
+
+it.each([
+  // White's knight on e5 could be taken before the move too.
+  ['already', 'e2e4 e7e5 g1f3 b8c6 f3e5 a7a6', 'a2a3', { role: 'knight', square: 'e5' }],
+  ['moved', 'e2e4 d7d5', 'd1g4', { role: 'queen', square: 'g4' }],
+  // The knight on c3 kept the pawn on e4.
+  ['uncovered', 'e2e4 g8f6 b1c3 a7a6', 'c3b5', { role: 'pawn', square: 'e4' }, 'f6e4'],
+])('tells a piece that was %s from the others', (how, before, uci, piece, reply?: string) => {
+  const moves = before.split(' ');
+  const { fenBefore, fenAfter } = playLine(INITIAL_FEN, [...moves, uci]).at(-1)!;
+  expect(leftBehind({ side: 'white', uci, fenBefore, fenAfter }, reply)).toMatchObject({ how, piece });
 });

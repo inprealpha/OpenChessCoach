@@ -1,5 +1,6 @@
 // Games from the linked account arrive by themselves: when the site is asked, what comes in, and
 // that a site that fails is never the Player's problem.
+import { ratingStories } from '../src/rating.ts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -341,6 +342,25 @@ it('counts the moments worth another try, and a game is new until its Review, it
   expect((await c.request('games.new', {})).games.map((g) => g.opponent)).toEqual(['rival-waiting2', 'rival-waiting1']);
   app.clock.advance(DAY);
   expect(await c.request('games.new', {})).toMatchObject({ count: 0, games: [] });
+});
+
+it('counts an unrated chess.com game in no rating and in no count of rated games', async () => {
+  // The PGN is the same for both kinds: only the archive tells them apart.
+  const game = (id: number, rated: boolean) => ({
+    url: `https://www.chess.com/game/live/${id}`, uuid: `uuid-${id}`, rules: 'chess', rated, end_time: (NOW - id * MINUTE) / 1000,
+    pgn: `[Event "Live Chess"]\n[Site "Chess.com"]\n[White "Owner"]\n[Black "rival"]\n[Result "1-0"]\n[UTCDate "2026.01.01"]\n[WhiteElo "600"]\n[BlackElo "610"]\n[TimeControl "600"]\n\n1. e4 e5 2. ${['Nf3', 'Nc3', 'd3'][id % 3]} 1-0\n`,
+  });
+  const app = await instance({
+    seed: 'empty',
+    fetch: async (input) => (String(input).endsWith('/archives')
+      ? Response.json({ archives: [`${CHESSCOM}/pub/player/owner/games/2026/01`] })
+      : Response.json({ games: [game(1, true), game(2, false), game(3, true)] })),
+  });
+  link(app, 'Owner', 'chesscom');
+  const c = await client(app);
+  expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 3 });
+  expect(ratingStories(app.app.db)).toMatchObject([{ pool: 'chess_rapid', games: 2 }]);
+  expect(rows<{ event: string }>(app, "SELECT substr(pgn, 1, 21) AS event FROM games ORDER BY played_at").map((r) => r.event.trim())).toEqual(['[Event "Live Chess"]', '[Event "Casual game"]', '[Event "Live Chess"]']);
 });
 
 it('works from chess.com’s monthly archives too', async () => {

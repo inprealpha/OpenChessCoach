@@ -11,6 +11,8 @@ export interface GameRatings {
   site?: RatingSite;
   /** The site's name for the pool, as the Player Profile records it: "blitz" on Lichess, "chess_blitz" on chess.com. */
   pool?: string;
+  /** It counted for no rating. A chess.com PGN that was pasted, or fetched before the import wrote it down, doesn't say so. */
+  casual?: true;
 }
 
 /**
@@ -70,7 +72,7 @@ export function gameRatings(game: Pick<GameDetail, 'source' | 'pgn'>): GameRatin
   // Lichess names the pool in its Event ("Rated Blitz game"); otherwise the time control says.
   const named = site === 'lichess' ? headers.Event?.match(/\b(ultraBullet|bullet|blitz|rapid|classical|correspondence)\b/i)?.[1] : undefined;
   const pool = named ? LICHESS_POOLS.find((p) => p.toLowerCase() === named.toLowerCase()) : site ? poolOf(site, headers.TimeControl) : undefined;
-  return { ...(white ? { white } : {}), ...(black ? { black } : {}), ...(site ? { site } : {}), ...(pool ? { pool } : {}) };
+  return { ...(white ? { white } : {}), ...(black ? { black } : {}), ...(site ? { site } : {}), ...(pool ? { pool } : {}), ...(/^casual/i.test(headers.Event ?? '') ? { casual: true } : {}) };
 }
 
 /**

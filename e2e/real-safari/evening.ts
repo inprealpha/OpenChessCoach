@@ -159,7 +159,8 @@ const parts: Record<string, Part> = {
     await phone.write('played');
   },
   async screens(phone, _app, url) {
-    for (const where of ['games', 'games/import', 'puzzles', 'profile', 'settings']) {
+    // Not Settings: it shows the pairing code, and anybody can open these pictures.
+    for (const where of ['games', 'games/import', 'puzzles', 'profile']) {
       phone.open(`${url}/#/${where}`);
       await sleep(3000);
       await phone.write(where.replace('/', '-'));

@@ -74,9 +74,51 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  mac:
+    name: Safari on a Mac
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm run build
+      - run: |
+          mkdir -p pictures
+          sudo safaridriver --enable || true
+          node e2e/real-safari/mac.ts pictures 2>&1 | tee pictures/log.txt
+      - name: Install it as INSTALL.md says, and open it from its icon
+        if: ${{ !cancelled() }}
+        run: |
+          set -x
+          npm pack -w packages/backend > /dev/null
+          node scripts/build-standalone.ts --target current --tarball openchesscoach-*.tgz --out dist-standalone > /dev/null
+          fw=/usr/libexec/ApplicationFirewall/socketfilterfw
+          exec > >(tee pictures/install.txt) 2>&1
+          defaults read com.apple.LaunchServices/com.apple.launchservices.secure 2>/dev/null | grep -B3 -A3 -i 'https\?;' || echo "Safari is the default browser"
+          bash scripts/install.sh --archive dist-standalone/openchesscoach-darwin-arm64.tar.gz
+          sleep 12
+          screencapture -x pictures/install-1-first-start.png
+          "$HOME/.local/bin/openchesscoach" --stop
+          sudo $fw --getglobalstate
+          sudo $fw --setglobalstate on
+          open "$HOME/Applications/OpenChessCoach.app"
+          sleep 15
+          screencapture -x pictures/install-2-icon-firewall-on.png
+          sudo $fw --listapps | tail -n 20
+          curl -s -o /dev/null -m 8 -w 'over Wi-Fi: %{http_code}\n' "http://$(ipconfig getifaddr en0):8737/" || true
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: Mac
+          path: pictures/
+
   # While this is being built: the pictures where they can be looked at without GitHub's artifact store.
   show:
-    needs: iphone
+    needs: [iphone, mac]
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
     permissions:

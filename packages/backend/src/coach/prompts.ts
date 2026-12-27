@@ -160,14 +160,17 @@ function whoseTurn({ job, question, move, replies, playerSide, ownGame, sideToMo
  * In play the Coach reads the Engine's lines and nothing else: with the whole brief
  * its sentence missed the point three times as often.
  */
-function linesOf({ fen, playerSide, rating, move, replies = [], candidates, wishes, question, board }: Brief): string {
+function linesOf({ job, fen, playerSide, rating, move, replies = [], candidates, wishes, question, board }: Brief): string {
   const named = candidates.filter((c) => c.asked);
   const best = candidates.filter((c) => !c.asked || isSoundGrade(c.grade));
   const line = (c: { san: string; line: string }) => `${c.san} ${c.line}`.trim();
+  // The screen draws the best answer to a move that fails. Told of others, the Coach sometimes explained one of those.
+  const drawn = job === 'try' && !isSoundGrade(move!.grade);
+  const after = (drawn ? replies.slice(0, 1) : replies).map(line).join('; or ') || 'none, the game is over';
   return `Brief:
 Position (FEN): ${fen}
 The Player has ${playerSide}${rating ? ` and a rating of about ${rating}` : ''}.
-The Player's move: ${move!.san} (${move!.grade}). After it the best answers, with what follows: ${replies.map(line).join('; or ') || 'none, the game is over'}.
+The Player's move: ${move!.san} (${move!.grade}). After it the best ${drawn ? 'answer' : 'answers'}, with what follows: ${after}.
 ${toldTheMove(candidates) ? `The engine's best moves before it, with what follows and the score in pawns for the Player: ${best.map((c) => `${line(c)} (${c.evaluation})`).join('; ')}. The Player's move scores ${move!.evaluationAfter}.` : ''}${question ? `
 The Player typed: ${JSON.stringify(question)}${named.length ? `
 Moves they named: ${named.map((c) => `${line(c)} (${c.grade}, ${c.evaluation})`).join('; ')}.` : ''}${board ? `

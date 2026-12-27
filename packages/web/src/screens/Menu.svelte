@@ -173,6 +173,8 @@
   });
   /** The positions to try today: those that came back, what is left of the day's new ones, and other people's. */
   const today = $derived(chances ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) + chances.others : 0);
+  /** The first few games are still being looked through, so the day's number isn't known yet. */
+  const counting = $derived(Boolean(chances?.scan.running && chances.newToday + chances.fresh < NEW_PER_DAY));
   /** More than this isn't a day's work, and someone who practises ten minutes a day would watch the number grow. */
   const PLENTY = 2 * NEW_PER_DAY;
   let opponent = $state<number>();
@@ -183,7 +185,7 @@
     if (!chances || (!chances.scan.total && !today)) return 'Your mistakes come back here.';
     if (playNext && today) return `${today > PLENTY ? 'Plenty' : today} more, if you like.`;
     if (today > PLENTY) return 'Plenty to try today.';
-    if (today) return `${today} ${today === 1 ? 'position' : 'positions'} to try today.`;
+    if (today && !counting) return `${today} ${today === 1 ? 'position' : 'positions'} to try today.`;
     if (chances.scan.running) return `Looking through your games: ${chances.scan.done} of ${chances.scan.total}.`;
     if (playNext) return 'New ones come from the games you play.';
     return chances.fresh ? 'Done for today.' : 'Nothing left for today.';
@@ -279,7 +281,7 @@
       <section class="next" aria-labelledby="continue-heading">
         <h2 id="continue-heading">{playing || (resume && !offered && !playNext) ? 'Continue' : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
         {#if !playing && offered}
-          <span class="measure">{SIDE_NAMES[side]} to play{today > 1 && today <= PLENTY ? ` · 1 of ${today} today` : ''}</span>
+          <span class="measure">{SIDE_NAMES[side]} to play{today > 1 && today <= PLENTY && !counting ? ` · 1 of ${today} today` : ''}</span>
         {:else if playNext}
           <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
         {:else if !playing && lesson}

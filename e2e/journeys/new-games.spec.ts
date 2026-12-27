@@ -209,6 +209,26 @@ test('once the menu’s card offers a game it stays, also when one played today 
   await expect(card).toHaveCount(0);
 });
 
+test('the menu gives the day’s number once enough games were looked through for it to stay', async ({ page, app }) => {
+  await open(page, app);
+  await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+  let fresh = 4;
+  await page.routeWebSocket(/\/ws\b/, (ws) => {
+    const desktop = ws.connectToServer();
+    desktop.onMessage((message) => {
+      const m = JSON.parse(String(message));
+      if (m.data?.today && 'newToday' in m.data) Object.assign(m.data, { fresh, others: 4, scan: { done: 2, total: 40, running: true, failed: 0 } });
+      ws.send(JSON.stringify(m));
+    });
+  });
+  await page.reload();
+  const card = page.getByRole('region', { name: 'Second chance' });
+  await expect(card).toContainText('to play');
+  await expect(card).not.toContainText('today');
+  fresh = 5;
+  await expect(card).toContainText('1 of 9 today', { timeout: 10_000 });
+});
+
 test('an open game list takes in the games that arrive', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/games`);
   const list = paired.getByRole('table', { name: 'Game list' }).getByRole('row');

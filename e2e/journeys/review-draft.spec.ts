@@ -131,4 +131,20 @@ test.describe('Scoresheet on a phone', () => {
     await expect(draft).toHaveAttribute('placeholder', 'I played it because…');
     await expect(draft).toHaveValue('');
   });
+
+  test('the Coach’s arrows leave the board with its answer', async ({ paired: page, app }) => {
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await finishedReview(app);
+    await page.goto(`${app.url}/#/review/1?view=score&ply=21`);
+    await bothSides(page);
+    const drawn = page.getByRole('img', { name: /^Arrow f3 to g5/ });
+    await expect(drawn).toHaveCount(0);
+    await button('Ask why').tap();
+    await app.script({ kind: 'reply', reply: { text: 'The knight could jump.', arrows: [{ uci: 'f3g5', brush: 'blue' }], highlights: [] } });
+    await button('Ask the Coach why').tap();
+    await coachIdle(page);
+    await expect(drawn).toBeVisible();
+    await button('Close question').tap();
+    await expect(drawn).toHaveCount(0);
+  });
 });

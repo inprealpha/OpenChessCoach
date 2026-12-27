@@ -110,7 +110,9 @@ function triesOf(db: Db, which = 'level IS NULL'): Map<string, LoggedTry[]> {
 function entries(db: Db, games: ReadonlySet<number>): Entry[] {
   const tries = triesOf(db);
   const byPosition = new Map<string, Row[]>();
-  for (const row of all<Row>(db, ROWS())) {
+  const newestFirst = all<Row>(db, ROWS());
+  const played = [...new Set(newestFirst.map((r) => r.game_id))];
+  for (const row of newestFirst) {
     const known = byPosition.get(row.position);
     // An older game still brings back what the Player already started on, but nothing new.
     if (!games.has(row.game_id) && !tries.has(row.position)) continue;
@@ -124,6 +126,7 @@ function entries(db: Db, games: ReadonlySet<number>): Entry[] {
     position,
     game: rows[0]!.game_id,
     ply: rows[0]!.ply,
+    gamesSince: played.indexOf(rows[0]!.game_id),
     rows,
     held,
     mistake: () => mistakeIn(rows[0]!),
@@ -158,7 +161,7 @@ function others(app: AppContext, count: number): Other[] {
   });
   const next = newPositions.near(rating, count, (p) => tries.has(p) || own.has(p));
   return [...started, ...next].map((from) => ({
-    position: from.position, from, three: threeOf(from), level: from.level, tries: tries.get(from.position) ?? [], game: 0, ply: from.moves.length + 1, times: 0, worth: 0, inReach: true,
+    position: from.position, from, three: threeOf(from), level: from.level, tries: tries.get(from.position) ?? [], game: 0, ply: from.moves.length + 1, gamesSince: 0, times: 0, worth: 0, inReach: true,
   }));
 }
 
@@ -180,7 +183,7 @@ function missedInLessons({ db, clock }: AppContext): Other[] {
     const from = { moves: row.moves.split(' ').filter(Boolean), startFen: row.start_fen, known: JSON.parse(row.data) as KnownMistake };
     // A Lesson counts as one game: its next question often stands in the line shown after this one.
     const game = -rows.find((r) => r.lesson === row.lesson)!.id;
-    return { position: row.position, from, lesson: row.lesson, mistake: () => from.known, tries: tries.get(row.position) ?? [], game, ply: from.moves.length + 1, times: 0, worth: 0, inReach: true };
+    return { position: row.position, from, lesson: row.lesson, mistake: () => from.known, tries: tries.get(row.position) ?? [], game, ply: from.moves.length + 1, gamesSince: 0, times: 0, worth: 0, inReach: true };
   }).filter((e) => !schedule(e.tries, true).done || e.tries.at(-1)!.at >= start);
 }
 
@@ -261,6 +264,7 @@ export function keepChances(app: AppContext): KeptChances {
       mistakes: 'from' in e ? [e.from.known] : e.rows.map((r) => ({ ...mistakeIn(r), ...explained(db, r.game_id, r.ply) })),
       tries: e.tries,
       worth: e.worth,
+      gamesSince: e.gamesSince,
     })),
     games: games.size,
     everTried: everTried(db),

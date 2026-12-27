@@ -437,6 +437,8 @@
   $effect(() => {
     const closed = asked && !question;
     asked = question;
+    // The arrows belong to the answer, which is no longer on the screen.
+    if (closed) coach.clearAnnotations();
     if (closed && (!document.activeElement || document.activeElement === document.body)) askButton?.focus({ preventScroll: true });
   });
 

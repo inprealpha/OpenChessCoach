@@ -14,6 +14,7 @@
   import { tick, untrack } from 'svelte';
   import { otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, MAX_PGNS, TOO_MANY_PGNS, type GameChange, type GameSummary, type PgnsImported, type RatingSite } from '@chess-coach/shared/protocol';
+  import { SITE_NAME } from '@chess-coach/shared/rating';
   import { splitPgn } from '@chess-coach/shared/pgn';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { forgetEngineGame, pendingGames, syncOfflineGames } from '../lib/offline.ts';
@@ -67,7 +68,6 @@
   let accountTyped = false;
   // The linked account fills the import, also when the Player Profile arrives after the list opened.
   const linked = $derived(profile.profile?.ratingSource);
-  const SITE_NAME = { lichess: 'Lichess', chesscom: 'chess.com' };
   $effect(() => {
     if (!linked || accountTyped) return;
     site = linked.site;

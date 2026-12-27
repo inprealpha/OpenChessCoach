@@ -101,17 +101,17 @@ describe('answers from the moves', () => {
     expect(answerTopic('free', chances(298, 2)).verdict).toBe('less');
     // One more miss than usual in 20 says nothing.
     expect(answerTopic('free', chances(16, 4)).verdict).toBe('unsure');
-    expect(answerTopic('mates', chances(20, 20, 'mate'))).toEqual({ verdict: 'more', because: ['You had a mate in one or two moves 40 times and went for mate 20 times (50%). Players of your strength do in 82%.'] });
+    expect(answerTopic('mates', chances(40, 40, 'mate'))).toEqual({ verdict: 'more', because: ['You had a mate in one or two moves 80 times and played one 40 times (50%). Players of your strength do in 74%.'] });
   });
   it('still says a strength it said, until the games make it a coin toss', () => {
     const mates = (missed: number, n: number): LookedGame[] => Array.from({ length: n }, (_, i) => ({ at: 0, score: 1, turns: [], ideas: [{ ply: 1, idea: 'mate', did: i < missed ? 'missed' : 'took' }] }));
     const verdict = (...newestFirst: LookedGame[][]) => answerTopic('mates', record({ looked: newestFirst.flat() })).verdict;
-    const [strong, worse] = [mates(4, 75), mates(7, 25)];
+    const [strong, worse] = [mates(4, 75), mates(11, 25)];
     expect(verdict(strong)).toBe('less');
     expect(verdict(worse, strong)).toBe('less');
     // The same games the other way round never said it.
     expect(verdict(strong, worse)).toBe('unsure');
-    expect(verdict(mates(12, 25), strong)).toBe('unsure');
+    expect(verdict(mates(17, 25), strong)).toBe('unsure');
   });
   it('leaves decided positions out of the rates', () => {
     const decided = looked(0, 9, { before: -0.8 });

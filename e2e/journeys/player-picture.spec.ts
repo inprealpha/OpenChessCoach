@@ -147,3 +147,26 @@ for (const width of [1280, 390]) {
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/clock-${width}.png` });
   });
 }
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a number leads to the newest games behind it, at the move it counts`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    await playedGames(app);
+    await page.goto(`${app.url}/#/profile`);
+    const last = section(page).getByRole('link', { name: /^\d+ Jan, / });
+    await expect(last).toHaveText(['11 Jan, 3. Qg4', '9 Jan, 3. Qg4', '7 Jan, 3. Qg4'], { timeout: 60_000 });
+    for (const box of await last.evaluateAll((links) => links.map((a) => a.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    // In a page that scrolls, with the list below open.
+    await section(page).getByText('Also counted').click();
+    await last.nth(1).evaluate((a) => scrollTo(0, scrollY + a.getBoundingClientRect().top - 300));
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    await last.nth(1).click();
+    await expect(page).toHaveURL(/#\/review\/10\?.*ply=5/);
+    await expect(page.getByText(/Qg4 was a blunder/i).first()).toBeVisible({ timeout: 60_000 });
+    // Back at the same place, for the next one.
+    await page.goBack();
+    await expect(section(page).getByRole('heading', { name: 'Keeping enough time too few games yet' })).toBeVisible();
+    await expect.poll(async () => Math.abs((await last.nth(1).boundingBox())!.y - 300)).toBeLessThan(40);
+  });
+}

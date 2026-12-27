@@ -35,7 +35,7 @@ describe('ideas', () => {
 });
 
 describe('the one thing to work on', () => {
-  const trait = (topic: Trait['topic'], verdict: Trait['verdict'], more: Partial<Trait> = {}): Trait => ({ topic, verdict, because: [], again: null, game: null, change: null, ...more });
+  const trait = (topic: Trait['topic'], verdict: Trait['verdict'], more: Partial<Trait> = {}): Trait => ({ topic, verdict, because: [], again: null, last: [], change: null, ...more });
   it.each<[string, Trait[], string | undefined, Trait['topic'] | undefined]>([
     ['the weakness that is worth the most', [trait('opening-moves', 'more'), trait('time', 'more'), trait('taken', 'no')], 'Keep more time on your clock.', 'time'],
     ['how they leave pieces', [trait('time', 'more'), trait('taken', 'more', { mostly: 'already' })], 'Before each move, look at which of your pieces can be taken already.', 'taken'],
@@ -51,12 +51,12 @@ describe('the one thing to work on', () => {
 });
 
 it('tells the Coach only what is known, and that it is open where it is', () => {
-  const traits = traitsOf({ games: [], looked: [], rating: 1500 }, []).map((t) => ({ ...t, again: null, game: null }));
+  const traits = traitsOf({ games: [], looked: [], rating: 1500 }, []).map((t) => ({ ...t, again: null, last: [] }));
   const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
   expect(pictureLines(picture)).toEqual(["Counted in the Player's last 120 games."]);
-  expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'unsure', because: ['Numbers.'], again: null, game: null, change: null }, { topic: 'taken', verdict: 'more', because: ['More numbers.'], again: null, game: null, change: null }] }).slice(1))
+  expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'unsure', because: ['Numbers.'], again: null, last: [], change: null }, { topic: 'taken', verdict: 'more', because: ['More numbers.'], again: null, last: [], change: null }] }).slice(1))
     .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: weak at. More numbers.', 'Keeping enough time: not settled. Numbers.']);
-  expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Like others.'], again: null, game: null, change: { better: true, says: 'Then and now.' } }] }).slice(1))
+  expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Like others.'], again: null, last: [], change: { better: true, says: 'Then and now.' } }] }).slice(1))
     .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: better than before. Then and now.', 'Keeping your pieces safe: like other players. Like others.']);
   // Every loss on time is counted, also when there are none: without the number, a small model makes one up.
   expect(pictureLines({ ...picture, clock: { kinds: [{ name: 'chess.com blitz', looked: 9, lost: 4, onTime: 0, winning: 0 }], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } }).slice(1))

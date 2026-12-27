@@ -26,7 +26,6 @@ export const GAME_FILTERS = {
   mistake: z.enum(MISTAKE_KINDS).optional().describe('List and count only games in which they went wrong like this.'),
 };
 const Filters = z.object(GAME_FILTERS);
-export const GAME_FILTERS_JSON = z.toJSONSchema(Filters);
 
 /** The tool for one answer. */
 export class GamesTool {

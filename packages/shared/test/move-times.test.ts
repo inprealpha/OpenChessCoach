@@ -56,8 +56,8 @@ describe('over many games', () => {
   const says = (...kinds: ClockRecord[]) => clockSays({ kinds, moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } });
   it('counts losses on time, none of them too, beside what is typical', () => {
     expect(says(kind({}))).toEqual(['Lichess blitz: none of your 12 losses were on time (other players: about 1 in 4).']);
-    expect(says(kind({ onTime: 5, winning: 2, left: 0.42 }))).toEqual([
-      'Lichess blitz: 5 of your 12 losses were on time, 2 of them in a winning position (other players: about 1 in 4). In the others you usually had 42% of your time left (other players: about 45%).',
+    expect(says(kind({ onTime: 5, winning: 2 }))).toEqual([
+      'Lichess blitz: 5 of your 12 losses were on time, 2 of them in a winning position (other players: about 1 in 4).',
     ]);
     expect(says(kind({ name: 'Lichess classical', lost: 1, onTime: 1, winning: 1 }))).toEqual(['Lichess classical: 1 of your 1 loss was on time, in a winning position.']);
     expect(says(kind({ lost: 0 }))).toEqual([]);

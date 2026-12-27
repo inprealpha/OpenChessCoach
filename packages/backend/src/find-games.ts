@@ -2,10 +2,10 @@
 // fit, how the Player scored and whether that is more than luck. That verdict is worked out here and never by the
 // model: somebody who may ask many things always finds a pattern, and in most players it is chance.
 import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
-import { expectedScore, fairlyJudged, luckInTen, type PlayedGame } from '@chess-coach/shared/traits';
+import { expectedScore, fairlyJudged, luckApart, SELDOM, type PlayedGame } from '@chess-coach/shared/traits';
 import { gameRatings, speedOf, type Speed } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
-import { dayOf, ending, kindOf, mistakesIn, outcome } from './lately.ts';
+import { dayOf, gameLine, mistakesIn, moveCount, outcome } from './lately.ts';
 import { ownRows, played, type OwnGame } from './player-picture.ts';
 import { quickLooks, quickLookSays, worstOf, type MistakeKind, type QuickLook } from './quick-look.ts';
 
@@ -65,7 +65,6 @@ function strongerBy(mine: readonly OwnGame[]): Map<number, number> {
   }));
 }
 
-const moveCount = (g: OwnGame) => Math.ceil(g.moves.split(' ').length / 2);
 const plain = (s: string) => s.toLowerCase().replace(/defence/g, 'defense').replace(/[^a-z0-9]+/g, ' ').trim();
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export const localDay = (at: string | Date) => new Date(at).toLocaleDateString('sv-SE');
@@ -117,18 +116,13 @@ function standingAt(lost: readonly OwnGame[], move: number | undefined, looks: R
 
 const tally = (of: readonly OwnGame[]) => (['won', 'lost', 'drew'] as const).map((o) => `${o} ${of.filter((g) => outcome(g) === o).length}`).join(', ');
 
-/** How far from luck a difference between two shares has to be, in standard deviations, before it is said flatly: the Coach may ask about every kind of mistake in every kind of game. */
-const FAR = 3.3;
-
 /** Whether a kind of mistake comes in more or fewer of some games than of the others; '' where there are too few. */
-function shareLine([a, n]: readonly [number, number], [b, m]: readonly [number, number]): string {
-  if (Math.min(n, m) < ENOUGH) return ' Too few games to say whether that is more than luck.';
-  const p = (a + b) / (n + m);
-  const noise = Math.sqrt(p * (1 - p) * (1 / n + 1 / m));
-  const gap = a / n - b / m;
-  const inTen = noise ? luckInTen(gap, noise) : 10;
+function shareLine(here: readonly [number, number], others: readonly [number, number]): string {
+  if (Math.min(here[1], others[1]) < ENOUGH) return ' Too few games to say whether that is more than luck.';
+  const luck = luckApart(here, others);
+  const inTen = Math.round(10 * luck);
   if (inTen) return ` That difference is not more than luck, which alone gives one that size about ${inTen} ${inTen === 1 ? 'time' : 'times'} in 10.`;
-  return Math.abs(gap) >= FAR * noise ? ' That difference is more than luck.' : ' Luck seldom gives a difference that size, but over many kinds of games it always gives one somewhere: a hint, and no more.';
+  return luck < SELDOM ? ' That difference is more than luck.' : ' Luck seldom gives a difference that size, but over many kinds of games it always gives one somewhere: a hint, and no more.';
 }
 
 /** The games that fit, for the Coach to read. */
@@ -183,7 +177,7 @@ export function findGames(app: AppContext, f: GameFilters): string {
       const p = played(g);
       const look = looks.get(g.id);
       const says = (!f.mistake || f.mistake === 'any') && mistakesIn(app, g, 1) || (look ? quickLookSays(g, look, f.mistake) : 'Not looked through yet.');
-      return `${dayOf(g.played_at, now)}, ${kindOf(g)}${SIDE_NAMES[g.player_side]}, ${g.opening}, ${ending(g)} in ${moveCount(g)} moves${p ? ` (${p.rating} against ${p.opponent})` : ''}. ${says}`;
+      return `${gameLine(g, now)}${p ? ` (${p.rating} against ${p.opponent})` : ''}. ${says}`;
     }),
     ...(listed.length > SHOWN ? [`Those are the newest ${SHOWN} of ${listed.length}.`] : []),
     ...(wanted.length || f.result || picky || byLength ? [] : byOpening(some, mine)),

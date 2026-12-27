@@ -3,10 +3,9 @@ import { moveLabel, playLine } from '@chess-coach/shared/chess';
 import { GRADE_THRESHOLDS, standing } from '@chess-coach/shared/grader';
 import type { Did, Idea } from '@chess-coach/shared/ideas';
 import { ABOUT, WON, type Turn } from '@chess-coach/shared/traits';
-import { all } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
 import type { OwnGame } from './player-picture.ts';
-import { readIdeas, readTurns } from './turns.ts';
+import { keptTurns } from './turns.ts';
 
 export const MISTAKE_KINDS = ['any', 'left a piece', 'missed a free piece', 'missed a mate', 'missed a fork', 'allowed a mate', 'allowed a fork', 'in the first ten moves'] as const;
 export type MistakeKind = (typeof MISTAKE_KINDS)[number];
@@ -29,16 +28,14 @@ export interface QuickLook {
 
 /** Every game the Engine has looked through this way. */
 export function quickLooks({ db }: AppContext): Map<number, QuickLook> {
-  return new Map(all<{ game_id: number; turns: string; ideas: string }>(db, 'SELECT game_id, turns, ideas FROM game_turns WHERE ideas IS NOT NULL').map((r) => {
-    const turns = readTurns(r.turns);
-    const ideas = readIdeas(r.ideas);
+  return new Map([...keptTurns(db)].map(([id, { turns, ideas }]) => {
     // A quick mate also counts in a decided position, which has no turn.
     const plies = new Set([...turns, ...ideas].map((t) => t.ply));
     const seen = [...plies].map((ply) => {
       const { loss = 0, left = false } = turns.find((t) => t.ply === ply) ?? {};
       return { ply, loss, left, ideas: ideas.filter((i) => i.ply === ply) };
     });
-    return [r.game_id, { hadWon: turns.some((t) => t.before >= WON), losingAt: (move) => losingAt(turns, move), seen }];
+    return [id, { hadWon: turns.some((t) => t.before >= WON), losingAt: (move) => losingAt(turns, move), seen }];
   }));
 }
 

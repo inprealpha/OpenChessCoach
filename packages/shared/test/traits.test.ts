@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerTopic, changeIn, expectedScore, judge, PLAY_TOPICS, seenGap, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
+import { answerTopic, changeIn, expectedScore, judge, luckApart, PLAY_TOPICS, seenGap, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
 
 /** Games between equals, won, drawn and lost in turn, each changed by `with`. */
 function games(n: number, change: (i: number) => Partial<PlayedGame> = () => ({})): PlayedGame[] {
@@ -14,6 +14,16 @@ const record = (change: Partial<PlayRecord> = {}): PlayRecord => ({
 const words = (a: { because: string[] }) => a.because.join(' ');
 
 describe('what a difference is worth', () => {
+  it('knows how often luck alone puts two counts so far apart', () => {
+    // Of the six ways to pick two games of four, one puts both on this side and one on the other. Half of each counts.
+    expect(luckApart([0, 2], [2, 2])).toBeCloseTo(1 / 6);
+    expect(luckApart([2, 2], [0, 2])).toBeCloseTo(1 / 6);
+    expect(luckApart([3, 10], [30, 100])).toBeGreaterThan(0.95);
+    expect(luckApart([0, 40], [0, 300])).toBe(1);
+    expect(luckApart([12, 40], [210, 300])).toBeLessThan(0.00001);
+    // With few games before, how often it happened then isn't certain either: taken as certain, this was a change.
+    expect(luckApart([12, 40], [15, 25])).toBeGreaterThan(0.01);
+  });
   it('starts from how far players differ, so a big gap in a few games isn’t a trait', () => {
     // 20 points in 100 games worse, seen over 20 games on each side.
     expect(judge(seenGap(0.2, 0.453 * Math.sqrt(2 / 20)), 0.021, 0.05)).toBe('no');

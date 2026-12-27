@@ -24,7 +24,7 @@ import {
 } from './port.ts';
 import { SimilarModels, similarModels } from './similar-models.ts';
 import { fencedReply, systemPromptFor, userPrompt } from './prompts.ts';
-import { coachTools, type CoachTool } from './tools.ts';
+import { coachTools, inputSchema, type CoachTool } from './tools.ts';
 
 /** How long a call with the Engine tool may take before it is aborted (matches `RealCoach`). */
 const ENGINE_DEADLINE_MS = 90_000;
@@ -63,12 +63,13 @@ export interface PiCoachOptions {
   deadlineMs?: number;
 }
 
-function piTool({ name, description, inputSchema, run }: CoachTool): ToolDefinition {
+function piTool(tool: CoachTool): ToolDefinition {
+  const { name, description, run } = tool;
   return {
     name,
     label: name,
     description,
-    parameters: inputSchema as unknown as ToolDefinition['parameters'],
+    parameters: inputSchema(tool) as unknown as ToolDefinition['parameters'],
     async execute(_toolCallId, params) {
       const { text, refused } = await run(params);
       return { content: [{ type: 'text', text }], details: { refused } };

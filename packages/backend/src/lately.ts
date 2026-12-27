@@ -1,0 +1,128 @@
+// What the Coach remembers from one evening to the next: the Player's newest games with what went wrong
+// in each, whether they have found the better move since, and the whole of the game a question is about.
+// Without it every question met a Coach that had never seen another game of theirs. All of it is read
+// from the saved games, Reviews and tries at each question, so there is no memory to go stale.
+import type { GradedMove } from '@chess-coach/shared/analysis';
+import { moveLabel, playUci, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
+import { clip, explained } from '@chess-coach/shared/coach/brief';
+import { describeFacts, moveFacts, type MoveFact } from '@chess-coach/shared/coach/explain';
+import type { CoachAsk } from '@chess-coach/shared/coach/types';
+import type { MoveGrade } from '@chess-coach/shared/grader';
+import { ratingName } from '@chess-coach/shared/rating';
+import { practiceDay } from '@chess-coach/shared/second-chance';
+import type { KnownMistake } from '@chess-coach/shared/chance-answer';
+import { all, one } from './db.ts';
+import { gameRatings } from './game-record.ts';
+import type { AppContext } from './handlers/index.ts';
+import { ownRows, scoreOf, type OwnGame } from './player-picture.ts';
+import { getReview } from './reviews.ts';
+import { firstTries } from './second-chances.ts';
+
+/** How many games back the Coach hears of, and how many mistakes in each: a week for most Players. */
+const GAMES = 8;
+const MISTAKES = 2;
+const WEEK = 7;
+const MAX_REASON = 170;
+
+/** What a reply can do that makes the move before it a mistake. A piece it brings out, say, doesn't. */
+const HARM: ReadonlySet<MoveFact['kind']> = new Set(['takes', 'promotes', 'check', 'checkmate', 'double-attack', 'attacks', 'skewer', 'pinned-attackers']);
+
+const SIGNS: Partial<Record<MoveGrade, string>> = { Inaccuracy: '?!', Mistake: '?', Blunder: '??' };
+const signed = ({ san, grade }: Pick<GradedMove, 'san' | 'grade'>) => `${san}${SIGNS[grade] ?? ''}`;
+
+/** "today", "yesterday", else "Monday 21 December", by the desktop's calendar. */
+function dayOf(playedAt: string, now: Date): string {
+  const at = new Date(playedAt);
+  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((midnight(now) - midnight(at)) / 86_400_000);
+  return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : at.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+}
+
+const outcome = (g: OwnGame) => ({ 1: 'won', 0: 'lost' })[scoreOf(g)] ?? 'drew';
+
+/** What went wrong with a move: what the Coach said of it, up to the better move, else what it loses or what the best reply does. */
+function reasonOf(move: GradedMove, [reply, ...then]: readonly string[], said: string): string {
+  if (said) {
+    // Not after a move's number.
+    const sentences = said.split(/(?<=(?<!(?:^|\s)\d+)[.!?])\s+/);
+    const better = sentences.findIndex((s) => / was better\b/.test(s));
+    return clip(sentences.slice(0, better > 0 ? better : 2).join(' '), MAX_REASON);
+  }
+  const { result } = explained(move.fenBefore, move.uci, reply ? [reply, ...then] : [], move.playedScore);
+  if (result) return clip(result, MAX_REASON);
+  const answer = reply && playUci(move.fenAfter, reply);
+  const does = answer && describeFacts(moveFacts(move.fenAfter, answer.uci, then).filter((f) => HARM.has(f.kind))).join('; ');
+  return answer ? clip(`Then ${answer.san}${does ? ` ${does}` : ''}`, MAX_REASON) : '';
+}
+
+interface Wrong {
+  move: GradedMove;
+  reason: string;
+}
+
+/** The mistakes that cost the most in a game: its Review's key moments, else what the desktop saw while looking for second chances. Undefined for a game nobody has looked through. */
+function wrongIn({ db }: AppContext, { id }: OwnGame): Wrong[] | undefined {
+  const review = getReview(db, id);
+  if (!review && !one(db, 'SELECT 1 FROM game_scans WHERE game_id = ?', id)) return undefined;
+  const found = review
+    ? review.moments.map((m) => {
+      const move = review.moves[m.ply - 1]!;
+      return { move, reason: reasonOf(move, review.moves[m.ply]?.candidates[0]?.pv ?? [], m.explanation) };
+    })
+    : all<{ data: string }>(db, 'SELECT data FROM second_chances WHERE game_id = ?', id)
+      .map((r) => JSON.parse(r.data) as KnownMistake)
+      .filter((k) => !k.held)
+      .map((k) => ({ move: k, reason: reasonOf(k, k.replies, '') }));
+  return found.sort((a, b) => b.move.winLoss - a.move.winLoss).slice(0, MISTAKES).sort((a, b) => a.move.ply - b.move.ply);
+}
+
+/** The Player's newest games, newest first, a line each, after one about the past week. `except` is the game the question is about. */
+export function latelyLines(app: AppContext, except?: number): string[] {
+  const { db, clock } = app;
+  const now = clock.now();
+  const rows = ownRows(db);
+  if (!rows.length) return [];
+  const since = practiceDay(now.getTime(), 1 - WEEK);
+  const tries = firstTries(db);
+  const week = rows.filter((g) => Date.parse(g.played_at) >= since);
+  const lines = rows.filter((g) => g.id !== except).slice(0, GAMES).map((g) => {
+    const wrong = wrongIn(app, g);
+    const mistakes = wrong?.map(({ move, reason }) => {
+      const later = tries.get(positionKey(move.fenBefore))?.findLast((t) => t.at > Date.parse(g.played_at));
+      return `${moveLabel(move.fenBefore, signed(move))} ${reason}${later ? ` (In Second chances since: ${later.sound ? 'right once' : 'wrong again'}.)` : ''}`.trim();
+    });
+    return `${dayOf(g.played_at, now)}, ${SIDE_NAMES[g.player_side]}, ${g.opening}, ${outcome(g)} in ${Math.ceil(g.moves.split(' ').length / 2)} moves. ${
+      mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : 'Not looked through yet.'}`;
+  });
+  return [...weekLine(week), ...triesLine([...tries.values()].flat().filter((t) => t.at >= since)), ...lines];
+}
+
+function weekLine(week: readonly OwnGame[]): string[] {
+  if (!week.length) return [];
+  const how = (what: string) => week.filter((g) => outcome(g) === what).length;
+  const rated = week.flatMap((g) => {
+    const { site, pool, casual, [g.player_side]: rating } = gameRatings(g);
+    return site && pool && rating && !casual ? [{ name: ratingName({ site, pool }), rating }] : [];
+  });
+  const [newest] = rated;
+  const same = rated.filter((r) => r.name === newest?.name);
+  return [`The last ${WEEK} days: ${week.length} ${week.length === 1 ? 'game' : 'games'}, ${how('won')} won, ${how('lost')} lost, ${how('drew')} drawn.${
+    newest && same.length > 1 ? ` ${newest.name} rating ${same.at(-1)!.rating} in the first of them, ${newest.rating} in the last.` : ''}`];
+}
+
+function triesLine(tries: readonly { sound: boolean; before: boolean }[]): string[] {
+  if (!tries.length) return [];
+  const back = tries.filter((t) => t.before);
+  const right = (of: typeof tries) => of.filter((t) => t.sound).length;
+  return [`Second chances in the last ${WEEK} days: ${tries.length} of their own positions tried, ${right(tries)} right at once${
+    back.length ? `. ${back.length} of them had come back from an earlier day, ${right(back)} of those right` : ''}.`];
+}
+
+/** The game a question from its Review is about, as its scoresheet and summary tell it. */
+export function wholeGame({ db }: AppContext, gameId: number): CoachAsk['wholeGame'] {
+  const review = getReview(db, gameId);
+  const game = ownRows(db).find((g) => g.id === gameId);
+  if (!review || !game) return undefined;
+  const moves = review.moves.map((m, i) => (m.side === 'white' || i === 0 ? moveLabel(m.fenBefore, signed(m)) : signed(m))).join(' ');
+  return { ended: `The Player had ${SIDE_NAMES[game.player_side]} and ${outcome(game)}.`, moves, ...(review.overview ? { story: review.overview.text } : {}) };
+}

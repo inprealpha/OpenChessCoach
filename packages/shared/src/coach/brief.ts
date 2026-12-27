@@ -15,6 +15,8 @@ import { WISH_JOBS } from './wishes.ts';
 
 /** Hard ceiling on the serialised brief, in characters. */
 export const BRIEF_BUDGET = 3500;
+/** What the Player's games may add to it, for something they typed. Apart, so that a long game never takes the facts about the move away. */
+export const GAMES_BUDGET = 3500;
 
 const MAX_CANDIDATES = 5;
 const MAX_REPLIES = 3;
@@ -108,6 +110,10 @@ export interface Brief {
   focus?: { lesson?: string; learningGoal: string; keyIdea?: string; next?: string };
   /** What the app has counted in the Player's own games (player-picture.ts), a sentence or two each. */
   player?: string[];
+  /** The Player's other games, newest first, with what went wrong in each (lately.ts). */
+  lately?: string[];
+  /** The whole game the move is from. */
+  wholeGame?: CoachAsk['wholeGame'];
   /** How the Player asked to be taught, in their own words, oldest first. */
   wishes?: string[];
   /** With wishes: the opening the game came from. */
@@ -167,7 +173,8 @@ export class BriefTooLargeError extends Error {
 
 /** Throws when a brief is over budget. The backend runs it before every Coach call. */
 export function assertBriefWithinBudget(brief: Brief): void {
-  const size = briefSize(brief);
+  const { lately: _lately, wholeGame: _game, ...rest } = brief;
+  const size = briefSize(rest);
   if (size > BRIEF_BUDGET) throw new BriefTooLargeError(size);
 }
 
@@ -277,8 +284,18 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     if (board.length) brief.board = board;
   }
   if (summary?.trim()) brief.summary = clip(summary.trim(), MAX_SUMMARY);
-  return fitToBudget(brief);
+  return withGames(fitToBudget(brief), ask);
 }
+
+/** Adds the Player's games, the oldest left out first when they don't all fit. */
+function withGames(brief: Brief, { lately = [], wholeGame }: CoachAsk): Brief {
+  if (wholeGame) brief.wholeGame = { ...wholeGame, moves: clip(wholeGame.moves, 1500) };
+  if (lately.length) brief.lately = [...lately];
+  while (brief.lately && gamesSize(brief) > GAMES_BUDGET) brief.lately.pop();
+  return brief;
+}
+
+const gamesSize = ({ lately, wholeGame }: Brief): number => JSON.stringify({ lately, wholeGame }).length;
 
 /**
  * The moves (in SAN) that the Coach's words may not give away, for the guard: after a move that fails in a game or a
@@ -533,7 +550,7 @@ function numbered(moves: readonly string[], fen: string, later = 0): string {
   return parts.join(' ');
 }
 
-function clip(text: string, max: number): string {
+export function clip(text: string, max: number): string {
   // Never cut a pair of UTF-16 code units in half (an emoji, say): half a pair is not text.
   return text.length <= max ? text : `${text.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '')}…`;
 }

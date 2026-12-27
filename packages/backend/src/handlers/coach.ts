@@ -10,6 +10,7 @@ import type { AskOptions } from '../coach/service.ts';
 import { ownersGame } from '../game-record.ts';
 import { aboutMove, everythingAbout } from '../player-picture.ts';
 import { findGame } from '../games.ts';
+import { latelyLines, wholeGame } from '../lately.ts';
 import { beingExplained, withReviewScores } from '../reviews.ts';
 import { historyFromSans, peopleFrom } from '../tempting-moves/ask.ts';
 import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
@@ -36,7 +37,7 @@ function check(req: CoachRequest): void {
 async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
   if (req.job === 'about-player') {
     const { question = '', threadId } = req;
-    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), ...(threadId ? { threadId } : {}) } };
+    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), ...(threadId ? { threadId } : {}) } };
   }
   const rating = knownPlayerMaiaRating(app.db);
   const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);
@@ -45,6 +46,12 @@ async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): 
   const game = typeof req.gameId === 'number' ? findGame(app.db, req.gameId) : undefined;
   if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) ask.ownGame = false;
   else if (req.job === 'why' && ask.move && ask.playerSide === turnOf(ask.fen) && !ask.othersMoves && !ask.lessonFocus) ask.player = aboutMove(app, ask);
+  // Only for what somebody typed: with nothing to ask of it, it would only distract from the move.
+  if (req.job === 'why' && req.question?.trim() && ask.ownGame !== false && !ask.lessonFocus && !req.hideWinningChances) {
+    ask.lately = latelyLines(app, game?.id);
+    const whole = game && wholeGame(app, game.id);
+    if (whole) ask.wholeGame = whole;
+  }
   const people = peopleFrom({ service: app.temptingMoves, rating, history });
   return { ask, ...(people ? { people } : {}) };
 }

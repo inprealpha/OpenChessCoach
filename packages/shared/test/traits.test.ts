@@ -7,7 +7,7 @@ function games(n: number, change: (i: number) => Partial<PlayedGame> = () => ({}
     white: i % 2 === 0, score: [1, 0.5, 0, 0.5][(i >> 1) % 4]!, rating: 1500, opponent: 1500, ...change(i),
   }));
 }
-const turn = (change: Partial<Turn> = {}): Turn => ({ ply: 30, before: 0, loss: 0, left: false, ...change });
+const turn = (change: Partial<Turn> = {}): Turn => ({ ply: 30, before: 0, loss: 0, ...change });
 const record = (change: Partial<PlayRecord> = {}): PlayRecord => ({
   games: [], looked: [], rating: 1500, ...change,
 });
@@ -114,8 +114,8 @@ describe('answers from the moves', () => {
     expect(answerTopic('won-games', record({ looked: won(1).slice(0, 4) })).verdict).toBe('few');
   });
   it('counts what was left to be taken against players of the same rating', () => {
-    const leaves = (n: number) => looked(3, n, {}).map((g) => ({ ...g, turns: g.turns.map((t, i) => ({ ...t, left: i >= 30 && t.loss > 0 })) }));
-    const typical = answerTopic('taken', record({ looked: leaves(1).map((g, i) => (i % 2 ? g : { ...g, turns: g.turns.map((t) => ({ ...t, left: false })) })) }));
+    const leaves = (n: number) => looked(3, n, {}).map((g) => ({ ...g, turns: g.turns.map((t, i) => ({ ...t, left: i >= 30 && t.loss > 0 ? 'moved' as const : undefined })) }));
+    const typical = answerTopic('taken', record({ looked: leaves(1).map((g, i) => (i % 2 ? g : { ...g, turns: g.turns.map((t) => ({ ...t, left: undefined })) })) }));
     expect(typical).toMatchObject({ verdict: 'less' });
     expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more' });
     expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left something to be taken 120 times: 3.0 in every 40 moves while the game was open. Players of your strength do it 2.4 times.');
@@ -124,6 +124,14 @@ describe('answers from the moves', () => {
     expect(beginner).toMatchObject({ verdict: 'less' });
     expect(beginner.because[0]).toContain('Players of your strength do it 5.7 times.');
     expect(answerTopic('taken', record({ looked: leaves(3), rating: 200 })).because[0]).toContain('do it 6.7 times.');
+  });
+  it('says how the pieces came to be left, and which way is the Player’s own', () => {
+    const left = (already: number, moved: number) => answerTopic('taken', record({ looked: looked(3, 0, {}).map((g, i) => ({ ...g, turns: g.turns.map((t) => (t.loss ? { ...t, left: i < already ? 'already' as const : i < already + moved ? 'moved' as const : 'uncovered' as const } : t)) })) }));
+    // Three each game. As many moved there as could be taken already is what others do, near enough.
+    expect(left(20, 15)).toMatchObject({ because: [expect.any(String), '60 could be taken before your move too, 45 you moved to where they could be taken, and 15 your move left without cover. Together they are 100% of what your mistakes cost.'] });
+    expect(left(20, 15).mostly).toBeUndefined();
+    expect(left(35, 5)).toMatchObject({ mostly: 'already', because: [expect.any(String), expect.stringContaining('without cover. More of yours could be taken already than of other players’. Together')] });
+    expect(left(5, 35)).toMatchObject({ mostly: 'moved' });
   });
   it('says only what is missing, never something the Player has', () => {
     const few = (n: number, ...turns: Partial<Turn>[]) => record({ looked: Array.from({ length: n }, () => ({ at: 0, score: 0.5, ideas: [], turns: turns.map(turn) })) });
@@ -162,7 +170,7 @@ describe('answers from the moves', () => {
 describe('whether the Player changed', () => {
   /** Games a day apart, newest first, in which `left(i)` of ten moves leave something to be taken. */
   const games = (n: number, left: (i: number) => number): LookedGame[] => Array.from({ length: n }, (_, i) => ({
-    at: Date.UTC(2026, 11, 27) - i * 86_400_000, score: 0.5, ideas: [], turns: Array.from({ length: 10 }, (_, t) => turn({ left: t < left(i) })),
+    at: Date.UTC(2026, 11, 27) - i * 86_400_000, score: 0.5, ideas: [], turns: Array.from({ length: 10 }, (_, t) => turn({ left: t < left(i) ? 'moved' : undefined })),
   }));
   const often = (i: number) => Number(i % 2 === 0);
   const seldom = (i: number) => Number(i % 4 === 0);

@@ -2,32 +2,45 @@
 // what the app knows of the Player (player-picture.ts) is counted over many games without searching them again.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import type { Side } from '@chess-coach/shared/chess';
-import { loosePieces } from '@chess-coach/shared/coach/explain';
+import { loosePieces, VALUE, type PieceAt } from '@chess-coach/shared/coach/explain';
 import { isBadGrade, winningChances } from '@chess-coach/shared/grader';
 import { isDecided } from '@chess-coach/shared/key-moments';
 import { endFor } from '@chess-coach/shared/resigning';
 import { ideasIn, type IdeaSeen } from '@chess-coach/shared/ideas';
-import type { Turn } from '@chess-coach/shared/traits';
+import { LEFT, type Left, type Turn } from '@chess-coach/shared/traits';
 import { all, type Db } from './db.ts';
 
 const short = (n: number) => Math.round(n * 1000) / 1000;
 
+/**
+ * What a move left to be taken, and how that came about: the piece the best reply takes, else the most valuable one.
+ * Undefined where nothing of the mover's can be taken at a gain.
+ */
+export function leftBehind({ side, uci, fenBefore, fenAfter }: Pick<GradedMove, 'side' | 'uci' | 'fenBefore' | 'fenAfter'>, reply?: string): { piece: PieceAt; how: Left } | undefined {
+  const loose = (fen: string) => loosePieces(fen).map((l) => l.piece).filter((p) => p.side === side);
+  const left = loose(fenAfter).sort((a, b) => VALUE[b.role] - VALUE[a.role]);
+  const piece = left.find((p) => p.square === reply?.slice(2, 4)) ?? left[0];
+  if (!piece) return undefined;
+  const how = piece.square === uci.slice(2, 4) ? 'moved' : loose(fenBefore).some((p) => p.square === piece.square) ? 'already' : 'uncovered';
+  return { piece, how };
+}
+
 /** The Player's decisions while the game was still open, from a sweep of every move. */
 function turnsIn(swept: readonly GradedMove[], side: Side): Turn[] {
-  return swept.flatMap((m) => {
+  return swept.flatMap((m, i) => {
     if (m.side !== side || isDecided(m)) return [];
     return [{
       ply: m.ply,
       before: short(winningChances(m.candidates[0]!.score)),
       loss: short(m.winLoss),
-      left: isBadGrade(m.grade) && loosePieces(m.fenAfter).some((l) => l.piece.side === side),
+      left: isBadGrade(m.grade) ? leftBehind(m, swept[i + 1]?.candidates[0]?.uci)?.how : undefined,
     }];
   });
 }
 
 export function keepTurns(db: Db, gameId: number, swept: readonly GradedMove[], side: Side): void {
   db.prepare('INSERT OR REPLACE INTO game_turns (game_id, turns, ideas, ended) VALUES (?, ?, ?, ?)')
-    .run(gameId, JSON.stringify(turnsIn(swept, side).map((t) => [t.ply, t.before, t.loss, Number(t.left)])), JSON.stringify(ideasIn(swept, side).map((s) => [s.ply, s.idea, s.did])), endFor(swept, side) ?? null);
+    .run(gameId, JSON.stringify(turnsIn(swept, side).map((t) => [t.ply, t.before, t.loss, t.left ? 1 + LEFT.indexOf(t.left) : 0])), JSON.stringify(ideasIn(swept, side).map((s) => [s.ply, s.idea, s.did])), endFor(swept, side) ?? null);
 }
 
 /** What was kept of every game looked through. */
@@ -38,8 +51,6 @@ export const keptTurns = (db: Db): Map<number, { turns: Turn[]; ideas: IdeaSeen[
 const readIdeas = (json: string): IdeaSeen[] =>
   (JSON.parse(json) as [IdeaSeen['ply'], IdeaSeen['idea'], IdeaSeen['did']][]).map(([ply, idea, did]) => ({ ply, idea, did }));
 
-/** Older rows hold more numbers between the loss and the last one. */
 function readTurns(json: string): Turn[] {
-  return (JSON.parse(json) as number[][])
-    .map(([ply = 0, before = 0, loss = 0, ...rest]) => ({ ply, before, loss, left: rest.at(-1) === 1 }));
+  return (JSON.parse(json) as [number, number, number, number][]).map(([ply, before, loss, left]) => ({ ply, before, loss, left: LEFT[left - 1] }));
 }

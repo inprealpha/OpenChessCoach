@@ -220,3 +220,20 @@ So it is a little over 1 point in 100 games, under the first mark, and the first
 **What those games look like** (2,900 of them): 28% weren't even a pawn behind, some of those people will simply have had to leave; 31% had just lost a piece or more; 21% were over within ten moves; 4% were short of time.
 
 Whether anybody scores more once they are told isn't known. The app says it in the Review of such a game and counts it, and gives no advice about lost ones.
+
+## How a piece comes to be left
+
+27 December 2026. A piece left to be taken could be taken before the move too, or is the one that moved, or was safe until another one moved. The piece is the one the best reply takes, else the most valuable one.
+
+| | Already | Moved there | Left without cover |
+| --- | --- | --- | --- |
+| 4,417 pieces in 1,759 games of November 2026, by this app's Engine | 48% | 35% | 17% |
+
+- **It is the same at every rating** from 300 to 2200: of the first two kinds, "already" is 53 to 64% in each band of 300, without a trend.
+- **People differ in it, and stay as they are.** The 28 players above, 15,373 pieces: "already" is 48% in one and 71% in another. A player's odd and even games agree (correlation 0.67), and so do their first and second half (0.62). True spread 0.22 (log of the odds), 1.09 times as noisy as a coin toss.
+- **Said only where it is more of theirs than of others':** after 100 games for 4 of the 28, 3 of whom lean the same way in all their later games; after 150 for 3, all 3 of whom do. Nobody was told the opposite later.
+- **What it costs:** pieces left are 63% of what mistakes give up at 300 to 600, 49% at 900 to 1200, and 36 to 42% above 1200.
+
+## One thing to work on
+
+Of the 20 players followed for a year, counted every 25 games from the hundredth on, 76 in 100 times there was no weakness, the clock and resigning not looked at, 21 times one and 3 times more. So "How you play" says first what to work on, and to most people that nothing stands out. Which one comes first where there are several goes by what 300 rating points are made of: 116 of them are pieces left to be taken and 44 missed chances.

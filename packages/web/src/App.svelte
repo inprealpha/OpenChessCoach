@@ -76,7 +76,7 @@
   const linked = $derived(account ? `${account.site}:${account.username}` : '');
   $effect(() => {
     void api.reconnects;
-    if (api.state === 'online' && linked) void newGames.look();
+    if (api.state === 'online' && linked) void untrack(() => newGames.look(true));
   });
 
   // A desktop browser asks the Player to pair their phone; a pairing reset unpairs it and makes a new
@@ -176,7 +176,7 @@
 
 <svelte:window onfocus={() => newGames.look()} onbeforeunload={warn} />
 <!-- Coming back from the site's own app or tab: the game just played there is what the Player wants to see. -->
-<svelte:document onvisibilitychange={() => newGames.look()} />
+<svelte:document onvisibilitychange={() => newGames.look(true)} />
 <header class="top" class:visiting={!!away}>
   {#if away && api.state !== 'unpaired'}
     <ReviewReturn onback={() => trip.close()} />

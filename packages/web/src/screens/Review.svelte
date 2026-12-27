@@ -292,6 +292,11 @@
     void follow(startReview(game.id, line.moves.length));
   }
 
+  /** With nothing to try first there is nothing to ask the Player. One that failed waits for them. */
+  function openUnasked(): void {
+    if (phase === 'ready' && !error && api.state === 'online') start();
+  }
+
   /** Off to try the mistakes first: the Review and the Coach's words are made meanwhile. */
   function tryThem(): void {
     if (phase === 'ready') start();
@@ -609,7 +614,7 @@
 </script>
 
 {#snippet tryFirst(making: boolean)}
-  <TryFirst {gameId} {making} onfound={(n) => (toTry = n)} />
+  <TryFirst {gameId} {making} onfound={(n) => (toTry = n)} onnothing={openUnasked} />
 {/snippet}
 
 {#snippet pendingNotice()}
@@ -637,7 +642,6 @@
         </div>
       {/if}
       {@render tryFirst(false)}
-      {#if game?.source === 'sample'}<p class="muted" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
     {:else if run?.interrupted}
       <p role="status">The connection to your desktop dropped. The Review goes on once it is back.</p>
     {:else if run}

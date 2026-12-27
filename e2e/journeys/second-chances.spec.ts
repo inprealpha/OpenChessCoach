@@ -940,7 +940,7 @@ for (const width of [1280, 390]) {
     tried.run(positionKey(await fenOf(page)), new Date(now).toISOString());
     await page.goto(`${app.url}/#/`);
     // With ten left, the day's count is back.
-    await expect(card).toContainText('1 of 10 today');
+    await expect(card).toContainText('10 to try today');
     await card.getByRole('link', { name: 'Choose your move' }).click();
     await expect(page.getByText('You have tried this one before.')).toBeVisible();
   });

@@ -107,6 +107,12 @@
   let stale = $state(false);
   /** What the card has offered that isn't a position: a game for today, or a Lesson or a game in progress. It stays what it was, and a position found later waits in its row. */
   let settled = $state<'game' | 'other'>();
+  /** Whether the card leads with the game the Player has just lost, from when it first offers something. */
+  let leads = $state<'loss' | 'other'>();
+  const lost = $derived(api.state === 'online' && leads !== 'other' ? newGames.found.lost : null);
+  /** It stays the one shown, also when the desktop finds a costlier mistake or the game gets its Review on another device. */
+  let led = $state.raw<SecondChance | null>(null);
+  const loss = $derived(leads === 'loss' ? led : lost?.chance ?? null);
   const chance = $derived(settled === 'other' ? null : found);
   // Neither wait may keep a Player from starting: a slow answer, or games that take long to look through.
   let slow = $state(false);
@@ -117,13 +123,17 @@
   });
   let chances = $state.raw<SecondChances>();
   /** Enough second chances for a day without a game: the card offers one before more positions or the next Lesson. */
-  const wantsGame = $derived(settled ? settled === 'game' : Boolean(looked && games && chances && lastHere !== undefined && offersGame(chances, latest, lastHere ?? undefined)));
+  const wantsGame = $derived(loss ? false : settled ? settled === 'game' : Boolean(looked && games && chances && lastHere !== undefined && offersGame(chances, latest, lastHere ?? undefined)));
   /** The position the card may show. */
-  const offered = $derived(wantsGame ? null : chance);
+  const offered = $derived(loss ?? (wantsGame ? null : chance));
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
   const playing = $derived(inProgress && (!inProgress.old || (looked && !offered)) ? inProgress : null);
+  /** The site the Player's games come from by themselves. */
+  const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
+  /** Their first games are on the way: asking them to import some would be asking for the same thing. */
+  const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
   /** Until the first answer about a position is in, and for a Player who has practised today, which games they have. */
-  const undecided = $derived(!playing && !slow && (!looked || (games === null && Boolean(chances?.today.tried))));
+  const undecided = $derived(!playing && (newGames.waiting && !coming ? newGames.waiting === 'site' || !lost : !slow && (!looked || (games === null && Boolean(chances?.today.tried)))));
   let arrived = newGames.arrived;
   $effect(() => {
     void api.changes;
@@ -137,14 +147,14 @@
     let timer: ReturnType<typeof setTimeout> | undefined;
     let left = false;
     const ask = async () => {
-      const r = await nextChance({ own: true }).catch(() => undefined);
+      // A game tried or reviewed since the menu was last open is no longer news.
+      const [r] = await Promise.all([nextChance({ own: true }).catch(() => undefined), untrack(() => newGames.found.count) ? newGames.refresh() : undefined]);
       if (left) return;
       found = (keep ? found : null) ?? r?.chance ?? null;
       looked = true;
       stale = false;
       chances = r ?? chances;
       keep = true;
-      if (untrack(() => newGames.found.count)) await newGames.refresh();
       if (r?.scan.running && !left) timer = setTimeout(ask, 2000);
     };
     void ask();
@@ -155,17 +165,23 @@
   });
   const chanceFen = $derived(offered ? new Line(offered.startFen, offered.moves).fen : undefined);
 
-  /** The site the Player's games come from by themselves. */
-  const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
-  /** Their first games are on the way: asking them to import some would be asking for the same thing. */
-  const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
   /** The card keeps its place for a position from the Player's games while the first of them come in and are looked through. */
   const searching = $derived.by(() => {
-    if (offline || playing || offered || settled || long || undecided) return false;
+    if (undecided) return false;
+    if (newGames.waiting && lost && !playing) return true;
+    if (offline || playing || offered || settled || long) return false;
     const scan = chances?.scan;
     return coming || stale || Boolean(scan && scan.done < Math.min(scan.total, 10));
   });
   const playNext = $derived(wantsGame && !playing && !undecided && !searching);
+  // Somebody who comes back from another app has nothing under their finger: the card is chosen anew.
+  $effect(() => {
+    if (newGames.waiting) leads = settled = undefined;
+    else if (!leads && !undecided && !searching && (offered || playNext || playing || settled)) {
+      led = loss;
+      leads = loss ? 'loss' : 'other';
+    }
+  });
   $effect(() => {
     if (settled || undecided || searching || offered || lastHere === undefined) return;
     if (playNext) settled = 'game';
@@ -270,9 +286,9 @@
     {:else if searching}
       <section class="next hold" aria-labelledby="continue-heading">
         <h2 id="continue-heading">Second chance</h2>
-        <span class="measure">{chances?.scan.total ? `${chances.scan.done} of ${chances.scan.total} games` : coming ? `From ${site}` : ''}</span>
+        <span class="measure">{lost ? 'Looking through the game' : chances?.scan.total ? `${chances.scan.done} of ${chances.scan.total} games` : coming ? `From ${site}` : ''}</span>
         <div class="art" aria-hidden="true"><Diagram fen={undefined} side="white" /></div>
-        <p class="name">{coming ? 'Bringing in your games' : 'Looking through your games'}</p>
+        <p class="name">{lost ? `You lost to ${lost.opponent}` : coming ? 'Bringing in your games' : 'Looking through your games'}</p>
       </section>
     {:else if playing || offered || playNext || nextLesson}
       {@const resume = nextLesson?.why === 'unfinished'}
@@ -281,7 +297,7 @@
       <section class="next" aria-labelledby="continue-heading">
         <h2 id="continue-heading">{playing || (resume && !offered && !playNext) ? 'Continue' : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
         {#if !playing && offered}
-          <span class="measure">{SIDE_NAMES[side]} to play{today > 1 && today <= PLENTY && !counting ? ` · 1 of ${today} today` : ''}</span>
+          <span class="measure">{SIDE_NAMES[side]} to play{!loss && today > 1 && today <= PLENTY && !counting ? ` · ${today} to try today` : ''}</span>
         {:else if playNext}
           <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
         {:else if !playing && lesson}
@@ -294,8 +310,8 @@
           <p class="name game">Your Engine Game: move {playing.moveNumber}, you play {SIDE_NAMES[playing.playerSide]}.</p>
           <a class="button" href="#/engine-game">Continue your game <Icon name="arrow" /></a>
         {:else if offered}
-          <p class="name">Your game against {offered.opponent}</p>
-          <a class="button" href={`#/second-chances?position=${encodeURIComponent(offered.position)}`}>Choose your move <Icon name="arrow" /></a>
+          <p class="name">{loss ? 'You lost to' : 'Your game against'} {offered.opponent}</p>
+          <a class="button" href={`#/second-chances?${loss ? `game=${loss.gameId}&` : ''}position=${encodeURIComponent(offered.position)}`}>Choose your move <Icon name="arrow" /></a>
         {:else if playNext}
           <p class="name">Done for today</p>
           <a class="button" href="#/engine-game">Play a game <Icon name="arrow" /></a>
@@ -417,16 +433,16 @@
   @media (max-width: 760px) {
     .menu { margin: 0 auto; padding: 0 4.1vw; max-width: 600px; }
     nav { display: block; }
-    .next { padding-block: 19px; border-bottom: 2px solid var(--text); grid-template-columns: 43% 1fr; grid-template-rows: auto auto auto auto; column-gap: clamp(12px,4.8vw,22px); }
+    .next { padding-block: 19px; border-bottom: 2px solid var(--text); grid-template-columns: 43% 1fr; grid-template-rows: auto auto 1fr auto; column-gap: clamp(12px,4.8vw,22px); }
     .art { grid-area: 1 / 1 / 5 / 2; margin: 0; }
     .next h2 { grid-area: 1 / 2; font: 500 var(--type-12) var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); min-height: 0; color: var(--muted); border: 0; }
     .name { grid-area: 2 / 2; padding: 0; font-weight: var(--weight-heavy); line-height: 1.03; margin-top: 7px; }
     .name.game { grid-row: 2 / 4; font-size: var(--type-18); }
-    .measure { grid-area: 3 / 2; justify-self: start; text-transform: none; font: 500 var(--type-14) Inter, sans-serif; letter-spacing: var(--space-text); margin-top: 6px; }
+    .measure { grid-area: 3 / 2; align-self: start; justify-self: start; text-transform: none; font: 500 var(--type-14) Inter, sans-serif; letter-spacing: var(--space-text); margin-top: 6px; }
     .measure span { display: none; }
     .next .button { grid-area: 4 / 2; padding: 5px 6px; margin-top: 14px; font-size: var(--type-15); }
-    /* As tall as the card it becomes, with a name over three lines and its button: the rows below stay where they are. */
-    .hold .name { min-height: 3.09em; }
+    /* Always tall enough for a name over three lines, and while it waits for the button: the rows below stay where they are. */
+    .next::before { content: ''; grid-area: 2 / 2 / 4 / 3; width: 0; height: calc(3.09 * var(--type-title) + 7px + 6px + 17px); }
     .hold::after { content: ''; grid-area: 4 / 2; height: 44px; margin-top: 14px; }
     h1 { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     h2 { font-size: var(--type-20); }

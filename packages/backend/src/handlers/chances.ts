@@ -1,9 +1,14 @@
-import { answerChance, chanceJudged, chanceOpened, chanceSeen, keepChances, lookAhead, nextChance } from '../second-chances.ts';
+import { answerChance, chanceJudged, chanceOpened, chanceSeen, gradeSoon, keepChances, lookAhead, nextChance } from '../second-chances.ts';
 import { AppError } from '../errors.ts';
 import type { HandlerMap } from './index.ts';
 
 export const chanceHandlers: HandlerMap<'chances.next' | 'chances.opened' | 'chances.seen' | 'chances.ahead' | 'chances.answer' | 'chances.judged' | 'chances.keep'> = {
-  'chances.next': async (req, { app }) => nextChance(app, req),
+  'chances.next': async (req, { app }) => {
+    const next = nextChance(app, req);
+    // Somebody is at this game: its Review is what they open next.
+    if (req.gameId !== undefined && !next.scan.running) void gradeSoon(app, req.gameId);
+    return next;
+  },
   'chances.opened': async (req, { app }) => {
     chanceOpened(app, req.position);
     return {};

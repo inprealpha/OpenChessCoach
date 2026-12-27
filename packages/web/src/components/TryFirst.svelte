@@ -5,11 +5,13 @@
   import type { SecondChances } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
 
-  let { gameId, making, onfound }: {
+  let { gameId, making, onfound, onnothing }: {
     gameId: number;
     /** The Review is being made already. */
     making: boolean;
     onfound: (moves: number) => void;
+    /** The desktop has looked at every move, and there is none to try. */
+    onnothing: () => void;
   } = $props();
 
   let found = $state.raw<SecondChances>();
@@ -38,6 +40,7 @@
       onfound(moves);
       // Offered from the first one on; how many there are is said once the desktop has looked at every move.
       if (got.scan.running) timer = setTimeout(look, 700);
+      else if (!moves) onnothing();
     } catch {
       // The Review doesn't depend on this: without an answer there is only nothing to offer.
     }

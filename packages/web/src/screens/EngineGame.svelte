@@ -184,8 +184,8 @@
   const switchByTurn = $derived(narrow.on && !finished && !away && !awaitingChoice);
   const coachIntro = $derived.by(() => {
     if (!game || away || awaitingChoice) return undefined;
-    // On a phone the switch says the rest once the game is on.
-    if (narrow.on && line.moves.length) return game.live ? 'The game stops only when a move badly hurts your chances of winning.' : undefined;
+    // On a phone the switch says the rest once the game is on. After a stop the Player has seen it, and the moves need the room.
+    if (narrow.on && line.moves.length) return game.live && !coach.entries.length ? 'The game stops only when a move badly hurts your chances of winning.' : undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
     return 'The game stops only when a move badly hurts your chances of winning, and you can take it back. Everything else waits until the end. Press Hint for a nudge.';
   });

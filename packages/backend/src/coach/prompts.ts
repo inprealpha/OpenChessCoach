@@ -55,6 +55,10 @@ const THEIR_ANSWER = 'Look first at the opponent\'s best answer: say what it thr
 /** The same where that answer would tell the Lesson's next move, so the brief has none (`stopBefore`). */
 const OTHER_MOVES = 'Say what goes wrong after another move they might have played, one of the "candidates".';
 
+/** For a question with no position in it. */
+const ABOUT_THEM = `You are the Coach in a chess app, sitting beside the Player. Say it as your own, in short, plain sentences, to "you". Don't mention the brief. Answer in the language the Player writes in.
+Put your answer in "text", without headings or lists. Leave the arrows and highlights empty.`;
+
 /** What each job asks for. */
 const JOBS: Record<CoachJob, string> = {
   why: `Answer the Player's question directly, in about 30 words unless they want more.
@@ -74,6 +78,13 @@ Write a move as its "move" field does, with the number: "24… Nxf2". No arrows 
   'lesson-turn': `This is one decision in a Lesson. The Player found the right move and has already read "lesson.notes".
 Don't repeat the notes. Say the one thing they leave out. ${THEIR_ANSWER} If there are no notes, say what the move does.
 One or two short sentences, 30 words at most. The Lesson asks for the Player's next move right after this, so don't name it or hint at it.`,
+
+  'about-player': `The Player asks about their own chess. There is no position. "player" is what the app has counted in their games, and it is right. Answer from it, and from nothing else you know or guess about them.
+Pick the one or two things that answer the question. Two or three short sentences, 50 words at most, with the numbers that show it.
+Call them good or weak at something only where "player" does. If nothing stands out, say so, and then what comes closest.
+What is "too early to say" stays open: say so if they ask about it. A run of chances found or missed is only what happened, not proof that they learned or lost something. A position they got over is.
+If they ask what to work on, choose what keeps happening or what they are weak at. They can play those positions again from this screen.
+If "player" doesn't hold the answer, say that the app hasn't counted that.`,
 
   'live-coaching': `The Player has just played a Blunder in a game against the computer, and may take it back and look for a better move.
 ${WHY_BAD}`,
@@ -109,6 +120,9 @@ const ALREADY_READ = `The Player has just read "shown" about this move. Don't sa
 const keepNext = (next: string): string => `Right after this the Lesson asks the Player to find their next move. It is ${next}. Never name it or hint at it, in "text" or "arrows".
 Answer everything up to it: say what the opponent's move does or threatens, and leave what to do about it to the Player. If they ask what to play next, say "That's the Lesson's next question. Press “${LESSON_BUTTONS.next}”, then “${LESSON_BUTTONS.hint}”. After the Hint, “${LESSON_BUTTONS.show}” shows it." ${BUTTON_NAMES}`;
 
+/** The Player has been here before. */
+const BEEN_HERE = `"player" is what the app has counted in the Player's own games about this very move. If they go wrong here again and again, or meet this idea often, say it in one short sentence, with the number: "You've gone wrong here in 3 of 4 games." Say no more about them than it does.`;
+
 /** The Player said how they want to be taught. */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.
 - If they want something more, such as the plan, add a sentence for it.
@@ -136,6 +150,7 @@ const LIKELY = `"likely" is what people at this level often play there. Say how 
 /** The Coach's instructions for a call. */
 export function systemPromptFor({ brief, looked, people, engine }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine'>): string {
   if (saidInPlay(brief.job)) return TRUE;
+  if (brief.job === 'about-player') return ABOUT_THEM;
   return [
     SYSTEM_PROMPT,
     engine && engineToolPrompt(engine.questionsLeft),
@@ -194,6 +209,10 @@ function taskInPlay({ job, move, question, candidates }: Brief): string {
 /** What this call asks for, and the brief. */
 export function userPrompt(brief: Brief, looked?: string): string {
   if (saidInPlay(brief.job)) return `${linesOf(brief)}\n\n${taskInPlay(brief)}`;
+  if (brief.job === 'about-player') {
+    const { level, rating, question, player, summary, wishes } = brief;
+    return [JOBS[brief.job], summary && '"summary" is the conversation so far.', wishes && WISHES, `Brief:\n${JSON.stringify({ level, rating, player, wishes, summary, question })}`].filter(Boolean).join('\n\n');
+  }
   const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : JOBS[brief.job];
   return [
     brief.replies ? job : job.replace(THEIR_ANSWER, OTHER_MOVES),
@@ -203,6 +222,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
     brief.othersMoves !== undefined && OTHERS_MOVES,
     brief.judged && JUDGED_MOVE,
     brief.job === 'why' && brief.shown && ALREADY_READ,
+    brief.job === 'why' && brief.player && BEEN_HERE,
     brief.wishes && WISHES,
     brief.focus?.next && keepNext(brief.focus.next),
     whoseTurn(brief),

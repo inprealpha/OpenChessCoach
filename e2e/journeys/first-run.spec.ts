@@ -294,9 +294,9 @@ test('the Player Profile keeps nothing the Coach said about the Player', async (
   await finishedReview(app);
 
   await paired.goto(`${app.url}/#/profile`);
-  await expect(paired.getByRole('region', { name: 'Questions about your play' })).toBeVisible();
+  await expect(paired.getByRole('region', { name: 'How you play' })).toBeVisible();
   await expect(paired.getByText('Leaves pieces loose.')).toHaveCount(0);
-  await expect(paired.getByRole('heading', { level: 2 })).toHaveText(['Your rating', 'Your mistakes', 'Questions about your play', 'Lesson progress']);
+  await expect(paired.getByRole('heading', { level: 2 })).toHaveText(['Your rating', 'Your mistakes', 'How you play', 'Lesson progress']);
   await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

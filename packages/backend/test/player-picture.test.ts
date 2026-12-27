@@ -1,0 +1,144 @@
+import { expect, it } from 'vitest';
+import { INITIAL_FEN, playLine, positionKey } from '@chess-coach/shared/chess';
+import { lookIdle } from '../src/player-picture.ts';
+import { scanIdle } from '../src/second-chances.ts';
+import { client, instance, rows } from './helpers.ts';
+
+/** An instance with 12 rated games of the linked Player, each day one, White and Black in turn: with `long`, the Black ones go past move 40. */
+async function withGames(long = false) {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  app.app.db.prepare("UPDATE profile SET onboarded = 1, rating = 1500, rating_site = 'lichess', rating_username = 'Us' WHERE id = 1").run();
+  const lines = ['1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 Kxf7', '1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qf3 Nf6 5. Qb3 Nd4 6. Bxf7+ Ke7'];
+  for (let i = 0; i < 12; i++) {
+    const [white, black] = i % 2 ? ['Them', 'Us'] : ['Us', 'Them'];
+    // Two plies differ, so no game counts as a copy of another.
+    const tail = ['a3 a6', 'h3 h6', 'a4 g5', 'h4 h5', 'd3 b6', 'f3 b5'][i >> 1];
+    // Knights going round, with a pawn move halfway so that nothing repeats five times.
+    const round = ['Nc6', 'Na5', 'Nc4', 'Nd6', 'Nf5', 'Nd4'];
+    const more = long && i % 2 ? Array.from({ length: 36 }, (_, m) => `${m === 17 ? 'g3' : m % 2 === Number(m > 17) ? 'Nc3' : 'Nb1'} ${round[m % 6]}`).join(' ') : '';
+    const pgn = `[White "${white}"]\n[Black "${black}"]\n[Result "${i % 4 < 2 ? '1-0' : '0-1'}"]\n[UTCDate "2026.01.${String(i + 1).padStart(2, '0')}"]\n[UTCTime "18:00:00"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[Site "https://lichess.org/abcdef${String(i).padStart(2, '0')}"]\n\n${lines[i % 2]} 7. ${tail} ${more} ${i % 4 < 2 ? '1-0' : '0-1'}`;
+    await c.request('games.importPgn', { pgn });
+  }
+  return { app, c };
+}
+
+type Client = Awaited<ReturnType<typeof client>>;
+const trait = async (c: Client, topic: string) => (await c.request('play.picture', {})).traits.find((t) => t.topic === topic)!;
+
+it('counts from the games the Player has now, and keeps nothing', async () => {
+  const { app, c } = await withGames(true);
+  const long = await trait(c, 'long-games');
+  expect(long).toMatchObject({ verdict: 'unsure', again: null });
+  expect(long.because[0]).toContain('(6 games)');
+  // A deleted game no longer counts, with nothing to clean up.
+  await c.request('games.delete', { gameId: rows<{ id: number }>(app, "SELECT id FROM games WHERE player_side = 'black' LIMIT 1")[0]!.id });
+  expect((await trait(c, 'long-games')).because[0]).toContain('(5 games)');
+  expect(rows(app, 'SELECT * FROM coach_calls')).toEqual([]);
+  await lookIdle(app.app.context);
+});
+
+it('leaves out the sample game and Engine Games', async () => {
+  const app = await instance();
+  const c = await client(app);
+  app.app.db.prepare("UPDATE games SET source = 'sample'").run();
+  const picture = await c.request('play.picture', {});
+  expect(picture).toMatchObject({ games: 0, looking: null, repeats: [], ideas: [] });
+  expect(picture.traits.map((t) => t.verdict)).toEqual(picture.traits.map(() => 'few'));
+});
+
+it('has the Engine look through each game once, also one looked through before ideas had a name', async () => {
+  const { app, c } = await withGames();
+  expect((await c.request('play.picture', {})).looking).toEqual({ done: 0, total: 12 });
+  await lookIdle(app.app.context);
+  expect(await c.request('play.picture', {})).toMatchObject({ games: 12, looking: null });
+  // Second chances looks through the newest games itself and keeps the same counts.
+  const before = rows(app, 'SELECT * FROM game_turns ORDER BY game_id');
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  expect(rows(app, 'SELECT * FROM game_turns ORDER BY game_id')).toEqual(before);
+  app.app.db.prepare('UPDATE game_turns SET ideas = NULL WHERE game_id = (SELECT MIN(game_id) FROM game_turns)').run();
+  expect((await c.request('play.picture', {})).looking).toEqual({ done: 11, total: 12 });
+  await lookIdle(app.app.context);
+  expect(rows(app, 'SELECT * FROM game_turns ORDER BY game_id')).toEqual(before);
+});
+
+it('counts a game again from the other side when the Player says they were the other side', async () => {
+  const { app, c } = await withGames();
+  app.app.db.prepare('UPDATE profile SET rating_username = NULL, rating_site = NULL').run();
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  const { id } = rows<{ id: number }>(app, "SELECT id FROM games WHERE player_side = 'white' LIMIT 1")[0]!;
+  const turns = () => rows<{ turns: string }>(app, 'SELECT turns FROM game_turns WHERE game_id = ?', id)[0]?.turns;
+  const asWhite = turns();
+  await c.request('games.setSide', { gameId: id, playerSide: 'black' });
+  expect(turns()).toBeUndefined();
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  expect(turns()).toBeDefined();
+  expect(turns()).not.toBe(asWhite);
+});
+
+/** Games of the linked Player, one a day, oldest first, each from its first moves. */
+async function withOpenings(openings: { side: 'white' | 'black'; moves: string }[]) {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  app.app.db.prepare("UPDATE profile SET onboarded = 1, rating = 1500, rating_site = 'lichess', rating_username = 'Us' WHERE id = 1").run();
+  for (const [i, { side, moves }] of openings.entries()) {
+    const [white, black] = side === 'white' ? ['Us', 'Them'] : ['Them', 'Us'];
+    const day = new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10).replaceAll('-', '.');
+    await c.request('games.importPgn', { pgn: `[White "${white}"]\n[Black "${black}"]\n[Result "1/2-1/2"]\n[UTCDate "${day}"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n\n${moves} 1/2-1/2` });
+  }
+  return { app, c };
+}
+const positionAfter = (...uci: string[]) => positionKey(playLine(INITIAL_FEN, uci).at(-1)!.fenAfter);
+
+it('knows a mistake the Player keeps making and one they got over, and offers the first again', async () => {
+  const wrong = { side: 'black' as const, moves: '1. e4 e5 2. Qh5 g6 3. Qxe5+ Qe7' };
+  const right = (last: string) => ({ side: 'black' as const, moves: `1. e4 e5 2. Qh5 Nc6 3. ${last}` });
+  const queen = { side: 'white' as const, moves: '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4' };
+  const { app, c } = await withOpenings([wrong, queen, wrong, right('Bc4 g6'), queen, right('Nc3 Nf6'), right('d3 Nf6'), queen]);
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  const { repeats } = await c.request('play.picture', {});
+  const givesQueen = positionAfter('e2e4', 'd7d5', 'e4d5', 'd8d5');
+  expect(repeats).toEqual([
+    { position: givesQueen, state: 'again', opening: expect.stringContaining('Scandinavian') as string, move: '3. Qg4', times: 3, wrong: 3, since: 0, tryIt: true },
+    { position: positionAfter('e2e4', 'e7e5', 'd1h5'), state: 'over', opening: expect.any(String) as string, move: '2… g6', times: 5, wrong: 2, since: 3, tryIt: true },
+  ]);
+  expect((await c.request('chances.next', { position: givesQueen })).chance).toMatchObject({ position: givesQueen });
+
+  // The Coach hears of it when the Player asks about that move, and of nothing when they ask about another.
+  const fen = playLine(INITIAL_FEN, ['e2e4', 'd7d5', 'e4d5', 'd8d5']).at(-1)!.fenAfter;
+  const ask = (moveUci: string) => c.request('coach.ask', { job: 'why', fen, recentMoves: ['e4', 'd5', 'exd5', 'Qxd5'], playerSide: 'white', moveUci, question: 'Why?' });
+  await ask('d1g4');
+  expect(app.coach.lastBrief?.player?.[0]).toBe('You went wrong here 3 of 3 times, last with 3. Qg4.');
+  await ask('b1c3');
+  expect(app.coach.lastBrief).not.toHaveProperty('player');
+});
+
+it('keeps offering a mistake that repeats once it is older than the games Second chances looks through', async () => {
+  const queen = { side: 'white' as const, moves: '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4' };
+  const later = Array.from({ length: 40 }, (_, i) => ({ side: 'white' as const, moves: `1. d4 d5 2. c4 e6 3. Nc3 Nf6 ${i % 2 ? '4. Bg5' : '4. Nf3'}` }));
+  const { app, c } = await withOpenings([queen, queen, ...later]);
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  const position = positionAfter('e2e4', 'd7d5', 'e4d5', 'd8d5');
+  expect((await c.request('play.picture', {})).repeats).toMatchObject([{ position, state: 'again', tryIt: true }]);
+  // It is asked when the Player comes for it, and stays out of the day's own.
+  expect((await c.request('chances.next', { position })).chance?.position).toBe(position);
+  expect((await c.request('chances.next', { own: true })).chance?.position).not.toBe(position);
+});
+
+it('gives the Coach the whole picture, and no position, for a question about the Player', async () => {
+  const { app, c } = await withGames();
+  await c.request('play.picture', {});
+  await lookIdle(app.app.context);
+  const ask = (question?: string) => c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], ...(question ? { question } : {}) });
+  const reply = await ask('What should I work on?');
+  expect(reply).toMatchObject({ arrows: [], engineQuestions: 0 });
+  const brief = app.coach.lastBrief!;
+  expect(brief).toMatchObject({ job: 'about-player', question: 'What should I work on?', candidates: [] });
+  expect(brief.player![0]).toBe("Counted in the Player's last 12 games.");
+  await expect(ask()).rejects.toThrow('There is no question.');
+});

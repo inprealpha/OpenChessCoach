@@ -19,7 +19,7 @@ export interface EngineSettings {
 export const DESKTOP_ENGINE: EngineSettings = { depth: 16, multiPv: 5 };
 
 const CACHE_SIZE = 2000;
-/** A tenth of the time of a Review's search. What is typical for a play question was measured at this depth, on one thread. */
+/** A tenth of the time of a Review's search. What is typical of players was measured at this depth, on one thread. */
 export const SWEEP_DEPTH = 10;
 /** A Coach question that asks for a longer look: this many plies more than the usual depth, over fewer lines. */
 const DEEPER_BY = 4;

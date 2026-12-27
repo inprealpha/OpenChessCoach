@@ -99,7 +99,7 @@
   section > :global(.coach :is(.log-wrap, .log)) { flex: none; max-height: none; min-height: auto; }
   h3 { margin: 18px 0 0; font: 500 var(--type-12) var(--mono); color: var(--muted); letter-spacing: var(--space-wide); text-transform: uppercase; }
   h4 { margin: 0; font-size: var(--type-16); letter-spacing: var(--space-text); }
-  h4 span { margin-left: 4px; font-weight: var(--weight-text); letter-spacing: 0; }
+  h4 span { margin-left: 4px; font-weight: var(--weight-text); }
   ul { margin: 0; padding: 0; list-style: none; }
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
   p { margin: 4px 0 0; }

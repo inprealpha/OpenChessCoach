@@ -77,6 +77,7 @@ describe('answers from the moves', () => {
     const won = (score: number) => looked(3, 0, { before: 0.8 }, score);
     expect(answerTopic('won-games', record({ looked: won(0.5) }))).toMatchObject({ verdict: 'more' });
     expect(answerTopic('won-games', record({ looked: won(0.5) })).because[0]).toBe('In 40 games you were winning but it wasn’t over yet, and you scored 50% in them. Players of your strength score 80% from there.');
+    expect(words(answerTopic('won-games', record({ looked: won(0.5).map((g, i) => ({ ...g, onTime: i < 15 })) })))).toContain('from there. Of the 40 you didn’t win, 15 were lost on time.');
     expect(answerTopic('won-games', record({ looked: won(1) })).verdict).toBe('less');
     expect(answerTopic('won-games', record({ looked: won(1).slice(0, 4) })).verdict).toBe('few');
   });

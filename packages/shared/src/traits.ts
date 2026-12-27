@@ -33,6 +33,8 @@ export interface LookedGame {
   /** When it was played. */
   at: number;
   score: number;
+  /** The Player's time ran out. */
+  onTime?: boolean;
   turns: readonly Turn[];
   ideas: readonly IdeaSeen[];
 }
@@ -256,8 +258,9 @@ function wonGames({ looked, rating }: PlayRecord, said?: Verdict): PlayAnswer {
   const typical = Math.min(0.95, WON_GAMES.at1500 + (WON_GAMES.per100 * (clampRating(rating) - 1500)) / 100);
   const seen = mean(won.map((g) => g.score));
   const noise = WON_GAMES.noise / Math.sqrt(won.length);
+  const onTime = won.filter((g) => g.onTime).length;
   const verdict = judge(seenGap(typical - seen, noise), WON_GAMES.spread, MATTERS.points, said);
-  const numbers = `In ${count(won.length, 'game')} you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.`;
+  const numbers = `In ${count(won.length, 'game')} you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.${onTime ? ` Of the ${won.filter((g) => g.score < 1).length} you didn’t win, ${onTime} ${onTime === 1 ? 'was' : 'were'} lost on time.` : ''}`;
   if (verdict === 'unsure') return { verdict, because: [numbers, 'Players do differ here. More games will settle it.'] };
   return { verdict, because: [numbers] };
 }

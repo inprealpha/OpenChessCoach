@@ -89,7 +89,7 @@ function lookedGames(db: Db, rows: readonly Row[], most = LOOK_GAMES): Looked[] 
   const kept = new Map(all<{ game_id: number; turns: string; ideas: string }>(db, 'SELECT game_id, turns, ideas FROM game_turns WHERE ideas IS NOT NULL').map((t) => [t.game_id, t]));
   return rows.slice(0, most).flatMap((row) => {
     const t = kept.get(row.id);
-    return t ? [{ row, at: Date.parse(row.played_at), score: scoreOf(row), turns: readTurns(t.turns), ideas: readIdeas(t.ideas) }] : [];
+    return t ? [{ row, at: Date.parse(row.played_at), score: scoreOf(row), onTime: lostOnTime(row), turns: readTurns(t.turns), ideas: readIdeas(t.ideas) }] : [];
   });
 }
 

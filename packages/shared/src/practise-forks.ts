@@ -118,11 +118,15 @@ function nearAfter(fen: string): boolean {
 
 /**
  * What became of a fork, by the Player's move and its Move Grade. `other`: they passed it up for something as good.
+ * A move that is a mistake allowed the opponent's fork only where that is their best `reply` to it. `unrelated`: it was one for another reason.
  * Undefined where the deeper look says that there was none: the Engine's grade is the one that counts.
  */
-export function whatBecameOf({ whose, uci }: Fork, played: string, grade: MoveGrade | undefined): 'played' | 'missed' | 'other' | 'stopped' | 'allowed' | undefined {
+export function whatBecameOf({ whose, uci }: Fork, played: string, grade: MoveGrade | undefined, reply: string | undefined): 'played' | 'missed' | 'other' | 'stopped' | 'allowed' | 'unrelated' | undefined {
   if (!grade) return undefined;
-  if (whose === 'theirs') return isBadGrade(grade) ? 'allowed' : 'stopped';
+  if (whose === 'theirs') {
+    if (!isBadGrade(grade)) return 'stopped';
+    return reply === undefined ? undefined : reply === uci ? 'allowed' : 'unrelated';
+  }
   if (played === uci) return isBadGrade(grade) ? undefined : 'played';
   return isSoundGrade(grade) ? 'other' : 'missed';
 }

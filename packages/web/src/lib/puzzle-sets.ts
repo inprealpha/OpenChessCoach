@@ -26,7 +26,7 @@ const ALONE = [
 /** In the Lessons' order. A Lesson without Puzzles has a set too, with nothing in it. */
 export const puzzleSets: readonly PuzzleSet[] = lessonCatalogue.flatMap((lesson) => [
   { id: lesson.id, name: lesson.name, lesson, has: (p: PuzzleData) => p.lessonId === lesson.id },
-  ...ALONE.filter((a) => a.lessonId === lesson.id).map(({ id, name, idea, someFail }) => ({ id, name, lesson, someFail, has: (p: PuzzleData) => p.idea === idea || failingIdea(p) === idea })),
+  ...ALONE.filter((a) => a.lessonId === lesson.id).map(({ id, name, idea, someFail }) => ({ id, name, lesson, someFail, has: (p: PuzzleData) => (failingIdea(p) ?? p.idea) === idea })),
 ]);
 
 export const puzzleSet = (id: string | undefined): PuzzleSet | undefined => puzzleSets.find((s) => s.id === id);

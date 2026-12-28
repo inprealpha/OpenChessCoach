@@ -682,7 +682,7 @@
     {:else if status === 'loading' || !found}
       <p role="status">Finding a position…</p>
     {:else if safeMoves}
-      <p>You have tried them all. {whenBack(found.backIn, 'The next one')}</p>
+      <p>You have tried {api.state === 'offline' ? 'all that this device keeps' : 'them all'}. {whenBack(found.backIn, 'The next one')}</p>
       <a class="button" href="#/puzzles">Puzzles</a>
     {:else if gameId && found.scan.running}
       <p role="status">Your desktop is looking through this game for moves worth another try. This doesn’t use the Coach.</p>

@@ -6,6 +6,7 @@
   import { moveNumberOf, type PlayedMove } from '@chess-coach/shared/chess';
   import type { MoveGrade } from '@chess-coach/shared/grader';
   import { whatBecameOf, type Fork } from '@chess-coach/shared/practise-forks';
+  import { quickLine } from '../lib/engine/engine.svelte.ts';
 
   let { forks, moves, grades, onshow }: {
     forks: readonly (Fork & { ply: number })[];
@@ -20,12 +21,22 @@
     missed: 'You had a fork, and you missed it.',
     other: 'You had a fork, and played something as good.',
     stopped: 'Your opponent threatened a fork, and your move dealt with it.',
-    allowed: 'Your opponent threatened a fork, and your move was a mistake.',
+    allowed: 'Your opponent threatened a fork, and your move let them play it.',
+    unrelated: 'Your opponent threatened a fork. Your move was a mistake for another reason.',
+    left: 'There was a fork on the board when the game ended.',
   };
+  /** The opponent's best reply to the Player's move, where they threatened a fork. */
+  let replies = $state<Record<number, string>>({});
+  $effect(() => {
+    for (const { ply, whose } of forks) {
+      const answer = whose === 'theirs' ? moves[ply] : undefined;
+      if (answer) void quickLine(answer.fenAfter).then((line) => { if (line?.pv[0]) replies[ply] = line.pv[0]; }, () => {});
+    }
+  });
   const seen = $derived(forks.flatMap((f) => {
     const answer = moves[f.ply];
-    const became = answer && whatBecameOf(f, answer.uci, grades[f.ply]);
-    return became ? [{ ply: f.ply, number: moveNumberOf(answer.fenBefore), says: SAYS[became] }] : [];
+    const became = answer ? whatBecameOf(f, answer.uci, grades[f.ply], replies[f.ply]) : 'left';
+    return became ? [{ ply: f.ply, number: moveNumberOf(moves[f.ply - 1]!.fenAfter), says: SAYS[became] }] : [];
   }));
 </script>
 

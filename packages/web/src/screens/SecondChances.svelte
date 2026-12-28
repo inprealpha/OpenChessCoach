@@ -243,6 +243,8 @@
     { href: '#/lessons', role: 'rook', name: 'Lessons', text: 'Study a theme, an opening or an endgame.' },
   ] as const;
 
+  const ELSEWHERE = 'From somebody else’s game on Lichess.';
+
   /** What today came to: a count of first tries, and no judgement. */
   const today = $derived.by(() => {
     const { tried, found: right } = found?.today ?? { tried: 0, found: 0 };
@@ -537,10 +539,9 @@
   {#if best && saysBest}{@const words = told(best)}<p class:coachs={coachs.asked && !own && answer?.sound}>{#if own || !answer?.sound}{@render named(bestLine[0]!.san, words, true)}{:else}{@render whyOwn(words)}{/if}</p>{/if}
 {/snippet}
 
-<!-- The last line, however it ended: where the position is from, whether it returns, and where the try is. -->
+<!-- The last line, however it ended: whether the position returns, and where the try is. -->
 {#snippet ends(returns: boolean)}
-  {#if others}From somebody else’s game on Lichess.{/if}
-  {#if returns}This one will be back.{:else if !others}It won’t come back.{/if}
+  {returns ? 'This one will be back.' : 'It won’t come back.'}
   {#if waiting && api.state === 'offline' && !lostOnClosing()}Saved on this device until your desktop is back.{/if}
 {/snippet}
 
@@ -586,7 +587,7 @@
                 {#if status === 'over'}
                   <p class="muted">{@render ends(!judgedRight(three, marked) && chance.tried + 1 < ASKED_AT_MOST)}</p>
                 {:else}
-                  <p class="muted">{notice || `${chance.tried ? 'You have tried this one before. ' : found?.scan.total ? 'From somebody else’s game, so it’s new to you. ' : ''}It may be none of them, or all three.${learning ? ` After each one, look at ${SIDE_NAMES[otherSide(side)]}’s checks and captures.` : ''}`}</p>
+                  <p class="muted">{notice || `${chance.tried ? 'You have tried this one before.' : ELSEWHERE} It may be none of them, or all three.${learning ? ` After each one, look at ${SIDE_NAMES[otherSide(side)]}’s checks and captures.` : ''}`}</p>
                 {/if}
               {:else if status === 'over' && solution}
                 <p class="lead">
@@ -637,7 +638,7 @@
                 {:else}
                   {#if notice}<p>{notice}</p>{/if}
                   <p class="muted">
-                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.scan.running ? '' : found.fresh > 1 ? `${found.fresh} moves to try in this game.` : found.today.tried ? 'The last one in this game.' : 'One move to try in this game.'}{:else if lesson}From a Lesson, where your first move went wrong.{:else if others}{found?.scan.total ? 'From somebody else’s game, so it’s new to you.' : ''}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
+                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.scan.running ? '' : found.fresh > 1 ? `${found.fresh} moves to try in this game.` : found.today.tried ? 'The last one in this game.' : 'One move to try in this game.'}{:else if lesson}From a Lesson, where your first move went wrong.{:else if others}{ELSEWHERE}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
                     {#if learning}{gameId || chance.tried || others || lesson ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
                   </p>
                 {/if}

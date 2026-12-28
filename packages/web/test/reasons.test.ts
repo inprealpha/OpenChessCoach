@@ -40,6 +40,11 @@ describe('a piece that can’t get away', () => {
     expect(replyTo(open, 'b5b4', ['d2e3', 'd4e3', 'e2e3', 'b4c3', 'b2c3'], threat)).toBe('White plays Be3, threatening to take the queen with Bxd4.');
   });
 
+  it('is told by what the threat wins where that isn’t a queen left standing', () => {
+    const threat = { pv: ['d1d6', 'f6d6', 'c5d6', 'e8e6', 'c4d4', 'b7b5', 'd4b2', 'e6d6', 'g1f1', 'g7g6', 'b2g7', 'a8e8', 'g7f7', 'e8e7', 'f7g8'], score: { cp: 480} };
+    expect(replyTo('r6r/pp1k1ppp/2pb1q2/2P5/8/5P1P/PpP1QP2/1R1R2K1 b - - 0 17', 'h8e8', ['e2c4', 'e8e6', 'c4g4', 'a8d8', 'd1d6', 'd7c8', 'c2c4', 'd8d6', 'c5d6', 'h7h5', 'g4h5', 'e6d6', 'h5g4', 'd6e6', 'h3h4', 'a7a5', 'g1f1'], threat)).toBe('White plays Qc4, threatening Rxd6+, which wins a queen for a rook.');
+  });
+
   it('is pinned to its king by the piece that moved', () => {
     const fen = 'r1bqkbnr/pp1p1ppp/2n5/4p3/2P2P2/2Q5/PP2P1PP/RNB1KBNR b KQkq f3 0 5';
     expect(whyRight(fen, 'f8b4', ['f4e5', 'd7d6', 'e5d6', 'b4c3', 'b1c3'], { cp: 482 }).why[0]).toBe('Bb4 pins White’s queen on c3.');

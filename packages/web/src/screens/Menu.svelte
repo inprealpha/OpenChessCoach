@@ -105,15 +105,18 @@
   let looked = $state(false);
   /** Games have just arrived, and the desktop hasn't said yet what it makes of them. */
   let stale = $state(false);
-  /** What the card has offered that isn't a position: a game for today, or a Lesson or a game in progress. It stays what it was, and a position found later waits in its row. */
-  let settled = $state<'game' | 'other'>();
-  /** Whether the card leads with the game the Player has just lost, from when it first offers something. */
-  let leads = $state<'loss' | 'other'>();
-  const lost = $derived(api.state === 'online' && leads !== 'other' ? newGames.found.lost : null);
+  /**
+   * What the card offers, from when it first offers something: the game the Player has just lost, a position, a game for
+   * today, or a Lesson or a game in progress. It stays what it was: what is found later waits in its row. Only a position
+   * that is gone makes room.
+   */
+  let card = $state<'loss' | 'position' | 'game' | 'other'>();
+  const settled = $derived(card === 'game' || card === 'other');
+  const lost = $derived(api.state === 'online' && (!card || card === 'loss') ? newGames.found.lost : null);
   /** It stays the one shown, also when the desktop finds a costlier mistake or the game gets its Review on another device. */
   let led = $state.raw<SecondChance | null>(null);
-  const loss = $derived(leads === 'loss' ? led : lost?.chance ?? null);
-  const chance = $derived(settled === 'other' ? null : found);
+  const loss = $derived(card === 'loss' ? led : lost?.chance ?? null);
+  const chance = $derived(card === 'other' ? null : found);
   // Neither wait may keep a Player from starting: a slow answer, or games that take long to look through.
   let slow = $state(false);
   let long = $state(false);
@@ -123,7 +126,7 @@
   });
   let chances = $state.raw<SecondChances>();
   /** Enough second chances for a day without a game: the card offers one before more positions or the next Lesson. */
-  const wantsGame = $derived(loss ? false : settled ? settled === 'game' : Boolean(looked && games && chances && lastHere !== undefined && offersGame(chances, latest, lastHere ?? undefined)));
+  const wantsGame = $derived(loss ? false : settled ? card === 'game' : Boolean(looked && games && chances && lastHere !== undefined && offersGame(chances, latest, lastHere ?? undefined)));
   /** The position the card may show. */
   const offered = $derived(loss ?? (wantsGame ? null : chance));
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
@@ -176,16 +179,13 @@
   const playNext = $derived(wantsGame && !playing && !undecided && !searching);
   // Somebody who comes back from another app has nothing under their finger: the card is chosen anew.
   $effect(() => {
-    if (newGames.waiting) leads = settled = undefined;
-    else if (!leads && !undecided && !searching && (offered || playNext || playing || settled)) {
-      led = loss;
-      leads = loss ? 'loss' : 'other';
-    }
-  });
-  $effect(() => {
-    if (settled || undecided || searching || offered || lastHere === undefined) return;
-    if (playNext) settled = 'game';
-    else if (playing || (nextLesson && games !== null)) settled = 'other';
+    if (newGames.waiting) card = undefined;
+    else if (card === 'loss' || settled || undecided || searching) return;
+    else if (loss) [led, card] = [loss, 'loss'];
+    else if (offered) card = 'position';
+    else if (lastHere === undefined) return;
+    else if (playNext) card = 'game';
+    else if (playing || (nextLesson && games !== null)) card = 'other';
   });
   /** The positions to try today: those that came back, what is left of the day's new ones, and other people's. */
   const today = $derived(chances ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) + chances.others : 0);

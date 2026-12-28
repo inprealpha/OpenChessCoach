@@ -96,7 +96,7 @@ A position from a real game where the Player must find the strongest continuatio
 _Avoid_: Exercise, tactic, problem
 
 **Second chance**:
-A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; it comes back on two later days at most, and is fixed when solved at the first try all three times. In the others they held, and the question doesn't say which it is. The day's first new one is a mistake from their newest game that has one. Positions from other people’s games come when none of the Player’s own is left, to try once: most with a trap, some without. Below 1400 they ask something else: which of three moves lose something, and those judged wrong come back. A question the Player got wrong in a Lesson takes the place of one of those, on another day. They are never counted as the Player's. After their move the Player may be asked for the opponent's **best answer**, and hears the verdict after that. Why their move works or fails, the Coach says on its best model, and otherwise the app does.
+A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; in the others they held, and the question doesn't say which it is. It comes back on two later days at most. When none of their own is left, positions from other people's games follow, and questions they got wrong in a Lesson; those are never counted as the Player's. After their move the Player may be asked for the opponent's **best answer**, and hears the verdict after that.
 _Avoid_: Flashcard, mistake drill, second look
 
 **Held**:

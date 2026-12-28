@@ -233,14 +233,6 @@ function winning(o: LineOutcome, fen: string, line: readonly string[]): string {
   return `takes the ${take.captured} and comes out ${o.losses.length ? 'ahead' : `${net.replace(/^wins /, '')} ahead`}`;
 }
 
-/** "traps White's knight on b2", where that is what the first move of `line` threatens to take. */
-function trapsWith(line: readonly LinePly[], threat: ScoredLine): string | undefined {
-  const [move] = line;
-  if ((threat.score.mate ?? 0) > 0) return undefined;
-  const [take] = move ? readLine(nullMoveFen(move.fenAfter) ?? move.fenAfter, threat.pv) : [];
-  return move && take?.captured && take.capturedAt ? trapsOrPins(line, { side: otherSide(move.side), role: take.captured, square: take.capturedAt }) : undefined;
-}
-
 /** "Black plays Nb6, threatening Nxc4, which wins a bishop", for the move of `line` that makes the threat. */
 function threatSentence(fen: string, line: readonly string[], point: LinePoint): string | undefined {
   const { threat } = point;
@@ -248,10 +240,11 @@ function threatSentence(fen: string, line: readonly string[], point: LinePoint):
   const move = threat && plies[threat.at];
   const what = move && threatens(move.fenAfter, threat);
   if (!what) return undefined;
-  const traps = trapsWith(plies.slice(threat.at), threat);
-  const does = traps ? `which ${traps}` : `threatening ${what}`;
+  // A threat to take the queen sounds like one she can walk away from.
+  const at = what.startsWith('to take the queen') ? threat.pv[0]!.slice(2, 4) : undefined;
+  const stuck = at && trapsOrPins(plies.slice(threat.at), { side: otherSide(move.side), role: 'queen', square: at });
   const before = threat.at ? `After ${numberedMoves(fen, line.slice(0, threat.at)).map((m, i) => m.label + inPassing(plies[i]!)).join(' ')}, ` : '';
-  return sentence(`${before}${SIDE_NAMES[move.side]} plays ${move.san}${inPassing(move)}, ${does}`);
+  return sentence(`${before}${SIDE_NAMES[move.side]} plays ${move.san}${inPassing(move)}, ${stuck ? `which ${stuck}` : `threatening ${what}`}`);
 }
 
 /** Which move of the line takes what it wins. */
@@ -527,7 +520,7 @@ function whatElse(fen: string, san: string, line: readonly string[], side: Side,
   const later = further.wins?.from ? laterSentence(fen, line, further, side) : undefined;
   return [
     ...(stopped ? [sentence(`${san} stops ${SIDE_NAMES[otherSide(side)]}'s threat of ${stopped}`)] : []),
-    ...(made ? [sentence(`${stopped ? 'It also' : san} ${trapsWith(readLine(fen, line), further.threat!) ?? `threatens ${made}`}`)] : []),
+    ...(made ? [sentence(`${stopped ? 'It also' : san} threatens ${made}`)] : []),
     ...(later ? [later] : []),
   ];
 }

@@ -3,7 +3,6 @@ import { expect, it } from 'vitest';
 import type { GradedMove } from '../src/analysis.ts';
 import { playUci, turnOf } from '../src/chess.ts';
 import { losesQueen, soundButLoses } from '../src/material-down.ts';
-import { soundMoves } from '../src/testing-move.ts';
 
 /** A move graded Good, with the Engine's line after it and its line for the best move. */
 function good(fen: string, uci: string, cp: number, best: string, bestCp: number): GradedMove {
@@ -52,14 +51,6 @@ it('says nothing where the piece was given for one that comes back later in the 
 it('never says that a queen was lost where a pawn became one', () => {
   const ke2 = good('8/8/8/8/1k6/5K2/p7/8 w - - 0 52', 'f3e2', -900, 'f3f4 b4c5 f4f5 a2a1q', -900);
   expect(soundButLoses(ke2, 'a2a1q e2e3 a1e5 e3f3'.split(' '))).toBeUndefined();
-});
-
-it('is no choice between good moves where one of them gives a piece away', () => {
-  expect(soundMoves(nh5, 'white')?.map((m) => m.san)).toEqual(['Rxg6', 'Nh5']);
-  expect(soundMoves(nh5, 'white', nh5Line)).toBeUndefined();
-  // Also where the Player played another.
-  const played = { ...nh5, uci: 'g1g6', candidates: [...nh5.candidates, { uci: 'g7h5', san: 'Nh5', score: { cp: 616 }, pv: ['g7h5', ...nh5Line] }] };
-  expect(soundMoves(played, 'white')).toBeUndefined();
 });
 
 it('says that a queen goes for less, though the game is won all the same', () => {

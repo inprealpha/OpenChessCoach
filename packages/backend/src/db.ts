@@ -484,6 +484,8 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (position, uci)
   );
   `,
+  // A Review no longer asks which of a few good moves is hardest to answer.
+  'DROP TABLE IF EXISTS testing_moves;',
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -499,7 +501,6 @@ export const READABLE_TABLES = [
   'graded_moves',
   'reviews',
   'review_pending',
-  'testing_moves',
   'lesson_progress',
   'lesson_misses',
   'puzzle_attempts',

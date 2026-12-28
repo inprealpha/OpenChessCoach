@@ -7,6 +7,7 @@ import { legalMoves, moveLabel, outcomeOf, piecesOf, playLine, playUci, turnOf, 
 import type { Brief } from '../../packages/shared/src/coach/brief.ts';
 import type { CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { decisions, TRACKS, type LessonData } from '../../packages/shared/src/content/lessons.ts';
+import { ideaShown } from '../../packages/shared/src/content/idea-puzzles.ts';
 import { LEVEL_PUZZLE_RATING, type PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
 import { coachIdle, connection, expect, fenOf, openQuestion, play, storedOnDevice, test } from '../fixtures/app.ts';
 
@@ -123,6 +124,42 @@ test('a Theme Lesson has its own Puzzles', async ({ paired, app }) => {
     .poll(async () => (await app.rows<{ puzzle_id: string; opening: string }>('puzzle_attempts')).map((r) => [r.puzzle_id, r.opening]))
     .toEqual([[puzzle.id, 'forks']]);
 });
+
+for (const [width, height] of [[1280, 800], [390, 664]] as const) {
+  test(`at ${width}x${height}, knight forks can be practised alone, and a solved one says and shows what the knight attacked`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height });
+    await paired.goto(`${app.url}/#/puzzles`);
+    await current(paired);
+    await paired.getByText('Choose what to practise').click();
+    await paired.getByRole('list', { name: 'Themes' }).getByRole('link', { name: /^Knight forks/ }).click();
+    await expect(paired.getByRole('heading', { name: 'Knight forks Puzzles' })).toBeVisible();
+    await expect(paired).toHaveTitle('Puzzles: Knight forks · OpenChessCoach');
+    const region = paired.getByRole('region', { name: 'Puzzle', exact: true });
+    let last: string | undefined;
+    for (let i = 0; i < 2; i++) {
+      const puzzle = await current(paired, last);
+      last = puzzle.id;
+      expect(puzzle.idea).toBe('knight-fork');
+      await expect(region).not.toContainText('A knight fork');
+      const { says, attacks } = ideaShown(puzzle)!;
+      await solveStepwise(paired, puzzle.moves);
+      const words = region.getByText(says, { exact: true });
+      await expect(words).toBeInViewport({ ratio: 1 });
+      await expect(region.getByRole('link', { name: 'The Lesson on forks' })).toBeInViewport({ ratio: 1 });
+      await expect(paired.getByRole('button', { name: 'Next Puzzle' })).toBeInViewport({ ratio: 1 });
+      // Back at the fork itself, the arrows go from the knight to what it attacks.
+      const drawn = paired.locator('line[data-kind="attacks"]');
+      await expect(drawn).toHaveCount(0);
+      const [, fork] = playLine(puzzle.fen, puzzle.moves);
+      await region.getByRole('button', { name: moveLabel(fork!.fenBefore, fork!.san) }).click();
+      await expect(drawn).toHaveCount(attacks.length);
+      await expect(words).toBeInViewport({ ratio: 1 });
+      if (!i) await paired.getByRole('button', { name: 'Next Puzzle' }).click();
+    }
+    await region.getByRole('link', { name: 'The Lesson on forks' }).click();
+    await expect(paired).toHaveURL(/#\/lesson\/forks$/);
+  });
+}
 
 test('on an iPhone, Next Puzzle shows under the board once the solution is shown', { tag: '@browsers' }, async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/puzzles/italian-game`);

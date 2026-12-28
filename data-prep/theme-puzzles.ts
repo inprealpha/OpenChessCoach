@@ -6,17 +6,24 @@
 // --keep-existing keeps the Puzzles already in data/theme-puzzles.json (those whose Lesson still has
 // their theme and doesn't walk through them) and only picks them for Lessons that have none yet, so
 // a Player's Puzzles don't change under them when Lessons are added.
+// The ideas the app finds in a Player's own games get more, kept Puzzles or not: whoever misses knight
+// forks practises those alone, and four near their level are over in five minutes.
 // Source: https://database.lichess.org/#puzzles (the same columns as data-prep/puzzles.ts reads)
 import { createReadStream, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { createZstdDecompress } from 'node:zlib';
 import type { LessonData } from '@chess-coach/shared/content/lessons';
+import { IDEA_PUZZLES, KNIGHT_FORKS, puzzleIdea, withIdea } from '@chess-coach/shared/content/idea-puzzles';
+import type { ListedIdea } from '@chess-coach/shared/player-picture';
 import { validatePuzzles, type PuzzleData, type PuzzleFile } from '@chess-coach/shared/content/puzzles';
 
 const MIN_RATING = 600;
 const MAX_RATING = 2000;
 const BUCKET = 200;
 const PER_BUCKET = 4;
+/** How many Puzzles an idea has in each bucket of its Lesson's. */
+const PER_IDEA: Record<ListedIdea, number> = { 'knight-fork': 10, fork: 6, skewer: 6, 'discovered-attack': 6 };
+const ideas = (Object.keys(PER_IDEA) as ListedIdea[]).map((idea) => ({ idea, lessonId: idea === 'knight-fork' ? KNIGHT_FORKS.lessonId : IDEA_PUZZLES[idea] }));
 
 const file = process.argv[2];
 if (!file) {
@@ -65,6 +72,8 @@ interface Row extends PuzzleData {
 }
 
 const candidates = new Map<string, Row[]>();
+/** What could show a Lesson's idea, by its label alone: whether it does is worked out only for those that are looked at. */
+const withTheme = new Map<string, Row[]>(ideas.map((i) => [i.lessonId, []]));
 const seen = new Set<string>();
 const input = file.endsWith('.zst') ? createReadStream(file).pipe(createZstdDecompress()) : createReadStream(file);
 const rl = createInterface({ input, crlfDelay: Infinity });
@@ -83,7 +92,8 @@ for await (const line of rl) {
   if (rating < MIN_RATING || rating > MAX_RATING) continue;
   const themes = (r.Themes ?? '').split(' ').filter(Boolean);
   const lesson = order.find((l) => l.puzzleThemes.some((t) => themes.includes(t)));
-  if (!lesson || covered.has(lesson.id)) continue;
+  const labelled = lessons.filter((l) => withTheme.has(l.id) && l.puzzleThemes.some((t) => themes.includes(t)));
+  if ((!lesson || covered.has(lesson.id)) && !labelled.length) continue;
   const moves = (r.Moves ?? '').split(' ');
   if (moves.length < 2 || moves.length > 8) continue;
   const row: Row = {
@@ -92,7 +102,7 @@ for await (const line of rl) {
     moves,
     rating,
     themes,
-    lessonId: lesson.id,
+    lessonId: lesson?.id ?? '',
     openingTags: (r.OpeningTags ?? '').split(' ').filter(Boolean),
     gameUrl: r.GameUrl as string,
     popularity: Number(r.Popularity),
@@ -100,27 +110,36 @@ for await (const line of rl) {
     deviation: Number(r.RatingDeviation),
   };
   if (row.popularity < 85 || row.plays < 300 || row.deviation > 90) continue;
+  for (const l of labelled) withTheme.get(l.id)!.push(row);
+  if (!lesson || covered.has(lesson.id)) continue;
   const list = candidates.get(lesson.id) ?? [];
   list.push(row);
   candidates.set(lesson.id, list);
 }
 
 const chosen: PuzzleData[] = [...kept];
-for (const lesson of lessons.filter((l) => !covered.has(l.id))) {
-  const rows = candidates.get(lesson.id) ?? [];
+/** Fills each rating bucket up to `most` of the Lesson's Puzzles that are `wanted`, the most played first. */
+function choose(rows: readonly Row[], lessonId: string, most: number, wanted: (p: PuzzleData) => boolean = () => true): void {
   for (let low = MIN_RATING; low < MAX_RATING; low += BUCKET) {
-    const bucket = rows
-      .filter((p) => p.rating >= low && p.rating < low + BUCKET)
-      .sort((a, b) => b.plays - a.plays || a.id.localeCompare(b.id))
-      .slice(0, PER_BUCKET);
-    for (const { popularity: _p, plays: _n, deviation: _d, ...p } of bucket) chosen.push(p);
+    const inside = (p: PuzzleData) => p.rating >= low && p.rating < low + BUCKET;
+    const taken = new Set(chosen.map((p) => p.id));
+    let left = most - chosen.filter((p) => p.lessonId === lessonId && inside(p) && wanted(p)).length;
+    for (const row of rows.filter((p) => inside(p) && !taken.has(p.id)).sort((a, b) => b.plays - a.plays || a.id.localeCompare(b.id))) {
+      if (left <= 0) break;
+      if (!wanted(row)) continue;
+      const { popularity: _p, plays: _n, deviation: _d, ...p } = row;
+      chosen.push({ ...p, lessonId });
+      left--;
+    }
   }
 }
+for (const { id } of lessons.filter((l) => !covered.has(l.id))) choose(candidates.get(id) ?? [], id, PER_BUCKET);
+for (const { idea, lessonId } of ideas) choose(withTheme.get(lessonId)!, lessonId, PER_IDEA[idea], (p) => puzzleIdea(p) === idea);
 
 const out: PuzzleFile = {
   source: 'Lichess puzzle database (https://database.lichess.org/#puzzles)',
   licence: 'CC0 1.0',
-  puzzles: chosen.sort((a, b) => a.lessonId.localeCompare(b.lessonId) || a.rating - b.rating),
+  puzzles: chosen.map(withIdea).sort((a, b) => a.lessonId.localeCompare(b.lessonId) || a.rating - b.rating),
 };
 const problems = validatePuzzles(out, Object.fromEntries(lessons.map((l) => [l.id, { tags: l.puzzleTags, themes: l.puzzleThemes }])));
 if (problems.length) {

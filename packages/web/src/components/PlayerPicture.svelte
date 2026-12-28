@@ -12,6 +12,7 @@
   import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
   import { repeatSays, standsOut, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
+  import { KNIGHT_FORKS } from '@chess-coach/shared/content/idea-puzzles';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { api } from '../lib/api.svelte.ts';
   import { gameAt } from '../lib/game-words.ts';
@@ -70,6 +71,7 @@
   {#each t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
   {@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'Last', t.last)}
   {#if t.again && (t.verdict === 'more' || t === work?.trait)}<a href={again(t.again)}>Play one of these again</a>{/if}
+  {#if t.topic === 'mates' && t.verdict === 'more'}<a href="#/puzzles/mate-in-two">Practise with mate in two Puzzles</a>{/if}
 {/snippet}
 
 <!-- `unnamed`: without the move, which would give away what Second chances is about to ask. -->
@@ -122,6 +124,7 @@
             <p class="muted">{forks.says}</p>
             {@render lastOnes('Last missed', forks.last)}
             {#if forks.verdict === 'more' && forks.again}<a href={again(forks.again)}>Play one you missed</a>{/if}
+            {#if forks.verdict === 'more'}<a href={`#/puzzles/${KNIGHT_FORKS.id}`}>Practise with knight fork Puzzles</a>{/if}
           </li>
         {/if}
         {#each repeats as r (r.positions[0])}
@@ -158,6 +161,7 @@
   p { margin: 4px 0 0; }
   h2 + p, .ideas { margin-top: 10px; }
   .muted { font-size: var(--type-14); line-height: 1.4; }
+  li > a + a { margin-left: 14px; }
   a { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: -10px; font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }
   .last { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; margin: -6px 0 -10px; }
   .last a { margin-bottom: 0; }

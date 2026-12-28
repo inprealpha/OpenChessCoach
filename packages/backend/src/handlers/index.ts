@@ -47,7 +47,7 @@ export interface AppContext {
   stopping: AbortSignal;
   /** The moves a Player would reach for, from Maia-3 or the verify-mode fake. */
   temptingMoves: TemptingMovesService;
-  /** Other people's positions for Second chances. */
+  /** Other people's positions, for Safe moves. */
   newPositions: NewPositions;
   log: (line: string) => void;
   /** Ends the app, when it runs without a terminal to end it in. */

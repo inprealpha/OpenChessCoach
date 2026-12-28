@@ -7,14 +7,18 @@ import { ideaOf, type Idea } from '../ideas.ts';
 import type { ListedIdea } from '../player-picture.ts';
 import type { PuzzleData } from './puzzles.ts';
 
-/** Knight forks are one kind of what the Lesson on forks teaches, and the kind people ask for by name: they have Puzzles of their own, with that Lesson. */
-export const KNIGHT_FORKS = { id: 'knight-forks', name: 'Knight forks', lessonId: 'forks' } as const;
+/**
+ * The ideas with a set of Puzzles of their own beside the Lesson's that teaches them: knight forks, as people ask for them
+ * by name, and free pieces. `someFail` is said once those that fail are mixed in.
+ */
+export const ALONE = {
+  'free-piece': { id: 'free-pieces', name: 'Free pieces', lessonId: 'attack-and-defend', someFail: 'Some of these pieces aren’t free, so check before you take one.' },
+  'knight-fork': { id: 'knight-forks', name: 'Knight forks', lessonId: 'forks', someFail: 'Some of these forks fail, so check before you play one.' },
+} as const;
+export type AloneIdea = keyof typeof ALONE;
 
-/** What costs Players below 1600 the most: a piece that nothing guards. */
-export const FREE_PIECES = { id: 'free-pieces', name: 'Free pieces', lessonId: 'attack-and-defend' } as const;
-
-/** Where each idea is practised: a Lesson's Puzzles, the knight forks or the free pieces. */
-export const IDEA_PUZZLES: Record<ListedIdea | 'free-piece', string> = { 'free-piece': FREE_PIECES.id, 'knight-fork': KNIGHT_FORKS.id, fork: 'forks', skewer: 'skewers', 'discovered-attack': 'discovered-attacks' };
+/** Where each idea is practised: a set of its own, or a Lesson's Puzzles. */
+export const IDEA_PUZZLES: Record<ListedIdea | AloneIdea, string> = { 'free-piece': ALONE['free-piece'].id, 'knight-fork': ALONE['knight-fork'].id, fork: 'forks', skewer: 'skewers', 'discovered-attack': 'discovered-attacks' };
 
 /** The idea the Puzzle's first move wins by. The database has no scores, but each of its Puzzles is won or saved by its line. */
 export function puzzleIdea({ fen, moves, themes }: Pick<PuzzleData, 'fen' | 'moves' | 'themes'>): Idea | null {
@@ -96,7 +100,7 @@ export function forkedFrom(fen: string, square: string): PieceAt[] {
 }
 
 /** The idea that tempts in this Puzzle and fails: a knight fork takes no piece. */
-export function failingIdea({ fen, moves, fails }: Pick<PuzzleData, 'fen' | 'moves' | 'fails'>): 'knight-fork' | 'free-piece' | null {
+export function failingIdea({ fen, moves, fails }: Pick<PuzzleData, 'fen' | 'moves' | 'fails'>): AloneIdea | null {
   return fails ? (takesFree(playUci(fen, moves[0]!)!.fenAfter, fails[0]) ? 'free-piece' : 'knight-fork') : null;
 }
 

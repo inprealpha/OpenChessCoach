@@ -180,22 +180,24 @@ for (const [width, height] of [[1280, 800], [390, 664]] as const) {
 }
 
 const FAILING = [
-  { set: 'knight-forks', name: 'knight forks', idea: 'knight-fork', first: 'You know these forks. From now on some fail, so check before you play one.', later: 'A knight fork may fail here.' },
-  { set: 'free-pieces', name: 'free pieces', idea: 'free-piece', first: 'You see free pieces. From now on some aren’t free, so check before you take one.', later: 'A piece may only look free here.' },
+  { set: 'knight-forks', name: 'knight forks', idea: 'knight-fork', someFail: 'Some of these forks fail, so check before you play one.' },
+  { set: 'free-pieces', name: 'free pieces', idea: 'free-piece', someFail: 'Some of these pieces aren’t free, so check before you take one.' },
 ];
-for (const { set, name, idea, first, later } of FAILING) for (const [width, height] of [[1280, 800], [390, 664]] as const) {
+for (const { set, name, idea, someFail } of FAILING) for (const [width, height] of [[1280, 800], [390, 664]] as const) {
   test(`at ${width}x${height}, after eight ${name} some fail, and one that does says why`, async ({ paired, app }) => {
     await paired.setViewportSize({ width, height });
     await paired.goto(`${app.url}/#/puzzles/${set}`);
     const region = paired.getByRole('region', { name: 'Puzzle', exact: true });
+    // The way back is to the choice, as from Safe moves: the Lesson is named once a Puzzle is over.
+    await expect(paired.locator('a.back')).toHaveAttribute('href', '#/puzzles');
     const right = pickPuzzles(puzzles.filter((p) => p.idea === idea), LEVEL_PUZZLE_RATING.beginner, { count: 9 }).map((p) => p.id);
     await doneOnDevice(paired, right.slice(0, 7));
     const eighth = await current(paired);
     expect([eighth.idea, eighth.fails]).toEqual([idea, undefined]);
-    await expect(region).not.toContainText('some fail');
+    await expect(region).not.toContainText(someFail);
     await doneOnDevice(paired, right);
     const puzzle = await current(paired);
-    await expect(region.getByText(first)).toBeInViewport({ ratio: 1 });
+    await expect(region.getByText(someFail)).toBeInViewport({ ratio: 1 });
     // The same one after a reload.
     await paired.reload();
     expect((await current(paired)).id).toBe(puzzle.id);
@@ -212,7 +214,7 @@ for (const { set, name, idea, first, later } of FAILING) for (const [width, heig
     await expect(paired.getByRole('button', { name: 'Next Puzzle' })).toBeInViewport({ ratio: 1 });
     await paired.getByRole('button', { name: 'Next Puzzle' }).click();
     await current(paired, puzzle.id);
-    await expect(region.getByText(later)).toBeVisible();
+    await expect(region.getByText(someFail)).toBeVisible();
   });
 }
 
@@ -302,7 +304,7 @@ test('when a Lesson’s Puzzles run out, an offline miss still counts after a su
   await expect(paired.getByText(`Two Knights Defence: ${count} Puzzles.`)).toBeVisible();
   const { choice, sets } = picker(paired);
   await choice.click();
-  await expect(sets.locator('[aria-current="page"]')).toHaveText(`Two Knights Defence ${count} Puzzles`);
+  await expect(sets.locator('[aria-current="page"]')).toHaveText('Two Knights Defence');
   await choice.click();
 
   // Solved on its second go, it still counts as missed first time, and as one Puzzle.
@@ -325,10 +327,10 @@ test('the Player chooses what to practise: every Lesson mixed, or one Theme, ope
   await expect(sets).toBeHidden();
   await choice.click();
   // Mixed is the default: every Lesson's Puzzles, near the Player's level.
-  await expect(sets.locator('[aria-current="page"]')).toHaveText(`Mixed ${puzzles.length} Puzzles`);
-  // Each Theme, opening and endgame with Puzzles is offered, with how many it has; a Lesson without Puzzles isn't.
-  await expect(sets.getByRole('list', { name: 'Themes' }).getByRole('link', { name: /^Pins/ })).toHaveText(`Pins ${count('pins')} Puzzles`);
-  await expect(sets.getByRole('list', { name: 'Openings' }).getByRole('link', { name: /^Italian Game/ })).toHaveText(`Italian Game ${count('italian-game')} Puzzles`);
+  await expect(sets.locator('[aria-current="page"]')).toHaveText('Mixed');
+  // Each Theme, opening and endgame with Puzzles is offered; a Lesson without Puzzles isn't.
+  await expect(sets.getByRole('list', { name: 'Themes' }).getByRole('link', { name: /^Pins/ })).toHaveText('Pins');
+  await expect(sets.getByRole('list', { name: 'Openings' }).getByRole('link', { name: /^Italian Game/ })).toHaveCount(1);
   await expect(sets.getByRole('list', { name: 'Endgames' }).getByRole('link', { name: /^Rook endgames/ })).toHaveCount(1);
   await expect(sets.getByRole('link', { name: /Mate with king and queen/ })).toHaveCount(0);
 
@@ -351,7 +353,7 @@ test('the Player chooses what to practise: every Lesson mixed, or one Theme, ope
   await showSolution(paired);
   await expect(paired.getByText(`Pins: 2 of ${count('pins')} done (1 to try again).`)).toBeVisible();
   await choice.click();
-  await expect(sets.locator('[aria-current="page"]')).toHaveText(`Pins ${count('pins')} Puzzles · 2 done (1 to try again)`);
+  await expect(sets.locator('[aria-current="page"]')).toHaveText(`Pins 2 of ${count('pins')} done (1 to try again)`);
 
   // And back to the mix.
   await sets.getByRole('link', { name: /^Mixed/ }).click();
@@ -432,7 +434,7 @@ test('the Mixed choice counts only the Puzzles in the data', async ({ paired, ap
   await expect(paired.getByText(`Mixed: ${puzzles.length} Puzzles.`)).toBeVisible();
   const { choice, sets } = picker(paired);
   await choice.click();
-  await expect(sets.getByRole('link', { name: /^Mixed/ })).toHaveText(`Mixed ${puzzles.length} Puzzles`);
+  await expect(sets.getByRole('link', { name: /^Mixed/ })).toHaveText('Mixed');
 });
 
 test('a link to a Lesson without Puzzles, or to none, serves every Lesson’s Puzzles and says so', async ({ paired, app }) => {
@@ -448,7 +450,7 @@ test('a link to a Lesson without Puzzles, or to none, serves every Lesson’s Pu
     await expect(paired.getByText(`Mixed: ${puzzles.length} Puzzles.`)).toBeVisible();
     const { choice, sets } = picker(paired);
     await choice.click();
-    await expect(sets.locator('[aria-current="page"]')).toHaveText(`Mixed ${puzzles.length} Puzzles`);
+    await expect(sets.locator('[aria-current="page"]')).toHaveText('Mixed');
   }
 });
 

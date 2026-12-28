@@ -19,7 +19,7 @@ import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { legalMoves, piecesOf, playLine, playUci, turnOf } from '@chess-coach/shared/chess';
 import { materialBalance } from '@chess-coach/shared/coach/explain';
 import type { LessonData } from '@chess-coach/shared/content/lessons';
-import { failingIdea, forkedFrom, FREE_PIECES, IDEA_PUZZLES, KNIGHT_FORKS, puzzleIdea, takesFree, withIdea } from '@chess-coach/shared/content/idea-puzzles';
+import { ALONE, failingIdea, forkedFrom, IDEA_PUZZLES, puzzleIdea, takesFree, withIdea, type AloneIdea } from '@chess-coach/shared/content/idea-puzzles';
 import type { ListedIdea } from '@chess-coach/shared/player-picture';
 import { validatePuzzles, type PuzzleData, type PuzzleFile } from '@chess-coach/shared/content/puzzles';
 import { inLanes } from '@chess-coach/shared/lanes';
@@ -32,14 +32,14 @@ const MAX_RATING = 2000;
 const BUCKET = 200;
 const PER_BUCKET = 4;
 /** How many Puzzles an idea has in each bucket of its Lesson's. */
-const PER_IDEA: Record<ListedIdea | 'free-piece', number> = { 'free-piece': 10, 'knight-fork': 10, fork: 6, skewer: 6, 'discovered-attack': 6 };
+const PER_IDEA: Record<ListedIdea | AloneIdea, number> = { 'free-piece': 10, 'knight-fork': 10, fork: 6, skewer: 6, 'discovered-attack': 6 };
 /** How many of an idea that fail each bucket has: as many as those that work. */
 const FAILING = PER_IDEA['knight-fork'];
 /** At least so many of the people at the Puzzle's level play the move that fails: a bait nobody takes teaches nothing. */
 const TEMPTS = 0.15;
 /** It costs this much of the Winning Chances, a Blunder's worth. */
 const COSTS = 0.3;
-const ideas = (Object.keys(PER_IDEA) as (keyof typeof PER_IDEA)[]).map((idea) => ({ idea, lessonId: idea === 'knight-fork' ? KNIGHT_FORKS.lessonId : idea === 'free-piece' ? FREE_PIECES.lessonId : IDEA_PUZZLES[idea] }));
+const ideas = (Object.keys(PER_IDEA) as (keyof typeof PER_IDEA)[]).map((idea) => ({ idea, lessonId: idea in ALONE ? ALONE[idea as AloneIdea].lessonId : IDEA_PUZZLES[idea] }));
 
 const file = process.argv[2];
 if (!file) {
@@ -91,7 +91,7 @@ interface Row extends PuzzleData {
 const candidates = new Map<string, Row[]>();
 /** What could show a Lesson's idea, by its label alone: whether it does is worked out only for those that are looked at. */
 const withTheme = new Map<string, Row[]>(ideas.map((i) => [i.lessonId, []]));
-const withBait: Record<'knight-fork' | 'free-piece', Row[]> = { 'knight-fork': [], 'free-piece': [] };
+const withBait: Record<AloneIdea, Row[]> = { 'knight-fork': [], 'free-piece': [] };
 const seen = new Set<string>();
 const input = file.endsWith('.zst') ? createReadStream(file).pipe(createZstdDecompress()) : createReadStream(file);
 const rl = createInterface({ input, crlfDelay: Infinity });
@@ -168,7 +168,7 @@ const isKnightFork = (fen: string, uci: string) => {
 };
 
 /** The fork or the free piece that tempts in this Puzzle and the reply that shows why it fails, if it loses a piece for good and is clearly wrong. */
-async function failing(idea: keyof typeof withBait, { fen, moves, rating }: Row): Promise<PuzzleData['fails'] | undefined> {
+async function failing(idea: AloneIdea, { fen, moves, rating }: Row): Promise<PuzzleData['fails'] | undefined> {
   const start = playUci(fen, moves[0]!)!.fenAfter;
   const side = turnOf(start);
   const taking = new Set(piecesOf(start).filter((p) => p.role !== 'pawn').map((p) => p.square));

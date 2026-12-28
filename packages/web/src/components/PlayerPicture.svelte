@@ -12,7 +12,7 @@
   import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
   import { repeatSays, standsOut, stillOpen, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
-  import { FREE_PIECES, KNIGHT_FORKS } from '@chess-coach/shared/content/idea-puzzles';
+  import { IDEA_PUZZLES } from '@chess-coach/shared/content/idea-puzzles';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { api } from '../lib/api.svelte.ts';
   import { gameAt } from '../lib/game-words.ts';
@@ -75,7 +75,7 @@
   {#if t.again && (t.verdict === 'more' || t === work?.trait)}<a href={again(t.again)}>Play one of these again</a>{/if}
   {#if t.topic === 'mates' && t.verdict === 'more'}<a href="#/puzzles/mate-in-two">Practise with mate in two Puzzles</a>{/if}
   {#if t.topic === 'taken' && t.verdict === 'more'}<a href={`#/puzzles/${SAFE_MOVES.id}`}>Practise with Safe moves</a>{/if}
-  {#if t.topic === 'free' && t.verdict === 'more'}<a href={`#/puzzles/${FREE_PIECES.id}`}>Practise with free piece Puzzles</a>{/if}
+  {#if t.topic === 'free' && t.verdict === 'more'}<a href={`#/puzzles/${IDEA_PUZZLES['free-piece']}`}>Practise with free piece Puzzles</a>{/if}
 {/snippet}
 
 <!-- `unnamed`: without the move, which would give away what Second chances is about to ask. -->
@@ -128,7 +128,7 @@
             <p class="muted">{forks.says}</p>
             {@render lastOnes('Last missed', forks.last)}
             {#if forks.verdict === 'more' && forks.again}<a href={again(forks.again)}>Play one you missed</a>{/if}
-            {#if forks.verdict === 'more'}<a href={`#/puzzles/${KNIGHT_FORKS.id}`}>Practise with knight fork Puzzles</a>{/if}
+            {#if forks.verdict === 'more'}<a href={`#/puzzles/${IDEA_PUZZLES['knight-fork']}`}>Practise with knight fork Puzzles</a>{/if}
           </li>
         {/if}
         {#each repeats as r (r.positions[0])}

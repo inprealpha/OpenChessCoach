@@ -5,7 +5,7 @@ import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
 import { expectedScore, fairlyJudged, gamesWithTaken, luckApart, SELDOM, type PlayedGame } from '@chess-coach/shared/traits';
 import { gameRatings, speedOf, type Speed } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
-import { dayOf, gameLine, mistakesIn, moveCount, outcome } from './lately.ts';
+import { dayOf, drawnBy, gameLine, mistakesIn, moveCount, outcome } from './lately.ts';
 import { lostOnTime, ownRows, played, ratingIn, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks, quickLookSays, type KeptBack, type MistakeKind, type QuickLook } from './quick-look.ts';
 
@@ -39,6 +39,13 @@ const LENGTH = 'How good that score is says nothing about how they play long or 
 const STRONGER_BY = 30;
 /** What chess.com moves a rating by after one game, where the game before it doesn't tell. */
 const USUAL_STEP = 8;
+/**
+ * Said in place of a verdict on stronger or weaker chess.com opponents that goes the way the sorting leans. The opponent's rating
+ * before the game is a guess (`strongerBy`): one whose rating moves far with each game, as a new account's does, looks weak
+ * whenever the Player won and strong whenever they lost. Of 401 such games of five players 88 were here only because of that, and
+ * 85 of them had ended that way: "75% where 56% would be expected, more than luck".
+ */
+const LEANS = 'That says nothing: chess.com keeps only the ratings after a game, so some opponents the Player lost to pass for stronger ones, and some they beat for weaker.';
 /** No limit, to SQLite. */
 const EVERY = -1;
 /** How many games are told one by one. */
@@ -96,7 +103,8 @@ function compare(some: readonly OwnGame[], others: readonly OwnGame[], spread: n
   };
 }
 
-function scoreLine(c: Compared | undefined): string {
+/** `leans`: the way these games were sure to look better or worse by how they were picked. */
+function scoreLine(c: Compared | undefined, leans?: 'better' | 'worse'): string {
   if (!c) return 'Too few rated games to say whether the score means anything.';
   const says = {
     worse: 'That is worse than in the other games, and more than luck.',
@@ -104,7 +112,7 @@ function scoreLine(c: Compared | undefined): string {
     hint: 'Luck seldom gives a gap that size, but over many openings and kinds of games it always gives one somewhere: a hint, and no more.',
     luck: `That is not more than luck, which alone gives a gap that size about ${c.luckInTen} ${c.luckInTen === 1 ? 'time' : 'times'} in 10.`,
   }[c.verdict];
-  return `In the ${c.rated} rated ones a score of ${percent(c.score)}, where ${percent(c.expected)} would be expected from the ratings and the other games. ${says}`;
+  return `In the ${c.rated} rated ones a score of ${percent(c.score)}, where ${percent(c.expected)} would be expected from the ratings and the other games. ${c.verdict !== 'luck' && leans === (c.score > c.expected ? 'better' : 'worse') ? LEANS : says}`;
 }
 
 /** Of the long games they lost, how many were as good as lost before they became long. */
@@ -120,6 +128,13 @@ const tally = (of: readonly OwnGame[]) => (['won', 'lost', 'drew'] as const).map
 function onTime(of: readonly OwnGame[]): string[] {
   const lost = of.filter((g) => outcome(g) === 'lost');
   return lost.length ? [`Lost on time: ${lost.filter(lostOnTime).length} of the ${lost.length}.`] : [];
+}
+
+/** What made the drawn ones a draw, the most frequent first. */
+function howDrawn(of: readonly OwnGame[]): string[] {
+  const n = new Map<string, number>();
+  for (const g of of) if (outcome(g) === 'drew') { const by = drawnBy(g) ?? 'something its record doesn’t say'; n.set(by, (n.get(by) ?? 0) + 1); }
+  return n.size ? [`Drawn by: ${[...n].sort((a, b) => b[1] - a[1]).map(([by, times]) => `${by} ${times}`).join(', ')}.`] : [];
 }
 
 /** Whether a kind of mistake comes in more or fewer of some games than of the others; '' where there are too few. */
@@ -184,6 +199,7 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
   };
   const ended = (of: readonly OwnGame[]) => (f.result ? of.filter((g) => outcome(g) === f.result) : of);
   const byLength = f.minMoves !== undefined || f.maxMoves !== undefined;
+  const leans = f.opponent && some.some((g) => gameRatings(g).site === 'chesscom') ? ({ stronger: 'worse', weaker: 'better' } as const)[f.opponent] : undefined;
   const picky = f.gotAway || f.mistake !== undefined;
   const share = (of: readonly OwnGame[]) => {
     const looked = ended(of).filter((g) => looks.has(g.id));
@@ -193,8 +209,10 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
   const listed = ended(some).filter((g) => !picky || wrong(g));
   return [
     `${some.length} of their ${mine.length} ${games} since ${dayOf(mine.at(-1)!.played_at, now)}: ${tally(some)}.`,
-    ...(byLength ? [LENGTH, ...standingAt(some.filter((g) => outcome(g) === 'lost'), f.minMoves, looks)] : others.length && spread ? [scoreLine(compare(some, others, spread))] : []),
+    ...(f.opponent ? [`${f.opponent === 'stronger' ? 'Stronger' : 'Weaker'} is by ${STRONGER_BY} points or more before the game: closer ones are left out. The ratings chess.com gives are those after it.`] : []),
+    ...(byLength ? [LENGTH, ...standingAt(some.filter((g) => outcome(g) === 'lost'), f.minMoves, looks)] : others.length && spread ? [scoreLine(compare(some, others, spread), leans)] : []),
     ...onTime(some),
+    ...howDrawn(some),
     ...(!picky ? [] : !here[1] ? ['None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && 'were winning and didn’t win', f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''}${usualLine(f, here, ended(some).filter((g) => looks.has(g.id)))}`]),
     ...listed.slice(0, SHOWN).map((g) => {
       const p = played(g);
@@ -203,7 +221,7 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
       return `${gameLine(g, now)}${p ? ` (${p.rating} against ${p.opponent})` : ''}. ${says}`;
     }),
     ...(listed.length > SHOWN ? [`Those are the newest ${SHOWN} of ${listed.length}.`] : []),
-    ...(wanted.length || f.result || picky || byLength ? [] : byOpening(some, mine)),
+    ...(wanted.length || f.result || picky || byLength || f.opponent ? [] : byOpening(some, mine)),
   ].join('\n');
 }
 

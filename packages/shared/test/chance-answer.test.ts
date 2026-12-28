@@ -1,6 +1,7 @@
-import { expect, it } from 'vitest';
-import { alreadyGraded, answerTo, NO_REASONS, type KnownMistake } from '../src/chance-answer.ts';
+import { expect, it, vi } from 'vitest';
+import { alreadyGraded, answerTo, looksFree, NO_REASONS, type KnownMistake } from '../src/chance-answer.ts';
 import { playUci } from '../src/chess.ts';
+import type { Analysis } from '../src/engine.ts';
 
 // From a Lichess game of October 2026: 21. Kc2 leaves the rook on h8, which White could have taken, for
 // one more move. The line after it goes 21... Ne7 22. Rxh8.
@@ -105,4 +106,20 @@ it('knows a wrong move that failed on an earlier day, and whether a better one w
   expect(before(wrong(day(20), 'c1c2'), right(day(21)))).toEqual({ days: 7, found: false });
   // A move that works is no failure, however often it was tried.
   expect(answerTo(mistake, alreadyGraded(mistake, 'h1h8'), [right(day(26))], day(27), NO_REASONS).answer).not.toHaveProperty('before');
+});
+
+it('finds the capture that looks free after the best move and isn’t, and searches for nothing else', async () => {
+  const best = (fenBefore: string, pv: string[]): KnownMistake => ({ ...mistake, side: 'black', fenBefore, candidates: [{ uci: pv[0]!, san: playUci(fenBefore, pv[0]!)!.san, score: { cp: 300 }, pv }] });
+  const analyse = (lines: Record<string, Analysis['lines']>) => vi.fn((fen: string) => Promise.resolve({ fen, depth: 16, lines: lines[fen.split(' ')[1]!]! }));
+  // 10… Qxh4 leaves the bishop on b4 to a pawn, and 11. cxb4 is mate with 11… Qxf2.
+  const bishop = best('r2qk2r/ppp3pp/2n1p1b1/3p1p2/1b1PnBPN/2PBP2P/PP1N1P2/R2QK2R b KQkq - 0 10', ['d8h4', 'e1g1']);
+  const found = analyse({ w: [{ depth: 16, score: { cp: -300 }, pv: ['e1g1', 'b4d6'] }], b: [{ depth: 16, score: { mate: 1 }, pv: ['h4f2'] }] });
+  expect(await looksFree(found, bishop)).toMatchObject({ move: { san: 'cxb4', side: 'white', grade: 'Blunder' }, replies: ['h4f2'] });
+  // Taking it is right after all.
+  const fine = analyse({ w: [{ depth: 16, score: { cp: -300 }, pv: ['e1g1', 'b4d6'] }], b: [{ depth: 16, score: { cp: 290 }, pv: ['h4h6'] }] });
+  expect(await looksFree(fine, bishop)).toBeUndefined();
+  // Nothing looks free after 3… Nf6: 4. Bxc6 is a plain trade.
+  const trade = analyse({});
+  expect(await looksFree(trade, best('r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3', ['g8f6', 'e1g1']))).toBeUndefined();
+  expect(trade).not.toHaveBeenCalled();
 });

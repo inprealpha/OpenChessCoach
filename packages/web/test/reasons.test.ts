@@ -7,7 +7,7 @@ import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
 import { whatIsLeft } from '../src/lib/wrong-try.ts';
 import { explainMove } from '../src/score/explain-move.ts';
-import { comesLater, ownMove, whatItAllows, whatWasExpected, whyExpectedFails, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { comesLater, ownMove, whatItAllows, whatWasExpected, whyExpectedFails, whyNotTaken, whyRight, whyWrong } from '../src/score/reasons.ts';
 import { withoutLines } from '@chess-coach/shared/kept-back';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
@@ -424,5 +424,23 @@ describe('what a Mistake allows, for Live Coaching', () => {
       }
     }
     expect(said).toBeGreaterThan(5);
+  });
+});
+
+describe('why a piece that the better move leaves can’t just be taken', () => {
+  const said = (fen: string, uci: string, playedScore: Score, best: Score, replies: string[]) => whyNotTaken({ move: played(fen, uci, playedScore, best), replies, further: {} });
+
+  it('says the mate that taking it allows', () => {
+    // After 10… Qxh4, the bishop on b4 stands where a pawn takes it.
+    expect(said('r3k2r/ppp3pp/2n1p1b1/3p1p2/1b1PnB1q/2PBP2P/PP1N1P2/R2QK2R w KQkq - 0 11', 'c3b4', { mate: -1 }, { cp: -300 }, ['h4f2'])).toBe('If White’s pawn takes Black’s bishop on b4, Black can give checkmate with Qxf2#.');
+  });
+
+  it('says what the other side loses in all, with the moves that show it', () => {
+    // 6… Bxd1 7. Kxd1: the queen goes for the two pieces.
+    expect(said('rn1qkb1r/ppp2ppp/3p1n2/4P3/4P3/2P2b2/PP3PPP/RNBQKB1R w KQkq - 0 6', 'e5f6', { cp: -450 }, { cp: 30 }, ['f3d1', 'e1d1', 'b8d7', 'c1e3'])).toBe('If White’s pawn takes Black’s knight on f6, White loses a queen for a bishop and a knight (6… Bxd1 7. Kxd1).');
+  });
+
+  it('says nothing where all it shows is a pawn', () => {
+    expect(said('r2qk1nr/ppp2ppp/1b1p4/n2P4/1P2P3/3B1b2/P4PPP/RNBQK2R w KQkq - 0 10', 'b4a5', { cp: -500 }, { cp: -100 }, ['b6a5', 'c1d2'])).toBeUndefined();
   });
 });

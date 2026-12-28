@@ -209,6 +209,7 @@ for (const width of [1280, 390]) {
 }
 
 test('a good move that was taken back is named once the position is over', async ({ paired: page, app }) => {
+  await twoToTry(app);
   await page.goto(`${app.url}/#/second-chances`);
   await expect(board(page)).toHaveAccessibleName('Second chance board');
   const start = await fenOf(page);

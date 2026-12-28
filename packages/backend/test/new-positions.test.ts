@@ -25,6 +25,9 @@ it('ships enough for a year at three a day, small, each once, with real moves on
     for (const [line] of p.best) expect(playLine(fen, line.split(' '))).toHaveLength(line.split(' ').length);
     if (p.trap) expect(legalMoves(fen)).toContain(p.trap.uci);
   }
+  // None is left out without a word because its trap is no Mistake by its own lines.
+  const list = new NewPositions(all);
+  expect(all.filter((p) => !list.get(p.position))).toEqual([]);
 });
 
 it('has three moves to judge in 300 positions at least, and no way to guess which of them lose', () => {

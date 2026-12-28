@@ -49,11 +49,11 @@ The Player asking the Coach why a move or position is good or bad, or saying why
 _Avoid_: Explain request, query
 
 **Live Coaching**:
-A Blunder in an Engine Game answered while the game is on: the Player may be asked for the opponent's best answer, hears what the move allows and may take it back. A Mistake, or a Blunder that only misses a chance, waits until the game is over. The Coach says it on its best model, and otherwise the app does, from checked facts. Optional.
+A Blunder, or a move that loses the queen, in an Engine Game answered while the game is on: the Player may be asked for the opponent's best answer, hears what the move allows and may take it back. A Mistake, or a Blunder that only misses a chance, waits until the game is over. The Coach says it on its best model, and otherwise the app does, from checked facts. Optional.
 _Avoid_: Real-time analysis, commentary
 
 **Hint**:
-What to look at before choosing a move, without naming the move. The app says it, from the board and the Engine's line, with no Coach call. Offered in Engine Games, Puzzles and Lessons.
+What to look at before choosing a move, without naming the move. The app says it, from the board and the Engine's line, with no Coach call. Offered in Engine Games, Puzzles and Lessons, and given unasked when a game stops a second time in one position.
 _Avoid_: Tip, suggestion, assist
 
 **Lesson**:
@@ -96,7 +96,7 @@ A position from a real game where the Player must find the strongest continuatio
 _Avoid_: Exercise, tactic, problem
 
 **Second chance**:
-A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; in the others they held, and the question doesn't say which it is. It comes back on two later days at most. When none of their own is left, positions from other people's games follow, and questions they got wrong in a Lesson; those are never counted as the Player's. After their move the Player may be asked for the opponent's **best answer**, and hears the verdict after that.
+A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; in the others they held, and the question doesn't say which it is. It comes back on two later days at most. When none of their own is left, positions from other people's games follow, and questions they got wrong in a Lesson; those are never counted as the Player's. After a move that fails the Player may be asked for the opponent's **best answer** before they read why.
 _Avoid_: Flashcard, mistake drill, second look
 
 **Held**:

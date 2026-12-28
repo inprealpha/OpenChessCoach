@@ -113,9 +113,17 @@ for (const width of [1280, 390]) {
     await page.reload();
     await expect(section(page).getByRole('heading', { name: 'What goes wrong' })).toBeVisible();
     await expect(forks).toContainText('You found 0 of 12. Players of your strength find 7 in 10.');
-    await expect(forks.getByRole('link')).toHaveText(['12 Jan, 1. e4', '11 Jan, 1. e4', '10 Jan, 1. e4']);
+    await expect(forks.getByRole('link')).toHaveText(['12 Jan, 1. e4', '11 Jan, 1. e4', '10 Jan, 1. e4', 'Practise with knight fork Puzzles']);
     await expect(section(page).getByText(/^Only knight forks stand out as a weakness so far\./)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+    // From there to Puzzles that are knight forks and nothing else, where the choice says what their games showed.
+    await forks.getByRole('link', { name: 'Practise with knight fork Puzzles' }).click();
+    await expect(page.getByRole('heading', { name: 'Knight forks Puzzles' })).toBeVisible();
+    await page.getByText('Choose what to practise').click();
+    const missed = page.getByRole('list', { name: 'From your games' }).getByRole('link');
+    await expect(missed).toHaveText(['Knight forks you missed 12 of 12']);
+    await expect(missed).toHaveAttribute('href', '#/puzzles/knight-forks');
   });
   test(`at ${width}px, pressing Ask twice doesn’t cancel the question`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });

@@ -7,7 +7,7 @@ import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
 import { whatIsLeft } from '../src/lib/wrong-try.ts';
 import { explainMove } from '../src/score/explain-move.ts';
-import { comesLater, ownMove, whatItAllows, saysOfTaking, whatWasExpected, whyExpectedFails, whyNotTaken, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { comesLater, ownMove, whatItAllows, saysOfTaking, whatWasExpected, whyNotTaken, whyRight, whyWrong } from '../src/score/reasons.ts';
 import { withoutLines } from '@chess-coach/shared/kept-back';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
@@ -428,31 +428,6 @@ describe('what a Mistake allows, for Live Coaching', () => {
     expect(whatWasExpected({ san: 'bxa6', grade: 'Good' }, 'Nxa6', 'Black')).toBe('bxa6 is a good answer for Black too.');
     // An Inaccuracy can be to walk into mate at once, where another move holds out.
     for (const grade of ['Inaccuracy', 'Blunder'] as const) expect(whatWasExpected({ san: 'dxe4', grade }, 'Nxa6', 'Black')).toBe('You expected dxe4, but Black has Nxa6.');
-  });
-
-  describe('why the answer the Player expected fails', () => {
-    /** What is said after `own` and the answer `expected`, which the Engine's `line` beats; `beat` is what beat the game's move. */
-    const said = (fen: string, own: string, expected: string, line: string[], score: Score, best: Score, beat = expected) => {
-      const mine = playUci(fen, own)!;
-      const move = played(mine.fenAfter, expected, score, best);
-      return whyExpectedFails(mine, { uci: move.uci, san: move.san, grade: move.grade, fails: { move, replies: line, further: {} } }, { uci: 'h3h4', replies: [beat] })!.why.join(' ');
-    };
-    const freed = '2b4q/1ppnpkb1/3p1np1/7p/4P3/1PNPB2P/2P2PP1/Q4RK1 w - - 1 15';
-
-    it('starts with the check that comes first, and what opened the way for it', () => {
-      const line = ['a1a2', 'e7e6', 'c3e4', 'd6d5', 'e4g5', 'f7g8', 'd3d4', 'd7f8'];
-      const text = said(freed, 'b3b4', 'f6e4', line, { cp: -401 }, { cp: -36 });
-      expect(text).toMatch(/^You expected Nxe4, but now it fails\. White has Qa2\+ first\. b4 opened the way for it\. Nxe4 puts the knight where White’s knight can take it\./);
-      expect(said(freed, 'b3b4', 'f6e4', line, { cp: -401 }, { cp: -36 }, 'g7h6')).toContain('but it fails.');
-    });
-
-    it('names the move that beats it where nothing else can be said', () => {
-      expect(said('r1bqkb1r/pppp1ppp/2n2n2/4p3/2B5/4PQ2/PPPP1PPP/RNB1K1NR w KQkq - 4 4', 'b1c3', 'd7d5', ['c3d5', 'h8g8', 'h2h3', 'c8e6'], { cp: -190 }, { cp: 30 })).toBe('You expected d5, but now it fails. White has Nxd5.');
-    });
-
-    it('doesn’t call a way open that only the moved piece itself takes', () => {
-      expect(said('5bk1/5p1p/2r3p1/3K4/8/6Q1/1P4PP/8 b - - 11 36', 'c6b6', 'g3d6', ['b6d6', 'd5c4', 'd6d2', 'b2b4'], { cp: -600 }, { cp: 100 })).toBe('You expected Qd6, but now it fails. Qd6 puts the queen where Black’s rook can take it. White loses a queen.');
-    });
   });
 
   it('names no sound move, on every Mistake and Blunder of the golden games', () => {

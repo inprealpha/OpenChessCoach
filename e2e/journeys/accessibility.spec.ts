@@ -223,7 +223,7 @@ test('a second chance says what to do and the verdict, and each screen opens wit
   await square(page, 'e2').focus();
   await heard();
   await type(page, mistake.uci);
-  await expect.poll(async () => (await heard()).join(' ')).toMatch(/White bishop takes pawn on f7, check\..*Now play Black’s best answer\./);
+  await expect.poll(async () => (await heard()).join(' ')).toMatch(/White bishop takes pawn on f7, check\..*Black has a good answer to that\. Play it\./);
   await type(page, legalMoves(await fenOf(page))[0]!);
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await expect.poll(async () => (await heard()).join(' ')).toMatch(/11\. Bxf7\+ \? ?Mistake .*You played this in the game too\./);

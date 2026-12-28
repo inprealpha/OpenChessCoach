@@ -1,18 +1,17 @@
 <script lang="ts">
   // Second chances: positions where the Player went wrong in their own games, one at a time.
   // The board never says what was played there until the Player asks or finds something better. A move
-  // that fails shows the reply that refutes it, and the position comes back another day. Before the
-  // verdict, on any move, the Player plays the opponent's best answer. Away from the
+  // that fails is answered by the Player themselves, as the opponent, before they read why, and the
+  // position comes back another day. A move that works gets its verdict at once. Away from the
   // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts). Why the
   // Player's own move works or fails, the Coach says when it is there in time, and otherwise the app.
   // Below COMPARES_BELOW other people's positions ask something else: which of three moves are mistakes.
   import { onDestroy } from 'svelte';
-  import { legalMoves, moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
+  import { moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import { withoutLines } from '@chess-coach/shared/kept-back';
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-  import { isSoundGrade } from '@chess-coach/shared/grader';
-  import { ASKED_AT_MOST, hasAnswerToFind, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
+  import { ASKED_AT_MOST, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
   import AskDock from '../components/AskDock.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
@@ -25,7 +24,7 @@
   import { askAbout, askThought, namesMove } from '../lib/ask.ts';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { lostOnClosing } from '../lib/in-memory.ts';
-  import { answerChance, judgeChance, lookAhead, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
+  import { answerChance, answerToFind, judgeChance, lookAhead, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { winsPawn } from '@chess-coach/shared/second-chance-why';
@@ -46,7 +45,7 @@
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
   import { whyItFails } from '../score/explain-move.ts';
-  import { comesLater, goesToo, LONGEST_MATE, ownMove, whatWasExpected, whyExpectedFails, whyRight } from '../score/reasons.ts';
+  import { comesLater, goesToo, LONGEST_MATE, ownMove, whatWasExpected, whyRight } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them. */
   let { gameId, first }: {
@@ -77,10 +76,9 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
   let gone = false;
   let started = false;
-  /** When the board was last ready for a move, how long the Player's own took, and the ones they took back. */
+  /** When the board was last ready for a move, and how long the Player's own took. */
   let ready = 0;
   let moveMs = 0;
-  let takenBack: string[] = [];
   /** The Player's last move here that failed, with what refutes it; one that failed on an earlier day too (`again`) stays. */
   let failed = $state.raw<{ move: { fenBefore: string; san: string; uci: string }; replies: string[]; again: boolean }>();
   /** Of three moves to judge, those the Player says are mistakes, in UCI. */
@@ -112,8 +110,8 @@
   /** What the opponent does about a move that fails, drawn on the board and said in words. */
   const reply = $derived(answer?.replies[0]);
   const punished = $derived(answer?.move && !answer.sound ? whyTryFails(answer.move, answer) : undefined);
-  /** The Engine's answer to the Player's move, by name: the one in the line on the screen, where that is the best line. */
-  const bestAnswer = $derived(answer?.move ? playLine(answer.move.fenAfter, (answer.move.uci === solution?.best[0] ? solution.best.slice(1) : answer.replies).slice(0, 1))[0]?.san : undefined);
+  /** The Engine's answer to the Player's move, by name. */
+  const bestAnswer = $derived(answer?.move ? playLine(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.san : undefined);
   /** The move that goes wrong here: the game's own or, where that was sound, the one most players at this level make. */
   const failing = $derived(solution?.held?.trap ?? (others ? undefined : solution?.game));
   /** What a sound move is compared with. */
@@ -178,10 +176,6 @@
   /** On a phone two or three rows of moves left half a sentence of the reason in view, so the rows stand under it. */
   const wordsFirst = $derived(narrow.on && (status === 'over' || status === 'wrong'));
   const phoneAsking = $derived(narrow.on && asking && status === 'over');
-  /** What beats the answer the Player expected, and the line that shows it: their move, that answer, and what comes next. */
-  const guess = $derived(answer?.move && answer.expected && whyExpectedFails(answer.move, answer.expected, against));
-  const guessed = $derived(guess && answer?.move ? [answer.move.uci, answer.expected!.uci, ...answer.expected!.fails!.replies] : []);
-  const guessLine = $derived(playLine(rootFen, guessed.slice(0, plies((guess?.plies ?? 0) + 1))));
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
   /** The best move has something of its own to say, next to the Player's: not nothing, not the same again, and not another long mate next to theirs. */
   const bestAdds = $derived(!own || (!!best?.why.length && !((answer!.move!.playedScore.mate ?? 0) > 0 && (solution!.bestScore.mate ?? 0) > LONGEST_MATE)
@@ -298,7 +292,6 @@
 
   /** The position is on the board, and the Player is to move. */
   function ask(): void {
-    takenBack = [];
     status = 'solving';
     ready = performance.now();
   }
@@ -317,33 +310,23 @@
     await nextOne();
   }
 
-  /**
-   * The Player's move. Unless it ends the game or leaves one answer, they look for the best answer to it first.
-   * Right after a loss only a move that is refuted has an answer worth finding: they came to hear what works.
-   */
+  /** The Player's move. One that is refuted asks them for the answer first: finding it sticks better than being told. */
   async function choose(uci: string): Promise<void> {
     if (status !== 'solving') return;
     if (three) return mark(uci);
     moveMs = performance.now() - ready;
-    if (!chance?.asksReply) return submit(uci);
-    const played = line.play(uci);
-    if (!played || legalMoves(played.fenAfter).length < 2) {
-      line.takeBack();
-      return submit(uci);
-    }
+    const asked = chance;
+    if (!asked?.asksReply) return submit(uci);
+    if (!line.play(uci)) return submit(uci);
     error = '';
     notice = '';
-    // The verdict is ready by the time the Player has their answer, so the question costs no waiting.
-    lookAhead(chance.position, uci);
-    if (gameId) {
-      const asked = chance;
-      showing = false;
-      status = 'checking';
-      const checked = await api.request('engine.grade', { fen: rootFen, uci }).catch(() => undefined);
-      if (gone || chance !== asked) return;
-      // The question says that the move fails, so without the desktop's word for it nobody is asked.
-      if (!checked || isSoundGrade(checked.move.grade) || !hasAnswerToFind(checked.replies)) return withoutAnswer();
-    }
+    // The reasons are ready by the time the Player has their answer, so the question costs no waiting.
+    lookAhead(asked.position, uci);
+    showing = false;
+    status = 'checking';
+    const refuted = await answerToFind(asked.position, rootFen, uci);
+    if (gone || chance !== asked) return;
+    if (!refuted) return withoutAnswer();
     status = 'answering';
     ready = performance.now();
     await landIfLost();
@@ -395,20 +378,12 @@
 
   const showAnswered = ({ move, replies }: AnsweredMove, at: number) => show([move.uci, ...replies], at + 1);
 
-  async function takeBack(): Promise<void> {
-    takenBack.push(line.lastMove!.uci);
-    line.takeBack();
-    status = 'solving';
-    ready = performance.now();
-    await landIfLost();
-  }
-
   async function expect(reply: string): Promise<void> {
     if (status !== 'answering') return;
     const { uci } = line.lastMove!;
     const replyMs = performance.now() - ready;
     line.play(reply);
-    await submit(uci, { reply, takenBack: [...takenBack], moveMs, replyMs });
+    await submit(uci, { reply, moveMs, replyMs });
   }
 
   /** Has a move checked, with what the Player played as the answer to it; both are on the board then. */
@@ -527,7 +502,6 @@
     {#if status === 'over' && solution}
       {#if !solution.held && !others}<!-- Not "Game": only its first move was played there. -->{@render row(solution.game.move.grade, gameLine, [solution.game.move.uci, ...solution.game.replies], `The ${place}’s move and the best answer`)}{/if}
       {#if own && answer?.move}{@render row('Yours', ownLine, [answer.move.uci, ...answer.replies], 'Your line')}{/if}
-      {#if guess}{@render row('Guess', guessLine, guessed, 'Your move and the answer you expected')}{/if}
       {#if solution.held}{@render row('Trap', trapLine, [solution.held.trap.move.uci, ...solution.held.trap.replies], 'The usual mistake')}{/if}
       {@render row('Best', bestLine, solution.best, 'The best line', true)}
     {:else if status === 'wrong' && answer?.move}
@@ -563,13 +537,6 @@
 {#snippet ends(returns: boolean)}
   {returns ? 'This one will be back.' : 'It won’t come back.'}
   {#if waiting && api.state === 'offline' && !lostOnClosing()}Saved on this device until your desktop is back.{/if}
-{/snippet}
-
-<!-- What the Player expected the opponent to answer, next to what the Engine answers. -->
-{#snippet looked()}
-  {#if answer?.expected && answer.move}
-    {guess ? toYou(guess.why.join(' '), side) : whatWasExpected(answer.expected, bestAnswer, SIDE_NAMES[otherSide(side)])}
-  {/if}
 {/snippet}
 
 {#if chance}
@@ -615,7 +582,6 @@
                 </p>
                 <!-- At once, or it looks as if a move that was fine came back as a mistake. -->
                 {#if solution.held && !others}<p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}</p>{/if}
-                {#if answer?.expected}<p>{@render looked()}</p>{/if}
                 <!-- The move named above comes first, with its reason: on a phone the rest is a scroll away. The move that goes wrong is named where its reason starts. -->
                 {#if own}<p class:coachs={coachs.asked}>{@render whyOwn(told(own))}</p>{/if}
                 {@render whyBest()}
@@ -643,14 +609,13 @@
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
                   {#if answer.before}<p class="before">{playedBefore(answer.before, answer.repeated ? place : undefined, Date.now())}</p>{/if}
                   <p class:coachs={coachs.asked}>
-                    {@render looked()}
+                    {answer.expected ? whatWasExpected(answer.expected, bestAnswer, SIDE_NAMES[otherSide(side)]) : ''}
                     {@render whyOwn(whyFailed)}
                     {#if answer.repeated && !answer.before}<span class="muted">You played this in the {place} too.</span>{/if}
                   </p>
                 </div>
               {:else if status === 'answering'}
-                <p class="lead"><strong>{gameId ? `${SIDE_NAMES[otherSide(side)]} has a good answer to that. Play it.` : `Now play ${SIDE_NAMES[otherSide(side)]}’s best answer.`}</strong></p>
-                {#if learning && !gameId}<p class="muted">If you don’t like what you see, take your move back.</p>{/if}
+                <p class="lead"><strong>{SIDE_NAMES[otherSide(side)]} has a good answer to that. Play it.</strong></p>
               {:else}
                 <p class="lead"><strong>{gameId ? `Find a better move for ${SIDE_NAMES[side]}.` : `What would you play for ${SIDE_NAMES[side]}?`}</strong></p>
                 {#if status === 'checking'}
@@ -679,11 +644,9 @@
             {#if status === 'wrong' || (failed && status === 'solving')}
               <button type="button" onclick={() => submit(null)}><Icon name="bulb" /> Show me</button>
               {#if status === 'wrong'}<button type="button" class="primary" onclick={tryAgain}><Icon name="retry" /> Try again</button>{/if}
-            {:else if status === 'answering' && gameId}
+            {:else if status === 'answering'}
               <!-- To be asked is to hear that the move fails, so it can't be taken back unseen. -->
               <button type="button" onclick={withoutAnswer}><Icon name="bulb" /> Show {SIDE_NAMES[otherSide(side)]}’s move</button>
-            {:else if status === 'answering'}
-              <button type="button" onclick={takeBack}><Icon name="retry" /> Take it back</button>
             {:else if !failed && status !== 'checking'}<p class="muted">Play your move first. Then you can see the answer.</p>{/if}
           </div>
         {/if}

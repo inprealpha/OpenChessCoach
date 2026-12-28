@@ -26,7 +26,8 @@ import type { OtherPosition } from './new-positions.ts';
 import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
-import { keepTurns } from './turns.ts';
+import { endFor } from '@chess-coach/shared/resigning';
+import { endKept, keepTurns } from './turns.ts';
 
 /** How many of the Player's newest games are looked through: the mistake rate is over the same. */
 export const SCAN_GAMES = RATE_OVER;
@@ -227,8 +228,9 @@ export async function playedInLesson({ db, clock, desktopEngine, broadcast }: Ap
 }
 
 /**
- * The positions of one game worth trying before its Review: at most a day's share, the costliest first. Where all are too hard
- * for nearly every player of the Player's strength, the costliest is asked all the same, `sure` that there is no other: it is what decided the game.
+ * The positions of one game worth trying before its Review: at most a day's share, the costliest first. Where the costliest of
+ * all is too hard for nearly every player of the Player's strength, it comes last, once it is `sure` which that is: Players miss
+ * the move that decided the game when nobody asks for it, but a first try there would almost always fail.
  */
 function fromGame(db: Db, gameId: number, sure = true): Entry[] {
   // The Player saw the answer without a try, so these leave their places to others. They stay in the list: one may give away another.
@@ -241,10 +243,11 @@ function fromGame(db: Db, gameId: number, sure = true): Entry[] {
       return row ? [{ ...e, rows: [row, ...e.rows.filter((r) => r !== row)] }] : [];
     })
     .sort((a, b) => b.worth - a.worth);
-  const hardest = all.toSorted((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss).slice(0, 1).map((e) => ({ ...e, inReach: true }));
-  const of = all.some((e) => e.inReach) || !sure ? all.filter((e) => e.inReach) : hardest;
-  return [...of.filter(onlySeen), ...of.filter((e) => !onlySeen(e)).slice(0, NEW_PER_DAY)]
-    .sort((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss);
+  const costliest = (of: readonly Entry[]) => of.toSorted((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss);
+  const [decided] = costliest(all);
+  const last = sure && decided && !decided.inReach ? [{ ...decided, inReach: true }] : [];
+  const of = all.filter((e) => e.inReach);
+  return [...costliest([...of.filter(onlySeen), ...of.filter((e) => !onlySeen(e)).slice(0, NEW_PER_DAY - last.length)]), ...last];
 }
 
 /** How many of a game's moves the Player is asked for before its Review: what `nextChance` offers one after another. */
@@ -377,7 +380,7 @@ export function chanceSeen({ db, clock, broadcast }: AppContext, { gameId, ply, 
   broadcast({ kind: 'chances' });
 }
 
-/** Whether the Player is asked for the opponent's best answer in the position after the next `ahead` ones. */
+/** Whether the Player is asked for the opponent's best answer to a move that fails, in the position after the next `ahead` ones. */
 function asking(db: Db): (ahead?: number) => boolean {
   const good = goodAnswers(db);
   const turn = one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM chance_tries WHERE first = 1')!.n;
@@ -479,9 +482,9 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   // As the Engine names it, so the same move is the same try (castling has two spellings).
   const played = tried?.move.uci ?? null;
   if (at === undefined || !known.some((t) => isSameTry(t, { uci: played, at: when }))) {
-    db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, reply, reply_good, taken_back, move_ms, reply_ms, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, reply, reply_good, move_ms, reply_ms, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0, mistake.held ? 1 : 0, CHANCE_RULES,
-        ...(tried?.expected && look ? [tried.expected.uci, isBadGrade(tried.expected.grade) ? 0 : 1, look.takenBack.join(' '), Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null, null]), other?.level ?? null);
+        ...(tried?.expected && look ? [tried.expected.uci, isBadGrade(tried.expected.grade) ? 0 : 1, Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null]), other?.level ?? null);
     app.broadcast({ kind: 'chances' });
   }
   return common !== undefined && answer.solution ? { ...answer, solution: { ...answer.solution, common } } : answer;
@@ -508,9 +511,8 @@ function checkTime(at: number | undefined): void {
   if (at !== undefined && !(Number.isFinite(at) && at > 0)) throw new AppError('bad-request', 'That is not a time.');
 }
 
-function isLook({ reply, takenBack, moveMs, replyMs }: Look): boolean {
-  const moves: unknown[] = Array.isArray(takenBack) ? [reply, ...takenBack] : [null];
-  return moves.length <= 100 && moves.every((m) => typeof m === 'string' && /^[a-h][1-8][a-h][1-8][nbrq]?$/.test(m)) && [moveMs, replyMs].every((ms) => Number.isFinite(ms) && ms >= 0);
+function isLook({ reply, moveMs, replyMs }: Look): boolean {
+  return typeof reply === 'string' && /^[a-h][1-8][a-h][1-8][nbrq]?$/.test(reply) && [moveMs, replyMs].every((ms) => Number.isFinite(ms) && ms >= 0);
 }
 
 // ---------- Looking through games ----------
@@ -525,6 +527,8 @@ interface Looking {
   waitedFor: Set<number>;
   /** Of those: whether the mistake that cost most is known by now, or all of them. What is left then is only what the Player got right. */
   known: Map<number, 'costliest' | 'all'>;
+  /** Of those: how the Player stood when the game ended (resigning.ts), once the quick pass has seen it. */
+  ended: Map<number, number | undefined>;
   /** When looking through a game last failed, by game. */
   failed: Map<number, number>;
   /** The queue is being worked through, one game after another. */
@@ -533,7 +537,7 @@ interface Looking {
 
 const looking = new WeakMap<AppContext, Looking>();
 function lookingAt(app: AppContext): Looking {
-  const known = looking.get(app) ?? { queue: [], now: new Map(), waitedFor: new Set(), known: new Map(), failed: new Map(), busy: false };
+  const known = looking.get(app) ?? { queue: [], now: new Map(), waitedFor: new Set(), known: new Map(), ended: new Map(), failed: new Map(), busy: false };
   looking.set(app, known);
   return known;
 }
@@ -586,6 +590,7 @@ function lookAt(app: AppContext, id: number): Promise<void> {
   }).finally(() => {
     at.now.delete(id);
     at.known.delete(id);
+    at.ended.delete(id);
     // Whoever waited for it opens its Review next.
     if (at.waitedFor.delete(id)) void gradeSoon(app, id);
     if (app.stopping.aborted || at.now.size || at.queue.length) return;
@@ -643,6 +648,9 @@ export async function chancesFirst(app: AppContext): Promise<void> {
 /** Whether the mistake that cost most in a game is certain, though other moves may still be looked at. */
 export const knowsCostliest = (app: AppContext, gameId: number): boolean => !lookingAt(app).now.has(gameId) || lookingAt(app).known.has(gameId);
 
+/** How the Player stood when a game ended (resigning.ts), as soon as the desktop has seen that. */
+export const stoodAtEnd = (app: AppContext, gameId: number): number | undefined => lookingAt(app).ended.get(gameId) ?? endKept(app.db, gameId);
+
 /** Resolves when no game is being looked through, for tests and coachctl. */
 export async function scanIdle(app: AppContext): Promise<void> {
   const at = lookingAt(app);
@@ -665,7 +673,8 @@ async function scanGame(app: AppContext, game: GameDetail, whose: () => Whose): 
     : await desktopEngine.sweep(game.moves, game.startFen, stopping, undefined, whose());
   const found: Found[] = [];
   const toConfirm = suspects(swept, game.playerSide).sort((a, b) => b.winLoss - a.winLoss);
-  const { known } = lookingAt(app);
+  const { known, ended } = lookingAt(app);
+  ended.set(game.id, endFor(swept, game.playerSide));
   const left = new Set(toConfirm);
   await inLanes(toConfirm, await desktopEngine.lanes(), async (m) => {
     await confirm(m);

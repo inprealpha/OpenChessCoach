@@ -356,4 +356,7 @@ describe('an answer to find', () => {
     expect(hasAnswerToFind(replies(310, 305, 290, 288, 285))).toBe(false);
     expect(hasAnswerToFind([])).toBe(false);
   });
+  it('is none where the opponent has one legal move', () => {
+    expect(hasAnswerToFind(replies(900))).toBe(false);
+  });
 });

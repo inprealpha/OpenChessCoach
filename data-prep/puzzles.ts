@@ -9,6 +9,7 @@ import { createReadStream, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { createZstdDecompress } from 'node:zlib';
 import { turnOf } from '@chess-coach/shared/chess';
+import { withIdea } from '@chess-coach/shared/content/idea-puzzles';
 import { tagMatches, validatePuzzles, type PuzzleData, type PuzzleFile } from '@chess-coach/shared/content/puzzles';
 import { readSources } from './sources.ts';
 
@@ -96,7 +97,7 @@ for (const lesson of CATALOGUE.filter((l) => !covered.has(l.id))) {
 const out: PuzzleFile = {
   source: 'Lichess puzzle database (https://database.lichess.org/#puzzles)',
   licence: 'CC0 1.0',
-  puzzles: chosen.sort((a, b) => a.lessonId.localeCompare(b.lessonId) || a.rating - b.rating),
+  puzzles: chosen.map(withIdea).sort((a, b) => a.lessonId.localeCompare(b.lessonId) || a.rating - b.rating),
 };
 const problems = validatePuzzles(out, Object.fromEntries(CATALOGUE.map((l) => [l.id, { tags: l.puzzleTags, themes: [] }])));
 if (problems.length) {

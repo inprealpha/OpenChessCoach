@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
-import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import type { RatingSite } from '@chess-coach/shared/protocol';
 import { getMeta } from '../src/db.ts';
 import { CHESSCOM, LICHESS } from '../src/imports/sites.ts';
@@ -63,7 +63,7 @@ function line({ id, at, moves = '1. e4 e5 2. Nf3 Nc6', status = 'resign', rated,
   const over = status !== 'started';
   const [date, time] = new Date(at).toISOString().split('T') as [string, string];
   const result = over ? (lost ? '0-1' : '1-0') : '*';
-  const pgn = `[Site "${LICHESS}/${id}"]\n[White "Owner"]\n[Black "rival-${id}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n${['timeout', 'outoftime'].includes(status) ? '[Termination "Time forfeit"]\n' : ''}${rated ? `[Event "Rated ${rated.event} game"]\n[WhiteElo "${rated.before}"]\n[WhiteRatingDiff "${rated.moved}"]\n` : ''}\n${moves} ${result}\n`;
+  const pgn = `[Site "${LICHESS}/${id}"]\n[White "Owner"]\n[Black "rival-${id}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n${['timeout', 'outoftime'].includes(status) ? '[Termination "Time forfeit"]\n' : '[Termination "Normal"]\n'}${rated ? `[Event "Rated ${rated.event} game"]\n[WhiteElo "${rated.before}"]\n[WhiteRatingDiff "${rated.moved}"]\n` : ''}\n${moves} ${result}\n`;
   return { id, status, variant: 'standard', createdAt: at, pgn };
 }
 
@@ -345,13 +345,13 @@ it('counts the moments worth another try, and a game is new until its Review, it
   expect(await c.request('games.new', {})).toMatchObject({ count: 0, games: [] });
 });
 
-it('names the newest game that was lost, looks through it before all others, and lets go of it once it was tried', async () => {
+it('names the game they have just lost, looks through it before all others, and lets go of it once it was tried', async () => {
   const hangs = '1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qg5 Qxg5';
   const old = Array.from({ length: 3 }, (_, i) => ({ id: `older00${i}`, at: NOW - (20 - i) * DAY, moves: hangs }));
   const site = lichess([
     ...old, { id: 'earlier1', at: NOW - 3 * MINUTE, moves: '1. d4 d5 2. Qd3 Nf6 3. Qxh7 Nxh7', lost: true },
     { id: 'clean001', at: NOW - 2 * MINUTE, moves: '1. e4 e5', lost: true },
-    ...Array.from({ length: 6 }, (_, i) => ({ id: `won0000${i + 1}`, at: NOW - MINUTE + i, moves: hangs })),
+    ...Array.from({ length: 6 }, (_, i) => ({ id: `won0000${i + 1}`, at: NOW - 9 * MINUTE + i, moves: hangs })),
   ]);
   const app = await instance({ seed: 'empty', fetch: site.fetch });
   link(app, 'Owner', 'lichess', 0);
@@ -370,6 +370,11 @@ it('names the newest game that was lost, looks through it before all others, and
   app.app.db.prepare('UPDATE second_chances SET reach = 0.01 WHERE game_id = ?').run(chance!.gameId);
   await expect.poll(async () => (await news()).lost, { timeout: 20_000 }).toMatchObject({ chance: { position: chance!.position } });
   await c.request('chances.answer', { position: chance!.position, uci: 'b1c3' });
+  expect((await news()).lost).toBeNull();
+  // Whoever has won since isn't greeted with the loss before it.
+  app.app.db.prepare("DELETE FROM chance_tries").run();
+  expect((await news()).lost).toMatchObject({ opponent: 'rival-earlier1' });
+  app.app.db.prepare("UPDATE games SET played_at = ? WHERE source_id = 'won00006'").run(new Date(NOW).toISOString());
   expect((await news()).lost).toBeNull();
   // The same result is a loss for the other side.
   app.app.db.prepare("UPDATE games SET player_side = 'black' WHERE source_id = 'won00006'").run();
@@ -558,4 +563,24 @@ it('never links a username the site doesn’t know, also when asked to link it l
   site.down = 404;
   await expect(phone.request('profile.update', { rating: { site: 'lichess', username: 'Nobody', later: true } })).rejects.toMatchObject({ code: 'unknown-user' });
   expect((await phone.request('profile.get', {})).ratingSource).toBeNull();
+});
+
+it('says first that a game was resigned while the Player stood no worse, unless they left it early or have played it on', async () => {
+  const level = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. d3 O-O 6. Nc3 d6 7. h3 h6 8. a3 a6 9. Be3 Bxe3 10. fxe3 Be6';
+  const site = lichess([
+    { id: 'behind01', at: NOW - 3 * MINUTE, moves: `${level} 11. Bxe6 fxe6 12. Qe1 Qd7 13. Qg3 Qf7 14. Qxg7+ Qxg7`, lost: true },
+    { id: 'level001', at: NOW - 2 * MINUTE, moves: level, lost: true },
+    { id: 'early001', at: NOW - MINUTE, moves: '1. e4 e5 2. Nf3 Nc6', lost: true },
+  ]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  const c = await client(app);
+  const lost = async () => (await c.request('games.new', {})).lost;
+  await c.request('games.new', { look: true });
+  await expect.poll(lost, { timeout: 20_000 }).toMatchObject({ opponent: 'rival-level001', chance: null, resigned: { playerSide: 'white', stood: expect.stringMatching(/^(level|better)$/) } });
+  const { moves, startFen } = (await lost())!.resigned!;
+  const end = playLine(startFen, moves).at(-1)!.fenAfter;
+  await c.request('games.saveEngineGame', { game: { clientId: 'played-on', playerSide: 'white', strength: 1000, startFen: end, moves: ['b2b3'], result: '0-1', termination: 'resignation', startedAt: new Date(NOW).toISOString(), finishedAt: new Date(NOW).toISOString() } });
+  // Then the mistakes: the queen given away in the game before it.
+  await expect.poll(lost, { timeout: 20_000 }).toMatchObject({ opponent: 'rival-behind01', chance: { ply: 27 } });
 });

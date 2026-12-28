@@ -1,15 +1,18 @@
 // New games arrive by themselves: when a device opens the app, the desktop asks the Player's linked
 // site for the games finished since it last asked. Nothing here is ever an error to the Player: a
 // site that fails or limits requests is left alone for longer each time, and asked again later.
-import type { NewGames, PlayerProfile } from '@chess-coach/shared/protocol';
+import { playLine } from '@chess-coach/shared/chess';
+import { SHORT_GAME } from '@chess-coach/shared/key-moments';
+import type { NewGames, PlayerProfile, Resigned } from '@chess-coach/shared/protocol';
 import { RATING_DAYS } from '@chess-coach/shared/rating';
+import { gaveUpUnbeaten, resignedOrMated } from '@chess-coach/shared/resigning';
 import { all, getMeta, one, setMeta } from '../db.ts';
 import { AppError, savingProblem } from '../errors.ts';
 import { countGames, getGame, importedThrough, setImportedThrough } from '../games.ts';
 import type { AppContext } from '../handlers/index.ts';
 import { getProfile, updateProfile } from '../profile.ts';
 import { followRating } from '../rating.ts';
-import { knowsCostliest, leftToTry, nextChance } from '../second-chances.ts';
+import { knowsCostliest, leftToTry, nextChance, stoodAtEnd } from '../second-chances.ts';
 import { importGames, type ImportCounts } from './import-games.ts';
 import { fetchRating, isImporting } from './sites.ts';
 
@@ -231,17 +234,30 @@ export function newGames(app: AppContext): NewGames {
  * The newest of these games that the Player lost and hasn't begun to try again, which is what they open the app for: it is
  * looked through before everything else. One in which no move of theirs is worth another try makes room for the loss before it.
  * One they have tried or reviewed doesn't: they are done with their loss, and what comes back today is next.
+ * Nor does a win or a draw played since: whoever has just won isn't greeted with the loss before it.
  */
 function newestLoss(app: AppContext, arrived: readonly { id: number; reviewed: number }[]): NewGames['lost'] {
   for (const { id, reviewed } of arrived) {
     const { result, playerSide, opponent } = summary(app, id);
-    if (result !== (playerSide === 'white' ? '0-1' : '1-0')) continue;
-    if (reviewed) return null;
+    if (result !== (playerSide === 'white' ? '0-1' : '1-0') || reviewed) return null;
     const { chance, scan, today } = nextChance(app, { gameId: id });
     if (today.tried) return null;
+    const resigned = resignedUnbeaten(app, id);
+    if (resigned) return { opponent, chance: null, resigned };
     if (chance || scan.running) return { opponent, chance: knowsCostliest(app, id) ? chance : null };
   }
   return null;
+}
+
+function resignedUnbeaten(app: AppContext, id: number): Resigned | undefined {
+  const game = getGame(app.db, id);
+  const { moves, startFen, playerSide } = game;
+  // Somebody who leaves after a few moves had to go: there is nothing to say about how they stood.
+  if (!resignedOrMated(game) || moves.length < 2 * SHORT_GAME) return undefined;
+  const score = stoodAtEnd(app, id);
+  const stood = score === undefined ? undefined : gaveUpUnbeaten(score);
+  const end = playLine(startFen, moves).at(-1)!.fenAfter;
+  return stood && !one(app.db, "SELECT 1 FROM games WHERE source = 'engine' AND start_fen = ?", end) ? { moves, startFen, playerSide, stood } : undefined;
 }
 
 function summary(app: AppContext, id: number) {

@@ -108,7 +108,7 @@ const parts: Record<string, Part> = {
     if (!row) throw new Error(`No second chance has the position ${at}`);
     const mistake = JSON.parse(row.data) as { uci: string; candidates: { uci: string }[] };
     await phone.dragMove(mistake.uci);
-    await phone.find('Take it back');
+    await phone.find(`Show ${row.position.split(' ')[1] === 'w' ? 'Black' : 'White'}’s move`);
     await phone.write('what-will-they-do');
     await phone.tapMove(anyMove(await placement(phone), row.position.split(' ')[1] === 'w' ? 'b' : 'w'));
     await phone.find('Try again');
@@ -116,8 +116,6 @@ const parts: Record<string, Part> = {
     await phone.tap('Try again');
     await sleep(1000);
     await phone.tapMove(mistake.candidates[0]!.uci);
-    await sleep(1500);
-    await phone.tapMove(anyMove(await placement(phone), row.position.split(' ')[1] === 'w' ? 'b' : 'w'));
     await phone.find(/^Next/);
     await phone.write('works');
     await ask(phone);

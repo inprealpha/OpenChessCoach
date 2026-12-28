@@ -76,7 +76,12 @@ export interface NewGames {
   /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
   games: (GameSummary & { moments: number | null })[];
   /** The newest of them that the Player lost and hasn't tried again yet. No `chance`: the desktop is still looking for their first mistake in it. */
-  lost: { opponent: string; chance: SecondChance | null } | null;
+  lost: { opponent: string; chance: SecondChance | null; resigned?: Resigned } | null;
+}
+
+/** A game the Player resigned when they stood no worse, and haven't played on since: that cost more than any move, so it comes before their mistakes in it. */
+export interface Resigned extends Pick<GameDetail, 'moves' | 'startFen' | 'playerSide'> {
+  stood: 'winning' | 'better' | 'level';
 }
 
 /** How many games the game list sends at a time, newest first. */
@@ -178,7 +183,7 @@ export interface SecondChance {
   games: number;
   /** Earlier days on which the Player tried it. */
   tried: number;
-  /** After a move, whichever it is, the Player also plays the opponent's best answer. */
+  /** After a move that is refuted, the Player plays the opponent's best answer before they read why. */
   asksReply: boolean;
   /** From other people's games, for players of about this rating; `gameId` is 0 and there is no opponent. */
   level?: number;
@@ -205,8 +210,6 @@ export interface AnsweredMove {
 export interface Look {
   /** What they played as the opponent's best answer, in UCI. */
   reply: string;
-  /** Moves of their own they put on the board and took back before that, in UCI. */
-  takenBack: string[];
   /** How long their move and the opponent's answer took, each from when the board was ready for it, in milliseconds. */
   moveMs: number;
   replyMs: number;
@@ -260,13 +263,7 @@ export interface SecondChanceAnswer {
   /** The last earlier day on which the Player tried this same move here and it failed: how many days ago, and whether they then found one that works. */
   before?: { days: number; found: boolean };
   /** What the Player expected the opponent to answer, and what that answer is worth. */
-  expected?: {
-    uci: string;
-    san: string;
-    grade: MoveGrade;
-    /** Where the Player's move works and that answer is a Mistake or Blunder: what beats it. */
-    fails?: FailedAnswer;
-  };
+  expected?: { uci: string; san: string; grade: MoveGrade };
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
   chance: 'mate' | 'material' | null;
   /** Where `chance` is null: the best move wins a pawn, or wins one back. */

@@ -197,7 +197,7 @@ const inHundred = (n: number, of: number) => `${Math.round((100 * n) / Math.max(
 function share(of: readonly Found[], all: readonly Found[], games: number): string {
   const [wrong, total] = [mistakesOf(of).length, mistakesOf(all).length];
   const elsewhere = mistakesOf(of).filter((m) => m.elsewhere).length;
-  return `${of.length} of their ${all.length} moves, in ${new Set(of.map((m) => m.game)).size} of ${games} games. ${wrong} were a mistake: ${inHundred(wrong, of.length)}, where it is ${inHundred(total, all.length)} for all their moves. That is ${wrong} of the ${total} mistakes they made in all${elsewhere ? `. In ${elsewhere} of the ${wrong} something of theirs could be taken before the move already, so the move itself wasn't the trouble` : ''}`;
+  return `${of.length} of their ${all.length} moves, in ${new Set(of.map((m) => m.game)).size} of all ${games} games, with White and with Black. ${wrong} were a mistake: ${inHundred(wrong, of.length)}, where it is ${inHundred(total, all.length)} for all their moves. That is ${wrong} of the ${total} mistakes they made in all${elsewhere ? `. In ${elsewhere} of the ${wrong} something of theirs could be taken before the move already, so the move itself wasn't the trouble` : ''}`;
 }
 
 async function examples(app: AppContext, found: readonly Found[], games: ReadonlyMap<number, OwnGame>, waiting: KeptBack, quiet: boolean, signal?: AbortSignal): Promise<string[]> {

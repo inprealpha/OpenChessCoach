@@ -208,6 +208,27 @@ for (const width of [1280, 390]) {
   });
 }
 
+test('a good move that was taken back is named once the position is over', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/second-chances`);
+  await expect(board(page)).toHaveAccessibleName('Second chance board');
+  const start = await fenOf(page);
+  const mistake = await answerTo(app, start);
+  const best = mistake.candidates[0]!;
+  await play(page, best.uci);
+  await expect(page.getByText('Good moves get this question too.')).toBeVisible();
+  await page.getByRole('button', { name: 'Take it back' }).click();
+  await expect.poll(() => fenOf(page)).toBe(start);
+  await tryMove(page, mistake.uci);
+  await page.getByRole('button', { name: 'Show me' }).click();
+  await expect(page.getByText(`${best.san} was the move.`)).toBeVisible();
+  await expect(page.getByText('You played it and took it back.')).toBeVisible();
+  // The next position starts afresh.
+  await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+  await giveUp(page, app);
+  await expect(page.getByText(/was the move\./)).toBeVisible();
+  await expect(page.getByText(/took it back|You took back/)).toHaveCount(0);
+});
+
 test('right after a game only a move that fails asks for the opponent’s answer, and the Player can have it shown', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/second-chances?game=1`);
   await expect(board(page)).toHaveAccessibleName('Second chance board');

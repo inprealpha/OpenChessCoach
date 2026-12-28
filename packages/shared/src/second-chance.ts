@@ -3,7 +3,7 @@
 // here is worked out from the Engine's grades and a log of tries: no Coach call, no diagnosis.
 import type { Candidate, GradedMove } from './analysis.ts';
 import type { KnownMistake } from './chance-answer.ts';
-import { playLine, uciToSan, type PlayedMove, type Side } from './chess.ts';
+import { legalMoves, playLine, uciToSan, type PlayedMove, type Side } from './chess.ts';
 import { GRADE_THRESHOLDS, gradeMove, isBadGrade, isSoundGrade } from './grader.ts';
 import { tells } from './kept-back.ts';
 import { isDecided, soundOptions } from './key-moments.ts';
@@ -92,6 +92,12 @@ export function asksReply(good: readonly boolean[], turn: number): boolean {
  * stopped for it at all, and Second chances go on checking that they still do.
  */
 export const asksReplyInPlay = (good: readonly boolean[]): boolean => asksReply(good, 1);
+
+/** Whether the opponent has anything to choose from after a move: not with one legal move, nor with a king alone. Seen from the board, so asking or not says nothing about the move. */
+export function hasChoice(fenAfter: string): boolean {
+  const pieces = fenAfter.split(' ')[0]!.replace(fenAfter.split(' ')[1] === 'w' ? /[^A-Z]/g : /[^a-z]/g, '');
+  return pieces.length > 1 && legalMoves(fenAfter).length > 1;
+}
 
 /**
  * Whether the opponent has an answer worth looking for: one that is better than others. After a move that only

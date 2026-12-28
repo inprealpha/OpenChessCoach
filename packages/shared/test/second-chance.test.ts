@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KnownMistake } from '../src/chance-answer.ts';
-import { chooseToday, freshFor, hasAnswerToFind, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
+import { chooseToday, freshFor, hasAnswerToFind, hasChoice, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -356,4 +356,11 @@ describe('an answer to find', () => {
     expect(hasAnswerToFind(replies(310, 305, 290, 288, 285))).toBe(false);
     expect(hasAnswerToFind([])).toBe(false);
   });
+});
+
+it('leaves nothing to choose where the opponent has a king alone, or one legal move', () => {
+  expect(hasChoice('6Q1/8/8/2K5/8/2k5/8/8 b - - 0 90')).toBe(false);
+  expect(hasChoice('6Q1/8/8/2K5/8/2k5/7p/8 b - - 0 90')).toBe(true);
+  expect(hasChoice('6Q1/8/8/2K5/8/2k5/7P/8 b - - 0 90')).toBe(false);
+  expect(hasChoice('k7/8/1Q6/8/8/8/p7/K7 b - - 0 1')).toBe(false);
 });

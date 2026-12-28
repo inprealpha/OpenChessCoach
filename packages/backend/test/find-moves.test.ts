@@ -35,7 +35,7 @@ it('counts how often the Player does something, and how often it was a mistake b
   add(app, QUEEN_OUT, { 3: 0.05, 5: 0.6 });
   add(app, CASTLED);
   const says = await find(app, "piece = 'queen' AND move <= 8", { instead: "piece = 'knight'" });
-  expect(says).toMatch(/^Fits: 2 of their 10 moves, in 1 of 2 games\. 1 were a mistake: 50 in 100, where it is 10 in 100 for all their moves\. That is 1 of the 1 mistakes they made in all\. Instead: 1 of their 10 moves, in 1 of 2 games\. 0 were a mistake/);
+  expect(says).toMatch(/^Fits: 2 of their 10 moves, in 1 of all 2 games, with White and with Black\. 1 were a mistake: 50 in 100, where it is 10 in 100 for all their moves\. That is 1 of the 1 mistakes they made in all\. Instead: 1 of their 10 moves, in 1 of all 2 games, with White and with Black\. 0 were a mistake/);
   expect(says).toContain('3. Qxe5+? The Player has White.');
   expect(says).toMatch(/After it the engine goes on Nxe5 .*Better was /);
   expect(await find(app, "castles = 'long'")).toBe('None of the 10 moves in 2 games fits.');

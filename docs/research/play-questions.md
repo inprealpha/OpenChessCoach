@@ -299,3 +299,22 @@ Of the 20 players followed for a year, counted every 25 games from the hundredth
 - Read by an AI, 40 pairs drawn at random each time, knowing what was being tested: with only the opponent's move and 6 squares, about 30 were one mistake with one reason; with two of the three, 37.
 - After three right in a row they are right the next time in 82% (274 times), so "you got over it" holds here too. After one right move it is 47%, after two 66%: the app goes on calling it a mistake that repeats and says that the last time was right.
 - On 23 December "the same idea in another position" had failed. It matched how a mistake was punished. This matches the move on the board as well.
+
+## Is that a lot, for my level?
+
+28 December 2026. Thirty ways of playing, written down before anything was counted (castling early, the queen out early, a bishop on the long diagonal, taking back, giving check). For each: how often a player does it in a game, and how often their opponents do in the same games.
+
+**Players of one level really differ, and stay as they are.** 263 random chess.com players rated 450 to 1600 with 200 to 300 games each, counted in two groups, and 301 Lichess players of 2014 rated 1400 to 2000. After taking out rating, speed and luck, the true spread is 8 to 180% of the usual amount. A player’s odd and even games agree at 0.8 or more in 24 of the 30.
+
+**The opponents are a fair measure.** Told only at 3.3 standard errors and 1.25 times as often (or as seldom), after 100 games:
+
+| | chess.com, second group (152) | Lichess (301) |
+| --- | --- | --- |
+| Things told to a player, of 30 (middle one) | 4 | 3 |
+| On the same side of their opponents in their later games | 97% | 98% |
+| On the same side of other players of their rating | 94% | 94% |
+| Told by luck alone, the sides of each game swapped at random | 0.1% | 0.1% |
+
+The mark had been 15 ways of playing in which one player in five is told something. After 100 games it was 6, after 200 it was 13. Taking back is where opponents are the poorest measure (74%), so it isn't among those the Coach hears without asking.
+
+**What a habit costs is not told beside others.** Whether a player's mistakes in it are more or fewer than usual hardly agrees between their odd and even games: 0.05 to 0.3 for most of the 30 (916 Lichess players, 172,000 games).

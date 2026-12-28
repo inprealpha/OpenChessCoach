@@ -29,9 +29,9 @@ export const GAME_FILTERS = {
 const Filters = z.object(GAME_FILTERS);
 
 export const MOVES_TOOL = 'find_my_moves';
-export const MOVES_TOOL_DESCRIPTION = `Finds the Player's own moves that fit a condition, for any idea about how to play: how often they do it, how often it is a mistake, and examples from their games where it was sound and where it was not, with the engine's lines. Each row is one move of theirs. Columns:\n${MOVE_COLUMNS}`;
+export const MOVES_TOOL_DESCRIPTION = `Finds the Player's own moves that fit a condition, for any idea about how to play: how often they do it, how often it is a mistake, whether they do it more than their opponents, and examples from their games where it was sound and where it was not, with the engine's lines. Each row is one move of theirs. Columns:\n${MOVE_COLUMNS}`;
 export const MOVE_ARGS = {
-  where: z.string().describe("A condition in SQL on the columns, such as: piece = 'queen' AND move <= 8 AND takes IS NULL"),
+  where: z.string().optional().describe("Leave it out to hear what stands out in how they play, beside their opponents. Otherwise a condition in SQL on the columns, such as: piece = 'queen' AND move <= 8 AND takes IS NULL"),
   instead: z.string().optional().describe('Another condition to hold it against, such as what the idea says to do.'),
 };
 const MoveArgs = z.object(MOVE_ARGS);

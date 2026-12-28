@@ -96,7 +96,7 @@ A position from a real game where the Player must find the strongest continuatio
 _Avoid_: Exercise, tactic, problem
 
 **Second chance**:
-A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; in the others they held, and the question doesn't say which it is. It comes back on two later days at most. When none of their own is left, positions from other people's games follow, and questions they got wrong in a Lesson; those are never counted as the Player's. After a move that fails the Player may be asked for the opponent's **best answer** before they read why.
+A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; in the others they held, and the question doesn't say which it is. It comes back on two later days at most. Questions they got wrong in a Lesson come back here too. **Safe moves**, among the Puzzles, asks the same of positions from other people's games, which are never counted as the Player's. After a move that fails the Player may be asked for the opponent's **best answer** before they read why.
 _Avoid_: Flashcard, mistake drill, second look
 
 **Held**:

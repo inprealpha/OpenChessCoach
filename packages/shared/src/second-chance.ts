@@ -15,7 +15,7 @@ const DAY_STARTS = 4;
 export const RETURN_DAYS = [1, 3, 10] as const;
 /** Asked on this many days, a position makes room for one the Player hasn't seen, found or not. */
 export const ASKED_AT_MOST = 3;
-/** About ten minutes of positions: with fewer of the Player's own waiting, other people's fill the day up to this. */
+/** About ten minutes of positions. */
 export const ENOUGH = 8;
 /** New positions offered a day before the Player asks for more. */
 export const NEW_PER_DAY = 5;
@@ -44,8 +44,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 17: other people's positions come after all of the Player's own, and only a move shown near a position gives it away.
  * 18: right after a game only a move that is refuted asks for the opponent's answer, and one that five or more moves put right isn't taken for too hard.
  * 19: so it is on every other day: a move that works gets its verdict at once. The move that decided a game is asked last where it is too hard, instead of never.
+ * 20: only the Player's own. Other people's positions are a set among the Puzzles, where one gone wrong comes back at every rating.
  */
-export const CHANCE_RULES = 19;
+export const CHANCE_RULES = 20;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -246,10 +247,9 @@ export interface Waiting {
   inReach: boolean;
   /** The Player played a sound move here, where many at their rating don't. */
   held?: boolean;
-  /** From other people's games, for players of about this rating. It is asked once, unless `three` were judged wrong. */
+  /** From other people's games, for players of about this rating. Found at once it is over. */
   level?: number | undefined;
-  three?: readonly AnsweredMove[] | undefined;
-  /** The Lesson in which the Player's first move here went wrong. It takes the place of one of other people's positions, and found at once it is over. */
+  /** The Lesson in which the Player's first move here went wrong. It counts as one that came back, and found at once it is over. */
   lesson?: string | undefined;
 }
 
@@ -302,87 +302,52 @@ export interface Today<T> {
   /** New positions still to try. With `inOrder` exactly those that will be asked, in that order. */
   fresh: T[];
   newToday: number;
-  /** How many of other people's are still to come today. */
-  others: number;
   today: Tally & { again: Tally };
   backIn: number | null;
 }
 
-type Turn = 'unseen' | 'back' | 'other';
-/**
- * Whose turn it is. The Player's new ones start, for the newest game, and take turns with those that came back.
- * Other people's come when none of the Player's own is left: whoever has some comes for those.
- */
-const turnOf = (had: Record<Turn, number>, left: Record<Turn, unknown>): Turn | undefined => {
-  if (left.unseen && (!left.back || had.unseen <= had.back)) return 'unseen';
-  return left.back ? 'back' : left.other ? 'other' : undefined;
-};
-
 /**
  * The next position: the one left after a wrong move, then in turns a new one until the day's share is
- * done (or on, with `more`) and one that has come back, and after those one from other people's games
- * while the day has less than about ten minutes. With all that came back first, a Player who stops after
- * ten minutes met nothing new from the second week on. Among other people's, new ones and those that came back
- * take turns too: a Player who missed all of yesterday's would only be asked those again, with the answers fresh in mind.
+ * done (or on, with `more`) and one that has come back. With all that came back first, a Player who stops after
+ * ten minutes met nothing new from the second week on.
  * `asked` comes first while it is still to be tried, also where another position of its game would give it away: it was on the menu's board.
- * With `own` it is never one of other people's, but those done today count.
  * With `inOrder`, new ones have no daily share and keep their order: most Players try one or two of a lost game, so what decided it can't wait behind a lesser one that its lines give away.
  * What another position of its game has shown today waits until tomorrow: finding it would prove nothing.
  */
-export function chooseToday<T extends Waiting>(all: readonly T[], now: number, { more = false, asked, inOrder = false, own = false }: { more?: boolean; asked?: string | undefined; inOrder?: boolean; own?: boolean } = {}): Today<T> {
-  const others = all.filter((e) => e.level !== undefined || e.lesson);
-  const known = all.filter((e) => !others.includes(e));
-  // Three moves judged right, or a Lesson's question found, have nothing left to teach, like a held position.
-  const comesBack = others.filter((e) => e.three || e.lesson);
-  const plans = new Map([...known, ...comesBack].map((e) => [e, schedule(e.tries, e.held || comesBack.includes(e))]));
-  const dueAt = (e: T) => plans.get(e)?.due ?? null;
+export function chooseToday<T extends Waiting>(all: readonly T[], now: number, { more = false, asked, inOrder = false }: { more?: boolean; asked?: string | undefined; inOrder?: boolean } = {}): Today<T> {
+  // A Lesson's question was asked in the Lesson, so it has come back before its first try here.
+  const plans = new Map(all.map((e) => [e, e.lesson && !e.tries.length ? { due: now } : schedule(e.tries, e.held || !!e.lesson || e.level !== undefined)]));
+  const dueAt = (e: T) => plans.get(e)!.due;
   const last = (e: T) => e.tries.at(-1)?.at ?? 0;
   const start = practiceDay(now);
   const shows = (a: T, b: T) => a !== b && a.game === b.game && !!a.mistake && !!b.mistake && showsAnswer(a.mistake(), b.mistake());
   const shownToday = all.filter((e) => e.tries.some((t) => t.at >= start));
   const isTold = (e: T) => shownToday.some((s) => shows(s, e));
   // Back in the order they were tried, which keeps two of one game in the game's order.
-  const cameBack = (from: readonly T[]) => from.filter((e) => dueAt(e) !== null && dueAt(e)! <= now && !isTold(e)).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
-  const due = cameBack(known);
-  // Going wrong twice in one position is rare and certain, so it comes first.
-  const triedToday = (e: Waiting) => !!e.tries[0]?.first && e.tries[0].at >= start;
-  const newToday = known.filter(triedToday).length;
-  const othersToday = others.filter((e) => e.tries.some((t) => t.first && t.at >= start)).length;
-  const othersDue = cameBack(others);
-  const othersNew = others.filter((e) => !e.tries.length);
-  const firsts = (from: readonly T[]) => from.flatMap((e) => e.tries.filter((t) => t.first).map((t, i) => ({ ...t, again: i > 0 || !!e.lesson }))).filter((t) => t.at >= start);
-  const today = firsts(all);
-  const othersAgain = firsts(others).filter((t) => t.again).length;
-  const untried = known.filter((e) => !e.tries.length && e.inReach);
+  const due = all.filter((e) => dueAt(e) !== null && dueAt(e)! <= now && !isTold(e)).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
+  const triedToday = (e: Waiting) => !e.lesson && !!e.tries[0]?.first && e.tries[0].at >= start;
+  const newToday = all.filter(triedToday).length;
+  const today = all.flatMap((e) => e.tries.filter((t) => t.first).map((t, i) => ({ ...t, again: i > 0 || !!e.lesson }))).filter((t) => t.at >= start);
+  const untried = all.filter((e) => !e.tries.length && !e.lesson && e.inReach);
   // Planned with the new ones tried today still in it, so the order stays the same as the day goes on.
-  const planned = inOrder ? untried : mix([...known].filter((e) => untried.includes(e) || triedToday(e))
+  // Going wrong twice in one position is rare and certain, so it comes first.
+  const planned = inOrder ? untried : mix(all.filter((e) => untried.includes(e) || triedToday(e))
     .sort((a, b) => b.times - a.times || b.worth - a.worth), now);
   const waits = planned.filter((e) => !e.tries.length && !isTold(e));
   const fresh = inOrder ? waits.reduce<T[]>((asked, e) => (asked.some((a) => shows(a, e)) ? asked : [...asked, e]), []) : waits;
   // Left after a wrong move: still the Player's to put right, today.
-  const open = (own ? known : all).find((e) => isOpen(e.tries, now));
+  const open = all.find((e) => isOpen(e.tries, now));
   const back = inOrder ? undefined : due[0];
   const unseen = inOrder || more || newToday < NEW_PER_DAY ? fresh[0] : undefined;
-  const other = !own && (more || today.length < ENOUGH) ? (othersAgain * 2 <= othersToday ? othersDue[0] ?? othersNew[0] : othersNew[0] ?? othersDue[0]) : undefined;
-  const had = { back: today.length - newToday - othersToday, unseen: newToday, other: othersToday };
-  const next = (asked === undefined ? undefined : [...due, ...waits].find((e) => e.position === asked)) ?? open ?? { back, unseen, other }[turnOf(had, { back, unseen, other }) ?? 'other'];
-  // The day played through in the same turns: other people's fill what the Player's own leave free.
-  const left = { back: due.length, unseen: Math.min(fresh.length, Math.max(0, NEW_PER_DAY - newToday)), other: othersDue.length + othersNew.length };
-  let othersLeft = others.filter((e) => isOpen(e.tries, now)).length;
-  for (let n = today.length, turn = turnOf(had, left); turn && n < ENOUGH; n++, turn = turnOf(had, left)) {
-    had[turn]++;
-    left[turn]--;
-    if (turn === 'other') othersLeft++;
-  }
-  const waiting = (own ? known : all).flatMap((e) => (dueAt(e) !== null && dueAt(e)! > now ? [dueAt(e)!] : []));
-  // Those the day had no room for are asked from tomorrow on.
-  if (othersDue.length && !othersLeft) waiting.push(practiceDay(now, 1));
+  const next = (asked === undefined ? undefined : [...due, ...waits].find((e) => e.position === asked)) ?? open
+    // The Player's new ones start, for the newest game.
+    ?? (unseen && (!back || newToday <= today.length - newToday) ? unseen : back);
+  const waiting = all.flatMap((e) => (dueAt(e) !== null && dueAt(e)! > now ? [dueAt(e)!] : []));
   return {
     next,
-    due: due.length + (known.some((e) => isOpen(e.tries, now)) ? 1 : 0),
+    due: due.length + (open ? 1 : 0),
     fresh,
     newToday,
-    others: othersLeft,
     today: { ...tally(today), again: tally(today.filter((t) => t.again)) },
     backIn: waiting.length ? daysUntil(Math.min(...waiting), now) : null,
   };

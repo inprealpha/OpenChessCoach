@@ -13,7 +13,7 @@ import { RARE_MOVE } from '@chess-coach/shared/how-common';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, ENOUGH, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, one, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -43,7 +43,7 @@ const HELD_PER_GAME = 2;
 const HELD_FROM_PLY = 11;
 /** How many days of new positions a device keeps for when it can't reach this desktop. */
 const KEPT_DAYS = 7;
-/** Other people's positions among them. */
+/** Other people's positions beside them. */
 const KEPT_OTHERS = 3 * KEPT_DAYS;
 
 interface Row {
@@ -173,13 +173,10 @@ function others(app: AppContext, count: number): Other[] {
   const rating = knownPlayerMaiaRating(db) ?? RATING_FOR_LEVEL[getProfile(db).level];
   // One they were wrong about stays three moves to judge, and comes back, when their rating has risen past the line since.
   const threeOf = (p: OtherPosition, t: readonly LoggedTry[] = []) => (rating < COMPARES_BELOW || t.some(judgedWrong) ? p.three : undefined);
-  const started = [...tries].flatMap(([position, t]) => {
-    const p = newPositions.get(position);
-    return p && (t.at(-1)!.at >= start || (threeOf(p, t) && !schedule(t, true).done)) ? p : [];
-  });
+  const started = [...tries].flatMap(([position, t]) => (t.at(-1)!.at >= start || !schedule(t, true).done ? newPositions.get(position) ?? [] : []));
   const next = newPositions.near(rating, count, (p) => tries.has(p) || own.has(p));
   return [...started, ...next].map((from) => ({
-    position: from.position, from, three: threeOf(from, tries.get(from.position)), level: from.level, tries: tries.get(from.position) ?? [], game: 0, ply: from.moves.length + 1, gamesSince: 0, times: 0, worth: 0, inReach: true,
+    position: from.position, from, three: threeOf(from, tries.get(from.position)), level: from.level, tries: tries.get(from.position) ?? [], game: from.game, ply: from.moves.length + 1, gamesSince: 0, times: 0, worth: 0, inReach: true,
   }));
 }
 
@@ -253,14 +250,14 @@ function fromGame(db: Db, gameId: number, sure = true): Entry[] {
 /** How many of a game's moves the Player is asked for before its Review: what `nextChance` offers one after another. */
 export const leftToTry = ({ db, clock }: AppContext, gameId: number): number => chooseToday(fromGame(db, gameId), clock.now().getTime(), { inOrder: true }).fresh.length;
 
-export function nextChance(app: AppContext, { more = false, gameId, position, own = false }: RequestMap['chances.next']['req']): SecondChances {
+export function nextChance(app: AppContext, { more = false, gameId, position, others: fromOthers = false }: RequestMap['chances.next']['req']): SecondChances {
   const { db, clock } = app;
   const only = gameId === undefined ? null : getGame(db, gameId);
-  const games = !only ? ownGames(db) : isOwn(getProfile(db), only) ? [only] : [];
+  const games = fromOthers ? [] : !only ? ownGames(db) : isOwn(getProfile(db), only) ? [only] : [];
   const scan = scanSoon(app, games.map((g) => g.id), !!only);
   const now = clock.now().getTime();
   const known = !only ? entries(db, new Set(games.map((g) => g.id)), new Set(position === undefined ? [] : [position])) : games.length ? fromGame(db, only.id, !scan.running) : [];
-  const { next, fresh, ...today } = chooseToday<Entry | Other>(only ? known : [...known, ...missedInLessons(app), ...others(app, ENOUGH)], now, { more, asked: position, inOrder: !!only, own });
+  const { next, fresh, ...today } = chooseToday<Entry | Other>(fromOthers ? others(app, 1) : only ? known : [...known, ...missedInLessons(app)], now, { more: more || fromOthers, asked: position, inOrder: !!only });
   const counts = new Map(all<{ game_id: number } & GameCount>(db, 'SELECT game_id, decisions, mistakes FROM game_scans').map((r) => [r.game_id, r]));
   return {
     chance: next ? chanceOf(db, next, asking(db)()) : null,

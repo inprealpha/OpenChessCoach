@@ -154,7 +154,7 @@
     let left = false;
     const ask = async () => {
       // A game tried or reviewed since the menu was last open is no longer news.
-      const [r] = await Promise.all([nextChance({ own: true }).catch(() => undefined), untrack(() => newGames.found.count) ? newGames.refresh() : undefined]);
+      const [r] = await Promise.all([nextChance({}).catch(() => undefined), untrack(() => newGames.found.count) ? newGames.refresh() : undefined]);
       if (left) return;
       found = (keep ? found : null) ?? r?.chance ?? null;
       looked = true;
@@ -193,8 +193,8 @@
     else if (playNext) card = 'game';
     else if (playing || (nextLesson && games !== null)) card = 'other';
   });
-  /** The positions to try today: those that came back, what is left of the day's new ones, and other people's. */
-  const today = $derived(chances ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) + chances.others : 0);
+  /** The positions to try today: those that came back, and what is left of the day's new ones. */
+  const today = $derived(chances ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) : 0);
   /** The first few games are still being looked through, so the day's number isn't known yet. */
   const counting = $derived(Boolean(chances?.scan.running && chances.newToday + chances.fresh < NEW_PER_DAY));
   /** More than this isn't a day's work, and someone who practises ten minutes a day would watch the number grow. */
@@ -319,7 +319,7 @@
           <p class="name" class:long={loss!.opponent.length > 12}>You resigned against {loss!.opponent}</p>
           <a class="button" href={playOnLink(resigned, resigned.playerSide, true)}>Play on from there <Icon name="arrow" /></a>
         {:else if offered}
-          <p class="name" class:long={offered.opponent.length > 12}>{loss ? 'You lost to' : 'Your game against'} {offered.opponent}</p>
+          <p class="name" class:long={offered.opponent.length > 12}>{offered.lesson ? 'Missed in a Lesson' : `${loss ? 'You lost to' : 'Your game against'} ${offered.opponent}`}</p>
           <a class="button" href={`#/second-chances?${loss ? `game=${offered.gameId}&` : ''}position=${encodeURIComponent(offered.position)}`}>Choose your move <Icon name="arrow" /></a>
         {:else if playNext}
           <p class="name">Done for today</p>

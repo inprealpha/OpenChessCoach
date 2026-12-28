@@ -83,8 +83,8 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 - The desktop finds them while idle, in the 40 newest games. `coachctl db get second_chances` lists them.
 - A move that works gets its verdict at once. After one that is refuted the Player is asked for the opponent's best answer, and the reason waits for it. Not when there is only one answer, and only one time in four once they nearly always find it (`asksReply`). With `?game=<id>`, right after a game, the way on is `The whole game`.
 - The clock stands still in verify mode. `packages/backend/test/second-chances.test.ts` moves the days on, and `coachctl days` plays a month of them (SKILL.md, section 3).
-- Verify mode has other people's positions only with `npm run verify` or `newPositions` in a test's options.
-- Other people's positions ask a Player below 1400 which of three moves are mistakes, and a stronger one for a move. `UPDATE profile SET level = 'club'` gives the second kind.
+- `#/puzzles/safe-moves` shows other people's positions on the same screen. Verify mode has them only with `npm run verify` or `newPositions` in a test's options.
+- They ask a Player below 1400 which of three moves are mistakes, and a stronger one for a move. `UPDATE profile SET level = 'club'` gives the second kind.
 - A first move in a Lesson that is a Mistake or a Blunder comes back here from the next day: `coachctl db get lesson_misses`.
 - `Play on from here` needs a position that is won. The seeded ones aren't: `second-chances.spec.ts` has one.
 
@@ -110,7 +110,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 
 ## Puzzle
 
-`#/puzzles`, `#/puzzles/<lessonId>`, `#/puzzles/knight-forks` or `#/puzzles/free-pieces`. Journeys: `puzzles`, and `player-picture` for the ideas missed in the Player’s own games.
+`#/puzzles`, `#/puzzles/<lessonId>`, `#/puzzles/knight-forks` or `#/puzzles/free-pieces`. `#/puzzles/safe-moves` is under Second chances. Journeys: `puzzles`, and `player-picture` for the ideas missed in the Player’s own games.
 
 - The Puzzle's id is on its region as `data-puzzle-id`, and its moves are in `data/puzzles.json` or `data/theme-puzzles.json`.
 - Among the knight forks and the free pieces, those with `fails` come once eight are solved without a wrong move: about every second one.

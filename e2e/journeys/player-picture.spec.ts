@@ -83,6 +83,11 @@ for (const width of [1280, 390]) {
     await region.getByRole('button', { name: 'Ask the Coach' }).click();
     await expect(region.getByText(/Counted in your games/)).toBeVisible();
     expect(JSON.stringify(app.coach.briefs.at(-1))).toContain(`Keeping your pieces safe: better than before. ${says}`);
+
+    // Twice in every game is far more than others leave, and leads to positions that practise it.
+    db.prepare('UPDATE game_turns SET turns = ?').run(JSON.stringify(Array.from({ length: 20 }, (_, t) => [21 + 2 * t, 0, t < 2 ? 0.3 : 0, Number(t < 2)])));
+    await page.reload();
+    await expect(region.getByRole('link', { name: 'Practise with Safe moves' })).toHaveAttribute('href', '#/puzzles/safe-moves');
   });
   test(`at ${width}px, a Player who learned to see knight forks, or keeps missing them, reads it, and so does the Coach`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });

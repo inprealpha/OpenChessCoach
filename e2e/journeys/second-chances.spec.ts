@@ -1397,15 +1397,16 @@ test.describe('Safe moves: other people’s positions', () => {
     await page.reload();
     await expect(connection(page)).toHaveText(/Desktop offline/);
     await page.goto(`${app.url}/#/puzzles/safe-moves`);
-    const start = await fenOf(page);
     await expect(source(page)).toBeVisible();
-    await page.getByRole('button', { name: 'None of them' }).click();
-    await expect(page.getByText('Saved on this device until your desktop is back.')).toBeVisible();
-    await next(page);
-    await expect.poll(() => fenOf(page)).not.toBe(start);
+    for (let i = 0; i < 21; i++) {
+      await page.getByRole('button', { name: 'None of them' }).click();
+      await expect(page.getByText('Saved on this device until your desktop is back.')).toBeVisible();
+      await next(page);
+    }
+    await expect(page.getByText(/^You have tried all that this device keeps\./)).toBeVisible();
     const back = await startVerifyInstance({ dataDir: app.dataDir, port, newPositions });
     try {
-      await expect.poll(() => back.app.db.prepare('SELECT level, uci, first FROM chance_tries').all(), { timeout: 30_000 }).toEqual([{ level: 800, uci: '', first: 1 }]);
+      await expect.poll(() => back.app.db.prepare('SELECT level, uci, first, count(*) AS n FROM chance_tries GROUP BY level, uci, first').all(), { timeout: 30_000 }).toEqual([{ level: 800, uci: '', first: 1, n: 21 }]);
     } finally {
       await back.stop({ keepData: true });
     }

@@ -210,15 +210,14 @@ test('a Player practises forks: the opponent’s form offers it, nothing says so
     const kept = async () => ((await storedOnDevice(page, 'engineGame')) as { forks: unknown[] }).forks;
     await expect.poll(kept).toEqual([{ ply: 4, whose: 'yours', uci: 'd5c7' }]);
     await expect(page.getByText('fork', { exact: false })).toHaveCount(0);
-    // Something else first, then the fork.
+    // Something else, and the fork is still there when the Player gives up.
     await play(page, 'h2h3', 'Engine Game board');
     await expect(moves).toHaveCount(6);
     await expect.poll(kept).toHaveLength(2);
-    await play(page, 'd5c7', 'Engine Game board');
-    await expect.poll(async () => ((await storedOnDevice(page, 'engineGame')) as { grades: unknown[] }).grades[6]).toBeTruthy();
+    await expect.poll(async () => ((await storedOnDevice(page, 'engineGame')) as { grades: unknown[] }).grades[4]).toBeTruthy();
     await resign(page);
     const list = page.getByRole('heading', { name: 'Forks in this game' }).locator('..').getByRole('listitem');
-    await expect(list).toHaveText([/Move 3\s+You had a fork, and you missed it\./, /Move 4\s+You had a fork, and you played it\./]);
+    await expect(list).toHaveText([/Move 3\s+You had a fork, and you missed it\./, /Move 4\s+There was a fork on the board when the game ended\./]);
     await list.first().getByRole('button', { name: 'Move 3' }).click();
     await expect(board(page, 'Engine Game board').getByRole('button', { name: 'h2, white pawn' })).toBeVisible();
   } finally {

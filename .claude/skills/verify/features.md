@@ -112,6 +112,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 `#/puzzles`, `#/puzzles/<lessonId>` or `#/puzzles/knight-forks`. Journeys: `puzzles`, and `player-picture` for the ideas missed in the Player’s own games.
 
 - The Puzzle's id is on its region as `data-puzzle-id`, and its moves are in `data/puzzles.json` or `data/theme-puzzles.json`.
+- Among the knight forks, those with `fails` come once eight are solved without a wrong move: about every second one.
 - Only the first try counts. The app remembers which Puzzles are done, so wait for the id to change.
 
 ## Exploring a position

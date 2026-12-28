@@ -4,6 +4,7 @@
 import type { Side } from './chess.ts';
 import type { GradedMove } from './analysis.ts';
 import { scoreToCp, standing, winningChances } from './grader.ts';
+import { terminationOf } from './move-times.ts';
 import { scoreAfterPly } from './position-score.ts';
 import type { GameDetail, Review } from './protocol.ts';
 
@@ -18,7 +19,7 @@ const COULD_BE_SAVED = -360;
  */
 export function resignedOrMated({ pgn, source, result }: Pick<GameDetail, 'pgn' | 'source' | 'result'>): boolean {
   if (source === 'engine' || !/^(1-0|0-1)$/.test(result)) return false;
-  const how = /^\[Termination "(.*)"\]/im.exec(pgn)?.[1] ?? '';
+  const how = terminationOf(pgn);
   return / by resignation$/i.test(how) || (how === 'Normal' && (source === 'lichess' || /^\[Site "https:\/\/lichess\.org\//im.test(pgn)));
 }
 

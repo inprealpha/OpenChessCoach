@@ -19,7 +19,7 @@ import {
   type LessonData,
   type OpenText,
 } from '../src/content/lessons.ts';
-import { ideaShown, IDEA_PUZZLES, puzzleIdea } from '../src/content/idea-puzzles.ts';
+import { failedFork, forkedFrom, ideaShown, IDEA_PUZZLES, puzzleIdea } from '../src/content/idea-puzzles.ts';
 import { pickPuzzles, validatePuzzles, type PuzzleFile } from '../src/content/puzzles.ts';
 
 const dataDir = new URL('../../../data/', import.meta.url);
@@ -344,6 +344,18 @@ describe('Puzzle data', () => {
     expect(says('rRQ8j')).toBe('A fork: Qb3+ attacks Black’s king on g8 and bishop on b2 at once.');
     expect(says('gyZMq')).toBe('A skewer: Qa2+ checks the king, and Black’s queen on e6 stands behind it on the same line.');
     expect(says('irihR')).toBe('A discovered attack: Nxe6+ opens the way for White’s queen on d1 to attack Black’s queen on d6.');
+  });
+
+  it('has knight forks that fail for every level, each a fork that isn’t the answer and whose knight can be taken', () => {
+    const failing = themePuzzles.puzzles.filter((p) => p.fails);
+    for (let low = 800; low < 2000; low += 200) expect(failing.filter((p) => p.rating >= low && p.rating < low + 200).length, `${low}`).toBeGreaterThanOrEqual(10);
+    for (const p of failing) {
+      const [fork, taken] = p.fails!;
+      const { fenAfter } = playUci(playUci(p.fen, p.moves[0]!)!.fenAfter, fork)!;
+      expect(forkedFrom(fenAfter, fork.slice(2, 4)).length, p.id).toBeGreaterThan(1);
+      expect([fork === p.moves[1], p.idea === 'knight-fork', taken.slice(2, 4)], p.id).toEqual([false, false, fork.slice(2, 4)]);
+      expect(failedFork(p)).toMatch(/^A knight fork that fails: N\S+ attacks (White|Black)’s .+ and .+ at once, but \S+ takes the knight\.$/);
+    }
   });
 
   it('starts no Puzzle from a position that a Lesson explains', () => {

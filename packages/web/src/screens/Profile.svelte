@@ -141,6 +141,31 @@
       <p class="muted" role="note">Your Player Profile lives on your desktop, which can’t be reached right now. You can change it once it’s back.</p>
     {/if}
     <div class="column">
+      <PlayerPicture />
+      <section aria-label="Lesson progress">
+        <h2>Lesson progress</h2>
+        {#if begun.length}
+          <ul>
+            {#each begun as { lesson: l, prog } (l.id)}
+              <li>{l.name}: {prog.completed ? 'complete' : `${decisionsMade(prog.step, l.decisions)} of ${l.decisions} decisions`}</li>
+            {/each}
+          </ul>
+          {#if begun.length < lessonCatalogue.length}
+            {@const left = lessonCatalogue.length - begun.length}
+            <p class="muted browse">{left} more {left === 1 ? 'Lesson' : 'Lessons'} to try. <a href="#/lessons">Browse the Lessons</a></p>
+          {/if}
+        {:else}
+          <p class="muted browse">No Lesson move found yet. <a href="#/lessons">Browse the Lessons</a></p>
+        {/if}
+        {#if p.puzzles.attempted}
+          <p>Puzzles: {p.puzzles.solved} of {p.puzzles.attempted} solved at the first try, without a Hint.</p>
+        {:else}
+          <p class="muted">No Puzzle finished yet.</p>
+        {/if}
+      </section>
+    </div>
+
+    <div class="column">
       <section aria-label="Level and account">
         {#if editing}
           <form onsubmit={(event) => { event.preventDefault(); void save(); }}>
@@ -214,31 +239,6 @@
           <p class="muted">{RATE_AFTER}</p>
         {/if}
         <p class="browse"><a href="#/second-chances">Try your mistakes again</a></p>
-      </section>
-    </div>
-
-    <div class="column">
-      <PlayerPicture />
-      <section aria-label="Lesson progress">
-        <h2>Lesson progress</h2>
-        {#if begun.length}
-          <ul>
-            {#each begun as { lesson: l, prog } (l.id)}
-              <li>{l.name}: {prog.completed ? 'complete' : `${decisionsMade(prog.step, l.decisions)} of ${l.decisions} decisions`}</li>
-            {/each}
-          </ul>
-          {#if begun.length < lessonCatalogue.length}
-            {@const left = lessonCatalogue.length - begun.length}
-            <p class="muted browse">{left} more {left === 1 ? 'Lesson' : 'Lessons'} to try. <a href="#/lessons">Browse the Lessons</a></p>
-          {/if}
-        {:else}
-          <p class="muted browse">No Lesson move found yet. <a href="#/lessons">Browse the Lessons</a></p>
-        {/if}
-        {#if p.puzzles.attempted}
-          <p>Puzzles: {p.puzzles.solved} of {p.puzzles.attempted} solved at the first try, without a Hint.</p>
-        {:else}
-          <p class="muted">No Puzzle finished yet.</p>
-        {/if}
       </section>
     </div>
   {/if}

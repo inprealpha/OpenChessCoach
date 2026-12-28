@@ -7,8 +7,9 @@ import { legalMoves, moveLabel, outcomeOf, piecesOf, playLine, playUci, turnOf, 
 import type { Brief } from '../../packages/shared/src/coach/brief.ts';
 import type { CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { decisions, TRACKS, type LessonData } from '../../packages/shared/src/content/lessons.ts';
-import { ideaShown } from '../../packages/shared/src/content/idea-puzzles.ts';
-import { LEVEL_PUZZLE_RATING, type PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
+import { failedFork, ideaShown } from '../../packages/shared/src/content/idea-puzzles.ts';
+import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
+import { toYou } from '../../packages/web/src/lib/to-you.ts';
 import { coachIdle, connection, expect, fenOf, openQuestion, play, storedOnDevice, test } from '../fixtures/app.ts';
 
 const load = (file: string) => (JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), 'utf8')) as PuzzleFile).puzzles;
@@ -158,6 +159,38 @@ for (const [width, height] of [[1280, 800], [390, 664]] as const) {
     }
     await region.getByRole('link', { name: 'The Lesson on forks' }).click();
     await expect(paired).toHaveURL(/#\/lesson\/forks$/);
+  });
+}
+
+for (const [width, height] of [[1280, 800], [390, 664]] as const) {
+  test(`at ${width}x${height}, after eight knight forks some fail, and one that does says why`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height });
+    await paired.goto(`${app.url}/#/puzzles/knight-forks`);
+    const region = paired.getByRole('region', { name: 'Puzzle', exact: true });
+    const forks = pickPuzzles(puzzles.filter((p) => p.idea === 'knight-fork'), LEVEL_PUZZLE_RATING.beginner, { count: 9 }).map((p) => p.id);
+    await doneOnDevice(paired, forks.slice(0, 7));
+    expect((await current(paired)).fails).toBeUndefined();
+    await expect(region).not.toContainText('some fail');
+    await doneOnDevice(paired, forks);
+    const puzzle = await current(paired);
+    await expect(region.getByText('You know these forks. From now on some fail, so check before you play one.')).toBeInViewport({ ratio: 1 });
+    // The same one after a reload.
+    await paired.reload();
+    expect((await current(paired)).id).toBe(puzzle.id);
+    const start = playUci(puzzle.fen, puzzle.moves[0]!)!.fenAfter;
+    const says = toYou(failedFork(puzzle)!, turnOf(start));
+    await expect(region).not.toContainText('A knight fork that fails');
+    await play(paired, puzzle.fails![0], BOARD);
+    await expect(region.getByText(says, { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(region).not.toContainText(playUci(start, puzzle.moves[1]!)!.san);
+    await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-fen', start);
+    await solveStepwise(paired, puzzle.moves);
+    await expect(paired.getByText('Solved after 1 wrong try.')).toBeVisible();
+    await expect(region.getByText(says, { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Next Puzzle' })).toBeInViewport({ ratio: 1 });
+    await paired.getByRole('button', { name: 'Next Puzzle' }).click();
+    await current(paired, puzzle.id);
+    await expect(region.getByText('A knight fork may fail here.')).toBeVisible();
   });
 }
 
@@ -612,6 +645,11 @@ async function onlyPuzzle(page: Page, url: string, id: string): Promise<void> {
   const lessonId = puzzles.find((p) => p.id === id)!.lessonId;
   const others = puzzles.filter((p) => p.lessonId === lessonId && p.id !== id).map((p) => p.id);
   await page.goto(`${url}/#/puzzles/${lessonId}`);
+  await doneOnDevice(page, others);
+}
+
+/** Every Puzzle in `ids` is done on this device, each without a wrong move. */
+async function doneOnDevice(page: Page, ids: readonly string[]): Promise<void> {
   await current(page);
   await page.evaluate(
     (done) =>
@@ -625,7 +663,7 @@ async function onlyPuzzle(page: Page, url: string, id: string): Promise<void> {
           tx.onerror = () => reject(tx.error);
         };
       }),
-    others,
+    [...ids],
   );
   await page.reload();
 }

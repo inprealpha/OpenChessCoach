@@ -1,7 +1,8 @@
 // The Puzzles that turn on one named idea, so that a Player can practise knight forks and nothing else, and
-// what that idea was, said and drawn once the Puzzle is over.
-import { otherSide, playUci, SIDE_NAMES, turnOf } from '../chess.ts';
-import { materialBalance, moveFacts, type PieceAt } from '../coach/explain.ts';
+// what that idea was, said and drawn once the Puzzle is over. Among the knight forks are some that fail: the knight
+// attacks two pieces and is simply taken.
+import { otherSide, piecesOf, playUci, SIDE_NAMES, turnOf } from '../chess.ts';
+import { attackedBy, guardsOf, materialBalance, moveFacts, VALUE, type PieceAt } from '../coach/explain.ts';
 import { ideaOf, type Idea } from '../ideas.ts';
 import type { ListedIdea } from '../player-picture.ts';
 import type { PuzzleData } from './puzzles.ts';
@@ -63,4 +64,26 @@ export function ideaShown(p: PuzzleData): IdeaShown | null {
     }
   }
   return null;
+}
+
+const worthOf = ({ role }: PieceAt) => (role === 'king' ? Infinity : VALUE[role]);
+
+/** What the knight that went to `square` attacks there that is worth a fork: the king, a queen, a rook, or a bishop or knight that nothing guards. */
+export function forkedFrom(fen: string, square: string): PieceAt[] {
+  const reached = new Set(attackedBy(fen, square));
+  return piecesOf(fen)
+    .filter((p) => p.color === turnOf(fen) && reached.has(p.square))
+    .map((p) => ({ side: p.color, role: p.role, square: p.square }))
+    .filter((p) => p.role !== 'pawn' && (!['bishop', 'knight'].includes(p.role) || !guardsOf(fen, p.square).length))
+    .sort((a, b) => worthOf(b) - worthOf(a));
+}
+
+/** Why the knight fork that tempts in this Puzzle isn't the answer. It names nothing of the answer, so it can be said while the Player still looks for it. */
+export function failedFork(p: Pick<PuzzleData, 'fen' | 'moves' | 'fails'>): string | null {
+  if (!p.fails) return null;
+  const [fork, taken] = p.fails;
+  const { san, fenAfter } = playUci(playUci(p.fen, p.moves[0]!)!.fenAfter, fork)!;
+  // The two that matter most: a third makes the sentence too long for a phone.
+  const targets = forkedFrom(fenAfter, fork.slice(2, 4)).slice(0, 2);
+  return `A knight fork that fails: ${san} attacks ${SIDE_NAMES[turnOf(fenAfter)]}’s ${list(targets.map(named))} at once, but ${playUci(fenAfter, taken)!.san} takes the knight.`;
 }

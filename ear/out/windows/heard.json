@@ -1,0 +1,14 @@
+{
+ "fresh-17.wav": [
+  17.7,
+  "After queen to c6, the rook simply steps away to d8, and your chance is gone. d6 was better, moving the pawn opens your bishop's path to the rook on a8. If black takes the pawn with c pawn takes d6, bishop takes a8 wins that rook."
+ ],
+ "thirty-15.wav": [
+  18.3,
+  "White plays bishop takes f7, check, and if your king takes back, knight to g5 checks you and opens the queen's path to your loose bishop on g4. a6 was better, it attacks the knight on b5, and bishop takes f7 with check then just loses a bishop for a pawn."
+ ],
+ "thirty-7.wav": [
+  14.6,
+  "White trades knights on d4, and after your pawn takes back, the rook takes that pawn for free. Knight to b4 was better, it attacks c2 again, and if the queen takes your knight, queen takes c2 is checkmate."
+ ]
+}

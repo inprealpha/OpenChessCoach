@@ -115,13 +115,13 @@ export interface Forks {
 }
 
 /** The ideas that are listed by name. Free pieces and mates come up often enough to be a trait. */
-const LISTED_IDEAS = {
+export const LISTED_IDEAS = {
   'knight-fork': 'Knight forks',
   fork: 'Other forks',
   skewer: 'Skewers',
   'discovered-attack': 'Discovered attacks',
 } as const satisfies Partial<Record<Idea, string>>;
-type ListedIdea = keyof typeof LISTED_IDEAS;
+export type ListedIdea = keyof typeof LISTED_IDEAS;
 const LISTED = Object.keys(LISTED_IDEAS) as ListedIdea[];
 /** Fewer chances than this aren't worth a line. */
 const MIN_IDEA_CHANCES = 3;

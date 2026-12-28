@@ -129,8 +129,8 @@ test('a game just lost leads the menu, one tap from the move that cost most, als
   await expect(next.getByRole('link')).toBeVisible({ timeout: 10_000 });
   await expect(next).not.toContainText('You lost');
 
-  // They play on the site, lose, win once more, and the page is still open when they come back.
-  site.games.push({ ...GAMES[0]!, at: NOW - 2 * HOUR }, LATER);
+  // They play on the site, win, then lose, and the page is still open when they come back.
+  site.games.push({ ...LATER, at: NOW - 3 * HOUR }, { ...GAMES[0]!, at: NOW - HOUR });
   const show = await leaveFor20Minutes(page, app);
   // Every card there is to press from here on. The wait itself can be over before a look at the page.
   await page.evaluate(() => {

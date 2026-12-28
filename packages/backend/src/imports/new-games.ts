@@ -234,12 +234,12 @@ export function newGames(app: AppContext): NewGames {
  * The newest of these games that the Player lost and hasn't begun to try again, which is what they open the app for: it is
  * looked through before everything else. One in which no move of theirs is worth another try makes room for the loss before it.
  * One they have tried or reviewed doesn't: they are done with their loss, and what comes back today is next.
+ * Nor does a win or a draw played since: whoever has just won isn't greeted with the loss before it.
  */
 function newestLoss(app: AppContext, arrived: readonly { id: number; reviewed: number }[]): NewGames['lost'] {
   for (const { id, reviewed } of arrived) {
     const { result, playerSide, opponent } = summary(app, id);
-    if (result !== (playerSide === 'white' ? '0-1' : '1-0')) continue;
-    if (reviewed) return null;
+    if (result !== (playerSide === 'white' ? '0-1' : '1-0') || reviewed) return null;
     const { chance, scan, today } = nextChance(app, { gameId: id });
     if (today.tried) return null;
     const resigned = resignedUnbeaten(app, id);

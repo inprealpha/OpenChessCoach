@@ -985,6 +985,8 @@ test('a game resigned too early says what chances were left, and can be played o
   // On a phone the line under the board says it, and leads to the summary.
   await paired.setViewportSize({ width: 390, height: 844 });
   await expect(summary).toHaveCount(0);
+  await expect(paired.getByRole('heading', { name: 'Resigned too early' })).toBeVisible();
+  await expect(paired.getByText('No key moments')).toHaveCount(0);
   await paired.getByRole('button', { name: /^You resigned, but/ }).click();
   await summary.getByRole('link', { name: 'Play on from where you resigned' }).click();
   await expect(paired.getByRole('heading', { name: 'You have White, and it isn’t lost' })).toBeVisible();

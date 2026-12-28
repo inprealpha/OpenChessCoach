@@ -1,6 +1,7 @@
 // Bundled Puzzles: a subset of the CC0 Lichess puzzle database, filtered to the Lesson
 // catalogue's openings and Themes and to beginner-to-club ratings.
 import { playUci } from '../chess.ts';
+import type { Idea } from '../ideas.ts';
 import type { PlayerLevel } from '../protocol.ts';
 
 export interface PuzzleData {
@@ -15,6 +16,8 @@ export interface PuzzleData {
   lessonId: string;
   openingTags: string[];
   gameUrl: string;
+  /** The named idea its first move wins by, worked out by data-prep: for every Puzzle at once that takes too long on a phone. */
+  idea?: Idea;
 }
 
 export interface PuzzleFile {
@@ -29,10 +32,10 @@ export const LEVEL_PUZZLE_RATING: Record<PlayerLevel, number> = { beginner: 900,
 export function pickPuzzles(
   puzzles: readonly PuzzleData[],
   target: number,
-  options: { lessonId?: string; exclude?: ReadonlySet<string>; count?: number } = {},
+  options: { exclude?: ReadonlySet<string>; count?: number } = {},
 ): PuzzleData[] {
   return puzzles
-    .filter((p) => (!options.lessonId || p.lessonId === options.lessonId) && !options.exclude?.has(p.id))
+    .filter((p) => !options.exclude?.has(p.id))
     .sort((a, b) => Math.abs(a.rating - target) - Math.abs(b.rating - target) || a.id.localeCompare(b.id))
     .slice(0, options.count ?? 10);
 }

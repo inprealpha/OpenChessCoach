@@ -39,9 +39,6 @@ it('counts from the games the Player has now, and keeps nothing', async () => {
 
 it('holds the Player’s clock against the opponents’, with White and with Black', async () => {
   const { app, c } = await withGames();
-  // White has 6 minutes left when move 21 begins, and Black 3.
-  const clocks = Array.from({ length: 21 }, (_, m) => (m < 19 ? ['0:10:00', '0:10:00'] : m < 20 ? ['0:06:00', '0:03:00'] : ['0:00:20', '0:00:10'])).flat();
-  const moves = clocks.map((clk, i) => `${i % 2 ? '' : `${i / 2 + 1}. `}${[['Nf3', 'Nf6'], ['Ng1', 'Ng8']][(i >> 1) % 2]![i % 2]} {[%clk ${clk}]}`).join(' ');
   const add = app.app.db.prepare("UPDATE games SET player_side = ?, result = ?, pgn = ? WHERE id = ?");
   const ids = rows<{ id: number }>(app, 'SELECT id FROM games').map((g) => g.id);
   const copy = app.app.db.prepare("INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at) SELECT kind, source, source_id || 'b', pgn, start_fen, moves || ' a2a4', white, black, player_side, result, opening, played_at, imported_at FROM games WHERE id = ?");
@@ -49,12 +46,11 @@ it('holds the Player’s clock against the opponents’, with White and with Bla
   // The Player is Black in 16 of 24 and loses 10 of those on time; as White they win 4 on time.
   ids.forEach((id, i) => {
     const side = i < 16 ? 'black' : 'white';
-    add.run(side, '1-0', `[White "${side === 'white' ? 'Us' : 'Them'}"]\n[Black "${side === 'white' ? 'Them' : 'Us'}"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[TimeControl "600"]\n[Termination "${i < 10 || i >= 20 ? 'Time forfeit' : 'Normal'}"]\n\n${moves} 1-0`, id);
+    add.run(side, '1-0', `[White "${side === 'white' ? 'Us' : 'Them'}"]\n[Black "${side === 'white' ? 'Them' : 'Us'}"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[TimeControl "600"]\n[Termination "${i < 10 || i >= 20 ? 'Time forfeit' : 'Normal'}"]\n\n1. Nf3 Nf6 1-0`, id);
   });
   app.app.db.exec("UPDATE games SET white = 'Us', black = 'Them' WHERE player_side = 'white'; UPDATE games SET white = 'Them', black = 'Us' WHERE player_side = 'black'");
   expect((await trait(c, 'time')).because).toEqual([
     'In your last 24 rated games slower than bullet your time ran out 10 times, and your opponents’ 4 times.',
-    'After 20 moves you usually have 30% of your time left, and your opponents 60%.',
   ]);
   await lookIdle(app.app.context);
 });

@@ -64,14 +64,15 @@ describe('answers from results', () => {
   const timed = (n: number, own: number, theirs: number, change: Partial<PlayedGame> = {}) =>
     answerTopic('time', record({ games: games(n, (i) => { const at = (i * 37) % n; return { ranOut: at < own ? 'own' : at < own + theirs ? 'theirs' : 'nobody', ...change }; }) }));
   it('holds the Player’s clock against their opponents’ in the same games', () => {
-    const a = timed(200, 40, 6, { left: { own: 0.45, theirs: 0.625 } });
+    const a = timed(200, 40, 6);
     expect(a).toEqual({ verdict: 'more', because: [
       'In your last 200 rated games slower than bullet your time ran out 40 times, and your opponents’ 6 times.',
-      'After 20 moves you usually have 45% of your time left, and your opponents 63%.',
+      'Players whose time runs out as often lost less on time when they moved faster, but more on the board, and scored no better.',
     ] });
     expect(timed(200, 6, 40).verdict).toBe('less');
     // In blitz everybody's time runs out now and then.
     expect(timed(200, 40, 40).verdict).toBe('no');
+    for (const other of [timed(200, 6, 40), timed(200, 40, 40), timed(200, 40, 6, { control: { base: 180, increment: 2 } })]) expect(words(other)).not.toContain('moved faster');
   });
   it('names extra seconds only to somebody short of time, in the games where they were seen to help', () => {
     const at = (base: number, increment: number) => ({ control: { base, increment } });

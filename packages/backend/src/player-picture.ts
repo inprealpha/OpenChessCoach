@@ -7,7 +7,7 @@ import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grad
 import { ideaOf } from '@chess-coach/shared/ideas';
 import { alikeFor, sameAnswer, type Faced } from '@chess-coach/shared/same-decision';
 import { isDecided } from '@chess-coach/shared/key-moments';
-import { CHANCES, CLOCK_AT, gamesBehind, missedIn, missedToo, LAST_LOSSES, onTimeSays, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
+import { CHANCES, gamesBehind, missedIn, missedToo, LAST_LOSSES, onTimeSays, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
 import { forksIn, ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Seen, type Trait, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameDetail, GameSource } from '@chess-coach/shared/protocol';
 import { gameTimes, isQuick, PLENTY, ranOut, timeControl, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
@@ -63,18 +63,12 @@ export function ownRows(db: Db, most = RESULT_GAMES): Row[] {
     .filter((g) => !copies.has(g.id) && ownersGame(profile, g));
 }
 
-/** How the clock did in a game, for both sides. */
-export function clocksIn(g: Row): Pick<PlayedGame, 'ranOut' | 'left' | 'control'> {
+/** The time control of a game, and whose time ran out. */
+function clocksIn(g: Row): Pick<PlayedGame, 'ranOut' | 'control'> {
   const headers = pgnHeaders(g.pgn);
   const control = timeControl({ get: (name) => headers[name] });
   if (!control) return {};
-  const times = timesOf(g);
-  const [white, black] = [0, 1].map((side) => times?.moves[2 * CLOCK_AT + side]?.left);
-  return {
-    control,
-    ranOut: !timeRanOut(g) ? 'nobody' : scoreOf(g) ? 'theirs' : 'own',
-    ...(times && white !== undefined && black !== undefined ? { left: g.player_side === 'white' ? { own: white / times.base, theirs: black / times.base } : { own: black / times.base, theirs: white / times.base } } : {}),
-  };
+  return { control, ranOut: !timeRanOut(g) ? 'nobody' : scoreOf(g) ? 'theirs' : 'own' };
 }
 
 export function played(g: Row): PlayedGame | undefined {

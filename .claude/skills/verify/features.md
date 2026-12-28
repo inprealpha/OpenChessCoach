@@ -67,7 +67,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 
 ## Review
 
-`#/review/<gameId>`, one screen before, during and after the Review is made. Journeys: `scoresheet`, `imported-game`, `review-words`, `review-return`, `review-draft`, `auto-reply`, `how-common`, `testing-move`.
+`#/review/<gameId>`, one screen before, during and after the Review is made. Journeys: `scoresheet`, `imported-game`, `review-words`, `review-return`, `review-draft`, `auto-reply`, `how-common`.
 
 - `coachctl review --game 1` makes one. `?ply=21` opens it at 11. Bxf7+.
 - It opens as soon as it is graded, with no Coach call. The Coach then writes the open moment and the next one, so count the rows in `coach_calls`.

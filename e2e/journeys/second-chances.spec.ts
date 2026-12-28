@@ -107,7 +107,7 @@ for (const width of [1280, 390, 320]) {
     // The reason is read without scrolling, on the smallest phone too.
     await expect(page.locator('.words p').nth(1)).toBeInViewport({ ratio: 1 });
     // No day is named: with many waiting, what is due tomorrow is asked weeks later.
-    await expect(page.getByText('This one will be back.')).toBeVisible();
+    await expect(page.getByText('This one will be back another day, to see if you still find it.')).toBeVisible();
     expect(await app.rows('chance_tries')).toMatchObject([{ first: 1, repeated: 1 }, { first: 0, repeated: 0, uci: mistake.candidates[0]!.uci }]);
 
     // Black is still better there, so there is no win to play on for.
@@ -156,7 +156,7 @@ for (const width of [1280, 390, 320]) {
     const back = await answerTo(app, await fenOf(page));
     await expect(page.getByText('You have tried this one before.')).toBeVisible();
     await tryMove(page, back.candidates[0]!.uci);
-    await expect(page.getByText('This one will be back.')).toBeVisible();
+    await expect(page.getByText('This one will be back another day, to see if you still find it.')).toBeVisible();
   });
 }
 
@@ -468,7 +468,7 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText(first.san, { exact: false })).toHaveCount(0);
     // It works, so there is no answer to look for.
     await play(page, first.candidates[0]!.uci);
-    await expect(page.getByText('This one will be back.')).toBeVisible();
+    await expect(page.getByText('This one will be back another day, to see if you still find it.')).toBeVisible();
     // The one before it has the same answer, so it is no question any more: nothing but the story of the game is left.
     await expect(page.getByRole('button', { name: /of this game first/ })).toHaveCount(0);
 
@@ -795,7 +795,7 @@ test('missed on three days, a position is let go, and the screen says so', async
   await page.goto(`${app.url}/#/second-chances`);
   await page.reload();
   const start = await fenOf(page);
-  for (const [day, said] of ['This one will be back.', 'This one will be back.', 'It won’t come back.'].entries()) {
+  for (const [day, said] of ['This one will be back another day.', 'This one will be back another day.', 'It won’t come back.'].entries()) {
     if (day) app.clock.advance(DAY);
     // The new one of the day would come first.
     await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(positionKey(start))}`);
@@ -935,7 +935,7 @@ for (const width of [1280, 390, 320]) {
     await page.getByRole('button', { name: 'Try again' }).click();
     await tryMove(page, mistake.candidates[0]!.uci);
     await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeInViewport();
-    await expect(page.getByText('This one will be back. Saved on this device until your desktop is back.')).toBeVisible();
+    await expect(page.getByText('This one will be back another day, to see if you still find it. Saved on this device until your desktop is back.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
 
     // Closing the app doesn't bring back what was solved.
@@ -945,7 +945,7 @@ for (const width of [1280, 390, 320]) {
     const second = await fenOf(page);
     expect(second).not.toBe(start);
     await tryMove(page, answerAt(second).candidates[0]!.uci);
-    await expect(page.getByText('This one will be back.')).toBeVisible();
+    await expect(page.getByText('This one will be back another day, to see if you still find it.')).toBeVisible();
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
     await expect(page.getByText('You found 1 of today’s 2 positions at the first try. Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
     await expect(page.getByText('Saved on this device: 4 tries, for your desktop when it’s back.')).toBeVisible();
@@ -1026,7 +1026,7 @@ test('away for days, a position still comes back when it is due', async ({ paire
   // Known here too: this device keeps the tries.
   await expect(page.getByText('You played this in the game and yesterday too.')).toBeVisible();
   await page.getByRole('button', { name: 'Show me' }).click();
-  await expect(page.getByText('This one will be back.')).toBeVisible();
+  await expect(page.getByText('This one will be back another day.')).toBeVisible();
 
   const back = await startVerifyInstance({ dataDir: app.dataDir, port });
   back.clock.advance(DAY + 3_600_000);
@@ -1260,7 +1260,7 @@ test.describe('Safe moves: other people’s positions', () => {
         await expect(page.getByText(`${best} works.`)).toBeInViewport();
         if (held) await expect(page.getByText(/players rated about 1600 go wrong here, most often with/)).toContainText(playUci(start, held.trap.move.uci)!.san);
         else await expect(page.getByText('No trap here: players rated about 1600 usually play a move that works.')).toBeVisible();
-        await expect(page.getByText(held && !seen.trap ? 'This one will be back.' : 'It won’t come back.')).toBeVisible();
+        await expect(page.getByText(held && !seen.trap ? 'This one will be back another day, to see if you still find it.' : 'It won’t come back.')).toBeVisible();
         await expect(page.getByText(/in the game/)).toHaveCount(0);
         await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
         seen[held ? 'trap' : 'none']++;
@@ -1399,15 +1399,16 @@ test.describe('Safe moves: other people’s positions', () => {
     await page.reload();
     await expect(connection(page)).toHaveText(/Desktop offline/);
     await page.goto(`${app.url}/#/puzzles/safe-moves`);
-    const start = await fenOf(page);
     await expect(source(page)).toBeVisible();
-    await page.getByRole('button', { name: 'None of them' }).click();
-    await expect(page.getByText('Saved on this device until your desktop is back.')).toBeVisible();
-    await next(page);
-    await expect.poll(() => fenOf(page)).not.toBe(start);
+    for (let i = 0; i < 21; i++) {
+      await page.getByRole('button', { name: 'None of them' }).click();
+      await expect(page.getByText('Saved on this device until your desktop is back.')).toBeVisible();
+      await next(page);
+    }
+    await expect(page.getByText(/^You have tried all that this device keeps\./)).toBeVisible();
     const back = await startVerifyInstance({ dataDir: app.dataDir, port, newPositions });
     try {
-      await expect.poll(() => back.app.db.prepare('SELECT level, uci, first FROM chance_tries').all(), { timeout: 30_000 }).toEqual([{ level: 800, uci: '', first: 1 }]);
+      await expect.poll(() => back.app.db.prepare('SELECT level, uci, first, count(*) AS n FROM chance_tries GROUP BY level, uci, first').all(), { timeout: 30_000 }).toEqual([{ level: 800, uci: '', first: 1, n: 21 }]);
     } finally {
       await back.stop({ keepData: true });
     }

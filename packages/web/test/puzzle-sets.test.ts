@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { failingIdea } from '@chess-coach/shared/content/idea-puzzles';
 import { expect, it } from 'vitest';
-import type { PuzzleData } from '@chess-coach/shared/content/puzzles';
+import type { PuzzleData, PuzzleFile } from '@chess-coach/shared/content/puzzles';
 import { nextFrom, puzzleSet } from '../src/lib/puzzle-sets.ts';
 
 const puzzle = (id: string, fails?: PuzzleData['fails']) => ({ id, fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: ['e2e4', 'e7e5'], ...(fails ? { fails } : { idea: 'knight-fork' }) }) as PuzzleData;
@@ -46,4 +48,14 @@ it('mixes in pieces that only look free the same way, and keeps the two apart', 
 it('leaves every other set alone', () => {
   expect(nextFrom(undefined, all, ids(all), [])).toEqual({ from: all, someFail: false });
   expect(nextFrom(puzzleSet('forks'), all, ids(working), [])).toEqual({ from: all, someFail: false });
+});
+
+it('a set’s Puzzles are about its own idea, whether it works or fails there', () => {
+  const themePuzzles = (JSON.parse(readFileSync(new URL('../../../data/theme-puzzles.json', import.meta.url), 'utf8')) as PuzzleFile).puzzles;
+  for (const [id, idea] of [['knight-forks', 'knight-fork'], ['free-pieces', 'free-piece']] as const) {
+    const set = puzzleSet(id)!;
+    const mine = themePuzzles.filter(set.has);
+    expect(mine.length).toBeGreaterThan(100);
+    for (const p of mine) expect(p.fails ? failingIdea(p) : p.idea, p.id).toBe(idea);
+  }
 });

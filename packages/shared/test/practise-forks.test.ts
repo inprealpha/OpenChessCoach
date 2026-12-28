@@ -64,10 +64,15 @@ it('forkNear sees a safe fork by the board alone', () => {
 
 it('what became of a fork goes by the move and its grade', () => {
   const yours = { whose: 'yours', uci: 'd5c7' } as const;
-  expect(whatBecameOf(yours, 'd5c7', 'Best')).toBe('played');
-  expect(whatBecameOf(yours, 'd5c7', 'Blunder')).toBeUndefined();
-  expect(whatBecameOf(yours, 'd5e3', 'Mistake')).toBe('missed');
-  expect(whatBecameOf(yours, 'd5e3', 'Good')).toBe('other');
-  expect(whatBecameOf({ ...yours, whose: 'theirs' }, 'a8d8', 'Blunder')).toBe('allowed');
-  expect(whatBecameOf({ ...yours, whose: 'theirs' }, 'a8d8', undefined)).toBeUndefined();
+  const theirs = { ...yours, whose: 'theirs' } as const;
+  expect(whatBecameOf(yours, 'd5c7', 'Best', undefined)).toBe('played');
+  expect(whatBecameOf(yours, 'd5c7', 'Blunder', undefined)).toBeUndefined();
+  expect(whatBecameOf(yours, 'd5e3', 'Mistake', undefined)).toBe('missed');
+  expect(whatBecameOf(yours, 'd5e3', 'Good', undefined)).toBe('other');
+  expect(whatBecameOf(theirs, 'a8d8', 'Good', undefined)).toBe('stopped');
+  expect(whatBecameOf(theirs, 'a8d8', 'Blunder', 'd5c7')).toBe('allowed');
+  // It stopped the fork and lost something else.
+  expect(whatBecameOf(theirs, 'a8d8', 'Blunder', 'h5e8')).toBe('unrelated');
+  expect(whatBecameOf(theirs, 'a8d8', 'Blunder', undefined)).toBeUndefined();
+  expect(whatBecameOf(theirs, 'a8d8', undefined, undefined)).toBeUndefined();
 });

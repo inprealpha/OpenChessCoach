@@ -27,7 +27,6 @@
   import Ribbon from './Ribbon.svelte';
   import Scores from './Scores.svelte';
   import Summary from './Summary.svelte';
-  import TestingMove from './TestingMove.svelte';
   import { profile } from '../lib/profile.svelte.ts';
   import { chances, continuation, gameInfo, material, notation, options, ranOutWith, resignedWith, scoreMoves, value, valueSpoken } from './score.ts';
   import { boardNote, recaptureMate, shortMate } from '../lib/review-words.ts';
@@ -41,7 +40,6 @@
   import { nextMoment, OVERVIEW, worstMoment } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
   import { heldMovesStore } from '../lib/held-moves.svelte.ts';
-  import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
   import { toYou } from '../lib/to-you.ts';
   import { explainMove, whyTrapFails } from './explain-move.ts';
   import { saysOfTaking, whyNotTaken } from './reasons.ts';
@@ -149,11 +147,8 @@
   $effect(() => {
     if (!own && api.state === 'online') void movePointsStore.ask(review, [...(explained ? [current] : []), ...ownMoments]);
   });
-  /** Asked once a game, on one of the Player's own sound moves. */
-  const testing = $derived(reviewingOwnSide ? testingMovesStore.of(review) : undefined);
   $effect(() => {
     if (!reviewingOwnSide || starting || !review.createdAt || api.state !== 'online') return;
-    void testingMovesStore.ask(review);
     void heldMovesStore.ask(review);
   });
   /** Said once a game, about the hardest move the Player got right. */
@@ -163,11 +158,6 @@
     why: toYou(whyTrapFails(held.trap, held.trap.further), side),
     line: [held.trap.move.uci, ...held.trap.replies.slice(0, 1)],
   } : undefined);
-  /** The Player opened the question and hasn't picked: the best move, the grades and the comparison wait. */
-  const choosing = $derived(!own && testingMovesStore.waiting(review, current));
-  $effect(() => {
-    if (testing && current !== testing.ply) testingMovesStore.leave();
-  });
   let trialButton = $state<HTMLButtonElement>();
   let askButton = $state<HTMLButtonElement>();
 
@@ -325,7 +315,7 @@
   // Read here, the position can't be asked as new in Second chances today. One stepped over isn't read.
   const READING = 1000;
   $effect(() => {
-    if (!held || choosing || !(summarising ? !phone || full : praise && !own)) return;
+    if (!held || !(summarising ? !phone || full : praise && !own)) return;
     const timer = setTimeout(() => heldMovesStore.read(review), READING);
     return () => clearTimeout(timer);
   });
@@ -334,7 +324,7 @@
   const spoken = $derived.by(() => {
     if (warning) return warning;
     if (own) return ready || stored || opponent.waiting || tried === undefined ? '' : [tried && `${decisionLabel}, ${tried.grade}.`, openNote].filter(Boolean).join(' ');
-    return (moment || praise) && !choosing && !summarising && !waiting && focus ? `${label}, ${focus.grade}. ${openNote}`.trim() : '';
+    return (moment || praise) && !summarising && !waiting && focus ? `${label}, ${focus.grade}. ${openNote}`.trim() : '';
   });
 
   function pick(ply: number, pre = true): void {
@@ -342,22 +332,6 @@
     if (page === 'summary') onclose();
     onpick(ply, pre);
     if (details) details.scrollTop = 0;
-  }
-
-  /** The question is under the move it is about, with the board before that move, and comes into view. */
-  let toTesting = false;
-  function openTesting(): void {
-    if (!testing) return;
-    pick(testing.ply);
-    testingMovesStore.open(review);
-    expanded = true;
-    toTesting = true;
-  }
-
-  function cameForTesting(): boolean {
-    const came = toTesting;
-    toTesting = false;
-    return came;
   }
 
   /** A move picked in the summary: on a phone the board and its choices come back with it. */
@@ -421,7 +395,6 @@
     if (own) lineExpanded = false;
     else if (page === 'summary') { onclose(); return; }
     else {
-      testingMovesStore.leave();
       expanded = false;
       bookmark.top = 0;
     }
@@ -520,9 +493,9 @@
         <span class="state">{reply ? stamp : tried?.grade ?? trialTitle}</span>
         {#if !reply}<span class="change">{mark ? value(mark) : ''}</span>{/if}
       {:else}
-        <h1>{label}{choosing ? '' : notation(focus?.grade)}</h1>
-        {#if focus && !choosing}<span class="state">{focus.grade}</span>{/if}
-        {#if played && !choosing}<span class="change">{value(played)}</span>{/if}
+        <h1>{label}{notation(focus?.grade)}</h1>
+        {#if focus}<span class="state">{focus.grade}</span>{/if}
+        {#if played}<span class="change">{value(played)}</span>{/if}
       {/if}
       <button type="button" class="tool done" aria-expanded="true" aria-controls="score-details" onclick={closeNote}>Done</button>
     {:else}
@@ -666,54 +639,46 @@
 
 {#snippet explanation()}
   {#if summarising}
-    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} testing={testing && review.moves[testing.ply - 1]} ontesting={openTesting} {held}
+    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} {held}
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
-    {#if !choosing}
-      <section class="words" aria-label="Move comparison">
-        {#if !phone}
-          <div class="point game-move">
-            <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
-            <small>{focus.grade}</small>
-            {@render whose(played)}
-          </div>
-        {/if}
-        {#if words}<p>{@render marked(words)}</p>{/if}
-        {#if praise}
-          <button type="button" class="secondary trap" onclick={() => ontry(praise.line)}>Show it on the board</button>
-        {/if}
-        {#if moment}
-          <div class="coach-words" aria-live="polite">
-            {#if !moment.explanation}<CoachWriting state={writing(moment.ply)} about="this move" onretry={() => onwrite(current)} />{/if}
-          </div>
-        {/if}
-
-        {#if best && first && !best.played}
-          <div class="point best">
-            <button type="button" class="tool" data-trial="best" onclick={() => tryMove(first!.uci)}
-              aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best move'}`}>{first.label}{comparable ? '' : '!'}</button>
-            <small>{comparable ? 'Also good' : 'Best'}</small>
-            {@render whose(best.chances)}
-          </div>
-          {#if explained?.works && !moment?.explanation}<p>{@render marked(toYou(explained.works, side))}</p>{/if}
-          {#if free}<p>{@render marked(toYou(free, side))}</p>{/if}
-        {/if}
-        {#if more}<p class="more">{more}</p>{/if}
-      </section>
-    {/if}
-    {#if testing && (choosing || (testing.ply === current && testingMovesStore.answered(review)))}
-      <TestingMove {testing} {side} picked={testingMovesStore.answered(review)} onpick={(uci) => testingMovesStore.answer(review, uci)} onshow={ontry}
-        arrived={cameForTesting} />
-    {/if}
-    {#if !choosing}
-      <Lines bind:open={bookmark.compare} bind:pawns={bookmark.pawns} options={choices} panel={details} {side} ontry={tryMove} />
-      {#if reviewingOwnSide && moment && api.coach.provider !== 'off'}
-        <details class="reflection"><summary>Questions to ask about this move</summary>
-          {#each REVIEW_REFLECTIONS as question (question)}
-            <button type="button" class="secondary" disabled={!api.coachReady || coach.busy} onclick={() => askTheCoach(question)}>{question}</button>
-          {/each}
-        </details>
+    <section class="words" aria-label="Move comparison">
+      {#if !phone}
+        <div class="point game-move">
+          <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
+          <small>{focus.grade}</small>
+          {@render whose(played)}
+        </div>
       {/if}
+      {#if words}<p>{@render marked(words)}</p>{/if}
+      {#if praise}
+        <button type="button" class="secondary trap" onclick={() => ontry(praise.line)}>Show it on the board</button>
+      {/if}
+      {#if moment}
+        <div class="coach-words" aria-live="polite">
+          {#if !moment.explanation}<CoachWriting state={writing(moment.ply)} about="this move" onretry={() => onwrite(current)} />{/if}
+        </div>
+      {/if}
+
+      {#if best && first && !best.played}
+        <div class="point best">
+          <button type="button" class="tool" data-trial="best" onclick={() => tryMove(first!.uci)}
+            aria-label={`Try ${first.san}, ${comparable ? 'also good' : 'best move'}`}>{first.label}{comparable ? '' : '!'}</button>
+          <small>{comparable ? 'Also good' : 'Best'}</small>
+          {@render whose(best.chances)}
+        </div>
+        {#if explained?.works && !moment?.explanation}<p>{@render marked(toYou(explained.works, side))}</p>{/if}
+        {#if free}<p>{@render marked(toYou(free, side))}</p>{/if}
+      {/if}
+      {#if more}<p class="more">{more}</p>{/if}
+    </section>
+    <Lines bind:open={bookmark.compare} bind:pawns={bookmark.pawns} options={choices} panel={details} {side} ontry={tryMove} />
+    {#if reviewingOwnSide && moment && api.coach.provider !== 'off'}
+      <details class="reflection"><summary>Questions to ask about this move</summary>
+        {#each REVIEW_REFLECTIONS as question (question)}
+          <button type="button" class="secondary" disabled={!api.coachReady || coach.busy} onclick={() => askTheCoach(question)}>{question}</button>
+        {/each}
+      </details>
     {/if}
   {:else}
     <p class="branch-note">{openNote}</p>
@@ -764,7 +729,7 @@
         <button type="button" class="primary" onclick={closeNote}>Back to {label}</button>
       {:else if summarising && next}
         <button type="button" class="primary" onclick={() => pickFromSummary(next.ply)}>{opened.size ? 'Next' : 'First'} key moment <Icon name="arrow" /></button>
-      {:else if first && !best?.played && !choosing}
+      {:else if first && !best?.played}
         <button type="button" class="primary" data-trial="footer" onclick={() => tryMove(first!.uci)}>Try {first.san} <Icon name="arrow" /></button>
       {:else}
         <button type="button" class="primary" onclick={closeNote}>Back to the board</button>
@@ -774,7 +739,7 @@
         <div class="moments" role="group" aria-label="Key moments">
           {@render walk('prev')}
           <span>
-            {worst ? 'Worst' : index >= 0 ? 'Moment' : 'Moments'}
+            {index >= 0 ? 'Moment' : 'Moments'}
             <b>{index >= 0 ? `${index + 1} / ${review.moments.length}` : review.moments.length}</b>
           </span>
           {@render walk('next')}

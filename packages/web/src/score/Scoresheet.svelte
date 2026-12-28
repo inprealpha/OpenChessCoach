@@ -18,6 +18,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import { ending } from '../lib/ending.ts';
   import { threatSetting, type ThreatView } from '../lib/threat.svelte.ts';
+  import type { Listening } from '../lib/listening.svelte.ts';
   import type { Step, Variation } from '../lib/variation.svelte.ts';
   import Branch from './Branch.svelte';
   import Icon from './Icon.svelte';
@@ -53,7 +54,7 @@
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin, threats,
     onpick, onstep, ongoto, ontry, onmove, onreply, opponent, oninspect, stored, onreturn, onask, onflip, movable, onutility,
-    questionStep: questions, writing, onwrite, opened,
+    questionStep: questions, listening, onlisten, writing, onwrite, opened,
     bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
@@ -69,6 +70,7 @@
     stored: Variation | undefined; oninspect: (cursor?: number) => void;
     onutility: (e: MouseEvent) => void;
     questionStep: Visit<boolean>;
+    listening: Listening; onlisten: (text: string) => void;
     /** Whether the Coach is writing about a key moment, by its ply, or the overview; and asks for it again. */
     writing: (part: number) => 'writing' | 'failed' | undefined; onwrite: (part: number) => void;
     /** The key moments opened so far, by ply. */
@@ -187,7 +189,7 @@
   const result = $derived(!own && shownIndex < line.moves.length ? undefined : outcomeOfLine(game.startFen, history));
   const end = $derived(ending(result));
   const outcome = $derived(result?.winner ? `${SIDE_NAMES[result.winner]} wins` : result ? 'Draw' : '');
-  const stamp = $derived(outcome || (opponent.waiting ? `${turn} is thinking…` : `${turn} to play`));
+  const stamp = $derived(listening.board ? `${SIDE_NAMES[turnOf(listening.board.fen)]} to play` : outcome || (opponent.waiting ? `${turn} is thinking…` : `${turn} to play`));
   const ready = $derived(own && !path.moves.length);
   const trialTitle = $derived(stored ? 'In the game' : ready ? 'Try a move' : 'Your line');
   const cameFrom = $derived(ready && history.length ? history.at(-1) : undefined);
@@ -688,6 +690,10 @@
           </div>
         {/if}
 
+        {#if moment && reason && listening.possible}
+          <button type="button" class="tool listen" onclick={() => onlisten([reason, moment.explanation ? '' : toYou(explained?.works ?? '', side)].filter(Boolean).join(' '))}>
+            <Icon name={listening.on ? 'close' : 'sound'} /> {listening.on ? 'Stop' : 'Listen'}</button>
+        {/if}
         {#if best && first && !best.played}
           <div class="point best">
             <button type="button" class="tool" data-trial="best" onclick={() => tryMove(first!.uci)}
@@ -1021,6 +1027,7 @@
   .words p.more { padding-block: 10px 14px; border-top: 1px solid var(--line); }
   .point + p { padding-bottom: 18px; }
   .trap { min-height: 40px; margin-block: 8px 16px; }
+  .listen { display: flex; align-items: center; min-height: 44px; margin: -10px 0 6px -8px; padding-inline: 8px; font-size: var(--type-14); }
   .desktop .trap { margin-top: -6px; }
   @media (pointer: coarse) { .trap { min-height: 44px; } }
   .words > p:has(+ .coach-words :global(p)) { padding-bottom: 4px; }
@@ -1069,6 +1076,7 @@
     .point small { font-size: var(--type-12); }
     .point > :last-child { font-size: var(--type-15); }
     .point + p { padding-bottom: 10px; }
+    .listen { margin-top: -2px; }
     .detail { mask-image: linear-gradient(black calc(100% - 9px), transparent); }
     .detail > :last-child { margin-bottom: 11px; }
   }

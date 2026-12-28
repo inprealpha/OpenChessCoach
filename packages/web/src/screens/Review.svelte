@@ -9,6 +9,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { otherSide, outcomeOfLine, playUci, positionKey, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
+  import { repliesTo } from '@chess-coach/shared/second-chance-why';
   import { wonButNotWon } from '@chess-coach/shared/overview';
   import { sideOf } from '@chess-coach/shared/pgn';
   import type { GameDetail, GameSummary, Review, ReviewWords } from '@chess-coach/shared/protocol';
@@ -30,10 +31,12 @@
   import { chanceSeen } from '../lib/kept-chances.svelte.ts';
   import { forgetReview, keepReview, keptReviews } from '../lib/kept-review.ts';
   import Icon from '../score/Icon.svelte';
+  import { Listening } from '../lib/listening.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
+  import { readAloud } from '../lib/read-aloud.ts';
   import { desktopBack, droppedConnection, runningReview, startReview, type ReviewRun } from '../lib/review-runs.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
@@ -103,6 +106,21 @@
   const variation = $derived(recorded ?? currentLine);
   const opponent = new AutoReply();
 
+  /** The words of a key moment said aloud, with their moves on the board. It ends as soon as the Player goes anywhere else. */
+  const listening = new Listening();
+  function listen(text: string): void {
+    const move = review?.moves[line.cursor - 1];
+    if (listening.on || !review || !move) return listening.stop();
+    const about = { fen: move.fenBefore, uci: move.uci, side: review.playerSide, best: move.candidates[0]?.pv ?? [], replies: repliesTo(review.moves, line.cursor) };
+    void listening.start(readAloud(text, about), { fen: move.fenAfter, lastMove: move });
+  }
+  // One value, so that the Coach's words about another move don't cut these short.
+  const listeningTo = $derived(JSON.stringify([paused, page, line.cursor, beforeMove, variation.active, review?.moments.find((m) => m.ply === line.cursor)?.explanation]));
+  $effect(() => {
+    void listeningTo;
+    untrack(() => listening.stop());
+  });
+
   // A return gesture must be as safe as the visible button, including
   // when the worker finishes while the question or another tool is open.
   let trialOpener = '';
@@ -122,7 +140,7 @@
     if (opponent.waiting && replyStep !== router.step) opponent.stop();
   });
   let disposed = false;
-  onDestroy(() => { disposed = true; opponent.stop(); });
+  onDestroy(() => { disposed = true; opponent.stop(); listening.stop(); });
 
   titleFrom(() => paused ? null : game && `Review: ${game.white} vs ${game.black}`);
 
@@ -683,16 +701,17 @@
     {onutility} onask={why} onflip={() => flipped = !flipped}
     movable={canPlayOn} {opened} {page} onpage={visit} onclose={() => visits.close()}
     bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
-    {coach} {questionStep} writing={(part) => words.state(part)} onwrite={askFor}
+    {coach} {questionStep} {listening} onlisten={listen} writing={(part) => words.state(part)} onwrite={askFor}
   >
     {#snippet diagram(onwarning, onplay)}
       <!-- Turning from a decision to its result is not a move: a fresh Board shows it at once. -->
-      {#key momentFen}
-        <Board fen={boardFen} {orientation} movable={canPlayOn && !opponent.waiting ? 'both' : 'none'}
-          refusal={opponent.waiting ? 'Turn off Auto reply to move for both sides.' : undefined}
-          lastMove={shownLast}
-          arrows={arrows}
-          highlights={coach.highlights} gradeMark={variation.active ? opponent.isReply(variation.line.lastMove) ? undefined : mark : momentFen ? undefined : mark}
+      {@const heard = listening.board}
+      {#key heard ? 'heard' : momentFen}
+        <Board fen={heard?.fen ?? boardFen} {orientation} movable={canPlayOn && !opponent.waiting && !heard ? 'both' : 'none'}
+          refusal={heard ? 'Stop listening to try a move.' : opponent.waiting ? 'Turn off Auto reply to move for both sides.' : undefined}
+          lastMove={heard ? heard.lastMove : shownLast}
+          arrows={heard ? [] : arrows}
+          highlights={heard ? [] : coach.highlights} gradeMark={heard ? undefined : variation.active ? opponent.isReply(variation.line.lastMove) ? undefined : mark : momentFen ? undefined : mark}
           label="Review board" {onwarning} onmove={onplay} />
       {/key}
     {/snippet}

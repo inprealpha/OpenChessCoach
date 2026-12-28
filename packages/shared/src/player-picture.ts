@@ -213,7 +213,8 @@ export function workOn({ traits, forks }: Pick<PlayerPicture, 'traits' | 'forks'
   const pieces = traits.find((t) => t.topic === 'taken');
   if (!pieces || pieces.verdict === 'few') return null;
   const none = forks?.verdict === 'more' ? 'Only knight forks stand out as a weakness so far.' : 'No weakness stands out so far.';
-  if (standsOut(pieces) === 'less') return { says: none };
+  // Told to work on it, somebody who does it half as often as others found it under "What goes well" four days later.
+  if (standsOut(pieces) === 'less' || pieces.leansGood) return { says: none };
   return { says: piecesSay(pieces), why: `${none} But what stronger players do better, most of all, is to leave less to be taken.`, trait: pieces };
 }
 

@@ -64,6 +64,7 @@ describe('the one thing to work on', () => {
     ['what got worse', [trait('taken', 'no'), trait('opening-moves', 'no', { change: { better: false, says: '' } })], 'Take care over the first ten moves.', 'opening-moves'],
     ['what to do all the same where there is none', [trait('taken', 'no', { mostly: 'already' }), trait('time', 'few')], 'Before each move, look at which of your pieces can be taken already.', 'taken'],
     ['no pieces beside it for somebody good at keeping them', [trait('taken', 'less')], 'No weakness stands out so far.', undefined],
+    ['no pieces either for somebody who may turn out good at keeping them', [trait('taken', 'unsure', { leansGood: true })], 'No weakness stands out so far.', undefined],
     ['nothing after a few games', [trait('taken', 'few')], undefined, undefined],
   ])('says %s', (_, traits, says, topic) => {
     const work = workOn({ traits, forks: null });

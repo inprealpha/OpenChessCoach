@@ -89,7 +89,7 @@ Most Players can picture one move ahead, not three. Say what the opponent's next
 If the move missed a chance, say what the better move wins. If the move was the best one, say what it does that others don't.
 Two or three short sentences, 40 words at most.`,
 
-  'review-overview': `This is the summary of a whole finished game. In two or three sentences, tell the Player the story of the game: who stood better when, and which move or two decided it, theirs or the opponent's. If they let a won game go, or were let back into a lost one, say so.
+  'review-overview': `This is the summary of a whole finished game. In two or three sentences, tell the Player the story of the game: who stood better when, and which move or two decided it, theirs or the opponent's. If they let a winning game go, or were let back into a losing one, say so.
 "player" beside a move is how the Player stood before it and after it. The brief doesn't say what a move won or lost, so don't say it either. The Review goes through the key moments itself, so don't do that here.
 Write a move as its "move" field does, with the number: "24… Nxf2". No arrows and no highlights.`,
 
@@ -146,7 +146,7 @@ If the question is about the move alone, leave both out. If it is about another 
 
 /** The Coach's own earlier answers about the Player. */
 const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, answer with those counts: how often it went wrong since, and how often before. Say that something changed only where it says "clearly". Otherwise it is too early to tell, though a game without the mistake is a good start.
-If they ask what to work on or watch for, begin from what you told them last: stay with it while it still goes wrong, and say so. Leave "told" out of every other answer.`;
+If they ask what to work on or watch for, begin from the last: stay with it while it goes wrong, and say so. If "player" calls them good at it, say that and move on. Otherwise leave "told" out.`;
 
 /** The Player said how they want to be taught. */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.

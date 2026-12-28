@@ -18,6 +18,12 @@ describe('the draw rules in a recorded game', () => {
     const moves = review!.moves;
     expect(moves[4]).toMatchObject({ san: 'Rd6', grade: 'Good', playedScore: { mate: 2 } });
     expect(moves[8]).toMatchObject({ san: 'Rd6', grade: 'Blunder', playedScore: { cp: 0 } });
+    // Asked while the game is played, with the moves before, the desktop says what the Review says at the end.
+    for (const [i, move] of moves.entries()) {
+      const soFar = { startFen: moves[0]!.fenBefore, moves: moves.slice(0, i).map((m) => m.uci) };
+      expect((await reopened.request('engine.grade', { fen: move.fenBefore, uci: move.uci, ply: i + 1, game: soFar })).move).toEqual(move);
+    }
+    await expect(reopened.request('engine.grade', { fen: INITIAL_FEN, uci: 'e2e4', game: { startFen: 'no position', moves: [] } })).rejects.toThrow('The position the game started from is not valid.');
     for (const i of [4, 8]) {
       const move = moves[i]!;
       const answer = await reopened.request('coach.ask', {

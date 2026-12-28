@@ -61,6 +61,20 @@ On 9,600 games of 1 October that nobody had analysed, one random move each, with
 
 No group of the new number is over 5 for certain, four of the old one's are. After a mistake these games are too few to say more than that the new number isn't far off. The place to watch is the same as above: a mistake that still leaves the player ahead, where the number may be too high.
 
+## Where opponents don't miss the reply
+
+Added on 28 December 2026, after a player read "96% to 36%" beside a queen given to a lone king. The 35% of the position before is right on average. It is too much where the reply is plain. All games of 1 September 2026 (175,000 with evaluations, one in two used here) and of 1 August 2026 (164,000), the same choice of players, evaluations turned into the app's own. Every move that lost a Mistake's worth or more. The rule was chosen on September's games and tested on August's.
+
+| After the move the opponent can | Moves (August) | Scored | With 35% of before | Without it |
+| --- | --- | --- | --- | --- |
+| simply take a rook or the queen | 45,158 | 27.9% | 37.5% | **27.8%** |
+| mate at once | 12,464 | 9.4% | 22.3% | **9.4%** |
+
+- **Rule.** There the position after the move counts alone. "Simply take": the cheapest piece that can legally take it, and what it is worth, less the taker's worth where that can be taken back, is a rook or more. It is 7 or 8 in 100 of these moves.
+- Groups more than 5 points off, over all the mistakes: 5 of 60 before, 2 of 62 with the rule.
+- **Not for a knight or bishop** (September): the number is 4 points too high with the 35%, and 3 to 4 too low without it.
+- On the 9,600 unanalysed games above, with the app's own Engine, the rule applies to 92 mistakes. Players scored 12% (±6). The number said 29% and says 17% with the rule.
+
 ## Does "decided" hide lost pieces?
 
 200 games of 1 November that nobody had analysed, players from 800 to 1399, half blitz and half rapid, graded by the app's own code at a Review's depth. A Mistake or Blunder counts when the Engine's line leaves the player three points of material or more worse than the best line, or mated. Mark: in at least 1 game in 5 one is never mentioned because the game was decided.

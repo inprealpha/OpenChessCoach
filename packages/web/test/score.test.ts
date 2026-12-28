@@ -3,7 +3,7 @@ import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
 import { wonButNotWon } from '@chess-coach/shared/overview';
 import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
-import { chances, change, continuation, gameInfo, material, options, scoreRows, value, valueOfLine, valueSpoken } from '../src/score/score.ts';
+import { chances, change, continuation, gameInfo, material, options, ranOutWith, scoreRows, value, valueOfLine, valueSpoken } from '../src/score/score.ts';
 
 vi.mock('../src/lib/profile.svelte.ts', () => ({ profile: { lichessRating: 1200 } }));
 
@@ -110,6 +110,21 @@ it('says the Player was winning when their time ran out or they left only for su
   // Level until the last move of the game.
   expect(wonButNotWon(ended('Time forfeit'), { ...black, moves: [{ ...first, playedScore: { cp: 0 } }, second] })).toBeUndefined();
   expect(wonButNotWon(ended('Time forfeit'), { ...black, moves: [] })).toBeUndefined();
+});
+
+it('says of a loss on time how the Player stood and what the opponent had left, and nothing of any other loss', () => {
+  // Black is six pawns up at the end, and White moved last but one.
+  const clocks = (white: string, black: string, how = 'Time forfeit') => ({ pgn: `[TimeControl "600+0"]\n[Termination "${how}"]\n\n1. d4 {[%clk 0:${white}]} d5 {[%clk 0:${black}]} *` }) as GameDetail;
+  const as = (playerSide: 'white' | 'black', moves = review.moves): Review => ({ ...review, moves, playerSide, result: playerSide === 'white' ? '0-1' : '1-0' });
+  const level = review.moves.map((m) => ({ ...m, playedScore: { cp: 0 } }));
+  expect(ranOutWith(clocks('00:04', '05:36'), as('white'))).toBe('You were already losing when your time ran out. Your opponent had 5:36 left.');
+  expect(ranOutWith(clocks('00:04', '05:36'), as('white', level))).toMatch(/^Your time ran out, but your winning chances were still \d\d%\. Your opponent had 5:36 left\.$/);
+  expect(ranOutWith(clocks('00:09', '00:02'), as('black'))).toBe('You were winning when your time ran out. Your opponent had 0:09 left.');
+  // Left with most of the time still there, won, resigned, or without a clock.
+  expect(ranOutWith(clocks('08:00', '05:36'), as('white'))).toBeUndefined();
+  expect(ranOutWith(clocks('00:04', '05:36'), { ...as('white'), result: '1-0' })).toBeUndefined();
+  expect(ranOutWith(clocks('00:04', '05:36', 'Normal'), as('white'))).toBeUndefined();
+  expect(ranOutWith({ pgn: '[Termination "Time forfeit"]\n\n1. d4 *' } as GameDetail, as('white'))).toBe('You were already losing when your time ran out.');
 });
 
 it('a mistake never seems to raise the chances, even right after the opponent’s blunder', () => {

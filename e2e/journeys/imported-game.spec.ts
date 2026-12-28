@@ -947,6 +947,24 @@ test('a game lost on time while winning opens on its summary, which says so', as
   await expect(summary.getByText('You were winning when your time ran out.')).toBeVisible();
 });
 
+test('a game lost on time from a level position says what chances were left, and what the opponent’s clock showed', async ({ paired, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  const pgn = '[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n[TimeControl "600"]\n[Termination "Time forfeit"]\n\n1. e4 {[%clk 0:10:00]} e5 {[%clk 0:10:00]} 2. Nf3 {[%clk 0:05:00]} Nc6 {[%clk 0:09:00]} 3. Bc4 {[%clk 0:00:03]} Bc5 {[%clk 0:05:36]} 0-1';
+  const { game } = await desktop.request('games.importPgn', { pgn, playerSide: 'white' });
+  await desktop.request('review.start', { gameId: game.id });
+  await paired.goto(`${app.url}/#/review/${game.id}`);
+  const summary = paired.getByRole('region', { name: 'Game summary' });
+  const said = /^Your time ran out, but your winning chances were still \d\d%\. Your opponent had 5:36 left\.$/;
+  await expect(summary.getByText(said)).toBeVisible({ timeout: 90_000 });
+  if (process.env.SHOTS) await paired.screenshot({ path: `${process.env.SHOTS}/ran-out-1280.png` });
+  // On a phone the line under the board says it, and leads to the summary.
+  await paired.setViewportSize({ width: 390, height: 664 });
+  await expect(paired.getByRole('heading', { name: 'Lost on time' })).toBeVisible();
+  if (process.env.SHOTS) await paired.screenshot({ path: `${process.env.SHOTS}/ran-out-390.png` });
+  await paired.getByRole('button', { name: said }).click();
+  await expect(summary.getByText(said)).toBeVisible();
+});
+
 for (const width of [1280, 390]) {
   test(`at ${width}px, a game lost on time says how often to somebody who loses many that way, and a resigned one doesn’t`, async ({ paired, app }) => {
     await paired.setViewportSize({ width, height: width === 1280 ? 800 : 664 });

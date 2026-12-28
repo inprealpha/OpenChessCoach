@@ -1,0 +1,41 @@
+Albert              en_US    # Hello! My name is Albert.
+Bad News            en_US    # Hello! My name is Bad News.
+Bahh                en_US    # Hello! My name is Bahh.
+Bells               en_US    # Hello! My name is Bells.
+Boing               en_US    # Hello! My name is Boing.
+Bubbles             en_US    # Hello! My name is Bubbles.
+Cellos              en_US    # Hello! My name is Cellos.
+Daniel              en_GB    # Hello! My name is Daniel.
+Wobble              en_US    # Hello! My name is Wobble.
+Eddy (English (UK)) en_GB    # Hello! My name is Eddy.
+Eddy (English (US)) en_US    # Hello! My name is Eddy.
+Flo (English (UK))  en_GB    # Hello! My name is Flo.
+Flo (English (US))  en_US    # Hello! My name is Flo.
+Fred                en_US    # Hello! My name is Fred.
+Good News           en_US    # Hello! My name is Good News.
+Grandma (English (UK)) en_GB    # Hello! My name is Grandma.
+Grandma (English (US)) en_US    # Hello! My name is Grandma.
+Grandpa (English (UK)) en_GB    # Hello! My name is Grandpa.
+Grandpa (English (US)) en_US    # Hello! My name is Grandpa.
+Jester              en_US    # Hello! My name is Jester.
+Junior              en_US    # Hello! My name is Junior.
+Karen               en_AU    # Hi my name is Karen
+Kathy               en_US    # Hello! My name is Kathy.
+Moira               en_IE    # Hello! My name is Moira.
+Organ               en_US    # Hello! My name is Organ.
+Superstar           en_US    # Hello! My name is Superstar.
+Ralph               en_US    # Hello! My name is Ralph.
+Reed (English (UK)) en_GB    # Hello! My name is Reed.
+Reed (English (US)) en_US    # Hello! My name is Reed.
+Rishi               en_IN    # Hello! My name is Rishi.
+Rocko (English (UK)) en_GB    # Hello! My name is Rocko.
+Rocko (English (US)) en_US    # Hello! My name is Rocko.
+Samantha            en_US    # Hello! My name is Samantha.
+Sandy (English (UK)) en_GB    # Hello! My name is Sandy.
+Sandy (English (US)) en_US    # Hello! My name is Sandy.
+Shelley (English (UK)) en_GB    # Hello! My name is Shelley.
+Shelley (English (US)) en_US    # Hello! My name is Shelley.
+Tessa               en_ZA    # Hello! My name is Tessa.
+Trinoids            en_US    # Hello! My name is Trinoids.
+Whisper             en_US    # Hello! My name is Whisper.
+Zarvox              en_US    # Hello! My name is Zarvox.

@@ -15,8 +15,6 @@ export interface PlayedGame {
   opponent: number;
   /** Whose time ran out; undefined for a game without a clock. */
   ranOut?: 'own' | 'theirs' | 'nobody';
-  /** The share of their time each side had left after `CLOCK_AT` moves, in games that went on that long. */
-  left?: { own: number; theirs: number };
   /** The time control, in seconds. */
   control?: { base: number; increment: number };
 }
@@ -251,10 +249,11 @@ export function luckApart([a, n]: readonly [number, number], [b, m]: readonly [n
  */
 export const SELDOM = 0.001;
 
-/** After this many moves the clocks are compared. */
-export const CLOCK_AT = 20;
-/** The middle one, as a percentage. */
-export const usually = (xs: readonly number[]) => percent([...xs].sort((a, b) => a - b)[xs.length >> 1]!);
+/**
+ * For somebody short of time who mostly plays without extra seconds. It stands where the time left after 20 moves stood:
+ * from that the Coach set them a target, and players like them who kept more time gained nothing (docs/research/play-questions.md).
+ */
+const FASTER = 'Players whose time runs out as often lost less on time when they moved faster, but more on the board, and scored no better.';
 
 /**
  * What players who are weak at keeping enough time score more with extra seconds than the same players without, in
@@ -278,13 +277,12 @@ function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
   const [own, theirs] = (['own', 'theirs'] as const).map((who) => timed.filter((g) => g.ranOut === who).length) as [number, number];
   // One more on the clock than there were, so that a few games without any don't look certain.
   const verdict = judge(seenGap((own - theirs) / timed.length, Math.sqrt(own + theirs + 1) / timed.length), ON_TIME, MATTERS.points, said);
-  const lefts = timed.flatMap((g) => g.left ?? []);
   const extra = verdict === 'more' ? extraSeconds(timed) : undefined;
   return {
     verdict,
     because: [
       `In your last ${timed.length} rated games slower than bullet your time ran out ${count(own, 'time')}, and your opponents’ ${count(theirs, 'time')}.`,
-      ...(lefts.length < CLOCK_GAMES ? [] : [`After ${CLOCK_AT} moves you usually have ${usually(lefts.map((l) => l.own))} of your time left, and your opponents ${usually(lefts.map((l) => l.theirs))}.`]),
+      ...(verdict === 'more' && 2 * timed.filter(({ control }) => !control?.increment).length > timed.length ? [FASTER] : []),
       ...(extra ? [extra] : []),
     ],
   };

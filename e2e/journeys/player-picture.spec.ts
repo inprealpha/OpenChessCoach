@@ -172,13 +172,14 @@ for (const width of [1280, 390]) {
     }
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
-    await expect(region.getByText('Keep more time on your clock.')).toBeVisible();
+    await expect(region.getByText('Your time runs out too often.')).toBeVisible();
     const says = 'Players whose time runs out as often scored about 6 points more in 100 games with two extra seconds a move (3+2).';
     await expect(region.getByText(says)).toBeVisible();
+    await expect(region.getByText('moved faster, but more on the board, and scored no better.')).toBeVisible();
     await region.getByRole('textbox', { name: 'Your question' }).fill('What can I do about my clock?');
     await region.getByRole('button', { name: 'Ask the Coach' }).click();
     await expect.poll(() => JSON.stringify(app.coach.briefs.at(-1) ?? '')).toContain(says);
-    expect(app.coach.briefs.at(-1)?.player?.[0]).toBe('What to work on: Keep more time on your clock.');
+    expect(app.coach.briefs.at(-1)?.player?.[0]).toBe('What to work on: Your time runs out too often.');
     await region.getByRole('heading', { name: 'What to work on' }).scrollIntoViewIfNeeded();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/clock-${width}.png` });
   });

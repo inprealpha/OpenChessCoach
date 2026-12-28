@@ -203,6 +203,24 @@ What does set players apart after move 40 is the clock: with both clocks known, 
 
 Players in the fifth with the most clock trouble who had no game with extra seconds in the first half gained too when they tried it, 4.2 ± 1.2 at three minutes. It is the same from under 1200 to 2000. Made-up results without any effect give 0, and 5 points put into them come back as 5. So the app says it to those who are weak at keeping enough time and mostly play 3+0 or 5+0, and to nobody else. October 2026, counted afterwards, says the same: +6.3 ± 0.9, +5.6 ± 1.6 and −0.4 ± 2.1 for the weak ones. Not measured on chess.com.
 
+## Does a time target help whose time runs out?
+
+28 December 2026. A human coach might say "keep two minutes for move 30" and look again after five games (issue 810). The Coach did much the same: told how much time the Player had left after 20 moves, it set a target for move 20. Rated games of Lichess without extra seconds, November 2026, 26 million of them, arenas left out. "Short of time" is read from a player's first games of the month, about as the app does it, and the rest from the games after.
+
+Game against game, more time left goes with more points, but easy games leave more time. So stretches of 20 games of one player were compared, the clock read from every other game and the points, against what the ratings promise, from the games between. For 15 points of the starting time more at move 20, in 100 games:
+
+| short of time | lost on time | points |
+| --- | --- | --- |
+| 3+0 (8,637 players) | −8.9 ± 0.6 | −3.3 ± 0.7 |
+| 5+0 (5,796) | −10.1 ± 0.8 | −3.5 ± 1.1 |
+| 10+0 (2,572) | −8.9 ± 0.8 | −5.8 ± 1.4 |
+
+Later days of the month say the same (−2.4, −3.3 and −7.0 points), and so does October (−2.6, −4.5 and −7.0). Between the first and last 40 games of a player it is 0.0, +0.1 and −7.2, never clearly a gain. Everybody else loses 8 to 15 points. Nobody was told to hurry, and whoever plays faster may also care less that day, so this doesn't show that hurrying costs points. It shows no gain where one was promised. So the app no longer says how much time was left at move 20, and tells those short of time what is above. The table on extra seconds shows what did go with more points.
+
+- **Five games are too few.** Somebody short of time who really keeps 15 points more is told from luck in 61 to 70 of 100 cases, with a false alarm in 5 of 100. It takes ten games (about 80), or twenty (about 90). At move 30 it is 30 to 36 of 100 after five games, as half the games end before.
+- **Rushing can't be seen in five games at all.** Losing a quarter more in winning chances per move shows in about 16 of 100 cases, half more in 35.
+- **The long thinks aren't where the time goes.** The two longest of moves 2 to 20 take a third of the time used by then, for those short of time and for everybody else.
+
 ## What do the last losses have in common?
 
 28 December 2026. 24 Lichess players nobody had used, 880 to 1880, blitz and rapid, their last 60 losses each. After every tenth loss, the thing that most sets the last ten apart from what is typical at that rating, out of some twenty: a piece left, winning before, by which piece it was taken, one opening, one colour, played fast, and so on.

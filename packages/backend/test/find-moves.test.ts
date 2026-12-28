@@ -7,13 +7,13 @@ import { client, instance } from './helpers.ts';
 type App = Awaited<ReturnType<typeof instance>>;
 const nothing = () => false;
 
-/** A game of the Player's as White that was looked through, with what some of their moves gave up. */
-function add({ app: { db, context } }: App, moves: string, lost: Record<number, number> = {}, already: number[] = []): number {
+/** A game of the Player's as White that was looked through, with what some of their moves gave up. From the ply `decided` on it was as good as over. */
+function add({ app: { db, context } }: App, moves: string, lost: Record<number, number> = {}, already: number[] = [], decided = Infinity): number {
   const at = context.clock.now().toISOString();
   const n = (db.prepare('SELECT count(*) AS n FROM games').get() as { n: number }).n;
   const id = Number(db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
     VALUES ('imported', 'chesscom', ?, '1. e4 *', ?, ?, 'a', 'b', 'white', '1-0', 'Italian Game', ?, ?)`).run(`g${n}`, INITIAL_FEN, moves, at, at).lastInsertRowid);
-  const turns = moves.split(' ').flatMap((uci, i) => (i % 2 ? [] : [[i + 1, 0.5, lost[i + 1] ?? 0, already.includes(i + 1) ? 1 + LEFT.indexOf('already') : 0, uci]]));
+  const turns = moves.split(' ').flatMap((uci, i) => (i % 2 || i + 1 >= decided ? [] : [[i + 1, 0.5, lost[i + 1] ?? 0, already.includes(i + 1) ? 1 + LEFT.indexOf('already') : 0, uci]]));
   db.prepare('INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, ?)').run(id, JSON.stringify(turns), '[]');
   return id;
 }
@@ -39,6 +39,15 @@ it('counts how often the Player does something, and how often it was a mistake b
   expect(says).toContain('3. Qxe5+? The Player has White.');
   expect(says).toMatch(/After it the engine goes on Nxe5 .*Better was /);
   expect(await find(app, "castles = 'long'")).toBe('None of the 10 moves in 2 games fits.');
+});
+
+it('counts moves made once the game was decided too, and says that nobody judged them', async () => {
+  const app = await empty();
+  add(app, QUEEN_OUT, { 3: 0.6 }, [], 5);
+  expect(await find(app, "piece = 'queen'")).toMatch(/^Fits: 2 of their 3 moves, in 1 of 1 games\. 1 came once the game was as good as won or lost, where moves aren't judged\. Of the other 1, 1 were a mistake: 100 in 100, where it is 50 in 100/);
+  const late = await find(app, "takes = 'pawn'");
+  expect(late).toMatch(/^Fits: 1 of their 3 moves, in 1 of 1 games, each once the game was as good as won or lost, where moves aren't judged\./);
+  expect(late).not.toContain('Qxe5');
 });
 
 it('tells what a move is from the side of who moves', async () => {

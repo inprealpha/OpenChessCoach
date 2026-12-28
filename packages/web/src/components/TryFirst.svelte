@@ -24,6 +24,8 @@
 
   // One left after a wrong move is asked again, and isn't new.
   const moves = $derived(found?.chance ? found.fresh + (found.chance.tried ? 1 : 0) : 0);
+  /** Some of this game's were tried today: without "more", the ones left read as those again. */
+  const more = $derived(found?.newToday && !found.chance?.tried ? ' more' : '');
   const looking = $derived(!!found?.scan.running && !moves);
 
   $effect(() => {
@@ -48,7 +50,7 @@
 </script>
 
 {#if moves}
-  <p><strong>{moves === 1 ? 'One of your moves is' : `${found?.scan.running ? 'Some' : moves} of your moves are`} worth another try.</strong>
+  <p><strong>{moves === 1 ? `One${more} of your moves is` : `${found?.scan.running ? 'Some' : moves}${more} of your moves are`} worth another try.</strong>
     {making ? 'Look for something better meanwhile.' : 'The Review is made meanwhile.'}</p>
 {:else if looking && !making}
   <p class="muted small looking" role="status">Looking for moves of yours worth another try…</p>

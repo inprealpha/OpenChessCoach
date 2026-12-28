@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IdeaSeen } from '../src/ideas.ts';
-import { forksIn, ideaRecords, ideaSays, pictureLines, repeatSays, repeatState, traitsOf, workOn, type PlayerPicture, type Repeat, type Trait } from '../src/player-picture.ts';
+import { forksIn, ideaRecords, ideaSays, pictureLines, repeatSays, repeatState, stillOpen, traitsOf, workOn, type PlayerPicture, type Repeat, type Trait } from '../src/player-picture.ts';
 import type { ClockRecord } from '../src/move-times.ts';
 import type { RatingStory } from '../src/rating.ts';
 
@@ -100,4 +100,10 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
     'Rating, Lichess rapid: 812 now, after 34 rated games in the past year. Too early to say whether it is getting better.',
     "Counted in the Player's last 120 games (100 chess.com blitz, 20 Lichess rapid).",
   ]);
+});
+
+it('holds the advice back while many games are still to be looked through, not for the few of a new evening', () => {
+  expect(stillOpen({ done: 37, total: 300 })).toBe(true);
+  expect(stillOpen({ done: 298, total: 300 })).toBe(false);
+  expect(stillOpen(null)).toBe(false);
 });

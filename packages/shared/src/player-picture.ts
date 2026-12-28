@@ -199,6 +199,12 @@ const PIECES = {
 export const standsOut = ({ verdict, change }: Pick<Trait, 'verdict' | 'change'>): Trait['verdict'] =>
   (change && verdict !== 'more' && verdict !== 'less' ? (change.better ? 'less' : 'more') : verdict);
 
+/** So few games left to look through hardly change the advice. */
+const NEARLY_ALL = 10;
+
+/** Whether what to work on may still change as the desktop looks through more games: a test player read three different ones within a minute, and believed none. */
+export const stillOpen = (looking: PlayerPicture['looking']): boolean => !!looking && looking.total - looking.done > NEARLY_ALL;
+
 /**
  * What the Player should work on, for the Player Profile and the Coach alike, with the trait whose numbers belong to it.
  * Most people have no weakness that luck doesn't explain. They are told so, but under the thing to do: strangers who read

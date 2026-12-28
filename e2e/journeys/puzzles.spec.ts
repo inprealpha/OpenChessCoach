@@ -7,8 +7,9 @@ import { legalMoves, moveLabel, outcomeOf, piecesOf, playLine, playUci, turnOf, 
 import type { Brief } from '../../packages/shared/src/coach/brief.ts';
 import type { CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { decisions, TRACKS, type LessonData } from '../../packages/shared/src/content/lessons.ts';
-import { ideaShown } from '../../packages/shared/src/content/idea-puzzles.ts';
-import { LEVEL_PUZZLE_RATING, type PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
+import { ideaShown, whyItFails } from '../../packages/shared/src/content/idea-puzzles.ts';
+import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
+import { toYou } from '../../packages/web/src/lib/to-you.ts';
 import { coachIdle, connection, expect, fenOf, openQuestion, play, storedOnDevice, test } from '../fixtures/app.ts';
 
 const load = (file: string) => (JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), 'utf8')) as PuzzleFile).puzzles;
@@ -145,7 +146,7 @@ for (const [width, height] of [[1280, 800], [390, 664]] as const) {
       await solveStepwise(paired, puzzle.moves);
       const words = region.getByText(says, { exact: true });
       await expect(words).toBeInViewport({ ratio: 1 });
-      await expect(region.getByRole('link', { name: 'The Lesson on forks' })).toBeInViewport({ ratio: 1 });
+      await expect(region.getByRole('link', { name: 'Read the Lesson' })).toBeInViewport({ ratio: 1 });
       await expect(paired.getByRole('button', { name: 'Next Puzzle' })).toBeInViewport({ ratio: 1 });
       // Back at the fork itself, the arrows go from the knight to what it attacks.
       const drawn = paired.locator('line[data-kind="attacks"]');
@@ -156,8 +157,62 @@ for (const [width, height] of [[1280, 800], [390, 664]] as const) {
       await expect(words).toBeInViewport({ ratio: 1 });
       if (!i) await paired.getByRole('button', { name: 'Next Puzzle' }).click();
     }
-    await region.getByRole('link', { name: 'The Lesson on forks' }).click();
+    await region.getByRole('link', { name: 'Read the Lesson' }).click();
     await expect(paired).toHaveURL(/#\/lesson\/forks$/);
+  });
+
+  test(`at ${width}x${height}, free pieces can be practised alone, and a solved one says what was free`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height });
+    await paired.goto(`${app.url}/#/puzzles`);
+    await current(paired);
+    await paired.getByText('Choose what to practise').click();
+    await paired.getByRole('list', { name: 'Themes' }).getByRole('link', { name: /^Free pieces/ }).click();
+    await expect(paired).toHaveTitle('Puzzles: Free pieces · OpenChessCoach');
+    const puzzle = await current(paired);
+    const region = paired.getByRole('region', { name: 'Puzzle', exact: true });
+    await expect(region).not.toContainText('A free piece');
+    await solveStepwise(paired, puzzle.moves);
+    await expect(region.getByText(ideaShown(puzzle)!.says, { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Next Puzzle' })).toBeInViewport({ ratio: 1 });
+    await region.getByRole('link', { name: 'Read the Lesson' }).click();
+    await expect(paired).toHaveURL(/#\/lesson\/attack-and-defend$/);
+  });
+}
+
+const FAILING = [
+  { set: 'knight-forks', name: 'knight forks', idea: 'knight-fork', first: 'You know these forks. From now on some fail, so check before you play one.', later: 'A knight fork may fail here.' },
+  { set: 'free-pieces', name: 'free pieces', idea: 'free-piece', first: 'You see free pieces. From now on some aren’t free, so check before you take one.', later: 'A piece may only look free here.' },
+];
+for (const { set, name, idea, first, later } of FAILING) for (const [width, height] of [[1280, 800], [390, 664]] as const) {
+  test(`at ${width}x${height}, after eight ${name} some fail, and one that does says why`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height });
+    await paired.goto(`${app.url}/#/puzzles/${set}`);
+    const region = paired.getByRole('region', { name: 'Puzzle', exact: true });
+    const right = pickPuzzles(puzzles.filter((p) => p.idea === idea), LEVEL_PUZZLE_RATING.beginner, { count: 9 }).map((p) => p.id);
+    await doneOnDevice(paired, right.slice(0, 7));
+    const eighth = await current(paired);
+    expect([eighth.idea, eighth.fails]).toEqual([idea, undefined]);
+    await expect(region).not.toContainText('some fail');
+    await doneOnDevice(paired, right);
+    const puzzle = await current(paired);
+    await expect(region.getByText(first)).toBeInViewport({ ratio: 1 });
+    // The same one after a reload.
+    await paired.reload();
+    expect((await current(paired)).id).toBe(puzzle.id);
+    const start = playUci(puzzle.fen, puzzle.moves[0]!)!.fenAfter;
+    const says = toYou(whyItFails(puzzle)!, turnOf(start));
+    await expect(region).not.toContainText(/A knight fork that fails|Not a free piece/);
+    await play(paired, puzzle.fails![0], BOARD);
+    await expect(region.getByText(says, { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(region).not.toContainText(playUci(start, puzzle.moves[1]!)!.san);
+    await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-fen', start);
+    await solveStepwise(paired, puzzle.moves);
+    await expect(paired.getByText('Solved after 1 wrong try.')).toBeVisible();
+    await expect(region.getByText(says, { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Next Puzzle' })).toBeInViewport({ ratio: 1 });
+    await paired.getByRole('button', { name: 'Next Puzzle' }).click();
+    await current(paired, puzzle.id);
+    await expect(region.getByText(later)).toBeVisible();
   });
 }
 
@@ -612,6 +667,11 @@ async function onlyPuzzle(page: Page, url: string, id: string): Promise<void> {
   const lessonId = puzzles.find((p) => p.id === id)!.lessonId;
   const others = puzzles.filter((p) => p.lessonId === lessonId && p.id !== id).map((p) => p.id);
   await page.goto(`${url}/#/puzzles/${lessonId}`);
+  await doneOnDevice(page, others);
+}
+
+/** Every Puzzle in `ids` is done on this device, each without a wrong move. */
+async function doneOnDevice(page: Page, ids: readonly string[]): Promise<void> {
   await current(page);
   await page.evaluate(
     (done) =>
@@ -625,7 +685,7 @@ async function onlyPuzzle(page: Page, url: string, id: string): Promise<void> {
           tx.onerror = () => reject(tx.error);
         };
       }),
-    others,
+    [...ids],
   );
   await page.reload();
 }

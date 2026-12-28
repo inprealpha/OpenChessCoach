@@ -26,6 +26,8 @@ describe('playing on from a position of the Player’s own game', () => {
     const from = playOnFrom(queryOf(link))!;
     expect(from).toEqual({ ...before, side: 'white', fen: 'rnb1kbnr/pppp1ppp/8/4p1Q1/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 0 3' });
     expect(playerFirst(from)).toBe(false);
+    // Where they resigned they may not be winning, and the form mustn't say so.
+    expect(playOnFrom(queryOf(playOnLink(before, 'white', true)))).toEqual({ ...from, resigned: true });
   });
 
   it('keeps the start of a game that began from another position', () => {

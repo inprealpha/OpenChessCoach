@@ -19,8 +19,11 @@ export const GRADE_THRESHOLDS = { Inaccuracy: 0.1, Mistake: 0.2, Blunder: 0.3 } 
  * later the mate comes, so the floor leaves it to the formula, as Lichess does. So does one played
  * when the Engine already mates its side whatever it plays. A mate beyond the
  * Engine's depth reads as a big centipawn score, and the floor still applies.
+ * Missing a mate in up to `NEAR_MATE` counts as giving up material. A longer one counts as ten pawns: one
+ * search sees it and the next doesn't, so the same move was a Mistake after the game and Good in its Review.
  */
 export const MATERIAL_FLOOR_CP = 300;
+const NEAR_MATE = 3;
 
 const MULTIPLIER = -0.00368208;
 const CP_CEILING = 1000;
@@ -84,7 +87,8 @@ export function gradeMove(input: GradeInput): GradeResult {
   const matedAnyway = input.best.mate !== undefined && input.best.mate < 0;
   // But the move after which the other side mates at once isn't "Good" where another one holds on.
   if (matedAnyway && input.played.mate === -1 && input.best.mate !== -1) return { grade: 'Inaccuracy', winLoss };
-  if (!stillMates && !matedAnyway && input.ending !== 'pawns' && scoreToCp(input.best) - scoreToCp(input.played) >= MATERIAL_FLOOR_CP) return { grade: 'Mistake', winLoss };
+  const had = (input.best.mate ?? 0) > NEAR_MATE ? CP_CEILING : scoreToCp(input.best);
+  if (!stillMates && !matedAnyway && input.ending !== 'pawns' && had - scoreToCp(input.played) >= MATERIAL_FLOOR_CP) return { grade: 'Mistake', winLoss };
   if (winLoss >= GRADE_THRESHOLDS.Inaccuracy) return { grade: 'Inaccuracy', winLoss };
   return { grade: 'Good', winLoss };
 }

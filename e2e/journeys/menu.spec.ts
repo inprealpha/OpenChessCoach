@@ -325,6 +325,17 @@ test('Settings and the Player Profile open from the icons in the top right of ev
   }
 });
 
+test('How you play has its name in a desktop’s header, and leads there from the games on every size', async ({ paired, app }) => {
+  await expect(paired.getByRole('banner').getByText('How you play', { exact: true })).toBeVisible();
+  for (const width of [1280, 390]) {
+    await paired.setViewportSize({ width, height: 664 });
+    await paired.goto(`${app.url}/#/games`);
+    await paired.getByRole('main').getByRole('link', { name: 'How you play', exact: true }).click();
+    // Without scrolling: the level and the account come after it.
+    await expect(paired.getByRole('heading', { name: 'How you play' })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('Settings offer the source code, as the AGPL of the Maia-3 model asks', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/settings`);
   const about = paired.getByRole('region', { name: 'About' });

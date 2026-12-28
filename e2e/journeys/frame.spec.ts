@@ -102,7 +102,7 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
         await framed(p, [button(p, 'Hint')]);
         await play(p, 'a2a3');
         // When a game stops stays there to read, once the first words have gone.
-        const says = p.getByRole('region', { name: 'Coach' }).getByText('The game stops only when a move badly hurts your chances of winning.', { exact: true });
+        const says = p.getByRole('region', { name: 'Coach' }).getByText('The game stops only when a move badly hurts your chances of winning or loses your queen.', { exact: true });
         await expect(says).toBeInViewport({ ratio: 1 });
         const size = (await board(p).boundingBox())!;
         await live.uncheck();

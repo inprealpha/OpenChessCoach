@@ -1,5 +1,5 @@
-// The sets of Puzzles a Player can choose between: one for each Lesson that has some, and the knight forks.
-import { IDEA_PUZZLES, KNIGHT_FORKS } from '@chess-coach/shared/content/idea-puzzles';
+// The sets of Puzzles a Player can choose between: one for each Lesson that has some, the knight forks and the free pieces.
+import { failingIdea, FREE_PIECES, IDEA_PUZZLES, KNIGHT_FORKS } from '@chess-coach/shared/content/idea-puzzles';
 import type { PuzzleData } from '@chess-coach/shared/content/puzzles';
 import { LISTED_IDEAS, type IdeaRecord } from '@chess-coach/shared/player-picture';
 import { lessonCatalogue } from './content.ts';
@@ -10,12 +10,20 @@ export interface PuzzleSet {
   /** The Lesson that teaches what they practise. */
   lesson: (typeof lessonCatalogue)[number];
   has: (p: PuzzleData) => boolean;
+  /** Said when the first ones that fail are mixed in, and with every Puzzle from then on. */
+  someFail?: { first: string; later: string };
 }
+
+/** One idea alone, with some that fail once the Player knows it. */
+const ALONE = [
+  { ...KNIGHT_FORKS, idea: 'knight-fork', someFail: { first: 'You know these forks. From now on some fail, so check before you play one.', later: 'A knight fork may fail here.' } },
+  { ...FREE_PIECES, idea: 'free-piece', someFail: { first: 'You see free pieces. From now on some aren’t free, so check before you take one.', later: 'A piece may only look free here.' } },
+] as const;
 
 /** In the Lessons' order. A Lesson without Puzzles has a set too, with nothing in it. */
 export const puzzleSets: readonly PuzzleSet[] = lessonCatalogue.flatMap((lesson) => [
   { id: lesson.id, name: lesson.name, lesson, has: (p: PuzzleData) => p.lessonId === lesson.id },
-  ...(lesson.id === KNIGHT_FORKS.lessonId ? [{ id: KNIGHT_FORKS.id, name: KNIGHT_FORKS.name, lesson, has: (p: PuzzleData) => p.idea === 'knight-fork' }] : []),
+  ...ALONE.filter((a) => a.lessonId === lesson.id).map(({ id, name, idea, someFail }) => ({ id, name, lesson, someFail, has: (p: PuzzleData) => p.idea === idea || failingIdea(p) === idea })),
 ]);
 
 export const puzzleSet = (id: string | undefined): PuzzleSet | undefined => puzzleSets.find((s) => s.id === id);
@@ -31,4 +39,24 @@ export function missedIdeas(ideas: readonly IdeaRecord[]): { id: string; name: s
       return missed && idea in LISTED_IDEAS ? [{ id: IDEA_PUZZLES[idea as keyof typeof LISTED_IDEAS], name: LISTED_IDEAS[idea as keyof typeof LISTED_IDEAS], missed, of: chances.length }] : [];
     })
     .sort((a, b) => b.missed - a.missed);
+}
+
+/** So many of an idea solved without a wrong move, and the Player knows what it looks like. */
+const KNOWS = 8;
+
+/**
+ * Which of a set's Puzzles the next one comes from. A Player who only ever sees forks that work learns to play every
+ * fork, so once they know what one looks like, about half of the Puzzles tempt with one that fails. Free pieces too.
+ */
+export function nextFrom(set: PuzzleSet | undefined, puzzles: readonly PuzzleData[], done: readonly string[], missed: readonly string[]): { from: readonly PuzzleData[]; someFail: boolean } {
+  if (!set?.someFail) return { from: puzzles, someFail: false };
+  const isDone = (p: PuzzleData) => done.includes(p.id);
+  const work = puzzles.filter((p) => !p.fails);
+  const someFail = work.filter((p) => isDone(p) && !missed.includes(p.id)).length >= KNOWS || work.every(isDone);
+  if (!someFail) return { from: work, someFail };
+  const left = puzzles.filter((p) => !isDone(p));
+  // The digits of the count decide (Thue-Morse): half and half, never three of a kind in a row, and the same after a reload.
+  const fails = (puzzles.length - left.length).toString(2).replaceAll('0', '').length % 2 === 0;
+  const kind = left.filter((p) => !!p.fails === fails);
+  return { from: kind.length ? kind : left, someFail };
 }

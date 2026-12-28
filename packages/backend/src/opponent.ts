@@ -16,11 +16,12 @@ import type { TemptingMovesService } from './tempting-moves/service.ts';
 const MAX_PLIES = 1000;
 
 /** The moves of a client's game, played out. Refuses what isn't a game. */
-export function gameSoFar(startFen: string, moves: unknown): PlayedMove[] {
+export function gameSoFar(startFen: unknown, moves: unknown): { startFen: string; moves: PlayedMove[] } {
+  if (typeof startFen !== 'string' || !isValidFen(startFen)) throw new AppError('bad-request', 'The position the game started from is not valid.');
   if (!Array.isArray(moves) || moves.length > MAX_PLIES || !moves.every((m) => typeof m === 'string')) throw new AppError('bad-request', 'The moves of the game are not valid.');
   const played = playLine(startFen, moves);
   if (played.length !== moves.length) throw new AppError('bad-request', `Move ${played.length + 1} of that game is not legal.`);
-  return played;
+  return { startFen, moves: played };
 }
 
 /** The opponent's move after `moves`, or null when Maia-3 isn't ready on this desktop: the browser's Engine then plays. */
@@ -30,10 +31,9 @@ export async function opponentMove(
   signal?: AbortSignal,
   random: () => number = Math.random,
 ): Promise<string | null> {
-  const { startFen = INITIAL_FEN, moves, rating } = req;
+  const { rating } = req;
   if (typeof rating !== 'number' || !isRatedOpponent(rating)) throw new AppError('bad-request', 'No opponent has that rating.');
-  if (typeof startFen !== 'string' || !isValidFen(startFen)) throw new AppError('bad-request', 'The position the game started from is not valid.');
-  const played = gameSoFar(startFen, moves);
+  const { startFen, moves: played } = gameSoFar(req.startFen ?? INITIAL_FEN, req.moves);
   if (outcomeOf(played.at(-1)?.fenAfter ?? startFen)) throw new AppError('bad-request', 'That game is over.');
   const guess = await temptingMoves.suggestMaia({ startFen, moves: played.map((m) => m.uci), rating, ...(signal ? { signal } : {}) });
   return (guess?.probabilities && drawMove(guess.probabilities, temperature(rating), random())) ?? null;

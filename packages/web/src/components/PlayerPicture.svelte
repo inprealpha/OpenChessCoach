@@ -12,7 +12,7 @@
   import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
   import { repeatSays, standsOut, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
-  import { KNIGHT_FORKS } from '@chess-coach/shared/content/idea-puzzles';
+  import { FREE_PIECES, KNIGHT_FORKS } from '@chess-coach/shared/content/idea-puzzles';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { api } from '../lib/api.svelte.ts';
   import { gameAt } from '../lib/game-words.ts';
@@ -72,6 +72,7 @@
   {@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'Last', t.last)}
   {#if t.again && (t.verdict === 'more' || t === work?.trait)}<a href={again(t.again)}>Play one of these again</a>{/if}
   {#if t.topic === 'mates' && t.verdict === 'more'}<a href="#/puzzles/mate-in-two">Practise with mate in two Puzzles</a>{/if}
+  {#if t.topic === 'free' && t.verdict === 'more'}<a href={`#/puzzles/${FREE_PIECES.id}`}>Practise with free piece Puzzles</a>{/if}
 {/snippet}
 
 <!-- `unnamed`: without the move, which would give away what Second chances is about to ask. -->
@@ -111,7 +112,7 @@
       </div>
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}
-      {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it here, and see if your games agree. Or ask what kind of player you are, or about advice, such as “trade queens when you’re ahead”.</p>{/if}
+      {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are, or whether trading queens when ahead suits you.</p>{/if}
       <CoachPanel thread={coach} onwhy={ask} placeholder={suggested} aboutPlayer standalone />
     {/if}
     {#each sides as { title, traits, forks, repeats } (title)}

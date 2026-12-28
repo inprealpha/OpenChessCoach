@@ -76,7 +76,12 @@ export interface NewGames {
   /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
   games: (GameSummary & { moments: number | null })[];
   /** The newest of them that the Player lost and hasn't tried again yet. No `chance`: the desktop is still looking for their first mistake in it. */
-  lost: { opponent: string; chance: SecondChance | null } | null;
+  lost: { opponent: string; chance: SecondChance | null; resigned?: Resigned } | null;
+}
+
+/** A game the Player resigned when they stood no worse, and haven't played on since: that cost more than any move, so it comes before their mistakes in it. */
+export interface Resigned extends Pick<GameDetail, 'moves' | 'startFen' | 'playerSide'> {
+  stood: 'winning' | 'better' | 'level';
 }
 
 /** How many games the game list sends at a time, newest first. */
@@ -656,7 +661,7 @@ export interface RequestMap {
    * The desktop Engine's Move Grade for one move, with its candidates and the replies to it. `ahead`
    * when nobody waits for it yet: a move of a game whose Review may be asked for later.
    */
-  'engine.grade': { req: { fen: string; uci: string; ply?: number; ahead?: boolean }; res: { move: GradedMove; replies: Candidate[] } };
+  'engine.grade': { req: { fen: string; uci: string; ply?: number; ahead?: boolean; game?: { startFen: string; moves: string[] } }; res: { move: GradedMove; replies: Candidate[] } };
   /** The desktop Engine's threat in a position (the opponent's best move if they could move now), or null when there is none worth showing. */
   'engine.threat': { req: { fen: string }; res: { threat: Threat | null } };
 

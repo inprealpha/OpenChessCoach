@@ -2,9 +2,10 @@
   // Puzzles from the Lessons' openings, Themes and endgames, picked near the Player's level. A wrong move is shown as wrong
   // and the Player retries; every finished Puzzle is recorded in the Player Profile. Once finished, the solution is
   // written out and can be stepped through, and the Puzzles the Player missed can be tried again. The Player picks what
-  // to practise: every Lesson mixed, one Lesson's Puzzles or the knight forks alone, grouped by track, each with this
+  // to practise: every Lesson mixed, one Lesson's Puzzles, or the knight forks or free pieces alone, grouped by track, each with this
   // device's progress; above them stand the ideas they missed in their own games. A finished Puzzle that turned on
-  // such an idea names it and says what it attacked, so that the Player learns what to look for.
+  // such an idea names it and says what it attacked, so that the Player learns what to look for. Once they know knight
+  // forks or free pieces, some of those Puzzles tempt with one that fails, and say why.
   // A finished Puzzle's board is free: a move on it starts a variation, which Back to the Puzzle drops.
   // Stuck, the Player gets a Hint first, as in a Lesson: the Coach's nudge from the Engine's line, naming no move, and
   // only then Show the solution.
@@ -12,7 +13,7 @@
   import { moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
   import { TRACK_NAMES } from '@chess-coach/shared/content/course';
   import { TRACKS } from '@chess-coach/shared/content/lessons';
-  import { ideaShown, IDEA_PUZZLES } from '@chess-coach/shared/content/idea-puzzles';
+  import { ideaShown, IDEA_PUZZLES, whyItFails } from '@chess-coach/shared/content/idea-puzzles';
   import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleData } from '@chess-coach/shared/content/puzzles';
   import Board from '../components/Board.svelte';
   import AskDock from '../components/AskDock.svelte';
@@ -30,7 +31,7 @@
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { attackArrows } from '../lib/arrows.ts';
   import { arrivedByChoosing, markChosen } from '../lib/puzzle-choice.ts';
-  import { missedIdeas, puzzleSet, puzzleSets } from '../lib/puzzle-sets.ts';
+  import { missedIdeas, nextFrom, puzzleSet, puzzleSets } from '../lib/puzzle-sets.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { store } from '../lib/storage.ts';
   import { keepSoFar, offerAgain, savePuzzleProgress, soFar, syncPuzzleProgress } from '../lib/puzzle-progress.ts';
@@ -120,9 +121,11 @@
     void api.request('play.picture', {}).then(({ ideas }) => { fromGames = missedIdeas(ideas); }, () => {});
   });
 
+  /** Among the knight forks, a Puzzle whose fork fails is about that fork, whatever its answer is. Free pieces too. */
+  const failsHere = $derived(set?.someFail && puzzle ? whyItFails(puzzle) : null);
   /** The named idea a finished Puzzle turned on. */
-  const shown = $derived(finished && puzzle ? ideaShown(puzzle) : null);
-  const more = $derived(shown && puzzleSet(IDEA_PUZZLES[shown.idea]));
+  const shown = $derived(finished && puzzle && !failsHere ? ideaShown(puzzle) : null);
+  const more = $derived(finished && failsHere ? set : shown && puzzleSet(IDEA_PUZZLES[shown.idea]));
   /** Its arrows belong to the position right after the Puzzle's first move. */
   const ideaArrows = $derived(shown && !variation.active && line.cursor === 2 ? attackArrows(shown.attacks) : []);
 
@@ -181,7 +184,8 @@
     flipped = false;
     await readProgress();
     const target = profile.profile?.rating ?? LEVEL_PUZZLE_RATING[profile.profile?.level ?? 'beginner'];
-    const [p] = pickPuzzles(mine, target, { exclude: new Set(done), count: 1 });
+    const { from, someFail } = nextFrom(set, mine, done, missed);
+    const [p] = pickPuzzles(from, target, { exclude: new Set(done), count: 1 });
     coach.reset();
     variation.leave();
     explained = null;
@@ -199,6 +203,7 @@
     ({ mistakes, helped } = await soFar(p.id));
     line.reset(p.fen);
     status = 'solving';
+    if (someFail) feedback = set!.someFail![mine.some((x) => x.fails && done.includes(x.id)) ? 'later' : 'first'];
     busy = true;
     await landIfLost();
     await pause(500);
@@ -255,6 +260,11 @@
   /** Says why a wrong move fails, naming neither the Puzzle's move nor what it wins. */
   async function explain({ fenBefore, uci, fenAfter }: PlayedMove): Promise<void> {
     const look = looks;
+    if (index === 1 && uci === puzzle!.fails?.[0]) {
+      reason = toYou(whyItFails(puzzle!)!, solver);
+      void showWords(() => verdict);
+      return;
+    }
     const solution = playUci(fenBefore, puzzle!.moves[index]!)!.san;
     try {
       const g = await gradeForCoach(1, fenBefore, uci, fenAfter);
@@ -273,8 +283,8 @@
     // Its last move can look like a mere trade.
     const last = line.moves.at(-1)!;
     const mate = last.san.includes('x') && mateIfTakenBack({ ...last, to: last.uci.slice(2, 4) });
-    reason = toYou(ideaShown(puzzle)?.says ?? '', solver);
-    if (mate) reason = `If ${SIDE_NAMES[otherSide(solver)]} takes back, ${mate.replace('#', '')} is checkmate.`;
+    reason = toYou(failsHere ?? ideaShown(puzzle)?.says ?? '', solver);
+    if (mate && !failsHere) reason = `If ${SIDE_NAMES[otherSide(solver)]} takes back, ${mate.replace('#', '')} is checkmate.`;
     feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : helped ? 'Solved with a Hint.' : 'Solved without a wrong move.') : '';
     const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0 && !helped, mistakes };
     ({ done, missed } = await savePuzzleProgress(attempt));
@@ -461,7 +471,7 @@
               <div class="verdict">
                 <p role="status" aria-live="polite" class:error={feedback.includes('not the move')}>{feedback}</p>
                 {#if more}
-                  <a href={more === set ? `#/lesson/${more.lesson.id}` : `#/puzzles/${more.id}`}>{more === set ? `The Lesson on ${more.lesson.name.toLowerCase()}` : `More ${more.name.toLowerCase()}`}</a>
+                  <a href={more === set ? `#/lesson/${more.lesson.id}` : `#/puzzles/${more.id}`}>{more === set ? 'Read the Lesson' : `More ${more.name.toLowerCase()}`}</a>
                 {/if}
               </div>
               <p role="status" aria-live="polite" class="reason">{reason}</p>

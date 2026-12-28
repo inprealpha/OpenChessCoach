@@ -8,22 +8,38 @@
 // a Player's Puzzles don't change under them when Lessons are added.
 // The ideas the app finds in a Player's own games get more, kept Puzzles or not: whoever misses knight
 // forks practises those alone, and four near their level are over in five minutes.
+// Knight forks and free pieces that fail come with them: positions where people at the Puzzle's level often play the fork
+// or take the piece (Maia-3, which `scripts/sandbox/prepare.sh` downloads) and lose material by it (the desktop's Engine).
 // Source: https://database.lichess.org/#puzzles (the same columns as data-prep/puzzles.ts reads)
 import { createReadStream, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { createInterface } from 'node:readline';
 import { createZstdDecompress } from 'node:zlib';
+import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
+import { legalMoves, piecesOf, playLine, playUci, turnOf } from '@chess-coach/shared/chess';
+import { materialBalance } from '@chess-coach/shared/coach/explain';
 import type { LessonData } from '@chess-coach/shared/content/lessons';
-import { IDEA_PUZZLES, KNIGHT_FORKS, puzzleIdea, withIdea } from '@chess-coach/shared/content/idea-puzzles';
+import { failingIdea, forkedFrom, FREE_PIECES, IDEA_PUZZLES, KNIGHT_FORKS, puzzleIdea, takesFree, withIdea } from '@chess-coach/shared/content/idea-puzzles';
 import type { ListedIdea } from '@chess-coach/shared/player-picture';
 import { validatePuzzles, type PuzzleData, type PuzzleFile } from '@chess-coach/shared/content/puzzles';
+import { inLanes } from '@chess-coach/shared/lanes';
+import { EnginePool } from '../packages/backend/src/engine/pool.ts';
+import { DESKTOP_ENGINE } from '../packages/backend/src/engine/service.ts';
+import { MaiaTemptingMoves } from '../packages/backend/src/tempting-moves/maia.ts';
 
 const MIN_RATING = 600;
 const MAX_RATING = 2000;
 const BUCKET = 200;
 const PER_BUCKET = 4;
 /** How many Puzzles an idea has in each bucket of its Lesson's. */
-const PER_IDEA: Record<ListedIdea, number> = { 'knight-fork': 10, fork: 6, skewer: 6, 'discovered-attack': 6 };
-const ideas = (Object.keys(PER_IDEA) as ListedIdea[]).map((idea) => ({ idea, lessonId: idea === 'knight-fork' ? KNIGHT_FORKS.lessonId : IDEA_PUZZLES[idea] }));
+const PER_IDEA: Record<ListedIdea | 'free-piece', number> = { 'free-piece': 10, 'knight-fork': 10, fork: 6, skewer: 6, 'discovered-attack': 6 };
+/** How many of an idea that fail each bucket has: as many as those that work. */
+const FAILING = PER_IDEA['knight-fork'];
+/** At least so many of the people at the Puzzle's level play the move that fails: a bait nobody takes teaches nothing. */
+const TEMPTS = 0.15;
+/** It costs this much of the Winning Chances, a Blunder's worth. */
+const COSTS = 0.3;
+const ideas = (Object.keys(PER_IDEA) as (keyof typeof PER_IDEA)[]).map((idea) => ({ idea, lessonId: idea === 'knight-fork' ? KNIGHT_FORKS.lessonId : idea === 'free-piece' ? FREE_PIECES.lessonId : IDEA_PUZZLES[idea] }));
 
 const file = process.argv[2];
 if (!file) {
@@ -44,6 +60,7 @@ const RARITY = [
   'sacrifice', 'kingsideAttack', 'mateIn1', 'mateIn2', 'fork',
 ];
 const order = [...lessons].sort((a, b) => themeRank(a) - themeRank(b));
+const lessonOf = (themes: readonly string[]) => order.find((l) => l.puzzleThemes.some((t) => themes.includes(t)));
 function themeRank(l: LessonData): number {
   return Math.min(...l.puzzleThemes.map((t) => (RARITY.includes(t) ? RARITY.indexOf(t) : RARITY.length)));
 }
@@ -74,6 +91,7 @@ interface Row extends PuzzleData {
 const candidates = new Map<string, Row[]>();
 /** What could show a Lesson's idea, by its label alone: whether it does is worked out only for those that are looked at. */
 const withTheme = new Map<string, Row[]>(ideas.map((i) => [i.lessonId, []]));
+const withBait: Record<'knight-fork' | 'free-piece', Row[]> = { 'knight-fork': [], 'free-piece': [] };
 const seen = new Set<string>();
 const input = file.endsWith('.zst') ? createReadStream(file).pipe(createZstdDecompress()) : createReadStream(file);
 const rl = createInterface({ input, crlfDelay: Infinity });
@@ -91,9 +109,13 @@ for await (const line of rl) {
   const rating = Number(r.Rating);
   if (rating < MIN_RATING || rating > MAX_RATING) continue;
   const themes = (r.Themes ?? '').split(' ').filter(Boolean);
-  const lesson = order.find((l) => l.puzzleThemes.some((t) => themes.includes(t)));
+  const lesson = lessonOf(themes);
   const labelled = lessons.filter((l) => withTheme.has(l.id) && l.puzzleThemes.some((t) => themes.includes(t)));
-  if ((!lesson || covered.has(lesson.id)) && !labelled.length) continue;
+  // Whether the solver, who moves after the opponent, has a knight. Easy Puzzles hold few forks that fail, so all of those are looked at.
+  // Beside a mate in one, no fork is worth a thought.
+  const knight = lesson && !themes.includes('mateIn1') && Number(r.NbPlays) >= (rating < 1000 ? 300 : 2000) && r.FEN!.split(' ')[0]!.includes(r.FEN!.includes(' b ') ? 'N' : 'n');
+  const free = lesson && !themes.includes('mateIn1') && Number(r.NbPlays) >= 2000;
+  if ((!lesson || covered.has(lesson.id)) && !labelled.length && !knight && !free) continue;
   const moves = (r.Moves ?? '').split(' ');
   if (moves.length < 2 || moves.length > 8) continue;
   const row: Row = {
@@ -111,6 +133,8 @@ for await (const line of rl) {
   };
   if (row.popularity < 85 || row.plays < 300 || row.deviation > 90) continue;
   for (const l of labelled) withTheme.get(l.id)!.push(row);
+  if (knight) withBait['knight-fork'].push(row);
+  if (free) withBait['free-piece'].push(row);
   if (!lesson || covered.has(lesson.id)) continue;
   const list = candidates.get(lesson.id) ?? [];
   list.push(row);
@@ -135,6 +159,56 @@ function choose(rows: readonly Row[], lessonId: string, most: number, wanted: (p
 }
 for (const { id } of lessons.filter((l) => !covered.has(l.id))) choose(candidates.get(id) ?? [], id, PER_BUCKET);
 for (const { idea, lessonId } of ideas) choose(withTheme.get(lessonId)!, lessonId, PER_IDEA[idea], (p) => puzzleIdea(p) === idea);
+
+const engine = await EnginePool.start(4);
+const people = new MaiaTemptingMoves(readFileSync(`${homedir()}/.local/share/ai-chess-coach/models/maia3-5m-10ab0eee.onnx`));
+const isKnightFork = (fen: string, uci: string) => {
+  if (piecesOf(fen).find((p) => p.square === uci.slice(0, 2))?.role !== 'knight') return false;
+  return forkedFrom(playUci(fen, uci)!.fenAfter, uci.slice(2, 4)).length > 1;
+};
+
+/** The fork or the free piece that tempts in this Puzzle and the reply that shows why it fails, if it loses a piece for good and is clearly wrong. */
+async function failing(idea: keyof typeof withBait, { fen, moves, rating }: Row): Promise<PuzzleData['fails'] | undefined> {
+  const start = playUci(fen, moves[0]!)!.fenAfter;
+  const side = turnOf(start);
+  const taking = new Set(piecesOf(start).filter((p) => p.role !== 'pawn').map((p) => p.square));
+  // A knight that takes a piece is a trade.
+  const isIt = idea === 'free-piece' ? takesFree : (f: string, u: string) => !taking.has(u.slice(2, 4)) && isKnightFork(f, u);
+  const tempting = legalMoves(start).filter((u) => isIt(start, u));
+  if (!tempting.length || (idea === 'free-piece' ? takesFree(start, moves[1]!) : isKnightFork(start, moves[1]!))) return undefined;
+  const { probabilities = new Map<string, number>() } = await people.suggest({ startFen: fen, moves: [moves[0]!], rating: Math.max(800, Math.min(rating, 1900)) });
+  const [bait] = tempting.sort((a, b) => (probabilities.get(b) ?? 0) - (probabilities.get(a) ?? 0));
+  if ((probabilities.get(bait!) ?? 0) < TEMPTS) return undefined;
+  const { fenAfter } = playUci(start, bait!)!;
+  const after = await engine.analyse(fenAfter, { ...DESKTOP_ENGINE, multiPv: 1 });
+  const [reply, ...rest] = after.lines[0]?.pv ?? [];
+  if (!reply) return undefined;
+  const mates = playUci(fenAfter, reply)!.san.endsWith('#');
+  // What the app can say in a few words: the knight is taken, or a piece somewhere else.
+  const at = reply.slice(2, 4);
+  if (idea === 'free-piece' ? !mates && !piecesOf(fenAfter).some((p) => p.square === at && p.role !== 'pawn') : at !== bait!.slice(2, 4)) return undefined;
+  const { winLoss } = gradeFromAnalyses(1, bait!, await engine.analyse(start, DESKTOP_ENGINE), after);
+  const later = playLine(fenAfter, [reply, ...rest].slice(0, 7)).map((m) => materialBalance(m.fenAfter, side));
+  // For good: not won back at once, nor by the end of the line.
+  const lost = mates || [later[1], later.at(-1)].every((m) => m !== undefined && m <= materialBalance(start, side) - 2);
+  return lost && winLoss >= COSTS ? [bait!, reply] : undefined;
+}
+
+for (const idea of ['knight-fork', 'free-piece'] as const) for (let low = MIN_RATING; low < MAX_RATING; low += BUCKET) {
+  const inside = (p: PuzzleData) => p.rating >= low && p.rating < low + BUCKET;
+  const rows = withBait[idea].filter((p) => inside(p) && !chosen.some((c) => c.id === p.id)).sort((a, b) => b.plays - a.plays || a.id.localeCompare(b.id));
+  const found: { at: number; p: PuzzleData }[] = [];
+  const wanted = FAILING - chosen.filter((p) => failingIdea(p) === idea && inside(p)).length;
+  await inLanes(rows, engine.lanes, async (row, at) => {
+    if (found.length >= wanted) return;
+    const fails = await failing(idea, row);
+    const { popularity: _p, plays: _n, deviation: _d, ...p } = row;
+    if (fails) found.push({ at, p: { ...p, lessonId: lessonOf(row.themes)!.id, fails } });
+  });
+  chosen.push(...found.sort((a, b) => a.at - b.at).slice(0, wanted).map((f) => f.p));
+  console.error(`${low}: ${found.length} of ${idea} that fail among ${rows.length}`);
+}
+engine.dispose();
 
 const out: PuzzleFile = {
   source: 'Lichess puzzle database (https://database.lichess.org/#puzzles)',

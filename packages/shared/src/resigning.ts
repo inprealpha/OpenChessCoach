@@ -3,7 +3,8 @@
 // whether to play on in a lost game is the Player's own business.
 import type { Side } from './chess.ts';
 import type { GradedMove } from './analysis.ts';
-import { scoreToCp } from './grader.ts';
+import { scoreToCp, standing, winningChances } from './grader.ts';
+import { terminationOf } from './move-times.ts';
 import { scoreAfterPly } from './position-score.ts';
 import type { GameDetail, Review } from './protocol.ts';
 
@@ -18,7 +19,7 @@ const COULD_BE_SAVED = -360;
  */
 export function resignedOrMated({ pgn, source, result }: Pick<GameDetail, 'pgn' | 'source' | 'result'>): boolean {
   if (source === 'engine' || !/^(1-0|0-1)$/.test(result)) return false;
-  const how = /^\[Termination "(.*)"\]/im.exec(pgn)?.[1] ?? '';
+  const how = terminationOf(pgn);
   return / by resignation$/i.test(how) || (how === 'Normal' && (source === 'lichess' || /^\[Site "https:\/\/lichess\.org\//im.test(pgn)));
 }
 
@@ -30,6 +31,12 @@ export function endFor(moves: readonly GradedMove[], side: Side): number | undef
 
 /** Whether the side with this score at the end could still have saved the game. One that was checkmated couldn't. */
 export const couldBeSaved = (score: number): boolean => score >= COULD_BE_SAVED;
+
+/** How somebody with this score at the end stood, if no worse than the other side: resigning then cost more than their mistakes. */
+export function gaveUpUnbeaten(score: number): 'winning' | 'better' | 'level' | undefined {
+  const stood = standing(winningChances({ cp: score }));
+  return stood === 'worse' || stood === 'losing' ? undefined : stood;
+}
 
 /** What players of the Player's strength still make of such positions, for the end of a sentence. */
 export const STILL_SAVED = 'players of your strength still win or draw about 1 game in 5';

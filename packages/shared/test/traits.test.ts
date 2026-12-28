@@ -137,6 +137,11 @@ describe('answers from the moves', () => {
     expect(beginner.because[0]).toContain('Players of your strength do it 5.7 times.');
     expect(answerTopic('taken', record({ looked: leaves(3), rating: 200 })).because[0]).toContain('do it 6.7 times.');
   });
+  it('says who may turn out good at keeping their pieces, before it is settled', () => {
+    const left = (each: number) => answerTopic('taken', record({ looked: looked(3, 0, {}).slice(0, 12).map((g, i) => ({ ...g, turns: g.turns.map((t, k) => (k < 3 && i % each === 0 ? { ...t, left: 'moved' as const } : t)) })) }));
+    expect(left(4)).toMatchObject({ verdict: 'unsure', leansGood: true });
+    expect(left(2).leansGood).toBeUndefined();
+  });
   it('says how the pieces came to be left, and which way is the Player’s own', () => {
     const left = (already: number, moved: number) => answerTopic('taken', record({ looked: looked(3, 0, {}).map((g, i) => ({ ...g, turns: g.turns.map((t) => (t.loss ? { ...t, left: i < already ? 'already' as const : i < already + moved ? 'moved' as const : 'uncovered' as const } : t)) })) }));
     // Three each game. As many moved there as could be taken already is what others do, near enough.

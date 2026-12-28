@@ -153,3 +153,15 @@ export function soundButLoses(m: GradedMove, replies: readonly string[]): string
     : now === 'winning' ? `${name} is still far ahead.` : now === 'better' ? `${name} is still better.` : 'The game stays level.';
   return `${m.san} loses ${given}. ${why}`;
 }
+
+/**
+ * What the Player gets for a queen that a move loses, "a queen for a rook": undefined where it keeps her, or the game
+ * was lost before. Far ahead it costs so little that no Move Grade shows it, and a beginner wants to be told all the same.
+ */
+export function losesQueen(m: GradedMove, replies: readonly string[]): string | undefined {
+  if (standing(winningChances(m.candidates[0]!.score)) === 'losing' || (m.playedScore.mate ?? 0) > 0) return undefined;
+  // Theirs, and taken: a pawn that promotes on the other side counts as a queen less, too.
+  const goes = readLine(m.fenAfter, replies).slice(0, AFTER_REPLIES.at(-1)).some((p) => p.side !== m.side && p.captured === 'queen');
+  const given = goes ? givesAway(m, replies) : undefined;
+  return given?.startsWith('a queen') ? given : undefined;
+}

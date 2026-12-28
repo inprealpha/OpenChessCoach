@@ -317,6 +317,9 @@ export function loosePieces(fen: string): LoosePiece[] {
 /** What taking a piece comes to, in pawns: its value, less the taker's where that can be taken back. */
 const priceOf = (l: LoosePiece): number => VALUE[l.piece.role] - (l.defended ? VALUE[l.attacker.role] : 0);
 
+/** Whether the other side can simply take a rook or the queen of `side` in `fen`: more than a minor piece, whatever takes back. */
+export const canLoseRookOrQueen = (fen: string, side: Side): boolean => loosePieces(fen).some((l) => l.piece.side === side && priceOf(l) >= VALUE.rook);
+
 /**
  * Why the piece on `square`, whose side is to move, can't get away from what attacks it: it is pinned to its king, or it is
  * lost wherever it goes, for at least two pawns more than it takes there. Undefined for a piece that can, and for a pawn.

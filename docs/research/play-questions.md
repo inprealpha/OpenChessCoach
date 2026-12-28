@@ -177,6 +177,8 @@ Six of the seven changes were for the better. Where 40 games or more came after 
 - **Moves within 3 seconds, with 5 minutes or more left** (about 25,000 rapid and classical games seen from one side, 87,000 mistakes): 29 to 37% of all moves in rapid and 19 to 21% of mistakes; in classical 21 to 24% and 11 to 19%. So quick moves go wrong less often than others, as they are the easy ones. That is why both numbers are said, and why the app never tells anybody to slow down.
 - **Lost on time in a winning position** is read from the last move the app keeps for a game. Against Lichess's evaluations before and after the last move it agreed in 804 of 840 won positions and called 1 of 3,503 others won.
 - **In a Review** the line about a move's time stands at 18% of key moments in rapid, 11 to 15% in classical and 1% in blitz. That somebody had 20 seconds or fewer left stands at about 4% in blitz.
+- **How they stood when time ran out** (28 December, 2,225 losses on time by players from 600 to 2000, at Lichess's evaluations): in rapid 23% winning, 18% neither, 59% losing; in blitz 27, 19 and 54. So a Review says it of all of them, with what the opponent had left: in rapid, half still had 30% of their time or more.
+- **The longest think of a game** (at least 20 seconds, no other as long) is a key moment one time in four, where other open moves are one time in eight: people think longest where it is hard. It would stand at 6% of key moments in rapid. It isn't said, as the Player remembers that move, and it doesn't tell them what to do.
 
 ## Long games say who doesn't resign
 

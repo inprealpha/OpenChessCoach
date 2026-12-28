@@ -193,7 +193,7 @@
       <span class="conn-text">{#if api.state === 'online'}Desktop connected{:else if api.state === 'offline'}Desktop offline{:else if api.state === 'unpaired'}Not paired{:else}Connecting…{/if}</span>
     </span>
     {#if api.state !== 'unpaired'}
-      <a href="#/profile" class="icon" aria-label="Player Profile" title="Player Profile" aria-current={route.name === 'profile' ? 'page' : undefined}><Icon name="person" size={22} /></a>
+      <a href="#/profile" class="icon" aria-label="How you play: Player Profile" title="Player Profile" aria-current={route.name === 'profile' ? 'page' : undefined}><Icon name="person" size={22} /><span class="word">How you play</span></a>
       <a href="#/settings" class="icon" aria-label="Settings" title="Settings" aria-current={route.name === 'settings' ? 'page' : undefined}><Icon name="sliders" size={21} /></a>
     {/if}
   </div>
@@ -281,8 +281,11 @@
   .brand span { width: 30px; height: 30px; flex: none; }
   .brand:focus-visible { outline-offset: -2px; }
   .end { display: flex; flex-shrink: 0; align-items: center; margin-left: auto; }
-  .icon { display: inline-flex; min-width: var(--tap); min-height: var(--tap); align-items: center; justify-content: center; border-radius: var(--round-field); color: var(--text); }
+  .icon { display: inline-flex; min-width: var(--tap); min-height: var(--tap); align-items: center; justify-content: center; border-radius: var(--round-field); color: var(--text); text-decoration: none; }
   .icon:hover { background: var(--inset); }
+  /* The person alone led nobody to it. Where the word has no room, "Your games" leads there. */
+  .icon:has(.word) { gap: 6px; padding-inline: 8px; }
+  .word { font-size: var(--type-15); font-weight: var(--weight-medium); white-space: nowrap; }
   .icon[aria-current='page'] { color: var(--accent); }
   .conn { font-size: var(--type-13); color: var(--muted); margin-right: 0.6rem; white-space: nowrap; }
   .conn::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--line); }
@@ -302,6 +305,7 @@
     :global(body:has(.frame-head)) .conn.online::before { opacity: 0; }
   }
   /* Five places leave no room for the words between a phone and a full desktop: the dot stays. */
-  @media (max-width: 1000px) { .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+  @media (max-width: 1060px) { .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+  @media (max-width: 940px) { .word { display: none; } .icon:has(.word) { padding: 0; } }
   @media (max-width: 360px) { .brand { font-size: var(--type-16); gap: 3px; } .brand span { width: 22px; height: 22px; } }
 </style>

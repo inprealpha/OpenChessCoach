@@ -29,7 +29,7 @@
   import Summary from './Summary.svelte';
   import TestingMove from './TestingMove.svelte';
   import { profile } from '../lib/profile.svelte.ts';
-  import { chances, continuation, gameInfo, material, notation, options, resignedWith, scoreMoves, value, valueSpoken } from './score.ts';
+  import { chances, continuation, gameInfo, material, notation, options, ranOutWith, resignedWith, scoreMoves, value, valueSpoken } from './score.ts';
   import { boardNote, recaptureMate, shortMate } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
   import { leftOut, winningDecision } from '@chess-coach/shared/key-moments';
@@ -313,7 +313,7 @@
     if (focus) return toYou(explained?.works ?? '', side);
     if (here) return 'This saved Review has no grade for this move. Try a move or ask the Coach about it.';
     if (win) return 'You found a winning combination. Try it again with the next moves hidden.';
-    const ended = wonButNotWon(game, review)?.text ?? resignedWith(game, review);
+    const ended = ranOutWith(game, review) ?? wonButNotWon(game, review)?.text ?? resignedWith(game, review);
     if (ended) return ended;
     if (review.overview) return review.overview.text;
     return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'Play a move here or step through the game.';
@@ -537,7 +537,7 @@
       {#if phone}{@render title()}{:else}
         <Places route="review" onpractice={onutility} />
         <nav class="tools" aria-label="Tools">
-          <a href="#/profile" onclick={onutility} aria-label="Player Profile" title="Player Profile"><Icon name="person" size={22} /></a>
+          <a href="#/profile" onclick={onutility} aria-label="How you play: Player Profile" title="Player Profile"><Icon name="person" size={22} /><span>How you play</span></a>
           <a href="#/settings" onclick={onutility} aria-label="Settings" title="Settings"><Icon name="sliders" size={21} /></a>
         </nav>
       {/if}
@@ -654,7 +654,7 @@
   {:else if win}
     <div class="start"><button type="button" onclick={findWin}>Find the win as {SIDE_NAMES[side]}</button></div>
   {:else}
-    <h2 class="start">{review.moments.length ? 'Start of the game' : resignedWith(game, review) ? 'Resigned too early' : 'No key moments'}</h2>
+    <h2 class="start">{review.moments.length ? 'Start of the game' : resignedWith(game, review) ? 'Resigned too early' : ranOutWith(game, review) ? 'Lost on time' : 'No key moments'}</h2>
   {/if}
 {/snippet}
 
@@ -965,8 +965,9 @@
   h1 { font-size: var(--type-16); line-height: 1.15; margin: 0; letter-spacing: var(--space-tighter); font-weight: var(--weight-heavy); }
   .state { color: var(--muted); font-size: var(--type-13); }
   .tools { margin-left: auto; }
-  .tools a { width: var(--tap); justify-content: center; border-radius: var(--round-field); }
-  .tools a:hover { background: var(--inset); }
+  .tools a { min-width: var(--tap); white-space: nowrap; justify-content: center; border-radius: var(--round-field); }
+  .tools a:hover { background: var(--inset); text-decoration: none; }
+  .tools a:has(span) { padding-inline: 8px; font-size: var(--type-15); font-weight: var(--weight-medium); }
   .mast :global(.menu-button .secondary) { border: 0; padding: 0; height: 44px; width: 44px; }
   .mast :global(.menu) { bottom: auto; top: 100%; min-width: 220px; max-height: calc(var(--viewport) - 80px); overflow-y: auto; }
   .mast :global(.menu a), .mast :global(.menu .state) { padding: 6px 14px; }

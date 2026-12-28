@@ -536,6 +536,7 @@
       {:else}
         <p class="muted small summary">
           {#if games.length < total}Showing {games.length.toLocaleString()} of {total.toLocaleString()} games.{:else if total === 1}Showing your one game.{:else}Showing all {total.toLocaleString()} games.{/if}
+          <a href="#/profile">How you play <Icon name="arrow" size={16} /></a>
         </p>
         <table aria-label="Game list">
           <thead><tr><th class="wide-only">Date</th><th>Opponent</th><th>Result</th><th class="wide-only">Opening</th><th>Review</th></tr></thead>
@@ -702,7 +703,9 @@
   .row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
   .row input { flex: 1; min-width: 0; }
   .small { font-size: var(--type-14); margin: 0; }
-  .summary { margin-block: 8px; }
+  .summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .summary a { display: inline-flex; align-items: center; gap: 5px; min-height: var(--tap); font-weight: var(--weight-strong); text-decoration: none; }
+  .summary a:hover { text-decoration: underline; }
   table { width: 100%; border-collapse: collapse; font-size: var(--type-15); font-variant-numeric: tabular-nums; }
   th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
   th { font: 500 var(--type-12) var(--mono); letter-spacing: var(--space-wide); color: var(--muted); text-transform: uppercase; border-color: var(--text); }

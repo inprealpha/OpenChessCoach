@@ -112,6 +112,9 @@ const TYPICAL = { bullet: 'about half', blitz: 'about 1 in 5', rapid: 'about 1 i
 /** Fewer mistakes than this say nothing about how quickly they are played. */
 const MIN_MISTAKES = 30;
 
+/** How a game's record says it ended; '' where it doesn't. */
+export const terminationOf = (pgn: string): string => /^\[Termination "(.*)"\]/im.exec(pgn)?.[1] ?? '';
+
 /**
  * How a game's record says that the loser's clock ran down. That isn't always too little time: in rapid, four in ten had
  * more than a fifth of it left at their last move, hardly anybody a little less. They left the game (docs/research/play-questions.md).

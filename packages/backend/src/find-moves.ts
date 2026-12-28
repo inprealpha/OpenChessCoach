@@ -98,11 +98,13 @@ type Row = Record<string, string | number | null>;
 /** A finished game never changes, and to read a few hundred of them takes a second or two. */
 const known = new WeakMap<Db, Map<number, Row[]>>();
 
-/** All the Player's moves in one game. Only those made while it was still open have a turn, and so a loss. */
+/** Both sides' moves in one game. Only the Player's own have a loss, and only while the game was still open. */
 function rowsOf(g: OwnGame, turns: ReadonlyMap<number, Turn>): Row[] {
   const line = playLine(g.start_fen, g.moves.split(' '));
   const castlesAt = (side: Side) => line.findIndex((m) => turnOf(m.fenBefore) === side && m.san.startsWith('O-O'));
-  const [own, theirs] = [castlesAt(g.player_side), castlesAt(otherSide(g.player_side))];
+  const castling = { white: castlesAt('white'), black: castlesAt('black') };
+  const result = outcome(g);
+  const theirResult = result === 'won' ? 'lost' : result === 'lost' ? 'won' : result;
   const wing = (at: number, before: number) => (at >= 0 && at < before ? (line[at]!.san.startsWith('O-O-O') ? 'long' : 'short') : null);
   const moved = new Map<string, number>(); // how often the piece now on a square has moved
   return line.flatMap((m, i) => {
@@ -110,15 +112,18 @@ function rowsOf(g: OwnGame, turns: ReadonlyMap<number, Turn>): Row[] {
     const before = moved.get(from) ?? 0;
     moved.delete(from);
     moved.set(to, before + 1);
-    if (turnOf(m.fenBefore) !== g.player_side) return [];
+    const side = turnOf(m.fenBefore);
+    const mine = side === g.player_side;
     const turn = turns.get(i + 1);
+    const [own, theirs] = [castling[side], castling[otherSide(side)]];
     const { board } = positionFromFen(m.fenBefore);
     const last = line[i - 1];
     const they = last && positionFromFen(last.fenBefore).board;
     return [{
-      game: g.id, ply: i + 1, move: moveNumberOf(m.fenBefore), color: g.player_side, result: outcome(g), loss: turn?.loss ?? null, elsewhere: turn?.left === 'already' ? 1 : 0,
+      game: g.id, ply: i + 1, mine: mine ? 1 : 0, move: moveNumberOf(m.fenBefore), color: side, result: mine ? result : theirResult,
+      loss: turn?.loss ?? null, elsewhere: turn?.left === 'already' ? 1 : 0,
       queens: board.queen.intersect(board.white).nonEmpty() && board.queen.intersect(board.black).nonEmpty() ? 1 : 0,
-      pieces: board.occupied.diff(board.pawn).diff(board.king).size(), ahead: materialBalance(m.fenBefore, g.player_side),
+      pieces: board.occupied.diff(board.pawn).diff(board.king).size(), ahead: materialBalance(m.fenBefore, side),
       castled: wing(own, i), opponent_castled: wing(theirs, i), ever_castles: own >= 0 ? 1 : 0,
       they_moved: last ? they!.get(parseSquare(last.uci.slice(0, 2))!)!.role : null,
       they_took: last?.san.includes('x') ? (they!.get(parseSquare(last.uci.slice(2, 4))!)?.role ?? 'pawn') : null,
@@ -137,16 +142,60 @@ function strangerIn(condition: string): string | undefined {
 interface Found { game: number; ply: number; loss: number | null; elsewhere: 0 | 1 }
 interface Judged extends Found { loss: number }
 
+/** So often luck may set the Player apart from their opponents, in standard errors: about once in 1,000 questions. */
+const APART = 3.3;
+/** A smaller difference is no habit. */
+const TIMES = 1.25;
+
+/**
+ * Whether the Player does it more or less than others of their level. Their opponents are the measure: of the same level,
+ * at the same speed, and in the same games, so there is nothing to download and no table for each condition. After 100 games
+ * a "more" or "less" stayed so in the later ones in 97 of 100 cases, and agreed with other players of the rating in 94
+ * (docs/research/play-questions.md).
+ */
+export function besideOpponents(own: readonly number[], theirs: readonly number[]): keyof typeof BESIDE {
+  const n = own.length;
+  const gaps = own.map((x, i) => x - theirs[i]!);
+  const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+  const gap = sum(gaps) / n;
+  const error = Math.sqrt(sum(gaps.map((x) => (x - gap) ** 2)) / Math.max(1, n - 1) / n);
+  const times = (sum(own) + 0.5) / (sum(theirs) + 0.5);
+  if (Math.max(times, 1 / times) < TIMES) return 'alike';
+  if (n < 2 || Math.abs(gap) < APART * error) return 'luck';
+  return gap > 0 ? 'more' : 'less';
+}
+
 /** So many games are read, from the newest back: 200 take a second the first time. */
 const NEWEST = 500;
 /** How many examples of each kind the Coach reads. */
 const EXAMPLES = 2;
 /** So many sound moves are looked at for those where another move was clearly worse. */
 const LOOKED_AT = 5;
+/** Of fewer moves than this it isn't said how many were a mistake. */
+const FEW = 20;
 /** How far the Engine's lines go. */
 const PLIES = 6;
 
-export interface MoveQuestion { where: string; instead?: string | undefined }
+/** Without a condition: what stands out in how they play, of `HABITS`. */
+export interface MoveQuestion { where?: string | undefined; instead?: string | undefined }
+
+/** Ways of playing in which players of one level differ a lot, and the same player hardly from one hundred games to the next. */
+const HABITS: Record<string, string> = {
+  'castles by move 8': 'castles IS NOT NULL AND move <= 8',
+  'castles at all': 'castles IS NOT NULL',
+  'castles queenside': "castles = 'long'",
+  'brings the queen out by move 8 without taking anything': "piece = 'queen' AND move <= 8 AND takes IS NULL",
+  'moves the same piece again in the first ten moves without taking anything': "moved_before >= 1 AND move <= 10 AND takes IS NULL AND piece <> 'pawn'",
+  'starts with the e-pawn': "move = 1 AND piece = 'pawn' AND from_file = 'e'",
+  'moves an a- or h-pawn in the first ten moves': "piece = 'pawn' AND from_file IN ('a', 'h') AND move <= 10",
+  'moves the f-pawn by move 12': "piece = 'pawn' AND from_file = 'f' AND move <= 12",
+  'puts a bishop on the long diagonal (b2, g2, b7 or g7)': "piece = 'bishop' AND to_file IN ('b', 'g') AND to_rank = 2 AND move <= 12",
+  'gives a bishop for a knight in the first ten moves': "piece = 'bishop' AND takes = 'knight' AND move <= 10 AND takes_back = 0",
+  'starts a trade of knights or bishops': "piece IN ('knight', 'bishop') AND takes IN ('knight', 'bishop') AND takes_back = 0",
+  'puts a knight on the edge': "piece = 'knight' AND to_file IN ('a', 'h')",
+  'moves a pawn in front of the castled king while the queens are on': "piece = 'pawn' AND castled = 'short' AND from_file IN ('f', 'g', 'h') AND queens = 1",
+  'gives check': 'gives_check = 1',
+};
 
 const capped = (s: Score) => Math.max(-1000, Math.min(1000, scoreToCp(s)));
 
@@ -167,7 +216,7 @@ export async function findMoves(app: AppContext, { where, instead }: MoveQuestio
   // In a database that holds nothing else.
   const table = new DatabaseSync(':memory:');
   try {
-    const columns = ['ply', 'elsewhere', ...COLUMNS];
+    const columns = ['ply', 'mine', 'elsewhere', ...COLUMNS];
     table.exec(`CREATE TABLE moves (${columns.join(', ')}); BEGIN`);
     const insert = table.prepare(`INSERT INTO moves VALUES (${columns.map(() => '?').join(', ')})`);
     let fresh = 0;
@@ -177,11 +226,26 @@ export async function findMoves(app: AppContext, { where, instead }: MoveQuestio
       for (const row of rows.get(id)!) insert.run(...columns.map((c) => row[c]!));
     }
     table.exec('COMMIT');
-    const select = (condition: string) => table.prepare(`SELECT game, ply, loss, elsewhere FROM moves WHERE (${condition})`).all() as unknown as Found[];
-    const [found, others, all] = [select(where), instead ? select(instead) : undefined, select('1')];
-    if (!found.length) return `None of the ${all.length} moves in ${games.size} games fits.`;
+    const select = (condition: string) => table.prepare(`SELECT game, ply, loss, elsewhere FROM moves WHERE mine = 1 AND (${condition})`).all() as unknown as Found[];
+    const inGames = (condition: string, mine: 0 | 1) => {
+      const times = new Map(table.prepare(`SELECT game, count(*) AS n FROM moves WHERE mine = ${mine} AND (${condition}) GROUP BY game`).all().map((r) => [r.game, r.n as number]));
+      return [...games.keys()].map((id) => times.get(id) ?? 0);
+    };
+    const beside = (condition: string) => {
+      const [own, theirs] = [inGames(condition, 1), inGames(condition, 0)];
+      return { theirs: `${theirs.reduce((a, b) => a + b, 0)} times in ${theirs.filter(Boolean).length} of the same games`, verdict: besideOpponents(own, theirs) };
+    };
+    const besideSays = (condition: string) => {
+      if (/\bloss\b/i.test(condition)) return ''; // not kept for the opponents
+      const { theirs, verdict } = beside(condition);
+      return ` Their opponents did it ${theirs}: ${BESIDE[verdict]}.`;
+    };
+    const all = select('1');
+    if (!where) return standsOut(all, games.size, (condition) => ({ ...beside(condition), own: select(condition) }));
+    const [found, others] = [select(where), instead ? select(instead) : undefined];
+    if (!found.length) return `None of the ${all.length} moves in ${games.size} games fits.${besideSays(where)}`;
     return [
-      `Fits: ${share(found, all, games.size)}.${others ? ` Instead: ${share(others, all, games.size)}.` : ''} Moves without a capture are harder than taking back, so a somewhat higher share alone doesn't make an idea bad.`,
+      `Fits: ${share(found, all, games.size)}.${besideSays(where)}${others ? ` Instead: ${share(others, all, games.size)}.${besideSays(instead!)}` : ''} Moves without a capture are harder than taking back, so a somewhat higher share alone doesn't make an idea bad.`,
       ...await examples(app, found, games, waiting, quiet, signal),
     ].join('\n');
   } catch (err) {
@@ -191,6 +255,13 @@ export async function findMoves(app: AppContext, { where, instead }: MoveQuestio
     table.close();
   }
 }
+
+const BESIDE = {
+  more: 'the Player does it clearly more, which says nothing about whether it is good',
+  less: 'the Player does it clearly less, which says nothing about whether it is good',
+  alike: 'about as often',
+  luck: 'the difference may be luck, so it is too early to say who does it more',
+};
 
 const judged = (of: readonly Found[]) => of.filter((m): m is Judged => m.loss !== null);
 const mistakesOf = (of: readonly Found[]) => judged(of).filter((m) => m.loss >= GRADE_THRESHOLDS.Mistake);
@@ -204,6 +275,18 @@ function share(of: readonly Found[], all: readonly Found[], games: number): stri
   const often = `${of.length} of their ${all.length} moves, in ${new Set(of.map((m) => m.game)).size} of all ${games} games, with White and with Black`;
   if (!open) return `${often}, each once the game was as good as won or lost, where moves aren't judged`;
   return `${often}. ${decided ? `${decided} came once the game was as good as won or lost, where moves aren't judged. Of the other ${open}, ` : ''}${wrong} were a mistake: ${inHundred(wrong, open)}, where it is ${inHundred(total, judged(all).length)} for all their moves. That is ${wrong} of the ${total} mistakes they made in all${elsewhere ? `. In ${elsewhere} of the ${wrong} something of theirs could be taken before the move already, so the move itself wasn't the trouble` : ''}`;
+}
+
+function standsOut(all: readonly Found[], games: number, look: (condition: string) => { own: readonly Found[]; theirs: string; verdict: keyof typeof BESIDE }): string {
+  const seen = Object.entries(HABITS).map(([habit, condition]) => ({ habit, ...look(condition) }));
+  const lines = (['more', 'less'] as const).flatMap((verdict) => seen.filter((s) => s.verdict === verdict).map(({ habit, own, theirs }) =>
+    `Clearly ${verdict} than their opponents: ${habit}, ${own.length} times in ${new Set(own.map((m) => m.game)).size} games, and the opponents ${theirs}.${judged(own).length < FEW ? '' : ` ${inHundred(mistakesOf(own).length, judged(own).length)} of these moves were a mistake.`}`));
+  const rest = seen.filter((s) => s.verdict === 'alike' || s.verdict === 'luck').map((s) => s.habit);
+  return [
+    `How they play, in ${games} games, beside their opponents in the same games. How often says nothing about whether it is good. Of all their moves ${inHundred(mistakesOf(all).length, judged(all).length)} were a mistake.`,
+    ...(lines.length ? lines : ['Nothing stands out.']),
+    ...(rest.length ? [`No clear difference: ${rest.join('; ')}.`] : []),
+  ].join('\n');
 }
 
 async function examples(app: AppContext, found: readonly Found[], games: ReadonlyMap<number, OwnGame>, waiting: KeptBack, quiet: boolean, signal?: AbortSignal): Promise<string[]> {

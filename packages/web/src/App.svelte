@@ -40,6 +40,7 @@
   import { syncChances } from './lib/kept-chances.svelte.ts';
   import { syncLessonProgress } from './lib/lesson-progress.svelte.ts';
   import { syncPuzzleProgress } from './lib/puzzle-progress.ts';
+  import { puzzleSet } from './lib/puzzle-sets.ts';
   import { engineStatus, retryEngine } from './lib/engine/engine.svelte.ts';
 
   let noticeHeight = $state(0);
@@ -165,8 +166,8 @@
     if (needsFirstRun && route.name === '') return SCREENS['first-run'];
     if (pageTitle.text) return pageTitle.text;
     const name = isScreen(route.name) && route.name !== 'menu' ? SCREENS[route.name] : undefined;
-    const lesson = (route.name === 'lesson' || route.name === 'puzzles') && lessonCatalogue.find((l) => l.id === route.params[0]);
-    return lesson ? `${name}: ${lesson.name}` : name;
+    const topic = route.name === 'puzzles' ? puzzleSet(route.params[0]) : route.name === 'lesson' ? lessonCatalogue.find((l) => l.id === route.params[0]) : undefined;
+    return topic ? `${name}: ${topic.name}` : name;
   }
   $effect(() => {
     const name = screenTitle();

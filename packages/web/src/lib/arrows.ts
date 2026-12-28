@@ -10,7 +10,7 @@ import { nullMoveFen } from '@chess-coach/shared/threat';
 import type { ShownThreat } from './threat.svelte.ts';
 
 /** What an arrow means, which picks its colour on every board. */
-export type ArrowKind = 'played' | 'best' | 'alt' | 'threat' | 'wrong' | 'reply' | 'judge' | 'loses';
+export type ArrowKind = 'played' | 'best' | 'alt' | 'threat' | 'wrong' | 'reply' | 'judge' | 'loses' | 'attacks';
 
 /** An arrow on the board: what it means and its accessible name. */
 export interface BoardArrow {
@@ -30,10 +30,11 @@ export const ARROW_LOOK: Record<ArrowKind, { color: string; legend: string; dash
   judge: { color: 'var(--arrow-played)', legend: 'to judge', dashed: false },
   loses: { color: 'var(--arrow-threat)', legend: 'a mistake, you say', dashed: false },
   reply: { color: 'var(--arrow-reply)', legend: 'reply', dashed: false },
+  attacks: { color: 'var(--arrow-alt)', legend: 'attacks', dashed: false },
 };
 
 /** The legend's order: the move played first, as it is drawn on top. */
-export const ARROW_KINDS: readonly ArrowKind[] = ['played', 'best', 'alt', 'threat', 'wrong', 'reply', 'judge', 'loses'];
+export const ARROW_KINDS: readonly ArrowKind[] = ['played', 'best', 'alt', 'threat', 'wrong', 'reply', 'judge', 'loses', 'attacks'];
 
 /**
  * What the Coach's brushes mean (prompts.ts): green the best move, blue another, red a move that
@@ -107,6 +108,10 @@ export function punishingArrow(uci: string | undefined, san: string | undefined,
   const to = uci.slice(2, 4);
   return [{ from, to, kind: 'reply', label: `Reply: ${SIDE_NAMES[side]} answers ${san} (${from} to ${to})` }];
 }
+
+/** From a piece to what it attacks, such as the two arrows of a fork. */
+export const attackArrows = (attacks: readonly { from: string; to: string }[]): BoardArrow[] =>
+  attacks.map(({ from, to }) => ({ from, to, kind: 'attacks', label: `Attack: ${from} to ${to}` }));
 
 /**
  * The arrows in the order the board draws them: the move played last, so no other arrow hides it.

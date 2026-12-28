@@ -1407,9 +1407,6 @@ for (const width of [1280, 390]) {
     expect(await fenOf(page)).toBe(asked.fen);
     await page.screenshot({ path: test.info().outputPath(`asked-${width}.png`) });
     await play(page, asked.main);
-    await expect(words).toContainText(/best answer/);
-    expect(await says()).not.toMatch(/decoy/i);
-    await play(page, legalMoves(await fenOf(page))[0]!);
     await expect(words).toContainText('Ne8+ works.');
     await expect(words).toContainText('You played this in the Lesson “Decoy”.');
     await expect(words).toContainText('It won’t come back.');

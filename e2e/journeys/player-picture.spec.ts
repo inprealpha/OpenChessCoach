@@ -173,7 +173,7 @@ for (const width of [1280, 390]) {
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
     await expect(region.getByText('Keep more time on your clock.')).toBeVisible();
-    const says = 'Players whose time runs out as often scored about 6 points more in 100 games at 3+2, with two extra seconds for every move, than at 3+0.';
+    const says = 'Players whose time runs out as often scored about 6 points more in 100 games with two extra seconds a move (3+2).';
     await expect(region.getByText(says)).toBeVisible();
     await region.getByRole('textbox', { name: 'Your question' }).fill('What can I do about my clock?');
     await region.getByRole('button', { name: 'Ask the Coach' }).click();

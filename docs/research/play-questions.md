@@ -203,6 +203,14 @@ What does set players apart after move 40 is the clock: with both clocks known, 
 
 Players in the fifth with the most clock trouble who had no game with extra seconds in the first half gained too when they tried it, 4.2 ± 1.2 at three minutes. It is the same from under 1200 to 2000. Made-up results without any effect give 0, and 5 points put into them come back as 5. So the app says it to those who are weak at keeping enough time and mostly play 3+0 or 5+0, and to nobody else. October 2026, counted afterwards, says the same: +6.3 ± 0.9, +5.6 ± 1.6 and −0.4 ± 2.1 for the weak ones. Not measured on chess.com.
 
+## What do the last losses have in common?
+
+28 December 2026. 24 Lichess players nobody had used, 880 to 1880, blitz and rapid, their last 60 losses each. After every tenth loss, the thing that most sets the last ten apart from what is typical at that rating, out of some twenty: a piece left, winning before, by which piece it was taken, one opening, one colour, played fast, and so on.
+
+- **Apart from the clock it is luck.** Such a sentence comes in 0.33 of the moments, and in 0.32 when the losses are mixed from other players near that rating. In the next ten losses the same thing happens 1.01 times as often as is typical.
+- **Losing on time is the Player's own.** Where it was a third or more of the last 20 losses, it was 4 to 6 of the next 10. Where it was less, 2 of 10. So a Review of such a loss says it, and says nothing else about losses in common.
+- **A piece left somewhere in the game is what everybody does.** Of 3,518 sides of games by players rated 400 to 2300, by this app's Engine: 83% of games at 700, 69% at 1200, 61% at 1600 and 50% at 2000. In the games they lost: 92%, 86%, 78% and 67%. The Coach once told somebody of 1620 that 12 of 22 was the mistake they keep making. Now it is told what is usual.
+
 ## No other choice suits one kind of player
 
 27 December 2026. Extra seconds suit whose time runs out. Does another choice suit players with another habit? All 93 million rated Lichess games of November 2026 from bullet up, bots left out, counted as above: habits from the 1st to the 15th, results from the 16th to the 30th, each player against themselves, less what made-up results give. Nine choices, and for each the highest and lowest tenth in five habits: losses on time, resigning, walking away, time left after 20 moves, and results that come in runs. Mark, set before: 3 points in 100 games, unlike other players, in November and again in October.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerTopic, changeIn, expectedScore, gamesBehind, judge, luckApart, PLAY_TOPICS, seenGap, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
+import { answerTopic, changeIn, expectedScore, gamesBehind, judge, luckApart, PLAY_TOPICS, seenGap, onTimeSays, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
 
 /** Games between equals, won, drawn and lost in turn, each changed by `with`. */
 function games(n: number, change: (i: number) => Partial<PlayedGame> = () => ({})): PlayedGame[] {
@@ -75,12 +75,23 @@ describe('answers from results', () => {
   });
   it('names extra seconds only to somebody short of time, in the games where they were seen to help', () => {
     const at = (base: number, increment: number) => ({ control: { base, increment } });
-    const extra = /scored about \d points more in 100 games at (\S+), .* than at (\S+)\.$/;
-    expect(words(timed(200, 40, 6, at(180, 0))).match(extra)?.slice(1)).toEqual(['3+2', '3+0']);
-    expect(words(timed(200, 40, 6, at(300, 0))).match(extra)?.slice(1)).toEqual(['5+3', '5+0']);
+    const extra = /scored about \d points more in 100 games with .* extra seconds a move \((\S+)\)\.$/;
+    expect(words(timed(200, 40, 6, at(180, 0))).match(extra)?.[1]).toBe('3+2');
+    expect(words(timed(200, 40, 6, at(300, 0))).match(extra)?.[1]).toBe('5+3');
     for (const control of [at(180, 2), at(600, 0), {}]) expect(words(timed(200, 40, 6, control))).not.toMatch(extra);
     expect(words(timed(200, 6, 40, at(180, 0)))).not.toMatch(extra);
     expect(words(timed(200, 40, 40, at(180, 0)))).not.toMatch(extra);
+  });
+  it('speaks beside a loss on time only to somebody who loses many games that way', () => {
+    const says = (onTime: number, own: number, control = { base: 180, increment: 0 }, losses = 20) => onTimeSays(
+      Array.from({ length: losses }, (_, i) => i < onTime),
+      record({ games: games(200, (i) => ({ ranOut: i % 200 < own ? 'own' : i % 200 < own + 6 ? 'theirs' : 'nobody', control: { base: 180, increment: 0 } })) }), control);
+    expect(says(8, 40)).toBe('Your time ran out in 8 of your last 20 losses. Players whose time runs out as often scored about 6 points more in 100 games with two extra seconds a move (3+2).');
+    // As often as their opponents', or in a game where extra seconds weren't seen to help.
+    expect(says(8, 6)).toBe('Your time ran out in 8 of your last 20 losses.');
+    expect(says(8, 40, { base: 600, increment: 0 })).toBe('Your time ran out in 8 of your last 20 losses.');
+    expect(says(6, 40)).toBeUndefined();
+    expect(says(19, 40, undefined, 19)).toBeUndefined();
   });
   it('says nothing yet about a few games, or about games without a clock', () => {
     expect(timed(25, 3, 0).verdict).toBe('unsure');

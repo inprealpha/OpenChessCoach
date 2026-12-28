@@ -94,6 +94,8 @@ export interface GameDetail extends GameSummary {
   startFen: string;
   /** How many moves the Player took back when an Engine Game stopped for them, and didn't play again. */
   takenBack?: number;
+  /** What to say of a loss on time, for somebody who loses many games that way. */
+  onTime?: string;
 }
 
 /** A choice made on the current record, checked again by the desktop before changing it. */

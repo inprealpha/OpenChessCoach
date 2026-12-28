@@ -8,6 +8,7 @@ import { lookForNewGames, newGames, stopLooking } from '../imports/new-games.ts'
 import { coachWriting, dropReview, explainReview, getReview, reviewInProgress, startReview } from '../reviews.ts';
 import { judgeLooks } from '../looks.ts';
 import { readMoves } from '../player-level.ts';
+import { onTimeIn } from '../player-picture.ts';
 import { lookThrough } from '../second-chances.ts';
 import type { HandlerMap } from './index.ts';
 
@@ -86,7 +87,11 @@ export const gameHandlers: HandlerMap<
     return { games: listGames(app.db, offset, limit), total: countGames(app.db), revision: listRevision(app.db) };
   },
 
-  'games.get': async (req, { app }) => getGame(app.db, Number(req.gameId)),
+  'games.get': async (req, { app }) => {
+    const game = getGame(app.db, Number(req.gameId));
+    const onTime = onTimeIn(app.db, game);
+    return { ...game, ...(onTime ? { onTime } : {}) };
+  },
 
   'games.setSide': async (req, { app }) => {
     const gameId = Number(req.gameId);

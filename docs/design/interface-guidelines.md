@@ -74,8 +74,8 @@ At most two arrows show by themselves, or three to judge. The rest come when the
 | Colour | Means |
 | --- | --- |
 | Navy | The move played, or one to judge |
-| Orange | The Engine's best move, or the move the Player asked to be shown |
-| Blue | Another good move, or what a piece attacks once a Puzzle is solved |
+| Orange | The Engine's best move, or one the Player asked to see |
+| Blue | Another good move, or an attack |
 | Crimson | A move that went wrong, or the Player says it does |
 | Crimson, dashed | What the opponent threatens |
 | Green | The opponent's reply |

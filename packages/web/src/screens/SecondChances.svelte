@@ -12,7 +12,7 @@
   import { withoutLines } from '@chess-coach/shared/kept-back';
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
   import { isSoundGrade } from '@chess-coach/shared/grader';
-  import { ASKED_AT_MOST, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
+  import { ASKED_AT_MOST, hasAnswerToFind, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
   import AskDock from '../components/AskDock.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
@@ -319,7 +319,7 @@
 
   /**
    * The Player's move. Unless it ends the game or leaves one answer, they look for the best answer to it first.
-   * Right after a loss only a move that fails has an answer worth finding: they came to hear what works.
+   * Right after a loss only a move that is refuted has an answer worth finding: they came to hear what works.
    */
   async function choose(uci: string): Promise<void> {
     if (status !== 'solving') return;
@@ -339,9 +339,10 @@
       const asked = chance;
       showing = false;
       status = 'checking';
-      const { move } = await api.request('engine.grade', { fen: rootFen, uci }).catch(() => ({ move: undefined }));
+      const checked = await api.request('engine.grade', { fen: rootFen, uci }).catch(() => undefined);
       if (gone || chance !== asked) return;
-      if (move && isSoundGrade(move.grade)) return withoutAnswer();
+      // The question says that the move fails, so without the desktop's word for it nobody is asked.
+      if (!checked || isSoundGrade(checked.move.grade) || !hasAnswerToFind(checked.replies)) return withoutAnswer();
     }
     status = 'answering';
     ready = performance.now();
@@ -683,7 +684,7 @@
               <button type="button" onclick={withoutAnswer}><Icon name="bulb" /> Show {SIDE_NAMES[otherSide(side)]}’s move</button>
             {:else if status === 'answering'}
               <button type="button" onclick={takeBack}><Icon name="retry" /> Take it back</button>
-            {:else if !failed}<p class="muted">Play your move first. Then you can see the answer.</p>{/if}
+            {:else if !failed && status !== 'checking'}<p class="muted">Play your move first. Then you can see the answer.</p>{/if}
           </div>
         {/if}
       </div>

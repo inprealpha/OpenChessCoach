@@ -1,10 +1,10 @@
 // Second chances: positions from the Player's own games where they played a Mistake or Blunder,
 // offered again on later days until they find a sound move on their own. Everything
 // here is worked out from the Engine's grades and a log of tries: no Coach call, no diagnosis.
-import type { GradedMove } from './analysis.ts';
+import type { Candidate, GradedMove } from './analysis.ts';
 import type { KnownMistake } from './chance-answer.ts';
 import { playLine, uciToSan, type PlayedMove, type Side } from './chess.ts';
-import { GRADE_THRESHOLDS, isBadGrade } from './grader.ts';
+import { GRADE_THRESHOLDS, gradeMove, isBadGrade, isSoundGrade } from './grader.ts';
 import { tells } from './kept-back.ts';
 import { isDecided, soundOptions } from './key-moments.ts';
 import type { AnsweredMove } from './protocol.ts';
@@ -42,8 +42,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 15: the day starts with a mistake from the newest game, and fewer held positions are among the new ones.
  * 16: a wrong move that also failed on an earlier day is named as the same one, and its reason asked for.
  * 17: other people's positions come after all of the Player's own, and only a move shown near a position gives it away.
+ * 18: right after a game only a move that is refuted asks for the opponent's answer, and one that five or more moves put right isn't taken for too hard.
  */
-export const CHANCE_RULES = 17;
+export const CHANCE_RULES = 18;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -91,6 +92,13 @@ export function asksReply(good: readonly boolean[], turn: number): boolean {
  * stopped for it at all, and Second chances go on checking that they still do.
  */
 export const asksReplyInPlay = (good: readonly boolean[]): boolean => asksReply(good, 1);
+
+/**
+ * Whether the opponent has an answer worth looking for: one that is better than others. After a move that only
+ * misses a chance, any calm move will do, and "a good answer to that" would send the Player looking for nothing.
+ */
+export const hasAnswerToFind = (replies: readonly Candidate[]): boolean =>
+  replies.some((r, i) => !isSoundGrade(gradeMove({ best: replies[0]!.score, played: r.score, isTopMove: !i, givesMate: false, ending: undefined }).grade));
 
 /** One answer to a position. Only the first of a sitting says whether the Player knew it. */
 export interface Try {

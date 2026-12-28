@@ -50,6 +50,15 @@ it('counts moves made once the game was decided too, and says that nobody judged
   expect(late).not.toContain('Qxe5');
 });
 
+it('counts moves made once the game was decided too, and says that nobody judged them', async () => {
+  const app = await empty();
+  add(app, QUEEN_OUT, { 3: 0.6 }, [], 5);
+  expect(await find(app, "piece = 'queen'")).toMatch(/^Fits: 2 of their 3 moves, in 1 of 1 games\. 1 came once the game was as good as won or lost, where moves aren't judged\. Of the other 1, 1 were a mistake: 100 in 100, where it is 50 in 100/);
+  const late = await find(app, "takes = 'pawn'");
+  expect(late).toMatch(/^Fits: 1 of their 3 moves, in 1 of 1 games, each once the game was as good as won or lost, where moves aren't judged\./);
+  expect(late).not.toContain('Qxe5');
+});
+
 it('tells what a move is from the side of who moves', async () => {
   expect(await fits(CASTLED, "castles = 'short'")).toBe(1);
   expect(await fits(CASTLED, "piece = 'pawn' AND castled = 'short'")).toBe(2);

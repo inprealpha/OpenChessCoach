@@ -989,6 +989,7 @@ test('a game resigned too early says what chances were left, and can be played o
   await expect(paired.getByText('No key moments')).toHaveCount(0);
   await paired.getByRole('button', { name: /^You resigned, but/ }).click();
   await summary.getByRole('link', { name: 'Play on from where you resigned' }).click();
+  await expect(paired.getByRole('heading', { name: 'You have White, and it isn’t lost' })).toBeVisible();
   await paired.getByRole('button', { name: 'Play on', exact: true }).click();
   await expect(paired.getByRole('button', { name: 'c3, white pawn' })).toBeVisible();
 });

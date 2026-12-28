@@ -58,7 +58,7 @@
   {#if stopped || game.onTime}<p>{[stopped, game.onTime].filter(Boolean).join(' ')}</p>{/if}
   {#if resigned}
     <p>{resigned}</p>
-    <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide)}>Play on from where you resigned</a></div>
+    <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide, true)}>Play on from where you resigned</a></div>
   {/if}
   {#if overview}
     <p class="overview">{#each overview.segments as part, i (i)}{#if part.move}{@render link(part.move.ply, `${part.move.label}, ${part.move.grade}`, part.text)}{:else}{part.text}{/if}{/each}</p>

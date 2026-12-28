@@ -42,9 +42,9 @@ describe('key moments', () => {
     expect(noMoments(clean, 'black', true)).toBe('A clean game: no mistake or blunder from you.');
     expect(noMoments(clean, 'black', false)).toBe('You made no mistake or blunder, so there is no key moment to walk through.');
     expect(noMoments(clean.slice(0, 6), 'black', false)).toBe('A short game, with no key moment to walk through.');
-    expect(noMoments(clean, 'black', true, 1)).toBe('No key moment to walk through. You took your Blunder back.');
+    expect(noMoments(clean, 'black', true, 1)).toBe('No key moment to walk through. You took a move back.');
     const ahead = moves.map((m) => ({ ...m, playedScore: { cp: 1500 }, candidates: m.candidates.map((c) => ({ ...c, score: { cp: 2000 } })) }));
-    expect(noMoments(ahead, 'black', true, 2)).toBe('No key moment to walk through. You took your 2 Blunders back. Your 2 Mistakes and Blunders came when you were already far ahead.');
+    expect(noMoments(ahead, 'black', true, 2)).toBe('No key moment to walk through. You took 2 moves back. Your 2 Mistakes and Blunders came when you were already far ahead.');
   });
 
   it('picks none in a game with nothing worse than an Inaccuracy', () => {

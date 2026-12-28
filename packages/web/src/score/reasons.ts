@@ -532,6 +532,13 @@ export function goesToo(goes: GoesAnyway | undefined, best: string, why: readonl
   return new RegExp(names).test(said) ? `The ${goes.role} is lost after ${best} too${goes.check ? ', but not with check' : ''}.` : undefined;
 }
 
+/** Whether `said`, the words above, already tell what happens after that capture: by its moves, or as "If White takes on f6". */
+export function saysOfTaking(said: string, { move, replies }: FailedAnswer): boolean {
+  const beats = replies[0] && playUci(move.fenAfter, replies[0])?.san;
+  return !!beats && said.includes(move.san) && said.includes(beats)
+    || new RegExp(`\\b[Ii]f (?:\\w+ takes the |[^.,]*\\btakes? [^.,]*\\b${move.uci.slice(2, 4)}\\b)`).test(said);
+}
+
 /** Whether what a move `does` takes or attacks more than pawns: a pawn is not worth a piece. */
 const goesForPiece = (does: string) => / (?!pawn)\w+ on [a-h][1-8]/.test(does.replace(/, and .*/, ''));
 

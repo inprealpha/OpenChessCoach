@@ -35,6 +35,13 @@ it('tells the Coach of the other games and of the whole of this one, when the Pl
   expect(brief.wholeGame!.story).toBe(review.overview!.text);
 });
 
+it('tells the Coach that the Player’s time ran out in a game they were winning, which no move shows', async () => {
+  const { app, c } = await twoEvenings();
+  app.app.db.prepare("UPDATE games SET result = '1/2-1/2', player_side = 'black', pgn = ? WHERE id = 1").run('[Termination "Time forfeit"]\n\n*');
+  await c.request('coach.ask', typed({ playerSide: 'black', question: 'why was that a draw?' }));
+  expect(app.coach.lastBrief!.wholeGame!.ended).toMatch(/ and drew\. The app told them: "You were winning when your time ran out\. It’s a draw because/);
+});
+
 it('keeps them out of a question nobody typed, and out of one about somebody else’s game', async () => {
   const { app, c } = await twoEvenings();
   const heard = async (rest: Partial<CoachRequest>) => {

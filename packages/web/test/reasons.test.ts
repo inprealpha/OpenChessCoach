@@ -7,7 +7,7 @@ import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
 import { whatIsLeft } from '../src/lib/wrong-try.ts';
 import { explainMove } from '../src/score/explain-move.ts';
-import { comesLater, ownMove, whatItAllows, whatWasExpected, whyExpectedFails, whyNotTaken, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { comesLater, ownMove, whatItAllows, saysOfTaking, whatWasExpected, whyExpectedFails, whyNotTaken, whyRight, whyWrong } from '../src/score/reasons.ts';
 import { withoutLines } from '@chess-coach/shared/kept-back';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
@@ -449,6 +449,18 @@ describe('why a piece that the better move leaves can’t just be taken', () => 
   it('says what the other side loses in all, with the moves that show it', () => {
     // 6… Bxd1 7. Kxd1: the queen goes for the two pieces.
     expect(said('rn1qkb1r/ppp2ppp/3p1n2/4P3/4P3/2P2b2/PP3PPP/RNBQKB1R w KQkq - 0 6', 'e5f6', { cp: -450 }, { cp: 30 }, ['f3d1', 'e1d1', 'b8d7', 'c1e3'])).toBe('If White’s pawn takes Black’s knight on f6, White loses a queen for a bishop and a knight (6… Bxd1 7. Kxd1).');
+  });
+
+  it('is left out where the Coach has just said it, in moves or in words', () => {
+    // 11… Nxd4 leaves the knight on f6 to a pawn, and 12. exf6 Nxf3+ takes the queen.
+    const answer = { move: played('r2q1rk1/ppp2ppp/1b1p1n2/4P1B1/2Bn4/5Q2/PP3PPP/RN2R1K1 w - - 0 12', 'e5f6', { cp: -700 }, { cp: -100 }), replies: ['d4f3', 'g2f3'], further: {} };
+    expect(whyNotTaken(answer)).toContain('White loses a queen');
+    expect(saysOfTaking('Nxd4 was better: your knight also attacks White\'s queen. If White takes on f6 now, you take the queen.', answer)).toBe(true);
+    expect(saysOfTaking('Nxd4 was better. If the pawn takes on f6 now, you take the queen.', answer)).toBe(true);
+    expect(saysOfTaking('Nxd4 was better: after exf6, Nxf3+ takes the queen.', answer)).toBe(true);
+    // About this knight, but not what happens when it is taken, and about another piece.
+    expect(saysOfTaking('After Bxd4, White\'s e5 pawn takes your knight on f6. Nxd4 was better: it takes the same pawn.', answer)).toBe(false);
+    expect(saysOfTaking('Nxd4 was better: if White takes your knight on d4, you take back.', answer)).toBe(false);
   });
 
   it('says nothing where all it shows is a pawn', () => {

@@ -514,6 +514,13 @@ test('throwing a won game into a threefold repetition is a Blunder, and the draw
   await expect(paired.getByRole('meter', { name: /^Winning Chances bar/ })).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 50%');
 });
 
+test('with Live Coaching the Player’s own move that repeats a won position a third time can be taken back', async ({ paired, app }) => {
+  await resumeGame(paired, app.url, 'white', ['e2e4', 'e7e5', 'd1h5', 'd8g5', 'h5g5', 'b8c6', 'g1f3', 'c6b8', 'f3g1', 'b8c6', 'g1f3', 'c6b8'], true);
+  await play(paired, 'f3g1', BOARD);
+  await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Take the move back, or accept the draw?');
+  await expect(paired.getByRole('main')).toContainText('Ng1 repeats the position a third time, which is a draw.');
+});
+
 test('a move that lets the Engine repeat a won position a third time stops the game, with the reason', async ({ paired, app }) => {
   // A queen up, White lets the position after 4… a6 come back once more with 8… Nc6.
   await resumeGame(paired, app.url, 'white', ['e2e4', 'e7e5', 'd1h5', 'd8g5', 'h5g5', 'b8c6', 'g1f3', 'a7a6', 'f3g1', 'c6b8', 'g1f3', 'b8c6', 'f3g1', 'c6b8'], true);
@@ -524,6 +531,32 @@ test('a move that lets the Engine repeat a won position a third time stops the g
   await expect(paired.getByRole('main')).toContainText('Nf3 lets Black repeat the position a third time with Nc6, which is a draw.');
   await paired.getByRole('button', { name: 'Take the move back' }).click();
   await expect(status).toContainText('Your move');
+});
+
+/** White is far ahead, and 10. Qe6 leaves Black without a legal move. */
+const BEFORE_STALEMATE = ['e2e3', 'a7a5', 'd1h5', 'a8a6', 'h5a5', 'h7h5', 'h2h4', 'a6h6', 'a5c7', 'f7f6', 'c7d7', 'e8f7', 'd7b7', 'd8d3', 'b7b8', 'd3h7', 'b8c8', 'f7g6'];
+
+test('a stalemate in a won game stops it before the draw counts, and the move can be taken back', async ({ paired, app }) => {
+  await resumeGame(paired, app.url, 'white', BEFORE_STALEMATE, true);
+  await play(paired, 'c8e6', BOARD);
+  const status = paired.getByRole('status', { name: 'Game status' });
+  await expect(status).toContainText('Take the move back, or accept the draw?');
+  await expect(paired.getByRole('main')).toContainText('Qe6 is stalemate: Black has no legal move, so the game is a draw.');
+  // Still there after a reload, and not over yet.
+  await paired.reload();
+  await expect(status).toContainText('Take the move back, or accept the draw?');
+  await paired.getByRole('button', { name: 'Take the move back' }).click();
+  await expect(status).toContainText('Your move');
+  await play(paired, 'c8e6', BOARD);
+  await paired.getByRole('button', { name: 'Accept the draw' }).click();
+  await expect(status).toContainText('Draw by stalemate.');
+  await expect(paired.getByRole('link', { name: 'Review this game' })).toBeVisible();
+});
+
+test('without Live Coaching a stalemate ends the game at once', async ({ paired, app }) => {
+  await resumeGame(paired, app.url, 'white', BEFORE_STALEMATE);
+  await play(paired, 'c8e6', BOARD);
+  await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Draw by stalemate.');
 });
 
 test('the move that ends the game gets its Move Grade too', async ({ page, app }) => {

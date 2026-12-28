@@ -705,7 +705,7 @@
 
   /** The Engine's line after a graded move: from the search before it where that listed it, or one of the position after it. */
   async function lineAfter(g: GradedMove): Promise<{ pv: string[]; score?: Score }> {
-    const listed = g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1);
+    const listed = g.repeats && g.repeats !== g.uci ? [g.repeats] : g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1);
     return listed ? { pv: listed } : (await search(g.fenAfter)).lines[0] ?? { pv: [] };
   }
 

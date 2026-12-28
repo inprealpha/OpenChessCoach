@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
-import { lostWhileWinning } from '@chess-coach/shared/overview';
+import { wonButNotWon } from '@chess-coach/shared/overview';
 import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
 import { chances, change, continuation, gameInfo, material, options, scoreRows, value, valueOfLine, valueSpoken } from '../src/score/score.ts';
 
@@ -96,18 +96,20 @@ it('says the Player was winning when their time ran out or they left only for su
   expect([1, 2].map((ply) => chances(lost, ply, 'white')!.percent < 35)).toEqual([true, true]);
   const black: Review = { ...lost, playerSide: 'black', result: '1-0' };
   for (const [how, says] of [['Time forfeit', 'time ran out'], ['Sam won on time', 'time ran out'], ['Sam won - game abandoned', 'left the game']] as const) {
-    expect(lostWhileWinning(ended(how), black)).toContain(says);
+    expect(wonButNotWon(ended(how), black)).toEqual({ text: expect.stringContaining(says), byMove: false });
     // Losing on the board as well, or the one who won.
-    expect(lostWhileWinning(ended(how), lost)).toBeUndefined();
-    expect(lostWhileWinning(ended(how), { ...black, result: '0-1' })).toBeUndefined();
-    // Time against bare king: a draw.
-    expect(lostWhileWinning(ended(how), { ...black, result: '1/2-1/2' })).toBeUndefined();
+    expect(wonButNotWon(ended(how), lost)).toBeUndefined();
+    expect(wonButNotWon(ended(how), { ...black, result: '0-1' })).toBeUndefined();
   }
-  for (const how of ['Normal', 'Abandoned', 'Sam won by resignation']) expect(lostWhileWinning(ended(how), black)).toBeUndefined();
-  expect(lostWhileWinning({ pgn: '1. e4 0-1' }, black)).toBeUndefined();
+  // Black's time ran out against too little to mate with, or a draw was agreed.
+  expect(wonButNotWon(ended('Time forfeit'), { ...black, result: '1/2-1/2' })).toEqual({ text: expect.stringContaining('too little left'), byMove: false });
+  expect(wonButNotWon(ended('Normal'), { ...black, result: '1/2-1/2' })).toEqual({ text: 'You were winning when the game ended in a draw.', byMove: false });
+  expect(wonButNotWon(ended('Normal'), { ...lost, result: '1/2-1/2' })).toBeUndefined();
+  for (const how of ['Normal', 'Abandoned', 'Sam won by resignation']) expect(wonButNotWon(ended(how), black)).toBeUndefined();
+  expect(wonButNotWon({ pgn: '1. e4 0-1' }, black)).toBeUndefined();
   // Level until the last move of the game.
-  expect(lostWhileWinning(ended('Time forfeit'), { ...black, moves: [{ ...first, playedScore: { cp: 0 } }, second] })).toBeUndefined();
-  expect(lostWhileWinning(ended('Time forfeit'), { ...black, moves: [] })).toBeUndefined();
+  expect(wonButNotWon(ended('Time forfeit'), { ...black, moves: [{ ...first, playedScore: { cp: 0 } }, second] })).toBeUndefined();
+  expect(wonButNotWon(ended('Time forfeit'), { ...black, moves: [] })).toBeUndefined();
 });
 
 it('a mistake never seems to raise the chances, even right after the opponent’s blunder', () => {

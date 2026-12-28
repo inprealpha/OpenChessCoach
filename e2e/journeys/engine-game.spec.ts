@@ -57,13 +57,13 @@ async function lostGames(app: AppFixture, strength: number, count: number): Prom
 }
 
 /** Puts an Engine Game in progress on the device, as the app saves it, and opens it: a journey starts from a known position. */
-async function resumeGame(page: Page, url: string, playerSide: 'white' | 'black', moves: string[]): Promise<void> {
-  await putGameOnDevice(page, url, playerSide, moves);
+async function resumeGame(page: Page, url: string, playerSide: 'white' | 'black', moves: string[], live = false): Promise<void> {
+  await putGameOnDevice(page, url, playerSide, moves, [], [], live);
   await expect(page.getByRole('status', { name: 'Game status' })).toContainText('Your move');
 }
 
 /** Saves an Engine Game on the device, as the app does while it is on, with the Move Grades given so far, and opens it. */
-async function putGameOnDevice(page: Page, url: string, playerSide: 'white' | 'black', moves: string[], grades: (string | undefined)[] = [], looks: object[] = []): Promise<void> {
+async function putGameOnDevice(page: Page, url: string, playerSide: 'white' | 'black', moves: string[], grades: (string | undefined)[] = [], looks: object[] = [], live = false): Promise<void> {
   await page.goto(`${url}/#/engine-game`);
   await page.evaluate(
     (game) =>
@@ -77,7 +77,7 @@ async function putGameOnDevice(page: Page, url: string, playerSide: 'white' | 'b
           tx.onerror = () => reject(tx.error);
         };
       }),
-    { clientId: `journey-${Date.now()}`, playerSide, strength: 1, moves, grades, looks, live: false, startedAt: new Date().toISOString() },
+    { clientId: `journey-${Date.now()}`, playerSide, strength: 1, moves, grades, looks, live, startedAt: new Date().toISOString() },
   );
   await page.reload();
 }
@@ -512,6 +512,18 @@ test('throwing a won game into a threefold repetition is a Blunder, and the draw
   await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('Draw by threefold repetition.');
   await expect(paired.getByRole('button', { name: 'Move 7. Ng1, Blunder' })).toBeVisible();
   await expect(paired.getByRole('meter', { name: /^Winning Chances bar/ })).toHaveAccessibleName('Winning Chances bar: White’s winning chances: 50%');
+});
+
+test('a move that lets the Engine repeat a won position a third time stops the game, with the reason', async ({ paired, app }) => {
+  // A queen up, White lets the position after 4… a6 come back once more with 8… Nc6.
+  await resumeGame(paired, app.url, 'white', ['e2e4', 'e7e5', 'd1h5', 'd8g5', 'h5g5', 'b8c6', 'g1f3', 'a7a6', 'f3g1', 'c6b8', 'g1f3', 'b8c6', 'f3g1', 'c6b8'], true);
+  await play(paired, 'g1f3', BOARD);
+  const status = paired.getByRole('status', { name: 'Game status' });
+  await expect(status).toContainText('Nf3 is a Blunder. Play Black’s best answer on the board.');
+  await play(paired, 'b8c6', BOARD);
+  await expect(paired.getByRole('main')).toContainText('Nf3 lets Black repeat the position a third time with Nc6, which is a draw.');
+  await paired.getByRole('button', { name: 'Take the move back' }).click();
+  await expect(status).toContainText('Your move');
 });
 
 test('the move that ends the game gets its Move Grade too', async ({ page, app }) => {

@@ -35,7 +35,7 @@
   import { leftOut, winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
   import { gameTimes, timeSays } from '@chess-coach/shared/move-times';
-  import { lostWhileWinning } from '@chess-coach/shared/overview';
+  import { wonButNotWon } from '@chess-coach/shared/overview';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
   import { nextMoment, OVERVIEW, worstMoment } from '../lib/coach-parts.ts';
@@ -306,7 +306,7 @@
     if (focus) return toYou(explained?.works ?? '', side);
     if (here) return 'This saved Review has no grade for this move. Try a move or ask the Coach about it.';
     if (win) return 'You found a winning combination. Try it again with the next moves hidden.';
-    const ended = lostWhileWinning(game, review) ?? resignedWith(game, review);
+    const ended = wonButNotWon(game, review)?.text ?? resignedWith(game, review);
     if (ended) return ended;
     if (review.overview) return review.overview.text;
     return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'Play a move here or step through the game.';

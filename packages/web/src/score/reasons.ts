@@ -2,7 +2,7 @@
 // the Engine's line wins, and how the position changed. These are the facts the Coach is given,
 // said to the Player: each is left out unless the board and the Engine's line confirm it.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { isLegalUci, legalMoves, moveLabel, otherSide, outcomeOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+import { isLegalUci, legalMoves, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
 import { describeFact, describeOutcome, goesThrough, guardsOf, lineOutcome, materialOver, moveFacts, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
@@ -334,6 +334,10 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const them = SIDE_NAMES[otherSide(m.side)];
   const now = change(m.side, Math.min(1, after + m.winLoss), after);
   const end = outcomeOf(m.fenAfter);
+  if (m.repeats) {
+    const answer = m.repeats === m.uci ? undefined : playUci(m.fenAfter, m.repeats)?.san;
+    return { why: [`${m.san} ${answer ? `lets ${them} repeat` : 'repeats'} the position a third time${answer ? ` with ${answer}` : ''}, which is a draw.`], now, plies: answer ? 2 : 1 };
+  }
   if (end && !end.winner) return { why: [end.reason === 'stalemate' ? `${m.san} is stalemate: ${them} has no legal move, so the game is a draw.` : `The game is a draw after ${m.san}.`], now, plies: 1 };
 
   const line = readLine(m.fenAfter, replies);

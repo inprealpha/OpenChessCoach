@@ -48,6 +48,17 @@ it('names a draw by stalemate', () => {
   expect(whyWrong(m, [])).toMatchObject({ why: ['Qg6 is stalemate: Black has no legal move, so the game is a draw.'], now: 'White went from winning to level.' });
 });
 
+it('names a draw by repetition, whoever repeats, and before the mate that was there', () => {
+  const m = played('7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', 'g1h1', { cp: 0 }, { mate: 6 });
+  const best = { uci: 'g1g7', san: 'Qg7#', score: { mate: 6 }, pv: ['g1g7'] };
+  const fails = (repeats: string) => explainMove([{ ...m, candidates: [best], repeats }], 1)?.fails;
+  expect(fails('g1h1')).toBe('Qh1+ repeats the position a third time, which is a draw.');
+  expect(fails('h8g8')).toBe('Qh1+ lets Black repeat the position a third time with Kg8, which is a draw.');
+  // The same for a stalemate.
+  const s = played('7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', 'g1g6', { cp: 0 }, { mate: 6 });
+  expect(explainMove([{ ...s, candidates: [best] }], 1)?.fails).toContain('is stalemate');
+});
+
 it('says that checks save the game only when the Engine calls it even, and never that they go on for ever', () => {
   const checks = ['f4d6', 'a3b3', 'e4b4', 'b3a2', 'b4a4', 'a2b1', 'a4b4', 'b1a1', 'b4a4'];
   const draw = 'Black can chase the king with checks, starting with Bd6+, and gets at least a draw.';

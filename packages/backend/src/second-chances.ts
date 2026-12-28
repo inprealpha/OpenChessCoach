@@ -3,6 +3,7 @@
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, isValidFen, legalMoves, moveLabel, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
+import { repliesTo } from '@chess-coach/shared/second-chance-why';
 import { lineOutcome, readLine } from '@chess-coach/shared/coach/explain';
 import { answerTo, expecting, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
 import type { Waiting as Whose } from '@chess-coach/shared/engine';
@@ -675,9 +676,9 @@ async function scanGame(app: AppContext, game: GameDetail, whose: () => Whose): 
   });
   async function confirm(m: GradedMove): Promise<void> {
     if (legalMoves(m.fenBefore).length < 2) return;
-    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping, whose());
+    const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping, whose(), { startFen: game.startFen, moves: swept.slice(0, m.ply - 1) });
     if (!isBadGrade(move.grade) || isDecided(move)) return;
-    const mistake: Found = { move, replies: replies[0]?.pv ?? [], reach: await reachOf(app, game, move) };
+    const mistake: Found = { move, replies: move.repeats ? repliesTo([move], 1) : replies[0]?.pv ?? [], reach: await reachOf(app, game, move) };
     found.push(mistake);
     if (sideUnchanged(db, game)) save(db, game.id, mistake);
   }

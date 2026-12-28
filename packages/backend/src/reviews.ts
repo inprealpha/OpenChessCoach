@@ -6,7 +6,7 @@ import type { GradedMove } from '@chess-coach/shared/analysis';
 import { betterOptions, pickKeyMoments } from '@chess-coach/shared/key-moments';
 import type { CoachAsk, FoundFalse } from '@chess-coach/shared/coach/types';
 import { otherSide } from '@chess-coach/shared/chess';
-import { gameFacts, lostWhileWinning, namedMoves } from '@chess-coach/shared/overview';
+import { gameFacts, namedMoves, wonButNotWon } from '@chess-coach/shared/overview';
 import { reviewMoveFacts, withReviewFacts } from './review-facts.ts';
 import type { GameDetail, KeyMoment, Review, ReviewOverview, ReviewWords } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from './clock.ts';
@@ -278,7 +278,8 @@ async function writeOverview(deps: ReviewDeps, review: Review, signal?: AbortSig
   const { db, coach } = deps;
   const { gameId, moves: graded } = review;
   const game = getGame(db, gameId);
-  const facts = { ...gameFacts(game, graded, review.moments.map((m) => graded[m.ply - 1]!)), lostWhileWinning: !!lostWhileWinning(game, review) };
+  const winLost = wonButNotWon(game, review);
+  const facts = { ...gameFacts(game, graded, review.moments.map((m) => graded[m.ply - 1]!)), ...(winLost ? { winLost } : {}) };
   const reply = await coach.ask(
     {
       job: 'review-overview',

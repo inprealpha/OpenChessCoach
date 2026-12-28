@@ -887,7 +887,7 @@ describe('Reviews', () => {
       await reviewed(c, game.id);
     }
     const endings = rows<{ brief: string }>(app, "SELECT brief FROM coach_calls WHERE job = 'review-overview' ORDER BY id").map((r) => (JSON.parse(r.brief) as Brief).game?.ending);
-    expect(endings).toEqual([expect.stringContaining('no move cost them the game'), undefined]);
+    expect(endings).toEqual([expect.stringContaining('No move of theirs cost them the win'), undefined]);
   });
 
   it('makes no overview of a game with no moves', async () => {

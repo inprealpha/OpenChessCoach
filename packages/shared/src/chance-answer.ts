@@ -89,8 +89,8 @@ export async function expecting(analyse: Analyse, { move, replies }: { move: Pic
 
 /** Without the candidates, which would give the answer away. */
 const bare = (m: GradedMove): GradedMove => {
-  const { ply, side, uci, san, fenBefore, fenAfter, grade, winLoss, playedScore } = m;
-  return { ply, side, uci, san, fenBefore, fenAfter, grade, winLoss, playedScore, candidates: [] };
+  const { ply, side, uci, san, fenBefore, fenAfter, grade, winLoss, playedScore, repeats } = m;
+  return { ply, side, uci, san, fenBefore, fenAfter, grade, winLoss, playedScore, candidates: [], ...(repeats ? { repeats } : {}) };
 };
 
 /**

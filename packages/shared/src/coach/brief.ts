@@ -5,6 +5,7 @@ import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, sansIn, SIDE_NAMES,
 import type { Score } from '../engine.ts';
 import { formatScore, GRADE_THRESHOLDS, gradeMove, isSoundGrade, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
 import { namedIn, tells } from '../kept-back.ts';
+import type { WinLost } from '../overview.ts';
 import { finishedScore, type PositionScore } from '../position-score.ts';
 import { saidInPlay, type CoachJob, type PlayerLevel, type PlayerProfile } from '../protocol.ts';
 import { isForcing, nullMoveFen } from '../threat.ts';
@@ -381,15 +382,16 @@ function winningChancesOf(ask: CoachAsk, after: PositionScore | undefined, ratin
   };
 }
 
-/** Without it the Coach says that the Player's Mistakes cost them the game. */
-const STOPPED = 'The Player was winning on the board and lost on time or by leaving the game: no move cost them the game. The app says so right above your text, so don\'t say it again.';
+/** Without it the Coach says that the Player's Mistakes cost them a game that no move did, or takes the draw for a fair result. */
+const howItEnded = ({ text, byMove }: WinLost): string =>
+  `The app says right above your text: "${text}" So don't say it again.${byMove ? '' : ' No move of theirs cost them the win.'}`;
 
 /** The overview's facts about the whole game, for the Player on `playerSide`. */
 function gameBrief(game: GameFacts): NonNullable<Brief['game']> {
   return {
     opening: clip(game.opening, MAX_LESSON_NAME),
     result: clip(game.result, 8),
-    ...(game.lostWhileWinning ? { ending: STOPPED } : {}),
+    ...(game.winLost ? { ending: howItEnded(game.winLost) } : {}),
     ...(game.end ? { playerAtTheEnd: game.end } : {}),
     moves: game.moves.map(({ label, side, grade, stood, only }) => ({
       move: label, by: side, grade, ...(stood ? { player: `${stood.before}, then ${stood.after}` } : {}), ...(only ? { only } : {}),

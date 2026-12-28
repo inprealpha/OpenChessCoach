@@ -55,8 +55,8 @@ export interface AskOptions {
   foundFalse?: FoundFalse[];
 }
 
-/** A Why Question with the Engine's help: its questions end by 20 seconds (`engineLimits`), then the Coach answers. */
-const WHY_DEADLINE_MS = 45_000;
+/** What the Player typed, with a look at the Engine or their games: the questions to the Engine end by 20 seconds (`engineLimits`), then the Coach answers. */
+const QUESTION_DEADLINE_MS = 45_000;
 /** The models that may add a word to a Lesson's note without being asked: what they said was measured to be true. */
 const NOTE_MODELS = ['opus', 'sonnet'];
 /** Before what the Engine found, when the Coach couldn't finish its answer. */
@@ -327,11 +327,11 @@ export class CoachService {
   }
 
   /**
-   * How long a request for `job` may take in all, when longer than usual: a Why Question whose
-   * lines the Engine plays out first needs more time than one answered from its brief.
+   * How long a request for `job` may take in all, when longer than usual: an answer that looks at the
+   * Engine or through the Player's games first needs more time than one from its brief.
    */
   deadlineFor(job: CoachJob): number | undefined {
-    return job === 'why' ? WHY_DEADLINE_MS : undefined;
+    return job === 'why' || job === 'about-player' ? QUESTION_DEADLINE_MS : undefined;
   }
 
   private async answer(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions, provider: CoachSelection, onSoFar: (reply: () => CoachReply | undefined) => void): Promise<CoachReply> {

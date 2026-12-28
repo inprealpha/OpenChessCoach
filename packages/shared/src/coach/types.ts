@@ -64,7 +64,7 @@ export interface CoachRequest {
   gameId?: number;
   /**
    * The screen hides the Winning Chances bar so it doesn't give the answer away, as a Lesson and a
-   * Puzzle do: the brief then leaves them out as well.
+   * Puzzle do: the brief then leaves them out as well, and which mistakes wait in Second chances.
    */
   hideWinningChances?: boolean;
   /**

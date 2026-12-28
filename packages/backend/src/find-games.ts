@@ -7,7 +7,7 @@ import { gameRatings, speedOf, type Speed } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf, gameLine, mistakesIn, moveCount, outcome } from './lately.ts';
 import { lostOnTime, ownRows, played, ratingIn, type OwnGame } from './player-picture.ts';
-import { hasOf, quickLooks, quickLookSays, type MistakeKind, type QuickLook } from './quick-look.ts';
+import { hasOf, quickLooks, quickLookSays, type KeptBack, type MistakeKind, type QuickLook } from './quick-look.ts';
 
 export interface GameFilters {
   /** Only these games, and what they are held against: each speed has a rating of its own. */
@@ -147,8 +147,8 @@ function usualLine(f: GameFilters, [n, of]: readonly [number, number], looked: r
   return ` Players of their strength do it in about ${Math.round(usual * of)} of ${of} such games, ${verdict}.`;
 }
 
-/** The games that fit, for the Coach to read. */
-export function findGames(app: AppContext, f: GameFilters): string {
+/** The games that fit, for the Coach to read, without the moves of `keptBack`. */
+export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack): string {
   for (const day of [f.from, f.to]) if (day && !DAY.test(day)) return `Write a day as 2026-12-31, not "${day}".`;
   const all = ownRows(app.db, EVERY);
   if (!all.length) return 'There are no games of theirs yet.';
@@ -199,7 +199,7 @@ export function findGames(app: AppContext, f: GameFilters): string {
     ...listed.slice(0, SHOWN).map((g) => {
       const p = played(g);
       const look = looks.get(g.id);
-      const says = (!f.mistake || f.mistake === 'any') && mistakesIn(app, g, 1) || (look ? quickLookSays(g, look, f.mistake) : 'Not looked through yet.');
+      const says = (!f.mistake || f.mistake === 'any') && mistakesIn(app, g, 1, keptBack) || (look ? quickLookSays(g, look, f.mistake, 1, keptBack) : 'Not looked through yet.');
       return `${gameLine(g, now)}${p ? ` (${p.rating} against ${p.opponent})` : ''}. ${says}`;
     }),
     ...(listed.length > SHOWN ? [`Those are the newest ${SHOWN} of ${listed.length}.`] : []),

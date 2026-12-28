@@ -18,7 +18,7 @@ import { all, one } from './db.ts';
 import { gameRatings, pgnHeaders } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { lostOnTime, ownRows, scoreOf, timesOf, type OwnGame } from './player-picture.ts';
-import { letOff, quickLooks, quickLookSays } from './quick-look.ts';
+import { KEPT_BACK, letOff, quickLooks, quickLookSays, type KeptBack } from './quick-look.ts';
 import { getReview } from './reviews.ts';
 import { firstTries } from './second-chances.ts';
 
@@ -114,11 +114,11 @@ function wrongIn({ db }: AppContext, game: OwnGame): Wrong[] | undefined {
 }
 
 /** The `most` mistakes that cost the most in a game, with what went wrong. Empty for a game with none, or that nobody has looked through. */
-export const mistakesIn = (app: AppContext, game: OwnGame, most: number): string => (wrongIn(app, game) ?? [])
-  .toSorted((a, b) => b.move.winLoss - a.move.winLoss).slice(0, most).map(({ move, reason }) => `${moveLabel(move.fenBefore, signed(move))} ${reason}`.trim()).join(' | ');
+export const mistakesIn = (app: AppContext, game: OwnGame, most: number, keptBack?: KeptBack): string => (wrongIn(app, game) ?? [])
+  .toSorted((a, b) => b.move.winLoss - a.move.winLoss).slice(0, most).map(({ move, reason }) => (keptBack?.(game.id, move.ply) ? KEPT_BACK : `${moveLabel(move.fenBefore, signed(move))} ${reason}`.trim())).join(' | ');
 
-/** The Player's newest games, newest first, a line each, after one about the past week. `except` is the game the question is about. */
-export function latelyLines(app: AppContext, except?: number): string[] {
+/** The Player's newest games, newest first, a line each, after one about the past week. `except` is the game the question is about, and `keptBack` the mistakes not to tell. */
+export function latelyLines(app: AppContext, { except, keptBack }: { except?: number | undefined; keptBack?: KeptBack | undefined } = {}): string[] {
   const { db, clock } = app;
   const now = clock.now();
   const rows = ownRows(db);
@@ -131,11 +131,12 @@ export function latelyLines(app: AppContext, except?: number): string[] {
     const wrong = wrongIn(app, g);
     const look = looks.get(g.id);
     const mistakes = wrong?.map(({ move, reason }) => {
+      if (keptBack?.(g.id, move.ply)) return KEPT_BACK;
       const later = tries.get(positionKey(move.fenBefore))?.findLast((t) => t.at > Date.parse(g.played_at));
       return `${moveLabel(move.fenBefore, signed(move))}${timeOf(timesOf(g), move.ply)} ${reason}${later ? ` (In Second chances since: ${triedSays(move.fenBefore, later)}.)` : ''}`.trim();
     });
     return `${gameLine(g, now)}.${clocksAtEnd(g)} ${
-      mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : look ? quickLookSays(g, look, 'any', MISTAKES) : 'Not looked through yet.'}`;
+      mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : look ? quickLookSays(g, look, 'any', MISTAKES, keptBack) : 'Not looked through yet.'}`;
   });
   return [...weekLine(week), ...triesLine([...tries.values()].flat().filter((t) => t.at >= since)), ...lines];
 }

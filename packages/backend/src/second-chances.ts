@@ -318,6 +318,16 @@ export function toTry({ db, clock }: AppContext, also?: ReadonlySet<string>): { 
     .sort((a, b) => newest.get(a.gameId)! - newest.get(b.gameId)! || a.ply - b.ply);
 }
 
+/** Whether a move of a game may still be asked about, today or on a later day. In a game not looked through yet, any may. */
+export function stillToTry({ db, clock }: AppContext): (gameId: number, ply: number) => boolean {
+  const now = clock.now().getTime();
+  const games = new Set(ownGames(db).map((g) => g.id));
+  const scanned = new Set(all<{ id: number }>(db, 'SELECT game_id AS id FROM game_scans').map(({ id }) => id));
+  const waiting = entries(db, games).filter((e) => !e.tries.length || (schedule(e.tries).due ?? Infinity) <= now);
+  const moves = new Set(waiting.flatMap((e) => e.rows.map((r) => `${r.game_id} ${r.ply}`)));
+  return (gameId, ply) => moves.has(`${gameId} ${ply}`) || (games.has(gameId) && !scanned.has(gameId));
+}
+
 /**
  * Which position of one decision to try now, of those that are `due`: one they were never asked before one that comes back.
  * None while another one waits to come back: its answer is still fresh, and it is the same here.

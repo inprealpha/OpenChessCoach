@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KnownMistake } from '../src/chance-answer.ts';
-import { chooseToday, freshFor, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
+import { chooseToday, freshFor, hasAnswerToFind, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -342,5 +342,18 @@ describe('other people’s positions', () => {
     expect(chooseToday([left, ...others], now).next).toBe(left);
     expect(chooseToday([left, ...others], now, { own: true })).toMatchObject({ next: undefined, today: { tried: 1 } });
     expect(chooseToday([left, ...fresh], now, { own: true }).next!.position).toMatch(/^new/);
+  });
+});
+
+describe('an answer to find', () => {
+  const replies = (...cps: number[]) => cps.map((cp) => ({ uci: 'a1a2', san: 'Ra2', pv: ['a1a2'], score: { cp } }));
+  it('is one that is better than another', () => {
+    expect(hasAnswerToFind(replies(300, 40, 20, 10, 0))).toBe(true);
+    // A piece to take, though the chances hardly move with everything won already.
+    expect(hasAnswerToFind(replies(1400, 900, 880, 870, 860))).toBe(true);
+  });
+  it('is none where any calm move will do: a chance was missed, and nothing refutes the move', () => {
+    expect(hasAnswerToFind(replies(310, 305, 290, 288, 285))).toBe(false);
+    expect(hasAnswerToFind([])).toBe(false);
   });
 });

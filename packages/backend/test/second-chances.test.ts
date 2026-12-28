@@ -5,6 +5,7 @@ import type { Engine } from '@chess-coach/shared/engine';
 import type { SecondChance } from '@chess-coach/shared/protocol';
 import { wonButNotWon } from '@chess-coach/shared/overview';
 import { asksReply, CHANCE_RULES, chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
+import { isSoundGrade } from '@chess-coach/shared/grader';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { chancesFirst, scanIdle } from '../src/second-chances.ts';
@@ -220,6 +221,24 @@ it('uses Maia-3 on this desktop to judge what is within reach', async () => {
   await c.request('chances.next', {});
   await scanIdle(app.app.context);
   expect(rows<{ reach: number }>(app, 'SELECT reach FROM second_chances').every((r) => r.reach === 0)).toBe(true);
+});
+
+it('counts a sound move the Engine had no room to list, so the move that lost the game isn’t taken for too hard', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  const { temptingMoves, desktopEngine } = app.app.context;
+  // A level rook ending: nearly every rook move holds it, and trading the rooks loses it.
+  const fen = '8/5p2/6k1/5r1p/R5pP/6P1/6K1/8 w - - 0 44';
+  const { move } = await desktopEngine.grade(fen, 'a4f4');
+  const listed = move.candidates.map((m) => m.uci);
+  let unlisted = '';
+  for (const uci of legalMoves(fen)) if (!unlisted && !listed.includes(uci) && isSoundGrade((await desktopEngine.grade(fen, uci)).move.grade)) unlisted = uci;
+  expect(unlisted).not.toBe('');
+  vi.spyOn(temptingMoves, 'suggestMaia').mockResolvedValue({ moves: [], probabilities: new Map([[unlisted, 0.8], ['a4f4', 0.15]]) });
+  await c.request('games.importPgn', { playerSide: 'white', pgn: `[SetUp "1"]\n[FEN "${fen}"]\n\n44. Rf4 Rxf4 0-1` });
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  expect(rows(app, 'SELECT ply, reach FROM second_chances')).toEqual([{ ply: 1, reach: 0.8 }]);
 });
 
 it('keeps a position open after a wrong move, until it is solved or shown', async () => {

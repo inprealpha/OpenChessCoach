@@ -223,6 +223,39 @@ test('right after a game only a move that fails asks for the opponent’s answer
   expect(await app.rows('chance_tries')).toMatchObject([{ uci: mistake.uci, first: 1, reply: null }, { uci: mistake.candidates[0]!.uci, first: 0, reply: null }]);
 });
 
+test('right after a game a move is never called bad without the desktop’s word for it, and nobody looks for an answer where any will do', async ({ paired: page, app }) => {
+  await page.goto(`${app.url}/#/second-chances?game=1`);
+  await expect(board(page)).toHaveAccessibleName('Second chance board');
+  const mistake = await answerTo(app, await fenOf(page));
+  const best = mistake.candidates[0]!;
+  const { desktopEngine } = app.app.context;
+  const grade = desktopEngine.grade.bind(desktopEngine);
+  const asked = page.getByText(/has a good answer to that/);
+  const seen: string[] = [];
+  await page.exposeFunction('sawQuestion', () => seen.push('asked'));
+  await page.evaluate(() => new MutationObserver(() => {
+    if (document.body.innerText.includes('has a good answer to that')) void (window as unknown as { sawQuestion: () => void }).sawQuestion();
+  }).observe(document.body, { subtree: true, childList: true, characterData: true }));
+
+  // It only missed something: every answer is as good as the next.
+  desktopEngine.grade = async (...args) => {
+    const got = await grade(...args);
+    return { ...got, replies: got.replies.map((r) => ({ ...r, score: got.replies[0]!.score })) };
+  };
+  await play(page, mistake.uci);
+  await page.getByRole('button', { name: 'Try again' }).click();
+
+  // The connection drops while the move is on its way.
+  desktopEngine.grade = async (fen, uci, ply, ...rest) => {
+    if (ply === 1 || ply === undefined) throw new Error('gone');
+    return grade(fen, uci, ply, ...rest);
+  };
+  await play(page, best.uci);
+  await expect(page.getByText(`${best.san} works.`)).toBeVisible();
+  await expect(asked).toHaveCount(0);
+  expect(seen).toEqual([]);
+});
+
 test('the answer named to a best move is the one in the line on the screen, also when a later search prefers another', async ({ paired: page, app }) => {
   await openLater(page, app);
   await expect(board(page)).toHaveAccessibleName('Second chance board');

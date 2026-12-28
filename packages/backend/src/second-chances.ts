@@ -8,7 +8,8 @@ import { lineOutcome, readLine } from '@chess-coach/shared/coach/explain';
 import { answerTo, expecting, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
 import type { Waiting as Whose } from '@chess-coach/shared/engine';
 import { isBadGrade, isSoundGrade, negateScore } from '@chess-coach/shared/grader';
-import { betterOptions, isDecided } from '@chess-coach/shared/key-moments';
+import { isDecided, soundOptions } from '@chess-coach/shared/key-moments';
+import { RARE_MOVE } from '@chess-coach/shared/how-common';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
@@ -676,7 +677,7 @@ async function scanGame(app: AppContext, game: GameDetail, whose: () => Whose): 
     if (legalMoves(m.fenBefore).length < 2) return;
     const { move, replies } = await desktopEngine.grade(m.fenBefore, m.uci, m.ply, stopping, whose(), { startFen: game.startFen, moves: swept.slice(0, m.ply - 1) });
     if (!isBadGrade(move.grade) || isDecided(move)) return;
-    const mistake: Found = { move, replies: move.repeats ? repliesTo([move], 1) : replies[0]?.pv ?? [], reach: await reachOf(app, game, move) };
+    const mistake: Found = { move, replies: move.repeats ? repliesTo([move], 1) : replies[0]?.pv ?? [], reach: await reachOf(app, game, move, whose()) };
     found.push(mistake);
     if (sideUnchanged(db, game)) save(db, game.id, mistake);
   }
@@ -685,7 +686,7 @@ async function scanGame(app: AppContext, game: GameDetail, whose: () => Whose): 
     const ply = [game.startFen, ...swept.map((m) => m.fenAfter)].indexOf(position) + 1;
     if (!ply || found.some((f) => f.move.ply === ply) || legalMoves(position).length < 2) continue;
     const { move, replies } = await desktopEngine.grade(position, uci, ply, stopping, whose());
-    if (isBadGrade(move.grade) && !isDecided(move)) found.push({ move, replies: replies[0]?.pv ?? [], reach: await reachOf(app, game, move) });
+    if (isBadGrade(move.grade) && !isDecided(move)) found.push({ move, replies: replies[0]?.pv ?? [], reach: await reachOf(app, game, move, whose()) });
   }
   known.set(game.id, 'all');
   const decisions = swept.filter((m) => m.side === game.playerSide && !isDecided(m)).length;
@@ -752,9 +753,19 @@ async function heldPositions(app: AppContext, game: GameDetail, swept: readonly 
 }
 
 /** How often players at the Player's rating find a sound move here; null without Maia-3. */
-export async function reachOf(app: AppContext, game: GameDetail, move: GradedMove): Promise<number | null> {
+export async function reachOf(app: AppContext, game: GameDetail, move: GradedMove, whose: Whose = 'nobody'): Promise<number | null> {
   const likely = await guessAt(app, game, move.ply);
   if (!likely) return null;
-  const sound = [move.candidates[0]!.uci, ...betterOptions(move).map((o) => o.uci)];
-  return [...new Set(sound)].reduce((sum, uci) => sum + (likely.get(uci) ?? 0), 0);
+  const listed = move.candidates.map((c) => c.uci);
+  const sound = new Set([listed[0]!, ...soundOptions(move).map((o) => o.uci)]);
+  // The Engine lists five moves. Where all five are sound others may be too, and the one that nearly everybody plays can be
+  // among those: without it, a move that lost the game counted as too hard to ask about.
+  if (listed.every((uci) => sound.has(uci))) {
+    for (const [uci, chance] of likely) {
+      if (chance < RARE_MOVE || uci === move.uci || sound.has(uci)) continue;
+      const [tried] = await app.desktopEngine.sweep([uci], move.fenBefore, app.stopping, undefined, whose);
+      if (tried && isSoundGrade(tried.grade)) sound.add(uci);
+    }
+  }
+  return [...sound].reduce((sum, uci) => sum + (likely.get(uci) ?? 0), 0);
 }

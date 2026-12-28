@@ -56,8 +56,7 @@ it('tells what a move is from the side of who moves', async () => {
   expect(await fits(CASTLED, "takes_back = 1 AND makes_doubled = 1 AND towards_centre = 1 AND takes = 'bishop'")).toBe(1);
   expect(await fits(CASTLED, "piece = 'bishop' AND moved_before = 1 AND was_attacked = 1 AND takes = 'knight' AND pawn_guards = 2")).toBe(1);
   expect(await fits(QUEEN_OUT, 'gives_check = 1 AND guards = 1 AND pawn_guards = 0')).toBe(1);
-  expect(await fits('e2e4 e7e5 d2d4 f8b4 b1c3 g8f6 a2a3', "kicks_pinner = 1 AND they_moved = 'knight'")).toBe(1);
-  expect(await fits('d2d4 e7e6 b1c3 f8b4 c1d2', "frees_pin = 'knight'")).toBe(1);
+  expect(await fits('e2e4 e7e5 d2d4 f8b4 b1c3 g8f6 a2a3', "attacks = 'bishop' AND they_moved = 'knight'")).toBe(1);
 });
 
 it('says so where a piece hung before the move already, and gives other mistakes as examples first', async () => {

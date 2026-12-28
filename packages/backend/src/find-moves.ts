@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { setImmediate } from 'node:timers/promises';
 import { attacks, makeSquare, parseSquare, parseUci } from 'chessops';
 import { moveLabel, moveNumberOf, otherSide, playLine, positionFromFen, sanLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
-import { materialBalance, pinnedBy } from '@chess-coach/shared/coach/explain';
+import { materialBalance } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { formatScore, GRADE_THRESHOLDS, negateScore, scoreToCp } from '@chess-coach/shared/grader';
 import type { Turn } from '@chess-coach/shared/traits';
@@ -29,9 +29,7 @@ const ABOUT_A_MOVE = {
   attacks: "enemy pieces it attacks from its new square, such as 'queen,bishop', or ''",
   moved_before: 'how many times this same piece has moved in the game before',
   was_attacked: '1 if an enemy piece attacked it where it stood',
-  frees_pin: "own piece that was pinned and is no longer, such as 'knight', or null",
-  kicks_pinner: '1 if it attacks a piece that pins one of theirs',
-  makes_doubled: '1 if it leaves them with doubled pawns they did not have', makes_isolated: '1 the same for an isolated pawn',
+  makes_doubled: '1 if it leaves them with doubled pawns they did not have',
   towards_centre: '1 if a pawn takes towards the centre, 0 if away from it, otherwise null',
 } as const;
 type AboutAMove = Record<keyof typeof ABOUT_A_MOVE, string | number | null>;
@@ -50,16 +48,6 @@ export const MOVE_COLUMNS = [...Object.entries(ABOUT_THE_TURN), ...Object.entrie
 const FILES = 'abcdefgh';
 const pawnFiles = (squares: Iterable<number>) => [...squares].map((s) => s & 7);
 const doubled = (f: number[]) => f.length - new Set(f).size;
-const isolated = (f: number[]) => f.filter((x) => !f.includes(x - 1) && !f.includes(x + 1)).length;
-
-function pins(fen: string, side: Side) {
-  const { board } = positionFromFen(fen);
-  const sliders = board.bishop.union(board.rook).union(board.queen).intersect(board[otherSide(side)]);
-  return [...sliders].flatMap((sq) => {
-    const pin = pinnedBy(fen, makeSquare(sq));
-    return pin ? [{ by: makeSquare(sq), piece: pin.piece }] : [];
-  });
-}
 
 function aboutMove({ fenBefore: fen, uci, fenAfter }: PlayedMove, last: PlayedMove | undefined, movedBefore: number): AboutAMove {
   const pos = positionFromFen(fen);
@@ -73,8 +61,6 @@ function aboutMove({ fenBefore: fen, uci, fenAfter }: PlayedMove, last: PlayedMo
   const taken = castles ? undefined : (board.get(m.to)?.role ?? (piece.role === 'pawn' && (m.from & 7) !== (m.to & 7) ? 'pawn' : undefined));
   const guards = [...after.board[them]].filter((sq) => attacks(after.board.get(sq)!, sq, after.board.occupied).has(m.to));
   const reach = castles ? [] : [...attacks(after.board.get(m.to)!, m.to, after.board.occupied).intersect(after.board[them])];
-  const [pinned, still] = [pins(fen, side), pins(fenAfter, side)];
-  const freed = pinned.find((p) => !still.some((s) => s.piece.square === p.piece.square) && p.piece.square !== makeSquare(m.from));
   const [mine, now] = [pawnFiles(board.pawn.intersect(board[side])), pawnFiles(after.board.pawn.intersect(after.board[side]))];
   const middle = (f: number) => Math.min(f, 7 - f);
   return {
@@ -85,9 +71,7 @@ function aboutMove({ fenBefore: fen, uci, fenAfter }: PlayedMove, last: PlayedMo
     attacks: reach.map((sq) => after.board.get(sq)!.role).filter((r) => r !== 'king' && r !== 'pawn').join(','),
     moved_before: movedBefore,
     was_attacked: [...board[them]].some((sq) => attacks(board.get(sq)!, sq, board.occupied).has(m.from)) ? 1 : 0,
-    frees_pin: freed?.piece.role ?? null,
-    kicks_pinner: pinned.some((p) => reach.some((sq) => makeSquare(sq) === p.by)) ? 1 : 0,
-    makes_doubled: doubled(now) > doubled(mine) ? 1 : 0, makes_isolated: isolated(now) > isolated(mine) ? 1 : 0,
+    makes_doubled: doubled(now) > doubled(mine) ? 1 : 0,
     towards_centre: piece.role === 'pawn' && taken ? (middle(m.to & 7) > middle(m.from & 7) ? 1 : 0) : null,
   };
 }

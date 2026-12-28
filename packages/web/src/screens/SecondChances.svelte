@@ -11,6 +11,7 @@
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import { withoutLines } from '@chess-coach/shared/kept-back';
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
+  import { isSoundGrade } from '@chess-coach/shared/grader';
   import { ASKED_AT_MOST, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
   import AskDock from '../components/AskDock.svelte';
@@ -30,6 +31,7 @@
   import { winsPawn } from '@chess-coach/shared/second-chance-why';
   import { gradeMark } from '../lib/grades.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
+  import { router } from '../lib/router.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
   import { playedBefore } from '../lib/played-before.ts';
@@ -225,6 +227,8 @@
       if (!next.chance) notice = '';
       found = next;
       if (next.chance) begin(next.chance);
+      // A loss ends in the story of the game.
+      else if (gameId && !next.scan.running) router.replace(wholeGame);
       else {
         status = 'none';
         // The desktop is still looking through games: the first mistake may turn up any second.
@@ -235,6 +239,11 @@
       error = err instanceof ApiError ? err.message : 'Your second chances could not be loaded.';
     }
   }
+
+  /** The game's Review, on the summary. */
+  const wholeGame = $derived(`review/${gameId}?view=score&start=1&ply=0`);
+  /** Moves of this game still to try, besides the one on the board. */
+  const left = $derived(gameId && found ? found.fresh - (chance?.tried ? 0 : 1) : 0);
 
   /** Where to go once today's positions are done, as the main menu names them. */
   const WAYS = [
@@ -263,15 +272,6 @@
 
   /** How it works, on the first few positions only: said every time it was a fifth of the words of a sitting. */
   const learning = $derived((found?.everTried ?? 0) < EXPLAINED);
-
-  /** The same for one game: what is left goes into the Player's second chances. */
-  const ofGame = $derived.by(() => {
-    const { tried, found: right } = found?.today ?? { tried: 0, found: 0 };
-    if (!tried && found?.backIn != null) return `You have already looked at your mistakes in this game. ${whenBack(found.backIn, 'The first one')}`;
-    if (!tried) return 'No move of yours in this game is waiting for another try.';
-    const score = tried === 1 ? `You ${right ? 'found' : 'didn’t find'} it at the first try${triedBefore()}` : `You found ${right || 'none'} of ${tried} at the first try${triedBefore()}`;
-    return `${score} ${tried === 1 ? whenBack(found!.backIn, 'It') : whenBack(found!.backIn, 'The next one')}`;
-  });
 
   function whenBack(days: number | null, what: string): string {
     return days === null ? '' : `${what} comes back ${days === 0 ? 'later today' : days === 1 ? 'tomorrow' : `in ${days} days`}.`;
@@ -317,7 +317,10 @@
     await nextOne();
   }
 
-  /** The Player's move. Unless it ends the game or leaves one answer, they look for the best answer to it first. */
+  /**
+   * The Player's move. Unless it ends the game or leaves one answer, they look for the best answer to it first.
+   * Right after a loss only a move that fails has an answer worth finding: they came to hear what works.
+   */
   async function choose(uci: string): Promise<void> {
     if (status !== 'solving') return;
     if (three) return mark(uci);
@@ -330,11 +333,27 @@
     }
     error = '';
     notice = '';
-    status = 'answering';
-    ready = performance.now();
     // The verdict is ready by the time the Player has their answer, so the question costs no waiting.
     lookAhead(chance.position, uci);
+    if (gameId) {
+      const asked = chance;
+      showing = false;
+      status = 'checking';
+      const { move } = await api.request('engine.grade', { fen: rootFen, uci }).catch(() => ({ move: undefined }));
+      if (gone || chance !== asked) return;
+      if (move && isSoundGrade(move.grade)) return withoutAnswer();
+    }
+    status = 'answering';
+    ready = performance.now();
     await landIfLost();
+  }
+
+  /** The verdict on the move on the board, though nobody played an answer to it. */
+  async function withoutAnswer(): Promise<void> {
+    const { uci } = line.lastMove!;
+    line.takeBack();
+    status = 'solving';
+    await submit(uci);
   }
 
   /** Marks one of the three moves as a mistake, or takes the mark off: below the board, or by playing it there. */
@@ -616,7 +635,7 @@
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
                 <p class="muted">{@render ends(!solution.done)}</p>
                 {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
-                <!-- The Review would give away the moves still to try. -->
+                {#if left > 0}<button type="button" class="whole" onclick={nextOne}>Try {left === 1 ? 'the other move' : 'another move'} of this game first <Icon name="right" size={15} /></button>{/if}
                 {#if !gameId && !others && !lesson && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
               {:else if status === 'wrong' && answer?.move}
                 <div>
@@ -629,8 +648,8 @@
                   </p>
                 </div>
               {:else if status === 'answering'}
-                <p class="lead"><strong>Now play {SIDE_NAMES[otherSide(side)]}’s best answer.</strong></p>
-                {#if learning}<p class="muted">If you don’t like what you see, take your move back.</p>{/if}
+                <p class="lead"><strong>{gameId ? `${SIDE_NAMES[otherSide(side)]} has a good answer to that. Play it.` : `Now play ${SIDE_NAMES[otherSide(side)]}’s best answer.`}</strong></p>
+                {#if learning && !gameId}<p class="muted">If you don’t like what you see, take your move back.</p>{/if}
               {:else}
                 <p class="lead"><strong>{gameId ? `Find a better move for ${SIDE_NAMES[side]}.` : `What would you play for ${SIDE_NAMES[side]}?`}</strong></p>
                 {#if status === 'checking'}
@@ -638,7 +657,7 @@
                 {:else}
                   {#if notice}<p>{notice}</p>{/if}
                   <p class="muted">
-                    {#if chance.tried}You have tried this one before.{:else if gameId && found}{found.scan.running ? '' : found.fresh > 1 ? `${found.fresh} moves to try in this game.` : found.today.tried ? 'The last one in this game.' : 'One move to try in this game.'}{:else if lesson}From a Lesson, where your first move went wrong.{:else if others}{ELSEWHERE}{:else}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
+                    {#if chance.tried}You have tried this one before.{:else if lesson}From a Lesson, where your first move went wrong.{:else if others}{ELSEWHERE}{:else if !gameId}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
                     {#if learning}{gameId || chance.tried || others || lesson ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
                   </p>
                 {/if}
@@ -651,7 +670,7 @@
         {#if status === 'over'}
           <AskDock thread={coach} onwhy={why} {whyAbout} about={asked ? moveLabel(asked.fenBefore, asked.san) : 'this position'}
             placeholder={idea ? askThought(idea.move, narrow.on) : askAbout(asked, narrow.on)} {invite}
-            onstep={step} next={{ text: 'Next position', short: 'Next', go: nextOne }} bind:asking />
+            onstep={step} next={gameId ? { text: 'The whole game', short: 'The game', href: `#/${wholeGame}` } : { text: 'Next position', short: 'Next', go: nextOne }} bind:asking />
         {:else if three}
           <div class="action-bar"><button type="button" class="primary" onclick={judge}>{marked.length ? 'Check' : 'None of them'}</button></div>
         {:else if learning || failed || status === 'wrong' || status === 'answering'}
@@ -659,6 +678,9 @@
             {#if status === 'wrong' || (failed && status === 'solving')}
               <button type="button" onclick={() => submit(null)}><Icon name="bulb" /> Show me</button>
               {#if status === 'wrong'}<button type="button" class="primary" onclick={tryAgain}><Icon name="retry" /> Try again</button>{/if}
+            {:else if status === 'answering' && gameId}
+              <!-- To be asked is to hear that the move fails, so it can't be taken back unseen. -->
+              <button type="button" onclick={withoutAnswer}><Icon name="bulb" /> Show {SIDE_NAMES[otherSide(side)]}’s move</button>
             {:else if status === 'answering'}
               <button type="button" onclick={takeBack}><Icon name="retry" /> Take it back</button>
             {:else if !failed}<p class="muted">Play your move first. Then you can see the answer.</p>{/if}
@@ -686,11 +708,6 @@
     {:else if gameId && found.scan.running}
       <p role="status">Your desktop is looking through this game for moves worth another try. This doesn’t use the Coach.</p>
       <div class="button-row"><a class="button secondary" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a></div>
-    {:else if gameId}
-      <p>{ofGame}</p>
-      {#if found.after?.tooHard}<p><b>{found.after.tooHard}</b> cost you more, but hardly anybody at your level finds a better move there. The Review shows it.</p>{/if}
-      {#if found.after?.due}<p>{found.after.due === 1 ? 'One position you tried before is' : `${found.after.due} positions you tried before are`} back today.</p>{/if}
-      <div class="button-row"><a class="button" href={`#/review/${gameId}?view=score&start=1&ply=0`}>Open the Review</a>{#if found.after?.due}<a class="button secondary" href="#/second-chances">Try {found.after.due === 1 ? 'it' : 'them'}</a>{:else}<a class="button secondary" href="#/engine-game">Play a game</a>{/if}</div>
     {:else if !found.scan.total}
       <p>{#if today}{today} Nothing left for today. {whenBack(found.backIn, 'The next one')} With games of your own, your own mistakes come here too.{:else}Positions where you went wrong in your own games come back here. Import a game or play one first.{/if}</p>
       <div class="button-row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
@@ -746,7 +763,7 @@
   .point b { font-size: var(--type-18); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
   .point .muted { font-size: var(--type-14); }
   .san { color: var(--accent); }
-  .whole { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; color: var(--text); font-weight: var(--weight-strong); text-decoration: none; }
+  .whole { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; padding: 0; border-radius: 0; background: var(--bg); color: var(--text); font-weight: var(--weight-strong); text-decoration: none; }
   .whole:hover { text-decoration: underline; text-underline-offset: 3px; }
   .action-bar { border-top: 1px solid var(--line); }
   .action-bar p { margin: 0; align-self: center; font-size: var(--type-14); }
@@ -754,7 +771,7 @@
   progress { width: min(100%, 24rem); accent-color: var(--accent); }
   @media (min-width: 821px) {
     /* Whole above the bar, however long the words are. */
-    .whole { position: sticky; bottom: 0; width: 100%; background: var(--bg); }
+    .whole { position: sticky; bottom: 0; width: 100%; }
     .chances .side.panel > .panel-body { padding-block: 0; }
     .rows { border-top: 1px solid var(--text); margin-top: 0; }
     .words { padding-top: 1.4rem; }

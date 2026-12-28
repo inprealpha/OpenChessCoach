@@ -25,6 +25,15 @@ async function giveUp(page: Page, app: AppFixture, uci?: string) {
   await page.getByRole('button', { name: 'Show me' }).click();
 }
 
+/** The first position of the seeded game, as on any later day: after every move the Player is asked for the opponent's answer. */
+async function openLater(page: Page, app: AppFixture): Promise<void> {
+  await page.goto(`${app.url}/#/second-chances?game=1`);
+  const position = (await fenOf(page)).split(' ').slice(0, 4).join(' ');
+  await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(position)}`);
+  await expect(page.getByText(/^(What would you play for|Find a better move for) White/)).toBeVisible();
+  await expect.poll(() => fenOf(page)).toContain(position);
+}
+
 test('while an answer takes a moment, the page says whether a move is checked or the answer is on its way', async ({ paired: page, app }) => {
   // The desktop hears of a try when it is let through.
   const held: (() => void)[] = [];
@@ -154,7 +163,7 @@ for (const width of [1280, 390, 320]) {
 for (const width of [1280, 390]) {
   test(`at ${width}px, every move is followed by the opponent’s best answer, and can be taken back until then`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 844 });
-    await page.goto(`${app.url}/#/second-chances?game=1`);
+    await page.goto(`${app.url}/#/second-chances`);
     await expect(board(page)).toHaveAccessibleName('Second chance board');
     const start = await fenOf(page);
     const mistake = await answerTo(app, start);
@@ -199,8 +208,23 @@ for (const width of [1280, 390]) {
   });
 }
 
-test('the answer named to a best move is the one in the line on the screen, also when a later search prefers another', async ({ paired: page, app }) => {
+test('right after a game only a move that fails asks for the opponent’s answer, and the Player can have it shown', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/second-chances?game=1`);
+  await expect(board(page)).toHaveAccessibleName('Second chance board');
+  const mistake = await answerTo(app, await fenOf(page));
+  await play(page, mistake.uci);
+  await expect(page.getByText('Black has a good answer to that. Play it.')).toBeInViewport();
+  // They know by now that it fails.
+  await expect(page.getByRole('button', { name: 'Take it back' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show Black’s move' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await play(page, mistake.candidates[0]!.uci);
+  await expect(page.getByText(`${mistake.candidates[0]!.san} works.`)).toBeVisible();
+  expect(await app.rows('chance_tries')).toMatchObject([{ uci: mistake.uci, first: 1, reply: null }, { uci: mistake.candidates[0]!.uci, first: 0, reply: null }]);
+});
+
+test('the answer named to a best move is the one in the line on the screen, also when a later search prefers another', async ({ paired: page, app }) => {
+  await openLater(page, app);
   await expect(board(page)).toHaveAccessibleName('Second chance board');
   // Until the whole game is looked through, the desktop writes its mistakes anew, over what is changed below.
   await expect.poll(async () => (await app.rows('game_scans')).length, { timeout: 40_000 }).toBe(1);
@@ -224,7 +248,7 @@ test('the answer named to a best move is the one in the line on the screen, also
 
 test.describe('why the Player’s own move works or fails', () => {
   async function openFirst(page: Page, app: AppFixture) {
-    await page.goto(`${app.url}/#/second-chances?game=1`);
+    await openLater(page, app);
     await expect(board(page)).toHaveAccessibleName('Second chance board');
     const mistake = await answerTo(app, await fenOf(page));
     return { mistake, best: mistake.candidates[0]!, words: page.getByRole('region', { name: 'Second chance' }).locator('.words') };
@@ -455,18 +479,16 @@ for (const width of [1280, 390, 320]) {
     await expect(board(page)).toHaveAccessibleName('Second chance board');
     const first = await answerTo(app, await fenOf(page));
     expect(first.ply).toBe(23);
-    await expect(page.getByText('One move to try in this game.')).toBeInViewport();
     await expect(page.getByText(first.san, { exact: false })).toHaveCount(0);
-    await tryMove(page, first.candidates[0]!.uci);
+    // It works, so there is no answer to look for.
+    await play(page, first.candidates[0]!.uci);
     await expect(page.getByText('This one will be back.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
-    await page.getByRole('button', { name: /^Next( position)?$/ }).click();
-    // The one before it has the same answer, so it is no question any more.
-    await expect(page.getByText('You found it at the first try. It comes back in 3 days.')).toBeVisible();
+    // The one before it has the same answer, so it is no question any more: nothing but the story of the game is left.
+    await expect(page.getByRole('button', { name: /of this game first/ })).toHaveCount(0);
 
     // The Review was made while the Player was trying, with all the Coach has to say about it.
     await expect.poll(async () => (await app.rows<{ job: string }>('coach_calls')).filter((c) => c.job.startsWith('review-')).length).toBe(3);
-    await page.getByRole('link', { name: 'Open the Review' }).click();
+    await page.getByRole('link', { name: /^The (whole )?game$/ }).click();
     await expect(page.getByRole('button', { name: 'Start the Review' })).toHaveCount(0);
     // With their mistakes tried, the Player reads the story of the game first, and goes on through its moments in order.
     await expect(page.getByRole('heading', { name: 'Game summary' })).toBeInViewport();
@@ -477,23 +499,28 @@ for (const width of [1280, 390, 320]) {
   });
 }
 
-test('after a game’s last try the Player hears which costlier move was too hard to ask, and that others are back', async ({ paired: page, app }) => {
+test('another move of the game can be tried before its story, and after the last one the story opens by itself', async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${app.url}/#/second-chances?game=1`);
   await expect(board(page)).toHaveAccessibleName('Second chance board');
   await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
-  // Maia-3, which verify mode never loads, finds move 21 too hard for nearly everybody.
-  app.app.db.prepare('UPDATE second_chances SET reach = CASE ply WHEN 21 THEN 0.01 ELSE 1 END, win_loss = CASE ply WHEN 21 THEN 0.9 ELSE 0.3 END').run();
-  await tryMove(page, (await answerTo(app, await fenOf(page))).candidates[0]!.uci);
-  await page.getByRole('button', { name: /^Next( position)?$/ }).click();
-  await expect(page.getByText('11. Bxf7+ cost you more, but hardly anybody at your level finds a better move there. The Review shows it.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Play a game' })).toBeVisible();
-  // The same position, back from another day.
-  app.app.db.prepare("UPDATE chance_tries SET at = '2020-01-01T00:00:00.000Z'").run();
+  // The other mistake gets an answer of its own: in the seeded game both have the same one.
+  const first = await answerTo(app, await fenOf(page));
+  for (const row of (await app.rows<ChanceRow>('second_chances')).filter((r) => r.ply !== first.ply)) {
+    const mistake = JSON.parse(row.data) as GradedMove;
+    const h3 = { ...mistake.candidates[0]!, uci: 'h2h3', san: 'h3', pv: ['h2h3'] };
+    app.app.db.prepare('UPDATE second_chances SET data = ? WHERE position = ?').run(JSON.stringify({ ...mistake, candidates: [h3] }), row.position);
+  }
   await page.reload();
-  await expect(page.getByText('One position you tried before is back today.')).toBeVisible();
-  await page.getByRole('link', { name: 'Try it' }).click();
-  await expect(page.getByText('You have tried this one before.')).toBeVisible();
+  await play(page, first.candidates[0]!.uci);
+  await page.getByRole('button', { name: 'Try the other move of this game first' }).click();
+  await expect(page.getByText(/· move 11$/)).toBeVisible();
+  await giveUp(page, app);
+  await expect(page.getByRole('link', { name: /^The (whole )?game$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /of this game first/ })).toHaveCount(0);
+  // Nothing left to try: no page in between that only says so.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Game summary' })).toBeVisible();
 });
 
 for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
@@ -625,20 +652,23 @@ test('the first mistake can be tried while the desktop still looks through the r
   const held = new Promise<void>((done) => (release = done));
   let graded = 0;
   desktopEngine.grade = async (...args) => {
-    if (graded++) await held;
+    // Not for the Player's own move, which the desktop grades before anything else.
+    if (args[4] !== 'player' && graded++) await held;
     return grade(...args);
   };
   await page.goto(`${app.url}/#/review/1?view=score`);
   await expect(page.getByText('One of your moves is worth another try.')).toBeVisible();
   await page.getByRole('link', { name: 'Try it first' }).click();
   await giveUp(page, app);
-  await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+  // Whether there is another one isn't known yet, and the story of the game doesn't wait for it.
+  await expect(page.getByRole('link', { name: /^The (whole )?game$/ })).toBeVisible();
+  await page.reload();
   await expect(page.getByText('Your desktop is looking through this game for moves worth another try.')).toBeVisible();
   // On a slow desktop this can take a while: there is a way on.
   await expect(page.getByRole('link', { name: 'Open the Review' })).toBeVisible();
   release();
-  // It finds the other one, whose answer the first has just shown: the way on is the Review.
-  await expect(page.getByText('You didn’t find it at the first try. It comes back tomorrow.')).toBeVisible();
+  // It finds the other one, whose answer the first has just shown: the story of the game opens.
+  await expect(page.getByRole('heading', { name: 'Game summary' })).toBeVisible();
   expect((await app.rows<ChanceRow>('second_chances')).map((r) => r.ply).sort()).toEqual([21, 23]);
 });
 
@@ -1091,7 +1121,7 @@ test('the answer the Player gives lands on the board before the verdict takes it
   await page.goto(`${app.url}/#/second-chances?game=1`);
   const mistake = await answerTo(app, await fenOf(page));
   await play(page, mistake.uci);
-  await expect(page.getByText(/^Now play/)).toBeVisible();
+  await expect(page.getByText(/has a good answer to that/)).toBeVisible();
   const reply = legalMoves(await fenOf(page))[0]!;
   const there = playUci(await fenOf(page), reply)!.fenAfter;
   // The searches behind the verdict are done by now, so nothing else holds it back.

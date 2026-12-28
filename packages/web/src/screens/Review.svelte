@@ -655,7 +655,8 @@
         <label for="grading">Grading move {run.progress.done} of {run.progress.total}…</label>
         <progress id="grading" max={run.progress.total} value={run.progress.done}></progress>
       </div>
-      {@render tryFirst(true)}
+      <!-- A link to the summary comes from a try: whoever follows it wants the game now, not another position. -->
+      {#if router.route.query.ply !== '0'}{@render tryFirst(true)}{/if}
     {/if}
   </div>
 {/snippet}

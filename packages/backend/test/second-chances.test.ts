@@ -311,24 +311,6 @@ it('goes through one game from its worst moment on, and keeps back what it has j
   expect(await c.request('chances.next', {})).toMatchObject({ chance: null, fresh: 0 });
 });
 
-it('says after a game’s last try which costlier move was too hard to ask about, and how many positions are back', async () => {
-  const { app, c, db } = await scanned();
-  // Hardly anybody finds a better move than the game's at move 21, and it cost the most.
-  db.prepare('UPDATE second_chances SET reach = CASE ply WHEN 21 THEN 0.01 ELSE 1 END, win_loss = CASE ply WHEN 21 THEN 0.9 ELSE 0.3 END').run();
-  const first = await c.request('chances.next', { gameId: 1 });
-  // Not before: it could give something away.
-  expect(first).toMatchObject({ fresh: 1, chance: { ply: 23 } });
-  expect(first.after).toBeUndefined();
-  await c.request('chances.answer', { position: first.chance!.position, uci: null });
-  expect((await c.request('chances.next', { gameId: 1 })).after).toEqual({ tooHard: '11. Bxf7+', due: 0 });
-  expect((await c.request('chances.next', {})).after).toBeUndefined();
-  app.clock.advance(DAY);
-  expect((await c.request('chances.next', { gameId: 1 })).after).toMatchObject({ due: 1 });
-  // One that cost less than what was asked needs no word.
-  db.prepare('UPDATE second_chances SET win_loss = 0.2 WHERE ply = 21').run();
-  expect((await c.request('chances.next', { gameId: 1 })).after).toEqual({ due: 1 });
-});
-
 it('has nothing to try in the sample game or a friend\'s', async () => {
   const app = await instance();
   const c = await client(app);

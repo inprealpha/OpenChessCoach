@@ -18,9 +18,9 @@ export async function twoToTry(app: AppFixture): Promise<void> {
   mistakesApart(app.app.db);
 }
 
-/** Plays a move in a second chance, then an answer for the opponent, which every try asks for. */
+/** Plays a move in a second chance, then an answer for the opponent. Right after a game only a move that fails is asked for one: play one that works with `play`. */
 export async function tryMove(page: Page, uci: string, reply?: string): Promise<void> {
   await play(page, uci);
-  await expect(page.getByText(/^Now play (White|Black)’s best answer\.$/)).toBeInViewport();
+  await expect(page.getByText(/^(Now play (White|Black)’s best answer\.|(White|Black) has a good answer to that\. Play it\.)$/)).toBeInViewport();
   await play(page, reply ?? legalMoves(await fenOf(page))[0]!);
 }

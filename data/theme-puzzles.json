@@ -156,6 +156,31 @@
    "idea": "fork"
   },
   {
+   "id": "YBJNN",
+   "fen": "5R2/6pk/3pB2p/1ppPp3/1q6/4P1nP/PP1N2P1/4R1K1 w - - 7 30",
+   "moves": [
+    "g1f2",
+    "b4d2",
+    "f2g3",
+    "d2e1"
+   ],
+   "rating": 991,
+   "themes": [
+    "advantage",
+    "deflection",
+    "endgame",
+    "hangingPiece",
+    "short"
+   ],
+   "lessonId": "attack-and-defend",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/iwP9xiKn#59",
+   "fails": [
+    "g3e4",
+    "d2e4"
+   ]
+  },
+  {
    "id": "3FCbh",
    "fen": "1k1r2r1/pp1n1p1p/2pqpp2/Q7/2PP4/P4B1P/1P3PP1/1K1R3R b - - 0 17",
    "moves": [
@@ -745,6 +770,89 @@
    "idea": "mate"
   },
   {
+   "id": "jEhwT",
+   "fen": "2rr3k/1pN2Qp1/p1n4p/4p1q1/3P4/P2B3b/1PP2RP1/5RK1 b - - 2 23",
+   "moves": [
+    "c6d4",
+    "f7f8",
+    "d8f8",
+    "f2f8",
+    "c8f8",
+    "f1f8"
+   ],
+   "rating": 789,
+   "themes": [
+    "kingsideAttack",
+    "long",
+    "mate",
+    "mateIn3",
+    "middlegame",
+    "pillsburysMate",
+    "sacrifice"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/pDkVAUnC/black#46",
+   "fails": [
+    "c7e6",
+    "d4e6"
+   ]
+  },
+  {
+   "id": "yWVl3",
+   "fen": "3Q1r1k/1pp3pp/1p5N/3b4/3q1p2/P2P1P1P/2P1R1P1/4R2K b - - 0 26",
+   "moves": [
+    "f8d8",
+    "e2e8",
+    "d8e8",
+    "e1e8",
+    "d5g8",
+    "e8g8"
+   ],
+   "rating": 952,
+   "themes": [
+    "endgame",
+    "kingsideAttack",
+    "long",
+    "master",
+    "mate",
+    "mateIn3"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/7tT4seqK/black#52",
+   "fails": [
+    "h6f7",
+    "d5f7"
+   ]
+  },
+  {
+   "id": "Vfom0",
+   "fen": "5rk1/2p4p/1p1p4/p2P1qB1/P1P1N1nP/3Q4/1P4Pb/5RK1 w - - 5 23",
+   "moves": [
+    "g1h1",
+    "f5f1",
+    "d3f1",
+    "f8f1"
+   ],
+   "rating": 952,
+   "themes": [
+    "kingsideAttack",
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "short"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/zxKFjfuy#45",
+   "fails": [
+    "g4f2",
+    "f1f2"
+   ],
+   "idea": "mate"
+  },
+  {
    "id": "suVtA",
    "fen": "2kr1b1r/pppb2p1/2np1p2/3NqP1p/4P1nN/3B4/PPP3PP/R1B1QRK1 w - - 1 14",
    "moves": [
@@ -791,6 +899,35 @@
    "openingTags": [],
    "gameUrl": "https://lichess.org/4Yyykcqa/black#42",
    "idea": "mate"
+  },
+  {
+   "id": "wHGiv",
+   "fen": "2rq1rk1/p5p1/1pnbR2p/3p3n/3P4/1Q1B1N2/PP1B1PPP/R5K1 w - - 1 19",
+   "moves": [
+    "b3d5",
+    "d6h2",
+    "f3h2",
+    "d8d5"
+   ],
+   "rating": 981,
+   "themes": [
+    "crushing",
+    "discoveredAttack",
+    "kingsideAttack",
+    "middlegame",
+    "short"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [
+    "French_Defense",
+    "French_Defense_Tarrasch_Variation"
+   ],
+   "gameUrl": "https://lichess.org/game/ByExteD6#37",
+   "fails": [
+    "h5f4",
+    "d2f4"
+   ],
+   "idea": "discovered-attack"
   },
   {
    "id": "C0kpU",
@@ -938,6 +1075,35 @@
    "gameUrl": "https://lichess.org/G1CGIilD#67"
   },
   {
+   "id": "R0McZ",
+   "fen": "r3rbk1/1b3ppp/2p2B2/pp2qN2/8/3Q4/PPB2PPP/R4RK1 b - - 0 20",
+   "moves": [
+    "e5f6",
+    "f5e7",
+    "f8e7",
+    "d3h7",
+    "g8f8",
+    "h7h8"
+   ],
+   "rating": 1259,
+   "themes": [
+    "discoveredAttack",
+    "kingsideAttack",
+    "long",
+    "mate",
+    "mateIn3",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/MVTO4Aj9/black#40",
+   "fails": [
+    "f5d6",
+    "f8d6"
+   ]
+  },
+  {
    "id": "OIJ0Y",
    "fen": "r1bk1br1/5p1p/p2p1N2/2p5/Pp2PP1n/6Pq/1PP1B2P/RN1Q1RK1 w - - 1 20",
    "moves": [
@@ -985,6 +1151,33 @@
    "gameUrl": "https://lichess.org/lnStl2gt/black#40"
   },
   {
+   "id": "M56iM",
+   "fen": "2k3rr/p1p3q1/2Q1pp2/8/2NPn2p/2P4b/PP3PP1/R3NR1K w - - 0 21",
+   "moves": [
+    "g2h3",
+    "e4f2",
+    "f1f2",
+    "g7g1"
+   ],
+   "rating": 1347,
+   "themes": [
+    "kingsideAttack",
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "sacrifice",
+    "short"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/ABUKIrRs#41",
+   "fails": [
+    "e4g3",
+    "f2g3"
+   ],
+   "idea": "mate"
+  },
+  {
    "id": "RL0e0",
    "fen": "r2qkb1r/p2n3p/1p2pn2/1BppNb2/3P4/P1N5/1PP2PPP/R2QK2R b KQkq - 1 11",
    "moves": [
@@ -1012,6 +1205,33 @@
    "gameUrl": "https://lichess.org/zdn3ATkW/black#22"
   },
   {
+   "id": "CrhjT",
+   "fen": "r1b2rk1/1p2b1p1/pB2p2N/4n3/q7/1RPB4/P4QPP/5R1K b - - 0 22",
+   "moves": [
+    "g8h8",
+    "f2f8",
+    "e7f8",
+    "f1f8"
+   ],
+   "rating": 1365,
+   "themes": [
+    "kingsideAttack",
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "pillsburysMate",
+    "short"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/yJfVY71t/black#44",
+   "fails": [
+    "h6f7",
+    "f8f7"
+   ],
+   "idea": "mate"
+  },
+  {
    "id": "x3s1P",
    "fen": "3rr3/1pq2pkp/5pp1/p3n3/8/P1P2B1P/1PQ2PP1/3RR1K1 w - - 3 21",
    "moves": [
@@ -1033,6 +1253,90 @@
    "lessonId": "attacking-the-king",
    "openingTags": [],
    "gameUrl": "https://lichess.org/hxN9I3xI#41"
+  },
+  {
+   "id": "4KTPY",
+   "fen": "r1b2r1k/4b1p1/pp1B2qp/2p3N1/P2nP1nQ/2NP4/BP4PP/1R3RK1 b - - 0 19",
+   "moves": [
+    "g6d6",
+    "f1f8",
+    "e7f8",
+    "g5f7"
+   ],
+   "rating": 1385,
+   "themes": [
+    "crushing",
+    "kingsideAttack",
+    "middlegame",
+    "pin",
+    "short"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [
+    "Sicilian_Defense",
+    "Sicilian_Defense_Closed"
+   ],
+   "gameUrl": "https://lichess.org/game/3lv9VYLj/black#38",
+   "fails": [
+    "g5f7",
+    "f8f7"
+   ]
+  },
+  {
+   "id": "GRmLe",
+   "fen": "r5k1/1ppqb3/p2p2p1/4p2p/4N3/P1NP1QPn/1PP3KP/5R2 b - - 1 20",
+   "moves": [
+    "a8f8",
+    "f3f8",
+    "e7f8",
+    "e4f6",
+    "g8g7",
+    "f6d7"
+   ],
+   "rating": 1442,
+   "themes": [
+    "crushing",
+    "exposedKing",
+    "fork",
+    "long",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/ZCTJxPYn/black#40",
+   "fails": [
+    "e4f6",
+    "f8f6"
+   ]
+  },
+  {
+   "id": "HqUoI",
+   "fen": "r5r1/1pp1Npqk/p2p3p/3Pp1n1/4P3/2P5/PPB2PP1/R2QR1K1 w - - 1 25",
+   "moves": [
+    "f2f4",
+    "g5h3",
+    "g1f1",
+    "g7g2"
+   ],
+   "rating": 1451,
+   "themes": [
+    "discoveredAttack",
+    "kingsideAttack",
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "pin",
+    "short"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/oLTu0wBS#49",
+   "fails": [
+    "g5f3",
+    "d1f3"
+   ],
+   "idea": "mate"
   },
   {
    "id": "u6l18",
@@ -1104,6 +1408,63 @@
    "lessonId": "attacking-the-king",
    "openingTags": [],
    "gameUrl": "https://lichess.org/fxSHoRpG#59"
+  },
+  {
+   "id": "Tj84T",
+   "fen": "2r2rk1/pp3pp1/4p2p/5q1n/2P1NP2/1P5P/P2RQ1P1/3R3K w - - 4 24",
+   "moves": [
+    "g2g4",
+    "f5e4",
+    "e2e4",
+    "h5g3",
+    "h1g2",
+    "g3e4"
+   ],
+   "rating": 1510,
+   "themes": [
+    "advantage",
+    "attraction",
+    "exposedKing",
+    "fork",
+    "long",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/CgfM6cDf#47",
+   "fails": [
+    "h5g3",
+    "e4g3"
+   ]
+  },
+  {
+   "id": "mUApu",
+   "fen": "r1b2rk1/1pp1Np1p/p2p1Pp1/8/4P2R/6Q1/P1q3PP/R1n4K b - - 3 26",
+   "moves": [
+    "g8h8",
+    "h4h7",
+    "h8h7",
+    "g3h4"
+   ],
+   "rating": 1549,
+   "themes": [
+    "attraction",
+    "kingsideAttack",
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "sacrifice",
+    "short"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/MIpMvS8x/black#52",
+   "fails": [
+    "e7g6",
+    "f7g6"
+   ],
+   "idea": "mate"
   },
   {
    "id": "S8quN",
@@ -1249,6 +1610,62 @@
    "idea": "mate"
   },
   {
+   "id": "c50j8",
+   "fen": "2r2rk1/2qn1pnp/p3p1p1/1p2P1Q1/3NN1P1/8/PPP4P/2K1R1R1 b - - 0 20",
+   "moves": [
+    "c7e5",
+    "g5e5",
+    "d7e5",
+    "e4f6",
+    "g8h8",
+    "e1e5"
+   ],
+   "rating": 1858,
+   "themes": [
+    "advantage",
+    "discoveredAttack",
+    "kingsideAttack",
+    "long",
+    "middlegame"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/gvkMbwGF/black#40",
+   "fails": [
+    "e4f6",
+    "e5f6"
+   ]
+  },
+  {
+   "id": "IJ9sb",
+   "fen": "rn3rkq/1b3p1p/p3p1pQ/1p2n1BN/4P2P/P7/1P3PP1/3R1RK1 b - - 2 23",
+   "moves": [
+    "e5g4",
+    "h6f8",
+    "g8f8",
+    "d1d8"
+   ],
+   "rating": 1887,
+   "themes": [
+    "attraction",
+    "kingsideAttack",
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "pillsburysMate",
+    "sacrifice",
+    "short"
+   ],
+   "lessonId": "attacking-the-king",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/3NUEjBYP/black#46",
+   "fails": [
+    "h5f6",
+    "g4f6"
+   ],
+   "idea": "mate"
+  },
+  {
    "id": "4HMFj",
    "fen": "r5k1/8/2pp2qp/1p2prp1/p3Q1N1/P2P4/1PP2P2/2K2R2 b - - 1 29",
    "moves": [
@@ -1342,6 +1759,34 @@
    "openingTags": [],
    "gameUrl": "https://lichess.org/pmffWRuh#37",
    "idea": "mate"
+  },
+  {
+   "id": "ncHby",
+   "fen": "3r2k1/1p1q1pp1/p4n1p/1b6/3N1Q2/2N1R3/PP3PPP/6K1 w - - 6 23",
+   "moves": [
+    "d4f5",
+    "d7d1",
+    "c3d1",
+    "d8d1",
+    "e3e1",
+    "d1e1"
+   ],
+   "rating": 633,
+   "themes": [
+    "backRankMate",
+    "long",
+    "mate",
+    "mateIn3",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "back-rank-mate",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/McPhLyka#45",
+   "fails": [
+    "f6d5",
+    "c3d5"
+   ]
   },
   {
    "id": "K1mbr",
@@ -2327,6 +2772,36 @@
    "gameUrl": "https://lichess.org/VM7rCZ1U/black#46"
   },
   {
+   "id": "eSwBe",
+   "fen": "r2qkb1r/ppp1n1pp/5p2/3NN3/2BnP1b1/8/PPP2PPP/R1BQ1RK1 b kq - 0 10",
+   "moves": [
+    "g4d1",
+    "d5f6",
+    "g7f6",
+    "c4f7"
+   ],
+   "rating": 1787,
+   "themes": [
+    "clearance",
+    "mate",
+    "mateIn2",
+    "opening",
+    "sacrifice",
+    "short"
+   ],
+   "lessonId": "clearance-and-interference",
+   "openingTags": [
+    "Philidor_Defense",
+    "Philidor_Defense_Other_variations"
+   ],
+   "gameUrl": "https://lichess.org/game/sgJT8gAy/black#20",
+   "fails": [
+    "d5c7",
+    "d8c7"
+   ],
+   "idea": "mate"
+  },
+  {
    "id": "qumYN",
    "fen": "3r2k1/p4p1p/1p2pQp1/4B3/2Br4/1P2q2P/6PK/8 b - - 1 28",
    "moves": [
@@ -2638,6 +3113,32 @@
    "idea": "mate"
   },
   {
+   "id": "ZhX2J",
+   "fen": "5r1k/4Np1n/p2p3b/5P1P/q3PP2/2p2K2/1rP3Q1/6RR b - - 0 30",
+   "moves": [
+    "b2c2",
+    "g2g8",
+    "f8g8",
+    "g1g8"
+   ],
+   "rating": 1159,
+   "themes": [
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "sacrifice",
+    "short"
+   ],
+   "lessonId": "combinations",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/sQV7kBKe/black#60",
+   "fails": [
+    "e7g6",
+    "f7g6"
+   ],
+   "idea": "mate"
+  },
+  {
    "id": "9dIGy",
    "fen": "r5r1/p4ppk/7p/3p4/4qP1Q/2P4R/P5RK/8 b - - 3 30",
    "moves": [
@@ -2783,6 +3284,33 @@
    "idea": "mate"
   },
   {
+   "id": "sGkIK",
+   "fen": "3r1rk1/pp3ppp/8/3qpN2/5n2/P1P3RP/1PQ2PP1/R5K1 b - - 1 26",
+   "moves": [
+    "f4g6",
+    "g3g6",
+    "h7g6",
+    "f5e7",
+    "g8h8",
+    "e7d5"
+   ],
+   "rating": 1345,
+   "themes": [
+    "advantage",
+    "fork",
+    "long",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "combinations",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/M6BDtlv5/black#52",
+   "fails": [
+    "f5e7",
+    "g6e7"
+   ]
+  },
+  {
    "id": "k5fiw",
    "fen": "4k1r1/1p1q4/p2p3R/2pN4/P3n2N/3Q4/1PP3rP/4R1K1 w - - 0 30",
    "moves": [
@@ -2827,6 +3355,34 @@
    "openingTags": [],
    "gameUrl": "https://lichess.org/dh1wwLdj#65",
    "idea": "mate"
+  },
+  {
+   "id": "C8K9S",
+   "fen": "4q3/p4rpk/bp1Qp2p/3pP2N/3Pp1R1/2P4P/PP4PK/8 b - - 25 39",
+   "moves": [
+    "a6c8",
+    "g4g7",
+    "f7g7",
+    "h5f6",
+    "h7g6",
+    "f6e8"
+   ],
+   "rating": 1406,
+   "themes": [
+    "crushing",
+    "endgame",
+    "fork",
+    "long",
+    "master",
+    "sacrifice"
+   ],
+   "lessonId": "combinations",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/wVZVtcya/black#78",
+   "fails": [
+    "h5f6",
+    "g7f6"
+   ]
   },
   {
    "id": "S9R5Y",
@@ -2898,6 +3454,33 @@
    "idea": "mate"
   },
   {
+   "id": "inGJ9",
+   "fen": "6k1/1p1q1pbp/p2p2p1/3P4/1Pr1NP2/P3Q3/6PP/4R1K1 b - - 8 31",
+   "moves": [
+    "g7d4",
+    "e3d4",
+    "c4d4",
+    "e4f6",
+    "g8g7",
+    "f6d7"
+   ],
+   "rating": 1542,
+   "themes": [
+    "advantage",
+    "endgame",
+    "fork",
+    "long",
+    "sacrifice"
+   ],
+   "lessonId": "combinations",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/tHYVOKfB/black#62",
+   "fails": [
+    "e4f6",
+    "d4f6"
+   ]
+  },
+  {
    "id": "PHDJo",
    "fen": "2r1kr2/2qb1p1p/pn2pQ2/1p1pPp1B/1P6/P1N3R1/2P3PP/5R1K b - - 7 24",
    "moves": [
@@ -2920,6 +3503,34 @@
    "lessonId": "combinations",
    "openingTags": [],
    "gameUrl": "https://lichess.org/KXiOMaZA/black#48"
+  },
+  {
+   "id": "OxNrn",
+   "fen": "4Qrk1/4N1bp/p2p4/8/7q/2Pp4/P4PRP/2K5 b - - 3 28",
+   "moves": [
+    "g8h8",
+    "e8f8",
+    "g7f8",
+    "g2g8"
+   ],
+   "rating": 1600,
+   "themes": [
+    "endgame",
+    "master",
+    "masterVsMaster",
+    "mate",
+    "mateIn2",
+    "sacrifice",
+    "short"
+   ],
+   "lessonId": "combinations",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/4eHFeE27/black#56",
+   "fails": [
+    "e7g6",
+    "h7g6"
+   ],
+   "idea": "mate"
   },
   {
    "id": "9yqVO",
@@ -2970,6 +3581,34 @@
    "gameUrl": "https://lichess.org/pJ1Ibzlt/black#32"
   },
   {
+   "id": "ZuFm6",
+   "fen": "r7/5pk1/3p1qp1/3Pn2p/1P5P/r1P2P2/BK1Q2P1/3R3R w - - 5 31",
+   "moves": [
+    "d1a1",
+    "a3a2",
+    "a1a2",
+    "e5c4",
+    "b2b3",
+    "c4d2"
+   ],
+   "rating": 1616,
+   "themes": [
+    "crushing",
+    "fork",
+    "long",
+    "master",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "combinations",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/eOhMygCJ#61",
+   "fails": [
+    "e5c4",
+    "a2c4"
+   ]
+  },
+  {
    "id": "WVMQh",
    "fen": "1r4rk/3R2b1/7p/2p2B2/2P2n1Q/5P1P/PP3P1K/4q3 b - - 1 31",
    "moves": [
@@ -2991,6 +3630,33 @@
    "openingTags": [],
    "gameUrl": "https://lichess.org/lbemG5Rg/black#62",
    "idea": "mate"
+  },
+  {
+   "id": "kt5di",
+   "fen": "2rqr1k1/pb3p2/1p4pp/2pP4/3bN3/P2Q2P1/BP3PP1/3RR1K1 b - - 2 25",
+   "moves": [
+    "d8d7",
+    "d3d4",
+    "c5d4",
+    "e4f6",
+    "g8g7",
+    "f6d7"
+   ],
+   "rating": 1652,
+   "themes": [
+    "advantage",
+    "fork",
+    "long",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "combinations",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/FJfBO554/black#50",
+   "fails": [
+    "e4f6",
+    "d4f6"
+   ]
   },
   {
    "id": "Fxczr",
@@ -3036,6 +3702,33 @@
     "Old_Indian_Defense_Other_variations"
    ],
    "gameUrl": "https://lichess.org/2auxW2mb#35"
+  },
+  {
+   "id": "hDCCf",
+   "fen": "r2q1r2/1b2ppk1/p2p2pb/1p2n1N1/4P2Q/2P5/PPN3PP/1B1R1RK1 b - - 9 22",
+   "moves": [
+    "e7e6",
+    "f1f7",
+    "e5f7",
+    "g5e6",
+    "g7g8",
+    "e6d8"
+   ],
+   "rating": 1812,
+   "themes": [
+    "advantage",
+    "fork",
+    "long",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "combinations",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/HPxxs8tN/black#44",
+   "fails": [
+    "g5e6",
+    "f7e6"
+   ]
   },
   {
    "id": "C0Fxk",
@@ -3326,6 +4019,34 @@
    "gameUrl": "https://lichess.org/JX39uGWx/black#72"
   },
   {
+   "id": "M7e84",
+   "fen": "6rk/pp3p1p/2p3r1/2q1nN1R/8/PP2P1P1/3PQ2P/6K1 b - - 2 25",
+   "moves": [
+    "c5a3",
+    "h5h7",
+    "h8h7",
+    "e2h5",
+    "g6h6",
+    "h5h6"
+   ],
+   "rating": 1171,
+   "themes": [
+    "attraction",
+    "long",
+    "mate",
+    "mateIn3",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "decoy",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/yPZOsKk7/black#50",
+   "fails": [
+    "f5e7",
+    "a3e7"
+   ]
+  },
+  {
    "id": "OIka0",
    "fen": "4r1k1/5p1p/6p1/p2P4/q1PP4/r5P1/2QKBP1P/2B4R w - - 0 34",
    "moves": [
@@ -3521,6 +4242,37 @@
    "gameUrl": "https://lichess.org/fR0Ccrrz/black#32"
   },
   {
+   "id": "tGD2S",
+   "fen": "r4rk1/pppq1ppp/3pb3/2bNn3/2P1QP2/4P3/PP1B2PP/2KR1B1R b - - 0 13",
+   "moves": [
+    "e6f5",
+    "e4f5",
+    "d7f5",
+    "d5e7",
+    "g8h8",
+    "e7f5"
+   ],
+   "rating": 1464,
+   "themes": [
+    "advantage",
+    "attraction",
+    "fork",
+    "long",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "decoy",
+   "openingTags": [
+    "Indian_Defense",
+    "Indian_Defense_Budapest_Defense"
+   ],
+   "gameUrl": "https://lichess.org/game/MFwQI8fe/black#26",
+   "fails": [
+    "d5f6",
+    "g7f6"
+   ]
+  },
+  {
    "id": "TSrzv",
    "fen": "6rk/p2qb2p/1p1p2r1/4p3/2PpNp2/3P3P/PP3QBK/R5R1 w - - 12 30",
    "moves": [
@@ -3597,6 +4349,36 @@
    "gameUrl": "https://lichess.org/BSNvXV5w/black#40"
   },
   {
+   "id": "V2x40",
+   "fen": "2q3k1/p4rpp/1p3pN1/3p1P1Q/2r5/2p3R1/PP5P/7K b - - 1 30",
+   "moves": [
+    "c3b2",
+    "h5h7",
+    "g8h7",
+    "g3h3",
+    "c4h4",
+    "h3h4",
+    "h7g8",
+    "h4h8"
+   ],
+   "rating": 1606,
+   "themes": [
+    "attraction",
+    "endgame",
+    "mate",
+    "mateIn4",
+    "sacrifice",
+    "veryLong"
+   ],
+   "lessonId": "decoy",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/rwz9v0Xz/black#60",
+   "fails": [
+    "g6e7",
+    "f7e7"
+   ]
+  },
+  {
    "id": "u51kk",
    "fen": "6k1/1q3p1p/pb4p1/1p1n4/3N3R/2P1r1P1/Pr5P/4RQK1 b - - 1 31",
    "moves": [
@@ -3621,6 +4403,32 @@
    "lessonId": "decoy",
    "openingTags": [],
    "gameUrl": "https://lichess.org/KuoopgWA/black#62"
+  },
+  {
+   "id": "yReaI",
+   "fen": "4r1k1/2Q2ppp/8/3p2n1/N7/1P3qP1/P1P2P2/4rRKR w - - 3 31",
+   "moves": [
+    "c7f4",
+    "e1f1",
+    "g1f1",
+    "f3h1"
+   ],
+   "rating": 1662,
+   "themes": [
+    "attraction",
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "short"
+   ],
+   "lessonId": "decoy",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/IXOnI2OL#61",
+   "fails": [
+    "g5h3",
+    "h1h3"
+   ],
+   "idea": "mate"
   },
   {
    "id": "k0a0N",
@@ -3697,6 +4505,34 @@
     "Queens_Pawn_Game_Chigorin_Variation"
    ],
    "gameUrl": "https://lichess.org/P0a7wYjx/black#26"
+  },
+  {
+   "id": "n3ptH",
+   "fen": "4Q3/5ppk/2p5/p4P2/P5Pq/1BP2P1p/2P1n1rP/5R1K w - - 3 39",
+   "moves": [
+    "e8f7",
+    "g2h2",
+    "h1h2",
+    "h4g3",
+    "h2h1",
+    "g3g2"
+   ],
+   "rating": 1810,
+   "themes": [
+    "attraction",
+    "endgame",
+    "long",
+    "mate",
+    "mateIn3",
+    "sacrifice"
+   ],
+   "lessonId": "decoy",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/SY5Oojtj#77",
+   "fails": [
+    "e2g3",
+    "h2g3"
+   ]
   },
   {
    "id": "gPyHD",
@@ -4700,6 +5536,32 @@
    "idea": "discovered-attack"
   },
   {
+   "id": "v7YPX",
+   "fen": "6k1/1b3p2/pQ1n2p1/2p1b1Np/2Pq3P/B7/P4PP1/5BK1 b - - 5 27",
+   "moves": [
+    "d4h4",
+    "b6d8",
+    "g8g7",
+    "g5e6",
+    "f7e6",
+    "d8h4"
+   ],
+   "rating": 1138,
+   "themes": [
+    "crushing",
+    "discoveredAttack",
+    "long",
+    "middlegame"
+   ],
+   "lessonId": "discovered-attacks",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/eRPudhjM/black#54",
+   "fails": [
+    "g5f3",
+    "b7f3"
+   ]
+  },
+  {
    "id": "VB6NU",
    "fen": "1k1r3r/ppp1b1p1/5n1p/q7/2B1p2P/PP2B1Q1/4KPP1/R6R b - - 1 22",
    "moves": [
@@ -5043,6 +5905,30 @@
    "idea": "discovered-attack"
   },
   {
+   "id": "LDMBw",
+   "fen": "4rrk1/pp1q1ppp/2pp1b2/4nP2/4PB2/1BQ4P/PPP2P1K/3R1R2 w - - 5 20",
+   "moves": [
+    "f1g1",
+    "e5g4",
+    "g1g4",
+    "f6c3"
+   ],
+   "rating": 1459,
+   "themes": [
+    "advantage",
+    "discoveredAttack",
+    "middlegame",
+    "short"
+   ],
+   "lessonId": "discovered-attacks",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/kV9LbAE0#39",
+   "fails": [
+    "e5f3",
+    "c3f3"
+   ]
+  },
+  {
    "id": "VPKTV",
    "fen": "r3r1k1/ppq2pp1/2p3p1/3p4/3Pnb2/PNP2N1P/1PQ2PP1/4RRK1 w - - 2 18",
    "moves": [
@@ -5228,6 +6114,59 @@
    "lessonId": "discovered-attacks",
    "openingTags": [],
    "gameUrl": "https://lichess.org/game/tjcTLKqe#45",
+   "idea": "discovered-attack"
+  },
+  {
+   "id": "JsKy0",
+   "fen": "6k1/p4pp1/3br1bp/1Q6/1P1P4/P1n1NP2/6PP/2B3K1 w - - 1 30",
+   "moves": [
+    "b5a6",
+    "d6h2",
+    "g1h1",
+    "e6a6"
+   ],
+   "rating": 1600,
+   "themes": [
+    "crushing",
+    "discoveredAttack",
+    "middlegame",
+    "short"
+   ],
+   "lessonId": "discovered-attacks",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/n90mbi8B#59",
+   "fails": [
+    "c3e2",
+    "a6e2"
+   ],
+   "idea": "discovered-attack"
+  },
+  {
+   "id": "sLvwm",
+   "fen": "r3kbnr/p1p1pppp/4b3/1p6/Qn1q4/2N5/PP2PPPP/R1B1KBNR w KQkq - 0 8",
+   "moves": [
+    "c3b5",
+    "b4d3",
+    "e2d3",
+    "d4a4"
+   ],
+   "rating": 1667,
+   "themes": [
+    "crushing",
+    "discoveredAttack",
+    "opening",
+    "short"
+   ],
+   "lessonId": "discovered-attacks",
+   "openingTags": [
+    "Queens_Gambit_Declined",
+    "Queens_Gambit_Declined_Chigorin_Defense"
+   ],
+   "gameUrl": "https://lichess.org/game/5S1VwD2m#15",
+   "fails": [
+    "b4c2",
+    "a4c2"
+   ],
    "idea": "discovered-attack"
   },
   {
@@ -6078,6 +7017,36 @@
    "openingTags": [],
    "gameUrl": "https://lichess.org/Fg36RhBq#71",
    "idea": "mate"
+  },
+  {
+   "id": "4dH2i",
+   "fen": "4kr2/p4r2/np4p1/3N4/3nP1Pp/P2P3P/1PPQ2B1/6K1 w - - 3 30",
+   "moves": [
+    "e4e5",
+    "f7f1",
+    "g2f1",
+    "d4f3",
+    "g1f2",
+    "f3d2"
+   ],
+   "rating": 1498,
+   "themes": [
+    "advantage",
+    "discoveredAttack",
+    "discoveredCheck",
+    "exposedKing",
+    "fork",
+    "long",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "discovered-check",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/TxF9Q4FR#59",
+   "fails": [
+    "d4f3",
+    "g2f3"
+   ]
   },
   {
    "id": "iUvHT",
@@ -7120,6 +8089,32 @@
    "idea": "fork"
   },
   {
+   "id": "K7gA5",
+   "fen": "2r2rk1/pp2bp1p/6pP/3p1bP1/1n2p3/4B3/PP1Q1P2/K1R2B1R w - - 0 24",
+   "moves": [
+    "d2d4",
+    "c8c1",
+    "e3c1",
+    "b4c2",
+    "a1b1",
+    "c2d4"
+   ],
+   "rating": 1104,
+   "themes": [
+    "crushing",
+    "fork",
+    "long",
+    "middlegame"
+   ],
+   "lessonId": "forks",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/ERvjlTDy#47",
+   "fails": [
+    "b4c2",
+    "c1c2"
+   ]
+  },
+  {
    "id": "VPKyn",
    "fen": "r1bqk2r/ppp2p1p/3p4/4n1p1/1bP5/2N1P2P/PP2NPP1/R2QKB1R b KQkq - 0 10",
    "moves": [
@@ -7796,6 +8791,33 @@
    "openingTags": [],
    "gameUrl": "https://lichess.org/game/OOcLSqeC#55",
    "idea": "knight-fork"
+  },
+  {
+   "id": "15KqH",
+   "fen": "1r4k1/Q4ppp/p1p1p3/3P4/1q2n3/1P4P1/P1P4P/2KR1B1R w - - 1 22",
+   "moves": [
+    "d5c6",
+    "b4a3",
+    "c1b1",
+    "e4c3",
+    "b1a1",
+    "a3a2"
+   ],
+   "rating": 1363,
+   "themes": [
+    "fork",
+    "long",
+    "mate",
+    "mateIn3",
+    "middlegame"
+   ],
+   "lessonId": "forks",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/knTwKDZL#43",
+   "fails": [
+    "e4f2",
+    "a7f2"
+   ]
   },
   {
    "id": "yD6gy",
@@ -10300,6 +11322,56 @@
    "idea": "mate"
   },
   {
+   "id": "ZvLdk",
+   "fen": "4r1k1/2p4r/1q2N3/3P3p/1p3R2/1P6/1P4PP/5R1K b - - 0 32",
+   "moves": [
+    "b6a6",
+    "f4f8",
+    "e8f8",
+    "f1f8"
+   ],
+   "rating": 830,
+   "themes": [
+    "endgame",
+    "mate",
+    "mateIn2",
+    "short"
+   ],
+   "lessonId": "mate-in-two",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/YnxqU0wu/black#64",
+   "fails": [
+    "e6c7",
+    "h7c7"
+   ],
+   "idea": "mate"
+  },
+  {
+   "id": "EMh5u",
+   "fen": "2r4r/1p2k3/p3p2p/3pN1pQ/P2Pb3/b1q4P/5PP1/5RK1 b - - 3 26",
+   "moves": [
+    "c8g8",
+    "h5f7",
+    "e7d6",
+    "f7d7"
+   ],
+   "rating": 952,
+   "themes": [
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "short"
+   ],
+   "lessonId": "mate-in-two",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/qvbZopiW/black#52",
+   "fails": [
+    "e5g6",
+    "g8g6"
+   ],
+   "idea": "mate"
+  },
+  {
    "id": "fWyxO",
    "fen": "r5k1/5p2/6pp/2Np1q2/1P1P3P/pPP5/K7/3QrR2 w - - 0 42",
    "moves": [
@@ -10345,6 +11417,31 @@
    "idea": "mate"
   },
   {
+   "id": "MduHo",
+   "fen": "4r3/pp4k1/2bbr1pp/7q/8/2QN4/6PP/1B3R1K b - - 9 37",
+   "moves": [
+    "g7h7",
+    "f1f7",
+    "h7g8",
+    "c3g7"
+   ],
+   "rating": 982,
+   "themes": [
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "short"
+   ],
+   "lessonId": "mate-in-two",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/pZGay3jZ/black#74",
+   "fails": [
+    "d3f4",
+    "d6f4"
+   ],
+   "idea": "mate"
+  },
+  {
    "id": "sKVBK",
    "fen": "4r1k1/ppp1qpp1/2np3p/8/2P2P2/P1B1bb1P/1P2B1P1/R2QK2R w KQ - 0 19",
    "moves": [
@@ -10366,6 +11463,34 @@
     "Kings_Pawn_Game_Busch-Gass_Gambit"
    ],
    "gameUrl": "https://lichess.org/S3b5jd5K#37",
+   "idea": "mate"
+  },
+  {
+   "id": "bdXTy",
+   "fen": "r1br2k1/pp2nppB/2nQp3/4P1N1/8/2p5/q4PPP/3R1RK1 b - - 0 18",
+   "moves": [
+    "g8f8",
+    "d6d8",
+    "c6d8",
+    "d1d8"
+   ],
+   "rating": 985,
+   "themes": [
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "short"
+   ],
+   "lessonId": "mate-in-two",
+   "openingTags": [
+    "French_Defense",
+    "French_Defense_Advance_Variation"
+   ],
+   "gameUrl": "https://lichess.org/game/4vX7SeWt/black#36",
+   "fails": [
+    "g5e6",
+    "c8e6"
+   ],
    "idea": "mate"
   },
   {
@@ -10411,6 +11536,31 @@
    "idea": "mate"
   },
   {
+   "id": "NtKep",
+   "fen": "1r5r/p1p1k2p/3pp3/4N3/Q1Pn1B2/K2P4/PP3P2/q7 b - - 1 26",
+   "moves": [
+    "a1e1",
+    "a4d7",
+    "e7f6",
+    "d7f7"
+   ],
+   "rating": 1147,
+   "themes": [
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "short"
+   ],
+   "lessonId": "mate-in-two",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/yo7Y29Pt/black#52",
+   "fails": [
+    "e5c6",
+    "d4c6"
+   ],
+   "idea": "mate"
+  },
+  {
    "id": "KxDuD",
    "fen": "8/P7/6k1/8/6K1/6P1/8/1q6 w - - 0 57",
    "moves": [
@@ -10430,6 +11580,31 @@
    "lessonId": "mate-in-two",
    "openingTags": [],
    "gameUrl": "https://lichess.org/7vb4TjvZ#113",
+   "idea": "mate"
+  },
+  {
+   "id": "3s462",
+   "fen": "1rb2r1k/6p1/p1pP3p/4pq2/7P/P1B1Q1P1/4Bn1K/R4R2 w - - 2 32",
+   "moves": [
+    "c3e5",
+    "f5h3",
+    "h2g1",
+    "h3h1"
+   ],
+   "rating": 1167,
+   "themes": [
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "short"
+   ],
+   "lessonId": "mate-in-two",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/9DlLXqpq#63",
+   "fails": [
+    "f2g4",
+    "e2g4"
+   ],
    "idea": "mate"
   },
   {
@@ -10472,6 +11647,31 @@
    "lessonId": "mate-in-two",
    "openingTags": [],
    "gameUrl": "https://lichess.org/2Yy3j8C7/black#60",
+   "idea": "mate"
+  },
+  {
+   "id": "RLcUS",
+   "fen": "8/ppkn3r/2p5/P1q1pQBp/4P1n1/2N3P1/1PP2PK1/3R4 w - - 10 28",
+   "moves": [
+    "f2f3",
+    "c5f2",
+    "g2h3",
+    "f2h2"
+   ],
+   "rating": 1185,
+   "themes": [
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "short"
+   ],
+   "lessonId": "mate-in-two",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/cf0uowzx#55",
+   "fails": [
+    "g4e3",
+    "g5e3"
+   ],
    "idea": "mate"
   },
   {
@@ -10540,6 +11740,88 @@
     "Philidor_Defense_Other_variations"
    ],
    "gameUrl": "https://lichess.org/hgnKxUAe/black#32",
+   "idea": "mate"
+  },
+  {
+   "id": "EgGpl",
+   "fen": "r1b1k2N/pppp2pp/5n2/4p3/2Bnq3/6Q1/PPPP2PP/RNB3KR w q - 3 11",
+   "moves": [
+    "g3g7",
+    "e4e1",
+    "c4f1",
+    "d4e2"
+   ],
+   "rating": 1316,
+   "themes": [
+    "fork",
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "short"
+   ],
+   "lessonId": "mate-in-two",
+   "openingTags": [
+    "Italian_Game",
+    "Italian_Game_Two_Knights_Defense"
+   ],
+   "gameUrl": "https://lichess.org/game/tLYMVl4p#21",
+   "fails": [
+    "d4e2",
+    "c4e2"
+   ],
+   "idea": "mate"
+  },
+  {
+   "id": "fJLzx",
+   "fen": "3r3r/2k2pb1/R1Bp4/3np1qp/1RP1P3/2N2p1P/5PPB/4K3 b - - 1 33",
+   "moves": [
+    "d5b4",
+    "c3b5",
+    "c7c8",
+    "a6a8"
+   ],
+   "rating": 1337,
+   "themes": [
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "pillsburysMate",
+    "short"
+   ],
+   "lessonId": "mate-in-two",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/gmhA0ugM/black#66",
+   "fails": [
+    "c3d5",
+    "b4d5"
+   ],
+   "idea": "mate"
+  },
+  {
+   "id": "WPoFL",
+   "fen": "7k/pp5p/2p1P1pQ/3p4/7P/4pq2/PP3nRK/R7 w - - 0 35",
+   "moves": [
+    "e6e7",
+    "f3h3",
+    "h2g1",
+    "h3h1"
+   ],
+   "rating": 1359,
+   "themes": [
+    "endgame",
+    "master",
+    "masterVsMaster",
+    "mate",
+    "mateIn2",
+    "short"
+   ],
+   "lessonId": "mate-in-two",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/bXJB4cF8#69",
+   "fails": [
+    "f2g4",
+    "g2g4"
+   ],
    "idea": "mate"
   },
   {
@@ -10738,6 +12020,31 @@
    "lessonId": "mate-in-two",
    "openingTags": [],
    "gameUrl": "https://lichess.org/hPx6u9F9#53",
+   "idea": "mate"
+  },
+  {
+   "id": "sK2Kw",
+   "fen": "6k1/B5pp/3p4/3Pp1K1/1Pr5/6n1/P4nP1/R3R3 w - - 0 29",
+   "moves": [
+    "a7f2",
+    "h7h6",
+    "g5g6",
+    "c4g4"
+   ],
+   "rating": 1807,
+   "themes": [
+    "endgame",
+    "mate",
+    "mateIn2",
+    "short"
+   ],
+   "lessonId": "mate-in-two",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/iJHQZ8qy#57",
+   "fails": [
+    "g3e4",
+    "e1e4"
+   ],
    "idea": "mate"
   },
   {
@@ -11008,6 +12315,34 @@
    "idea": "mate"
   },
   {
+   "id": "y3rid",
+   "fen": "5rk1/4Nqp1/1p6/p1p1R1Q1/2P2r1p/3P1P1P/1P4P1/n6K b - - 1 32",
+   "moves": [
+    "g8h7",
+    "g5h5",
+    "f7h5",
+    "e5h5"
+   ],
+   "rating": 982,
+   "themes": [
+    "anastasiaMate",
+    "master",
+    "masterVsMaster",
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "short"
+   ],
+   "lessonId": "mating-patterns",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/Jdj16KIz/black#64",
+   "fails": [
+    "e7g6",
+    "f7g6"
+   ],
+   "idea": "mate"
+  },
+  {
    "id": "V4x7I",
    "fen": "2r4r/8/R4p2/1P1k1p2/P2P4/2n1P3/5PPP/2B2RK1 w - - 3 32",
    "moves": [
@@ -11079,6 +12414,34 @@
    "idea": "mate"
   },
   {
+   "id": "m2sSS",
+   "fen": "4r1k1/1Q3pp1/p3p1p1/8/2r4q/P3B3/1P2nPPP/R4R1K w - - 0 27",
+   "moves": [
+    "b7a6",
+    "h4h2",
+    "h1h2",
+    "c4h4"
+   ],
+   "rating": 1181,
+   "themes": [
+    "anastasiaMate",
+    "attraction",
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "sacrifice",
+    "short"
+   ],
+   "lessonId": "mating-patterns",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/eeet1HZf#53",
+   "fails": [
+    "e2g3",
+    "f2g3"
+   ],
+   "idea": "mate"
+  },
+  {
    "id": "prfqg",
    "fen": "3r3k/4qpp1/2p1bN1p/p3P2Q/8/6R1/P4PPP/6K1 b - - 2 31",
    "moves": [
@@ -11100,6 +12463,36 @@
    "openingTags": [],
    "gameUrl": "https://lichess.org/qq9CiHXz/black#62",
    "idea": "mate"
+  },
+  {
+   "id": "Frj88",
+   "fen": "4rr1k/1p2Nppp/p3b3/2n1q3/2P2R1Q/8/P3B1PP/1R5K b - - 9 24",
+   "moves": [
+    "e5e2",
+    "h4h7",
+    "h8h7",
+    "f4h4",
+    "e2h5",
+    "h4h5"
+   ],
+   "rating": 1196,
+   "themes": [
+    "anastasiaMate",
+    "attraction",
+    "kingsideAttack",
+    "long",
+    "mate",
+    "mateIn3",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "mating-patterns",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/Hp4K69l1/black#48",
+   "fails": [
+    "e7g6",
+    "f7g6"
+   ]
   },
   {
    "id": "eQHmM",
@@ -11281,6 +12674,35 @@
    "gameUrl": "https://lichess.org/xdDIlqB5#43"
   },
   {
+   "id": "jMIff",
+   "fen": "r4r1k/1p2Nppp/3pb3/p6R/4P3/6Q1/q5PP/5R1K b - - 1 23",
+   "moves": [
+    "a2e2",
+    "h5h7",
+    "h8h7",
+    "g3h4",
+    "e2h5",
+    "h4h5"
+   ],
+   "rating": 1562,
+   "themes": [
+    "anastasiaMate",
+    "attraction",
+    "long",
+    "mate",
+    "mateIn3",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "mating-patterns",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/tEjD1QQ0/black#46",
+   "fails": [
+    "e7g6",
+    "f7g6"
+   ]
+  },
+  {
    "id": "Zt2XG",
    "fen": "2k5/R6p/8/4Nr2/1P4n1/P5P1/2P4P/5K2 w - - 1 32",
    "moves": [
@@ -11326,6 +12748,37 @@
    "lessonId": "mating-patterns",
    "openingTags": [],
    "gameUrl": "https://lichess.org/zQGQJFoP#41",
+   "idea": "mate"
+  },
+  {
+   "id": "Npudg",
+   "fen": "r1bq1r1k/1ppp2pp/p2b4/3QR1N1/8/1B6/Pp3PPP/R1B3K1 b - - 0 15",
+   "moves": [
+    "b2a1q",
+    "d5g8",
+    "f8g8",
+    "g5f7"
+   ],
+   "rating": 1655,
+   "themes": [
+    "kingsideAttack",
+    "mate",
+    "mateIn2",
+    "middlegame",
+    "sacrifice",
+    "short",
+    "smotheredMate"
+   ],
+   "lessonId": "mating-patterns",
+   "openingTags": [
+    "Ruy_Lopez",
+    "Ruy_Lopez_Other_variations"
+   ],
+   "gameUrl": "https://lichess.org/game/1GqEzJKS/black#30",
+   "fails": [
+    "g5f7",
+    "f8f7"
+   ],
    "idea": "mate"
   },
   {
@@ -11436,6 +12889,65 @@
    ],
    "gameUrl": "https://lichess.org/AnFInpM7#35",
    "idea": "mate"
+  },
+  {
+   "id": "LDgkq",
+   "fen": "1r6/kppq2B1/p2p3p/Q2P2p1/1NP1n3/8/P4PPP/1R4K1 b - - 0 24",
+   "moves": [
+    "d7g7",
+    "a5a6",
+    "b7a6",
+    "b4c6",
+    "a7a8",
+    "b1b8"
+   ],
+   "rating": 1886,
+   "themes": [
+    "arabianMate",
+    "discoveredAttack",
+    "endgame",
+    "fork",
+    "long",
+    "mate",
+    "mateIn3",
+    "sacrifice"
+   ],
+   "lessonId": "mating-patterns",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/HeOs7epV/black#48",
+   "fails": [
+    "b4c6",
+    "b7c6"
+   ]
+  },
+  {
+   "id": "656C3",
+   "fen": "r3rb2/1pq2ppk/4p2p/3pP2Q/5PN1/p1P3RP/6P1/5RK1 b - - 0 32",
+   "moves": [
+    "a3a2",
+    "h5h6",
+    "g7h6",
+    "g4f6",
+    "h7h8",
+    "g3g8"
+   ],
+   "rating": 1901,
+   "themes": [
+    "arabianMate",
+    "fork",
+    "long",
+    "mate",
+    "mateIn3",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "mating-patterns",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/6bYWtHZ0/black#64",
+   "fails": [
+    "g4f6",
+    "g7f6"
+   ]
   },
   {
    "id": "oTl9d",
@@ -11757,6 +13269,31 @@
    "lessonId": "minor-piece-endgames",
    "openingTags": [],
    "gameUrl": "https://lichess.org/esyMpe96#101"
+  },
+  {
+   "id": "nWGxy",
+   "fen": "6k1/p5pp/1p2p3/5pn1/6nN/2P3PP/PP3PK1/3N4 b - - 0 29",
+   "moves": [
+    "g4e5",
+    "f2f4",
+    "g5f7",
+    "f4e5"
+   ],
+   "rating": 1174,
+   "themes": [
+    "advantage",
+    "endgame",
+    "fork",
+    "knightEndgame",
+    "short"
+   ],
+   "lessonId": "minor-piece-endgames",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/fzG7zILV/black#58",
+   "fails": [
+    "h4f3",
+    "g5f3"
+   ]
   },
   {
    "id": "yfuvI",
@@ -12096,6 +13633,33 @@
    "lessonId": "minor-piece-endgames",
    "openingTags": [],
    "gameUrl": "https://lichess.org/E1BUzGEQ/black#116"
+  },
+  {
+   "id": "LXatC",
+   "fen": "5N1K/8/5k1P/5p2/5n2/5P2/8/8 w - - 0 55",
+   "moves": [
+    "h6h7",
+    "f6f7",
+    "f8e6",
+    "f4g6"
+   ],
+   "rating": 1839,
+   "themes": [
+    "endgame",
+    "knightEndgame",
+    "mate",
+    "mateIn2",
+    "short",
+    "zugzwang"
+   ],
+   "lessonId": "minor-piece-endgames",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/n7aFHLZN#109",
+   "fails": [
+    "f4g6",
+    "f8g6"
+   ],
+   "idea": "mate"
   },
   {
    "id": "AQuUD",
@@ -12668,6 +14232,30 @@
    "lessonId": "passed-pawns",
    "openingTags": [],
    "gameUrl": "https://lichess.org/jNpuxOke#101"
+  },
+  {
+   "id": "FWW4e",
+   "fen": "5k2/5pp1/3P3p/1B2P3/Pp3n2/2r4P/2pN2P1/2R3K1 w - - 1 40",
+   "moves": [
+    "d2f3",
+    "b4b3",
+    "f3d4",
+    "b3b2"
+   ],
+   "rating": 1864,
+   "themes": [
+    "advancedPawn",
+    "crushing",
+    "endgame",
+    "short"
+   ],
+   "lessonId": "passed-pawns",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/pA3kQeDz#79",
+   "fails": [
+    "f4e2",
+    "b5e2"
+   ]
   },
   {
    "id": "wMdJY",
@@ -13488,6 +15076,32 @@
    "openingTags": [],
    "gameUrl": "https://lichess.org/TAW4te4c/black#42",
    "idea": "knight-fork"
+  },
+  {
+   "id": "VKH0e",
+   "fen": "8/2R3pk/8/5n1K/4p1N1/7P/6r1/8 b - - 6 48",
+   "moves": [
+    "e4e3",
+    "g4f6",
+    "h7h8",
+    "c7c8"
+   ],
+   "rating": 949,
+   "themes": [
+    "endgame",
+    "mate",
+    "mateIn2",
+    "pin",
+    "short"
+   ],
+   "lessonId": "pins",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/wSj4OS6r/black#96",
+   "fails": [
+    "g4e3",
+    "f5e3"
+   ],
+   "idea": "mate"
   },
   {
    "id": "hAsXS",
@@ -14735,6 +16349,30 @@
    "gameUrl": "https://lichess.org/sErktOXX/black#42"
   },
   {
+   "id": "pyykP",
+   "fen": "3r4/1r1pkp1p/pN1Rpp2/8/2P1PP2/P3n3/1P4PP/3R2K1 w - - 1 25",
+   "moves": [
+    "d1d2",
+    "b7b6",
+    "d6b6",
+    "e3c4"
+   ],
+   "rating": 1374,
+   "themes": [
+    "advantage",
+    "capturingDefender",
+    "endgame",
+    "short"
+   ],
+   "lessonId": "removing-the-defender",
+   "openingTags": [],
+   "gameUrl": "https://lichess.org/game/naDkAsFO#49",
+   "fails": [
+    "e3c4",
+    "b6c4"
+   ]
+  },
+  {
    "id": "2lOno",
    "fen": "8/1R3kb1/1p4r1/P2p4/1P2p3/8/K5pR/8 b - - 4 51",
    "moves": [
@@ -14827,6 +16465,39 @@
    "gameUrl": "https://lichess.org/Ef8PPOCa#43"
   },
   {
+   "id": "U15LH",
+   "fen": "r2q1k2/pp2n1pQ/2n1pr2/3p2N1/3P4/8/PP2bPPP/RN2R1K1 b - - 2 15",
+   "moves": [
+    "f6h6",
+    "h7h6",
+    "g7h6",
+    "g5e6",
+    "f8f7",
+    "e6d8",
+    "a8d8",
+    "e1e2"
+   ],
+   "rating": 1600,
+   "themes": [
+    "capturingDefender",
+    "crushing",
+    "fork",
+    "middlegame",
+    "sacrifice",
+    "veryLong"
+   ],
+   "lessonId": "removing-the-defender",
+   "openingTags": [
+    "Scandinavian_Defense",
+    "Scandinavian_Defense_Other_variations"
+   ],
+   "gameUrl": "https://lichess.org/game/Y37KUsUm/black#30",
+   "fails": [
+    "g5e6",
+    "h6e6"
+   ]
+  },
+  {
    "id": "Q9F2I",
    "fen": "q1b2rk1/1p1p2pp/5pn1/p3P2Q/3B4/5N2/5PPP/5RK1 b - - 0 22",
    "moves": [
@@ -14914,6 +16585,40 @@
    ],
    "gameUrl": "https://lichess.org/kMFdAWXX/black#32",
    "idea": "discovered-attack"
+  },
+  {
+   "id": "t09ZK",
+   "fen": "r2qk2r/ppp1b3/6p1/1N1n1b2/3QpB1p/8/PPP2PPP/R3KB1R b KQkq - 5 15",
+   "moves": [
+    "e7f6",
+    "d4d5",
+    "d8d5",
+    "b5c7",
+    "e8f7",
+    "c7d5"
+   ],
+   "rating": 1847,
+   "themes": [
+    "attraction",
+    "capturingDefender",
+    "crushing",
+    "deflection",
+    "exposedKing",
+    "fork",
+    "long",
+    "middlegame",
+    "sacrifice"
+   ],
+   "lessonId": "removing-the-defender",
+   "openingTags": [
+    "Scotch_Game",
+    "Scotch_Game_Other_variations"
+   ],
+   "gameUrl": "https://lichess.org/game/c4IxT0xL/black#30",
+   "fails": [
+    "b5c7",
+    "d5c7"
+   ]
   },
   {
    "id": "dJDJ4",

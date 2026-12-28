@@ -10,7 +10,7 @@
   // strengths and weaknesses, and the positions they keep going wrong in and those they got over. The desktop
   // counts it afresh on every visit; nothing here is kept.
   import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
-  import { repeatSays, standsOut, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
+  import { repeatSays, standsOut, stillOpen, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
   import { FREE_PIECES, KNIGHT_FORKS } from '@chess-coach/shared/content/idea-puzzles';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
@@ -44,7 +44,8 @@
   ];
   /** Counted, but no strength and no weakness. */
   const OPEN: Partial<Record<Trait['verdict'], string>> = { no: 'like other players', unsure: 'not settled', few: 'too few games yet' };
-  const work = $derived(picture && workOn(picture));
+  const open = $derived(!!picture && stillOpen(picture.looking));
+  const work = $derived(picture && !open ? workOn(picture) : null);
   const rest = $derived(picture?.traits.filter((t) => t !== work?.trait) ?? []);
   const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
     title,
@@ -99,7 +100,7 @@
   {:else}
     <p class="muted">
       {#if picture.looking && picture.looking.done < picture.looking.total}
-        <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along.</span>
+        <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along{open ? ', and what to work on stands here at the end' : ''}.</span>
       {:else}
         {picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. ${withoutBullet(picture.clock)}${work ? '' : ` What to work on stands here after ${LOOKED_GAMES} games slower than bullet.`}` : 'This fills in from games you play against other people.'}
         {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}

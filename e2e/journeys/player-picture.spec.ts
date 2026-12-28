@@ -164,6 +164,25 @@ for (const width of [1280, 390]) {
   });
 }
 
+for (const width of [1280, 390]) {
+  test(`at ${width}px, what to work on waits until nearly all games are looked through, so that it doesn't change while it is read`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 844 });
+    let looking = JSON.stringify({ done: 37, total: 300 });
+    await page.routeWebSocket(/\/ws\b/, (ws) => {
+      ws.connectToServer().onMessage((message) => ws.send(String(message).replace(/"looking":(null|\{[^}]*\})/, `"looking":${looking}`)));
+    });
+    await playedGames(app);
+    await page.goto(`${app.url}/#/profile`);
+    await page.reload();
+    await expect(section(page).getByText('You went wrong in the same position 6 of 6 times', { exact: false })).toBeVisible({ timeout: 60_000 });
+    await expect(section(page).getByRole('status').filter({ hasText: 'Your desktop has looked through 37 of 300 games. This follows along, and what to work on stands here at the end.' })).toBeVisible();
+    await expect(section(page).getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
+    looking = JSON.stringify({ done: 298, total: 300 });
+    await page.reload();
+    await expect(section(page).getByRole('heading', { name: 'What to work on' })).toBeVisible();
+  });
+}
+
 test('“Your mistakes” follows the count while the Player Profile stays open', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/profile`);
   const mistakes = page.getByRole('region', { name: 'Your mistakes' });

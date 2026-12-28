@@ -485,12 +485,12 @@ for (const width of [1280, 390, 320]) {
   });
 }
 
-test('another move of the game can be tried before its story, and after the last one the story opens by itself', async ({ paired: page, app }) => {
+/** The first of a game's two mistakes on the board, the other with an answer of its own: in the seeded game both have the same one. */
+async function openFirstOfTwo(page: Page, app: AppFixture): Promise<GradedMove> {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${app.url}/#/second-chances?game=1`);
   await expect(board(page)).toHaveAccessibleName('Second chance board');
   await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
-  // The other mistake gets an answer of its own: in the seeded game both have the same one.
   const first = await answerTo(app, await fenOf(page));
   for (const row of (await app.rows<ChanceRow>('second_chances')).filter((r) => r.ply !== first.ply)) {
     const mistake = JSON.parse(row.data) as GradedMove;
@@ -498,6 +498,19 @@ test('another move of the game can be tried before its story, and after the last
     app.app.db.prepare('UPDATE second_chances SET data = ? WHERE position = ?').run(JSON.stringify({ ...mistake, candidates: [h3] }), row.position);
   }
   await page.reload();
+  return first;
+}
+
+test('back at a game after one try, the Player reads that there is one more', async ({ paired: page, app }) => {
+  const first = await openFirstOfTwo(page, app);
+  await play(page, first.candidates[0]!.uci);
+  await expect(page.getByText(/^This one will be back/)).toBeVisible();
+  await page.goto(`${app.url}/#/review/1?view=score`);
+  await expect(page.getByText('One more of your moves is worth another try.')).toBeVisible();
+});
+
+test('another move of the game can be tried before its story, and after the last one the story opens by itself', async ({ paired: page, app }) => {
+  const first = await openFirstOfTwo(page, app);
   await play(page, first.candidates[0]!.uci);
   await page.getByRole('button', { name: 'Try the other move of this game first' }).click();
   await expect(page.getByText(/· move 11$/)).toBeVisible();

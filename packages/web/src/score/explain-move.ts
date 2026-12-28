@@ -1,7 +1,7 @@
 // What a Review says about a move that wasn't sound, with no Coach call: why it fails, and what the
 // better move does.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+import { outcomeOf, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
 import { isSoundGrade, winningChances } from '@chess-coach/shared/grader';
 import { goesAnyway } from '@chess-coach/shared/material-down';
 import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
@@ -48,6 +48,8 @@ export function whyTrapFails({ move, replies }: AnsweredMove, further: LinePoint
  */
 export function whyItFails(m: GradedMove, replies: readonly string[], chance: SecondChanceAnswer['chance'], further: LinePoint, answer: 'hidden' | 'named' | 'shown', pawn = pawnIn(m)): Reasons {
   const said = whyWrong(m, replies, chance, further, answer);
+  // How the game is drawn says more than the mate that was there.
+  if (m.repeats || outcomeOf(m.fenAfter)) return said;
   const mate = longMate(m, replies);
   if (mate && !saysMore(m, said.why)) return { ...said, why: [mate] };
   if (said.why.some((s) => !s.startsWith(IN_THE_LINE))) return said;

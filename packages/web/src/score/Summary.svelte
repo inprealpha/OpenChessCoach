@@ -4,7 +4,7 @@
   // takes the board to it.
   import type { GradedMove } from '@chess-coach/shared/analysis';
   import { moveLabel, otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { lostWhileWinning, overviewSegments } from '@chess-coach/shared/overview';
+  import { overviewSegments, wonButNotWon } from '@chess-coach/shared/overview';
   import { noMoments } from '@chess-coach/shared/key-moments';
   import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
   import type { GameDetail, HeldMove, Review } from '@chess-coach/shared/protocol';
@@ -41,7 +41,7 @@
 
   const heldMove = $derived(held && review.moves[held.ply - 1]);
 
-  const stopped = $derived(lostWhileWinning(game, review));
+  const stopped = $derived(wonButNotWon(game, review)?.text);
   const resigned = $derived(resignedWith(game, review));
 
   /** What a Review with no key moments says, unless the Coach's overview is there to say it. */

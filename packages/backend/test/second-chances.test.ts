@@ -3,6 +3,7 @@ import { alreadyGraded, answerTo, gradeTried, mistakeFor, reasonsFor } from '@ch
 import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '@chess-coach/shared/chess';
 import type { Engine } from '@chess-coach/shared/engine';
 import type { SecondChance } from '@chess-coach/shared/protocol';
+import { wonButNotWon } from '@chess-coach/shared/overview';
 import { asksReply, CHANCE_RULES, chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
@@ -839,4 +840,21 @@ it('says how common a mistake is only once the position is over', async () => {
   expect(shown.solution!.common).toBe(1);
   maia.mockResolvedValue({ moves: [], probabilities: new Map([[game, 0.2], [shown.solution!.best[0]!, 0.8]]) });
   expect((await c.request('chances.answer', { position, uci: shown.solution!.best[0]! })).solution).not.toHaveProperty('common');
+});
+
+it('asks about the move that let the opponent repeat a won position, and says so in the Review too', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  // A queen up, White lets the position after 4… a6 come back a third time with 8… Nc6.
+  const { game } = await c.request('games.importPgn', { playerSide: 'white', pgn: '[White "Alex"]\n[Black "Sam"]\n\n1. e4 e5 2. Qh5 Qg5 3. Qxg5 Nc6 4. Nf3 a6 5. Ng1 Nb8 6. Nf3 Nc6 7. Ng1 Nb8 8. Nf3 Nc6 1/2-1/2' });
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  const [row] = rows(app, 'SELECT position FROM second_chances WHERE game_id = ? AND ply = 15', game.id);
+  const again = await c.request('chances.answer', { position: row!.position as string, uci: 'g1f3' });
+  expect(again).toMatchObject({ sound: false, repeated: true, replies: ['b8c6'], move: { grade: 'Blunder', repeats: 'b8c6' } });
+  const review = await c.request('review.start', { gameId: game.id });
+  expect(review.moments.map((m) => m.ply)).toContain(15);
+  expect(wonButNotWon(await c.request('games.get', { gameId: game.id }), review)).toMatchObject({ byMove: true, text: expect.stringContaining('three times') });
+  await c.request('coach.ask', { job: 'why', fen: review.moves[14]!.fenBefore, moveUci: 'g1f3', recentMoves: review.moves.slice(0, 14).map((m) => m.san), gameId: game.id, playerSide: 'white', question: 'Why?' });
+  expect(app.coach.lastBrief!.move?.draw).toMatch(/^Nf3 lets Black repeat the position a third time with Nc6, which is a draw\./);
 });

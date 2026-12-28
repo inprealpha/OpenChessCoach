@@ -4,6 +4,7 @@ import type { Candidate } from '../analysis.ts';
 import type { Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import type { MoveGrade, Standing } from '../grader.ts';
+import type { WinLost } from '../overview.ts';
 import type { PositionScore } from '../position-score.ts';
 import type { CoachJob, ClientJob } from '../protocol.ts';
 import type { Threat } from '../threat.ts';
@@ -97,8 +98,8 @@ export interface GameFacts {
   moves: (GameMoveFact & { only: boolean })[];
   /** How the Player stood when it stopped, unless mate or a drawn position ended it. */
   end?: Standing;
-  /** The Player lost on time or by leaving while winning, which the app says above the overview. */
-  lostWhileWinning?: boolean;
+  /** The Player was winning and didn't win, which the app says above the overview in these words. */
+  winLost?: WinLost;
 }
 
 /** A Coach request with the desktop Engine's facts added. Every chess fact in it comes from the Engine. */

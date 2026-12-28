@@ -214,6 +214,29 @@ describe('a move that ends the game in a draw', () => {
     expect(gradeFromAnalyses(13, 'f3g1', queenUp, afterNg1).grade).toBe('Good');
   });
 
+  it('a queen up, 8. Nf3 lets Black repeat the position: it gives the win away, with the answer that does it', () => {
+    // The position after 4… a6 came back with 6… Nc6, and does once more with 8… Nc6.
+    const home = ['f3g1', 'c6b8'];
+    const moves = playLine(INITIAL_FEN, [...SHUFFLE.slice(0, 7), 'a7a6', ...home, 'g1f3', 'b8c6', ...home]);
+    const twice = { startFen: INITIAL_FEN, moves };
+    const before = analysis(moves.at(-1)!.fenAfter, [['g1f3', { cp: 700 }], ['h2h4', { cp: 698 }]]);
+    const g = gradeFromAnalyses(15, 'g1f3', before, undefined, twice);
+    expect(g).toMatchObject({ grade: 'Blunder', playedScore: { cp: 0 }, repeats: 'b8c6' });
+    expect(g.candidates.map((c) => [c.san, c.score.cp, c.pv])).toEqual([['h4', 698, ['h2h4']], ['Nf3', 0, ['g1f3', 'b8c6']]]);
+    // Not listed, it takes the draw instead of the search after it.
+    expect(gradeFromAnalyses(15, 'g1f3', { ...before, lines: before.lines.slice(1) }, analysis(g.fenAfter, [['h7h5', { cp: -640 }]]), twice)).toMatchObject({ grade: 'Blunder', repeats: 'b8c6' });
+    // The first time round it costs nothing, and a side that loses anyway keeps its score.
+    expect(gradeFromAnalyses(11, 'g1f3', before, undefined, { ...twice, moves: moves.slice(0, 10) })).not.toHaveProperty('repeats');
+    expect(gradeFromAnalyses(15, 'g1f3', analysis(before.fen, [['g1f3', { cp: -300 }]]), undefined, twice).playedScore).toEqual({ cp: -300 });
+  });
+
+  it('a queen down, the draw that the Engine did not list is the best move', () => {
+    const game = { startFen: INITIAL_FEN, moves: playLine(INITIAL_FEN, [...SHUFFLE, 'f3g1']) };
+    const g = gradeFromAnalyses(14, 'h7h5', afterNg1, undefined, game);
+    expect(g.candidates[0]).toMatchObject({ san: 'Nc6', score: { cp: 0 }, repeats: 'b8c6' });
+    expect(g.grade).toBe('Blunder');
+  });
+
   it('a queen down, the repetition is the best move there is', () => {
     const game = { startFen: INITIAL_FEN, moves: playLine(INITIAL_FEN, [...SHUFFLE, 'f3g1']) };
     const queenDown = analysis(afterNg1.fen, [

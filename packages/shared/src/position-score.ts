@@ -52,6 +52,6 @@ export function scoreAfterPly(moves: readonly GradedMove[], ply: number): Positi
     ? scoreAfterCandidate(side, fenAfter, playedScore)
     : finishedScore(fenAfter) ?? { score: playedScore, pov: side };
   const best = move.candidates[0];
-  // Over, the game has its result: nobody can miss a reply any more.
-  return best && !finishedScore(fenAfter) ? { ...at, before: best.score } : at;
+  // Over, the game has its result: nobody can miss a reply any more. Nor do they miss a draw by repetition: 19 of 19 took it.
+  return best && !move.repeats && !finishedScore(fenAfter) ? { ...at, before: best.score } : at;
 }

@@ -239,6 +239,7 @@ export function winsPawn(fen: string, line: readonly string[], score?: Score): n
 /** The Engine's line after move `ply` (1-based) of a graded game: from the search after the move, which scored it. */
 export function repliesTo(moves: readonly GradedMove[], ply: number): string[] {
   const m = moves[ply - 1];
+  if (m?.repeats) return m.repeats === m.uci ? [] : [m.repeats];
   const next = moves[ply];
   const after = m && next?.fenBefore === m.fenAfter ? next.candidates[0]?.pv : undefined;
   return after ?? m?.candidates.find((c) => c.uci === m.uci)?.pv.slice(1) ?? [];
@@ -258,6 +259,8 @@ export function savedPoints(m: GradedMove, replies: string[]): MovePoints {
 export async function movePoints(analyse: Analyse, m: GradedMove, replies: string[]): Promise<MovePoints> {
   const best = m.candidates[0];
   if (!best) return { game: {}, best: {} };
+  // The game's moves say why it fails: no line from the bare position does.
+  if (m.repeats) return { game: {}, best: await whyWorks(analyse, m.fenBefore, best, m.fenAfter) };
   if (!replies.length && !outcomeOf(m.fenAfter)) {
     const found = (await analyse(m.fenAfter, 1)).lines[0]?.pv;
     return found?.length ? { ...(await movePoints(analyse, m, found)), replies: found } : { game: {}, best: {} };

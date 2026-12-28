@@ -2,7 +2,7 @@
 // its text names the game's moves, so the screen can link each one to its place in the game and
 // the desktop can tell which moves the overview named.
 import type { GradedMove } from './analysis.ts';
-import { moveLabel, type Side } from './chess.ts';
+import { moveLabel, outcomeOfLine, type Outcome, type Side } from './chess.ts';
 import type { GameFacts, GameMoveFact } from './coach/types.ts';
 import type { Score } from './engine.ts';
 import { GRADE_THRESHOLDS, isSoundGrade, standing, winningChances, type Standing } from './grader.ts';
@@ -84,24 +84,49 @@ function moveFact(m: GradedMove, stands: ReturnType<typeof teller>, settled?: St
 }
 
 /** How a game's record says that somebody ran out of time or left, and what the summary of such a game opens with. */
-const STOPPED: readonly [RegExp, string][] = [
-  [/^\[Termination "(?:Time forfeit|.* won on time)"\]/im, 'You were winning when your time ran out.'],
-  [/^\[Termination ".* won - game abandoned"\]/im, 'You were winning when you left the game or lost the connection.'],
-];
+const OUT_OF_TIME = /^\[Termination "(?:Time forfeit|.* won on time|Game drawn by timeout vs insufficient material)"\]/im;
+const LEFT = /^\[Termination ".* won - game abandoned"\]/im;
+
+/** How a winning game came to nothing: `text` for the Player, and whether a move did it, which the Review then shows. */
+export interface WinLost {
+  text: string;
+  byMove: boolean;
+}
 
 /**
- * What to say of a game the Player lost on time, or by leaving it, in a position the Engine calls winning for
- * them, about three pawns up or more: before the last move as well as after it, since one blunder by an opponent
- * who is ahead doesn't make it a won game. Undefined for any other game.
+ * What to say of a game the Player didn't win from a position the Engine calls winning for them, about three
+ * pawns up or more: lost on time or by leaving it, or drawn. Where no move did it, they stood so before the
+ * last move as well as after it, since one blunder by an opponent who is ahead doesn't make it a won game.
+ * Undefined for any other game.
  */
-export function lostWhileWinning(game: Pick<GameDetail, 'pgn'>, review: Pick<Review, 'result' | 'playerSide' | 'moves'>): string | undefined {
-  if (review.result !== (review.playerSide === 'white' ? '0-1' : '1-0')) return undefined;
+export function wonButNotWon(game: Pick<GameDetail, 'pgn'>, review: Pick<Review, 'result' | 'playerSide' | 'moves'>): WinLost | undefined {
+  const { moves, playerSide, result } = review;
+  const drawn = result === '1/2-1/2';
+  if (!drawn && result !== (playerSide === 'white' ? '0-1' : '1-0')) return undefined;
+  const end = drawn && moves[0] ? outcomeOfLine(moves[0].fenBefore, moves) : undefined;
+  if (end) {
+    // Often the last move only finishes what the one before it threw away.
+    const winning = moves.filter((m) => m.side === playerSide).slice(-2).some(({ candidates: [best] }) => best && standing(winningChances(best.score)) === 'winning');
+    return winning ? { text: DRAWN[end.reason], byMove: true } : undefined;
+  }
   const winning = [1, 0].every((back) => {
-    const at = scoreAfterPly(review.moves, review.moves.length - back);
-    return !!at && standingOf(at, review.playerSide) === 'winning';
+    const at = scoreAfterPly(moves, moves.length - back);
+    return !!at && standingOf(at, playerSide) === 'winning';
   });
-  return winning ? STOPPED.find(([how]) => how.test(game.pgn))?.[1] : undefined;
+  if (!winning) return undefined;
+  const timeOut = OUT_OF_TIME.test(game.pgn);
+  if (drawn) return { text: timeOut ? 'You were winning when your time ran out. It’s a draw because your opponent had too little left to checkmate you.' : 'You were winning when the game ended in a draw.', byMove: false };
+  if (timeOut) return { text: 'You were winning when your time ran out.', byMove: false };
+  return LEFT.test(game.pgn) ? { text: 'You were winning when you left the game or lost the connection.', byMove: false } : undefined;
 }
+
+const DRAWN: Record<NonNullable<Outcome>['reason'], string> = {
+  repetition: 'You were winning, but the same position came up three times, which is a draw.',
+  stalemate: 'You were winning, but the game ended in stalemate, which is a draw.',
+  insufficient: 'You were winning, but then neither side had enough left to checkmate, which is a draw.',
+  draw: 'You were winning, but fifty moves passed with no capture and no pawn move, which is a draw.',
+  checkmate: '',
+};
 
 /**
  * The move after which one side stood winning to the end. It may be only an Inaccuracy, the last of several. A sound

@@ -90,6 +90,20 @@ it('has searched for an answer before the Player asks for it, and says nothing',
   expect(rows(app, 'SELECT uci FROM chance_tries')).toEqual([{ uci: null }, { uci: own }, { uci: other }]);
 });
 
+it('gets the answer ready while the game is graded for its Review', async () => {
+  // Grading keeps every Engine busy, so what nobody waits for never gets one.
+  let busy = false;
+  const engineStarter = async () => {
+    const engine = await createNodeEngine(1);
+    return { lanes: 2, analyse: (fen, options) => (busy && options.waiting === 'nobody' ? new Promise(() => {}) : engine.analyse(fen, options)), dispose: () => engine.dispose() } satisfies Partial<Engine> as Engine;
+  };
+  const { app, c } = await scanned({ engineStarter });
+  const { position } = (await c.request('chances.next', {})).chance!;
+  app.app.context.desktopEngine['cache'].clear();
+  busy = true;
+  expect(await c.request('chances.ahead', { position, uci: null })).toEqual({});
+});
+
 it.each([
   // Three days, found at once each time or not.
   [true, [[0, 3], [3, 10], [10, null]]],

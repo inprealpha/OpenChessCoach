@@ -460,7 +460,8 @@ export async function lookAhead(app: AppContext, { position, uci }: RequestMap['
   }
   // With one Engine, what nobody has asked for yet would be in the way.
   if (await app.desktopEngine.lanes() < 2) return;
-  await Promise.all([app.desktopEngine.analyse(asked.mistake.fenBefore, undefined, signal, 'nobody'), lookInto(app, asked, { uci }, signal, 'nobody')]);
+  // Beside the game's grading, which starts now too. After it, "Show me the answer" would wait up to a minute on a slow computer.
+  await Promise.all([app.desktopEngine.analyse(asked.mistake.fenBefore, undefined, signal, 'review'), lookInto(app, asked, { uci }, signal, 'review')]);
 }
 
 export async function answerChance(app: AppContext, req: RequestMap['chances.answer']['req'], { signal, connected }: Pick<RequestContext, 'signal' | 'connected'>): Promise<SecondChanceAnswer> {

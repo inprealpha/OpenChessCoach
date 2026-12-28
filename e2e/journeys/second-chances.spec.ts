@@ -1346,15 +1346,22 @@ test.describe('Safe moves: other people’s positions', () => {
       await page.goto(`${app.url}/#/puzzles/safe-moves`);
       const start = await fenOf(page);
       const { san, uci } = known(start);
-      const row = page.getByRole('group', { name: `${san}, a move that works`, exact: true });
       await expect(page.getByRole('button', { name: 'None of them' })).toBeVisible();
       await expect(page.getByText(san, { exact: false })).toHaveCount(0);
+      // Tapped as soon as it is there: the board plays the answer to a mistake 0.9 seconds after the verdict,
+      // and must not once the Player has chosen another move.
+      const tapped = page.waitForFunction((name) => {
+        const move = document.querySelector<HTMLElement>(`[aria-label="${name}"] button`);
+        move?.click();
+        return !!move;
+      }, `${san}, a move that works`);
       await page.getByRole('button', { name: 'None of them' }).click();
+      await tapped;
       await expect(page.getByText('None of 3 right.')).toBeVisible();
       // Its row is below the three mistakes, a scroll away on a phone.
       await expect(page.getByText(`${san} works here.`)).toBeInViewport({ ratio: 1 });
-      await row.getByRole('button').first().click();
-      await expect.poll(() => fenOf(page)).toBe(playUci(start, uci)!.fenAfter);
+      await page.waitForTimeout(1_000);
+      expect(await fenOf(page)).toBe(playUci(start, uci)!.fenAfter);
     });
   });
 

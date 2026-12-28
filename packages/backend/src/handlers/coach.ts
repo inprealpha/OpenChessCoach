@@ -18,6 +18,8 @@ import { beingExplained, withReviewScores } from '../reviews.ts';
 import { historyFromSans, peopleFrom } from '../tempting-moves/ask.ts';
 import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
 import { getProfile } from '../profile.ts';
+import type { KeptBack } from '../quick-look.ts';
+import { stillToTry } from '../second-chances.ts';
 import { toldLines } from '../told.ts';
 import { countToday } from '../usage.ts';
 import type { AppContext, HandlerMap } from './index.ts';
@@ -38,10 +40,13 @@ function check(req: CoachRequest): void {
 }
 
 /** The Player's games for one answer of the Coach's; `say` tells the Player that it looks. */
-const gamesFor = (app: AppContext, say: (status: string) => void) => new GamesTool(localDay(app.clock.now()), (filters) => {
+const gamesFor = (app: AppContext, keptBack: KeptBack | undefined, say: (status: string) => void) => new GamesTool(localDay(app.clock.now()), (filters) => {
   say('The Coach is looking through your games…');
-  return findGames(app, filters);
+  return findGames(app, filters, keptBack);
 });
+
+/** Where the screen keeps the answer back, the Coach isn't told of the mistakes that wait to be tried either. */
+const keptBackFor = (app: AppContext, { hideWinningChances }: CoachRequest) => (hideWinningChances ? stillToTry(app) : undefined);
 
 /** The request with the desktop Engine's facts, and what people play after a line from its position. */
 async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
@@ -57,8 +62,8 @@ async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): 
   if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) ask.ownGame = false;
   else if (req.job === 'why' && ask.move && ask.playerSide === turnOf(ask.fen) && !ask.othersMoves && !ask.lessonFocus) ask.player = aboutMove(app, ask);
   // Only for what somebody typed: with nothing to ask of it, it would only distract from the move.
-  if (req.job === 'why' && req.question?.trim() && ask.ownGame !== false && !ask.lessonFocus && !req.hideWinningChances) {
-    ask.lately = latelyLines(app, game?.id);
+  if (req.job === 'why' && req.question?.trim() && ask.ownGame !== false && !ask.lessonFocus) {
+    ask.lately = latelyLines(app, { except: game?.id, keptBack: keptBackFor(app, req) });
     ask.told = toldLines(app, []);
     const whole = game && wholeGame(app, game.id);
     if (whole) ask.wholeGame = whole;
@@ -104,7 +109,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       app.coach.assertProvider(provider);
       const said = req.job === 'about-player' ? app.coach.saidIn(req.threadId) : [];
       const options: AskOptions = {
-        ...(ask.lately ? { games: gamesFor(app, (status) => delta('', status)) } : {}),
+        ...(ask.lately ? { games: gamesFor(app, keptBackFor(app, req), (status) => delta('', status)) } : {}),
         signal, engine: app.desktopEngine, onStatus: (status) => delta('', status), onChecked: (lines) => delta('', '', lines),
         ...(people ? { people } : {}),
       };

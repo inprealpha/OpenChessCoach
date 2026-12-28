@@ -1,11 +1,17 @@
 import { expect, it } from 'vitest';
-import { INITIAL_FEN, moveLabel } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, moveLabel, playLine } from '@chess-coach/shared/chess';
 import type { RequestBody } from '@chess-coach/shared/protocol';
-import { scanIdle } from '../src/second-chances.ts';
+import { findGames } from '../src/find-games.ts';
+import { latelyLines } from '../src/lately.ts';
+import { lookIdle } from '../src/player-picture.ts';
+import { KEPT_BACK } from '../src/quick-look.ts';
+import { scanIdle, stillToTry } from '../src/second-chances.ts';
 import { copyGame } from '../src/verify/seed.ts';
 import { client, instance, reviewed } from './helpers.ts';
 
 type CoachRequest = RequestBody<'coach.ask'>;
+
+const gameMoves = (app: Awaited<ReturnType<typeof instance>>, id: number) => (app.app.db.prepare('SELECT moves FROM games WHERE id = ?').get(id) as { moves: string }).moves.split(' ');
 
 /** The seeded game as the Player's own, played today, with a Review; and a copy of it from the day before that has none. */
 async function twoEvenings() {
@@ -51,7 +57,7 @@ it('keeps them out of a question nobody typed, and out of one about somebody els
   };
   expect(await heard({})).toBeDefined();
   expect(await heard({ question: undefined, moveUci: 'e2e4' })).toBeUndefined();
-  expect(await heard({ hideWinningChances: true })).toBeUndefined();
+  expect(await heard({ hideWinningChances: true, lessonFocus: { lesson: 'Italian Game', learningGoal: 'Take the centre.', keyIdea: '' } })).toBeUndefined();
   app.app.db.prepare("UPDATE games SET source = 'sample' WHERE id = 1").run();
   expect(await heard({})).toBeUndefined();
 });
@@ -109,4 +115,35 @@ it('doesn’t say they found a move that they were shown', async () => {
   await c.request('chances.answer', { position, uci: null });
   await c.request('chances.answer', { position, uci: better });
   expect(await heard()).toContain('(In Second chances since: wrong again.)');
+});
+
+it('tells the Coach of the other games in Second chances too, but not of the mistakes still to be tried', async () => {
+  const { app, c } = await twoEvenings();
+  const { context } = app.app;
+  await c.request('chances.next', {});
+  await scanIdle(context);
+  await lookIdle(context);
+  const typedThere = async () => {
+    await c.request('coach.ask', { ...typed({ hideWinningChances: true }), gameId: undefined });
+    return [...app.coach.lastBrief!.lately!, findGames(context, {}, stillToTry(context)), findGames(context, { mistake: 'any' }, stillToTry(context))].join('\n');
+  };
+  const { chance } = await c.request('chances.next', {});
+  const { moves, startFen, ply, position } = chance!;
+  const played = moveLabel(playLine(startFen, moves).at(-1)!.fenAfter, playLine(startFen, gameMoves(app, chance!.gameId).slice(0, ply)).at(-1)!.san);
+  // It is told everywhere else, so its silence here means something.
+  expect(latelyLines(context).join('\n')).toContain(played);
+  const keepsQuiet = async () => {
+    const told = await typedThere();
+    expect(told).toContain(KEPT_BACK);
+    expect(told).not.toContain(played);
+  };
+  await keepsQuiet();
+  // Not looked through to the end, the game may still have more to ask about.
+  app.app.db.exec('CREATE TEMP TABLE done AS SELECT * FROM game_scans; DELETE FROM game_scans');
+  await keepsQuiet();
+  app.app.db.exec('INSERT INTO game_scans SELECT * FROM done');
+  // Seen, it isn't a secret any more.
+  await c.request('chances.answer', { position, uci: gameMoves(app, chance!.gameId)[ply - 1]! });
+  await c.request('chances.answer', { position, uci: null });
+  expect(await typedThere()).toContain(played);
 });

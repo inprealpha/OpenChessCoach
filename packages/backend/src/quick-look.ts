@@ -93,10 +93,15 @@ export function letOff({ start_fen, moves }: Pick<OwnGame, 'start_fen' | 'moves'
   return best ? ` (the opponent answered ${moveLabel(fenBefore, san)}, not ${moveLabel(fenBefore, best.san)})` : '';
 }
 
+/** Which of the Player's mistakes the Coach isn't told, by game and ply. */
+export type KeptBack = (gameId: number, ply: number) => boolean;
+/** In place of a mistake kept back: what the Coach doesn't know, it can't give away. */
+export const KEPT_BACK = 'A mistake they haven’t tried again yet: Second chances may ask about it, so its move isn’t told here.';
+
 /** The `most` worst of a kind, such as "14. Nf3?? allowed a fork, left the bishop on c4 to be taken". */
-export function quickLookSays(game: OwnGame, look: QuickLook, kind: MistakeKind = 'any', most = 1): string {
+export function quickLookSays(game: OwnGame, look: QuickLook, kind: MistakeKind = 'any', most = 1, keptBack?: KeptBack): string {
   const worst = worstOf(kind, look).slice(0, most).sort((a, b) => a.ply - b.ply);
-  return worst.map((s) => seenSays(game, s)).join(' | ') || 'No mistake that mattered.';
+  return worst.map((s) => (keptBack?.(game.id, s.ply) ? KEPT_BACK : seenSays(game, s))).join(' | ') || 'No mistake that mattered.';
 }
 
 function seenSays(game: OwnGame, s: Seen): string {

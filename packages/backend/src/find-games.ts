@@ -2,11 +2,11 @@
 // fit, how the Player scored and whether that is more than luck. That verdict is worked out here and never by the
 // model: somebody who may ask many things always finds a pattern, and in most players it is chance.
 import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
-import { expectedScore, fairlyJudged, luckApart, SELDOM, type PlayedGame } from '@chess-coach/shared/traits';
+import { expectedScore, fairlyJudged, gamesWithTaken, luckApart, SELDOM, type PlayedGame } from '@chess-coach/shared/traits';
 import { gameRatings, speedOf, type Speed } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf, gameLine, mistakesIn, moveCount, outcome } from './lately.ts';
-import { lostOnTime, ownRows, played, type OwnGame } from './player-picture.ts';
+import { lostOnTime, ownRows, played, ratingIn, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks, quickLookSays, type MistakeKind, type QuickLook } from './quick-look.ts';
 
 export interface GameFilters {
@@ -131,6 +131,22 @@ function shareLine(here: readonly [number, number], others: readonly [number, nu
   return luck < SELDOM ? ' That difference is more than luck.' : ' Luck seldom gives a difference that size, but over many kinds of games it always gives one somewhere: a hint, and no more.';
 }
 
+/**
+ * How often other players do it, as far as that was measured. Told only "12 of 22", the Coach called it the mistake the
+ * Player keeps making, and it is what everybody of their rating does.
+ */
+function usualLine(f: GameFilters, [n, of]: readonly [number, number], looked: readonly OwnGame[]): string {
+  const rating = ratingIn(looked);
+  const measured = f.mistake === 'left a piece' && !f.gotAway && (!f.result || f.result === 'lost') && f.minMoves === undefined && f.maxMoves === undefined;
+  if (!measured || rating === undefined || looked.some((g) => speedOf(g) === 'bullet')) return ' How often other players do that isn’t counted here.';
+  const usual = gamesWithTaken(f.result === 'lost' ? 'lost' : 'all', rating);
+  // Players of a strength are so many that their share is as good as exact.
+  const luck = luckApart([n, of], [Math.round(10_000 * usual), 10_000]);
+  const more = n > usual * of ? 'more' : 'less';
+  const verdict = Math.round(10 * luck) ? 'so this is usual, and no habit of their own' : luck < SELDOM ? `so they do it ${more} often than others` : `so they may do it ${more} often than others: a hint, and no more`;
+  return ` Players of their strength do it in about ${Math.round(usual * of)} of ${of} such games, ${verdict}.`;
+}
+
 /** The games that fit, for the Coach to read. */
 export function findGames(app: AppContext, f: GameFilters): string {
   for (const day of [f.from, f.to]) if (day && !DAY.test(day)) return `Write a day as 2026-12-31, not "${day}".`;
@@ -179,7 +195,7 @@ export function findGames(app: AppContext, f: GameFilters): string {
     `${some.length} of their ${mine.length} ${games} since ${dayOf(mine.at(-1)!.played_at, now)}: ${tally(some)}.`,
     ...(byLength ? [LENGTH, ...standingAt(some.filter((g) => outcome(g) === 'lost'), f.minMoves, looks)] : others.length && spread ? [scoreLine(compare(some, others, spread))] : []),
     ...onTime(some),
-    ...(!picky ? [] : !here[1] ? ['None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && 'were winning and didn’t win', f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''} How often other players do that isn’t counted here.`]),
+    ...(!picky ? [] : !here[1] ? ['None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && 'were winning and didn’t win', f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''}${usualLine(f, here, ended(some).filter((g) => looks.has(g.id)))}`]),
     ...listed.slice(0, SHOWN).map((g) => {
       const p = played(g);
       const look = looks.get(g.id);

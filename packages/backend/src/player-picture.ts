@@ -7,9 +7,9 @@ import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grad
 import { ideaOf } from '@chess-coach/shared/ideas';
 import { alikeFor, sameAnswer, type Faced } from '@chess-coach/shared/same-decision';
 import { isDecided } from '@chess-coach/shared/key-moments';
-import { CHANCES, CLOCK_AT, gamesBehind, missedIn, missedToo, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
+import { CHANCES, CLOCK_AT, gamesBehind, missedIn, missedToo, LAST_LOSSES, onTimeSays, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
 import { forksIn, ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Seen, type Trait, type Visit } from '@chess-coach/shared/player-picture';
-import type { GameSource } from '@chess-coach/shared/protocol';
+import type { GameDetail, GameSource } from '@chess-coach/shared/protocol';
 import { gameTimes, isQuick, PLENTY, ranOut, timeControl, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
 import { couldBeSaved, resignedOrMated } from '@chess-coach/shared/resigning';
 import { ratingName } from '@chess-coach/shared/rating';
@@ -124,11 +124,24 @@ const comparable = (looked: readonly Looked[]): Looked[] => looked.filter(({ row
 function recordOf(db: Db, rows: readonly Row[], all: readonly Looked[]): OwnRecord {
   const looked = comparable(all);
   const games = rows.filter((g) => speedOf(g) !== 'bullet').slice(0, LOOK_GAMES).flatMap((g) => { const p = played(g); return p ? [{ ...p, ...clocksIn(g), row: g }] : []; });
-  const then = looked.flatMap(({ row }) => {
+  return { games, looked, rating: ratingIn(looked.map((g) => g.row)) ?? knownPlayerMaiaRating(db) ?? mean(games.slice(0, 20).map((g) => g.rating)) ?? DEFAULT_RATING };
+}
+
+/** What the Player was rated in some of their games, on the Lichess scale. */
+export function ratingIn(rows: readonly Row[]): number | undefined {
+  return mean(rows.flatMap((row) => {
     const { site, pool, [row.player_side]: rating } = gameRatings(row);
     return (rating && maiaRating({ rating, site, pool })) || [];
-  });
-  return { games, looked, rating: mean(then) ?? knownPlayerMaiaRating(db) ?? mean(games.slice(0, 20).map((g) => g.rating)) ?? DEFAULT_RATING };
+  }));
+}
+
+/** What to say of a game the Player lost on time, where many of their last losses were: this one has to be among them. */
+export function onTimeIn(db: Db, { id, pgn, result, playerSide }: Pick<GameDetail, 'id' | 'pgn' | 'result' | 'playerSide'>): string | undefined {
+  if (!lostOnTime({ pgn, result, player_side: playerSide })) return undefined;
+  const rows = ownRows(db);
+  const losses = rows.filter((g) => speedOf(g) !== 'bullet' && scoreOf(g) === 0);
+  const at = losses.findIndex((g) => g.id === id);
+  return at < 0 || at >= LAST_LOSSES ? undefined : onTimeSays(losses.map(lostOnTime), recordOf(db, rows, []), clocksIn(losses[at]!).control);
 }
 
 /** A game's clock never changes, and reading hundreds of them takes a while. */
@@ -139,13 +152,13 @@ export function timesOf({ pgn }: Pick<Row, 'pgn'>): ReturnType<typeof gameTimes>
 }
 
 /** Whether one side lost because they had too little time, not by leaving the game while they still had plenty. */
-function timeRanOut(g: Row): boolean {
+function timeRanOut(g: Pick<Row, 'pgn' | 'result' | 'player_side'>): boolean {
   const score = scoreOf(g);
   return score !== 0.5 && ranOut(pgnHeaders(g.pgn).Termination, timesOf(g), score ? otherSide(g.player_side) : g.player_side);
 }
 
 /** Whether the Player lost because their time ran out. */
-export const lostOnTime = (g: Row): boolean => scoreOf(g) === 0 && timeRanOut(g);
+export const lostOnTime = (g: Pick<Row, 'pgn' | 'result' | 'player_side'>): boolean => scoreOf(g) === 0 && timeRanOut(g);
 
 /** Whether the Player stood winning around their last move. Moves in a decided game aren't kept, so where the last one is missing, the one before it says which way it was decided. */
 function endedWinning({ row, turns }: Looked): boolean {

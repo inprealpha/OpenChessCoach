@@ -166,3 +166,15 @@ it('says that a piece left to be taken wasn’t taken, and what the opponent pla
   expect(said('e2e4 e7e5 d1h5 g8f6 a2a3 b8c6')).toMatch(/3\. a3\?\? left the queen on h5 to be taken \(it could be taken before the move too\) \(the opponent answered 3… Nc6, not 3… Nxh5\)$/);
   expect(said('e2e4 e7e5 d1h5 g8f6 a2a3 f6h5')).toMatch(/to be taken \(it could be taken before the move too\)\n/);
 });
+
+it('says when a kind of mistake is what everybody of that rating makes', async () => {
+  const says = async (left: number, f: GameFilters = {}, clock?: string) => {
+    const app = await empty();
+    many(app, 22, 22, { mine: 1400, theirs: 1400, ...(clock ? { clock } : {}) }).forEach((id, i) => app.app.db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')").run(id, JSON.stringify([[1, 0, i < left ? 0.4 : 0, Number(i < left)]])));
+    return find(app, { mistake: 'left a piece', ...f });
+  };
+  expect(await says(13)).toMatch(/13 of 22 fit "left a piece"\. Players of their strength do it in about 1\d of 22 such games, so this is usual, and no habit of their own\./);
+  expect(await says(2)).toMatch(/so they do it less often than others\./);
+  // Nobody has measured it for bullet, for won games, or for other mistakes.
+  for (const other of [await says(13, {}, '60'), await says(13, { result: 'won' }), await says(13, { mistake: 'any' })]) expect(other).toContain('How often other players do that isn’t counted here.');
+});

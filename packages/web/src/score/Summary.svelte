@@ -55,7 +55,7 @@
 {#snippet part(name: string)}<svelte:element this={withMoves ? 'h2' : 'h3'} class="part">{name}</svelte:element>{/snippet}
 
 <section aria-label="Game summary">
-  {#if stopped}<p>{stopped}</p>{/if}
+  {#if stopped || game.onTime}<p>{[stopped, game.onTime].filter(Boolean).join(' ')}</p>{/if}
   {#if resigned}
     <p>{resigned}</p>
     <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide)}>Play on from where you resigned</a></div>

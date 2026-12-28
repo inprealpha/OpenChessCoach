@@ -117,6 +117,10 @@ const open = (t: Turn) => Math.abs(t.before) <= OPEN;
  * per 100 points above 1000 and below, players' true spread. Measured from 400 to 2200 (docs/research/low-ratings.md).
  */
 const TAKEN = { at1500: -3.29, per100: -0.094, per100Below1000: -0.173, spread: 0.235, clumps: 1.24 };
+/** In how many games players leave something at least once, at 1500 and per 100 points, from 400 to 2200: in all their games, and in those they lose. */
+const GAMES_WITH_TAKEN = { all: { at1500: 0.63, per100: -0.025 }, lost: { at1500: 0.8, per100: -0.02 } };
+export const gamesWithTaken = (of: keyof typeof GAMES_WITH_TAKEN, rating: number): number =>
+  GAMES_WITH_TAKEN[of].at1500 + (GAMES_WITH_TAKEN[of].per100 * (Math.min(2200, Math.max(400, rating)) - 1500)) / 100;
 const typicallyTaken = (rating: number) => {
   const r = Math.min(2200, Math.max(400, rating));
   return Math.exp(TAKEN.at1500 + (TAKEN.per100 * (Math.max(1000, r) - 1500) + TAKEN.per100Below1000 * Math.min(0, r - 1000)) / 100);
@@ -265,7 +269,7 @@ const EXTRA_SECONDS = [
 /** For somebody short of time: the games they mostly play, with extra seconds. Undefined where that wasn't measured to help. */
 function extraSeconds(timed: readonly PlayedGame[]): string | undefined {
   const most = EXTRA_SECONDS.find(({ minutes }) => 2 * timed.filter(({ control }) => control?.base === 60 * minutes && !control.increment).length > timed.length);
-  return most && `Players whose time runs out as often scored about ${most.points} points more in 100 games at ${most.minutes}+${most.seconds}, with ${most.spelled} extra seconds for every move, than at ${most.minutes}+0.`;
+  return most && `Players whose time runs out as often scored about ${most.points} points more in 100 games with ${most.spelled} extra seconds a move (${most.minutes}+${most.seconds}).`;
 }
 
 function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
@@ -284,6 +288,25 @@ function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
       ...(extra ? [extra] : []),
     ],
   };
+}
+
+/** So many losses are looked at: from 20, a third or more on time went on in 4 to 6 of the next 10, where 2 or 3 are usual (docs/research/play-questions.md). */
+export const LAST_LOSSES = 20;
+const MANY_ON_TIME = 1 / 3;
+
+/**
+ * What to say beside a game lost on time, for somebody who loses many that way. Of all that a Player's last losses can
+ * share, only this is theirs: anything else came as often in losses mixed from other people's games.
+ * `losses`: the newest first, slower than bullet, whether each was on time. Undefined for everybody else.
+ */
+export function onTimeSays(losses: readonly boolean[], record: PlayRecord, control: PlayedGame['control']): string | undefined {
+  const last = losses.slice(0, LAST_LOSSES);
+  const onTime = last.filter(Boolean).length;
+  if (last.length < LAST_LOSSES || onTime < MANY_ON_TIME * LAST_LOSSES) return undefined;
+  const timed = record.games.filter((g) => g.ranOut !== undefined);
+  // Only for whom it was measured, and beside a game they could have played with extra seconds.
+  const extra = answerTopic('time', record).verdict === 'more' && EXTRA_SECONDS.some(({ minutes }) => control?.base === 60 * minutes && !control.increment) ? extraSeconds(timed) : undefined;
+  return [`Your time ran out in ${onTime} of your last ${LAST_LOSSES} losses.`, ...(extra ? [extra] : [])].join(' ');
 }
 
 function resigning({ looked }: PlayRecord, said?: Verdict): PlayAnswer {

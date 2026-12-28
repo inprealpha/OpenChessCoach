@@ -947,6 +947,33 @@ test('a game lost on time while winning opens on its summary, which says so', as
   await expect(summary.getByText('You were winning when your time ran out.')).toBeVisible();
 });
 
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a game lost on time says how often to somebody who loses many that way, and a resigned one doesn’t`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    const { db } = app.app;
+    db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
+    const add = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+      VALUES ('imported', 'pgn', ?, ?, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4 e7e5 g1f3', 'Us', 'Them', 'white', ?, '', ?, '2026-12-27')`);
+    const ids = Array.from({ length: 100 }, (_, i) => {
+      // Every fourth is lost: the older ones by resigning, the last fifteen on time.
+      const [result, ended] = i % 4 ? ['1-0', 'Normal'] : ['0-1', i < 40 ? 'Normal' : 'Time forfeit'];
+      return Number(add.run(`g${i}`, `[Site "https://lichess.org/x"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[TimeControl "180+0"]\n[Termination "${ended}"]\n\n1. e4 e5 2. Nf3 *`, result, new Date(Date.UTC(2026, 0, 1 + i)).toISOString()).lastInsertRowid);
+    });
+    const desktop = await CoachClient.connect(app.url, app.token);
+    const says = paired.getByText('Your time ran out in 15 of your last 20 losses. Players whose time runs out as often scored about 6 points more in 100 games with two extra seconds a move (3+2).');
+    const open = async (id: number) => {
+      await desktop.request('review.start', { gameId: id });
+      await paired.goto(`${app.url}/#/review/${id}?ply=0`);
+      await expect(paired.getByRole('region', { name: 'Game summary' })).toBeVisible();
+    };
+    await open(ids[96]!);
+    await expect(says).toBeVisible();
+    if (process.env.SHOTS) await paired.screenshot({ path: `${process.env.SHOTS}/on-time-${width}.png` });
+    await open(ids[36]!);
+    await expect(says).toHaveCount(0);
+  });
+}
+
 test('a game resigned too early says what chances were left, and can be played on', async ({ paired, app }) => {
   const desktop = await CoachClient.connect(app.url, app.token);
   // White resigns a level game.

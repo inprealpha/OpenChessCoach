@@ -30,10 +30,9 @@ describe('key moments', () => {
     const { moves } = game('ydbin4d9');
     const all = pickKeyMoments(moves, 'black');
     expect(leftOut(moves, 'black', all)).toBe(undefined);
-    expect(leftOut(moves, 'black', all.slice(1))).toBe('Your other Mistake cost less.');
-    expect(leftOut(moves, 'black', [])).toBe('Your 2 Mistakes and Blunders cost less.');
+    expect(leftOut(moves, 'black', all.slice(1))).toBe('Not a key moment: a Mistake that cost less.');
     const over = moves.map((m) => ({ ...m, candidates: m.candidates.map((c) => ({ ...c, score: { cp: -2000 } })) }));
-    expect(leftOut(over, 'black', all.slice(0, 1))).toBe('Your other Blunder came when you were already far behind.');
+    expect(leftOut(over, 'black', all.slice(0, 1))).toBe('Not a key moment: a Blunder that came when you were further behind.');
   });
 
   it('calls a game clean only where its end counted no Mistake and no Blunder, taken back or not', () => {

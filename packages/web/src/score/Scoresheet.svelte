@@ -28,7 +28,7 @@
   import Scores from './Scores.svelte';
   import Summary from './Summary.svelte';
   import { profile } from '../lib/profile.svelte.ts';
-  import { chances, continuation, gameInfo, material, notation, options, ranOutWith, resignedWith, scoreMoves, value, valueSpoken } from './score.ts';
+  import { chances, continuation, gameInfo, material, notation, options, ranOutWith, resignedWith, scoreMoves, value, valueSpoken, worstMoment } from './score.ts';
   import { boardNote, recaptureMate, shortMate } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
   import { leftOut, winningDecision } from '@chess-coach/shared/key-moments';
@@ -37,7 +37,7 @@
   import { wonButNotWon } from '@chess-coach/shared/overview';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
-  import { nextMoment, OVERVIEW, worstMoment } from '../lib/coach-parts.ts';
+  import { nextMoment, OVERVIEW } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
   import { heldMovesStore } from '../lib/held-moves.svelte.ts';
   import { toYou } from '../lib/to-you.ts';

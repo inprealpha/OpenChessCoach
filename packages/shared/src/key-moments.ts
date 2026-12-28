@@ -55,20 +55,23 @@ export function pickKeyMoments(moves: readonly GradedMove[], playerSide: Side): 
     .sort((a, b) => a.ply - b.ply);
 }
 
-/** Why the Player's other Mistakes and Blunders are no key moments; undefined without any. */
+/**
+ * Why the Player's other Mistakes and Blunders are no key moments; undefined without any. It stands under the last key
+ * moment, where "your other Mistakes cost less" was read as those of the other key moments too, which can have cost more.
+ */
 export function leftOut(moves: readonly GradedMove[], playerSide: Side, moments: readonly { ply: number }[]): string | undefined {
   const others = moves.filter((m) => m.side === playerSide && isBadGrade(m.grade) && !moments.some((k) => k.ply === m.ply));
   if (!others.length) return undefined;
-  const one = others.length === 1;
-  const other = moments.length ? 'other ' : '';
   const grade = (['Mistake', 'Blunder'] as const).find((g) => others.every((m) => m.grade === g));
-  const named = one ? `${other}${grade}` : `${others.length} ${other}${grade ? `${grade}s` : 'Mistakes and Blunders'}`;
+  const named = others.length === 1 ? grade : `${others.length} ${grade ? `${grade}s` : 'Mistakes and Blunders'}`;
   // Never "decided": the game can still have ended the other way, or in a draw.
   const decided = others.filter(isDecided);
   const behind = decided.filter((m) => winningChances(m.playedScore) < 0).length;
-  const when = `came when ${!behind ? 'you were already far ahead' : behind === decided.length ? 'you were already far behind' : 'one side was already far ahead'}`;
+  // Without a key moment they were all decided. A key moment can stand far behind too, but never as far.
+  if (!moments.length) return `Your ${named} came when ${!behind ? 'you were already far ahead' : behind === decided.length ? 'you were already far behind' : 'one side was already far ahead'}.`;
+  const when = `came when ${!behind ? 'you were far ahead and stayed so' : behind === decided.length ? 'you were further behind' : 'one side was far ahead'}`;
   const why = !decided.length ? 'cost less' : decided.length < others.length ? `cost less or ${when}` : when;
-  return `Your ${named} ${why}.`;
+  return `${others.length === 1 ? 'Not a key moment: a' : 'Not key moments:'} ${named} that ${why}.`;
 }
 
 /** Fewer moves of the Player's than this make a short game, such as one resigned in the opening. */

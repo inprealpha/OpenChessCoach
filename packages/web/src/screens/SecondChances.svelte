@@ -452,6 +452,7 @@
 
   /** Puts a line from the position on the board, `at` moves into it. */
   function show(ucis: readonly string[], at: number): void {
+    clearTimeout(timer);
     variation.leave();
     line.reset(chance!.startFen, [...chance!.moves, ...ucis]);
     line.goTo(root + at);

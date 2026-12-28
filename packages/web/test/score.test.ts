@@ -3,7 +3,7 @@ import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
 import { wonButNotWon } from '@chess-coach/shared/overview';
 import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
-import { chances, change, continuation, gameInfo, material, options, ranOutWith, scoreRows, value, valueOfLine, valueSpoken } from '../src/score/score.ts';
+import { chances, change, continuation, gameInfo, material, options, ranOutWith, scoreRows, value, valueOfLine, valueSpoken, worstMoment } from '../src/score/score.ts';
 
 vi.mock('../src/lib/profile.svelte.ts', () => ({ profile: { lichessRating: 1200 } }));
 
@@ -133,4 +133,13 @@ it('a mistake never seems to raise the chances, even right after the opponent’
   const reply = { ...second, ply: 1, side: 'black' as const, candidates: [{ ...second.candidates[0]!, score: { cp: 1400 } }] };
   const [before, after] = change({ ...review, moves: [reply, blundered] }, 2);
   expect(before!.percent).toBeGreaterThan(after!.percent);
+});
+
+it('calls a key moment the worst only where no other lost more, by its grade or by the numbers beside it', () => {
+  const lost = (ply: number, before: number, after: number, winLoss: number) => ({ ...first, ply, winLoss, playedScore: { cp: after }, candidates: [{ ...first.candidates[0]!, score: { cp: before } }] });
+  const worst = (...moves: ReturnType<typeof lost>[]) => worstMoment({ ...review, moves, moments: moves.map((m) => ({ ...turn, ply: m.ply })) })?.ply;
+  expect(worst(lost(1, 0, -100, 0.2), lost(2, 100, -300, 0.6))).toBe(2);
+  // The second lost more by its grade, and the first more on the screen.
+  expect(worst(lost(1, 100, -300, 0.4), lost(2, 0, -100, 0.6))).toBeUndefined();
+  expect(worst(lost(1, 100, -300, 0.4))).toBeUndefined();
 });

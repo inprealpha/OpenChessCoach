@@ -7,11 +7,12 @@ import { numberedMoves, type LineMove } from '@chess-coach/shared/engine-lines';
 import type { MoveGrade } from '@chess-coach/shared/grader';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
 import { afterMove, scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
-import type { GameDetail, Review } from '@chess-coach/shared/protocol';
+import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
 import { clockText, gameTimes, ranOut, terminationOf } from '@chess-coach/shared/move-times';
 import { wonButNotWon } from '@chess-coach/shared/overview';
 import { couldBeSaved, endFor, resignedEarly } from '@chess-coach/shared/resigning';
 import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
+import { cost, openingMoment } from '../lib/coach-parts.ts';
 import { GRADE_LOOK } from '../lib/grades.ts';
 import { profile } from '../lib/profile.svelte.ts';
 
@@ -68,6 +69,20 @@ export function change(review: Review, ply: number): [WinningChances | undefined
   const best = m?.candidates[0];
   if (!best) return [undefined, undefined];
   return [winningChancesFor(best.score, m.side, m.side, { rating: profile.lichessRating }), chances(review, ply, m.side)];
+}
+
+/**
+ * The opening moment, where it may be called the worst of several. The desktop chooses by what a move costs against people,
+ * and the grade by best play. So no other may have lost more, by the grade or by the numbers the Player reads beside it.
+ */
+export function worstMoment(review: Review): KeyMoment | undefined {
+  const opening = openingMoment(review);
+  if (!opening || review.moments.length < 2) return undefined;
+  const lost = ({ ply }: KeyMoment) => {
+    const [before, after] = change(review, ply);
+    return before && after ? Math.round(before.percent) - Math.round(after.percent) : 0;
+  };
+  return review.moments.every((m) => cost(review, m) <= cost(review, opening) && lost(m) <= lost(opening)) ? opening : undefined;
 }
 
 /** A move of the game, with its grade once the Review has one. */

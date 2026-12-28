@@ -1,7 +1,7 @@
 // The way through a Review's key moments, and which parts the Coach is asked for along it.
 import { expect, it } from 'vitest';
 import type { KeyMoment, Review } from '@chess-coach/shared/protocol';
-import { openingMoment, nextMoment, OVERVIEW, partsToAsk, worstMoment } from '../src/lib/coach-parts.ts';
+import { openingMoment, nextMoment, OVERVIEW, partsToAsk } from '../src/lib/coach-parts.ts';
 
 const moments = (written: number[] = []) => [21, 23, 35].map((ply) => ({ ply, explanation: written.includes(ply) ? 'Because.' : '' }) as KeyMoment);
 
@@ -12,9 +12,6 @@ it('opens on the key moment the desktop chose, else on the one that lost the mos
   expect(openingMoment({ moments: moments(), moves })?.ply).toBe(23);
   expect(openingMoment({ moments: [], moves })).toBeUndefined();
   expect(openingMoment({ moments: moments().map((m) => (m.ply === 35 ? { ...m, first: true } : m)), moves })?.ply).toBe(35);
-  // It opens there, but another one lost more on the screen, so it isn't called the worst.
-  expect(worstMoment({ moments: moments().map((m) => (m.ply === 21 ? { ...m, first: true } : m)), moves })).toBeUndefined();
-  expect(worstMoment({ moments: moments(), moves })?.ply).toBe(23);
 });
 
 it('goes on through the game to the key moments not opened, then back to those before', () => {

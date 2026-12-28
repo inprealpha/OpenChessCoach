@@ -2,7 +2,7 @@
 // reach them through tool-server.ts.
 import { MAX_QUESTION_PLIES } from '@chess-coach/shared/coach/engine-tool';
 import { z } from 'zod';
-import { GAME_FILTERS, GAMES_TOOL, GAMES_TOOL_DESCRIPTION } from './games-tool.ts';
+import { GAME_FILTERS, GAMES_TOOL, GAMES_TOOL_DESCRIPTION, MOVE_ARGS, MOVES_TOOL, MOVES_TOOL_DESCRIPTION } from './games-tool.ts';
 import type { CoachCall } from './port.ts';
 
 const ENGINE_ARGS = {
@@ -43,7 +43,12 @@ export function coachTools({ engine, games }: CoachCall): CoachTool[] {
       name: GAMES_TOOL,
       description: GAMES_TOOL_DESCRIPTION,
       args: GAME_FILTERS,
-      run: async (args: unknown) => ({ text: games.find(args), refused: false }),
+      run: async (args: unknown) => ({ text: await games.findGames(args), refused: false }),
+    }, {
+      name: MOVES_TOOL,
+      description: MOVES_TOOL_DESCRIPTION,
+      args: MOVE_ARGS,
+      run: async (args: unknown) => ({ text: await games.findMoves(args), refused: false }),
     }] : []),
   ];
 }

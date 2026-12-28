@@ -92,9 +92,9 @@ describe('the real Coach', () => {
 
   it('can look through the Player’s games when it is given them, and is told how', async () => {
     const seen: Options[] = [];
-    const games = new GamesTool('2026-12-27', () => 'none');
+    const games = new GamesTool('2026-12-27', { games: () => 'none', moves: async () => 'none' });
     await new RealCoach({ query: fakeQuery(seen) }).ask({ job: 'about-player', model: 'haiku', brief: { ...brief, job: 'about-player' }, games }, () => {});
-    expect(seen[0]).toMatchObject({ tools: [], allowedTools: [toolName('find_my_games')], maxTurns: 3 + games.maxCalls });
+    expect(seen[0]).toMatchObject({ tools: [], allowedTools: [toolName('find_my_games'), toolName('find_my_moves')], maxTurns: 3 + games.maxCalls });
     expect(Object.keys(seen[0]?.mcpServers ?? {})).toEqual(['app']);
     expect(seen[0]?.systemPrompt).toContain('find_my_games');
     expect(seen[0]?.systemPrompt).toContain('2026-12-27');

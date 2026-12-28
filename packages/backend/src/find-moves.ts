@@ -272,7 +272,7 @@ function share(of: readonly Found[], all: readonly Found[], games: number): stri
   const elsewhere = mistakesOf(of).filter((m) => m.elsewhere).length;
   const open = judged(of).length;
   const decided = of.length - open;
-  const often = `${of.length} of their ${all.length} moves, in ${new Set(of.map((m) => m.game)).size} of ${games} games`;
+  const often = `${of.length} of their ${all.length} moves, in ${new Set(of.map((m) => m.game)).size} of all ${games} games, with White and with Black`;
   if (!open) return `${often}, each once the game was as good as won or lost, where moves aren't judged`;
   return `${often}. ${decided ? `${decided} came once the game was as good as won or lost, where moves aren't judged. Of the other ${open}, ` : ''}${wrong} were a mistake: ${inHundred(wrong, open)}, where it is ${inHundred(total, judged(all).length)} for all their moves. That is ${wrong} of the ${total} mistakes they made in all${elsewhere ? `. In ${elsewhere} of the ${wrong} something of theirs could be taken before the move already, so the move itself wasn't the trouble` : ''}`;
 }

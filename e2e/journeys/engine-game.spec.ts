@@ -1311,6 +1311,20 @@ test.describe('Live Coaching', () => {
     await expect(said).toContainText(/The better move was \S+, which guards the pawn on e4\./);
   });
 
+  test('a better move asked for while the Coach still writes gets its reason too', async ({ paired, app }) => {
+    alwaysFindsIt(app);
+    app.coach.ask = () => new Promise(() => undefined);
+    // The search that grades the move finds no reason for the better one, so it takes a few more.
+    await paired.goto(`${app.url}/#/engine-game?side=white&moves=b1b8+c8d7&fen=${encodeURIComponent('2kr3r/4q1bp/N1b2p1n/3p2p1/p2Pp3/2P1P1B1/P4PPP/1R1Q1RK1 w - - 0 20')}`);
+    await paired.getByRole('button', { name: 'Play on' }).click();
+    await engineIdle(paired);
+    await play(paired, 'd1b1', BOARD);
+    const said = paired.getByLabel('Coach conversation');
+    await expect(said).toContainText('Looking at why…');
+    await paired.getByRole('button', { name: 'Better move' }).click();
+    await expect(said).toContainText(/The better move was \S+\. \S/);
+  });
+
   const COACHS = 'The knight on b8 takes your bishop, and you get nothing for it.';
 
   test('the game’s menu opens the list of signs, and the focus comes back to it', async ({ paired, app }) => {

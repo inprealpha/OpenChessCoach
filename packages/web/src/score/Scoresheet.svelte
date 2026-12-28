@@ -654,7 +654,7 @@
   {:else if win}
     <div class="start"><button type="button" onclick={findWin}>Find the win as {SIDE_NAMES[side]}</button></div>
   {:else}
-    <h2 class="start">{review.moments.length ? 'Start of the game' : 'No key moments'}</h2>
+    <h2 class="start">{review.moments.length ? 'Start of the game' : resignedWith(game, review) ? 'Resigned too early' : 'No key moments'}</h2>
   {/if}
 {/snippet}
 

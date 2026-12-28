@@ -554,6 +554,8 @@
 
   /** What the Coach is writing about the Blunder that is asked about. */
   let coming: InPlay | undefined;
+  /** Finds out why the better move of the offer on screen is better, once, whoever asks first. */
+  let explainBetter: (() => Promise<void>) | undefined;
 
   /** Live Coaching offers a Blunder back, and says what is wrong with it. */
   async function offerTakeback(ply: number, m: PlayedMove, g: GradedMove): Promise<void> {
@@ -583,6 +585,8 @@
     askedAt = performance.now();
     const offer = game.offer;
     coming = coachs;
+    let explained: Promise<void> | undefined;
+    explainBetter = () => (explained ??= whyBetter(offer, g).catch(() => undefined));
     if (question) {
       void coachs?.words.then(async (words) => {
         // Nobody waits while the Player looks for the answer. What they have read already is never replaced.
@@ -590,7 +594,7 @@
         offer.comment = offer.asks.found = lookAt(m)!.reason = words;
         await persist();
       });
-      return void whyBetter(offer, g).catch(() => undefined);
+      return void explainBetter();
     }
     void lineAfter(g).then(({ pv: [reply] }) => { if (reply) offer.reply = reply; }).catch(() => undefined);
     const keep = async (words: string): Promise<void> => {
@@ -603,14 +607,14 @@
     // Kept while the Coach writes, so a reload still says why.
     void own.then((words) => (offer.comment ? undefined : keep(words)));
     const comment = await coach.sayFound(async () => (await coachs?.inTime()) ?? own);
-    void whyBetter(offer, g).catch(() => undefined);
+    if (game?.offer === offer) void explainBetter();
     await keep(comment);
   }
 
   /** Why the better move is better, with a few searches more, while the Player reads what theirs allows. */
   async function whyBetter(offer: NonNullable<Saved['offer']>, g: GradedMove): Promise<void> {
     const best = g.candidates[0];
-    const open = () => game?.offer === offer && !offer.shown;
+    const open = () => game?.offer === offer;
     if (!best || !offer.better || !engineStatus.ready) return;
     const { pv } = await lineAfter(g);
     if (!pv.length) return;
@@ -743,11 +747,14 @@
     return { uci: best.uci, san: best.san, why: toYou(whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score, {}, { uci: g.uci, replies }).why.join(' '), g.side) };
   }
 
-  function sayBetter(better: BetterMove | undefined): void {
-    if (!better) return;
+  function inWords(better: BetterMove): string {
     // "exd5, which takes …" rather than the move's name twice.
     const why = better.why.startsWith(`${better.san} `) ? `, which ${better.why.slice(better.san.length + 1)}` : `. ${better.why}`;
-    coach.say(`The better move was ${better.san}${better.why ? why : '.'}`);
+    return `The better move was ${better.san}${better.why ? why : '.'}`;
+  }
+
+  function sayBetter(better: BetterMove | undefined): void {
+    if (better) coach.say(inWords(better));
   }
 
   /** Names and draws the better move, with no Coach call; the choice stays open. */
@@ -755,7 +762,9 @@
     if (!game?.offer?.better || game.offer.shown) return;
     game.offer.shown = true;
     keepLook(line.lastMove!, game.offer, { told: true });
-    sayBetter(game.offer.better);
+    const { better } = game.offer;
+    if (better.why || !explainBetter) sayBetter(better);
+    else void coach.sayFound(async () => (await explainBetter!(), inWords(better)), inWords(better));
     void showWords(status);
     // The button goes once it is pressed: the keyboard goes on to the choice beside it.
     await tick();

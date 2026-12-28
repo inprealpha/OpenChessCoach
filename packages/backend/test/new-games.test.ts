@@ -345,13 +345,13 @@ it('counts the moments worth another try, and a game is new until its Review, it
   expect(await c.request('games.new', {})).toMatchObject({ count: 0, games: [] });
 });
 
-it('names the newest game that was lost, looks through it before all others, and lets go of it once it was tried', async () => {
+it('names the game they have just lost, looks through it before all others, and lets go of it once it was tried', async () => {
   const hangs = '1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qg5 Qxg5';
   const old = Array.from({ length: 3 }, (_, i) => ({ id: `older00${i}`, at: NOW - (20 - i) * DAY, moves: hangs }));
   const site = lichess([
     ...old, { id: 'earlier1', at: NOW - 3 * MINUTE, moves: '1. d4 d5 2. Qd3 Nf6 3. Qxh7 Nxh7', lost: true },
     { id: 'clean001', at: NOW - 2 * MINUTE, moves: '1. e4 e5', lost: true },
-    ...Array.from({ length: 6 }, (_, i) => ({ id: `won0000${i + 1}`, at: NOW - MINUTE + i, moves: hangs })),
+    ...Array.from({ length: 6 }, (_, i) => ({ id: `won0000${i + 1}`, at: NOW - 9 * MINUTE + i, moves: hangs })),
   ]);
   const app = await instance({ seed: 'empty', fetch: site.fetch });
   link(app, 'Owner', 'lichess', 0);
@@ -370,6 +370,11 @@ it('names the newest game that was lost, looks through it before all others, and
   app.app.db.prepare('UPDATE second_chances SET reach = 0.01 WHERE game_id = ?').run(chance!.gameId);
   await expect.poll(async () => (await news()).lost, { timeout: 20_000 }).toMatchObject({ chance: { position: chance!.position } });
   await c.request('chances.answer', { position: chance!.position, uci: 'b1c3' });
+  expect((await news()).lost).toBeNull();
+  // Whoever has won since isn't greeted with the loss before it.
+  app.app.db.prepare("DELETE FROM chance_tries").run();
+  expect((await news()).lost).toMatchObject({ opponent: 'rival-earlier1' });
+  app.app.db.prepare("UPDATE games SET played_at = ? WHERE source_id = 'won00006'").run(new Date(NOW).toISOString());
   expect((await news()).lost).toBeNull();
   // The same result is a loss for the other side.
   app.app.db.prepare("UPDATE games SET player_side = 'black' WHERE source_id = 'won00006'").run();

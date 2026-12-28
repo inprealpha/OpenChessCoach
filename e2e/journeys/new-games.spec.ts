@@ -114,8 +114,8 @@ test('a game just lost leads the menu, one tap from the move that cost most, als
   await expect(next.getByRole('link')).toBeVisible({ timeout: 10_000 });
   await expect(next).not.toContainText('You lost');
 
-  // They play on the site, lose, win once more, and the page is still open when they come back.
-  site.games.push({ ...GAMES[0]!, at: NOW - 2 * HOUR }, LATER);
+  // They play on the site, win, then lose, and the page is still open when they come back.
+  site.games.push({ ...LATER, at: NOW - 3 * HOUR }, { ...GAMES[0]!, at: NOW - HOUR });
   app.clock.advance(20 * 60_000);
   const show = (state: string) => page.evaluate((s) => {
     Object.defineProperty(document, 'visibilityState', { get: () => s, configurable: true });

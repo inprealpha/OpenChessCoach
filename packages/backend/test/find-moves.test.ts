@@ -35,7 +35,7 @@ it('counts how often the Player does something, and how often it was a mistake b
   add(app, QUEEN_OUT, { 3: 0.05, 5: 0.6 });
   add(app, CASTLED);
   const says = await find(app, "piece = 'queen' AND move <= 8", { instead: "piece = 'knight'" });
-  expect(says).toMatch(/^Fits: 2 of their 10 moves, in 1 of 2 games\. 1 were a mistake: 50 in 100, where it is 10 in 100 for all their moves\. That is 1 of the 1 mistakes they made in all\. Their opponents did it 0 times in 0 of the same games: the difference may be luck, so it is too early to say who does it more\. Instead: 1 of their 10 moves, in 1 of 2 games\. 0 were a mistake/);
+  expect(says).toMatch(/^Fits: 2 of their 10 moves, in 1 of all 2 games, with White and with Black\. 1 were a mistake: 50 in 100, where it is 10 in 100 for all their moves\. That is 1 of the 1 mistakes they made in all\. Their opponents did it 0 times in 0 of the same games: the difference may be luck, so it is too early to say who does it more\. Instead: 1 of their 10 moves, in 1 of all 2 games, with White and with Black\. 0 were a mistake/);
   expect(says).toContain('3. Qxe5+? The Player has White.');
   expect(says).toMatch(/After it the engine goes on Nxe5 .*Better was /);
   expect(await find(app, "castles = 'long'")).toBe('None of the 10 moves in 2 games fits. Their opponents did it 0 times in 0 of the same games: about as often.');
@@ -44,9 +44,9 @@ it('counts how often the Player does something, and how often it was a mistake b
 it('counts moves made once the game was decided too, and says that nobody judged them', async () => {
   const app = await empty();
   add(app, QUEEN_OUT, { 3: 0.6 }, [], 5);
-  expect(await find(app, "piece = 'queen'")).toMatch(/^Fits: 2 of their 3 moves, in 1 of 1 games\. 1 came once the game was as good as won or lost, where moves aren't judged\. Of the other 1, 1 were a mistake: 100 in 100, where it is 50 in 100/);
+  expect(await find(app, "piece = 'queen'")).toMatch(/^Fits: 2 of their 3 moves, in 1 of all 1 games, with White and with Black\. 1 came once the game was as good as won or lost, where moves aren't judged\. Of the other 1, 1 were a mistake: 100 in 100, where it is 50 in 100/);
   const late = await find(app, "takes = 'pawn'");
-  expect(late).toMatch(/^Fits: 1 of their 3 moves, in 1 of 1 games, each once the game was as good as won or lost, where moves aren't judged\./);
+  expect(late).toMatch(/^Fits: 1 of their 3 moves, in 1 of all 1 games, with White and with Black, each once the game was as good as won or lost, where moves aren't judged\./);
   expect(late).not.toContain('Qxe5');
 });
 

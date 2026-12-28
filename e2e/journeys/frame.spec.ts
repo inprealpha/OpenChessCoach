@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { board, expect, fenOf, play, test } from '../fixtures/app.ts';
 import { legalMoves } from '../../packages/shared/src/chess.ts';
-import { answerTo, tryMove } from '../fixtures/second-chances.ts';
+import { answerTo } from '../fixtures/second-chances.ts';
 
 const more = (p: Page) => p.getByRole('button', { name: /^(More|Board options|Game options)$/ });
 

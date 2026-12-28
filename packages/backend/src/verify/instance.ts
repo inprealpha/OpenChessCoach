@@ -41,7 +41,7 @@ export interface VerifyOptions {
   coachPort?: CoachPort;
   /** Where the tempting moves come from; the fixed fake by default. */
   temptingMoves?: TemptingMovesService;
-  /** Other people's positions for Second chances; none by default, so a test meets the seeded games alone. */
+  /** Other people's positions, for Safe moves; none by default, so a test meets the seeded games alone. */
   newPositions?: readonly NewPosition[];
   /** Where a day of use goes for a Player who agreed; nowhere by default, as in the released app. */
   usageAddress?: string;

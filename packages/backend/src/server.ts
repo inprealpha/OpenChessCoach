@@ -63,7 +63,7 @@ export interface AppOptions {
   onEvent?: (event: ServerEvent) => void;
   /** Where the moves a Player would reach for come from; the fixed fake by default. */
   temptingMoves?: TemptingMovesService;
-  /** Other people's positions for Second chances; none by default. */
+  /** Other people's positions, for Safe moves; none by default. */
   newPositions?: readonly NewPosition[];
   /** For a start the owner can find and stop again (running.ts). */
   instance?: InstanceKeys & { stop: () => void; background: boolean };

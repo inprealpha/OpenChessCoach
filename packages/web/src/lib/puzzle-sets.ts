@@ -1,5 +1,5 @@
 // The sets of Puzzles a Player can choose between: one for each Lesson that has some, the knight forks and the free pieces.
-import { failingIdea, FREE_PIECES, IDEA_PUZZLES, KNIGHT_FORKS } from '@chess-coach/shared/content/idea-puzzles';
+import { ALONE, failingIdea, IDEA_PUZZLES, type AloneIdea } from '@chess-coach/shared/content/idea-puzzles';
 import type { PuzzleData } from '@chess-coach/shared/content/puzzles';
 import { LISTED_IDEAS, type IdeaRecord } from '@chess-coach/shared/player-picture';
 import { lessonCatalogue } from './content.ts';
@@ -13,20 +13,15 @@ export interface PuzzleSet {
   /** The Lesson that teaches what they practise. */
   lesson: (typeof lessonCatalogue)[number];
   has: (p: PuzzleData) => boolean;
-  /** Said when the first ones that fail are mixed in, and with every Puzzle from then on. */
-  someFail?: { first: string; later: string };
+  /** Of a set for one idea alone: said with every Puzzle once some that fail are mixed in. */
+  someFail?: string;
 }
-
-/** One idea alone, with some that fail once the Player knows it. */
-const ALONE = [
-  { ...KNIGHT_FORKS, idea: 'knight-fork', someFail: { first: 'You know these forks. From now on some fail, so check before you play one.', later: 'A knight fork may fail here.' } },
-  { ...FREE_PIECES, idea: 'free-piece', someFail: { first: 'You see free pieces. From now on some aren’t free, so check before you take one.', later: 'A piece may only look free here.' } },
-] as const;
 
 /** In the Lessons' order. A Lesson without Puzzles has a set too, with nothing in it. */
 export const puzzleSets: readonly PuzzleSet[] = lessonCatalogue.flatMap((lesson) => [
   { id: lesson.id, name: lesson.name, lesson, has: (p: PuzzleData) => p.lessonId === lesson.id },
-  ...ALONE.filter((a) => a.lessonId === lesson.id).map(({ id, name, idea, someFail }) => ({ id, name, lesson, someFail, has: (p: PuzzleData) => (failingIdea(p) ?? p.idea) === idea })),
+  ...(Object.keys(ALONE) as AloneIdea[]).filter((idea) => ALONE[idea].lessonId === lesson.id)
+    .map((idea) => ({ ...ALONE[idea], lesson, has: (p: PuzzleData) => (failingIdea(p) ?? p.idea) === idea })),
 ]);
 
 export const puzzleSet = (id: string | undefined): PuzzleSet | undefined => puzzleSets.find((s) => s.id === id);

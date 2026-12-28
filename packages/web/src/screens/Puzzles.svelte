@@ -138,10 +138,9 @@
     return { count: ids.length, done: doneOnes, missed: missed.filter((id) => doneOnes.includes(id)) };
   }
 
-  /** "25 Puzzles · 2 done (1 to try again)": how big a set is and how far the Player got. */
-  function sizeAndProgress(set: { count: number; done: string[]; missed: string[] }): string {
-    const progress = set.done.length ? ` · ${set.done.length} done${set.missed.length ? ` (${set.missed.length} to try again)` : ''}` : '';
-    return `${set.count} Puzzles${progress}`;
+  /** "2 of 25 done (1 to try again)": how far the Player got in a set they have begun. */
+  function begun(set: { count: number; done: string[]; missed: string[] }): string {
+    return set.done.length ? `${set.done.length} of ${set.count} done${set.missed.length ? ` (${set.missed.length} to try again)` : ''}` : '';
   }
 
   /**
@@ -203,7 +202,7 @@
     ({ mistakes, helped } = await soFar(p.id));
     line.reset(p.fen);
     status = 'solving';
-    if (someFail) feedback = set!.someFail![mine.some((x) => x.fails && done.includes(x.id)) ? 'later' : 'first'];
+    if (someFail) feedback = set!.someFail!;
     busy = true;
     await landIfLost();
     await pause(500);
@@ -371,7 +370,7 @@
 </script>
 
 <section class="screen board-screen puzzles">
-  <Mast title={setName ? (narrow.on ? setName : `${setName} Puzzles`) : 'Puzzles'} name={setName ? `${setName} Puzzles` : undefined} back={set ? { href: `#/lesson/${set.lesson.id}`, text: 'Lesson' } : { href: '#/', text: 'Menu', label: 'Main menu' }}
+  <Mast title={setName ? (narrow.on ? setName : `${setName} Puzzles`) : 'Puzzles'} name={setName ? `${setName} Puzzles` : undefined} back={set?.someFail ? { href: '#/puzzles', text: 'Puzzles', label: 'Puzzles' } : set ? { href: `#/lesson/${set.lesson.id}`, text: 'Lesson' } : { href: '#/', text: 'Menu', label: 'Main menu' }}
     onflip={puzzle && status !== 'empty' && status !== 'loading' ? () => (flipped = !flipped) : undefined}>
     {#snippet line()}{#if puzzle && status !== 'empty'}<p class="head-line">{narrow.on && setName ? 'Puzzles · ' : ''}Rated {puzzle.rating}</p>{/if}{/snippet}
     {#snippet tools()}{#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the Puzzle" onback={() => variation.leave()} />{/if}{/snippet}
@@ -385,14 +384,14 @@
       <details bind:open={choosing}>
         <summary bind:this={summary} aria-describedby="puzzle-progress">Choose what to practise</summary>
         <nav aria-label="Puzzles to practise">
-          {#snippet item(one: { id: string; name: string }, size: string)}
+          {#snippet item(one: { id: string; name: string }, note: string)}
             <li>
               <a href={one.id ? `#/puzzles/${one.id}` : '#/puzzles'} aria-current={one.id === (set?.id ?? '') ? 'page' : undefined} onclick={(e) => choose(e, one.id)}>
-                <span>{one.name}</span> <span class="muted small">{size}</span>
+                <span>{one.name}</span> <span class="muted small">{note}</span>
               </a>
             </li>
           {/snippet}
-          <ul class="sets">{@render item(mixed, sizeAndProgress(mixed))}{@render item(SAFE_MOVES, 'Keep your pieces safe')}</ul>
+          <ul class="sets">{@render item(mixed, begun(mixed))}{@render item(SAFE_MOVES, 'Keep your pieces safe')}</ul>
           {#if fromGames.length}
             <h2>From your games</h2>
             <ul class="sets" aria-label="From your games">
@@ -402,7 +401,7 @@
           {#each groups as g (g.track)}
             <h2>{g.label}</h2>
             <ul class="sets" aria-label={g.label}>
-              {#each g.sets as s (s.id)}{@render item(s, sizeAndProgress(s))}{/each}
+              {#each g.sets as s (s.id)}{@render item(s, begun(s))}{/each}
             </ul>
           {/each}
         </nav>
@@ -550,7 +549,7 @@
   .picker h2 { margin: 1.1rem 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--text); font-size: var(--type-16); font-weight: var(--weight-bold); }
   /* As on the Lessons screen: ruled rows that wrap their names, one column on a phone. */
   .sets { list-style: none; padding: 0; margin: 0; display: grid; gap: 0 1.5rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-  /* The name, then the size and progress beside it, or under it where the name is long. */
+  /* The name, then the progress beside it, or under it where the name is long. */
   .sets a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; align-content: center; gap: 0 0.6rem; height: 100%; min-height: var(--tap); padding: 0.45rem 0; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; }
   @media (hover: hover) { .sets a:hover { color: var(--accent); } }
   .sets a[aria-current='page'] { color: var(--accent); font-weight: var(--weight-bold); }

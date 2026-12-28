@@ -592,11 +592,6 @@ export interface RequestMap {
   /** Why a move of a saved Review fails and why the best move works, as far as the desktop's Engine can show it with no Coach. */
   'review.points': { req: { gameId: number; ply: number }; res: MovePoints & { common?: number; free?: FailedAnswer } };
   /**
-   * Of the sound moves the Player could choose from at one point of the game, the one that is hardest
-   * to answer. Worked out once, after the Review has opened; null when the game has none,
-   * or without Maia-3 on this desktop.
-   */
-  /**
    * The hardest position the Player held in their own game, where about half of the players at their
    * level go wrong. The answer comes once Second chances has looked through the game; null
    * when there is none, in someone else's game, or without Maia-3 on this desktop.
@@ -609,8 +604,7 @@ export interface RequestMap {
    * answer to, the costliest first: everything counted is then about that game alone, and
    * `scan.total` is 0 for a game that isn't theirs to learn from. With `position`, that one first
    * while it is still to be tried: what the menu showed is what opens, whatever was found since.
-   * Other people's positions take turns with the Player's, up to about ten minutes a day, unless only
-   * their `own` are asked for.
+   * With `others`, the next of other people's positions, the Safe moves, and none of the Player's own.
    */
   'chances.next': { req: { more?: boolean; gameId?: number; position?: string; others?: boolean }; res: SecondChances };
   /** This second chance is on the board. The desktop only counts it, once a day. */

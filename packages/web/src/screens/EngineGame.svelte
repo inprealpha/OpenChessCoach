@@ -1144,7 +1144,7 @@
       {#if canPractiseForks}
         <label class="practise">
           <input type="checkbox" bind:checked={wantsForks} />
-          <span class="words">Practise forks <small class="muted">A fork attacks two pieces at once. Your opponent allows more of them and tries more itself. It won’t say when.</small></span>
+          <span class="words">Practise forks <small class="muted">A fork attacks two pieces at once. Your opponent allows more of them, and tries more.</small></span>
         </label>
       {/if}
       {#if from}<p class="muted">{playerFirst(from) ? 'You move first.' : 'Your opponent moves first.'}</p>{/if}

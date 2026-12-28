@@ -1,6 +1,6 @@
-# Positions from other people's games, for Second chances
+# Positions from other people's games, for Safe moves
 
-Made in December 2026 (scripts and marks: `new-positions-in-practice` in the project's evidence, outside the repository), for other people's positions in Second chances. All games are public Lichess games of August, October and November 2026, rated, 3 minutes a side or longer, both players rated 700 to 1950.
+Made in December 2026 (scripts and marks: `new-positions-in-practice` in the project's evidence, outside the repository), for the Safe moves among the Puzzles, which stood in Second chances until 28 December. All games are public Lichess games of August, October and November 2026, rated, 3 minutes a side or longer, both players rated 700 to 1950.
 
 ## How they were picked
 

@@ -142,6 +142,20 @@ function lossLines(db: Db, clock: Clock): string[] {
   ];
 }
 
+/** Of the new Safe moves the first few are for getting used to the question; then come two parts to compare. */
+const SAFE_MOVES_PARTS = [[8, 34], [34, 60]] as const;
+
+/**
+ * Whether a Player gets better at Safe moves they have never seen: how many of each part they got right at the
+ * first try. Since they began, not the last weeks, and only once both parts are done: whoever stops after a bad
+ * evening, or a good one, would bend the comparison.
+ */
+function safeMovesLine(db: Db): string {
+  const right = all<{ right: number }>(db, "SELECT COALESCE(grade IN ('Best', 'Good'), 0) AS right, MIN(at) FROM chance_tries WHERE first = 1 AND level IS NOT NULL GROUP BY position ORDER BY MIN(at), id").map((r) => r.right);
+  const parts = SAFE_MOVES_PARTS.map(([from, to]) => `${right.slice(from, to).filter(Boolean).length} of ${to - from} (${from + 1} to ${to})`);
+  return `New Safe moves tried since the start: ${right.length}${right.length >= SAFE_MOVES_PARTS[1][1] ? `. Right at the first try: ${parts.join(', then ')}` : ''}`;
+}
+
 export function countsText(db: Db, clock: Clock): string {
   const weeks = weekCounts(db, clock);
   const line = (name: string, of: (w: WeekCounts) => number) => {
@@ -156,6 +170,8 @@ export function countsText(db: Db, clock: Clock): string {
     ...COUNT_NAMES.map((name) => line(COUNTS[name], (w) => w[name])),
     ...(full ? ['Older questions to the Coach may be missing: only the newest Coach calls are kept.'] : []),
     ...lossLines(db, clock),
+    '',
+    safeMovesLine(db),
     '',
   ].join('\n');
 }

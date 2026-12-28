@@ -69,11 +69,20 @@ export class NewPositions {
     this.list = list;
   }
 
-  /** The first `count` for a rating, the nearest level first, without those that `skip` says yes to. */
-  near(rating: number, count: number, skip: (position: string) => boolean): OtherPosition[] {
+  /**
+   * The first `count` for a rating, the nearest level first, without those that `skip` says yes to. Each level
+   * begins at its `start`th and goes round: in one order for everybody, how hard the later ones happen to be
+   * would look like Players getting better or worse.
+   */
+  near(rating: number, count: number, skip: (position: string) => boolean, start = 0): OtherPosition[] {
     const out: OtherPosition[] = [];
-    const far = (p: NewPosition) => Math.abs(p.level - rating);
-    for (const p of this.list.filter((p) => rating >= COMPARES_BELOW || p.three).sort((a, b) => far(a) - far(b) || a.level - b.level)) {
+    const asked = this.list.filter((p) => rating >= COMPARES_BELOW || p.three);
+    const far = (level: number) => Math.abs(level - rating);
+    const levels = [...new Set(asked.map((p) => p.level))].sort((a, b) => far(a) - far(b) || a - b);
+    for (const p of levels.flatMap((level) => {
+      const of = asked.filter((p) => p.level === level);
+      return of.map((_, i) => of[(i + start) % of.length]!);
+    })) {
       if (out.length >= count) break;
       const other = skip(p.position) ? undefined : this.open(p);
       if (other) out.push(other);

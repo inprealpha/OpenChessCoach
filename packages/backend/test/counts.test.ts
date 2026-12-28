@@ -133,3 +133,18 @@ it('tells what followed each day with a loss, and going back to old positions ap
   expect(text).toContain('Days with a lost game: 5. The app was opened after the loss or the next day: 3\n  1: not opened\n');
   expect(text).toContain('Newer losses may be missing');
 });
+
+it('compares two parts of the new Safe moves once both are done, by the first try at each', async () => {
+  const { app, db } = await used();
+  const start = app.clock.now().getTime();
+  const add = (i: number, right: boolean, level: number | null = 1000) => db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, level) VALUES (?, ?, ?, ?, 1, 0, ?)')
+    .run(`p${i}`, new Date(start + i * 60_000).toISOString(), 'e2e4', right ? 'Good' : null, level);
+  // All of the first eight are right and don't count; then 6 of 26, and 13 of 26.
+  for (let i = 0; i < 59; i++) add(i, i < 14 || (i >= 34 && i < 47));
+  // Back on another day, and one of the Player's own.
+  db.exec("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, level) VALUES ('p20', '2099-01-01T00:00:00.000Z', 'e2e4', 'Good', 1, 0, 1000)");
+  add(200, true, null);
+  expect(countsText(db, app.clock)).toContain('New Safe moves tried since the start: 59\n');
+  add(59, false);
+  expect(countsText(db, app.clock)).toContain('New Safe moves tried since the start: 60. Right at the first try: 6 of 26 (9 to 34), then 13 of 26 (35 to 60)\n');
+});

@@ -68,6 +68,25 @@ it('gives the nearest level first, and leaves out a trap that is no Mistake any 
   expect(new NewPositions([harmless]).near(1400, 1, () => false)).toEqual([]);
 });
 
+it('begins each level at a place drawn by lot, and stays with it', async () => {
+  const list = new NewPositions(all);
+  const level = (rating: number, start: number) => list.near(rating, 60, () => false, start).map((p) => p.position);
+  for (const rating of [1000, 1200, 1600]) {
+    expect(level(rating, 25).slice(0, 30)).toEqual(level(rating, 0).slice(25, 55));
+    expect(list.near(rating, 60, () => false, 999_999).every((p) => p.level === rating)).toBe(true);
+  }
+  const firsts = new Set<string>();
+  for (let i = 0; i < 4; i++) {
+    const { c } = await scanned('empty');
+    const first = async () => (await c.request('chances.next', { others: true })).chance!.position;
+    const position = await first();
+    expect(await first()).toBe(position);
+    firsts.add(position);
+  }
+  // The same place four times over: once in half a million runs.
+  expect(firsts.size).toBeGreaterThan(1);
+});
+
 /** An instance with other people's positions and a Player with the seeded game, looked through. */
 async function scanned(seed?: 'empty') {
   const app = await instance({ newPositions: all, ...(seed ? { seed } : {}) });

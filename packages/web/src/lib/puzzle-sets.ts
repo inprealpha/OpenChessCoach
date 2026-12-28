@@ -4,6 +4,9 @@ import type { PuzzleData } from '@chess-coach/shared/content/puzzles';
 import { LISTED_IDEAS, type IdeaRecord } from '@chess-coach/shared/player-picture';
 import { lessonCatalogue } from './content.ts';
 
+/** Not in the Puzzle files, as a Puzzle has one answer: other people's positions, where the Player says which moves are mistakes (SecondChances.svelte). */
+export const SAFE_MOVES = { id: 'safe-moves', name: 'Safe moves' } as const;
+
 export interface PuzzleSet {
   id: string;
   name: string;

@@ -161,7 +161,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
   const sound = !!tried && isSoundGrade(tried.move.grade);
   const logged: Try = { at, first: isFirst(tries, at), sound, shown: !tried };
   const { held } = mistake;
-  const plan = schedule([...tries, logged], !!held || !!mistake.lesson);
+  const plan = schedule([...tries, logged], !!held || !!mistake.lesson || mistake.level !== undefined);
   const chance = chanceIn(mistake);
   const failed = tried && !sound ? failedBefore(tries, tried.move.uci, at) : undefined;
   const open = tried && !sound ? beforeAnswer(mistake, tried) : undefined;
@@ -192,8 +192,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
             bestFurther: why.best,
             // Where all is lost, a move that gives up another piece costs hardly any chances: that isn't "fine".
             alsoSound: standing(winningChances(mistake.candidates[0]!.score)) === 'losing' ? [] : soundOptions(mistake).map((o) => o.uci).filter((uci) => uci !== mistake.candidates[0]!.uci && uci !== tried?.move.uci).slice(0, ALSO_NAMED),
-            // Other people's are asked once.
-            done: plan.done || mistake.level !== undefined,
+            done: plan.done,
           }
         : null,
     },

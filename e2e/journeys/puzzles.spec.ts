@@ -383,6 +383,8 @@ test('arrow keys never change the set; following one gives focus back to the cho
   await paired.keyboard.press('Tab');
   await expect(sets.getByRole('link', { name: /^Mixed/ })).toBeFocused();
   await paired.keyboard.press('Tab');
+  await expect(sets.getByRole('link', { name: /^Safe moves/ })).toBeFocused();
+  await paired.keyboard.press('Tab');
   const set = sets.getByRole('link', { name: new RegExp(`^${firstSet.name}`) });
   await expect(set).toBeFocused();
   await paired.keyboard.press('ArrowDown');

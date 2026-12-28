@@ -31,7 +31,7 @@
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { attackArrows } from '../lib/arrows.ts';
   import { arrivedByChoosing, markChosen } from '../lib/puzzle-choice.ts';
-  import { missedIdeas, nextFrom, puzzleSet, puzzleSets } from '../lib/puzzle-sets.ts';
+  import { missedIdeas, nextFrom, puzzleSet, puzzleSets, SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { store } from '../lib/storage.ts';
   import { keepSoFar, offerAgain, savePuzzleProgress, soFar, syncPuzzleProgress } from '../lib/puzzle-progress.ts';
@@ -392,7 +392,7 @@
               </a>
             </li>
           {/snippet}
-          <ul class="sets">{@render item(mixed, sizeAndProgress(mixed))}</ul>
+          <ul class="sets">{@render item(mixed, sizeAndProgress(mixed))}{@render item(SAFE_MOVES, 'Keep your pieces safe')}</ul>
           {#if fromGames.length}
             <h2>From your games</h2>
             <ul class="sets" aria-label="From your games">

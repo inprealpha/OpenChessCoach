@@ -294,7 +294,7 @@ test('the menu gives the day’s number once enough games were looked through fo
     const desktop = ws.connectToServer();
     desktop.onMessage((message) => {
       const m = JSON.parse(String(message));
-      if (m.data?.today && 'newToday' in m.data) Object.assign(m.data, { fresh, others: 4, scan: { done: 2, total: 40, running: true, failed: 0 } });
+      if (m.data?.today && 'newToday' in m.data) Object.assign(m.data, { fresh, scan: { done: 2, total: 40, running: true, failed: 0 } });
       ws.send(JSON.stringify(m));
     });
   });
@@ -303,7 +303,7 @@ test('the menu gives the day’s number once enough games were looked through fo
   await expect(card).toContainText('to play');
   await expect(card).not.toContainText('to try');
   fresh = 5;
-  await expect(card).toContainText('9 to try today', { timeout: 10_000 });
+  await expect(card).toContainText('5 to try today', { timeout: 10_000 });
 });
 
 test('an open game list takes in the games that arrive', async ({ paired, app }) => {

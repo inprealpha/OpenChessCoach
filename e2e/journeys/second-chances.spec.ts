@@ -1125,7 +1125,7 @@ test('the answer the Player gives lands on the board before the verdict takes it
   expect(Number(await page.locator('body').getAttribute('data-stood'))).toBeGreaterThan(300);
 });
 
-test.describe('other people’s positions', () => {
+test.describe('Safe moves: other people’s positions', () => {
   const newPositions = JSON.parse(readFileSync(new URL('../../data/new-positions.json', import.meta.url), 'utf8')).positions as NewPosition[];
   const list = new NewPositions(newPositions);
   const known = (fen: string) => list.get(fen.split(' ').slice(0, 4).join(' '))!.known;
@@ -1139,7 +1139,7 @@ test.describe('other people’s positions', () => {
     test(`at ${width}px, a Player below 1400 says which of three moves are mistakes`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
       await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
       await setUp(page);
-      await page.goto(`${app.url}/#/second-chances`);
+      await page.goto(`${app.url}/#/puzzles/safe-moves`);
       const moves = page.getByRole('group', { name: 'Moves that are mistakes' }).getByRole('button');
       const words = page.getByRole('status').filter({ has: page.getByText(/ right\.$/) });
       const seen = { loses: 0, safe: 0 };
@@ -1178,45 +1178,53 @@ test.describe('other people’s positions', () => {
         // The answer to the first one they got wrong is played on the board.
         if (!right) await expect.poll(async () => { const now = await fenOf(page); return three.some((m) => m.replies[0] && playUci(m.move.fenAfter, m.replies[0])!.fenAfter.split(' ')[0] === now.split(' ')[0]); }).toBe(true);
         await next(page);
-        if (i < 7) await expect.poll(() => fenOf(page)).not.toBe(start);
+        await expect.poll(() => fenOf(page)).not.toBe(start);
       }
       expect(Math.min(seen.loses, seen.safe)).toBeGreaterThan(4);
-      // The one they missed comes back, so nothing tells them to bring a game first.
-      await expect(page.getByText('You found 7 of today’s 8 positions at the first try. Nothing left for today. The next one comes back tomorrow. With games of your own, your own mistakes come here too.')).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Import your games' })).toBeInViewport({ ratio: 1 });
+      // It goes on as long as they like, and back to the other Puzzles.
+      await expect(moves).toHaveCount(3);
+      await expect(page).toHaveTitle('Puzzles: Safe moves · OpenChessCoach');
       expect((await app.rows<{ level: number; first: number }>('chance_tries')).every((t) => t.level === 800 && t.first === 1)).toBe(true);
       // No Coach was asked for any of it.
       expect(await app.rows('coach_calls')).toHaveLength(0);
     });
   }
 
-  test('answers that may be remembered are told apart from new ones, and nothing is promised once all have been asked', async ({ paired: page, app }) => {
+  test('are chosen among the Puzzles, first in the list, and lead back there', async ({ paired: page, app }) => {
+    await page.goto(`${app.url}/#/puzzles`);
+    await page.getByText('Choose what to practise').click();
+    const first = page.getByRole('navigation', { name: 'Puzzles to practise' }).getByRole('link').nth(1);
+    await expect(first).toHaveText(/^Safe moves\s+Keep your pieces safe$/);
+    await first.click();
+    await expect(page.getByRole('group', { name: 'Moves that are mistakes' }).getByRole('button')).toHaveCount(3);
+    await page.getByRole('link', { name: 'Puzzles', exact: true }).first().click();
+    await expect(page.getByRole('heading', { name: 'Puzzles', exact: true })).toBeVisible();
+  });
+
+  test('what went wrong comes back between new ones, and once all have been asked it says so', async ({ paired: page, app }) => {
     const missed = app.app.db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, level) VALUES (?, ?, ?, NULL, 1, 0, 800)');
     const ago = (days: number) => new Date(app.clock.now().getTime() - days * DAY).toISOString();
     const three = newPositions.filter((p) => p.three);
-    const judge = async (right: boolean) => {
-      const position = (await fenOf(page)).split(' ').slice(0, 4).join(' ');
-      const marks = list.get(position)!.three!.filter((m) => losesSomething(m) === right).map((m) => m.move.uci);
-      for (const uci of marks) await play(page, uci);
-      await page.getByRole('button', { name: marks.length ? 'Check' : 'None of them', exact: true }).click();
+    const judge = async () => {
+      const start = await fenOf(page);
+      await page.getByRole('button', { name: 'None of them' }).click();
       await next(page);
+      await expect.poll(() => fenOf(page)).not.toBe(start);
     };
     await setUp(page);
-    // All of yesterday's missed.
     for (const p of three.slice(0, 8)) missed.run(p.position, ago(1), 'a1a1');
-    await page.goto(`${app.url}/#/second-chances`);
-    for (let i = 0; i < 8; i++) {
-      await expect(page.getByText('You have tried this one before.')).toHaveCount(i % 2 ? 0 : 1);
-      await judge(i % 2 === 0);
+    await page.goto(`${app.url}/#/puzzles/safe-moves`);
+    for (let i = 0; i < 4; i++) {
+      await expect(page.getByRole('button', { name: 'None of them' })).toBeVisible();
+      await expect(page.getByText('You have tried this one before.')).toHaveCount(i % 2);
+      await judge();
     }
-    await expect(page.getByText('You found 4 of today’s 8 positions at the first try: 0 of 4 new, and 4 of 4 you had tried before. Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
-
-    // Every position asked three times, but for one that is asked for the third time today.
+    // Every position asked three times, but for one that comes back tomorrow.
     app.app.db.exec('DELETE FROM chance_tries');
-    for (const [i, p] of three.entries()) for (const days of i ? [30, 20, 10] : [30, 20]) missed.run(p.position, ago(days), 'a1a1');
+    for (const [i, p] of three.entries()) for (const days of i ? [30, 20, 10] : [0]) missed.run(p.position, ago(days), 'a1a1');
     await page.reload();
-    await judge(false);
-    await expect(page.getByText('You didn’t find today’s position at the first try. You had tried it before. Nothing left for today. With games of your own, your own mistakes come here too.')).toBeVisible();
+    await expect(page.getByText('You have tried them all. The next one comes back tomorrow.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Puzzles', exact: true }).last()).toBeInViewport({ ratio: 1 });
   });
 
   for (const width of [1280, 390, 320]) {
@@ -1225,8 +1233,13 @@ test.describe('other people’s positions', () => {
       const row = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Second chances', exact: true }) });
       await setUp(page);
       stronger(app);
-      await expect(row).toContainText('8 positions to try today.');
+      // Second chances has nothing yet, and leads to these in one tap.
+      await expect(row).toContainText('Your mistakes come back here.');
       await row.getByRole('link').click();
+      await expect(page.getByRole('link', { name: 'Import your games' })).toBeInViewport({ ratio: 1 });
+      const ways = page.getByRole('link', { name: /^Safe moves/ });
+      await expect(ways).toBeInViewport({ ratio: 1 });
+      await ways.click();
       const seen = { trap: 0, none: 0 };
       for (let i = 0; i < 8; i++) {
         await expect(board(page)).toHaveAccessibleName('Second chance board');
@@ -1245,22 +1258,17 @@ test.describe('other people’s positions', () => {
         await expect(page.getByText(`${best} works.`)).toBeInViewport();
         if (held) await expect(page.getByText(/players rated about 1600 go wrong here, most often with/)).toContainText(playUci(start, held.trap.move.uci)!.san);
         else await expect(page.getByText('No trap here: players rated about 1600 usually play a move that works.')).toBeVisible();
-        await expect(page.getByText('It won’t come back.')).toBeVisible();
+        await expect(page.getByText(held && !seen.trap ? 'This one will be back.' : 'It won’t come back.')).toBeVisible();
         await expect(page.getByText(/in the game/)).toHaveCount(0);
         await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
         seen[held ? 'trap' : 'none']++;
         await next(page);
-        if (i < 7) await expect.poll(() => fenOf(page)).not.toBe(start);
+        await expect.poll(() => fenOf(page)).not.toBe(start);
       }
       expect(Math.min(seen.trap, seen.none)).toBeGreaterThan(0);
-      await expect(page.getByText(/^You found 7 of today’s 8 positions at the first try\./)).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Import your games' })).toBeVisible();
+      // They change nothing about the Player's own.
       await page.goto(`${app.url}/#/`);
       await expect(row).toContainText('Your mistakes come back here.');
-      // A first game, with no mistake in it: the day's score stays.
-      importPgn(app.app.db, app.clock, '[White "Owner"]\n[Black "marta_k"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 1-0', 'white');
-      await page.goto(`${app.url}/#/second-chances`);
-      await expect(page.getByText('You found 7 of today’s 8 positions at the first try. No Mistakes or Blunders are waiting in your last games.')).toBeVisible();
     });
   }
 
@@ -1271,7 +1279,7 @@ test.describe('other people’s positions', () => {
       if (sent.type === 'chances.ahead') ahead.push([sent.position, sent.uci]);
     }));
     stronger(app);
-    await page.goto(`${app.url}/#/second-chances`);
+    await page.goto(`${app.url}/#/puzzles/safe-moves`);
     await page.reload();
     const start = await fenOf(page);
     await expect.poll(() => ahead).toContainEqual([positionKey(start), null]);
@@ -1283,7 +1291,7 @@ test.describe('other people’s positions', () => {
   test('are other people’s work for the Coach too: only what the Player tried is theirs', async ({ paired: page, app }) => {
     await setUp(page);
     stronger(app);
-    await page.goto(`${app.url}/#/second-chances`);
+    await page.goto(`${app.url}/#/puzzles/safe-moves`);
     const { uci } = known(await fenOf(page));
     await tryMove(page, uci);
     await expect(page.getByText('It won’t come back.')).toBeVisible();
@@ -1298,7 +1306,7 @@ test.describe('other people’s positions', () => {
     test(`a double tap on the answer doesn’t skip the verdict${slow ? ', on a slow device either' : ''}`, async ({ paired: page, app }) => {
       await page.setViewportSize({ width: 390, height: 664 });
       await setUp(page);
-      await page.goto(`${app.url}/#/second-chances`);
+      await page.goto(`${app.url}/#/puzzles/safe-moves`);
       const box = (await page.getByRole('button', { name: 'None of them' }).boundingBox())!;
       // A device that takes most of a second to draw the verdict: the second tap comes right after it.
       if (slow) await page.evaluate(() => {
@@ -1320,7 +1328,7 @@ test.describe('other people’s positions', () => {
     test.use({ appOptions: { newPositions: newPositions.filter(isLost) } });
     test('the Player sees a move that works, once they have answered', async ({ paired: page, app }) => {
       await setUp(page);
-      await page.goto(`${app.url}/#/second-chances`);
+      await page.goto(`${app.url}/#/puzzles/safe-moves`);
       const start = await fenOf(page);
       const { san, uci } = known(start);
       const row = page.getByRole('group', { name: `${san}, a move that works`, exact: true });
@@ -1342,7 +1350,7 @@ test.describe('other people’s positions', () => {
       await setUp(page);
       stronger(app);
       await page.setViewportSize({ width: 390, height: 664 });
-      await page.goto(`${app.url}/#/second-chances`);
+      await page.goto(`${app.url}/#/puzzles/safe-moves`);
       await tryMove(page, known(await fenOf(page)).held!.trap.move.uci);
       await page.getByRole('button', { name: 'Show me' }).click();
       await expect(page.getByText('Rf1 stops Black’s threat of Qxh1+')).toBeInViewport({ ratio: 1 });
@@ -1358,7 +1366,7 @@ test.describe('other people’s positions', () => {
     const { coach } = app.app.context;
     const prepare = coach.prepare.bind(coach);
     coach.prepare = async (ask, options) => { prepared.push(ask.move!.san); return prepare(ask, options); };
-    await page.goto(`${app.url}/#/second-chances`);
+    await page.goto(`${app.url}/#/puzzles/safe-moves`);
     const start = await fenOf(page);
     const three = list.get(start.split(' ').slice(0, 4).join(' '))!.three!;
     const [first] = three;
@@ -1380,17 +1388,15 @@ test.describe('other people’s positions', () => {
 
   test('go on without the desktop, which hears of them later', async ({ paired: page, app }) => {
     await setUp(page);
-    await page.goto(`${app.url}/#/second-chances`);
+    await page.goto(`${app.url}/#/puzzles/safe-moves`);
     await readyToLeave(page, 21);
-    await page.goto(`${app.url}/#/second-chances`);
+    await page.goto(`${app.url}/#/puzzles/safe-moves`);
     const { port } = app.app;
     await app.stop({ keepData: true });
     await page.goto(`${app.url}/#/`);
     await page.reload();
     await expect(connection(page)).toHaveText(/Desktop offline/);
-    const row = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Second chances', exact: true }) });
-    await expect(row).toContainText('8 positions to try today.');
-    await row.getByRole('link').click();
+    await page.goto(`${app.url}/#/puzzles/safe-moves`);
     const start = await fenOf(page);
     await expect(source(page)).toBeVisible();
     await page.getByRole('button', { name: 'None of them' }).click();

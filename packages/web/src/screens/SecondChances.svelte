@@ -5,7 +5,7 @@
   // position comes back another day. A move that works gets its verdict at once. Away from the
   // desktop it goes on with the positions this device keeps (lib/kept-chances.svelte.ts). Why the
   // Player's own move works or fails, the Coach says when it is there in time, and otherwise the app.
-  // Below COMPARES_BELOW other people's positions ask something else: which of three moves are mistakes.
+  // The Safe moves among the Puzzles are other people's positions, asked the same way. Below COMPARES_BELOW they ask which of three moves are mistakes.
   import { onDestroy } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
@@ -30,6 +30,7 @@
   import { winsPawn } from '@chess-coach/shared/second-chance-why';
   import { gradeMark } from '../lib/grades.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
+  import { SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { router } from '../lib/router.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
@@ -48,10 +49,12 @@
   import { comesLater, goesToo, LONGEST_MATE, ownMove, whatWasExpected, whyRight } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them. */
-  let { gameId, first }: {
+  let { gameId, first, safeMoves = false }: {
     gameId?: number;
     /** The position the menu showed: it opens, whatever the desktop has found since. */
     first?: string;
+    /** Other people's positions, and none of the Player's own. */
+    safeMoves?: boolean;
   } = $props();
 
   /** How many positions come with how it works. */
@@ -100,7 +103,7 @@
   const side = $derived(chance?.playerSide ?? 'white');
   const solution = $derived(answer?.solution ?? null);
   /** From other people's games: the answer says so, and what the game went on with is nobody's to explain. */
-  const others = $derived(chance?.level !== undefined);
+  const others = $derived(safeMoves);
   /** The Lesson the Player missed it in, by name. The name often tells the idea (“Pins”), so it waits until the position is over. */
   const lesson = $derived(chance?.lesson && (lessonCatalogue.find((l) => l.id === chance!.lesson)?.name ?? 'earlier'));
   const place = $derived(lesson ? 'Lesson' : 'game');
@@ -215,7 +218,7 @@
     clearTimeout(timer);
     error = '';
     try {
-      const next = await nextChance({ ...(gameId ? { gameId } : { more }), ...(first && !started ? { position: first } : {}) });
+      const next = await nextChance({ ...(gameId ? { gameId } : safeMoves ? { others: true } : { more }), ...(first && !started ? { position: first } : {}) });
       waiting = await waitingTries();
       if (gone || chance) return;
       if (!next.chance) notice = '';
@@ -239,10 +242,10 @@
   /** Moves of this game still to try, besides the one on the board. */
   const left = $derived(gameId && found ? found.fresh - (chance?.tried ? 0 : 1) : 0);
 
-  /** Where to go once today's positions are done, as the main menu names them. */
+  /** Where to go when none of the Player's own is left: to other people's, or as the main menu names them. */
   const WAYS = [
+    { href: `#/puzzles/${SAFE_MOVES.id}`, role: 'knight', name: SAFE_MOVES.name, text: 'Keep your pieces safe, in other people’s games.' },
     { href: '#/engine-game', role: 'king', name: 'Play a game', text: 'Play the Engine at your level.' },
-    { href: '#/puzzles', role: 'knight', name: 'Puzzles', text: 'Find a move in a real game, near your level.' },
     { href: '#/lessons', role: 'rook', name: 'Lessons', text: 'Study a theme, an opening or an endgame.' },
   ] as const;
 
@@ -539,9 +542,17 @@
   {#if waiting && api.state === 'offline' && !lostOnClosing()}Saved on this device until your desktop is back.{/if}
 {/snippet}
 
+{#snippet ways()}
+  <ul class="ways">
+    {#each WAYS as way (way.href)}
+      <li><a href={way.href}><span class="piece"><Piece role={way.role} /></span><span><b>{way.name}</b><span class="muted">{way.text}</span></span><Icon name="right" size={19} /></a></li>
+    {/each}
+  </ul>
+{/snippet}
+
 {#if chance}
   <section class="screen board-screen chances" class:just-shown={justShown}>
-    <Mast title="Second chances" back={{ href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More' }} onflip={() => (flipped = !flipped)}>
+    <Mast title={safeMoves ? SAFE_MOVES.name : 'Second chances'} back={safeMoves ? { href: '#/puzzles', text: 'Puzzles', label: 'Puzzles' } : { href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More' }} onflip={() => (flipped = !flipped)}>
       {#snippet line()}<p class="head-line">{others ? 'Move' : `${lesson ? 'Lesson' : chance?.opponent} · move`} {where}</p>{/snippet}
       {#snippet tools()}{#if status === 'over' && variation.active}<VariationBar place="header" back="Undo" label="Back to the position" onback={() => variation.leave()} />{/if}{/snippet}
     </Mast>
@@ -655,7 +666,7 @@
   </section>
 {:else}
   <section class="screen page narrow rest">
-    <header><h1>Second chances</h1></header>
+    <header><h1>{safeMoves ? SAFE_MOVES.name : 'Second chances'}</h1></header>
     {#if error && api.state === 'offline'}
       {#if gameId}
         <p role="status">This game is on your desktop, which can’t be reached right now.</p>
@@ -669,28 +680,29 @@
       <button type="button" onclick={load}>Try again</button>
     {:else if status === 'loading' || !found}
       <p role="status">Finding a position…</p>
+    {:else if safeMoves}
+      <p>You have tried them all. {whenBack(found.backIn, 'The next one')}</p>
+      <a class="button" href="#/puzzles">Puzzles</a>
     {:else if gameId && found.scan.running}
       <p role="status">Your desktop is looking through this game for moves worth another try. This doesn’t use the Coach.</p>
       <div class="button-row"><a class="button secondary" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a></div>
     {:else if !found.scan.total}
-      <p>{#if today}{today} Nothing left for today. {whenBack(found.backIn, 'The next one')} With games of your own, your own mistakes come here too.{:else}Positions where you went wrong in your own games come back here. Import a game or play one first.{/if}</p>
-      <div class="button-row"><a class="button" href="#/games/import">Import your games</a><a class="button secondary" href="#/engine-game">Play a game</a></div>
+      <p>{today} Positions where you went wrong in your own games come back here.</p>
+      <a class="button" href="#/games/import">Import your games</a>
+      {@render ways()}
     {:else if found.scan.failed && !found.scan.running && !found.fresh && found.backIn === null}
       <p class="error" role="alert">The Engine on your desktop couldn’t look through {found.scan.failed} of your {found.scan.total} games. Restart OpenChessCoach there and try again.</p>
       <button type="button" onclick={load}>Try again</button>
     {:else if found.scan.running && !found.fresh}
       <p role="status">{#if today}{today} Your desktop is looking through more of your games.{:else}Your desktop is looking through your games for positions worth another try: {found.scan.done} of {found.scan.total} done. This doesn’t use the Coach.{/if}</p>
       <progress max={found.scan.total} value={found.scan.done}></progress>
+      {@render ways()}
     {:else if found.fresh}
       <p>{today} That’s enough new positions for today. {whenBack(found.backIn, 'The next one you have tried')}</p>
       <div class="button-row"><button type="button" onclick={askMore}>Keep going</button><a class="button secondary" href="#/">Main menu</a></div>
     {:else}
       <p>{today} {found.backIn !== null ? `Nothing left for today. ${whenBack(found.backIn, 'The next one')}` : 'No Mistakes or Blunders are waiting in your last games. New ones appear as you play.'}</p>
-      <ul class="ways">
-        {#each WAYS as way (way.href)}
-          <li><a href={way.href}><span class="piece"><Piece role={way.role} /></span><span><b>{way.name}</b><span class="muted">{way.text}</span></span><Icon name="right" size={19} /></a></li>
-        {/each}
-      </ul>
+      {@render ways()}
     {/if}
     {#if waiting && !error && !lostOnClosing()}<p class="muted">Saved on this device: {waiting} {waiting === 1 ? 'try' : 'tries'}, for your desktop when it’s back.</p>{/if}
   </section>

@@ -1,6 +1,7 @@
 // Second chances: the desktop looks through the Player's recent games for their Mistakes
 // and Blunders with the Engine alone, and offers those positions again until the Player finds a
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
+import { randomInt } from 'node:crypto';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, isValidFen, legalMoves, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
 import { repliesTo } from '@chess-coach/shared/second-chance-why';
@@ -15,7 +16,7 @@ import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
 import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
-import { all, one, transaction, type Db } from './db.ts';
+import { all, getMeta, one, setMeta, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
 import { ownersGame } from './game-record.ts';
 import { getGame, listGames } from './games.ts';
@@ -163,6 +164,15 @@ interface Other extends Waiting {
   tries: LoggedTry[];
 }
 
+/** Where this Player begins in each level of other people's positions, drawn by lot once. */
+function othersStart(db: Db): number {
+  const drawn = getMeta(db, 'others_start');
+  if (drawn !== undefined) return Number(drawn);
+  const start = randomInt(1_000_000);
+  setMeta(db, 'others_start', String(start));
+  return start;
+}
+
 /** Other people's positions: those tried today or coming back, and the next `count` near the Player's rating. */
 function others(app: AppContext, count: number): Other[] {
   const { db, clock, newPositions } = app;
@@ -174,7 +184,7 @@ function others(app: AppContext, count: number): Other[] {
   // One they were wrong about stays three moves to judge, and comes back, when their rating has risen past the line since.
   const threeOf = (p: OtherPosition, t: readonly LoggedTry[] = []) => (rating < COMPARES_BELOW || t.some(judgedWrong) ? p.three : undefined);
   const started = [...tries].flatMap(([position, t]) => (t.at(-1)!.at >= start || !schedule(t, true).done ? newPositions.get(position) ?? [] : []));
-  const next = newPositions.near(rating, count, (p) => tries.has(p) || own.has(p));
+  const next = newPositions.near(rating, count, (p) => tries.has(p) || own.has(p), othersStart(db));
   return [...started, ...next].map((from) => ({
     position: from.position, from, three: threeOf(from, tries.get(from.position)), level: from.level, tries: tries.get(from.position) ?? [], game: from.game, ply: from.moves.length + 1, gamesSince: 0, times: 0, worth: 0, inReach: true,
   }));

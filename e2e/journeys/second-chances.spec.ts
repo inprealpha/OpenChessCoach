@@ -1132,6 +1132,8 @@ test.describe('Safe moves: other people’s positions', () => {
   const next = (page: Page) => page.getByRole('button', { name: /^Next( position)?$/ }).click();
   const source = (page: Page) => page.getByText('From somebody else’s game on Lichess.');
   test.use({ seed: 'empty', appOptions: { newPositions } });
+  // Each Player begins at a place drawn by lot. These begin at the first, so that a run meets the same positions as the last one.
+  test.beforeEach(({ app }) => { app.app.db.exec("INSERT INTO meta (key, value) VALUES ('others_start', '0')"); });
   /** A Player of about 1600, who is asked for a move. */
   const stronger = (app: AppFixture) => app.app.db.prepare("UPDATE profile SET level = 'club'").run();
 

@@ -198,6 +198,11 @@ export class EngineService {
     return gradeGame(cached, moves, this.settings, startFen, onProgress);
   }
 
+  /** A quick look at one position, to choose between positions: never for what is said of one. */
+  async glance(fen: string, multiPv: number, signal?: AbortSignal): Promise<Analysis> {
+    return this.search(fen, { multiPv, depth: Math.min(SWEEP_DEPTH, this.settings.depth), waiting: 'player', ...(signal ? { signal } : {}) });
+  }
+
   /**
    * A quick look over a whole game: one line at depth 10 per position, about a tenth of the work of
    * a Review's search. It finds where to look, never the grade that counts. With `seen`,

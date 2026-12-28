@@ -120,7 +120,7 @@ it('lets the Coach look for what the Player typed about their play, and for noth
     await c.request('coach.ask', { job, fen: INITIAL_FEN, recentMoves: [], playerSide: 'white', ...(question ? { question } : { moveUci: 'f2f3' }) });
     return app.coach.lastGames;
   };
-  expect((await asked('about-player', 'How do I do in the Italian?'))?.find({ opening: 'Italian' })).toMatch(/^1 of their 1 games/);
+  expect(await (await asked('about-player', 'How do I do in the Italian?'))?.findGames({ opening: 'Italian' })).toMatch(/^1 of their 1 games/);
   expect(await asked('why', 'Do I often do this?')).toBeDefined();
   expect(await asked('why')).toBeUndefined();
 });
@@ -129,7 +129,7 @@ it('tells the Player while the Coach looks through their games', async () => {
   const app = await empty();
   const c = await client(app);
   const answer = app.coach.ask.bind(app.coach);
-  app.coach.ask = (call, show) => (call.games?.find({ color: 'black' }), answer(call, show));
+  app.coach.ask = async (call, show) => (await call.games?.findGames({ color: 'black' }), answer(call, show));
   const said: string[] = [];
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'And as Black?' }, (_text, status) => void (status && said.push(status)));
   expect(said).toEqual(['The Coach is looking through your games…']);
@@ -141,10 +141,10 @@ it('stops the Coach after a few looks, and tells it what a filter should be', as
   add(app, { won: true });
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'And as Black?' });
   const games = app.coach.lastGames!;
-  expect(games.find({ color: 'blue' })).toMatch(/^That didn't fit/);
-  expect(games.find({ from: 'last week' })).toMatch(/^Write a day as/);
-  for (let i = 2; i < games.maxCalls; i++) games.find({});
-  expect(games.find({})).toBe('You have looked often enough. Answer now.');
+  expect(await games.findGames({ color: 'blue' })).toMatch(/^That didn't fit/);
+  expect(await games.findGames({ from: 'last week' })).toMatch(/^Write a day as/);
+  for (let i = 2; i < games.maxCalls; i++) await games.findGames({});
+  expect(await games.findGames({})).toBe('You have looked often enough. Answer now.');
 });
 
 it('names the piece that was left to be taken, which need not be the one that moved', async () => {

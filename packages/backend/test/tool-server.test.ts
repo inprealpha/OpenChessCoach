@@ -7,7 +7,7 @@ import { coachTools } from '../src/coach/tools.ts';
 const asked: unknown[] = [];
 const call = {
   engine: { maxQuestions: 2, questionsLeft: 2, maxCalls: 4, exhausted: false, ask: async (q) => { asked.push(q); return { text: 'No more.', refused: true }; } },
-  games: new GamesTool('2026-12-27', ({ opening }) => `3 games in the ${opening}`),
+  games: new GamesTool('2026-12-27', { games: ({ opening }) => `3 games in the ${opening}`, moves: async ({ where }) => `2 moves where ${where}` }),
 } as CoachCall;
 
 let server: ToolServer | undefined;
@@ -31,8 +31,9 @@ describe('the tool server', () => {
     expect((await send({ jsonrpc: '2.0', id: 0, method: 'initialize', params: { protocolVersion: '2025-06-18' } })).body).toMatchObject({ id: 0, result: { protocolVersion: '2025-06-18', capabilities: { tools: {} } } });
     expect((await send({ jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202);
     const { result } = (await send({ jsonrpc: '2.0', id: 'a', method: 'tools/list' })).body as { result: { tools: { name: string }[] } };
-    expect(result.tools.map((t) => t.name)).toEqual(['ask_engine', 'find_my_games']);
+    expect(result.tools.map((t) => t.name)).toEqual(['ask_engine', 'find_my_games', 'find_my_moves']);
     expect((await run('find_my_games', { opening: 'Caro-Kann' })).body).toMatchObject({ result: { content: [{ type: 'text', text: '3 games in the Caro-Kann' }], isError: false } });
+    expect((await run('find_my_moves', { where: 'move < 9' })).body).toMatchObject({ result: { content: [{ text: '2 moves where move < 9' }], isError: false } });
     expect((await run('ask_engine', { line: ['e4'] })).body).toMatchObject({ result: { content: [{ text: 'No more.' }], isError: true } });
     expect(asked).toEqual([{ line: ['e4'] }]);
   });

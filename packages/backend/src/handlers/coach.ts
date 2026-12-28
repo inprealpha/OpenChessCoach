@@ -11,6 +11,7 @@ import type { AskOptions } from '../coach/service.ts';
 import { ownersGame } from '../game-record.ts';
 import { aboutMove, everythingAbout } from '../player-picture.ts';
 import { findGames, localDay } from '../find-games.ts';
+import { findMoves } from '../find-moves.ts';
 import { findGame } from '../games.ts';
 import { gamesNamed } from '../games-named.ts';
 import { latelyLines, wholeGame } from '../lately.ts';
@@ -39,10 +40,16 @@ function check(req: CoachRequest): void {
   }
 }
 
-/** The Player's games for one answer of the Coach's; `say` tells the Player that it looks. */
-const gamesFor = (app: AppContext, keptBack: KeptBack | undefined, say: (status: string) => void) => new GamesTool(localDay(app.clock.now()), (filters) => {
-  say('The Coach is looking through your games…');
-  return findGames(app, filters, keptBack);
+/** The Player's games and moves for one answer of the Coach's; `say` tells the Player that it looks. */
+const gamesFor = (app: AppContext, keptBack: KeptBack | undefined, say: (status: string) => void, signal: AbortSignal) => new GamesTool(localDay(app.clock.now()), {
+  games: (filters) => {
+    say('The Coach is looking through your games…');
+    return findGames(app, filters, keptBack);
+  },
+  moves: (question) => {
+    say('The Coach is looking through your moves…');
+    return findMoves(app, question, keptBack ?? stillToTry(app), !!keptBack, signal);
+  },
 });
 
 /** Where the screen keeps the answer back, the Coach isn't told of the mistakes that wait to be tried either. */
@@ -109,7 +116,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       app.coach.assertProvider(provider);
       const said = req.job === 'about-player' ? app.coach.saidIn(req.threadId) : [];
       const options: AskOptions = {
-        ...(ask.lately ? { games: gamesFor(app, keptBackFor(app, req), (status) => delta('', status)) } : {}),
+        ...(ask.lately ? { games: gamesFor(app, keptBackFor(app, req), (status) => delta('', status), signal) } : {}),
         signal, engine: app.desktopEngine, onStatus: (status) => delta('', status), onChecked: (lines) => delta('', '', lines),
         ...(people ? { people } : {}),
       };

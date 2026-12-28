@@ -40,10 +40,13 @@ for (const width of [1280, 390, 320]) {
     await expect(region.getByRole('listitem').filter({ hasText: 'Keeping enough time' })).toContainText('Lichess blitz: 1 of your 6 losses was on time (other players: about 1 in 5). You weren’t winning then.');
     expect(await app.rows('coach_calls')).toEqual([]);
 
+    const ideas = region.getByText('Ask how it goes in your games.');
+    await expect(ideas).toBeVisible();
     await region.getByRole('textbox', { name: 'Your question' }).fill('Am I repeating any mistakes?');
     await region.getByRole('button', { name: 'Ask the Coach' }).click();
     const answer = region.getByText(/Counted in your games/);
     await expect(answer).toBeVisible();
+    await expect(ideas).toHaveCount(0);
     // The page scrolls, so the answer stands there whole.
     expect(await answer.evaluate((e) => e.parentElement!.scrollHeight - e.parentElement!.clientHeight)).toBeLessThanOrEqual(1);
     expect(await app.rows<{ job: string }>('coach_calls')).toMatchObject([{ job: 'about-player' }]);

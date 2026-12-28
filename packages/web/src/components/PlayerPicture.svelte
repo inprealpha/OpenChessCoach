@@ -108,7 +108,10 @@
         {#if work.trait}{@render lines(work.trait)}{/if}
       </div>
     {/if}
-    {#if picture.games && api.coach.provider !== 'off'}<CoachPanel thread={coach} onwhy={ask} placeholder={suggested} aboutPlayer standalone />{/if}
+    {#if picture.games && api.coach.provider !== 'off'}
+      {#if !coach.entries.length}<p class="muted ideas">Heard some advice, such as “trade queens when you’re ahead”? Ask how it goes in your games.</p>{/if}
+      <CoachPanel thread={coach} onwhy={ask} placeholder={suggested} aboutPlayer standalone />
+    {/if}
     {#each sides as { title, traits, forks, repeats } (title)}
       <h3>{title}</h3>
       <ul>
@@ -153,7 +156,7 @@
   ul { margin: 0; padding: 0; list-style: none; }
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
   p { margin: 4px 0 0; }
-  h2 + p { margin-top: 10px; }
+  h2 + p, .ideas { margin-top: 10px; }
   .muted { font-size: var(--type-14); line-height: 1.4; }
   a { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: -10px; font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }
   .last { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; margin: -6px 0 -10px; }

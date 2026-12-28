@@ -1,7 +1,8 @@
-// The Player's saved games as a tool of the Coach's (find-games.ts), for something the Player typed about their play.
+// The Player's saved games and their moves as two tools of the Coach's (find-games.ts, find-moves.ts), for something the Player typed about their play.
 // The model says which games; the counting, and whether a score is more than luck, stay in code.
 import { z } from 'zod';
 import type { GameFilters } from '../find-games.ts';
+import { MOVE_COLUMNS, type MoveQuestion } from '../find-moves.ts';
 import { SPEEDS } from '../game-record.ts';
 import { MISTAKE_KINDS } from '../quick-look.ts';
 
@@ -27,26 +28,47 @@ export const GAME_FILTERS = {
 };
 const Filters = z.object(GAME_FILTERS);
 
-/** The tool for one answer. */
+export const MOVES_TOOL = 'find_my_moves';
+export const MOVES_TOOL_DESCRIPTION = `Finds the Player's own moves that fit a condition, for any idea about how to play: how often they do it, how often it is a mistake, and examples from their games where it was sound and where it was not, with the engine's lines. Each row is one move of theirs. Columns:\n${MOVE_COLUMNS}`;
+export const MOVE_ARGS = {
+  where: z.string().describe("A condition in SQL on the columns, such as: piece = 'queen' AND move <= 8 AND takes IS NULL"),
+  instead: z.string().optional().describe('Another condition to hold it against, such as what the idea says to do.'),
+};
+const MoveArgs = z.object(MOVE_ARGS);
+
+interface Looks {
+  games: (filters: GameFilters) => string;
+  moves: (question: MoveQuestion) => Promise<string>;
+}
+
+/** Both tools for one answer. They share its limit. */
 export class GamesTool {
   readonly maxCalls = MAX_CALLS;
   private asked = 0;
-  /** What it has answered, line by line. */
+  /** What they have answered, line by line. */
   readonly said: string[] = [];
-  private readonly look: (filters: GameFilters) => string;
+  private readonly looks: Looks;
   /** The day by the desktop's calendar, as "2026-12-27". */
   readonly today: string;
 
-  constructor(today: string, look: (filters: GameFilters) => string) {
+  constructor(today: string, looks: Looks) {
     this.today = today;
-    this.look = look;
+    this.looks = looks;
   }
 
-  find(args: unknown): string {
+  findGames(args: unknown): Promise<string> {
+    return this.answer(Filters, args, this.looks.games);
+  }
+
+  findMoves(args: unknown): Promise<string> {
+    return this.answer(MoveArgs, args, this.looks.moves);
+  }
+
+  private async answer<T>(shape: z.ZodType<T>, args: unknown, look: (asked: T) => string | Promise<string>): Promise<string> {
     if (++this.asked > MAX_CALLS) return 'You have looked often enough. Answer now.';
-    const filters = Filters.safeParse(args ?? {});
-    if (!filters.success) return `That didn't fit: ${z.prettifyError(filters.error)}`;
-    const says = this.look(filters.data);
+    const asked = shape.safeParse(args ?? {});
+    if (!asked.success) return `That didn't fit: ${z.prettifyError(asked.error)}`;
+    const says = await look(asked.data);
     this.said.push(...says.split('\n'));
     return says;
   }

@@ -1,7 +1,7 @@
-// The Puzzles that turn on one named idea, so that a Player can practise knight forks and nothing else, and
-// what that idea was, said and drawn once the Puzzle is over. Among the knight forks are some that fail: the knight
-// attacks two pieces and is simply taken.
-import { otherSide, piecesOf, playUci, SIDE_NAMES, turnOf } from '../chess.ts';
+// The Puzzles that turn on one named idea, so that a Player can practise knight forks or free pieces and nothing
+// else, and what that idea was, said and drawn once the Puzzle is over. Both have some that fail: the knight attacks two
+// pieces and is simply taken, or the piece is free and taking it loses more elsewhere.
+import { legalMoves, otherSide, piecesOf, playUci, SIDE_NAMES, turnOf } from '../chess.ts';
 import { attackedBy, guardsOf, materialBalance, moveFacts, VALUE, type PieceAt } from '../coach/explain.ts';
 import { ideaOf, type Idea } from '../ideas.ts';
 import type { ListedIdea } from '../player-picture.ts';
@@ -10,8 +10,11 @@ import type { PuzzleData } from './puzzles.ts';
 /** Knight forks are one kind of what the Lesson on forks teaches, and the kind people ask for by name: they have Puzzles of their own, with that Lesson. */
 export const KNIGHT_FORKS = { id: 'knight-forks', name: 'Knight forks', lessonId: 'forks' } as const;
 
-/** Where each idea is practised: a Lesson's Puzzles, or the knight forks. */
-export const IDEA_PUZZLES: Record<ListedIdea, string> = { 'knight-fork': KNIGHT_FORKS.id, fork: 'forks', skewer: 'skewers', 'discovered-attack': 'discovered-attacks' };
+/** What costs Players below 1600 the most: a piece that nothing guards. */
+export const FREE_PIECES = { id: 'free-pieces', name: 'Free pieces', lessonId: 'attack-and-defend' } as const;
+
+/** Where each idea is practised: a Lesson's Puzzles, the knight forks or the free pieces. */
+export const IDEA_PUZZLES: Record<ListedIdea | 'free-piece', string> = { 'free-piece': FREE_PIECES.id, 'knight-fork': KNIGHT_FORKS.id, fork: 'forks', skewer: 'skewers', 'discovered-attack': 'discovered-attacks' };
 
 /** The idea the Puzzle's first move wins by. The database has no scores, but each of its Puzzles is won or saved by its line. */
 export function puzzleIdea({ fen, moves, themes }: Pick<PuzzleData, 'fen' | 'moves' | 'themes'>): Idea | null {
@@ -19,24 +22,37 @@ export function puzzleIdea({ fen, moves, themes }: Pick<PuzzleData, 'fen' | 'mov
   const start = playUci(fen, setup!)?.fenAfter;
   if (!start) return null;
   const mate = themes.find((t) => /^mateIn\d$/.test(t));
-  return ideaOf(start, solution, mate ? { mate: Number(mate.at(-1)) } : { cp: 100 * materialBalance(start, turnOf(start)) + 600 });
+  const idea = ideaOf(start, solution, mate ? { mate: Number(mate.at(-1)) } : { cp: 100 * materialBalance(start, turnOf(start)) + 600 });
+  // Taking back isn't finding a free piece, and one that can be taken back isn't free.
+  return idea === 'free-piece' && (setup!.slice(2, 4) === solution[0]!.slice(2, 4) || !takesFree(start, solution[0]!)) ? null : idea;
+}
+
+/** Whether `uci` takes a piece, no mere pawn, that can't be taken back. */
+export function takesFree(fen: string, uci: string): boolean {
+  const to = uci.slice(2, 4);
+  const taken = piecesOf(fen).find((p) => p.square === to);
+  return !!taken && taken.role !== 'pawn' && !legalMoves(playUci(fen, uci)!.fenAfter).some((u) => u.slice(2, 4) === to);
 }
 
 /** A Puzzle as the data files keep it. */
-export function withIdea(p: PuzzleData): PuzzleData {
+export function withIdea({ idea: _old, ...p }: PuzzleData): PuzzleData {
   const idea = puzzleIdea(p);
   return idea ? { ...p, idea } : p;
 }
 
 /** What the Puzzle's first move did, as a sentence, and the attacks to draw on the board after that move. */
 export interface IdeaShown {
-  idea: ListedIdea;
+  idea: keyof typeof IDEA_PUZZLES;
   says: string;
   attacks: { from: string; to: string }[];
 }
 
 /** A pawn beside two pieces isn't what makes a fork. */
 const worthNaming = (targets: PieceAt[]) => (targets.filter((t) => t.role !== 'pawn').length > 1 ? targets.filter((t) => t.role !== 'pawn') : targets);
+const pieceOn = (fen: string, square: string): PieceAt => {
+  const { color, role } = piecesOf(fen).find((p) => p.square === square)!;
+  return { side: color, role, square };
+};
 const named = (p: PieceAt) => `${p.role} on ${p.square}`;
 const list = (names: string[]) => names.join(', ').replace(/, (?!.*, )/, ' and ');
 
@@ -48,6 +64,7 @@ export function ideaShown(p: PuzzleData): IdeaShown | null {
   const side = turnOf(start);
   const theirs = `${SIDE_NAMES[otherSide(side)]}’s`;
   const to = first!.slice(2, 4);
+  if (idea === 'free-piece') return { idea, says: `A free piece: ${san} takes ${theirs} ${named(pieceOn(start, to))}, and nothing can take back.`, attacks: [] };
   const facts = moveFacts(start, first!, rest);
   for (const f of facts) {
     if (f.kind === 'double-attack' && (idea === 'knight-fork' || idea === 'fork')) {
@@ -78,11 +95,22 @@ export function forkedFrom(fen: string, square: string): PieceAt[] {
     .sort((a, b) => worthOf(b) - worthOf(a));
 }
 
-/** Why the knight fork that tempts in this Puzzle isn't the answer. It names nothing of the answer, so it can be said while the Player still looks for it. */
-export function failedFork(p: Pick<PuzzleData, 'fen' | 'moves' | 'fails'>): string | null {
+/** The idea that tempts in this Puzzle and fails: a knight fork takes no piece. */
+export function failingIdea({ fen, moves, fails }: Pick<PuzzleData, 'fen' | 'moves' | 'fails'>): 'knight-fork' | 'free-piece' | null {
+  return fails ? (takesFree(playUci(fen, moves[0]!)!.fenAfter, fails[0]) ? 'free-piece' : 'knight-fork') : null;
+}
+
+/** Why what tempts in this Puzzle isn't the answer. It names nothing of the answer, so it can be said while the Player still looks for it. */
+export function whyItFails(p: Pick<PuzzleData, 'fen' | 'moves' | 'fails'>): string | null {
   if (!p.fails) return null;
   const [fork, taken] = p.fails;
-  const { san, fenAfter } = playUci(playUci(p.fen, p.moves[0]!)!.fenAfter, fork)!;
+  const start = playUci(p.fen, p.moves[0]!)!.fenAfter;
+  const { san, fenAfter } = playUci(start, fork)!;
+  if (failingIdea(p) === 'free-piece') {
+    const reply = playUci(fenAfter, taken)!.san;
+    const lost = reply.endsWith('#') ? 'is checkmate' : `takes ${SIDE_NAMES[turnOf(start)]}’s ${named(pieceOn(fenAfter, taken.slice(2, 4)))}`;
+    return `Not a free piece: ${san} takes the ${named(pieceOn(start, fork.slice(2, 4)))}, but ${reply} ${lost}.`;
+  }
   // The two that matter most: a third makes the sentence too long for a phone.
   const targets = forkedFrom(fenAfter, fork.slice(2, 4)).slice(0, 2);
   return `A knight fork that fails: ${san} attacks ${SIDE_NAMES[turnOf(fenAfter)]}’s ${list(targets.map(named))} at once, but ${playUci(fenAfter, taken)!.san} takes the knight.`;

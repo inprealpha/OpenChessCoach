@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { PuzzleData } from '@chess-coach/shared/content/puzzles';
 import { nextFrom, puzzleSet } from '../src/lib/puzzle-sets.ts';
 
-const puzzle = (id: string, fails?: PuzzleData['fails']) => ({ id, ...(fails ? { fails } : { idea: 'knight-fork' }) }) as PuzzleData;
+const puzzle = (id: string, fails?: PuzzleData['fails']) => ({ id, fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: ['e2e4', 'e7e5'], ...(fails ? { fails } : { idea: 'knight-fork' }) }) as PuzzleData;
 const working = Array.from({ length: 30 }, (_, i) => puzzle(`works-${i}`));
 const failing = Array.from({ length: 30 }, (_, i) => puzzle(`fails-${i}`, ['e5c6', 'b7c6']));
 const all = [...failing, ...working];
@@ -29,6 +29,18 @@ it('then gives as many that fail as work, never three of a kind in a row, and al
   const mixed = kinds.join('').slice(0, 40);
   expect(mixed.replaceAll('w', '').length).toBe(20);
   expect(mixed).not.toMatch(/fff|www/);
+});
+
+it('mixes in pieces that only look free the same way, and keeps the two apart', () => {
+  const board = { fen: 'k7/p7/8/3n4/8/5B2/8/K7 b - - 0 1', moves: ['a7a6', 'a1b1'] };
+  const free = working.map((p) => ({ ...p, id: `free-${p.id}`, idea: 'free-piece' as const }));
+  const looksFree = failing.map((p) => ({ ...p, ...board, id: `not-${p.id}`, fails: ['f3d5', 'a8b8'] as [string, string] }));
+  const set = puzzleSet('free-pieces')!;
+  const every = [...all, ...free, ...looksFree];
+  expect(every.filter(set.has)).toEqual([...free, ...looksFree]);
+  expect(every.filter(forks!.has)).toEqual(all);
+  expect(nextFrom(set, [...free, ...looksFree], ids(free.slice(0, 7)), [])).toEqual({ from: free, someFail: false });
+  expect(nextFrom(set, [...free, ...looksFree], ids(free.slice(0, 8)), []).someFail).toBe(true);
 });
 
 it('leaves every other set alone', () => {

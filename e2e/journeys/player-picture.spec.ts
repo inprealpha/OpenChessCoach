@@ -124,6 +124,15 @@ for (const width of [1280, 390]) {
     const missed = page.getByRole('list', { name: 'From your games' }).getByRole('link');
     await expect(missed).toHaveText(['Knight forks you missed 12 of 12']);
     await expect(missed).toHaveAttribute('href', '#/puzzles/knight-forks');
+
+    // Pieces they could simply have taken lead to Puzzles of their own too.
+    db.prepare(`UPDATE game_turns SET ideas = ? WHERE ideas != '[]'`).run(JSON.stringify(Array.from({ length: 10 }, () => [1, 'free-piece', 'missed'])));
+    await page.goto(`${app.url}/#/profile`);
+    await page.reload();
+    const practise = section(page).getByRole('link', { name: 'Practise with free piece Puzzles' });
+    await expect(practise).toBeVisible();
+    await practise.click();
+    await expect(page.getByRole('heading', { name: 'Free pieces Puzzles' })).toBeVisible();
   });
   test(`at ${width}px, pressing Ask twice doesn’t cancel the question`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });

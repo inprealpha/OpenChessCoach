@@ -26,6 +26,31 @@ it('says what a check wins, not that it is a check', () => {
   });
 });
 
+// "Threatening to take the queen" was read as a queen that simply moves away.
+describe('a piece that can’t get away', () => {
+  const replyTo = (fen: string, uci: string, replies: string[], threat?: { pv: string[]; score: Score }) =>
+    whyWrong(played(fen, uci, { cp: -200 }, { cp: 350 }), replies, null, threat ? { threat: { at: 0, ...threat } } : {}).why[0];
+
+  it('is trapped where every square it can go to loses it', () => {
+    const fen = 'rn3rk1/p3ppbp/2p2np1/1p3b2/3qpP2/1BN5/PPPBQ1PP/2KR2NR b - - 1 11';
+    const threat = { pv: ['e3d4', 'b4c3', 'h2h3', 'f6d5', 'd4g7', 'g8g7'], score: { cp: 406 } };
+    expect(replyTo(fen, 'b5b4', ['d2e3', 'd4e3', 'e2e3', 'b4c3', 'b2c3'], threat)).toBe('White plays Be3, which traps Black’s queen on d4.');
+    // Without the pawn on f4 it can go to e5.
+    const open = fen.replace('3qpP2', '3qp3');
+    expect(replyTo(open, 'b5b4', ['d2e3', 'd4e3', 'e2e3', 'b4c3', 'b2c3'], threat)).toBe('White plays Be3, threatening to take the queen with Bxd4.');
+  });
+
+  it('is pinned to its king by the piece that moved', () => {
+    const fen = 'r1bqkbnr/pp1p1ppp/2n5/4p3/2P2P2/2Q5/PP2P1PP/RNB1KBNR b KQkq f3 0 5';
+    expect(whyRight(fen, 'f8b4', ['f4e5', 'd7d6', 'e5d6', 'b4c3', 'b1c3'], { cp: 482 }).why[0]).toBe('Bb4 pins White’s queen on c3.');
+  });
+
+  it('was pinned before, where a pawn or another piece attacks it', () => {
+    const wins = ['h2h4', 'd8d1', 'h1h2', 'e5d3', 'h4g5'];
+    expect(replyTo('5rk1/8/4pp2/4n1n1/8/5NR1/5PPP/7K b - - 1 31', 'f8d8', wins)).toBe('White plays h4, which attacks Black’s pinned knight on g5.');
+  });
+});
+
 const queen = '8/8/8/1P5Q/K3rb2/3k4/8/8 w - - 1 54';
 
 // "…pins to its own king and takes the pawn" read as if the rook took it.

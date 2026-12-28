@@ -131,6 +131,22 @@ test('a question about the move that works in a second chance keeps that move on
   expect(await fenOf(page)).toBe(shown);
 });
 
+test('a question that names the move of the game is about that move, wherever the Player has stepped to', async ({ paired: page, app }) => {
+  await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+  await page.goto(`${app.url}/#/second-chances`);
+  await expect(board(page)).toHaveAccessibleName('Second chance board');
+  const mistake = await answerTo(app, await fenOf(page));
+  await tryMove(page, mistake.candidates[0]!.uci);
+  await button(page, 'Next move').click();
+  const question = `Why is ${mistake.san} bad?`;
+  await box(page).fill(question);
+  await box(page).press('Enter');
+  await coachIdle(page);
+  const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
+  expect(JSON.parse(calls.filter((c) => c.job === 'why').at(-1)!.brief)).toMatchObject({ question, move: { san: mistake.san } });
+  expect(await fenOf(page)).toBe(mistake.fenAfter);
+});
+
 test.describe('with a game where the Player was winning', () => {
   test.use({ seed: 'empty' });
   test('a second chance asks about the move that just failed, rather than the one from the game', async ({ paired: page, app }) => {
@@ -161,6 +177,9 @@ test.describe('with a game where the Player was winning', () => {
     await expect(board(page)).toHaveAccessibleName('Second chance board');
     await tryMove(page, 'h5h7', 'h8h7');
     await button(page, 'Try again').click();
+    // One move has failed, so the answer stays one press away.
+    await expect(page.getByText('Play your move first.', { exact: false })).toHaveCount(0);
+    await expect(button(page, 'Show me')).toBeInViewport({ ratio: 1 });
     await tryMove(page, 'h5g5');
     await expect(page.getByText('Qxg5 works.')).toBeVisible();
     await expect(page.getByText('What was your idea')).toHaveCount(0);

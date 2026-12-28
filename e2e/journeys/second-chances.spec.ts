@@ -757,6 +757,23 @@ test('how it works is said on the first five positions only', async ({ paired: p
   await expect(page.getByRole('button', { name: 'Show me' })).toBeInViewport();
 });
 
+test('found on a later day, a position doesn’t ask again what the Player thought in the game', async ({ paired: page, app }) => {
+  await twoToTry(app);
+  await page.goto(`${app.url}/#/second-chances`);
+  await page.reload();
+  const start = await fenOf(page);
+  const { uci, candidates } = await answerTo(app, start);
+  await giveUp(page, app, uci);
+  await expect(page.getByText('What was your idea', { exact: false })).toBeVisible();
+  app.clock.advance(DAY);
+  await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(positionKey(start))}`);
+  await page.reload();
+  await expect.poll(() => fenOf(page)).toBe(start);
+  await tryMove(page, candidates[0]!.uci);
+  await expect(page.getByText(`${candidates[0]!.san} works.`)).toBeVisible();
+  await expect(page.getByText('What was your idea', { exact: false })).toHaveCount(0);
+});
+
 test('missed on three days, a position is let go, and the screen says so', async ({ paired: page, app }) => {
   await twoToTry(app);
   await page.goto(`${app.url}/#/second-chances`);
@@ -1328,6 +1345,8 @@ test.describe('other people’s positions', () => {
       await page.getByRole('button', { name: 'Show me' }).click();
       await expect(page.getByText('Rf1 stops Black’s threat of Qxh1+')).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole('status').filter({ hasText: 'was the move.' })).toContainText(/Rf1 was the move\.\s*Rf1 stops .* most often with Bh6\.\s*Bh6: The rook on h1 was already under attack/);
+      // They never played it.
+      await expect(page.getByText(/[Yy]ou (went from|were|are still)/)).toHaveCount(0);
     });
   });
 

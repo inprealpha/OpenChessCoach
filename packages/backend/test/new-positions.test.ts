@@ -111,7 +111,7 @@ it('fills the day up to eight after the Player’s own, none of them twice', asy
   mistakesApart(app.app.db);
   const first = await sitting(c, false);
   expect(first).toHaveLength(8);
-  expect(first.slice(0, 3)).toMatchObject(['own', expect.stringContaining(' '), 'own']);
+  expect(first.slice(0, 3)).toEqual(['own', 'own', expect.stringContaining(' ')]);
   app.clock.advance(DAY);
   const second = await sitting(c, false);
   expect(second).toHaveLength(8);

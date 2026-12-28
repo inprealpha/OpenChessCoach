@@ -199,10 +199,16 @@ export function piecesOf(fen: string): BoardPiece[] {
   return out;
 }
 
-/** Whether the side that just moved has only a queen or a rook left with its king, against a lone king: a win unless the piece goes or it is stalemate. */
-export function isQueenOrRookEnding(fenAfter: string): boolean {
+/**
+ * An ending in which the Engine's score counts something else than material. `queen or rook`: all that the side which
+ * just moved has left with its king, against a lone king, a win unless the piece goes or it is stalemate. `pawns`: only
+ * kings and pawns.
+ */
+export type Ending = 'queen or rook' | 'pawns';
+export function endingOf(fenAfter: string): Ending | undefined {
   const pieces = piecesOf(fenAfter);
-  return pieces.length === 3 && pieces.some((p) => p.color !== turnOf(fenAfter) && (p.role === 'queen' || p.role === 'rook'));
+  if (pieces.every((p) => p.role === 'king' || p.role === 'pawn')) return 'pawns';
+  return pieces.length === 3 && pieces.some((p) => p.color !== turnOf(fenAfter) && (p.role === 'queen' || p.role === 'rook')) ? 'queen or rook' : undefined;
 }
 
 export function isPromotion(fen: string, from: string, to: string): boolean {

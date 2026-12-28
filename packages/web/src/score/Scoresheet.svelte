@@ -693,6 +693,7 @@
         {#if moment && reason && listening.possible}
           <button type="button" class="tool listen" onclick={() => onlisten([reason, moment.explanation ? '' : toYou(explained?.works ?? '', side)].filter(Boolean).join(' '))}>
             <Icon name={listening.on ? 'close' : 'sound'} /> {listening.on ? 'Stop' : 'Listen'}</button>
+          <p class="silent" role="status">{listening.failed ? 'This device’s voice didn’t answer.' : ''}</p>
         {/if}
         {#if best && first && !best.played}
           <div class="point best">
@@ -1027,6 +1028,7 @@
   .words p.more { padding-block: 10px 14px; border-top: 1px solid var(--line); }
   .point + p { padding-bottom: 18px; }
   .trap { min-height: 40px; margin-block: 8px 16px; }
+  .words p.silent { margin: 0; font-size: var(--type-14); }
   .listen { display: flex; align-items: center; min-height: 44px; margin: -10px 0 6px -8px; padding-inline: 8px; font-size: var(--type-14); }
   .desktop .trap { margin-top: -6px; }
   @media (pointer: coarse) { .trap { min-height: 44px; } }

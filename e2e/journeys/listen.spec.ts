@@ -70,6 +70,15 @@ test.describe('Listen', () => {
     expect((await saidSoFar(page)).at(-1)).toBe('quiet');
   });
 
+  test('says so when the voice doesn’t speak', async ({ paired: page, app }) => {
+    await voice(page, true);
+    await open(page, app);
+    await page.getByRole('button', { name: 'Listen' }).click();
+    await page.evaluate(() => (window as Heard).said.at(-1)!.onerror!({} as SpeechSynthesisErrorEvent));
+    await expect(page.getByText('This device’s voice didn’t answer.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Listen' })).toBeVisible();
+  });
+
   test('there is no Listen where the only voice is a company’s', async ({ paired: page, app }) => {
     await voice(page, false);
     await open(page, app);

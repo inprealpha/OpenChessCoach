@@ -20,6 +20,8 @@ export class Listening {
   /** What the board shows while the Coach talks. Nothing: the screen's own position. */
   board = $state.raw<Heard | undefined>();
   on = $state(false);
+  /** The device has a voice, and it didn't speak: no sound to play it on, for example. */
+  failed = $state(false);
   /** Counts the starts and stops, so that what an earlier one still had to do is dropped. */
   #turn = 0;
 
@@ -36,7 +38,11 @@ export class Listening {
     for (const sentence of sentences) {
       const heard = await this.#say(sentence, turn);
       if (turn !== this.#turn) return;
-      if (!heard) break;
+      if (!heard) {
+        this.stop();
+        this.failed = true;
+        return;
+      }
     }
     // The last move is looked at before the board goes back.
     await new Promise((seen) => setTimeout(seen, 1500));
@@ -47,6 +53,7 @@ export class Listening {
     this.#turn++;
     if (this.on) speech?.cancel();
     this.on = false;
+    this.failed = false;
     this.board = undefined;
   }
 

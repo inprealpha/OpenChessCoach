@@ -77,6 +77,34 @@ it('takes the ratings before the game, which chess.com writes down after it', as
   expect(find(app, { opponent: 'weaker' })).toMatch(/^None/);
 });
 
+it('gives no verdict on chess.com opponents who may only look weaker because they lost, but one that goes against that', async () => {
+  const against = async (won: boolean) => {
+    const app = await empty();
+    many(app, 60, 30, { daysAgo: 60 });
+    // The Player's own rating moves 8 points with each of these, the opponent's looks 60 lower after it.
+    for (let i = 0; i < 20; i++) add(app, { won, mine: 1000 + (won ? 8 : -8) * (i + 1), theirs: 940 + (won ? 8 : -8) * (i + 1), daysAgo: 30 - i });
+    return find(app, { opponent: 'weaker' });
+  };
+  const beaten = await against(true);
+  expect(beaten).toMatch(/^20 of their 80 games since .*: won 20, lost 0, drew 0\.\nWeaker is by 30 points or more before the game/);
+  expect(beaten).toContain('That says nothing: chess.com keeps only the ratings after a game');
+  expect(beaten).not.toContain('luck');
+  expect(await against(false)).toMatch(/a score of 0%, where 57% would be expected.*Luck seldom gives a gap that size/);
+});
+
+it('says what made drawn games a draw', async () => {
+  const app = await empty();
+  const drew = (end: string, moves?: string, start = INITIAL_FEN) => app.app.db.prepare("UPDATE games SET result = '1/2-1/2', start_fen = ?, moves = coalesce(?, moves), pgn = '[Termination \"' || ? || '\"]' || pgn WHERE id = ?")
+    .run(start, moves ?? null, end, add(app, { won: true }));
+  drew('Normal', 'c1c7', 'k7/8/1K6/8/8/8/8/2Q5 w - - 0 1');
+  drew('Game drawn by timeout vs insufficient material', 'e2e4');
+  drew('Game drawn by timeout vs insufficient material', 'e2e4');
+  drew('Normal', 'e2e4');
+  const text = find(app, { result: 'drew' });
+  expect(text).toContain('Drawn by: time running out 2, something its record doesn’t say 1, stalemate 1.');
+  expect(text).toContain('Italian Game, drew by stalemate in 1 moves');
+});
+
 it('counts a kind of mistake against the other games that ended the same way', async () => {
   const app = await empty();
   const looked = (id: number, left: number) => app.app.db.prepare('INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, ?)').run(id, JSON.stringify([[1, 0.8, left ? 0.4 : 0, left]]), '[]');

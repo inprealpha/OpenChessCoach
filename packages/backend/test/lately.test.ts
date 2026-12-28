@@ -45,7 +45,7 @@ it('tells the Coach that the Player’s time ran out in a game they were winning
   const { app, c } = await twoEvenings();
   app.app.db.prepare("UPDATE games SET result = '1/2-1/2', player_side = 'black', pgn = ? WHERE id = 1").run('[Termination "Time forfeit"]\n\n*');
   await c.request('coach.ask', typed({ playerSide: 'black', question: 'why was that a draw?' }));
-  expect(app.coach.lastBrief!.wholeGame!.ended).toMatch(/ and drew\. The app told them: "You were winning when your time ran out\. It’s a draw because/);
+  expect(app.coach.lastBrief!.wholeGame!.ended).toMatch(/ and drew by time running out\. The app told them: "You were winning when your time ran out\. It’s a draw because/);
 });
 
 it('keeps them out of a question nobody typed, and out of one about somebody else’s game', async () => {

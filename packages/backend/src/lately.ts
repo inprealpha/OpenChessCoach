@@ -3,7 +3,7 @@
 // Without it every question met a Coach that had never seen another game of theirs. All of it is read
 // from the saved games, Reviews and tries at each question, so there is no memory to go stale.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { moveLabel, otherSide, outcomeOf, playLine, playUci, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
+import { moveLabel, otherSide, outcomeOf, outcomeOfLine, playLine, playUci, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
 import { clip, explained } from '@chess-coach/shared/coach/brief';
 import { describeFacts, moveFacts, type MoveFact } from '@chess-coach/shared/coach/explain';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
@@ -43,9 +43,21 @@ export function dayOf(playedAt: string, now: Date): string {
 }
 
 export const outcome = (g: OwnGame) => ({ 1: 'won', 0: 'lost' })[scoreOf(g)] ?? 'drew';
-/** With how a lost one ended, as far as its record says: somebody who resigns level games loses for no reason their moves show. */
+const DRAWN: Partial<Record<string, string>> = { stalemate: 'stalemate', repetition: 'repetition', insufficient: 'insufficient material' };
+/** What made a game a draw, where its moves or its record say: asked how often they stalemate, the Coach only knew "drew". */
+export function drawnBy(g: OwnGame): string | undefined {
+  const { Termination: how = '' } = pgnHeaders(g.pgn);
+  return DRAWN[outcomeOfLine(g.start_fen, playLine(g.start_fen, g.moves.split(' ')))?.reason ?? '']
+    ?? (/timeout/i.test(how) || ranOut(how) ? 'time running out' : /insufficient/i.test(how) ? DRAWN.insufficient : /agreement/i.test(how) ? 'agreement' : undefined);
+}
+
+/** With how it ended, as far as its record says: somebody who resigns level games loses for no reason their moves show. */
 function ending(g: OwnGame): string {
-  if (outcome(g) !== 'lost') return outcome(g);
+  if (outcome(g) === 'won') return 'won';
+  if (outcome(g) === 'drew') {
+    const by = drawnBy(g);
+    return by ? `drew by ${by}` : 'drew';
+  }
   if (lostOnTime(g)) return 'lost on time';
   const last = playLine(g.start_fen, g.moves.split(' ')).at(-1);
   if (last && outcomeOf(last.fenAfter)) return 'lost by checkmate';

@@ -126,7 +126,7 @@
   function utility(e: MouseEvent, from?: Visit<unknown>): void {
     if (e.defaultPrevented || e.button || e.metaKey || e.altKey || e.shiftKey || e.ctrlKey) return;
     const href = (e.currentTarget as HTMLAnchorElement).getAttribute('href');
-    if (!reviewId || !href || !/^#\/(settings|profile|second-chances|lessons|puzzles)$/.test(href)) return;
+    if (!reviewId || !href || !/^#\/(settings|profile|second-chances|lessons)$/.test(href)) return;
     e.preventDefault();
     if (from) {
       // A question already owns the step above the Review. Use that

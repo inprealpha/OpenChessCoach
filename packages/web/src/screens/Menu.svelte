@@ -231,7 +231,6 @@
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
       text: nextLesson && (playing || offered || playNext) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
-    { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
@@ -272,7 +271,7 @@
 <section class="screen menu">
   {#if offline}
     <p class="status" role="note">Your desktop can’t be reached.
-      {#if cached}The board, Engine, Lessons and Puzzles are saved on this device.
+      {#if cached}The board, Engine and Lessons are saved on this device.
       {:else}Only what’s already loaded works here. Reconnect to load more and keep this tab open.{/if}
     </p>
   {/if}

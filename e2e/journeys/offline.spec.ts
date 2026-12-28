@@ -53,7 +53,6 @@ test('an Engine Game played offline is saved when the desktop comes back', { tag
     const choice = (name: string) => page.getByRole('navigation', { name: 'Main menu' }).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
     await expect(choice('Play a game')).toContainText('Works without your desktop');
     await expect(choice('Lessons')).toContainText('Works without your desktop');
-    await expect(choice('Puzzles')).toContainText('Works without your desktop');
     await expect(choice('Your games')).toContainText('Needs your desktop');
 
     // Coach features are greyed out while the board keeps working.

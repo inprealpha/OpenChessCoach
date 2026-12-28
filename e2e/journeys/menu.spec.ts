@@ -1,5 +1,5 @@
 // Feature map: Main menu and navigation. A Continue card that follows the Player (an Engine Game
-// in progress, or their next Lesson), everything there is to do in five rows (Second chances, Lessons, Puzzles, Play a game, Your games),
+// in progress, or their next Lesson), everything there is to do in four rows (Second chances, Lessons, Play a game, Your games),
 // an import prompt while the Player has no games, and Settings and the Player Profile
 // as icons in the top right of every screen. A sample Review for a Player with no games yet.
 import { type Page } from '@playwright/test';
@@ -10,7 +10,7 @@ const menu = (page: Page) => page.getByRole('navigation', { name: 'Main menu' })
 const choice = (page: Page, name: string) => menu(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
 
 /** Everything there is to do, in the menu's order: nothing is a second list behind a first one. */
-const THINGS_TO_DO = ['Second chances', 'Lessons', 'Puzzles', 'Play a game', 'Your games'];
+const THINGS_TO_DO = ['Second chances', 'Lessons', 'Play a game', 'Your games'];
 
 test.describe('a Player with no games', () => {
   test.use({ seed: 'empty' });
@@ -29,9 +29,9 @@ test.describe('a Player with no games', () => {
     await expect(menu(page).getByRole('link', { name: 'Import more' })).toHaveCount(0);
     // The next Lesson first, then the things to do, and the import prompt: nothing else.
     const choices = menu(page).getByRole('link');
-    const order = [/^Start the Lesson$/, /^Second chances/, /^Lessons/, /^Puzzles/, /^Play a game/, /^Your games/, /^Import your games$/];
+    const order = [/^Start the Lesson$/, /^Second chances/, /^Lessons/, /^Play a game/, /^Your games/, /^Import your games$/];
     for (const [i, name] of order.entries()) await expect(choices.nth(i)).toHaveAccessibleName(name);
-    await expect(page.getByRole('main').getByRole('link')).toHaveCount(7);
+    await expect(page.getByRole('main').getByRole('link')).toHaveCount(6);
     await expect(menu(page).getByRole('region', { name: 'Your next Lesson' })).toBeVisible();
 
     await prompt.getByRole('link', { name: 'Import your games' }).click();
@@ -226,13 +226,13 @@ test('each thing to do opens in one step; the Board opens from the header', asyn
   await card.getByRole('link', { name: 'Choose your move' }).click();
   await expect(paired.getByRole('heading', { name: 'Second chances', exact: true, level: 1 })).toBeVisible();
   await paired.goBack();
-  for (const name of ['Lessons', 'Puzzles', 'Your games']) {
+  for (const name of ['Lessons', 'Your games']) {
     await choice(paired, name).getByRole('link', { name: new RegExp(`^${name}`) }).click();
     await expect(paired.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
     await paired.goBack();
   }
 
-  // The Board is where games come in, not beside the five.
+  // The Board is where games come in, not beside the four.
   await expect(paired.getByRole('banner').getByRole('link', { name: 'Board', exact: true })).toHaveCount(0);
   await choice(paired, 'Your games').getByRole('link', { name: /^Your games/ }).click();
   await paired.getByRole('link', { name: 'open the Board' }).click();
@@ -251,7 +251,7 @@ test('on a desktop the header holds the same places, from the width where they b
     await paired.setViewportSize({ width, height: 700 });
     await paired.goto(`${app.url}/#/lessons`);
     const places = paired.getByRole('navigation', { name: 'Places' });
-    await expect(places.getByRole('link')).toHaveText(['Second chances', 'Lessons', 'Puzzles', 'Play', 'Games']);
+    await expect(places.getByRole('link')).toHaveText(['Second chances', 'Lessons', 'Play', 'Games']);
     await expect(places.getByRole('link', { name: 'Lessons' })).toHaveAttribute('aria-current', 'page');
     // Nothing in the header runs over its neighbour.
     const boxes = await paired.getByRole('banner').locator('a').evaluateAll((links) => links.map((a) => a.getBoundingClientRect()).map(({ left, right }) => ({ left, right })));
@@ -342,7 +342,7 @@ test.describe('on a phone', () => {
     for (const name of THINGS_TO_DO.slice(1)) {
       await expect(choice(paired, name)).toBeInViewport({ ratio: 1 });
     }
-    for (const description of ['Find the move in a real game.', 'Play the Engine at your level.', '1 game so far.']) {
+    for (const description of ['Play the Engine at your level.', '1 game so far.']) {
       await expect(menu(paired).getByText(description, { exact: true })).toBeInViewport({ ratio: 1 });
     }
     const importMore = menu(paired).getByRole('link', { name: 'Import more' });

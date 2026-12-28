@@ -109,7 +109,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 
 ## Puzzle
 
-`#/puzzles`, or `#/puzzles/<lessonId>`. Journey: `puzzles`.
+`#/puzzles`, or `#/puzzles/<lessonId>`. No menu lists them: the end of a Lesson and, once a Puzzle is done, the Player Profile lead there. Journey: `puzzles`.
 
 - The Puzzle's id is on its region as `data-puzzle-id`, and its moves are in `data/puzzles.json` or `data/theme-puzzles.json`.
 - Only the first try counts. The app remembers which Puzzles are done, so wait for the id to change.

@@ -139,6 +139,10 @@ for (const id of ['caro-kann', 'pins', 'queen-mate']) {
     const done = paired.getByRole('region', { name: 'Lesson complete' });
     await expect(done).toBeVisible();
     if (lesson.playOut) await expect(done.getByRole('link', { name: /^Play it out against the Engine/ })).toHaveAttribute('href', `#/play-out/${id}`);
+    // The only way into its Puzzles, as no menu names them.
+    const practice = done.getByRole('link', { name: `Practise with ${lesson.name} Puzzles` });
+    if (lesson.kind === 'opening' || lesson.puzzleThemes.length) await expect(practice).toHaveAttribute('href', `#/puzzles/${id}`);
+    else await expect(practice).toHaveCount(0);
     // The next Lesson is the one the app suggests now this one is complete, not the next in its track.
     const next = suggestNext(index, [finished(id)], SEED_LEVEL)!.lesson;
     await expect(paired.getByRole('link', { name: `Your next Lesson: ${next.name}` })).toHaveAttribute('href', `#/lesson/${next.id}`);

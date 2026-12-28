@@ -1,4 +1,5 @@
 <script lang="ts">
+  // Practice after a Lesson, reached from its end and from the Player Profile once a Puzzle is done:
   // Puzzles from the Lessons' openings, Themes and endgames, picked near the Player's level. A wrong move is shown as wrong
   // and the Player retries; every finished Puzzle is recorded in the Player Profile. Once finished, the solution is
   // written out and can be stepped through, and the Puzzles the Player missed can be tried again. The Player picks what
@@ -338,7 +339,7 @@
 </script>
 
 <section class="screen board-screen puzzles">
-  <Mast title={lessonName ? (narrow.on ? lessonName : `${lessonName} Puzzles`) : 'Puzzles'} name={lessonName ? `${lessonName} Puzzles` : undefined} back={lesson ? { href: `#/lesson/${lesson.id}`, text: 'Lesson' } : { href: '#/', text: 'Menu', label: 'Main menu' }}
+  <Mast title={lessonName ? (narrow.on ? lessonName : `${lessonName} Puzzles`) : 'Puzzles'} name={lessonName ? `${lessonName} Puzzles` : undefined} back={lesson ? { href: `#/lesson/${lesson.id}`, text: 'Lesson' } : { href: '#/lessons', text: 'Lessons' }}
     onflip={puzzle && status !== 'empty' && status !== 'loading' ? () => (flipped = !flipped) : undefined}>
     {#snippet line()}{#if puzzle && status !== 'empty'}<p class="head-line">{narrow.on && lessonName ? 'Puzzles · ' : ''}Rated {puzzle.rating}</p>{/if}{/snippet}
     {#snippet tools()}{#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the Puzzle" onback={() => variation.leave()} />{/if}{/snippet}

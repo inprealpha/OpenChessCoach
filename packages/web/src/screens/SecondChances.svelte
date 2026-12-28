@@ -239,7 +239,6 @@
   /** Where to go once today's positions are done, as the main menu names them. */
   const WAYS = [
     { href: '#/engine-game', role: 'king', name: 'Play a game', text: 'Play the Engine at your level.' },
-    { href: '#/puzzles', role: 'knight', name: 'Puzzles', text: 'Find a move in a real game, near your level.' },
     { href: '#/lessons', role: 'rook', name: 'Lessons', text: 'Study a theme, an opening or an endgame.' },
   ] as const;
 
@@ -676,7 +675,7 @@
         <a class="button" href="#/second-chances">Try your other positions</a>
       {:else}
         <p role="status">Your games are on the desktop. Open the app once while it’s on, and your next positions stay on this device for when it isn’t.</p>
-        <a class="button" href="#/puzzles">Try Puzzles instead</a>
+        <a class="button" href="#/lessons">Try a Lesson instead</a>
       {/if}
     {:else if error}
       <p class="error" role="alert">{error}</p>

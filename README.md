@@ -7,7 +7,7 @@
 - **Your mistakes come back.** You look for a better move in a position from your own game, and it comes back on up to two later days.
 - **A game can stop when you give something away.** The app says what the move allows, and you can take it back. Smaller mistakes and missed chances wait until the game is over.
 - **Opponents play like people** rated 400 to 2000 on Lichess.
-- **64 Lessons, and Puzzles from real games**, from your first moves to the end of intermediate level.
+- **64 Lessons, with Puzzles from real games to practise them**, from your first moves to the end of intermediate level.
 - **Add a Coach if you like**, and ask why about any move. It uses your own Claude, Codex, Pi or OpenCode.
 
 Nobody has shown yet that it makes you play better, and we don’t claim it.

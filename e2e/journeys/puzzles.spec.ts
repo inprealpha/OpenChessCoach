@@ -445,6 +445,12 @@ test('a Puzzle solved with a Hint isn’t counted as solved alone, and can be tr
   await expect(paired.getByText('Solved without a wrong move.')).toBeVisible();
   await paired.goto(`${app.url}/#/profile`);
   await expect(paired.getByText('Puzzles: 1 of 2 solved at the first try, without a Hint.')).toBeVisible();
+  // No menu names them, so who has done some finds the way back here, and Back leads to the Lessons.
+  await paired.getByRole('link', { name: 'More Puzzles' }).click();
+  await expect(paired.getByText(/^Mixed: 2 of \d+ done/)).toBeVisible();
+  await expect(paired.getByRole('navigation', { name: 'Places' }).getByRole('link', { name: 'Lessons' })).toHaveAttribute('aria-current', 'page');
+  await paired.getByRole('main').getByRole('link', { name: 'Lessons' }).click();
+  await expect(paired.getByRole('heading', { name: 'Lessons', level: 1 })).toBeVisible();
 });
 
 test('on a phone the progress line shares the choice’s row, so the board starts right under it', { tag: '@browsers' }, async ({ paired, app }) => {

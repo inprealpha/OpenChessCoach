@@ -3,7 +3,7 @@
 // said to the Player: each is left out unless the board and the Engine's line confirm it.
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { isLegalUci, legalMoves, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
-import { describeFact, describeOutcome, goesThrough, guardsOf, lineOutcome, materialOver, moveFacts, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
+import { describeFact, describeOutcome, goesThrough, guardsOf, held, lineOutcome, materialOver, moveFacts, pinnedBy, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import { isSoundGrade, standing, winningChances, type MoveGrade } from '@chess-coach/shared/grader';
@@ -26,6 +26,9 @@ export interface Reasons {
   plies: number;
 }
 
+/** How soon the line must take a piece for it to be called trapped, in plies. */
+const HELD_PLIES = 8;
+
 /** A line longer than this is for stepping through, not for reading in a sentence. */
 const READABLE_PLIES = 7;
 
@@ -44,8 +47,29 @@ const sentence = (s: string) => `${s}.`.replaceAll('\'', '’');
 const capital = (s: string) => `${s[0]!.toUpperCase()}${s.slice(1)}`;
 const named = (p: PieceAt) => `${SIDE_NAMES[p.side]}'s ${p.role} on ${p.square}`;
 
-/** A fact as the rest of a sentence that starts with the move to `to`. */
-function say(f: MoveFact, to: string): string {
+/**
+ * "traps White's queen on g3" or "pins" it: more than an attack, which everybody answers by moving the piece away. For a
+ * piece that `line`, whose first move goes for it, goes on to take, there or where it went.
+ */
+function trapsOrPins([move, ...rest]: readonly LinePly[], piece: PieceAt): string | undefined {
+  const how = move && piece.side !== move.side ? held(move.fenAfter, piece.square) : undefined;
+  if (!how) return undefined;
+  let at = piece.square;
+  for (const p of rest.slice(0, HELD_PLIES)) {
+    if (p.capturedAt === at) return how === 'trapped' ? `traps ${named(piece)}` : pins(move!, piece.square) ? `pins ${named(piece)}` : `attacks ${named(piece).replace(`${piece.role} on`, `pinned ${piece.role} on`)}`;
+    if (p.from === at) at = p.to;
+  }
+  return undefined;
+}
+
+/** Whether the moved piece itself pins the one on `square` to its king: it can also attack one that was pinned before. */
+function pins(move: LinePly, square: string): boolean {
+  const pinned = pinnedBy(move.fenAfter, move.to);
+  return pinned?.piece.square === square && pinned.behind.role === 'king';
+}
+
+/** A fact as the rest of a sentence that starts with the first move of `line`. */
+function say(f: MoveFact, line: readonly LinePly[]): string {
   if (f.kind === 'skewer') return `checks the king with ${named(f.behind)} behind it`;
   // "Two pieces at once" isn't how a chess player counts a pawn: just name them.
   if (f.kind === 'double-attack' && f.targets.some((t) => t.role === 'pawn')) return describeFact(f).replace(/ \w+ pieces at once:/, '');
@@ -54,7 +78,7 @@ function say(f: MoveFact, to: string): string {
   if (f.kind !== 'attacks') return describeFact(f);
   return f.targets.map(({ piece, attacker, defended, guard }) => {
     const target = `${SIDE_NAMES[piece.side]}'s ${defended || guard ? '' : 'undefended '}${piece.role} on ${piece.square}`;
-    return attacker.square === to ? `attacks ${target}` : `opens an attack by ${named(attacker)} on ${target}`;
+    return attacker.square === line[0]?.to ? trapsOrPins(line, piece) ?? `attacks ${target}` : `opens an attack by ${named(attacker)} on ${target}`;
   }).join(' and ');
 }
 
@@ -64,7 +88,7 @@ function facts(fen: string, uci: string, line: readonly string[], kinds: readonl
   const last = (f: MoveFact) => Number(f.kind === 'pinned-attackers' || (f.kind === 'takes' && !!f.trade));
   const found = moveFacts(fen, uci, line).filter((f) => kinds.includes(f.kind));
   const plies = readLine(fen, [uci, ...line]);
-  return found.map((f) => sharpest(f, found, plies, plies[0]?.captured)).filter((f) => f !== undefined).sort((a, b) => last(a) - last(b)).map((f) => say(f, uci.slice(2, 4))).join(' and ');
+  return found.map((f) => sharpest(f, found, plies, plies[0]?.captured)).filter((f) => f !== undefined).sort((a, b) => last(a) - last(b)).map((f) => say(f, plies)).join(' and ');
 }
 
 const attacked = (f: MoveFact): readonly PieceAt[] => (f.kind === 'attacks' ? f.targets.map((t) => t.piece) : f.kind === 'double-attack' ? f.targets : []);
@@ -209,6 +233,14 @@ function winning(o: LineOutcome, fen: string, line: readonly string[]): string {
   return `takes the ${take.captured} and comes out ${o.losses.length ? 'ahead' : `${net.replace(/^wins /, '')} ahead`}`;
 }
 
+/** "traps White's knight on b2", where that is what the first move of `line` threatens to take. */
+function trapsWith(line: readonly LinePly[], threat: ScoredLine): string | undefined {
+  const [move] = line;
+  if ((threat.score.mate ?? 0) > 0) return undefined;
+  const [take] = move ? readLine(nullMoveFen(move.fenAfter) ?? move.fenAfter, threat.pv) : [];
+  return move && take?.captured && take.capturedAt ? trapsOrPins(line, { side: otherSide(move.side), role: take.captured, square: take.capturedAt }) : undefined;
+}
+
 /** "Black plays Nb6, threatening Nxc4, which wins a bishop", for the move of `line` that makes the threat. */
 function threatSentence(fen: string, line: readonly string[], point: LinePoint): string | undefined {
   const { threat } = point;
@@ -216,8 +248,10 @@ function threatSentence(fen: string, line: readonly string[], point: LinePoint):
   const move = threat && plies[threat.at];
   const what = move && threatens(move.fenAfter, threat);
   if (!what) return undefined;
+  const traps = trapsWith(plies.slice(threat.at), threat);
+  const does = traps ? `which ${traps}` : `threatening ${what}`;
   const before = threat.at ? `After ${numberedMoves(fen, line.slice(0, threat.at)).map((m, i) => m.label + inPassing(plies[i]!)).join(' ')}, ` : '';
-  return sentence(`${before}${SIDE_NAMES[move.side]} plays ${move.san}${inPassing(move)}, threatening ${what}`);
+  return sentence(`${before}${SIDE_NAMES[move.side]} plays ${move.san}${inPassing(move)}, ${does}`);
 }
 
 /** Which move of the line takes what it wins. */
@@ -493,7 +527,7 @@ function whatElse(fen: string, san: string, line: readonly string[], side: Side,
   const later = further.wins?.from ? laterSentence(fen, line, further, side) : undefined;
   return [
     ...(stopped ? [sentence(`${san} stops ${SIDE_NAMES[otherSide(side)]}'s threat of ${stopped}`)] : []),
-    ...(made ? [sentence(`${stopped ? 'It also' : san} threatens ${made}`)] : []),
+    ...(made ? [sentence(`${stopped ? 'It also' : san} ${trapsWith(readLine(fen, line), further.threat!) ?? `threatens ${made}`}`)] : []),
     ...(later ? [later] : []),
   ];
 }
@@ -529,7 +563,7 @@ export function goesToo(goes: GoesAnyway | undefined, best: string, why: readonl
   if (!goes || /threatening|checkmate| mates? in |In the Engine’s line|promotes/.test(said)) return undefined;
   const counted = / loses /.test(said);
   // What the reply attacks besides says more than the piece it takes.
-  if (!counted && / attacks /.test(said)) return undefined;
+  if (!counted && / (?:attacks|traps|pins) /.test(said)) return undefined;
   const names = counted ? ` loses an? ${goes.role}\\b` : `\\b${goes.role} (?:on [a-h][1-8]|where)\\b`;
   return new RegExp(names).test(said) ? `The ${goes.role} is lost after ${best} too${goes.check ? ', but not with check' : ''}.` : undefined;
 }

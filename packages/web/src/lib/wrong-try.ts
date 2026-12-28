@@ -23,7 +23,7 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
   const later = pieceLost(m, plies, wins);
   if (said.why.length && !(later && said.why[0]!.startsWith(`${m.san} misses `))) {
     // The reply goes for the very piece that is lost: it is more than a threat.
-    if (later?.square && said.why.length === 1 && / attacks /.test(said.why[0]!) && said.why[0]!.includes(` on ${later.square}`)) return { ...said, why: [...said.why, later.words.replace(` on ${later.square}`, '')] };
+    if (later?.square && said.why.length === 1 && / (?:attacks|traps|pins) /.test(said.why[0]!) && said.why[0]!.includes(` on ${later.square}`)) return { ...said, why: [...said.why, later.words.replace(` on ${later.square}`, '')] };
     return said;
   }
   if (later) return { ...said, why: [later.words], plies: Math.max(said.plies, later.at + 2) };

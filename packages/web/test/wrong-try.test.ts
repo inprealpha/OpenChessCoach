@@ -50,7 +50,7 @@ it('names what goes a few moves on only where the Player can see it', () => {
 
 it('says that the piece the reply attacks is lost, where it is', () => {
   const bishop = said('r1b1k1nr/pp3ppp/3b1q2/3BP3/8/2N5/PPP1QPPP/R1B1K2R b KQkq - 0 10', 'd6e5', -472, 0.33, 'f2f4 g8e7 f4e5 f6h4 g2g3 h4b4 a2a3 b4b6 d5b3', { further: { wins: { from: 2, to: 3 } } });
-  expect(bishop.why).toEqual(['White plays f4, which attacks Black’s bishop on e5.', 'Black loses the bishop.']);
+  expect(bishop.why).toEqual(['White plays f4, which attacks Black’s pinned bishop on e5.', 'Black loses the bishop.']);
 });
 
 it('gives no reason where the board shows none, and never that a move loses nothing', () => {

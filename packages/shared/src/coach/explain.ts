@@ -314,6 +314,28 @@ export function loosePieces(fen: string): LoosePiece[] {
   return out;
 }
 
+/** What taking a piece comes to, in pawns: its value, less the taker's where that can be taken back. */
+const priceOf = (l: LoosePiece): number => VALUE[l.piece.role] - (l.defended ? VALUE[l.attacker.role] : 0);
+
+/**
+ * Why the piece on `square`, whose side is to move, can't get away from what attacks it: it is pinned to its king, or it is
+ * lost wherever it goes, for at least two pawns more than it takes there. Undefined for a piece that can, and for a pawn.
+ */
+export function held(fen: string, square: string): 'pinned' | 'trapped' | undefined {
+  const pos = positionFromFen(fen);
+  const from = parseSquare(square) as number;
+  // In check, it is the check that keeps the piece where it is.
+  if (pos.isCheck() || pos.board.get(from)?.color !== pos.turn) return undefined;
+  const costs = (at: string, side: Side, after: string): number => {
+    const loose = loosePieces(after).find((l) => l.piece.square === at && l.piece.side === side);
+    return loose ? priceOf(loose) : 0;
+  };
+  if (pos.board.get(from)?.role === 'pawn' || costs(square, pos.turn, fen) < MIN_GAIN) return undefined;
+  const goes = legalMoves(fen).filter((u) => u.startsWith(square)).flatMap((u) => readLine(fen, [u]));
+  if (goes.some((p) => p.san.endsWith('#') || costs(p.to, p.side, p.fenAfter) - (p.captured ? VALUE[p.captured] : 0) < MIN_GAIN)) return undefined;
+  return pos.ctx().blockers.has(from) ? 'pinned' : 'trapped';
+}
+
 /** The squares of the pieces of the side to move in `pos` that can legally take on `square`. */
 function legalTakers(pos: Position, square: number): number[] {
   return [...pos.kingAttackers(square, pos.turn, pos.board.occupied)].filter((from) => pos.isLegal(capture(pos, from, square)));

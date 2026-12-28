@@ -21,11 +21,13 @@
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
+  import { ENOUGH_FORKS, forkIn } from '@chess-coach/shared/practise-forks';
   import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
   import { movePoints, whyFails, whyWorks, type LinePoint, type SoundPoint } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
+  import ForksInGame from '../components/ForksInGame.svelte';
   import GameEnd from '../components/GameEnd.svelte';
   import Piece from '../components/Piece.svelte';
   import Diagram from '../score/Diagram.svelte';
@@ -39,7 +41,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { punishingArrow, type BoardArrow } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { analyse, analyseForCoach, engineStatus, gradeInPlay } from '../lib/engine/engine.svelte.ts';
+  import { analyse, analyseForCoach, engineStatus, gradeInPlay, quickLine } from '../lib/engine/engine.svelte.ts';
   import { hintFor } from '../lib/hint.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -138,6 +140,9 @@
     maiaOnDevice.start();
     return () => maiaOnDevice.stop();
   });
+  let wantsForks = $state(false);
+  /** Only the model on this device can look for moves that bring a fork about. */
+  const canPractiseForks = $derived(!from && maiaOnDevice.ready && isRatedOpponent(strength));
   /** How the opponent picked in the form plays. */
   const opponentNote = $derived.by(() => {
     if (!isRatedOpponent(strength)) return 'The Engine at full strength.';
@@ -346,7 +351,7 @@
       }
     }
     if (closed || game) return;
-    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString() };
+    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString(), ...(wantsForks && canPractiseForks ? { forks: [] } : {}) };
     if (from) {
       await slot.write(undefined).catch(() => undefined);
       // A game that can't be written stays with the slot, and its screen offers to try again.
@@ -825,16 +830,29 @@
       const uci = await opponentMove(playing.strength, line.fen, {
         startFen: playing.from?.startFen ?? line.startFen,
         moves: [...(playing.from?.moves ?? []), ...line.moves.map((m) => m.uci)],
-      });
+      }, { forks: Boolean(playing.forks && playing.forks.length < ENOUGH_FORKS) });
       if (game !== playing || game.result) return;
       line.play(uci);
       game.moves = line.moves.map((x) => x.uci);
+      if (game.forks) void noteFork();
       await persist();
       if (outcomeOfLine(line.startFen, line.moves)) await grading;
       if (game === playing && !game.result) await checkEnd();
     } finally {
       if (game === playing) thinking = false;
     }
+  }
+
+  /** Keeps the fork that the opponent's move left on the board, for the end of the game. Nothing says so before. */
+  async function noteFork(): Promise<void> {
+    const playing = game!;
+    const { fen } = line;
+    const ply = line.moves.length;
+    const fork = await forkIn(fen, quickLine).catch(() => undefined);
+    // Moves taken back since, or a game that is over: the position is gone.
+    if (!fork || game !== playing || line.moves[ply - 1]?.fenAfter !== fen || playing.forks!.some((f) => f.ply === ply)) return;
+    playing.forks!.push({ ply, ...fork });
+    if (!playing.result) await persist();
   }
 
   async function checkEnd(): Promise<boolean> {
@@ -1123,6 +1141,12 @@
         </div>
         <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne ? '' : ` You are about ${ownRating} there.`}</p>
       </fieldset>
+      {#if canPractiseForks}
+        <label class="practise">
+          <input type="checkbox" bind:checked={wantsForks} />
+          <span class="words">Practise forks <small class="muted">Your opponent lets you fork, and tries to fork you, more often. It won’t say when.</small></span>
+        </label>
+      {/if}
       {#if from}<p class="muted">{playerFirst(from) ? 'You move first.' : 'Your opponent moves first.'}</p>{/if}
       <button type="submit">{from ? 'Play on' : 'Start the Engine Game'}</button>
     </form>
@@ -1232,6 +1256,7 @@
                 {/if}
                 <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
               </div>
+              {#if game.forks}<ForksInGame forks={game.forks} moves={line.moves} grades={game.grades} onshow={pickMove} />{/if}
             {/if}
           </div>
           {#if !finished && !away && !switchByTurn && !(awaitingChoice && narrow.on)}{@render liveSwitch()}{/if}
@@ -1314,6 +1339,10 @@
   @media (hover: hover) { .strength label:hover:not(:has(:checked)) { background: var(--inset); } }
   /* Forced colours drop the ink: the system's own highlight marks the choice. */
   @media (forced-colors: active) { .strength label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+  .practise { align-self: start; }
+  .practise input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--text); }
+  .setup .practise .words { margin: 0; width: auto; height: auto; flex: 1; filter: none; padding-block: 10px; }
+  .practise small { display: block; font-size: var(--type-14); font-weight: var(--weight-text); letter-spacing: var(--space-text); }
   .setup p { margin: 0; }
   .setup button { min-height: 48px; align-self: start; }
   @media (max-width: 820px) {

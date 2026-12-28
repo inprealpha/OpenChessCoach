@@ -3,6 +3,7 @@
 // tab. Either finished game goes to the same durable sync queue.
 import type { Side } from '@chess-coach/shared/chess';
 import type { MoveGrade } from '@chess-coach/shared/grader';
+import type { Fork } from '@chess-coach/shared/practise-forks';
 import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
 import { positionAfter, type PlayedBefore } from './play-on.ts';
 import { randomId } from './random-id.ts';
@@ -26,6 +27,8 @@ export interface Saved {
   /** Whether each move left the game as won or lost as it was (`isDecided`): such a Mistake is no second chance. */
   decided?: boolean[];
   live: boolean;
+  /** The Player practises forks: those that came up, by how many moves had been played. Absent in every other game. */
+  forks?: (Fork & { ply: number })[];
   /**
    * Live Coaching's takeback offer on the last move, while the Player has not yet answered it.
    * `better` is the move they missed, kept back until they press Show me (`shown`) or carry on.

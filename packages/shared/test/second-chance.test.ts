@@ -180,20 +180,20 @@ describe('two positions of one game', () => {
     expect(chooseToday(pair, now, { inOrder: true, asked: '27' }).next?.position).toBe('27');
   });
 
-  it('are asked in an order that keeps both, before a Review', () => {
-    const [tells, told] = [at(21, 'e2e4', ['a2a3', 'e8d8', 'g1f3']), at(23, 'g1f3', ['h2h3'])];
-    expect(next([tells, told], 0, true)).toBe('23');
-    expect(next([tells, { ...told, tries: tried }], 0, true)).toBe('21');
+  it('are asked costliest first after a game, though the first shows the answer to the second', () => {
+    const [costly, small] = [at(21, 'e2e4', ['a2a3', 'e8d8', 'g1f3']), at(23, 'g1f3', ['h2h3'])];
+    expect(chooseToday([costly, small], now, { inOrder: true }).fresh).toEqual([costly]);
+    expect(next([{ ...costly, tries: tried }, small], 1, true)).toBe('23');
   });
 
   it('are promised before a Review only when they will be asked, whether found or shown', () => {
-    // 25 shows the answer to 27 and 27 to 25; 21 shows 23's, so it comes after it; 29 stands alone.
+    // 25 shows the answer to 27 and 27 to 25; 21 shows 23's; 29 stands alone.
     const all = [at(21, 'e2e4', ['a2a3', 'e8d8', 'g1f3']), at(23, 'g1f3', ['h2h3']), at(25, 'b2b3', ['c2c3']), at(27, 'b2b3', ['c2c4']), at(29, 'd2d4', ['h2h4'])];
     for (const how of [{ sound: true }, { sound: false, shown: true }]) {
       let left = all;
       const today = () => chooseToday(left, now, { inOrder: true });
       const promised = today().fresh.map((e) => e.position);
-      expect(promised).toEqual(['23', '21', '29', '25']);
+      expect(promised).toEqual(['21', '25', '29']);
       const asked: string[] = [];
       for (let e = today().next; e; e = today().next) {
         // What is still to come is right at every step too.

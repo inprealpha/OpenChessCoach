@@ -2,7 +2,7 @@
 // and Blunders with the Engine alone, and offers those positions again until the Player finds a
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { INITIAL_FEN, isValidFen, legalMoves, moveLabel, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, isValidFen, legalMoves, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
 import { repliesTo } from '@chess-coach/shared/second-chance-why';
 import { lineOutcome, readLine } from '@chess-coach/shared/coach/explain';
 import { answerTo, expecting, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
@@ -246,18 +246,6 @@ function fromGame(db: Db, gameId: number, sure = true): Entry[] {
     .sort((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss);
 }
 
-/** What the Player hears once a game has nothing left to try: see `SecondChances`. */
-function afterGame({ db, clock }: AppContext, gameId: number): NonNullable<SecondChances['after']> {
-  const asked = fromGame(db, gameId);
-  const [hardest] = entries(db, new Set([gameId])).filter((e) => e.rows[0]!.game_id === gameId && !e.held && !e.inReach && !e.tries.length)
-    .sort((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss);
-  const costliest = hardest && asked.every((e) => e.rows[0]!.win_loss < hardest.rows[0]!.win_loss) ? hardest.mistake?.() : undefined;
-  return {
-    ...(costliest ? { tooHard: moveLabel(costliest.fenBefore, costliest.san) } : {}),
-    due: chooseToday(entries(db, new Set(ownGames(db).map((g) => g.id))), clock.now().getTime(), { own: true }).due,
-  };
-}
-
 /** How many of a game's moves the Player is asked for before its Review: what `nextChance` offers one after another. */
 export const leftToTry = ({ db, clock }: AppContext, gameId: number): number => chooseToday(fromGame(db, gameId), clock.now().getTime(), { inOrder: true }).fresh.length;
 
@@ -278,7 +266,6 @@ export function nextChance(app: AppContext, { more = false, gameId, position, ow
     // From the newest that were looked through: after forty new games there would be none for a while.
     rate: mistakeRate((only ? games : ownGames(db, LIST_LIMIT)).flatMap((g) => counts.get(g.id) ?? [])),
     everTried: everTried(db),
-    ...(only && !next && !scan.running ? { after: afterGame(app, only.id) } : {}),
   };
 }
 

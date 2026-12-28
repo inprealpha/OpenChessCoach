@@ -18,8 +18,8 @@ export interface PuzzleData {
   gameUrl: string;
   /** The named idea its first move wins by, worked out by data-prep: for every Puzzle at once that takes too long on a phone. */
   idea?: Idea;
-  /** A knight fork that tempts here and isn't the answer, and the move that takes the knight. */
-  fails?: [fork: string, taken: string];
+  /** A knight fork or a free piece that tempts here and isn't the answer, and the reply that shows why. */
+  fails?: [tempts: string, reply: string];
 }
 
 export interface PuzzleFile {

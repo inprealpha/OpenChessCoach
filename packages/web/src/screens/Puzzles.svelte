@@ -2,10 +2,10 @@
   // Puzzles from the Lessons' openings, Themes and endgames, picked near the Player's level. A wrong move is shown as wrong
   // and the Player retries; every finished Puzzle is recorded in the Player Profile. Once finished, the solution is
   // written out and can be stepped through, and the Puzzles the Player missed can be tried again. The Player picks what
-  // to practise: every Lesson mixed, one Lesson's Puzzles or the knight forks alone, grouped by track, each with this
+  // to practise: every Lesson mixed, one Lesson's Puzzles, or the knight forks or free pieces alone, grouped by track, each with this
   // device's progress; above them stand the ideas they missed in their own games. A finished Puzzle that turned on
   // such an idea names it and says what it attacked, so that the Player learns what to look for. Once they know knight
-  // forks, some of those Puzzles tempt with one that fails, and say why.
+  // forks or free pieces, some of those Puzzles tempt with one that fails, and say why.
   // A finished Puzzle's board is free: a move on it starts a variation, which Back to the Puzzle drops.
   // Stuck, the Player gets a Hint first, as in a Lesson: the Coach's nudge from the Engine's line, naming no move, and
   // only then Show the solution.
@@ -13,7 +13,7 @@
   import { moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
   import { TRACK_NAMES } from '@chess-coach/shared/content/course';
   import { TRACKS } from '@chess-coach/shared/content/lessons';
-  import { failedFork, ideaShown, IDEA_PUZZLES, KNIGHT_FORKS } from '@chess-coach/shared/content/idea-puzzles';
+  import { ideaShown, IDEA_PUZZLES, whyItFails } from '@chess-coach/shared/content/idea-puzzles';
   import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleData } from '@chess-coach/shared/content/puzzles';
   import Board from '../components/Board.svelte';
   import AskDock from '../components/AskDock.svelte';
@@ -121,11 +121,11 @@
     void api.request('play.picture', {}).then(({ ideas }) => { fromGames = missedIdeas(ideas); }, () => {});
   });
 
-  /** Among the knight forks, a Puzzle whose fork fails is about that fork, whatever its answer is. */
-  const forkHere = $derived(set?.id === KNIGHT_FORKS.id && puzzle ? failedFork(puzzle) : null);
+  /** Among the knight forks, a Puzzle whose fork fails is about that fork, whatever its answer is. Free pieces too. */
+  const failsHere = $derived(set?.someFail && puzzle ? whyItFails(puzzle) : null);
   /** The named idea a finished Puzzle turned on. */
-  const shown = $derived(finished && puzzle && !forkHere ? ideaShown(puzzle) : null);
-  const more = $derived(finished && forkHere ? set : shown && puzzleSet(IDEA_PUZZLES[shown.idea]));
+  const shown = $derived(finished && puzzle && !failsHere ? ideaShown(puzzle) : null);
+  const more = $derived(finished && failsHere ? set : shown && puzzleSet(IDEA_PUZZLES[shown.idea]));
   /** Its arrows belong to the position right after the Puzzle's first move. */
   const ideaArrows = $derived(shown && !variation.active && line.cursor === 2 ? attackArrows(shown.attacks) : []);
 
@@ -203,7 +203,7 @@
     ({ mistakes, helped } = await soFar(p.id));
     line.reset(p.fen);
     status = 'solving';
-    if (someFail) feedback = mine.some((x) => x.fails && done.includes(x.id)) ? 'A knight fork may fail here.' : 'You know these forks. From now on some fail, so check before you play one.';
+    if (someFail) feedback = set!.someFail![mine.some((x) => x.fails && done.includes(x.id)) ? 'later' : 'first'];
     busy = true;
     await landIfLost();
     await pause(500);
@@ -261,7 +261,7 @@
   async function explain({ fenBefore, uci, fenAfter }: PlayedMove): Promise<void> {
     const look = looks;
     if (index === 1 && uci === puzzle!.fails?.[0]) {
-      reason = toYou(failedFork(puzzle!)!, solver);
+      reason = toYou(whyItFails(puzzle!)!, solver);
       void showWords(() => verdict);
       return;
     }
@@ -283,8 +283,8 @@
     // Its last move can look like a mere trade.
     const last = line.moves.at(-1)!;
     const mate = last.san.includes('x') && mateIfTakenBack({ ...last, to: last.uci.slice(2, 4) });
-    reason = toYou(forkHere ?? ideaShown(puzzle)?.says ?? '', solver);
-    if (mate && !forkHere) reason = `If ${SIDE_NAMES[otherSide(solver)]} takes back, ${mate.replace('#', '')} is checkmate.`;
+    reason = toYou(failsHere ?? ideaShown(puzzle)?.says ?? '', solver);
+    if (mate && !failsHere) reason = `If ${SIDE_NAMES[otherSide(solver)]} takes back, ${mate.replace('#', '')} is checkmate.`;
     feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : helped ? 'Solved with a Hint.' : 'Solved without a wrong move.') : '';
     const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0 && !helped, mistakes };
     ({ done, missed } = await savePuzzleProgress(attempt));
@@ -471,7 +471,7 @@
               <div class="verdict">
                 <p role="status" aria-live="polite" class:error={feedback.includes('not the move')}>{feedback}</p>
                 {#if more}
-                  <a href={more === set ? `#/lesson/${more.lesson.id}` : `#/puzzles/${more.id}`}>{more === set ? `The Lesson on ${more.lesson.name.toLowerCase()}` : `More ${more.name.toLowerCase()}`}</a>
+                  <a href={more === set ? `#/lesson/${more.lesson.id}` : `#/puzzles/${more.id}`}>{more === set ? 'Read the Lesson' : `More ${more.name.toLowerCase()}`}</a>
                 {/if}
               </div>
               <p role="status" aria-live="polite" class="reason">{reason}</p>

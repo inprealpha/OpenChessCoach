@@ -1,0 +1,302 @@
+[
+ {
+  "id": "thirty-1",
+  "text": "White plays e4 and the pawn attacks your bishop on d5. Your own pawn on e6 now blocks its way back, and you lose the bishop for a pawn. Bxf3 was better: it trades that bishop for White's before e4 comes.",
+  "say": "White plays e4 and the pawn attacks your bishop on d5. Your own pawn on e6 now blocks its way back, and you lose the bishop for a pawn. bishop takes f3 was better: it trades that bishop for White's before e4 comes."
+ },
+ {
+  "id": "thirty-2",
+  "text": "Black's queen takes your e4 pawn with check, and nothing was defending it. Bd3 was better: the bishop comes out and guards e4, so the pawn is no longer free.",
+  "say": "Black's queen takes your e4 pawn with check, and nothing was defending it. bishop to d3 was better: the bishop comes out and guards e4, so the pawn is no longer free."
+ },
+ {
+  "id": "thirty-3",
+  "text": "After you castle, Black plays Bd3. The bishop slips away from your knight on d2, and Black's king can still take your undefended knight on f6. Ne4 was better: it moves that knight out of the king's reach.",
+  "say": "After you castle, Black plays bishop to d3. The bishop slips away from your knight on d2, and Black's king can still take your undefended knight on fNe4 was better: it moves that knight out of the king's reach."
+ },
+ {
+  "id": "thirty-4",
+  "text": "After Kd8, White's queen can take your d5 pawn with another check, and your king is still in the open. Ne7 was better: it blocks the check, and the knight guards d5, so it could take the queen there.",
+  "say": "After king to d8, White's queen can take your d5 pawn with another check, and your king is still in the open. knight to e7 was better: it blocks the check, and the knight guards d5, so it could take the queen there."
+ },
+ {
+  "id": "thirty-5",
+  "text": "White's queen takes your undefended pawn on f6, and from there it attacks both your rook on h8 and your pawn on e5. Qd6 was better: your queen guards f6 and e5 from there.",
+  "say": "White's queen takes your undefended pawn on f6, and from there it attacks both your rook on h8 and your pawn on eQd6 was better: your queen guards f6 and e5 from there."
+ },
+ {
+  "id": "thirty-6",
+  "text": "Your d-pawn was guarding e5, so now the knight takes that pawn for free and attacks your bishop on c6. If you take White's bishop, the knight takes yours. Kh8 was better: the pawn stays on d6 and keeps e5 guarded.",
+  "say": "Your d-pawn was guarding e5, so now the knight takes that pawn for free and attacks your bishop on c6. If you take White's bishop, the knight takes yours. king to h8 was better: the pawn stays on d6 and keeps e5 guarded."
+ },
+ {
+  "id": "thirty-7",
+  "text": "White trades knights on d4, and after your pawn takes back, the rook takes that pawn for free. Nb4 was better: it attacks c2 again, and if the queen takes your knight, Qxc2 is checkmate.",
+  "say": "White trades knights on d4, and after your pawn takes back, the rook takes that pawn for free. knight to b4 was better: it attacks c2 again, and if the queen takes your knight, queen takes c2 is checkmate."
+ },
+ {
+  "id": "thirty-8",
+  "text": "After you take the pawn, Rg1 attacks your queen, and you have to spend your next move saving it. d6 was better: your pawn attacks White's queen, so White is the one who has to react.",
+  "say": "After you take the pawn, rook to g1 attacks your queen, and you have to spend your next move saving it. d6 was better: your pawn attacks White's queen, so White is the one who has to react."
+ },
+ {
+  "id": "thirty-9",
+  "text": "Black's knight on f6 takes your e4 pawn, and nothing was defending it. Bg5 didn't deal with that. Qc2 was better: the queen guards e4, so you can take back if the knight captures.",
+  "say": "Black's knight on f6 takes your e4 pawn, and nothing was defending it. bishop to g5 didn't deal with that. queen to c2 was better: the queen guards e4, so you can take back if the knight captures."
+ },
+ {
+  "id": "thirty-10",
+  "text": "Your rook was guarding c1. Now Black's rook gives check there. Qxa5 was better: it takes a pawn and keeps your rook on b1, guarding c1.",
+  "say": "Your rook was guarding cNow Black's rook gives check there. queen takes a5 was better: it takes a pawn and keeps your rook on b1, guarding c1."
+ },
+ {
+  "id": "thirty-11",
+  "text": "Your pawn on a6 could take the bishop on b5, but now it slips away to d3 and hits your queen. axb5 was better: the knight on a3 takes back, but you've won a bishop for just a pawn.",
+  "say": "Your pawn on a6 could take the bishop on b5, but now it slips away to d3 and hits your queen. a pawn takes b5 was better: the knight on a3 takes back, but you've won a bishop for just a pawn."
+ },
+ {
+  "id": "thirty-12",
+  "text": "After you take the pawn, Black's knight jumps to f5, checking your king and attacking your rook on e7. Your king must move, and the rook is lost. Re6 was better: it moves the rook out of that fork and attacks the knight.",
+  "say": "After you take the pawn, Black's knight jumps to f5, checking your king and attacking your rook on e7. Your king must move, and the rook is lost. rook to e6 was better: it moves the rook out of that fork and attacks the knight."
+ },
+ {
+  "id": "thirty-13",
+  "text": "After d4, Black plays Nf6, and the knight blocks your queen's path to f7. Qxf7+ was better: it takes that pawn right away with check, and Black's king has to step out to d7.",
+  "say": "After d4, Black plays knight to f6, and the knight blocks your queen's path to fQxf7+ was better: it takes that pawn right away with check, and Black's king has to step out to d7."
+ },
+ {
+  "id": "thirty-14",
+  "text": "After Kf7, you can take the queen on d8, but the rook on b8 takes back. That's only a trade, and your attack is gone. Bxc7 was better: it wins a pawn and attacks the queen, while your own queen guards the bishop.",
+  "say": "After king to f7, you can take the queen on d8, but the rook on b8 takes back. That's only a trade, and your attack is gone. bishop takes c7 was better: it wins a pawn and attacks the queen, while your own queen guards the bishop."
+ },
+ {
+  "id": "thirty-15",
+  "text": "White plays Bxf7+, and if your king takes back, Ng5+ checks you and opens the queen's path to your loose bishop on g4. a6 was better: it attacks the knight on b5, and Bxf7+ then just loses a bishop for a pawn.",
+  "say": "White plays bishop takes f7, check, and if your king takes back, knight to g5 checks you and opens the queen's path to your loose bishop on ga6 was better: it attacks the knight on b5, and bishop takes f7 with check then just loses a bishop for a pawn."
+ },
+ {
+  "id": "thirty-16",
+  "text": "The knight takes your bishop on d3. You take back with the c-pawn, but then ...Rd8 goes after that pawn, and you lose it. Be2 was better: it also saves the bishop from the a6 pawn, and the knight can't take it there.",
+  "say": "The knight takes your bishop on d3. You take back with the c-pawn, but then rook to d8 goes after that pawn, and you lose it. bishop to e2 was better: it also saves the bishop from the a6 pawn, and the knight can't take it there."
+ },
+ {
+  "id": "thirty-17",
+  "text": "After Bb5+, the bishop steps aside with check, and White's queen on d1 attacks yours on d4. You must answer the check, so your queen is lost. Nbd7 was better: it brings out a knight and keeps your queen at home.",
+  "say": "After bishop to b5, check, the bishop steps aside with check, and White's queen on d1 attacks yours on d4. You must answer the check, so your queen is lost. knight from b to d7 was better: it brings out a knight and keeps your queen at home."
+ },
+ {
+  "id": "thirty-18",
+  "text": "White trades knights on c5, and your bishop has to leave d6 to take back. Then nothing guards e5, and the rook takes that pawn. e4 was better: it moves the pawn off e5, out of the rook's reach.",
+  "say": "White trades knights on c5, and your bishop has to leave d6 to take back. Then nothing guards e5, and the rook takes that pawn. e4 was better: it moves the pawn off e5, out of the rook's reach."
+ },
+ {
+  "id": "thirty-19",
+  "text": "White takes your knight on f6 with check, and your g7 pawn has to take back. It's an even trade, but it pulls that pawn away from in front of your king. g5 was better: it blocks the bishop's line to f6.",
+  "say": "White takes your knight on f6 with check, and your g7 pawn has to take back. It's an even trade, but it pulls that pawn away from in front of your king. g5 was better: it blocks the bishop's line to f6."
+ },
+ {
+  "id": "thirty-20",
+  "text": "After Qe2, Black plays Nbd7. You could take that pawn en passant, but only on this move. fxe6 was better: the queen takes back, an even trade, then Nf4 attacks her.",
+  "say": "After queen to e2, Black plays knight from b to d7. You could take that pawn en passant, but only on this move. f pawn takes e6 was better: the queen takes back, an even trade, then knight to f4 attacks her."
+ },
+ {
+  "id": "thirty-21",
+  "text": "Black's queen takes your h2 pawn, and it's checkmate. Your king can't take her because the bishop on d6 protects her. g3 was better: the pawn blocks that bishop and queen's path to h2.",
+  "say": "Black's queen takes your h2 pawn, and it's checkmate. Your king can't take her because the bishop on d6 protects her. g3 was better: the pawn blocks that bishop and queen's path to h2."
+ },
+ {
+  "id": "thirty-22",
+  "text": "Qe1 guards f2, but Black's queen gets time to step back to c7. d4 was better: it blocks the bishop's path to f2 and attacks it. If Bxd4, Nxd4 takes back and uncovers your e2 bishop's attack on the g4 knight.",
+  "say": "queen to e1 guards f2, but Black's queen gets time to step back to cd4 was better: it blocks the bishop's path to f2 and attacks it. If bishop takes d4, knight takes d4 takes back and uncovers your e2 bishop's attack on the g4 knight."
+ },
+ {
+  "id": "thirty-23",
+  "text": "White's c3 pawn takes your bishop on d4, and you only get a pawn back. Bxe4 was better: you take the knight first, so if White takes your d4 bishop, it's an even trade.",
+  "say": "White's c3 pawn takes your bishop on d4, and you only get a pawn back. bishop takes e4 was better: you take the knight first, so if White takes your d4 bishop, it's an even trade."
+ },
+ {
+  "id": "thirty-24",
+  "text": "White plays f4 and attacks your e5 pawn. If you take on f4, the bishop on b2 can take your queen. Bd4 was better: it blocks that bishop and attacks it. If White takes your knight, you take the bishop, an even trade.",
+  "say": "White plays f4 and attacks your e5 pawn. If you take on f4, the bishop on b2 can take your queen. bishop to d4 was better: it blocks that bishop and attacks it. If White takes your knight, you take the bishop, an even trade."
+ },
+ {
+  "id": "thirty-25",
+  "text": "After f7, the king steps to e7 and stops your pawn from queening. Ne4+ was better: the pawn stays on f6, where it keeps the king off e7. If the king goes to e6, Bh3 pins the knight and wins it.",
+  "say": "After f7, the king steps to e7 and stops your pawn from queening. knight to e4 with check was better: the pawn stays on f6, where it keeps the king off e7. If the king goes to e6, bishop to h3 pins the knight and wins it."
+ },
+ {
+  "id": "thirty-26",
+  "text": "Your b-pawn was guarding c5. Now Black's b6 pawn just takes there, and you can't take back. Qe4 was better: it attacks the undefended bishop on f4, so if Black grabs on c5, you take the bishop.",
+  "say": "Your b-pawn was guarding cNow Black's b6 pawn just takes there, and you can't take back. queen to e4 was better: it attacks the undefended bishop on f4, so if Black grabs on c5, you take the bishop."
+ },
+ {
+  "id": "thirty-27",
+  "text": "After Ne4, Black's knight takes yours. You can take the bishop on e7, but the knight then grabs your c3 pawn, and you end up a pawn down. Bxf6 was better: it trades your bishop for that very knight.",
+  "say": "After knight to e4, Black's knight takes yours. You can take the bishop on e7, but the knight then grabs your c3 pawn, and you end up a pawn down. bishop takes f6 was better: it trades your bishop for that very knight."
+ },
+ {
+  "id": "thirty-28",
+  "text": "Taking on h7 let Black bring the queen back with Qe6, and the chance was gone. Re1+ was better: the king has to go to f8, then Qe7+ comes with check and your queen takes the rook on d8 next.",
+  "say": "Taking on h7 let Black bring the queen back with queen to e6, and the chance was gone. rook to e1 with check was better: the king has to go to f8, then queen to e7 comes with check and your queen takes the rook on d8 next."
+ },
+ {
+  "id": "thirty-29",
+  "text": "Your queen on g4 was already under attack from the knight on f6, and Na3 left it there. Black's knight simply takes it. Qd1 was better: it moves the queen out of the knight's reach.",
+  "say": "Your queen on g4 was already under attack from the knight on f6, and knight to a3 left it there. Black's knight simply takes it. queen to d1 was better: it moves the queen out of the knight's reach."
+ },
+ {
+  "id": "thirty-30",
+  "text": "Your knight on d5 was already under attack, and after d3 the e6 pawn simply takes it. Nf4 was better: it moves the knight out of that pawn's reach, so you keep it.",
+  "say": "Your knight on d5 was already under attack, and after d3 the e6 pawn simply takes it. knight to f4 was better: it moves the knight out of that pawn's reach, so you keep it."
+ },
+ {
+  "id": "fresh-1",
+  "text": "After the check, the king steps to b8 and attacks your knight on a7. Now you have to spend a move defending it. Nbc3 was better: it also gets the knight away from the a6 pawn.",
+  "say": "After the check, the king steps to b8 and attacks your knight on aNow you have to spend a move defending it. knight from b to c3 was better: it also gets the knight away from the a6 pawn."
+ },
+ {
+  "id": "fresh-2",
+  "text": "Your queen got away from one knight, but the other knight on f6 just takes it on d5. Qb5+ was better: it also moves the attacked queen, out of reach of both knights, and it gives check.",
+  "say": "Your queen got away from one knight, but the other knight on f6 just takes it on dQb5+ was better: it also moves the attacked queen, out of reach of both knights, and it gives check."
+ },
+ {
+  "id": "fresh-3",
+  "text": "h5 leaves Black's d3 pawn alive, and it's close to becoming a queen. Ne5+ was better: your knight checks the king and attacks that pawn at the same time. After the king moves, you take the pawn.",
+  "say": "h5 leaves Black's d3 pawn alive, and it's close to becoming a queen. knight to e5 with check was better: your knight checks the king and attacks that pawn at the same time. After the king moves, you take the pawn."
+ },
+ {
+  "id": "fresh-4",
+  "text": "Your bishop on h1 was already under attack, and a6 leaves it there. White's rook takes it, and nothing can take back. Bd5 was better: it moves that bishop out of the rook's reach.",
+  "say": "Your bishop on h1 was already under attack, and a6 leaves it there. White's rook takes it, and nothing can take back. bishop to d5 was better: it moves that bishop out of the rook's reach."
+ },
+ {
+  "id": "fresh-5",
+  "text": "After Bd7, White's bishop takes yours on d7 and your knight takes back, so it's only an even trade. Qxb5 was better: your queen takes the checking bishop, which ends the check and wins a whole bishop.",
+  "say": "After bishop to d7, White's bishop takes yours on d7 and your knight takes back, so it's only an even trade. queen takes b5 was better: your queen takes the checking bishop, which ends the check and wins a whole bishop."
+ },
+ {
+  "id": "fresh-6",
+  "text": "You had checkmate in one: Qxf7#. Your rook on f1 protects the queen, so the king can't take it, and Black's own queen blocks the way out on d8. Bf4 puts your bishop in your queen's path to f7.",
+  "say": "You had checkmate in one: queen takes f7, checkmate. Your rook on f1 protects the queen, so the king can't take it, and Black's own queen blocks the way out on dBf4 puts your bishop in your queen's path to f7."
+ },
+ {
+  "id": "fresh-7",
+  "text": "Your knight on b8 was the only thing guarding your rook on a6. Now the queen takes that rook for free. h6 was better: the knight stays on b8 and keeps the rook protected.",
+  "say": "Your knight on b8 was the only thing guarding your rook on aNow the queen takes that rook for free. h6 was better: the knight stays on b8 and keeps the rook protected."
+ },
+ {
+  "id": "fresh-8",
+  "text": "Your bishop blocks the check, but White's queen simply takes your knight on g4, which nothing defends. Qe7 was better: it also blocks the check, and it pins White's queen to her king, so she can't take the knight.",
+  "say": "Your bishop blocks the check, but White's queen simply takes your knight on g4, which nothing defends. queen to e7 was better: it also blocks the check, and it pins White's queen to her king, so she can't take the knight."
+ },
+ {
+  "id": "fresh-9",
+  "text": "Your bishop on d3 was already under attack, and after Bg5 the c4 pawn simply takes it. Bxc4 was better: the bishop takes that very pawn, so it gets out of danger and removes the attacker.",
+  "say": "Your bishop on d3 was already under attack, and after bishop to g5 the c4 pawn simply takes it. bishop takes c4 was better: the bishop takes that very pawn, so it gets out of danger and removes the attacker."
+ },
+ {
+  "id": "fresh-10",
+  "text": "Your king is still on the long diagonal, so Black plays Qd5+ with check, and the bishop can join the attack from b7. Kh2 was better: it steps off that diagonal first, so Qd5 wouldn't be check.",
+  "say": "Your king is still on the long diagonal, so Black plays queen to d5 with check, and the bishop can join the attack from bKh2 was better: it steps off that diagonal first, so queen to d5 wouldn't be check."
+ },
+ {
+  "id": "fresh-11",
+  "text": "Your bishop escapes, but White's knight takes yours on e7 with check, and you only get an even trade. Nxd5 was better: it takes that knight first. If White then takes your bishop, you've already had a knight for it.",
+  "say": "Your bishop escapes, but White's knight takes yours on e7 with check, and you only get an even trade. knight takes d5 was better: it takes that knight first. If White then takes your bishop, you've already had a knight for it."
+ },
+ {
+  "id": "fresh-12",
+  "text": "Black's knight takes yours on g4. If your bishop takes back, Black's bishop takes it, and you're a piece down. Nc6 was better: there your d5 pawn guards it.",
+  "say": "Black's knight takes yours on g4. If your bishop takes back, Black's bishop takes it, and you're a piece down. knight to c6 was better: there your d5 pawn guards it."
+ },
+ {
+  "id": "fresh-13",
+  "text": "Your pawn attacks the queen, but she just steps to f6 and blocks your queen's path to f7. Qxf7+ was better: it takes the pawn with check, and after Kd8, Qf8+ wins the rook on a8.",
+  "say": "Your pawn attacks the queen, but she just steps to f6 and blocks your queen's path to fQxf7+ was better: it takes the pawn with check, and after king to d8, queen to f8 with check wins the rook on a8."
+ },
+ {
+  "id": "fresh-14",
+  "text": "After Nb5, White's knight joins the bishop in aiming at c7, and your knight has to go back to a6 to guard it. Nxe4 was better: it wins a pawn, because if White's knight takes back, your d5 pawn takes that knight.",
+  "say": "After knight to b5, White's knight joins the bishop in aiming at c7, and your knight has to go back to a6 to guard it. knight takes e4 was better: it wins a pawn, because if White's knight takes back, your d5 pawn takes that knight."
+ },
+ {
+  "id": "fresh-15",
+  "text": "Black's rook now takes your d6 pawn, with the king backing it up. g6 was better: if the rook takes then, you take it, and if the king takes back, your g-pawn runs through to become a queen.",
+  "say": "Black's rook now takes your d6 pawn, with the king backing it up. g6 was better: if the rook takes then, you take it, and if the king takes back, your g-pawn runs through to become a queen."
+ },
+ {
+  "id": "fresh-16",
+  "text": "After Nxf7, the king simply takes your knight, and you only got one pawn for it. N5f3 was better: the h6 pawn was attacking your knight, and this moves it back to safety.",
+  "say": "After knight takes f7, the king simply takes your knight, and you only got one pawn for it. knight from 5 to f3 was better: the h6 pawn was attacking your knight, and this moves it back to safety."
+ },
+ {
+  "id": "fresh-17",
+  "text": "After Qc6, the rook simply steps away to d8, and your chance is gone. d6 was better: moving the pawn opens your bishop's path to the rook on a8. If Black takes the pawn with cxd6, Bxa8 wins that rook.",
+  "say": "After queen to c6, the rook simply steps away to d8, and your chance is gone. d6 was better: moving the pawn opens your bishop's path to the rook on a8. If Black takes the pawn with c pawn takes d6, bishop takes a8 wins that rook."
+ },
+ {
+  "id": "fresh-18",
+  "text": "You missed a pawn on e5. Nxe5 was better: it wins that pawn, and if the c6 knight takes back, your g3 bishop recaptures. After castling, Black can play Nh5 and go after that bishop.",
+  "say": "You missed a pawn on eNxe5 was better: it wins that pawn, and if the c6 knight takes back, your g3 bishop recaptures. After castling, Black can play knight to h5 and go after that bishop."
+ },
+ {
+  "id": "fresh-19",
+  "text": "Black's knight on a5 was already attacking your bishop on c4, and nothing defends it. After Ng5, the knight simply takes it. Nxe5 was better: if Black takes the bishop, your knight takes back.",
+  "say": "Black's knight on a5 was already attacking your bishop on c4, and nothing defends it. After knight to g5, the knight simply takes it. knight takes e5 was better: if Black takes the bishop, your knight takes back."
+ },
+ {
+  "id": "fresh-20",
+  "text": "The pawn steps to e5 and attacks your queen and your knight at once. You move the queen, and the pawn takes the knight. Nh7 was better: the knight leaves f6 and your queen stays on d7, so e5 hits neither.",
+  "say": "The pawn steps to e5 and attacks your queen and your knight at once. You move the queen, and the pawn takes the knight. knight to h7 was better: the knight leaves f6 and your queen stays on d7, so e5 hits neither."
+ },
+ {
+  "id": "fresh-21",
+  "text": "White gives up the bishop with Bxf7+. If your king takes it, Ng5+ checks you and uncovers the queen's attack on your g4 bishop, so White wins it back with an extra pawn. b5 was better: it makes the c4 bishop move first.",
+  "say": "White gives up the bishop with bishop takes f7, check. If your king takes it, knight to g5 checks you and uncovers the queen's attack on your g4 bishop, so White wins it back with an extra pawn. b5 was better: it makes the c4 bishop move first."
+ },
+ {
+  "id": "fresh-22",
+  "text": "White's queen takes your knight on h4, and if you trade queens, the rook takes back. You lose a knight for a pawn. Bb6 was better: your knight stays on f5, and the bishop guards c7 against White's knight.",
+  "say": "White's queen takes your knight on h4, and if you trade queens, the rook takes back. You lose a knight for a pawn. bishop to b6 was better: your knight stays on f5, and the bishop guards c7 against White's knight."
+ },
+ {
+  "id": "fresh-23",
+  "text": "b3 saves the pawn, but gives Black time for Kh8, so the h6 knight can drop back to g8. Qd2 was better: it backs up your bishop against that knight. If Black's queen grabs b2, Bxh6 takes the knight.",
+  "say": "b3 saves the pawn, but gives Black time for king to h8, so the h6 knight can drop back to gQd2 was better: it backs up your bishop against that knight. If Black's queen grabs b2, bishop takes h6 takes the knight."
+ },
+ {
+  "id": "fresh-24",
+  "text": "After g4, Black's queen checks you from h4, and your king has to walk out into the middle. You can no longer castle. Ne2 was better: it brings out a knight and keeps the pawn on g2, so g3 can block that check.",
+  "say": "After g4, Black's queen checks you from h4, and your king has to walk out into the middle. You can no longer castle. knight to e2 was better: it brings out a knight and keeps the pawn on g2, so g3 can block that check."
+ },
+ {
+  "id": "fresh-25",
+  "text": "After the check, the king steps to e8, and Black's rook can come to f8 and win your queen for a rook. d4 was better: it blocks the bishop's guard of f2, so your rook can take the knight with check.",
+  "say": "After the check, the king steps to e8, and Black's rook can come to f8 and win your queen for a rook. d4 was better: it blocks the bishop's guard of f2, so your rook can take the knight with check."
+ },
+ {
+  "id": "fresh-26",
+  "text": "White castles, and now your pin on the e5 pawn is gone, so it really threatens your f6 knight. h6 was better: it hits the g5 knight right away, and if White takes your knight, you take theirs.",
+  "say": "White castles, and now your pin on the e5 pawn is gone, so it really threatens your f6 knight. h6 was better: it hits the g5 knight right away, and if White takes your knight, you take theirs."
+ },
+ {
+  "id": "fresh-27",
+  "text": "With your bishop off f8, White plays Qb8+, hitting your king and your e5 pawn at once. You block the check, and the queen takes the pawn. Qh3 was better: the bishop stays home, and your queen attacks the undefended f3 pawn.",
+  "say": "With your bishop off f8, White plays queen to b8, check, hitting your king and your e5 pawn at once. You block the check, and the queen takes the pawn. queen to h3 was better: the bishop stays home, and your queen attacks the undefended f3 pawn."
+ },
+ {
+  "id": "fresh-28",
+  "text": "Black plays c6, and the pawn chases your bishop straight back. Nd5 was better: put the knight there instead, and c6 lets it jump to b6, attacking the queen and the rook on a8 at once.",
+  "say": "Black plays c6, and the pawn chases your bishop straight back. knight to d5 was better: put the knight there instead, and c6 lets it jump to b6, attacking the queen and the rook on a8 at once."
+ },
+ {
+  "id": "fresh-29",
+  "text": "Black's pawn on d5 was already attacking your bishop, and after Ng5 it simply takes it on c4. Bb3 was better: it moves the bishop out of that pawn's reach, so you keep it.",
+  "say": "Black's pawn on d5 was already attacking your bishop, and after knight to g5 it simply takes it on cBb3 was better: it moves the bishop out of that pawn's reach, so you keep it."
+ },
+ {
+  "id": "fresh-30",
+  "text": "Your knight didn't need to run. Nc4 gives Black time to tuck the king away with Kb8. Nb5 was better: if the pawn takes your knight on e5, Qxc7 is checkmate, because the b5 knight protects your queen.",
+  "say": "Your knight didn't need to run. knight to c4 gives Black time to tuck the king away with KbNb5 was better: if the pawn takes your knight on e5, queen takes c7 is checkmate, because the b5 knight protects your queen."
+ }
+]

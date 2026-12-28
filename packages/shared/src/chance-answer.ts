@@ -65,27 +65,25 @@ export function gradeTried(mistake: KnownMistake, uci: string, after: Analysis):
   return { move: gradeFromAnalyses(mistake.ply, uci, before(mistake), after), replies: after.lines[0]?.pv ?? [] };
 }
 
-/**
- * The Player's own answer for the opponent, graded as a move of the opponent's: the Engine's choice among
- * equals is no reason to say no. Where their move works and this answer to it fails, what beats the answer
- * comes with it: often that is what their move achieved.
- */
-export async function expecting(analyse: Analyse, { move, replies }: { move: Pick<GradedMove, 'ply' | 'fenAfter'> & Partial<Pick<GradedMove, 'grade'>>; replies: readonly string[] }, uci: string): Promise<TriedMove['expected']> {
-  const played = playUci(move.fenAfter, uci);
-  if (!played) return undefined;
-  const { san, fenAfter } = played;
-  const best = replies[0] && playUci(move.fenAfter, replies[0])?.san === san;
-  if (best) return { uci: played.uci, san, grade: 'Best' };
+type Answered = Pick<GradedMove, 'ply' | 'fenAfter'>;
+
+/** An answer of the opponent's to a move, graded as a move of theirs, with the line after it. */
+async function gradeAnswer(analyse: Analyse, move: Answered, uci: string) {
   const before = await analyse(move.fenAfter);
   // A move the Engine lists there already has its score.
-  const listed = before.lines.find((l) => l.pv[0] === played.uci);
-  const after = outcomeOf(fenAfter) || listed ? undefined : await analyse(fenAfter);
-  const graded = gradeFromAnalyses(move.ply + 1, uci, before, after);
-  const expected = { uci: played.uci, san, grade: graded.grade };
-  if (!move.grade || !isSoundGrade(move.grade) || !isBadGrade(graded.grade)) return expected;
-  const against = after?.lines[0]?.pv ?? listed?.pv.slice(1) ?? [];
-  const further = await whyFails(analyse, move.fenAfter, played.uci, { pv: against, score: negateScore(graded.playedScore) }, before.lines[0]!);
-  return { ...expected, fails: { move: bare(graded), replies: against, further } };
+  const listed = before.lines.find((l) => l.pv[0] === uci);
+  const after = listed || outcomeOf(playUci(move.fenAfter, uci)!.fenAfter) ? undefined : await analyse(playUci(move.fenAfter, uci)!.fenAfter);
+  return { before, graded: gradeFromAnalyses(move.ply + 1, uci, before, after), replies: after?.lines[0]?.pv ?? listed?.pv.slice(1) ?? [] };
+}
+
+/** The Player's own answer for the opponent, graded as a move of the opponent's: the Engine's choice among equals is no reason to say no. */
+export async function expecting(analyse: Analyse, { move, replies }: { move: Answered; replies: readonly string[] }, uci: string): Promise<TriedMove['expected']> {
+  const played = playUci(move.fenAfter, uci);
+  if (!played) return undefined;
+  const { san } = played;
+  if (replies[0] && playUci(move.fenAfter, replies[0])?.san === san) return { uci: played.uci, san, grade: 'Best' };
+  const { graded } = await gradeAnswer(analyse, move, played.uci);
+  return { uci: played.uci, san, grade: graded.grade };
 }
 
 /** What looks like at least this much, in pawns, to be won is a piece that a Player sees hanging. */
@@ -103,7 +101,10 @@ export async function looksFree(analyse: Analyse, m: GradedMove): Promise<Failed
   const [free] = loosePieces(move.fenAfter).filter((l) => l.piece.side === m.side && l.piece.role !== 'pawn' && wins(l) >= LOOKS_WON).sort((a, b) => wins(b) - wins(a));
   if (!free) return undefined;
   const take = legalMoves(move.fenAfter).find((uci) => uci.startsWith(`${free.attacker.square}${free.piece.square}`));
-  return take === undefined ? undefined : (await expecting(analyse, { move: { ply: m.ply, fenAfter: move.fenAfter, grade: 'Best' }, replies: best.pv.slice(1) }, take))?.fails;
+  if (take === undefined) return undefined;
+  const { before, graded, replies } = await gradeAnswer(analyse, { ply: m.ply, fenAfter: move.fenAfter }, take);
+  if (!isBadGrade(graded.grade)) return undefined;
+  return { move: bare(graded), replies, further: await whyFails(analyse, move.fenAfter, take, { pv: replies, score: negateScore(graded.playedScore) }, before.lines[0]!) };
 }
 
 /** Without the candidates, which would give the answer away. */

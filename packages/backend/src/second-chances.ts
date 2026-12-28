@@ -377,7 +377,7 @@ export function chanceSeen({ db, clock, broadcast }: AppContext, { gameId, ply, 
   broadcast({ kind: 'chances' });
 }
 
-/** Whether the Player is asked for the opponent's best answer in the position after the next `ahead` ones. */
+/** Whether the Player is asked for the opponent's best answer to a move that fails, in the position after the next `ahead` ones. */
 function asking(db: Db): (ahead?: number) => boolean {
   const good = goodAnswers(db);
   const turn = one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM chance_tries WHERE first = 1')!.n;
@@ -479,9 +479,9 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   // As the Engine names it, so the same move is the same try (castling has two spellings).
   const played = tried?.move.uci ?? null;
   if (at === undefined || !known.some((t) => isSameTry(t, { uci: played, at: when }))) {
-    db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, reply, reply_good, taken_back, move_ms, reply_ms, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, reply, reply_good, move_ms, reply_ms, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0, mistake.held ? 1 : 0, CHANCE_RULES,
-        ...(tried?.expected && look ? [tried.expected.uci, isBadGrade(tried.expected.grade) ? 0 : 1, look.takenBack.join(' '), Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null, null]), other?.level ?? null);
+        ...(tried?.expected && look ? [tried.expected.uci, isBadGrade(tried.expected.grade) ? 0 : 1, Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null]), other?.level ?? null);
     app.broadcast({ kind: 'chances' });
   }
   return common !== undefined && answer.solution ? { ...answer, solution: { ...answer.solution, common } } : answer;
@@ -508,9 +508,8 @@ function checkTime(at: number | undefined): void {
   if (at !== undefined && !(Number.isFinite(at) && at > 0)) throw new AppError('bad-request', 'That is not a time.');
 }
 
-function isLook({ reply, takenBack, moveMs, replyMs }: Look): boolean {
-  const moves: unknown[] = Array.isArray(takenBack) ? [reply, ...takenBack] : [null];
-  return moves.length <= 100 && moves.every((m) => typeof m === 'string' && /^[a-h][1-8][a-h][1-8][nbrq]?$/.test(m)) && [moveMs, replyMs].every((ms) => Number.isFinite(ms) && ms >= 0);
+function isLook({ reply, moveMs, replyMs }: Look): boolean {
+  return typeof reply === 'string' && /^[a-h][1-8][a-h][1-8][nbrq]?$/.test(reply) && [moveMs, replyMs].every((ms) => Number.isFinite(ms) && ms >= 0);
 }
 
 // ---------- Looking through games ----------

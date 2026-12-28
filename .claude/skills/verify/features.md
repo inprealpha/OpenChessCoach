@@ -81,7 +81,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 `#/second-chances`, or `?game=<id>` for one game. Journeys: `second-chances`, `how-common`, `own-thought`.
 
 - The desktop finds them while idle, in the 40 newest games. `coachctl db get second_chances` lists them.
-- After their own move the Player is asked for the opponent's best answer, and the verdict waits for it. Not when there is only one answer, and only one time in four once they nearly always find it (`asksReply`). With `?game=<id>`, right after a game, only a move with a refutation worth finding asks for it, and the way on is `The whole game`.
+- A move that works gets its verdict at once. After one that is refuted the Player is asked for the opponent's best answer, and the reason waits for it. Not when there is only one answer, and only one time in four once they nearly always find it (`asksReply`). With `?game=<id>`, right after a game, the way on is `The whole game`.
 - The clock stands still in verify mode. `packages/backend/test/second-chances.test.ts` moves the days on, and `coachctl days` plays a month of them (SKILL.md, section 3).
 - Verify mode has other people's positions only with `npm run verify` or `newPositions` in a test's options.
 - Other people's positions ask a Player below 1400 which of three moves are mistakes, and a stronger one for a move. `UPDATE profile SET level = 'club'` gives the second kind.

@@ -43,8 +43,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 16: a wrong move that also failed on an earlier day is named as the same one, and its reason asked for.
  * 17: other people's positions come after all of the Player's own, and only a move shown near a position gives it away.
  * 18: right after a game only a move that is refuted asks for the opponent's answer, and one that five or more moves put right isn't taken for too hard.
+ * 19: so it is on every other day: a move that works gets its verdict at once.
  */
-export const CHANCE_RULES = 18;
+export const CHANCE_RULES = 19;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -78,9 +79,8 @@ const GOOD_ANSWERS = 18;
 const THEN_EVERY = 4;
 
 /**
- * Whether the Player is asked for the opponent's best answer in the position after `turn` others.
- * `good` is about their latest answers, newest first. It never depends on the position: being asked
- * says nothing about the move.
+ * Whether the Player is asked for the opponent's best answer to a move that fails, in the position after
+ * `turn` others. `good` is about their latest answers, newest first.
  */
 export function asksReply(good: readonly boolean[], turn: number): boolean {
   const last = good.slice(0, ANSWERS);
@@ -93,7 +93,7 @@ export function asksReply(good: readonly boolean[], turn: number): boolean {
  */
 export const asksReplyInPlay = (good: readonly boolean[]): boolean => asksReply(good, 1);
 
-/** Whether the opponent has anything to choose from after a move: not with one legal move, nor with a king alone. Seen from the board, so asking or not says nothing about the move. */
+/** Whether the opponent has anything to choose from after a move: not with one legal move, nor with a king alone. */
 export function hasChoice(fenAfter: string): boolean {
   const pieces = fenAfter.split(' ')[0]!.replace(fenAfter.split(' ')[1] === 'w' ? /[^A-Z]/g : /[^a-z]/g, '');
   return pieces.length > 1 && legalMoves(fenAfter).length > 1;
@@ -103,7 +103,7 @@ export function hasChoice(fenAfter: string): boolean {
  * Whether the opponent has an answer worth looking for: one that is better than others. After a move that only
  * misses a chance, any calm move will do, and "a good answer to that" would send the Player looking for nothing.
  */
-export const hasAnswerToFind = (replies: readonly Candidate[]): boolean =>
+export const hasAnswerToFind = (replies: readonly Pick<Candidate, 'score'>[]): boolean =>
   replies.some((r, i) => !isSoundGrade(gradeMove({ best: replies[0]!.score, played: r.score, isTopMove: !i, givesMate: false, ending: undefined }).grade));
 
 /** One answer to a position. Only the first of a sitting says whether the Player knew it. */

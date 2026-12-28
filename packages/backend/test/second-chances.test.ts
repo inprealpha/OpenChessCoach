@@ -77,7 +77,7 @@ it('has searched for an answer before the Player asks for it, and says nothing',
   // Any answer the Engine lists after the move, not only its best one, costs no search either.
   const lookAfter = async (uci: string) => {
     const reply = (await c.request('engine.analyse', { fen: playUci(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position).map((r) => JSON.parse(r.data))[0].fenBefore, uci)!.fenAfter })).lines[1]!.pv[0]!;
-    return { reply, takenBack: [], moveMs: 1, replyMs: 1 };
+    return { reply, moveMs: 1, replyMs: 1 };
   };
   // As on a desktop that was started again since it looked through the game.
   app.app.context.desktopEngine['cache'].clear();
@@ -642,25 +642,16 @@ it('keeps what the Player expected the opponent to answer, and says no to a good
   const best = graded.find((m) => m.uci === known.replies[0])!;
   const good = graded.find((m) => m.grade === 'Good');
   const bad = graded.find((m) => m.grade === 'Blunder')!;
-  const look = { takenBack: ['a2a3', 'h2h3'], moveMs: 4000.4, replyMs: 2500 };
+  const look = { moveMs: 4000.4, replyMs: 2500 };
   for (const m of [best, good, bad]) {
     if (m) expect(await c.request('chances.answer', { position, uci: known.uci, look: { ...look, reply: m.uci } })).toMatchObject({ sound: false, solution: null, expected: { uci: m.uci, san: m.san, grade: m.grade } });
   }
-  // Why an answer fails comes only once the Player's own move works: before that, their move is what fails.
-  expect((await c.request('chances.answer', { position, uci: known.uci, look: { ...look, reply: bad.uci } })).expected).not.toHaveProperty('fails');
-  const works = known.candidates[0].uci;
-  const after = playLine(known.fenBefore, [works])[0]!.fenAfter;
-  let beaten: { uci: string; san: string } | undefined;
-  for (const uci of legalMoves(after)) if (!beaten) { const { move } = await c.request('engine.grade', { fen: after, uci, ply: known.ply + 1 }); if (move.grade === 'Blunder') beaten = move; }
-  const { fails } = (await c.request('chances.answer', { position, uci: works, look: { ...look, reply: beaten!.uci } })).expected!;
-  expect(fails).toMatchObject({ move: { uci: beaten!.uci, fenBefore: after, candidates: [] }, replies: expect.arrayContaining([expect.any(String)]) });
-  db.exec('DELETE FROM chance_tries WHERE id > 3');
   expect(await c.request('chances.answer', { position, uci: null })).not.toHaveProperty('expected');
-  const stored = rows(app, 'SELECT uci, reply, reply_good, taken_back, move_ms, reply_ms FROM chance_tries ORDER BY id');
-  expect(stored[0]).toEqual({ uci: known.uci, reply: best.uci, reply_good: 1, taken_back: 'a2a3 h2h3', move_ms: 4000, reply_ms: 2500 });
+  const stored = rows(app, 'SELECT uci, reply, reply_good, move_ms, reply_ms FROM chance_tries ORDER BY id');
+  expect(stored[0]).toEqual({ uci: known.uci, reply: best.uci, reply_good: 1, move_ms: 4000, reply_ms: 2500 });
   expect(stored.at(-2)).toMatchObject({ reply: bad.uci, reply_good: 0 });
-  expect(stored.at(-1)).toEqual({ uci: null, reply: null, reply_good: null, taken_back: null, move_ms: null, reply_ms: null });
-  for (const wrong of [{ ...look, reply: 'the best one' }, { ...look, reply: best.uci, moveMs: -1 }, { ...look, reply: best.uci, takenBack: null }]) {
+  expect(stored.at(-1)).toEqual({ uci: null, reply: null, reply_good: null, move_ms: null, reply_ms: null });
+  for (const wrong of [{ ...look, reply: 'the best one' }, { ...look, reply: best.uci, moveMs: -1 }]) {
     await expect(c.request('chances.answer', { position, uci: known.uci, look: wrong as never })).rejects.toMatchObject({ code: 'bad-request' });
   }
   // An answer that isn't legal after the move, from a device that got them mixed up, leaves the try as it is.
@@ -697,7 +688,7 @@ it('searches the expected answer while it still works out the reasons', async ()
     // One that the Engine lists needs no search.
     return fen === known.fenAfter ? { ...found, lines: found.lines.filter((l) => l.pv[0] !== reply.uci) } : found;
   });
-  const look = { takenBack: [], moveMs: 1, replyMs: 1, reply: reply.uci };
+  const look = { moveMs: 1, replyMs: 1, reply: reply.uci };
   expect((await c.request('chances.answer', { position, uci: known.uci, look })).expected).toMatchObject({ uci: reply.uci });
   expect(held).toBeGreaterThan(0);
 });

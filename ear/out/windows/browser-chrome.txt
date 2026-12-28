@@ -1,0 +1,2 @@
+159.0.8154.59
+RESULT {"voices":["Microsoft David - English (United States)|en-US|true|true","Microsoft Mark - English (United States)|en-US|true|false","Microsoft Zira - English (United States)|en-US|true|false"],"events":[],"used":"Microsoft Zira - English (United States)","error":"synthesis-failed","done":1} END

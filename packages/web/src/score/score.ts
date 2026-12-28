@@ -6,7 +6,7 @@ import { materialBalance, VALUE } from '@chess-coach/shared/coach/explain';
 import { numberedMoves, type LineMove } from '@chess-coach/shared/engine-lines';
 import type { MoveGrade } from '@chess-coach/shared/grader';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
-import { scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
+import { afterMove, scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
 import type { GameDetail, Review } from '@chess-coach/shared/protocol';
 import { clockText, gameTimes, ranOut, terminationOf } from '@chess-coach/shared/move-times';
 import { wonButNotWon } from '@chess-coach/shared/overview';
@@ -122,20 +122,21 @@ export function options(review: Review, move: GradedMove, side: Side): Option[] 
     }
     return branch;
   }
-  const at = { rating: profile.lichessRating, before: move.candidates[0]?.score };
-  const options = move.candidates.map((c, i) => {
+  const { lichessRating: rating } = profile;
+  const had = move.candidates[0]?.score;
+  const options = move.candidates.flatMap((c, i): Option[] => {
     const moves = line(c.pv);
-    const { score, pov } = moves[0] && c.score.mate
-      ? scoreAfterCandidate(move.side, moves[0].fenAfter, c.score)
-      : { score: c.score, pov: move.side };
-    return { moves, chances: winningChancesFor(score, pov, side, at), played: c.uci === move.uci, best: i === 0 };
+    const first = moves[0]?.fenAfter;
+    if (!first) return [];
+    const { score, pov, before } = afterMove(c.score.mate ? scoreAfterCandidate(move.side, first, c.score) : { score: c.score, pov: move.side }, first, move.side, had);
+    return [{ moves, chances: winningChancesFor(score, pov, side, { rating, before }), played: c.uci === move.uci, best: i === 0 }];
   });
   if (!options.some((o) => o.played)) {
     const next = review.moves[move.ply];
     const rest = next?.fenBefore === move.fenAfter ? next.candidates[0]?.pv : undefined;
     options.push({
       moves: line([move.uci, ...rest ?? []]),
-      chances: chances(review, move.ply, side) ?? winningChancesFor(move.playedScore, move.side, side, at),
+      chances: chances(review, move.ply, side) ?? winningChancesFor(move.playedScore, move.side, side, { rating, before: had }),
       played: true,
       best: false,
     });

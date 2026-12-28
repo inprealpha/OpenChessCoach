@@ -67,6 +67,8 @@ export interface PlayAnswer {
   because: string[];
   /** For pieces left to be taken: the kind that is more of theirs than of other players'. */
   mostly?: 'already' | 'moved';
+  /** Not settled, but more likely than not they leave pieces less often than others: with a few games more it may be called a strength. */
+  leansGood?: true;
 }
 
 /** What is counted, by the name it has when the Player is good at it or weak at it. Each differs between players: what is the same for everybody isn't here. */
@@ -385,13 +387,15 @@ function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
   if (record.looked.length < LOOKED_GAMES) return FEW;
   const { clumps, spread } = TAKEN;
   const typical = typicallyTaken(record.rating);
-  const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times, said);
+  const seen: Evidence = (d) => (left * d - turns.length * typical * Math.exp(d)) / clumps;
+  const verdict = judge(seen, spread, MATTERS.times, said);
   const mostly = mostlyLeft(record.looked);
   const numbers = `In ${count(record.looked.length, 'game')} you left a piece or pawn to be taken ${count(left, 'time')}, taken or not: ${inForty(left / turns.length)} in every 40 moves while the game was open. Players of your strength do it ${inForty(typical)} times.`;
   return {
     verdict,
     because: [numbers, ...(left ? [leftHow(turns, mostly)] : [])],
     ...(mostly ? { mostly } : {}),
+    ...(verdict === 'unsure' && judge(seen, spread, MATTERS.times, 'less') === 'less' ? { leansGood: true as const } : {}),
   };
 }
 

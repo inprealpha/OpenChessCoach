@@ -86,6 +86,14 @@ describe('the material floor', () => {
     expect(gradeMove({ best: { cp: 1500 }, played: { cp: 1150 }, isTopMove: false, givesMate: false, ending: undefined }).grade).toBe('Mistake');
   });
 
+  it('gives a move the same grade whether or not the search saw a long mate before it', () => {
+    // 26. Rxh7, ten pawns ahead: a Mistake at the end of the game, where the search saw a mate in 5, and Good in the Review.
+    const grade = (best: Score, cp: number) => gradeMove({ best, played: { cp }, isTopMove: false, givesMate: false, ending: undefined }).grade;
+    expect([{ mate: 4 }, { mate: 5 }, { mate: 10 }, { cp: 1200 }].map((best) => grade(best, 1000))).toEqual(['Good', 'Good', 'Good', 'Good']);
+    expect(grade({ mate: 5 }, 650)).toBe('Mistake');
+    expect(grade({ mate: 3 }, 1000)).toBe('Mistake');
+  });
+
   it('leaves smaller losses in a decided position to the winning-chance formula', () => {
     expect(gradeMove({ best: { cp: -900 }, played: { cp: -1150 }, isTopMove: false, givesMate: false, ending: undefined }).grade).toBe('Good');
   });

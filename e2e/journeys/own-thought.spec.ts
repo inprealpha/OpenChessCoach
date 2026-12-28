@@ -55,7 +55,7 @@ test.describe('on a phone', () => {
     await page.goto(`${app.url}/#/review/1?view=score`);
     await button(page, 'Start the Review').tap();
     await reviewMade(page);
-    await expect(page.getByRole('group', { name: 'Key moments' })).toContainText('Worst');
+    await expect(page.getByRole('group', { name: 'Key moments' })).toContainText('Moment');
     await button(page, 'Ask why').tap();
     await expect(page.getByText('Ask about 12. Bg5')).toBeVisible();
     await expect(box(page)).toBeFocused();

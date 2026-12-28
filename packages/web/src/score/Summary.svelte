@@ -2,8 +2,7 @@
   // The whole game on one page: the Coach's overview, every key moment with what it cost, and on a
   // phone all the moves. It opens at the start of the game and over any move. A move picked here
   // takes the board to it.
-  import type { GradedMove } from '@chess-coach/shared/analysis';
-  import { moveLabel, otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
+  import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { overviewSegments, wonButNotWon } from '@chess-coach/shared/overview';
   import { noMoments } from '@chess-coach/shared/key-moments';
   import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
@@ -15,15 +14,13 @@
   import Scores from './Scores.svelte';
   import Icon from './Icon.svelte';
 
-  let { game, review, moves, current, through, withMoves, onpick, onwin, testing, ontesting, held, writing, onwrite }: {
+  let { game, review, moves, current, through, withMoves, onpick, onwin, held, writing, onwrite }: {
     game: GameDetail; review: Review; moves: ScoreMove[]; current: number; through?: number;
     /** The moves aren't beside the board already. */
     withMoves: boolean;
     onpick: (ply: number) => void;
     /** The Player won with no key moment: try the winning move again. */
     onwin?: () => void;
-    /** The Player's own move the Review has a question about, and opens it. */
-    testing?: GradedMove; ontesting: () => void;
     /** The hardest move the Player got right. */
     held?: HeldMove;
     /** Whether the Coach is writing the overview, and asks for it again. */
@@ -94,16 +91,6 @@
       <li>
         <button type="button" class="moment" aria-current={current === held.ply ? 'step' : undefined} onclick={() => onpick(held.ply)}>
           <strong>{moveLabel(heldMove.fenBefore, heldMove.san)}</strong> <span class="held">{goWrongWhereHeld(held.danger)}.</span>
-        </button>
-      </li>
-    </ol>
-  {/if}
-  {#if testing}
-    {@render part('A choice between good moves')}
-    <ol>
-      <li>
-        <button type="button" class="moment" aria-current={current === testing.ply ? 'step' : undefined} onclick={ontesting}>
-          <strong>{moveLabel(testing.fenBefore, testing.san)}</strong> Which move is hardest for {SIDE_NAMES[otherSide(game.playerSide)]} to answer?
         </button>
       </li>
     </ol>

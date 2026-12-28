@@ -13,7 +13,6 @@ import type { RatingStory } from './rating.ts';
 import type { MistakeRate, Tally, Try } from './second-chance.ts';
 import type { GoesAnyway } from './material-down.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
-import type { TestingMove } from './testing-move.ts';
 import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
@@ -597,7 +596,6 @@ export interface RequestMap {
    * to answer. Worked out once, after the Review has opened; null when the game has none,
    * or without Maia-3 on this desktop.
    */
-  'review.testing': { req: { gameId: number }; res: { testing: TestingMove | null } };
   /**
    * The hardest position the Player held in their own game, where about half of the players at their
    * level go wrong. The answer comes once Second chances has looked through the game; null

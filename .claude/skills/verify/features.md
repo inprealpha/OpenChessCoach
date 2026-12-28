@@ -96,6 +96,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 - 1. g4 is a Mistake, and passes without a word until the game is over. 1. e4 d5 2. Ba6 is a Blunder, which is asked about first: `b8a6` is the answer. A Blunder that only misses a chance passes too: play on from `side=white&moves=d2d4+g8f6+b1c3+f6e4`, then `e2e3`.
 - The game waits while the Player looks back or tries a line of their own. Nothing grades that line until `Analyze`.
 - In verify mode the browser's Engine plays the opponent, so its replies repeat. `holdBrowserEngine` in `engine-game.spec.ts` makes it wait.
+- `Practise forks` shows only where the device keeps Maia-3 itself. In verify mode a journey in `offline` puts a stand-in there.
 - The same game open in two tabs becomes two games as soon as both have moved.
 
 ## Lesson

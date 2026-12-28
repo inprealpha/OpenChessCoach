@@ -1,7 +1,7 @@
 // One Engine for the whole app, with a cache so each position is analysed once.
 import { gradeFromAnalyses, type GameSoFar, type GradedMove } from '@chess-coach/shared/analysis';
 import { positionKey, recordedGameStatus } from '@chess-coach/shared/chess';
-import { MOST_NODES, type Analysis, type PlayOptions } from '@chess-coach/shared/engine';
+import { MOST_NODES, type Analysis, type EngineLine, type PlayOptions } from '@chess-coach/shared/engine';
 import { noBlunder } from '@chess-coach/shared/quick-look';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { EngineCrashed } from '@chess-coach/shared/uci-engine';
@@ -154,6 +154,14 @@ export function engine(): Promise<BrowserEngine> {
 /** The Engine's move in a position, for Engine Games. */
 export async function bestMove(fen: string, options: PlayOptions): Promise<string> {
   return search((e) => e.bestMove(fen, options));
+}
+
+/** Deep enough to see a fork and what it wins; the numbers in practise-forks.ts were measured with it. */
+const QUICK_DEPTH = 10;
+
+/** The best line from a quick search, for the opponent's choice: a dozen of these fit into the time of one full search. Kept nowhere. */
+export async function quickLine(fen: string, signal?: AbortSignal): Promise<EngineLine | undefined> {
+  return (await search((e) => e.analyse(fen, { multiPv: 1, depth: QUICK_DEPTH, nodes: MOST_NODES, ...(signal ? { signal } : {}) }))).lines[0];
 }
 
 /** Analyses a position at the configured depth, with the configured lines unless told fewer. Progress updates stream to every caller's `onProgress`, from what is known already. */

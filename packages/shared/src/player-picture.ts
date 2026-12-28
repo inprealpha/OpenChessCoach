@@ -183,7 +183,7 @@ const LOOK = 'Before each move, look at what could be taken after it.';
 /** What to do about each weakness, the one worth the most first: most of what separates players 300 points apart is pieces left to be taken (docs/research/play-questions.md). */
 const WORK: [PlayTopic, string][] = [
   ['taken', LOOK],
-  ['time', 'Keep more time on your clock.'],
+  ['time', 'Your time runs out too often.'],
   ['won-games', 'Finish the games you are winning.'],
   ['mates', 'Look for a quick mate.'],
   ['free', 'Take what is left for you to take.'],

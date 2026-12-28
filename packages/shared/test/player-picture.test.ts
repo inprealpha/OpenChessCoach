@@ -59,7 +59,7 @@ describe('knight forks that stand out', () => {
 describe('the one thing to work on', () => {
   const trait = (topic: Trait['topic'], verdict: Trait['verdict'], more: Partial<Trait> = {}): Trait => ({ topic, verdict, because: [], again: null, last: [], change: null, ...more });
   it.each<[string, Trait[], string | undefined, Trait['topic'] | undefined]>([
-    ['the weakness that is worth the most', [trait('opening-moves', 'more'), trait('time', 'more'), trait('taken', 'no')], 'Keep more time on your clock.', 'time'],
+    ['the weakness that is worth the most', [trait('opening-moves', 'more'), trait('time', 'more'), trait('taken', 'no')], 'Your time runs out too often.', 'time'],
     ['how they leave pieces', [trait('time', 'more'), trait('taken', 'more', { mostly: 'already' })], 'Before each move, look at which of your pieces can be taken already.', 'taken'],
     ['what got worse', [trait('taken', 'no'), trait('opening-moves', 'no', { change: { better: false, says: '' } })], 'Take care over the first ten moves.', 'opening-moves'],
     ['what to do all the same where there is none', [trait('taken', 'no', { mostly: 'already' }), trait('time', 'few')], 'Before each move, look at which of your pieces can be taken already.', 'taken'],

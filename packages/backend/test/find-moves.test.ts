@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import { LEFT } from '@chess-coach/shared/traits';
-import { findMoves } from '../src/find-moves.ts';
+import { besideOpponents, findMoves } from '../src/find-moves.ts';
 import { client, instance } from './helpers.ts';
 
 type App = Awaited<ReturnType<typeof instance>>;
@@ -18,7 +18,7 @@ function add({ app: { db, context } }: App, moves: string, lost: Record<number, 
   return id;
 }
 const empty = () => instance({ seed: 'empty' });
-const find = (app: App, where: string, { instead, waiting = nothing, quiet = false }: { instead?: string; waiting?: (game: number, ply: number) => boolean; quiet?: boolean } = {}) =>
+const find = (app: App, where: string | undefined, { instead, waiting = nothing, quiet = false }: { instead?: string; waiting?: (game: number, ply: number) => boolean; quiet?: boolean } = {}) =>
   findMoves(app.app.context, { where, instead }, waiting, quiet);
 /** Which moves fit, by how many: every game has the moves of `line` once. */
 const fits = async (line: string, where: string) => {
@@ -35,10 +35,10 @@ it('counts how often the Player does something, and how often it was a mistake b
   add(app, QUEEN_OUT, { 3: 0.05, 5: 0.6 });
   add(app, CASTLED);
   const says = await find(app, "piece = 'queen' AND move <= 8", { instead: "piece = 'knight'" });
-  expect(says).toMatch(/^Fits: 2 of their 10 moves, in 1 of 2 games\. 1 were a mistake: 50 in 100, where it is 10 in 100 for all their moves\. That is 1 of the 1 mistakes they made in all\. Instead: 1 of their 10 moves, in 1 of 2 games\. 0 were a mistake/);
+  expect(says).toMatch(/^Fits: 2 of their 10 moves, in 1 of 2 games\. 1 were a mistake: 50 in 100, where it is 10 in 100 for all their moves\. That is 1 of the 1 mistakes they made in all\. Their opponents did it 0 times in 0 of the same games: the difference may be luck, so it is too early to say who does it more\. Instead: 1 of their 10 moves, in 1 of 2 games\. 0 were a mistake/);
   expect(says).toContain('3. Qxe5+? The Player has White.');
   expect(says).toMatch(/After it the engine goes on Nxe5 .*Better was /);
-  expect(await find(app, "castles = 'long'")).toBe('None of the 10 moves in 2 games fits.');
+  expect(await find(app, "castles = 'long'")).toBe('None of the 10 moves in 2 games fits. Their opponents did it 0 times in 0 of the same games: about as often.');
 });
 
 it('counts moves made once the game was decided too, and says that nobody judged them', async () => {
@@ -66,6 +66,37 @@ it('says so where a piece hung before the move already, and gives other mistakes
   const says = await find(app, 'move < 9');
   expect(says).toContain('In 1 of the 2 something of theirs could be taken before the move already');
   expect(says.indexOf('1. e4?')).toBeLessThan(says.indexOf('3. Qxe5+?'));
+});
+
+it('says whether the Player does it more than their opponents, only where that is more than luck', async () => {
+  const each = (n: number, own: (i: number) => number, theirs: (i: number) => number) =>
+    besideOpponents(Array.from({ length: n }, (_, i) => own(i)), Array.from({ length: n }, (_, i) => theirs(i)));
+  expect(each(100, () => 1, (i) => (i % 2 ? 1 : 0))).toBe('more');
+  expect(each(100, (i) => (i % 5 ? 0 : 1), (i) => (i % 2 ? 1 : 0))).toBe('less');
+  expect(each(10, (i) => (i % 2 ? 1 : 0), (i) => (i % 5 ? 0 : 1))).toBe('luck');
+  expect(each(500, () => 6, () => 5)).toBe('alike'); // sure, but too little to call a habit
+  expect(each(1, () => 3, () => 0)).toBe('luck');
+});
+
+it('names what stands out in how they play beside their opponents', async () => {
+  const app = await empty();
+  for (let i = 0; i < 12; i++) add(app, QUEEN_OUT, i < 6 ? { 5: 0.6 } : {});
+  const says = await find(app, undefined);
+  expect(says).toContain('Clearly more than their opponents: brings the queen out by move 8 without taking anything, 12 times in 12 games, and the opponents 0 times in 0 of the same games.');
+  expect(says).toContain('Clearly more than their opponents: gives check, 12 times in 12 games');
+  expect(says).toMatch(/No clear difference: .*starts with the e-pawn/);
+  expect(says).not.toContain('Qxe5'); // no example, so nothing that Second chances may still ask about
+  expect(await find(app, "castles = 'long'")).toContain('Their opponents did it 0 times');
+  expect(await find(app, 'loss >= 0.2')).not.toContain('opponents did it'); // what theirs gave up isn't kept
+});
+
+it('sees the board from the side of the opponent for their moves', async () => {
+  const app = await empty();
+  add(app, CASTLED);
+  const theirs = async (where: string) => Number((await find(app, where)).match(/opponents did it (\d+) times/)?.[1]);
+  expect(await theirs("takes_back = 1 AND makes_doubled = 1 AND to_rank = 3 AND result = 'lost'")).toBe(1); // 4… dxc6
+  expect(await theirs("opponent_castled = 'short'")).toBe(2);
+  expect(await theirs("piece = 'bishop' AND color = 'black' AND ahead = 0")).toBe(2);
 });
 
 it('takes nothing but a comparison of its columns', async () => {

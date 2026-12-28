@@ -7,7 +7,7 @@ import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
 import { whatIsLeft } from '../src/lib/wrong-try.ts';
 import { explainMove } from '../src/score/explain-move.ts';
-import { comesLater, ownMove, whatItAllows, saysOfTaking, whatWasExpected, whyNotTaken, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { comesLater, namesChance, ownMove, whatItAllows, saysOfTaking, whatWasExpected, whyNotTaken, whyRight, whyWrong } from '../src/score/reasons.ts';
 import { withoutLines } from '@chess-coach/shared/kept-back';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
@@ -219,6 +219,19 @@ it('says which threat a sound move stops, and which one it makes', () => {
     .toEqual(['Qg6 stops Black’s threat of checkmate with Qc2.', 'It also threatens checkmate with Qxg7.']);
 });
 
+it('points at "that chance" only where one has been named', () => {
+  expect(namesChance(['Bxf3 takes the rook on f3, and wins a rook.'])).toBe(true);
+  expect(namesChance(['Rd8 is checkmate.'])).toBe(true);
+  expect(namesChance(['You are still better.'])).toBe(false);
+});
+
+it('calls a threat stopped only where the move is gone', () => {
+  // 10… h6 11. exd6 is still there, and now a trade: Black takes the knight on g5.
+  const stops = { pv: ['e5d6', 'g8f6'], score: { cp: 400 } };
+  expect(whyRight('r1bqk1nr/pppp1ppp/1b1n4/4P1N1/3P4/2P5/PP4PP/RNBQ1RK1 b kq - 0 10', 'h7h6', ['d1g4', 'h6g5', 'c1g5'], { cp: 2 }, { stops }).why)
+    .toEqual(['h6 attacks White’s knight on g5.', 'h6 means that White’s exd6 would no longer win a knight.']);
+});
+
 /** One graded move of a Review, with the Engine's line that answers it as the next position's best. */
 function reviewed(fen: string, uci: string, after: number, replies: string[], best: { pv: string[]; cp: number }) {
   const [move, reply] = playLine(fen, [uci, replies[0]!]);
@@ -264,7 +277,7 @@ it('explains a mistake in a Review from the saved lines, and says more with the 
   // The pawn on a3 goes later in the line, but it isn't what the move costs.
   expect(explainMove(knight, 1)).toEqual({ fails: 'White loses a knight (25… Bxc3).', works: 'Ne4 takes the knight out of reach of Black’s bishop.' });
   const stops = { pv: ['g4f2', 'h1g1', 'f2d1', 'c3d1', 'g7d4', 'g1h1'], score: { cp: 652 } };
-  expect(explainMove(knight, 1, { game: {}, best: { stops } })!.works).toBe('Ne4 stops Black’s threat of Nxf2+, which would take the bishop and come out a rook ahead.');
+  expect(explainMove(knight, 1, { game: {}, best: { stops } })!.works).toBe('Ne4 means that Black’s Nxf2+ would no longer come out a rook ahead.');
   // A sound move needs no reason.
   expect(explainMove(knight, 2)).toBeUndefined();
 });

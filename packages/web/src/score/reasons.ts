@@ -493,6 +493,17 @@ export function ownMove(san: string, answers: readonly (string | undefined)[], w
   return answers.some((a) => a && bare(a) === bare(san)) && words.startsWith(`${san} `) ? `Your own move ${words}` : words;
 }
 
+/** Whether `why` tells of something won, which "that chance" can then point at. "You are still better" was all a Player had read. */
+export const namesChance = (why: readonly string[]) => why.some((s) => /\b(?:wins?|mate|checkmate)\b/.test(s));
+
+/** That `san` stops the threat, or, where the same move is still there and only wins nothing any more, that. */
+function stopsThreat(san: string, after: string | undefined, theirs: string, threat: ScoredLine, stopped: string): string {
+  const [, named, wins] = /^(\S+), which would (?:take the \S+ and )?(.+)$/.exec(stopped) ?? [];
+  const still = named && after && playUci(after, threat.pv[0]!)?.san;
+  const bare = (move: string) => move.replace(/[+#]$/, '');
+  return still && bare(still) === bare(named) ? `${san} means that ${theirs} ${named} would no longer ${wins}` : `${san} stops ${theirs} threat of ${stopped}`;
+}
+
 /** What a sound move that takes nothing is for: a threat it stops, one it makes, and what it wins later. */
 function whatElse(fen: string, san: string, line: readonly string[], side: Side, further: SoundPoint): string[] {
   const stopped = further.stops && threatens(fen, further.stops, true);
@@ -501,7 +512,7 @@ function whatElse(fen: string, san: string, line: readonly string[], side: Side,
   // Won with the move itself, it has been said.
   const later = further.wins?.from ? laterSentence(fen, line, further, side) : undefined;
   return [
-    ...(stopped ? [sentence(`${san} stops ${SIDE_NAMES[otherSide(side)]}'s threat of ${stopped}`)] : []),
+    ...(stopped ? [sentence(stopsThreat(san, move?.fenAfter, `${SIDE_NAMES[otherSide(side)]}'s`, further.stops!, stopped))] : []),
     ...(made ? [sentence(`${stopped ? 'It also' : san} threatens ${made}`)] : []),
     ...(later ? [later] : []),
   ];

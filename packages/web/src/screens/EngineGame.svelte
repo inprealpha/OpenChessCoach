@@ -1,7 +1,7 @@
 <script lang="ts">
   // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like
   // a person where this device or the desktop has the model for it, and is the browser's Engine
-  // otherwise. Live Coaching speaks up only on a Blunder that gives something away: the Coach says why
+  // otherwise. Live Coaching speaks up only on a Blunder that gives something away, or a lost queen: the Coach says why
   // it fails when it is there in time, and otherwise the app does, from the board and the Engine's
   // line. After such a Blunder the Player first plays the
   // opponent's best answer themselves. They may take the move back and look for a better
@@ -17,7 +17,7 @@
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { isDecided } from '@chess-coach/shared/key-moments';
-  import { goesAnyway } from '@chess-coach/shared/material-down';
+  import { goesAnyway, losesQueen } from '@chess-coach/shared/material-down';
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
@@ -185,9 +185,9 @@
   const coachIntro = $derived.by(() => {
     if (!game || away || awaitingChoice) return undefined;
     // On a phone the switch says the rest once the game is on. After a stop the Player has seen it, and the moves need the room.
-    if (narrow.on && line.moves.length) return game.live && !coach.entries.length ? 'The game stops only when a move badly hurts your chances of winning.' : undefined;
+    if (narrow.on && line.moves.length) return game.live && !coach.entries.length ? 'The game stops only when a move badly hurts your chances of winning or loses your queen.' : undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
-    return 'The game stops only when a move badly hurts your chances of winning, and you can take it back. Everything else waits until the end. Press Hint for a nudge.';
+    return 'The game stops only when a move badly hurts your chances of winning or loses your queen, and you can take it back. Everything else waits until the end. Press Hint for a nudge.';
   });
   /** The Player's own line before Analyze: it shows no Move Grades or Winning Chances, and the Engine searches only for the game. */
   const unanalyzed = $derived(variation.active && !variation.analyzed);
@@ -520,6 +520,10 @@
       if (!goesOn()) return;
       // Live Coaching may have been switched off meanwhile.
       if (!goOn && playing.live) return offerTakeback(ply, m, g);
+    } else if (g && playing.live && !over) {
+      const { pv } = await lineAfter(g).catch(() => ({ pv: [] }));
+      if (!goesOn()) return;
+      if (losesQueen(g, pv) && playing.live) return offerTakeback(ply, m, g);
     }
     if (!over) return engineMove();
     await checkEnd();
@@ -562,7 +566,8 @@
     const told = lookAt(m)?.reason;
     const over = outcomeOfLine(line.startFen, line.moves);
     // A move that ends the game in a draw has no answer to look for, and the app's own words say it all.
-    const coachs = told || over ? undefined : coachOn(m);
+    // Nor does the Coach have more to say about a queen that goes where the game is won all the same.
+    const coachs = told || over || g.grade !== 'Blunder' ? undefined : coachOn(m);
     const question = over ? undefined : await questionFor(m, g);
     if (game !== playing || game.result) return;
     // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
@@ -767,8 +772,11 @@
     if (!game || !awaitingChoice) return;
     const shown = game.offer?.shown ? game.offer.better : undefined;
     const m = line.lastMove!;
+    // Stopped here before: another look alone didn't find it, so the idea comes with it, and then the move.
+    const before = (game.looks ?? []).filter((l) => l.takenBack && l.position === m.fenBefore).length;
+    const better = before > 1 && !shown ? game.offer?.better : undefined;
     // It was played: it counts after the game, and comes back in Second chances.
-    if (game.offer) keepLook(m, game.offer, { takenBack: true });
+    if (game.offer) keepLook(m, game.offer, { takenBack: true, ...(better ? { told: true } : {}) });
     // The Player has another look from the position before the move, wherever they were looking.
     backToGame();
     line.takeBack(1);
@@ -777,10 +785,12 @@
     delete game.offer;
     awaitingChoice = false;
     coach.drop();
-    coach.say(shown ? `Move taken back. The better move was ${shown.san}.` : 'Move taken back. Have another look.');
+    coach.say(shown ? `Move taken back. The better move was ${shown.san}.` : before ? 'Move taken back.' : 'Move taken back. Have another look.');
+    sayBetter(better);
     await tick();
     boardAfterButton();
     await persist();
+    if (before && !shown && !better) await hint();
   }
 
   async function carryOn(): Promise<void> {
@@ -1074,8 +1084,8 @@
       <div class="preview"><Diagram fen={from?.fen ?? INITIAL_FEN} side={from?.side ?? side} /></div>
       {#if from}
         <div class="colours">
-          <h2>You have {SIDE_NAMES[from.side]}, and you are winning</h2>
-          <p>Now win it.</p>
+          <h2>You have {SIDE_NAMES[from.side]}, and {from.resigned ? 'it isn’t lost' : 'you are winning'}</h2>
+          <p>{from.resigned ? 'You resigned here.' : 'Now win it.'}</p>
           {#if replaces}<p class="muted">This takes the place of your game in progress.</p>{/if}
         </div>
       {:else}
@@ -1176,7 +1186,7 @@
                 <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} {takenBack} />
               {:else if asking}
                 <p class="turn"><strong>What does {SIDE_NAMES[otherSide(game.playerSide)]} play now?</strong></p>
-                <p>{game.offer?.san} is a Blunder. Play {SIDE_NAMES[otherSide(game.playerSide)]}’s best answer on the board.</p>
+                <p>{game.offer?.san} {game.offer?.grade === 'Blunder' ? 'is a Blunder' : 'loses your queen'}. Play {SIDE_NAMES[otherSide(game.playerSide)]}’s best answer on the board.</p>
               {:else if awaitingChoice}
                 <p class="turn"><strong>Take the move back, or {orElse}?</strong></p>
               {:else}

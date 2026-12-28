@@ -26,7 +26,8 @@ import type { OtherPosition } from './new-positions.ts';
 import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
-import { keepTurns } from './turns.ts';
+import { endFor } from '@chess-coach/shared/resigning';
+import { endKept, keepTurns } from './turns.ts';
 
 /** How many of the Player's newest games are looked through: the mistake rate is over the same. */
 export const SCAN_GAMES = RATE_OVER;
@@ -525,6 +526,8 @@ interface Looking {
   waitedFor: Set<number>;
   /** Of those: whether the mistake that cost most is known by now, or all of them. What is left then is only what the Player got right. */
   known: Map<number, 'costliest' | 'all'>;
+  /** Of those: how the Player stood when the game ended (resigning.ts), once the quick pass has seen it. */
+  ended: Map<number, number | undefined>;
   /** When looking through a game last failed, by game. */
   failed: Map<number, number>;
   /** The queue is being worked through, one game after another. */
@@ -533,7 +536,7 @@ interface Looking {
 
 const looking = new WeakMap<AppContext, Looking>();
 function lookingAt(app: AppContext): Looking {
-  const known = looking.get(app) ?? { queue: [], now: new Map(), waitedFor: new Set(), known: new Map(), failed: new Map(), busy: false };
+  const known = looking.get(app) ?? { queue: [], now: new Map(), waitedFor: new Set(), known: new Map(), ended: new Map(), failed: new Map(), busy: false };
   looking.set(app, known);
   return known;
 }
@@ -586,6 +589,7 @@ function lookAt(app: AppContext, id: number): Promise<void> {
   }).finally(() => {
     at.now.delete(id);
     at.known.delete(id);
+    at.ended.delete(id);
     // Whoever waited for it opens its Review next.
     if (at.waitedFor.delete(id)) void gradeSoon(app, id);
     if (app.stopping.aborted || at.now.size || at.queue.length) return;
@@ -643,6 +647,9 @@ export async function chancesFirst(app: AppContext): Promise<void> {
 /** Whether the mistake that cost most in a game is certain, though other moves may still be looked at. */
 export const knowsCostliest = (app: AppContext, gameId: number): boolean => !lookingAt(app).now.has(gameId) || lookingAt(app).known.has(gameId);
 
+/** How the Player stood when a game ended (resigning.ts), as soon as the desktop has seen that. */
+export const stoodAtEnd = (app: AppContext, gameId: number): number | undefined => lookingAt(app).ended.get(gameId) ?? endKept(app.db, gameId);
+
 /** Resolves when no game is being looked through, for tests and coachctl. */
 export async function scanIdle(app: AppContext): Promise<void> {
   const at = lookingAt(app);
@@ -665,7 +672,8 @@ async function scanGame(app: AppContext, game: GameDetail, whose: () => Whose): 
     : await desktopEngine.sweep(game.moves, game.startFen, stopping, undefined, whose());
   const found: Found[] = [];
   const toConfirm = suspects(swept, game.playerSide).sort((a, b) => b.winLoss - a.winLoss);
-  const { known } = lookingAt(app);
+  const { known, ended } = lookingAt(app);
+  ended.set(game.id, endFor(swept, game.playerSide));
   const left = new Set(toConfirm);
   await inLanes(toConfirm, await desktopEngine.lanes(), async (m) => {
     await confirm(m);

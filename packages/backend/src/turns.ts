@@ -8,7 +8,7 @@ import { isDecided } from '@chess-coach/shared/key-moments';
 import { endFor } from '@chess-coach/shared/resigning';
 import { ideasIn, type IdeaSeen } from '@chess-coach/shared/ideas';
 import { LEFT, type Left, type Turn } from '@chess-coach/shared/traits';
-import { all, type Db } from './db.ts';
+import { all, one, type Db } from './db.ts';
 
 const short = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -49,6 +49,9 @@ export function keepTurns(db: Db, gameId: number, swept: readonly GradedMove[], 
 export const keptTurns = (db: Db): Map<number, { turns: Turn[]; ideas: IdeaSeen[]; ended?: number }> =>
   new Map(all<{ game_id: number; turns: string; ideas: string; ended: number | null }>(db, 'SELECT game_id, turns, ideas, ended FROM game_turns WHERE ideas IS NOT NULL')
     .map(({ game_id, turns, ideas, ended }) => [game_id, { turns: readTurns(turns), ideas: readIdeas(ideas), ...(ended === null ? {} : { ended }) }]));
+
+/** How the Player stood at the end of a game looked through. */
+export const endKept = (db: Db, gameId: number): number | undefined => one<{ ended: number | null }>(db, 'SELECT ended FROM game_turns WHERE game_id = ?', gameId)?.ended ?? undefined;
 
 const readIdeas = (json: string): IdeaSeen[] =>
   (JSON.parse(json) as [IdeaSeen['ply'], IdeaSeen['idea'], IdeaSeen['did']][]).map(([ply, idea, did]) => ({ ply, idea, did }));

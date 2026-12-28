@@ -243,7 +243,7 @@ test('once the game ends, the board and the controls are cleared: no arrows, no 
   await startGame(paired, app.url);
   // The Coach panel says what it is for before it has anything to say.
   const coach = paired.getByRole('region', { name: 'Coach' });
-  await expect(coach).toContainText('The game stops only when a move badly hurts your chances of winning, and you can take it back. Everything else waits until the end. Press Hint for a nudge.');
+  await expect(coach).toContainText('The game stops only when a move badly hurts your chances of winning or loses your queen, and you can take it back. Everything else waits until the end. Press Hint for a nudge.');
   await moveAndWaitForReply(paired, 'e2e4', 2);
   const board = paired.getByRole('group', { name: BOARD });
   // Nothing on the screen looks for the opponent's threat in the Player's place.
@@ -1208,12 +1208,29 @@ test.describe('Live Coaching', () => {
     await play(paired, 'f1a6', BOARD);
     await expect(status).toContainText('What does Black play now?');
     await paired.getByRole('button', { name: 'Take the move back' }).click();
-    await expect(said).toContainText('Move taken back. Have another look.');
+    // Another look alone didn't help: the second time in one position the idea comes with it, and the third time the move.
+    await expect(said).toContainText('Hint · Look at every check, capture and threat');
+    await expect(said).not.toContainText('exd5');
+    await expect(paired.getByRole('button', { name: 'Show the move' })).toBeEnabled();
     await play(paired, 'f1c4', BOARD);
     await expect(status).toContainText('What does Black play now?');
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    await expect(said).toContainText('The better move was exd5, which takes Black’s pawn on d5');
+    await play(paired, 'f1c4', BOARD);
     await paired.getByRole('button', { name: 'Carry on' }).click();
     await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(4);
-    await expect(said).toContainText('The better move was exd5');
+  });
+
+  test('a queen that goes in a game still won stops it too', async ({ paired, app }) => {
+    // 11. Qxg8+ takes a rook, and White is far ahead before and after it (a beginner's game on Lichess).
+    await resumeGame(paired, app.url, 'white', 'e2e4 e7e5 g1f3 d8f6 f1b5 g7g5 e1g1 g5g4 f3e1 f8c5 b1c3 g4g3 d1g4 f6h6 g4g3 g8f6 d2d3 h8g8 c1h6 a7a6'.split(' '), true);
+    await play(paired, 'g3g8', BOARD);
+    const status = paired.getByRole('status', { name: 'Game status' });
+    await expect(status).toContainText('Qxg8+ loses your queen. Play Black’s best answer on the board.');
+    await play(paired, 'f6g8', BOARD);
+    await expect(paired.getByLabel('Coach conversation')).toContainText('You found Black’s best answer. You lose a queen for a rook.');
+    await paired.getByRole('button', { name: 'Take the move back' }).click();
+    await expect(status).toContainText('Your move');
   });
 
   test('the same Blunder again gets the reason the app has already given, before the browser’s Engine is back from a reload', async ({ paired, app }) => {

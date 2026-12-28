@@ -72,14 +72,14 @@ export function leftOut(moves: readonly GradedMove[], playerSide: Side, moments:
 }
 
 /** Fewer moves of the Player's than this make a short game, such as one resigned in the opening. */
-const SHORT_GAME = 10;
+export const SHORT_GAME = 10;
 
 /**
  * What a Review with no key moment says instead. "A clean game" only where the end of the game counted no
  * Mistake and no Blunder: `takenBack` is how many moves the Player took back when the game stopped for them.
  */
 export function noMoments(moves: readonly GradedMove[], playerSide: Side, won: boolean, takenBack = 0): string {
-  const back = takenBack ? `You took ${takenBack === 1 ? 'your Blunder' : `your ${takenBack} Blunders`} back.` : '';
+  const back = takenBack ? `You took ${takenBack === 1 ? 'a move' : `${takenBack} moves`} back.` : '';
   const said = [back, leftOut(moves, playerSide, [])].filter(Boolean);
   if (said.length) return `No key moment to walk through. ${said.join(' ')}`;
   if (won) return 'A clean game: no mistake or blunder from you.';

@@ -61,7 +61,7 @@ class NewGamesState {
     do await pause(); while (this.busy && passed() < SITE_MS);
     // A slow site: what the menu has is from before it answered.
     if (!this.busy) this.waiting = 'game';
-    while (this.waiting === 'game' && this.found.lost && !this.found.lost.chance && api.state === 'online' && passed() < LOSS_MS) {
+    while (this.waiting === 'game' && this.found.lost && !this.found.lost.chance && !this.found.lost.resigned && api.state === 'online' && passed() < LOSS_MS) {
       await new Promise((r) => setTimeout(r, ASK_EVERY));
       await this.refresh();
     }

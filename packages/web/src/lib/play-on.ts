@@ -14,6 +14,8 @@ export interface PlayOnFrom extends PlayedBefore {
   /** The position to play from. */
   fen: string;
   side: Side;
+  /** The Player resigned there: they may stand worse. */
+  resigned?: true;
 }
 
 /**
@@ -31,8 +33,8 @@ export function positionAfter({ startFen, moves }: PlayedBefore): string | undef
   return played.length === moves.length && !outcomeOfLine(startFen, played) ? (played.at(-1)?.fenAfter ?? startFen) : undefined;
 }
 
-export function playOnLink({ startFen, moves }: PlayedBefore, side: Side): string {
-  return `#/engine-game?${new URLSearchParams({ side, moves: moves.join(' '), ...(startFen === INITIAL_FEN ? {} : { fen: startFen }) }).toString()}`;
+export function playOnLink({ startFen, moves }: PlayedBefore, side: Side, resigned = false): string {
+  return `#/engine-game?${new URLSearchParams({ side, moves: moves.join(' '), ...(startFen === INITIAL_FEN ? {} : { fen: startFen }), ...(resigned ? { resigned: '1' } : {}) }).toString()}`;
 }
 
 /** What a link asks to play on from; undefined for the plain Engine Game, or a link that doesn't hold up. */
@@ -41,7 +43,7 @@ export function playOnFrom(query: Record<string, string>): PlayOnFrom | undefine
   if ((side !== 'white' && side !== 'black') || !moves) return undefined;
   const before = { startFen, moves: moves.split(' ') };
   const fen = positionAfter(before);
-  return fen ? { ...before, fen, side } : undefined;
+  return fen ? { ...before, fen, side, ...(query.resigned ? { resigned: true } : {}) } : undefined;
 }
 
 /** Whose move it is there. */

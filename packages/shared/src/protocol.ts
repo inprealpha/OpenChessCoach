@@ -76,7 +76,12 @@ export interface NewGames {
   /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
   games: (GameSummary & { moments: number | null })[];
   /** The newest of them that the Player lost and hasn't tried again yet. No `chance`: the desktop is still looking for their first mistake in it. */
-  lost: { opponent: string; chance: SecondChance | null } | null;
+  lost: { opponent: string; chance: SecondChance | null; resigned?: Resigned } | null;
+}
+
+/** A game the Player resigned when they stood no worse, and haven't played on since: that cost more than any move, so it comes before their mistakes in it. */
+export interface Resigned extends Pick<GameDetail, 'moves' | 'startFen' | 'playerSide'> {
+  stood: 'winning' | 'better' | 'level';
 }
 
 /** How many games the game list sends at a time, newest first. */

@@ -40,7 +40,7 @@
   import { syncChances } from './lib/kept-chances.svelte.ts';
   import { syncLessonProgress } from './lib/lesson-progress.svelte.ts';
   import { syncPuzzleProgress } from './lib/puzzle-progress.ts';
-  import { puzzleSet } from './lib/puzzle-sets.ts';
+  import { puzzleSets, SAFE_MOVES } from './lib/puzzle-sets.ts';
   import { engineStatus, retryEngine } from './lib/engine/engine.svelte.ts';
 
   let noticeHeight = $state(0);
@@ -166,7 +166,7 @@
     if (needsFirstRun && route.name === '') return SCREENS['first-run'];
     if (pageTitle.text) return pageTitle.text;
     const name = isScreen(route.name) && route.name !== 'menu' ? SCREENS[route.name] : undefined;
-    const topic = route.name === 'puzzles' ? puzzleSet(route.params[0]) : route.name === 'lesson' ? lessonCatalogue.find((l) => l.id === route.params[0]) : undefined;
+    const topic = route.name === 'puzzles' ? [SAFE_MOVES, ...puzzleSets].find((s) => s.id === route.params[0]) : route.name === 'lesson' ? lessonCatalogue.find((l) => l.id === route.params[0]) : undefined;
     return topic ? `${name}: ${topic.name}` : name;
   }
   $effect(() => {
@@ -238,7 +238,7 @@
   {:else if route.name === 'play-out'}
     {#key route.params[0]}<PlayOut lessonId={route.params[0] ?? ''} />{/key}
   {:else if route.name === 'puzzles'}
-    {#key route.params.join('/')}<Puzzles opening={route.params[0]} />{/key}
+    {#if route.params[0] === SAFE_MOVES.id}<SecondChances safeMoves />{:else}{#key route.params.join('/')}<Puzzles opening={route.params[0]} />{/key}{/if}
   {:else if route.name === 'games'}
     {#key route.params[0]}<Games startImport={route.params[0] === 'import'} />{/key}
   {:else if route.name === 'second-chances'}

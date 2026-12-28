@@ -3,7 +3,7 @@
 // that shows in minutes. What a screen says or looks like needs the browser.
 import { createHash } from 'node:crypto';
 import { playLine } from '@chess-coach/shared/chess';
-import { ASKED_AT_MOST, losesSomething } from '@chess-coach/shared/second-chance';
+import { ASKED_AT_MOST } from '@chess-coach/shared/second-chance';
 import { splitPgn } from '@chess-coach/shared/pgn';
 import type { CoachClient } from '../client.ts';
 
@@ -23,7 +23,7 @@ export interface DaysOptions {
 export interface Day {
   day: number;
   games: number;
-  /** The positions in order: n is new, b came back, o is new from other people's games, t is one of those with three moves to judge. */
+  /** The positions in order: n is new, b came back. */
   sitting: string;
   found: number;
   /** After the sitting: those that wait to come back today, and new ones not tried yet. */
@@ -78,40 +78,25 @@ export async function liveDays(client: CoachClient, advance: (ms: number) => Pro
     let sitting = '';
     let found = 0;
     while (next.chance && seen.size < options.positions) {
-      const { position, gameId, ply, moves, startFen, tried, level, three } = next.chance;
-      const other = level !== undefined;
-      const where = other ? `Day ${day}, other people's ${position}` : `Day ${day}, game ${gameId}, half-move ${ply}`;
+      const { position, gameId, ply, moves, startFen, tried } = next.chance;
+      const where = `Day ${day}, game ${gameId}, half-move ${ply}`;
       if (seen.has(position)) {
         problems.push(`${where}: asked again on the same day, after its answer.`);
         break;
       }
       seen.add(position);
-      sitting += tried ? 'b' : three ? 't' : other ? 'o' : 'n';
+      sitting += tried ? 'b' : 'n';
       const times = (asked.get(position) ?? 0) + 1;
       asked.set(position, times);
-      if (times > (other && !three ? 1 : ASKED_AT_MOST)) problems.push(`${where}: asked on day number ${times}.`);
+      if (times > ASKED_AT_MOST) problems.push(`${where}: asked on day number ${times}.`);
       await client.request('chances.opened', { position });
       const fen = playLine(startFen, moves).at(-1)?.fenAfter ?? startFen;
-      if (three) {
-        const right = finds(position, day, options.found);
-        await client.request('chances.judged', { position, losing: three.filter((m) => losesSomething(m) === right).map((m) => m.move.uci) });
-        if (right) found++;
-      } else if (finds(position, day, options.found)) {
+      if (finds(position, day, options.found)) {
         const best = (await client.request('engine.analyse', { fen })).lines[0]!.pv[0]!;
         const answer = await client.request('chances.answer', { position, uci: best });
         if (answer.sound) found++;
         else {
           problems.push(`${where}: the Engine's best move ${best} was refused.`);
-          await client.request('chances.answer', { position, uci: null });
-        }
-      } else if (other) {
-        // As a device away from the desktop knows it.
-        const kept = (await client.request('chances.keep', {})).positions.find((k) => k.chance.position === position);
-        const trap = kept?.mistakes[0]?.held?.trap.move.uci;
-        const answer = trap && (await client.request('chances.answer', { position, uci: trap }));
-        if (answer && answer.sound) problems.push(`${where}: the trap ${trap} was accepted.`);
-        else {
-          if (answer && answer.solution) problems.push(`${where}: a wrong move gave the answer away.`);
           await client.request('chances.answer', { position, uci: null });
         }
       } else {

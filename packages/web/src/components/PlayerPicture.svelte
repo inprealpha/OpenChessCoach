@@ -17,6 +17,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { gameAt } from '../lib/game-words.ts';
   import { foldOpen, rememberFold } from '../lib/folds.ts';
+  import { SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { router } from '../lib/router.svelte.ts';
   import CoachPanel from './CoachPanel.svelte';
 
@@ -72,6 +73,7 @@
   {@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'Last', t.last)}
   {#if t.again && (t.verdict === 'more' || t === work?.trait)}<a href={again(t.again)}>Play one of these again</a>{/if}
   {#if t.topic === 'mates' && t.verdict === 'more'}<a href="#/puzzles/mate-in-two">Practise with mate in two Puzzles</a>{/if}
+  {#if t.topic === 'taken' && t.verdict === 'more'}<a href={`#/puzzles/${SAFE_MOVES.id}`}>Practise with Safe moves</a>{/if}
   {#if t.topic === 'free' && t.verdict === 'more'}<a href={`#/puzzles/${FREE_PIECES.id}`}>Practise with free piece Puzzles</a>{/if}
 {/snippet}
 

@@ -316,7 +316,7 @@ it('keeps offering a mistake that repeats once it is older than the games Second
   expect((await c.request('play.picture', {})).repeats).toMatchObject([{ positions: [position], state: 'again', tryIt: position }]);
   // It is asked when the Player comes for it, and stays out of the day's own.
   expect((await c.request('chances.next', { position })).chance?.position).toBe(position);
-  expect((await c.request('chances.next', { own: true })).chance?.position).not.toBe(position);
+  expect((await c.request('chances.next', {})).chance?.position).not.toBe(position);
 });
 
 it('gives the Coach the whole picture, and no position, for a question about the Player', async () => {

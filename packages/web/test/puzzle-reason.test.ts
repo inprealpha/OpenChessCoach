@@ -7,7 +7,7 @@ import { whyNotThePuzzleMove } from '../src/lib/puzzle-reason.ts';
 
 // Real Puzzles, wrong moves by Maia-3, lines and scores as the Engine gave them.
 function wrong(fen: string, uci: string, playedScore: Score, solution: { uci: string; san: string; score: Score; pv: string[] }): GradedMove {
-  return { ...playUci(fen, uci)!, ply: 1, side: turnOf(fen), candidates: [solution], playedScore, ...gradeMove({ best: solution.score, played: playedScore, isTopMove: false, givesMate: false, queenOrRookEnding: false }) };
+  return { ...playUci(fen, uci)!, ply: 1, side: turnOf(fen), candidates: [solution], playedScore, ...gradeMove({ best: solution.score, played: playedScore, isTopMove: false, givesMate: false, ending: undefined }) };
 }
 
 it('says what the board shows, without the moves of the line', () => {

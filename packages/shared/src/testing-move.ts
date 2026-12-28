@@ -9,7 +9,7 @@ import { isDecided } from './key-moments.ts';
 import { givesAway } from './material-down.ts';
 import type { LinePoint } from './second-chance-why.ts';
 import type { Score } from './engine.ts';
-import { isQueenOrRookEnding, outcomeOf, playUci, type Side } from './chess.ts';
+import { endingOf, outcomeOf, playUci, type Side } from './chess.ts';
 
 /** Moves played from memory say little about a choice. */
 export const FROM_PLY = 11;
@@ -76,7 +76,7 @@ export function soundMoves(move: GradedMove, side: Side, replies: readonly strin
     const after = playUci(move.fenBefore, uci);
     // A move that ends the game has no answer.
     if (!after || outcomeOf(after.fenAfter)) return false;
-    return isSoundGrade(gradeMove({ best: best.score, played: score, isTopMove: uci === best.uci, givesMate: false, queenOrRookEnding: isQueenOrRookEnding(after.fenAfter) }).grade);
+    return isSoundGrade(gradeMove({ best: best.score, played: score, isTopMove: uci === best.uci, givesMate: false, ending: endingOf(after.fenAfter) }).grade);
   });
   const few = [...sound.filter((m) => m.uci !== move.uci).slice(0, CHOICES - 1), ...sound.filter((m) => m.uci === move.uci)];
   const lines = new Map([...move.candidates.map((c) => [c.uci, c.pv.slice(1)] as const), ...(replies.length ? [[move.uci, replies] as const] : [])]);

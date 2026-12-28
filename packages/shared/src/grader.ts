@@ -1,5 +1,6 @@
 // Move Grades from winning chances, the way Lichess judges moves.
 // A move's rank among the Engine's candidates never enters the grade.
+import type { Ending } from './chess.ts';
 import type { Score } from './engine.ts';
 
 export const MOVE_GRADES = ['Best', 'Good', 'Inaccuracy', 'Mistake', 'Blunder'] as const;
@@ -57,11 +58,12 @@ export interface GradeInput {
    */
   givesMate: boolean;
   /**
-   * Whether it leaves a queen or a rook against a lone king (`isQueenOrRookEnding`). That is won
-   * from everywhere, so while the Engine sees no mate yet and still scores it as winning, a
-   * slower way gives nothing away: a deeper search only starts to see the end after some moves.
+   * The ending it leads to. A queen or a rook against a lone king is won from everywhere, so while the
+   * Engine sees no mate yet and still scores it as winning, a slower way gives nothing away: a deeper
+   * search only starts to see the end after some moves. With only pawns left no piece can be given
+   * away: the score jumps with how soon a pawn becomes a queen, and called it a Mistake to take a new queen.
    */
-  queenOrRookEnding: boolean;
+  ending: Ending | undefined;
 }
 
 export interface GradeResult {
@@ -74,7 +76,7 @@ export function gradeMove(input: GradeInput): GradeResult {
   const winLoss = Math.max(0, winningChances(input.best) - winningChances(input.played));
   // A move that gives checkmate ends the game: nothing is better, whichever mate the Engine lists first.
   if (input.isTopMove || input.givesMate) return { grade: 'Best', winLoss: 0 };
-  if (input.queenOrRookEnding && input.best.mate === undefined && scoreToCp(input.played) >= MATERIAL_FLOOR_CP) return { grade: 'Good', winLoss: 0 };
+  if (input.ending === 'queen or rook' && input.best.mate === undefined && scoreToCp(input.played) >= MATERIAL_FLOOR_CP) return { grade: 'Good', winLoss: 0 };
   if (winLoss >= GRADE_THRESHOLDS.Blunder) return { grade: 'Blunder', winLoss };
   if (winLoss >= GRADE_THRESHOLDS.Mistake) return { grade: 'Mistake', winLoss };
   const stillMates = input.played.mate !== undefined && input.played.mate > 0;
@@ -82,7 +84,7 @@ export function gradeMove(input: GradeInput): GradeResult {
   const matedAnyway = input.best.mate !== undefined && input.best.mate < 0;
   // But the move after which the other side mates at once isn't "Good" where another one holds on.
   if (matedAnyway && input.played.mate === -1 && input.best.mate !== -1) return { grade: 'Inaccuracy', winLoss };
-  if (!stillMates && !matedAnyway && scoreToCp(input.best) - scoreToCp(input.played) >= MATERIAL_FLOOR_CP) return { grade: 'Mistake', winLoss };
+  if (!stillMates && !matedAnyway && input.ending !== 'pawns' && scoreToCp(input.best) - scoreToCp(input.played) >= MATERIAL_FLOOR_CP) return { grade: 'Mistake', winLoss };
   if (winLoss >= GRADE_THRESHOLDS.Inaccuracy) return { grade: 'Inaccuracy', winLoss };
   return { grade: 'Good', winLoss };
 }

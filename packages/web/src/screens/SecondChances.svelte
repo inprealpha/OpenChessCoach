@@ -44,7 +44,7 @@
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
   import { whyItFails } from '../score/explain-move.ts';
-  import { comesLater, goesToo, ownMove, whatWasExpected, whyExpectedFails, whyRight } from '../score/reasons.ts';
+  import { comesLater, goesToo, LONGEST_MATE, ownMove, whatWasExpected, whyExpectedFails, whyRight } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them. */
   let { gameId, first }: {
@@ -114,11 +114,6 @@
   const bestAnswer = $derived(answer?.move ? playLine(answer.move.fenAfter, (answer.move.uci === solution?.best[0] ? solution.best.slice(1) : answer.replies).slice(0, 1))[0]?.san : undefined);
   /** The move that goes wrong here: the game's own or, where that was sound, the one most players at this level make. */
   const failing = $derived(solution?.held?.trap ?? (others ? undefined : solution?.game));
-  // What the best move gives stands above the game's move, and below the usual mistake.
-  const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, solution?.held ? 'hidden' : 'shown', winsPawn(rootFen, solution?.best ?? [], solution?.bestScore) >= 0) : undefined);
-  const inGameToo = $derived(inGame && failing && solution && goesToo(goesAnyway(failing.move.side, rootFen, [failing.move.uci, ...failing.replies], solution.best), playLine(rootFen, solution.best.slice(0, 1))[0]!.san, inGame.why));
-  /** Why the move that goes wrong here does. */
-  const whyWrong = $derived(inGame && failing ? [...inGame.why, inGameToo, inGame.now, comesLater(failing.move, solution?.best ?? [])].filter(Boolean).join(' ') : '');
   /** What a sound move is compared with. */
   const against = $derived(failing && { uci: failing.move.uci, replies: failing.replies });
   /** What the best move threatens and stops: all of it where the Player found it, and otherwise what the game's move doesn't. */
@@ -172,7 +167,8 @@
     if (status !== 'over' || !solution || !api.coachReady || coach.entries.length || variation.active) return undefined;
     // Found after a wrong try: the screen is about the move that works, and so is the Ask box. Unless they keep choosing the wrong one.
     if (failed && !failed.again && answer?.sound) return undefined;
-    const theirs = failed ?? (solution.held || others ? undefined : solution.game);
+    // On a later day it was asked before, and they have shown what they think now.
+    const theirs = failed ?? (solution.held || others || chance?.tried ? undefined : solution.game);
     const at = line.moves[root];
     return theirs && line.cursor === root + 1 && (at?.uci === theirs.move.uci || at?.uci === (answer?.move?.uci ?? solution.best[0])) ? theirs : undefined;
   });
@@ -185,9 +181,15 @@
   const guessed = $derived(guess && answer?.move ? [answer.move.uci, answer.expected!.uci, ...answer.expected!.fails!.replies] : []);
   const guessLine = $derived(playLine(rootFen, guessed.slice(0, plies((guess?.plies ?? 0) + 1))));
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
-  /** The best move has something of its own to say, next to the Player's: not nothing, and not the same again. */
-  const bestAdds = $derived(!own || (!!best?.why.length && best.why.join(' ').replaceAll(bestLine[0]!.san, '') !== own.why.join(' ').replaceAll(answer!.move!.san, '')));
+  /** The best move has something of its own to say, next to the Player's: not nothing, not the same again, and not another long mate next to theirs. */
+  const bestAdds = $derived(!own || (!!best?.why.length && !((answer!.move!.playedScore.mate ?? 0) > 0 && (solution!.bestScore.mate ?? 0) > LONGEST_MATE)
+    && best.why.join(' ').replaceAll(bestLine[0]!.san, '') !== own.why.join(' ').replaceAll(answer!.move!.san, '')));
   const saysBest = $derived(!!solution && !!best && ((!own && (coachs.waiting || !!coachs.words)) || !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds)));
+  // What the best move gives stands above it, unless there is nothing to say of that.
+  const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, solution?.held && !saysBest ? 'hidden' : 'shown', winsPawn(rootFen, solution?.best ?? [], solution?.bestScore) >= 0) : undefined);
+  const inGameToo = $derived(inGame && failing && solution && goesToo(goesAnyway(failing.move.side, rootFen, [failing.move.uci, ...failing.replies], solution.best), playLine(rootFen, solution.best.slice(0, 1))[0]!.san, inGame.why));
+  /** Why the move that goes wrong here does. How far the usual mistake drops them is nothing the Player did: "you went from winning to losing" was read as their own move. */
+  const whyWrong = $derived(inGame && failing ? [...inGame.why, inGameToo, solution?.held && inGame.why.length ? '' : inGame.now, comesLater(failing.move, solution?.best ?? [])].filter(Boolean).join(' ') : '');
   /** Why the move that was found works, as the screen says it: the Coach's words, or the app's. */
   const whyWorks = $derived(coachs.waiting || !answer?.sound ? undefined : coachs.words ?? (own ? told(own) : best && saysBest ? told(best) : undefined));
   const gameLine = $derived(solution ? playLine(rootFen, [solution.game.move.uci, ...solution.game.replies].slice(0, plies(inGame?.plies))) : []);
@@ -479,13 +481,13 @@
 
   async function why(question: string): Promise<void> {
     if (!chance) return;
-    // The answer is about the move they explain, or the one that works where they ask about that: it is on the board with the answer.
-    const explains = idea ?? judged;
-    const works = idea && !namesMove(question, idea.move.san) && ([
-      [answer?.move, answer?.replies], [bestLine[0], solution?.best.slice(1)],
-    ] as const).find(([move]) => move && move.uci !== idea.move.uci && namesMove(question, move.san));
-    if (works) show([works[0]!.uci, ...works[1]!], 1);
-    else if (explains) show([explains.move.uci, ...explains.replies], 1);
+    // The answer is about the move that the question names, or the one they explain: it is on the board with the answer.
+    const lines: readonly (readonly [{ uci: string; san: string } | null | undefined, readonly string[] | undefined])[] = [
+      [idea?.move, idea?.replies], [failing?.move, failing?.replies], [answer?.move, answer?.replies], [bestLine[0], solution?.best.slice(1)],
+    ];
+    const stays = variation.active || judged || (!idea && last && line.cursor > root && namesMove(question, last.san));
+    const [move, replies] = (stays ? undefined : lines.find(([m]) => m && namesMove(question, m.san))) ?? (judged ? [judged.move, judged.replies] : lines[0]!);
+    if (move && replies) show([move.uci, ...replies], 1);
     explained = fen;
     await coach.why(whyAbout(), question);
   }
@@ -651,14 +653,14 @@
             onstep={step} next={{ text: 'Next position', short: 'Next', go: nextOne }} bind:asking />
         {:else if three}
           <div class="action-bar"><button type="button" class="primary" onclick={judge}>{marked.length ? 'Check' : 'None of them'}</button></div>
-        {:else if learning || status === 'wrong' || status === 'answering'}
+        {:else if learning || failed || status === 'wrong' || status === 'answering'}
           <div class="action-bar">
-            {#if status === 'wrong'}
+            {#if status === 'wrong' || (failed && status === 'solving')}
               <button type="button" onclick={() => submit(null)}><Icon name="bulb" /> Show me</button>
-              <button type="button" class="primary" onclick={tryAgain}><Icon name="retry" /> Try again</button>
+              {#if status === 'wrong'}<button type="button" class="primary" onclick={tryAgain}><Icon name="retry" /> Try again</button>{/if}
             {:else if status === 'answering'}
               <button type="button" onclick={takeBack}><Icon name="retry" /> Take it back</button>
-            {:else}<p class="muted">Play your move first. Then you can see the answer.</p>{/if}
+            {:else if !failed}<p class="muted">Play your move first. Then you can see the answer.</p>{/if}
           </div>
         {/if}
       </div>

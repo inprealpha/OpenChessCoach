@@ -41,8 +41,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 14: from COMPARES_BELOW up four of five of other people's positions have a trap, not half.
  * 15: the day starts with a mistake from the newest game, and fewer held positions are among the new ones.
  * 16: a wrong move that also failed on an earlier day is named as the same one, and its reason asked for.
+ * 17: other people's positions come after all of the Player's own, and only a move shown near a position gives it away.
  */
-export const CHANCE_RULES = 16;
+export const CHANCE_RULES = 17;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -201,15 +202,20 @@ export function worksIn(mistake: KnownMistake): (move: PlayedMove) => boolean {
   return ({ san }) => works.some((w) => tells(san, w));
 }
 
+/** How many plies of a line the Player may read, and how far off in the game such a move still says something. */
+const NEARBY = 10;
+
 /**
  * Whether what the screen shows once `shown` is over plays a move that works in `other`, from the same game: the
- * line after the game's move, after the usual mistake, or the best one. A chance missed is often still there a move later.
+ * line after the game's move, after the usual mistake, or the best one. A chance missed is often still there a move
+ * later. Fourteen moves on, a pawn that goes to the same square is another question.
  */
 export function showsAnswer(shown: KnownMistake, other: KnownMistake): boolean {
+  if (Math.abs(shown.ply - other.ply) > NEARBY) return false;
   const works = worksIn(other);
   const trap = shown.held?.trap;
   const lines = [[shown.uci, ...shown.replies], trap ? [trap.move.uci, ...trap.replies] : [], shown.candidates[0]?.pv ?? []];
-  return lines.some((line) => playLine(shown.fenBefore, line).some((move, i) => i % 2 === 0 && works(move)));
+  return lines.some((line) => playLine(shown.fenBefore, line.slice(0, NEARBY)).some((move, i) => i % 2 === 0 && works(move)));
 }
 
 /** A position as the day's choice sees it. */
@@ -235,7 +241,7 @@ export interface Waiting {
   /** From other people's games, for players of about this rating. It is asked once, unless `three` were judged wrong. */
   level?: number | undefined;
   three?: readonly AnsweredMove[] | undefined;
-  /** The Lesson in which the Player's first move here went wrong. It has turns of other people's positions, and found at once it is over. */
+  /** The Lesson in which the Player's first move here went wrong. It takes the place of one of other people's positions, and found at once it is over. */
   lesson?: string | undefined;
 }
 
@@ -294,10 +300,15 @@ export interface Today<T> {
   backIn: number | null;
 }
 
-const TURNS = ['unseen', 'back', 'other'] as const;
-/** Whose turn it is: of those with anything left, whoever had the fewest today: new ones start, for the newest game, and the Player's own come before other people's. */
-const turnOf = (had: Record<(typeof TURNS)[number], number>, left: Record<(typeof TURNS)[number], unknown>) =>
-  TURNS.filter((t) => left[t]).sort((a, b) => had[a] - had[b])[0];
+type Turn = 'unseen' | 'back' | 'other';
+/**
+ * Whose turn it is. The Player's new ones start, for the newest game, and take turns with those that came back.
+ * Other people's come when none of the Player's own is left: whoever has some comes for those.
+ */
+const turnOf = (had: Record<Turn, number>, left: Record<Turn, unknown>): Turn | undefined => {
+  if (left.unseen && (!left.back || had.unseen <= had.back)) return 'unseen';
+  return left.back ? 'back' : left.other ? 'other' : undefined;
+};
 
 /**
  * The positions of one game as they will be asked: one that gives another away comes after it, and one
@@ -310,11 +321,11 @@ function inTurn<T>(waits: readonly T[], shows: (a: T, b: T) => boolean): T[] {
 
 /**
  * The next position: the one left after a wrong move, then in turns a new one until the day's share is
- * done (or on, with `more`), one that has come back, and one from other people's games while the day
- * has less than about ten minutes. With all that came back first, a Player who stops after
- * ten minutes met nothing new from the second week on. Other people's take turns in the same way: a
- * Player who missed all of yesterday's would only be asked those again, with the answers fresh in mind.
- * `asked` comes first while it is still to be tried.
+ * done (or on, with `more`) and one that has come back, and after those one from other people's games
+ * while the day has less than about ten minutes. With all that came back first, a Player who stops after
+ * ten minutes met nothing new from the second week on. Among other people's, new ones and those that came back
+ * take turns too: a Player who missed all of yesterday's would only be asked those again, with the answers fresh in mind.
+ * `asked` comes first while it is still to be tried, also where another position of its game would give it away: it was on the menu's board.
  * With `own` it is never one of other people's, but those done today count.
  * With `inOrder`, new ones have no daily share and keep their order (`inTurn`).
  * What another position of its game has shown today waits until tomorrow: finding it would prove nothing.
@@ -355,8 +366,8 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const unseen = inOrder || more || newToday < NEW_PER_DAY ? fresh[0] : undefined;
   const other = !own && (more || today.length < ENOUGH) ? (othersAgain * 2 <= othersToday ? othersDue[0] ?? othersNew[0] : othersNew[0] ?? othersDue[0]) : undefined;
   const had = { back: today.length - newToday - othersToday, unseen: newToday, other: othersToday };
-  const next = (asked === undefined ? undefined : [...due, ...fresh].find((e) => e.position === asked)) ?? open ?? { back, unseen, other }[turnOf(had, { back, unseen, other }) ?? 'other'];
-  // The day played through in the same turns: other people's have theirs among the Player's own, so they aren't only what those leave free.
+  const next = (asked === undefined ? undefined : [...due, ...waits].find((e) => e.position === asked)) ?? open ?? { back, unseen, other }[turnOf(had, { back, unseen, other }) ?? 'other'];
+  // The day played through in the same turns: other people's fill what the Player's own leave free.
   const left = { back: due.length, unseen: Math.min(fresh.length, Math.max(0, NEW_PER_DAY - newToday)), other: othersDue.length + othersNew.length };
   let othersLeft = others.filter((e) => isOpen(e.tries, now)).length;
   for (let n = today.length, turn = turnOf(had, left); turn && n < ENOUGH; n++, turn = turnOf(had, left)) {

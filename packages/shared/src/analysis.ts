@@ -1,5 +1,5 @@
 // Grades every move of a game with any Engine implementation.
-import { INITIAL_FEN, isQueenOrRookEnding, legalMoves, outcomeOf, outcomeOfLine, piecesOf, playLine, playUci, positionFromFen, positionKey, recordedGameStatus, SIDE_NAMES, startPositionKey, turnOf, uciToSan, type Side } from './chess.ts';
+import { INITIAL_FEN, endingOf, legalMoves, outcomeOf, outcomeOfLine, piecesOf, playLine, playUci, positionFromFen, positionKey, recordedGameStatus, SIDE_NAMES, startPositionKey, turnOf, uciToSan, type Side } from './chess.ts';
 import type { Analysis, Engine, Score } from './engine.ts';
 import { numberedMoves } from './engine-lines.ts';
 import { gradeMove, negateScore, standing, winningChances, type MoveGrade } from './grader.ts';
@@ -128,7 +128,7 @@ export function gradeFromAnalyses(
   const { score: playedScore, repeats } = candidates.find((c) => c.uci === played.uci)
     ?? inGame(before.fen, { uci: played.uci, san: played.san, score: scoreAfterMove(played.fenAfter, after, twice), pv: [played.uci] }, twice);
   const givesMate = outcomeOf(played.fenAfter)?.reason === 'checkmate';
-  const { grade, winLoss } = gradeMove({ best: best.score, played: playedScore, isTopMove: best.uci === played.uci, givesMate, queenOrRookEnding: isQueenOrRookEnding(played.fenAfter) });
+  const { grade, winLoss } = gradeMove({ best: best.score, played: playedScore, isTopMove: best.uci === played.uci, givesMate, ending: endingOf(played.fenAfter) });
   return {
     ply,
     side: turnOf(before.fen),

@@ -13,7 +13,7 @@ import { withoutLines } from '@chess-coach/shared/kept-back';
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
   const move = playUci(fen, uci)!;
-  return { ...move, ply: 1, side: turnOf(fen), candidates: [], playedScore, ...gradeMove({ best, played: playedScore, isTopMove: false, givesMate: false, queenOrRookEnding: false }) };
+  return { ...move, ply: 1, side: turnOf(fen), candidates: [], playedScore, ...gradeMove({ best, played: playedScore, isTopMove: false, givesMate: false, ending: undefined }) };
 }
 
 it('says what a check wins, not that it is a check', () => {
@@ -160,10 +160,16 @@ it('says what a quiet reply threatens', () => {
   expect(whyWrong({ ...m, playedScore: { cp: 20 } }, line, 'material', { threat }).why).toEqual(['Nxd5 misses a chance to win something.']);
 });
 
+it('doesn’t call a queen won that is only attacked', () => {
+  const m = played('4k3/8/2n5/8/8/1Q6/P6P/4K3 w - - 0 1', 'h2h3', { cp: 300 }, { cp: 600 });
+  const line = ['c6d4', 'b3b4', 'd4c2'];
+  expect(whyWrong(m, line, null, { threat: { at: 0, pv: ['d4b3', 'a2b3'], score: { cp: 0 } } }).why.join(' ')).not.toMatch(/wins a queen/);
+});
+
 it('says what a threat after a forced exchange is, with the moves to it', () => {
   const m = played('r1b2rk1/pp2npp1/nbp1p1q1/6Pp/4PB1P/1NPB2N1/PP1Q4/2KR3R b - - 3 16', 'a6c5', { cp: -202 }, { cp: -36 });
   const threat = { at: 2, pv: ['d3g6', 'f7g6', 'c3c4'], score: { cp: 452 } };
-  expect(whyWrong(m, ['b3c5', 'b6c5', 'e4e5', 'e7f5'], null, { threat }).why).toEqual(['After 17. Nxc5 Bxc5, White plays e5, threatening Bxg6, which wins a queen for a bishop.']);
+  expect(whyWrong(m, ['b3c5', 'b6c5', 'e4e5', 'e7f5'], null, { threat }).why).toEqual(['After 17. Nxc5 Bxc5, White plays e5, threatening to take the queen with Bxg6.']);
 });
 
 it('says what goes a few moves on, as the Engine\'s line, and shows the line that far', () => {
@@ -190,7 +196,7 @@ function reviewed(fen: string, uci: string, after: number, replies: string[], be
   const line = (pv: string[], cp: number, from: string) => [{ uci: pv[0]!, san: playUci(from, pv[0]!)!.san, pv, score: { cp } }];
   const m: GradedMove = {
     ...move!, ply: 1, side, candidates: line(best.pv, best.cp, fen), playedScore: { cp: after },
-    ...gradeMove({ best: { cp: best.cp }, played: { cp: after }, isTopMove: false, givesMate: false, queenOrRookEnding: false }),
+    ...gradeMove({ best: { cp: best.cp }, played: { cp: after }, isTopMove: false, givesMate: false, ending: undefined }),
   };
   return [m, { ...reply!, ply: 2, side: otherSide(side), candidates: line(replies, -after, m.fenAfter), playedScore: { cp: -after }, winLoss: 0, grade: 'Best' }] satisfies GradedMove[];
 }
@@ -315,7 +321,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
   it('says what the reply threatens', () => {
     const m = mistake('r2qk2r/ppp2ppp/5n2/4p3/1PBP4/4PQ2/1P3PPP/3R1RK1 b kq - 0 14', 'e5d4', { cp: -195 }, [['e4', 'e5e4', -53, ['e5e4', 'f3f5']]]);
     const threat = { at: 0, pv: ['d4d8', 'a8d8', 'c4b5', 'c7c6', 'b5c6', 'b7c6', 'f3c6', 'd8d7'], score: { cp: 497 } };
-    expect(whatItAllows(m, ['d1d4', 'd8c8', 'd4e4', 'e8f8'], { threat })).toBe('White plays Rxd4, threatening Rxd8+, which wins a queen for a rook.');
+    expect(whatItAllows(m, ['d1d4', 'd8c8', 'd4e4', 'e8f8'], { threat })).toBe('White plays Rxd4, threatening to take the queen with Rxd8+.');
   });
 
   it('says nothing of a chance the move missed, or of a piece that goes only much later', () => {
@@ -429,7 +435,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
         said++;
         const best = m.candidates[0]!;
         for (const c of m.candidates) {
-          if (c.uci === m.uci || (c !== best && !isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade))) continue;
+          if (c.uci === m.uci || (c !== best && !isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: false, givesMate: false, ending: undefined }).grade))) continue;
           expect(text.replace(/ on [a-h][1-8]/g, '').split(/[^\w-]+/), `${g.site} ply ${m.ply}`).not.toContain(c.san.replace(/[+#]$/, ''));
         }
       }

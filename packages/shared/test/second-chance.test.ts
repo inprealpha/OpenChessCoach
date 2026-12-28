@@ -145,7 +145,7 @@ describe('two positions of one game', () => {
   /** Black passes with its king, so every move here can be played. */
   const at = (ply: number, best: string, game: string[], more: Partial<{ game: number; tries: Try[] }> = {}) => ({
     position: String(ply), game: 1, ply, gamesSince: 0, tries: [] as Try[], times: 1, worth: 1 / ply, inReach: true, ...more,
-    mistake: () => ({ uci: game[0], replies: game.slice(1), fenBefore: before, side: 'white', candidates: [{ uci: best, san: '', score: { cp: 0 }, pv: [best] }] }) as unknown as KnownMistake,
+    mistake: () => ({ ply, uci: game[0], replies: game.slice(1), fenBefore: before, side: 'white', candidates: [{ uci: best, san: '', score: { cp: 0 }, pv: [best] }] }) as unknown as KnownMistake,
   });
   const next = (all: ReturnType<typeof at>[], days = 0, inOrder = false) => chooseToday(all, now + days * 86_400_000, { inOrder }).next?.position;
   const tried: Try[] = [{ at: now - 1000, first: true, sound: true }];
@@ -162,6 +162,22 @@ describe('two positions of one game', () => {
     expect(next([held, at(23, 'g1f3', ['h2h3'])])).toBeUndefined();
     // Another game's line is about other pieces.
     expect(next([at(21, 'e2e4', line, { tries: tried, game: 2 }), at(23, 'g1f3', ['h2h3'])])).toBe('23');
+  });
+
+  it('are both asked when the move comes too late in the line to be read, or the other is far off in the game', () => {
+    const shuffle = ['h2h3', 'e8d8', 'h3h4', 'd8e8', 'h4h5', 'e8d8', 'h5h6', 'd8e8', 'a2a3', 'e8d8'];
+    expect(next([at(21, 'e2e4', shuffle.toSpliced(8, 1, 'g1f3'), { tries: tried }), at(23, 'g1f3', ['h2h3'])])).toBeUndefined();
+    expect(next([at(21, 'e2e4', [...shuffle, 'g1f3'], { tries: tried }), at(23, 'g1f3', ['h2h3'])])).toBe('23');
+    expect(next([at(21, 'g1f3', ['a2a3'], { tries: tried }), at(31, 'g1f3', ['h2h3'])])).toBeUndefined();
+    expect(next([at(21, 'g1f3', ['a2a3'], { tries: tried }), at(33, 'g1f3', ['h2h3'])])).toBe('33');
+  });
+
+  it('start with the one that was on the menu’s board, though another one shows it', () => {
+    const all = [at(21, 'e2e4', ['a2a3', 'e8d8', 'g1f3']), at(23, 'g1f3', ['h2h3'])];
+    expect(chooseToday(all, now, { inOrder: true, asked: '21' }).next?.position).toBe('21');
+    // Each shows the other, so only one of them has a turn.
+    const pair = [at(25, 'b2b3', ['c2c3']), at(27, 'b2b3', ['c2c4'])];
+    expect(chooseToday(pair, now, { inOrder: true, asked: '27' }).next?.position).toBe('27');
   });
 
   it('are asked in an order that keeps both, before a Review', () => {
@@ -249,12 +265,12 @@ describe('other people’s positions', () => {
     return { kinds: kinds.join(' '), known };
   };
 
-  it('take turns with the Player’s own, which come first, for about ten minutes', () => {
-    expect(sitting([...fresh, ...back, ...others]).kinds).toBe('new back other new back other new back new back new back');
+  it('wait until none of the Player’s own is left, where new ones and those that came back take turns', () => {
+    expect(sitting([...fresh, ...back, ...others]).kinds).toBe('new back new back new back new back new back back back');
   });
 
   it('fill the ten minutes when little or nothing of the Player’s own waits', () => {
-    expect(sitting([...fresh.slice(0, 2), ...others]).kinds).toBe('new other new other other other other other');
+    expect(sitting([...fresh.slice(0, 2), ...others]).kinds).toBe('new new other other other other other other');
     expect(sitting(others).kinds).toBe(Array(8).fill('other').join(' '));
     expect(sitting(others, { more: true }).kinds).toBe(Array(12).fill('other').join(' '));
   });
@@ -263,10 +279,10 @@ describe('other people’s positions', () => {
     const left = (all: ReturnType<typeof at>[]) => chooseToday(all, now, { own: true }).others;
     expect(left(others)).toBe(8);
     expect(left([...fresh.slice(0, 2), ...others])).toBe(6);
-    expect(left([...fresh, ...back, ...others])).toBe(2);
-    // Five new ones: other people's have four turns between them, not only the three that are left of eight.
-    expect(sitting([...fresh, ...others]).kinds.split(' ').filter((k) => k === 'other')).toHaveLength(4);
-    expect(left([...fresh, ...others])).toBe(4);
+    expect(left([...fresh, ...back, ...others])).toBe(0);
+    // Five new ones: other people's fill the eight up.
+    expect(sitting([...fresh, ...others]).kinds.split(' ').filter((k) => k === 'other')).toHaveLength(3);
+    expect(left([...fresh, ...others])).toBe(3);
     expect(left(others.slice(0, 3))).toBe(3);
     // One left after a wrong move is still to be put right.
     expect(left([at('other 40', [{ at: now - 60_000, first: true, sound: false }], 1200), ...others])).toBe(8);
@@ -308,11 +324,11 @@ describe('other people’s positions', () => {
     expect(chooseToday(sitting(missed).known, now + 3_600_000).today).toMatchObject({ tried: 8, again: { tried: 8 } });
   });
 
-  it('give up turns to what the Player missed in a Lesson, which takes none of the Player’s own and is over when found at once', () => {
+  it('give up places to what the Player missed in a Lesson, which takes none of the Player’s own and is over when found at once', () => {
     const seen = (n: number, days = 1): Try => ({ at: now - days * day + n * 60_000, first: false, sound: false, shown: true });
     const missed = Array.from({ length: 8 }, (_, n) => ({ ...at(`lesson ${n}`, [seen(n)]), lesson: 'forks' }));
     const own = [...fresh, ...back];
-    expect(sitting([...own, ...missed, ...others]).kinds).toBe(sitting([...own, ...others]).kinds.replace('other', 'lesson'));
+    expect(sitting([...own, ...missed, ...others]).kinds).toBe(sitting(own).kinds);
     expect(sitting([...missed, ...others]).kinds.split(' ').filter((k) => k === 'lesson')).toHaveLength(4);
     const only = (tries: Try[], days = 0) => chooseToday([{ ...at('lesson 0', tries), lesson: 'forks' }], now + days * day);
     expect(only([seen(0, 0)])).toMatchObject({ next: undefined, backIn: 1, due: 0 });

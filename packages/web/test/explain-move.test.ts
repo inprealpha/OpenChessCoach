@@ -9,7 +9,7 @@ import { explainMove, whyItFails, whyTrapFails } from '../src/score/explain-move
 function mistake(fen: string, uci: string, playedScore: Score, best: readonly string[], score: Score, replies: string[]): GradedMove[] {
   const move = playUci(fen, uci)!;
   const candidates = [{ uci: best[0]!, san: playUci(fen, best[0]!)!.san, score, pv: [...best] }];
-  const m = { ...move, ply: 1, side: turnOf(fen), candidates, playedScore, ...gradeMove({ best: score, played: playedScore, isTopMove: false, givesMate: false, queenOrRookEnding: false }) };
+  const m = { ...move, ply: 1, side: turnOf(fen), candidates, playedScore, ...gradeMove({ best: score, played: playedScore, isTopMove: false, givesMate: false, ending: undefined }) };
   return [m, { ...m, ply: 2, fenBefore: m.fenAfter, candidates: [{ uci: replies[0]!, san: '', score, pv: replies }] }];
 }
 const explain = (...args: Parameters<typeof mistake>) => explainMove(mistake(...args), 1)!;

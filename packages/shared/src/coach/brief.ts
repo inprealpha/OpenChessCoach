@@ -1,7 +1,7 @@
 // Builds the compact, fresh brief every Coach call starts from.
 import { boardFacts } from './players-words.ts';
 import type { Candidate } from '../analysis.ts';
-import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, sansIn, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
+import { endingOf, otherSide, outcomeOf, playUci, sansIn, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import { formatScore, GRADE_THRESHOLDS, gradeMove, isSoundGrade, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
 import { namedIn, tells } from '../kept-back.ts';
@@ -469,7 +469,7 @@ export function briefCandidates(
       san: played.san,
       uci: played.uci,
       evaluation: formatScore(c.score),
-      grade: gradeMove({ best: best.score, played: c.score, isTopMove: c.uci === best.uci, givesMate: outcomeOf(played.fenAfter)?.reason === 'checkmate', queenOrRookEnding: isQueenOrRookEnding(played.fenAfter) }).grade,
+      grade: gradeMove({ best: best.score, played: c.score, isTopMove: c.uci === best.uci, givesMate: outcomeOf(played.fenAfter)?.reason === 'checkmate', ending: endingOf(played.fenAfter) }).grade,
       line,
       ...explain(c, i),
     });

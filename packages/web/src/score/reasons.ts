@@ -178,7 +178,7 @@ function result(o: LineOutcome, fen: string, all: readonly string[], told = true
   return sentence(line.length > 1 || !told ? `${words} (${moves.join(' ')})` : words);
 }
 
-/** "Nxc4, which wins a bishop": a threat in `fen`, where the side to move would have to pass. */
+/** "Nxc4, which wins a bishop", or "to take the queen with Nxc4": a threat in `fen`, where the side to move would have to pass. */
 function threatens(fen: string, threat: ScoredLine, would = false): string | undefined {
   const o = threatOutcome(fen, threat);
   const passed = nullMoveFen(fen);
@@ -188,6 +188,8 @@ function threatens(fen: string, threat: ScoredLine, would = false): string | und
   if (o.mate && o.mate.in > LONGEST_MATE) return undefined;
   if (o.mate) return o.mate.in === 1 ? `checkmate with ${move.san.replace('#', '')}` : `mate in ${o.mate.in}, starting with ${move.san}`;
   const what = winning(o, passed ?? fen, threat.pv);
+  // Everybody moves a queen that is attacked: "wins a queen for a knight" was read as if she were lost.
+  if (!would && what.startsWith('wins a queen') && move.captured === 'queen') return `to take the queen with ${move.san}`;
   return `${move.san}, which ${would ? `would ${plain(what)}` : what}`;
 }
 

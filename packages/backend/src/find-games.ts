@@ -6,7 +6,7 @@ import { expectedScore, fairlyJudged, gamesWithTaken, luckApart, SELDOM, type Pl
 import { gameRatings, speedOf, type Speed } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf, drawnBy, gameLine, mistakesIn, moveCount, outcome } from './lately.ts';
-import { lostOnTime, ownRows, played, ratingIn, type OwnGame } from './player-picture.ts';
+import { ownRows, played, ratingIn, timeRanOut, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks, quickLookSays, type KeptBack, type MistakeKind, type QuickLook } from './quick-look.ts';
 
 export interface GameFilters {
@@ -115,6 +115,11 @@ function scoreLine(c: Compared | undefined, leans?: 'better' | 'worse'): string 
   return `In the ${c.rated} rated ones a score of ${percent(c.score)}, where ${percent(c.expected)} would be expected from the ratings and the other games. ${c.verdict !== 'luck' && leans === (c.score > c.expected ? 'better' : 'worse') ? LEANS : says}`;
 }
 
+/** How the games went in which they did something early in the game, beside their others. */
+export function earlyScore(these: readonly OwnGame[], others: readonly OwnGame[]): string {
+  return `They ${tally(these)} of those games. ${scoreLine(compare(these, others, SPREAD.opening))}`;
+}
+
 /** Of the long games they lost, how many were as good as lost before they became long. */
 function standingAt(lost: readonly OwnGame[], move: number | undefined, looks: ReadonlyMap<number, QuickLook>): string[] {
   const looked = lost.flatMap((g) => looks.get(g.id) ?? []);
@@ -124,10 +129,12 @@ function standingAt(lost: readonly OwnGame[], move: number | undefined, looks: R
 
 const tally = (of: readonly OwnGame[]) => (['won', 'lost', 'drew'] as const).map((o) => `${o} ${of.filter((g) => outcome(g) === o).length}`).join(', ');
 
-/** How many of the losses were on time; nothing without a loss. */
+/** How many of the wins and of the losses were on time; nothing without one. */
 function onTime(of: readonly OwnGame[]): string[] {
-  const lost = of.filter((g) => outcome(g) === 'lost');
-  return lost.length ? [`Lost on time: ${lost.filter(lostOnTime).length} of the ${lost.length}.`] : [];
+  return (['won', 'lost'] as const).flatMap((how) => {
+    const these = of.filter((g) => outcome(g) === how);
+    return these.length ? [`${how === 'won' ? 'Won' : 'Lost'} on time: ${these.filter(timeRanOut).length} of the ${these.length}.`] : [];
+  });
 }
 
 /** What made the drawn ones a draw, the most frequent first. */
@@ -202,8 +209,10 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
   const leans = f.opponent && some.some((g) => gameRatings(g).site === 'chesscom') ? ({ stronger: 'worse', weaker: 'better' } as const)[f.opponent] : undefined;
   const picky = f.gotAway || f.mistake !== undefined;
   const share = (of: readonly OwnGame[]) => {
-    const looked = ended(of).filter((g) => looks.has(g.id));
-    return [looked.filter(wrong).length, looked.length] as const;
+    // A win that got away is counted among the games they were winning: told "32 of 300", the Coach took the share it lacked
+    // from the slower games alone, and said that 3 got away.
+    const looked = (f.gotAway ? of.filter((g) => looks.get(g.id)?.hadWon) : ended(of)).filter((g) => looks.has(g.id));
+    return [ended(looked).filter(wrong).length, looked.length] as const;
   };
   const [here, there] = [share(some), share(others)];
   const listed = ended(some).filter((g) => !picky || wrong(g));
@@ -213,7 +222,7 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
     ...(byLength ? [LENGTH, ...standingAt(some.filter((g) => outcome(g) === 'lost'), f.minMoves, looks)] : others.length && spread ? [scoreLine(compare(some, others, spread), leans)] : []),
     ...onTime(some),
     ...howDrawn(some),
-    ...(!picky ? [] : !here[1] ? ['None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && 'were winning and didn’t win', f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''}${usualLine(f, here, ended(some).filter((g) => looks.has(g.id)))}`]),
+    ...(!picky ? [] : !here[1] ? [f.gotAway ? 'In none of those looked through move by move so far were they winning.' : 'None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.gotAway ? ' they were winning at some point' : f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && (f.result ?? 'didn’t win'), f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''}${usualLine(f, here, ended(some).filter((g) => looks.has(g.id)))}`]),
     ...listed.slice(0, SHOWN).map((g) => {
       const p = played(g);
       const look = looks.get(g.id);

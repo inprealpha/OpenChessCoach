@@ -129,7 +129,7 @@ export function ranOut(termination: string | undefined, times?: GameTimes, loser
 function kindSays({ name, lost, onTime, winning }: ClockRecord): string {
   if (!lost) return '';
   const typical = Object.entries(TYPICAL).find(([pool]) => name.endsWith(pool))?.[1];
-  const losses = lost === 1 ? `your only loss was${onTime ? '' : 'n’t'} on time` : `${onTime || 'none'} of your ${lost} losses ${onTime === 1 ? 'was' : 'were'} on time`;
+  const losses = lost === 1 ? `your only loss was${onTime ? '' : 'n’t'} on time` : `${onTime || 'none'} of your last ${lost} losses ${onTime === 1 ? 'was' : 'were'} on time`;
   const inWon = !onTime || winning === undefined ? '' : onTime === 1 ? ` You were${winning ? '' : 'n’t'} winning then.` : ` You were winning in ${winning === onTime ? 'all' : winning || 'none'} of them.`;
   return `${name}: ${losses}${typical ? ` (other players: ${typical})` : ''}.${inWon}`;
 }

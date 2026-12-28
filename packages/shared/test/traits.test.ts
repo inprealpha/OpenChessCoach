@@ -120,8 +120,10 @@ describe('answers from the moves', () => {
   it('compares won games with what others score from there', () => {
     const won = (score: number) => looked(3, 0, { before: 0.8 }, score);
     expect(answerTopic('won-games', record({ looked: won(0.5) }))).toMatchObject({ verdict: 'more' });
-    expect(answerTopic('won-games', record({ looked: won(0.5) })).because[0]).toBe('In 40 games you were winning but it wasn’t over yet, and you scored 50% in them. Players of your strength score 80% from there.');
+    expect(answerTopic('won-games', record({ looked: won(0.5) })).because[0]).toBe('In 40 games slower than bullet you were winning but it wasn’t over yet, and you scored 50% in them. Players of your strength score 80% from there.');
     expect(words(answerTopic('won-games', record({ looked: won(0.5).map((g, i) => ({ ...g, onTime: i < 15 })) })))).toContain('from there. Of the 40 you didn’t win, 15 were lost on time.');
+    // Somebody who mostly plays bullet was told of the 3 in 31 that got away in slower games, and not of 29 in 103.
+    expect(answerTopic('won-games', record({ looked: won(1), bullet: [...won(1).slice(0, 3), ...won(0).slice(0, 2)] }))).toMatchObject({ verdict: 'less', because: [expect.stringContaining('from there. In bullet you won 3 of the 5 you were winning.')] });
     expect(answerTopic('won-games', record({ looked: won(1) })).verdict).toBe('less');
     expect(answerTopic('won-games', record({ looked: won(1).slice(0, 4) })).verdict).toBe('few');
   });

@@ -54,6 +54,8 @@ export interface PlayRecord {
   /** Newest first, as is `looked`. */
   games: readonly PlayedGame[];
   looked: readonly LookedGame[];
+  /** Looked through too, but never beside what is typical, which was measured on slower games. */
+  bullet?: readonly LookedGame[];
   /** What the Player was rated in these games, on the Lichess scale, which the typical numbers are measured on. */
   rating: number;
 }
@@ -348,15 +350,15 @@ function openingMoves(record: PlayRecord, said?: Verdict): PlayAnswer {
   return { verdict, because: [`While the game was open, you went wrong on ${wrong} of your ${early.length} moves up to move 10 (${percent(wrong / early.length)}). For a player of your strength, going by the rest of your moves, it would be ${percent((wrongLater / later.length) * Math.exp(typical))}.`] };
 }
 
-function wonGames({ looked, rating }: PlayRecord, said?: Verdict): PlayAnswer {
-  const won = looked.filter((g) => g.turns.some(ABOUT['won-games']));
+function wonGames({ looked, bullet = [], rating }: PlayRecord, said?: Verdict): PlayAnswer {
+  const [won, fast] = [looked, bullet].map((of) => of.filter((g) => g.turns.some(ABOUT['won-games']))) as [LookedGame[], LookedGame[]];
   if (won.length < MIN_GAMES) return FEW;
   const typical = Math.min(0.95, WON_GAMES.at1500 + (WON_GAMES.per100 * (clampRating(rating) - 1500)) / 100);
   const seen = mean(won.map((g) => g.score));
   const noise = WON_GAMES.noise / Math.sqrt(won.length);
   const onTime = won.filter((g) => g.onTime).length;
   const verdict = judge(seenGap(typical - seen, noise), WON_GAMES.spread, MATTERS.points, said);
-  return { verdict, because: [`In ${count(won.length, 'game')} you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.${onTime ? ` Of the ${won.filter((g) => g.score < 1).length} you didn’t win, ${onTime} ${onTime === 1 ? 'was' : 'were'} lost on time.` : ''}`] };
+  return { verdict, because: [`In ${count(won.length, 'game')} slower than bullet you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.${onTime ? ` Of the ${won.filter((g) => g.score < 1).length} you didn’t win, ${onTime} ${onTime === 1 ? 'was' : 'were'} lost on time.` : ''}${fast.length ? ` In bullet you won ${fast.filter((g) => g.score === 1).length} of the ${fast.length} you were winning.` : ''}`] };
 }
 
 /** Whether more of what they leave could be taken already, or was moved there, than for others. */
@@ -504,7 +506,7 @@ const ANSWERS: Record<PlayTopic, (record: PlayRecord, said?: Verdict) => PlayAns
   resigning,
 };
 
-export function answerTopic(topic: PlayTopic, { games, looked, rating }: PlayRecord): PlayAnswer {
-  const [first, ...later] = GAMES_AGO.map((ago) => ({ games: games.slice(ago), looked: looked.slice(ago), rating }));
+export function answerTopic(topic: PlayTopic, { games, looked, ...rest }: PlayRecord): PlayAnswer {
+  const [first, ...later] = GAMES_AGO.map((ago) => ({ games: games.slice(ago), looked: looked.slice(ago), ...rest }));
   return later.reduce((before, then) => ANSWERS[topic](then, before.verdict), ANSWERS[topic](first!));
 }

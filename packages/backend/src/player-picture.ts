@@ -117,8 +117,9 @@ const comparable = (looked: readonly Looked[]): Looked[] => looked.filter(({ row
  */
 function recordOf(db: Db, rows: readonly Row[], all: readonly Looked[]): OwnRecord {
   const looked = comparable(all);
+  const bullet = all.filter((g) => !looked.includes(g));
   const games = rows.filter((g) => speedOf(g) !== 'bullet').slice(0, LOOK_GAMES).flatMap((g) => { const p = played(g); return p ? [{ ...p, ...clocksIn(g), row: g }] : []; });
-  return { games, looked, rating: ratingIn(looked.map((g) => g.row)) ?? knownPlayerMaiaRating(db) ?? mean(games.slice(0, 20).map((g) => g.rating)) ?? DEFAULT_RATING };
+  return { games, looked, bullet, rating: ratingIn(looked.map((g) => g.row)) ?? knownPlayerMaiaRating(db) ?? mean(games.slice(0, 20).map((g) => g.rating)) ?? DEFAULT_RATING };
 }
 
 /** What the Player was rated in some of their games, on the Lichess scale. */
@@ -146,7 +147,7 @@ export function timesOf({ pgn }: Pick<Row, 'pgn'>): ReturnType<typeof gameTimes>
 }
 
 /** Whether one side lost because they had too little time, not by leaving the game while they still had plenty. */
-function timeRanOut(g: Pick<Row, 'pgn' | 'result' | 'player_side'>): boolean {
+export function timeRanOut(g: Pick<Row, 'pgn' | 'result' | 'player_side'>): boolean {
   const score = scoreOf(g);
   return score !== 0.5 && ranOut(pgnHeaders(g.pgn).Termination, timesOf(g), score ? otherSide(g.player_side) : g.player_side);
 }

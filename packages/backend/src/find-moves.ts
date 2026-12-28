@@ -11,6 +11,7 @@ import { formatScore, GRADE_THRESHOLDS, negateScore, scoreToCp } from '@chess-co
 import type { Turn } from '@chess-coach/shared/traits';
 import type { Db } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
+import { earlyScore } from './find-games.ts';
 import { gameLine, outcome } from './lately.ts';
 import { ownRows, type OwnGame } from './player-picture.ts';
 import type { KeptBack } from './quick-look.ts';
@@ -155,6 +156,8 @@ const NEWEST = 500;
 const EXAMPLES = 2;
 /** So many sound moves are looked at for those where another move was clearly worse. */
 const LOOKED_AT = 5;
+/** Up to this ply how a game went comes after the move. Later it is often the other way round: who wins gives more checks. */
+const EARLY = 20;
 /** Of fewer moves than this it isn't said how many were a mistake. */
 const FEW = 20;
 /** How far the Engine's lines go. */
@@ -226,10 +229,16 @@ export async function findMoves(app: AppContext, { where, instead }: MoveQuestio
     };
     const all = select('1');
     if (!where) return standsOut(all, games.size, (condition) => ({ ...beside(condition), own: select(condition) }));
+    // Told only that it was never a mistake, the Coach said that it had worked well, of games they had mostly lost.
+    const ended = (of: readonly Found[]) => {
+      const these = new Set(of.map((m) => m.game));
+      const [here, rest] = [[...games.values()].filter((g) => these.has(g.id)), [...games.values()].filter((g) => !these.has(g.id))];
+      return here.length && rest.length && of.every((m) => m.ply <= EARLY) ? ` ${earlyScore(here, rest)}` : '';
+    };
     const [found, others] = [select(where), instead ? select(instead) : undefined];
     if (!found.length) return `None of the ${all.length} moves in ${games.size} games fits.${besideSays(where)}`;
     return [
-      `Fits: ${share(found, all, games.size)}.${besideSays(where)}${others ? ` Instead: ${share(others, all, games.size)}.${besideSays(instead!)}` : ''} Moves without a capture are harder than taking back, so a somewhat higher share alone doesn't make an idea bad.`,
+      `Fits: ${share(found, all, games.size)}.${ended(found)}${besideSays(where)}${others ? ` Instead: ${share(others, all, games.size)}.${ended(others)}${besideSays(instead!)}` : ''} Moves without a capture are harder than taking back, so a somewhat higher share alone doesn't make an idea bad.`,
       ...await examples(app, found, games, waiting, quiet, signal),
     ].join('\n');
   } catch (err) {

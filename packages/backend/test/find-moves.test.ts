@@ -35,10 +35,23 @@ it('counts how often the Player does something, and how often it was a mistake b
   add(app, QUEEN_OUT, { 3: 0.05, 5: 0.6 });
   add(app, CASTLED);
   const says = await find(app, "piece = 'queen' AND move <= 8", { instead: "piece = 'knight'" });
-  expect(says).toMatch(/^Fits: 2 of their 10 moves, in 1 of all 2 games, with White and with Black\. 1 were a mistake: 50 in 100, where it is 10 in 100 for all their moves\. That is 1 of the 1 mistakes they made in all\. Their opponents did it 0 times in 0 of the same games: the difference may be luck, so it is too early to say who does it more\. Instead: 1 of their 10 moves, in 1 of all 2 games, with White and with Black\. 0 were a mistake/);
+  expect(says).toMatch(/^Fits: 2 of their 10 moves, in 1 of all 2 games, with White and with Black\. 1 were a mistake: 50 in 100, where it is 10 in 100 for all their moves\. That is 1 of the 1 mistakes they made in all\. They won 1, lost 0, drew 0 of those games\. Too few rated games to say whether the score means anything\. Their opponents did it 0 times in 0 of the same games: the difference may be luck, so it is too early to say who does it more\. Instead: 1 of their 10 moves, in 1 of all 2 games, with White and with Black\. 0 were a mistake/);
   expect(says).toContain('3. Qxe5+? The Player has White.');
   expect(says).toMatch(/After it the engine goes on Nxe5 .*Better was /);
   expect(await find(app, "castles = 'long'")).toBe('None of the 10 moves in 2 games fits. Their opponents did it 0 times in 0 of the same games: about as often.');
+});
+
+it('says how the games went in which they did something early, and nothing of what comes late, where who wins does it more', async () => {
+  const app = await empty();
+  for (let i = 0; i < 12; i++) add(app, QUEEN_OUT);
+  for (let i = 0; i < 12; i++) add(app, CASTLED);
+  app.app.db.prepare(`UPDATE games SET pgn = '[WhiteElo "1000"]\n[BlackElo "1000"]\n[TimeControl "600"]\n\n1. e4 *', result = iif(id % 2, '1-0', '0-1')`).run();
+  const says = await find(app, "piece = 'queen'");
+  expect(says).toContain('They won 6, lost 6, drew 0 of those games. In the 12 rated ones a score of 50%, where 50% would be expected from the ratings and the other games. That is not more than luck');
+  const long = await empty();
+  add(long, QUEEN_OUT);
+  add(long, `${CASTLED} ${'e8e7 g1h1 e7e8 h1g1 '.repeat(2).trim()}`);
+  expect(await find(long, "piece = 'king'")).not.toContain('of those games');
 });
 
 it('counts moves made once the game was decided too, and says that nobody judged them', async () => {

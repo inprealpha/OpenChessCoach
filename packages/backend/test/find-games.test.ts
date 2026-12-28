@@ -39,11 +39,11 @@ it('counts by opening only the rated games, as the score beside it does', async 
   expect(find(app, {})).toContain('Italian Game as White: won 5, lost 15, drew 0, 25% where');
 });
 
-it('says how many of the losses were on time', async () => {
+it('says how many of the wins and of the losses were on time', async () => {
   const app = await empty();
   const ids = many(app, 5, 2, {});
-  app.app.db.prepare("UPDATE games SET pgn = '[Termination \"b won on time\"]\n' || pgn WHERE id = ?").run(ids.at(-1)!);
-  expect(find(app, {})).toContain('Lost on time: 1 of the 3.');
+  for (const id of [ids.at(-1)!, ids[0]!]) app.app.db.prepare("UPDATE games SET pgn = '[Termination \"b won on time\"]\n' || pgn WHERE id = ?").run(id);
+  expect(find(app, {})).toContain('Won on time: 1 of the 2.\nLost on time: 1 of the 3.');
 });
 
 it('calls nothing more than luck that luck alone does one time in ten', async () => {
@@ -115,7 +115,19 @@ it('counts a kind of mistake against the other games that ended the same way', a
   const text = find(app, { opening: 'Ruy', result: 'lost', mistake: 'left a piece' });
   expect(text).toContain('Counted in the games they lost that were looked through move by move: 1 of 1 fit "left a piece". Of the others: 1 of 2. Too few games to say whether that is more than luck.');
   expect(text).toContain('Yesterday, chess.com rapid, White, Ruy Lopez, lost in 30 moves (1000 against 1000). 1. e4?? left something to be taken');
-  expect(find(app, { gotAway: true })).toContain('3 of 4 fit "were winning and didn’t win"');
+});
+
+it('counts the wins that got away among the games they were winning, at every speed', async () => {
+  const app = await empty();
+  const looked = (id: number, before: number) => app.app.db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')").run(id, JSON.stringify([[1, before, 0, 0]]));
+  looked(add(app, { won: true }), 0.8);
+  looked(add(app, { won: false, clock: '60' }), 0.8);
+  looked(add(app, { won: false, clock: '60' }), 0.8);
+  looked(add(app, { won: false }), 0.1);
+  looked(add(app, { won: true }), 0.1);
+  expect(find(app, { gotAway: true })).toContain('Counted in the games they were winning at some point that were looked through move by move: 2 of 3 fit "didn’t win".');
+  expect(find(app, { gotAway: true, result: 'lost' })).toContain('2 of 3 fit "lost".');
+  expect(find(app, { gotAway: true, color: 'black' })).toMatch(/^None/);
 });
 
 it('says of a kind of mistake too whether it is more than luck', async () => {

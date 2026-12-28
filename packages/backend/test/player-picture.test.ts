@@ -167,7 +167,7 @@ it('counts losses on time, those in a winning position apart, not games they lef
   expect(await trait(c, 'resigning')).toMatchObject({ verdict: 'few', last: [{ gameId: 2, ply: 10, move: 'move 5' }] });
   await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'How many games did I lose on time?' });
   const { player, lately } = app.coach.lastBrief!;
-  expect(player).toContain('The clock: Lichess rapid: 1 of your 4 losses was on time (other players: about 1 in 20). You were winning then.');
+  expect(player).toContain('The clock: Lichess rapid: 1 of your last 4 losses was on time (other players: about 1 in 20). You were winning then.');
   for (const how of ['lost on time in', 'lost by leaving the game in']) expect(lately!.filter((l) => l.includes(how))).toHaveLength(1);
   expect(lately!.filter((l) => l.includes('Clocks at the end: the Player 8:00, the opponent 9:40, of 10:00.'))).toHaveLength(1);
 });

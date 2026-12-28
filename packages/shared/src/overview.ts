@@ -104,7 +104,7 @@ export function wonButNotWon(game: Pick<GameDetail, 'pgn'>, review: Pick<Review,
   const drawn = result === '1/2-1/2';
   if (!drawn && result !== (playerSide === 'white' ? '0-1' : '1-0')) return undefined;
   const end = drawn && moves[0] ? outcomeOfLine(moves[0].fenBefore, moves) : undefined;
-  if (end) {
+  if (end && end.reason !== 'checkmate') {
     // Often the last move only finishes what the one before it threw away.
     const winning = moves.filter((m) => m.side === playerSide).slice(-2).some(({ candidates: [best] }) => best && standing(winningChances(best.score)) === 'winning');
     return winning ? { text: DRAWN[end.reason], byMove: true } : undefined;
@@ -120,12 +120,11 @@ export function wonButNotWon(game: Pick<GameDetail, 'pgn'>, review: Pick<Review,
   return LEFT.test(game.pgn) ? { text: 'You were winning when you left the game or lost the connection.', byMove: false } : undefined;
 }
 
-const DRAWN: Record<NonNullable<Outcome>['reason'], string> = {
+const DRAWN: Record<Exclude<NonNullable<Outcome>['reason'], 'checkmate'>, string> = {
   repetition: 'You were winning, but the same position came up three times, which is a draw.',
   stalemate: 'You were winning, but the game ended in stalemate, which is a draw.',
   insufficient: 'You were winning, but then neither side had enough left to checkmate, which is a draw.',
   draw: 'You were winning, but fifty moves passed with no capture and no pawn move, which is a draw.',
-  checkmate: '',
 };
 
 /**

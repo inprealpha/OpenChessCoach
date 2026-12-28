@@ -24,3 +24,11 @@ it('waits for the full search when the quick look finds a Mistake or worse', () 
   // Nothing found yet says nothing.
   expect(noBlunder('g2g4', before, { ...after('g2g4', 12, 0), lines: [] })).toBe(false);
 });
+
+it('waits where the queen goes, however little that costs', () => {
+  const fen = 'rnb1k1r1/1ppp1p1p/p4n1B/1Bb1p3/4P3/2NP2Q1/PPP2PPP/R3NRK1 w q - 0 11';
+  const won: Analysis = { fen, depth: 14, lines: [line(1000, 'g3e5 e8d8 e5c5 d7d6 c5h5 f6h5'.split(' '))] };
+  const taken = (pv: string): Analysis => ({ fen: playUci(fen, 'g3g8')!.fenAfter, depth: 12, lines: [line(-900, pv.split(' '))] });
+  expect(noBlunder('g3g8', won, taken('f6g8 h6e3 a6b5 e3c5 d7d6 c5e3'))).toBe(false);
+  expect(noBlunder('g3g8', won, taken('e8e7'))).toBe(true);
+});

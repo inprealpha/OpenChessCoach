@@ -13,7 +13,7 @@
   import { store } from '../lib/storage.ts';
   import { decisionsMade, suggestNext } from '@chess-coach/shared/content/course';
   import { opponentName } from '@chess-coach/shared/opponent';
-  import type { GameSummary, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
+  import type { GameSummary, NewGames, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
   import { NEW_PER_DAY } from '@chess-coach/shared/second-chance';
   import NewerVersion from '../components/NewerVersion.svelte';
   import ShareUsage from '../components/ShareUsage.svelte';
@@ -26,6 +26,7 @@
   import { engineStatus } from '../lib/engine/engine.svelte.ts';
   import { outcome } from '../lib/game-words.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
+  import { playOnLink } from '../lib/play-on.ts';
   import { nextChance, sync } from '../lib/kept-chances.svelte.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
@@ -114,8 +115,10 @@
   const settled = $derived(card === 'game' || card === 'other');
   const lost = $derived(api.state === 'online' && (!card || card === 'loss') ? newGames.found.lost : null);
   /** It stays the one shown, also when the desktop finds a costlier mistake or the game gets its Review on another device. */
-  let led = $state.raw<SecondChance | null>(null);
-  const loss = $derived(card === 'loss' ? led : lost?.chance ?? null);
+  let led = $state.raw<NewGames['lost']>(null);
+  const loss = $derived(card === 'loss' ? led : lost?.chance || lost?.resigned ? lost : null);
+  /** The game they lost is one they resigned and weren't losing: they can play it on. */
+  const resigned = $derived(loss?.resigned);
   const chance = $derived(card === 'other' ? null : found);
   // Neither wait may keep a Player from starting: a slow answer, or games that take long to look through.
   let slow = $state(false);
@@ -128,9 +131,9 @@
   /** Enough second chances for a day without a game: the card offers one before more positions or the next Lesson. */
   const wantsGame = $derived(loss ? false : settled ? card === 'game' : Boolean(looked && games && chances && lastHere !== undefined && offersGame(chances, latest, lastHere ?? undefined)));
   /** The position the card may show. */
-  const offered = $derived(loss ?? (wantsGame ? null : chance));
+  const offered = $derived(loss ? loss.chance : wantsGame ? null : chance);
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
-  const playing = $derived(inProgress && (!inProgress.old || (looked && !offered)) ? inProgress : null);
+  const playing = $derived(inProgress && (!inProgress.old || (looked && !offered && !resigned)) ? inProgress : null);
   /** The site the Player's games come from by themselves. */
   const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
@@ -166,13 +169,16 @@
       clearTimeout(timer);
     };
   });
-  const chanceFen = $derived(offered ? new Line(offered.startFen, offered.moves).fen : undefined);
+  const shownFen = $derived.by(() => {
+    const from = resigned ?? offered;
+    return from && new Line(from.startFen, from.moves).fen;
+  });
 
   /** The card keeps its place for a position from the Player's games while the first of them come in and are looked through. */
   const searching = $derived.by(() => {
     if (undecided) return false;
     if (newGames.waiting && lost && !playing) return true;
-    if (offline || playing || offered || settled || long) return false;
+    if (offline || playing || offered || resigned || settled || long) return false;
     const scan = chances?.scan;
     return coming || stale || Boolean(scan && scan.done < Math.min(scan.total, 10));
   });
@@ -230,7 +236,7 @@
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
-      text: nextLesson && (playing || offered || playNext) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
+      text: nextLesson && (playing || offered || resigned || playNext) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
@@ -290,28 +296,31 @@
         <div class="art" aria-hidden="true"><Diagram fen={undefined} side="white" /></div>
         <p class="name">{lost ? `You lost to ${lost.opponent}` : coming ? 'Bringing in your games' : 'Looking through your games'}</p>
       </section>
-    {:else if playing || offered || playNext || nextLesson}
+    {:else if playing || resigned || offered || playNext || nextLesson}
       {@const resume = nextLesson?.why === 'unfinished'}
-      {@const side = playing?.playerSide ?? offered?.playerSide ?? (playNext ? 'white' : (decision?.part.side ?? nextLesson!.lesson.side))}
+      {@const side = playing?.playerSide ?? resigned?.playerSide ?? offered?.playerSide ?? (playNext ? 'white' : (decision?.part.side ?? nextLesson!.lesson.side))}
       {@const lesson = nextLesson?.lesson}
       <section class="next" aria-labelledby="continue-heading">
-        <h2 id="continue-heading">{playing || (resume && !offered && !playNext) ? 'Continue' : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
+        <h2 id="continue-heading">{playing || (resume && !resigned && !offered && !playNext) ? 'Continue' : resigned ? { winning: 'You were winning', better: 'You stood better', level: 'It was level' }[resigned.stood] : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
         {#if !playing && offered}
           <span class="measure">{SIDE_NAMES[side]} to play{!loss && today > 1 && today <= PLENTY && !counting ? ` · ${today} to try today` : ''}</span>
         {:else if playNext}
           <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
-        {:else if !playing && lesson}
+        {:else if !playing && !resigned && lesson}
           <span class="measure">{SIDE_NAMES[side]} <span>to play</span> · {lesson.decisions} {lesson.decisions === 1 ? 'decision' : 'decisions'}</span>
         {/if}
         <div class="art">
-          <Diagram fen={playing?.fen ?? chanceFen ?? (playNext ? INITIAL_FEN : decision?.node.fen)} {side} />
+          <Diagram fen={playing?.fen ?? shownFen ?? (playNext ? INITIAL_FEN : decision?.node.fen)} {side} />
         </div>
         {#if playing}
           <p class="name game">Your Engine Game: move {playing.moveNumber}, you play {SIDE_NAMES[playing.playerSide]}.</p>
           <a class="button" href="#/engine-game">Continue your game <Icon name="arrow" /></a>
+        {:else if resigned}
+          <p class="name" class:long={loss!.opponent.length > 12}>You resigned against {loss!.opponent}</p>
+          <a class="button" href={playOnLink(resigned, resigned.playerSide, true)}>Play on from there <Icon name="arrow" /></a>
         {:else if offered}
           <p class="name" class:long={offered.opponent.length > 12}>{loss ? 'You lost to' : 'Your game against'} {offered.opponent}</p>
-          <a class="button" href={`#/second-chances?${loss ? `game=${loss.gameId}&` : ''}position=${encodeURIComponent(offered.position)}`}>Choose your move <Icon name="arrow" /></a>
+          <a class="button" href={`#/second-chances?${loss ? `game=${offered.gameId}&` : ''}position=${encodeURIComponent(offered.position)}`}>Choose your move <Icon name="arrow" /></a>
         {:else if playNext}
           <p class="name">Done for today</p>
           <a class="button" href="#/engine-game">Play a game <Icon name="arrow" /></a>

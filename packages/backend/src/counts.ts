@@ -10,6 +10,7 @@ import { COUNT_NAMES, COUNTS, type CountName } from '@chess-coach/shared/usage';
 import { systemClock, type Clock } from './clock.ts';
 import { MAX_LOGGED_CALLS } from './coach/service.ts';
 import { all, DB_FILE, MIGRATIONS, one, type Db } from './db.ts';
+import { ownRows, scoreOf } from './player-picture.ts';
 import { FIRST_ATTEMPTS } from './profile.ts';
 import { appVersion } from './runtime.ts';
 import { copiesOf } from './second-chances.ts';
@@ -79,6 +80,68 @@ export function weekCounts(db: Db, clock: Clock): WeekCounts[] {
   return Array.from({ length: WEEKS }, (_, i) => countsBetween(db, start(i + 1), start(i)));
 }
 
+/** What the Player did once they had lost: positions by whether they are from that day's lost games, are older, or had been tried on an earlier day. */
+export interface AfterLoss {
+  opened: boolean;
+  fromThese: number;
+  older: number;
+  cameBack: number;
+  review: boolean;
+  questions: number;
+}
+
+/**
+ * Each day with a loss in the last weeks, oldest first, and what followed on that day or the next. A day that
+ * has a loss of its own speaks only for itself. Left out are the day the app was first opened, when all is new,
+ * and what isn't over yet: opening the app to read this would count. `behind`: it wasn't opened today, so newer losses may not be here.
+ */
+export function afterLosses(db: Db, clock: Clock): { days: AfterLoss[]; behind: boolean } {
+  const today = practiceDay(clock.now().getTime());
+  const screens = all<{ day: string; name: string; last_at: string }>(db, "SELECT day, name, last_at FROM day_counts WHERE name LIKE 'screen:%' ORDER BY day");
+  const first = screens[0]?.day;
+  const lost = new Map<number, { at: number; games: number[] }>();
+  for (const g of ownRows(db).filter((r) => scoreOf(r) === 0)) {
+    const at = Date.parse(g.played_at);
+    const day = practiceDay(at);
+    const known = lost.get(day);
+    lost.set(day, { at: Math.min(at, known?.at ?? at), games: [...(known?.games ?? []), g.id] });
+  }
+  const counted = (day: number) => first !== undefined && dateOf(day) > first && day >= practiceDay(today, 1 - 7 * WEEKS) && practiceDay(day, 1) < today;
+  const days = [...lost].filter(([day]) => counted(day)).sort(([a], [b]) => a - b).map(([day, { at, games }]): AfterLoss => {
+    const next = practiceDay(day, 1);
+    const until = lost.has(next) ? next : practiceDay(day, 2);
+    const span = [new Date(at).toISOString(), new Date(until).toISOString()] as const;
+    const seen = screens.filter((s) => s.last_at >= span[0] && s.last_at < span[1]).map((s) => s.name);
+    const tried = all<{ here: number; before: number }>(db, `SELECT MAX(EXISTS (SELECT 1 FROM second_chances c WHERE c.position = t.position AND c.game_id IN (SELECT value FROM json_each(?)))) AS here,
+        MAX(EXISTS (SELECT 1 FROM chance_tries b WHERE b.position = t.position AND b.first = 1 AND b.at < ?)) AS before
+      FROM chance_tries t WHERE uci IS NOT NULL AND level IS NULL AND ${between('at')} AND EXISTS (SELECT 1 FROM second_chances c WHERE c.position = t.position) GROUP BY t.position`,
+    JSON.stringify(games), new Date(day).toISOString(), ...span);
+    const questions = one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM coach_calls WHERE job = 'why' AND ${between('at')}`, ...span)!.n;
+    return {
+      opened: seen.length > 0 || tried.length > 0 || questions > 0,
+      fromThese: tried.filter((t) => t.here).length,
+      older: tried.filter((t) => !t.here && !t.before).length,
+      cameBack: tried.filter((t) => !t.here && t.before).length,
+      review: seen.includes('screen:review'),
+      questions,
+    };
+  });
+  return { days, behind: screens.at(-1)?.day !== dateOf(today) };
+}
+
+function lossLines(db: Db, clock: Clock): string[] {
+  const { days, behind } = afterLosses(db, clock);
+  const says = (d: AfterLoss) => (d.opened
+    ? `opened. Positions tried from the lost games: ${d.fromThese}, from older games: ${d.older}, back from an earlier day: ${d.cameBack}. Review: ${d.review ? 'yes' : 'no'}. Questions to the Coach: ${d.questions}`
+    : 'not opened');
+  return [
+    '',
+    `Days with a lost game: ${days.length}. The app was opened after the loss or the next day: ${days.filter((d) => d.opened).length}`,
+    ...days.map((d, i) => `  ${i + 1}: ${says(d)}`),
+    ...(behind ? ['Newer losses may be missing: open the app once, so it can bring in your games, then ask again.'] : []),
+  ];
+}
+
 export function countsText(db: Db, clock: Clock): string {
   const weeks = weekCounts(db, clock);
   const line = (name: string, of: (w: WeekCounts) => number) => {
@@ -92,6 +155,7 @@ export function countsText(db: Db, clock: Clock): string {
     line('Days with something saved', (w) => w.days),
     ...COUNT_NAMES.map((name) => line(COUNTS[name], (w) => w[name])),
     ...(full ? ['Older questions to the Coach may be missing: only the newest Coach calls are kept.'] : []),
+    ...lossLines(db, clock),
     '',
   ].join('\n');
 }

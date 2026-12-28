@@ -43,7 +43,7 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 16: a wrong move that also failed on an earlier day is named as the same one, and its reason asked for.
  * 17: other people's positions come after all of the Player's own, and only a move shown near a position gives it away.
  * 18: right after a game only a move that is refuted asks for the opponent's answer, and one that five or more moves put right isn't taken for too hard.
- * 19: so it is on every other day: a move that works gets its verdict at once.
+ * 19: so it is on every other day: a move that works gets its verdict at once. The move that decided a game is asked last where it is too hard, instead of never.
  */
 export const CHANCE_RULES = 19;
 

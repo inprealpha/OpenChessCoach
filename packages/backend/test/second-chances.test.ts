@@ -150,6 +150,24 @@ it('leaves out positions almost nobody at the Player\'s rating solves, and ranks
   expect(rows(app, 'SELECT * FROM chance_tries')).toEqual([]);
 });
 
+it('asks for the move that decided a game last when it is too hard, and no lesser one that hard', async () => {
+  const { c, db } = await scanned();
+  const { data } = db.prepare('SELECT data FROM second_chances WHERE ply = 21').get() as { data: string };
+  const mistake = JSON.parse(data) as { candidates: object[] };
+  db.prepare('DELETE FROM second_chances').run();
+  // Neither better move shows in the other's lines.
+  const add = (ply: number, uci: string, loss: number, reach: number) => db.prepare('INSERT INTO second_chances (game_id, ply, position, win_loss, reach, data) VALUES (1, ?, ?, ?, ?, ?)')
+    .run(ply, `made up ${ply}`, loss, reach, JSON.stringify({ ...mistake, candidates: [{ ...mistake.candidates[0], uci, pv: [uci] }] }));
+  add(101, 'h2h3', 0.6, 0.02);
+  add(103, 'g2g3', 0.3, 0.6);
+  const ask = () => c.request('chances.next', { gameId: 1 });
+  expect(await ask()).toMatchObject({ fresh: 2, chance: { ply: 103 } });
+  await c.request('chances.answer', { position: 'made up 103', uci: null });
+  expect(await ask()).toMatchObject({ fresh: 1, chance: { ply: 101 } });
+  db.prepare('UPDATE second_chances SET win_loss = 0.2 WHERE ply = 101').run();
+  expect(await ask()).toMatchObject({ fresh: 0, chance: null });
+});
+
 it('counts a mistake double when the opponent punishes it with a capture that wins something', async () => {
   const { c, db } = await scanned();
   db.prepare('UPDATE second_chances SET reach = 0.5, win_loss = 0.4').run();

@@ -227,8 +227,9 @@ export async function playedInLesson({ db, clock, desktopEngine, broadcast }: Ap
 }
 
 /**
- * The positions of one game worth trying before its Review: at most a day's share, the costliest first. Where all are too hard
- * for nearly every player of the Player's strength, the costliest is asked all the same, `sure` that there is no other: it is what decided the game.
+ * The positions of one game worth trying before its Review: at most a day's share, the costliest first. Where the costliest of
+ * all is too hard for nearly every player of the Player's strength, it comes last, once it is `sure` which that is: Players miss
+ * the move that decided the game when nobody asks for it, but a first try there would almost always fail.
  */
 function fromGame(db: Db, gameId: number, sure = true): Entry[] {
   // The Player saw the answer without a try, so these leave their places to others. They stay in the list: one may give away another.
@@ -241,10 +242,11 @@ function fromGame(db: Db, gameId: number, sure = true): Entry[] {
       return row ? [{ ...e, rows: [row, ...e.rows.filter((r) => r !== row)] }] : [];
     })
     .sort((a, b) => b.worth - a.worth);
-  const hardest = all.toSorted((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss).slice(0, 1).map((e) => ({ ...e, inReach: true }));
-  const of = all.some((e) => e.inReach) || !sure ? all.filter((e) => e.inReach) : hardest;
-  return [...of.filter(onlySeen), ...of.filter((e) => !onlySeen(e)).slice(0, NEW_PER_DAY)]
-    .sort((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss);
+  const costliest = (of: readonly Entry[]) => of.toSorted((a, b) => b.rows[0]!.win_loss - a.rows[0]!.win_loss);
+  const [decided] = costliest(all);
+  const last = sure && decided && !decided.inReach ? [{ ...decided, inReach: true }] : [];
+  const of = all.filter((e) => e.inReach);
+  return [...costliest([...of.filter(onlySeen), ...of.filter((e) => !onlySeen(e)).slice(0, NEW_PER_DAY - last.length)]), ...last];
 }
 
 /** How many of a game's moves the Player is asked for before its Review: what `nextChance` offers one after another. */

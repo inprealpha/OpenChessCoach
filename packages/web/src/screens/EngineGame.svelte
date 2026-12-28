@@ -197,7 +197,9 @@
   const boardFen = $derived(variation.active ? variation.fen : look.active ? look.fen : line.fen);
   const shownLast = $derived(variation.active ? variation.line.lastMove : look.active ? look.lastMove : line.lastMove);
   /** Why the board takes no move while the game is on, in one line beside it. Away from the latest position every move is the Player's own line. */
-  const refusal = $derived(away ? '' : thinking ? 'It’s the Engine’s move.' : awaitingChoice ? 'Take the move back or carry on first.' : '');
+  /** The other answer to "Take the move back": a Blunder can be the move that ends the game, as a stalemate does. */
+  const orElse = $derived(awaitingChoice && outcomeOfLine(line.startFen, line.moves) ? 'accept the draw' : 'carry on');
+  const refusal = $derived(away ? '' : thinking ? 'It’s the Engine’s move.' : awaitingChoice ? `Take the move back or ${orElse} first.` : '');
   /** Where the Player's own line branches from the game, in words: "after 8. Bb3", or "from the start". */
   const lineFrom = $derived(variation.from ? `after ${positionName(line.moves, variation.from)}` : 'from the start');
   // The Player's last graded move keeps its symbol through the Engine's reply, unless the reply
@@ -510,13 +512,8 @@
     const fine = new Promise<undefined>((r) => (onFine = () => r(undefined)));
     // Without a grade, which only an Engine that broke off leaves, the game goes on.
     grading = grade(ply, m, onFine).catch(() => undefined);
-    if (outcomeOfLine(line.startFen, line.moves)) {
-      await grading;
-      if (goesOn()) await checkEnd();
-      if (game === playing) thinking = false;
-      return;
-    }
-    const g = playing.live ? await Promise.race([grading, fine]) : undefined;
+    const over = Boolean(outcomeOfLine(line.startFen, line.moves));
+    const g = over ? await grading : playing.live ? await Promise.race([grading, fine]) : undefined;
     if (!goesOn()) return;
     if (g?.grade === 'Blunder' && playing.live) {
       const goOn = await nothingGiven(g).catch(() => false);
@@ -524,7 +521,9 @@
       // Live Coaching may have been switched off meanwhile.
       if (!goOn && playing.live) return offerTakeback(ply, m, g);
     }
-    await engineMove();
+    if (!over) return engineMove();
+    await checkEnd();
+    if (game === playing) thinking = false;
   }
 
   /** Every move the Player makes gets its Move Grade. */
@@ -561,8 +560,10 @@
     if (!game) return;
     const playing = game;
     const told = lookAt(m)?.reason;
-    const coachs = told ? undefined : coachOn(m);
-    const question = await questionFor(m, g);
+    const over = outcomeOfLine(line.startFen, line.moves);
+    // A move that ends the game in a draw has no answer to look for, and the app's own words say it all.
+    const coachs = told || over ? undefined : coachOn(m);
+    const question = over ? undefined : await questionFor(m, g);
     if (game !== playing || game.result) return;
     // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
     const better = betterThan(g);
@@ -794,7 +795,7 @@
     await tick();
     boardAfterButton();
     await persist();
-    await engineMove();
+    if (!await checkEnd()) await engineMove();
   }
 
   async function engineMove(): Promise<void> {
@@ -1177,7 +1178,7 @@
                 <p class="turn"><strong>What does {SIDE_NAMES[otherSide(game.playerSide)]} play now?</strong></p>
                 <p>{game.offer?.san} is a Blunder. Play {SIDE_NAMES[otherSide(game.playerSide)]}’s best answer on the board.</p>
               {:else if awaitingChoice}
-                <p class="turn"><strong>Take the move back, or carry on?</strong></p>
+                <p class="turn"><strong>Take the move back, or {orElse}?</strong></p>
               {:else}
                 <p class="turn">
                   <strong>{!thinking ? 'Your move' : ending(outcomeOfLine(line.startFen, line.moves)) || (engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…')}</strong>
@@ -1241,7 +1242,7 @@
         {#if !finished && awaitingChoice}
           <div class="action-bar choices">
             {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? () => tell() : showBetter}>{asking ? `${SIDE_NAMES[otherSide(game.playerSide)]}’s reply` : 'Better move'}</button>{/if}
-            <button type="button" onclick={carryOn}>Carry on</button>
+            <button type="button" onclick={carryOn}>{orElse[0]!.toUpperCase()}{orElse.slice(1)}</button>
             <button type="button" class="primary" onclick={takeBack}><Icon name="retry" /> Take the move back</button>
           </div>
         {:else}

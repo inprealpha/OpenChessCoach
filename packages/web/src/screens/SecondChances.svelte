@@ -11,7 +11,7 @@
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import { withoutLines } from '@chess-coach/shared/kept-back';
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-  import { ASKED_AT_MOST, hasChoice, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
+  import { ASKED_AT_MOST, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
   import AskDock from '../components/AskDock.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
@@ -317,11 +317,7 @@
     moveMs = performance.now() - ready;
     const asked = chance;
     if (!asked?.asksReply) return submit(uci);
-    const played = line.play(uci);
-    if (!played || !hasChoice(played.fenAfter)) {
-      line.takeBack();
-      return submit(uci);
-    }
+    if (!line.play(uci)) return submit(uci);
     error = '';
     notice = '';
     // The reasons are ready by the time the Player has their answer, so the question costs no waiting.

@@ -109,7 +109,7 @@
       </div>
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}
-      {#if !coach.entries.length}<p class="muted ideas">Heard some advice, such as “trade queens when you’re ahead”? Ask how it goes in your games.</p>{/if}
+      {#if !coach.entries.length}<p class="muted ideas">Ask what kind of player you are, or how some advice, such as “trade queens when you’re ahead”, goes in your games.</p>{/if}
       <CoachPanel thread={coach} onwhy={ask} placeholder={suggested} aboutPlayer standalone />
     {/if}
     {#each sides as { title, traits, forks, repeats } (title)}

@@ -38,7 +38,7 @@ type AboutAMove = Record<keyof typeof ABOUT_A_MOVE, string | number | null>;
 
 const ABOUT_THE_TURN = {
   game: 'number of the game', move: 'number of the move', color: "'white' or 'black'", result: "'won', 'lost' or 'drew'",
-  loss: 'what the move gave up of their winning chances, 0 to 1: a mistake from 0.2',
+  loss: 'what the move gave up of their winning chances, 0 to 1: a mistake from 0.2; null once the game was as good as won or lost',
   queens: '1 while both queens are on the board', pieces: 'knights, bishops, rooks and queens on the board, both sides: 14 at the start',
   ahead: 'their material less the opponent’s, in pawns', castled: "'short', 'long' or null: whether they have castled already",
   opponent_castled: 'the same', ever_castles: '1 if they castle at some point in this game',
@@ -98,7 +98,7 @@ type Row = Record<string, string | number | null>;
 /** A finished game never changes, and to read a few hundred of them takes a second or two. */
 const known = new WeakMap<Db, Map<number, Row[]>>();
 
-/** The Player's moves in one game while it was still open. */
+/** All the Player's moves in one game. Only those made while it was still open have a turn, and so a loss. */
 function rowsOf(g: OwnGame, turns: ReadonlyMap<number, Turn>): Row[] {
   const line = playLine(g.start_fen, g.moves.split(' '));
   const castlesAt = (side: Side) => line.findIndex((m) => turnOf(m.fenBefore) === side && m.san.startsWith('O-O'));
@@ -110,13 +110,13 @@ function rowsOf(g: OwnGame, turns: ReadonlyMap<number, Turn>): Row[] {
     const before = moved.get(from) ?? 0;
     moved.delete(from);
     moved.set(to, before + 1);
+    if (turnOf(m.fenBefore) !== g.player_side) return [];
     const turn = turns.get(i + 1);
-    if (!turn) return [];
     const { board } = positionFromFen(m.fenBefore);
     const last = line[i - 1];
     const they = last && positionFromFen(last.fenBefore).board;
     return [{
-      game: g.id, ply: i + 1, move: moveNumberOf(m.fenBefore), color: g.player_side, result: outcome(g), loss: turn.loss, elsewhere: turn.left === 'already' ? 1 : 0,
+      game: g.id, ply: i + 1, move: moveNumberOf(m.fenBefore), color: g.player_side, result: outcome(g), loss: turn?.loss ?? null, elsewhere: turn?.left === 'already' ? 1 : 0,
       queens: board.queen.intersect(board.white).nonEmpty() && board.queen.intersect(board.black).nonEmpty() ? 1 : 0,
       pieces: board.occupied.diff(board.pawn).diff(board.king).size(), ahead: materialBalance(m.fenBefore, g.player_side),
       castled: wing(own, i), opponent_castled: wing(theirs, i), ever_castles: own >= 0 ? 1 : 0,
@@ -134,7 +134,8 @@ function strangerIn(condition: string): string | undefined {
   return bare.match(/[a-z_]\w*/gi)?.find((w) => !WORDS.has(w.toLowerCase())) ?? bare.match(/[^\w\s()=<>!,.+*-]/)?.[0];
 }
 
-interface Found { game: number; ply: number; loss: number; elsewhere: 0 | 1 }
+interface Found { game: number; ply: number; loss: number | null; elsewhere: 0 | 1 }
+interface Judged extends Found { loss: number }
 
 /** So many games are read, from the newest back: 200 take a second the first time. */
 const NEWEST = 500;
@@ -191,13 +192,18 @@ export async function findMoves(app: AppContext, { where, instead }: MoveQuestio
   }
 }
 
-const mistakesOf = (of: readonly Found[]) => of.filter((m) => m.loss >= GRADE_THRESHOLDS.Mistake);
+const judged = (of: readonly Found[]) => of.filter((m): m is Judged => m.loss !== null);
+const mistakesOf = (of: readonly Found[]) => judged(of).filter((m) => m.loss >= GRADE_THRESHOLDS.Mistake);
 const inHundred = (n: number, of: number) => `${Math.round((100 * n) / Math.max(1, of))} in 100`;
 
 function share(of: readonly Found[], all: readonly Found[], games: number): string {
   const [wrong, total] = [mistakesOf(of).length, mistakesOf(all).length];
   const elsewhere = mistakesOf(of).filter((m) => m.elsewhere).length;
-  return `${of.length} of their ${all.length} moves, in ${new Set(of.map((m) => m.game)).size} of all ${games} games, with White and with Black. ${wrong} were a mistake: ${inHundred(wrong, of.length)}, where it is ${inHundred(total, all.length)} for all their moves. That is ${wrong} of the ${total} mistakes they made in all${elsewhere ? `. In ${elsewhere} of the ${wrong} something of theirs could be taken before the move already, so the move itself wasn't the trouble` : ''}`;
+  const open = judged(of).length;
+  const decided = of.length - open;
+  const often = `${of.length} of their ${all.length} moves, in ${new Set(of.map((m) => m.game)).size} of all ${games} games, with White and with Black`;
+  if (!open) return `${often}, each once the game was as good as won or lost, where moves aren't judged`;
+  return `${often}. ${decided ? `${decided} came once the game was as good as won or lost, where moves aren't judged. Of the other ${open}, ` : ''}${wrong} were a mistake: ${inHundred(wrong, open)}, where it is ${inHundred(total, judged(all).length)} for all their moves. That is ${wrong} of the ${total} mistakes they made in all${elsewhere ? `. In ${elsewhere} of the ${wrong} something of theirs could be taken before the move already, so the move itself wasn't the trouble` : ''}`;
 }
 
 async function examples(app: AppContext, found: readonly Found[], games: ReadonlyMap<number, OwnGame>, waiting: KeptBack, quiet: boolean, signal?: AbortSignal): Promise<string[]> {
@@ -207,13 +213,15 @@ async function examples(app: AppContext, found: readonly Found[], games: Readonl
   const example = async (f: Found, sound: boolean): Promise<string> => {
     const g = games.get(f.game)!;
     const m = played(f);
-    const [before, after] = await Promise.all([engine.analyse(m.fenBefore, 2, signal), engine.analyse(m.fenAfter, 1, signal)]);
-    const other = before.lines.find((l) => l.pv[0] !== m.uci);
-    const better = waiting(f.game, f.ply) ? 'Second chances may ask what was better, so it isn’t told here.' : `${sound ? 'The best other move was' : 'Better was'} ${line(m.fenBefore, other)}.`;
+    const other = async () => (await engine.analyse(m.fenBefore, 2, signal)).lines.find((l) => l.pv[0] !== m.uci);
+    const [after, better] = await Promise.all([
+      engine.analyse(m.fenAfter, 1, signal),
+      waiting(f.game, f.ply) ? 'Second chances may ask what was better, so it isn’t told here.' : other().then((l) => `${sound ? 'The best other move was' : 'Better was'} ${line(m.fenBefore, l)}.`),
+    ]);
     return `${gameLine(g, app.clock.now())}. ${moveLabel(m.fenBefore, m.san)}${sound ? '' : '?'} The Player has ${SIDE_NAMES[g.player_side]}. Position before it: ${m.fenBefore}. After it the engine goes on ${line(m.fenAfter, after.lines[0], true)}. ${better}`;
   };
   // Some from the whole time, and of those the ones where it mattered: the next best move is clearly worse.
-  const sound = found.filter((m) => m.loss < 0.02 && !waiting(m.game, m.ply));
+  const sound = judged(found).filter((m) => m.loss < 0.02 && !waiting(m.game, m.ply));
   const some = sound.filter((_, i) => i % Math.ceil(sound.length / LOOKED_AT) === 0);
   const mattered = await Promise.all(some.map(async (f) => {
     const m = played(f);

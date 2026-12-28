@@ -3,63 +3,13 @@ on: { push: { branches: [claude/project-thread-gvy74h], paths: ['ear/run-*'] } }
 permissions: { contents: write }
 defaults: { run: { shell: bash } }
 jobs:
-  mac:
-    runs-on: macos-15
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - run: |
-          mkdir -p ear/out/mac wav
-          say -v '?' | grep en_ > ear/out/mac/voices.txt
-          jq -r '.[] | .id + "\t" + .say' ear/texts.json | while IFS=$'\t' read -r id t; do say -v Samantha -o "wav/$id.aiff" "$t"; done
-          for i in thirty-7 thirty-15 fresh-17; do afconvert -f m4af -d aac wav/$i.aiff ear/out/mac/$i.m4a; done
-      - run: sudo safaridriver --enable || true; defaults write com.apple.Safari AllowRemoteAutomation 1 || true; node ear/safari.mjs ear/out/mac
-      - run: npm i --no-save playwright && npx playwright install webkit && node ear/browser.mjs ear/out/mac chrome webkit
-        continue-on-error: true
-      - run: python3 -m venv v && v/bin/pip -q install faster-whisper && v/bin/python ear/hear.py ear/out/mac/heard.json 'wav/*.aiff'
-        continue-on-error: true
-      - run: bash ear/push.sh mac
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - shell: pwsh
-        run: |
-          mkdir ear/out/windows, wav -Force | Out-Null
-          Add-Type -AssemblyName System.Speech
-          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
-          $s.GetInstalledVoices() | % { $_.VoiceInfo.Name + ' ' + $_.VoiceInfo.Culture } | Out-File ear/out/windows/voices.txt -Encoding utf8
-          $s.SelectVoice('Microsoft Zira Desktop')
-          foreach ($x in (Get-Content ear/texts.json -Raw -Encoding utf8 | ConvertFrom-Json)) { $s.SetOutputToWaveFile("$pwd/wav/$($x.id).wav"); $s.Speak($x.say) }
-          $s.Dispose()
-      - run: for i in thirty-7 thirty-15 fresh-17; do cp wav/$i.wav ear/out/windows/; done
-      - run: npm i --no-save playwright && node ear/browser.mjs ear/out/windows chrome msedge
-        continue-on-error: true
-      - run: python -m pip -q install faster-whisper && python ear/hear.py ear/out/windows/heard.json 'wav/*.wav'
-        continue-on-error: true
-      - run: bash ear/push.sh windows
-  linux:
+  hear:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - run: |
-          sudo apt-get update -q && sudo apt-get install -qy espeak-ng speech-dispatcher speech-dispatcher-espeak-ng xvfb pulseaudio
-          mkdir -p ear/out/linux wav; pulseaudio --start || true
-          jq -r '.[] | .id + "\t" + .say' ear/texts.json | while IFS=$'\t' read -r id t; do espeak-ng -v en-us -w "wav/$id.wav" "$t"; done
-          for i in thirty-7 thirty-15 fresh-17; do cp wav/$i.wav ear/out/linux/; done
-      - run: npm i --no-save playwright && xvfb-run node ear/browser.mjs ear/out/linux chrome
-        continue-on-error: true
-      - run: python3 -m venv v && v/bin/pip -q install faster-whisper && v/bin/python ear/hear.py ear/out/linux/heard.json 'wav/*.wav'
-        continue-on-error: true
-      - run: bash ear/push.sh linux
+      - run: python3 -m venv v && v/bin/pip -q install faster-whisper 'av<16' && for o in windows linux; do v/bin/python ear/hear.py ear/out/$o/heard.json "ear/out/$o/*.wav"; done
+      - run: bash ear/push.sh hear
   iphone:
     runs-on: macos-15
     timeout-minutes: 40

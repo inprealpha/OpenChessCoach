@@ -245,6 +245,13 @@ export interface HeldMove {
   trap: { move: GradedMove; replies: string[]; further: LinePoint };
 }
 
+/** An answer of the opponent's that is a Mistake or Blunder, and what beats it. */
+export interface FailedAnswer {
+  move: GradedMove;
+  replies: string[];
+  further: LinePoint;
+}
+
 export interface SecondChanceAnswer {
   /** The move tried, without the Engine's candidates; null when the Player asked to see the answer. */
   move: GradedMove | null;
@@ -263,7 +270,7 @@ export interface SecondChanceAnswer {
     san: string;
     grade: MoveGrade;
     /** Where the Player's move works and that answer is a Mistake or Blunder: what beats it. */
-    fails?: { move: GradedMove; replies: string[]; further: LinePoint };
+    fails?: FailedAnswer;
   };
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
   chance: 'mate' | 'material' | null;
@@ -594,7 +601,7 @@ export interface RequestMap {
   /** The saved Review, if any; `beingMade` when the desktop is making it right now, for whichever request asked. */
   'review.get': { req: { gameId: number }; res: { review: Review | null; beingMade: boolean } };
   /** Why a move of a saved Review fails and why the best move works, as far as the desktop's Engine can show it with no Coach. */
-  'review.points': { req: { gameId: number; ply: number }; res: MovePoints & { common?: number } };
+  'review.points': { req: { gameId: number; ply: number }; res: MovePoints & { common?: number; free?: FailedAnswer } };
   /**
    * Of the sound moves the Player could choose from at one point of the game, the one that is hardest
    * to answer. Worked out once, after the Review has opened; null when the game has none,

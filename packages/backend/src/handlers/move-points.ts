@@ -1,3 +1,4 @@
+import { looksFree } from '@chess-coach/shared/chance-answer';
 import { isSoundGrade } from '@chess-coach/shared/grader';
 import { movePoints, repliesTo } from '@chess-coach/shared/second-chance-why';
 import { AppError } from '../errors.ts';
@@ -19,11 +20,13 @@ export const movePointHandlers: HandlerMap<'review.points' | 'review.testing' | 
     const move = moves?.[ply - 1];
     if (!moves || !move) throw new AppError('not-found', 'That move is not in a saved Review.');
     if (isSoundGrade(move.grade)) return { game: {}, best: {} };
-    const [points, common] = await Promise.all([
-      movePoints((fen, multiPv) => app.desktopEngine.analyse(fen, multiPv, signal), move, repliesTo(moves, ply)),
+    const analyse = (fen: string, multiPv?: number) => app.desktopEngine.analyse(fen, multiPv, signal);
+    const [points, common, free] = await Promise.all([
+      movePoints(analyse, move, repliesTo(moves, ply)),
       howCommon(app, getGame(app.db, gameId), move, signal),
+      looksFree(analyse, move),
     ]);
-    return { ...points, ...(common === undefined ? {} : { common }) };
+    return { ...points, ...(common === undefined ? {} : { common }), ...(free ? { free } : {}) };
   },
   'review.testing': async ({ gameId }, { app }) => {
     if (typeof gameId !== 'number') throw new AppError('bad-request', 'That is not a game.');

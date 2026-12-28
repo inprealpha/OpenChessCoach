@@ -1,12 +1,13 @@
 // The answer to a move tried in a second chance. The desktop works it out from its database, and a
 // device away from the desktop from the copy it keeps, so both say the same.
 import { gradeFromAnalyses, type GradedMove } from './analysis.ts';
-import { outcomeOf, playLine, playUci } from './chess.ts';
+import { legalMoves, outcomeOf, playLine, playUci } from './chess.ts';
+import { loosePieces, readLine, VALUE, type LoosePiece } from './coach/explain.ts';
 import type { Analysis } from './engine.ts';
 import { isBadGrade, isSoundGrade, negateScore, standing, winningChances } from './grader.ts';
 import { soundOptions } from './key-moments.ts';
 import { goesAnyway } from './material-down.ts';
-import type { LoggedTry, SecondChanceAnswer } from './protocol.ts';
+import type { FailedAnswer, LoggedTry, SecondChanceAnswer } from './protocol.ts';
 import { failedBefore, isFirst, schedule, worksIn, type Try } from './second-chance.ts';
 import { chanceIn, movePoints, pawnIn, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
 
@@ -85,6 +86,24 @@ export async function expecting(analyse: Analyse, { move, replies }: { move: Pic
   const against = after?.lines[0]?.pv ?? listed?.pv.slice(1) ?? [];
   const further = await whyFails(analyse, move.fenAfter, played.uci, { pv: against, score: negateScore(graded.playedScore) }, before.lines[0]!);
   return { ...expected, fails: { move: bare(graded), replies: against, further } };
+}
+
+/** What looks like at least this much, in pawns, to be won is a piece that a Player sees hanging. */
+const LOOKS_WON = 2;
+
+/**
+ * The opponent's capture that comes to mind when one sees the best move, though it is a Mistake or Blunder: it
+ * seems to win a piece. With what beats it; undefined where no capture looks that good, or it is one.
+ */
+export async function looksFree(analyse: Analyse, m: GradedMove): Promise<FailedAnswer | undefined> {
+  const best = m.candidates[0];
+  const [move] = best ? readLine(m.fenBefore, best.pv) : [];
+  if (!best || !move || outcomeOf(move.fenAfter)) return undefined;
+  const wins = ({ piece, attacker, defended }: LoosePiece) => VALUE[piece.role] - (defended ? VALUE[attacker.role] : 0) - (piece.square === move.to && move.captured ? VALUE[move.captured] : 0);
+  const [free] = loosePieces(move.fenAfter).filter((l) => l.piece.side === m.side && l.piece.role !== 'pawn' && wins(l) >= LOOKS_WON).sort((a, b) => wins(b) - wins(a));
+  if (!free) return undefined;
+  const take = legalMoves(move.fenAfter).find((uci) => uci.startsWith(`${free.attacker.square}${free.piece.square}`));
+  return take === undefined ? undefined : (await expecting(analyse, { move: { ply: m.ply, fenAfter: move.fenAfter, grade: 'Best' }, replies: best.pv.slice(1) }, take))?.fails;
 }
 
 /** Without the candidates, which would give the answer away. */

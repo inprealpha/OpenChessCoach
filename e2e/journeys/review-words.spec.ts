@@ -176,3 +176,15 @@ for (const [width, height] of [[1280, 800], [390, 664], [320, 568]] as const) {
     await expect(page.getByText(/strong players/)).toHaveCount(0);
   });
 }
+
+test('a piece that the better move leaves to be taken: the Review says why it can’t be', async ({ paired: page, app }) => {
+  const client = await CoachClient.connect(app.url, app.token);
+  // 5… Bxf3 was better than 5… Nxe4, and leaves the knight on f6 to a pawn.
+  const { game } = await client.request('games.importPgn', { playerSide: 'black', pgn: '[White "Ann"]\n[Black "Ben"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. c3 Nf6 5. dxe5 Nxe4 6. Qa4+ Nc6 7. Qxe4 Bxf3 8. gxf3 dxe5 9. Bb5 Qd7 1-0' });
+  await client.request('review.start', { gameId: game.id });
+  client.close();
+  const why = 'If White’s pawn takes your knight on f6, White loses a queen for a knight (6… Bxd1).';
+  await page.goto(`${app.url}/#/review/${game.id}?ply=10`);
+  await reviewMade(page);
+  await expect(comparison(page)).toContainText(why);
+});

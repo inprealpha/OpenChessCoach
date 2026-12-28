@@ -7,7 +7,7 @@ import { describeFact, describeOutcome, goesThrough, guardsOf, lineOutcome, mate
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import { isSoundGrade, standing, winningChances, type MoveGrade } from '@chess-coach/shared/grader';
-import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
+import type { FailedAnswer, SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, threatOutcome, winsLater, winsPawn, worthAPawn, type LinePoint, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { namedIn, withoutLines } from '@chess-coach/shared/kept-back';
 import { soundOptions } from '@chess-coach/shared/key-moments';
@@ -455,6 +455,22 @@ export function whyExpectedFails(own: Pick<GradedMove, 'san' | 'uci'>, { san, fa
   return { ...reasons, why: [`You expected ${san}, but ${wrong?.replies[0] === move.uci ? 'now it' : 'it'} fails.`, ...why] };
 }
 
+/**
+ * "If Black's bishop takes White's rook on a1, White mates in 2 (…).": why a piece that the better move leaves to be
+ * taken can't be. In one sentence, as it stands beside why that move is better; undefined where nothing shows it.
+ */
+export function whyNotTaken({ move, replies, further }: FailedAnswer): string | undefined {
+  const [take] = readLine(move.fenBefore, [move.uci]);
+  const [first] = readLine(move.fenAfter, replies);
+  if (!take?.captured || !first) return undefined;
+  const lost = outcome(move.fenBefore, move.uci, replies, move.playedScore);
+  const does = facts(move.fenAfter, first.uci, replies.slice(1), ['takes', ...POINT]);
+  const then = first.san.endsWith('#') ? `${SIDE_NAMES[first.side]} can give checkmate with ${first.san}.`
+    : lost && (lost.mate || lost.gain < 0) ? result(mainly(lost), move.fenAfter, lost.mate ? replies : replies.slice(0, Math.max(1, lost.line.length - 1)), false)
+    : threatSentence(move.fenAfter, replies, further) ?? (goesForPiece(does) && sentence(`${SIDE_NAMES[first.side]} plays ${first.san}, which ${does}`));
+  return then ? `If ${sentence(`${SIDE_NAMES[take.side]}'s ${take.role} takes ${named({ side: first.side, role: take.captured, square: take.to })}`).slice(0, -1)}, ${then}` : undefined;
+}
+
 /** What the Player played as the opponent's best answer, next to what the Engine answers: `best`, and `them` by name. */
 export function whatWasExpected({ san, grade }: { san: string; grade: MoveGrade }, best: string | undefined, them: string): string {
   return san === best ? `You found ${them}’s best answer.` : isSoundGrade(grade) ? `${san} is a good answer for ${them} too.` : `You expected ${san}, but ${them} has ${best}.`;
@@ -516,12 +532,14 @@ export function goesToo(goes: GoesAnyway | undefined, best: string, why: readonl
   return new RegExp(names).test(said) ? `The ${goes.role} is lost after ${best} too${goes.check ? ', but not with check' : ''}.` : undefined;
 }
 
+/** Whether what a move `does` takes or attacks more than pawns: a pawn is not worth a piece. */
+const goesForPiece = (does: string) => / (?!pawn)\w+ on [a-h][1-8]/.test(does.replace(/, and .*/, ''));
+
 /** "If White takes the rook, Nd3+ attacks two pieces at once: …": what a piece is given up for, by the move after it is taken. */
 function givenFor([move, back, next, ...rest]: readonly LinePly[]): string | undefined {
   if (!move || !next || back?.capturedAt !== move.to || next.capturedAt === move.to || VALUE[move.promotion ?? move.role] - (move.captured ? VALUE[move.captured] : 0) < 2) return undefined;
   const does = facts(back.fenAfter, next.uci, rest.map((p) => p.uci), GOOD);
-  // A pawn is not worth a piece.
-  return / (?!pawn)\w+ on [a-h][1-8]/.test(does.replace(/, and .*/, '')) ? sentence(`If ${SIDE_NAMES[back.side]} takes the ${move.promotion ?? move.role}, ${next.san} ${does}`) : undefined;
+  return goesForPiece(does) ? sentence(`If ${SIDE_NAMES[back.side]} takes the ${move.promotion ?? move.role}, ${next.san} ${does}`) : undefined;
 }
 
 /** What a sound move does. `line` is the Engine's line after it, `score` the Engine's score of it for its side, and `failed` the move it is compared with. */

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { flushSync, tick, untrack, type Snippet } from 'svelte';
-  import { moveLabel, moveNumberOf, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+  import { moveLabel, moveNumberOf, otherSide, outcomeOfLine, playLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { REVIEW_REFLECTIONS } from '@chess-coach/shared/coach/types';
   import type { GameDetail, Review } from '@chess-coach/shared/protocol';
   import { scoreAfterPly } from '@chess-coach/shared/position-score';
@@ -44,6 +44,7 @@
   import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
   import { toYou } from '../lib/to-you.ts';
   import { explainMove, whyTrapFails } from './explain-move.ts';
+  import { whyNotTaken } from './reasons.ts';
   import { hint, replyNote as afterReply } from './trial-note.ts';
   import { consequence } from './consequence.ts';
   import type { AutoReply } from './auto-reply.svelte.ts';
@@ -125,6 +126,13 @@
   const explained = $derived(focus && explainMove(review.moves, current, points));
   // The checked reason is there at once. The Coach's words say the same and more, so they take its place.
   const reason = $derived(moment?.explanation || toYou(explained?.fails ?? '', side) || undefined);
+  /** Why the better move's piece can't just be taken, unless it has been said. */
+  const free = $derived.by(() => {
+    const answer = points?.free;
+    const beats = answer && playLine(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.san;
+    const said = moment?.explanation || (explained?.works ?? '');
+    return beats && !(said.includes(answer.move.san) && said.includes(beats)) && !/\bIf \w+ takes the /.test(said) ? whyNotTaken(answer) : undefined;
+  });
   /** The mistake most players at this level make too. Known once all of the Player's own key moments have been looked at. */
   const commonest = $derived.by(() => {
     if (!reviewingOwnSide) return;
@@ -136,9 +144,10 @@
   const times = $derived(gameTimes(game.pgn));
   /**
    * One line more, at most, beside why the move failed and what was better. A second kind
-   * of line goes after this one, for where it says nothing, and not beside it.
+   * of line goes after this one, for where it says nothing, and not beside it. `free` is one such line.
    */
-  const more = $derived((current === review.moments.at(-1)?.ply ? others : undefined) ?? (focus && ownMoments.includes(current) ? timeSays(times, focus) : undefined) ?? (commonest?.ply === current ? wentWrongToo(commonest.common) : undefined));
+  const more = $derived((current === review.moments.at(-1)?.ply ? others : undefined) ?? (free ? undefined
+    : (focus && ownMoments.includes(current) ? timeSays(times, focus) : undefined) ?? (commonest?.ply === current ? wentWrongToo(commonest.common) : undefined)));
   $effect(() => {
     if (!own && api.state === 'online') void movePointsStore.ask(review, [...(explained ? [current] : []), ...ownMoments]);
   });
@@ -689,6 +698,7 @@
             {@render whose(best.chances)}
           </div>
           {#if explained?.works && !moment?.explanation}<p>{@render marked(toYou(explained.works, side))}</p>{/if}
+          {#if free}<p>{@render marked(toYou(free, side))}</p>{/if}
         {/if}
         {#if more}<p class="more">{more}</p>{/if}
       </section>

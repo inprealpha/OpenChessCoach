@@ -10,6 +10,7 @@ import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { isBadGrade, type MoveGrade } from '@chess-coach/shared/grader';
 import { resignedOrMated } from '@chess-coach/shared/resigning';
 import { clockText, ranOut, type GameTimes } from '@chess-coach/shared/move-times';
+import { wonButNotWon } from '@chess-coach/shared/overview';
 import { ratingName } from '@chess-coach/shared/rating';
 import { practiceDay } from '@chess-coach/shared/second-chance';
 import type { KnownMistake } from '@chess-coach/shared/chance-answer';
@@ -172,6 +173,8 @@ export function wholeGame({ db }: AppContext, gameId: number): CoachAsk['wholeGa
   const review = getReview(db, gameId);
   const game = ownRows(db).find((g) => g.id === gameId);
   if (!review || !game) return undefined;
+  // Asked why a game was drawn when the Player's time ran out, it guessed: no move shows that.
+  const winLost = wonButNotWon(game, review);
   const moves = review.moves.map((m, i) => (m.side === 'white' || i === 0 ? moveLabel(m.fenBefore, signed(m)) : signed(m)) + (m.side === game.player_side && isBadGrade(m.grade) ? timeOf(timesOf(game), m.ply) : '')).join(' ');
-  return { ended: `The Player had ${SIDE_NAMES[game.player_side]} and ${ending(game)}.${clocksAtEnd(game)}`, moves, ...(review.overview ? { story: review.overview.text } : {}) };
+  return { ended: `The Player had ${SIDE_NAMES[game.player_side]} and ${ending(game)}.${winLost ? ` The app told them: "${winLost.text}"` : ''}${clocksAtEnd(game)}`, moves, ...(review.overview ? { story: review.overview.text } : {}) };
 }

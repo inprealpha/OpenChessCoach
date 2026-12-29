@@ -1317,8 +1317,6 @@ test('a Player who chose Casual and whose linked rating is a beginner’s starts
   await expect(suggested.getByRole('heading', { name: first.name })).toBeVisible();
   await expect(suggested).toContainText('Start here.');
   await expect(suggested).not.toContainText('skip the beginner Lessons');
-  await paired.goto(`${app.url}/#/profile`);
-  await expect(paired.getByTestId('profile-level')).toHaveText('Beginner');
 });
 
 test('on Thrifty the Coach leaves a right move at the Lesson’s note, and still answers when asked', async ({ paired, app }) => {

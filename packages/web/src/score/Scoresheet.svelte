@@ -39,7 +39,7 @@
   import { wonButNotWon } from '@chess-coach/shared/overview';
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import CoachWriting from '../components/CoachWriting.svelte';
-  import { nextMoment, OVERVIEW } from '../lib/coach-parts.ts';
+  import { nextMoment, OVERVIEW, wayThrough } from '../lib/coach-parts.ts';
   import { movePointsStore } from '../lib/move-points.svelte.ts';
   import { heldMovesStore } from '../lib/held-moves.svelte.ts';
   import { toYou } from '../lib/to-you.ts';
@@ -54,7 +54,7 @@
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin, threats,
     onpick, onstep, ongoto, ontry, onmove, onreply, opponent, oninspect, stored, onreturn, onask, onflip, movable, onutility,
     questionStep: questions, talking, ontalked, writing, onwrite, opened,
-    bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
+    allMoments = $bindable(), bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
     shownIndex: number; coach: CoachThread; diagram: Snippet<[(text: string) => void, (uci: string) => void]>; conversation: Snippet; pending: Snippet;
@@ -75,6 +75,8 @@
     writing: (part: number) => 'writing' | 'failed' | undefined; onwrite: (part: number) => void;
     /** The key moments opened so far, by ply. */
     opened: ReadonlySet<number>;
+    /** Whether the Review leads through every key moment, not only the costliest. */
+    allMoments: boolean;
     bookmark: { ply: number; top: number; pawns: boolean; compare: boolean };
     expanded: boolean; lineExpanded: boolean;
     /** What is open one step above the game. */
@@ -106,10 +108,13 @@
   const through = $derived(!current && win ? win.ply - 1 : undefined);
   const moment = $derived(review.moments.find((m) => m.ply === current));
   const ownMoments = $derived(reviewingOwnSide ? review.moments.map((m) => m.ply).filter((ply) => review.moves[ply - 1]?.side === side) : []);
+  /** The Player's own, of those the Review leads with. */
+  const leading = $derived(wayThrough(review, false).map((m) => m.ply).filter((ply) => ownMoments.includes(ply)));
   const worst = $derived(!!moment && moment.ply === worstMoment(review)?.ply);
-  const index = $derived(review.moments.findIndex((m) => m.ply === current));
-  const prev = $derived(review.moments.findLast((m) => m.ply < current));
-  const next = $derived(nextMoment(review.moments, current, opened) ?? (current ? undefined : review.moments[0]));
+  const way = $derived(wayThrough(review, allMoments));
+  const index = $derived(way.findIndex((m) => m.ply === current));
+  const prev = $derived(index < 0 ? review.moments.findLast((m) => m.ply < current) : way[index - 1]);
+  const next = $derived(nextMoment(way, current, opened) ?? (current ? undefined : way[0]));
   const label = $derived(here ? moveLabel(here.fenBefore, here.san) : 'Start');
   const played = $derived(focus ? chances(review, current, side) : undefined);
   const choices = $derived(focus ? options(review, focus, side) : []);
@@ -133,10 +138,10 @@
     const answer = points?.free;
     return answer && !saysOfTaking(moment?.explanation || (explained?.works ?? ''), answer) ? whyNotTaken(answer) : undefined;
   });
-  /** The mistake most players at this level make too. Known once all of the Player's own key moments have been looked at. */
+  /** The mistake most players at this level make too, of those the Review leads with. Known once these have been looked at. */
   const commonest = $derived.by(() => {
     if (!reviewingOwnSide) return;
-    const all = ownMoments.map((ply) => ({ ply, common: movePointsStore.of(review, ply)?.common ?? 0, known: !!movePointsStore.of(review, ply) }));
+    const all = leading.map((ply) => ({ ply, common: movePointsStore.of(review, ply)?.common ?? 0, known: !!movePointsStore.of(review, ply) }));
     return all.every((m) => m.known) ? all.reduce<typeof all[number] | undefined>((most, m) => (m.common > (most?.common ?? 0) ? m : most), undefined) : undefined;
   });
   /** Said at the last key moment, where the count ends. */
@@ -146,10 +151,10 @@
    * One line more, at most, beside why the move failed and what was better. A second kind
    * of line goes after this one, for where it says nothing, and not beside it. `free` is one such line.
    */
-  const more = $derived((current === review.moments.at(-1)?.ply ? others : undefined) ?? (free ? undefined
+  const more = $derived((way.length === review.moments.length && current === way.at(-1)?.ply ? others : undefined) ?? (free ? undefined
     : (focus && ownMoments.includes(current) ? timeSays(times, focus) : undefined) ?? (commonest?.ply === current ? wentWrongToo(commonest.common) : undefined)));
   $effect(() => {
-    if (!own && api.state === 'online') void movePointsStore.ask(review, [...(explained ? [current] : []), ...ownMoments]);
+    if (!own && api.state === 'online') void movePointsStore.ask(review, [...(explained ? [current] : []), ...leading]);
   });
   $effect(() => {
     if (!reviewingOwnSide || starting || !review.createdAt || api.state !== 'online') return;
@@ -641,7 +646,7 @@
 
 {#snippet explanation()}
   {#if summarising}
-    <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} {held}
+    <Summary {game} {review} {way} onall={() => (allMoments = true)} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} {held}
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
     <section class="words" class:unsettled aria-label="Move comparison">
@@ -742,7 +747,7 @@
           {@render walk('prev')}
           <span>
             {index >= 0 ? 'Moment' : 'Moments'}
-            <b>{index >= 0 ? `${index + 1} / ${review.moments.length}` : review.moments.length}</b>
+            <b>{index >= 0 ? `${index + 1} / ${way.length}` : way.length}</b>
           </span>
           {@render walk('next')}
         </div>
@@ -861,7 +866,7 @@
           {#if own && path.moves[0]}
             <span>from move {moveNumberOf(path.moves[0].fenBefore)}</span>
           {:else if !own}
-            {#if index >= 0 && !summarising}<span>{index + 1} / {review.moments.length}</span>{/if}
+            {#if index >= 0 && !summarising}<span>{index + 1} / {way.length}</span>{/if}
             {#if review.moments.length}<div>{@render walk('prev')}{@render walk('next')}</div>{/if}
           {/if}
         </header>

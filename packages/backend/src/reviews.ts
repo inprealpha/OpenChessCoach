@@ -218,8 +218,11 @@ async function makeReview(
   const graded = cached ?? await engine.gradeGame(game.moves, game.startFen, progress, signal);
   signal?.throwIfAborted();
   const opponent = gameRatings(game)[otherSide(game.playerSide)] ?? knownPlayerMaiaRating(db) ?? DEFAULT_RATING;
-  const first = tempting && await openingMoment(pickKeyMoments(graded, game.playerSide), graded, async (ply) =>
-    (await tempting.suggestMaia({ startFen: game.startFen, moves: game.moves.slice(0, ply), rating: opponent, ...(signal ? { signal } : {}) }))?.probabilities);
+  const moments = pickKeyMoments(graded, game.playerSide);
+  // The sample walkthrough starts on its bishop sacrifice at every Engine depth.
+  const example = game.source === 'sample' ? moments.find((m) => m.san === 'Bxf7+')?.ply : undefined;
+  const first = example ?? (tempting && await openingMoment(moments, graded, async (ply) =>
+    (await tempting.suggestMaia({ startFen: game.startFen, moves: game.moves.slice(0, ply), rating: opponent, ...(signal ? { signal } : {}) }))?.probabilities));
   saveGrades(db, clock, game, graded, first);
   return getReview(db, gameId)!;
 }

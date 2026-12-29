@@ -22,6 +22,7 @@ async function openReview(page: Page, app: AppFixture): Promise<void> {
   const { id } = app.app.db.prepare("SELECT id FROM games WHERE player_side = 'white' AND white = 'Us' ORDER BY played_at DESC, id DESC").get() as { id: number };
   await page.goto(`${app.url}/#/review/${id}?view=score&start=1&ply=0`);
 }
+const soFar = (page: Page) => page.getByRole('link', { name: 'So far: How you play' });
 const line = (page: Page) => page.getByRole('link', { name: /^You are working on:/ });
 
 for (const width of [1280, 390, 320]) {
@@ -52,8 +53,13 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByRole('link', { name: /^Your games/ })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
-   
+    // The line itself opens the practice, and beside it stands how it goes.
     await line(page).click();
+    await expect(page.getByRole('heading', { name: 'Safe moves' })).toBeVisible();
+    expect(page.url()).toMatch(/#\/puzzles\/safe-moves$/);
+    await page.goBack();
+    await expect(soFar(page)).toBeInViewport({ ratio: 1 });
+    await soFar(page).click();
     const region = page.getByRole('region', { name: 'How you play' });
     await expect(region.getByRole('heading', { name: 'You are working on' })).toBeInViewport();
     await expect(region.getByText(/^3 games since: left something in 1\. Before that, in \d+ of 100 games\.$/)).toBeVisible();
@@ -116,6 +122,10 @@ test('an answer of the Coach’s can be kept on the menu too', async ({ paired: 
   await expect(region.locator('.work .says')).toHaveText('Don’t run out of time');
   await page.goto(app.url);
   await expect(line(page)).toHaveText('Don’t run out of time');
+  // Nothing in the app practises it, so the line leads to how it goes.
+  await expect(soFar(page)).toHaveCount(0);
+  await line(page).click();
+  await expect(region.getByRole('heading', { name: 'You are working on' })).toBeVisible();
 });
 
 test('after twenty games without a clear change the box asks what else to do, and the menu speaks up only once it has changed', async ({ paired: page, app }) => {
@@ -136,7 +146,7 @@ test('after twenty games without a clear change the box asks what else to do, an
   app.app.db.prepare("UPDATE game_turns SET turns = replace(replace(replace(turns, ',1,\"', ',0,\"'), ',2,\"', ',0,\"'), ',3,\"', ',0,\"') WHERE game_id IN (SELECT id FROM games ORDER BY played_at DESC, id DESC LIMIT 24)").run();
   await page.reload();
   await expect(line(page)).toHaveText('Before each move: what can be taken? Clearly less often than before.');
-  await line(page).click();
+  await soFar(page).click();
   await expect(region.getByRole('textbox', { name: 'Your question' })).toHaveAttribute('placeholder', 'How do I work on that?');
 });
 

@@ -29,14 +29,14 @@
   import { keptApp } from '../lib/keep-app.svelte.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
   import { playOnLink } from '../lib/play-on.ts';
-  import { chanceLink } from '../lib/starts.ts';
+  import { chanceLink, startLink } from '../lib/starts.ts';
   import { nextChance, sync } from '../lib/kept-chances.svelte.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
   import { lessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
-  import { WORK } from '@chess-coach/shared/work';
+  import { PRACTISE, WORK } from '@chess-coach/shared/work';
   import { keptWork } from '../lib/work.svelte.ts';
 
   /**
@@ -359,10 +359,16 @@
     <div class="activities">
       <h1>Main menu</h1>
       {#if keptWork.now}
-        <a class="agreed" href="#/profile" aria-label="You are working on: {WORK[keptWork.now.topic]} {keptWork.now.changed ?? ''}">
-          <span class="does"><strong>{WORK[keptWork.now.topic]}</strong> {#if keptWork.now.changed}<span class="muted">{keptWork.now.changed}</span>{/if}</span>
-          <Icon name="right" size={19} />
-        </a>
+        {@const { topic, changed = '' } = keptWork.now}
+        {@const practise = PRACTISE[topic] && startLink(PRACTISE[topic])}
+        <!-- Whoever presses what they work on expects to practise it. What only can be kept in mind leads to how it goes. -->
+        <div class="agreed">
+          <a class="does" href={practise?.href ?? '#/profile'} aria-label="You are working on: {WORK[topic]} {changed} {practise?.text ?? ''}">
+            <span><strong>{WORK[topic]}</strong> {#if changed}<span class="muted">{changed}</span>{/if}</span>
+            <Icon name="right" size={19} />
+          </a>
+          {#if practise}<a class="more" href="#/profile" aria-label="So far: How you play">So far</a>{/if}
+        </div>
       {/if}
       <ul>
         {#each choices as c (c.href)}
@@ -455,9 +461,10 @@
   ul { list-style: none; padding: 0; }
   li { display: flex; border-bottom: 1px solid var(--line); align-items: center; }
   .main, .latest a { display: flex; flex: 1; gap: 14px; align-items: center; min-height: 88px; padding: 12px 0; }
-  .agreed { display: flex; align-items: center; gap: 12px; min-height: var(--tap); padding: 9px 0; border-bottom: 1px solid var(--line); font-size: var(--type-15); line-height: 1.3; }
-  .agreed .does { flex: 1; }
-  .agreed .does > * { display: block; }
+  .agreed { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+  .does { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; min-height: var(--tap); padding: 9px 0; font-size: var(--type-15); line-height: 1.3; }
+  .does > span { flex: 1; }
+  .does > span > * { display: block; text-wrap: balance; }
   .piece { width: 45px; height: 45px; flex: none; }
   .main div, .latest div { display: flex; flex-direction: column; gap: 4px; flex: 1; }
   .main .muted, .import p, .latest .muted { font-size: var(--type-16); line-height: 1.3; font-weight: var(--weight-text); letter-spacing: var(--space-text); }
@@ -508,7 +515,8 @@
     .buttons > * { font-size: var(--type-15); }
   }
   @media (max-width: 355px) {
-    .agreed { padding: 4px 0; font-size: var(--type-14); line-height: 1.25; }
+    .does { padding: 4px 0; font-size: var(--type-14); line-height: 1.25; }
+    .agreed .more { width: auto; }
     .name, .name.game { font-size: var(--type-18); }
     .name.long { font-size: var(--type-16); }
     .measure { font-size: var(--type-12); }

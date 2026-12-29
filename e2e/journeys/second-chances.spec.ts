@@ -668,7 +668,7 @@ for (const [side, pgn, better, mover] of [
     // Once it is over the way leads back to the game they lost.
     await resign(page);
     await expect(page.getByRole('link', { name: 'Review this game' })).toBeVisible();
-    const back = page.getByRole('link', { name: 'Back to your game' });
+    const back = page.getByRole('link', { name: 'Back to your own game' });
     await expect(back).toBeInViewport();
     await back.click();
     await expect(page).toHaveURL(new RegExp(`#/review/${game}\\?`));

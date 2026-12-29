@@ -294,10 +294,30 @@ export function firstLook(fen: string, question: string, moveUci?: string, playe
   return line.length === 1 ? { line } : { line: line.slice(0, -1), move: line.at(-1)! };
 }
 
+const PIECE = '(knight|horse|bishop|rook|queen|king)s?\\b';
+/** Asks for another move, not why the one they played was wrong. */
+const ANOTHER_MOVE = /\b(?:what if|what about|why not|how about|instead|can i|could|should|can ?not|can['’]?t|couldn['’]?t|shouldn['’]?t)\b/i;
+const TAKES = new RegExp(`\\b(?:take|taken|taking|grab|capture|win)\\s+(?:(?:the|his|her|their|that|this|white['’]s|black['’]s)\\s+)?${PIECE}`, 'i');
+const MOVES = new RegExp(`\\b${PIECE}`, 'i');
+
+/**
+ * The move that "couldn't I just move the bishop back?" is about, for somebody who doesn't write squares: the best of
+ * the Engine's own moves with that piece, or that takes it. Undefined when none of them is.
+ */
+export function moveInWords({ fen, question = '', move, playerSide, candidates }: Pick<CoachAsk, 'fen' | 'question' | 'move' | 'playerSide' | 'candidates'>): string | undefined {
+  if (turnOf(fen) !== playerSide || !ANOTHER_MOVE.test(question)) return undefined;
+  const taken = TAKES.exec(question)?.[1];
+  const piece = (taken ?? MOVES.exec(question)?.[1])?.toLowerCase().replace('horse', 'knight');
+  return piece && candidates.find((c) => {
+    const played = readLine(fen, [c.uci])[0];
+    return c.uci !== move?.uci && (taken ? played?.captured : played?.role) === piece;
+  })?.san;
+}
+
 /**
  * What the app asks the Engine before the Coach answers a Why Question, so that the Coach seldom has
  * to ask, and the Player waits for one turn of it and not two: the line the question
- * names, or else what the best reply to the move leads to, and what the better move leads to. A
+ * names, or else what the best reply to the move leads to, and the move it means in words or the better one. A
  * follow-up is most often about what was said, so there only a named line.
  */
 export function firstLooks({ fen, question, move, playerSide, candidates, replies }: CoachAsk, followUp = false): EngineQuestion[] {
@@ -305,9 +325,11 @@ export function firstLooks({ fen, question, move, playerSide, candidates, replie
   if (named || followUp) return named ? [named] : [];
   const [best] = candidates;
   const reply = replies?.[0];
+  const meant = moveInWords({ fen, question, move, playerSide, candidates });
   return [
     ...(move && reply ? [{ line: [move.san], move: reply.san }] : []),
-    ...(best && best.uci !== move?.uci ? [{ line: [best.san] }] : []),
+    // Without it an answer about the bishop had the queen's better move checked, and nothing else when the Coach was away.
+    ...(meant ? [{ move: meant }] : best && best.uci !== move?.uci ? [{ line: [best.san] }] : []),
   ];
 }
 

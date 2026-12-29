@@ -32,7 +32,7 @@
       {#if meeting.who}<h2>How you play</h2><p>{meeting.who}</p>{/if}
       {#if meeting.well}<h2>What goes well</h2><p><strong>{meeting.well.title}.</strong> {meeting.well.says}</p>{/if}
       <h2>What keeps going wrong</h2>
-      {#if wrong}<p><strong>{wrong.title}.</strong> {wrong.says}</p>{:else}<p>Nothing that chance doesn’t explain. So start with your own latest mistakes.</p>{/if}
+      {#if wrong}<p><strong>{wrong.title}.</strong> {wrong.says}</p>{:else}<p>No move that chance doesn’t explain. So start with your own latest mistakes.</p>{/if}
     </div>
     {#if board}
       <div class="art">

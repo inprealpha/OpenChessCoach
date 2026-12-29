@@ -398,3 +398,16 @@ test('games fetched by username offer to bring in the new ones too, and one pres
   await expect(paired.getByRole('status').filter({ hasText: 'already in your list' })).toBeVisible();
   await expect(offer).toHaveCount(0);
 });
+
+test('a game just lost comes before what the Player’s games show, which waits below', async ({ page, app }) => {
+  site.takes = 0;
+  site.games = Array.from({ length: 60 }, (_, i) => ({ id: `older${String(i).padStart(3, '0')}`, at: NOW - (62 - i) * 8 * HOUR, opponent: 'an_old_rival', moves: '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4', result: '1-0' }));
+  link(app);
+  await open(page, app);
+  await expect(page.getByRole('link', { name: 'You keep playing 3. Qg4 here' })).toBeVisible({ timeout: 60_000 });
+  site.games.push({ ...GAMES[0]!, at: NOW - HOUR });
+  const show = await leaveFor20Minutes(page, app);
+  await show('visible');
+  await expect(page.getByRole('region', { name: 'Second chance' })).toContainText('You lost to marta_k');
+  await expect(page.getByRole('region', { name: /^Your last \d+ games/ }).getByRole('link', { name: 'You keep playing 3. Qg4 here' })).toHaveAttribute('href', '#/meeting');
+});

@@ -14,7 +14,7 @@ it('opens on the key moment the desktop chose, else on the one that lost the mos
   expect(openingMoment({ moments: moments().map((m) => (m.ply === 35 ? { ...m, first: true } : m)), moves })?.ply).toBe(35);
 });
 
-it('leads through the two costliest, the costliest first, and through the rest in game order when asked', () => {
+it('leads through the two costliest, the costliest first, and through all others in game order', () => {
   const lost: Record<number, number> = { 3: 0.1, 9: 0.2, 21: 0.4, 35: 0.3, 41: 0.6 };
   const moves = Array.from({ length: 50 }, (_, i) => ({ winLoss: lost[i + 1] ?? 0 })) as Review['moves'];
   const way = (all: boolean, ...plies: number[]) => wayThrough({ moments: plies.map((ply) => ({ ply }) as KeyMoment), moves }, all).map((m) => m.ply);
@@ -22,11 +22,20 @@ it('leads through the two costliest, the costliest first, and through the rest i
   expect(way(true, 3, 9, 21, 35, 41)).toEqual([41, 21, 3, 9, 35]);
   expect(way(false, 3, 9, 21, 35)).toEqual([21, 35]);
   // A line that offers one more is as long as the one it hides.
-  expect(way(false, 3, 9, 21)).toEqual([21, 9, 3]);
+  expect(way(false, 3, 9, 21)).toEqual([21, 3, 9]);
   expect(way(false, 9)).toEqual([9]);
   expect(way(false)).toEqual([]);
   // The desktop chose another to open on.
   expect(wayThrough({ moments: [{ ply: 3, first: true }, { ply: 9 }, { ply: 21 }, { ply: 41 }] as KeyMoment[], moves }, false).map((m) => m.ply)).toEqual([3, 41]);
+});
+
+it('counts on from the one just tried, where it is one the Review leads with', () => {
+  const moves = Array.from({ length: 50 }, (_, i) => ({ winLoss: { 3: 0.1, 9: 0.2, 21: 0.4, 35: 0.3 }[i + 1] ?? 0 })) as Review['moves'];
+  const way = (all: boolean, tried: number, ...plies: number[]) => wayThrough({ moments: plies.map((ply) => ({ ply }) as KeyMoment), moves }, all, new Set([tried])).map((m) => m.ply);
+  expect(way(false, 35, 3, 9, 21, 35)).toEqual([35, 21]);
+  expect(way(false, 3, 3, 9, 21, 35)).toEqual([21, 35]);
+  expect(way(true, 3, 3, 9, 21, 35)).toEqual([21, 35, 3, 9]);
+  expect(way(false, 9, 3, 9, 21)).toEqual([9, 21, 3]);
 });
 
 it('never reads ahead to a key moment the Review doesn’t lead through, and still asks for it when it is open', () => {
@@ -78,6 +87,6 @@ it('asks for nothing about any other move but what comes next, and for nothing t
 
 it('writes ahead what is read first: the summary, then where the Review leads', () => {
   const moves = Array.from({ length: 40 }, (_, i) => ({ winLoss: { 21: 0.3, 23: 0.4, 35: 0.6 }[i + 1] ?? 0 })) as Review['moves'];
-  expect(partsAhead({ moments: moments(), moves, overviewPending: true })).toEqual([{}, { ply: 35 }, { ply: 23 }, { ply: 21 }]);
-  expect(partsAhead({ moments: moments(), moves })).toEqual([{ ply: 35 }, { ply: 23 }, { ply: 21 }]);
+  expect(partsAhead({ moments: moments(), moves, overviewPending: true })).toEqual([{}, { ply: 35 }, { ply: 21 }, { ply: 23 }]);
+  expect(partsAhead({ moments: moments(), moves })).toEqual([{ ply: 35 }, { ply: 21 }, { ply: 23 }]);
 });

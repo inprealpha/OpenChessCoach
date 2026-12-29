@@ -17,17 +17,19 @@ export function openingMoment(review: Pick<Review, 'moments' | 'moves'>): KeyMom
 const LEADING = 2;
 
 /**
- * The key moments a Review leads through, in its order: where it opens, the costliest of the others, then the rest as
- * they came in the game. Without `all`, only the first two where at least two more wait: the line that offers one more
- * would take that one's place.
+ * The key moments a Review leads through, in its order: where it opens, then the others as they came in the game. Where
+ * at least two would wait, it leads with the two costliest, and through the rest only with `all`: the line that offers
+ * one more would take that one's place. One the Player has just `tried` comes first, so that the count goes on from it.
  */
-export function wayThrough(review: Pick<Review, 'moments' | 'moves'>, all: boolean): KeyMoment[] {
+export function wayThrough(review: Pick<Review, 'moments' | 'moves'>, all: boolean, tried?: ReadonlySet<number>): KeyMoment[] {
   const first = openingMoment(review);
   if (!first) return [];
   const rest = review.moments.filter((m) => m !== first);
-  const second = openingMoment({ moments: rest, moves: review.moves });
-  const way = [first, ...(second ? [second] : []), ...rest.filter((m) => m !== second)];
-  return all || way.length < LEADING + 2 ? way : way.slice(0, LEADING);
+  const few = review.moments.length < LEADING + 2;
+  const second = few ? undefined : openingMoment({ moments: rest, moves: review.moves });
+  const leading = second ? [first, second] : [first, ...rest];
+  const known = (m: KeyMoment) => !!tried?.has(m.ply);
+  return [...leading.filter(known), ...leading.filter((m) => !known(m)), ...(all && second ? rest.filter((m) => m !== second) : [])];
 }
 
 /** Where Next goes from a move: to the first key moment on the way that isn't opened yet. */

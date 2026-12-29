@@ -588,11 +588,19 @@ test('a game just won leads the menu, and its Review says what won it', async ({
   await expect(page.getByRole('link', { name: /bishop_fan/ })).toHaveCount(0);
   // Their positions to try again are one tap away, as ever.
   await expect(page.getByRole('link', { name: /^Second chances/ })).toBeVisible();
+  let write = () => {};
+  const held = new Promise<void>((done) => { write = done; });
+  const ask = app.coach.ask.bind(app.coach);
+  app.coach.ask = async (...call) => (await held, ask(...call));
   await card.getByRole('link', { name: 'See how you won' }).click();
   const summary = page.getByRole('region', { name: 'Game summary' });
   await expect(summary.locator('p').first()).toHaveText('What won it: 4. Nxg5 after 3… Qg5.');
-  await summary.getByRole('button', { name: 'Go to move 4. Nxg5' }).click();
-  await expect(page.getByRole('button', { name: 'g5, white knight' })).toBeVisible();
+  // Once the Coach has told it, it isn't said twice.
+  write();
+  await expect(summary.locator('.overview')).toContainText('3… Qg5');
+  await expect(summary.getByText('What won it')).toHaveCount(0);
+  await summary.getByRole('button', { name: /^Go to move 3… Qg5/ }).click();
+  await expect(page.getByRole('button', { name: 'g5, black queen' })).toBeVisible();
   // Seen, it makes room for what there is to try.
   await page.goto(`${app.url}/#/`);
   await expect(page.getByRole('region', { name: 'Second chance' })).toBeVisible();

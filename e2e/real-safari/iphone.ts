@@ -1,7 +1,8 @@
 // The real Mobile Safari in an iPhone simulator, driven from outside the page as a finger does:
 // WebDriverAgent (Apple's XCUITest behind HTTP) taps, types, turns the phone and photographs all of
 // the screen, Safari's bars and keyboard included. It finds things by their accessible name.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -136,6 +137,13 @@ export class IPhone {
       { type: 'pointerUp', button: 0 },
     ] }] });
   }
+  async hold(x: number, y: number, ms: number): Promise<void> {
+    await this.in('POST', '/wda/touchAndHold', { x, y, duration: ms / 1000 });
+  }
+  /** Two quick taps on the same place. */
+  async tapTwice(x: number, y: number): Promise<void> {
+    await this.in('POST', '/wda/doubleTap', { x, y });
+  }
   async type(text: string): Promise<void> {
     await this.in('POST', '/wda/keys', { value: [...text] });
   }
@@ -154,6 +162,21 @@ export class IPhone {
   async back(app = SAFARI): Promise<void> {
     await this.in('POST', '/wda/apps/activate', { bundleId: app });
     await sleep(1000);
+  }
+
+  /** A film of the screen while `act` runs, to go through frame by frame. */
+  async film(name: string, act: () => Promise<void>): Promise<void> {
+    const file = join(this.pictures, `${String(++this.shot).padStart(2, '0')}-${name}.mp4`);
+    const camera = spawn('xcrun', ['simctl', 'io', this.udid, 'recordVideo', '--codec=h264', '--force', file], { stdio: ['ignore', 'ignore', 'pipe'] });
+    await once(camera.stderr, 'data');
+    try {
+      await act();
+      await sleep(800);
+    } finally {
+      const done = once(camera, 'exit');
+      camera.kill('SIGINT');
+      await done;
+    }
   }
 
   async picture(name: string): Promise<void> {

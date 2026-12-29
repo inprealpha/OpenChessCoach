@@ -21,6 +21,12 @@ it('leads with the decision that keeps going wrong, and puts a weakness beside i
   expect(meetingFrom(picture({ traits: [trait('time', 'more')] }), [], [])).toMatchObject({ wrong: { title: 'Your time runs out too often' }, also: null });
 });
 
+it('leads with what happened more than twice, and calls two times no more than that', () => {
+  const twice = repeat({ opening: 'Pirc Defense', wrong: 2, times: 2, moves: [{ move: '3… Bg7', times: 2 }] });
+  expect(meetingFrom(picture({ repeats: [twice, repeat({})] }), [], []).wrong?.title).toBe('You keep playing 8. Bxh6 here');
+  expect(meetingFrom(picture({ repeats: [twice] }), [], []).wrong?.title).toBe('Twice you played 3… Bg7 here');
+});
+
 it('claims nothing that is like other players’ or not settled', () => {
   expect(meetingFrom(picture({ traits: [trait('taken', 'no'), trait('mates', 'unsure'), trait('time', 'few')] }), [], [])).toEqual({ games: 100, who: '', well: null, wrong: null, also: null });
 });

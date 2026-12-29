@@ -88,15 +88,24 @@ export interface Said extends Omit<Meeting, 'wrong'> {
   wrong: (Point & { from: Repeat | Trait }) | null;
 }
 
+/** Twice may be chance: of 20 real players, none who had gone wrong only twice did it again in their next hundred games. */
+const keeps = ({ wrong }: Repeat): boolean => wrong > 2;
+function titleOf(repeat: Repeat): string {
+  const { moves } = repeat;
+  const did = moves.length === 1 ? { now: `playing ${moves[0]!.move}`, then: `played ${moves[0]!.move}` } : { now: 'going wrong', then: 'went wrong' };
+  return keeps(repeat) ? `You keep ${did.now} here` : `Twice you ${did.then} here`;
+}
+
 export function meetingFrom(picture: PlayerPicture, habits: readonly Habit[], ratings: readonly RatingStory[]): Said {
-  const repeat = picture.repeats.find((r) => r.state === 'again');
+  const again = picture.repeats.filter((r) => r.state === 'again');
+  const repeat = again.find(keeps) ?? again[0];
   const weak = workOn(picture)?.trait;
   const weakness = weak && standsOut(weak) === 'more' ? { ...pointOf(weak), from: weak } : null;
   return {
     games: picture.games,
     who: whoSays(habits),
     well: wellSays(picture, ratings),
-    wrong: repeat ? { title: repeat.moves.length === 1 ? `You keep playing ${repeat.moves[0]!.move} here` : 'You keep going wrong here', says: `${repeat.opening}: ${repeatSays(repeat).replace(/^You|^In/, (w) => w.toLowerCase())}`, from: repeat } : weakness,
+    wrong: repeat ? { title: titleOf(repeat), says: `${repeat.opening}: ${repeatSays(repeat).replace(/^You|^In/, (w) => w.toLowerCase())}`, from: repeat } : weakness,
     also: repeat && weakness ? { title: weakness.title, says: weakness.says } : null,
   };
 }

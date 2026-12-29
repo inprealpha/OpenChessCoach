@@ -27,6 +27,7 @@
   import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
   import { movePoints, whyFails, whyWorks, type LinePoint, type SoundPoint } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
+  import BoardBar from '../components/BoardBar.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import ForksInGame from '../components/ForksInGame.svelte';
@@ -1185,6 +1186,7 @@
   {:else}
     <div class="board-layout">
       <div class="board-col">
+        <BoardBar onflip={() => (flipped = !flipped)} onstep={awaitingChoice ? undefined : step} />
         <div class="board-and-bar">
           <div class="with-bar">
             {#if barShown}<WinningChancesBar score={position?.score ?? null} pov={position?.pov ?? 'white'} {orientation} />{/if}
@@ -1311,7 +1313,7 @@
           {/if}
         </div>
         <!-- Docked at the panel's foot, as beside every other board, with the step buttons either
-             side. Away from the latest position Hint is gone, so the panel doesn't suggest it. The
+             side on a phone. Away from the latest position Hint is gone, so the panel doesn't suggest it. The
              Blunder pause takes the bar for its two answers, offered while
              the reason is still looked for. Once the game is over the bar keeps the steps. -->
         {#if !finished && !variation.active && !(awaitingChoice && narrow.on)}<CoachPanel thread={coach} own empty={coachIntro} />{/if}
@@ -1321,11 +1323,11 @@
             <button type="button" onclick={carryOn}>{orElse[0]!.toUpperCase()}{orElse.slice(1)}</button>
             <button type="button" class="primary" onclick={takeBack}><Icon name="retry" /> Take the move back</button>
           </div>
-        {:else}
+        {:else if narrow.on || (!finished && !away) || (worstToTry !== null && !variation.active)}
           <div class="action-bar">
-            {@render stepsOf('back')}
+            {#if narrow.on}{@render stepsOf('back')}{/if}
             {#if !finished && !away}{@render hintButton()}{/if}
-            {@render stepsOf('on')}
+            {#if narrow.on}{@render stepsOf('on')}{/if}
             <!-- The Review and the Coach's words are made while the Player tries. -->
             {#if worstToTry !== null && !variation.active}<a class="button primary" href={`#/second-chances?game=${worstToTry}`} onclick={() => void startReview(worstToTry, line.moves.length).writeAhead().catch(() => undefined)}>Try your worst moment</a>{/if}
           </div>
@@ -1434,11 +1436,9 @@
   /* Leave room for two graded moves side by side on a small laptop. */
   .engine-game :global(.moves button) { flex-wrap: wrap; }
   @media (min-width: 821px) {
-    .engine-game { --board-max: min(var(--board-cap), calc(var(--frame-h) - 3rem), calc(var(--usable-width) - 27rem)); }
     .engine-game .head-line { white-space: normal; line-height: 1.2; }
     .head-line span { white-space: nowrap; }
     .turn strong { font-size: var(--type-lead); }
-    .engine-game .side.panel > .panel-body { padding-inline: 1.25rem; padding-block: 1.25rem; }
     /* The moves scroll under the status, in a box of their own: the newest one shows, and so does whose move it is or how the game ended. */
     .engine-game .side.panel .panel-body > :global(ol.moves:not(.strip)) { flex: 0 1 auto; min-height: 5.25rem; overflow-y: auto; }
   }

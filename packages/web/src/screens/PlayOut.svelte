@@ -5,6 +5,7 @@
   import type { LessonData, PlayOut } from '@chess-coach/shared/content/lessons';
   import Mast from '../components/Mast.svelte';
   import Board from '../components/Board.svelte';
+  import BoardBar from '../components/BoardBar.svelte';
   import { loadLesson } from '../lib/content.ts';
   import { loadContent } from '../lib/load-content.svelte.ts';
   import { analyse, bestMove, engineStatus } from '../lib/engine/engine.svelte.ts';
@@ -117,6 +118,7 @@
     </Mast>
     <div class="board-layout">
       <div class="board-col">
+        <BoardBar onflip={() => (flipped = !flipped)} />
         <Board
           fen={line.fen}
           orientation={flipped ? otherSide(playOut.side) : playOut.side}

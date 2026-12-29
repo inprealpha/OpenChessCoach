@@ -1,7 +1,7 @@
 <script lang="ts">
   // The top line of every screen with a board, as the Review has it: the way back, what this is, and
   // one menu. On a phone the menu holds the board's other tools and the app's screens, so the line
-  // has room for its name. On a desktop the app's own header is above it, and the tools stand here.
+  // has room for its name. On a desktop the app's own header is above it, and the board's tools are under the board (BoardBar.svelte).
   import type { Snippet } from 'svelte';
   import Icon from '../score/Icon.svelte';
   import { api } from '../lib/api.svelte.ts';
@@ -51,7 +51,7 @@
   </div>
   <div class="frame-tools">
     {@render tools?.()}
-    {#if onflip}<FlipButton {onflip} keysOnly={narrow.on} />{/if}
+    {#if onflip && narrow.on}<FlipButton {onflip} keysOnly />{/if}
     {#if narrow.on}
       <MenuButton bind:this={button} label={menu?.label ?? 'More'}>
         {@render items?.()}

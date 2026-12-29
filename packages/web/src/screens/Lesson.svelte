@@ -37,6 +37,7 @@
   import { GRADE_WORDS, isSoundGrade, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
   import AskDock from '../components/AskDock.svelte';
   import Board from '../components/Board.svelte';
+  import BoardBar from '../components/BoardBar.svelte';
   import Icon from '../score/Icon.svelte';
   import Mast from '../components/Mast.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -160,6 +161,10 @@
 
   const decisionList = $derived<Decision[]>(lesson ? decisions(lesson) : []);
   const current = $derived<Decision | undefined>(decisionList[step]);
+  /** Where the Lesson starts, or goes on from. */
+  const first = $derived(decisionList[resumeStep] ?? decisionList[0]);
+  /** A phone has no room for a board beside the words: there the Lesson opens as a page. */
+  const overview = $derived(phase === 'intro' && (narrow.on || !first));
   const node = $derived<LessonNode | undefined>(current?.node);
   const part = $derived(current?.part ?? lesson?.parts[0]);
   /** The tempting move on the board, while the Player looks for the opponent's best answer to it. */
@@ -610,7 +615,7 @@
   );
 </script>
 
-<section class="screen" class:page={phase === 'intro'} class:overview={phase === 'intro'} class:board-screen={lesson && phase !== 'intro' && part} class:just-shown={justShown}
+<section class="screen" class:page={overview} class:overview class:board-screen={lesson && !overview} class:just-shown={justShown}
   class:composing={!!keyboard}
   style:--visual-height={keyboard ? keyboard.height + 'px' : undefined} style:--offset={keyboard ? keyboard.top + 'px' : undefined}>
   {#if loading.failed}
@@ -652,73 +657,90 @@
         </table>
       </div>
     {/snippet}
-    {#if phase === 'intro' || !part}
+    {#snippet goal()}
+      <p class="muted track">{TRACK_NAMES[lesson!.track].name} · {LEVEL_NAMES[lesson!.level]}</p>
+      <h2>What you will learn</h2>
+      <p class="aim">{lesson!.goal}</p>
+      <p class="muted scope">
+        {#if isOpening}
+          You play {SIDE_NAMES[lesson!.side]}. There are {decisionList.length} decisions.
+        {:else}
+          There are {lesson!.parts.length} {lesson!.parts.length === 1 ? 'position' : 'positions'} and {decisionList.length} decisions.
+        {/if}
+      </p>
+    {/snippet}
+    {#snippet begin()}
+      {#if resumeStep > 0}
+        <button type="button" class="primary" onclick={() => start(resumeStep)}>Resume the Lesson</button>
+        <button type="button" class:secondary={narrow.on} onclick={() => start(0)}>Start from the beginning</button>
+      {:else}
+        <button type="button" class="primary" onclick={() => start(0)}>Start the Lesson</button>
+      {/if}
+    {/snippet}
+    {#snippet reading()}
+      {@const firstPart = lesson!.parts[0]}
+      <p>{lesson!.intro.text}</p>
+      {#if lesson!.intro.credit}
+        <p class="credit small">Text adapted from {@render credited(lesson!.intro.credit)}.</p>
+      {/if}
+      <!-- An opening's first part has no Position card while it is played, so its text shows here. -->
+      {#if isOpening && firstPart?.text}
+        <p>{firstPart.text}</p>
+        {#if firstPart.textCredit}
+          <p class="credit small">Text adapted from {@render credited(firstPart.textCredit)}.</p>
+        {/if}
+      {/if}
+      {#if isOpening && firstPart && firstPart.credit.url !== lesson!.intro.credit?.url}
+        <p class="credit small">Moves from {@render credited(firstPart.credit)}.</p>
+      {/if}
+      {#if builtOn.length}
+        <div class="built-on">
+          <h2 id="built-on-heading">It builds on these Lessons</h2>
+          <ul aria-labelledby="built-on-heading">
+            {#each builtOn as l (l.id)}
+              <li><a href={`#/lesson/${l.id}`}>{l.name}</a> <span class="muted small" class:complete={l.status === 'Complete'}>{l.status}</span></li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+      {@render notation()}
+    {/snippet}
+    {#if overview}
       <header class="title">
         <h1>{lesson.name}</h1>
         <a class="back" href="#/lessons" aria-label="Back to the Lessons"><Icon name="left" size={17} /> <span class="long">Back to the</span> Lessons</a>
       </header>
-    {:else}
+    {:else if part}
       <Mast title={lesson.name} back={{ href: '#/lessons', text: 'Lessons', label: 'Back to the Lessons' }} onflip={() => (flipped = !flipped)}>
         {#snippet line()}
-          <p class="head-line" aria-live="polite">{#if phase === 'done'}Lesson complete{:else}Decision {step + 1} of {decisionList.length}{/if}</p>
+          {#if phase !== 'intro'}<p class="head-line" aria-live="polite">{#if phase === 'done'}Lesson complete{:else}Decision {step + 1} of {decisionList.length}{/if}</p>{/if}
         {/snippet}
         {#snippet tools()}
           {#if phase === 'done' && variation.active}<VariationBar place="header" back="Undo" label="Back to the Lesson" onback={backToLesson} />{/if}
         {/snippet}
       </Mast>
     {/if}
-    {#if phase === 'intro'}
-      {@const firstPart = lesson.parts[0]}
+    {#if overview}
       <section class="intro" aria-label="About this Lesson">
-        <div class="goal">
-          <p class="muted track">{TRACK_NAMES[lesson.track].name} · {LEVEL_NAMES[lesson.level]}</p>
-          <h2>What you will learn</h2>
-          <p>{lesson.goal}</p>
-          <p class="muted scope">
-            {#if isOpening}
-              You play {SIDE_NAMES[lesson.side]}. There are {decisionList.length} decisions.
-            {:else}
-              There are {lesson.parts.length} {lesson.parts.length === 1 ? 'position' : 'positions'} and {decisionList.length} decisions.
-            {/if}
-          </p>
-          {#if resumeStep > 0}
-            <button type="button" onclick={() => start(resumeStep)}>Resume the Lesson</button>
-            <button type="button" class="secondary" onclick={() => start(0)}>Start from the beginning</button>
-          {:else}
-            <button type="button" onclick={() => start(0)}>Start the Lesson</button>
-          {/if}
-        </div>
-        <div class="reading">
-          {#if builtOn.length}
-            <div class="built-on">
-              <h2 id="built-on-heading">It builds on these Lessons</h2>
-              <ul aria-labelledby="built-on-heading">
-                {#each builtOn as l (l.id)}
-                  <li><a href={`#/lesson/${l.id}`}>{l.name}</a> <span class="muted small" class:complete={l.status === 'Complete'}>{l.status}</span></li>
-                {/each}
-              </ul>
-            </div>
-          {/if}
-          <p>{lesson.intro.text}</p>
-          {#if lesson.intro.credit}
-            <p class="credit small">Text adapted from {@render credited(lesson.intro.credit)}.</p>
-          {/if}
-          <!-- An opening's first part has no Position card while it is played, so its text shows here. -->
-          {#if isOpening && firstPart?.text}
-            <p>{firstPart.text}</p>
-            {#if firstPart.textCredit}
-              <p class="credit small">Text adapted from {@render credited(firstPart.textCredit)}.</p>
-            {/if}
-          {/if}
-          {#if isOpening && firstPart && firstPart.credit.url !== lesson.intro.credit?.url}
-            <p class="credit small">Moves from {@render credited(firstPart.credit)}.</p>
-          {/if}
-          {@render notation()}
-        </div>
+        <div class="goal">{@render goal()}{@render begin()}</div>
+        <div class="reading">{@render reading()}</div>
       </section>
+    {:else if phase === 'intro' && first}
+      <!-- On a desktop the Lesson opens in its own frame: the position it starts from beside what it is about. -->
+      <div class="board-layout">
+        <div class="board-col">
+          <BoardBar onflip={() => (flipped = !flipped)} />
+          <Board fen={first.node.fen} orientation={flipped ? otherSide(first.part.side) : first.part.side} movable="none" refusal="Start the Lesson to play a move." label={`${lesson.name} Lesson board`} />
+        </div>
+        <section class="side panel about" aria-label="About this Lesson">
+          <div class="panel-body">{@render goal()}{@render reading()}</div>
+          <div class="action-bar">{@render begin()}</div>
+        </section>
+      </div>
     {:else if part}
       <div class="board-layout">
         <div class="board-col">
+          <BoardBar onflip={() => (flipped = !flipped)} onstep={phase === 'done' && variation.active ? stepVariation : undefined} />
           <div class="board-and-bar">
           <Board
             bind:this={board}
@@ -844,6 +866,7 @@
                 </ul>
               {/if}
             </section>
+            {#if !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}
           {/if}
           {@render notation()}
           {#if node?.notes?.credit || (lesson.statsSource && popular.length)}
@@ -866,7 +889,7 @@
             </div>
           {:else if phase !== 'done'}
             <AskDock bind:this={dock} thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
-              next={{ text: LESSON_BUTTONS.next, go: () => void (alsoRight ? showLessonMove() : next()), disabled: advancing }} bind:asking boxOnly />
+              next={{ text: LESSON_BUTTONS.next, go: () => void (alsoRight ? showLessonMove() : next()), disabled: advancing }} bind:asking />
           {:else}
             <AskDock thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
               onstep={variation.active ? stepVariation : undefined}
@@ -880,18 +903,18 @@
 
 <style>
   .popular h2 span { white-space: nowrap; }
-  .back { margin-left: auto; font-size: var(--type-14); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); font-weight: var(--weight-strong); text-decoration: none; }
+  .back { margin-left: auto; font-size: var(--type-14); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); color: var(--text); font-weight: var(--weight-medium); text-decoration: none; }
   .back:hover { text-decoration: underline; }
   .action-bar { border-top: 1px solid var(--line); }
   .just-shown :global(.dock button) { pointer-events: none; }
   /* Under the board: the legend line. On a phone the panel keeps room for the part's title and the
      decision's prompt. */
-  .board-screen { --under-board: 2.5rem; --panel-room: 14.3rem; }
+  .board-screen { --panel-room: 14.3rem; }
   /* Until a move has been made there's no Ask box. Lead with the Coach's prompt, then the
      position and optional explanation. Answers after a move stay docked beside the Ask box. */
   .board-screen .side.deciding > :global(.coach) {
     margin-inline: var(--panel-pad); border: 0; border-bottom: 1px solid var(--line);
-    padding: 1rem 0; font-size: var(--type-18); font-weight: var(--weight-strong); letter-spacing: var(--space-tight);
+    padding: 1.1rem 0; font-size: var(--type-20); font-weight: var(--weight-bold); letter-spacing: var(--space-tighter);
   }
   .deciding :global(.coach .entry) { line-height: 1.34; }
   .deciding :global(.coach .earlier) { font-weight: var(--weight-text); }
@@ -902,12 +925,19 @@
   .intro { display: grid; grid-template-columns: 2fr 3fr; align-items: start; gap: 22px clamp(40px, 5vw, 72px); }
   .intro .goal, .intro .reading { display: grid; gap: 13px; min-width: 0; }
   .intro p { margin: 0; }
-  .intro .track { font: 500 var(--type-13)/1.35 var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); }
-  .intro .scope { font-size: var(--type-14); }
+  .track { font: 500 var(--type-13)/1.35 var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); }
+  .scope { font-size: var(--type-14); }
   .intro button { min-height: 48px; }
   .intro .notation { border-top: 1px solid var(--line); }
   .intro summary { line-height: var(--tap); }
-  .built-on { padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  .about .panel-body { gap: 0.8rem; line-height: 1.45; }
+  .about :global(p) { margin: 0; }
+  .about h2 { margin: 0; font-size: var(--type-lead); font-weight: var(--weight-heavy); letter-spacing: var(--space-tightest); line-height: 1.12; }
+  .about .aim { font-size: var(--type-18); line-height: 1.36; }
+  .about .scope { padding-bottom: 0.9rem; border-bottom: 1px solid var(--line); }
+  .about .built-on h2 { font-size: var(--type-15); font-weight: var(--weight-bold); letter-spacing: var(--space-tight); }
+  .about .built-on li { border-bottom: 1px solid var(--line); }
+  .built-on { padding-top: 6px; }
   .built-on ul { margin: 4px 0 0; padding: 0; list-style: none; }
   .built-on li { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
   .built-on a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: var(--weight-strong); text-decoration: none; }
@@ -926,7 +956,7 @@
   .done:focus:not(:focus-visible) { outline: none; }
   /* The list of signs: one quiet line until opened. */
   .notation { font-size: var(--type-14); max-width: 42rem; }
-  .notation summary, .began summary { cursor: pointer; color: var(--muted); }
+  .notation summary, .began summary { color: var(--muted); }
   .notation summary:hover, .began summary:hover { color: var(--text); }
   .began { margin: 0.5rem 0; font-size: var(--type-14); }
   .began p { margin: 0.4rem 0 0; }

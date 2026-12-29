@@ -4,6 +4,7 @@
   import { tick } from 'svelte';
   import type { Settings, Talk } from '@chess-coach/shared/protocol';
   import { api, ApiError, isOffline } from '../lib/api.svelte.ts';
+  import { talkBoard } from '../lib/talk-board.svelte.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import type { CoachThread } from '../lib/coach.svelte.ts';
   import ConfirmDialog from './ConfirmDialog.svelte';
@@ -58,7 +59,10 @@
   async function forget(gone: readonly Talk[], id: number | 'all'): Promise<void> {
     await attempt(async () => {
       ({ talks } = await api.request('coach.forget', { talk: id }));
-      for (const { said } of gone) thread.forget(said);
+      for (const { said } of gone) {
+        // “Another one” under its board would go on from what is forgotten.
+        if (thread.forget(said).some((e) => e.board)) talkBoard.close();
+      }
     });
     // Not before: the button to forget them would come back for a moment.
     confirming = false;
@@ -81,7 +85,7 @@
           <!-- Folded: the newest answer stands in full a little above. -->
           {#if talk.answer}<details><summary>What the Coach said</summary><p class="muted">{talk.answer}</p></details>{/if}
         </div>
-        <button type="button" class="secondary" aria-label="Forget “{talk.said}”" disabled={api.state !== 'online'} onclick={() => forget([talk], talk.id)}>Forget</button>
+        <button type="button" class="secondary" aria-label="Forget “{talk.said}”" disabled={api.state !== 'online' || thread.busy} onclick={() => forget([talk], talk.id)}>Forget</button>
       </li>
     {/each}
   </ul>
@@ -107,7 +111,7 @@
       {#if confirming}
         <ConfirmDialog id="forget" title="Forget all you talked about?" detail="It can’t be brought back. What you told the Coach above stays." keepLabel="Keep it" confirmLabel="Forget all" onkeep={() => (confirming = false)} onconfirm={() => forget(talks ?? [], 'all')} />
       {:else if talks.length > 1}
-        <button type="button" class="secondary all" disabled={api.state !== 'online'} onclick={() => (confirming = true)}>Forget all {talks.length}</button>
+        <button type="button" class="secondary all" disabled={api.state !== 'online' || thread.busy} onclick={() => (confirming = true)}>Forget all {talks.length}</button>
       {/if}
     {/if}
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}

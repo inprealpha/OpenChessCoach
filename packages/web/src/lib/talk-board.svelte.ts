@@ -6,10 +6,11 @@ import type { GradedMove } from '@chess-coach/shared/analysis';
 import type { Arrow, BoardOnScreen, ShownBoard } from '@chess-coach/shared/coach/types';
 import { GRADE_WORDS, isSoundGrade, standing, winningChances } from '@chess-coach/shared/grader';
 import { withoutLines } from '@chess-coach/shared/kept-back';
-import { whatItAllows, whyRight } from '../score/reasons.ts';
+import { whatItAllows, whyRight, winsMore } from '../score/reasons.ts';
 import { analyseForCoach, gradeForCoach } from './engine/engine.svelte.ts';
 import { Line } from './game.svelte.ts';
 import { askInPlay } from './in-play.ts';
+import { slowerThanMate } from './quicker-mate.ts';
 import { whatFollows } from './other-move.ts';
 import { toYou } from './to-you.ts';
 import { whatIsLeft } from './wrong-try.ts';
@@ -103,13 +104,18 @@ export class TalkBoard {
       if (!now()) return;
       const sound = isSoundGrade(g.grade);
       this.tried = g;
+      if (sound && slowerThanMate(g)) {
+        this.says = `${move.san} still wins, but there is a quicker checkmate.`;
+        return;
+      }
       const verdict = sound ? `Yes, ${move.san} ${g.grade === 'Best' ? 'is the best move' : 'is a good move'}.` : `${move.san} is ${GRADE_WORDS[g.grade]}.`;
       this.says = verdict;
       const coachs = askInPlay({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide: turnOf(move.fenBefore), moveUci: move.uci });
       const said = (await coachs.inTime()) ?? toYou(await saysOf(g), g.side);
+      const more = sound && g.grade !== 'Best' && winsMore(g, (await whatFollows(g)).pv);
       if (!now()) return;
       if (sound) this.looking = false;
-      this.says = [verdict, said, sound ? this.inTheGame(move.uci) : ''].filter(Boolean).join(' ');
+      this.says = [verdict, said, more ? `There was also ${more}.` : '', sound ? this.inTheGame(move.uci) : ''].filter(Boolean).join(' ');
     } catch {
       if (now()) this.says = 'The Engine couldn’t look at that move. Try it again.';
     } finally {

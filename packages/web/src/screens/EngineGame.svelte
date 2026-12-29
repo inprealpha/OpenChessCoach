@@ -1192,7 +1192,7 @@
           {/each}
         </div>
         <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne || !isRatedOpponent(strength) ? '' : ` ${besideYou(ownRating, strength)}`}</p>
-        {#if !from}<SomebodyYouKnow bind:found={somebody} {side} onfound={(s) => { strength = nearestOpponent(s.rating); picked = true; }} />{/if}
+        {#if !from}<SomebodyYouKnow bind:found={somebody} {side} asked={router.route.query.somebody === '1'} onfound={(s) => { strength = nearestOpponent(s.rating); picked = true; }} />{/if}
       </fieldset>
       {#if canPractiseForks}
         <label class="practise">

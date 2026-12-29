@@ -450,9 +450,34 @@ for (const width of [1280, 390, 320]) {
     await expect(page.locator('main :focus')).toHaveCount(1);
     // What they talked about is the topic, not each press.
     await expect(page.getByText('“Another one”')).toHaveCount(0);
+
+    // Forgotten, it takes its positions along: “Another one” would go on from nothing.
+    await page.getByRole('button', { name: /^Forget “Teach me forks/ }).click();
+    await expect(coachs).toHaveCount(0);
+    await expect(region.getByText('And here?')).toHaveCount(0);
+    await expect(region.getByText('Another one')).toHaveCount(0);
+    await expect(topics).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+test('a move that still wins isn’t taken for the checkmate that was missed', async ({ paired: page, app }) => {
+  await playedGames(app);
+  const c = await CoachClient.connect(app.url, app.token);
+  await c.request('games.importPgns', { names: ['Us'], pgn: '[White "Us"]\n[Black "Them"]\n[Result "1-0"]\n[UTCDate "2026.01.13"]\n[UTCTime "18:00:00"]\n[Site "https://lichess.org/abcdef13"]\n[TimeControl "300+0"]\n[SetUp "1"]\n[FEN "7k/8/6K1/8/8/8/Q7/8 w - - 0 1"]\n\n1. Qa3 Kg8 1-0' });
+  await c.close();
+  await page.goto(`${app.url}/#/profile`);
+  const coachs = page.getByRole('region', { name: 'The Coach’s board' });
+  app.coach.script({ kind: 'reply', show: { day: '13 January 2026', move: '1. Qa3', find: true }, reply: { text: 'What would you play here?' } });
+  await section(page).getByRole('button', { name: 'Checkmates' }).click({ timeout: 60_000 });
+  await play(page, 'a2a1');
+  await expect(coachs.locator('.says')).toHaveText('Qa1+ still wins, but there is a quicker checkmate.');
+  await expect(coachs.getByRole('button', { name: 'Another one' })).toHaveCount(0);
+  await coachs.getByRole('button', { name: 'Try again' }).click();
+  await play(page, 'a2a8');
+  await expect(coachs.locator('.says')).toContainText('Yes, Qa8# is the best move.');
+  await expect(coachs.getByRole('button', { name: 'Another one' })).toBeVisible();
+});
 
 for (const width of [1280, 390, 320]) {
   test(`at ${width}px, what the Coach advises starts with one press`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
@@ -485,6 +510,9 @@ for (const width of [1280, 390, 320]) {
     // An Engine Game with an opening of their own, or from what the Coach put on the board.
     await answer('Game: Scandinavian Defense as White', 'Play the Scandinavian Defense with White');
     await expect(page.getByRole('combobox', { name: 'Opening' })).toHaveValue('Scandinavian Defense');
+    await page.goBack();
+    await answer('Game: like somebody they know', 'Play somebody you know');
+    await expect(page.getByRole('textbox', { name: 'Their username' })).toBeInViewport();
     await page.goBack();
     await answer('Game: from this position', 'Play on from here', { opening: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'] });
     await expect(page.getByText('The game starts from this position.')).toBeVisible();

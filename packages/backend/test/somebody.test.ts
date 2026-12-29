@@ -54,3 +54,24 @@ it('says so when the site doesn’t know them, or they haven’t played', async 
   await expect(somebody({ ...context, fetch: recordedFetch() }, 'lichess', 'NoSuchPlayer', never, () => undefined)).rejects.toMatchObject({ code: 'unknown-user' });
   await expect(somebody({ ...context, fetch: lichess(0, []).fetch }, 'lichess', 'sam', never, () => undefined)).rejects.toThrow('sam has played no games there in the past year.');
 });
+
+it('drops the one it is reading once another is asked for, however long the first takes', async () => {
+  const { app: { context } } = await instance({ seed: 'empty' });
+  const now = context.clock.now().getTime();
+  const sam = lichess(now, [{ days: 1, side: 'White', moves: '1. e4 c5' }]);
+  let reading!: () => void;
+  const begun = new Promise<void>((done) => (reading = done));
+  const app = { ...context, fetch: (async (input, init) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.includes('/api/user/busy')) return Response.json({ perfs: { rapid: { rating: 1500, games: 9 } } });
+    if (!url.includes('/api/games/user/busy')) return sam.fetch(input, init);
+    // Their games never end.
+    const { signal } = init!;
+    reading();
+    return new Promise((_, reject) => signal!.addEventListener('abort', () => reject(signal!.reason as Error)));
+  }) as typeof fetch };
+  const first = expect(somebody(app, 'lichess', 'busy', never, () => undefined)).rejects.toMatchObject({ code: 'cancelled' });
+  await begun;
+  expect((await somebody(app, 'lichess', 'sam', never, () => undefined)).name).toBe('Sam');
+  await first;
+});

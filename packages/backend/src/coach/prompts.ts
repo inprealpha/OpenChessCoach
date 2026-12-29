@@ -243,12 +243,15 @@ function linesOf({ job, fen, playerSide, rating, move, replies = [], candidates,
 Position (FEN): ${fen}
 The Player has ${playerSide}${rating ? ` and a rating of about ${rating}` : ''}.
 The Player's move: ${move!.san} (${move!.grade}). After it the best ${drawn ? 'answer' : 'answers'}, with what follows: ${after}.
-${toldTheMove(candidates) ? `The engine's best moves before it, with what follows and the score in pawns for the Player: ${best.map((c) => `${line(c)} (${c.evaluation})`).join('; ')}. The Player's move scores ${move!.evaluationAfter}.` : ''}${question ? `
+${toldTheMove(candidates) ? `The engine's best moves before it, with what follows and the score in pawns for the Player: ${best.map((c) => `${line(c)} (${inPlainWords(c.evaluation)})`).join('; ')}. The Player's move: ${inPlainWords(move!.evaluationAfter)}.` : ''}${question ? `
 The Player typed: ${JSON.stringify(question)}${named.length ? `
 Moves they named: ${named.map((c) => `${line(c)} (${c.grade}, ${c.evaluation})`).join('; ')}.` : ''}${board ? `
 On the board after the move: ${board.join('. ')}` : ''}` : ''}${wishes ? `
 How the Player asked to be taught: ${JSON.stringify(wishes)}. If they name a language there, write in it.` : ''}`;
 }
+
+/** "M2" among scores in pawns: the Coach said that "the checks weren't leading to mate", next to one that did. */
+const inPlainWords = (evaluation: string): string => evaluation.replace(/^(-?)M(\d+)$/, (_, minus: string, moves: string) => (minus ? `they are mated in ${moves}` : `they mate in ${moves}`));
 
 /** Whether the brief has the better moves (`CoachService.brief`). */
 const toldTheMove = (candidates: Brief['candidates']): boolean => candidates.some((c) => !c.asked);

@@ -231,6 +231,12 @@ it('points at "that chance" only where one has been named', () => {
   expect(namesChance(['You are still better.'])).toBe(false);
 });
 
+it('doesn’t say "worse" of somebody who was winning: the percentages beside it are still about even', () => {
+  // 34. Ne7+, by somebody rated 1160: 74 to 54%.
+  const m = played('8/r7/2pp2k1/p2Np1r1/PpB1P3/1P1P2Pp/7P/5RK1 w - - 0 34', 'd5e7', { cp: -94 }, { cp: 397 });
+  expect(whyWrong(m, ['a7e7', 'f1f8']).now).toBe('White is no longer winning.');
+});
+
 it('calls a threat stopped only where the move is gone', () => {
   // 10… h6 11. exd6 is still there, and now a trade: Black takes the knight on g5.
   const stops = { pv: ['e5d6', 'g8f6'], score: { cp: 400 } };

@@ -84,11 +84,17 @@ export interface GameSoFar {
 export function drawExplanation(graded: readonly GradedMove[], ply: number): string | undefined {
   const move = graded[ply - 1];
   const start = graded[0]?.fenBefore;
-  if (!move || !start || move.playedScore.cp !== 0) return;
+  return move && start ? drawnBy({ startFen: start, moves: graded.slice(0, ply - 1) }, move, graded[ply]?.uci) : undefined;
+}
+
+/** The same for one `move` after the `game` before it, and `next`, what the opponent did. */
+export function drawnBy(game: GameSoFar, move: GradedMove, next?: string): string | undefined {
+  if (move.playedScore.cp !== 0) return;
+  const start = game.startFen;
   const position = positionFromFen(move.fenAfter);
   if (position.isEnd()) return; // mate, stalemate or insufficient material takes precedence
   const key = positionKey(move.fenAfter);
-  const times = Number(startPositionKey(start) === key) + graded.slice(0, ply).filter((m) => positionKey(m.fenAfter) === key).length;
+  const times = Number(startPositionKey(start) === key) + [...game.moves, move].filter((m) => positionKey(m.fenAfter) === key).length;
   if (times >= 5) return `${move.san} draws the game automatically by fivefold repetition.`;
   if (position.halfmoves >= 150) return `${move.san} draws the game automatically under the 75-move rule.`;
   const answer = move.repeats !== undefined && move.repeats !== move.uci ? uciToSan(move.fenAfter, move.repeats) : undefined;
@@ -97,13 +103,13 @@ export function drawExplanation(graded: readonly GradedMove[], ply: number): str
   const claim = answer
     ? `${move.san} lets ${SIDE_NAMES[position.turn]} repeat the position a third time with ${answer}, which is a draw.`
     : `After ${move.san}, ${SIDE_NAMES[position.turn]} can claim a draw ${rule}.`;
-  const continued = ply < graded.length && graded[ply]!.uci !== move.repeats ? ' The game continued instead.' : '';
+  const continued = next !== undefined && next !== move.repeats ? ' The game continued instead.' : '';
   const best = move.candidates[0];
   if (!best || best.uci === move.uci || (best.score.mate ?? 0) <= 0) return claim + continued;
   const alternative = numberedMoves(move.fenBefore, best.pv.slice(0, 5));
   // Don't claim a mate if the alternative would also let the opponent draw first.
   if (!alternative.at(-1)?.san.endsWith('#') || alternative.slice(0, -1).some((_, i) =>
-    outcomeOfLine(start, [...graded.slice(0, ply - 1), ...alternative.slice(0, i + 1)]))) return claim + continued;
+    outcomeOfLine(start, [...game.moves, ...alternative.slice(0, i + 1)]))) return claim + continued;
   return `${claim}${continued} One winning line was ${alternative.map((m) => m.label).join(' ')}.`;
 }
 
@@ -122,7 +128,7 @@ export function gradeFromAnalyses(
   const played = playLine(before.fen, [uci])[0];
   if (!played) throw new Error(`Illegal move ${uci} in ${before.fen}`);
   const twice = cameUpTwice(game);
-  const candidates = candidatesInGame(before, twice);
+  const candidates = candidatesInGame(before, game, twice);
   const best = candidates[0];
   if (!best) throw new Error(`No Engine candidates for ${before.fen}`);
   const { score: playedScore, repeats } = candidates.find((c) => c.uci === played.uci)
@@ -170,7 +176,7 @@ function inGame(fen: string, c: Candidate, twice: ReadonlySet<string>): Candidat
 }
 
 /** The Engine's candidates as this game makes them, best first, with a draw by repetition that it didn't list where everything else is worse. */
-function candidatesInGame(before: Analysis, twice: ReadonlySet<string>): Candidate[] {
+export function candidatesInGame(before: Analysis, game: GameSoFar | undefined, twice = cameUpTwice(game)): Candidate[] {
   const listed = candidatesFrom(before);
   const out = listed.map((c) => inGame(before.fen, c, twice));
   if (out.every((c) => scoreOrder(c.score) < 0)) {

@@ -71,6 +71,12 @@ describe('the Coach’s instructions', () => {
     expect(replySchema(blunder)).toMatchObject({ required: ['text'] });
   });
 
+  it('says a mate in words among the scores in pawns: it was read past', () => {
+    const missed = userPrompt({ ...tried, candidates: [{ ...tried.candidates[0]!, evaluation: 'M2' }], move: { ...tried.move!, evaluationAfter: '-M3' } });
+    expect(missed).toContain('(they mate in 2)');
+    expect(missed).toContain("The Player's move: they are mated in 3.");
+  });
+
   it('keep quiet about the better move after a try that fails, and ask what a move that works does', () => {
     expect(userPrompt(tried)).toContain('Never name or hint at the move they should have played');
     expect(userPrompt(found)).toContain('the one main reason the move is good');

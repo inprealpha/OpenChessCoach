@@ -1,0 +1,20 @@
+name: Tries (temporary)
+on: { push: { branches: [claude/project-thread-cs419s], paths: [.github/workflows/temp-try.yml] } }
+permissions: { contents: read }
+jobs:
+  first: { runs-on: macos-14, timeout-minutes: 2, steps: [{ run: echo ran }] }
+  second:
+    needs: first
+    if: ${{ always() && needs.first.result == 'abandoned' }}
+    runs-on: ubuntu-latest
+    steps: [{ run: 'echo second' }]
+  third:
+    needs: second
+    if: ${{ always() && needs.second.result == 'abandoned' }}
+    runs-on: ubuntu-latest
+    steps: [{ run: 'echo third' }]
+  publish:
+    needs: [first, second, third]
+    if: ${{ !cancelled() && (needs.first.result == 'success' || needs.second.result == 'success' || needs.third.result == 'success') }}
+    runs-on: ubuntu-latest
+    steps: [{ run: 'echo publish' }]

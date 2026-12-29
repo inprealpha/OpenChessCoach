@@ -327,6 +327,11 @@ for (const width of [1280, 390, 320]) {
     await coachs.getByRole('button', { name: /Next/ }).click();
     await coachs.getByRole('button', { name: /Next/ }).click();
     await expect.poll(() => fenOf(page)).toContain('/6b1/');
+    // The page scrolls, so ↑ and ↓ stay its own.
+    await coachs.getByRole('button', { name: /Previous/ }).click();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => fenOf(page)).toContain('/6b1/');
     await expect(coachs.getByRole('link', { name: 'Open game' })).toHaveAttribute('href', /#\/.*\d/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 

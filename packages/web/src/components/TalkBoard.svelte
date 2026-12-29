@@ -42,7 +42,7 @@
       {#if missed}<button type="button" disabled={board.busy} onclick={tryAgain}>Try again</button>{/if}
       <button type="button" class="secondary" disabled={board.busy} onclick={tell}>Show the move</button>
     {:else}
-      <StepButtons onfirst={() => stepLine(line, 'first')} onprevious={() => stepLine(line, 'previous')} onnext={() => stepLine(line, 'next')} onlast={() => stepLine(line, 'last')} />
+      <StepButtons scrolls onfirst={() => stepLine(line, 'first')} onprevious={() => stepLine(line, 'previous')} onnext={() => stepLine(line, 'next')} onlast={() => stepLine(line, 'last')} />
     {/if}
   </div>
 </section>

@@ -109,7 +109,7 @@ _Avoid_: Memory, weakness profile, player model
 
 **First meeting**:
 What the app found in the Player's games, told once: how they play, what goes well and what keeps going wrong, with its board. The app counts it, with or without a Coach. On screen it is called "Your last 300 games", with the number there are.
-_Avoid_: Report, onboarding, summary
+_Avoid_: Player report, onboarding
 
 **Same decision**:
 Two positions in which the Player has the same thing to decide: the same move would be wrong in both, few squares differ, and two of these three are the same: the opponent's last move, the better move and how the mistake is punished. The app works it out; the Coach never decides that two mistakes are one.

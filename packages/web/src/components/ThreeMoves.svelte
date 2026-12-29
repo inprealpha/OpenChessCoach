@@ -11,7 +11,7 @@
   import { movesCounted, whatEachLoses } from '../lib/what-it-loses.ts';
   import { whatWorks } from '../lib/what-works.ts';
   import type { Misjudged } from '../lib/misjudged.ts';
-  import { markedForNothing } from '../lib/wrong-try.ts';
+  import { markedForNothing, whyNothingGoes } from '../lib/wrong-try.ts';
   import MoveRow from './MoveRow.svelte';
 
   let { three, works, marked, again, asks, over, shown, onmark, onpick, children }: {
@@ -63,7 +63,7 @@
     {@const reason = reasons[mistakes.indexOf(m)] ?? ''}
     <div class="judged">
       {@render row(m, loses ? 'Mistake' : 'Fine', `${m.move.san}, ${loses ? 'a mistake' : 'fine'}`, movesCounted(reason, m))}
-      {#if loses}<p>{toYou(reason, side)}</p>{:else if wrong(m)}<p><b>{markedForNothing(m)}</b></p>{/if}
+      {#if loses}<p>{toYou(reason, side)}</p>{:else if wrong(m)}<p><b>{markedForNothing(m)}</b> {toYou(whyNothingGoes(m) ?? '', side)}</p>{/if}
     </div>
   {/each}
   {#if works}

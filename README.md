@@ -6,7 +6,7 @@
 
 - **Your mistakes come back.** You look for a better move in a position from your own game, and it comes back on up to two later days.
 - **A game can stop when you give something away.** The app says what the move allows, and you can take it back. Smaller mistakes and missed chances wait until the game is over.
-- **Opponents play like people** rated 400 to 2000 on Lichess.
+- **Opponents play like people** rated 400 to 2000 on Lichess. Name a friend, and your opponent opens as they do.
 - **64 Lessons, and Puzzles from real games**, from your first moves to the end of intermediate level.
 - **Add a Coach if you like**, and ask why about any move. It uses your own Claude, Codex, Pi or OpenCode.
 
@@ -58,7 +58,7 @@ Away from home, **Settings → Away from home** makes a free Cloudflare address,
 - Your games stay on your computer, in `%APPDATA%\ai-chess-coach` on Windows, `~/Library/Application Support/ai-chess-coach` on macOS or `~/.local/share/ai-chess-coach` on Linux.
 - **A new computer?** Install the app there too. Finish the games you have open, on your phone too, then stop the app on both computers and put your old folder in place of the new one. Windows, macOS and Linux read the same folder. Your phone has to scan the QR code again. Use one computer from then on, as the two don’t share later games.
 - A Coach you choose is sent positions, moves, Engine lines and your questions, with your level, your rating, how you asked to be taught and what the app has counted in your games. With a question you type, it is also sent your latest games and what it told you before, and it can look through your saved games. Your username and your opponents’ names are not sent.
-- Lichess or Chess.com is asked for your games and rating. GitHub is asked once for Maia (21 MB), which plays the rated opponents on your own devices, and once a day whether a newer version is out. The first time you use **Away from home**, it is also asked for Cloudflare’s program.
+- Lichess or Chess.com is asked for your games and rating, and for the public games of somebody you name as your opponent. Those aren’t kept. GitHub is asked once for Maia (21 MB), which plays the rated opponents on your own devices, and once a day whether a newer version is out. The first time you use **Away from home**, it is also asked for Cloudflare’s program.
 - How you use the app is sent to nobody.
 
 ## Not tried yet

@@ -1,5 +1,5 @@
 // Which openings the Player gets, counted from their own games each time it is asked for (shared/own-openings.ts).
-import { INITIAL_FEN, playLine, positionKey, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, otherSide, playLine, positionKey, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import type { OwnOpening, Replies } from '@chess-coach/shared/own-openings';
 import type { Db } from './db.ts';
 import { ownRows, type OwnGame } from './player-picture.ts';
@@ -26,28 +26,35 @@ export function ownOpenings(db: Db): OwnOpening[] {
     return [...byName].filter(([, those]) => those.length >= LEAST_GAMES)
       .sort((a, b) => b[1].length - a[1].length)
       .slice(0, SHOWN)
-      .map(([name, those]) => ({ name, side, games: those.length, ...linesOf(those.map((g) => playLine(INITIAL_FEN, g.moves.split(' ').slice(0, PLIES))), side) }));
+      .map(([name, those]) => ({ name, side, games: those.length, ...linesOf(those.map((g) => openingOf(g.moves.split(' '))), side) }));
   });
 }
 
-function linesOf(lines: readonly PlayedMove[][], side: Side): Pick<OwnOpening, 'moves' | 'replies'> {
+/** The first moves of a game, as far as its positions come back. */
+export const openingOf = (moves: readonly string[]): PlayedMove[] => playLine(INITIAL_FEN, moves.slice(0, PLIES));
+
+/** What `side` played in these games, by position. */
+export function repliesOf(lines: readonly PlayedMove[][], side: Side): Replies {
   const met = new Map<string, Record<string, number>>();
+  for (const m of lines.flat()) {
+    if (turnOf(m.fenBefore) !== side) continue;
+    const key = positionKey(m.fenBefore);
+    const answers = met.get(key) ?? {};
+    answers[m.uci] = (answers[m.uci] ?? 0) + 1;
+    met.set(key, answers);
+  }
+  return Object.fromEntries([...met].filter(([, answers]) => Object.values(answers).reduce((a, b) => a + b) >= LEAST_MET));
+}
+
+function linesOf(lines: readonly PlayedMove[][], side: Side): Pick<OwnOpening, 'moves' | 'replies'> {
   const begun = new Map<string, number>();
   for (const line of lines) {
-    for (const m of line) {
-      if (turnOf(m.fenBefore) === side) continue;
-      const key = positionKey(m.fenBefore);
-      const answers = met.get(key) ?? {};
-      answers[m.uci] = (answers[m.uci] ?? 0) + 1;
-      met.set(key, answers);
-    }
     let moves = '';
     for (const m of line.slice(0, NAMED_PLIES)) {
       moves = `${moves} ${m.uci}`.trim();
       begun.set(moves, (begun.get(moves) ?? 0) + 1);
     }
   }
-  const replies: Replies = Object.fromEntries([...met].filter(([, answers]) => Object.values(answers).reduce((a, b) => a + b) >= LEAST_MET));
   const longest = [...begun].filter(([, n]) => n * 2 > lines.length).sort(([a], [b]) => b.length - a.length)[0]?.[0] ?? '';
-  return { moves: longest ? longest.split(' ') : [], replies };
+  return { moves: longest ? longest.split(' ') : [], replies: repliesOf(lines, otherSide(side)) };
 }

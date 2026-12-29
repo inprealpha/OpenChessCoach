@@ -184,7 +184,7 @@ export const KEPT_CHANCES = 'chances';
 export const CHANCE_TRIES = WORK.chances;
 /** The newest game, where this device fetched it by itself. */
 export const GAME_HERE = 'game-here';
-const PRIVATE_KEYS = [KEPT_REVIEWS, KEPT_CHANCES, CHANCE_TRIES, GAME_HERE, 'opponentScaleRating', 'levelRecord', 'ownOpenings'];
+const PRIVATE_KEYS = [KEPT_REVIEWS, KEPT_CHANCES, CHANCE_TRIES, GAME_HERE, 'opponentScaleRating', 'levelRecord', 'ownOpenings', 'somebody'];
 const TOKEN_KEY = 'chess-coach.token';
 
 function clearPrivate(s: IDBObjectStore): void {

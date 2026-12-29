@@ -19,9 +19,9 @@
   import { isDecided } from '@chess-coach/shared/key-moments';
   import { goesAnyway, losesQueen } from '@chess-coach/shared/material-down';
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, isSoundGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
-  import { besideYou, FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
+  import { besideYou, FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import { numberedMoves } from '@chess-coach/shared/engine-lines';
-  import type { OwnOpening } from '@chess-coach/shared/own-openings';
+  import type { OwnOpening, Somebody } from '@chess-coach/shared/own-openings';
   import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
   import { ENOUGH_FORKS, forkIn } from '@chess-coach/shared/practise-forks';
   import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
@@ -36,6 +36,7 @@
   import Diagram from '../score/Diagram.svelte';
   import MoveList from '../components/MoveList.svelte';
   import StepButtons from '../components/StepButtons.svelte';
+  import SomebodyYouKnow from '../components/SomebodyYouKnow.svelte';
   import Icon from '../score/Icon.svelte';
   import Mast from '../components/Mast.svelte';
   import VariationBar from '../components/VariationBar.svelte';
@@ -157,11 +158,13 @@
   const ownHere = $derived(openings.filter((o) => o.side === side));
   /** The name of the opening to practise with each colour; empty for any. */
   let openingNames = $state<Record<Side, string>>({ white: '', black: '', ...untrack(() => asked && { [asked.side]: asked.name }) });
-  const opening = $derived(ownHere.find((o) => o.name === openingNames[side]));
+  /** Somebody the Player knows, whose first moves the opponent plays. */
+  let somebody = $state.raw<Somebody | null>(null);
+  const opening = $derived(somebody ? undefined : ownHere.find((o) => o.name === openingNames[side]));
   const openingFen = $derived(opening && playLine(INITIAL_FEN, opening.moves).at(-1)?.fenAfter);
   let wantsForks = $state(false);
   /** Only the model on this device can look for moves that bring a fork about. */
-  const canPractiseForks = $derived(!from && maiaOnDevice.ready && isRatedOpponent(strength));
+  const canPractiseForks = $derived(!from && !somebody && maiaOnDevice.ready && isRatedOpponent(strength));
   /** How the opponent picked in the form plays. */
   const opponentNote = $derived.by(() => {
     if (!isRatedOpponent(strength)) return 'The Engine at full strength.';
@@ -197,6 +200,7 @@
 
   const finished = $derived(Boolean(game?.result));
   const strengthName = $derived(opponentName(game?.strength ?? strength) ?? '');
+  const plays = $derived(game?.like ? `Begins like ${game.like.name}, ${strengthName}` : `Engine strength: ${strengthName}`);
   /** The Player turned the board; the Winning Chances bar turns with it. */
   let flipped = $state(false);
   const orientation = $derived<Side>(game ? (flipped ? otherSide(game.playerSide) : game.playerSide) : 'white');
@@ -370,7 +374,7 @@
       }
     }
     if (closed || game) return;
-    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString(), ...(opening ? { opening: { name: opening.name, replies: $state.snapshot(opening.replies) } } : {}), ...(wantsForks && canPractiseForks ? { forks: [] } : {}) };
+    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString(), ...(opening ? { opening: { name: opening.name, replies: $state.snapshot(opening.replies) } } : {}), ...(somebody ? { like: { name: somebody.name, replies: somebody.plays[otherSide(side)] } } : {}), ...(wantsForks && canPractiseForks ? { forks: [] } : {}) };
     if (from) {
       await slot.write(undefined).catch(() => undefined);
       // A game that can't be written stays with the slot, and its screen offers to try again.
@@ -849,7 +853,7 @@
       const uci = await opponentMove(playing.strength, line.fen, {
         startFen: playing.from?.startFen ?? line.startFen,
         moves: [...(playing.from?.moves ?? []), ...line.moves.map((m) => m.uci)],
-      }, { forks: Boolean(playing.forks && playing.forks.length < ENOUGH_FORKS), replies: playing.opening?.replies });
+      }, { forks: Boolean(playing.forks && playing.forks.length < ENOUGH_FORKS), replies: (playing.like ?? playing.opening)?.replies });
       if (game !== playing || game.result) return;
       line.play(uci);
       game.moves = line.moves.map((x) => x.uci);
@@ -1132,8 +1136,8 @@
     <Mast bind:this={mast} title={narrow.on ? `You play ${SIDE_NAMES[game.playerSide]}` : 'Engine Game'} name="Engine Game" back={{ href: '#/', text: 'Menu', label: 'Main menu' }}
       menu={{ label: 'Game options', text: 'Game' }} items={finished ? signsItem : gameItems} onflip={() => (flipped = !flipped)}>
       {#snippet line()}
-        {#if narrow.on}<p class="head-line">Engine strength: {strengthName}</p>
-        {:else}<p class="head-line">You play {SIDE_NAMES[game!.playerSide]} · <span>Engine strength: {strengthName}</span></p>{/if}
+        {#if narrow.on}<p class="head-line">{plays}</p>
+        {:else}<p class="head-line">You play {SIDE_NAMES[game!.playerSide]} · <span>{plays}</span></p>{/if}
       {/snippet}
       {#snippet tools()}
         {#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the game" onback={leaveLine} />{/if}
@@ -1143,7 +1147,7 @@
   {#if !loaded}
     <p class="muted">Loading…</p>
   {:else if !game}
-    <form class="setup" onsubmit={startGame} aria-label="New Engine Game" bind:this={setupForm}>
+    <form class="setup" class:goes-on={Boolean(from)} onsubmit={startGame} aria-label="New Engine Game" bind:this={setupForm}>
       <div class="preview"><Diagram fen={from?.fen ?? openingFen ?? INITIAL_FEN} side={from?.side ?? side} /></div>
       {#if from}
         <div class="colours">
@@ -1164,7 +1168,7 @@
             {/each}
           </div>
         </fieldset>
-        {#if ownHere.length}
+        {#if ownHere.length && !somebody}
           <div class="own-opening">
             <label>
               Opening
@@ -1188,6 +1192,7 @@
           {/each}
         </div>
         <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne || !isRatedOpponent(strength) ? '' : ` ${besideYou(ownRating, strength)}`}</p>
+        {#if !from}<SomebodyYouKnow bind:found={somebody} {side} onfound={(s) => { strength = nearestOpponent(s.rating); picked = true; }} />{/if}
       </fieldset>
       {#if canPractiseForks}
         <label class="practise">
@@ -1395,8 +1400,8 @@
   /* Forced colours drop the ink: the system's own highlight marks the choice. */
   @media (forced-colors: active) { .strength label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
   /* A row more: from the top, so the way on stays in the first screen of a laptop. */
-  .setup:has(.own-opening) { grid-template-rows: auto; row-gap: min(var(--space), 20px); }
-  .setup:has(.own-opening) .preview { grid-row: 1 / 6; align-self: start; }
+  .setup:not(.goes-on) { grid-template-rows: auto; row-gap: min(var(--space), 20px); }
+  .setup:not(.goes-on) .preview { grid-row: 1 / 6; align-self: start; }
   .own-opening label { display: flex; align-items: center; gap: 12px; font-weight: var(--weight-strong); }
   .own-opening select { flex: 1; min-width: 0; min-height: var(--tap); }
   .own-opening p { padding-top: 8px; }
@@ -1409,7 +1414,7 @@
   @media (max-width: 820px) {
     .engine-game.preparing { max-width: 35rem; padding-top: var(--space); }
     .setup { grid-template-columns: minmax(0, 47fr) minmax(0, 49fr); grid-template-rows: auto; column-gap: 4%; }
-    .preview, .setup:has(.own-opening) .preview { grid-row: auto; }
+    .preview, .setup:not(.goes-on) .preview { grid-row: auto; }
     .colours { align-self: center; }
     .setup > :not(.preview, .colours) { grid-column: 1 / -1; }
     .setup p { font-size: var(--type-14); }

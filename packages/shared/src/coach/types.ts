@@ -28,6 +28,9 @@ export interface Arrow {
 export const JUDGED = ['a mistake', 'no mistake'] as const;
 export type Judged = (typeof JUDGED)[number];
 
+/** A question of the app's about a mistake that came back, and what they answered on other days, newest first. */
+export interface WeAsked { asked: string; before: string[] }
+
 /**
  * What a client sends when it wants the Coach: the position and the moves played, never Engine
  * findings. The desktop's Engine computes every fact in the brief.
@@ -45,6 +48,8 @@ export interface CoachRequest {
   othersMoves?: number;
   /** The Player was shown the move and said what it does. They didn't play it. */
   judged?: Judged;
+  /** What the app asked the Player on the screen, when their question is the answer to it: about a mistake they work on and made again. */
+  weAsked?: string;
   playerSide?: Side;
   /** The move under discussion, in UCI, played from `fen`. */
   moveUci?: string;
@@ -149,6 +154,7 @@ export interface CoachAsk {
   /** How many of them, from the first on, other people played. */
   othersMoves?: number;
   judged?: Judged;
+  weAsked?: WeAsked;
   playerSide?: Side;
   /** The move under discussion, played from `fen`. */
   move?: { uci: string; san: string; grade: MoveGrade; playedScore: Score; draw?: string };

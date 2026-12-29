@@ -26,7 +26,7 @@
   import VariationBar from '../components/VariationBar.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import type { BoardArrow } from '../lib/arrows.ts';
-  import { askAbout, askJudged, askThought, namesMove } from '../lib/ask.ts';
+  import { askAbout, askJudged, askLooked, askThought, namesMove } from '../lib/ask.ts';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { lostOnClosing } from '../lib/in-memory.ts';
   import { answerChance, answerToFind, judgeChance, lookAhead, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
@@ -42,7 +42,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
-  import { playedBefore } from '../lib/played-before.ts';
+  import { leftAgainSays, playedBefore } from '../lib/played-before.ts';
   import { moveSeen } from '../lib/slide.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { Variation, type Step } from '../lib/variation.svelte.ts';
@@ -90,8 +90,8 @@
   /** When the board was last ready for a move, and how long the Player's own took. */
   let ready = 0;
   let moveMs = 0;
-  /** The Player's last move here that failed, with what refutes it; one that failed on an earlier day too (`again`) stays. */
-  let failed = $state.raw<{ move: { fenBefore: string; san: string; uci: string }; replies: string[]; again: boolean }>();
+  /** The Player's last move here that failed, with what refutes it; one that failed on an earlier day too (`again`) stays, and so does one that left something to be taken again (`left`). */
+  let failed = $state.raw<{ move: { fenBefore: string; san: string; uci: string }; replies: string[]; again: boolean; left?: number | undefined }>();
   /** Of three moves to judge, those the Player says are mistakes, in UCI. */
   let marked = $state.raw<string[]>([]);
   /** The verdict has only just come: on a phone Next stands where Check stood, and Ask why where Show me did. A second tap would skip or cover it. */
@@ -172,6 +172,8 @@
   const before = $derived(line.moves.slice(Math.max(0, root - 2), root));
   /** The Player's own way of solving it and what the Engine does next. */
   const ownLine = $derived(own && answer?.move ? playLine(rootFen, [answer.move.uci, ...answer.replies].slice(0, plies(own.plies))) : []);
+  /** Their wrong try is one to ask about, also once they have found a better move. */
+  const asksWhy = $derived(!!failed && (failed.again || !!failed.left));
   /**
    * The Player's own move that went wrong, once the position is over: the one just tried, or the game's.
    * Only they know why they chose it, so with a Coach the screen asks, once. Any move or line they put on
@@ -180,7 +182,7 @@
   const idea = $derived.by(() => {
     if (status !== 'over' || !solution || !api.coachReady || coach.entries.length || variation.active) return undefined;
     // Found after a wrong try: the screen is about the move that works, and so is the Ask box. Unless they keep choosing the wrong one.
-    if (failed && !failed.again && answer?.sound) return undefined;
+    if (failed && !asksWhy && answer?.sound) return undefined;
     // On a later day it was asked before, and they have shown what they think now.
     const theirs = failed ?? (solution.held || safeMoves || chance?.tried ? undefined : solution.game);
     const at = line.moves[root];
@@ -188,7 +190,7 @@
   });
   /** While the move it is about is on the board, with a Coach to hear the answer. */
   const asksAgain = $derived(judged && judged.move.uci === again?.uci && api.coachReady && !coach.entries.length ? again.asks : undefined);
-  const invite = $derived(asksAgain ?? (idea && (failed?.again ? `What draws you to ${idea.move.san}?` : `What was your idea with ${idea.move.san}?`)));
+  const invite = $derived(asksAgain ?? (idea && (failed?.left ? `What did you look at first when you played ${idea.move.san}?` : failed?.again ? `What draws you to ${idea.move.san}?` : `What was your idea with ${idea.move.san}?`)));
   /** What the Player had before them when the check began: it stays as it was until the verdict, or words and buttons would come and go within a blink. */
   let checkedFrom = $state<'solving' | 'answering' | 'wrong'>('solving');
   const words = $derived(status === 'checking' ? checkedFrom : status);
@@ -440,7 +442,7 @@
       void askWhy(got);
       if (!got.solution) {
         if (look) show([uci!], 1);
-        if (got.move && !failed?.again) failed = { move: got.move, replies: got.replies, again: !!got.before };
+        if (got.move && !asksWhy) failed = { move: got.move, replies: got.replies, again: !!got.before, left: got.leftAgain };
         status = 'wrong';
         return;
       }
@@ -522,9 +524,11 @@
     ];
     const stays = variation.active || judged || (!idea && last && line.cursor > root && namesMove(question, last.san));
     const [move, replies] = (stays ? undefined : lines.find(([m]) => m && namesMove(question, m.san))) ?? (judged ? [judged.move, judged.replies] : lines[0]!);
+    // The answer to what the app asks here, unless they ask about something else.
+    const weAsked = failed?.left && invite && move === idea?.move ? `${leftAgainSays(failed.left)} ${invite}` : undefined;
     if (move && replies) show([move.uci, ...replies], 1);
     explained = fen;
-    await coach.why(whyAbout(), question);
+    await coach.why({ ...whyAbout(), ...(weAsked ? { weAsked } : {}) }, question);
   }
 </script>
 
@@ -635,7 +639,7 @@
                 {#if own}<p class:coachs={coachs.asked}>{@render whyOwn(told(own))}</p>{/if}
                 {@render whyBest()}
                 <!-- In view, and before the game's move, which may be another one. -->
-                {#if invite && failed?.again}<p><strong>{invite}</strong></p>{/if}
+                {#if invite && asksWhy}<p><strong>{invite}</strong></p>{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
                   <p>{goWrongWhereHeld(danger, chance.level)}, most often with <b>{trap.move.san}</b>.</p>
@@ -647,7 +651,7 @@
                   <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the {place}{lesson ? ` “${lesson}”` : ''}{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
                   <p>{solution.explained || toYou(whyWrong, side)}</p>
                 {/if}
-                {#if invite && !failed?.again}<p><strong>{invite}</strong></p>{/if}
+                {#if invite && !asksWhy}<p><strong>{invite}</strong></p>{/if}
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
                 <p class="muted">{@render ends(!solution.done, answer?.sound)}</p>
                 {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
@@ -660,6 +664,7 @@
                   <p class:coachs={coachs.asked}>
                     {answer.expected ? whatWasExpected(answer.expected, bestAnswer, SIDE_NAMES[otherSide(side)]) : ''}
                     {@render whyOwn(whyFailed)}
+                    {#if answer.leftAgain}<b>{leftAgainSays(answer.leftAgain)}</b>{/if}
                     {#if answer.repeated && !answer.before}<span class="muted">You played this in the {place} too.</span>{/if}
                   </p>
                 </div>
@@ -682,7 +687,7 @@
         </div>
         {#if status === 'over'}
           <AskDock thread={coach} onwhy={why} {whyAbout} about={asked ? moveLabel(asked.fenBefore, asked.san) : 'this position'}
-            placeholder={asksAgain ? askJudged(judged!.move.san, marked.includes(judged!.move.uci), narrow.on) : idea ? askThought(idea.move, narrow.on) : askAbout(asked, narrow.on)} {invite}
+            placeholder={asksAgain ? askJudged(judged!.move.san, marked.includes(judged!.move.uci), narrow.on) : idea ? (failed?.left ? askLooked : askThought(idea.move, narrow.on)) : askAbout(asked, narrow.on)} {invite}
             onstep={step} next={gameId ? { text: 'The whole game', short: 'The game', href: `#/${wholeGame}` } : { text: 'Next position', short: 'Next', go: nextOne }} bind:asking />
         {:else if three}
           <div class="action-bar"><button type="button" class="primary" onclick={judge}>{marked.length ? 'Check' : 'None of them'}</button></div>

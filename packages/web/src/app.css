@@ -104,6 +104,13 @@
 /* Leave both back ranks visible when a connection or Engine notice needs space. */
 :root, main { --usable-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - var(--notice-height, 0px)); }
 * { box-sizing: border-box; }
+/* What Safari on an iPhone does to a page that doesn't ask it otherwise: it draws a grey box over
+   whatever is tapped, zooms in on two quick taps (on a step button, or a square), and enlarges some
+   of the text when the phone is turned. Pinching still zooms. */
+html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, summary, label { -webkit-user-select: none; user-select: none; }
+/* In place of the grey box. The delay leaves out a finger that only starts to scroll. */
+:is(a, button, summary):active:not(:disabled, [aria-disabled='true'], .sq) { opacity: 0.6; transition: opacity 0.05s 0.05s; }
 /* The visible height: iOS takes 100vh as the height with its toolbars hidden, which leaves a page
    that fits the screen something to scroll, and the toolbars collapse and resize it mid-swipe. */
 body {
@@ -334,7 +341,6 @@ h1:focus { outline: none; }
   .board-screen .side.panel > .panel-body:has(> .tabs) { gap: 0.35rem; }
   .thumb-row:has(form) > .step { padding-inline: 0; }
   .thumb-row :is(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .thumb-row button:active:not(:disabled) { filter: brightness(0.9); }
   .thumb-row input { width: 0; }
 }
 /* Turn the phone sideways: keep both halves in view, rather than stacking
@@ -371,7 +377,7 @@ html.page-scrolls .board-screen .action-bar { position: sticky; bottom: 0; z-ind
   .action-bar { padding-inline: 8px; }
   .action-bar .step.edge { display: none; }
 }
-@media (hover: hover) { .action-bar :is(button, a.button):not(.primary, :disabled):hover { background: color-mix(in srgb, var(--text) 8%, var(--inset)); } }
+.action-bar :is(button, a.button):not(.primary, :disabled):hover { background: color-mix(in srgb, var(--text) 8%, var(--inset)); }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--round-field); padding: 0.75rem 1rem; }
 /* The card's padding is its spacing: its first and last children add no margin of their own. */
 .card > :first-child { margin-top: 0; }

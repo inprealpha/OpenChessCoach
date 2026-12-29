@@ -11,7 +11,7 @@ import { saidInPlay, type CoachJob, type PlayerLevel, type PlayerProfile } from 
 import { isForcing, nullMoveFen } from '../threat.ts';
 import { winningChancesFor } from '../winning-chances.ts';
 import { describeFacts, describeOutcome, lineOutcome, landsOpen, moveFacts, openingControl, readLine, worthSaying, type MoveFact, type Previous } from './explain.ts';
-import type { CoachAsk, FoundFalse, GameFacts, Judged } from './types.ts';
+import type { CoachAsk, FoundFalse, GameFacts, Judged, WeAsked } from './types.ts';
 import { WISH_JOBS } from './wishes.ts';
 
 /** Hard ceiling on the serialised brief, in characters. */
@@ -75,6 +75,8 @@ export interface Brief {
   othersMoves?: string;
   /** What the Player said of the move, which they didn't play. */
   judged?: Judged;
+  /** What the app asked the Player, and `question` answers, with their answers on other days. */
+  weAsked?: WeAsked;
   move?: { san: string; uci: string; grade: MoveGrade; evaluationAfter: string; does?: string; result?: string; draw?: string; standing?: string };
   /**
    * `side`'s Winning Chances in `fen` and after the move, as the screen shows their numbers ("68%",
@@ -281,6 +283,7 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
   }
   if (ask.player?.length) brief.player = [...ask.player];
   if (ask.shown) brief.shown = clip(ask.shown, MAX_NOTES);
+  if (ask.weAsked && ask.question?.trim()) brief.weAsked = ask.weAsked;
   if (ask.question?.trim()) brief.question = clip(ask.question.trim(), MAX_QUESTION);
   if (brief.question && ask.move && (ask.job === 'lesson-turn' || ask.job === 'try' || (ask.job === 'why' && !summary?.trim()))) {
     const board = boardFacts(ask.fen, ask.move.uci, brief.question);

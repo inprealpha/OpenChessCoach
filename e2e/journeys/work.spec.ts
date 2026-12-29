@@ -81,3 +81,39 @@ test('an answer of the Coach’s can be kept on the menu too', async ({ paired: 
   await page.goto(app.url);
   await expect(line(page)).toHaveText('Don’t run out of time Your next game counts.');
 });
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, somebody who works on it hears that it happened again, and is asked how they looked`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    await playedGames(app);
+    const { db, context } = app.app;
+    const c = await CoachClient.connect(app.url, app.token);
+    await c.request('play.keepWork', { topic: 'taken' });
+    await c.close();
+    const ago = (days: number) => new Date(context.clock.now().getTime() - days * 86_400_000).toISOString();
+    db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, left_taken) VALUES ('another', ?, 'a2a3', 'Blunder', 1, 0, 1)").run(ago(3));
+    // What they said that day.
+    const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+    db.prepare("INSERT INTO coach_calls (coach, job, model, brief, raw_reply, stripped, at) VALUES ('fake', 'why', 'fake', ?, '{}', '[]', ?)").run(JSON.stringify({ fen, move: { san: 'Nxe5' }, question: 'I looked for checks.', weAsked: { asked: '', before: [] } }), ago(3));
+
+    await expect.poll(async () => (await app.rows('second_chances')).length, { timeout: 60_000 }).toBeGreaterThan(0);
+    await page.goto(`${app.url}/#/second-chances`);
+    await expect(page.getByText('What would you play for White?')).toBeVisible();
+    await play(page, 'd1g4');
+    await expect(page.getByText('Black has a good answer to that. Play it.')).toBeVisible();
+    await play(page, 'c8g4');
+    await expect(page.getByText('You’ve left something to be taken twice in practice this week.')).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await play(page, 'b1c3');
+    await expect(page.getByText('What did you look at first when you played Qg4?')).toBeInViewport({ ratio: 1 });
+    if (width === 390) await page.getByRole('button', { name: 'Say why' }).click();
+    const box = page.getByRole('textbox', { name: 'Your Why Question' });
+    await expect(box).toHaveAttribute('placeholder', 'I looked at…');
+    await box.fill('My queen was attacked.');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await app.rows<{ brief: string }>('coach_calls')).map((r) => JSON.parse(r.brief)).filter((b) => b.question === 'My queen was attacked.')).toEqual([expect.objectContaining({
+      move: expect.objectContaining({ san: 'Qg4' }),
+      weAsked: { asked: 'You’ve left something to be taken twice in practice this week. What did you look at first when you played Qg4?', before: [expect.stringMatching(/about 3\. Nxe5: “I looked for checks\.”$/)] },
+    })]);
+  });
+}

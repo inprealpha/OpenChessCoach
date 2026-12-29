@@ -4,7 +4,8 @@ import { ALONE } from '@chess-coach/shared/content/idea-puzzles';
 import { workOn } from '@chess-coach/shared/player-picture';
 import type { PlayTopic } from '@chess-coach/shared/traits';
 import { WORK, type WorkSoFar } from '@chess-coach/shared/work';
-import { getMeta, one, setMeta } from './db.ts';
+import { all, getMeta, one, setMeta } from './db.ts';
+import { practiceDay } from '@chess-coach/shared/second-chance';
 import { AppError } from './errors.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
@@ -13,7 +14,7 @@ import { hasOf, quickLooks } from './quick-look.ts';
 import { sinceThen, WENT_WRONG, type Since } from './since.ts';
 
 const KEY = 'work';
-interface Kept { topic: PlayTopic; at: string }
+export interface Kept { topic: PlayTopic; at: string }
 
 /** How a game went, after "3 games since:": where it went wrong, and where it never did. */
 const WENT: Record<PlayTopic, { wrong: string; right: string }> = {
@@ -60,6 +61,21 @@ export function workSoFar(app: AppContext): WorkSoFar | null {
   const since = sinceThen(app, at);
   const { of, before } = since.count(topic);
   return { topic, since: sinceSays(topic, since), ...(of && before !== null ? { before: `Before that, in ${before} of 100 games.` } : {}) };
+}
+
+/** How far back a mistake counts as one that came back. */
+const DAYS_BACK = 7;
+
+/**
+ * How many times this week the first try at a position left something to be taken, for a Player who works on just that: once a
+ * day, at the first of the day, and only where another day this week had one. Said at each of them, somebody who practises
+ * every day would hear it up to 10 times a week. Never of a kind they didn't agree to: four counts said unasked were luck.
+ */
+export function leftAgain({ db }: Pick<AppContext, 'db'>, now: number): number | undefined {
+  if (keptIn({ db })?.topic !== 'taken') return undefined;
+  const week = all<{ at: string }>(db, 'SELECT at FROM chance_tries WHERE first = 1 AND left_taken = 1 AND at >= ? AND at <= ?', new Date(practiceDay(now, 1 - DAYS_BACK)).toISOString(), new Date(now).toISOString());
+  const today = week.filter(({ at }) => Date.parse(at) >= practiceDay(now)).length;
+  return today === 1 && week.length > 1 ? week.length : undefined;
 }
 
 /** For the Coach, which hears of it before its own advice. */

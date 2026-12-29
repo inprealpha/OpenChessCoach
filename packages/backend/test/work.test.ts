@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import type { PlayTopic } from '@chess-coach/shared/traits';
 import type { FakeClock } from '../src/clock.ts';
-import { workSoFar } from '../src/work.ts';
+import { leftAgain, workSoFar } from '../src/work.ts';
 import { client, instance } from './helpers.ts';
 
 const TAKEN = 'taken';
@@ -64,4 +64,24 @@ it('tells the Coach of it before anything the Coach said itself', async () => {
   await ask();
   await ask();
   expect(app.coach.lastBrief!.told).toEqual([expect.stringMatching(/^Today, they said they would work on this: “Before .*” Your next game counts\.$/), expect.stringContaining('You said:')]);
+});
+
+it('says that something was left to be taken again: once a day, on another day of the week, and only to somebody who works on it', async () => {
+  const { app, clock, keep } = await setUp();
+  const { db } = app.app;
+  const at = (daysAgo: number, left = 1) => db.prepare('INSERT INTO chance_tries (position, at, uci, first, repeated, left_taken) VALUES (?, ?, ?, 1, 0, ?)').run(`p${daysAgo}`, new Date(clock.now().getTime() - daysAgo * DAY).toISOString(), 'a2a3', left);
+  const says = () => leftAgain(app.app.context, clock.now().getTime());
+  at(9);
+  at(0);
+  await keep(TAKEN);
+  // Last week's is over, and a first time is no return.
+  expect(says()).toBeUndefined();
+  at(3);
+  at(2, 0);
+  expect(says()).toBe(2);
+  await keep('time');
+  expect(says()).toBeUndefined();
+  await keep(TAKEN);
+  at(0);
+  expect(says()).toBeUndefined();
 });

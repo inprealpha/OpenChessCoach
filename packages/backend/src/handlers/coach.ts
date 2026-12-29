@@ -24,7 +24,7 @@ import { getProfile } from '../profile.ts';
 import type { KeptBack } from '../quick-look.ts';
 import { stillToTry } from '../second-chances.ts';
 import { Starts } from '../starts.ts';
-import { toldLines } from '../told.ts';
+import { toldLines, weAsked } from '../told.ts';
 import { workLine } from '../work.ts';
 import { countToday } from '../usage.ts';
 import type { AppContext, HandlerMap } from './index.ts';
@@ -42,6 +42,7 @@ function check(req: CoachRequest): void {
   if (req.question && req.question.trim().length > MAX_QUESTION_LENGTH) {
     throw new AppError('bad-request', `A question can be at most ${MAX_QUESTION_LENGTH} characters.`);
   }
+  if (req.weAsked !== undefined && typeof req.weAsked !== 'string') throw new AppError('bad-request', 'The question is not valid.');
   const { board } = req;
   if (board && !(typeof board.startFen === 'string' && isValidFen(board.startFen) && Array.isArray(board.moves) && (board.side === 'white' || board.side === 'black'))) throw new AppError('bad-request', 'The board is not valid.');
 }
@@ -102,6 +103,7 @@ async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): 
   if (req.job === 'why' && req.question?.trim() && ask.ownGame !== false && !ask.lessonFocus) {
     ask.lately = latelyLines(app, { except: game?.id, keptBack: keptBackFor(app, req) });
     ask.told = [...workLine(app), ...toldLines(app, [])];
+    if (req.weAsked) ask.weAsked = weAsked(app, req.weAsked);
     const whole = game && wholeGame(app, game.id);
     if (whole) ask.wholeGame = whole;
   }

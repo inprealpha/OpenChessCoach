@@ -22,6 +22,9 @@ export function askThought(move: { fenBefore: string; san: string }, short = fal
   return short ? 'I played it because…' : `I played ${moveLabel(move.fenBefore, move.san)} because…`;
 }
 
+/** The same where they are asked how they looked for their move. */
+export const askLooked = 'I looked at…';
+
 /** The same where they said whether a move is a mistake, and were wrong. */
 export const askJudged = (san: string, marked: boolean, short = false): string => `${short ? 'It looked' : `${san} looked`} ${marked ? 'bad' : 'fine'} because…`;
 

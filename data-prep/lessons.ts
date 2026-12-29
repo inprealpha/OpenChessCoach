@@ -26,6 +26,7 @@ import {
   type LessonData,
   type LessonNode,
   type LessonPart,
+  type OtherReply,
   type MoveStat,
   type OpenText,
 } from '@chess-coach/shared/content/lessons';
@@ -91,6 +92,17 @@ function popular(fen: string, level: PlayerLevel): MoveStat[] {
 
 const NO_POPULARITY = (): LessonNode['popular'] => ({ beginner: [], casual: [], club: [] });
 
+function otherReply(id: string, fen: string, { line, text }: { line: string; text: string }): OtherReply {
+  let at = fen;
+  const moves = line.split(' ').map((san) => {
+    const played = playSan(at, san);
+    if (!played) throw new Error(`${id}: illegal ${san} in the other reply ${line}`);
+    at = played.fenAfter;
+    return played.uci;
+  });
+  return { moves, text };
+}
+
 /** A part's nodes from its SAN line, with the notes for the Player's moves. */
 function buildPart(
   id: string,
@@ -120,7 +132,7 @@ function buildPart(
       main: played.uci,
       mainSan: played.san,
       popular: popularity(fen),
-      ...(note ? { notes: { text: note.text, ...(note.url ? { credit: credit(note.url) } : {}) } } : {}),
+      ...(note ? { notes: { text: note.text, ...(note.url ? { credit: credit(note.url) } : {}), ...(note.others ? { others: note.others.map((o) => otherReply(id, played.fenAfter, o)) } : {}) } } : {}),
       ...(wrongHere.length ? { wrong: Object.fromEntries(wrongHere) } : {}),
     });
     mainLine.push(played.uci);
@@ -224,6 +236,8 @@ if (!only.length) {
     priorKnowledge: l.priorKnowledge,
     decisions: decisions(l).length,
     ...(l.playOut ? { playOut: true } : {}),
+    // Nobody chooses to meet the early queen attack: it is the opponent's idea, and everybody needs the answer.
+    ...(l.kind === 'opening' && l.id !== 'scholars-mate-defence' ? { opening: { tags: l.puzzleTags, line: l.parts[0]!.mainLine } } : {}),
   }));
   writeFileSync(new URL('../data/lessons/index.json', import.meta.url), `${JSON.stringify(index, null, 1)}\n`);
 }

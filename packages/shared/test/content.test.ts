@@ -94,6 +94,7 @@ describe('Lesson data', () => {
         priorKnowledge: l.priorKnowledge,
         decisions: decisions(l).length,
         ...(l.playOut ? { playOut: true } : {}),
+        ...(l.kind === 'opening' && l.id !== 'scholars-mate-defence' ? { opening: { tags: l.puzzleTags, line: l.parts[0]!.mainLine } } : {}),
       });
     }
   });

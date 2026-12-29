@@ -3,7 +3,7 @@
   // the course order, with each Lesson's progress from the Player Profile. Nothing is locked: the
   // next Lesson only says where to go next. With about sixty Lessons, links at the top jump to a track.
   import { SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { decisionsMade, HABITS, LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem, type Suggestion } from '@chess-coach/shared/content/course';
+  import { decisionsMade, LEVEL_NAMES, playedSays, suggestNext, TRACK_NAMES, type CatalogueItem, type Suggestion } from '@chess-coach/shared/content/course';
   import { COURSE_LEVELS, TRACKS, type Track } from '@chess-coach/shared/content/lessons';
   import { lessonCatalogue } from '../lib/content.ts';
   import { lessonProgress, lessonStatus } from '../lib/lesson-progress.svelte.ts';
@@ -12,7 +12,7 @@
   import Icon from '../score/Icon.svelte';
 
   const progress = lessonProgress();
-  const suggestion = $derived(suggestNext(lessonCatalogue, progress.list, profile.level));
+  const suggestion = $derived(suggestNext(lessonCatalogue, progress.list, profile.level, { rating: profile.lichessRating, ...progress.known }));
 
   const tracks = TRACKS.map((track) => {
     const items = lessonCatalogue.filter((l) => l.track === track);
@@ -44,7 +44,9 @@
       const p = progress.list.find((x) => x.lessonId === l.id);
       return `You started this Lesson and have made ${decisionsMade(p?.step ?? 0, l.decisions)} of its ${l.decisions} decisions.`;
     }
-    if (profile.level !== 'beginner' && HABITS.has(l.id)) return `${s.why === 'first' ? 'Start here. ' : ''}This is most of what sets stronger players apart.`;
+    const played = s.why === 'yours' && progress.known.openings?.find((o) => o.lessonId === l.id);
+    if (played) return playedSays(played, l.side);
+    if (s.why === 'habit') return 'This is most of what sets stronger players apart.';
     if (s.why === 'first') return profile.level !== 'beginner' && l.level !== 'beginner' ? 'Start here. At your level you can skip the beginner Lessons.' : 'Start here.';
     if (s.why === 'ready') return 'You have done the Lessons it builds on.';
     return 'It comes next in the order of the Lessons.';

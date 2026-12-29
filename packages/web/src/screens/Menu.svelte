@@ -250,12 +250,12 @@
   }
 
   const progress = lessonProgress();
-  const nextLesson = $derived(suggestNext(lessonCatalogue, progress.list, profile.level));
+  const nextLesson = $derived(suggestNext(lessonCatalogue, progress.list, profile.level, { rating: profile.lichessRating, ...progress.known }));
   /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance there, the search for one, or a new game leaves its row out. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
-      text: nextLesson && (leads || playing || offered || resigned || playNext) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
+      text: nextLesson && (leads || playing || offered || resigned || playNext) ? `Next: ${nextLesson.lesson.name}${nextLesson.why === 'yours' ? ', which you play' : ''}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
@@ -334,7 +334,7 @@
         {:else if playNext}
           <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
         {:else if !playing && !resigned && lesson}
-          <span class="measure">{SIDE_NAMES[side]} <span>to play</span> · {lesson.decisions} {lesson.decisions === 1 ? 'decision' : 'decisions'}</span>
+          <span class="measure">{SIDE_NAMES[side]} <span>to play</span> · {nextLesson?.why === 'yours' ? 'from your games' : `${lesson.decisions} ${lesson.decisions === 1 ? 'decision' : 'decisions'}`}</span>
         {/if}
         <div class="art">
           <Diagram fen={playing?.fen ?? shownFen ?? (playNext ? INITIAL_FEN : decision?.node.fen)} {side} />

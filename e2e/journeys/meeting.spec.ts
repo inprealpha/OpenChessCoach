@@ -54,3 +54,33 @@ test('with a few games, the menu doesn’t promise anything', async ({ paired: p
   await expect.poll(async () => (await app.rows('game_turns')).length).toBe(13);
   await expect(page.getByText(/^Your last \d+ games/)).toHaveCount(0);
 });
+
+test('while the games are looked through, the menu counts them in one place', async ({ paired: page, app }) => {
+  await playedGames(app, 12);
+  let found = false;
+  await page.routeWebSocket(/\/ws\b/, (ws) => {
+    const desktop = ws.connectToServer();
+    const asked = new Map<number, string>();
+    ws.onMessage((message) => {
+      const { id, type } = JSON.parse(String(message)) as { id: number; type: string };
+      asked.set(id, type);
+      desktop.send(message);
+    });
+    desktop.onMessage((message) => {
+      const m = JSON.parse(String(message)) as { id?: number; data?: Record<string, unknown> };
+      const type = m.id === undefined ? undefined : asked.get(m.id);
+      if (type === 'play.meeting') m.data = { looking: { done: 7, total: 120, minutes: 2 } };
+      if (type === 'chances.next' && m.data) Object.assign(m.data, { scan: { done: 4, total: 40, running: true, failed: 0 }, due: 0, fresh: found ? 1 : 0 }, found ? {} : { chance: null });
+      ws.send(JSON.stringify(m));
+    });
+  });
+  await page.reload();
+  const menu = page.getByRole('navigation', { name: 'Main menu' });
+  const counts = menu.getByText(/\d+ of \d+/);
+  await expect(counts).toHaveText('4 of 40 games');
+  await expect(menu.getByRole('link', { name: /^Your games/ })).toContainText('13 games so far.');
+
+  found = true;
+  await expect(menu.getByRole('link', { name: 'Choose your move' })).toBeVisible({ timeout: 30_000 });
+  await expect(counts).toHaveText('Going through them: 7 of 120, about 2 minutes left.');
+});

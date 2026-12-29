@@ -7,6 +7,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { gameAt } from '../lib/game-words.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { chanceLink } from '../lib/starts.ts';
   import Icon from '../score/Icon.svelte';
 
   let meeting = $state.raw<Meeting | null>(null);
@@ -24,7 +25,7 @@
 
   const wrong = $derived(meeting?.wrong);
   const board = $derived(wrong?.board);
-  const next = $derived(wrong?.again ? { href: `#/second-chances?position=${encodeURIComponent(wrong.again)}`, text: 'Find a better move' }
+  const next = $derived(wrong?.again ? { href: chanceLink(wrong.again), text: 'Find a better move' }
     : wrong?.game ? { href: gameAt(wrong.game), text: 'Look at the last of these games' }
     : { href: '#/second-chances', text: 'Try a second chance' });
 </script>

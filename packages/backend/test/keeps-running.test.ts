@@ -110,6 +110,41 @@ describe('the tunnel', () => {
     expect(full.state().error).toContain('The disk of your desktop is full');
   });
 
+  it('comes up by itself when the app started before the Wi-Fi', async () => {
+    let online = false;
+    let starts = 0;
+    const starter: TunnelStarter = async () => {
+      starts++;
+      return { url: 'https://came-up-late.trycloudflare.com', stop: async () => {}, onExit: () => {} };
+    };
+    const tunnel = new TunnelManager({ localUrl: 'http://127.0.0.1:1', dataDir: folder(), onChange: () => {}, log: () => {}, starter, online: async () => online, askAgainMs: 5 });
+    const starting = tunnel.start({ patient: true });
+    await new Promise((done) => setTimeout(done, 50));
+    expect(starts).toBe(0);
+    expect(tunnel.state().status).toBe('starting');
+    online = true;
+    await starting;
+    expect(tunnel.state()).toMatchObject({ status: 'running', url: 'https://came-up-late.trycloudflare.com' });
+
+    // Unticked while it waits: it stays off.
+    await tunnel.stop();
+    online = false;
+    const waiting = tunnel.start({ patient: true });
+    await tunnel.stop();
+    await waiting;
+    expect(starts).toBe(1);
+    expect(tunnel.state()).toEqual({ enabled: false, status: 'off', url: null });
+  });
+
+  it.skipIf(process.platform === 'win32')('doesn’t take the address in cloudflared’s error for the tunnel’s own', async () => {
+    const dir = folder();
+    writeFileSync(ownCloudflared(dir), `#!/bin/sh\necho 'failed to request quick Tunnel: Post "https://api.trycloudflare.com/tunnel": no such host' >&2\nexit 1\n`);
+    chmodSync(ownCloudflared(dir), 0o755);
+    const tunnel = manager(dir);
+    await expect(tunnel.start()).rejects.toThrow('before the tunnel was ready');
+    expect(tunnel.state()).toMatchObject({ status: 'error', url: null });
+  });
+
   it('gives up on a tunnel that stops again each time it has started', async () => {
     let starts = 0;
     const tunnel = manager(folder(), async () => {

@@ -24,7 +24,7 @@
   <input type="checkbox" checked={now ?? on} onchange={(e) => change(e.currentTarget)} />
   Start OpenChessCoach when you log in to this desktop
 </label>
-<p class="muted">Your phone then finds it after a restart too. No browser opens.{onMac ? ' Your Mac may show a notice that it can run in the background.' : ''}</p>
+<p class="muted">On your Wi-Fi, your phone then finds it after a restart too. No browser opens.{onMac ? ' Your Mac may show a notice that it can run in the background.' : ''}</p>
 {#if failed}<p class="error" role="alert">{failed}</p>{/if}
 
 <style>

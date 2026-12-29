@@ -139,6 +139,16 @@ export class IPhone {
       { type: 'pointerUp', button: 0 },
     ] }] });
   }
+  /** What each finger does, all at once. */
+  async fingers(...fingers: { type: string; duration?: number; x?: number; y?: number; button?: number }[][]): Promise<void> {
+    await this.in('POST', '/actions', { actions: fingers.map((actions, i) => ({ type: 'pointer', id: `finger${i}`, parameters: { pointerType: 'touch' }, actions })) });
+  }
+  async lock(): Promise<void> {
+    await this.in('POST', '/wda/lock');
+  }
+  async unlock(): Promise<void> {
+    await this.in('POST', '/wda/unlock');
+  }
   async hold(x: number, y: number, ms: number): Promise<void> {
     await this.in('POST', '/wda/touchAndHold', { x, y, duration: ms / 1000 });
   }

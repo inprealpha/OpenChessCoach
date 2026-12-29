@@ -75,7 +75,7 @@ jobs:
           git config user.name bot; git config user.email bot@users.noreply.github.com
           mkdir /tmp/p && cp -R pictures "/tmp/p/$WHERE"
           git checkout -q --orphan film-tmp && git rm -rfq --cached . && git --work-tree=/tmp/p add -A && git commit -qm "Films" --no-verify
-          git push -f origin "film-tmp:refs/heads/pr-NNN-evidence-$WHERE"
+          git push -f origin "film-tmp:refs/heads/pr-884-evidence-$WHERE"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

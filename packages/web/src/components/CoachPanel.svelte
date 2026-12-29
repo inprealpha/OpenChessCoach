@@ -7,8 +7,10 @@
   import { api } from '../lib/api.svelte.ts';
   import { gameAt, withGames } from '../lib/game-words.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { startLink } from '../lib/starts.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { coachReason } from '../lib/try-again.ts';
+  import Icon from '../score/Icon.svelte';
   import type { ShownBoard } from '@chess-coach/shared/coach/types';
   import type { CoachThread, Entry, WhyAsk } from '../lib/coach.svelte.ts';
 
@@ -229,6 +231,10 @@
         {@const { board } = entry}
         <p class="note checked"><button type="button" onclick={() => onboard(board)}>Show it on the board</button></p>
       {/if}
+      {#if entry.start}
+        {@const { text, href } = startLink(entry.start)}
+        <p class="start"><a class="button" {href}>{text} <Icon name="arrow" /></a></p>
+      {/if}
       {#if entry.checked}
         {@const { fen, lines } = entry.checked}
         <p class="note checked">
@@ -382,6 +388,8 @@
   .who { font-weight: var(--weight-strong); margin-right: 0.3rem; }
   .error { color: var(--danger); }
   .note { margin: 0; font-size: var(--type-13); color: var(--muted); font-style: italic; }
+  .start { margin: 2px 0 8px; }
+  .start a { gap: 9px; min-height: var(--tap); }
   .checked { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.6rem; }
   .checked button {
     min-height: var(--tap); padding: 0; background: none; border: 0; color: var(--accent); font: inherit; font-style: normal;

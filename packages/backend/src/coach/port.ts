@@ -19,6 +19,8 @@ export interface CoachCall {
   games?: GamesTool;
   /** The board beside a conversation about the Player's own chess. */
   board?: BoardTool;
+  /** The names of what the Player can start from the answer, of which it may pick one (starts.ts). */
+  starts?: readonly string[];
   /** What the app already asked the Engine for a Why Question, as JSON for the Coach to read. */
   looked?: string;
   /** Whether the Engine's answers say what people at the Player's level often play. */

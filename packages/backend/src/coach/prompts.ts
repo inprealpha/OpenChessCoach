@@ -3,6 +3,7 @@
 import { otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { isSoundGrade } from '@chess-coach/shared/grader';
+import { THIS_AGAIN } from '@chess-coach/shared/coach/types';
 import { LESSON_BUTTONS } from '@chess-coach/shared/lesson-buttons';
 import { saidInPlay, type CoachJob } from '@chess-coach/shared/protocol';
 import type { CoachCall } from './port.ts';
@@ -100,7 +101,7 @@ If they ask about today, this week or their last games, or what to watch for nex
 Call them good or weak at something only where "player" does.
 Where "player" says "not settled", say so if they ask about it. A run of chances found or missed is only what happened, not proof that they learned or lost something. A position "player" says they got over is. One found right in Second chances is a good start, not more.
 If they ask about their clock, give other players' numbers beside theirs.
-If they ask what to work on, say what "What to work on" says, which they read on the same screen, and show it with a move from their last games. A position that keeps going wrong they can play again from this screen: send them there, and don't name the better move.
+If they ask what to work on, say what "What to work on" says, which they read on the same screen, and show it with a move from their last games. For a position that keeps going wrong, don't name the better move: they can play it again.
 If neither holds the answer, say that the app hasn't counted that.`,
 
   'live-coaching': `The Player has just played a Blunder in a game against the computer, and may take it back and look for a better move.
@@ -188,14 +189,20 @@ The Player sees the board, so don't describe it. With a board, also give
 - line: the moves you talk about, in SAN, one after another from this position. The Player steps through them.
 To quiz them, choose a move of theirs that went wrong and show it with "find". Then ask for the move in one or two sentences: which game it is from and which side they have. Don't say what went wrong there, what they played or what to look for, and give no arrows and no line.`;
 
+/** The button under an answer about the Player's own chess. */
+const START = `Under your answer can stand one button that takes the Player straight to something they can do. Give its name from the list as "start" when they want to practise, play or look at something, when they ask what to work on, or when your advice is on the list. For a plan it is the first step. Otherwise "start" is null, as for a question about their numbers or about how they play.
+- "${THIS_AGAIN}" asks for their move in the position on the board, or in the one before the move of theirs that you name. So don't say the better move.
+- "Second chances" goes through the mistakes of their own games. "Safe moves" asks which moves leave something to be taken.
+Pick what fits their question and what you say. Don't send them to look for anything themselves, and don't mention the button.`;
+
 /** What the app has already asked the Engine for this question. */
 const LOOKED = `After the brief comes "looked": one or two positions after it that matter for this question, checked by the engine. Read them like the brief.`;
 const LIKELY = `"likely" is what people at this level often play there. Say how many as "playedBy" does. It doesn't mean the move is good.`;
 
 /** The Coach's instructions for a call. */
-export function systemPromptFor({ brief, looked, people, engine, games, board }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine' | 'games' | 'board'>): string {
+export function systemPromptFor({ brief, looked, people, engine, games, board, starts }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine' | 'games' | 'board' | 'starts'>): string {
   if (saidInPlay(brief.job)) return TRUE;
-  if (brief.job === 'about-player') return [ABOUT_THEM, games && gamesToolPrompt(games), board && BOARD].filter(Boolean).join('\n\n');
+  if (brief.job === 'about-player') return [ABOUT_THEM, games && gamesToolPrompt(games), board && BOARD, starts && START].filter(Boolean).join('\n\n');
   return [
     SYSTEM_PROMPT,
     engine && engineToolPrompt(engine.questionsLeft),
@@ -357,16 +364,22 @@ const WISH_FIELDS = {
 };
 
 /** The reply's schema, with the field for a wish only where the Player typed something. */
-export function replySchema(brief: Brief): object {
+export function replySchema(brief: Brief, starts?: readonly string[]): object {
   // Nothing is drawn, and each second counts.
   if (saidInPlay(brief.job)) return { ...REPLY_SCHEMA, required: ['text'], properties: { text: REPLY_SCHEMA.properties.text } };
-  if (brief.job === 'about-player') return { ...REPLY_SCHEMA, required: [...REPLY_SCHEMA.required, 'line'], properties: { ...REPLY_SCHEMA.properties, line: { type: 'array', maxItems: 12, items: { type: 'string' } } } };
+  if (brief.job === 'about-player') {
+    return {
+      ...REPLY_SCHEMA,
+      required: [...REPLY_SCHEMA.required, 'line', ...(starts ? ['start'] : [])],
+      properties: { ...REPLY_SCHEMA.properties, line: { type: 'array', maxItems: 12, items: { type: 'string' } }, ...(starts ? { start: { type: ['string', 'null'], enum: [...starts, null] } } : {}) },
+    };
+  }
   if (!noticesWish(brief)) return REPLY_SCHEMA;
   return { ...REPLY_SCHEMA, required: [...REPLY_SCHEMA.required, 'wish', 'onlyNow'], properties: { ...REPLY_SCHEMA.properties, ...WISH_FIELDS } };
 }
 
 /** Pi and OpenCode v2 take an example of the structured part in place of a JSON schema. */
-export const fencedReply = (brief: Brief): string => `After your plain-language explanation, append a fenced JSON block with the structured data:
+export const fencedReply = (brief: Brief, starts?: readonly string[]): string => `After your plain-language explanation, append a fenced JSON block with the structured data:
 \`\`\`json
-{"text":"<same plain-language explanation>","arrows":[],"highlights":[]${brief.job === 'about-player' ? ',"line":[]' : ''}${noticesWish(brief) ? ',"wish":null,"onlyNow":null' : ''}}
-\`\`\``;
+{"text":"<same plain-language explanation>","arrows":[],"highlights":[]${brief.job === 'about-player' ? `,"line":[]${starts ? ',"start":null' : ''}` : ''}${noticesWish(brief) ? ',"wish":null,"onlyNow":null' : ''}}
+\`\`\`${starts ? `\nThe names for "start":\n${starts.join('\n')}` : ''}`;

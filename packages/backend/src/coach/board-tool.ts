@@ -138,6 +138,11 @@ export class BoardTool {
     return { ...this.placed.board, ...(steps.length ? { line: steps } : {}) };
   }
 
+  /** What stands before the Player, new or not. */
+  get before(): ShownBoard | undefined {
+    return this.placed?.board;
+  }
+
   /** The position, and the Engine's moves in it: what an arrow may show. */
   get view(): { fen: string; candidates: BriefCandidate[]; moves: EngineMove[] } | undefined {
     if (!this.placed) return undefined;

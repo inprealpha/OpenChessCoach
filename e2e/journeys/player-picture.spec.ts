@@ -371,3 +371,42 @@ for (const width of [1280, 390, 320]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+for (const width of [1280, 390, 320]) {
+  test(`at ${width}px, what the Coach advises starts with one press`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
+    await playedGames(app);
+    await page.goto(`${app.url}/#/profile`);
+    const region = section(page);
+    await expect(region.getByText('You went wrong in the same position 6 of 6 times, each time with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
+    const answer = async (start: string, name: string, show?: { opening: string[] } | { day: string; move: string }) => {
+      app.coach.script({ kind: 'reply', reply: { text: 'Do this next.', start }, ...(show ? { show } : {}) });
+      await region.getByRole('textbox', { name: 'Your question' }).fill('What should I do?');
+      await region.getByRole('button', { name: 'Ask the Coach' }).click();
+      const button = region.getByRole('log').getByRole('link', { name });
+      await expect(button).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      await button.click();
+    };
+
+    // The position they keep getting wrong opens as a second chance. Back leads to the answer.
+    await answer('Again: this position', 'Play this position again', { day: '11 January 2026', move: '3. Qg4' });
+    await expect.poll(() => fenOf(page)).toBe('rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3');
+    await expect(page.getByLabel('Second chance board').first()).toBeVisible();
+    await page.goBack();
+    await expect(region.getByText('Do this next.')).toBeVisible();
+
+    await answer('Puzzles: Knight forks', 'Knight forks Puzzles');
+    await expect(page.getByRole('heading', { name: 'Knight forks Puzzles' })).toBeVisible();
+    await page.goBack();
+
+    // An Engine Game with an opening of their own, or from what the Coach put on the board.
+    await answer('Game: Scandinavian Defense as White', 'Play the Scandinavian Defense with White');
+    await expect(page.getByRole('combobox', { name: 'Opening' })).toHaveValue('Scandinavian Defense');
+    await page.goBack();
+    await answer('Game: from this position', 'Play on from here', { opening: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'] });
+    await expect(page.getByText('The game starts from this position.')).toBeVisible();
+    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+    await expect.poll(() => fenOf(page)).toContain('/2B1P3/');
+  });
+}

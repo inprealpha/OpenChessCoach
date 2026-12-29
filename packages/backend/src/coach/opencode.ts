@@ -838,7 +838,7 @@ export class OpenCodeCoach implements CoachPort {
         }
       })();
 
-      const fullPrompt = `${systemPromptFor(call)}\n\nAnswer directly in plain language without calling any tools.\n${fencedReply(call.brief)}\n\n${userPrompt(call.brief, call.looked)}`;
+      const fullPrompt = `${systemPromptFor(call)}\n\nAnswer directly in plain language without calling any tools.\n${fencedReply(call.brief, call.starts)}\n\n${userPrompt(call.brief, call.looked)}`;
       ctx.signal.throwIfAborted();
       await client.prompt(sessionID, fullPrompt, ctx.signal);
       await donePromise;
@@ -1013,7 +1013,7 @@ export class OpenCodeCoach implements CoachPort {
               ...(ctx.variant ? { variant: ctx.variant } : {}),
               format: {
                 type: 'json_schema',
-                schema: replySchema(call.brief) as unknown as Record<string, unknown>,
+                schema: replySchema(call.brief, call.starts) as unknown as Record<string, unknown>,
                 retryCount: 0,
               },
               system: systemPromptFor(call),

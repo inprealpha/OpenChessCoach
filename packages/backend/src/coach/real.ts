@@ -136,7 +136,7 @@ export class RealCoach implements CoachPort {
         mcpServers: tools.length ? { [APP_SERVER]: appServer(tools) } : {},
         includePartialMessages: true,
         maxTurns: BASE_TURNS + mostCalls(call),
-        outputFormat: { type: 'json_schema', schema: replySchema(call.brief) as unknown as Record<string, unknown> },
+        outputFormat: { type: 'json_schema', schema: replySchema(call.brief, call.starts) as unknown as Record<string, unknown> },
       },
     });
     // The answer is the first text Claude fills in: it streams, so a later try at the rest can't change it.

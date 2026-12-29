@@ -20,6 +20,7 @@
   import { onPhoneOrTablet, thisBrowser } from '../lib/this-device.ts';
   import { coachReason } from '../lib/try-again.ts';
   import AtLogin from '../components/AtLogin.svelte';
+  import LossNotice from '../components/LossNotice.svelte';
   import CopyLine from '../components/CopyLine.svelte';
   import UsageShared from '../components/UsageShared.svelte';
   import { usage } from '../lib/usage.svelte.ts';
@@ -355,6 +356,7 @@
         </section>
       {/if}
 
+      <LossNotice settings />
       {#if usage.sharing?.available}
         <section aria-label="Help make the app better">
           <h2>Help make the app better</h2>

@@ -24,6 +24,8 @@ interface Played {
   moves?: string;
   status?: string;
   lost?: boolean;
+  /** Lichess writes the seconds on the clock, or a dash for a game that goes on for days. */
+  clock?: string;
   /** The Player's rating before the game and how far the game moved it. */
   rated?: { event: string; before: number; moved: number };
 }
@@ -59,11 +61,11 @@ function lichess(games: Played[]) {
   return site;
 }
 
-function line({ id, at, moves = '1. e4 e5 2. Nf3 Nc6', status = 'resign', rated, lost }: Played) {
+function line({ id, at, moves = '1. e4 e5 2. Nf3 Nc6', status = 'resign', rated, lost, clock = '600+0' }: Played) {
   const over = status !== 'started';
   const [date, time] = new Date(at).toISOString().split('T') as [string, string];
   const result = over ? (lost ? '0-1' : '1-0') : '*';
-  const pgn = `[Site "${LICHESS}/${id}"]\n[White "Owner"]\n[Black "rival-${id}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n${['timeout', 'outoftime'].includes(status) ? '[Termination "Time forfeit"]\n' : '[Termination "Normal"]\n'}${rated ? `[Event "Rated ${rated.event} game"]\n[WhiteElo "${rated.before}"]\n[WhiteRatingDiff "${rated.moved}"]\n` : ''}\n${moves} ${result}\n`;
+  const pgn = `[Site "${LICHESS}/${id}"]\n[White "Owner"]\n[Black "rival-${id}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n[TimeControl "${clock}"]\n${['timeout', 'outoftime'].includes(status) ? '[Termination "Time forfeit"]\n' : '[Termination "Normal"]\n'}${rated ? `[Event "Rated ${rated.event} game"]\n[WhiteElo "${rated.before}"]\n[WhiteRatingDiff "${rated.moved}"]\n` : ''}\n${moves} ${result}\n`;
   return { id, status, variant: 'standard', createdAt: at, pgn };
 }
 
@@ -93,6 +95,23 @@ it('the linked rating follows the newest games, without asking the site for it',
   expect(await rating()).toBe(1507);
   expect(rows(app, 'SELECT pool, blitz FROM rating_pools')).toEqual([{ pool: 'rapid', blitz: 1634 }]);
   expect(site.asked.filter((u) => u.pathname.startsWith('/api/user/'))).toEqual([]);
+});
+
+it('says while the Player is in a game against the clock, and not for one that goes on for days', async () => {
+  const site = lichess([{ id: 'first001', at: NOW - DAY }, { id: 'days0001', at: NOW - DAY + MINUTE, status: 'started', clock: '-' }]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  const c = await client(app);
+  const look = () => {
+    app.clock.advance(5 * MINUTE);
+    return c.request('games.new', { look: true });
+  };
+  expect((await look()).playing).toBeUndefined();
+  site.games.push({ id: 'now00001', at: NOW + MINUTE, status: 'started' });
+  expect((await look()).playing).toBe(true);
+  expect((await look()).playing).toBe(true);
+  site.games.at(-1)!.status = 'resign';
+  expect((await look()).playing).toBeUndefined();
 });
 
 it('the linked rating goes over to rapid once the Player mostly plays that', async () => {

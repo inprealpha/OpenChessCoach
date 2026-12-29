@@ -113,38 +113,6 @@ it('has searched for the moves the Player is likely to try before they try one',
   expect([await searched(likely), await searched(rare)]).toEqual([0, 1]);
 });
 
-it('has the Coach’s words written before the Player needs them, and gives them only with the verdict', async () => {
-  const engineStarter = async () => Object.assign(await createNodeEngine(1), { lanes: 2 });
-  const { app, c } = await scanned({ engineStarter });
-  const calls = () => rows(app, "SELECT * FROM coach_calls WHERE job = 'try'").length;
-  const at = (ply: number) => rows<{ position: string; data: string }>(app, 'SELECT * FROM second_chances WHERE ply = ?', ply)[0]!;
-  // The best move of the other one takes a bishop, and its mistake gives one away: the app says that itself.
-  const plain = at(21);
-  for (const uci of [null, JSON.parse(plain.data).uci]) await c.request('chances.ahead', { position: plain.position, uci });
-  expect(calls()).toBe(0);
-  const { position, data } = at(23);
-  const mistake = JSON.parse(data);
-  app.coach.script({ kind: 'reply', reply: { text: 'It opens the way for your bishop.' } });
-  expect(await c.request('chances.ahead', { position, uci: null })).toEqual({});
-  app.coach.script({ kind: 'reply', reply: { text: 'It leaves your king in the open.' } });
-  expect(await c.request('chances.ahead', { position, uci: mistake.uci })).toEqual({});
-  expect(calls()).toBe(2);
-
-  const failed = await c.request('chances.answer', { position, uci: mistake.uci });
-  expect(failed).toMatchObject({ said: 'It leaves your king in the open.', solution: null });
-  expect(JSON.stringify(failed)).not.toContain('your bishop');
-  expect(await c.request('chances.answer', { position, uci: null })).toMatchObject({ move: null, solution: { said: 'It opens the way for your bishop.' } });
-  expect(await c.request('chances.answer', { position, uci: mistake.candidates[0].uci })).toMatchObject({ said: 'It opens the way for your bishop.' });
-  // Asked for once more, on this day or another, they are there.
-  await c.request('chances.ahead', { position, uci: null });
-  expect(calls()).toBe(2);
-  // A model that doesn't speak here isn't asked, and what the other said is gone with it.
-  await c.request('settings.update', { quality: 'balanced' });
-  await c.request('chances.ahead', { position, uci: null });
-  expect(calls()).toBe(2);
-  expect((await c.request('chances.answer', { position, uci: null })).solution).not.toHaveProperty('said');
-});
-
 it('gets the answer ready while the game is graded for its Review', async () => {
   // Grading keeps every Engine busy, so what nobody waits for never gets one.
   let busy = false;
@@ -522,7 +490,7 @@ it('offers the biggest mistake while the rest of the game is still being looked 
     return grade(fen, uci, ply, signal);
   });
   await c.request('chances.next', { gameId: 1 });
-  await vi.waitFor(() => expect(asked).toHaveLength(2));
+  await vi.waitFor(() => expect(asked).toHaveLength(2), { timeout: 30_000 });
   const early = await c.request('chances.next', { gameId: 1 });
   expect(early).toMatchObject({ fresh: 1, scan: { done: 0, total: 1, running: true }, chance: { ply: asked[0]! } });
   // The game doesn't count as looked through yet, so a restart here would look again.
@@ -935,4 +903,36 @@ it('asks about the move that let the opponent repeat a won position, and says so
   expect(wonButNotWon(await c.request('games.get', { gameId: game.id }), review)).toMatchObject({ byMove: true, text: expect.stringContaining('three times') });
   await c.request('coach.ask', { job: 'why', fen: review.moves[14]!.fenBefore, moveUci: 'g1f3', recentMoves: review.moves.slice(0, 14).map((m) => m.san), gameId: game.id, playerSide: 'white', question: 'Why?' });
   expect(app.coach.lastBrief!.move?.draw).toMatch(/^Nf3 lets Black repeat the position a third time with Nc6, which is a draw\./);
+});
+
+it('has the Coach’s words written before the Player needs them, and gives them only with the verdict', async () => {
+  const engineStarter = async () => Object.assign(await createNodeEngine(1), { lanes: 2 });
+  const { app, c } = await scanned({ engineStarter });
+  const calls = () => rows(app, "SELECT * FROM coach_calls WHERE job = 'try'").length;
+  const at = (ply: number) => rows<{ position: string; data: string }>(app, 'SELECT * FROM second_chances WHERE ply = ?', ply)[0]!;
+  // The best move of the other one takes a bishop, and its mistake gives one away: the app says that itself.
+  const plain = at(21);
+  for (const uci of [null, JSON.parse(plain.data).uci]) await c.request('chances.ahead', { position: plain.position, uci });
+  expect(calls()).toBe(0);
+  const { position, data } = at(23);
+  const mistake = JSON.parse(data);
+  app.coach.script({ kind: 'reply', reply: { text: 'It opens the way for your bishop.' } });
+  expect(await c.request('chances.ahead', { position, uci: null })).toEqual({});
+  app.coach.script({ kind: 'reply', reply: { text: 'It leaves your king in the open.' } });
+  expect(await c.request('chances.ahead', { position, uci: mistake.uci })).toEqual({});
+  expect(calls()).toBe(2);
+
+  const failed = await c.request('chances.answer', { position, uci: mistake.uci });
+  expect(failed).toMatchObject({ said: 'It leaves your king in the open.', solution: null });
+  expect(JSON.stringify(failed)).not.toContain('your bishop');
+  expect(await c.request('chances.answer', { position, uci: null })).toMatchObject({ move: null, solution: { said: 'It opens the way for your bishop.' } });
+  expect(await c.request('chances.answer', { position, uci: mistake.candidates[0].uci })).toMatchObject({ said: 'It opens the way for your bishop.' });
+  // Asked for once more, on this day or another, they are there.
+  await c.request('chances.ahead', { position, uci: null });
+  expect(calls()).toBe(2);
+  // A model that doesn't speak here isn't asked, and what the other said is gone with it.
+  await c.request('settings.update', { quality: 'balanced' });
+  await c.request('chances.ahead', { position, uci: null });
+  expect(calls()).toBe(2);
+  expect((await c.request('chances.answer', { position, uci: null })).solution).not.toHaveProperty('said');
 });

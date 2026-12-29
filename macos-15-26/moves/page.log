@@ -1,0 +1,151 @@
+1798537573237 popstate #/board ua=false
+1798537573238 hashchange #/board
+1798537573250 hold 
+1798537573322 frame {"at":"#/board","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":317}
+1798537573584 hold-over 
+1798537573593 gap 271ms
+1798537573593 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":503}
+1798537574307 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798537574450 gap 142ms
+1798537576277 gap 129ms
+1798537577049 >>> FILM quick-moves
+1798537580574 >>> rolling
+1798537580575 >>> four moves without a pause
+1798537584126 pointerdown BUTTON|e2, white pawn @206,298
+1798537584155 pointerdown BUTTON|e4, empty @206,224
+1798537584157 pointerup BUTTON|e4, empty @206,224
+1798537584247 pointerup BUTTON|e2, white pawn @206,224
+1798537584254 pointerdown BUTTON|e4, empty @206,224
+1798537584295 pointerdown BUTTON|e7, black pawn @206,112
+1798537584296 pointerup BUTTON|e7, black pawn @206,112
+1798537584408 pointerup BUTTON|e4, empty @206,112
+1798537584414 pointerdown BUTTON|e7, black pawn @206,112
+1798537584460 pointerdown BUTTON|e5, empty @206,187
+1798537584462 pointerup BUTTON|e5, empty @206,187
+1798537584470 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":529}
+1798537584588 pointerup BUTTON|e7, black pawn @206,187
+1798537584592 pointerdown BUTTON|e5, empty @206,187
+1798537584627 pointerdown BUTTON|g1, white knight @280,335
+1798537584632 pointerup BUTTON|g1, white knight @280,335
+1798537584641 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":580}
+1798537584741 pointerup BUTTON|e5, empty @280,335
+1798537584744 pointerdown BUTTON|g1, white knight @280,335
+1798537584793 pointerdown BUTTON|f3, empty @243,261
+1798537584795 pointerup BUTTON|f3, empty @243,261
+1798537584908 pointerup BUTTON|g1, white knight @243,261
+1798537584911 pointerdown BUTTON|f3, empty @243,261
+1798537584959 pointerdown BUTTON|b8, black knight @95,75
+1798537584961 pointerup BUTTON|b8, black knight @95,75
+1798537585077 pointerup BUTTON|f3, empty @95,75
+1798537585084 pointerdown BUTTON|b8, black knight @95,75
+1798537585137 pointerdown BUTTON|c6, empty @132,150
+1798537585138 pointerup BUTTON|c6, empty @132,150
+1798537585241 pointerup BUTTON|b8, black knight @132,150
+1798537585245 pointerdown BUTTON|c6, empty @132,150
+1798537585292 pointerup BUTTON|c6, empty @132,150
+1798537585304 click BUTTON|c6, empty @132,150
+1798537585311 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":533}
+1798537587073 >>> two fingers
+1798537587803 pointerdown BUTTON|d2, white pawn @169,298
+1798537587816 pointerdown BUTTON|d7, black pawn @169,112
+1798537587817 pointerup BUTTON|d7, black pawn @169,112
+1798537587945 pointerdown BUTTON|d7, black pawn @169,112
+1798537588258 pointerup BUTTON|d7, black pawn @169,187
+1798537588260 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":529}
+1798537588409 pointerup BUTTON|d2, white pawn @169,224
+1798537590131 >>> second finger taps in a drag
+1798537590862 pointerdown BUTTON|f1, white bishop @243,335
+1798537590877 pointerdown BUTTON|b1, white knight @95,335
+1798537590891 pointerup BUTTON|b1, white knight @95,335
+1798537590926 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":31,"ghost":1,"vv":"375x549+0","conn":"conn online","text":581}
+1798537590968 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":580}
+1798537591160 pointerdown BUTTON|b1, white knight @95,335
+1798537591181 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":31,"ghost":1,"vv":"375x549+0","conn":"conn online","text":581}
+1798537591210 pointerup BUTTON|b1, white knight @95,335
+1798537591225 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":529}
+1798537591775 pointerup BUTTON|f1, white bishop @132,224
+1798537593528 >>> back in the middle of a move
+1798537594397 pointerdown BUTTON|d1, white queen @169,335
+1798537594447 pointerdown DIV|47%53% White: king e1, queen d1, rooks a1 and h1,  @1,314
+1798537594448 pointerup DIV|47%53% White: king e1, queen d1, rooks a1 and h1,  @1,314
+1798537594508 pointerup BUTTON|d1, white queen @1,314
+1798537594512 pointerdown DIV|47%53% White: king e1, queen d1, rooks a1 and h1,  @1,314
+1798537594708 pointerup DIV|47%53% White: king e1, queen d1, rooks a1 and h1,  @319,314
+1798537598327 >>> END quick-moves
+1798537599612 frame {"at":"#/board","y":0,"ghost":0,"vv":"375x549+0"}
+1798537599775 pageshow #/board
+1798537599795 gap 184ms
+1798537599795 frame {"at":"#/board","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798537600257 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":503}
+1798537600711 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798537601162 gap 156ms
+1798537602032 >>> FILM left-in-a-drag
+1798537603599 >>> rolling
+1798537603603 >>> home during a drag
+1798537604200 pointerdown BUTTON|d2, white pawn @169,298
+1798537604562 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":31,"ghost":1,"vv":"375x549+0","conn":"conn online","text":511}
+1798537606675 pointerup BUTTON|d2, white pawn @206,187
+1798537606691 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":533}
+1798537609067 blur #/board
+1798537609071 visibilitychange hidden
+1798537610246 focus #/board
+1798537610246 focus #/board
+1798537610248 gap 2016ms
+1798537610252 visibilitychange visible
+1798537613973 >>> locked during a drag
+1798537614345 pointerdown BUTTON|d2, white pawn @169,298
+1798537614727 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":31,"ghost":1,"vv":"375x549+0","conn":"conn online","text":534}
+1798537616842 pointerup BUTTON|d2, white pawn @206,187
+1798537616857 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":533}
+1798537620294 blur #/board
+1798537620298 visibilitychange hidden
+1798537623541 focus #/board
+1798537623541 focus #/board
+1798537623544 visibilitychange visible
+1798537623773 gap 5321ms
+1798537623924 gap 152ms
+1798537631762 >>> END left-in-a-drag
+1798537634574 gap 166ms
+1798537635120 gap 261ms
+1798537635122 frame {"at":"#/board","y":0,"ghost":0,"vv":"375x549+0"}
+1798537635343 pageshow #/board
+1798537635361 gap 240ms
+1798537635361 frame {"at":"#/board","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798537635668 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":503}
+1798537636197 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798537636913 >>> FILM turned-in-a-drag
+1798537639206 >>> rolling
+1798537639211 >>> turn
+1798537640313 gap 888ms
+1798537640314 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"0,57 227","pieces":32,"ghost":0,"vv":"667x311+0","conn":"conn online","text":510}
+1798537643120 gap 279ms
+1798537643120 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"29,57 317","pieces":32,"ghost":0,"vv":"375x569+0","conn":"conn online","text":510}
+1798537643598 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"29,57 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798537643675 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798537645930 >>> turn while opening
+1798537647555 popstate #/lessons ua=false
+1798537647557 hashchange #/lessons
+1798537647562 hold 
+1798537647588 frame {"at":"#/lessons","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798537647667 hold-over 
+1798537647668 frame {"at":"#/lessons","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":3000}
+1798537648426 gap 285ms
+1798537648426 frame {"at":"#/lessons","h1":"Lessons","top":75,"y":0,"pieces":0,"ghost":0,"vv":"667x375+0","conn":"conn online","text":3000}
+1798537648707 gap 241ms
+1798537651989 popstate #/board ua=false
+1798537651992 hashchange #/board
+1798537651993 hold 
+1798537652047 frame {"at":"#/board","h1":"Lessons","top":75,"y":0,"pieces":0,"ghost":0,"vv":"667x375+0","conn":"conn online","text":3000}
+1798537652109 hold-over 
+1798537652168 gap 122ms
+1798537652169 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"0,57 261","pieces":32,"ghost":0,"vv":"667x345+-31","conn":"conn online","text":503}
+1798537652391 gap 222ms
+1798537652392 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"0,57 228","pieces":32,"ghost":0,"vv":"667x312+0","conn":"conn online","text":510}
+1798537652470 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"0,57 227","pieces":32,"ghost":0,"vv":"667x311+0","conn":"conn online","text":510}
+1798537652513 frame {"at":"#/board","h1":"Board","top":2,"y":1,"board":"0,56 227","pieces":32,"ghost":0,"vv":"667x311+1","conn":"conn online","text":510}
+1798537652536 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"0,57 227","pieces":32,"ghost":0,"vv":"667x311+0","conn":"conn online","text":510}
+1798537653061 gap 270ms
+1798537653061 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"29,57 317","pieces":32,"ghost":0,"vv":"375x569+0","conn":"conn online","text":510}
+1798537653537 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"29,57 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798537653608 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798537658550 >>> END turned-in-a-drag

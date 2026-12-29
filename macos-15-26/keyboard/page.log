@@ -1,0 +1,101 @@
+1798537691455 popstate #/review/1 ua=false
+1798537691456 hashchange #/review/1
+1798537691459 hold 
+1798537691485 frame {"at":"#/review/1","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":317}
+1798537691827 hold-over 
+1798537691827 gap 342ms
+1798537691827 frame {"at":"#/review/1","h1":"bijean · ikatsca","top":4,"y":0,"board":"55,44 266","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":408}
+1798537692980 gap 195ms
+1798537694187 gap 135ms
+1798537694737 pointerdown BUTTON|Start the Review @188,519
+1798537694740 pointerup BUTTON|Start the Review @188,519
+1798537694754 click BUTTON|Start the Review @188,519
+1798537694770 frame {"at":"#/review/1","h1":"bijean · ikatsca","top":4,"y":0,"board":"55,44 266","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":367}
+1798537697900 gap 210ms
+1798537699512 gap 189ms
+1798537700076 pointerdown BUTTON|Ask why @96,519
+1798537700130 pointerup BUTTON|Ask why @96,519
+1798537700136 click BUTTON|Ask why @96,519
+1798537700176 popstate #/review/1?question=my8iwr3g-1 ua=false
+1798537700329 hashchange #/review/1?question=my8iwr3g-1
+1798537700329 gap 233ms
+1798537700330 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"0,44 375","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":320}
+1798537701499 gap 1170ms
+1798537701706 gap 207ms
+1798537701714 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"93,44 190","pieces":18,"ghost":0,"vv":"375x314+0","conn":"conn online","text":320}
+1798537702190 gap 131ms
+1798537703182 gap 174ms
+1798537704150 >>> FILM keyboard-up
+1798537707810 >>> rolling
+1798537707812 >>> box
+1798537708211 gap 121ms
+1798537708823 pointerdown INPUT| @159,266
+1798537708886 pointerup INPUT| @159,266
+1798537708924 click INPUT| @159,266
+1798537709478 gap 154ms
+1798537709901 gap 422ms
+1798537710656 >>> type and send
+1798537710854 gap 130ms
+1798537711382 click BUTTON|Ask the Coach why @342,266
+1798537711442 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x314+0","conn":"conn online","text":351}
+1798537711580 gap 138ms
+1798537712042 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":351}
+1798537712991 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":403}
+1798537713190 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":398}
+1798537713290 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":419}
+1798537713324 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":443}
+1798537713824 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":552}
+1798537714191 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":584}
+1798537714550 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":661}
+1798537717316 >>> END keyboard-up
+1798537717316 >>> FILM answer-with-keyboard
+1798537719216 >>> rolling
+1798537719561 gap 193ms
+1798537720257 >>> box again
+1798537720491 gap 134ms
+1798537720972 pointerdown INPUT| @159,495
+1798537721046 pointerup INPUT| @159,495
+1798537721071 click INPUT| @159,495
+1798537721269 gap 192ms
+1798537721344 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":235,"board":"138,44 100","pieces":18,"ghost":0,"vv":"375x314+235","conn":"conn online","text":661}
+1798537722086 >>> send, box at once
+1798537722639 click BUTTON|Ask the Coach why @342,259
+1798537722658 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":-224,"y":235,"board":"43,-191 289","pieces":18,"ghost":0,"vv":"375x314+235","conn":"conn online","text":395}
+1798537722715 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":395}
+1798537723208 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":447}
+1798537723406 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":416}
+1798537723624 gap 147ms
+1798537723625 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":440}
+1798537723857 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":548}
+1798537723944 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":580}
+1798537724094 pointerdown INPUT| @159,495
+1798537724160 pointerup INPUT| @159,495
+1798537724169 click INPUT| @159,495
+1798537724297 gap 126ms
+1798537724341 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":235,"board":"138,44 100","pieces":18,"ghost":0,"vv":"375x314+235","conn":"conn online","text":580}
+1798537724374 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":235,"board":"138,44 100","pieces":18,"ghost":0,"vv":"375x314+235","conn":"conn online","text":640}
+1798537724407 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":235,"board":"138,44 100","pieces":18,"ghost":0,"vv":"375x314+235","conn":"conn online","text":675}
+1798537729413 >>> turn with the keyboard
+1798537730692 gap 183ms
+1798537731022 gap 331ms
+1798537731374 gap 276ms
+1798537731379 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"30,3 45","pieces":18,"ghost":0,"vv":"667x51+0","conn":"conn online","text":330}
+1798537736631 gap 407ms
+1798537736631 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"138,44 100","pieces":18,"ghost":0,"vv":"667x51+0","conn":"conn online","text":344}
+1798537736766 gap 135ms
+1798537736937 gap 172ms
+1798537737401 gap 309ms
+1798537737470 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"138,44 100","pieces":18,"ghost":0,"vv":"375x314+0","conn":"conn online","text":675}
+1798537739410 >>> home and back with the keyboard
+1798537741841 blur #/review/1?question=my8iwr3g-1
+1798537741847 visibilitychange hidden
+1798537742197 focus #/review/1?question=my8iwr3g-1
+1798537742219 focus #/review/1?question=my8iwr3g-1
+1798537742225 visibilitychange visible
+1798537742229 gap 1475ms
+1798537742243 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"43,44 289","pieces":18,"ghost":0,"vv":"375x549+0","conn":"conn online","text":675}
+1798537742354 gap 124ms
+1798537742898 gap 545ms
+1798537742905 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":0,"board":"138,44 100","pieces":18,"ghost":0,"vv":"375x318+0","conn":"conn online","text":675}
+1798537742966 frame {"at":"#/review/1?question=my8iwr3g-1","h1":"Ask about 24… Qxd1","top":11,"y":101,"board":"138,44 100","pieces":18,"ghost":0,"vv":"375x318+101","conn":"conn online","text":675}
+1798537747589 >>> END answer-with-keyboard

@@ -1,0 +1,358 @@
+1798537420220 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798537420339 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":368}
+1798537420891 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":340}
+1798537422357 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537422737 >>> FILM twice-lessons
+1798537424078 >>> rolling
+1798537424078 >>> two taps 130 ms apart
+1798537424551 pointerdown DIV|Lessons Next: Spot the threat. @188,288
+1798537424560 pointerdown DIV|Lessons Next: Spot the threat. @188,288
+1798537424561 pointerup DIV|Lessons Next: Spot the threat. @188,288
+1798537424631 pointerup DIV|Lessons Next: Spot the threat. @188,288
+1798537424635 click DIV|Lessons Next: Spot the threat. @188,288
+1798537424881 popstate #/lessons ua=false
+1798537424886 hashchange #/lessons
+1798537424889 hold 
+1798537424893 blur #/lessons
+1798537424895 gap 287ms
+1798537424896 frame {"at":"#/lessons","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537424941 hold-over 
+1798537424981 frame {"at":"#/lessons","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":3000}
+1798537425008 visibilitychange hidden
+1798537425496 gap 312ms
+1798537425496 frame {"at":"#/lessons","y":0,"ghost":0,"vv":"375x549+0"}
+1798537425662 gap 167ms
+1798537425663 frame {"at":"#/lessons","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798537425715 pageshow #/lessons
+1798537426342 frame {"at":"#/lessons","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":28}
+1798537426408 frame {"at":"#/lessons","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":3000}
+1798537427035 gap 278ms
+1798537427039 frame {"at":"#/lessons","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":3000}
+1798537430558 blur #/lessons
+1798537430596 popstate #/ ua=false
+1798537430597 hashchange #/
+1798537430600 hold 
+1798537430601 visibilitychange visible
+1798537430602 gap 5622ms
+1798537430603 frame {"at":"#/","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":3000}
+1798537430668 focus #/
+1798537430749 hold-over 
+1798537430750 gap 148ms
+1798537430750 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537430807 visibilitychange hidden
+1798537430936 gap 186ms
+1798537432179 >>> two taps 300 ms apart
+1798537432547 pointerdown DIV|Lessons Next: Spot the threat. @188,288
+1798537432600 pointerdown DIV|Lessons Next: Spot the threat. @188,288
+1798537432600 pointerup DIV|Lessons Next: Spot the threat. @188,288
+1798537432857 pointerup DIV|Lessons Next: Spot the threat. @188,288
+1798537432858 click DIV|Lessons Next: Spot the threat. @188,288
+1798537433012 popstate #/lessons ua=false
+1798537433012 hashchange #/lessons
+1798537433013 hold 
+1798537433013 blur #/lessons
+1798537433013 gap 172ms
+1798537433013 frame {"at":"#/lessons","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537433036 hold-over 
+1798537433051 visibilitychange hidden
+1798537433492 gap 224ms
+1798537433493 frame {"at":"#/lessons","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798537433637 pageshow #/lessons
+1798537434018 gap 241ms
+1798537434216 frame {"at":"#/lessons","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":28}
+1798537434253 frame {"at":"#/lessons","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":3000}
+1798537434460 frame {"at":"#/lessons","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":3000}
+1798537437472 >>> END twice-lessons
+1798537438792 popstate #/ ua=false
+1798537438792 hashchange #/
+1798537438812 hold 
+1798537438877 blur #/lessons
+1798537438892 visibilitychange visible
+1798537438896 gap 5883ms
+1798537438897 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798537439121 focus #/
+1798537439114 gap 357ms
+1798537439186 visibilitychange hidden
+1798537440020 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537439182 gap 286ms
+1798537439235 hold-over 
+1798537443523 >>> FILM twice-games
+1798537444892 >>> rolling
+1798537444892 >>> two taps 130 ms apart
+1798537445304 pointerdown H2|Your games 1 game so far. @140,483
+1798537445348 pointerdown H2|Your games 1 game so far. @140,483
+1798537445348 pointerup H2|Your games 1 game so far. @140,483
+1798537446754 gap 259ms
+1798537447032 frame {"at":"#/games","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":28}
+1798537447055 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":11}
+1798537447141 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":293}
+1798537447844 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":225}
+1798537448057 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":293}
+1798537448112 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":378}
+1798537452194 popstate #/ ua=false
+1798537452216 hashchange #/
+1798537452224 hold 
+1798537452273 visibilitychange visible
+1798537452274 gap 6611ms
+1798537452274 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798537452270 blur #/games
+1798537452417 gap 261ms
+1798537452496 visibilitychange hidden
+1798537452417 focus #/
+1798537452483 gap 209ms
+1798537452632 hold-over 
+1798537452751 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537453673 >>> two taps 300 ms apart
+1798537454047 pointerdown H2|Your games 1 game so far. @140,483
+1798537454113 pointerdown H2|Your games 1 game so far. @140,483
+1798537454114 pointerup H2|Your games 1 game so far. @140,483
+1798537454374 pointerup H2|Your games 1 game so far. @140,483
+1798537454377 click H2|Your games 1 game so far. @140,483
+1798537454550 popstate #/games ua=false
+1798537454551 hashchange #/games
+1798537454551 hold 
+1798537454552 blur #/games
+1798537454552 gap 194ms
+1798537454553 frame {"at":"#/games","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537454643 hold-over 
+1798537454648 visibilitychange hidden
+1798537455155 gap 202ms
+1798537455157 frame {"at":"#/games","y":0,"ghost":0,"vv":"375x549+0"}
+1798537455315 gap 160ms
+1798537455315 frame {"at":"#/games","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798537455411 pageshow #/games
+1798537456050 frame {"at":"#/games","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":28}
+1798537456116 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":11}
+1798537456323 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":491}
+1798537456840 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":378}
+1798537458987 >>> END twice-games
+1798537460223 blur #/games
+1798537460359 gap 218ms
+1798537460171 popstate #/ ua=false
+1798537460172 hashchange #/
+1798537460177 hold 
+1798537460218 visibilitychange visible
+1798537460224 gap 5671ms
+1798537460224 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798537460343 focus #/
+1798537460403 gap 179ms
+1798537460607 hold-over 
+1798537460419 visibilitychange hidden
+1798537460904 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537463993 >>> FILM twice-chances
+1798537465342 >>> rolling
+1798537465345 >>> two taps 130 ms apart
+1798537466458 hold-over 
+1798537467342 gap 134ms
+1798537467362 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":28}
+1798537467396 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","h1":"Second chances","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":36}
+1798537467460 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":600}
+1798537468308 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn online","text":600}
+1798537472050 popstate #/ ua=false
+1798537472051 hashchange #/
+1798537472053 hold 
+1798537472090 blur #/second-chances?position=r1bq1rk1%2Fppp2ppp%2F2n5%2F8%2F1bBPp3%2FP4N2%2F1P3PPP%2FR1BQ1RK1%20w%20-%20-
+1798537472109 visibilitychange visible
+1798537472109 gap 6056ms
+1798537472109 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798537472218 focus #/
+1798537472265 gap 156ms
+1798537472218 gap 194ms
+1798537472270 visibilitychange hidden
+1798537472455 hold-over 
+1798537472600 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537474018 >>> two taps 300 ms apart
+1798537474466 pointerdown A|Choose your move @257,219
+1798537474527 pointerdown A|Choose your move @257,219
+1798537474532 pointerup A|Choose your move @257,219
+1798537474774 pointerup A|Choose your move @257,219
+1798537474775 click A|Choose your move @257,219
+1798537475020 popstate #/second-chances?position=r1bq1rk1%2Fppp2ppp%2F2n5%2F8%2F1bBPp3%2FP4N2%2F1P3PPP%2FR1BQ1RK1%20w%20-%20- ua=false
+1798537475020 blur #/second-chances?position=r1bq1rk1%2Fppp2ppp%2F2n5%2F8%2F1bBPp3%2FP4N2%2F1P3PPP%2FR1BQ1RK1%20w%20-%20-
+1798537475020 hashchange #/second-chances?position=r1bq1rk1%2Fppp2ppp%2F2n5%2F8%2F1bBPp3%2FP4N2%2F1P3PPP%2FR1BQ1RK1%20w%20-%20-
+1798537475021 hold 
+1798537475021 gap 264ms
+1798537475022 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537476446 gap 121ms
+1798537476484 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":28}
+1798537475142 visibilitychange hidden
+1798537475583 gap 175ms
+1798537475584 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","y":0,"ghost":0,"vv":"375x549+0"}
+1798537475748 gap 165ms
+1798537475748 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798537475891 pageshow #/second-chances?position=r1bq1rk1%2Fppp2ppp%2F2n5%2F8%2F1bBPp3%2FP4N2%2F1P3PPP%2FR1BQ1RK1%20w%20-%20-
+1798537475440 hold-over 
+1798537476596 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","h1":"Second chances","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":36}
+1798537476736 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":600}
+1798537477280 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn online","text":600}
+1798537486452 >>> END twice-chances
+1798537488313 popstate #/ ua=false
+1798537488315 hashchange #/
+1798537488328 hold 
+1798537488397 blur #/second-chances?position=r1bq1rk1%2Fppp2ppp%2F2n5%2F8%2F1bBPp3%2FP4N2%2F1P3PPP%2FR1BQ1RK1%20w%20-%20-
+1798537488414 visibilitychange visible
+1798537488415 gap 13394ms
+1798537488415 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798537488600 focus #/
+1798537488592 gap 318ms
+1798537488654 visibilitychange hidden
+1798537488720 gap 305ms
+1798537488735 hold-over 
+1798537489034 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537492200 >>> FILM twice-puzzles
+1798537494291 >>> rolling
+1798537494291 >>> two taps 130 ms apart
+1798537494653 pointerdown DIV|Puzzles Find the move in a real game. @188,353
+1798537495701 gap 133ms
+1798537495702 frame {"at":"#/puzzles","y":0,"ghost":0,"vv":"375x549+0"}
+1798537495878 gap 176ms
+1798537495878 frame {"at":"#/puzzles","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798537496698 frame {"at":"#/puzzles","h1":"Puzzles","top":13,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":32}
+1798537496730 frame {"at":"#/puzzles","h1":"Puzzles","top":13,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":76}
+1798537496802 frame {"at":"#/puzzles","h1":"Puzzles","top":5,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":87}
+1798537496850 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":23,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":450}
+1798537495394 hold-over 
+1798537496024 pageshow #/puzzles
+1798537496143 gap 126ms
+1798537496606 frame {"at":"#/puzzles","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":28}
+1798537497291 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":23,"ghost":0,"vv":"375x549+0","conn":"conn online","text":450}
+1798537497369 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":22,"ghost":0,"vv":"375x549+0","conn":"conn online","text":477}
+1798537501720 popstate #/ ua=false
+1798537501731 hashchange #/
+1798537501792 hold 
+1798537501839 blur #/puzzles
+1798537501845 visibilitychange visible
+1798537501845 gap 6795ms
+1798537501846 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798537501992 focus #/
+1798537502051 gap 206ms
+1798537501984 gap 343ms
+1798537502051 visibilitychange hidden
+1798537502196 hold-over 
+1798537503016 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537504284 >>> two taps 300 ms apart
+1798537504649 pointerdown DIV|Puzzles Find the move in a real game. @188,353
+1798537504693 pointerdown DIV|Puzzles Find the move in a real game. @188,353
+1798537504695 pointerup DIV|Puzzles Find the move in a real game. @188,353
+1798537504958 pointerup DIV|Puzzles Find the move in a real game. @188,353
+1798537504959 click DIV|Puzzles Find the move in a real game. @188,353
+1798537505237 popstate #/puzzles ua=false
+1798537505237 hashchange #/puzzles
+1798537505239 hold 
+1798537505245 blur #/puzzles
+1798537505245 gap 305ms
+1798537505247 frame {"at":"#/puzzles","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537505320 hold-over 
+1798537505350 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":23,"ghost":0,"vv":"375x549+0","conn":"conn online","text":450}
+1798537505392 visibilitychange hidden
+1798537505578 frame {"at":"#/puzzles","y":0,"ghost":0,"vv":"375x549+0"}
+1798537505775 gap 197ms
+1798537505775 frame {"at":"#/puzzles","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798537505933 pageshow #/puzzles
+1798537506431 frame {"at":"#/puzzles","h1":"Puzzles","top":13,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":32}
+1798537506464 frame {"at":"#/puzzles","h1":"Puzzles","top":13,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":76}
+1798537506533 frame {"at":"#/puzzles","h1":"Puzzles","top":5,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":87}
+1798537506585 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":23,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":450}
+1798537507105 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":22,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":477}
+1798537507347 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":22,"ghost":0,"vv":"375x549+0","conn":"conn online","text":477}
+1798537508857 gap 548ms
+1798537510382 >>> END twice-puzzles
+1798537513302 blur #/puzzles
+1798537513907 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":266}
+1798537513989 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537516743 >>> FILM twice-game
+1798537519052 >>> rolling
+1798537519053 >>> two taps 130 ms apart
+1798537519642 pointerdown DIV|Play a game Play the Engine at your level. @188,418
+1798537519646 pointerdown DIV|Play a game Play the Engine at your level. @188,418
+1798537519646 pointerup DIV|Play a game Play the Engine at your level. @188,418
+1798537519741 pointerup DIV|Play a game Play the Engine at your level. @188,418
+1798537519747 click DIV|Play a game Play the Engine at your level. @188,418
+1798537520017 popstate #/engine-game ua=false
+1798537520019 hashchange #/engine-game
+1798537520029 hold 
+1798537520034 blur #/engine-game
+1798537520035 gap 306ms
+1798537520035 frame {"at":"#/engine-game","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537520158 hold-over 
+1798537520160 gap 125ms
+1798537520160 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":351}
+1798537520225 visibilitychange hidden
+1798537521367 gap 214ms
+1798537521371 frame {"at":"#/engine-game","y":0,"ghost":0,"vv":"375x549+0"}
+1798537521511 pageshow #/engine-game
+1798537521547 gap 180ms
+1798537521547 frame {"at":"#/engine-game","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798537522257 frame {"at":"#/engine-game","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":28}
+1798537522274 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":22}
+1798537522320 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":351}
+1798537523759 gap 448ms
+1798537525685 popstate #/ ua=false
+1798537525685 hashchange #/
+1798537525692 hold 
+1798537526560 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537525787 blur #/engine-game
+1798537525979 gap 321ms
+1798537526041 visibilitychange hidden
+1798537525799 visibilitychange visible
+1798537525799 gap 5639ms
+1798537525800 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798537525991 focus #/
+1798537526056 gap 257ms
+1798537526097 hold-over 
+1798537527936 >>> two taps 300 ms apart
+1798537528433 pointerdown DIV|Play a game Play the Engine at your level. @188,418
+1798537528481 pointerdown DIV|Play a game Play the Engine at your level. @188,418
+1798537528482 pointerup DIV|Play a game Play the Engine at your level. @188,418
+1798537528752 pointerup DIV|Play a game Play the Engine at your level. @188,418
+1798537528753 click DIV|Play a game Play the Engine at your level. @188,418
+1798537528963 popstate #/engine-game ua=false
+1798537528964 hashchange #/engine-game
+1798537528964 hold 
+1798537528965 blur #/engine-game
+1798537528965 gap 241ms
+1798537528966 frame {"at":"#/engine-game","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537529123 visibilitychange hidden
+1798537529147 hold-over 
+1798537529392 frame {"at":"#/engine-game","y":0,"ghost":0,"vv":"375x549+0"}
+1798537529557 gap 166ms
+1798537529558 frame {"at":"#/engine-game","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798537529671 pageshow #/engine-game
+1798537530279 frame {"at":"#/engine-game","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":28}
+1798537530291 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":22}
+1798537530330 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":325}
+1798537531107 frame {"at":"#/engine-game","h1":"Engine Game","top":58,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":351}
+1798537534544 >>> END twice-game
+1798537536035 popstate #/ ua=false
+1798537536035 hashchange #/
+1798537536037 hold 
+1798537536062 blur #/engine-game
+1798537536078 visibilitychange visible
+1798537536078 gap 7113ms
+1798537536079 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798537536285 focus #/
+1798537536300 gap 222ms
+1798537536300 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":266}
+1798537536285 visibilitychange hidden
+1798537536407 hold-over 
+1798537536411 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537542825 >>> no board
+1798537544323 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798537544377 pageshow #/
+1798537544378 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798537544717 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798537544774 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":266}
+1798537544829 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537547791 >>> FILM two-rows
+1798537549596 >>> rolling
+1798537549597 >>> Lessons then Puzzles
+1798537549947 pointerdown DIV|Lessons Next: Spot the threat. @188,288
+1798537549996 pointerdown DIV|Puzzles Find the move in a real game. @188,353
+1798537549998 pointerup DIV|Puzzles Find the move in a real game. @188,353
+1798537550025 pointercancel DIV|Lessons Next: Spot the threat. @0,0
+1798537550142 pointerdown SPAN|Lessons Next: Spot the threat. @188,298
+1798537550153 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x495+0","conn":"conn online","text":357}
+1798537550175 pointerup SPAN|Lessons Next: Spot the threat. @188,298
+1798537550191 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x494+0","conn":"conn online","text":357}
+1798537550674 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798537554686 >>> END two-rows

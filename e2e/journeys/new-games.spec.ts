@@ -469,7 +469,7 @@ test.describe('a notice after a loss on Lichess', () => {
     engine.release();
     await expect(count).toBeVisible({ timeout: 15_000 });
     await page.mouse.up();
-    await expect(page.getByText('Keep a tab of the app open.')).toBeVisible();
+    await expect(page.getByText('press the bell in its address bar')).toBeVisible();
   });
 
   test('comes once they have stopped, not while they play, once a day, and leads to the move', async ({ page, app }) => {

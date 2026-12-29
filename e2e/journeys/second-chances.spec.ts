@@ -508,7 +508,9 @@ for (const width of [1280, 390, 320]) {
     // With their mistakes tried, the Player reads the story of the game first, and goes on through its moments in order.
     await expect(page.getByRole('heading', { name: 'Game summary' })).toBeInViewport();
     await expect(page.getByRole('region', { name: 'Game summary' })).toContainText('The game turned on two choices');
-    await expect(page.getByRole('button', { name: 'First key moment' })).toBeInViewport();
+    // The move they have just tried is told already, so the way on is the other one.
+    await page.getByRole('button', { name: width === 1280 ? 'Next moment' : 'Next key moment', exact: true }).click();
+    await expect.poll(() => fenOf(page)).toMatch(/ w .* 11$/);
     await expect(page.getByText('worth another try')).toHaveCount(0);
     await expect.poll(async () => (await app.rows('reviews')).length).toBe(1);
   });

@@ -149,7 +149,7 @@
   });
 
   let cached = $state(false);
-  /** The key moments open so far, by ply: Next leads to the others. */
+  /** The key moments open so far, by ply, and those just tried in Second chances, which has told them the answer: Next leads to the others. */
   const opened = new SvelteSet<number>();
   $effect(() => {
     const ply = line.cursor;
@@ -217,6 +217,7 @@
     review = null;
     cached = false;
     opened.clear();
+    for (const ply of router.route.query.tried?.split(',') ?? []) opened.add(Number(ply));
     allMoments = false;
     words = new CoachWords();
     if (isHere(id)) {

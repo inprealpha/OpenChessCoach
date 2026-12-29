@@ -84,6 +84,21 @@ test('a second chance asks too, once they have found a better move than the one 
   await expect(page.getByRole('button', { name: 'Take it off the menu' })).toBeFocused();
 });
 
+test('after a loss only the game’s summary asks, one step after the second chance', async ({ paired: page, app }) => {
+  await playedGames(app);
+  await page.goto(app.url);
+  await expect.poll(async () => (await app.rows('game_turns')).length, { timeout: 60_000 }).toBeGreaterThan(40);
+  const { id } = app.app.db.prepare("SELECT id FROM games WHERE player_side = 'white' AND white = 'Us' ORDER BY played_at DESC, id DESC").get() as { id: number };
+  await page.goto(`${app.url}/#/second-chances?game=${id}`);
+  const keep = page.getByRole('button', { name: 'Yes, work on it' });
+  await play(page, 'b1c3');
+  await expect(page.getByText('Nc3 works.')).toBeVisible();
+  await expect(page.getByText('This one will be back')).toBeVisible();
+  await expect(keep).toHaveCount(0);
+  await page.getByRole('link', { name: /^The (whole )?game$/ }).click();
+  await expect(keep).toBeVisible({ timeout: 60_000 });
+});
+
 test('an answer of the Coach’s can be kept on the menu too', async ({ paired: page, app }) => {
   await playedGames(app);
   await page.goto(`${app.url}/#/profile`);

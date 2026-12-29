@@ -110,7 +110,7 @@
   const root = $derived(chance?.moves.length ?? 0);
   const side = $derived(chance?.playerSide ?? 'white');
   const solution = $derived(answer?.solution ?? null);
-  /** Their mistake here is what the app would have them work on: once it is solved, they are asked. */
+  /** Their mistake here is what the app would have them work on: once it is solved, they are asked. In a lost game its summary asks, one step on. */
   let toWorkOn = $state<PlayTopic | null>(null);
   keptWork.follow();
   /** The Lesson the Player missed it in, by name. The name often tells the idea (“Pins”), so it waits until the position is over. */
@@ -272,8 +272,10 @@
     }
   }
 
-  /** The game's Review, on the summary. */
-  const wholeGame = $derived(`review/${gameId}?view=score&start=1&ply=0`);
+  /** The moves of this game that the Player tried here and has read about, by ply. */
+  let toldHere = $state<number[]>([]);
+  /** The game's Review, on the summary. It leads to the other key moments first. */
+  const wholeGame = $derived(`review/${gameId}?view=score&start=1&ply=0${toldHere.length ? `&tried=${toldHere.join()}` : ''}`);
   /** Moves of this game still to try, besides the one on the board. */
   const left = $derived(gameId && found ? found.fresh - (chance?.tried ? 0 : 1) : 0);
 
@@ -314,7 +316,7 @@
     if (api.state === 'online') void api.request('chances.opened', { position: next.position }).catch(() => undefined);
     chance = next;
     toWorkOn = null;
-    if (api.state === 'online' && !safeMoves && !lesson && !keptWork.asked) void api.request('play.workAt', { position: next.position }).then(({ topic }) => { if (chance === next && topic) [toWorkOn, keptWork.asked] = [topic, true]; }, () => undefined);
+    if (api.state === 'online' && !gameId && !safeMoves && !lesson && !keptWork.asked) void api.request('play.workAt', { position: next.position }).then(({ topic }) => { if (chance === next && topic) [toWorkOn, keptWork.asked] = [topic, true]; }, () => undefined);
     answer = undefined;
     coachs = { waiting: false };
     failed = undefined;
@@ -455,6 +457,7 @@
         return;
       }
       status = 'over';
+      toldHere = [...toldHere, root + 1];
       if (showing) holdSecondTap();
       // The Engine's line is there to step through, whichever move solved it.
       const { best } = got.solution;

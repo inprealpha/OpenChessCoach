@@ -35,6 +35,8 @@ const REFUSED_RETRY_AFTER = 5 * MINUTE;
 const RETRY_MAX = 12 * 60 * MINUTE;
 /** A game counts as new for this long, unless it gets a Review first. */
 const NEW_FOR = DAY;
+/** From the start of a lost game to the start of the newest: one evening. */
+const SAME_EVENING = 3 * 60 * MINUTE;
 /** How many of the new games are sent; the rest are in the game list. */
 const NEW_SHOWN = 3;
 
@@ -233,10 +235,16 @@ function addNew(app: AppContext, ids: number[]): void {
   if (ids.length) setMeta(app.db, NEW_KEY, JSON.stringify([...arrivals(app), ...ids.map((id) => ({ id, at }))]));
 }
 
+interface Arrived {
+  id: number;
+  reviewed: number;
+  played: string;
+}
+
 /** The games that arrived by themselves and that the Player hasn't got to yet, newest first. */
 export function newGames(app: AppContext): NewGames {
   const { db } = app;
-  const arrived = all<{ id: number; reviewed: number }>(db, `SELECT id, EXISTS (SELECT 1 FROM reviews r WHERE r.game_id = games.id) AS reviewed
+  const arrived = all<Arrived>(db, `SELECT id, played_at AS played, EXISTS (SELECT 1 FROM reviews r WHERE r.game_id = games.id) AS reviewed
       FROM games WHERE id IN (SELECT value FROM json_each(?)) ORDER BY played_at DESC, id DESC`,
     JSON.stringify(arrivals(app).map((a) => a.id)));
   const ids = arrived.filter((g) => !g.reviewed).map((g) => g.id);
@@ -251,12 +259,14 @@ export function newGames(app: AppContext): NewGames {
  * The newest of these games that the Player lost and hasn't begun to try again, which is what they open the app for: it is
  * looked through before everything else. One in which no move of theirs is worth another try makes room for the loss before it.
  * One they have tried or reviewed doesn't: they are done with their loss, and what comes back today is next.
- * Nor does a win or a draw played since: whoever has just won isn't greeted with the loss before it.
+ * A win or a draw later that evening doesn't take its place: it is the loss they come for.
  */
-function newestLoss(app: AppContext, arrived: readonly { id: number; reviewed: number }[]): NewGames['lost'] {
-  for (const { id, reviewed } of arrived) {
+function newestLoss(app: AppContext, arrived: readonly Arrived[]): NewGames['lost'] {
+  for (const { id, reviewed, played } of arrived) {
+    if (Date.parse(arrived[0]!.played) - Date.parse(played) > SAME_EVENING) return null;
     const { result, playerSide, opponent } = summary(app, id);
-    if (result !== (playerSide === 'white' ? '0-1' : '1-0') || reviewed) return null;
+    if (result !== (playerSide === 'white' ? '0-1' : '1-0')) continue;
+    if (reviewed) return null;
     const { chance, scan, today } = nextChance(app, { gameId: id });
     if (today.tried) return null;
     const resigned = resignedUnbeaten(app, id);
@@ -269,7 +279,7 @@ function newestLoss(app: AppContext, arrived: readonly { id: number; reviewed: n
 /** Fewer moves than this by both sides together, and no mate: the opponent only left. */
 const A_GAME = 10;
 
-/** The game with its last position, when the Player won it: half of all evenings end so, and then the main menu leads with it. */
+/** The game with its last position, when the Player won it: half of all evenings end so. The main menu leads with it unless `lost` is there. */
 function win(app: AppContext, id: number): NewGames['won'] {
   const { opponent, playerSide, result, startFen, moves } = getGame(app.db, id);
   if (result !== (playerSide === 'white' ? '1-0' : '0-1')) return undefined;

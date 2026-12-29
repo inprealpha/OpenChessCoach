@@ -83,7 +83,7 @@ export interface NewGames {
   late?: true;
   /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
   games: (GameSummary & { moments: number | null })[];
-  /** The newest of them that the Player lost and hasn't tried again yet. No `chance`: the desktop is still looking for their first mistake in it. */
+  /** The newest of them that the Player lost and hasn't tried again yet, also when they won later that evening. No `chance`: the desktop is still looking for their first mistake in it. */
   lost: { opponent: string; chance: SecondChance | null; resigned?: Resigned } | null;
   /** The newest of them, when the Player won it, with its last position. */
   won?: Pick<GameSummary, 'id' | 'opponent' | 'playerSide'> & { fen: string };

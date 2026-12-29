@@ -198,7 +198,13 @@ export async function play(page: Page, uci: string, boardName?: string): Promise
   }
 }
 
+/** Until the next screen or position is ready, the one before is still in sight. */
+export async function settled(page: Page): Promise<void> {
+  await expect(page.locator('body')).not.toHaveAttribute('aria-busy');
+}
+
 export async function fenOf(page: Page, boardName?: string): Promise<string> {
+  await settled(page);
   return (await board(page, boardName).getAttribute('data-fen')) ?? '';
 }
 

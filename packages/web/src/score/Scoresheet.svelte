@@ -436,26 +436,6 @@
   }
 
   $effect(() => void threatSetting.load());
-
-  // iOS can pan the visual viewport when focusing an input without changing
-  // the layout viewport. Use the visible rectangle only while asking.
-  let visible = $state<number>();
-  let offset = $state(0);
-  $effect(() => {
-    const v = window.visualViewport;
-    if (!question || !v) return;
-    function resize() {
-      visible = v?.height;
-      offset = v?.offsetTop ?? 0;
-    }
-    resize();
-    v.addEventListener('resize', resize);
-    v.addEventListener('scroll', resize);
-    return () => {
-      v.removeEventListener('resize', resize);
-      v.removeEventListener('scroll', resize);
-    };
-  });
 </script>
 
 {#snippet menu()}
@@ -827,9 +807,7 @@
 {#if phone}
   <StepButtons only="keys" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
 {/if}
-<section class="folio" class:full class:question class:own class:ready class:waiting class:small={short.current}
-  style:--visual-height={question && visible ? visible + 'px' : undefined}
-  style:--offset={question ? offset + 'px' : undefined}>
+<section class="folio" class:full class:question class:own class:ready class:waiting class:small={short.current}>
   {@render heading()}
   <div class="desk">
     {#if !phone}
@@ -1181,8 +1159,8 @@
       --board-max: min(var(--usable-width), 390px, max(80px, var(--viewport) - 104px - 1.25rem));
       /* When the keyboard pans the page, use the intersection of
          the visible rectangle and the cutout-free part of the screen. */
-      --top: max(var(--offset), var(--safe-top));
-      --bottom: min(100dvh - var(--safe-bottom), var(--offset) + var(--visual-height, 100dvh));
+      --top: max(var(--visible-top, 0px), var(--safe-top));
+      --bottom: min(100dvh - var(--safe-bottom), var(--visible-top, 0px) + var(--visible-height, 100dvh));
       --viewport: calc(var(--bottom) - var(--top));
       inset: var(--top) var(--safe-right) auto var(--safe-left);
       position: fixed; min-height: 0; background: var(--bg); z-index: 6;

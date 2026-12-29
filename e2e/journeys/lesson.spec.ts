@@ -1435,7 +1435,8 @@ for (const width of [1280, 390]) {
     expect(await fenOf(page)).not.toBe(asked.fen);
 
     app.clock.advance(24 * 3_600_000);
-    // Only the Lesson's question is left to ask.
+    // Only the Lesson's question is left to ask, once the game is looked through and adds no more.
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
     app.app.db.exec('DELETE FROM second_chances');
     await page.reload();
     await expect(words).toContainText('From a Lesson, where your first move went wrong.');

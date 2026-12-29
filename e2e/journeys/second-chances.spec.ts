@@ -508,7 +508,9 @@ for (const width of [1280, 390, 320]) {
     // With their mistakes tried, the Player reads the story of the game first, and goes on through its moments in order.
     await expect(page.getByRole('heading', { name: 'Game summary' })).toBeInViewport();
     await expect(page.getByRole('region', { name: 'Game summary' })).toContainText('The game turned on two choices');
-    await expect(page.getByRole('button', { name: 'First key moment' })).toBeInViewport();
+    // The move they have just tried is told already, so the way on is the other one.
+    await page.getByRole('button', { name: width === 1280 ? 'Next moment' : 'Next key moment', exact: true }).click();
+    await expect.poll(() => fenOf(page)).toMatch(/ w .* 11$/);
     await expect(page.getByText('worth another try')).toHaveCount(0);
     await expect.poll(async () => (await app.rows('reviews')).length).toBe(1);
   });
@@ -671,7 +673,8 @@ for (const [side, pgn, better, mover] of [
     const back = page.getByRole('link', { name: 'Back to your own game' });
     await expect(back).toBeInViewport();
     await back.click();
-    await expect(page).toHaveURL(new RegExp(`#/review/${game}\\?`));
+    // To its other key moments: this one they have just tried and played.
+    await expect(page).toHaveURL(new RegExp(`#/review/${game}\\?.*&tried=${side === 'White' ? 5 : 6}$`));
     await expect(page.getByRole('region', { name: 'Game summary' })).toBeVisible();
   });
 }

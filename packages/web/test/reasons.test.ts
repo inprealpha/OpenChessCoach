@@ -219,6 +219,12 @@ it('says which threat a sound move stops, and which one it makes', () => {
     .toEqual(['Qg6 stops Black’s threat of checkmate with Qc2.', 'It also threatens checkmate with Qxg7.']);
 });
 
+it('says nothing of what a piece threatened that the move takes', () => {
+  const stops = { pv: ['h5f7'], score: { mate: 1 } };
+  expect(whyRight('r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 4 4', 'f6h5', ['g1f3'], { cp: 900 }, { stops }).why.join(' '))
+    .toBe('Nxh5 takes White’s queen on h5, and nothing can take back.');
+});
+
 it('points at "that chance" only where one has been named', () => {
   expect(namesChance(['Bxf3 takes the rook on f3, and wins a rook.'])).toBe(true);
   expect(namesChance(['Rd8 is checkmate.'])).toBe(true);

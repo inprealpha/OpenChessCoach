@@ -17,6 +17,7 @@
   import { SITE_NAME } from '@chess-coach/shared/rating';
   import { splitPgn } from '@chess-coach/shared/pgn';
   import { api, ApiError } from '../lib/api.svelte.ts';
+  import { dayPlayed } from '../lib/day-played.ts';
   import { forgetEngineGame, pendingGames, syncOfflineGames } from '../lib/offline.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { outcome } from '../lib/game-words.ts';
@@ -359,11 +360,11 @@
 
   const LEFT_SHOWN = 10;
 
-  const dateOf = (g: GameSummary): string => (g.date ? g.date.slice(0, 10) : 'Unknown');
+  const dateOf = (g: GameSummary): string => (g.date ? dayPlayed(g.date) : 'Unknown');
   /** Where a game is from, unless that is where the Player's games come from. */
   const sourceOf = (g: GameSummary): string =>
     g.source === 'engine' || g.source === linked?.site ? '' : `(${g.source === 'pgn' ? 'PGN' : g.source === 'sample' ? 'sample' : g.source === 'lichess' ? 'Lichess' : 'chess.com'})`;
-  const againstOn = (g: GameSummary): string => `${g.opponent}, ${g.date ? g.date.slice(0, 10) : 'date unknown'}`;
+  const againstOn = (g: GameSummary): string => `${g.opponent}, ${g.date ? dayPlayed(g.date) : 'date unknown'}`;
   const names = $derived(games.map(againstOn));
   /** How a game is named to a screen reader: the opponent and the day, and what tells it from another game against them that day. */
   const nameOf = (g: GameSummary): string => (names.indexOf(againstOn(g)) !== names.lastIndexOf(againstOn(g)) ? `${againstOn(g)}, ${outcome(g)}, ${g.opening}` : againstOn(g));

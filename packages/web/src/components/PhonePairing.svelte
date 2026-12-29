@@ -72,7 +72,7 @@
         <li>Tap the link that appears. The app opens on your phone, already paired.</li>
       </ol>
       {#if !viaTunnel && info.systemPrompt}<p class="muted small">{info.systemPrompt}</p>{/if}
-      <p class="muted small">Keep OpenChessCoach running on this desktop while you play: your phone uses it for your games and Reviews.</p>
+      <p class="muted small">Your phone reaches the app only while this desktop is on and awake.</p>
       <details>
         <summary>No link appears?</summary>
         <p class="small">

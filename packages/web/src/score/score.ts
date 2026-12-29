@@ -13,6 +13,7 @@ import { wonButNotWon } from '@chess-coach/shared/overview';
 import { couldBeSaved, endFor, resignedEarly } from '@chess-coach/shared/resigning';
 import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
 import { cost, openingMoment } from '../lib/coach-parts.ts';
+import { dayPlayed } from '../lib/day-played.ts';
 import { GRADE_LOOK } from '../lib/grades.ts';
 import { profile } from '../lib/profile.svelte.ts';
 
@@ -178,8 +179,7 @@ export function gameInfo(game: GameDetail) {
   const clock = time ? `${Math.floor(seconds / 60)}${seconds % 60 ? ':' + String(seconds % 60).padStart(2, '0') : ''}${time[2] ? '+' + time[2] : ''}` : '';
   const opening = game.opening || h.Opening;
   const result = game.result === '1/2-1/2' ? '½–½' : game.result.replace('-', '–');
-  const date = new Date(game.date ?? '');
-  const day = Number.isNaN(date.valueOf()) ? '' : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const day = game.date ? new Date(`${dayPlayed(game.date)}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const rating = (s?: string) => /^\d{1,5}$/.test(s ?? '') ? s : undefined;
   return {
     title: opening && opening !== '?' ? opening.split(':')[0] : 'Game review',

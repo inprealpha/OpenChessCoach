@@ -50,7 +50,7 @@ The app starts without one, and sends nothing to a Coach until you choose it. Se
 
 | Coach | On your computer | Tried on this version |
 | --- | --- | --- |
-| Claude | [Claude Code](https://claude.com/claude-code), signed in with a paid plan or an API key | Yes, every part |
+| Claude | [Claude Code](https://code.claude.com/docs/en/setup), signed in with a paid plan or an API key | Yes, every part |
 | Codex | [Codex CLI](https://developers.openai.com/codex/cli/) 0.150 or newer, signed in with ChatGPT or an API key | Only with a small practice model |
 | Pi | [Pi](https://pi.dev/) with a model | Only with a small practice model |
 | OpenCode | [OpenCode](https://opencode.ai/docs/) with a model. Some are free, with limits. | Not yet |

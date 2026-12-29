@@ -70,7 +70,7 @@
   const activeProviderLabel = $derived(activeProvider?.label ?? 'Coach');
 
   const setup: Record<CoachProvider, string> = {
-    claude: 'Install Claude Code on your desktop and sign in with Claude, then choose Check again.',
+    claude: 'Needs a paid Claude plan or an API key. In a terminal on your desktop, install Claude Code and run claude once to sign in, then choose Check again.',
     codex: 'Install the Codex command-line program on your desktop, run codex login, then choose Check again.',
     pi: 'Connect a provider in Pi on your desktop, then choose Check again.',
     opencode: 'Install OpenCode on your desktop and choose a model, then choose Check again. Free models may have limits.',
@@ -275,6 +275,9 @@
               {#if activeProvider?.available}{coachReason(api.coach)}{/if}
             </p>
           {/if}
+          {#if api.coachProviders.some((p) => p.provider === 'claude' && !p.available)}
+            <p class="small links"><a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noreferrer">How to install Claude Code</a></p>
+          {/if}
           <button type="button" class="secondary" disabled={checking} onclick={checkCoach}>{checking ? 'Checking…' : 'Check again'}</button>
           {@render said('provider')}
         </fieldset>
@@ -381,7 +384,7 @@
     <div class="column">
       <section aria-label="Pairing">
         <h2>Pair another device</h2>
-        <p>Scan this with a phone on the same Wi-Fi as your desktop. Keep the code, links and screenshots private.</p>
+        <p>Scan this with a phone on the same Wi-Fi as your desktop. It reaches the app only while the desktop is on and awake. Keep the code, links and screenshots private.</p>
         <!-- eslint-disable-next-line svelte/no-at-html-tags -- the desktop draws this SVG from its own pairing URL -->
         <figure class="qr" aria-label="Pairing QR code">{@html pairing.qrSvg}</figure>
         <p>No camera? Open <span class="address">{pairing.lanUrl}</span> on the other device and type the pairing code below.</p>
@@ -447,7 +450,7 @@
   {#if message}<p class="error" role="alert">{message}</p>{/if}
   <section aria-label="Something wrong?">
     <h2>Something wrong?</h2>
-    <p class="small">Say what happened, and add this line. Reports on GitHub are public.</p>
+    <p class="small">Say what happened and on which device, and add this line. Send it to whoever told you about the app, or report it on GitHub: you need an account there, and reports are public.</p>
     <CopyLine text={about} label="Copy the line" />
     <p class="small links"><a href={`https://github.com/inprealpha/OpenChessCoach/issues/new?template=bug.yml&version=${encodeURIComponent(about)}`} target="_blank" rel="noreferrer">Report it on GitHub</a></p>
   </section>

@@ -27,6 +27,9 @@
   --primary: #272524;
   --played-ink: #1b2b47;
   --wrong-ink: #a60c49;
+  /* A move that works. Never the accent: a tester took the best move, in red, for their mistake. */
+  --best-ink: #145c26;
+  --best-text: #fffefa;
   --primary-text: #fffefa;
   --danger: #a12020;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -61,10 +64,10 @@
   /* One arrow colour per meaning, on every board. The played move is ink: its Move Grade is the
      badge on its square, not the arrow's colour. */
   --arrow-played: #1b2b47;
-  --arrow-best: #ce421e;
+  --arrow-best: #17773a;
   --arrow-alt: #1f5fbf;
   --arrow-threat: #a60c49;
-  --arrow-reply: #165e42;
+  --arrow-reply: #b8520a;
   --coord-size: 11px;
   font-family: Inter, -apple-system, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -88,6 +91,8 @@
     --primary: #f2eeea;
     --played-ink: #c4d5fa;
     --wrong-ink: #ff8ab5;
+    --best-ink: #8fdba4;
+    --best-text: #14251a;
     --primary-text: #1c1b1a;
     --danger: #ff9a90;
   }

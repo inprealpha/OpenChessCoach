@@ -313,20 +313,20 @@ function winsAsMuch(fen: string, { uci, replies }: Failed, won: LineOutcome): bo
 }
 
 /** What the best move `m` passed up wins, at once or a few moves on (`later`), in the words of `whyRight`. */
-function passedUp(m: GradedMove): { won: LineOutcome; later?: true } | undefined {
+function passedUp(m: GradedMove): { won: LineOutcome; first: LinePly; later?: true } | undefined {
   const best = m.candidates[0];
   if (!best) return undefined;
   const plies = readLine(m.fenBefore, best.pv);
   const won = leadsTo(m.side, plies, best.score);
-  if (won.gain > 0 && worthSaying(won, m.fenBefore, best.score)) return { won };
+  if (won.gain > 0 && worthSaying(won, m.fenBefore, best.score)) return { won, first: plies[0]! };
   const wins = winsLater(m.fenBefore, best);
   // More goes later on: that doesn't undo what goes at once, "a queen for two bishops" and then a knight.
-  if (won.gain > 0 && wins && wins.from >= won.line.length && worthSaying({ ...won, settled: true }, m.fenBefore, best.score)) return { won: inAll(won, plies, { from: 0, to: won.line.length }) };
+  if (won.gain > 0 && wins && wins.from >= won.line.length && worthSaying({ ...won, settled: true }, m.fenBefore, best.score)) return { won: inAll(won, plies, { from: 0, to: won.line.length }), first: plies[0]! };
   const later = wins && lineOutcome(m.side, plies.slice(wins.from));
   if (!later || later.gain <= 0) return undefined;
   // Taken with the move itself, and not taken back: it isn't "a few moves on".
   const now = !!plies[0]!.captured && later.gains.includes(plies[0]!.captured) && plies[1]?.capturedAt !== plies[0]!.to;
-  return { won: inAll(later, plies, wins), ...(now ? {} : { later: true as const }) };
+  return { won: inAll(later, plies, wins), first: plies[0]!, ...(now ? {} : { later: true as const }) };
 }
 
 /**
@@ -416,8 +416,7 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
 /** Whether the best move `m` passed up takes a piece with the move itself, or mates soon. */
 function missedAtOnce(m: GradedMove): boolean {
   const passed = passedUp(m);
-  const [take] = readLine(m.fenBefore, [m.candidates[0]!.uci]);
-  return !!passed && !passed.later && (!!passed.won.mate || (passed.won.gain > 2 && !!take?.captured));
+  return !!passed && !passed.later && (!!passed.won.mate || (passed.won.gain > 2 && !!passed.first.captured));
 }
 
 /** What `m` missed, which another way to take the same piece did not. */

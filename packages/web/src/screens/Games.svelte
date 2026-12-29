@@ -740,8 +740,10 @@
   .confirm p { margin: 0 0 0.4rem; }
   .refused { margin: 0.2rem 0 0.4rem; }
   .more-games { align-self: center; }
-  fieldset { display: flex; gap: 1rem; margin: 0 2px; padding: 0.35em 0.75em 0.625em; border: 1px solid var(--line); border-radius: var(--round-field); }
-  .names { display: block; min-width: 0; }
+  /* Not a flex box: beside the floated legend WebKit counts its height twice, until something is pressed and the page jumps up. */
+  fieldset { margin: 0 2px; padding: 0.35em 0.75em 0.625em; border: 1px solid var(--line); border-radius: var(--round-field); }
+  fieldset > label { margin-right: 1rem; }
+  .names { min-width: 0; }
   .names .list { display: grid; max-height: 240px; overflow-y: auto; }
   .names label { display: flex; align-items: center; gap: 8px; min-height: 44px; overflow-wrap: anywhere; }
   .names input { min-height: unset; width: 18px; height: 18px; flex: none; margin: 2px; }

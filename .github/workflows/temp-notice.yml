@@ -1,5 +1,5 @@
 name: Notice (temporary)
-on: { push: { branches: [claude/project-thread-cs419s] } }
+on: { push: { branches: [claude/project-thread-cs419s], paths: [e2e/notice/**] } }
 permissions: { contents: read }
 defaults: { run: { shell: bash } }
 jobs:

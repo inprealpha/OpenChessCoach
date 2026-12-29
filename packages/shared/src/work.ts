@@ -42,7 +42,7 @@ export interface WorkIn {
   topic: PlayTopic;
   /** How a game went that was played since they agreed: "left nothing". Before that, it is still a question. */
   went?: string;
-  /** Where it went wrong in this game. */
+  /** Where it went wrong in this game: two at most, the ones that lost the most. */
   moves: { ply: number; move: string; role?: Role }[];
   /** Pieces lost the same way in other games of the newest `of`: "You leave pieces" was what anyone would be told, their own queen wasn't. */
   before: (LeftPiece & { gameId: number; opponent: string })[];

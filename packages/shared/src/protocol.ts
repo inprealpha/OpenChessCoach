@@ -50,7 +50,8 @@ export interface PlayerProfile {
   rating: number | null;
   /** The Player's rating on Lichess's scale, or what their level stands for: whose games Winning Chances describe. */
   lichessRating: number;
-  ratingSource: { site: RatingSite; username: string } | null;
+  /** `pool`: the site's name for the time control the rating is for, such as "rapid" or "chess_blitz". */
+  ratingSource: { site: RatingSite; username: string; pool?: string } | null;
   lessons: LessonProgress[];
   puzzles: PuzzleStats;
 }

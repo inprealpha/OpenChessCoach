@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { drawExplanation } from '@chess-coach/shared/analysis';
-import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, playSan } from '@chess-coach/shared/chess';
 import { EngineService } from '../src/engine/service.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { client, instance, rows } from './helpers.ts';
+
+const historyEnd = (sans: readonly string[]) => sans.reduce((fen, san) => playSan(fen, san)!.fenAfter, INITIAL_FEN);
 
 describe('the draw rules in a recorded game', () => {
   it('explains a repeated move from its saved history after reopening, including the mating alternative', async () => {
@@ -45,6 +47,20 @@ describe('the draw rules in a recorded game', () => {
         expect(answer.text).toContain('Black can claim a draw');
       }
     }
+  });
+
+  it('tells the Coach of a move that repeats a position a third time, also where no Review has it', async () => {
+    const engine = new EngineService(() => createNodeEngine(), VERIFY_ENGINE);
+    // White is a queen up, and 7. Ng5 brings the position after 3. Nxg5 up a third time.
+    const recentMoves = 'e4 e5 Nf3 Qg5 Nxg5 Nf6 Nf3 Ng8 Ng5 Nf6 Nf3 Ng8'.split(' ');
+    const about = { fen: historyEnd(recentMoves), recentMoves, playerSide: 'white' as const };
+    const ask = await engine.factsFor({ ...about, job: 'try', moveUci: 'f3g5' });
+    expect(ask.move).toMatchObject({ playedScore: { cp: 0 }, draw: expect.stringContaining('Black can claim a draw by threefold repetition') });
+    expect(ask.replies).toEqual([]);
+    // Named in a question about another move.
+    expect((await engine.factsFor({ ...about, job: 'why', moveUci: 'a2a3', question: 'Why not Ng5?' })).asked).toMatchObject([{ san: 'Ng5', score: { cp: 0 } }]);
+    // Without the moves before it nobody can know.
+    expect((await engine.factsFor({ ...about, recentMoves: [], job: 'try', moveUci: 'f3g5' })).move!.draw).toBeUndefined();
   });
 
   it.each([0, 99, 100])('grades all eight plies, even after a claim at halfmove clock %s', async (half) => {

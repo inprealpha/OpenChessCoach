@@ -54,7 +54,7 @@
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
   import { whyItFails } from '../score/explain-move.ts';
-  import { comesLater, goesToo, namesChance, ownMove, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { comesLater, goesToo, namesChance, ownMove, whatWasExpected, whyRight, withoutKept } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them. */
   let { gameId, first, safeMoves = false }: {
@@ -125,7 +125,12 @@
   /** The Engine's answer to the Player's move, by name. */
   const bestAnswer = $derived(answer?.move ? playLine(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.san : undefined);
   /** The move that goes wrong here: the game's own or, where that was sound, the one most players at this level make. */
-  const failing = $derived(solution?.held?.trap ?? (safeMoves ? undefined : solution?.game));
+  const failing = $derived.by(() => {
+    const it = solution?.held?.trap ?? (safeMoves ? undefined : solution?.game);
+    // It comes without the better moves, and what it missed may be all that is wrong with it.
+    const [uci, ...pv] = solution?.best ?? [];
+    return it && uci ? { ...it, move: { ...it.move, candidates: [{ uci, san: playLine(rootFen, [uci])[0]!.san, score: solution!.bestScore, pv: [uci, ...pv] }] } } : it;
+  });
   /** What a sound move is compared with. */
   const against = $derived(failing && { uci: failing.move.uci, replies: failing.replies });
   /** What the best move threatens and stops: all of it where the Player found it, and otherwise what the game's move doesn't. */
@@ -135,7 +140,13 @@
     const { threat, stops } = answer.further;
     return { ...solution.bestFurther, ...(threat && { threat }), ...(stops && { stops }) };
   });
-  const best = $derived(solution ? whyRight(rootFen, solution.best[0]!, solution.best.slice(1), solution.bestScore, bestFurther, against) : undefined);
+  /** A piece that goes after the move that goes wrong here and after the best one. */
+  const goes = $derived(failing && solution ? goesAnyway(failing.move.side, rootFen, [failing.move.uci, ...failing.replies], solution.best) : undefined);
+  const best = $derived.by(() => {
+    if (!solution) return undefined;
+    const right = whyRight(rootFen, solution.best[0]!, solution.best.slice(1), solution.bestScore, bestFurther, against);
+    return { ...right, why: withoutKept(right.why, goes) };
+  });
   /** What is said of a move that works and still gives a piece away. */
   const loses = $derived.by(() => {
     const [uci, ...pv] = solution?.best ?? [];
@@ -178,16 +189,17 @@
   /** Their wrong try is one to ask about, also once they have found a better move. */
   const asksWhy = $derived(!!failed && (failed.again || !!failed.left));
   /**
-   * The Player's own move that went wrong, once the position is over: the one just tried, or the game's.
-   * Only they know why they chose it, so with a Coach the screen asks, once. Any move or line they put on
+   * The Player's own move that went wrong, once they have found a better one: the game's, or a try they keep making.
+   * Only they know why they chose it, so with a Coach the screen asks, once. Not after "Show me": the try was a guess, they
+   * said, and the words beside the question were about the game's move. Any move or line they put on
    * the board after that is what the next question is about.
    */
   const idea = $derived.by(() => {
     if (status !== 'over' || !solution || !api.coachReady || coach.entries.length || variation.active) return undefined;
     // Found after a wrong try: the screen is about the move that works, and so is the Ask box. Unless they keep choosing the wrong one.
-    if (failed && !asksWhy && answer?.sound) return undefined;
+    if (!asksWhy && (failed || !answer?.sound)) return undefined;
     // On a later day it was asked before, and they have shown what they think now.
-    const theirs = failed ?? (solution.held || safeMoves || chance?.tried ? undefined : solution.game);
+    const theirs = asksWhy ? failed : (solution.held || safeMoves || chance?.tried ? undefined : solution.game);
     const at = line.moves[root];
     return theirs && line.cursor === root + 1 && (at?.uci === theirs.move.uci || at?.uci === (answer?.move?.uci ?? solution.best[0])) ? theirs : undefined;
   });
@@ -211,7 +223,7 @@
   /** What the best move wins stands on the screen, in the app's words. */
   const chanceTold = $derived(saysBest && !coachs.waiting && !coachs.words && !bestSaid && !!best && namesChance(best.why));
   const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, chanceTold ? 'shown' : solution?.held && !saysBest ? 'hidden' : 'named', winsPawn(rootFen, solution?.best ?? [], solution?.bestScore) >= 0) : undefined);
-  const inGameToo = $derived(inGame && failing && solution && goesToo(goesAnyway(failing.move.side, rootFen, [failing.move.uci, ...failing.replies], solution.best), playLine(rootFen, solution.best.slice(0, 1))[0]!.san, inGame.why));
+  const inGameToo = $derived(inGame && failing && solution && goesToo(failing.move, goes, playLine(rootFen, solution.best.slice(0, 1))[0]!.san, inGame.why));
   /** Why the move that goes wrong here does. How far the usual mistake drops them is nothing the Player did: "you went from winning to losing" was read as their own move. */
   const whyWrong = $derived(inGame && failing ? [...inGame.why, inGameToo, solution?.held && inGame.why.length ? '' : inGame.now, comesLater(failing.move, solution?.best ?? [])].filter(Boolean).join(' ') : '');
   /** Why the move that was found works, as the screen says it: the Coach's words, or the app's. */
@@ -225,7 +237,7 @@
   /** The moves of that line in brackets go too, once it reaches such a move. */
   const untold = (words: string) => (answer?.open === undefined ? words : withoutLines(words));
   /** Why the move that failed does, in the app's words. */
-  const whyFailed = $derived(answer?.move && punished ? [untold((answer.expected?.san === bestAnswer && punished.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished.why.join(' '))), goesToo(answer.goesAnyway, 'the best move', punished.why), punished.now].filter((s) => s !== undefined).join(' ') : '');
+  const whyFailed = $derived(answer?.move && punished ? [untold((answer.expected?.san === bestAnswer && punished.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished.why.join(' '))), goesToo(answer.move, answer.goesAnyway, 'the best move', punished.why), punished.now].filter((s) => s !== undefined).join(' ') : '');
   const triedLine = $derived(playLine(rootFen, tried.slice(0, plies(punished?.plies))));
   const alsoSound = $derived(solution ? solution.alsoSound.map((uci) => playLine(rootFen, [uci])[0]!) : []);
 
@@ -651,7 +663,7 @@
                 {#if safeMoves}
                   {#if !solution.held}<p>No trap here: players rated about {chance.level} usually play a move that works.</p>{/if}
                 {:else if !solution.held}
-                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the {place}{lesson ? ` “${lesson}”` : ''}{chance.games > 1 ? `, and went wrong here in ${chance.games} games` : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
+                  <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the {place}{lesson ? ` “${lesson}”` : ''}{chance.games > 1 ? ', and went wrong here in other games too' : ''}.{solution.common === undefined ? '' : ` ${wentWrongToo(solution.common) ?? ''}`}</span></p>
                   <p>{solution.explained || toYou(whyWrong, side)}</p>
                 {/if}
                 {#if invite && !asksWhy}<p><strong>{invite}</strong></p>{/if}

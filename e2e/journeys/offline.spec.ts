@@ -596,7 +596,8 @@ test.describe('a desktop that goes silent', () => {
       });
     });
     await page.route(/\/api\//, (route) => (silent ? route.abort('connectionrefused') : route.continue()));
-    await page.setViewportSize({ width: 390, height: 844 });
+    // The error just fits, until the note above it comes in and pushes it down.
+    await page.setViewportSize({ width: 390, height: 760 });
     await page.clock.install();
     await page.goto(`${app.url}/#pair=${app.code}`);
     await expect(connection(page)).toHaveText(/Desktop connected/);

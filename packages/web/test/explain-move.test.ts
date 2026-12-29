@@ -63,6 +63,25 @@ it('names the first move of a mate too long to follow, missed or allowed', () =>
   expect(whyItFails({ ...m!, candidates: [] }, replies, null, {}, 'shown').why).toEqual(['Rf2 allows a forced checkmate that starts with Rxh2.']);
 });
 
+it('names what the better move takes at once in a second chance too, and not what the reply prepares', () => {
+  // 18… Nxd3+ takes the queen. After 18… Qxa2 the reply, 19. Qc3, attacks a knight.
+  const replies = ['d3c3', 'a8b8', 'c3c5', 'e8g8', 'f1d3', 'b8b2', 'c5e7', 'c7c5'];
+  const [m] = mistake('r3k2r/p1p1np1p/6p1/2np4/3N4/3Q1P1P/Pq1B3P/3RKB1R b Kkq - 0 18', 'b2a2', { cp: -448 }, ['c5d3', 'f1d3', 'b2d4', 'd2c1', 'e8g8', 'e1f1', 'd4f6', 'h1g1'], { cp: 558 }, replies);
+  const said = (answer: 'hidden' | 'named' | 'shown') => whyItFails(m!, replies, 'material', {}, answer).why.join(' ');
+  expect(said('named')).toBe('Qxa2 misses Nxd3+, which wins a queen.');
+  expect(said('shown')).toBe('Qxa2 misses that chance.');
+});
+
+it('says why the best move is better where the piece goes after it as well, and not that it keeps the piece', () => {
+  // 22. Qf2 Qxc3 and 22. Bc5 Qxc3: somebody rated 870 read that the knight is lost either way, and that Bc5 kept it.
+  const m = mistake('3r1rk1/B1p2ppp/2p5/1p2PQ2/8/1PN4P/P1Pq2P1/5RK1 w - - 2 22', 'f5f2', { cp: -344 }, ['a7c5', 'd2c3', 'e5e6', 'g7g6', 'f5f2', 'f7f5', 'e6e7', 'f8e8'], { cp: 408 },
+    ['d2c3', 'a2a4', 'b5a4', 'b3a4', 'd8d2', 'f2c5', 'c3c2', 'c5c2']);
+  const threat = { at: 0, pv: ['c5f8', 'd8f8'], score: { cp: 600 } };
+  const { fails, works } = explainMove(m, 1, { replies: ['d2c3', 'a2a4', 'b5a4', 'b3a4', 'd8d2', 'f2c5', 'c3c2', 'c5c2'], game: {}, best: { stops: { pv: ['d2c3', 'a2a4'], score: { cp: 344 } }, threat } })!;
+  expect(fails).toContain('The knight is lost after Bc5 too, but White is still winning there.');
+  expect(works).toMatch(/^Bc5 threatens Bxf8/);
+});
+
 it('says what the move stopped guarding once the answer is out, and not before', () => {
   const replies = ['g3d6', 'c5d4', 'f3d4', 'a5b6', 'd6f8', 'b6b2', 'f8b4', 'b2b4'];
   const [m] = mistake('rnbq1rk1/pp3ppp/3bpn2/2pp4/2PP4/2N1PNB1/PP3PPP/R2QKB1R b KQ - 1 7', 'd8a5', { cp: -500 }, ['b8c6'], { cp: 0 }, replies);

@@ -108,6 +108,7 @@ it('the linked rating goes over to rapid once the Player mostly plays that', asy
   app.clock.advance(60 * MINUTE);
   await c.request('games.new', { look: true });
   expect(await linked()).toEqual([942, 'blitz']);
+  expect((await c.request('profile.get', {})).ratingSource).toEqual({ site: 'lichess', username: 'Owner', pool: 'blitz' });
   site.games.push(...rapid.slice(20));
   app.clock.advance(60 * MINUTE);
   await c.request('games.new', { look: true });

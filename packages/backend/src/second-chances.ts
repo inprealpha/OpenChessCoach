@@ -440,16 +440,18 @@ function askedAbout(app: AppContext, position: string, uci: string | null) {
 /** Everything about a move in a second chance that takes the Engine; a null move is the answer itself. */
 async function lookInto(app: AppContext, { mistake, from }: ReturnType<typeof askedAbout>, { uci, at, look }: Omit<RequestMap['chances.answer']['req'], 'position'>, signal: AbortSignal, whose?: Whose) {
   const { db, desktopEngine } = app;
+  const game = from && getGame(db, from.game_id);
   // Graded here, even when the device has done it already: the desktop's Engine is the one that counts.
   const analyse = (fen: string, multiPv?: number) => desktopEngine.analyse(fen, multiPv, signal, whose);
   const tried: TriedMove | null = uci === null ? null
     : uci === mistake.uci ? { move: mistake, replies: mistake.replies }
-    : await desktopEngine.grade(mistake.fenBefore, uci, mistake.ply, signal, whose).then((g) => ({ move: g.move, replies: g.replies[0]?.pv ?? [] }));
+    : await desktopEngine.grade(mistake.fenBefore, uci, mistake.ply, signal, whose, game && { startFen: game.startFen, moves: playLine(game.startFen, game.moves.slice(0, mistake.ply - 1)) })
+      .then((g) => ({ move: g.move, replies: g.move.repeats ? repliesTo([g.move], 1) : g.replies[0]?.pv ?? [] }));
   // A try made away has been explained there already.
   const over = !tried || isSoundGrade(tried.move.grade);
   const [why, common, expected] = await Promise.all([
     at === undefined ? reasonsFor(analyse, mistake, tried) : NO_REASONS,
-    at === undefined && over && from && !mistake.held ? howCommon(app, getGame(db, from.game_id), mistake, signal) : undefined,
+    at === undefined && over && game && !mistake.held ? howCommon(app, game, mistake, signal) : undefined,
     tried && look ? expecting(analyse, tried, look.reply) : undefined,
   ]);
   if (tried && expected) tried.expected = expected;

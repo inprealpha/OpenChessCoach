@@ -43,11 +43,12 @@
   import { whyNotThePuzzleMove } from '../lib/puzzle-reason.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { router } from '../lib/router.svelte.ts';
   import { toYou } from '../lib/to-you.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   let { opening }: { opening?: string | undefined } = $props();
 
-  let all = $state<PuzzleData[]>([]);
+  let all = $state.raw<readonly PuzzleData[]>([]);
   let puzzle = $state<PuzzleData | null>(null);
   let index = $state(1);
   let mistakes = $state(0);
@@ -62,9 +63,9 @@
   let looks = 0;
   let busy = $state(false);
   /** Puzzles this device finished without solving them first time on their own, so they can be tried again. */
-  let missed = $state<string[]>([]);
+  let missed = $state.raw<string[]>([]);
   /** Puzzles this device finished, solved or not. */
-  let done = $state<string[]>([]);
+  let done = $state.raw<string[]>([]);
   /** The position the Coach's arrows belong to: they show only while the board is on it. */
   let explained = $state<string | null>(null);
   /** The choice of what to practise, opened to pick another set. */
@@ -165,6 +166,11 @@
     choosing = false;
     summary?.focus();
   }
+
+  const contentShown = router.loadsLater();
+  $effect(() => {
+    if (status !== 'loading' || loading.failed) contentShown();
+  });
 
   const loading = loadContent(start);
 
@@ -400,7 +406,7 @@
             {#each fromGames as m (m.id)}{@render item(m, `you missed ${m.missed} of ${m.of}`)}{/each}
           </ul>
         {/if}
-        {#each groups as g (g.track)}
+        {#each choosing ? groups : [] as g (g.track)}
           <h2>{g.label}</h2>
           <ul class="sets" aria-label={g.label}>
             {#each g.sets as s (s.id)}{@render item(s, begun(s))}{/each}

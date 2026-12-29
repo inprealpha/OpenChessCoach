@@ -43,6 +43,8 @@
    */
   let games = $state<'none' | 'sample' | 'own' | null>(null);
 
+  let gamesRead = $state(false);
+
   let latest = $state<GameSummary>();
   let total = $state(0);
   let readable = $state(0);
@@ -56,6 +58,11 @@
   }
 
   async function checkForGames(): Promise<void> {
+    await readGames();
+    gamesRead = true;
+  }
+
+  async function readGames(): Promise<void> {
     if (api.state === 'online') {
       try {
         games = whichGames(await api.request('games.list', { limit: 1 }));
@@ -158,6 +165,10 @@
   const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
   /** Until the first answer about a position is in, and for a Player who has practised today, which games they have. */
   const undecided = $derived(!playing && (newGames.waiting && !coming ? newGames.waiting === 'site' || !lost : !slow && (!looked || (api.state === 'online' && (meeting === undefined || keptWork.now === undefined)) || (games === null && Boolean(chances?.today.tried)))));
+  const contentShown = router.loadsLater();
+  $effect(() => {
+    if (gamesRead && !undecided) contentShown();
+  });
   let arrived = newGames.arrived;
   $effect(() => {
     void api.changes;

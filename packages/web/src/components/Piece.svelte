@@ -1,6 +1,7 @@
 <script module lang="ts">
   import { MediaQuery } from 'svelte/reactivity';
   import type { BoardPiece } from '@chess-coach/shared/chess';
+  import { PIECES } from '../lib/pieces.ts';
 
   // Only the masthead and navigation omit the side.
   const dark = new MediaQuery('(prefers-color-scheme: dark)');
@@ -27,7 +28,7 @@
 
 <svg class="piece" aria-hidden="true" viewBox="0 0 100 100">
   <svg x={inset} y={inset} width={100 - 2 * inset} height={100 - 2 * inset} overflow="hidden" viewBox={`${x - size / 2} ${y - size / 2 + (ivory ? 356 : 0)} ${size} ${size}`}>
-    <image href="/pieces/ivory.webp" width="2172" height="724" />
+    <image href={PIECES} width="2172" height="724" />
   </svg>
 </svg>
 

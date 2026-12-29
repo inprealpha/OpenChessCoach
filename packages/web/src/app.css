@@ -104,11 +104,16 @@
 /* Leave both back ranks visible when a connection or Engine notice needs space. */
 :root, main { --usable-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - var(--notice-height, 0px)); }
 * { box-sizing: border-box; }
+/* One screen takes the place of another at once (lib/router.svelte.ts). */
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
+::view-transition-old(*) { display: none; }
 /* What Safari on an iPhone does to a page that doesn't ask it otherwise: it draws a grey box over
    whatever is tapped, zooms in on two quick taps (on a step button, or a square), and enlarges some
    of the text when the phone is turned. Pinching still zooms. */
 html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 button, summary, label { -webkit-user-select: none; user-select: none; }
+/* A finger that rests on one of the app's own rows must not open the app in a preview of the page. */
+a[href^='#'] { -webkit-touch-callout: none; }
 /* In place of the grey box. The delay leaves out a finger that only starts to scroll. */
 :is(a, button, summary):active:not(:disabled, [aria-disabled='true'], .sq) { opacity: 0.6; transition: opacity 0.05s 0.05s; }
 /* The visible height: iOS takes 100vh as the height with its toolbars hidden, which leaves a page
@@ -134,7 +139,16 @@ button, a.button {
 }
 a.button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 :is(button, a.button).secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
-button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+/* A button off only while the app answers a move is on again before anybody sees it dim. */
+button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; transition: opacity 0s 0.4s; }
+/* Words that say to wait. Most answers come sooner, and then nothing blinks. */
+.late { animation: appear 0s 0.5s both; }
+@keyframes appear { from { opacity: 0; } }
+/* A button's own words, until the late ones after it take their place. */
+.soon { display: inline-flex; align-items: center; gap: inherit; }
+.soon:has(+ .late) { animation: appear 0s 0.5s reverse both; }
+button:has(> .soon) { position: relative; }
+.soon + .late { position: absolute; }
 /* What opens in place says so with one sign everywhere: a small arrow after its words, turned over while open. */
 summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }

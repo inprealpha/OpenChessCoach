@@ -1,7 +1,18 @@
 // The app stands still while it is used: nothing blinks, jumps or shows for an instant between one
 // state and the next (everyFrame).
-import { expect, play, test } from '../fixtures/app.ts';
+import type { Page } from '@playwright/test';
+import { expect, fenOf, play, square, test } from '../fixtures/app.ts';
 import { everyFrame } from '../fixtures/frames.ts';
+import { answerTo, tryMove } from '../fixtures/second-chances.ts';
+
+/** Holds back every answer of the desktop, as Wi-Fi in a busy house does. */
+async function slowly(page: Page, ms: number): Promise<void> {
+  await page.routeWebSocket(/\/ws\b/, (ws) => {
+    const desktop = ws.connectToServer();
+    desktop.onMessage((message) => void setTimeout(() => ws.send(message), ms));
+    ws.onMessage((message) => desktop.send(message));
+  });
+}
 
 test.describe('on a phone', { tag: '@browsers' }, () => {
   test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
@@ -33,5 +44,61 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
       await expect(numbers).not.toHaveText(['47%', '53%']);
     });
     expect(seen).toEqual([2]);
+  });
+
+  test('a screen that waits for the desktop opens once and whole', async ({ paired, app, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Playwright’s WebKit goes on drawing during a view transition, which Safari doesn’t');
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    await slowly(paired, 60);
+    await paired.goto(`${app.url}/#/menu`);
+    await paired.reload();
+    const screens = [
+      ['Choose your move', 'Second chances'],
+      [/^Your games/, 'Your games'],
+      [/^Lessons/, 'Lessons'],
+    ] as const;
+    for (const [row, name] of screens) {
+      const link = paired.getByRole('main').getByRole('link', { name: row }).first();
+      await expect(link).toBeVisible();
+      const seen = await everyFrame(paired, () => {
+        const main = document.querySelector('main')!;
+        return { name: main.querySelector('h1')?.textContent.trim(), waiting: [...main.querySelectorAll('p')].some((p) => p.innerText.endsWith('…') && getComputedStyle(p).opacity !== '0'), pieces: main.querySelectorAll('[role="gridcell"] img').length > 0 };
+      }, async () => {
+        await link.tap();
+        await expect(paired.getByRole('heading', { level: 1, name })).toBeVisible();
+        await paired.waitForTimeout(300);
+      });
+      expect(seen, `${name}`).toHaveLength(2);
+      expect(seen[1]!.waiting).toBe(false);
+      await paired.goBack();
+    }
+  });
+
+  test('words and buttons stay while a move is checked', async ({ paired, app }) => {
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    await slowly(paired, 60);
+    await paired.goto(`${app.url}/#/second-chances?game=1`);
+    await paired.reload();
+    const wrong = (await answerTo(app, await fenOf(paired))).uci;
+    const seen = await everyFrame(paired, () => [document.querySelector('main .lead')?.textContent.trim(), [...document.querySelectorAll('main .late')].some((el) => getComputedStyle(el).opacity !== '0')], async () => {
+      await tryMove(paired, wrong);
+      await expect(paired.getByRole('button', { name: 'Try again' })).toBeVisible();
+    });
+    const words = (text: RegExp) => [expect.stringMatching(text), false];
+    expect(seen).toEqual([words(/^(What would you play|Find a better move)/), words(/has a good answer to that/), words(/Mistake|Blunder|Inaccuracy/)]);
+  });
+
+  test('a refused move says why, and nothing under the board moves', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/board`);
+    await expect(paired.getByRole('tablist')).toBeVisible();
+    const seen = await everyFrame(paired, () => document.querySelector('[role="tablist"]')!.getBoundingClientRect().top, async () => {
+      const [from, to] = [await square(paired, 'f1').boundingBox(), await square(paired, 'f5').boundingBox()];
+      await paired.mouse.move(from!.x + 20, from!.y + 20);
+      await paired.mouse.down();
+      await paired.mouse.move(to!.x + 20, to!.y + 20, { steps: 4 });
+      await paired.mouse.up();
+      await expect(paired.locator('.board-status.feedback')).toBeInViewport();
+    });
+    expect(seen).toHaveLength(1);
   });
 });

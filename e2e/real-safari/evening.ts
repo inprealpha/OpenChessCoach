@@ -210,6 +210,16 @@ const parts: Record<string, Part> = {
       await phone.tapAt(...second);
       await sleep(2000);
     });
+    await phone.film('screens', async () => {
+      const back = async () => { await phone.drag(2, height / 2, width * 0.8, height / 2, 300); await sleep(1800); };
+      for (const row of ['Choose your move', /^Your games/, /^Puzzles/, /^Lessons/]) {
+        phone.open(`${url}/#/`);
+        await sleep(1500);
+        await phone.tap(row);
+        await sleep(2000);
+        await back();
+      }
+    });
     phone.open(`${url}/#/board`);
     const [e2, e4, e7, e5] = [middle(await phone.square('e2')), middle(await phone.square('e4')), middle(await phone.square('e7')), middle(await phone.square('e5'))];
     await phone.film('board', async () => {

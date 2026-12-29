@@ -11,6 +11,7 @@
   import { analyse, bestMove, engineStatus } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { router } from '../lib/router.svelte.ts';
 
   let { lessonId }: { lessonId: string } = $props();
 
@@ -30,6 +31,11 @@
   const playerToMove = $derived(playOut !== undefined && status === 'playing' && !thinking && turnOf(line.fen) === playOut.side);
   /** The Player's own moves, as a scoresheet counts them: the Engine's replies don't add to it. */
   const playerMoves = $derived(line.moves.filter((m) => turnOf(m.fenBefore) === playOut?.side).length);
+
+  const contentShown = router.loadsLater();
+  $effect(() => {
+    if (playOut || missing || loading.failed) contentShown();
+  });
 
   const loading = loadContent(() => load(lessonId));
 

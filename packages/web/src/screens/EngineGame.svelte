@@ -1273,7 +1273,7 @@
                 <p class="turn"><strong>Take the move back, or {orElse}?</strong></p>
               {:else}
                 <p class="turn">
-                  <strong>{!thinking ? 'Your move' : ending(outcomeOfLine(line.startFen, line.moves)) || (engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…')}</strong>
+                  <strong>{!thinking && turnOf(line.fen) === game.playerSide ? 'Your move' : ending(outcomeOfLine(line.startFen, line.moves)) || (engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…')}</strong>
                 </p>
               {/if}
               {#if notice}<p>{notice}</p>{/if}
@@ -1291,7 +1291,7 @@
             {#if game.result}
               <!-- On the card but outside the status region, so a screen reader reads the result and the
                    summary once, and not the whole card again when the Review link arrives. -->
-              <div class="end-actions" bind:this={endActions}>
+              <div class="end-actions" class:late={!saved || saved === 'queued'} bind:this={endActions}>
                 {#if saveFailed}
                   <!-- Retry is above. Never confirm a write that aborted. -->
                 {:else if saved === 'queued'}

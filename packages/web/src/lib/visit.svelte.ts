@@ -40,8 +40,8 @@ export class Visit<T> {
     const [path, search] = (destination ?? location.hash).split('?');
     const query = new SvelteURLSearchParams(search);
     query.set(this.field, `${Date.now().toString(36)}-${++next}`);
-    router.push(`${path}?${query}`);
-    this.entry = { step: router.step, value };
+    // Another screen; without a destination it is a part of this one, and may take the focus.
+    this.entry = { step: router.push(`${path}?${query}`, !destination), value };
   }
 
   /** Continue on the same history step when a comparison becomes a line.

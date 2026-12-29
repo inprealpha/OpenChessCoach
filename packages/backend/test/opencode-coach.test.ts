@@ -1,4 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { describe, expect, it, vi } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
@@ -9,6 +11,7 @@ import {
   parseOpenCodeModel,
   parseOpenCodeServerBanner,
   pickFreePort,
+  startOpenCodeServer,
   type OpenCodeClientLike,
   type OpenCodeInstanceLike,
   type OpenCodeV2ClientLike,
@@ -1026,4 +1029,43 @@ describe('OpenCode answer boundaries and child process recovery', () => {
     expect(prompts).toHaveBeenCalledTimes(2);
     await coach.close();
   });
+});
+
+// A program that serves as OpenCode does; `asks` is whether it knows of the password.
+describe.skipIf(process.platform === 'win32')('the server OpenCode starts', () => {
+  const withProgram = async (asks: boolean, use: (path: string) => Promise<void>) => {
+    const dir = mkdtempSync(join(tmpdir(), 'opencode-test-'));
+    const path = join(dir, 'opencode');
+    writeFileSync(path, `#!${process.execPath}
+const port = Number(process.argv.find((a) => a.startsWith('--port=')).slice(7));
+const wanted = 'Basic ' + Buffer.from(process.env.OPENCODE_SERVER_USERNAME + ':' + process.env.OPENCODE_SERVER_PASSWORD).toString('base64');
+require('node:http').createServer((req, res) => {
+  res.writeHead(${asks} && req.headers.authorization !== wanted ? 401 : 200, { 'content-type': 'application/json' }).end('{"id":"ses_1"}');
+}).listen(port, '127.0.0.1', () => console.log('opencode server listening on http://127.0.0.1:' + port));
+`, { mode: 0o755 });
+    try {
+      await use(path);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it('takes orders from the Coach and from nobody else on this computer', () => withProgram(true, async (path) => {
+    const started = await startOpenCodeServer(path);
+    try {
+      expect((await fetch(`${started.server.url}/session`, { method: 'POST' })).status).toBe(401);
+      if (started.apiVersion === 'v2') throw new Error('expected v1');
+      expect((await started.client.session.create({})).data?.id).toBe('ses_1');
+    } finally {
+      await started.server.close();
+    }
+  }));
+
+  it('isn’t used when it lets anybody in, and the Player is told to update', () => withProgram(false, async (path) => {
+    const coach = new OpenCodeCoach({ opencodePath: path, checkAuth: async () => ({ ok: true, path, authSource: 'opencode-cli' }), listModels: async () => [] });
+    await expect(coach.ask({ job: 'why', model: 'default', brief: BRIEF }, () => {})).rejects.toThrow('Update OpenCode');
+    expect(await coach.status()).toMatchObject({ state: 'unavailable', reason: expect.stringContaining('Update OpenCode') });
+    await coach.retry();
+    expect(await coach.status()).toMatchObject({ state: 'unavailable', reason: expect.stringContaining('Update OpenCode') });
+  }));
 });

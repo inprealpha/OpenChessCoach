@@ -1,8 +1,9 @@
 <script lang="ts">
   // The foot of a board screen once its position is answered: ask why, step through the line, go on.
   // On a phone the three share one bar, and Ask why opens the Coach over the words while the board
-  // stays; with the Coach off there is nobody to ask, so it isn't there. On a desktop the Coach is
-  // docked under the button that goes on.
+  // stays; with the Coach off there is nobody to ask, so it isn't there. On a desktop the Ask box is
+  // docked under the button that goes on, the screen shows the conversation under its own words
+  // (class "talk"), and the steps are under the board (BoardBar.svelte).
   import { tick } from 'svelte';
   import type { CoachThread, WhyAsk } from '../lib/coach.svelte.ts';
   import { api } from '../lib/api.svelte.ts';
@@ -21,7 +22,7 @@
     /** The move a question is about, or "this position". */
     about: string;
     placeholder: string;
-    /** Steps through the line, where there is one. */
+    /** Steps through the line, where there is one: on a phone, in the bar. */
     onstep?: (to: Step) => void;
     /** What the screen asks the Player, who answers in the Ask box: on a phone its button is Say why. */
     invite?: string;
@@ -29,10 +30,8 @@
     next: { text: string; short?: string; disabled?: boolean } & ({ go: () => void } | { href: string });
     /** The Coach has the panel: the screen hides its words. */
     asking?: boolean;
-    /** On a desktop the screen shows the conversation itself, under what the Player played. */
-    boxOnly?: boolean;
   }
-  let { thread, onwhy, whyAbout, about, placeholder, onstep, invite, next, asking = $bindable(false), boxOnly = false }: Props = $props();
+  let { thread, onwhy, whyAbout, about, placeholder, onstep, invite, next, asking = $bindable(false) }: Props = $props();
 
   let root = $state<HTMLElement>();
   let askButton = $state<HTMLButtonElement>();
@@ -47,6 +46,21 @@
   $effect(() => {
     void [thread.entries.length, thread.busy];
     if (narrow.on && asking) void showWords(() => root);
+  });
+
+  // On a desktop an answer stands under what it is about, in the panel's own scroll. While it comes it is kept
+  // whole in view, down from its question, and it stays where the Player scrolls it after that.
+  let followed: Element | undefined;
+  $effect(() => {
+    void [thread.entries.length, thread.entries.at(-1)?.text, thread.busy];
+    const body = root?.closest('.side')?.querySelector('.panel-body');
+    const log = body?.querySelector('.log');
+    const question = [...(log?.querySelectorAll(':scope > .from-player') ?? [])].at(-1);
+    if (narrow.on || !body || !log || !question || question === followed) return;
+    if (!thread.busy) followed = question;
+    const top = question.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    const under = log.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + 12;
+    if (under > 0) body.scrollTop += Math.min(top, under);
   });
 
   async function open(): Promise<void> {
@@ -70,10 +84,6 @@
 
 <svelte:window onkeydown={escape} />
 
-{#snippet steps(part: 'back' | 'on')}
-  <StepButtons only={part} onfirst={() => onstep?.('first')} onprevious={() => onstep?.('previous')} onnext={() => onstep?.('next')} onlast={() => onstep?.('last')} />
-{/snippet}
-
 {#snippet wayOn(words: string)}
   {#if 'href' in next}
     <a class="button primary" href={next.href} aria-label={words === next.text ? undefined : next.text}>{words} <Icon name="arrow" /></a>
@@ -85,7 +95,7 @@
 <div class="dock" class:open={narrow.on && asking} bind:this={root}>
   {#if !narrow.on}
     <div class="action-bar">{@render wayOn('href' in next ? next.short ?? next.text : next.text)}</div>
-    <CoachPanel {thread} {onwhy} {whyAbout} {placeholder} {boxOnly} steps={onstep ? steps : undefined} />
+    <CoachPanel {thread} {onwhy} {whyAbout} {placeholder} boxOnly />
   {:else if asking}
     <header>
       <h2>{invite ?? `Ask about ${about}`}</h2>
@@ -97,7 +107,7 @@
       {#if api.coach.provider !== 'off'}
         <button type="button" class="ask" bind:this={askButton} onclick={open}>{invite ? 'Say why' : 'Ask why'}</button>
       {/if}
-      {#if onstep}{@render steps('back')}{@render steps('on')}{/if}
+      {#if onstep}<StepButtons onfirst={() => onstep('first')} onprevious={() => onstep('previous')} onnext={() => onstep('next')} onlast={() => onstep('last')} />{/if}
       {@render wayOn(next.short ?? next.text)}
     </div>
   {/if}

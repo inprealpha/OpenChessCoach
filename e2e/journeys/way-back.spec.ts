@@ -29,6 +29,13 @@ async function swipeBack(page: Page): Promise<void> {
   });
 }
 
+test('the way back from the first screen after pairing is the menu, and the code is kept nowhere', async ({ paired: page }) => {
+  await page.evaluate(() => { location.hash = '#/puzzles/safe-moves'; });
+  await expect(heading(page, 'Safe moves')).toBeVisible();
+  await expect(back(page)).toHaveAttribute('href', '#/');
+  expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage }))).not.toContain('pair=');
+});
+
 for (const [width, height] of [[1280, 800], [390, 664]] as const) {
   test.describe(`at ${width}px`, { tag: width === 390 ? '@browsers' : [] }, () => {
     test.beforeEach(async ({ paired: page, app }) => {
@@ -65,7 +72,8 @@ for (const [width, height] of [[1280, 800], [390, 664]] as const) {
         await expect(back(page)).toHaveText('Menu');
       }
       await open(page, 'lesson/blunder-check', 'Blunder check');
-      await page.reload();
+      // As a browser's own button does it: Playwright's reload adds a step in Firefox, with nothing in its state.
+      await Promise.all([page.waitForEvent('load'), page.evaluate(() => { setTimeout(() => location.reload()); })]);
       await expect(heading(page, 'Blunder check')).toBeVisible();
       await back(page).click();
       await expect(heading(page, 'Safe moves')).toBeVisible();

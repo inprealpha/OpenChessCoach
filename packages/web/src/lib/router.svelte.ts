@@ -187,7 +187,8 @@ class Router {
     if (!step) this.#remember(this.#key, true);
     const key = step?.key ?? markStep();
     if (!step) {
-      const opener = { step: this.#going, hash: from || '#/' };
+      // The pairing link opens the menu, and its code is kept nowhere.
+      const opener = { step: this.#going, hash: from.startsWith('#/') ? from : '#/' };
       this.#openers.set(key, opener);
       savedOpeners.set(key, opener);
     }

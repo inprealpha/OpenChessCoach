@@ -16,6 +16,7 @@
   import Piece from './components/Piece.svelte';
   import Places from './components/Places.svelte';
   import Icon from './score/Icon.svelte';
+  import Meeting from './screens/Meeting.svelte';
   import Menu from './screens/Menu.svelte';
   import BoardScreen from './screens/BoardScreen.svelte';
   import FirstRun from './screens/FirstRun.svelte';
@@ -229,6 +230,8 @@
     <BoardScreen />
   {:else if route.name === 'profile'}
     <Profile />
+  {:else if route.name === 'meeting'}
+    <Meeting />
   {:else if route.name === 'settings'}
     <Settings />
   {:else if route.name === 'lessons'}

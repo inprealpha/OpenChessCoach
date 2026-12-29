@@ -2,13 +2,15 @@
 // fit, how the Player scored and whether that is more than luck. That verdict is worked out here and never by the
 // model: somebody who may ask many things always finds a pattern, and in most players it is chance.
 import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+import { traitSays } from '@chess-coach/shared/player-picture';
 import { expectedScore, fairlyJudged, gamesWithTaken, luckApart, SELDOM, type PlayedGame } from '@chess-coach/shared/traits';
 import { gameRatings, speedOf, type Speed } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf, drawnBy, gameLine, mistakesIn, moveCount, outcome } from './lately.ts';
 import { openingFamily as family } from './own-openings.ts';
-import { ownRows, played, ratingIn, timeRanOut, type OwnGame } from './player-picture.ts';
+import { ownRows, pictureOf, played, ratingIn, timeRanOut, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks, quickLookSays, type KeptBack, type MistakeKind, type QuickLook } from './quick-look.ts';
+import { WENT_WRONG } from './since.ts';
 
 export interface GameFilters {
   /** Only these games, and what they are held against: each speed has a rating of its own. */
@@ -155,13 +157,23 @@ function shareLine(here: readonly [number, number], others: readonly [number, nu
 }
 
 /**
+ * What "How you play" says of a kind of mistake beside other players, where no share of games was measured. Told only that it
+ * isn't counted here, the Coach said that nobody has counted it, with the numbers in front of it.
+ */
+function besideOthers(app: AppContext, mistake: MistakeKind | undefined): string {
+  const trait = mistake && pictureOf(app).traits.find((t) => WENT_WRONG[t.topic] === mistake);
+  if (!trait) return ' How often other players do that isn’t counted.';
+  return ` Beside other players, in all their games slower than bullet: ${traitSays(trait) ?? 'too few chances so far to say.'}`;
+}
+
+/**
  * How often other players do it, as far as that was measured. Told only "12 of 22", the Coach called it the mistake the
  * Player keeps making, and it is what everybody of their rating does.
  */
-function usualLine(f: GameFilters, [n, of]: readonly [number, number], looked: readonly OwnGame[]): string {
+function usualLine(app: AppContext, f: GameFilters, [n, of]: readonly [number, number], looked: readonly OwnGame[]): string {
   const rating = ratingIn(looked);
   const measured = f.mistake === 'left a piece' && !f.gotAway && (!f.result || f.result === 'lost') && f.minMoves === undefined && f.maxMoves === undefined;
-  if (!measured || rating === undefined || looked.some((g) => speedOf(g) === 'bullet')) return ' How often other players do that isn’t counted here.';
+  if (!measured || rating === undefined || looked.some((g) => speedOf(g) === 'bullet')) return besideOthers(app, f.mistake);
   const usual = gamesWithTaken(f.result === 'lost' ? 'lost' : 'all', rating);
   // Players of a strength are so many that their share is as good as exact.
   const luck = luckApart([n, of], [Math.round(10_000 * usual), 10_000]);
@@ -223,7 +235,7 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
     ...(byLength ? [LENGTH, ...standingAt(some.filter((g) => outcome(g) === 'lost'), f.minMoves, looks)] : others.length && spread ? [scoreLine(compare(some, others, spread), leans)] : []),
     ...onTime(some),
     ...howDrawn(some),
-    ...(!picky ? [] : !here[1] ? [f.gotAway ? 'In none of those looked through move by move so far were they winning.' : 'None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.gotAway ? ' they were winning at some point' : f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && (f.result ?? 'didn’t win'), f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''}${usualLine(f, here, ended(some).filter((g) => looks.has(g.id)))}`]),
+    ...(!picky ? [] : !here[1] ? [f.gotAway ? 'In none of those looked through move by move so far were they winning.' : 'None of them was looked through move by move yet, so nobody knows.'] : [`Counted in the games${f.gotAway ? ' they were winning at some point' : f.result ? ` they ${f.result}` : ''} that were looked through move by move: ${here.join(' of ')} fit "${[f.gotAway && (f.result ?? 'didn’t win'), f.mistake].filter(Boolean).join('", "')}".${others.length ? ` Of the others: ${there.join(' of ')}.${shareLine(here, there)}` : ''}${usualLine(app, f, here, ended(some).filter((g) => looks.has(g.id)))}`]),
     ...listed.slice(0, SHOWN).map((g) => {
       const p = played(g);
       const look = looks.get(g.id);

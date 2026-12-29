@@ -294,26 +294,38 @@ export function firstLook(fen: string, question: string, moveUci?: string, playe
   return line.length === 1 ? { line } : { line: line.slice(0, -1), move: line.at(-1)! };
 }
 
-const PIECE = '(knight|horse|bishop|rook|queen|king)s?\\b';
+const PIECE = '(pawn|knight|horse|bishop|rook|queen|king)s?\\b';
 /** Asks for another move, not why the one they played was wrong. */
 const ANOTHER_MOVE = /\b(?:what if|what about|why not|how about|instead|can i|could|should|can ?not|can['’]?t|couldn['’]?t|shouldn['’]?t)\b/i;
-const TAKE = '\\b(?:take|taken|taking|grab|capture|win)\\b';
+const TAKE = '\\b(?:tak(?:e|es|en|ing)|grabs?|captures?|wins?|trad(?:e|es|ing)|swaps?|exchanges?)\\b';
 const TAKES = new RegExp(`${TAKE}\\s+(?:(?:the|his|her|their|that|this|white['’]s|black['’]s)\\s+)?${PIECE}`, 'i');
+/** "Can't he just take my bishop?": the opponent's move, so none of the Player's is meant. */
+const THEY_TAKE = new RegExp(`\\b(?:he|she|they|opponent)\\b(?:(?!\\bi\\b)[^.,;?!])*${TAKE}`, 'i');
 const MOVES = new RegExp(`\\b${PIECE}`, 'i');
+/** What is to take it, where they say so: "with the bishop", "my bishop". */
+const TAKER = new RegExp(`\\b(?:my|with(?:\\s+(?:my|the|a))?)\\s+${PIECE}`, 'i');
+const roleIn = (name: string | undefined) => name?.toLowerCase().replace('horse', 'knight');
 
 /**
  * The move that "couldn't I just move the bishop back?" is about, for somebody who doesn't write squares: the best of
  * the Engine's own moves with that piece, or that takes it. Undefined when none of them is.
  */
 export function moveInWords({ fen, question = '', move, playerSide, candidates }: Pick<CoachAsk, 'fen' | 'question' | 'move' | 'playerSide' | 'candidates'>): string | undefined {
-  if (turnOf(fen) !== playerSide || !ANOTHER_MOVE.test(question)) return undefined;
-  const taken = TAKES.exec(question)?.[1];
-  const takes = new RegExp(TAKE, 'i').test(question);
-  const piece = (taken ?? MOVES.exec(question)?.[1])?.toLowerCase().replace('horse', 'knight');
-  return piece && candidates.find((c) => {
+  if (turnOf(fen) !== playerSide || !ANOTHER_MOVE.test(question) || THEY_TAKE.test(question)) return undefined;
+  const others = candidates.filter((c) => c.uci !== move?.uci);
+  // "My castle" is a rook.
+  if (/\bcastl/i.test(question.replace(/\b(?:my|the|his|her|their|that|other)\s+castles?\b/gi, ''))) return others.find((c) => c.san.startsWith('O-O'))?.san;
+  const asked = question.replace(/\b(?:instead of|rather than)\b[^.,;?!]*/i, '');
+  const taken = roleIn(TAKES.exec(asked)?.[1]);
+  const takes = new RegExp(TAKE, 'i').test(asked);
+  const mover = roleIn((taken ? TAKER.exec(asked.replace(TAKES, '')) : MOVES.exec(asked))?.[1]);
+  // "Push the pawn" can be any of eight.
+  if (!taken && mover === 'pawn' && !takes) return undefined;
+  return (taken ?? mover) && others.find((c) => {
     const played = readLine(fen, [c.uci])[0];
+    if (taken) return played?.captured === taken && (!mover || played.role === mover);
     // "Move the bishop away" isn't a capture.
-    return c.uci !== move?.uci && (taken ? played?.captured === piece : played?.role === piece && (!played.captured || takes));
+    return played?.role === mover && !!played?.captured === takes;
   })?.san;
 }
 

@@ -254,12 +254,29 @@ describe('a move meant in words', () => {
     ['Why not take the horse with my bishop?', 'Bxe5'],
     ['CAN I MOVE THE ROOK', 'Re8'],
     ['why can’t I just move the bishop away?', 'Bc8'],
+    ['why cant i take the pawn with my bishop', undefined],
+    ['couldn’t my bishop take his knight', 'Bxe5'],
+    ['cant i just trade knights', 'Bxe5'],
+    // The opponent's move is meant, not the best one with the piece that he takes.
+    ['cant he just take my bishop now??', undefined],
+    ['what if he takes my rook', undefined],
+    ['couldn’t I move the queen instead of taking the knight', 'Qf6'],
+    ['should i have taken with the bishop', 'Bxe5'],
+    ['what about pushing a pawn', undefined],
+    ['what if they grab the knight with their pawn', undefined],
+    ['if he moved his knight why can’t I take the knight', 'Bxe5'],
     // It isn't among the Engine's moves, or no piece is named, or they ask why their own move was wrong.
     ['should my king step aside?', undefined],
     ['what about something quieter?', undefined],
     ['why was my knight move so bad?', undefined],
   ])('%s: %s', (question, san) => {
     expect(meant(question)).toBe(san);
+  });
+
+  it('knows castling, and "my castle" as no castling', () => {
+    const castles = { fen: 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', playerSide: 'white' as const, candidates: [['a1a8', 'Rxa8+'], ['e1g1', 'O-O'], ['e1c1', 'O-O-O']].map(([uci, san]) => ({ uci: uci!, san: san!, score: { cp: 0 }, pv: [uci!] })) };
+    expect(moveInWords({ ...castles, question: 'should i have castled instead' })).toBe('O-O');
+    expect(moveInWords({ ...castles, question: 'should i have moved my castle' })).toBeUndefined();
   });
 
   it('is the piece of whoever is to move', () => {

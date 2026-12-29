@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { INITIAL_FEN, moveLabel, playLine } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, moveLabel, otherSide, playLine } from '@chess-coach/shared/chess';
 import { isBadGrade } from '@chess-coach/shared/grader';
 import type { RequestBody } from '@chess-coach/shared/protocol';
 import { findGames } from '../src/find-games.ts';
@@ -155,10 +155,15 @@ it('tells the Coach which game’s summary the Player asks under, and where it t
     await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'Where did I lose this?', gameId });
     return app.coach.lastBrief!.thisGame;
   };
-  const own = review.moves.filter((m) => m.side === review.playerSide);
   const line = (await heard(1))!;
   expect(line).toMatch(/^Today.*The Player asks from under its summary\./);
-  for (const m of own) expect(line.split('They have just read')[0]!.includes(`${moveLabel(m.fenBefore, m.san)} `), m.san).toBe(isBadGrade(m.grade));
+  const [own, theirs] = line.split('They have just read')[0]!.split("The Player's ")[1]!.split("The opponent's ");
+  for (const [said, side] of [[own!, review.playerSide], [theirs!, otherSide(review.playerSide)]] as const) {
+    const moves = review.moves.filter((m) => m.side === side);
+    for (const m of moves) expect(said.includes(`${moveLabel(m.fenBefore, m.san)} `), m.san).toBe(isBadGrade(m.grade));
+    const bad = moves.filter((m) => isBadGrade(m.grade)).length;
+    expect(said).toMatch(bad ? new RegExp(`^${bad}: `) : /^none\./);
+  }
   expect(line).toMatch(/ \d+→(\d+|White mates|Black mates)[,.]/);
   expect(line).toContain(`They have just read there: “${review.overview!.text}”`);
   // Its Review isn't made yet.

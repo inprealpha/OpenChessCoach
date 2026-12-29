@@ -15,3 +15,6 @@ export const dayBack = (days: number, now: number): string => (days === 1 ? 'yes
 export function playedBefore({ days, found }: NonNullable<SecondChanceAnswer['before']>, place: string | undefined, now: number): string {
   return `You played this ${place ? `in the ${place} and ` : ''}${dayBack(days, now)}${found ? ', then found a better move' : ' too'}.`;
 }
+
+/** What somebody hears who works on leaving nothing to be taken, once a day. In practice: their games are counted on the menu. */
+export const leftAgainSays = (times: number): string => `You’ve left something to be taken ${times === 2 ? 'twice' : `${times} times`} in practice this week.`;

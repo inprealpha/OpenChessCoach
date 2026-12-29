@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { playedBefore } from '../src/lib/played-before.ts';
+import { leftAgainSays, playedBefore } from '../src/lib/played-before.ts';
 
 // A Sunday evening.
 const now = new Date(2026, 11, 27, 20).getTime();
@@ -16,4 +16,9 @@ it('names the last day on which the same move failed', () => {
 
 it('says that they found a better move then, and not which', () => {
   expect(said(4, true, 'Lesson')).toBe('You played this in the Lesson and on Wednesday, then found a better move.');
+});
+
+it('counts what came back this week', () => {
+  expect(leftAgainSays(2)).toBe('You’ve left something to be taken twice in practice this week.');
+  expect(leftAgainSays(3)).toBe('You’ve left something to be taken 3 times in practice this week.');
 });

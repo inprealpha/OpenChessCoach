@@ -124,6 +124,9 @@ const OTHERS_MOVES = `The Player was shown this position, and plays on from it. 
 
 const JUDGED_MOVE = `The app showed the Player "move" and asked whether it is a mistake. "judged" is what they answered. They didn't play it, so say what it would do. If their answer was wrong, that answer is their mistake, not the move.`;
 
+/** Without it four in nine answers said what the Player had overlooked in how they looked, and with it all nine. */
+const WE_ASKED = `"weAsked" is what the app asked the Player about a mistake they work on, and "question" is their answer. "before" is what they answered on other days, about other moves. Say what their way of looking left out here. If it is like last time, say so.`;
+
 const FOLLOW_UP = `This is a follow-up. Answer the Player's new question directly. One or two short sentences are enough unless they want more. Don't repeat what you already said: if they still don't see it, or ask "then what?", say what happens next or give the reason another way.
 "summary" is the conversation so far, with the move each answer was about, and "move" is the one on the board now. If the Player comes back to an earlier answer, say what it said and which move it was about, even if the brief no longer covers it.
 "My other move" is one they played or named themselves, not one that only you or the brief named.`;
@@ -277,6 +280,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
     brief.ownGame === false && NOT_THEIR_GAME,
     brief.othersMoves !== undefined && OTHERS_MOVES,
     brief.judged && JUDGED_MOVE,
+    brief.weAsked && WE_ASKED,
     brief.job === 'why' && brief.shown && ALREADY_READ,
     brief.job === 'why' && brief.player && BEEN_HERE,
     (brief.lately || brief.wholeGame) && THEIR_GAMES,

@@ -44,7 +44,7 @@ export function whyTrapFails({ move, replies }: AnsweredMove, further: LinePoint
 /**
  * Why a Mistake or a Blunder fails, once the better move is out. A long mate comes first, unless material
  * goes as well. Where `whyWrong` has nothing, or only "In the Engine's line …", in the words of a wrong
- * try: what the reply takes, or the pawn that goes.
+ * try: what the reply takes, or the pawn that goes. Last, what the move comes to by the end of the lines.
  */
 export function whyItFails(m: GradedMove, replies: readonly string[], chance: SecondChanceAnswer['chance'], further: LinePoint, answer: 'hidden' | 'named' | 'shown', pawn = pawnIn(m)): Reasons {
   const said = whyWrong(m, replies, chance, further, answer);
@@ -56,7 +56,10 @@ export function whyItFails(m: GradedMove, replies: readonly string[], chance: Se
   const tried = whyTryFails(m, { replies: [...replies], chance, ...(!chance && pawn ? { pawn: true as const } : {}), further });
   const cost = tried.cost && !tried.why.includes(tried.cost) ? [tried.cost] : [];
   // A trade without a cost and what was gone already say nothing about a mistake.
-  if (!cost.length && tried.why.every((s) => / takes back\.$|^After the trade, /.test(s))) return said;
+  if (!cost.length && tried.why.every((s) => / takes back\.$|^After the trade, /.test(s))) {
+    const { comes } = further;
+    return said.why.length || !comes || (answer === 'hidden' && comes.startsWith(`${m.san} misses `)) ? said : { ...said, why: [comes] };
+  }
   return { ...tried, why: [...tried.why, ...cost] };
 }
 

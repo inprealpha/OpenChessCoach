@@ -6,6 +6,7 @@
 // try (chance-answer.ts), never before it: comparing with the better move would tell what it is.
 import type { GradedMove } from './analysis.ts';
 import { isCheck, isLegalUci, isValidFen, outcomeOf, turnOf, type Side } from './chess.ts';
+import { whatItComesTo } from './comes-to.ts';
 import { lineOutcome, materialBalance, readLine, VALUE, worthSaying, type LineOutcome, type LinePly } from './coach/explain.ts';
 import type { Analysis, Score } from './engine.ts';
 import { GRADE_THRESHOLDS, negateScore, winningChances } from './grader.ts';
@@ -23,6 +24,8 @@ export interface LinePoint {
   threat?: (ScoredLine & { at: number }) | undefined;
   /** The moves of the line, from `from` up to `to`, that win material which stays won to the line's end. */
   wins?: { from: number; to: number };
+  /** What a move comes to by the end of the lines, in words, for when nothing else shows why it fails (comes-to.ts). It may name the best move. */
+  comes?: string;
 }
 
 /** What a sound move does. */
@@ -270,4 +273,12 @@ export async function movePoints(analyse: Analyse, m: GradedMove, replies: strin
     whyWorks(analyse, m.fenBefore, best, m.fenAfter),
   ]);
   return { game, best: works };
+}
+
+/** `movePoints` for a position that is over; where they don't show why the move fails, with what it comes to. */
+export async function movePointsAndEnd(analyse: Analyse, m: GradedMove, replies: string[]): Promise<MovePoints> {
+  const points = await movePoints(analyse, m, replies);
+  if (m.repeats || points.game.wins || points.game.threat) return points;
+  const comes = await whatItComesTo(analyse, m, points.replies ?? replies);
+  return comes ? { ...points, game: { ...points.game, comes } } : points;
 }

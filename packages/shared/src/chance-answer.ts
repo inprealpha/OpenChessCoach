@@ -9,7 +9,7 @@ import { soundOptions } from './key-moments.ts';
 import { goesAnyway } from './material-down.ts';
 import type { FailedAnswer, LoggedTry, SecondChanceAnswer } from './protocol.ts';
 import { failedBefore, isFirst, schedule, worksIn, type Try } from './second-chance.ts';
-import { chanceIn, movePoints, pawnIn, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
+import { chanceIn, movePointsAndEnd, pawnIn, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
 
 /** The Player's own mistake as the desktop's Engine graded it, with its line after the move. */
 export interface KnownMistake extends GradedMove {
@@ -149,7 +149,7 @@ export async function reasonsFor(analyse: Analyse, mistake: KnownMistake, tried:
   const wrong = mistake.held?.trap ?? { move: mistake, replies: mistake.replies };
   // Nothing goes wrong here for others.
   if (wrong.move.uci === best.uci) return { ...NO_REASONS, further, best: await whyWorks(analyse, fenBefore, best) };
-  const { game, best: solution } = await movePoints(analyse, { ...wrong.move, candidates: mistake.candidates }, wrong.replies);
+  const { game, best: solution } = await movePointsAndEnd(analyse, { ...wrong.move, candidates: mistake.candidates }, wrong.replies);
   return { further, game, best: solution };
 }
 

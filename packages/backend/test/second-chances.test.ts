@@ -91,6 +91,28 @@ it('has searched for an answer before the Player asks for it, and says nothing',
   expect(rows(app, 'SELECT uci FROM chance_tries')).toEqual([{ uci: null }, { uci: own }, { uci: other }]);
 });
 
+it('has searched for the moves the Player is likely to try before they try one', async () => {
+  let searches = 0;
+  const engineStarter = async () => {
+    const engine = await createNodeEngine(1);
+    return { lanes: 2, analyse: (fen, options) => (searches += options.waiting === 'player' ? 1 : 0, engine.analyse(fen, options)), dispose: () => engine.dispose() } satisfies Partial<Engine> as Engine;
+  };
+  const { app, c } = await scanned({ engineStarter });
+  const { position, ply } = (await c.request('chances.next', {})).chance!;
+  const own = (await c.request('games.get', { gameId: 1 })).moves[ply - 1]!;
+  const [likely, rare] = legalMoves(`${position} 0 1`).filter((m) => m !== own) as [string, string];
+  vi.spyOn(app.app.context.temptingMoves, 'suggestMaia').mockResolvedValue({ moves: [], probabilities: new Map([[likely, 0.9]]) });
+  const fen = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position)[0]!.data).fenBefore;
+  app.app.context.desktopEngine['cache'].clear();
+  await c.request('chances.ahead', { position, uci: null });
+  const searched = async (uci: string) => {
+    searches = 0;
+    await c.request('engine.grade', { fen, uci });
+    return searches;
+  };
+  expect([await searched(likely), await searched(rare)]).toEqual([0, 1]);
+});
+
 it('gets the answer ready while the game is graded for its Review', async () => {
   // Grading keeps every Engine busy, so what nobody waits for never gets one.
   let busy = false;

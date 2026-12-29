@@ -31,10 +31,6 @@
     event.preventDefault();
     if (typed.trim() && (await save(withWish(lines, typed)))) typed = '';
   }
-
-  export function focus(): void {
-    box?.focus();
-  }
 </script>
 
 {#if lines.length}

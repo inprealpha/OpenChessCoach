@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The main menu: a Continue card that follows the Player (an Engine Game in progress, the game they have just won, a position
-  // from their own games worth another try, a game once the day's positions are done, or their next Lesson; a game left for half a day comes
+  // The main menu: a Continue card that follows the Player (an Engine Game in progress, the game they lost this
+  // evening, else the one they have just won, a position from their own games worth another try, a game once the day's positions are done, or their next Lesson; a game left for half a day comes
   // after the position), then everything there is to do, each row saying what waits there, and a prompt to
   // import games while the Player has none (with a sample Review to try first). The Board, Settings
   // and the Player Profile are in the header.
@@ -142,7 +142,7 @@
   const loss = $derived(card === 'loss' ? led : lost?.chance || lost?.resigned ? lost : null);
   /** The game they lost is one they resigned and weren't losing: they can play it on. */
   const resigned = $derived(loss?.resigned);
-  /** The game they won, until they have opened its Review: whoever has just won wants to see that game, not a mistake first. */
+  /** The game they won, until they have opened its Review: whoever has only won wants to see that game, not a mistake first. */
   let ledWin = $state.raw<NewGames['won']>();
   const won = $derived(loss ? undefined : card === 'win' ? ledWin : card ? undefined : newGames.now.won);
   const chance = $derived(card === 'other' ? null : found);
@@ -351,7 +351,7 @@
       <section class="next" aria-labelledby="continue-heading">
         <h2 id="continue-heading">{playing || (resume && !resigned && !won && !offered && !playNext) ? 'Continue' : won ? 'Your newest game' : resigned ? { winning: 'You were winning', better: 'You stood better', level: 'It was level' }[resigned.stood] : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
         {#if !playing && offered}
-          <span class="measure">{SIDE_NAMES[side]} to play{!loss && today > 1 && today <= PLENTY && !counting ? ` · ${today} to try today` : ''}</span>
+          <span class="measure">{SIDE_NAMES[side]} to play{loss ? ` · move ${Math.ceil(offered.ply / 2)}` : today > 1 && today <= PLENTY && !counting ? ` · ${today} to try today` : ''}</span>
         {:else if playNext}
           <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
         {:else if !playing && !resigned && !won && lesson}

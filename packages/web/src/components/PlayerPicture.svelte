@@ -185,16 +185,15 @@
         <p class="says">{work.says}</p>
         {#if agreed}<p class="muted">{agreed.since}</p>{/if}
         {@render lines(work.trait)}
-        <!-- Before the games: under them nobody saw it. -->
-        <KeepWork topic={work.trait.topic} quiet />
+        <!-- Before the games: under them nobody saw it. Once they talk, the Coach's answer asks it. -->
+        {#if agreed || !coach.entries.length}<KeepWork topic={work.trait.topic} quiet />{/if}
         {@render ways(work.trait)}
       </div>
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}
       {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are, or whether trading queens when ahead suits you.</p>{/if}
       {#if talkBoard.shown && !boardBeside}<TalkBoard board={talkBoard} onclose={closeBoard} />{/if}
-      <CoachPanel thread={coach} onwhy={ask} onboard={showAgain} onBoard={talkBoard.shown} placeholder={suggested} aboutPlayer standalone onremembered={() => remembers?.putRight()} />
-      {#if coach.entries.length && !coach.busy}<p class="muted wrong">Did the Coach get you wrong? <button type="button" class="link" onclick={() => remembers?.putRight()}>Put it right</button></p>{/if}
+      <CoachPanel thread={coach} onwhy={ask} onboard={showAgain} onBoard={talkBoard.shown} placeholder={suggested} aboutPlayer standalone onremembered={() => remembers?.show()} />
     {/if}
     {#each sides as { title, traits, forks, repeats } (title)}
       <h3>{title}</h3>
@@ -239,9 +238,6 @@
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
   p { margin: 4px 0 0; }
   h2 + p, .ideas { margin-top: 10px; }
-  .wrong { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
-  .link { min-height: var(--tap); padding: 0; border: 0; border-radius: 0; background: none; font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); }
-  .link:hover { text-decoration: underline; }
   .apart { line-height: 1.4; }
   .muted + .apart { margin-top: 10px; }
   .muted { font-size: var(--type-14); line-height: 1.4; }

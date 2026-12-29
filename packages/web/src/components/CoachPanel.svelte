@@ -172,9 +172,9 @@
     const reply = onwhy(asked);
     if (canExpand) reading = lastId;
     await reply;
-    // The button was disabled while the Coach answered, which drops the focus: the box takes it back, without scrolling a board out of view.
+    // The button was disabled while the Coach answered, which drops the focus: the box takes it back, without scrolling a board or the answer's start out of view.
     // Not on a touch screen, where a focused box opens the on-screen keyboard over the board.
-    if (restore === onrestore && document.activeElement === document.body && !matchMedia('(pointer: coarse)').matches) whyInput?.focus({ preventScroll: !!onBoard });
+    if (restore === onrestore && document.activeElement === document.body && !matchMedia('(pointer: coarse)').matches) whyInput?.focus({ preventScroll: true });
     // Not answered (the desktop refused it, or the Coach couldn't be reached): give it back to edit.
     if (asked && thread.calls > calls && thread.failed) {
       if (restore) restore(asked);

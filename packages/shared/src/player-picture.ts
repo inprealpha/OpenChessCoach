@@ -5,6 +5,7 @@
 import type { Did, Idea, IdeaSeen } from './ideas.ts';
 import { answerTopic, changeIn, luckApart, PLAY_TOPICS, TRAITS, typicallyFound, type Change, type LookedGame, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
 import { clockSays, type PlayerClock } from './move-times.ts';
+import { WORK } from './work.ts';
 import { ratingName, type RatingStory } from './rating.ts';
 
 /** One time the Player had a position in a game, with their move there. */
@@ -59,6 +60,9 @@ export interface Repeat {
   tryIt: string | null;
 }
 
+/** Twice is chance: of 20 real players, none who had gone wrong only twice did it again in their next hundred games. */
+export const keeps = ({ state, wrong }: Pick<Repeat, 'state' | 'wrong'>): boolean => state === 'again' && wrong > 2;
+
 /** A move in one of the Player's games, to look at. */
 export interface Seen {
   gameId: number;
@@ -102,6 +106,8 @@ export interface PlayerPicture {
   repeats: Repeat[];
   ideas: IdeaRecord[];
   clock: PlayerClock;
+  /** What the Player said they work on. */
+  agreed: PlayTopic | null;
   /** Null unless the Player is clearly weak or good at them, or has clearly changed. */
   forks: (Forks & Pick<Trait, 'again' | 'last'>) | null;
 }
@@ -179,21 +185,6 @@ export function repeatSays({ state, positions, asked, times, wrong, since, moves
 
 // ---------- The one thing to work on ----------
 
-const LOOK = 'Before each move, look at what could be taken after it.';
-/** What to do about each weakness, the one worth the most first: most of what separates players 300 points apart is pieces left to be taken (docs/research/play-questions.md). */
-const WORK: [PlayTopic, string][] = [
-  ['taken', LOOK],
-  ['time', 'Your time runs out too often.'],
-  ['won-games', 'Finish the games you are winning.'],
-  ['mates', 'Look for a quick mate.'],
-  ['free', 'Take what is left for you to take.'],
-  ['opening-moves', 'Take care over the first ten moves.'],
-];
-const PIECES = {
-  already: 'Before each move, look at which of your pieces can be taken already.',
-  moved: 'Before you move a piece, look at what can take it where it lands.',
-};
-
 /** Somebody who got better at what others got better at too has no strength in it, and should hear of it all the same. */
 export const standsOut = ({ verdict, change }: Pick<Trait, 'verdict' | 'change'>): Trait['verdict'] =>
   (change && verdict !== 'more' && verdict !== 'less' ? (change.better ? 'less' : 'more') : verdict);
@@ -205,32 +196,20 @@ const NEARLY_ALL = 10;
 export const stillOpen = (looking: PlayerPicture['looking']): boolean => !!looking && looking.total - looking.done > NEARLY_ALL;
 
 /**
- * What the Player should work on, for the Player Profile and the Coach alike, with the trait whose numbers belong to it.
- * Most people have no weakness that luck doesn't explain. They are told so, but under the thing to do: strangers who read
- * "No weakness stands out so far." in its place took it for "nothing to say", and found what to do in the small print.
- * Null while too few games say anything.
- *
- * Resigning too early costs about 1 point in 100 games (docs/research/play-questions.md), far less than pieces cost
- * somebody who leaves no more of them than others do. For a test player it headed the page four evenings in a row, while
- * the Coach told them to work on their pieces.
+ * The one thing the Player works on, for every screen and the Coach alike, with the trait whose numbers belong to it: what
+ * they said yes to, else what costs them the most. That is pieces left to be taken, or games lost on time for a few, and
+ * also for somebody who leaves fewer than others: led by what stands out beside other players, the page named something else
+ * within a month to 6 of 19 people, and to 10 of them not the costliest (docs/research/play-questions.md). Null while too
+ * few games say anything.
  */
-export function workOn({ traits, forks }: Pick<PlayerPicture, 'traits' | 'forks'>): { says: string; why?: string; trait?: Trait } | null {
-  for (const [topic, says] of WORK) {
-    const trait = traits.find((t) => t.topic === topic && standsOut(t) === 'more');
-    if (trait) return { says: topic === 'taken' ? piecesSay(trait) : says, trait };
-  }
-  const early = traits.find((t) => t.topic === 'resigning' && standsOut(t) === 'more');
-  const resigning = early ? { says: 'Don’t resign before the game is lost.', trait: early } : null;
-  const pieces = traits.find((t) => t.topic === 'taken');
-  if (!pieces || pieces.verdict === 'few') return resigning;
-  const none = early ? 'You resign too early, but that costs you few games.' : forks?.verdict === 'more' ? 'Only knight forks stand out as a weakness so far.' : 'No weakness stands out so far.';
-  // Told to work on it, somebody who does it half as often as others found it under "What goes well" four days later.
-  if (standsOut(pieces) === 'less' || pieces.leansGood) return resigning ?? { says: none };
-  return { says: piecesSay(pieces), why: `${none} ${early ? 'What' : 'But what'} stronger players do better, most of all, is to leave less to be taken.`, trait: pieces };
-}
-
-function piecesSay({ mostly }: Pick<Trait, 'mostly'>): string {
-  return mostly ? PIECES[mostly] : LOOK;
+export function workOn({ traits, agreed }: Pick<PlayerPicture, 'traits' | 'agreed'>): { says: string; trait: Trait } | null {
+  const of = (topic: PlayTopic | null) => traits.find((t) => t.topic === topic);
+  const [pieces, time] = [of('taken'), of('time')];
+  // Who leaves fewer pieces than others has less to win there: the Coach sent somebody who lost 102 of 300 games on time to their clock, past a page about pieces.
+  const toWin = (pieces?.points ?? 0) * (pieces?.verdict === 'less' ? 0.5 : 1);
+  const late = time && standsOut(time) === 'more' && (time.points ?? 0) > toWin;
+  const trait = of(agreed) ?? (late ? time : pieces?.verdict === 'few' ? undefined : pieces);
+  return trait ? { says: WORK[trait.topic], trait } : null;
 }
 
 // ---------- For the Coach ----------
@@ -266,9 +245,10 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
   const work = workOn(picture);
   const kinds = clock.kinds.filter((k) => k.looked);
   const told = (state: RepeatState) => repeats.filter((r) => r.state === state).slice(0, TOLD_REPEATS);
-  const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}. ${t.because.join(' ')}`));
+  const reasons = (t: Trait) => [t.costs, ...t.because, t.goal].filter(Boolean).join(' ');
+  const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}.${t === work?.trait ? '' : ` ${reasons(t)}`}`));
   return [
-    ...(work ? [`What to work on: ${[work.says, work.why].filter(Boolean).join(' ')}`] : []),
+    ...(work ? [`What to work on: ${work.says}${work.says.endsWith('?') ? '' : '.'} ${reasons(work.trait)}`.trim()] : []),
     ...ratings.map(ratingLine),
     `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.looked} ${k.name}`).join(', ')})` : ''}. ${withoutBullet(clock)}`.trim(),
     ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),

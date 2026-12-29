@@ -29,6 +29,7 @@
   import { keptApp } from '../lib/keep-app.svelte.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
   import { playOnLink } from '../lib/play-on.ts';
+  import { chanceLink } from '../lib/starts.ts';
   import { nextChance, sync } from '../lib/kept-chances.svelte.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
@@ -132,6 +133,7 @@
   });
   /** What it says once ready. */
   const ready = $derived(meeting && 'ready' in meeting ? meeting.ready : null);
+  /** Said beside "Your games", while the card doesn't count them itself: two counts at once ("4 of 40", "2 of 120") made it look like two jobs. */
   const through = $derived.by(() => {
     if (!meeting || !('looking' in meeting) || !meeting.looking.total) return '';
     const { done, total, minutes } = meeting.looking;
@@ -241,11 +243,12 @@
     if (playNext) void opponentToOffer().then((o) => (opponent = o));
   });
   const waiting = $derived.by(() => {
-    if (!chances || (!chances.scan.total && !today)) return 'Your mistakes come back here.';
+    const empty = 'Your mistakes come back here.';
+    if (!chances || (!chances.scan.total && !today)) return empty;
     if (playNext && today) return `${today > PLENTY ? 'Plenty' : today} more, if you like.`;
     if (today > PLENTY) return 'Plenty to try today.';
     if (today && !counting) return `${today} ${today === 1 ? 'position' : 'positions'} to try today.`;
-    if (chances.scan.running) return `Looking through your games: ${chances.scan.done} of ${chances.scan.total}.`;
+    if (counting) return empty;
     if (playNext) return 'New ones come from the games you play.';
     return chances.fresh ? 'Done for today.' : 'Nothing left for today.';
   });
@@ -278,7 +281,7 @@
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
-      text: through ? through : games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
+      text: through && !searching ? through : games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
   ] as const).filter((c) => leads || ((c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext))));
   let decision = $state.raw<Decision>();
 
@@ -365,7 +368,7 @@
           <a class="button" href={playOnLink(resigned, resigned.playerSide, 'resigned')}>Play on from there <Icon name="arrow" /></a>
         {:else if offered}
           <p class="name" class:long={offered.opponent.length > 12}>{offered.lesson ? 'Missed in a Lesson' : `${loss ? 'You lost to' : 'Your game against'} ${offered.opponent}`}</p>
-          <a class="button" href={`#/second-chances?${loss ? `game=${offered.gameId}&` : ''}position=${encodeURIComponent(offered.position)}`}>Choose your move <Icon name="arrow" /></a>
+          <a class="button" href={chanceLink(offered.position, loss ? offered.gameId : undefined)}>Choose your move <Icon name="arrow" /></a>
         {:else if playNext}
           <p class="name">Done for today</p>
           <a class="button" href="#/engine-game">Play a game <Icon name="arrow" /></a>

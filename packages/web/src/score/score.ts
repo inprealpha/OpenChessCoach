@@ -10,7 +10,7 @@ import { afterMove, scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shar
 import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
 import { clockText, gameTimes, ranOut, terminationOf } from '@chess-coach/shared/move-times';
 import { wonButNotWon } from '@chess-coach/shared/overview';
-import { couldBeSaved, endFor, resignedEarly } from '@chess-coach/shared/resigning';
+import { couldBeSaved, endFor, resignation } from '@chess-coach/shared/resigning';
 import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
 import { cost, openingMoment } from '../lib/coach-parts.ts';
 import { dayInWords } from '../lib/day-played.ts';
@@ -42,10 +42,17 @@ export function chances(review: Review, ply: number, side: Side): WinningChances
   return at ? winningChancesFor(at.score, at.pov, side, { rating: profile.lichessRating, before: at.before }) : undefined;
 }
 
-/** What to say of a game the Player resigned too early: the chances they still had. */
+/** Under this share of Winning Chances a game is called lost. Above it, some still save such a game. */
+const LOST = 15;
+
+/** What to say of a game the Player resigned: whether it was lost by then, which they ask themselves. */
 export function resignedWith(game: GameDetail, review: Review): string | undefined {
-  const left = resignedEarly(game, review) && chances(review, review.moves.length, game.playerSide);
-  return left ? `You resigned, but your winning chances were still ${left.short}.` : undefined;
+  const how = resignation(game, review);
+  const left = how && chances(review, review.moves.length, game.playerSide);
+  if (!left) return undefined;
+  if (how === 'early') return `You resigned, but your winning chances were still ${left.short}.`;
+  if (left.mate) return `The game was lost when you resigned: ${left.short}.`;
+  return `${left.percent < LOST ? 'The game was lost' : 'You were losing'} when you resigned: your winning chances were ${left.short}.`;
 }
 
 /**

@@ -3,7 +3,7 @@ import { meetingFrom, type Habit } from '../src/meeting.ts';
 import type { PlayerPicture, Repeat, Trait } from '../src/player-picture.ts';
 
 const trait = (topic: Trait['topic'], verdict: Trait['verdict']): Trait => ({ topic, verdict, because: [`${topic} counted.`], again: null, last: [], change: null });
-const picture = (of: Partial<PlayerPicture>): PlayerPicture => ({ games: 100, looking: null, traits: [], repeats: [], ideas: [], clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } }, forks: null, ...of });
+const picture = (of: Partial<PlayerPicture>): PlayerPicture => ({ games: 100, looking: null, traits: [], repeats: [], ideas: [], clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } }, forks: null, agreed: null, ...of });
 const repeat = (of: Partial<Repeat>): Repeat => ({ positions: ['p'], state: 'again', opening: 'Scotch Game', moves: [{ move: '8. Bxh6', times: 3 }], times: 3, wrong: 3, since: 0, last: [], right: [], tryIt: null, ...of });
 const habit = (you: string, verdict: Habit['verdict'], own: number, theirs: number): Habit => ({ you, verdict, own, theirs, games: 100 });
 

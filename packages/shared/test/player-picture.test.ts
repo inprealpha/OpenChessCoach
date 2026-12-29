@@ -50,42 +50,38 @@ describe('knight forks that stand out', () => {
     expect(forks(s)).toEqual({ verdict, change: better === undefined ? null : { better }, says });
   });
   it.each(['', '---', '---+++++', '+-++-++-+', '++++++++++'])('says nothing where luck could be all of it: %s', (s) => expect(forks(s)).toBeNull());
-  it('never says beside them that there is no weakness', () => {
-    const traits: Trait[] = [{ topic: 'taken', verdict: 'no', because: [], again: null, last: [], change: null }];
-    expect(workOn({ traits, forks: { ...forks('------------')!, again: null, last: [] } })?.why).toMatch(/^Only knight forks stand out as a weakness so far\. But/);
-  });
 });
 
 describe('the one thing to work on', () => {
   const trait = (topic: Trait['topic'], verdict: Trait['verdict'], more: Partial<Trait> = {}): Trait => ({ topic, verdict, because: [], again: null, last: [], change: null, ...more });
   it.each<[string, Trait[], string | undefined, Trait['topic'] | undefined]>([
-    ['the weakness that is worth the most', [trait('opening-moves', 'more'), trait('time', 'more'), trait('taken', 'no')], 'Your time runs out too often.', 'time'],
-    ['how they leave pieces', [trait('time', 'more'), trait('taken', 'more', { mostly: 'already' })], 'Before each move, look at which of your pieces can be taken already.', 'taken'],
-    ['what got worse', [trait('taken', 'no'), trait('opening-moves', 'no', { change: { better: false, says: '' } })], 'Take care over the first ten moves.', 'opening-moves'],
-    ['what to do all the same where there is none', [trait('taken', 'no', { mostly: 'already' }), trait('time', 'few')], 'Before each move, look at which of your pieces can be taken already.', 'taken'],
-    ['no pieces beside it for somebody good at keeping them', [trait('taken', 'less')], 'No weakness stands out so far.', undefined],
-    ['no pieces either for somebody who may turn out good at keeping them', [trait('taken', 'unsure', { leansGood: true })], 'No weakness stands out so far.', undefined],
-    ['pieces before resigning, which costs far less', [trait('resigning', 'more'), trait('taken', 'no')], 'Before each move, look at what could be taken after it.', 'taken'],
-    ['resigning to somebody good at keeping them', [trait('resigning', 'more'), trait('taken', 'less')], 'Don’t resign before the game is lost.', 'resigning'],
+    ['pieces, which cost nearly everybody the most, whatever stands out', [trait('opening-moves', 'more'), trait('time', 'more'), trait('taken', 'no')], 'Before each move: what can be taken?', 'taken'],
+    ['the clock where that costs more', [trait('time', 'more', { points: 17 }), trait('taken', 'no', { points: 12 })], 'Don’t run out of time', 'time'],
+    ['the clock to somebody who keeps their pieces well, though the pieces cost a little more', [trait('time', 'more', { points: 14 }), trait('taken', 'less', { points: 17 })], 'Don’t run out of time', 'time'],
+    ['pieces where the clock costs less', [trait('time', 'more', { points: 9 }), trait('taken', 'no', { points: 23 })], 'Before each move: what can be taken?', 'taken'],
+    ['pieces also to somebody who keeps them better than others', [trait('resigning', 'more'), trait('time', 'no'), trait('taken', 'less')], 'Before each move: what can be taken?', 'taken'],
     ['nothing after a few games', [trait('taken', 'few')], undefined, undefined],
   ])('says %s', (_, traits, says, topic) => {
-    const work = workOn({ traits, forks: null });
+    const work = workOn({ traits, agreed: null });
     expect(work?.says).toBe(says);
     expect(work?.trait?.topic).toBe(topic);
   });
-  it('doesn’t say that nothing stands out beside resigning too early', () => {
-    expect(workOn({ traits: [trait('resigning', 'more'), trait('taken', 'no')], forks: null })?.why).toMatch(/^You resign too early, but that costs you few games\. What stronger/);
+  it('stays with what the Player said yes to', () => {
+    expect(workOn({ traits: [trait('taken', 'more'), trait('time', 'no')], agreed: 'time' })?.trait?.topic).toBe('time');
   });
 });
 
 it('tells the Coach only what is known, and that it is open where it is', () => {
   const traits = traitsOf({ games: [], looked: [], rating: 1500 }, []).map((t) => ({ ...t, again: null, last: [] }));
-  const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], forks: null, clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
+  const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], forks: null, agreed: null, clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
   expect(pictureLines(picture)).toEqual(["Counted in the Player's last 120 games."]);
   expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'unsure', because: ['Numbers.'], again: null, last: [], change: null }, { topic: 'taken', verdict: 'more', because: ['More numbers.'], again: null, last: [], change: null }] }).slice(1))
-    .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: weak at. More numbers.', 'Keeping enough time: not settled. Numbers.']);
+    .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: weak at.', 'Keeping enough time: not settled. Numbers.']);
   expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Like others.'], again: null, last: [], change: { better: true, says: 'Then and now.' } }] }).slice(1))
-    .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: better than before. Then and now.', 'Keeping your pieces safe: like other players. Like others.']);
+    .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: better than before. Then and now.', 'Keeping your pieces safe: like other players.']);
+  // The reasons stand with what to work on: with those of something else first, the Coach advised that instead.
+  expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Numbers.'], costs: 'Half of it.', goal: 'Others: 9.', again: null, last: [], change: null }] })[0])
+    .toBe('What to work on: Before each move: what can be taken? Half of it. Numbers. Others: 9.');
   // Ideas come last, as a brief that is too long loses its end.
   expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'no', because: ['Numbers.'], again: null, last: [], change: null }], ideas: [{ idea: 'fork', chances: ['took', 'took', 'took'], typical: 0.7, allowed: 0 }] }).slice(1))
     .toEqual(['Keeping enough time: like other players. Numbers.', 'Other forks: You found 3 of 3. Players of your strength find 7 in 10.']);

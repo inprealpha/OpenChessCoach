@@ -1,6 +1,5 @@
 // The one piece of work the Player said yes to. It stands on the main menu until they change it or drop it, with what
 // the games since show. The desktop keeps it, counts and writes the words (backend/src/work.ts), with or without a Coach.
-import type { Start } from './coach/types.ts';
 import type { PlayTopic } from './traits.ts';
 
 /**
@@ -23,6 +22,4 @@ export interface WorkSoFar {
   since: string;
   /** "Before that, in 48 of 100 games." Once there is something to compare it with. */
   before?: string;
-  /** What practises it. */
-  start?: Start;
 }

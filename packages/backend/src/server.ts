@@ -210,7 +210,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   });
 
   const settings = (await import('./settings.ts')).getSettings(db);
-  if (settings.tunnelEnabled) tunnel.start().catch((err: unknown) => log(`Tunnel failed to start: ${String(err)}`));
+  if (settings.tunnelEnabled) tunnel.start({ patient: true }).catch((err: unknown) => log(`Tunnel failed to start: ${String(err)}`));
 
   usage.start();
   newest.start();

@@ -1,10 +1,12 @@
 // Away-from-home access through a Cloudflare quick tunnel. Off by default. Pairing
 // applies exactly as on the LAN: the tunnel only forwards to the same port.
 import { spawn, type ChildProcess } from 'node:child_process';
+import { lookup } from 'node:dns/promises';
 import { chmodSync, createWriteStream, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { setTimeout as delay } from 'node:timers/promises';
 import type { TunnelState } from '@chess-coach/shared/protocol';
 import { savingProblem } from './errors.ts';
 
@@ -24,6 +26,9 @@ interface Options {
   onChange: (state: TunnelState) => void;
   log: (line: string) => void;
   starter?: TunnelStarter;
+  /** Whether this desktop reaches the internet, asked every `askAgainMs`. A stand-in tunnel needs none. */
+  online?: () => Promise<boolean>;
+  askAgainMs?: number;
 }
 
 /** A tunnel that held this long counts as one that works: when it stops, it isn't one that keeps stopping. */
@@ -44,12 +49,21 @@ export class TunnelManager {
     return { ...this.status };
   }
 
-  async start(): Promise<void> {
+  /**
+   * `patient` when nobody is waiting at the screen: the app can start before the Wi-Fi is up, and
+   * then the tunnel starts once it is. Somebody who asks for it hears at once why it doesn't.
+   */
+  async start({ patient = false } = {}): Promise<void> {
     if (this.current) return;
     this.starting?.abort();
     const { signal } = (this.starting = new AbortController());
     this.set({ enabled: true, status: 'starting', url: null });
     try {
+      const online = this.options.online ?? (this.options.starter ? async () => true : reachesCloudflare);
+      while (patient && !(await online())) {
+        await delay(this.options.askAgainMs ?? 5_000, undefined, { signal });
+      }
+      signal.throwIfAborted();
       const starter = this.options.starter ?? startCloudflared;
       const tunnel = await starter(this.options.localUrl, this.options.dataDir, this.options.log, signal);
       if (signal.aborted) {
@@ -66,7 +80,7 @@ export class TunnelManager {
         // A quick tunnel gets a new address every time it starts; the new QR code follows the change event.
         if (this.restarts++ < 3) {
           this.options.log('The tunnel stopped; starting a new one.');
-          this.start().catch(() => undefined);
+          this.start({ patient: true }).catch(() => undefined);
         } else this.set({ enabled: true, status: 'error', url: null, error: 'The tunnel keeps stopping. Untick and tick the box to try again.' });
       });
     } catch (err) {
@@ -90,6 +104,8 @@ export class TunnelManager {
     this.options.onChange(this.state());
   }
 }
+
+const reachesCloudflare = () => lookup('api.trycloudflare.com').then(() => true, () => false);
 
 const RELEASES = 'https://github.com/cloudflare/cloudflared/releases/latest/download';
 
@@ -160,7 +176,8 @@ export const startCloudflared: TunnelStarter = async (localUrl, dataDir, log, si
       reject(blocked(dataDir, bin, err));
     });
     const scan = (chunk: Buffer) => {
-      const m = String(chunk).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
+      // Not the address cloudflared asks for a tunnel, which its error without internet names.
+      const m = String(chunk).match(/https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com/);
       if (m) {
         clearTimeout(timer);
         resolve(m[0]);

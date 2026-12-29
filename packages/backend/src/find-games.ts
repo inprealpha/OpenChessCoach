@@ -6,6 +6,7 @@ import { expectedScore, fairlyJudged, gamesWithTaken, luckApart, SELDOM, type Pl
 import { gameRatings, speedOf, type Speed } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf, drawnBy, gameLine, mistakesIn, moveCount, outcome } from './lately.ts';
+import { openingFamily as family } from './own-openings.ts';
 import { ownRows, played, ratingIn, timeRanOut, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks, quickLookSays, type KeptBack, type MistakeKind, type QuickLook } from './quick-look.ts';
 
@@ -233,8 +234,6 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
     ...(wanted.length || f.result || picky || byLength || f.opponent ? [] : byOpening(some, mine)),
   ].join('\n');
 }
-
-const family = (g: OwnGame) => g.opening.split(':')[0]!;
 
 /** The openings in some games, most played first. */
 function families(of: readonly OwnGame[]): string[] {

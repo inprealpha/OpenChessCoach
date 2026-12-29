@@ -444,6 +444,36 @@ test('after a lost game the Player is offered an opponent nearer to their level,
   await expect(why).toBeVisible();
 });
 
+test('the Player practises an opening of their own: the opponent heads for it as their opponents did, and the plan comes once it is there', { tag: '@browsers' }, async ({ paired, app }) => {
+  const client = await CoachClient.connect(app.url, app.token);
+  for (let i = 1; i <= 6; i++) {
+    const third = i > 4 ? '3. Nc3 dxe4 4. Nxe4' : '3. e5 Bf5 4. Nf3 e6 5. Be2 h6 6. O-O';
+    await client.request('games.importPgn', { pgn: `[White "them${i}"]\n[Black "bijean"]\n[Result "1-0"]\n[UTCDate "2015.01.0${i}"]\n\n1. e4 c6 2. d4 d5 ${third} 1-0`, playerSide: 'black' });
+  }
+  client.close();
+  await paired.goto(`${app.url}/#/engine-game`);
+  const opening = paired.getByRole('combobox', { name: 'Opening' });
+  await expect(paired.getByRole('radio', { name: 'White' })).toBeVisible();
+  await expect(opening).toHaveCount(0);
+  await paired.getByRole('radio', { name: 'Black' }).check();
+  await opening.selectOption({ label: 'Caro-Kann Defense' });
+  await expect(paired.getByText('6 of your games, most of them with 1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 h6.')).toBeVisible();
+  await paired.getByRole('radio', { name: 'About 1200' }).check();
+  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  const moves = paired.getByRole('list', { name: 'Moves' }).getByRole('button');
+  const plan = paired.getByText('As Black, strong players often bring the g8 knight to e7', { exact: false });
+  await expect(moves).toHaveCount(1);
+  for (const [i, uci] of ['c7c6', 'd7d5', 'c8f5', 'e7e6', 'h7h6'].entries()) {
+    await expect(plan).toHaveCount(0);
+    await play(paired, uci, BOARD);
+    await expect(moves).toHaveCount(3 + 2 * i);
+    // The opening is kept with the game.
+    if (i === 1) await paired.reload();
+  }
+  expect(((await storedOnDevice(paired, 'engineGame')) as { moves: string[] }).moves.filter((_, i) => i % 2 === 0)).toEqual(['e2e4', 'd2d4', 'e4e5', 'g1f3', 'f1e2', 'e1g1']);
+  await expect(plan).toBeVisible();
+});
+
 test('offering a draw early is declined, and the Engine moves first when the Player is Black', async ({ paired, app }) => {
   await startGame(paired, app.url, 'Black');
   await expect(paired.getByRole('list', { name: 'Moves' }).getByRole('button')).toHaveCount(1);

@@ -561,13 +561,14 @@ test('a game just won leads the menu, and its Review says what won it', async ({
   await (await leaveFor20Minutes(page, app))('visible');
   const card = page.getByRole('region', { name: 'Your newest game' });
   await expect(card).toContainText('You beat bishop_fan');
+  // The card's game isn't there a second time.
+  await expect(page.getByRole('link', { name: /bishop_fan/ })).toHaveCount(0);
   // Their positions to try again are one tap away, as ever.
   await expect(page.getByRole('link', { name: /^Second chances/ })).toBeVisible();
   await card.getByRole('link', { name: 'See how you won' }).click();
   const summary = page.getByRole('region', { name: 'Game summary' });
-  const what = summary.getByRole('button', { name: /after .*…/ });
-  await expect(what).toContainText(/^4\.\sNxg5 after 3…\sQg5/);
-  await what.click();
+  await expect(summary.locator('p').first()).toHaveText('What won it: 4. Nxg5 after 3… Qg5.');
+  await summary.getByRole('button', { name: 'Go to move 4. Nxg5' }).click();
   await expect(page.getByRole('button', { name: 'g5, white knight' })).toBeVisible();
   // Seen, it makes room for what there is to try.
   await page.goto(`${app.url}/#/`);

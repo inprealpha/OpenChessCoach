@@ -13,7 +13,7 @@
   import CoachWriting from '../components/CoachWriting.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import { playOnLink } from '../lib/play-on.ts';
-  import { chances, change, ranOutWith, resignedWith, value, type ScoreMove } from './score.ts';
+  import { change, ranOutWith, resignedWith, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
   import WorkInGame from './WorkInGame.svelte';
   import Icon from './Icon.svelte';
@@ -57,8 +57,7 @@
   const stopped = $derived(ranOutWith(game, review) ?? wonButNotWon(game, review)?.text);
   const resigned = $derived(resignedWith(game, review));
   const ending = $derived(endingMove(review));
-
-  const wonBy = $derived(whatWonIt(game, review));
+  const won = $derived(whatWonIt(game, review));
 
   /** What a Review with no key moments says, unless the Coach's overview is there to say it. */
   const none = $derived(noMoments(review.moves, game.playerSide, game.result === (game.playerSide === 'white' ? '1-0' : '0-1'), game.takenBack));
@@ -75,6 +74,11 @@
   {#if ending || resigned}
     <p>{#if ending}{@render link(ending.ply, ending.label, ending.label)} {[ending.did, resigned].filter(Boolean).join(' ')}{:else}{resigned}{/if}</p>
   {/if}
+  {#if won}
+    {@const answer = moveLabel(won.answer.fenBefore, won.answer.san)}
+    {@const slip = moveLabel(won.slip.fenBefore, won.slip.san)}
+    <p>What won it: {@render link(won.answer.ply, answer, answer)} after {@render link(won.slip.ply, slip, slip)}.</p>
+  {/if}
   {#if resignedEarly(game, review)}
     <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide, 'resigned')}>Play on from where you resigned</a></div>
   {/if}
@@ -90,19 +94,6 @@
   {#if onwin}
     <p>You found a winning combination. Try it again with the next moves hidden.</p>
     <button type="button" onclick={onwin}>Find the win as {SIDE_NAMES[game.playerSide]}</button>
-  {/if}
-  {#if wonBy}
-    {@const { slip, answer } = wonBy}
-    {@const [before, after] = [slip.ply - 1, slip.ply].map((ply) => chances(review, ply, game.playerSide))}
-    {@render part('What won it')}
-    <ol>
-      <li>
-        <button type="button" class="moment" aria-current={current === answer.ply ? 'step' : undefined} onclick={() => onpick(answer.ply)}>
-          <strong>{moveLabel(answer.fenBefore, answer.san)}</strong> <span class="held">after {moveLabel(slip.fenBefore, slip.san).replace(' ', '\u00a0')}</span>
-          {#if before && after}<span>{value(before)} <span class="to"><Icon name="arrow" size={12} /><span class="visually-hidden">to</span></span> {value(after)}</span>{/if}
-        </button>
-      </li>
-    </ol>
   {/if}
   {#if review.moments.length}
     {@render part('Key moments')}

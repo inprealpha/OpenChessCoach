@@ -92,7 +92,7 @@
     if (api.state === 'online' || api.state === 'offline') void newGames.refresh().then(() => newGames.look());
   });
 
-  const news = $derived(fresh?.count ? `${fresh.count.toLocaleString()} new ${fresh.count === 1 ? 'game' : 'games'}` : '');
+  const news = $derived(fresh.count ? `${fresh.count.toLocaleString()} new ${fresh.count === 1 ? 'game' : 'games'}` : '');
 
   const offline = $derived(api.state === 'offline');
   // The installed worker controls this page only after caching all the assets in this build.
@@ -158,6 +158,8 @@
   const offered = $derived(loss ? loss.chance : won || wantsGame ? null : chance);
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
   const playing = $derived(inProgress && (!inProgress.old || (looked && !offered && !resigned && !won)) ? inProgress : null);
+  /** The new games below the card, without the one it leads to already. */
+  const others = $derived(playing || !won ? fresh.games : fresh.games.filter((g) => g.id !== won.id));
   /** The site the Player's games come from by themselves. */
   const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
@@ -376,7 +378,7 @@
             <span><strong>{WORK[topic]}</strong> {#if changed}<span class="muted">{changed}</span>{/if}</span>
             <Icon name="right" size={19} />
           </a>
-          {#if practise}<a class="more" href="#/profile" aria-label="So far: How you play">So far</a>{/if}
+          {#if practise}<a class="more" href="#/profile" aria-label="Progress: How you play">Progress</a>{/if}
         </div>
       {/if}
       <ul>
@@ -420,12 +422,14 @@
             <button type="button" class="secondary" onclick={trySample} disabled={offline || trying}>{trying ? 'Opening the sample…' : 'Try a sample Review'}</button>
           </div>
         </section>
-      {:else if fresh?.count}
-        <section class="latest" aria-labelledby="new-games">
-          <h2 id="new-games">{news}</h2>
-          {#each fresh.games as g (g.id)}{@render game(g, g.moments)}{/each}
-          {#if fresh.count > fresh.games.length}<a class="all" href="#/games">All your games</a>{/if}
-        </section>
+      {:else if fresh.count}
+        {#if others.length}
+          <section class="latest" aria-labelledby="new-games">
+            <h2 id="new-games">{others.length < fresh.games.length ? 'Also new' : news}</h2>
+            {#each others as g (g.id)}{@render game(g, g.moments)}{/each}
+            {#if fresh.count > fresh.games.length}<a class="all" href="#/games">All your games</a>{/if}
+          </section>
+        {/if}
       {:else if games === 'own' && latest}
         <section class="latest">
           <h2>Latest game</h2>

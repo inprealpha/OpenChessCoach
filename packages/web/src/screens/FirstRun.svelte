@@ -252,10 +252,10 @@
   {#if step === 'phone' && phone.info}
     {@const linked = profile.profile?.ratingSource}
     {#if linked && profile.profile?.rating}
-      {@const { rating, level } = profile.profile}
+      {@const { rating } = profile.profile}
       {@const came = Math.max(newGames.found.count, newGames.arrived)}
       <div class="found" role="status">
-        <p><strong>Rated {rating} on {linked.pool ? ratingName({ site: linked.site, pool: linked.pool }) : SITE_NAME[linked.site]}.</strong> The app starts you at {LEVEL_TEXT[level].name}.</p>
+        <p><strong>Rated {rating} on {linked.pool ? ratingName({ site: linked.site, pool: linked.pool }) : SITE_NAME[linked.site]}.</strong></p>
         <p class="muted">
           {#if came}{came} {came === 1 ? 'game is' : 'games are'} in. The app is looking for moves worth another try.
           {:else if newGames.looking}Bringing in your games…

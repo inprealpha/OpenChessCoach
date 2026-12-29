@@ -86,11 +86,7 @@ export interface NewGames {
   /** The newest of them that the Player lost and hasn't tried again yet. No `chance`: the desktop is still looking for their first mistake in it. */
   lost: { opponent: string; chance: SecondChance | null; resigned?: Resigned } | null;
   /** The newest of them, when the Player won it, with its last position. */
-  won?: Win;
-}
-
-export interface Win extends Pick<GameSummary, 'id' | 'opponent' | 'playerSide'> {
-  fen: string;
+  won?: Pick<GameSummary, 'id' | 'opponent' | 'playerSide'> & { fen: string };
 }
 
 /** A game the Player resigned when they stood no worse, and haven't played on since: that cost more than any move, so it comes before their mistakes in it. */
@@ -203,6 +199,8 @@ export interface SecondChance {
   level?: number;
   /** The id of the Lesson in which the Player missed it; there is no game and no opponent. */
   lesson?: string;
+  /** Somebody else's position too, for players of about this `level`, but among the Player's own, in place of one they found twice: that would have come back at `due`. */
+  standsFor?: { level: number; due: number };
   /**
    * Below COMPARES_BELOW the question there is which of these three moves are mistakes. The answers
    * come along, so the verdict needs no waiting: a screen says nothing of them before the Player has answered.

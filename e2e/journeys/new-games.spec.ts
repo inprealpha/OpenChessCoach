@@ -150,6 +150,32 @@ test('a game just lost leads the menu, one tap from the move that cost most, als
   await expect(page.getByText('marta_k · move 4')).toBeVisible();
 });
 
+test('a game that chess.com doesn’t show yet: the menu says so, and pasting it is one tap away', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Both of its answers were made when the app first looked, and it hands them out for half an hour.
+  const month = 'https://api.chess.com/pub/player/owner/games/2026/01';
+  const [day, month3, year, time] = new Date(NOW).toUTCString().split(' ').slice(1) as [string, string, string, string];
+  const { pgn } = line({ ...LATER, at: NOW - HOUR });
+  site.fetch = async (input) => (String(input).endsWith('/archives') ? Response.json({ archives: [month] })
+    : new Response(String(input).endsWith('/pgn') ? '' : JSON.stringify({ games: [{ url: 'https://www.chess.com/game/live/1', uuid: 'one', rules: 'chess', rated: true, end_time: (NOW - HOUR) / 1000, pgn }] }),
+      { headers: { 'last-modified': `Thursday, ${day}-${month3}-${year} ${time} GMT+0000` } }));
+  updateProfile(app.app.db, { rating: { site: 'chesscom', username: 'Owner', rating: 1500, pool: 'chess_rapid' } });
+  await open(page, app);
+  await expect(page.getByRole('region', { name: '1 new game' })).toContainText('newest_rival', { timeout: 10_000 });
+  const notYet = page.getByText('chess.com can take half an hour to show a game you just finished.');
+  await expect(notYet).toHaveCount(0);
+
+  await (await leaveFor20Minutes(page, app))('visible');
+  await expect(notYet).toBeVisible();
+  await page.getByRole('link', { name: 'paste it' }).click();
+  await expect(page.getByRole('textbox', { name: 'PGN' })).toBeFocused();
+  await expect(notYet).toBeVisible();
+  await page.getByRole('textbox', { name: 'PGN' }).fill('[White "Owner"]\n[Black "just_now"]\n[Result "0-1"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qg5 Qxg5 0-1');
+  await page.getByRole('button', { name: 'Import PGN' }).click();
+  await expect(page.getByText('Imported: Owner vs just_now.')).toBeVisible();
+  await expect(notYet).toHaveCount(0);
+});
+
 test('a game resigned while winning comes before its mistakes, until it is played on', async ({ page, app }) => {
   // White has just won the queen, and resigns.
   const moves = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. d3 O-O 6. Nc3 d6 7. h3 h6 8. a3 a6 9. Be3 Bxe3 10. fxe3 Be6 11. Bxe6 fxe6 12. Qe1 Qd7 13. Qg3 Qf7 14. Nh4 Qg6 15. Nxg6';

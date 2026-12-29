@@ -353,6 +353,8 @@ export function importSiteGame(
   if (one(db, 'SELECT 1 FROM games WHERE source = ? AND source_id = ?', source, sourceId)) {
     // Saved before move times were kept. A PGN with comments has them, or is the Player's own paste.
     if (game.clocks.some((c) => c !== undefined)) db.prepare("UPDATE games SET pgn = ? WHERE source = ? AND source_id = ? AND moves = ? AND instr(pgn, '{') = 0").run(pgn, source, sourceId, game.moves.join(' '));
+    // From a month's PGN file, which links a game by this id: the site's answer gives its public link, and whether it was rated.
+    if (source === 'chesscom') db.prepare("UPDATE games SET pgn = ? WHERE source = ? AND source_id = ? AND moves = ? AND instr(pgn, '/' || source_id || '\"]') > 0").run(pgn, source, sourceId, game.moves.join(' '));
     return 'duplicate';
   }
   if (one(db, 'SELECT 1 FROM deleted_games WHERE source = ? AND source_id = ?', source, sourceId)) return 'deleted';
@@ -374,6 +376,8 @@ export function importSiteGame(
       return 'duplicate';
     }
   }
+  // Without a public link to compare: the Player may have pasted it while the site didn't show it yet.
+  if (!key && savedCopy(db, game)) return 'duplicate';
   const side = sideOf(game.headers, username) ?? 'white';
   return {
     id: insertRow(db, clock, {

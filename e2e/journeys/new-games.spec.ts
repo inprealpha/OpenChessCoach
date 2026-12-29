@@ -435,12 +435,18 @@ test.describe('a notice after a loss on Lichess', () => {
     const shown: { title: string; click: () => void }[] = [];
     class Notice {
       static permission = 'default';
-      static requestPermission = () => Promise.resolve((Notice.permission = 'granted'));
+      /** As in Edge: no question, only a bell, and no answer until somebody presses that. */
+      static requestPermission = () => Promise.resolve(Notice.permission);
       onclick = () => {};
       constructor(title: string) { shown.push({ title, click: () => this.onclick() }); }
       close() {}
     }
-    Object.assign(window, { Notification: Notice, shown });
+    const bell = { onchange: () => {} };
+    navigator.permissions.query = () => Promise.resolve(bell as unknown as PermissionStatus);
+    Object.assign(window, { Notification: Notice, shown, allow: () => {
+      Notice.permission = 'granted';
+      bell.onchange();
+    } });
   });
   const shown = (page: Page) => page.evaluate(() => (window as unknown as { shown: { title: string }[] }).shown.map((n) => n.title));
   const lossAt = (id: string, at: number): Played => ({ ...GAMES[0]!, id, at });
@@ -454,6 +460,8 @@ test.describe('a notice after a loss on Lichess', () => {
     await open(page, app);
     const ask = page.getByRole('region', { name: 'Hear from the app after a loss?' });
     await ask.getByRole('button', { name: 'Yes, tell me' }).click();
+    await expect(ask.getByRole('status')).toContainText('press the bell in its address bar');
+    await page.evaluate(() => (window as unknown as { allow: () => void }).allow());
     await expect(page.getByText('Keep a tab of the app open.')).toBeVisible();
 
     const show = await leaveFor20Minutes(page, app);

@@ -9,6 +9,7 @@
   import { narrow } from '../lib/narrow.svelte.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { coachReason } from '../lib/try-again.ts';
+  import type { ShownBoard } from '@chess-coach/shared/coach/types';
   import type { CoachThread, Entry, WhyAsk } from '../lib/coach.svelte.ts';
 
   interface Props {
@@ -23,6 +24,10 @@
     whyAbout?: () => WhyAsk | undefined;
     /** Shows a line the Engine checked on the board, from the position the question was asked in. Without it, the lines are only read. */
     online?: (fen: string, moves: string[]) => void;
+    /** Puts an answer's position back on the board beside the conversation. */
+    onboard?: (board: NonNullable<Entry['board']>) => void;
+    /** The position there now. */
+    onBoard?: ShownBoard | undefined;
     /** A Review can keep the board and draft while visiting Settings. */
     onsettings?: (event: MouseEvent) => void;
     placeholder?: string;
@@ -50,7 +55,7 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onrestore, onwhy, whyAbout, online, onsettings, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, aboutPlayer = false, standalone = false, boxOnly = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, whyAbout, online, onboard, onBoard, onsettings, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, aboutPlayer = false, standalone = false, boxOnly = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
@@ -164,9 +169,9 @@
     const reply = onwhy(asked);
     if (canExpand) reading = lastId;
     await reply;
-    // The button was disabled while the Coach answered, which drops the focus: the box takes it back.
+    // The button was disabled while the Coach answered, which drops the focus: the box takes it back, without scrolling a board out of view.
     // Not on a touch screen, where a focused box opens the on-screen keyboard over the board.
-    if (restore === onrestore && document.activeElement === document.body && !matchMedia('(pointer: coarse)').matches) whyInput?.focus();
+    if (restore === onrestore && document.activeElement === document.body && !matchMedia('(pointer: coarse)').matches) whyInput?.focus({ preventScroll: !!onBoard });
     // Not answered (the desktop refused it, or the Coach couldn't be reached): give it back to edit.
     if (asked && thread.calls > calls && thread.failed) {
       if (restore) restore(asked);
@@ -220,6 +225,10 @@
       </p>
       {#if entry.streaming && entry.status && !entry.text}<p class="note" role="status">{entry.status}</p>{/if}
       {#if entry.brokeOff}<p class="note error" role="status">{entry.brokeOff}</p>{/if}
+      {#if entry.board && onboard && JSON.stringify(entry.board.position) !== JSON.stringify(onBoard)}
+        {@const { board } = entry}
+        <p class="note checked"><button type="button" onclick={() => onboard(board)}>Show it on the board</button></p>
+      {/if}
       {#if entry.checked}
         {@const { fen, lines } = entry.checked}
         <p class="note checked">

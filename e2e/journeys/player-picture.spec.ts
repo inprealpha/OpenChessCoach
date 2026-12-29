@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { SCAN_GAMES } from '../../packages/backend/src/second-chances.ts';
-import { expect, test, type AppFixture } from '../fixtures/app.ts';
+import { expect, fenOf, play, test, type AppFixture } from '../fixtures/app.ts';
 
 /** Twelve rated games of the linked Player: as White they give their queen away on move 3 every time, as Black they did so twice on move 2 and have known better since. */
 async function playedGames(app: AppFixture): Promise<void> {
@@ -299,5 +299,70 @@ for (const width of [1280, 390]) {
     await expect.poll(() => app.coach.briefs.at(-1)?.player?.find((l) => l.startsWith('Keeps happening'))).toContain(`${says} Wrong there most recently on 2 January 2026 (4. Qg4), 1 January 2026 (3. Qg4). Right there on 3 January 2026 (4. Nc3).`);
     await entry.getByRole('link', { name: 'Try it again' }).click();
     await expect(page.getByLabel('Second chance board').first()).toBeVisible();
+  });
+}
+
+for (const width of [1280, 390, 320]) {
+  test(`at ${width}px, the Coach shows a move of a game on a board, and asks for one that is played there`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
+    await playedGames(app);
+    await page.goto(`${app.url}/#/profile`);
+    const region = section(page);
+    const coachs = page.getByRole('region', { name: 'The Coach’s board' });
+    await expect(region.getByText('You went wrong in the same position 6 of 6 times, each time with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
+    await expect(coachs).toHaveCount(0);
+    const ask = async (question: string) => {
+      await region.getByRole('textbox', { name: 'Your question' }).fill(question);
+      await region.getByRole('button', { name: 'Ask the Coach' }).click();
+    };
+    const afterQxd5 = 'rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3';
+
+    // Shown: the position before the move, an arrow, and the line to step through.
+    const show = { day: '11 January 2026', move: '3. Qg4' };
+    app.coach.script({ kind: 'reply', show, reply: { text: 'Your queen could be taken there.', arrows: [{ uci: 'd1g4', brush: 'red' }], line: ['Qg4', 'Bxg4'] } });
+    await ask('Show me where I lose my queen');
+    await expect(coachs).toBeInViewport({ ratio: 0.9 });
+    await expect.poll(() => fenOf(page)).toBe(afterQxd5);
+    await expect(coachs.getByRole('heading')).toHaveText('Your game of 11 January');
+    await coachs.getByRole('button', { name: /Next/ }).click();
+    await coachs.getByRole('button', { name: /Next/ }).click();
+    await expect.poll(() => fenOf(page)).toContain('/6b1/');
+    await expect(coachs.getByRole('link', { name: 'Open game' })).toHaveAttribute('href', /#\/.*\d/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+    // Asked for: a wrong move is answered and may be taken back, a right one ends it.
+    app.coach.script({ kind: 'reply', show: { ...show, find: true }, reply: { text: 'What would you play here?' } });
+    await ask('Quiz me on it');
+    await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
+    await expect(coachs.getByRole('link', { name: 'Open game' })).toHaveCount(0);
+    await play(page, 'd1g4');
+    await expect(coachs.locator('.says')).toContainText('Qg4 is a blunder.');
+    await coachs.getByRole('button', { name: 'Try again' }).click();
+    await expect.poll(() => fenOf(page)).toBe(afterQxd5);
+    await expect(coachs.locator('.board')).toBeFocused();
+    await play(page, 'b1c3');
+    await expect(coachs.locator('.says')).toContainText(/^Yes, Nc3 is .* In the game you played 3\. Qg4\.$/);
+    await expect(coachs.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+
+    // A question about it knows the board and the move tried.
+    app.coach.script({ kind: 'reply', reply: { text: 'It hits the queen.' } });
+    await ask('Why is that good?');
+    await expect(region.getByText('It hits the queen.')).toBeVisible();
+    expect(app.coach.onBoard).toMatch(/Nc3/);
+
+    // An earlier answer comes back, and the board can be put away.
+    await region.getByText(/^Earlier/).click();
+    await region.getByRole('button', { name: 'Show it on the board' }).first().click();
+    await expect(coachs.locator('.says')).toHaveText(/^Step through the 2 moves/);
+    await coachs.getByRole('button', { name: 'Close the board' }).click();
+    await expect(coachs).toHaveCount(0);
+    await expect(region.getByRole('heading', { name: 'How you play' })).toBeFocused();
+
+    // Who gives up is shown the move.
+    app.coach.script({ kind: 'reply', show: { ...show, find: true }, reply: { text: 'What would you play here?' } });
+    await ask('Again');
+    await coachs.getByRole('button', { name: 'Show the move' }).click();
+    await expect(coachs.locator('.says')).toContainText('3. Nc3 was best.');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 }

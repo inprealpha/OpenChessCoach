@@ -146,10 +146,8 @@ test('the summary button beside the moves is there only when it opens something'
   await page.keyboard.press('Home');
   await expect(summary).toBeVisible();
   await expect(open).toHaveCount(0);
-  await btn(page, 'Try this position').click();
-  await expect(page.getByText('What would you play as White?')).toBeVisible();
-  await expect(open).toHaveCount(0);
-  await btn(page, 'Back to Review').click();
+  // Nobody wants to try the first move of the game there.
+  await expect(btn(page, 'Try this position')).toHaveCount(0);
   await page.keyboard.press('ArrowRight');
   await expect(summary).toHaveCount(0);
   await btn(page, /^Try this position|^Try a move/).click();

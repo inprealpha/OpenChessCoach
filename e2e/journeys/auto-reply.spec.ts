@@ -102,6 +102,8 @@ test('the Game track is one keyboard stop and never rewrites the moves in Yours'
 test('the grade names the decision and the mate count agrees with the board after the reply', async ({ paired: p, app }) => {
   await start(p, app);
   await button(p, 'First position').click();
+  await button(p, 'Next move').click();
+  await button(p, 'Before').click();
   await button(p, 'Try this position').click();
   await auto(p).click();
   await play(p, 'f2f3');

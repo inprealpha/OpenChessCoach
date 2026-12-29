@@ -3,15 +3,20 @@
 #     it to npm and creates a GitHub release with the tarball. docs/releasing.md has the steps.
 #   - Run by hand on the default branch (Actions → Release → Run workflow): the same, for the version
 #     in packages/backend/package.json. The GitHub release creates its tag, so nobody pushes one.
-#   - On a PR that touches how the package is built or started: the same package check, no publish.
+#   - On a PR that touches how the package is built or started: the same package check, no publish, and
+#     only on an Intel Mac. GitHub has too few Macs with Apple silicon: at busy times 4 in 10 checks
+#     waited 15 minutes and were then cancelled without a run (December 2026).
+#   - On a push of the same files to main: with Apple silicon too, tried up to three times. While one
+#     check runs, only the newest commit waits for the next, so main always gets its turn.
+#     To check a branch on Apple silicon, run this workflow by hand on that branch: it publishes nothing.
 # Publishing uses npm's trusted publishing (GitHub's OIDC token), so no npm token is stored here.
 name: Release
 
 on:
   push:
     tags: ['v*']
-  pull_request:
-    paths:
+    branches: [main]
+    paths: &paths
       # Everything bundled into the package's Node.js side, and how the web app is built.
       - packages/backend/**
       - packages/shared/**
@@ -25,13 +30,16 @@ on:
       - scripts/install.ps1
       - scripts/install.sh
       - .github/workflows/release.yml
+  pull_request:
+    paths: *paths
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  # With the event, so that a push to main never takes the place of a release that waits.
+  group: release-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -66,7 +74,7 @@ jobs:
           - { os: ubuntu-latest, node: 22.19.0 }
           - { os: ubuntu-latest, node: 24 }
           - { os: windows-latest, node: 24 }
-          - { os: macos-latest, node: 24 }
+          - { os: macos-15-intel, node: 24 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
@@ -124,7 +132,7 @@ jobs:
         include:
           - { os: ubuntu-latest, target: linux-x64, ext: tar.gz }
           - { os: windows-latest, target: win-x64, ext: zip }
-          - { os: macos-latest, target: darwin-arm64, ext: tar.gz }
+          - { os: macos-15-intel, target: darwin-x64, ext: tar.gz }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
@@ -145,12 +153,61 @@ jobs:
       - name: Install and run without system Node.js
         run: node scripts/standalone-smoke.ts "dist-standalone/openchesscoach-${{ matrix.target }}.${{ matrix.ext }}"
 
+  # Both checks on one Mac with Apple silicon, so that a release needs one free machine and not two.
+  # When GitHub finds none within 15 minutes, it cancels the job, and the next one asks again.
+  # The checks list says "cancelled" then, but the result here is "abandoned", a word GitHub doesn't document.
+  mac:
+    name: Mac with Apple silicon
+    needs: [pack, standalone-build]
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps: &mac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --engine-strict
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+      - uses: actions/download-artifact@v4
+        with:
+          name: standalone-bundles
+          path: dist-standalone
+      - name: Run the packaged desktop and save a Review
+        run: node scripts/package-smoke.ts openchesscoach-*.tgz
+      - name: Install and run without system Node.js
+        if: ${{ !cancelled() }}
+        run: node scripts/standalone-smoke.ts dist-standalone/openchesscoach-darwin-arm64.tar.gz
+
+  mac-second-try:
+    name: Mac with Apple silicon, second try
+    needs: [pack, standalone-build, mac]
+    if: ${{ !cancelled() && contains(fromJSON('["cancelled", "abandoned"]'), needs.mac.result) }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps: *mac
+
+  mac-third-try:
+    name: Mac with Apple silicon, third try
+    needs: [pack, standalone-build, mac-second-try]
+    if: ${{ !cancelled() && contains(fromJSON('["cancelled", "abandoned"]'), needs.mac-second-try.result) }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps: *mac
+
   publish:
     name: Publish to npm and GitHub Releases
-    needs: [package, standalone-check]
+    needs: [package, standalone-check, mac, mac-second-try, mac-third-try]
+    # Without !cancelled(), a first try that found no Mac would keep a release back for ever. So every
+    # result is asked for here.
     if: >-
-      ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
-          (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch) }}
+      ${{ !cancelled() && needs.package.result == 'success' && needs.standalone-check.result == 'success' &&
+          (needs.mac.result == 'success' || needs.mac-second-try.result == 'success' || needs.mac-third-try.result == 'success') &&
+          ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+          (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

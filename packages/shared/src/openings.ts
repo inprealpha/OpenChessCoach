@@ -1,5 +1,5 @@
 // Names a game's opening from Lichess's chess-openings data, by position so transpositions count.
-import { INITIAL_FEN, playLine, positionKey } from './chess.ts';
+import { INITIAL_FEN, playLine, playUci, positionKey } from './chess.ts';
 
 export interface OpeningEntry {
   eco: string;
@@ -12,11 +12,18 @@ export class OpeningBook {
   private readonly byPosition = new Map<string, OpeningEntry>();
 
   constructor(entries: readonly OpeningEntry[]) {
+    // Most lines begin like others. Playing each beginning once takes a third of the time, and nothing else gets an answer meanwhile.
+    const reached = new Map([['', INITIAL_FEN]]);
+    const after = (moves: string): string => {
+      const known = reached.get(moves);
+      if (known !== undefined) return known;
+      const last = moves.lastIndexOf(' ');
+      const fen = playUci(after(moves.slice(0, Math.max(last, 0))), moves.slice(last + 1))!.fenAfter;
+      reached.set(moves, fen);
+      return fen;
+    };
     for (const e of entries) {
-      const line = playLine(INITIAL_FEN, e.uci.split(' '));
-      const last = line[line.length - 1];
-      if (!last) continue;
-      const key = positionKey(last.fenAfter);
+      const key = positionKey(after(e.uci));
       const existing = this.byPosition.get(key);
       if (!existing || e.uci.length < existing.uci.length) this.byPosition.set(key, e);
     }

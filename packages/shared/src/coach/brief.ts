@@ -587,13 +587,14 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
     if (b.othersMoves) b.othersMoves = b.othersMoves.split(' ').slice(-12).join(' ');
   },
   (b) => { if (b.board) b.board = b.board.slice(0, 3); },
-  (b) => { if (b.question) b.question = clip(b.question, 200); },
   (b) => { delete b.summary; },
   // Listed with what matters most first.
   (b) => { while (b.player && briefSize(b) > BRIEF_BUDGET) b.player.pop(); },
   // Last, the facts on the key moves themselves.
   (b) => { b.replies?.forEach((r) => delete r.does); b.candidates.forEach((c) => { delete c.does; delete c.result; }); },
   (b) => { if (b.move) { delete b.move.does; delete b.move.result; } },
+  // Never before the rest: the Coach answered half a question and asked for the other half again.
+  (b) => { if (b.question) b.question = clip(b.question, 200); },
 ];
 
 /** Trims the least important parts until the brief fits. */

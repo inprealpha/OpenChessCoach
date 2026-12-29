@@ -39,7 +39,20 @@ export function dayOf(playedAt: string, now: Date): string {
   const at = new Date(playedAt);
   const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((midnight(now) - midnight(at)) / 86_400_000);
-  return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : at.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) }).replace(',', '');
+  return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : dayInFull(playedAt, now);
+}
+
+/** "Monday 21 December", with the year where it isn't this one. */
+function dayInFull(playedAt: string, now: Date): string {
+  const at = new Date(playedAt);
+  return at.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) }).replace(',', '');
+}
+
+/** A day without its weekday, as somebody may name it: "21 December 2026", and "21 December" within this year. */
+export function calendarDays(playedAt: string, now: Date): string[] {
+  const at = new Date(playedAt);
+  const day = at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  return [`${day} ${at.getFullYear()}`, ...(at.getFullYear() === now.getFullYear() ? [day] : [])];
 }
 
 export const outcome = (g: OwnGame) => ({ 1: 'won', 0: 'lost' })[scoreOf(g)] ?? 'drew';

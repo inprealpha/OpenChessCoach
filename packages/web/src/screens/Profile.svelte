@@ -1,6 +1,7 @@
 <script lang="ts">
   // The Player Profile: level, account, rating (YourRating), how often they go wrong, how they play and Lesson progress.
   import { tick } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import { PLAYER_LEVELS, type PlayerLevel, type RatingSite } from '@chess-coach/shared/protocol';
   import { decisionsMade } from '@chess-coach/shared/content/course';
   import { SITE_NAME } from '@chess-coach/shared/rating';
@@ -8,8 +9,13 @@
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
   import PlayerPicture from '../components/PlayerPicture.svelte';
+  import TalkBoard from '../components/TalkBoard.svelte';
   import YourRating from '../components/YourRating.svelte';
+  import { talkBoard } from '../lib/talk-board.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
+
+  /** Where the page has two columns (.page.columns). */
+  const wide = new MediaQuery('min-width: 920px');
 
   let editing = $state(false);
   let level = $state<PlayerLevel>('beginner');
@@ -141,7 +147,7 @@
       <p class="muted" role="note">Your Player Profile lives on your desktop, which can’t be reached right now. You can change it once it’s back.</p>
     {/if}
     <div class="column">
-      <PlayerPicture />
+      <PlayerPicture boardBeside={wide.current} />
       <section aria-label="Lesson progress">
         <h2>Lesson progress</h2>
         {#if begun.length}
@@ -166,6 +172,7 @@
     </div>
 
     <div class="column">
+      {#if talkBoard.shown && wide.current}<TalkBoard />{/if}
       <section aria-label="Level and account">
         {#if editing}
           <form onsubmit={(event) => { event.preventDefault(); void save(); }}>

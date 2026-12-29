@@ -33,7 +33,8 @@ export function toRawReply(value: unknown, fallbackText: string): CoachRawReply 
         .map((a) => ({ uci: a.uci as string, brush: a.brush as Brush }))
     : [];
   const highlights = Array.isArray(o.highlights) ? o.highlights.filter((h): h is string => typeof h === 'string') : [];
-  return { text, arrows, highlights, ...lastingWish(o) };
+  const line = Array.isArray(o.line) ? o.line.filter((m): m is string => typeof m === 'string') : [];
+  return { text, arrows, highlights, ...(line.length ? { line } : {}), ...lastingWish(o) };
 }
 
 /**

@@ -18,6 +18,7 @@ import { historyFromSans } from '../tempting-moves/ask.ts';
 import { withCoachDeadline } from './deadline.ts';
 import { movesFromNowhere } from '@chess-coach/shared/coach/moves-named';
 import { containsInternalText, wholeSentences } from './parse.ts';
+import type { BoardTool } from './board-tool.ts';
 import type { GamesTool } from './games-tool.ts';
 import { engineLimits, EngineTool, type AskPeople, type EngineCall } from './engine-tool.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachPort } from './port.ts';
@@ -43,6 +44,9 @@ export interface AskOptions {
   engine?: EngineService;
   /** The Player's games, for something they typed about their play. */
   games?: GamesTool;
+  /** The board beside a conversation about the Player's own chess, and what stands on it already, for the Coach to read. */
+  board?: BoardTool;
+  onBoard?: string;
   /** Hears what the Coach is doing while no text streams, such as asking the Engine. */
   onStatus?: (status: string) => void;
   /** Hears the lines the app had the Engine look at, before the Coach has said anything. */
@@ -62,6 +66,7 @@ const NOTE_MODELS = ['opus', 'sonnet'];
 /** Before what the Engine found, when the Coach couldn't finish its answer. */
 const RAN_OUT = 'The Coach couldn’t finish its answer, but this much was checked.';
 const UNREACHED = 'Your desktop can’t reach the Coach. Check its internet connection.';
+const FIND_IT = 'What would you play here?';
 const MAX_THREADS = 200;
 /** How many of the last answers a follow-up's brief still tells the Coach about. */
 const REMEMBERED_TURNS = 4;
@@ -375,6 +380,8 @@ export class CoachService {
           ...(looked.length ? { looked: JSON.stringify(looked) } : {}),
           ...(why && options.people ? { people: true } : {}),
           ...(options.games ? { games: options.games } : {}),
+          ...(options.board ? { board: options.board } : {}),
+          ...(options.onBoard ? { looked: options.onBoard } : {}),
           ...(tool ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
         },
         // Another provider's deltas can contain the input or tool chatter, and a Lesson's answer is
@@ -423,20 +430,25 @@ export class CoachService {
       throw new AppError('coach-error', 'The Coach couldn’t answer: its reply was empty. Try asking again.');
     }
     // Its own words come back to it as what it told the Player, so a move of no game would be believed again tomorrow.
-    const madeUp = ask.job === 'about-player' ? movesFromNowhere(raw.text, [ask.question, brief.summary, ...[brief.player, brief.lately, brief.told, options.games?.said].flatMap((of) => of ?? [])].join('\n')) : [];
+    const madeUp = ask.job === 'about-player' ? movesFromNowhere(raw.text, [ask.question, brief.summary, ...[brief.player, brief.lately, brief.told, options.games?.said, options.board?.said].flatMap((of) => of ?? [])].join('\n')) : [];
     if (madeUp.length) {
       this.log(coachName, ask, model, brief, null, madeUp.map(({ text }) => `text names ${text}, which is in no game it was told of`));
       throw new AppError('coach-error', `The Coach named ${madeUp[0]!.text}, a move it saw in none of your games, so its answer isn’t shown. Try asking again.`);
     }
     // Moves the Engine's answers gave the Coach count as Engine output; a move it made up is still stripped.
-    const guarded = guardReply(brief, raw, tool?.moves, keptBack(ask));
+    const { board } = options;
+    const view = board?.view;
+    const guarded = guardReply(view ? { ...brief, fen: view.fen, candidates: view.candidates } : brief, raw, view?.moves ?? tool?.moves, board ? await board.keptBack() : keptBack(ask));
+    const onBoard = board?.shown(raw.line);
     const reply: CoachReply = {
-      text: guarded.text,
+      // It gave the move away that the Player is to find.
+      text: guarded.text || (onBoard?.find ? FIND_IT : ''),
       arrows: guarded.arrows,
       highlights: guarded.highlights,
       stripped: guarded.stripped.length,
       model,
       engineQuestions: tool?.questions ?? 0,
+      ...(onBoard ? { board: onBoard } : {}),
     };
     // Out of time from here on, the Player gets it as it was written.
     onSoFar(() => reply);

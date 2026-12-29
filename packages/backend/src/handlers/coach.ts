@@ -3,18 +3,20 @@ import { INITIAL_FEN, isValidFen, turnOf } from '@chess-coach/shared/chess';
 import { isBadGrade } from '@chess-coach/shared/grader';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
 import { AppError } from '../errors.ts';
+import { calendarDays, dayOf, latelyLines, wholeGame } from '../lately.ts';
+import { openingByMoves } from '../openings.ts';
 import { LEFT_LESSON } from '../counts.ts';
 import { withCoachDeadline } from '../coach/deadline.ts';
-import type { AskPeople } from '../coach/engine-tool.ts';
+import { engineLimits, EngineTool, type AskPeople } from '../coach/engine-tool.ts';
+import { BoardTool, type BoardGame } from '../coach/board-tool.ts';
 import { GamesTool } from '../coach/games-tool.ts';
 import type { AskOptions } from '../coach/service.ts';
 import { ownersGame } from '../game-record.ts';
-import { aboutMove, everythingAbout } from '../player-picture.ts';
+import { aboutMove, everythingAbout, ownRows } from '../player-picture.ts';
 import { findGames, localDay } from '../find-games.ts';
 import { findMoves } from '../find-moves.ts';
 import { findGame } from '../games.ts';
 import { gamesNamed } from '../games-named.ts';
-import { latelyLines, wholeGame } from '../lately.ts';
 import { beingExplained, withReviewScores } from '../reviews.ts';
 import { historyFromSans, peopleFrom } from '../tempting-moves/ask.ts';
 import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
@@ -38,6 +40,8 @@ function check(req: CoachRequest): void {
   if (req.question && req.question.trim().length > MAX_QUESTION_LENGTH) {
     throw new AppError('bad-request', `A question can be at most ${MAX_QUESTION_LENGTH} characters.`);
   }
+  const { board } = req;
+  if (board && !(typeof board.startFen === 'string' && isValidFen(board.startFen) && Array.isArray(board.moves) && (board.side === 'white' || board.side === 'black'))) throw new AppError('bad-request', 'The board is not valid.');
 }
 
 /** The Player's games and moves for one answer of the Coach's; `say` tells the Player that it looks. */
@@ -51,6 +55,29 @@ const gamesFor = (app: AppContext, keptBack: KeptBack | undefined, say: (status:
     return findMoves(app, question, keptBack ?? stillToTry(app), !!keptBack, signal);
   },
 });
+
+/** Every saved game, to SQLite. */
+const EVERY = -1;
+
+/** The board beside a conversation about the Player's own chess, for one answer of the Coach's. */
+function boardFor(app: AppContext, say: (status: string) => void, signal: AbortSignal): BoardTool {
+  const now = app.clock.now();
+  const rating = knownPlayerMaiaRating(app.db);
+  let games: BoardGame[] | undefined;
+  return new BoardTool({
+    games: () => games ??= ownRows(app.db, EVERY).map((g) => ({
+      id: g.id, startFen: g.start_fen, moves: g.moves.split(' '), side: g.player_side,
+      days: [dayOf(g.played_at, now), ...calendarDays(g.played_at, now), localDay(g.played_at)],
+      title: `Your game of ${new Date(g.played_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`,
+    })),
+    opening: (moves) => openingByMoves(moves),
+    engine: (fen, startFen, moves) => {
+      say('The Coach is setting up the board…');
+      const people = peopleFrom({ service: app.temptingMoves, rating, history: { startFen, moves } });
+      return new EngineTool(app.desktopEngine, fen, { signal, ...engineLimits('why'), ...(people ? { people } : {}) });
+    },
+  });
+}
 
 /** Where the screen keeps the answer back, the Coach isn't told of the mistakes that wait to be tried either. */
 const keptBackFor = (app: AppContext, { hideWinningChances }: CoachRequest) => (hideWinningChances ? stillToTry(app) : undefined);
@@ -115,7 +142,10 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
       const said = req.job === 'about-player' ? app.coach.saidIn(req.threadId) : [];
+      const board = req.job === 'about-player' ? boardFor(app, (status) => delta('', status), signal) : undefined;
+      const onBoard = req.board && await board?.onScreen(req.board);
       const options: AskOptions = {
+        ...(board ? { board } : {}), ...(onBoard ? { onBoard } : {}),
         ...(ask.lately ? { games: gamesFor(app, keptBackFor(app, req), (status) => delta('', status), signal) } : {}),
         signal, engine: app.desktopEngine, onStatus: (status) => delta('', status), onChecked: (lines) => delta('', '', lines),
         ...(people ? { people } : {}),

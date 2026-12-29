@@ -357,7 +357,10 @@
   "decisions": 9,
   "opening": {
    "tags": [
-    "Italian_Game_Two_Knights_Defense"
+    "Italian_Game_Two_Knights_Defense",
+    "Italian_Game_Anti-Fried_Liver_Defense",
+    "Italian_Game_Paris_Defense",
+    "Italian_Game_Hungarian_Defense"
    ],
    "line": [
     "e2e4",
@@ -435,7 +438,9 @@
   "decisions": 6,
   "opening": {
    "tags": [
-    "Queens_Gambit_Accepted"
+    "Queens_Gambit_Accepted",
+    "Queens_Gambit",
+    "Slav_Defense"
    ],
    "line": [
     "d2d4",
@@ -487,12 +492,12 @@
   "track": "openings",
   "level": "beginner",
   "side": "black",
-  "eco": "B19",
-  "goal": "As Black against 1.e4, you can play the Caro-Kann: support d5 with the c-pawn on c6, bring out the bishop on c8 early, and keep a solid position.",
+  "eco": "B12",
+  "goal": "As Black against 1.e4, you can play the Caro-Kann: support d5 with the c-pawn on c6, bring out the bishop on c8 early, and know what to do when White pushes past your pawn or trades it.",
   "priorKnowledge": [
    "opening-principles"
   ],
-  "decisions": 7,
+  "decisions": 12,
   "opening": {
    "tags": [
     "Caro-Kann_Defense"
@@ -502,22 +507,22 @@
     "c7c6",
     "d2d4",
     "d7d5",
-    "b1c3",
-    "d5e4",
-    "c3e4",
+    "e4e5",
     "c8f5",
-    "e4g3",
-    "f5g6",
-    "h2h4",
-    "h7h6",
+    "f1d3",
+    "f5d3",
+    "d1d3",
+    "e7e6",
     "g1f3",
-    "b8d7"
+    "c6c5",
+    "c2c3",
+    "b8c6"
    ]
   }
  },
  {
   "id": "queens-gambit-declined",
-  "name": "Queen's Gambit Declined",
+  "name": "Black against 1.d4",
   "kind": "opening",
   "track": "openings",
   "level": "beginner",
@@ -530,7 +535,11 @@
   "decisions": 10,
   "opening": {
    "tags": [
-    "Queens_Gambit_Declined"
+    "Queens_Gambit_Declined",
+    "Queens_Gambit",
+    "Queens_Pawn_Game",
+    "London_System",
+    "Rapport-Jobava_System"
    ],
    "line": [
     "d2d4",
@@ -841,12 +850,12 @@
   "track": "openings",
   "level": "intermediate",
   "side": "black",
-  "eco": "B76",
-  "goal": "As Black against 1.e4, you can play the Sicilian Defence: trade your c-pawn for White's d-pawn, then build the Dragon set-up with ...g6, ...Bg7, castling and ...Nc6.",
+  "eco": "B34",
+  "goal": "As Black against 1.e4, you can play the Sicilian Defence: trade your c-pawn for White's d-pawn, castle behind a bishop on g7, and take over the centre when White's bishop comes out to c4 early.",
   "priorKnowledge": [
    "opening-principles"
   ],
-  "decisions": 8,
+  "decisions": 13,
   "opening": {
    "tags": [
     "Sicilian_Defense"
@@ -855,19 +864,19 @@
     "e2e4",
     "c7c5",
     "g1f3",
-    "d7d6",
+    "b8c6",
     "d2d4",
     "c5d4",
     "f3d4",
-    "g8f6",
-    "b1c3",
     "g7g6",
-    "c1e3",
+    "b1c3",
     "f8g7",
+    "c1e3",
+    "g8f6",
     "f2f3",
     "e8g8",
     "d1d2",
-    "b8c6"
+    "d7d5"
    ]
   }
  },

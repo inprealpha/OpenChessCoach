@@ -7,7 +7,10 @@
  "side": "black",
  "eco": "C58",
  "puzzleTags": [
-  "Italian_Game_Two_Knights_Defense"
+  "Italian_Game_Two_Knights_Defense",
+  "Italian_Game_Anti-Fried_Liver_Defense",
+  "Italian_Game_Paris_Defense",
+  "Italian_Game_Hungarian_Defense"
  ],
  "goal": "As Black against the Italian Game, you can play the Two Knights Defence and know how to meet the attack on f7.",
  "priorKnowledge": [

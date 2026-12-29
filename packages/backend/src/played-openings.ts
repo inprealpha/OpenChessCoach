@@ -26,9 +26,11 @@ export function playedOpenings(db: Db): Pick<KnownPlayer, 'openings'> {
   const as = { white: games.filter((g) => g.side === 'white'), black: games.filter((g) => g.side === 'black') };
   if (Math.min(as.white.length, as.black.length) < ENOUGH) return {};
   const openings = LESSONS.flatMap(({ id, side, tags, line }): PlayedOpening[] => {
-    const own = as[side].filter(({ tag }) => tags.some((family) => isIn(tag, family)));
+    const turn = side === 'white' ? 0 : 1;
+    // Somebody who answers 1.d4 with ...g6 plays another opening, whatever its name.
+    const own = as[side].filter(({ tag, moves }) => moves[turn] === line[turn] && tags.some((family) => isIn(tag, family)));
     if (own.length < OFTEN * as[side].length) return [];
-    const instead = usualInstead(own.map((g) => g.moves), line, side === 'white' ? 0 : 1);
+    const instead = usualInstead(own.map((g) => g.moves), line, turn);
     return [{ lessonId: id, games: own.length, of: as[side].length, ...(instead ? { instead } : {}) }];
   });
   return { openings: openings.sort((a, b) => b.games / b.of - a.games / a.of) };

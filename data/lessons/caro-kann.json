@@ -4,26 +4,25 @@
  "kind": "opening",
  "track": "openings",
  "level": "beginner",
- "goal": "As Black against 1.e4, you can play the Caro-Kann: support d5 with the c-pawn on c6, bring out the bishop on c8 early, and keep a solid position.",
+ "goal": "As Black against 1.e4, you can play the Caro-Kann: support d5 with the c-pawn on c6, bring out the bishop on c8 early, and know what to do when White pushes past your pawn or trades it.",
  "priorKnowledge": [
   "opening-principles"
  ],
  "side": "black",
- "eco": "B19",
+ "eco": "B12",
  "puzzleTags": [
   "Caro-Kann_Defense"
  ],
  "puzzleThemes": [],
  "intro": {
-  "text": "The Caro-Kann answers 1.e4, White's pawn to e4, with 1...c6, your c-pawn one step forward, and then ...d5, your d-pawn two steps forward. The c-pawn backs up the d-pawn, so you keep a firm share of the centre. Unlike 1...e6, which shuts the bishop on c8 in behind a pawn, it leaves that bishop a clear road out as soon as the d-pawn has moved, and the bishop comes out early. You get a solid position with few weak points for White to attack."
+  "text": "The Caro-Kann answers 1.e4, White's pawn to e4, with 1...c6, your c-pawn one step forward, and then ...d5, your d-pawn two steps forward. The c-pawn backs up the d-pawn, so you keep a firm share of the centre. Unlike 1...e6, which shuts the bishop on c8 in behind a pawn, it leaves that bishop a clear road out as soon as the d-pawn has moved, and the bishop comes out early. You get a solid position with few weak points for White to attack. White usually pushes a pawn past yours to e5 or trades pawns on d5. The two parts show one of each."
  },
  "parts": [
   {
-   "title": "Bishop out before the pawns close",
+   "title": "When White pushes past",
    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
    "side": "black",
-   "keyIdea": "Support your centre pawn with the c-pawn, and bring the bishop on c8 out before your e-pawn shuts it in.",
-   "text": "You are Black, and White opens with 1.e4. The moves you will play are known as the Classical Variation. At each move, ask what it does for your centre and your pieces, and what White is threatening.",
+   "keyIdea": "Bring the bishop out before your own pawns shut it in, then attack the pawn that holds up White's centre.",
    "credit": {
     "source": "Lichess chess-openings",
     "url": "https://github.com/lichess-org/chess-openings",
@@ -36,16 +35,16 @@
     "c7c6",
     "d2d4",
     "d7d5",
-    "b1c3",
-    "d5e4",
-    "c3e4",
+    "e4e5",
     "c8f5",
-    "e4g3",
-    "f5g6",
-    "h2h4",
-    "h7h6",
+    "f1d3",
+    "f5d3",
+    "d1d3",
+    "e7e6",
     "g1f3",
-    "b8d7"
+    "c6c5",
+    "c2c3",
+    "b8c6"
    ],
    "nodes": [
     {
@@ -465,21 +464,16 @@
       ]
      },
      "notes": {
-      "text": "White has two pawns in the centre. 2...d5 challenges the pawn on e4 at once. This Lesson follows the third move 3.Nc3.",
+      "text": "White has two pawns in the centre. 2...d5 attacks the pawn on e4 at once, and White has to decide: push it on, as here, trade it, as in the second part, or guard it.",
       "others": [
        {
         "moves": [
-         "e4d5",
-         "c6d5"
-        ],
-        "text": "You take back with the c-pawn and still have a pawn in the centre."
-       },
-       {
-        "moves": [
-         "e4e5",
+         "b1c3",
+         "d5e4",
+         "c3e4",
          "c8f5"
         ],
-        "text": "This is the Advance. Your bishop comes out now, before your e-pawn shuts it in."
+        "text": "White guards e4. Take the pawn anyway, and when the knight takes back, your bishop comes out and attacks it."
        }
       ]
      }
@@ -488,8 +482,8 @@
      "ply": 4,
      "fen": "rnbqkbnr/pp2pppp/2p5/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3",
      "decision": false,
-     "main": "b1c3",
-     "mainSan": "Nc3",
+     "main": "e4e5",
+     "mainSan": "e5",
      "popular": {
       "beginner": [
        {
@@ -591,182 +585,7 @@
     },
     {
      "ply": 5,
-     "fen": "rnbqkbnr/pp2pppp/2p5/3p4/3PP3/2N5/PPP2PPP/R1BQKBNR b KQkq - 1 3",
-     "decision": true,
-     "main": "d5e4",
-     "mainSan": "dxe4",
-     "popular": {
-      "beginner": [
-       {
-        "uci": "d5e4",
-        "san": "dxe4",
-        "percent": 48.8,
-        "games": 592
-       },
-       {
-        "uci": "g8f6",
-        "san": "Nf6",
-        "percent": 17.7,
-        "games": 592
-       },
-       {
-        "uci": "e7e6",
-        "san": "e6",
-        "percent": 14.7,
-        "games": 592
-       },
-       {
-        "uci": "a7a6",
-        "san": "a6",
-        "percent": 3.7,
-        "games": 592
-       },
-       {
-        "uci": "b8d7",
-        "san": "Nd7",
-        "percent": 3,
-        "games": 592
-       }
-      ],
-      "casual": [
-       {
-        "uci": "d5e4",
-        "san": "dxe4",
-        "percent": 81.2,
-        "games": 4343
-       },
-       {
-        "uci": "e7e6",
-        "san": "e6",
-        "percent": 7.2,
-        "games": 4343
-       },
-       {
-        "uci": "g8f6",
-        "san": "Nf6",
-        "percent": 5.4,
-        "games": 4343
-       },
-       {
-        "uci": "a7a6",
-        "san": "a6",
-        "percent": 2.4,
-        "games": 4343
-       },
-       {
-        "uci": "g7g6",
-        "san": "g6",
-        "percent": 1.4,
-        "games": 4343
-       }
-      ],
-      "club": [
-       {
-        "uci": "d5e4",
-        "san": "dxe4",
-        "percent": 86.7,
-        "games": 3582
-       },
-       {
-        "uci": "g8f6",
-        "san": "Nf6",
-        "percent": 3.6,
-        "games": 3582
-       },
-       {
-        "uci": "e7e6",
-        "san": "e6",
-        "percent": 2.8,
-        "games": 3582
-       },
-       {
-        "uci": "a7a6",
-        "san": "a6",
-        "percent": 2.7,
-        "games": 3582
-       },
-       {
-        "uci": "g7g6",
-        "san": "g6",
-        "percent": 2.5,
-        "games": 3582
-       }
-      ]
-     },
-     "notes": {
-      "text": "3.Nc3 guards e4. 3...dxe4 takes the pawn anyway: White's e-pawn is gone, and after the knight takes back, your next move can attack it."
-     },
-     "wrong": {
-      "g8f6": "This guards your d5 pawn, but White's e-pawn can advance and chase the knight back to d7, where it shuts in your bishop on c8.",
-      "c6c5": "Your c-pawn no longer guards d5, so White can win the pawn there. If your queen takes back, White's knight on c3 wins her."
-     }
-    },
-    {
-     "ply": 6,
-     "fen": "rnbqkbnr/pp2pppp/2p5/8/3Pp3/2N5/PPP2PPP/R1BQKBNR w KQkq - 0 4",
-     "decision": false,
-     "main": "c3e4",
-     "mainSan": "Nxe4",
-     "popular": {
-      "beginner": [
-       {
-        "uci": "c3e4",
-        "san": "Nxe4",
-        "percent": 98.3,
-        "games": 409
-       },
-       {
-        "uci": "f2f3",
-        "san": "f3",
-        "percent": 1,
-        "games": 409
-       }
-      ],
-      "casual": [
-       {
-        "uci": "c3e4",
-        "san": "Nxe4",
-        "percent": 95.9,
-        "games": 3212
-       },
-       {
-        "uci": "f2f3",
-        "san": "f3",
-        "percent": 3.1,
-        "games": 3212
-       },
-       {
-        "uci": "f1c4",
-        "san": "Bc4",
-        "percent": 0.7,
-        "games": 3212
-       }
-      ],
-      "club": [
-       {
-        "uci": "c3e4",
-        "san": "Nxe4",
-        "percent": 94.8,
-        "games": 3292
-       },
-       {
-        "uci": "f2f3",
-        "san": "f3",
-        "percent": 3.6,
-        "games": 3292
-       },
-       {
-        "uci": "f1c4",
-        "san": "Bc4",
-        "percent": 1.6,
-        "games": 3292
-       }
-      ]
-     }
-    },
-    {
-     "ply": 7,
-     "fen": "rnbqkbnr/pp2pppp/2p5/8/3PN3/8/PPP2PPP/R1BQKBNR b KQkq - 0 4",
+     "fen": "rnbqkbnr/pp2pppp/2p5/3pP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
      "decision": true,
      "main": "c8f5",
      "mainSan": "Bf5",
@@ -775,553 +594,893 @@
        {
         "uci": "c8f5",
         "san": "Bf5",
-        "percent": 61.2,
-        "games": 278
-       },
-       {
-        "uci": "g8f6",
-        "san": "Nf6",
-        "percent": 15.8,
-        "games": 278
-       },
-       {
-        "uci": "b8d7",
-        "san": "Nd7",
-        "percent": 8.3,
-        "games": 278
+        "percent": 58.6,
+        "games": 1611
        },
        {
         "uci": "e7e6",
         "san": "e6",
-        "percent": 6.1,
-        "games": 278
+        "percent": 20.3,
+        "games": 1611
        },
        {
-        "uci": "e7e5",
-        "san": "e5",
-        "percent": 2.9,
-        "games": 278
+        "uci": "f7f6",
+        "san": "f6",
+        "percent": 7.5,
+        "games": 1611
+       },
+       {
+        "uci": "c6c5",
+        "san": "c5",
+        "percent": 4,
+        "games": 1611
+       },
+       {
+        "uci": "b8d7",
+        "san": "Nd7",
+        "percent": 2.7,
+        "games": 1611
        }
       ],
       "casual": [
        {
         "uci": "c8f5",
         "san": "Bf5",
-        "percent": 64.7,
-        "games": 3364
-       },
-       {
-        "uci": "g8f6",
-        "san": "Nf6",
-        "percent": 17.4,
-        "games": 3364
-       },
-       {
-        "uci": "b8d7",
-        "san": "Nd7",
-        "percent": 13,
-        "games": 3364
+        "percent": 82.5,
+        "games": 9644
        },
        {
         "uci": "e7e6",
         "san": "e6",
-        "percent": 2.7,
-        "games": 3364
+        "percent": 7.6,
+        "games": 9644
+       },
+       {
+        "uci": "c6c5",
+        "san": "c5",
+        "percent": 5.3,
+        "games": 9644
+       },
+       {
+        "uci": "f7f6",
+        "san": "f6",
+        "percent": 1.7,
+        "games": 9644
        },
        {
         "uci": "g7g6",
         "san": "g6",
-        "percent": 0.7,
-        "games": 3364
+        "percent": 0.9,
+        "games": 9644
        }
       ],
       "club": [
        {
         "uci": "c8f5",
         "san": "Bf5",
-        "percent": 47,
-        "games": 2959
+        "percent": 79.4,
+        "games": 4617
        },
        {
-        "uci": "g8f6",
-        "san": "Nf6",
-        "percent": 30.6,
-        "games": 2959
-       },
-       {
-        "uci": "b8d7",
-        "san": "Nd7",
-        "percent": 20.5,
-        "games": 2959
+        "uci": "c6c5",
+        "san": "c5",
+        "percent": 12.7,
+        "games": 4617
        },
        {
         "uci": "e7e6",
         "san": "e6",
-        "percent": 0.6,
-        "games": 2959
+        "percent": 3.8,
+        "games": 4617
+       },
+       {
+        "uci": "g7g6",
+        "san": "g6",
+        "percent": 1.2,
+        "games": 4617
+       },
+       {
+        "uci": "h7h5",
+        "san": "h5",
+        "percent": 0.7,
+        "games": 4617
        }
       ]
      },
      "notes": {
-      "text": "4...Bf5 starts the Classical Variation, one of the named ways to play this opening. It develops the bishop (brings it off its starting square) before ...e6 can shut it in, and it attacks the knight on e4. 4...Nd7 and 4...Nf6 are the other main moves."
-     },
-     "wrong": {
-      "e7e6": "This pawn shuts in your own bishop on c8, leaving it stuck behind your pawns with little to do.",
-      "f7f5": "White's knight can jump to g5, eyeing e6. Your f-pawn has moved past that square and can't guard it anymore.",
-      "e7e5": "This lets White's bishop and queen quickly line up against f7, the weak pawn next to your king."
+      "text": "3.e5 is the Advance: White takes space, and the pawns in the middle are locked. 3...Bf5 brings your bishop out now, while its road is open. 3...c5, which attacks d4 at once, is the other main move.",
+      "others": [
+       {
+        "moves": [
+         "g1f3",
+         "e7e6"
+        ],
+        "text": "White brings out a knight first. Your bishop is outside already, so your e-pawn may move now."
+       }
+      ]
      }
     },
     {
-     "ply": 8,
-     "fen": "rn1qkbnr/pp2pppp/2p5/5b2/3PN3/8/PPP2PPP/R1BQKBNR w KQkq - 1 5",
+     "ply": 6,
+     "fen": "rn1qkbnr/pp2pppp/2p5/3pPb2/3P4/8/PPP2PPP/RNBQKBNR w KQkq - 1 4",
      "decision": false,
-     "main": "e4g3",
-     "mainSan": "Ng3",
+     "main": "f1d3",
+     "mainSan": "Bd3",
      "popular": {
       "beginner": [
        {
+        "uci": "g1f3",
+        "san": "Nf3",
+        "percent": 30.2,
+        "games": 1230
+       },
+       {
         "uci": "f1d3",
         "san": "Bd3",
-        "percent": 29.4,
-        "games": 265
+        "percent": 23.7,
+        "games": 1230
        },
        {
-        "uci": "e4g3",
-        "san": "Ng3",
-        "percent": 27.5,
-        "games": 265
-       },
-       {
-        "uci": "f2f3",
-        "san": "f3",
-        "percent": 20,
-        "games": 265
-       },
-       {
-        "uci": "e4c5",
-        "san": "Nc5",
-        "percent": 8.3,
-        "games": 265
-       },
-       {
-        "uci": "e4c3",
+        "uci": "b1c3",
         "san": "Nc3",
-        "percent": 6,
-        "games": 265
+        "percent": 11,
+        "games": 1230
+       },
+       {
+        "uci": "f2f4",
+        "san": "f4",
+        "percent": 7,
+        "games": 1230
+       },
+       {
+        "uci": "g2g4",
+        "san": "g4",
+        "percent": 6.1,
+        "games": 1230
        }
       ],
       "casual": [
        {
-        "uci": "e4g3",
-        "san": "Ng3",
-        "percent": 78.8,
-        "games": 1944
-       },
-       {
         "uci": "f1d3",
         "san": "Bd3",
-        "percent": 7.7,
-        "games": 1944
+        "percent": 27.5,
+        "games": 7886
        },
        {
-        "uci": "e4c3",
+        "uci": "g1f3",
+        "san": "Nf3",
+        "percent": 25.7,
+        "games": 7886
+       },
+       {
+        "uci": "f2f4",
+        "san": "f4",
+        "percent": 9.6,
+        "games": 7886
+       },
+       {
+        "uci": "b1c3",
         "san": "Nc3",
-        "percent": 4.2,
-        "games": 1944
+        "percent": 8.2,
+        "games": 7886
        },
        {
-        "uci": "f2f3",
-        "san": "f3",
-        "percent": 3.7,
-        "games": 1944
-       },
-       {
-        "uci": "e4c5",
-        "san": "Nc5",
-        "percent": 2.4,
-        "games": 1944
+        "uci": "g2g4",
+        "san": "g4",
+        "percent": 6,
+        "games": 7886
        }
       ],
       "club": [
        {
-        "uci": "e4g3",
-        "san": "Ng3",
-        "percent": 95,
-        "games": 1529
-       },
-       {
-        "uci": "e4c5",
-        "san": "Nc5",
-        "percent": 1.2,
-        "games": 1529
-       },
-       {
         "uci": "f1d3",
         "san": "Bd3",
-        "percent": 1.2,
-        "games": 1529
+        "percent": 24.1,
+        "games": 3445
        },
        {
-        "uci": "f2f3",
-        "san": "f3",
-        "percent": 0.8,
-        "games": 1529
+        "uci": "g1f3",
+        "san": "Nf3",
+        "percent": 21.9,
+        "games": 3445
        },
        {
-        "uci": "e4c3",
+        "uci": "g2g4",
+        "san": "g4",
+        "percent": 13.2,
+        "games": 3445
+       },
+       {
+        "uci": "h2h4",
+        "san": "h4",
+        "percent": 10.5,
+        "games": 3445
+       },
+       {
+        "uci": "b1c3",
         "san": "Nc3",
-        "percent": 0.7,
-        "games": 1529
+        "percent": 9.4,
+        "games": 3445
+       }
+      ]
+     }
+    },
+    {
+     "ply": 7,
+     "fen": "rn1qkbnr/pp2pppp/2p5/3pPb2/3P4/3B4/PPP2PPP/RNBQK1NR b KQkq - 2 4",
+     "decision": true,
+     "main": "f5d3",
+     "mainSan": "Bxd3",
+     "popular": {
+      "beginner": [
+       {
+        "uci": "f5d3",
+        "san": "Bxd3",
+        "percent": 75.5,
+        "games": 249
+       },
+       {
+        "uci": "f5g6",
+        "san": "Bg6",
+        "percent": 10.4,
+        "games": 249
+       },
+       {
+        "uci": "e7e6",
+        "san": "e6",
+        "percent": 5.2,
+        "games": 249
+       },
+       {
+        "uci": "d8d7",
+        "san": "Qd7",
+        "percent": 2.8,
+        "games": 249
+       },
+       {
+        "uci": "d8c8",
+        "san": "Qc8",
+        "percent": 1.2,
+        "games": 249
+       }
+      ],
+      "casual": [
+       {
+        "uci": "f5d3",
+        "san": "Bxd3",
+        "percent": 81.7,
+        "games": 2157
+       },
+       {
+        "uci": "f5g6",
+        "san": "Bg6",
+        "percent": 11.1,
+        "games": 2157
+       },
+       {
+        "uci": "e7e6",
+        "san": "e6",
+        "percent": 3.7,
+        "games": 2157
+       },
+       {
+        "uci": "d8d7",
+        "san": "Qd7",
+        "percent": 1.8,
+        "games": 2157
+       },
+       {
+        "uci": "d8c8",
+        "san": "Qc8",
+        "percent": 0.5,
+        "games": 2157
+       }
+      ],
+      "club": [
+       {
+        "uci": "f5d3",
+        "san": "Bxd3",
+        "percent": 82.4,
+        "games": 883
+       },
+       {
+        "uci": "f5g6",
+        "san": "Bg6",
+        "percent": 13.1,
+        "games": 883
+       },
+       {
+        "uci": "e7e6",
+        "san": "e6",
+        "percent": 3.3,
+        "games": 883
+       },
+       {
+        "uci": "d8d7",
+        "san": "Qd7",
+        "percent": 0.9,
+        "games": 883
+       }
+      ]
+     },
+     "notes": {
+      "text": "4.Bd3 offers a trade of bishops. 4...Bxd3 accepts. Your pawns on c6 and d5 stand on light squares, so this was the bishop they could get in the way of, and White gives up the one that would aim at your king."
+     },
+     "wrong": {
+      "e7e6": "White's bishop takes yours, and your e-pawn has to take back. You end up with two pawns on the f-file, one behind the other.",
+      "f5g6": "White's e-pawn can step to e6. If your f-pawn takes it, White's bishop takes yours with check, and your kingside pawns are broken up."
+     }
+    },
+    {
+     "ply": 8,
+     "fen": "rn1qkbnr/pp2pppp/2p5/3pP3/3P4/3b4/PPP2PPP/RNBQK1NR w KQkq - 0 5",
+     "decision": false,
+     "main": "d1d3",
+     "mainSan": "Qxd3",
+     "popular": {
+      "beginner": [
+       {
+        "uci": "d1d3",
+        "san": "Qxd3",
+        "percent": 94.8,
+        "games": 232
+       },
+       {
+        "uci": "c2d3",
+        "san": "cxd3",
+        "percent": 4.3,
+        "games": 232
+       },
+       {
+        "uci": "d1d2",
+        "san": "Qd2",
+        "percent": 0.9,
+        "games": 232
+       }
+      ],
+      "casual": [
+       {
+        "uci": "d1d3",
+        "san": "Qxd3",
+        "percent": 98.5,
+        "games": 1752
+       },
+       {
+        "uci": "c2d3",
+        "san": "cxd3",
+        "percent": 1.3,
+        "games": 1752
+       }
+      ],
+      "club": [
+       {
+        "uci": "d1d3",
+        "san": "Qxd3",
+        "percent": 97.4,
+        "games": 694
+       },
+       {
+        "uci": "c2d3",
+        "san": "cxd3",
+        "percent": 2.6,
+        "games": 694
        }
       ]
      }
     },
     {
      "ply": 9,
-     "fen": "rn1qkbnr/pp2pppp/2p5/5b2/3P4/6N1/PPP2PPP/R1BQKBNR b KQkq - 2 5",
+     "fen": "rn1qkbnr/pp2pppp/2p5/3pP3/3P4/3Q4/PPP2PPP/RNB1K1NR b KQkq - 0 5",
      "decision": true,
-     "main": "f5g6",
-     "mainSan": "Bg6",
+     "main": "e7e6",
+     "mainSan": "e6",
      "popular": {
-      "beginner": [],
-      "casual": [
-       {
-        "uci": "f5g6",
-        "san": "Bg6",
-        "percent": 97.5,
-        "games": 1687
-       },
+      "beginner": [
        {
         "uci": "e7e6",
         "san": "e6",
-        "percent": 0.7,
-        "games": 1687
+        "percent": 85.8,
+        "games": 183
        },
        {
-        "uci": "g8f6",
-        "san": "Nf6",
-        "percent": 0.6,
-        "games": 1687
+        "uci": "b8d7",
+        "san": "Nd7",
+        "percent": 6,
+        "games": 183
+       },
+       {
+        "uci": "d8a5",
+        "san": "Qa5+",
+        "percent": 4.4,
+        "games": 183
+       },
+       {
+        "uci": "f7f6",
+        "san": "f6",
+        "percent": 1.1,
+        "games": 183
+       },
+       {
+        "uci": "b8a6",
+        "san": "Na6",
+        "percent": 1.1,
+        "games": 183
+       }
+      ],
+      "casual": [
+       {
+        "uci": "e7e6",
+        "san": "e6",
+        "percent": 92,
+        "games": 1725
+       },
+       {
+        "uci": "d8a5",
+        "san": "Qa5+",
+        "percent": 3.1,
+        "games": 1725
+       },
+       {
+        "uci": "b8d7",
+        "san": "Nd7",
+        "percent": 1.7,
+        "games": 1725
+       },
+       {
+        "uci": "c6c5",
+        "san": "c5",
+        "percent": 0.9,
+        "games": 1725
+       },
+       {
+        "uci": "d8b6",
+        "san": "Qb6",
+        "percent": 0.7,
+        "games": 1725
        }
       ],
       "club": [
        {
-        "uci": "f5g6",
-        "san": "Bg6",
-        "percent": 99.3,
-        "games": 1281
+        "uci": "e7e6",
+        "san": "e6",
+        "percent": 93.8,
+        "games": 714
+       },
+       {
+        "uci": "d8a5",
+        "san": "Qa5+",
+        "percent": 4.1,
+        "games": 714
+       },
+       {
+        "uci": "d8b6",
+        "san": "Qb6",
+        "percent": 1.3,
+        "games": 714
        }
       ]
      },
      "notes": {
-      "text": "5.Ng3 attacks your bishop. 5...Bg6 keeps it on the same diagonal, in front of your pawns, where it still aims at d3 and c2 in White's half of the board."
-     },
-     "wrong": {
-      "g7g6": "This lets White's knight take your bishop on f5. When your g-pawn takes back, your kingside pawns are broken up."
+      "text": "5.Qxd3 takes back. 5...e6 guards d5 once more and opens the way for your bishop on f8. No bishop is shut in behind this pawn, because yours has been traded."
      }
     },
     {
      "ply": 10,
-     "fen": "rn1qkbnr/pp2pppp/2p3b1/8/3P4/6N1/PPP2PPP/R1BQKBNR w KQkq - 3 6",
+     "fen": "rn1qkbnr/pp3ppp/2p1p3/3pP3/3P4/3Q4/PPP2PPP/RNB1K1NR w KQkq - 0 6",
      "decision": false,
-     "main": "h2h4",
-     "mainSan": "h4",
+     "main": "g1f3",
+     "mainSan": "Nf3",
      "popular": {
-      "beginner": [],
+      "beginner": [
+       {
+        "uci": "g1f3",
+        "san": "Nf3",
+        "percent": 66,
+        "games": 203
+       },
+       {
+        "uci": "f2f4",
+        "san": "f4",
+        "percent": 6.4,
+        "games": 203
+       },
+       {
+        "uci": "c2c3",
+        "san": "c3",
+        "percent": 4.9,
+        "games": 203
+       },
+       {
+        "uci": "b1c3",
+        "san": "Nc3",
+        "percent": 3.9,
+        "games": 203
+       },
+       {
+        "uci": "c1e3",
+        "san": "Be3",
+        "percent": 2.5,
+        "games": 203
+       }
+      ],
       "casual": [
        {
         "uci": "g1f3",
         "san": "Nf3",
-        "percent": 50.9,
-        "games": 1487
+        "percent": 48.8,
+        "games": 1585
        },
        {
-        "uci": "h2h4",
-        "san": "h4",
-        "percent": 34.6,
-        "games": 1487
-       },
-       {
-        "uci": "f1d3",
-        "san": "Bd3",
-        "percent": 3.1,
-        "games": 1487
+        "uci": "f2f4",
+        "san": "f4",
+        "percent": 16,
+        "games": 1585
        },
        {
         "uci": "g1e2",
-        "san": "N1e2",
-        "percent": 2.2,
-        "games": 1487
+        "san": "Ne2",
+        "percent": 10.5,
+        "games": 1585
        },
        {
-        "uci": "f1c4",
-        "san": "Bc4",
-        "percent": 2.1,
-        "games": 1487
+        "uci": "c2c3",
+        "san": "c3",
+        "percent": 7.3,
+        "games": 1585
+       },
+       {
+        "uci": "c2c4",
+        "san": "c4",
+        "percent": 3.5,
+        "games": 1585
        }
       ],
       "club": [
        {
         "uci": "g1f3",
         "san": "Nf3",
-        "percent": 45.5,
-        "games": 1438
+        "percent": 29.1,
+        "games": 626
        },
        {
-        "uci": "h2h4",
-        "san": "h4",
-        "percent": 39.4,
-        "games": 1438
-       },
-       {
-        "uci": "f1c4",
-        "san": "Bc4",
-        "percent": 3.5,
-        "games": 1438
+        "uci": "g1e2",
+        "san": "Ne2",
+        "percent": 26,
+        "games": 626
        },
        {
         "uci": "f2f4",
         "san": "f4",
-        "percent": 3.4,
-        "games": 1438
+        "percent": 24.3,
+        "games": 626
        },
        {
-        "uci": "g1h3",
-        "san": "Nh3",
-        "percent": 3,
-        "games": 1438
+        "uci": "c2c3",
+        "san": "c3",
+        "percent": 12.1,
+        "games": 626
+       },
+       {
+        "uci": "c1e3",
+        "san": "Be3",
+        "percent": 2.9,
+        "games": 626
        }
       ]
      }
     },
     {
      "ply": 11,
-     "fen": "rn1qkbnr/pp2pppp/2p3b1/8/3P3P/6N1/PPP2PP1/R1BQKBNR b KQkq - 0 6",
+     "fen": "rn1qkbnr/pp3ppp/2p1p3/3pP3/3P4/3Q1N2/PPP2PPP/RNB1K2R b KQkq - 1 6",
      "decision": true,
-     "main": "h7h6",
-     "mainSan": "h6",
+     "main": "c6c5",
+     "mainSan": "c5",
      "popular": {
       "beginner": [],
       "casual": [
        {
+        "uci": "b8d7",
+        "san": "Nd7",
+        "percent": 33.1,
+        "games": 759
+       },
+       {
+        "uci": "c6c5",
+        "san": "c5",
+        "percent": 22,
+        "games": 759
+       },
+       {
+        "uci": "g8e7",
+        "san": "Ne7",
+        "percent": 15.9,
+        "games": 759
+       },
+       {
+        "uci": "d8a5",
+        "san": "Qa5+",
+        "percent": 7.1,
+        "games": 759
+       },
+       {
         "uci": "h7h6",
         "san": "h6",
-        "percent": 85.7,
-        "games": 565
-       },
-       {
-        "uci": "h7h5",
-        "san": "h5",
-        "percent": 10.4,
-        "games": 565
-       },
-       {
-        "uci": "g8f6",
-        "san": "Nf6",
-        "percent": 1.8,
-        "games": 565
-       },
-       {
-        "uci": "e7e6",
-        "san": "e6",
-        "percent": 1.1,
-        "games": 565
-       },
-       {
-        "uci": "f7f6",
-        "san": "f6",
-        "percent": 0.7,
-        "games": 565
+        "percent": 6.7,
+        "games": 759
        }
       ],
       "club": [
        {
-        "uci": "h7h6",
-        "san": "h6",
-        "percent": 91.5,
-        "games": 517
+        "uci": "b8d7",
+        "san": "Nd7",
+        "percent": 31.5,
+        "games": 241
        },
        {
-        "uci": "h7h5",
-        "san": "h5",
-        "percent": 4.4,
-        "games": 517
+        "uci": "c6c5",
+        "san": "c5",
+        "percent": 22.8,
+        "games": 241
        },
        {
-        "uci": "e7e6",
-        "san": "e6",
-        "percent": 2.3,
-        "games": 517
+        "uci": "d8a5",
+        "san": "Qa5+",
+        "percent": 15.8,
+        "games": 241
        },
        {
-        "uci": "f7f6",
-        "san": "f6",
-        "percent": 1,
-        "games": 517
+        "uci": "g8e7",
+        "san": "Ne7",
+        "percent": 9.1,
+        "games": 241
        },
        {
-        "uci": "g8f6",
-        "san": "Nf6",
-        "percent": 0.8,
-        "games": 517
+        "uci": "d8b6",
+        "san": "Qb6",
+        "percent": 8.7,
+        "games": 241
        }
       ]
      },
      "notes": {
-      "text": "6.h4 threatens 7.h5, and then the bishop on g6 would have no good square left, because your own pawn on h7 blocks its way back. 6...h6 makes room: after h5, the bishop can drop back to h7."
-     },
-     "wrong": {
-      "e7e6": "White's h-pawn can advance to attack your bishop, which has no safe retreat. You end up trading it for a knight.",
-      "g8f6": "Your bishop still has nowhere safe to go when White's h-pawn attacks it, so White's knight gets to trade itself for it.",
-      "f7f6": "Your f-pawn no longer guards e6. White's bishop can settle there, blocking your e-pawn and shutting in your bishop on f8."
+      "text": "6.Nf3 brings out a knight. 6...c5 attacks d4, the pawn that holds up White's pawn on e5. Your c-pawn moves for the second time, but with the middle locked you have time for that.",
+      "others": [
+       {
+        "moves": [
+         "d4c5",
+         "f8c5"
+        ],
+        "text": "Take back with the bishop, which comes into play. White's pawn on e5 has lost the pawn that held it up."
+       }
+      ]
      }
     },
     {
      "ply": 12,
-     "fen": "rn1qkbnr/pp2ppp1/2p3bp/8/3P3P/6N1/PPP2PP1/R1BQKBNR w KQkq - 0 7",
+     "fen": "rn1qkbnr/pp3ppp/4p3/2ppP3/3P4/3Q1N2/PPP2PPP/RNB1K2R w KQkq - 0 7",
+     "decision": false,
+     "main": "c2c3",
+     "mainSan": "c3",
+     "popular": {
+      "beginner": [],
+      "casual": [
+       {
+        "uci": "c2c3",
+        "san": "c3",
+        "percent": 61.9,
+        "games": 168
+       },
+       {
+        "uci": "e1g1",
+        "san": "O-O",
+        "percent": 8.3,
+        "games": 168
+       },
+       {
+        "uci": "d4c5",
+        "san": "dxc5",
+        "percent": 6.5,
+        "games": 168
+       },
+       {
+        "uci": "c1g5",
+        "san": "Bg5",
+        "percent": 6,
+        "games": 168
+       },
+       {
+        "uci": "d3b5",
+        "san": "Qb5+",
+        "percent": 5.4,
+        "games": 168
+       }
+      ],
+      "club": []
+     }
+    },
+    {
+     "ply": 13,
+     "fen": "rn1qkbnr/pp3ppp/4p3/2ppP3/3P4/2PQ1N2/PP3PPP/RNB1K2R b KQkq - 0 7",
+     "decision": true,
+     "main": "b8c6",
+     "mainSan": "Nc6",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "7.c3 guards d4 with a pawn. 7...Nc6 attacks it a second time. White's pawn on e5 keeps your other knight off f6, so that one goes to e7, and from there to f5 it can attack d4 too."
+     }
+    }
+   ]
+  },
+  {
+   "title": "When White trades on d5",
+   "fen": "rnbqkbnr/pp2pppp/2p5/3P4/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+   "side": "black",
+   "keyIdea": "After the trade, bring every piece out before your own pawns shut it in, and aim at White's pawn on d4.",
+   "text": "You are Black again. The game began 1.e4 c6 2.d4 d5 3.exd5: White trades pawns at once. It often comes to the same thing when White starts with 2.Nf3. Ask how to take back, and then where each of your pieces does the most.",
+   "credit": {
+    "source": "Lichess chess-openings",
+    "url": "https://github.com/lichess-org/chess-openings",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "authors": "Lichess contributors"
+   },
+   "mainLine": [
+    "c6d5",
+    "g1f3",
+    "b8c6",
+    "b1c3",
+    "c8g4",
+    "f1e2",
+    "e7e6",
+    "e1g1",
+    "g8f6"
+   ],
+   "nodes": [
+    {
+     "ply": 0,
+     "fen": "rnbqkbnr/pp2pppp/2p5/3P4/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3",
+     "decision": true,
+     "main": "c6d5",
+     "mainSan": "cxd5",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "3...cxd5 takes back with the pawn that went to c6 for this. You keep a pawn in the centre, and the c-file is half-open for your rooks. If your queen took instead, White's knight could come to c3 and attack her.",
+      "others": [
+       {
+        "moves": [
+         "c2c4",
+         "g8f6"
+        ],
+        "text": "White attacks d5 from the side. Bring out the knight that guards it."
+       }
+      ]
+     }
+    },
+    {
+     "ply": 1,
+     "fen": "rnbqkbnr/pp2pppp/8/3p4/3P4/8/PPP2PPP/RNBQKBNR w KQkq - 0 4",
      "decision": false,
      "main": "g1f3",
      "mainSan": "Nf3",
      "popular": {
       "beginner": [],
-      "casual": [
+      "casual": [],
+      "club": []
+     }
+    },
+    {
+     "ply": 2,
+     "fen": "rnbqkbnr/pp2pppp/8/3p4/3P4/5N2/PPP2PPP/RNBQKB1R b KQkq - 1 4",
+     "decision": true,
+     "main": "b8c6",
+     "mainSan": "Nc6",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "4.Nf3 develops a knight. 4...Nc6 does the same, and yours attacks the pawn on d4. The other knight or bishop can come out first too."
+     }
+    },
+    {
+     "ply": 3,
+     "fen": "r1bqkbnr/pp2pppp/2n5/3p4/3P4/5N2/PPP2PPP/RNBQKB1R w KQkq - 2 5",
+     "decision": false,
+     "main": "b1c3",
+     "mainSan": "Nc3",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     }
+    },
+    {
+     "ply": 4,
+     "fen": "r1bqkbnr/pp2pppp/2n5/3p4/3P4/2N2N2/PPP2PPP/R1BQKB1R b KQkq - 3 5",
+     "decision": true,
+     "main": "c8g4",
+     "mainSan": "Bg4",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "5.Nc3 attacks d5, which your queen guards. 5...Bg4 brings the bishop out while its road is open, and it pins the knight on f3: if that knight moves, your bishop can take White's queen. The knight is one of the guards of d4, so your pressure there grows.",
+      "others": [
        {
-        "uci": "g1f3",
-        "san": "Nf3",
-        "percent": 48,
-        "games": 444
-       },
-       {
-        "uci": "h4h5",
-        "san": "h5",
-        "percent": 37.4,
-        "games": 444
-       },
-       {
-        "uci": "f1d3",
-        "san": "Bd3",
-        "percent": 5.6,
-        "games": 444
-       },
-       {
-        "uci": "g1h3",
-        "san": "Nh3",
-        "percent": 4.7,
-        "games": 444
-       },
-       {
-        "uci": "g1e2",
-        "san": "N1e2",
-        "percent": 1.4,
-        "games": 444
-       }
-      ],
-      "club": [
-       {
-        "uci": "g1f3",
-        "san": "Nf3",
-        "percent": 46.1,
-        "games": 508
-       },
-       {
-        "uci": "h4h5",
-        "san": "h5",
-        "percent": 41.1,
-        "games": 508
-       },
-       {
-        "uci": "g1h3",
-        "san": "Nh3",
-        "percent": 6.1,
-        "games": 508
-       },
-       {
-        "uci": "f1c4",
-        "san": "Bc4",
-        "percent": 3.3,
-        "games": 508
-       },
-       {
-        "uci": "g1e2",
-        "san": "N1e2",
-        "percent": 1.6,
-        "games": 508
+        "moves": [
+         "h2h3",
+         "g4f3",
+         "d1f3",
+         "e7e6"
+        ],
+        "text": "Trade the bishop for the knight. White's queen now attacks d5 as well, so give that pawn a second guard."
        }
       ]
      }
     },
     {
-     "ply": 13,
-     "fen": "rn1qkbnr/pp2ppp1/2p3bp/8/3P3P/5NN1/PPP2PP1/R1BQKB1R b KQkq - 1 7",
-     "decision": true,
-     "main": "b8d7",
-     "mainSan": "Nd7",
+     "ply": 5,
+     "fen": "r2qkbnr/pp2pppp/2n5/3p4/3P2b1/2N2N2/PPP2PPP/R1BQKB1R w KQkq - 4 6",
+     "decision": false,
+     "main": "f1e2",
+     "mainSan": "Be2",
      "popular": {
       "beginner": [],
-      "casual": [
-       {
-        "uci": "b8d7",
-        "san": "Nd7",
-        "percent": 42.6,
-        "games": 235
-       },
-       {
-        "uci": "e7e6",
-        "san": "e6",
-        "percent": 31.1,
-        "games": 235
-       },
-       {
-        "uci": "g8f6",
-        "san": "Nf6",
-        "percent": 24.7,
-        "games": 235
-       },
-       {
-        "uci": "f7f6",
-        "san": "f6",
-        "percent": 0.9,
-        "games": 235
-       },
-       {
-        "uci": "d8c7",
-        "san": "Qc7",
-        "percent": 0.9,
-        "games": 235
-       }
-      ],
-      "club": [
-       {
-        "uci": "b8d7",
-        "san": "Nd7",
-        "percent": 73.5,
-        "games": 219
-       },
-       {
-        "uci": "e7e6",
-        "san": "e6",
-        "percent": 13.7,
-        "games": 219
-       },
-       {
-        "uci": "g8f6",
-        "san": "Nf6",
-        "percent": 11,
-        "games": 219
-       },
-       {
-        "uci": "d8c7",
-        "san": "Qc7",
-        "percent": 1.8,
-        "games": 219
-       }
-      ]
+      "casual": [],
+      "club": []
+     }
+    },
+    {
+     "ply": 6,
+     "fen": "r2qkbnr/pp2pppp/2n5/3p4/3P2b1/2N2N2/PPP1BPPP/R1BQK2R b KQkq - 5 6",
+     "decision": true,
+     "main": "e7e6",
+     "mainSan": "e6",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
      },
      "notes": {
-      "text": "7.Nf3 aims at e5, where a white knight would attack your bishop on g6. 7...Nd7 guards e5, so a knight that lands there can be taken. Next you play ...e6, bring your other knight from g8 to f6, bring out the bishop on f8, and castle."
+      "text": "6.Be2 steps between your bishop and the queen, so the knight on f3 is free again. 6...e6 guards d5 with a pawn and opens the way for your bishop on f8. Your other bishop is outside, so the pawn shuts nothing in."
+     }
+    },
+    {
+     "ply": 7,
+     "fen": "r2qkbnr/pp3ppp/2n1p3/3p4/3P2b1/2N2N2/PPP1BPPP/R1BQK2R w KQkq - 0 7",
+     "decision": false,
+     "main": "e1g1",
+     "mainSan": "O-O",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     }
+    },
+    {
+     "ply": 8,
+     "fen": "r2qkbnr/pp3ppp/2n1p3/3p4/3P2b1/2N2N2/PPP1BPPP/R1BQ1RK1 b kq - 1 7",
+     "decision": true,
+     "main": "g8f6",
+     "mainSan": "Nf6",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
      },
-     "wrong": {
-      "f7f6": "This opens the diagonal towards g8. White's bishop can come to c4 and make castling kingside hard for you."
+     "notes": {
+      "text": "7.O-O castles. 7...Nf6 brings out your last knight. The bishop on f8 comes next, to d6 or e7, and then you castle. Later a rook can use the c-file."
      }
     }
    ]

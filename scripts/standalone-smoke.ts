@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, get, type IncomingMessage } from 'node:http';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { homedir, tmpdir, userInfo } from 'node:os';
 import { basename, delimiter, dirname, join, resolve } from 'node:path';
@@ -295,7 +295,10 @@ try {
   };
   const id = await checkPackage(probe, async url => {
     installer(true, /running|locked/);
-    assert.equal((await fetch(url)).status, 200, 'Running app became unreachable after refused removal');
+    // Not `fetch`: it takes up its earlier connection, which the app may have closed while the installer held this process.
+    const page = await new Promise<IncomingMessage>((answer, fail) => void get(url, { agent: false }, answer).on('error', fail));
+    page.resume();
+    assert.equal(page.statusCode, 200, 'Running app became unreachable after refused removal');
     console.log('✓ Removal refused while running. Launcher and web app still work.');
   });
   if (win) {

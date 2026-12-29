@@ -1,8 +1,10 @@
 // What an answer about the Player's own chess can start with one press. The desktop makes the list, the Coach picks a
 // name from it or nothing, and where the name leads is found here: the Coach never writes a link or a position.
 import { playLine, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
-import { FROM_HERE, THIS_AGAIN, type NamedGame, type ShownBoard, type Start } from '@chess-coach/shared/coach/types';
+import { FROM_HERE, THIS_AGAIN, type CoachReply, type NamedGame, type ShownBoard, type Start } from '@chess-coach/shared/coach/types';
 import type { CatalogueItem } from '@chess-coach/shared/content/course';
+import type { PlayTopic } from '@chess-coach/shared/traits';
+import { WORK } from '@chess-coach/shared/work';
 import { ALONE } from '@chess-coach/shared/content/idea-puzzles';
 import lessons from '../../../data/lessons/index.json' with { type: 'json' };
 import openingPuzzles from '../../../data/puzzles.json' with { type: 'json' };
@@ -12,12 +14,16 @@ import type { AppContext } from './handlers/index.ts';
 import { ownOpenings } from './own-openings.ts';
 import { ownRows, pictureOf, scoreOf } from './player-picture.ts';
 import { toTry } from './second-chances.ts';
+import { workBehind } from './work.ts';
 
 const catalogue = lessons as CatalogueItem[];
 const withPuzzles = new Set([...openingPuzzles.puzzles, ...themePuzzles.puzzles].map((p) => p.lessonId));
 /** The same in every list: a set of Puzzles for each Lesson that has some, and those for one idea alone. */
 const PUZZLES: [string, Start][] = [...catalogue.filter((l) => withPuzzles.has(l.id)), ...Object.values(ALONE)]
   .map(({ id, name }) => [`Puzzles: ${name}`, { kind: 'puzzles', id, name }]);
+
+/** What to work on that nothing in the app practises: it can only be kept in mind. */
+const IN_MIND = new Map((['time', 'won-games', 'opening-moves', 'resigning'] satisfies PlayTopic[]).map((topic): [string, PlayTopic] => [`Keep in mind: ${WORK[topic]}`, topic]));
 
 /** What the answer is about, once it is written. */
 export interface Answered {
@@ -53,11 +59,18 @@ export class Starts {
 
   /** What the Coach may pick. */
   get names(): string[] {
-    return [THIS_AGAIN, FROM_HERE, ...this.known.keys()];
+    return [THIS_AGAIN, FROM_HERE, ...this.known.keys(), ...IN_MIND.keys()];
+  }
+
+  /** What stands under the answer: what starts it, and the piece of work the Player can say yes to. */
+  under(name: string, answered: Answered): Pick<CoachReply, 'start' | 'work'> {
+    const start = this.open(name, answered);
+    const work = start ? workBehind(start) : IN_MIND.get(name);
+    return { ...(start ? { start } : {}), ...(work ? { work } : {}) };
   }
 
   /** What the button opens; nothing where it can't be done, as with a position that Second chances wouldn't ask now. */
-  open(name: string, { board, games }: Answered): Start | undefined {
+  private open(name: string, { board, games }: Answered): Start | undefined {
     if (name === FROM_HERE) return board?.moves.length ? { kind: 'from-here', startFen: board.startFen, moves: board.moves, side: board.side } : undefined;
     if (name !== THIS_AGAIN) return this.known.get(name);
     const { db } = this.app;

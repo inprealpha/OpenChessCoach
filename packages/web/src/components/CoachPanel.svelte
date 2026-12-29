@@ -11,6 +11,7 @@
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { coachReason } from '../lib/try-again.ts';
   import Icon from '../score/Icon.svelte';
+  import KeepWork from './KeepWork.svelte';
   import type { ShownBoard } from '@chess-coach/shared/coach/types';
   import type { CoachThread, Entry, WhyAsk } from '../lib/coach.svelte.ts';
 
@@ -235,6 +236,7 @@
         {@const { text, href } = startLink(entry.start)}
         <p class="start"><a class="button" {href}>{text} <Icon name="arrow" /></a></p>
       {/if}
+      {#if entry.work}<KeepWork topic={entry.work} />{/if}
       {#if entry.checked}
         {@const { fen, lines } = entry.checked}
         <p class="note checked">

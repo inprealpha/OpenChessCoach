@@ -34,6 +34,8 @@
   import { lessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { WORK } from '@chess-coach/shared/work';
+  import { keptWork } from '../lib/work.svelte.ts';
 
   /**
    * Which games the Player has: none, only the sample game (which isn't theirs), or games of their
@@ -128,6 +130,7 @@
     const { done, total, minutes } = meeting.looking;
     return `Going through them: ${done} of ${total}${minutes ? `, about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} left` : ''}.`;
   });
+  keptWork.follow();
   const lost = $derived(api.state === 'online' && (!card || card === 'loss') ? newGames.found.lost : null);
   /** It stays the one shown, also when the desktop finds a costlier mistake or the game gets its Review on another device. */
   let led = $state.raw<NewGames['lost']>(null);
@@ -154,7 +157,7 @@
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
   const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
   /** Until the first answer about a position is in, and for a Player who has practised today, which games they have. */
-  const undecided = $derived(!playing && (newGames.waiting && !coming ? newGames.waiting === 'site' || !lost : !slow && (!looked || (api.state === 'online' && meeting === undefined) || (games === null && Boolean(chances?.today.tried)))));
+  const undecided = $derived(!playing && (newGames.waiting && !coming ? newGames.waiting === 'site' || !lost : !slow && (!looked || (api.state === 'online' && (meeting === undefined || keptWork.now === undefined)) || (games === null && Boolean(chances?.today.tried)))));
   let arrived = newGames.arrived;
   $effect(() => {
     void api.changes;
@@ -359,6 +362,12 @@
     {/if}
     <div class="activities">
       <h1>Main menu</h1>
+      {#if keptWork.now}
+        <a class="agreed" href="#/profile" aria-label="You are working on: {WORK[keptWork.now.topic]}. {keptWork.now.since}">
+          <span class="does"><strong>{WORK[keptWork.now.topic]}</strong> <span class="muted">{keptWork.now.since}</span></span>
+          <Icon name="right" size={19} />
+        </a>
+      {/if}
       <ul>
         {#each choices as c (c.href)}
           <li>
@@ -451,6 +460,9 @@
   ul { list-style: none; padding: 0; }
   li { display: flex; border-bottom: 1px solid var(--line); align-items: center; }
   .main, .latest a { display: flex; flex: 1; gap: 14px; align-items: center; min-height: 88px; padding: 12px 0; }
+  .agreed { display: flex; align-items: center; gap: 12px; min-height: var(--tap); padding: 9px 0; border-bottom: 1px solid var(--line); font-size: var(--type-15); line-height: 1.3; }
+  .agreed .does { flex: 1; }
+  .agreed .does > * { display: block; }
   .piece { width: 45px; height: 45px; flex: none; }
   .main div, .latest div { display: flex; flex-direction: column; gap: 4px; flex: 1; }
   .main .muted, .import p, .latest .muted { font-size: var(--type-16); line-height: 1.3; font-weight: var(--weight-text); letter-spacing: var(--space-text); }
@@ -499,6 +511,7 @@
     .buttons > * { font-size: var(--type-15); }
   }
   @media (max-width: 355px) {
+    .agreed { padding: 4px 0; font-size: var(--type-14); line-height: 1.25; }
     .name, .name.game { font-size: var(--type-18); }
     .name.long { font-size: var(--type-16); }
     .measure { font-size: var(--type-12); }

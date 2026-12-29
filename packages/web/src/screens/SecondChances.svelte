@@ -11,12 +11,15 @@
   import { goWrongWhereHeld, wentWrongToo } from '@chess-coach/shared/how-common';
   import { withoutLines } from '@chess-coach/shared/kept-back';
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
+  import type { PlayTopic } from '@chess-coach/shared/traits';
+  import { keptWork } from '../lib/work.svelte.ts';
   import { ASKED_AT_MOST, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
   import BoardBar from '../components/BoardBar.svelte';
   import AskDock from '../components/AskDock.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
+  import KeepWork from '../components/KeepWork.svelte';
   import Mast from '../components/Mast.svelte';
   import MoveRow from '../components/MoveRow.svelte';
   import ThreeMoves from '../components/ThreeMoves.svelte';
@@ -104,6 +107,9 @@
   const root = $derived(chance?.moves.length ?? 0);
   const side = $derived(chance?.playerSide ?? 'white');
   const solution = $derived(answer?.solution ?? null);
+  /** Their mistake here is what the app would have them work on: once it is solved, they are asked. */
+  let toWorkOn = $state<PlayTopic | null>(null);
+  keptWork.follow();
   /** The Lesson the Player missed it in, by name. The name often tells the idea (“Pins”), so it waits until the position is over. */
   const lesson = $derived(chance?.lesson && (lessonCatalogue.find((l) => l.id === chance!.lesson)?.name ?? 'earlier'));
   const place = $derived(lesson ? 'Lesson' : 'game');
@@ -279,6 +285,8 @@
     started = true;
     if (api.state === 'online') void api.request('chances.opened', { position: next.position }).catch(() => undefined);
     chance = next;
+    toWorkOn = null;
+    if (api.state === 'online' && !safeMoves && !lesson && !keptWork.asked) void api.request('play.workAt', { position: next.position }).then(({ topic }) => { if (chance === next && topic) [toWorkOn, keptWork.asked] = [topic, true]; }, () => undefined);
     answer = undefined;
     coachs = { waiting: false };
     failed = undefined;
@@ -594,6 +602,8 @@
                 <p class="lead">
                   {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
                 </p>
+                <!-- Before the reasons: on a phone nobody saw it under them. -->
+                {#if toWorkOn && (keptWork.now === null || keptWork.now?.topic === toWorkOn)}<KeepWork topic={toWorkOn} ask />{/if}
                 <!-- At once, or it looks as if a move that was fine came back as a mistake. -->
                 {#if solution.held && !safeMoves}<p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}</p>{/if}
                 <!-- The move named above comes first, with its reason: on a phone the rest is a scroll away. The move that goes wrong is named where its reason starts. -->

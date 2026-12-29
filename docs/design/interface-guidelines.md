@@ -109,6 +109,7 @@ At most two arrows show by themselves, or three to judge. The rest come when the
 - Under it stands one row for each thing to do, with what is waiting there. No row only opens another list.
 - The card and the rows fit a small phone's first screen (320 by 568).
 - Lists are ruled, not boxed: a thick line under the heading, thin lines between the rows, no cards.
+- Above the rows, in at most two lines, stands the one thing the Player agreed to work on, if any.
 - No streaks, points or reminders.
 
 ## Screen recipes

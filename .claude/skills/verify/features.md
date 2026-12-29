@@ -136,6 +136,12 @@ What the menu leads with until it is read once, then `#/meeting`. Journey: `meet
 - It needs 50 own games that the Engine has looked through, and a mistake made twice in the same position for the board. The journey brings both. In a real history it takes 5 to 10 minutes.
 - To see it again, delete `meeting:read` from `meta` while the app is stopped.
 
+## The piece of work on the main menu
+
+`Work on this in my games` under an answer in How you play or under What to work on, or `Yes, work on it` after a second chance whose mistake is of the kind that How you play says to work on (asked once while the app is open). Then a line above the rows of the menu, and `You are working on` in How you play. Journey: `work`.
+
+- The counts cover only games played after the Player said yes, and that the Engine has looked through.
+
 ## Away from the desktop
 
 Any screen with the desktop stopped. Journeys: `offline`, `second-chances`.

@@ -218,6 +218,13 @@ export async function settled(page: Page): Promise<void> {
   await expect(page.locator('body')).not.toHaveAttribute('aria-busy');
 }
 
+/** Where it stands. From one screen to the next the old board goes just before the new one comes, and then there is none to measure. */
+export async function boxOf(shown: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  let box: Awaited<ReturnType<Locator['boundingBox']>> = null;
+  await expect.poll(async () => (box = await shown.boundingBox())).not.toBeNull();
+  return box!;
+}
+
 export async function fenOf(page: Page, boardName?: string): Promise<string> {
   await settled(page);
   return (await board(page, boardName).getAttribute('data-fen')) ?? '';

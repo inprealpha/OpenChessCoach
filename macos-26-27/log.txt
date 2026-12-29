@@ -1,0 +1,6 @@
+ok      back
+ok      asleep
+ok      dark
+ok      twice
+ok      away
+ok      slowly

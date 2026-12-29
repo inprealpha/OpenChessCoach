@@ -1,0 +1,50 @@
+1798538896181 popstate #/board ua=false
+1798538896182 hashchange #/board
+1798538896185 hold 
+1798538896242 frame {"at":"#/board","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":317}
+1798538896486 hold-over 
+1798538896501 gap 260ms
+1798538896501 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"0,57 440","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":503}
+1798538897023 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"0,57 440","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":510}
+1798538898714 >>> FILM turns-dark
+1798538899411 >>> rolling
+1798538899412 >>> dark
+1798538900681 gap 1563ms
+1798538900811 gap 131ms
+1798538901398 gap 561ms
+1798538902199 gap 127ms
+1798538901628 gap 228ms
+1798538906215 >>> END turns-dark
+1798538907102 popstate #/ ua=false
+1798538907103 hashchange #/
+1798538907108 hold 
+1798538908613 gap 1530ms
+1798538908614 frame {"at":"#/","h1":"Board","top":3,"y":0,"board":"0,57 440","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":510}
+1798538908845 hold-over 
+1798538908846 gap 232ms
+1798538908846 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798538910201 >>> FILM dark-screens
+1798538910771 >>> rolling
+1798538911569 pointerdown H2|Lessons Next: Spot the threat. @221,320
+1798538911586 pointerup H2|Lessons Next: Spot the threat. @221,320
+1798538911600 gap 131ms
+1798538911635 click H2|Lessons Next: Spot the threat. @221,320
+1798538911648 popstate #/lessons ua=false
+1798538911651 hashchange #/lessons
+1798538911655 hold 
+1798538911658 frame {"at":"#/lessons","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798538911703 hold-over 
+1798538911728 frame {"at":"#/lessons","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798538913757 >>> back
+1798538913930 gap 123ms
+1798538914437 pointerdown SECTION|Lessons From your first moves to the end of interm @1,416
+1798538914734 pointerup SECTION|Lessons From your first moves to the end of interm @374,416
+1798538917035 >>> reload
+1798538917988 popstate #/games ua=false
+1798538917989 hashchange #/games
+1798538917990 hold 
+1798538918059 frame {"at":"#/games","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798538918477 hold-over 
+1798538918477 gap 429ms
+1798538918477 frame {"at":"#/games","h1":"Your games","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":378}
+1798538922196 >>> END dark-screens

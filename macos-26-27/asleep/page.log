@@ -1,0 +1,62 @@
+1798538731383 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798538731441 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798538731521 pageshow #/
+1798538731711 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798538731793 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":317}
+1798538733152 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":304}
+1798538733829 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798538795020 gap 168ms
+1798538795730 >>> FILM the-computer-goes
+1798538807331 >>> rolling
+1798538807909 >>> gone
+1798538811046 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":454}
+1798538811152 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":354}
+1798538819234 >>> END the-computer-goes
+1798538819294 >>> FILM asleep-chances
+1798538822646 >>> rolling
+1798538822652 >>> tap
+1798538824049 pointerdown A|Choose your move @304,240
+1798538824060 gap 243ms
+1798538824067 pointercancel A|Choose your move @304,240
+1798538827635 >>> back
+1798538827927 pointerdown SECTION|Your desktop can’t be reached. The board, Engine,  @1,416
+1798538828236 pointerup SECTION|Your desktop can’t be reached. The board, Engine,  @374,416
+1798538832554 >>> END asleep-chances
+1798538832555 >>> FILM asleep-games
+1798538833786 >>> rolling
+1798538833786 >>> tap
+1798538834108 pointerdown SPAN|Play a game Works without your desktop @173,552
+1798538834623 pointerup SPAN|Play a game Works without your desktop @173,552
+1798538834641 gap 509ms
+1798538834679 click SPAN|Play a game Works without your desktop @173,552
+1798538834726 popstate #/engine-game ua=false
+1798538834730 hashchange #/engine-game
+1798538834747 hold 
+1798538834755 frame {"at":"#/engine-game","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":354}
+1798538834884 hold-over 
+1798538834885 gap 130ms
+1798538834885 frame {"at":"#/engine-game","h1":"Engine Game","top":76,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":325}
+1798538837873 >>> back
+1798538838157 pointerdown SECTION|Engine Game 8 7 6 5 4 3 2 1 a b c d e f g h Your c @1,416
+1798538838453 pointerup SECTION|Engine Game 8 7 6 5 4 3 2 1 a b c d e f g h Your c @374,416
+1798538842836 >>> END asleep-games
+1798538842837 >>> FILM asleep-puzzles
+1798538843882 >>> rolling
+1798538843883 >>> tap
+1798538844479 pointerdown LEGEND|Your opponent’s strength @221,398
+1798538844540 pointerup LEGEND|Your opponent’s strength @221,398
+1798538844581 click LEGEND|Your opponent’s strength @221,398
+1798538848234 >>> back
+1798538848510 pointerdown SECTION|Engine Game 8 7 6 5 4 3 2 1 a b c d e f g h Your c @1,416
+1798538848802 pointerup SECTION|Engine Game 8 7 6 5 4 3 2 1 a b c d e f g h Your c @374,416
+1798538853632 >>> END asleep-puzzles
+1798538853654 >>> FILM asleep-lessons
+1798538856559 >>> rolling
+1798538856561 >>> tap
+1798538857714 pointerdown FORM|8 7 6 5 4 3 2 1 a b c d e f g h Your colour White  @221,320
+1798538857773 pointerup FORM|8 7 6 5 4 3 2 1 a b c d e f g h Your colour White  @221,320
+1798538857813 click FORM|8 7 6 5 4 3 2 1 a b c d e f g h Your colour White  @221,320
+1798538861463 >>> back
+1798538861782 pointerdown SECTION|Engine Game 8 7 6 5 4 3 2 1 a b c d e f g h Your c @1,416
+1798538862070 pointerup SECTION|Engine Game 8 7 6 5 4 3 2 1 a b c d e f g h Your c @374,416
+1798538866654 >>> END asleep-lessons

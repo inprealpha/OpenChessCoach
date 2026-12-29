@@ -10,7 +10,7 @@ import { nullMoveFen } from '@chess-coach/shared/threat';
 import type { ShownThreat } from './threat.svelte.ts';
 
 /** What an arrow means, which picks its colour on every board. */
-export type ArrowKind = 'played' | 'best' | 'alt' | 'threat' | 'wrong' | 'reply' | 'judge' | 'loses' | 'attacks';
+export type ArrowKind = 'played' | 'best' | 'alt' | 'threat' | 'wrong' | 'reply' | 'judge' | 'loses' | 'attacks' | 'aims';
 
 /** An arrow on the board: what it means and its accessible name. */
 export interface BoardArrow {
@@ -30,11 +30,12 @@ export const ARROW_LOOK: Record<ArrowKind, { color: string; legend: string; dash
   judge: { color: 'var(--arrow-played)', legend: 'to judge', dashed: false },
   loses: { color: 'var(--arrow-threat)', legend: 'a mistake, you say', dashed: false },
   reply: { color: 'var(--arrow-reply)', legend: 'reply', dashed: false },
+  aims: { color: 'var(--arrow-reply)', legend: 'threat', dashed: false },
   attacks: { color: 'var(--arrow-alt)', legend: 'attacks', dashed: false },
 };
 
 /** The legend's order: the move played first, as it is drawn on top. */
-export const ARROW_KINDS: readonly ArrowKind[] = ['played', 'best', 'alt', 'threat', 'wrong', 'reply', 'judge', 'loses', 'attacks'];
+export const ARROW_KINDS: readonly ArrowKind[] = ['played', 'best', 'alt', 'threat', 'wrong', 'reply', 'judge', 'loses', 'attacks', 'aims'];
 
 /**
  * What the Coach's brushes mean (prompts.ts): green the best move, blue another, red a move that
@@ -45,12 +46,13 @@ const BRUSH_KIND: Record<Brush, ArrowKind> = { green: 'best', blue: 'alt', red: 
 
 /**
  * The Coach's arrows on the board. The move that was played (`played`, in UCI) is ink whatever its
- * brush, so it reads the same as on every other board; the rest take their brush's meaning.
+ * brush, so it reads the same as on every other board; the rest take their brush's meaning. `yellow` is what that
+ * brush means there: a reply, or in a talk about the Player's own chess a threat.
  */
-export function coachArrows(arrows: readonly Arrow[], played?: string): BoardArrow[] {
+export function coachArrows(arrows: readonly Arrow[], played?: string, yellow: 'reply' | 'aims' = 'reply'): BoardArrow[] {
   return arrows.map((a) => {
     // A Review kept by v0.5.3 can hold a brush that isn't one of the four: it draws as another move.
-    const kind = played && `${a.from}${a.to}` === played.slice(0, 4) ? 'played' : (BRUSH_KIND[a.brush] ?? 'alt');
+    const kind = played && `${a.from}${a.to}` === played.slice(0, 4) ? 'played' : a.brush === 'yellow' ? yellow : (BRUSH_KIND[a.brush] ?? 'alt');
     return { from: a.from, to: a.to, kind, label: `Arrow ${a.from} to ${a.to} (${ARROW_LOOK[kind].legend})` };
   });
 }

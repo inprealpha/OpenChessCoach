@@ -47,7 +47,7 @@ for (const width of [1280, 390, 320]) {
     await openReview(page, app);
     await expect(summary).toContainText('Before each move: what can be taken? In this game you left something: 3. Qg4.');
     await page.goto(app.url);
-    await expect(line(page)).toHaveText('Before each move: what can be taken? 3 games since: left something in 1.');
+    await expect(line(page)).toHaveText('Before each move: what can be taken?');
     await expect(line(page)).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('link', { name: /^Your games/ })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -56,6 +56,7 @@ for (const width of [1280, 390, 320]) {
     await line(page).click();
     const region = page.getByRole('region', { name: 'How you play' });
     await expect(region.getByRole('heading', { name: 'You are working on' })).toBeInViewport();
+    await expect(region.getByText(/^3 games since: left something in 1\. Before that, in \d+ of 100 games\.$/)).toBeVisible();
    
     await expect(region.getByRole('link', { name: 'Practise Safe moves' })).toBeVisible();
     // It is also what the app would have them do, and is said once.
@@ -99,7 +100,29 @@ test('an answer of the Coach’s can be kept on the menu too', async ({ paired: 
   await expect(region.getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
   await expect(region.locator('.work .says')).toHaveText('Don’t run out of time');
   await page.goto(app.url);
-  await expect(line(page)).toHaveText('Don’t run out of time Your next game counts.');
+  await expect(line(page)).toHaveText('Don’t run out of time');
+});
+
+test('after twenty games without a clear change the box asks what else to do, and the menu speaks up only once it has changed', async ({ paired: page, app }) => {
+  await playedGames(app);
+  const c = await CoachClient.connect(app.url, app.token);
+  await c.request('play.keepWork', { topic: 'taken' });
+  await c.close();
+  await expect.poll(async () => (await app.rows('game_turns')).length, { timeout: 60_000 }).toBe(61);
+  playedSince(app, 24);
+  await page.goto(`${app.url}/#/profile`);
+  const region = page.getByRole('region', { name: 'How you play' });
+  await expect(region.getByText(/^24 games since: you left something \d+ times in 10 games, before that \d+\. No clear change yet\.$/)).toBeVisible();
+  await expect(region.getByRole('textbox', { name: 'Your question' })).toHaveAttribute('placeholder', 'Nothing changes. What else?');
+  await page.goto(app.url);
+  await expect(line(page)).toHaveText('Before each move: what can be taken?');
+
+  // The same games, had nothing been left in them.
+  app.app.db.prepare("UPDATE game_turns SET turns = replace(replace(replace(turns, ',1,\"', ',0,\"'), ',2,\"', ',0,\"'), ',3,\"', ',0,\"') WHERE game_id IN (SELECT id FROM games ORDER BY played_at DESC, id DESC LIMIT 24)").run();
+  await page.reload();
+  await expect(line(page)).toHaveText('Before each move: what can be taken? Clearly less often than before.');
+  await line(page).click();
+  await expect(region.getByRole('textbox', { name: 'Your question' })).toHaveAttribute('placeholder', 'How do I work on that?');
 });
 
 for (const width of [1280, 390]) {

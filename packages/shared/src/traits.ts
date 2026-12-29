@@ -527,6 +527,23 @@ export function gamesBehind<P extends PlayedGame, L extends LookedGame>(topic: P
 }
 
 // ---------- Has it changed? ----------
+/** How often a Player left something, over some games: the times, and the moves while the game was open. */
+export interface LeftOver { times: number; moves: number }
+export const leftOver = (turns: readonly Turn[]): LeftOver => {
+  const known = turns.filter(open);
+  return { times: known.filter(ABOUT.taken).length, moves: known.length };
+};
+
+/**
+ * How often luck alone puts what they left in some games so far from what they left in others. Counted by the move, as "in
+ * how many games" is nearly always yes: when somebody leaves half as much, 40 games show it 59 times in 100 this way, and
+ * showed it 19 times that way (docs/research/play-questions.md).
+ */
+export function luckInLeft(now: LeftOver, then: LeftOver): number {
+  const [all, share] = [now.times + then.times, now.moves / (now.moves + then.moves)];
+  return all && share > 0 && share < 1 ? 2 * below(-Math.abs(now.times - all * share) / Math.sqrt(TAKEN.clumps * all * share * (1 - share))) : 1;
+}
+
 // Others of the Player's rating get better with them, so somebody who climbs stays "like other players" in
 // everything above. This holds the Player against themselves, in what changes enough for games to show it.
 

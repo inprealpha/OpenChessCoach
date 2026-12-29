@@ -307,6 +307,30 @@ So the next 200 points are more than luck, at every rating. Somebody who leaves 
 
 **What the Coach is told of them.** Asked "What does somebody 200 points higher do that I don't?" and "What separates me from players 200 points above me?" about ten real players, the real Coach said in 12 of 20 answers that the app hasn't counted players 200 points higher, or only some of it: the goal names those 400 points higher, or nobody, where the next 200 are close. With one line of what players 200 points higher leave to be taken and score once winning, all 20 answered with it. Six of the ten already leave as few as those, and hear that too. With their share of free pieces and quick mates in the line as well, it named gaps that luck explains, and quick mates as the main thing, which cost next to nothing.
 
+**When the goal doesn't move.** 29 December 2026, the 20 players above (for the second part the 16 with 250 games or more). Simulated players read "in 54 of your 79 games since" and stopped looking. Two questions:
+
+*Is there a smaller job of their own?* That is, one kind of piece or one way of leaving it that is the commonest in both halves of their games and at least a third in both.
+
+| What they leave | Same in both halves, a third or more | |
+| --- | --- | --- |
+| By the piece | 20 of 20 | Always the pawn (39 to 57%), so it says nothing about anybody |
+| By how: the opponent's last move had just attacked it, it could be taken for longer, moved there, uncovered | 6 of 20 | "Moved there" and "just attacked" are about a third each for nearly everybody |
+
+Ten were asked for, so the app proposes none. After 20 games the commonest way agrees with that of all their games in 57 of 100 cases.
+
+*Which count shows a change first?* Stretches of their own games drawn at random, with a quarter or half of what they left taken out, looked at after every third game from the 10th to the 80th:
+
+| | Half as many: seen by game 40 | by game 80 | A quarter fewer: by game 80 | Nothing changed, "less often" said | "more often" said |
+| --- | --- | --- | --- | --- | --- |
+| Games with at least one, luck below 1 in 1,000 (before) | 19% | 56% | 5% | 0.5% | 0.3% |
+| Games with at least one, 1 in 100 | 44% | 81% | 21% | 3% | 3% |
+| Times for each move, 1 in 1,000 | 26% | 71% | 8% | 0% | 0.7% |
+| **Times for each move, 1 in 100 (now)** | **59%** | **89%** | **26%** | **1%** | **3%** |
+
+What the app does instead: after 20 games without a clear change the empty box of How you play asks the Coach "Nothing changes. What else?". For four of these players the real Coach named something of their own each time: extra seconds, the clock, and two opening positions they keep getting wrong. Asked "What can I do differently?" it said the goal again to all four.
+
+In the real order of their games, from 108 starting points, nobody would have read "less often" and 4 in 100 "more often". A small gain still can't be seen in 80 games, by any count. Nothing here shows that working on it helps.
+
 ## The same decision in another position
 
 27 December 2026 (issue 783). 79 Lichess players rated 900 to 2100, their newest 300 rated blitz or rapid games, the first 20 moves while the game was open, Stockfish 17.1 at depth 10. A player goes back to h5 with the bishop after h3, six times, twice from a slightly different position: is that one mistake? Several meanings were tried. Each needs the same wrong move by the same piece, wrong in both positions. The test: two of their last three times wrong with that move, and now a position they had never met.

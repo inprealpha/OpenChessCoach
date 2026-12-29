@@ -43,23 +43,27 @@ it('says what the games since show, and calls a change clear only when luck hard
   const { app, clock, play, keep, since } = await setUp();
   await keep(TAKEN);
   const next = (left?: boolean, bullet = false) => { clock.advance(60_000); play(left, { bullet }); return since(); };
-  expect(next(false)).toBe('1 game since: left nothing.');
-  expect(next(true)).toBe('2 games since: left something in 1.');
-  expect(next(true, true)).toBe('3 games since, 2 counted (bullet isn’t): left something in 1.');
-  expect(workSoFar(app.app.context)?.before).toBe('Before that, in 50 of 100 games.');
+  expect(next(false)).toBe('1 game since: left nothing. Before that, in 50 of 100 games.');
+  expect(next(true)).toBe('2 games since: left something in 1. Before that, in 50 of 100 games.');
+  expect(next(true, true)).toBe('3 games since, 2 counted (bullet isn’t): left something in 1. Before that, in 50 of 100 games.');
   // No number that would change while they look at it, but one game that the Engine can't get through doesn't hold up twenty.
   expect(next()).toBe('4 games since, still being looked through.');
   await keep(TAKEN);
-  expect(next(true)).toBe('1 game since: left something.');
+  expect(next(true)).toBe('1 game since: left something. Before that, in 50 of 100 games.');
   await keep(TAKEN);
   for (let i = 0; i < 5; i++) next(false);
-  expect(next(false)).toBe('6 games since: left nothing.');
+  expect(next(false)).toBe('6 games since: left nothing. Before that, in 51 of 100 games.');
   for (let i = 0; i < 17; i++) next(false);
-  expect(next(false)).toBe('24 games since: left nothing. Clearly fewer than before.');
+  expect(next(false)).toBe('24 games since: you left something 0 times in 10 games, before that 5. Clearly less often than before.');
+  expect(workSoFar(app.app.context)).toMatchObject({ changed: 'Clearly less often than before.' });
   await keep(TAKEN);
   for (let i = 0; i < 9; i++) next(i % 2 === 0);
-  expect(next(false)).toBe('10 games since: left something in 5. No clear change yet.');
-  expect(next()).toBe('11 games since, 10 looked through: left something in 5. No clear change yet.');
+  expect(next(false)).toBe('10 games since: you left something 5 times in 10 games, before that 4. No clear change yet.');
+  expect(next()).toBe('11 games since, 10 looked through: you left something 5 times in 10 games, before that 4. No clear change yet.');
+  expect(workSoFar(app.app.context)).not.toHaveProperty('stuck');
+  for (let i = 0; i < 10; i++) next(i % 2 === 0);
+  expect(workSoFar(app.app.context)).toMatchObject({ stuck: true });
+  expect(workSoFar(app.app.context)).not.toHaveProperty('changed');
 });
 
 it('tells the Coach of it before anything the Coach said itself', async () => {

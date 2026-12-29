@@ -324,6 +324,8 @@ export interface KeptChances {
   games: number;
   /** How many different positions the Player has ever tried: the first few come with how it works. */
   everTried: number;
+  /** Up to when the desktop has every game from the linked account, as its site orders them (ms). A device alone looks for newer ones itself. */
+  through?: number;
 }
 
 /**

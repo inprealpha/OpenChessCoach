@@ -57,7 +57,7 @@ test.describe('a fresh install', () => {
     await expect(step.getByRole('figure', { name: 'Pairing QR code' })).toHaveCount(0);
     await expect(step.getByRole('button', { name: 'Continue here' })).toBeFocused();
     // What the phone needs, and the one thing that helps: the desktop starts the app by itself, if they want.
-    await expect(step.getByRole('status')).toContainText('only while this desktop is awake');
+    await expect(step.getByRole('status')).toContainText('need this desktop awake');
     const atLogin = step.getByRole('checkbox', { name: 'Start OpenChessCoach when you log in to this desktop' });
     await expect(atLogin).not.toBeChecked();
     await atLogin.click();

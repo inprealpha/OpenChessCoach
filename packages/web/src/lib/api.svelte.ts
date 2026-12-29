@@ -53,6 +53,8 @@ const ANSWER_MS = 5_000;
 const CHANGES_MS = 1_000;
 /** How long a reconnect waits for the desktop before trying again later. */
 const CONNECT_MS = 10_000;
+/** After this long without an answer, an app that has just opened goes on without the desktop. */
+const SILENT_MS = 3_000;
 
 class Api {
   state = $state<ConnectionState>('starting');
@@ -198,6 +200,8 @@ class Api {
     // A sleeping desktop may never answer at all. (Not AbortSignal.timeout: Safari has it only from 16.)
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), CONNECT_MS);
+    // What this device can do by itself doesn't wait for that. A late answer still counts.
+    const alone = setTimeout(() => { if (this.state === 'starting' && token === this.token) this.showOffline(); }, SILENT_MS);
     try {
       res = await fetch('/api/session', { headers: { authorization: `Bearer ${token}` }, cache: 'no-store', signal: abort.signal });
     } catch {
@@ -205,6 +209,7 @@ class Api {
       return;
     } finally {
       clearTimeout(timer);
+      clearTimeout(alone);
       if (this.connecting === token) this.connecting = null;
     }
     // A response for an earlier pairing says nothing about this tab's new one.

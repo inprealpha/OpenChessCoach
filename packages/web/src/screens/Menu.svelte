@@ -26,6 +26,7 @@
   import { opponentToOffer } from '../lib/opponent.ts';
   import { engineStatus } from '../lib/engine/engine.svelte.ts';
   import { outcome } from '../lib/game-words.ts';
+  import { keptApp } from '../lib/keep-app.svelte.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
   import { playOnLink } from '../lib/play-on.ts';
   import { nextChance, sync } from '../lib/kept-chances.svelte.ts';
@@ -77,18 +78,17 @@
   });
 
   /** Games that came in from the linked account by themselves, until they have a Review. */
-  const fresh = $derived(api.state === 'online' ? newGames.found : undefined);
+  const fresh = $derived(newGames.now);
   $effect(() => {
     void api.changes;
-    if (api.state === 'online') void newGames.refresh().then(() => newGames.look());
+    if (api.state === 'online' || api.state === 'offline') void newGames.refresh().then(() => newGames.look());
   });
 
   const news = $derived(fresh?.count ? `${fresh.count.toLocaleString()} new ${fresh.count === 1 ? 'game' : 'games'}` : '');
 
   const offline = $derived(api.state === 'offline');
-  // A plain Wi-Fi address has no service worker. The installed worker
-  // controls this page only after caching all the assets in this build.
-  const cached = $derived(offline && Boolean(navigator.serviceWorker?.controller));
+  // The installed worker controls this page only after caching all the assets in this build.
+  const cached = $derived(offline && (Boolean(navigator.serviceWorker?.controller) || keptApp.whole));
   /** Importing needs the desktop: offline, the import links are greyed out instead of leading to a screen where nothing works. */
   const importLink = $derived(
     offline ? { role: 'link', 'aria-disabled': 'true' as const } : { href: '#/games/import' },
@@ -131,7 +131,7 @@
     return `Going through them: ${done} of ${total}${minutes ? `, about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} left` : ''}.`;
   });
   keptWork.follow();
-  const lost = $derived(api.state === 'online' && (!card || card === 'loss') ? newGames.found.lost : null);
+  const lost = $derived(!card || card === 'loss' ? newGames.now.lost : null);
   /** It stays the one shown, also when the desktop finds a costlier mistake or the game gets its Review on another device. */
   let led = $state.raw<NewGames['lost']>(null);
   const loss = $derived(card === 'loss' ? led : lost?.chance || lost?.resigned ? lost : null);
@@ -172,7 +172,7 @@
     let left = false;
     const ask = async () => {
       // A game tried or reviewed since the menu was last open is no longer news.
-      const [r] = await Promise.all([nextChance({}).catch(() => undefined), untrack(() => newGames.found.count) ? newGames.refresh() : undefined]);
+      const [r] = await Promise.all([nextChance({}).catch(() => undefined), untrack(() => newGames.now.count) ? newGames.refresh() : undefined]);
       if (left) return;
       found = (keep ? found : null) ?? r?.chance ?? null;
       looked = true;

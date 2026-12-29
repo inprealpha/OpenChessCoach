@@ -267,6 +267,22 @@ export function sideOf(headers: Record<string, string>, username: string | undef
   return undefined;
 }
 
+/**
+ * The day a game was played, from its PGN headers; undefined when they don't give one or give a
+ * day that doesn't exist (such as 2020.02.30), which is shown as unknown like a missing date.
+ */
+export function headerDate(headers: Record<string, string>): string | undefined {
+  const raw = headers.UTCDate ?? headers.Date;
+  const m = raw?.match(/^(\d{4})\.(\d{2})\.(\d{2})$/);
+  if (!m) return undefined;
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return undefined;
+  const t = headers.UTCTime?.match(/^(\d{2}):(\d{2}):(\d{2})$/);
+  const validTime = t && Number(t[1]) < 24 && Number(t[2]) < 60 && Number(t[3]) < 60;
+  return `${m[1]}-${m[2]}-${m[3]}${validTime ? `T${headers.UTCTime}Z` : 'T00:00:00Z'}`;
+}
+
 /** Writes a minimal PGN for a game played in the app. */
 export function makeSimplePgn(headers: Record<string, string>, sans: readonly string[], result: string): string {
   const head = Object.entries(headers)

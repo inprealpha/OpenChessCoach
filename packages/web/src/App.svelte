@@ -78,7 +78,7 @@
   const linked = $derived(account ? `${account.site}:${account.username}` : '');
   $effect(() => {
     void api.reconnects;
-    if (api.state === 'online' && linked) void untrack(() => newGames.look(true));
+    if ((api.state === 'online' || api.state === 'offline') && linked) void untrack(() => newGames.look(true));
   });
 
   // A desktop browser asks the Player to pair their phone; a pairing reset unpairs it and makes a new

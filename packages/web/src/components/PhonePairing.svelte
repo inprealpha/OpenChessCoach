@@ -72,7 +72,7 @@
         <li>Tap the link that appears. The app opens on your phone, already paired.</li>
       </ol>
       {#if !viaTunnel && info.systemPrompt}<p class="muted small">{info.systemPrompt}</p>{/if}
-      <p class="muted small">Your phone reaches the app only while this desktop is on and awake.</p>
+      <p class="muted small">The Coach and your older games need this desktop on and awake. The rest works on your phone without it.</p>
       <details>
         <summary>No link appears?</summary>
         <p class="small">
@@ -119,7 +119,7 @@
   <!-- There from the start, so a screen reader reads the news when the phone pairs. -->
   <div role="status" class="paired">
     {#if paired}
-      <p><strong>Your phone is paired.</strong> It can reach your games only while this desktop is awake and OpenChessCoach is running.</p>
+      <p><strong>Your phone is paired.</strong> The Coach and your older games need this desktop awake, with OpenChessCoach running. The rest works without it.</p>
       {#if anotherWay}
         <p class="muted small">It connected through Cloudflare, whose address changes each time OpenChessCoach starts: after a restart, scan the new code in Settings, under Away from home.</p>
       {/if}

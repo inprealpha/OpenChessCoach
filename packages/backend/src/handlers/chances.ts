@@ -1,5 +1,6 @@
 import { answerChance, chanceJudged, chanceOpened, chanceSeen, gradeSoon, keepChances, lookAhead, nextChance } from '../second-chances.ts';
 import { AppError } from '../errors.ts';
+import { gamesThrough } from '../imports/new-games.ts';
 import type { HandlerMap } from './index.ts';
 
 export const chanceHandlers: HandlerMap<'chances.next' | 'chances.opened' | 'chances.seen' | 'chances.ahead' | 'chances.answer' | 'chances.judged' | 'chances.keep'> = {
@@ -32,5 +33,5 @@ export const chanceHandlers: HandlerMap<'chances.next' | 'chances.opened' | 'cha
     chanceJudged(app, req);
     return {};
   },
-  'chances.keep': async (_req, { app }) => keepChances(app),
+  'chances.keep': async (_req, { app }) => ({ ...keepChances(app), ...gamesThrough(app) }),
 };

@@ -46,6 +46,9 @@ async function ask(phone: IPhone, opens = true): Promise<void> {
   await phone.write('answer');
 }
 
+/** Long enough for the whole app to be on the phone. */
+const KEEPS_ITSELF = 90_000;
+
 type Part = (phone: IPhone, app: VerifyInstance, url: string) => Promise<void>;
 const parts: Record<string, Part> = {
   async menu(phone) {
@@ -288,6 +291,25 @@ const parts: Record<string, Part> = {
     await phone.tap('Chess Coach', { type: 'Icon' });
     await sleep(3000);
     await phone.write('opened-again');
+    await sleep(KEEPS_ITSELF);
+    await app.stop();
+    phone.quit('com.apple.webapp');
+    await phone.home();
+    await phone.tap('Chess Coach', { type: 'Icon' });
+    await phone.find(/^Your desktop can’t be reached/, { timeout: 30_000 });
+    await phone.write('opened-without-the-desktop');
+  },
+  async alone(phone, app, url) {
+    await sleep(KEEPS_ITSELF);
+    await app.stop();
+    phone.quit();
+    phone.open(url);
+    await phone.find(/^Your desktop can’t be reached/, { timeout: 30_000 });
+    await phone.write('menu');
+    phone.quit();
+    phone.open(`${url}/#/lesson/italian-game`);
+    await phone.find('Start the Lesson', { timeout: 30_000 });
+    await phone.write('a-lesson-never-opened-before');
   },
 };
 

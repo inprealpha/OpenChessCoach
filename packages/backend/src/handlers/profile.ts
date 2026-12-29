@@ -1,6 +1,6 @@
 import { AppError } from '../errors.ts';
 import { stopLooking } from '../imports/new-games.ts';
-import { fetchRating } from '../imports/sites.ts';
+import { fetchRating } from '@chess-coach/shared/sites';
 import { getProfile, updateProfile, type ProfilePatch } from '../profile.ts';
 import type { HandlerMap } from './index.ts';
 

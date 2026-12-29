@@ -144,6 +144,7 @@ const ALREADY = { typical: 0.32, spread: 0.22, clumps: 1.09 };
 export const WON = 0.7;
 /** What players of a rating score from such games, and their spread; measured from 1000 to 2200. */
 const WON_GAMES = { at1500: 0.803, per100: 0.0202, spread: 0.081, noise: 0.369 };
+const typicallyWon = (rating: number) => Math.min(0.95, WON_GAMES.at1500 + (WON_GAMES.per100 * (clampRating(rating) - 1500)) / 100);
 
 /** The share of chances for an idea that players of a rating miss, as the log of the odds: measured from 600 to 2100, free pieces on 3,518 people's games, mates on those and 28 people's, the others on the 28 (docs/research/play-questions.md). `upTo`: from this rating on it stays the same. */
 const MISSED: Record<Idea, { at1500: number; per100: number; upTo?: number }> = {
@@ -339,8 +340,10 @@ export const ABOUT = {
 /** The chances that what is counted from the named ideas is about. */
 export const CHANCES = { free: 'free-piece', mates: 'mate' } as const satisfies Partial<Record<PlayTopic, Idea>>;
 
+/** Nobody stronger was measured. */
+const MEASURED_TO = 2200;
 /** What is typical, but for pieces left to be taken, was fitted from 1000 to 2200; from 400 on it is as at 1000 (docs/research/low-ratings.md). */
-const clampRating = (rating: number) => Math.min(2200, Math.max(1000, rating));
+const clampRating = (rating: number) => Math.min(MEASURED_TO, Math.max(1000, rating));
 const isMistake = (t: Turn) => t.loss >= GRADE_THRESHOLDS.Mistake;
 /** Whether the Player went wrong with a move of the kind `about`: many of those it counts were good. */
 export const wentWrong = (about: keyof typeof ABOUT, t: Turn): boolean => ABOUT[about](t) && isMistake(t);
@@ -363,7 +366,7 @@ function openingMoves(record: PlayRecord, said?: Verdict): PlayAnswer {
 function wonGames({ looked, bullet = [], rating }: PlayRecord, said?: Verdict): PlayAnswer {
   const [won, fast] = [looked, bullet].map((of) => of.filter((g) => g.turns.some(ABOUT['won-games']))) as [LookedGame[], LookedGame[]];
   if (won.length < MIN_GAMES) return FEW;
-  const typical = Math.min(0.95, WON_GAMES.at1500 + (WON_GAMES.per100 * (clampRating(rating) - 1500)) / 100);
+  const typical = typicallyWon(rating);
   const seen = mean(won.map((g) => g.score));
   const noise = WON_GAMES.noise / Math.sqrt(won.length);
   const onTime = won.filter((g) => g.onTime).length;
@@ -432,6 +435,19 @@ function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
     because: [numbers, ...(left ? [leftHow(turns)] : [])],
     ...(mostly ? { mostly } : {}),
   };
+}
+
+/**
+ * What players of the next level do, for "What does somebody 200 points higher do that I don't?". Without it the Coach
+ * answered that the app hasn't counted them, whenever the goal named somebody else. Only what is worth points there: given their
+ * share of quick mates too, it called those the main thing, and missing them costs next to nothing (docs/research/play-questions.md).
+ */
+export function nextLevel({ looked, rating, above = [] }: Pick<PlayRecord, 'looked' | 'rating' | 'above'>): string | undefined {
+  const next = above[0];
+  if (!next || next.rating > MEASURED_TO || looked.length < LOOKED_GAMES) return undefined;
+  const turns = looked.flatMap((g) => g.turns).filter(open).length;
+  const taken = (of: number) => Math.round((10 * typicallyTaken(of) * turns) / looked.length);
+  return `Players ${next.points} points higher leave something to be taken ${count(taken(next.rating), 'time')} in 10 games, and players of the Player's strength ${taken(rating)} (it can happen several times in one game). Once they are winning they score ${percent(typicallyWon(next.rating))}, and players of the Player's strength ${percent(typicallyWon(rating))}. Of what separates players of 900 from players of 1800, two thirds is what they leave to be taken and a quarter is what they miss when the opponent leaves something.`;
 }
 
 const FOUND = {

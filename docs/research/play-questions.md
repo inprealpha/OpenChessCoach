@@ -305,6 +305,8 @@ Of the 20 players followed for a year, counted every 25 games from the hundredth
 
 So the next 200 points are more than luck, at every rating. Somebody who leaves as few as those already is told of players 400 points higher.
 
+**What the Coach is told of them.** Asked "What does somebody 200 points higher do that I don't?" and "What separates me from players 200 points above me?" about ten real players, the real Coach said in 12 of 20 answers that the app hasn't counted players 200 points higher, or only some of it: the goal names those 400 points higher, or nobody, where the next 200 are close. With one line of what players 200 points higher leave to be taken and score once winning, all 20 answered with it. Six of the ten already leave as few as those, and hear that too. With their share of free pieces and quick mates in the line as well, it named gaps that luck explains, and quick mates as the main thing, which cost next to nothing.
+
 **The first ten moves as a goal of their own?** No (29 December 2026). What somebody loses there is their own more than anything else is: the halves of their games agree 0.77 with rating and speed taken out. The rule tried: "weak at" them by the app's count, and more to win there than with pieces.
 
 | | Get this goal | |

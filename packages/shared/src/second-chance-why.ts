@@ -7,7 +7,7 @@
 import type { GradedMove } from './analysis.ts';
 import { isCheck, isLegalUci, isValidFen, outcomeOf, turnOf, type Side } from './chess.ts';
 import { whatItComesTo } from './comes-to.ts';
-import { lineOutcome, materialBalance, readLine, VALUE, worthSaying, type LineOutcome, type LinePly } from './coach/explain.ts';
+import { lineOutcome, missedWin, materialBalance, readLine, VALUE, worthSaying, type LineOutcome, type LinePly } from './coach/explain.ts';
 import type { Analysis, Score } from './engine.ts';
 import { GRADE_THRESHOLDS, negateScore, winningChances } from './grader.ts';
 import { isForcing, nullMoveFen } from './threat.ts';
@@ -209,7 +209,7 @@ export function chanceIn(m: GradedMove): 'mate' | 'material' | null {
   const best = m.candidates[0];
   if (!best) return null;
   const outcome = lineOutcome(m.side, readLine(m.fenBefore, best.pv), best.score);
-  if (outcome.gain <= 0 || !worthSaying(outcome, m.fenBefore, best.score)) return winsLater(m.fenBefore, best) ? 'material' : null;
+  if (!missedWin(outcome, m.fenBefore, best.score)) return winsLater(m.fenBefore, best) ? 'material' : null;
   return outcome.mate ? 'mate' : 'material';
 }
 

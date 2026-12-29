@@ -4,7 +4,7 @@
 import { LONGEST_MATE } from '@chess-coach/shared/own-move';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { isLegalUci, legalMoves, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
-import { describeFact, describeOutcome, guardsOf, held, lineOutcome, materialOver, moveFacts, pinnedBy, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
+import { describeFact, describeOutcome, guardsOf, held, lineOutcome, missedWin, materialOver, moveFacts, pinnedBy, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import { isSoundGrade, standing, winningChances, type MoveGrade } from '@chess-coach/shared/grader';
@@ -316,7 +316,7 @@ function passedUp(m: GradedMove): { won: LineOutcome; first: LinePly; later?: tr
   if (!best) return undefined;
   const plies = readLine(m.fenBefore, best.pv);
   const won = leadsTo(m.side, plies, best.score);
-  if (won.gain > 0 && worthSaying(won, m.fenBefore, best.score)) return { won, first: plies[0]! };
+  if (missedWin(won, m.fenBefore, best.score)) return { won, first: plies[0]! };
   const wins = winsLater(m.fenBefore, best);
   // More goes later on: that doesn't undo what goes at once, "a queen for two bishops" and then a knight.
   if (won.gain > 0 && wins && wins.from >= won.line.length && worthSaying({ ...won, settled: true }, m.fenBefore, best.score)) return { won: inAll(won, plies, { from: 0, to: won.line.length }), first: plies[0]! };

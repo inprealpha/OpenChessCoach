@@ -113,6 +113,8 @@
   const worst = $derived(!!moment && moment.ply === worstMoment(review)?.ply);
   const way = $derived(wayThrough(review, allMoments));
   const index = $derived(way.findIndex((m) => m.ply === current));
+  /** Reached with Next, though it was played before the one just looked at: without a word, three of three simulated beginners thought the numbers ran backwards. */
+  const earlier = $derived(index > 0 && way[index]!.ply < way[index - 1]!.ply);
   const prev = $derived(index < 0 ? review.moments.findLast((m) => m.ply < current) : way[index - 1]);
   const next = $derived(nextMoment(way, current, opened) ?? (current ? undefined : way[0]));
   /** Whether they know another key moment already: `opened` can hold a move of theirs that isn't one. */
@@ -748,7 +750,7 @@
         <div class="moments" role="group" aria-label="Key moments">
           {@render walk('prev')}
           <span>
-            {index >= 0 ? 'Moment' : 'Moments'}
+            {index < 0 ? 'Moments' : earlier ? 'Earlier' : 'Moment'}
             <b>{index >= 0 ? `${index + 1} / ${way.length}` : way.length}</b>
           </span>
           {@render walk('next')}
@@ -865,7 +867,7 @@
     <div class="commentary" class:desktop={!phone}>
       {#if !phone}
         <header class="subject">
-          <h2>{own ? trialTitle : waiting ? 'Review' : summarising ? 'Game summary' : worst ? 'Worst moment' : moment ? 'Key moment' : 'Move review'}</h2>
+          <h2>{own ? trialTitle : waiting ? 'Review' : summarising ? 'Game summary' : worst ? 'Worst moment' : earlier ? 'Earlier in the game' : moment ? 'Key moment' : 'Move review'}</h2>
           {#if own && path.moves[0]}
             <span>from move {moveNumberOf(path.moves[0].fenBefore)}</span>
           {:else if !own}

@@ -43,6 +43,8 @@ export interface BoardGame {
   /** How the Coach may name its day, and how the Player reads it. */
   days: readonly string[];
   title: string;
+  /** They ask from under its summary, so it is the one they mean. */
+  asked: boolean;
   /** Its line in what the Coach is told of the Player's games. */
   says: () => string;
 }
@@ -208,12 +210,14 @@ export class BoardTool {
     const fits = that.flatMap((game) => {
       const ply = named?.ply ?? 2 * Number(number) - Number(game.side === 'white');
       const played = playLine(game.startFen, game.moves.slice(0, ply));
+      // "Should I have resigned there?" asks about the move they never made.
+      if (number && ply === game.moves.length + 1) return [{ game, ply, played }];
       const last = played[ply - 1];
       return last && (named ? last.san.replace(/[+#]/, '') === named.san : turnOf(last.fenBefore) === game.side) ? [{ game, ply, played }] : [];
     });
     if (!fits.length) return `${named?.text ?? `A move ${number} of the Player's`} was played in none of their games of ${day}.`;
     // The newest was taken without a word: of the moves up to the fifth, 15 to 30 in 100 were then shown in another game than the one meant.
-    const it = fits.length === 1 ? fits[0] : fits[(which ?? 0) - 1];
+    const it = fits.length === 1 ? fits[0] : which === undefined ? fits.find(({ game }) => game.asked) : fits[which - 1];
     if (!it) return [`${fits.length} of their games of ${day} have that move, newest first. Call again with "which", or ask the Player which one they mean.`, ...fits.slice(0, MAX_TOLD_APART).map(({ game, played }, i) => `${i + 1}: ${game.says()}. There: ${written(played.slice(-MOVES_BEFORE - 1))}`)].join('\n');
     const { game, ply } = it;
     return { board: { startFen: game.startFen, moves: game.moves.slice(0, ply - 1), side: game.side, title: game.title, gameId: game.id }, then: game.moves.slice(ply - 1) };
@@ -226,6 +230,7 @@ export class BoardTool {
     const [theirs, ...on] = playLine(fen, then.slice(0, WENT_ON + 1));
     const facts = {
       ...(opening ? { opening } : {}),
+      ...(this.sources.games().some((g) => g.asked && g.id === board.gameId) ? { game: 'The one they ask about. For another of that day call again with "which": 0.' } : {}),
       moves: written(played.slice(this.hidden ? -6 : 0)) || 'none yet',
       toMove: turnOf(fen),
       player: board.side,
@@ -238,7 +243,7 @@ export class BoardTool {
     const { questionsLeft: _, after: __, ...engineSays } = answer ?? {};
     return this.say({
       ...facts,
-      ...(theirs ? { inTheGame: `${moveLabel(fen, theirs.san)} was played${on.length ? `, and then ${written(on)}${then.length > WENT_ON + 1 ? '' : ', which ended the game'}` : ' and ended the game'}` } : {}),
+      ...(theirs ? { inTheGame: `${moveLabel(fen, theirs.san)} was played${on.length ? `, and then ${written(on)}${then.length > WENT_ON + 1 ? '' : ', which ended the game'}` : ' and ended the game'}` } : board.gameId === undefined ? {} : { inTheGame: 'The game ended here.' }),
       ...(tried ? { tried: `The Player tried ${moveLabel(fen, tried)} on this board` } : {}),
       ...(onScreen && board.find && !tried ? { find: 'The Player is still looking for the move here.' } : {}),
       engine: answer ? engineSays : 'The engine couldn’t look at this. Say nothing about which move is good.',

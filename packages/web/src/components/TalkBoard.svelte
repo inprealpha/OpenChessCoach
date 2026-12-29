@@ -1,19 +1,26 @@
 <script lang="ts">
-  // The board beside a conversation about the Player's own chess (lib/talk-board.svelte.ts).
-  import { tick } from 'svelte';
-  import { SIDE_NAMES } from '@chess-coach/shared/chess';
+  // The board beside a conversation about the Player's own chess (lib/talk-board.svelte.ts): in How you play, and in
+  // the place of the Review's own while the Coach shows something.
+  import { moveNumberOf, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { coachArrows } from '../lib/arrows.ts';
   import { gameAt } from '../lib/game-words.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
-  import { talkBoard as board } from '../lib/talk-board.svelte.ts';
+  import type { TalkBoard } from '../lib/talk-board.svelte.ts';
   import { stepLine } from '../lib/variation.svelte.ts';
   import Board from './Board.svelte';
   import StepButtons from './StepButtons.svelte';
 
+  let { board, onclose, here }: {
+    board: TalkBoard; onclose: () => void;
+    /** The game whose Review this stands in, and how to go to one of its moves there. */
+    here?: { gameId: number; go: (ply: number) => void };
+  } = $props();
+
   const shown = $derived(board.shown!);
-  const { line } = board;
+  const line = $derived(board.line);
+  const own = $derived(!!here && shown.gameId === here.gameId);
   const mark = $derived(board.line.cursor === board.base + 1 ? gradeMark(line.lastMove, board.tried?.uci === line.lastMove?.uci ? board.tried?.grade : undefined) : undefined);
   const missed = $derived(board.looking && !board.atBase);
   /** The part of the line after the Coach's position, for the caption. */
@@ -30,18 +37,16 @@
     void landIfLost();
   };
   const tell = async () => { await board.tell(); await landIfLost(); };
-  const close = async () => {
-    board.close();
-    await tick();
-    document.querySelector<HTMLElement>('[aria-label="How you play"] h2')?.focus({ preventScroll: true });
-  };
 </script>
 
 <section class="talk-board" aria-label="The Coach’s board">
   <header>
-    <h3>{shown.title}</h3>
-    {#if shown.gameId !== undefined && !board.looking}<a href={gameAt({ gameId: shown.gameId, ply: board.base + 1 })}>Open game</a>{/if}
-    <button type="button" class="link" onclick={close}>Close<span class="visually-hidden"> the board</span></button>
+    <h3>{own ? 'This game' : shown.title}</h3>
+    {#if board.looking || shown.gameId === undefined}
+      <!-- Nothing to open, or it would tell. -->
+    {:else if own}<button type="button" class="link" onclick={() => here!.go(board.base + 1)}>Go to move {moveNumberOf(line.moves[board.base]?.fenBefore ?? line.fen)}</button>
+    {:else}<a href={gameAt({ gameId: shown.gameId, ply: board.base + 1 })}>Open game</a>{/if}
+    <button type="button" class="link" onclick={onclose}>{here ? 'Back' : 'Close'}<span class="visually-hidden">{here ? ' to the Review' : ' the board'}</span></button>
   </header>
   <Board fen={line.fen} orientation={shown.side} lastMove={line.lastMove} arrows={coachArrows(board.arrows, undefined, 'aims')} gradeMark={mark} movable={board.busy || missed ? 'none' : board.looking ? shown.side : 'both'} refusal={missed ? 'Press “Try again” first.' : 'One moment…'} onmove={(uci) => board.play(uci)} />
   <p class="says" role="status">{caption}</p>

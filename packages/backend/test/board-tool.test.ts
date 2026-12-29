@@ -135,3 +135,24 @@ it('may point at what the Player plays in an opening, and at how their games wen
   expect(board?.line).toEqual(['d1g4', 'c8g4']);
   expect(arrows).toEqual([{ from: 'd1', to: 'g4', brush: 'red' }]);
 });
+
+it('takes the game whose summary they ask under for the one they mean, and still lists the others', async () => {
+  const { app, ask, add } = await setUp();
+  add(QUEEN_GIVEN);
+  add(QUEEN_GIVEN);
+  const show = { day: 'Yesterday', move: '3. Qg4' };
+  expect((await ask({ show })).board).toBeUndefined();
+  expect((await ask({ show }, { gameId: 2 })).board).toMatchObject({ gameId: 2 });
+  const { text } = await app.coach.lastBoard!.show({ ...show, which: 0 });
+  expect(text).toContain('3 of their games of Yesterday have that move');
+  expect((await ask({ show: { ...show, which: 1 } }, { gameId: 2 })).board).toMatchObject({ gameId: 3 });
+});
+
+it('shows how a game stood when it ended, by the number of the move they didn’t make', async () => {
+  const { app, ask } = await setUp();
+  const { board } = await ask({ show: { day: 'Yesterday', move: '4' } });
+  expect(board).toMatchObject({ moves: { length: 6 } });
+  await ask({}, { board: board! });
+  expect(app.coach.onBoard).toContain('The game ended here.');
+  expect((await ask({ show: { day: 'Yesterday', move: '5' } })).board).toBeUndefined();
+});

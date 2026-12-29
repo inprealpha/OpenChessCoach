@@ -17,6 +17,7 @@
   /** Where the page has two columns (.page.columns). */
   const wide = new MediaQuery('min-width: 920px');
 
+  let picture = $state<PlayerPicture>();
   let editing = $state(false);
   let level = $state<PlayerLevel>('beginner');
   let site = $state<RatingSite | ''>('');
@@ -147,7 +148,7 @@
       <p class="muted" role="note">Your Player Profile lives on your desktop, which can’t be reached right now. You can change it once it’s back.</p>
     {/if}
     <div class="column">
-      <PlayerPicture boardBeside={wide.current} />
+      <PlayerPicture bind:this={picture} boardBeside={wide.current} />
       <section aria-label="Lesson progress">
         <h2>Lesson progress</h2>
         {#if begun.length}
@@ -172,7 +173,7 @@
     </div>
 
     <div class="column">
-      {#if talkBoard.shown && wide.current}<TalkBoard />{/if}
+      {#if talkBoard.shown && wide.current}<TalkBoard board={talkBoard} onclose={() => picture?.closeBoard()} />{/if}
       <section aria-label="Level and account">
         {#if editing}
           <form onsubmit={(event) => { event.preventDefault(); void save(); }}>

@@ -65,7 +65,8 @@ export interface CoachRequest {
   toFind?: string;
   /**
    * The game a Review's Why Question is about: the desktop then scores the positions either side of
-   * the move from that Review's graded moves, as the Review shows them.
+   * the move from that Review's graded moves, as the Review shows them. With a question about the
+   * Player's own chess: the game whose summary they ask it under.
    */
   gameId?: number;
   /** With a question about the Player's own chess: the board beside the conversation. */
@@ -145,6 +146,8 @@ export interface CoachAsk {
   told?: string[];
   /** The game the question is about, all of it: they ask about its opening from a move much later. Only the desktop sets it. */
   wholeGame?: { ended: string; moves: string; story?: string };
+  /** With a question under a game's summary: which game that is, and what the screen says of it. Only the desktop sets it. */
+  thisGame?: string;
   /** Follow-up questions in the same thread share a short summary, never the full history. */
   threadId?: string;
   /** The position the candidates were computed in: before the move under discussion, if there is one. */

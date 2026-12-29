@@ -13,6 +13,10 @@ export function askAbout(move: { fenBefore: string; san: string } | undefined, s
   return short ? `Why ${label}?` : `Ask why about ${label}`;
 }
 
+/** The same under a game's summary, and what an empty box asks there. */
+export const ABOUT_GAME = 'Ask about this game';
+export const LEARN_FROM_IT = 'What should I learn from this game?';
+
 /**
  * The Ask box's placeholder on the Player's own Mistake or Blunder: the start of a sentence for them
  * to finish. Why they chose the move is the one thing the Engine can't tell the Coach, and told it,

@@ -53,7 +53,7 @@
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin, threats,
     onpick, onstep, ongoto, ontry, onmove, onreply, opponent, oninspect, stored, onreturn, onask, onflip, movable, onutility,
-    questionStep: questions, writing, onwrite, opened,
+    questionStep: questions, talking, ontalked, writing, onwrite, opened,
     bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
@@ -68,7 +68,9 @@
     onreply: () => void; opponent: AutoReply; onreturn: () => void;
     stored: Variation | undefined; oninspect: (cursor?: number) => void;
     onutility: (e: MouseEvent) => void;
-    questionStep: Visit<boolean>;
+    questionStep: Visit<'move' | 'game'>;
+    /** The Coach's board, in the place of the game's while it shows something; and the way back. */
+    talking?: Snippet; ontalked: () => void;
     /** Whether the Coach is writing about a key moment, by its ply, or the overview; and asks for it again. */
     writing: (part: number) => 'writing' | 'failed' | undefined; onwrite: (part: number) => void;
     /** The key moments opened so far, by ply. */
@@ -88,8 +90,6 @@
   const side = $derived(game.playerSide);
   const player = $derived(SIDE_NAMES[side]);
   const own = $derived(variation.active);
-  /** With the Coach off there is nobody to ask (the same rule as AskDock), and before the first move nothing to ask about. */
-  const askable = $derived(api.coach.provider !== 'off' && (own || line.cursor > 0));
   const path = $derived(variation.line);
   const current = $derived(line.cursor);
   const moves = $derived(scoreMoves(line.moves, review));
@@ -254,10 +254,15 @@
   const summarisable = $derived(!own && !starting);
   const summarising = $derived(summarisable && (page === 'summary' || !current));
   const waiting = $derived(!own && !!starting);
+  /** Under the summary of their own game the Player asks about all of it. */
+  const asksGame = $derived(summarising && reviewingOwnSide);
+  /** With the Coach off there is nobody to ask (the same rule as AskDock), and before the first move of somebody else's game nothing to ask about. */
+  const askable = $derived(api.coach.provider !== 'off' && (own || line.cursor > 0 || asksGame));
   const full = $derived(phone && (own ? lineExpanded : waiting || expanded || page === 'summary') && !asking);
   const question = $derived(phone && asking);
+  const coachs = $derived(!phone || question ? talking : undefined);
   const prompt = $derived(own ? path.lastMove : here);
-  const about = $derived(prompt ? moveLabel(prompt.fenBefore, prompt.san) : 'this position');
+  const about = $derived(questions.shown === 'game' ? 'this game' : prompt ? moveLabel(prompt.fenBefore, prompt.san) : 'this position');
   const openNote = $derived.by(() => {
     if (warning) return warning;
     if (own) {
@@ -345,6 +350,17 @@
     pick(ply, ply === held?.ply || ply === endingMove(review)?.ply || review.moments.some((m) => m.ply === ply));
   }
 
+  /** A move of this game that the Coach shows: on a phone the question and the summary it was asked from close first. */
+  export async function goTo(ply: number): Promise<void> {
+    if (question) {
+      const closed = new Promise((done) => window.addEventListener('hashchange', done, { once: true }));
+      questions.close();
+      await closed;
+      await tick();
+    }
+    pickFromSummary(ply);
+  }
+
   function summarise(source?: string): void {
     onpage('summary', source);
   }
@@ -413,7 +429,7 @@
 
   function openQuestion(): void {
     opponent.stop();
-    flushSync(() => questions.open(true));
+    flushSync(() => questions.open(asksGame ? 'game' : 'move'));
     ask?.querySelector('input')?.focus({ preventScroll: true });
   }
 
@@ -428,13 +444,14 @@
     const closed = asked && !question;
     asked = question;
     // The arrows belong to the answer, which is no longer on the screen.
-    if (closed) coach.clearAnnotations();
+    if (closed) { coach.clearAnnotations(); ontalked(); }
     if (closed && (!document.activeElement || document.activeElement === document.body)) askButton?.focus({ preventScroll: true });
   });
 
   function escape(e: KeyboardEvent): void {
     if (e.defaultPrevented || e.key !== 'Escape' || document.querySelector('dialog[open], [role="menu"]')) return;
-    if (question) closeQuestion();
+    if (coachs) ontalked();
+    else if (question) closeQuestion();
     else if (page === 'summary' || (full && !waiting)) closeNote();
     else if (stored) oninspect();
     else if (own) back();
@@ -689,7 +706,7 @@
       {@render begin()}
     {:else}
     {#if phone && !ready && askable}
-      <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>Ask why</button>
+      <button type="button" class="light ask" bind:this={askButton} onclick={openQuestion}>{asksGame ? 'Ask' : 'Ask why'}</button>
     {/if}
     {#if stored}
       <button type="button" class="primary" onclick={() => oninspect()}>Back to your line</button>
@@ -738,7 +755,8 @@
         <button type="button" class={waiting ? 'light' : 'primary'} onclick={() => pick(current)}>Before</button>
       {/if}
     {:else}
-      {#if movable}
+      {#if coachs}<!-- Its board can be tried on as it stands; this button would start from the game's. -->
+      {:else if movable}
         <button type="button" class="light" bind:this={trialButton} onclick={startTrial}><Icon name="retry" size={17} /> Try this position</button>
       {:else}
         <button type="button" class="light" onclick={() => pick(current)}>Before this move</button>
@@ -808,18 +826,19 @@
 
 <svelte:window onkeydown={escape} />
 
-<FlipButton keysOnly {onflip} />
-{#if phone}
+{#if !coachs}<FlipButton keysOnly {onflip} />{/if}
+{#if phone && !coachs}
   <StepButtons only="keys" onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
 {/if}
-<section class="folio" class:full class:question class:own class:ready class:waiting class:small={short.current}>
-  {@render heading()}
+<section class="folio" class:full class:question class:talking={coachs} class:own class:ready class:waiting class:small={short.current}>
+  {#if !(question && coachs)}{@render heading()}{/if}
   <div class="desk">
     {#if !phone}
       <Scores {review} {moves} {game} {current} through={ready || hideReply || hideGameMove ? history.length : through} result={info.result} onpick={pick} onsummary={() => summarise('.record .summary')} {summarisable} {title} />
     {/if}
 
     <div class="centre">
+      {#if coachs}{@render coachs()}{:else}
       {#if !full && !question && !short.current}
         <Players {game} {trying} side={otherSide(orientation)} {info} {taken} />
       {/if}
@@ -832,6 +851,7 @@
         <Players {game} {trying} side={orientation} {info} {taken} turn={stamp} before={!own && before && here ? moveNumberOf(here.fenBefore) : undefined} />
       {/if}
       {#if !phone}{@render steps()}{/if}
+      {/if}
     </div>
 
     <div class="commentary" class:desktop={!phone}>
@@ -929,6 +949,9 @@
   }
   .centre { display: grid; align-self: center; grid-template-rows: var(--bar) var(--board-max) var(--bar) var(--foot); }
   .diagram { width: var(--board-max); place-self: center; }
+  /* The words under the Coach's board can take more lines than the strips they replace. */
+  .talking .centre { display: block; }
+  .centre :global(.talk-board) { width: calc(var(--board-max) - 36px); max-width: 100%; margin-inline: auto; }
   .warning { color: var(--danger); font-weight: var(--weight-strong); }
   .diagram :global(.under) { position: absolute; top: 100%; width: 100%; margin: 0; padding: 0; min-height: 0; z-index: 5; pointer-events: none; }
   .diagram :global(.legend), .diagram :global(.board-status) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -1172,6 +1195,10 @@
       position: fixed; min-height: 0; background: var(--bg); z-index: 6;
     }
     .question:has(.answered) { --board-max: min(var(--usable-width), 390px, max(100px, calc(var(--viewport) - 260px))); }
+    .question.talking { --board-max: min(var(--usable-width), 390px, max(180px, calc(var(--viewport) - 20.6rem))); }
+    .talking .centre :global(.talk-board) { width: 100%; }
+    .talking .centre :global(.talk-board > .wrap) { width: var(--board-max); max-width: 100%; margin-inline: auto; }
+    .talking .centre :global(.talk-board > :not(.wrap)) { padding-inline: 14px; }
     /* Keep the same line box before the count appears, so the input and
        Ask stay under the player’s thumb as they type or erase a character. */
     .question .ask-panel :global(.chars-left[hidden]) { display: block; visibility: hidden; }
@@ -1217,6 +1244,11 @@
       --left: min(calc(var(--viewport) - 6px), 46vw, calc(var(--usable-width) - 323px));
       --board-max: var(--left); min-height: 0;
     }
+    .folio.question.talking { --left: min(46vw, calc(var(--usable-width) - 323px)); }
+    .question.talking .commentary { grid-row: 1 / -1; }
+    /* The column is wider than the board, so that the words under it take one line. */
+    .talking .centre :global(.talk-board > .wrap) { width: calc(var(--viewport) - 156px); }
+    .talking .centre :global(.talk-board > :not(.wrap)) { padding-inline: 4px; }
     .question .mast { padding: 0 3px; }
     .question .ask-panel { padding: 0; }
     .mast .state { display: none; }

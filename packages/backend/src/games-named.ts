@@ -6,7 +6,7 @@ import { movesNamed, names } from '@chess-coach/shared/coach/moves-named';
 import type { NamedGame } from '@chess-coach/shared/coach/types';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf, gameLine } from './lately.ts';
-import { ownRows } from './player-picture.ts';
+import { ownRows, withGame, type OwnGame } from './player-picture.ts';
 
 /** Every saved game, to SQLite. */
 const EVERY = -1;
@@ -18,13 +18,14 @@ const ALIKE = 20;
 
 /**
  * `told`: what the Coach was given for this answer, line by line; a game's own line begins with `gameLine`. `before`: its
- * earlier answers, which it may still speak of. They can mean another game only where games are alike.
+ * earlier answers, which it may still speak of. They can mean another game only where games are alike. `asked`: the game
+ * they ask about, which a move of it means unless the Coach was told of the move in another.
  */
-export function gamesNamed({ db, clock }: AppContext, answer: string, told: readonly string[], before: readonly string[] = []): NamedGame[] {
+export function gamesNamed({ db, clock }: AppContext, answer: string, told: readonly string[], before: readonly string[] = [], asked?: OwnGame): NamedGame[] {
   const moves = movesNamed(answer);
   if (!moves.length) return [];
   const now = clock.now();
-  const rows = ownRows(db, EVERY).map((game) => ({ game, moves: game.moves.split(' ') }));
+  const rows = withGame(ownRows(db, EVERY), asked).map((game) => ({ game, moves: game.moves.split(' ') }));
   return moves.flatMap((named) => {
     const { ply, san, text } = named;
     const to = san.startsWith('O') ? undefined : san.match(/[a-h][1-8]/g)!.at(-1);
@@ -34,7 +35,7 @@ export function gamesNamed({ db, clock }: AppContext, answer: string, told: read
     // The day first, as the rest of a game's line plays the game through.
     const meant = had(maybe.filter(({ game }) => lines.some((line) => line.startsWith(dayOf(game.played_at, now)) && line.startsWith(gameLine(game, now)))));
     // Told of the move in one game and nowhere else, or it was only ever played in one.
-    const one = meant.length === 1 && lines.every((line) => line.startsWith(gameLine(meant[0]!, now))) ? meant : maybe.length > TOO_MANY ? [] : had(maybe);
+    const one = meant.length === 1 && lines.every((line) => line.startsWith(gameLine(meant[0]!, now))) ? meant : asked && had(maybe).some((g) => g.id === asked.id) && !told.some((line) => names(line, named) && !line.startsWith(gameLine(asked, now))) ? [asked] : maybe.length > TOO_MANY ? [] : had(maybe);
     const [game] = one.length === 1 ? one : [];
     return game ? [{ text, gameId: game.id, ply }] : [];
   });

@@ -33,6 +33,9 @@ class NewGamesState {
    * the desktop to look through the lost game.
    */
   waiting = $state<'site' | 'game'>();
+  /** The Player came back, and the site may not show yet what they played meanwhile. */
+  late = $state(false);
+  private cameBack = false;
   private busy = false;
   private lookedAt = -Infinity;
 
@@ -52,7 +55,10 @@ class NewGamesState {
   /** Has the desktop ask the linked site, while someone is looking at this page. `came`: they weren't until now. */
   async look(came = false): Promise<void> {
     if ((api.state !== 'online' && api.state !== 'offline') || !profile.profile?.ratingSource || document.visibilityState !== 'visible') return;
-    if (came && !this.waiting && Date.now() - this.lookedAt > A_GAME) void this.wait();
+    if (came && !this.waiting && Date.now() - this.lookedAt > A_GAME) {
+      this.cameBack = true;
+      void this.wait();
+    }
     if (this.busy) return;
     this.busy = this.looking = true;
     try {
@@ -63,6 +69,9 @@ class NewGamesState {
       const { arrived, ...found } = await api.request('games.new', { look: true });
       this.found = found;
       this.arrived += arrived;
+      // Somebody who has been here all the time hasn't just finished a game elsewhere.
+      this.late = Boolean(found.late) && (this.late || this.cameBack);
+      this.cameBack = false;
       // An account linked while its site was busy gets its rating with the first games.
       if (profile.profile.rating === null) await profile.load();
     } catch {

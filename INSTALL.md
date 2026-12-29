@@ -32,7 +32,7 @@ If it says that an older version is still open, ask your owner to press Ctrl+C i
 
 ## Remove the app
 
-Only when your owner asks. These lines stop the app and remove it with its icon. The games stay.
+An agent does this only when its owner asks. These lines stop the app and remove it with its icon. The games stay.
 
 macOS and Linux:
 

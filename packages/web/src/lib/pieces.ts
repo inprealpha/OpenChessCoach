@@ -6,8 +6,12 @@ type Name = `${BoardPiece['color']}-${BoardPiece['role']}`;
 // the page, anew for each size, and a board's first frames then had squares and no pieces.
 const files = import.meta.glob<string>('../pieces/*.webp', { eager: true, import: 'default' });
 
+const hold = () => new Map(Object.entries(files).map(([path, src]) => [path.slice('../pieces/'.length, -'.webp'.length) as Name, Object.assign(new Image(), { src })]));
+
 /** Held for as long as the page is open: a browser lets go of a picture that nothing on the page uses, and the next board waits for it. */
-const pictures = new Map(Object.entries(files).map(([path, src]) => [path.slice('../pieces/'.length, -'.webp'.length) as Name, Object.assign(new Image(), { src })]));
+let pictures = hold();
+// On the first visit the service worker takes over a moment later, and Chromium then loads every picture anew.
+navigator.serviceWorker?.addEventListener('controllerchange', () => (pictures = hold()));
 
 export function pictureOf(name: Name): string {
   return pictures.get(name)!.src;

@@ -77,6 +77,9 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
   test('a new board has its pieces from its first frame', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/lessons`);
     await expect(paired.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
+    // The service worker takes over during the first visit, and no picture loaded before counts any more.
+    await paired.waitForFunction(() => navigator.serviceWorker.controller);
+    await paired.waitForTimeout(500);
     // A browser lets go of a picture that nothing holds.
     await paired.requestGC();
     const seen = await everyFrame(paired, () => [...document.querySelectorAll<HTMLImageElement>('.sq .piece')].every((piece) => piece.complete), async () => {
@@ -110,6 +113,25 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
       await paired.waitForTimeout(300);
     });
     expect(seen).toHaveLength(1);
+  });
+
+  test('a Review keeps its words while it is made and while the desktop looks further', async ({ paired, app }) => {
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    await slowly(paired, 60);
+    await paired.goto(`${app.url}/#/review/1`);
+    await paired.reload();
+    await expect(paired.getByRole('link', { name: /^Try (it|them) first/ })).toBeVisible();
+    const seen = await everyFrame(paired, () => {
+      const words = document.querySelector<HTMLElement>('.caption span');
+      return words ? getComputedStyle(words).visibility === 'visible' && words.innerText : /worth another try/.test(document.querySelector('main')!.textContent);
+    }, async () => {
+      await paired.getByRole('button', { name: 'Start the Review' }).tap();
+      await expect(paired.locator('.caption span:not(.unsettled)')).toBeVisible({ timeout: 60_000 });
+      await paired.waitForTimeout(600);
+    });
+    // The offer, then nothing for as long as the desktop looks, then one reason. The Coach's own words come later.
+    expect(seen.slice(0, 3)).toEqual([true, false, expect.any(String)]);
+    expect(seen.length).toBeLessThanOrEqual(4);
   });
 
   test('a refused move says why, and nothing under the board moves', async ({ paired, app }) => {

@@ -12,7 +12,7 @@
   import { moveAskedAbout } from '@chess-coach/shared/coach/moves-named';
   import { wonButNotWon } from '@chess-coach/shared/overview';
   import { sideOf } from '@chess-coach/shared/pgn';
-  import type { GameDetail, GameSummary, Review, ReviewWords } from '@chess-coach/shared/protocol';
+  import type { GameDetail, GameSummary, Review, ReviewWords, SecondChances } from '@chess-coach/shared/protocol';
   import Scoresheet from '../score/Scoresheet.svelte';
   import { AutoReply } from '../score/auto-reply.svelte.ts';
   import Board from '../components/Board.svelte';
@@ -53,6 +53,7 @@
   let phase = $state<'loading' | 'ready' | 'running' | 'done'>('loading');
   /** The Player's moves in this game they could try again before the Review explains them. */
   let toTry = $state(0);
+  let tries = $state.raw<SecondChances>();
   /** The desktop has said whether there are any, or how far it is. */
   let triesKnown = $state(false);
   let error = $state('');
@@ -207,6 +208,7 @@
     kept = null;
     run = null;
     toTry = 0;
+    tries = undefined;
     review = null;
     cached = false;
     opened.clear();
@@ -638,7 +640,7 @@
 </script>
 
 {#snippet tryFirst(making: boolean)}
-  <TryFirst {gameId} {making} onfound={(n) => ([toTry, triesKnown] = [n, true])} onnothing={openUnasked} />
+  <TryFirst {gameId} {making} bind:found={tries} onfound={(n) => ([toTry, triesKnown] = [n, true])} onnothing={openUnasked} />
 {/snippet}
 
 {#snippet pendingNotice()}

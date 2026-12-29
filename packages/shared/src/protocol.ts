@@ -8,6 +8,7 @@ import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { KnownMistake } from './chance-answer.ts';
 import type { LevelRecord } from './player-level.ts';
+import type { Meeting, MeetingNews } from './meeting.ts';
 import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
 import type { MistakeRate, Tally, Try } from './second-chance.ts';
@@ -529,6 +530,11 @@ export interface RequestMap {
 
   /** Who the Player is, counted from the games they have now. */
   'play.picture': { req: Record<string, never>; res: PlayerPicture };
+
+  /** Whether the first meeting is ready, for the menu. Asking has the desktop go through the Player's games. */
+  'play.meeting': { req: Record<string, never>; res: MeetingNews };
+  /** What it says. Once it is read, the menu no longer leads with it. */
+  'play.readMeeting': { req: Record<string, never>; res: Meeting };
 
   /** Whether the Player is getting better, by their own ratings, the one to show first first. `fetching`: their games of the past year are on their way. */
   'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };

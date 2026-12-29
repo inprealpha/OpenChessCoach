@@ -23,6 +23,7 @@ const SCREENS: Record<Screen, [address: string, words: string] | 'opened by hand
   games: ['games', 'Your games'],
   review: 'opened by hand below',
   board: ['board', 'Moves'],
+  meeting: ['meeting', 'What keeps going wrong'],
   profile: ['profile', 'Your mistakes'],
   settings: ['settings', 'Choose a Coach'],
 };

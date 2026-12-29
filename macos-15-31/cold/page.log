@@ -1,0 +1,63 @@
+1798544594941 gap 258ms
+1798544608927 pageshow #/
+1798544608933 gap 241ms
+1798544608934 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798544609672 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":28}
+1798544610711 frame {"at":"#/","h1":"Main menu","top":337,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":405}
+1798544609716 frame {"at":"#/","h1":"Main menu","top":337,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":285}
+1798544609835 frame {"at":"#/","h1":"Main menu","top":337,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":379}
+1798544611370 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":305}
+1798544611908 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":379}
+1798544611933 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":405}
+1798544614741 >>> FILM plain-puzzles
+1798544620565 >>> rolling
+1798544620566 >>> tap
+1798544621518 pointerdown H2|Puzzles Find the move in a real game. @188,418
+1798544621578 gap 276ms
+1798544621740 pointerup H2|Puzzles Find the move in a real game. @188,418
+1798544621795 gap 218ms
+1798544621831 click DIV|Puzzles Find the move in a real game. @188,418
+1798544621872 popstate #/puzzles ua=false
+1798544621874 hashchange #/puzzles
+1798544621877 hold 
+1798544621880 frame {"at":"#/puzzles","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":405}
+1798544622292 hold-over 
+1798544622295 gap 415ms
+1798544622295 frame {"at":"#/puzzles","h1":"Puzzles","top":13,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":32}
+1798544622817 frame {"at":"#/puzzles","h1":"Puzzles","top":13,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":76}
+1798544622857 frame {"at":"#/puzzles","h1":"Puzzles","top":5,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":87}
+1798544622923 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":23,"ghost":0,"vv":"375x549+0","conn":"conn online","text":450}
+1798544623466 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":22,"ghost":0,"vv":"375x549+0","conn":"conn online","text":477}
+1798544628718 >>> END plain-puzzles
+1798544631758 blur #/puzzles
+1798544631898 gap 410ms
+1798544632001 visibilitychange hidden
+1798544632929 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798544633017 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798544633023 pageshow #/
+1798544633258 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798544633360 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798544634614 gap 129ms
+1798544635152 gap 434ms
+1798544638912 pointerdown H2|Puzzles Find the move in a real game. @188,353
+1798544638969 pointerup H2|Puzzles Find the move in a real game. @188,353
+1798544639010 click DIV|Puzzles Find the move in a real game. @188,353
+1798544639015 popstate #/puzzles ua=false
+1798544639015 hashchange #/puzzles
+1798544639017 hold 
+1798544639039 frame {"at":"#/puzzles","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798544639126 hold-over 
+1798544639131 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":23,"ghost":0,"vv":"375x549+0","conn":"conn online","text":450}
+1798544639644 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":22,"ghost":0,"vv":"375x549+0","conn":"conn online","text":477}
+1798544645249 >>> FILM plain-menu
+1798544650457 >>> rolling
+1798544650463 >>> back
+1798544650941 gap 156ms
+1798544652696 gap 134ms
+1798544655411 gap 214ms
+1798544658408 gap 402ms
+1798544660432 gap 204ms
+1798544662895 gap 173ms
+1798544665208 gap 237ms
+1798544668046 gap 194ms
+1798544669558 gap 267ms

@@ -129,7 +129,7 @@ test('Tab visits one square, the arrows explore the board and Enter and Space pl
   await key('Shift+Tab');
   await expect(square(paired, 'h3')).toBeFocused();
   await key('Shift+Tab');
-  await expect(paired.getByRole('button', { name: 'Flip board' })).toBeFocused();
+  await expect(paired.getByRole('button', { name: 'Last position' })).toBeFocused();
   await key('ArrowLeft');
   await expect(board(paired)).toHaveAttribute('data-fen', INITIAL_FEN);
 });

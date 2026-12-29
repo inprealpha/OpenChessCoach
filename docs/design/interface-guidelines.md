@@ -19,12 +19,12 @@ changes, change this page in the same PR. Words follow `CONTEXT.md`.
 
 The Board, Engine Games, Lessons, Puzzles and Second chances share one frame:
 
-- **Header line** (`Mast.svelte`): the way back, the screen's name, and the board's tools.
-- **Board**, with the Winning Chances bar where the screen shows one.
+- **Header line** (`Mast.svelte`): the way back and the screen's name.
+- **Board**: on a desktop one size on every screen, with its tools and step buttons under it (`BoardBar.svelte`).
 - **Panel**: the words, the moves and the Coach. It scrolls inside itself, so the page doesn't.
-- **Foot**: what to do now. The step buttons stand on either side of the Ask box or the next action.
+- **Foot**: what to do now. On a phone the step buttons too.
 
-Nothing stands between the board and the panel. A Review has its own layout, below.
+Nothing stands between the board and the panel or moves the board. A Review has its own layout, below.
 
 On a phone, design for Safari with its bars showing (390 by 664), not for the bare screen. The board
 keeps its size while the panel scrolls, a Hint arrives or the Player types. A choice the Player must make

@@ -289,7 +289,7 @@
   /* The person alone led nobody to it. Where the word has no room, "Your games" leads there. */
   .icon:has(.word) { gap: 6px; padding-inline: 8px; }
   .word { font-size: var(--type-15); font-weight: var(--weight-medium); white-space: nowrap; }
-  .icon[aria-current='page'] { color: var(--accent); }
+  .icon[aria-current='page'] { font-weight: var(--weight-bold); border-radius: 0; box-shadow: inset 0 -3px var(--text); }
   .conn { font-size: var(--type-13); color: var(--muted); margin-right: 0.6rem; white-space: nowrap; }
   .conn::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--line); }
   .conn.online::before { background: #2e9b47; }

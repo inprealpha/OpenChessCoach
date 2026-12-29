@@ -18,11 +18,5 @@
 
 {#if !keysOnly}
 <button type="button" class="secondary flip" onclick={onflip} aria-label="Flip board" aria-keyshortcuts="F" title="Flip board (F)"
-  ><Icon name="flip" size={16} /><span aria-hidden="true" class="words">Flip board</span></button
->
+><Icon name="flip" size={18} /></button>
 {/if}
-
-<style>
-  .flip { display: inline-flex; align-items: center; justify-content: center; }
-  .words { margin-left: 0.3rem; }
-</style>

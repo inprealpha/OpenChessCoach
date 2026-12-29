@@ -95,7 +95,7 @@ test('Tab visits one square, the arrows explore the board and Enter and Space pl
   const key = (k: string) => paired.keyboard.press(k);
   await expect(grid.getByRole('gridcell')).toHaveCount(64);
   await expect(grid).toHaveAccessibleDescription(/Arrow keys.*Enter.*Space.*Esc/);
-  await paired.getByRole('button', { name: 'Flip board' }).press('Tab');
+  await paired.getByRole('button', { name: 'Last position' }).press('Tab');
   await expect(square(paired, 'e2')).toBeFocused();
   await key('Enter');
   await expect(square(paired, 'e2')).toHaveAttribute('aria-pressed', 'true');
@@ -129,7 +129,7 @@ test('Tab visits one square, the arrows explore the board and Enter and Space pl
   await key('Shift+Tab');
   await expect(square(paired, 'h3')).toBeFocused();
   await key('Shift+Tab');
-  await expect(paired.getByRole('button', { name: 'Flip board' })).toBeFocused();
+  await expect(paired.getByRole('button', { name: 'Last position' })).toBeFocused();
   await key('ArrowLeft');
   await expect(board(paired)).toHaveAttribute('data-fen', INITIAL_FEN);
 });
@@ -164,7 +164,7 @@ test('promotion focuses the queen, Escape returns to the pawn and underpromotion
   await setUpBoard(paired, fen);
   const dialog = paired.getByRole('dialog', { name: 'Choose a piece to promote to' });
   const key = (k: string) => paired.keyboard.press(k);
-  await paired.getByRole('button', { name: 'Flip board' }).press('Tab');
+  await paired.getByRole('button', { name: 'Last position' }).press('Tab');
   for (const k of ['ArrowLeft', 'ArrowLeft', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp']) await key(k);
   await expect(square(paired, 'c7')).toBeFocused();
   for (const k of ['Enter', 'ArrowUp', 'Enter']) await key(k);
@@ -198,7 +198,7 @@ test('from an Engine Game the keyboard can reach the move list, try a variation 
   const key = (k: string) => paired.keyboard.press(k);
   const game = board(paired, 'Engine Game board');
   const moves = paired.getByRole('list', { name: 'Moves' });
-  await paired.getByRole('button', { name: 'Game options' }).press('Tab');
+  await paired.getByRole('button', { name: 'Last position' }).press('Tab');
   await expect(square(paired, 'e2')).toBeFocused();
   for (const k of ['Space', 'ArrowUp', 'ArrowUp', 'Enter']) await key(k);
   await expect(moves.getByRole('button')).toHaveCount(2);

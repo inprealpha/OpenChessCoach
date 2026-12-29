@@ -15,10 +15,7 @@
 
 <style>
   details { font-size: var(--type-14); line-height: 1.35; }
-  summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-weight: var(--weight-strong); }
-  summary::before { content: '+'; width: 1.1em; }
-  details[open] summary::before { content: '−'; }
-  summary::-webkit-details-marker { display: none; }
+  summary { min-height: var(--tap); display: flex; align-items: center; font-weight: var(--weight-strong); }
   p { margin: 0 0 6px; }
   ul { margin: 0 0 8px; padding: 0 0 0 1.1em; overflow-wrap: anywhere; }
 </style>

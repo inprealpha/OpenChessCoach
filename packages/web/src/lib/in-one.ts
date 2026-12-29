@@ -25,11 +25,14 @@ export async function inOne(change: () => Promise<unknown>): Promise<void> {
   tapped?.classList.add('tapped');
   document.body.ariaBusy = 'true';
   const { ready, finished, updateCallbackDone } = document.startViewTransition(async () => {
-    changed = change();
-    await Promise.race([changed, new Promise((resolve) => setTimeout(resolve, HOLD_MS))]);
-    await tick();
-    tapped?.classList.remove('tapped');
-    if (now === changes) document.body.ariaBusy = null;
+    try {
+      changed = change();
+      await Promise.race([changed, new Promise((resolve) => setTimeout(resolve, HOLD_MS))]);
+      await tick();
+    } finally {
+      tapped?.classList.remove('tapped');
+      if (now === changes) document.body.ariaBusy = null;
+    }
   });
   // Rejected when another change comes before the browser has shown this one, which is fine.
   for (const end of [ready, finished]) end.catch(() => undefined);

@@ -242,6 +242,12 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
       await drop(500);
       await paired.waitForTimeout(1000);
       await expect(paired.getByText(/couldn’t work this out/)).toHaveCount(0);
+      // Nor did the desktop fail at what it was asked while it was away.
+      await paired.evaluate(() => { location.hash = '#/'; });
+      await drop(60_000);
+      await paired.evaluate(() => { location.hash = '#/profile'; });
+      await expect(paired.getByText('This needs your desktop.')).toBeVisible();
+      await expect(paired.getByText(/couldn’t work this out/)).toHaveCount(0);
     });
   });
 

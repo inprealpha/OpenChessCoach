@@ -41,12 +41,12 @@ interface Pending {
   reject: (err: ApiError) => void;
   onDelta?: (text: string, status?: string, checked?: CheckedLine[]) => void;
   onProgress?: (done: number, total: number) => void;
-  /** Asks it once more over the next connection, where asking twice does no harm. */
+  /** Asks it again over the next connection, where asking twice does no harm. */
   again?: () => void;
 }
 
 /**
- * What only asks, so a question that a lost connection cut off is asked once more when that is back. A phone locked
+ * What only asks, so a question that a lost connection cut off is asked again when that is back. A phone locked
  * during a Coach's answer used to say on return that the desktop can't be reached, though it could.
  * What saves something isn't here: it may have been saved before the connection went.
  */
@@ -55,6 +55,9 @@ const ONLY_ASKS: ReadonlySet<RequestType> = new Set<RequestType>([
   'pairing.info', 'play.meeting', 'play.openings', 'play.picture', 'play.rating', 'play.work', 'play.workAt', 'profile.get', 'puzzles.progress',
   'review.get', 'review.held', 'review.points', 'settings.get', 'tempting.status', 'usage.get',
 ]);
+
+/** The desktop wasn't there to ask, which says nothing about what was asked: it is asked again once it is back. */
+export const isOffline = (err: unknown): boolean => err instanceof ApiError && err.code === 'offline';
 
 const OFFLINE_REASON = 'Your desktop can’t be reached, so the Coach is unavailable. You can still use what’s loaded on this device.';
 
@@ -454,9 +457,8 @@ class Api {
     onDelta?: (text: string, status?: string, checked?: CheckedLine[]) => void,
     onProgress?: (done: number, total: number) => void,
     signal?: AbortSignal,
-    mayRepeat = ONLY_ASKS.has(type),
   ): Promise<ResponseBody<K>> {
-    if (this.returning && type !== 'hello') return this.returning.settled.then(() => this.request(type, body, onDelta, onProgress, signal, mayRepeat));
+    if (this.returning && type !== 'hello') return this.returning.settled.then(() => this.request(type, body, onDelta, onProgress, signal));
     const ws = this.ws;
     if (!ws || ws.readyState !== WebSocket.OPEN || (type !== 'hello' && this.state !== 'online')) {
       return Promise.reject(new ApiError('offline', OFFLINE_REASON));
@@ -482,9 +484,9 @@ class Api {
         },
         onDelta,
         onProgress,
-        ...(mayRepeat ? { again: () => {
+        ...(ONLY_ASKS.has(type) ? { again: () => {
           signal?.removeEventListener('abort', cancel);
-          this.request(type, body, onDelta, onProgress, signal, false).then(resolve, reject);
+          this.request(type, body, onDelta, onProgress, signal).then(resolve, reject);
         } } : {}),
       });
       ws.send(JSON.stringify({ v: PROTOCOL_VERSION, id, type, ...body }));

@@ -5,7 +5,7 @@ import type { PlayTopic } from '@chess-coach/shared/traits';
 import type { CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
-import { api, ApiError } from './api.svelte.ts';
+import { api, ApiError, isOffline } from './api.svelte.ts';
 import { withWish } from '@chess-coach/shared/coach/wishes';
 import { LOOKING } from './in-play.ts';
 import { randomId } from './random-id.ts';
@@ -47,8 +47,6 @@ export interface WhyAsk extends Omit<CoachRequest, 'job' | 'question'> {
 }
 
 let nextEntry = 1;
-
-const isOffline = (err: unknown): boolean => err instanceof ApiError && err.code === 'offline';
 
 export class CoachThread {
   entries = $state<Entry[]>([]);

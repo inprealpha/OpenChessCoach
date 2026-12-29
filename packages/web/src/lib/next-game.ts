@@ -2,9 +2,8 @@
 // their games are where new second chances come from.
 import type { GameSummary, SecondChances } from '@chess-coach/shared/protocol';
 import { ENOUGH, NEW_PER_DAY, practiceDay } from '@chess-coach/shared/second-chance';
+import { dayPlayed } from './day-played.ts';
 import type { Saved } from './game-slot.ts';
-
-const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Whether the Player has done the day's positions, or about ten minutes of them, and played no game: neither their newest one nor the last Engine Game on this device. */
 export function offersGame(
@@ -18,10 +17,7 @@ export function offersGame(
   const since = (at: string | null | undefined) => {
     if (!at) return false;
     // From a PGN that gives only the day, which the desktop keeps as its midnight.
-    if (/T00:00:00Z$/.test(at)) {
-      const day = new Date(start);
-      return at.slice(0, 10) >= `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
-    }
+    if (/T00:00:00Z$/.test(at)) return dayPlayed(at) >= dayPlayed(new Date(start).toISOString());
     return Date.parse(at) >= start;
   };
   return !(newest && newest.source !== 'sample' && since(newest.date)) && !(here?.moves.length && since(here.playedAt ?? here.startedAt));

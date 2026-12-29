@@ -545,7 +545,7 @@ test('a game just won leads the menu, and its Review says what won it', async ({
   await card.getByRole('link', { name: 'See how you won' }).click();
   const summary = page.getByRole('region', { name: 'Game summary' });
   const what = summary.getByRole('button', { name: /after .*…/ });
-  await expect(what).toContainText(/^4\. Nxg5 after 3… Qg5/);
+  await expect(what).toContainText(/^4\.\sNxg5 after 3…\sQg5/);
   await what.click();
   await expect(page.getByRole('button', { name: 'g5, white knight' })).toBeVisible();
   // Seen, it makes room for what there is to try.

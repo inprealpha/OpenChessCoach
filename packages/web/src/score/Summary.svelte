@@ -107,6 +107,8 @@
 </section>
 
 <style>
+  /* Holds its hidden word: otherwise that hangs from the page, and makes the page scroll under this one. */
+  .to { position: relative; }
   .to > :global(svg) { display: inline-block; vertical-align: -.05em; }
   section { padding-top: 14px; }
   p { margin: 0 0 14px; line-height: 1.45; text-wrap: pretty; }

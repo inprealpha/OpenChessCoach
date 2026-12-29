@@ -49,14 +49,16 @@ Stockfish judges the moves. The Coach explains them, and can be wrong: try its l
 
 Scan the QR code on your desktop with a phone on the same Wi-Fi. Your phone needs the desktop for your games and Reviews, awake and with the app running. An installed app can start when you log in to your computer, if you tick that in **Settings**. **Anyone with the code can open your games and use your Coach**, so keep it private. **Settings → Reset pairing** signs other devices out.
 
-Away from home, **Settings → Away from home** makes a free Cloudflare address, a new one after each start. For one that stays, sign in to [Tailscale](https://tailscale.com/download) on both devices, run `tailscale serve --bg 8737` on the desktop and open the address it prints. Over these, not over plain Wi-Fi, the phone can also play, learn and solve Puzzles while the desktop is off.
+**On a café’s or another shared Wi-Fi**, use one of the two ways below instead: what passes over plain Wi-Fi isn’t encrypted, so others there could read it and get in. With no phone to connect, start with `--host 127.0.0.1`, and nobody else can reach the app.
+
+Away from home, **Settings → Away from home** makes a free Cloudflare address, a new one after each start. What the phone and the desktop tell each other then passes through Cloudflare. For one that stays, sign in to [Tailscale](https://tailscale.com/download) on both devices, run `tailscale serve --bg 8737` on the desktop and open the address it prints. Over these, not over plain Wi-Fi, the phone can also play, learn and solve Puzzles while the desktop is off.
 
 ## Your data
 
 - Your games stay on your computer, in `%APPDATA%\ai-chess-coach` on Windows, `~/Library/Application Support/ai-chess-coach` on macOS or `~/.local/share/ai-chess-coach` on Linux.
 - **A new computer?** Install the app there too. Finish the games you have open, on your phone too, then stop the app on both computers and put your old folder in place of the new one. Windows, macOS and Linux read the same folder. Your phone has to scan the QR code again. Use one computer from then on, as the two don’t share later games.
-- A Coach you choose is sent positions, moves, Engine lines and your questions, with your level, your rating and how you asked to be taught. When you ask about your play, it can also look through your saved games.
-- Lichess or Chess.com is asked for your games and rating. GitHub is asked once for Maia (21 MB), which plays the rated opponents on your own devices, and once a day whether a newer version is out.
+- A Coach you choose is sent positions, moves, Engine lines and your questions, with your level, your rating, how you asked to be taught and what the app has counted in your games. With a question you type, it is also sent your latest games and what it told you before, and it can look through your saved games. Your username and your opponents’ names are not sent.
+- Lichess or Chess.com is asked for your games and rating. GitHub is asked once for Maia (21 MB), which plays the rated opponents on your own devices, and once a day whether a newer version is out. The first time you use **Away from home**, it is also asked for Cloudflare’s program.
 - How you use the app is sent to nobody.
 
 ## Not tried yet

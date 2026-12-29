@@ -1312,7 +1312,7 @@ test.describe('Safe moves: other people’s positions', () => {
       await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
       await setUp(page);
       if (level === 'about 1600') stronger(app);
-      const lesson = page.getByRole('link', { name: 'The Lesson for this: Blunder check' });
+      const lesson = page.getByRole('link', { name: 'Lesson: Blunder check' });
       const four = async (named: boolean) => {
         await page.goto(`${app.url}/#/`);
         await page.goto(`${app.url}/#/puzzles/safe-moves`);
@@ -1327,7 +1327,12 @@ test.describe('Safe moves: other people’s positions', () => {
             await page.getByRole('button', { name: 'None of them' }).click();
             await expect(page.getByText(/ right\.$/)).toBeVisible();
           }
-          if (named && i === 3) await expect(lesson).toBeInViewport({ ratio: 1 });
+          if (named && i === 3) {
+            // Its words whole: the target for a finger reaches a little over the edge.
+            await expect(lesson).toBeInViewport({ ratio: 0.9 });
+            // The reason stays in view with it.
+            if (level === 'below 1400' && width > 320) await expect(page.locator('.judged p').first()).toBeInViewport({ ratio: 0.9 });
+          }
           else await expect(lesson).toHaveCount(0);
           await next(page);
           await expect.poll(() => fenOf(page)).not.toBe(start);

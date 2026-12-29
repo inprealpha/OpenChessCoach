@@ -621,7 +621,7 @@
 {/snippet}
 
 {#snippet toLesson()}
-  {#if itsLesson}<p class="to-lesson"><a href={`#/lesson/${itsLesson.id}`}>The Lesson for this: {itsLesson.name}</a></p>{/if}
+  {#if itsLesson}<a class="to-lesson" href={`#/lesson/${itsLesson.id}`}>Lesson: {itsLesson.name}</a>{/if}
 {/snippet}
 
 {#if chance}
@@ -665,8 +665,8 @@
               {:else if status === 'over' && solution}
                 <p class="lead">
                   {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
+                  {@render toLesson()}
                 </p>
-                {@render toLesson()}
                 <!-- Before the reasons: on a phone nobody saw it under them. -->
                 {#if toWorkOn && (keptWork.now === null || keptWork.now?.topic === toWorkOn)}<KeepWork topic={toWorkOn} />{/if}
                 <!-- At once, or it looks as if a move that was fine came back as a mistake. -->
@@ -814,8 +814,8 @@
   .lead + .coachs { min-height: 4lh; }
   .words .before { margin-bottom: 0.3rem; }
   .words .point { margin-bottom: 0.15rem; padding-top: 0.2rem; }
-  .words .to-lesson { margin: 0; }
-  .to-lesson a { display: inline-flex; align-items: center; min-height: var(--tap); margin-block: -0.6rem -0.2rem; font-size: var(--type-14); font-weight: var(--weight-strong); }
+  /* A full target for a finger that takes no more room than its line. */
+  .to-lesson { display: inline-flex; align-items: center; min-height: var(--tap); margin-block: -0.75rem; font-size: var(--type-14); font-weight: var(--weight-strong); letter-spacing: normal; }
   .point b { font-size: var(--type-18); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
   .point .muted { font-size: var(--type-14); }
   .san { color: var(--best-ink); }

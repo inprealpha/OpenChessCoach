@@ -30,7 +30,7 @@
     onmark: (uci: string) => void;
     /** Puts a move's line on the board, up to its move `at`, from 0. */
     onpick: (answered: AnsweredMove, at: number) => void;
-    /** Right under the verdict. */
+    /** Beside the verdict: a line of its own pushed the reason off a phone. */
     children?: Snippet;
   } = $props();
 
@@ -54,11 +54,10 @@
 {/snippet}
 
 {#if over}
-  <p class="lead"><strong>{right === 3 ? 'All three right.' : `${right || 'None'} of 3 right.`}</strong>
+  <p class="lead"><strong>{right === 3 ? 'All three right.' : `${right || 'None'} of 3 right.`}</strong> {@render children?.()}
     {#if sameAgain}{again!.says}{:else if missed.length}You missed that {list(missed)} {missed.length > 1 ? 'are mistakes' : 'is a mistake'}.{/if}</p>
   {#if again && !(sameAgain && !asks)}<p>{sameAgain ? '' : again.says} {#if asks}<strong>{asks}</strong>{/if}</p>{/if}
   {#if works}<p><b>{works.move.san}</b> works here.</p>{/if}
-  {@render children?.()}
   {#each told as m (m.move.uci)}
     {@const loses = losesSomething(m)}
     {@const reason = reasons[mistakes.indexOf(m)] ?? ''}

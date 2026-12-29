@@ -26,7 +26,7 @@ It worked when it says `running: http://localhost:` and a number. Nothing more n
 - If they expected a Coach and weren't asked, the app's **Settings** says beside each one what it needs. Then they choose **Check again** there. Everything else works without one.
 - Tomorrow, open **OpenChessCoach** from its icon: in Launchpad on a Mac, the Start Menu on Windows or the applications menu on Linux. Name only the one this computer has. No terminal is needed.
 - If they used it on another computer, their games can come along: the [README](https://github.com/inprealpha/OpenChessCoach#your-data) says how.
-- It keeps running so that their phone can reach it. **Settings → Stop the app** ends it. After the computer was off, their phone finds nothing until the app is open again. In **Settings** they can have it start when they log in.
+- It keeps running so that their phone can reach it. **Settings → Stop the app** ends it. While it is off or asleep, their phone has no Coach and only the games it keeps. In **Settings** they can have it start when they log in.
 
 ## Leave alone
 

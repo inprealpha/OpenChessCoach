@@ -6,7 +6,7 @@ import os, { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { fetchPastYear } from '../src/imports/new-games.ts';
-import { CHESSCOM, fetchGamesSince } from '../src/imports/sites.ts';
+import { CHESSCOM, fetchGamesSince } from '@chess-coach/shared/sites';
 import { updateProfile } from '../src/profile.ts';
 import { ownCloudflared, startCloudflared, TunnelManager, type TunnelStarter } from '../src/tunnel.ts';
 import { client, instance } from './helpers.ts';

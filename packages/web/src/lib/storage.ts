@@ -125,6 +125,11 @@ export const store = {
       // A full disk or private browsing can refuse it.
     }
   },
+  /** Drops every entry whose key starts with `start`, except those that start with `keep`. */
+  async forget(start: string, keep: string): Promise<void> {
+    const keys = await run<IDBValidKey[]>('readonly', (s) => s.getAllKeys()).catch(() => []);
+    for (const key of keys.map(String)) if (key.startsWith(start) && !key.startsWith(keep)) await run('readwrite', (s) => s.delete(key)).catch(() => undefined);
+  },
 };
 
 // Private to one pairing in this browser, so replaced atomically with it, including when this
@@ -134,7 +139,9 @@ const KEPT_REVIEWS = 'saved-reviews';
 /** The Player's second chances kept for when the desktop can't be reached, and the tries it doesn't have yet. */
 export const KEPT_CHANCES = 'chances';
 export const CHANCE_TRIES = WORK.chances;
-const PRIVATE_KEYS = [KEPT_REVIEWS, KEPT_CHANCES, CHANCE_TRIES, 'opponentScaleRating', 'levelRecord'];
+/** The newest game, where this device fetched it by itself. */
+export const GAME_HERE = 'game-here';
+const PRIVATE_KEYS = [KEPT_REVIEWS, KEPT_CHANCES, CHANCE_TRIES, GAME_HERE, 'opponentScaleRating', 'levelRecord'];
 const TOKEN_KEY = 'chess-coach.token';
 
 function clearPrivate(s: IDBObjectStore): void {

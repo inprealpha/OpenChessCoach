@@ -14,7 +14,7 @@ import { getProfile, updateProfile } from '../profile.ts';
 import { followRating } from '../rating.ts';
 import { knowsCostliest, leftToTry, nextChance, stoodAtEnd } from '../second-chances.ts';
 import { importGames, type ImportCounts } from './import-games.ts';
-import { fetchRating, isImporting } from './sites.ts';
+import { fetchRating, isImporting } from '@chess-coach/shared/sites';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -59,6 +59,13 @@ const lookKey = ({ site, username }: Account): string => `look:${site}:${usernam
 function savedLook(app: AppContext, account: Account): Look {
   const saved = getMeta(app.db, lookKey(account));
   return saved ? (JSON.parse(saved) as Look) : { through: 0, askAgain: 0, failures: 0 };
+}
+
+/** Up to when every game of the linked account is imported, for a device that has to look by itself; nothing before the first look. */
+export function gamesThrough(app: AppContext): { through?: number } {
+  const account = getProfile(app.db).ratingSource;
+  const through = account ? Math.max(savedLook(app, account).through, importedThrough(app.db, account.site, account.username)) : 0;
+  return through ? { through } : {};
 }
 
 const running = new WeakMap<AppContext, { done: Promise<number>; stop: AbortController }>();

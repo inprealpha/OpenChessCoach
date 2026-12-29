@@ -146,3 +146,11 @@ export function pickStandouts(moves: readonly GradedMove[], except: ReadonlySet<
     .map((o) => o.standout)
     .sort((a, b) => a.move.ply - b.move.ply);
 }
+
+/** A key moment as the Engine alone gives it: the Coach's words come later, or never. */
+export function momentOf(m: GradedMove): KeyMoment {
+  return {
+    ply: m.ply, san: m.san, uci: m.uci, grade: m.grade, fenBefore: m.fenBefore,
+    betterOptions: betterOptions(m), explanation: '', arrows: [],
+  };
+}

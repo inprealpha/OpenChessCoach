@@ -27,6 +27,7 @@
   import { threatOnDesktop } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
+  import { gradingHere, isHere, reviewHere } from '../lib/game-here.svelte.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { chanceSeen } from '../lib/kept-chances.svelte.ts';
   import { forgetReview, keepReview, keptReviews } from '../lib/kept-review.ts';
@@ -207,6 +208,17 @@
     cached = false;
     opened.clear();
     words = new CoachWords();
+    if (isHere(id)) {
+      const here = await reviewHere(id).catch(() => undefined);
+      if (disposed || id !== gameId) return;
+      if (!here) {
+        error = 'This device no longer keeps that game. Look for it in your games.';
+        return;
+      }
+      prepare(here.game);
+      showReview(here.review, true, true);
+      return;
+    }
     while (id === gameId && !disposed) {
       try {
         if (!game && api.state !== 'online') {
@@ -715,6 +727,9 @@
       <!-- The game couldn't be loaded, for example after it was deleted from the game list. -->
       <p class="error" role="alert">{error}</p>
       <p><a href="#/">Back to the menu</a></p>
+    {:else if isHere(gameId)}
+      <p role="status">Grading the game on this device{gradingHere.total ? `: ${gradingHere.done} of ${gradingHere.total} positions` : ''}.</p>
+      <progress max={gradingHere.total || 1} value={gradingHere.done}></progress>
     {:else if api.state === 'offline'}
       <p class="card" role="note">Reviews live on your desktop, which can’t be reached right now. This one opens here once it is back.</p>
     {:else}

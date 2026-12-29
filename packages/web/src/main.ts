@@ -3,6 +3,7 @@ import './app.css';
 import App from './App.svelte';
 import { api } from './lib/api.svelte.ts';
 import { keepEngineHere } from './lib/engine/engine.svelte.ts';
+import { keepByHeaders, newestApp } from './lib/keep-app.svelte.ts';
 import { watchTextSize } from './lib/large-text.ts';
 import { maiaOnDevice } from './lib/maia/on-device.svelte.ts';
 
@@ -13,13 +14,27 @@ mount(App, { target: document.getElementById('app') as HTMLElement });
 // The Engine first, then the rest of the app: a service worker in control means that everything it
 // takes to play without the desktop is on this device. One file at a time also leaves the Player's
 // first move, which waits for the same Engine, all of a slow connection.
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  void started
-    .then(keepEngineHere)
-    .then((kept) => (kept ? navigator.serviceWorker.register('/sw.js') : undefined))
+// The desktop's plain Wi-Fi address may have no service worker, and keeps the app another way.
+if (import.meta.env.PROD) {
+  const keepApp: () => Promise<unknown> = 'serviceWorker' in navigator ? () => navigator.serviceWorker.register('/sw.js') : keepByHeaders;
+  if (!('serviceWorker' in navigator)) void newestApp(started);
+  const keepAll = async (): Promise<void> => {
+    if (!(await keepEngineHere())) return;
+    await keepApp();
     // Last, as the app plays without it: what makes a rated opponent play like a person.
-    .then(() => maiaOnDevice.keep())
-    .catch(() => undefined);
+    await maiaOnDevice.keep();
+  };
+  void started.then(async () => {
+    // A busy desktop, or a phone put away meanwhile, breaks a download off.
+    for (let wait = 15_000; ; wait *= 2) {
+      try {
+        return await keepAll();
+      } catch {
+        await new Promise((r) => setTimeout(r, wait));
+        await api.whenOnline();
+      }
+    }
+  });
 }
 
 // A tab left open across an update still runs the previous build, and the update took its Lesson
@@ -29,6 +44,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 // browser's error page, so the desktop has to answer first.
 window.addEventListener('vite:preloadError', reloadAfterUpdate);
 window.addEventListener('missing-content', reloadAfterUpdate);
+window.addEventListener('newer-app', reloadAfterUpdate);
 function reloadAfterUpdate(): void {
   try {
     const last = Number(sessionStorage.getItem('reloadedForUpdate') ?? 0);

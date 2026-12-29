@@ -25,6 +25,7 @@
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { lostOnClosing } from '../lib/in-memory.ts';
   import { answerChance, answerToFind, judgeChance, lookAhead, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
+  import { isHere } from '../lib/game-here.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { winsPawn } from '@chess-coach/shared/second-chance-why';
@@ -684,7 +685,7 @@
       <p>You have tried {api.state === 'offline' ? 'all that this device keeps' : 'them all'}. {whenBack(found.backIn, 'The next one')}</p>
       <a class="button" href="#/puzzles">Puzzles</a>
     {:else if gameId && found.scan.running}
-      <p role="status">Your desktop is looking through this game for moves worth another try. This doesn’t use the Coach.</p>
+      <p role="status">{isHere(gameId) ? 'This device' : 'Your desktop'} is looking through this game for moves worth another try. This doesn’t use the Coach.</p>
       <div class="button-row"><a class="button secondary" href={`#/review/${gameId}?view=score&start=1`}>Open the Review</a></div>
     {:else if !found.scan.total}
       <p>{today} Positions where you went wrong in your own games come back here.</p>

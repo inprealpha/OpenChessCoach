@@ -8,7 +8,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import type { RatingSite } from '@chess-coach/shared/protocol';
 import { getMeta } from '../src/db.ts';
-import { CHESSCOM, LICHESS } from '../src/imports/sites.ts';
+import { CHESSCOM, LICHESS } from '@chess-coach/shared/sites';
 import { updateProfile } from '../src/profile.ts';
 import { scanIdle } from '../src/second-chances.ts';
 import type { VerifyInstance } from '../src/verify/instance.ts';

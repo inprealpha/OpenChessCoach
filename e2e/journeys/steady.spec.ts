@@ -1,7 +1,7 @@
 // The app stands still while it is used: nothing blinks, jumps or shows for an instant between one
 // state and the next (everyFrame).
 import type { Locator, Page } from '@playwright/test';
-import { boxOf, expect, fenOf, play, settled, square, test } from '../fixtures/app.ts';
+import { boxOf, connection, expect, fenOf, play, settled, square, test } from '../fixtures/app.ts';
 import { everyFrame } from '../fixtures/frames.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
@@ -108,6 +108,8 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     await paired.goto(`${app.url}/#/lesson/italian-game`);
     await paired.getByRole('button', { name: 'Start the Lesson' }).click();
     const seen = await everyFrame(paired, () => document.querySelector('.side.answered')?.getBoundingClientRect().top, async () => {
+      // The button stood where a square is now: a tap there at once is still the button's.
+      await paired.waitForTimeout(500);
       await play(paired, 'e2e4', 'Italian Game Lesson board');
       await expect(paired.getByRole('list', { name: 'Arrow colours' })).toBeVisible();
       await paired.waitForTimeout(300);
@@ -182,6 +184,39 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     for (const move of ['e2e4', 'e7e5']) await play(paired, move);
     await twice(button('Previous move'), 90);
     await expect(square(paired, 'e2')).toHaveAccessibleName(/pawn/);
+  });
+
+  test('a connection that is back within a moment changes nothing in sight', async ({ paired, app }) => {
+    await paired.addInitScript(() => {
+      const open: WebSocket[] = [];
+      const [Socket, ask] = [window.WebSocket, window.fetch];
+      let gone = false;
+      let back = 0;
+      window.WebSocket = class extends Socket { constructor(url: string) { super(url); open.push(this); } } as typeof WebSocket;
+      window.fetch = async (...what) => { if (gone) throw new TypeError('Load failed'); return ask(...what); };
+      // As a phone does that is locked and picked up again.
+      Object.assign(window, { drop: (ms: number) => { gone = true; for (const socket of open.splice(0)) socket.close(); clearTimeout(back); back = window.setTimeout(() => (gone = false), ms); } });
+    });
+    const drop = (ms: number) => paired.evaluate((time) => (window as unknown as { drop(time: number): void }).drop(time), ms);
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    await paired.goto(`${app.url}/#/board`);
+    await paired.reload();
+    for (const where of ['menu', 'games', 'profile', 'lesson/italian-game']) {
+      await paired.goto(`${app.url}/#/${where}`);
+      await paired.waitForTimeout(500);
+      const seen = await everyFrame(paired, () => [document.querySelector('main')!.innerText, document.querySelector('main')!.offsetHeight], async () => {
+        await drop(700);
+        await paired.waitForTimeout(1500);
+      });
+      expect(seen, where).toHaveLength(1);
+    }
+    // What is asked for meanwhile waits for it.
+    await drop(700);
+    await paired.evaluate(() => { location.hash = '#/games'; });
+    await expect(paired.getByRole('link', { name: /^Review: / })).toBeVisible();
+    // One that stays away is said to be.
+    await drop(60_000);
+    await expect(connection(paired)).toHaveText(/Desktop offline/);
   });
 
   test('a swipe back keeps the picture that Safari already shows', async ({ paired, app }) => {

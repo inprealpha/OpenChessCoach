@@ -53,6 +53,13 @@ const ANSWER_MS = 5_000;
 const CHANGES_MS = 1_000;
 /** How long a reconnect waits for the desktop before trying again later. */
 const CONNECT_MS = 10_000;
+/**
+ * How long a lost connection counts as still there. A phone drops it whenever it is locked, and has it back within a
+ * moment of being picked up: every screen used to turn into its offline self in between, and back again.
+ */
+const GRACE_MS = 3_000;
+/** How soon it tries again meanwhile. */
+const GRACE_RETRY_MS = 300;
 /** After this long without an answer, an app that has just opened goes on without the desktop. */
 const SILENT_MS = 3_000;
 
@@ -93,6 +100,9 @@ class Api {
   private retryMs = 500;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
   private changed: ReturnType<typeof setTimeout> | undefined;
+  /** While a lost connection still counts as there: settled once it is back, or known to be gone. */
+  private returning: { settled: Promise<void>; settle: () => void } | null = null;
+  private grace: ReturnType<typeof setTimeout> | undefined;
   private connecting: string | null = null;
   private onlineWaiters: (() => void)[] = [];
   /** When the desktop last sent anything, and when the app last checked on it without an answer yet. */
@@ -250,6 +260,7 @@ class Api {
         this.state = 'online';
         this.reconnects++;
         this.changes++;
+        this.settle();
         this.onlineWaiters.splice(0).forEach((w) => w());
       } catch (err) {
         if (this.ws !== ws) return;
@@ -281,6 +292,24 @@ class Api {
     this.pending.clear();
     if (code === CLOSE_UNAUTHORISED) void this.unpair();
     else this.goOffline();
+  }
+
+  /** What waited for the connection goes on: over it, or without it. */
+  private settle(): void {
+    clearTimeout(this.grace);
+    this.grace = undefined;
+    this.returning?.settle();
+    this.returning = null;
+  }
+
+  /** Counts from when somebody looks: a phone in a pocket has all the time it needs. */
+  private countGrace(): void {
+    clearTimeout(this.grace);
+    this.grace = document.visibilityState === 'visible' ? setTimeout(() => {
+      if (document.visibilityState !== 'visible') return;
+      this.showOffline();
+      this.settle();
+    }, GRACE_MS) : undefined;
   }
 
   /**
@@ -316,7 +345,8 @@ class Api {
 
   /** Reconnects at once if offline, or checks an open connection that may have died while the page was away. */
   private wake(): void {
-    if (this.state === 'offline' && !this.ws) {
+    if ((this.state === 'offline' || this.returning) && !this.ws) {
+      if (this.returning) this.countGrace();
       this.retryMs = 500;
       void this.connect();
     } else if (this.state === 'online' && this.ws) this.check(this.ws);
@@ -328,8 +358,19 @@ class Api {
   }
 
   private goOffline(): void {
-    this.showOffline();
     clearTimeout(this.retryTimer);
+    if (this.state === 'online' && !this.updateRequired) {
+      const first = !this.returning;
+      if (first) {
+        let settle = (): void => undefined;
+        const settled = new Promise<void>((resolve) => (settle = resolve));
+        this.returning = { settled, settle };
+        this.countGrace();
+      }
+      this.retryTimer = setTimeout(() => void this.connect(), first ? 0 : GRACE_RETRY_MS);
+      return;
+    }
+    this.showOffline();
     if (this.updateRequired) return;
     this.retryTimer = setTimeout(() => void this.connect(), this.retryMs);
     this.retryMs = Math.min(this.retryMs * 2, 10_000);
@@ -342,6 +383,7 @@ class Api {
     if (this.token) return;
     this.state = 'unpaired';
     this.coach = { state: 'unavailable', reason: 'This device is not paired.' };
+    this.settle();
   }
 
   /** Resolves once the desktop is reachable. */
@@ -394,6 +436,7 @@ class Api {
     onProgress?: (done: number, total: number) => void,
     signal?: AbortSignal,
   ): Promise<ResponseBody<K>> {
+    if (this.returning && type !== 'hello') return this.returning.settled.then(() => this.request(type, body, onDelta, onProgress, signal));
     const ws = this.ws;
     if (!ws || ws.readyState !== WebSocket.OPEN || (type !== 'hello' && this.state !== 'online')) {
       return Promise.reject(new ApiError('offline', OFFLINE_REASON));

@@ -56,10 +56,27 @@ test.describe('a fresh install', () => {
     await expect(step.getByRole('status')).toContainText('Your phone is paired.');
     await expect(step.getByRole('figure', { name: 'Pairing QR code' })).toHaveCount(0);
     await expect(step.getByRole('button', { name: 'Continue here' })).toBeFocused();
+    // What the phone needs, and the one thing that helps: the desktop starts the app by itself, if they want.
+    await expect(step.getByRole('status')).toContainText('only while this desktop is awake');
+    const atLogin = step.getByRole('checkbox', { name: 'Start OpenChessCoach when you log in to this desktop' });
+    await expect(atLogin).not.toBeChecked();
+    await atLogin.click();
+    await expect.poll(() => app.app.context.atLogin?.on()).toBe(true);
+    await expect(atLogin).toBeChecked();
     const names = (await app.rows<{ name: string; revoked_at: string | null }>('devices')).map((d) => d.name);
     expect(names).toContain('iPhone or iPad browser');
     await step.getByRole('button', { name: 'Continue here' }).click();
     await expect(menu(page)).toBeVisible();
+    // Settings keeps the choice, on the desktop only.
+    await page.goto(`${app.url}/#/settings`);
+    const kept = page.getByRole('region', { name: 'Pairing' }).getByRole('checkbox', { name: /when you log in/ });
+    await expect(kept).toBeChecked();
+    await kept.click();
+    await expect.poll(() => app.app.context.atLogin?.on()).toBe(false);
+    await expect(kept).not.toBeChecked();
+    await phone.goto(`${app.url}/#/settings`);
+    await expect(phone.getByRole('region', { name: 'Pairing' })).toBeVisible();
+    await expect(phone.getByRole('checkbox', { name: /when you log in/ })).toHaveCount(0);
     const [profile] = await app.rows<{ onboarded: number; level: string }>('profile');
     expect(profile).toMatchObject({ onboarded: 1, level: 'club' });
     await phone.context().close();

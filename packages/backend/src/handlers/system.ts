@@ -10,7 +10,7 @@ import { aboutDesktop } from '../support.ts';
 import type { HandlerMap } from './index.ts';
 
 export const systemHandlers: HandlerMap<
-  'hello' | 'app.stop' | 'pairing.info' | 'pairing.reset' | 'settings.get' | 'settings.update' | 'tempting.retry' | 'tempting.status'
+  'hello' | 'app.stop' | 'app.atLogin' | 'pairing.info' | 'pairing.reset' | 'settings.get' | 'settings.update' | 'tempting.retry' | 'tempting.status'
 > = {
   hello: async (req, { app, device }) => {
     // Only towards a phone or tablet: an iPad that paired as a Mac before the app told them apart
@@ -42,6 +42,16 @@ export const systemHandlers: HandlerMap<
     return { stopping: true };
   },
 
+  'app.atLogin': async (req, { app }) => {
+    if (typeof req.on !== 'boolean') throw new AppError('bad-request', 'Say whether to start the app at login.');
+    if (!app.atLogin) throw new AppError('bad-request', 'Only an installed app can start when you log in.');
+    await app.atLogin.set(req.on).catch((err: unknown) => {
+      app.log(`Starting at login: ${String(err)}`);
+      throw new AppError('internal', 'This desktop didn’t accept the change.');
+    });
+    return { on: app.atLogin.on() };
+  },
+
   'pairing.info': async (_req, { app }) => {
     const url = pairUrl(app.lanUrl, app.pairing.code);
     const tunnel = app.tunnel.state();
@@ -55,6 +65,7 @@ export const systemHandlers: HandlerMap<
       tunnelQrSvg: tunnelPairUrl ? await qrSvg(tunnelPairUrl) : null,
       phone: phoneStatus(app.db),
       systemPrompt: systemPromptWarning() ?? null,
+      ...(app.atLogin ? { atLogin: app.atLogin.on() } : {}),
     };
   },
 

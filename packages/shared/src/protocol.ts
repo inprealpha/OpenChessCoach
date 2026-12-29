@@ -426,6 +426,8 @@ export interface PairingInfo {
   phone: PhoneStatus;
   /** What to do when the desktop's system asks about Node.js (Windows, macOS), shown beside the QR code; null elsewhere. */
   systemPrompt: string | null;
+  /** Whether the desktop starts the app when its owner logs in; missing where it can't, as when it runs from source. */
+  atLogin?: boolean;
 }
 
 /** Whether the Player has a phone or tablet paired. */
@@ -513,6 +515,8 @@ export interface RequestMap {
     };
   };
   'app.stop': { req: Record<string, never>; res: { stopping: true } };
+  /** Has the desktop start the app when its owner logs in, or no longer. */
+  'app.atLogin': { req: { on: boolean }; res: { on: boolean } };
   'pairing.info': { req: Record<string, never>; res: PairingInfo };
   /** Revokes every device token and the pairing code. The caller gets a fresh token so it stays paired. */
   'pairing.reset': { req: Record<string, never>; res: { token: string } };

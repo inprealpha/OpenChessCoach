@@ -9,6 +9,7 @@
   // desktop opens outwards, and its QR code in place of the Wi-Fi one. Pairing still applies.
   import { tick } from 'svelte';
   import type { PairingInfo } from '@chess-coach/shared/protocol';
+  import AtLogin from './AtLogin.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { pairingCode } from '../lib/pairing-code.ts';
   import { phone } from '../lib/phone.svelte.ts';
@@ -118,13 +119,14 @@
   <!-- There from the start, so a screen reader reads the news when the phone pairs. -->
   <div role="status" class="paired">
     {#if paired}
-      <p><strong>Your phone is paired.</strong> Open the app there whenever OpenChessCoach is running on this desktop.</p>
+      <p><strong>Your phone is paired.</strong> It can reach your games only while this desktop is awake and OpenChessCoach is running.</p>
       {#if anotherWay}
         <p class="muted small">It connected through Cloudflare, whose address changes each time OpenChessCoach starts: after a restart, scan the new code in Settings, under Away from home.</p>
       {/if}
       <p class="muted small">On your phone, add it to the Home Screen from the browser’s Share button or menu, to open it from there next time. On an iPhone it asks for the pairing code there, once: the code is in Settings.</p>
     {/if}
   </div>
+  {#if paired && info.atLogin !== undefined}<div class="at-login"><AtLogin on={info.atLogin} /></div>{/if}
 </div>
 
 <style>
@@ -141,7 +143,7 @@
   .code { font-family: var(--mono); font-size: var(--type-20); font-weight: var(--weight-strong); letter-spacing: var(--space-wide); margin: 0.2rem 0 0; }
   .another-way:focus { outline: none; }
   .another-way p { margin: 0.6rem 0 0.5rem; }
-  .paired { flex-basis: 100%; }
+  .paired, .at-login { flex-basis: 100%; }
   .paired p { margin: 0 0 0.4rem; }
   .paired p:last-child { margin-bottom: 0; }
 </style>

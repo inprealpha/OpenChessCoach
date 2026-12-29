@@ -97,6 +97,7 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
   seed(seeded, clock, options.seed ?? 'default');
   seeded.close();
 
+  let startsAtLogin = false;
   const appOptions: AppOptions = {
     dataDir,
     host: options.host ?? '127.0.0.1',
@@ -109,6 +110,8 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
     engine: options.engine ?? VERIFY_ENGINE,
     engineStarter: options.engineStarter,
     tunnelStarter: options.tunnelStarter ?? fakeTunnelStarter,
+    // Pretend: a test never changes what this computer starts.
+    atLogin: { on: () => startsAtLogin, set: async (on) => void (startsAtLogin = on) },
     log: options.log ?? (() => {}),
     // Imports by username answer from recordings (see recordings/sites.json), never the network.
     fetch: options.fetch ?? recordedFetch(),

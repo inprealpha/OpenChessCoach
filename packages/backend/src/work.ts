@@ -36,8 +36,9 @@ const PRACTISE: Partial<Record<PlayTopic, Start>> = {
 export const workBehind = (start: Start): PlayTopic | undefined =>
   (Object.keys(PRACTISE) as PlayTopic[]).find((topic) => JSON.stringify(PRACTISE[topic]) === JSON.stringify(start));
 
-/** What the app would have them work on, where their mistake in this second chance is one of that kind. */
+/** What the app would have them work on, where their mistake in this second chance is one of that kind. Nothing once they agreed to something: they aren't asked again. */
 export function workAt(app: AppContext, position: string): PlayTopic | null {
+  if (keptIn(app)) return null;
   const topic = workOn(pictureOf(app))?.trait?.topic;
   const kind = topic && WENT_WRONG[topic];
   const chance = one<{ game_id: number; ply: number }>(app.db, 'SELECT game_id, ply FROM second_chances WHERE position = ? ORDER BY game_id DESC', position);

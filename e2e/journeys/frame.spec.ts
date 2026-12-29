@@ -1,7 +1,7 @@
 // Feature map: every board screen on a phone, as Safari shows it with its bars. One header line, the
 // whole board, and what to do now at the foot, with nothing to scroll the page for.
 import type { Locator, Page } from '@playwright/test';
-import { board, expect, fenOf, play, test } from '../fixtures/app.ts';
+import { board, boxOf, expect, fenOf, play, test } from '../fixtures/app.ts';
 import { legalMoves } from '../../packages/shared/src/chess.ts';
 import { answerTo } from '../fixtures/second-chances.ts';
 
@@ -164,11 +164,11 @@ for (const { width, height, least } of [{ width: 1280, height: 800, least: 600 }
     let first: { y: number; width: number } | undefined;
     const fills = async () => {
       await expect(board(p)).toBeInViewport({ ratio: 1 });
-      const { y, width: size, height: tall } = (await board(p).boundingBox())!;
+      const { y, width: size, height: tall } = await boxOf(board(p));
       first ??= { y, width: size };
       expect(Math.abs(y - first.y)).toBeLessThanOrEqual(1);
       expect(Math.abs(size - first.width)).toBeLessThanOrEqual(1);
-      const flip = (await p.getByRole('button', { name: 'Flip board' }).boundingBox())!;
+      const flip = await boxOf(p.getByRole('button', { name: 'Flip board' }));
       expect(flip.y).toBeGreaterThanOrEqual(y + tall);
       await expect.poll(async () => (await board(p).boundingBox())!.width).toBeGreaterThanOrEqual(least);
       expect(await p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight])).toEqual([0, 0]);

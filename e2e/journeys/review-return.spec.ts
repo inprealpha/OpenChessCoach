@@ -1,7 +1,7 @@
 // A visit to a tool belongs to the current Review. It must not require
 // knowing the name of the layout the Player was using.
 import type { Page } from '@playwright/test';
-import { board, expect, fenOf, finishedReview, reviewMade, settled, test, type AppFixture } from '../fixtures/app.ts';
+import { board, boxOf, expect, fenOf, finishedReview, reviewMade, settled, test, type AppFixture } from '../fixtures/app.ts';
 
 function button(p: Page, name: string | RegExp) {
   return p.getByRole('button', { name, exact: true });
@@ -25,7 +25,7 @@ async function exitAtStart(p: Page) {
   const exit = button(p, 'Back to Review');
   await expect(exit).toHaveCount(1);
   await expect(exit).toBeInViewport({ ratio: 1 });
-  const rect = (await exit.boundingBox())!;
+  const rect = await boxOf(exit);
   expect(rect.x).toBeLessThanOrEqual(24);
   expect(rect.y).toBeLessThanOrEqual(8);
   expect(rect.height).toBeGreaterThanOrEqual(44);
@@ -123,7 +123,7 @@ test.describe('on a phone', () => {
     await p.getByRole('navigation', { name: 'Tracks' }).getByRole('link', { name: /^Openings/ }).tap();
     const heading = p.getByRole('heading', { name: 'Openings', exact: true });
     const exit = await exitAtStart(p);
-    const target = (await exit.boundingBox())!;
+    const target = await boxOf(exit);
     expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(target.y + target.height);
     // On into a Lesson, back, and forward again: the way back to the Review stays.
     const lesson = p.getByRole('link', { name: /^Italian Game/ });

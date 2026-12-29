@@ -1,0 +1,21 @@
+## paired, awake: Safari can’t open the page because the network connection was lost.
+   asked: /; /; /; /
+## kept after 124 s
+   asked: 0: 
+   cache: 1 | Containers/Data/Application/3BE7B128-FE2D-48F9-B6E0-71FF8E6A8F36/Library/Caches/com.apple.mobilesafari/WebKit/NetworkCache | 4.0K
+   page records: none
+## 1 off, quit, address: Safari can’t open the page because it couldn’t connect to the server.
+   asked: nothing
+## 2 off, quit, address again: Safari can’t open the page because it couldn’t connect to the server.
+   asked: nothing
+file:///Users/runner/work/OpenChessCoach/OpenChessCoach/e2e/real-safari/iphone.ts:69
+    throw new Error('Safari didn’t open the address');
+          ^
+
+Error: Safari didn’t open the address
+    at IPhone.open (file:///Users/runner/work/OpenChessCoach/OpenChessCoach/e2e/real-safari/iphone.ts:69:11)
+    at to (file:///Users/runner/work/OpenChessCoach/OpenChessCoach/e2e/real-safari/probe/run.ts:53:33)
+    at file:///Users/runner/work/OpenChessCoach/OpenChessCoach/e2e/real-safari/probe/run.ts:64:1
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v24.24.0

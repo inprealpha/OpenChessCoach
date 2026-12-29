@@ -4,6 +4,8 @@
   // takes the board to it.
   import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { overviewSegments, wonButNotWon } from '@chess-coach/shared/overview';
+  import { endingMove } from '@chess-coach/shared/how-it-ended';
+  import { resignedEarly } from '@chess-coach/shared/resigning';
   import { noMoments } from '@chess-coach/shared/key-moments';
   import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
   import type { GameDetail, HeldMove, Review } from '@chess-coach/shared/protocol';
@@ -40,6 +42,7 @@
 
   const stopped = $derived(ranOutWith(game, review) ?? wonButNotWon(game, review)?.text);
   const resigned = $derived(resignedWith(game, review));
+  const ending = $derived(endingMove(review));
 
   /** What a Review with no key moments says, unless the Coach's overview is there to say it. */
   const none = $derived(noMoments(review.moves, game.playerSide, game.result === (game.playerSide === 'white' ? '1-0' : '0-1'), game.takenBack));
@@ -53,8 +56,10 @@
 
 <section aria-label="Game summary">
   {#if stopped || game.onTime}<p>{[stopped, game.onTime].filter(Boolean).join(' ')}</p>{/if}
-  {#if resigned}
-    <p>{resigned}</p>
+  {#if ending || resigned}
+    <p>{#if ending}{@render link(ending.ply, ending.label, ending.label)} {[ending.did, resigned].filter(Boolean).join(' ')}{:else}{resigned}{/if}</p>
+  {/if}
+  {#if resignedEarly(game, review)}
     <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide, 'resigned')}>Play on from where you resigned</a></div>
   {/if}
   {#if overview}

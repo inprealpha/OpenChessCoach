@@ -3,7 +3,7 @@ import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
 import { wonButNotWon } from '@chess-coach/shared/overview';
 import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
-import { chances, change, continuation, gameInfo, material, options, ranOutWith, scoreRows, value, valueOfLine, valueSpoken, worstMoment } from '../src/score/score.ts';
+import { chances, change, continuation, gameInfo, material, options, ranOutWith, resignedWith, scoreRows, value, valueOfLine, valueSpoken, worstMoment } from '../src/score/score.ts';
 
 vi.mock('../src/lib/profile.svelte.ts', () => ({ profile: { lichessRating: 1200 } }));
 
@@ -125,6 +125,15 @@ it('says of a loss on time how the Player stood and what the opponent had left, 
   expect(ranOutWith(clocks('00:04', '05:36'), { ...as('white'), result: '1-0' })).toBeUndefined();
   expect(ranOutWith(clocks('00:04', '05:36', 'Normal'), as('white'))).toBeUndefined();
   expect(ranOutWith({ pgn: '[Termination "Time forfeit"]\n\n1. d4 *' } as GameDetail, as('white'))).toBe('You were already losing when your time ran out.');
+});
+
+it('says whether a game was lost when the Player resigned, and nothing of a checkmate', () => {
+  const game = { source: 'lichess', result: '0-1', pgn: '[Termination "Normal"]\n\n1. e4 0-1', playerSide: 'white' } as GameDetail;
+  const at = (score: { cp: number } | { mate: number }) => resignedWith(game, { ...review, playerSide: 'white', result: '0-1', moves: [{ ...first, side: 'white', candidates: [{ ...first.candidates[0]!, score: 'cp' in score ? score : { cp: -900 } }], playedScore: score }] });
+  expect(at({ cp: -100 })).toMatch(/^You resigned, but your winning chances were still \d\d%\.$/);
+  expect(at({ cp: -400 })).toMatch(/^You were losing when you resigned: your winning chances were \d\d%\.$/);
+  expect(at({ cp: -900 })).toMatch(/^The game was lost when you resigned: your winning chances were \d%\.$/);
+  expect(at({ mate: -3 })).toBe('The game was lost when you resigned: Black mates in 3.');
 });
 
 it('a mistake never seems to raise the chances, even right after the opponent’s blunder', () => {

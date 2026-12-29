@@ -197,6 +197,8 @@ export interface SecondChance {
   level?: number;
   /** The id of the Lesson in which the Player missed it; there is no game and no opponent. */
   lesson?: string;
+  /** Somebody else's position too, for players of about this `level`, but among the Player's own, in place of one they found twice: that would have come back at `due`. */
+  standsFor?: { level: number; due: number };
   /**
    * Below COMPARES_BELOW the question there is which of these three moves are mistakes. The answers
    * come along, so the verdict needs no waiting: a screen says nothing of them before the Player has answered.

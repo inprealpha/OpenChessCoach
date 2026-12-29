@@ -6,6 +6,8 @@ import { isBadGrade } from '@chess-coach/shared/grader';
 import { COMPARES_BELOW, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
 import { weekCounts } from '../src/counts.ts';
 import { NewPositions, type NewPosition } from '../src/new-positions.ts';
+import { leftBehind } from '../src/turns.ts';
+import { standInsTried } from '../src/work.ts';
 import { lookIdle } from '../src/player-picture.ts';
 import { scanIdle } from '../src/second-chances.ts';
 import type { SecondChance } from '@chess-coach/shared/protocol';
@@ -300,4 +302,53 @@ it('goes with a device for a week away, answers and all', async () => {
   const { position } = kept[0]!.chance;
   for (let i = 0; i < 2; i++) await c.request('chances.answer', { position, uci: kept[0]!.mistakes[0]!.uci, at: Date.UTC(2026, 0, 1, 12) });
   expect((await c.request('chances.keep', {})).positions.find((k) => k.chance.position === position)?.tries.length ?? 0).toBeLessThanOrEqual(1);
+});
+
+it('asks somebody else’s position in place of one found twice, and counts how those go', async () => {
+  const { app, c, db } = await scanned();
+  // Their own mistake in the seeded game is one that leaves a piece where it moved to; a second one leaves nothing.
+  const list = new NewPositions(all);
+  const leaves = (p: NewPosition) => {
+    const trap = list.get(p.position)?.known.held?.trap;
+return !!trap && trap.move.playedScore.mate === undefined && leftBehind(trap.move, trap.replies[0])?.how === 'moved' && trap.replies[0]!.slice(2, 4) === trap.move.uci.slice(2, 4);
+  };
+  const { known } = list.get(all.find(leaves)!.position)!;
+  const [mine] = db.prepare('SELECT position, ply FROM second_chances ORDER BY ply').all() as { position: string; ply: number }[];
+  db.prepare('DELETE FROM second_chances WHERE position <> ?').run(mine!.position);
+  db.prepare('UPDATE second_chances SET data = ?').run(JSON.stringify({ ...known.held!.trap.move, ply: mine!.ply, candidates: known.candidates, replies: known.held!.trap.replies }));
+  const found = () => db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held) VALUES (?, ?, 'a2a3', 'Best', 1, 0, 0)").run(mine!.position, app.clock.now().toISOString());
+  found();
+  app.clock.advance(3 * DAY);
+  expect((await c.request('chances.next', {})).chance).toMatchObject({ position: mine!.position, tried: 1 });
+  found();
+  // Not before their own would have come back.
+  expect(await c.request('chances.next', {})).toMatchObject({ chance: null, backIn: 10 });
+  const kept = await c.request('chances.keep', {});
+  app.clock.advance(10 * DAY);
+  const { chance, newToday } = await c.request('chances.next', {});
+  expect(chance).toMatchObject({ standsFor: { level: expect.any(Number) as number }, tried: 0, opponent: '' });
+  expect(kept.positions.map((k) => k.chance.position)).toEqual(expect.arrayContaining([chance!.position]));
+  expect([chance!.position === mine!.position, 'level' in chance!, 'three' in chance!, newToday]).toEqual([false, false, false, 0]);
+  const stand = list.get(chance!.position)!.known;
+  expect(leftBehind(stand.held!.trap.move, stand.held!.trap.replies[0])!.how).toBe('moved');
+  // Missed, it comes back like a mistake of their own; theirs doesn't, and the Safe moves know nothing of it.
+  await c.request('chances.answer', { position: chance!.position, uci: null });
+  expect(await c.request('chances.next', {})).toMatchObject({ chance: null, backIn: 1, today: { tried: 1, found: 0 } });
+  app.clock.advance(DAY);
+  expect((await c.request('chances.next', {})).chance).toMatchObject({ position: chance!.position });
+  expect(await c.request('chances.answer', { position: chance!.position, uci: stand.uci })).toMatchObject({ sound: true });
+  expect(rows(app, 'SELECT * FROM chance_tries WHERE level IS NOT NULL')).toEqual([]);
+  expect(standInsTried(app.app.context)).toEqual({ tried: 1, wrong: 1, usual: stand.held!.danger });
+
+  // Five say something, to whoever works on it.
+  await c.request('play.keepWork', { topic: 'taken' });
+  const says = async () => (await c.request('play.work', {}))!.since;
+  expect(await says()).toBe('Your next game counts.');
+  const others = all.filter((p) => p.trap && p.position !== chance!.position).slice(0, 4);
+  for (const [i, p] of others.entries()) {
+    db.prepare('INSERT INTO stand_ins (position, stands_for) VALUES (?, ?)').run(p.position, `made up ${i}`);
+    db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held) VALUES (?, ?, 'a2a3', ?, 1, 0, 1)").run(p.position, app.clock.now().toISOString(), i ? 'Good' : 'Blunder');
+  }
+  const usual = Math.round([stand.held!.danger, ...others.map((p) => p.trap!.danger)].reduce((a, b) => a + b));
+  expect(await says()).toBe(`Your next game counts. In 5 positions new to you, you went wrong 2 times. Players at your level do about ${usual} times.`);
 });

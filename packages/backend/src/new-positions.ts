@@ -59,6 +59,16 @@ function read({ level, position, game, best, trap, three }: NewPosition, index: 
   return { ...other, known: { ...known, held: { danger: trap.danger, trap: wrong } } };
 }
 
+/** The nearest level first, each from its `start`th on and round. */
+function nearest(list: readonly NewPosition[], rating: number, start: number): NewPosition[] {
+  const far = (level: number) => Math.abs(level - rating);
+  const levels = [...new Set(list.map((p) => p.level))].sort((a, b) => far(a) - far(b) || a - b);
+  return levels.flatMap((level) => {
+    const of = list.filter((p) => p.level === level);
+    return of.map((_, i) => of[(i + start) % of.length]!);
+  });
+}
+
 /** All there are. Each is read when it is first asked for: a Player meets a few a day. */
 export class NewPositions {
   private readonly list: readonly NewPosition[];
@@ -76,18 +86,21 @@ export class NewPositions {
    */
   near(rating: number, count: number, skip: (position: string) => boolean, start = 0): OtherPosition[] {
     const out: OtherPosition[] = [];
-    const asked = this.list.filter((p) => rating >= COMPARES_BELOW || p.three);
-    const far = (level: number) => Math.abs(level - rating);
-    const levels = [...new Set(asked.map((p) => p.level))].sort((a, b) => far(a) - far(b) || a - b);
-    for (const p of levels.flatMap((level) => {
-      const of = asked.filter((p) => p.level === level);
-      return of.map((_, i) => of[(i + start) % of.length]!);
-    })) {
+    for (const p of nearest(this.list.filter((p) => rating >= COMPARES_BELOW || p.three), rating, start)) {
       if (out.length >= count) break;
       const other = skip(p.position) ? undefined : this.open(p);
       if (other) out.push(other);
     }
     return out;
+  }
+
+  /** The first in the same order with a trap that `fits`. */
+  trapNear(rating: number, start: number, fits: (position: string, trap: AnsweredMove) => boolean): OtherPosition | undefined {
+    for (const p of nearest(this.list.filter((p) => p.trap), rating, start)) {
+      const other = this.open(p);
+      if (other?.known.held && fits(p.position, other.known.held.trap)) return other;
+    }
+    return undefined;
   }
 
   get(position: string): OtherPosition | undefined {

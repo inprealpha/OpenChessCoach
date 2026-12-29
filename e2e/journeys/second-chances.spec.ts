@@ -14,6 +14,7 @@ import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '../../packages/shared/src/chess.ts';
 import { answerFirstRun, board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, setUp, settled, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { NewPositions, type NewPosition } from '../../packages/backend/src/new-positions.ts';
+import { leftBehind } from '../../packages/backend/src/turns.ts';
 import { answerTo, tryMove, twoToTry, type ChanceRow } from '../fixtures/second-chances.ts';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 
@@ -1240,6 +1241,40 @@ test.describe('Safe moves: other people’s positions', () => {
   test.beforeEach(({ app }) => { app.app.db.exec("INSERT INTO meta (key, value) VALUES ('others_start', '0')"); });
   /** A Player of about 1600, who is asked for a move. */
   const stronger = (app: AppFixture) => app.app.db.prepare("UPDATE profile SET level = 'club'").run();
+
+  test.describe('in place of a mistake that the Player found twice', () => {
+    test.use({ seed: 'default' });
+    for (const width of [1280, 390]) {
+      test(`at ${width}px, one they never saw stands in, and says whose it is`, async ({ paired: page, app }) => {
+        await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+        await twoToTry(app);
+        // The seeded game's mistakes leave nothing: theirs becomes one that leaves the piece it moved.
+        const leaves = newPositions.map((p) => list.get(p.position)!.known.held?.trap).find((t) => t && t.move.playedScore.mate === undefined && t.replies[0]?.slice(2, 4) === t.move.uci.slice(2, 4) && leftBehind(t.move, t.replies[0])?.how === 'moved')!;
+        const { db } = app.app;
+        for (const row of await app.rows<ChanceRow>('second_chances')) {
+          db.prepare('UPDATE second_chances SET data = ? WHERE position = ?').run(JSON.stringify({ ...(JSON.parse(row.data) as KnownMistake), ...leaves.move, ply: row.ply, replies: leaves.replies }), row.position);
+          for (const days of [13, 10]) db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held) VALUES (?, ?, 'a2a3', 'Best', 1, 0, 0)").run(row.position, new Date(app.clock.now().getTime() - days * DAY).toISOString());
+        }
+        await page.goto(`${app.url}/#/second-chances`);
+        await expect(page.getByText('It takes the place of one of yours that you found twice.')).toBeInViewport({ ratio: 1 });
+        const mistake = known(await fenOf(page));
+        const { trap } = mistake.held!;
+        await tryMove(page, trap.move.uci, trap.replies[0]);
+        await expect(page.getByText(/You played this in the/)).toHaveCount(0);
+        await page.getByRole('button', { name: 'Try again' }).click();
+        await play(page, mistake.uci);
+        await expect(page.getByText(`${mistake.san} works.`)).toBeVisible();
+        await expect(page.getByText(/ go wrong here, most often with /)).toBeVisible();
+        // It is nobody's game to open, and no move of the Player's to explain.
+        await expect(page.getByRole('link', { name: 'Open the whole game' })).toHaveCount(0);
+        await expect(page.getByText('What was your idea with')).toHaveCount(0);
+        await expect.poll(async () => (await app.rows<{ level: number | null }>('chance_tries')).filter((t) => t.level !== null)).toEqual([]);
+        const start = await fenOf(page);
+        await next(page);
+        await expect.poll(() => fenOf(page)).not.toBe(start);
+      });
+    }
+  });
 
   for (const width of [1280, 390, 320]) {
     test(`at ${width}px, a Player below 1400 says which of three moves are mistakes`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {

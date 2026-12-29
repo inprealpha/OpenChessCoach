@@ -29,6 +29,7 @@ import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
 import { endFor } from '@chess-coach/shared/resigning';
+import type { Left } from '@chess-coach/shared/traits';
 import { endKept, keepTurns, leftBehind } from './turns.ts';
 import { leftAgain } from './work.ts';
 
@@ -161,6 +162,7 @@ function entries(db: Db, games: ReadonlySet<number>, also: ReadonlySet<string> =
 /** One of other people's positions, or one the Player missed in a Lesson. */
 interface Other extends Waiting {
   from: Pick<OtherPosition, 'moves' | 'known'> & { level?: number; startFen?: string };
+  standsFor?: SecondChance['standsFor'];
   /** What a Player below COMPARES_BELOW is asked there, and once wrong about them, later too. */
   three?: AnsweredMove[] | undefined;
   tries: LoggedTry[];
@@ -181,8 +183,8 @@ function others(app: AppContext, count: number): Other[] {
   const start = practiceDay(clock.now().getTime());
   const tries = triesOf(db, 'level IS NOT NULL');
   // One the Player had in a game of their own is theirs.
-  const own = new Set(all<{ position: string }>(db, 'SELECT DISTINCT position FROM second_chances').map((r) => r.position));
-  const rating = knownPlayerMaiaRating(db) ?? RATING_FOR_LEVEL[getProfile(db).level];
+  const own = new Set(all<{ position: string }>(db, 'SELECT position FROM second_chances UNION SELECT position FROM stand_ins').map((r) => r.position));
+  const rating = ratingOf(db);
   // One they were wrong about stays three moves to judge, and comes back, when their rating has risen past the line since.
   const threeOf = (p: OtherPosition, t: readonly LoggedTry[] = []) => (rating < COMPARES_BELOW || t.some(judgedWrong) ? p.three : undefined);
   const started = [...tries].flatMap(([position, t]) => (t.at(-1)!.at >= start || !schedule(t, true).done ? newPositions.get(position) ?? [] : []));
@@ -190,6 +192,43 @@ function others(app: AppContext, count: number): Other[] {
   return [...started, ...next].map((from) => ({
     position: from.position, from, three: threeOf(from, tries.get(from.position)), level: from.level, tries: tries.get(from.position) ?? [], game: from.game, ply: from.moves.length + 1, gamesSince: 0, times: 0, worth: 0, inReach: true,
   }));
+}
+
+/** The rating other people's positions are chosen for. */
+const ratingOf = (db: Db) => knownPlayerMaiaRating(db) ?? RATING_FOR_LEVEL[getProfile(db).level];
+
+/** So often in a row at the first try, on as many days, and the Player remembers the position: a third time says nothing about the next game. */
+const KNOWN_BY_HEART = 2;
+
+/**
+ * The Player's own positions, with somebody else's in place of each that they know by heart and in which they had left
+ * something to be taken. It leaves something the same way, and in three of ten the best move does so too, for something
+ * bigger: whoever learnt only the rule goes wrong there. Which stands for which is settled once and kept.
+ */
+function withStandIns(app: AppContext, known: readonly Entry[], asked?: string): (Entry | Other)[] {
+  const { db, newPositions } = app;
+  const kept = new Map(all<{ position: string; stands_for: string }>(db, 'SELECT position, stands_for FROM stand_ins').map((r) => [r.stands_for, r.position]));
+  let taken: Set<string> | undefined;
+  const pick = (e: Entry): OtherPosition | undefined => {
+    const how = leavesHow({ move: e.mistake!(), replies: e.mistake!().replies });
+    if (!how) return undefined;
+    // Not one they met in a game of their own or among the Safe moves.
+    taken ??= new Set(all<{ position: string }>(db, 'SELECT position FROM second_chances UNION SELECT position FROM chance_tries UNION SELECT position FROM stand_ins').map((r) => r.position));
+    const found = newPositions.trapNear(ratingOf(db), othersStart(db), (position, trap) => !taken!.has(position) && leavesHow(trap) === how);
+    if (!found) return undefined;
+    taken.add(found.position);
+    db.prepare('INSERT INTO stand_ins (position, stands_for) VALUES (?, ?)').run(found.position, e.position);
+    return found;
+  };
+  return known.map((e) => {
+    const firsts = e.tries.filter((t) => t.first);
+    const { due } = schedule(e.tries, e.held);
+    if (e.held || e.position === asked || due === null || firsts.length !== KNOWN_BY_HEART || !firsts.every((t) => t.sound)) return e;
+    const position = kept.get(e.position);
+    const from = position === undefined ? pick(e) : newPositions.get(position);
+    if (!from) return e;
+    return { position: from.position, from, standsFor: { level: from.level, due }, tries: triesOf(db).get(from.position) ?? [], game: from.game, ply: from.moves.length + 1, gamesSince: 0, times: 0, worth: 0, inReach: true };
+  });
 }
 
 interface Miss {
@@ -269,7 +308,7 @@ export function nextChance(app: AppContext, { more = false, gameId, position, ot
   const scan = scanSoon(app, games.map((g) => g.id), !!only);
   const now = clock.now().getTime();
   const known = !only ? entries(db, new Set(games.map((g) => g.id)), new Set(position === undefined ? [] : [position])) : games.length ? fromGame(db, only.id, !scan.running) : [];
-  const { next, fresh, ...today } = chooseToday<Entry | Other>(fromOthers ? others(app, 1) : only ? known : [...known, ...missedInLessons(app)], now, { more: more || fromOthers, asked: position, inOrder: !!only });
+  const { next, fresh, ...today } = chooseToday<Entry | Other>(fromOthers ? others(app, 1) : only ? known : [...withStandIns(app, known, position), ...missedInLessons(app)], now, { more: more || fromOthers, asked: position, inOrder: !!only });
   const counts = new Map(all<{ game_id: number } & GameCount>(db, 'SELECT game_id, decisions, mistakes FROM game_scans').map((r) => [r.game_id, r]));
   return {
     chance: next ? chanceOf(db, next, asking(db)(), now) : null,
@@ -289,8 +328,8 @@ export function keepChances(app: AppContext): KeptChances {
   const known = entries(db, games);
   const now = clock.now().getTime();
   // Done today still counts in what today came to.
-  const done = (e: Entry) => schedule(e.tries, e.held).done && e.tries.at(-1)!.at < practiceDay(now);
-  const kept: (Entry | Other)[] = [...known.filter((e) => e.tries.length && !done(e)), ...freshFor(known, now, KEPT_DAYS), ...missedInLessons(app), ...others(app, KEPT_OTHERS)];
+  const done = (e: Entry | Other) => schedule(e.tries, e.held || !!e.standsFor).done && e.tries.at(-1)!.at < practiceDay(now);
+  const kept: (Entry | Other)[] = [...withStandIns(app, known).filter((e) => (e.tries.length || e.standsFor) && !done(e)), ...freshFor(known, now, KEPT_DAYS), ...missedInLessons(app), ...others(app, KEPT_OTHERS)];
   const asks = asking(db);
   return {
     now,
@@ -399,7 +438,7 @@ function asking(db: Db): (ahead?: number) => boolean {
 function chanceOf(db: Db, e: Entry | Other, asks: boolean, now: number): SecondChance {
   if ('from' in e) return {
     position: e.position, gameId: e.game, ply: e.ply, playerSide: e.from.known.side, startFen: e.from.startFen ?? INITIAL_FEN, moves: e.from.moves,
-    opponent: '', opening: '', games: 1, tried: e.tries.filter((t) => t.first).length, asksReply: asks, ...(e.lesson ? { lesson: e.lesson } : { level: e.level! }), ...(e.three ? { three: e.three, misjudged: misjudgedBefore(e.three, e.tries, now) } : {}),
+    opponent: '', opening: '', games: 1, tried: e.tries.filter((t) => t.first).length, asksReply: asks, ...(e.lesson ? { lesson: e.lesson } : e.standsFor ? { standsFor: e.standsFor } : { level: e.level! }), ...(e.three ? { three: e.three, misjudged: misjudgedBefore(e.three, e.tries, now) } : {}),
     ...(e.three?.every(losesSomething) ? { works: { move: e.from.known, replies: e.from.known.replies } } : {}),
   };
   const { game_id, ply } = e.rows[0]!;
@@ -430,11 +469,13 @@ function explained(db: Db, gameId: number, ply: number): { explained?: string } 
 function askedAbout(app: AppContext, position: string, uci: string | null) {
   if (typeof position !== 'string' || (uci !== null && typeof uci !== 'string')) throw new AppError('bad-request', 'That is not a move.');
   const rows = all<Row>(app.db, ROWS('WHERE c.position = ?'), position);
-  const other = rows.length ? undefined : app.newPositions.get(position) ?? missedInLessons(app).find((e) => e.position === position)?.from;
+  const other: Other['from'] | undefined = rows.length ? undefined : app.newPositions.get(position) ?? missedInLessons(app).find((e) => e.position === position)?.from;
+  // Asked among the Player's own, so its tries are kept with theirs.
+  const own = !other || other.level === undefined || !!one(app.db, 'SELECT 1 FROM stand_ins WHERE position = ?', position);
   if (!rows.length && !other) throw new AppError('not-found', 'That position is no longer in your second chances.');
   const mistakes = other ? [other.known] : rows.map(mistakeIn);
   const mistake = mistakeFor(mistakes, uci);
-  return { mistake, from: rows[mistakes.indexOf(mistake)], other };
+  return { mistake, from: rows[mistakes.indexOf(mistake)], level: own ? undefined : other.level };
 }
 
 /** Everything about a move in a second chance that takes the Engine; a null move is the answer itself. */
@@ -527,13 +568,13 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   checkTime(at);
   if (look !== undefined && !isLook(look)) throw new AppError('bad-request', 'That is not an answer.');
   const asked = askedAbout(app, position, req.uci);
-  const { mistake, from, other } = asked;
+  const { mistake, from, level } = asked;
   const { tried, why, common } = await lookInto(app, asked, req, signal);
   // A desktop waking from sleep reads what a device asked hours ago. Its Player has long had an answer
   // there, and the device sends that try with its own time.
   if (!connected()) throw new AppError('cancelled', 'The connection closed before that move was checked.');
   const when = Math.min(at ?? Infinity, clock.now().getTime());
-  const known = triesOf(db, other?.level === undefined ? undefined : 'level IS NOT NULL').get(position) ?? [];
+  const known = triesOf(db, level === undefined ? undefined : 'level IS NOT NULL').get(position) ?? [];
   const { answer, logged } = answerTo(mistake, tried, known.filter((t) => t.at <= when), when, why, from && explained(db, from.game_id, from.ply).explained);
   // As the Engine names it, so the same move is the same try (castling has two spellings).
   const played = tried?.move.uci ?? null;
@@ -545,7 +586,7 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   if (at === undefined || !known.some((t) => isSameTry(t, { uci: played, at: when }))) {
     db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, reply, reply_good, move_ms, reply_ms, level, left_taken) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0, mistake.held ? 1 : 0, CHANCE_RULES,
-        ...(tried?.expected && look ? [tried.expected.uci, isBadGrade(tried.expected.grade) ? 0 : 1, Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null]), other?.level ?? null, left ? 1 : 0);
+        ...(tried?.expected && look ? [tried.expected.uci, isBadGrade(tried.expected.grade) ? 0 : 1, Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null]), level ?? null, left ? 1 : 0);
     app.broadcast({ kind: 'chances' });
   }
   const again = left && logged.first && at === undefined && !answer.before ? leftAgain(app, when) : undefined;
@@ -554,8 +595,14 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
 }
 
 /** The best answer takes what the move left to be taken. Where it mates, the piece is beside the point. */
-const takesWhatWasLeft = ({ move, replies: [reply] }: TriedMove): boolean =>
-  !!reply && move.playedScore.mate === undefined && leftBehind(move, reply)?.piece.square === reply.slice(2, 4);
+const takesWhatWasLeft = (tried: TriedMove): boolean => leavesHow(tried) !== undefined;
+
+/** How that came to be left. */
+function leavesHow({ move, replies: [reply] }: TriedMove): Left | undefined {
+  if (!reply || move.playedScore.mate !== undefined) return undefined;
+  const left = leftBehind(move, reply);
+  return left?.piece.square === reply.slice(2, 4) ? left.how : undefined;
+}
 
 /** The Player said which of three moves are mistakes. */
 export function chanceJudged(app: AppContext, { position, losing, at }: RequestMap['chances.judged']['req']): void {

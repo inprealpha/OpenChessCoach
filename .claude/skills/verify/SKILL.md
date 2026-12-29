@@ -76,7 +76,7 @@ In the browser, open `pairUrl` first, then find things by their accessible name:
 ```bash
 curl -H 'Accept: application/x-chess-pgn' -o games.pgn "https://lichess.org/api/games/user/<name>?max=70"
 npm run verify -- --seed empty
-$C days --file games.pgn --names <name> --days 30   # n: new, b: came back, and what is left waiting
+$C days --file games.pgn --names <name> --days 30   # n: new, b: came back, s: stands in for one found twice, and what is left waiting
 ```
 
 **Then try to break it:** nothing there yet, far too much, the same press twice, Back or a reload halfway, the desktop gone, the Coach off or at its limit, Black's side, a day later. Undo your change once and see the check fail: one that can't fail proves nothing.

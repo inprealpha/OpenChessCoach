@@ -7,6 +7,7 @@ import type { PlayTopic } from '@chess-coach/shared/traits';
 import { PRACTISE, WORK, type LeftPiece, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
 import { all, getMeta, one, setMeta } from './db.ts';
 import { practiceDay } from '@chess-coach/shared/second-chance';
+import { isBadGrade, type MoveGrade } from '@chess-coach/shared/grader';
 import { AppError } from './errors.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
@@ -117,7 +118,7 @@ export function workSoFar(app: AppContext): WorkSoFar | null {
   const { topic, at } = kept;
   const since = sinceThen(app, at);
   const clearly = changeIn(topic, since);
-  return { topic, since: sinceSays(topic, since), ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
+  return { topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}`, ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
 }
 
 /** How far back a mistake counts as one that came back. */
@@ -135,10 +136,31 @@ export function leftAgain({ db }: Pick<AppContext, 'db'>, now: number): number |
   return today === 1 && week.length > 1 ? week.length : undefined;
 }
 
+/** How the positions that stand in went: how often the Player went wrong at the first try, and how often players of that level do. */
+export function standInsTried({ db, newPositions }: Pick<AppContext, 'db' | 'newPositions'>): { tried: number; wrong: number; usual: number } {
+  const first = all<{ position: string; grade: MoveGrade | null }>(db, 'SELECT s.position, t.grade, MIN(t.id) FROM stand_ins s JOIN chance_tries t ON t.position = s.position WHERE t.first = 1 GROUP BY s.position');
+  return {
+    tried: first.length,
+    wrong: first.filter(({ grade }) => grade === null || isBadGrade(grade)).length,
+    usual: first.reduce((sum, { position }) => sum + (newPositions.get(position)?.known.held?.danger ?? 0), 0),
+  };
+}
+
+/** With fewer, one lucky move would be the news. */
+const NEW_ONES = 5;
+
+/** Whether what they found in their own positions holds in ones they had never seen, long before their games can show it. */
+function newOnesSay(app: AppContext, topic: PlayTopic): string {
+  if (topic !== 'taken') return '';
+  const { tried, wrong, usual } = standInsTried(app);
+  const often = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`;
+  return tried < NEW_ONES ? '' : ` In ${tried} positions new to you, you went wrong ${often(wrong)}. Players at your level do about ${often(Math.round(usual))}.`;
+}
+
 /** For the Coach, which hears of it before its own advice. */
 export function workLine(app: AppContext): string[] {
   const kept = keptIn(app);
-  return kept ? [`${dayOf(kept.at, app.clock.now())}, they said they would work on this: “${WORK[kept.topic]}” ${sinceSays(kept.topic, sinceThen(app, kept.at))}`] : [];
+  return kept ? [`${dayOf(kept.at, app.clock.now())}, they said they would work on this: “${WORK[kept.topic]}” ${sinceSays(kept.topic, sinceThen(app, kept.at))}${newOnesSay(app, kept.topic)}`] : [];
 }
 
 /** After so many games without a clear change, keeping it in mind hasn't been enough. */

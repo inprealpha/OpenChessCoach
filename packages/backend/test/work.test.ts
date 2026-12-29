@@ -43,11 +43,12 @@ it('says what the games since show, and calls a change clear only when luck hard
   const { app, clock, play, keep, since } = await setUp();
   await keep(TAKEN);
   const next = (left?: boolean, bullet = false) => { clock.advance(60_000); play(left, { bullet }); return since(); };
-  expect(next()).toBe('1 game since, not looked through yet.');
-  expect(next(false)).toBe('2 games since, 1 looked through: left nothing.');
-  expect(next(true)).toBe('3 games since, 2 looked through: left something in 1.');
-  expect(next(true, true)).toBe('4 games since, 2 counted (bullet isn’t): left something in 1.');
+  expect(next(false)).toBe('1 game since: left nothing.');
+  expect(next(true)).toBe('2 games since: left something in 1.');
+  expect(next(true, true)).toBe('3 games since, 2 counted (bullet isn’t): left something in 1.');
   expect(workSoFar(app.app.context)?.before).toBe('Before that, in 50 of 100 games.');
+  // No number that would change while they look at it, but one game that the Engine can't get through doesn't hold up twenty.
+  expect(next()).toBe('4 games since, still being looked through.');
   await keep(TAKEN);
   expect(next(true)).toBe('1 game since: left something.');
   await keep(TAKEN);
@@ -55,6 +56,10 @@ it('says what the games since show, and calls a change clear only when luck hard
   expect(next(false)).toBe('6 games since: left nothing.');
   for (let i = 0; i < 17; i++) next(false);
   expect(next(false)).toBe('24 games since: left nothing. Clearly fewer than before.');
+  await keep(TAKEN);
+  for (let i = 0; i < 9; i++) next(i % 2 === 0);
+  expect(next(false)).toBe('10 games since: left something in 5. No clear change yet.');
+  expect(next()).toBe('11 games since, 10 looked through: left something in 5. No clear change yet.');
 });
 
 it('tells the Coach of it before anything the Coach said itself', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerTopic, changeIn, expectedScore, gamesBehind, judge, luckApart, PLAY_TOPICS, seenGap, nextLevel, onTimeSays, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
+import { answerTopic, changeIn, expectedScore, gamesBehind, judge, luckApart, PLAY_TOPICS, seenGap, nextLevel, onTimeSays, playingOn, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
 
 /** Games between equals, won, drawn and lost in turn, each changed by `with`. */
 function games(n: number, change: (i: number) => Partial<PlayedGame> = () => ({})): PlayedGame[] {
@@ -157,6 +157,15 @@ describe('answers from the moves', () => {
     expect(of(2100)).toBeUndefined();
     expect(of(1500, 9)).toBeUndefined();
     expect(nextLevel(record({ looked: looked(3, 0, {}) }))).toBeUndefined();
+  });
+  it('counts the games begun soon after a loss and late in a sitting, and says how little it matters to anybody', () => {
+    const minutes = (of: number[]) => games(of.length, (i) => ({ score: i % 2 })).map((g, i) => ({ ...g, at: of[i]! * 60_000 }));
+    // Twenty games ten minutes apart, newest first: lost, won, lost, won. Ten follow a loss, and all of those are won.
+    const oneEvening = playingOn(minutes(Array.from({ length: 20 }, (_, i) => i * 10)).toReversed());
+    expect(oneEvening).toMatch(/in games begun within an hour of a loss they scored 100% \(10 games, 48% expected/);
+    expect(oneEvening).toMatch(/from the sixth game of a sitting on they scored 53% \(15 games, \d+% expected/);
+    expect(playingOn(minutes(Array.from({ length: 20 }, (_, i) => i * 90)))).toMatch(/^Playing on after a loss, and long sittings: Of 38,849 players/);
+    expect(playingOn(minutes([1, 2, 3]))).toBeUndefined();
   });
   it('says how the pieces came to be left, and which way is the Player’s own', () => {
     const left = (already: number, moved: number) => answerTopic('taken', record({ looked: looked(3, 0, {}).map((g, i) => ({ ...g, turns: g.turns.map((t) => (t.loss ? { ...t, left: i < already ? 'already' as const : i < already + moved ? 'moved' as const : 'uncovered' as const } : t)) })) }));

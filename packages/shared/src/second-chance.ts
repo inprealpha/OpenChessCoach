@@ -95,12 +95,20 @@ export function asksReply(good: readonly boolean[], turn: number): boolean {
  */
 export const asksReplyInPlay = (good: readonly boolean[]): boolean => asksReply(good, 1);
 
+/** The opponent's answer and their next move after it. */
+const ANSWER_AND_NEXT = 3;
+
 /**
- * Whether the opponent has an answer worth looking for: one that is better than others. After a move that only
- * misses a chance, any calm move will do, and "a good answer to that" would send the Player looking for nothing.
+ * Whether the opponent has an answer worth looking for: one that is better than others, and that takes something or gives
+ * check, at once or with the move after it. After a move that only misses a chance, any calm move will do. And where the best
+ * answer is a quiet one, as after a third of real mistakes, "a good answer to that" sent the Player looking for a tactic that
+ * wasn't there: in two simulated weeks it was where they came nearest to closing the app. `fen` is the position after the move.
  */
-export const hasAnswerToFind = (replies: readonly Pick<Candidate, 'score'>[]): boolean =>
-  replies.some((r, i) => !isSoundGrade(gradeMove({ best: replies[0]!.score, played: r.score, isTopMove: !i, givesMate: false, ending: undefined }).grade));
+export function hasAnswerToFind(fen: string, replies: readonly Pick<Candidate, 'score' | 'pv'>[]): boolean {
+  const [best] = replies;
+  if (!best || !replies.some((r, i) => !isSoundGrade(gradeMove({ best: best.score, played: r.score, isTopMove: !i, givesMate: false, ending: undefined }).grade))) return false;
+  return playLine(fen, best.pv.slice(0, ANSWER_AND_NEXT)).some(({ san }, i) => i !== 1 && /[x+#=]/.test(san));
+}
 
 /** One answer to a position. Only the first of a sitting says whether the Player knew it. */
 export interface Try {

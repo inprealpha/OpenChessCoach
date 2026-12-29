@@ -4,7 +4,7 @@
 // for the Coach, who only puts it into words. It is counted again each time and never stored.
 import type { Did, Idea, IdeaSeen } from './ideas.ts';
 import { answerTopic, changeIn, luckApart, PLAY_TOPICS, TRAITS, typicallyFound, type Change, type LookedGame, type PlayAnswer, type PlayRecord, type PlayTopic } from './traits.ts';
-import { clockSays, type PlayerClock } from './move-times.ts';
+import { clockSays, leavingSays, type PlayerClock } from './move-times.ts';
 import { WORK } from './work.ts';
 import { ratingName, type RatingStory } from './rating.ts';
 
@@ -108,6 +108,8 @@ export interface PlayerPicture {
   clock: PlayerClock;
   /** What players a little higher do, for the Coach. */
   nextLevel?: string | undefined;
+  /** How they do after a loss and late in a sitting, for the Coach. */
+  playingOn?: string | undefined;
   /** What the Player said they work on. */
   agreed: PlayTopic | null;
   /** Null unless the Player is clearly weak or good at them, or has clearly changed. */
@@ -248,6 +250,7 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
   const work = workOn(picture);
   const kinds = clock.kinds.filter((k) => k.looked);
   const told = (state: RepeatState) => repeats.filter((r) => r.state === state).slice(0, TOLD_REPEATS);
+  const leaving = leavingSays(clock);
   const reasons = (t: Trait) => [t.costs, ...t.because, t.goal].filter(Boolean).join(' ');
   const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}.${t === work?.trait ? '' : ` ${reasons(t)}`}`));
   return [
@@ -257,10 +260,11 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
     ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),
     ...traitLines('more', 'less'),
     ...(picture.nextLevel ? [picture.nextLevel] : []),
+    ...(picture.playingOn ? [picture.playingOn] : []),
     ...(forks ? [`${LISTED_IDEAS['knight-fork']}: ${forks.change ? (forks.change.better ? 'better than before' : 'worse than before') : VERDICT[forks.verdict]}. ${forks.says}`] : []),
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
     ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
-    ...clockSays(clock).map((says) => `The clock: ${says}`),
+    ...[...clockSays(clock), ...(leaving ? [leaving] : [])].map((says) => `The clock: ${says}`),
     ...traitLines('no', 'unsure'),
     ...ideas.filter((i) => !forks || i.idea !== 'knight-fork').map(ideaLine),
   ];

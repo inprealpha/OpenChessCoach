@@ -3,11 +3,14 @@
 import { luckApart, SELDOM, type PlayTopic } from '@chess-coach/shared/traits';
 import type { AppContext } from './handlers/index.ts';
 import { speedOf } from './game-record.ts';
-import { gaveUp, lostOnTime, ownRows, scoreOf, type OwnGame } from './player-picture.ts';
+import { gaveUp, LOOK_GAMES, lostOnTime, ownRows, scoreOf, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks, type MistakeKind, type QuickLook } from './quick-look.ts';
 
 /** From fewer earlier games than this, how often something went wrong before says nothing. */
 const ENOUGH_BEFORE = 20;
+
+/** Of the games it looks through. A game that the Engine can't get through is never looked at, and mustn't keep the others waiting. */
+const MOST = 0.9;
 
 /** In how many games it happened since. */
 export interface Count {
@@ -45,6 +48,8 @@ export class Since {
   readonly games: number;
   /** Of those that are counted, the ones the Engine has looked through. */
   readonly looked: number;
+  /** The Engine is still busy with them. Counted meanwhile, the number changed two or three times while somebody looked at it. */
+  readonly pending: boolean;
   /** Bullet has far more of every mistake, so an evening of it would look like a change. */
   readonly withoutBullet: boolean;
   private readonly now: Game[];
@@ -57,6 +62,7 @@ export class Since {
     [this.now, this.then] = [like(since), like(mine.slice(since.length))];
     this.games = since.length;
     this.looked = this.now.filter((g) => g.look).length;
+    this.pending = this.looked < MOST * Math.min(this.now.length, LOOK_GAMES);
     this.withoutBullet = this.now.length < since.length;
   }
 

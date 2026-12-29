@@ -955,6 +955,21 @@ test('a mistake the Review has just explained waits until tomorrow', async ({ pa
   await expect.poll(async () => (await answerTo(app, await fenOf(page))).ply).toBe(21);
 });
 
+test('a mate in two that a good move lets go again is named beside it', async ({ paired: page, app }) => {
+  const { game: { id } } = importPgn(app.app.db, app.app.context.clock, '1. e4 e5 2. d3 Nf6 3. Be3 Bb4+ 4. c3 Bd6 5. Bg5 O-O 6. Qf3 h6 7. Bxf6 Qxf6 8. Qxf6 gxf6 9. f4 exf4 10. g3 fxg3 11. Nf3 gxh2 12. Be2 Bg3+ 13. Kd2 Nc6 14. c4 Bf4+ 15. Kc3 Be5+ 16. Kb3 Na5+ 17. Kc2 d6 18. d4 Bf4 19. e5 dxe5 20. dxe5 fxe5 21. Nxh2 Bf5+ 22. Kc3 e4 23. Na3 Be5+ 24. Kb4 Nc6+ 25. Kb3 Nd4+ 26. Kb4 Nxe2 27. Rae1 Nd4 28. Rhg1+ Kh8 29. Nb5 Nc6+ 30. Ka4 a6 31. Nxc7 b5+ 32. cxb5 axb5+ 33. Kxb5 Nd4+ 34. Kb6 Rab8+ 35. Ka7 Rb7+ 36. Kxb7 1-0', 'black');
+  await page.goto(`${app.url}/#/review/${id}?view=score`);
+  await page.getByRole('button', { name: 'Start the Review' }).click();
+  // The Coach's words about the game's move stand in place of the app's about the best one.
+  await expect.poll(async () => (await app.rows<{ moments: string }>('reviews')).some((r) => (JSON.parse(r.moments) as { ply: number; explanation?: string }[]).some((m) => m.ply === 70 && m.explanation)), { timeout: 60_000 }).toBe(true);
+  await page.goto('about:blank');
+  await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent('1r3r1k/K1N2p2/7p/4bb2/3np3/8/PP5N/4R1R1 b - -')}`);
+  await expect.poll(() => fenOf(page)).toContain('1r3r1k/K1N2p2');
+  await tryMove(page, 'e5c7');
+  const words = page.getByRole('region', { name: 'Second chance' }).locator('.words');
+  await expect(words).toContainText('Bxc7 works.');
+  await expect(words).toContainText('Nc6+ was mate in 2.');
+});
+
 test('a game that changes while its position is on the board makes way for the next one', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/second-chances`);
   await expect(board(page)).toBeVisible();

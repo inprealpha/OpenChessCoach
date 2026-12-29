@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockComment, clockSays, clockText, gameTimes, ranOut, timeSays, type ClockRecord } from '../src/move-times.ts';
+import { clockComment, clockSays, clockText, gameTimes, hurry, leavingSays, ranOut, timeSays, type ClockRecord } from '../src/move-times.ts';
 
 const pgn = (control: string, moves: string, more = '') => `[TimeControl "${control}"]\n${more}\n${moves} *`;
 const at = (clock: string) => `{[%clk ${clock}]}`;
@@ -76,5 +76,15 @@ describe('over many games', () => {
   it('says how many mistakes were quick only once there are thirty', () => {
     expect(clockSays({ kinds: [], moves: { of: 90, quick: 30 }, mistakes: { of: 29, quick: 29 } })).toEqual([]);
     expect(clockSays({ kinds: [], moves: { of: 90, quick: 30 }, mistakes: { of: 30, quick: 6 } })).toEqual(['With 5 minutes or more left, you played 33% of your moves within 3 seconds (other players: about 35%), and 20% of your mistakes (about 20%).']);
+  });
+  it('says whether pieces are left on quick moves or with the time running out, beside all their moves', () => {
+    const [all, left] = [{ of: 0, quick: 0, short: 0 }, { of: 0, quick: 0, short: 0 }];
+    // Of a five-minute game: at once, after a think, and with 20 seconds left.
+    const times = [{ spent: 3.9, left: 200 }, { spent: 12, left: 180 }, { spent: 4, left: 20 }];
+    for (let i = 0; i < 90; i++) hurry(all, times[i % 3]!, 300);
+    for (let i = 0; i < 30; i++) hurry(left, times[i % 2]!, 300);
+    const clock = { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } };
+    expect(leavingSays({ ...clock, leaving: { all, left } })).toBe('Of the 30 moves that left something to be taken, 50% were played within 3 seconds and 0% with less than a tenth of the time left. Of all their moves, 33% and 33%.');
+    expect(leavingSays({ ...clock, leaving: { all, left: { ...left, of: 29 } } })).toBeUndefined();
   });
 });

@@ -127,6 +127,7 @@ Any board once the answer is out. Journey: `explore`.
 Regions of `#/profile`. Journeys: `rating`, `player-picture`.
 
 - The recorded sites have too few games for either. The journeys bring their own.
+- `Ask about your play` on the main menu leads to its question box: with a Coach, and from 30 games.
 - Only the question box in How you play asks the Coach. Opening the screen starts the Engine on the newest 300 games, and the region follows along.
 
 ## The piece of work

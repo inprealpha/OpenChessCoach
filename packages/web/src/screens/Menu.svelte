@@ -36,6 +36,7 @@
   import { lessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { SETTLED } from '@chess-coach/shared/player-picture';
   import { PRACTISE, WORK } from '@chess-coach/shared/work';
   import { keptWork } from '../lib/work.svelte.ts';
 
@@ -240,7 +241,7 @@
     if (!chances || (!chances.scan.total && !today)) return empty;
     if (playNext && today) return `${today > PLENTY ? 'Plenty' : today} more, if you like.`;
     if (today > PLENTY) return 'Plenty to try today.';
-    if (today && !counting) return `${today} ${today === 1 ? 'position' : 'positions'} to try today.`;
+    if (today && !counting) return `${today} of your mistakes to try today.`;
     if (counting) return empty;
     if (playNext) return 'New ones come from the games you play.';
     return chances.fresh ? 'Done for today.' : 'Nothing left for today.';
@@ -265,9 +266,15 @@
 
   const progress = lessonProgress();
   const nextLesson = $derived(suggestNext(lessonCatalogue, progress.list, profile.level, { rating: profile.lichessRating, ...progress.known }));
+  /**
+   * The Coach counts in the Player's own games what they ask or believe about their play. Players found that box only by
+   * chance, halfway down the Player Profile. With fewer games there is nothing to count.
+   */
+  const asks = $derived(api.coachReady && games === 'own' && total >= SETTLED);
   /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance there, the search for one, or a new game leaves its row out. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
+    { href: '#/profile?ask=1', title: 'Ask about your play', role: 'pawn', text: 'What costs you most? Your games can tell.', works: false },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
       text: nextLesson && (playing || offered || resigned || won || playNext) ? `Next: ${nextLesson.lesson.name}${nextLesson.why === 'yours' ? ', from your games' : ''}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
@@ -275,7 +282,7 @@
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'At your level, or like somebody you know.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
       text: through && !searching ? through : games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
-  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext)));
+  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext) && (c.href !== '#/profile?ask=1' || asks)));
   let decision = $state.raw<Decision>();
 
   // Show the actual position they're about to reach, oriented for that part of the Lesson.
@@ -537,7 +544,7 @@
     .next .button :global(svg) { display: none; }
     .more { margin-left: 4px; padding-left: 8px; font-size: var(--type-13); width: 64px; }
   }
-  @media (max-width: 760px) and (max-height: 660px) {
+  @media (max-width: 760px) and (max-height: 670px) {
     .next, .import { padding-block: 12px; }
     .main { min-height: 64px; padding-block: 7px; }
   }

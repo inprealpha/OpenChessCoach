@@ -258,7 +258,7 @@ test.describe('a fresh install', () => {
     await page.clock.fastForward('00:21');
     await expect(lesson).toBeVisible();
     // A position found after that is on its row. The card stays under the Player's finger.
-    await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /^Second chances/ })).toContainText(/[1-9] positions? to try today/, { timeout: 30_000 });
+    await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: /^Second chances/ })).toContainText(/[1-9] of your mistakes to try today/, { timeout: 30_000 });
     await expect(lesson).toBeVisible();
     // It leads the next time the menu opens.
     await page.goto(`${app.url}/#/settings`);

@@ -136,12 +136,17 @@ export function workLine(app: AppContext): string[] {
   return kept ? [`${dayOf(kept.at, app.clock.now())}, they said they would work on this: “${WORK[kept.topic]}” ${sinceSays(kept.topic, sinceThen(app, kept.at))}`] : [];
 }
 
+/** Before this many games nobody expects a change, and after it "13 of 19" beside "71 of 100" left them asking whether they were improving. */
+const ENOUGH_TO_SAY = 10;
+
 function sinceSays(topic: PlayTopic, since: Since): string {
   if (!since.games) return 'Your next game counts.';
   const games = `${since.games} ${since.games === 1 ? 'game' : 'games'} since`;
-  const { wrong, of, clearly } = since.count(topic);
+  const { wrong, of, before, clearly } = since.count(topic);
+  // Only the clock is known without the Engine.
+  if (topic !== 'time' && since.pending) return `${games}, still being looked through.`;
   if (!of) return topic === 'won-games' && since.looked ? `${games}, none that you were winning.` : `${games}, not looked through yet.`;
   const some = topic === 'won-games' ? 'where you were winning' : since.withoutBullet ? 'counted (bullet isn’t)' : 'looked through';
   const went = WENT[topic];
-  return `${games}${of < since.games ? `, ${of} ${some}` : ''}: ${wrong ? `${went.wrong}${of > 1 ? ` in ${wrong}` : ''}` : went.right}.${clearly ? ` Clearly ${clearly} than before.` : ''}`;
+  return `${games}${of < since.games ? `, ${of} ${some}` : ''}: ${wrong ? `${went.wrong}${of > 1 ? ` in ${wrong}` : ''}` : went.right}.${clearly ? ` Clearly ${clearly} than before.` : before !== null && of >= ENOUGH_TO_SAY ? ' No clear change yet.' : ''}`;
 }

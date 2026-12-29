@@ -110,14 +110,14 @@ export function lookAhead(position: string, uci: string | null): void {
  * fails, so where neither the desktop nor this device can tell, nobody is asked.
  */
 export async function answerToFind(position: string, fen: string, uci: string): Promise<boolean> {
-  const graded = await desktopFirst<{ move: GradedMove; replies: readonly Pick<Candidate, 'score'>[] } | undefined>(api.state === 'online', () => api.request('engine.grade', { fen, uci }), async () => {
+  const graded = await desktopFirst<{ move: GradedMove; replies: readonly Pick<Candidate, 'score' | 'pv'>[] } | undefined>(api.state === 'online', () => api.request('engine.grade', { fen, uci }), async () => {
     const known = (await read())?.positions.find((k) => k.chance.position === position);
     if (!known) return undefined;
     const mistake = mistakeFor(known.mistakes, uci);
     const after = await analyse(playUci(mistake.fenBefore, uci)!.fenAfter);
     return { ...(alreadyGraded(mistake, uci) ?? gradeTried(mistake, uci, after)), replies: after.lines };
   }).catch(() => undefined);
-  return !!graded && !isSoundGrade(graded.move.grade) && hasAnswerToFind(graded.replies);
+  return !!graded && !isSoundGrade(graded.move.grade) && hasAnswerToFind(graded.move.fenAfter, graded.replies);
 }
 
 /** Grades a move in a second chance and logs the try, on the desktop or here; a null move shows the answer. */

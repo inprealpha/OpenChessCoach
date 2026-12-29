@@ -633,6 +633,40 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
   });
 }
 
+for (const [side, pgn, better, mover] of [
+  // Level until 3. Nxe5, which gives a knight for a pawn; the same for Black.
+  ['White', '1. e4 e5 2. Nf3 Nc6 3. Nxe5 Nxe5 4. d4 Nc6 0-1', 'f1b5', 'You have White, and it isn’t lost'],
+  ['Black', '1. e4 e5 2. Nf3 Nf6 3. d3 Nxe4 4. dxe4 d6 1-0', 'b8c6', 'You have Black, and it isn’t lost'],
+] as const) {
+  test(`a lost game goes on from where it went wrong, once ${side} finds a better move`, async ({ paired: page, app }) => {
+    await page.setViewportSize(side === 'White' ? { width: 390, height: 664 } : { width: 1280, height: 800 });
+    await page.goto(`${app.url}/#/games`);
+    await page.getByLabel('PGN', { exact: true }).fill(`[White "Alex"]\n[Black "Sam"]\n\n${pgn}`);
+    await page.getByRole('button', { name: 'Import PGN' }).click();
+    await page.getByRole('radio', { name: side }).check();
+    await page.getByRole('button', { name: 'Import PGN' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Imported:' })).toBeVisible();
+    const game = Math.max(...(await app.rows<{ id: number }>('games')).map((g) => g.id));
+
+    await page.goto(`${app.url}/#/second-chances?game=${game}`);
+    const playOn = page.getByRole('link', { name: 'Play on from here' });
+    await expect(page.getByText(`Find a better move for ${side}.`)).toBeVisible();
+    await expect(playOn).toHaveCount(0);
+    await tryMove(page, better);
+    await expect(page.getByText(/ works\./)).toBeVisible();
+    const found = await fenOf(page);
+    await playOn.click();
+
+    await expect(page.getByRole('heading', { name: mover })).toBeVisible();
+    await expect(page.getByText('Your game went wrong here. This time it didn’t.')).toBeVisible();
+    await page.getByRole('button', { name: 'Play on' }).click();
+    await expect(board(page)).toHaveAccessibleName('Engine Game board');
+    // The opponent has answered the better move.
+    await expect.poll(() => fenOf(page)).not.toBe(found);
+    expect((await fenOf(page)).split(' ')[1]).toBe(side === 'White' ? 'w' : 'b');
+  });
+}
+
 test('playing on says when it takes the place of a game in progress', async ({ paired: page, app }) => {
   await page.goto(`${app.url}/#/engine-game`);
   await page.getByRole('button', { name: 'Start the Engine Game' }).click();
@@ -919,6 +953,21 @@ test('a mistake the Review has just explained waits until tomorrow', async ({ pa
   await expect.poll(async () => await app.rows('chance_tries')).toMatchObject([{ grade: null, first: 0 }]);
   await page.goto(`${app.url}/#/second-chances`);
   await expect.poll(async () => (await answerTo(app, await fenOf(page))).ply).toBe(21);
+});
+
+test('a mate in two that a good move lets go again is named beside it', async ({ paired: page, app }) => {
+  const { game: { id } } = importPgn(app.app.db, app.app.context.clock, '1. e4 e5 2. d3 Nf6 3. Be3 Bb4+ 4. c3 Bd6 5. Bg5 O-O 6. Qf3 h6 7. Bxf6 Qxf6 8. Qxf6 gxf6 9. f4 exf4 10. g3 fxg3 11. Nf3 gxh2 12. Be2 Bg3+ 13. Kd2 Nc6 14. c4 Bf4+ 15. Kc3 Be5+ 16. Kb3 Na5+ 17. Kc2 d6 18. d4 Bf4 19. e5 dxe5 20. dxe5 fxe5 21. Nxh2 Bf5+ 22. Kc3 e4 23. Na3 Be5+ 24. Kb4 Nc6+ 25. Kb3 Nd4+ 26. Kb4 Nxe2 27. Rae1 Nd4 28. Rhg1+ Kh8 29. Nb5 Nc6+ 30. Ka4 a6 31. Nxc7 b5+ 32. cxb5 axb5+ 33. Kxb5 Nd4+ 34. Kb6 Rab8+ 35. Ka7 Rb7+ 36. Kxb7 1-0', 'black');
+  await page.goto(`${app.url}/#/review/${id}?view=score`);
+  await page.getByRole('button', { name: 'Start the Review' }).click();
+  // The Coach's words about the game's move stand in place of the app's about the best one.
+  await expect.poll(async () => (await app.rows<{ moments: string }>('reviews')).some((r) => (JSON.parse(r.moments) as { ply: number; explanation?: string }[]).some((m) => m.ply === 70 && m.explanation)), { timeout: 60_000 }).toBe(true);
+  await page.goto('about:blank');
+  await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent('1r3r1k/K1N2p2/7p/4bb2/3np3/8/PP5N/4R1R1 b - -')}`);
+  await expect.poll(() => fenOf(page)).toContain('1r3r1k/K1N2p2');
+  await tryMove(page, 'e5c7');
+  const words = page.getByRole('region', { name: 'Second chance' }).locator('.words');
+  await expect(words).toContainText('Bxc7 works.');
+  await expect(words).toContainText('Nc6+ was mate in 2.');
 });
 
 test('a game that changes while its position is on the board makes way for the next one', async ({ paired: page, app }) => {

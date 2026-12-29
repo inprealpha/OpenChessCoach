@@ -1,0 +1,87 @@
+<!-- An opponent that begins as somebody the Player knows does: whose games to read, and what they show. -->
+<script lang="ts">
+  import { type Side } from '@chess-coach/shared/chess';
+  import type { Somebody } from '@chess-coach/shared/own-openings';
+  import type { RatingSite } from '@chess-coach/shared/protocol';
+  import { api, ApiError } from '../lib/api.svelte.ts';
+  import { howTheyOpen } from '../lib/how-they-open.ts';
+  import { profile } from '../lib/profile.svelte.ts';
+  import { store } from '../lib/storage.ts';
+  import { untrack } from 'svelte';
+
+  let { found = $bindable(null), side, onfound }: { found: Somebody | null; side: Side; onfound: (somebody: Somebody) => void } = $props();
+
+  let site = $state<RatingSite>(untrack(() => profile.profile?.ratingSource?.site) ?? 'lichess');
+  let username = $state('');
+  /** How many of their games are read so far; null while none are being read. */
+  let reading = $state<number | null>(null);
+  let failed = $state('');
+  let input = $state<HTMLInputElement>();
+  let result = $state<HTMLParagraphElement>();
+  let gone = false;
+  $effect(() => () => (gone = true));
+  // Whoever it was last time is probably who it is this time.
+  void store.get<{ site: RatingSite; username: string }>('somebody').then((last) => {
+    if (last && !username) ({ site, username } = last);
+  });
+
+  async function find(): Promise<void> {
+    const who = { site, username: username.trim() };
+    if (!who.username || reading !== null) return;
+    failed = '';
+    reading = 0;
+    try {
+      const somebody = await api.request('play.somebody', who, undefined, (done) => (reading = done));
+      if (gone) return;
+      found = somebody;
+      onfound(somebody);
+      void store.set('somebody', who);
+      requestAnimationFrame(() => result?.focus());
+    } catch (err) {
+      failed = err instanceof ApiError ? err.message : 'Their games couldn’t be read.';
+    } finally {
+      reading = null;
+    }
+  }
+
+  function leave(): void {
+    found = null;
+    requestAnimationFrame(() => input?.focus());
+  }
+</script>
+
+{#if found}
+  <div class="somebody">
+    <p bind:this={result} tabindex="-1"><strong>Begins like {found.name}.</strong> {howTheyOpen(found, side)}</p>
+    <p class="muted">Where they have played before, your opponent plays what they did. After that it plays like anybody of that strength.</p>
+    <button type="button" class="secondary" onclick={leave}>Somebody else</button>
+  </div>
+{:else}
+  <details class="somebody">
+    <summary>Play somebody you know</summary>
+    <p class="muted">A friend, or whoever you meet next. Your opponent begins as they do, from their public games.</p>
+    <div class="row">
+      <select bind:value={site} aria-label="Where they play" disabled={reading !== null}>
+        <option value="lichess">Lichess</option>
+        <option value="chesscom">chess.com</option>
+      </select>
+      <!-- Enter looks them up, rather than starting the game without them. -->
+      <input bind:this={input} bind:value={username} aria-label="Their username" placeholder="Their username" autocomplete="off" autocapitalize="none" spellcheck="false" readonly={reading !== null}
+        onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void find(); } }} />
+      <button type="button" class="find" onclick={find} disabled={!username.trim() || reading !== null || api.state !== 'online'}>Find</button>
+    </div>
+    <p role="status" class:failed={Boolean(failed)}>{reading !== null ? (reading ? `Reading their games… ${reading} so far.` : 'Reading their games…') : api.state !== 'online' ? 'This needs your desktop.' : failed}</p>
+  </details>
+{/if}
+
+<style>
+  .somebody { min-width: 0; }
+  .somebody p { margin: 0; padding-block: 4px; overflow-wrap: anywhere; }
+  .somebody p:focus { outline: none; }
+  summary { display: flex; align-items: center; min-height: var(--tap); font-weight: var(--weight-strong); cursor: pointer; }
+  .row { display: flex; gap: 0.4rem; padding-block: 4px; }
+  .row input { flex: 1; min-width: 0; }
+  .row select { min-width: 0; }
+  select, input { min-height: 44px; font-size: var(--type-16); }
+  p:empty { display: none; }
+</style>

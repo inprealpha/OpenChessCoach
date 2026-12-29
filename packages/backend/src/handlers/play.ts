@@ -4,6 +4,8 @@ import { ownOpenings } from '../own-openings.ts';
 import { LOOK_GAMES, minutesLeft, ownRows, pictureOf } from '../player-picture.ts';
 import { ratingStories } from '../rating.ts';
 import { keepWork, workAt, workIn, workSoFar } from '../work.ts';
+import { AppError } from '../errors.ts';
+import { somebody } from '../somebody.ts';
 import type { AppContext, HandlerMap } from './index.ts';
 
 /** Fewer games than this are done before anybody has read that they are waited for. */
@@ -18,8 +20,12 @@ function looking(app: AppContext) {
   return { ...(now ?? { done: games, total: games }), minutes: fetching ? null : minutesLeft(app, now) };
 }
 
-export const playHandlers: HandlerMap<'play.apart' | 'play.looking' | 'play.openings' | 'play.picture' | 'play.work' | 'play.workAt' | 'play.workIn' | 'play.keepWork' | 'play.rating'> = {
+export const playHandlers: HandlerMap<'play.apart' | 'play.looking' | 'play.openings' | 'play.somebody' | 'play.picture' | 'play.work' | 'play.workAt' | 'play.workIn' | 'play.keepWork' | 'play.rating'> = {
   'play.openings': async (_req, { app }) => ({ openings: ownOpenings(app.db) }),
+  'play.somebody': async ({ site, username }, { app, signal, progress }) => {
+    if (site !== 'lichess' && site !== 'chesscom') throw new AppError('bad-request', 'Pick Lichess or chess.com.');
+    return somebody(app, site, username, signal, progress);
+  },
   'play.picture': async (_req, { app }) => pictureOf(app),
   'play.apart': async (_req, { app }) => ({ says: await apartIn(app) }),
   'play.looking': async (_req, { app }) => looking(app),

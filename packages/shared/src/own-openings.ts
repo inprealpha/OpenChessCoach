@@ -18,6 +18,17 @@ export interface OwnOpening {
   replies: Replies;
 }
 
+/** Somebody the Player knows, to play a game against their first moves: made from their public games, which aren't kept. */
+export interface Somebody {
+  /** The username, as the site writes it. */
+  name: string;
+  /** Their rating on the opponents' scale. */
+  rating: number;
+  games: number;
+  /** What they play with each colour, by position. */
+  plays: Record<Side, Replies>;
+}
+
 /** What the Player's opponents played in `fen`, drawn as often as they did; undefined once the game has left theirs. */
 export function theirReply(replies: Replies | undefined, fen: string, random: number): string | undefined {
   const known = replies?.[positionKey(fen)];

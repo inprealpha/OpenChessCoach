@@ -303,7 +303,7 @@
   /** Where to go when none of the Player's own is left: to other people's, or as the main menu names them. */
   const WAYS = [
     { href: `#/puzzles/${SAFE_MOVES.id}`, role: 'knight', name: SAFE_MOVES.name, text: 'Keep your pieces safe, in other people’s games.' },
-    { href: '#/engine-game', role: 'king', name: 'Play a game', text: 'Play the Engine at your level.' },
+    { href: '#/engine-game', role: 'king', name: 'Play a game', text: 'At your level, or like somebody you know.' },
     { href: '#/lessons', role: 'rook', name: 'Lessons', text: 'Study a theme, an opening or an endgame.' },
   ] as const;
 

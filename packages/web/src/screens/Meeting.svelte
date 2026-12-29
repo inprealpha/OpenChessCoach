@@ -4,7 +4,7 @@
   // desktop (shared/meeting.ts), with or without a Coach.
   import type { Meeting } from '@chess-coach/shared/meeting';
   import Board from '../components/Board.svelte';
-  import { api } from '../lib/api.svelte.ts';
+  import { api, isOffline } from '../lib/api.svelte.ts';
   import { gameAt } from '../lib/game-words.ts';
   import { router } from '../lib/router.svelte.ts';
   import { chanceLink } from '../lib/starts.ts';
@@ -15,7 +15,7 @@
   $effect(() => {
     if (api.state !== 'online' || meeting) return;
     failed = false;
-    void api.request('play.readMeeting', {}).then((m) => (meeting = m), () => (failed = true));
+    void api.request('play.readMeeting', {}).then((m) => (meeting = m), (err) => (failed = !isOffline(err)));
   });
 
   const contentShown = router.loadsLater();

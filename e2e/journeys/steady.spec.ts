@@ -1,7 +1,7 @@
 // The app stands still while it is used: nothing blinks, jumps or shows for an instant between one
 // state and the next (everyFrame).
-import type { Page } from '@playwright/test';
-import { expect, fenOf, play, square, test } from '../fixtures/app.ts';
+import type { Locator, Page } from '@playwright/test';
+import { boxOf, connection, expect, fenOf, play, settled, square, test } from '../fixtures/app.ts';
 import { everyFrame } from '../fixtures/frames.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
@@ -12,6 +12,21 @@ async function slowly(page: Page, ms: number): Promise<void> {
     desktop.onMessage((message) => void setTimeout(() => ws.send(message), ms));
     ws.onMessage((message) => desktop.send(message));
   });
+}
+
+/** Lets a test take the connection to the desktop away for a while. Works from the next load on. */
+async function losable(paired: Page): Promise<(ms: number) => Promise<void>> {
+  await paired.addInitScript(() => {
+    const open: WebSocket[] = [];
+    const [Socket, ask] = [window.WebSocket, window.fetch];
+    let gone = false;
+    let back = 0;
+    window.WebSocket = class extends Socket { constructor(url: string) { super(url); open.push(this); } } as typeof WebSocket;
+    window.fetch = async (...what) => { if (gone) throw new TypeError('Load failed'); return ask(...what); };
+    // As a phone does that is locked and picked up again.
+    Object.assign(window, { drop: (ms: number) => { gone = true; for (const socket of open.splice(0)) socket.close(); clearTimeout(back); back = window.setTimeout(() => (gone = false), ms); } });
+  });
+  return (ms: number) => paired.evaluate((time) => (window as unknown as { drop(time: number): void }).drop(time), ms);
 }
 
 test.describe('on a phone', { tag: '@browsers' }, () => {
@@ -108,6 +123,8 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     await paired.goto(`${app.url}/#/lesson/italian-game`);
     await paired.getByRole('button', { name: 'Start the Lesson' }).click();
     const seen = await everyFrame(paired, () => document.querySelector('.side.answered')?.getBoundingClientRect().top, async () => {
+      // The button stood where a square is now: a tap there at once is still the button's.
+      await paired.waitForTimeout(500);
       await play(paired, 'e2e4', 'Italian Game Lesson board');
       await expect(paired.getByRole('list', { name: 'Arrow colours' })).toBeVisible();
       await paired.waitForTimeout(300);
@@ -146,6 +163,127 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
       await expect(paired.locator('.board-status.feedback')).toBeInViewport();
     });
     expect(seen).toHaveLength(1);
+  });
+
+  test('two quick taps do one thing, not also what the first one put under the finger', async ({ paired, app }) => {
+    const twice = async (thing: Locator, apart: number) => {
+      await expect(thing).toBeEnabled();
+      await thing.scrollIntoViewIfNeeded();
+      const box = (await boxOf(thing));
+      const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+      await paired.touchscreen.tap(...at);
+      await paired.waitForTimeout(apart);
+      await paired.touchscreen.tap(...at);
+      await paired.waitForTimeout(800);
+      await settled(paired);
+    };
+    const button = (name: string) => paired.getByRole('button', { name, exact: true });
+    for (const apart of [90, 330]) {
+      await paired.goto(`${app.url}/#/puzzles`);
+      await paired.reload();
+      await twice(button('Hint'), apart);
+      await expect(button('Show the solution')).toBeVisible();
+      await paired.goto(`${app.url}/#/lessons`);
+      await twice(paired.getByRole('navigation', { name: 'Tracks' }).getByRole('link').first(), apart);
+      await expect(paired.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
+      await paired.goto(`${app.url}/#/board`);
+      await twice(paired.getByRole('link', { name: 'Games', exact: true }), apart);
+      await expect(paired.getByRole('heading', { level: 1, name: 'Your games' })).toBeVisible();
+      await paired.goto(`${app.url}/#/lesson/italian-game`);
+      await twice(button('Start the Lesson'), apart);
+      await expect(paired.locator('.sq')).toHaveCount(64);
+      await expect(paired.locator('.sq.selected')).toHaveCount(0);
+    }
+    // The same button twice is two presses.
+    await paired.goto(`${app.url}/#/board`);
+    for (const move of ['e2e4', 'e7e5']) await play(paired, move);
+    await twice(button('Previous move'), 90);
+    await expect(square(paired, 'e2')).toHaveAccessibleName(/pawn/);
+  });
+
+  test('a connection that is back within a moment changes nothing in sight', async ({ paired, app }) => {
+    const drop = await losable(paired);
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    await paired.goto(`${app.url}/#/board`);
+    await paired.reload();
+    for (const where of ['menu', 'games', 'profile', 'lesson/italian-game']) {
+      await paired.goto(`${app.url}/#/${where}`);
+      await paired.waitForTimeout(500);
+      const seen = await everyFrame(paired, () => [document.querySelector('main')!.innerText, document.querySelector('main')!.offsetHeight], async () => {
+        await drop(700);
+        await paired.waitForTimeout(1500);
+      });
+      expect(seen, where).toHaveLength(1);
+    }
+    // What is asked for meanwhile waits for it.
+    await drop(700);
+    await paired.evaluate(() => { location.hash = '#/games'; });
+    await expect(paired.getByRole('link', { name: /^Review: / })).toBeVisible();
+    // One that stays away is said to be.
+    await drop(60_000);
+    await expect(connection(paired)).toHaveText(/Desktop offline/);
+  });
+
+  test.describe('with a Coach that takes a moment', () => {
+    test.use({ appOptions: { chunkDelayMs: 300 } });
+    test('what was asked just before the connection was lost is still answered', async ({ paired, app }) => {
+      const drop = await losable(paired);
+      await paired.goto(`${app.url}/#/board`);
+      await paired.reload();
+      await paired.getByLabel('Your Why Question').fill('What should I look at?');
+      await paired.keyboard.press('Enter');
+      await expect(paired.getByText('What should I look at?')).toBeVisible();
+      await drop(500);
+      await expect(paired.getByText('That answers your Why Question.')).toBeVisible();
+      await expect(paired.getByText(/can’t be reached/)).toHaveCount(0);
+      // A screen that was reading when it went shows what it read.
+      await paired.evaluate(() => { location.hash = '#/profile'; });
+      await paired.waitForFunction(() => document.querySelector('h1')?.textContent === 'Player Profile');
+      await drop(500);
+      await paired.waitForTimeout(1000);
+      await expect(paired.getByText(/couldn’t work this out/)).toHaveCount(0);
+      // Nor did the desktop fail at what it was asked while it was away.
+      await paired.evaluate(() => { location.hash = '#/'; });
+      await drop(60_000);
+      await paired.evaluate(() => { location.hash = '#/profile'; });
+      await expect(paired.getByText('This needs your desktop.')).toBeVisible();
+      await expect(paired.getByText(/couldn’t work this out/)).toHaveCount(0);
+    });
+  });
+
+  test('words that go on under the bar at the foot fade into it, and the last ones do not', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/lesson/threats`);
+    await paired.getByRole('button', { name: 'Start the Lesson' }).click();
+    const panel = paired.locator('.panel-body');
+    const faded = () => panel.evaluate((e) => getComputedStyle(e).maskImage !== 'none');
+    await expect.poll(faded).toBe(true);
+    await panel.evaluate((e) => e.scrollTo(0, e.scrollHeight));
+    await expect.poll(faded).toBe(false);
+  });
+
+  test('a swipe back keeps the picture that Safari already shows', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/lessons`);
+    await paired.evaluate(() => {
+      const held = { count: 0 };
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = (change) => { held.count++; return start(change); };
+      Object.assign(window, { held });
+    });
+    const holds = () => paired.evaluate(() => (window as unknown as { held: { count: number } }).held.count);
+    const forth = async () => {
+      await paired.evaluate(() => { location.hash = '#/puzzles'; });
+      await expect(paired.locator('.sq')).toHaveCount(64);
+    };
+    await forth();
+    expect(await holds()).toBe(1);
+    await paired.goBack();
+    expect(await holds()).toBe(2);
+    await forth();
+    // No browser of Playwright's can be swiped. Safari says so with this.
+    await paired.evaluate(() => Object.defineProperty(PopStateEvent.prototype, 'hasUAVisualTransition', { get: () => true }));
+    await paired.goBack();
+    await expect(paired.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
+    expect(await holds()).toBe(3);
   });
 });
 

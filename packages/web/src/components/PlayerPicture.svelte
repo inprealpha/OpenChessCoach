@@ -15,7 +15,7 @@
   import { clockSays } from '@chess-coach/shared/move-times';
   import { IDEA_PUZZLES } from '@chess-coach/shared/content/idea-puzzles';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
-  import { api } from '../lib/api.svelte.ts';
+  import { api, isOffline } from '../lib/api.svelte.ts';
   import { gameAt } from '../lib/game-words.ts';
   import { SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -36,7 +36,7 @@
   $effect(() => {
     void api.playerPicture;
     if (api.state !== 'online') return;
-    void api.request('play.picture', {}).then((p) => { picture = p; failed = false; }, () => { failed = true; });
+    void api.request('play.picture', {}).then((p) => { picture = p; failed = false; }, (err) => { failed = !isOffline(err); });
   });
 
   keptWork.follow();
@@ -122,7 +122,7 @@
 <section aria-label="How you play" bind:this={section}>
   <h2 tabindex="-1">How you play</h2>
   {#if !picture}
-    <p class="muted">{failed ? 'Your desktop couldn’t work this out. Open the Player Profile again to retry.' : 'Counting…'}</p>
+    <p class="muted">{failed ? 'Your desktop couldn’t work this out. Open the Player Profile again to retry.' : api.state === 'offline' ? 'This needs your desktop.' : 'Counting…'}</p>
   {:else}
     <p class="muted">
       {#if picture.looking && picture.looking.done < picture.looking.total}

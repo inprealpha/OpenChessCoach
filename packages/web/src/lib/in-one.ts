@@ -1,4 +1,5 @@
 import { tick } from 'svelte';
+import { justTapped } from './second-tap.ts';
 
 /**
  * How long the Player keeps seeing what was there before. Nearly every answer comes sooner; the words
@@ -19,12 +20,19 @@ export async function inOne(change: () => Promise<unknown>): Promise<void> {
   if (!('startViewTransition' in document)) return void (await change());
   let changed: Promise<unknown> | undefined;
   const now = ++changes;
+  // It stays as it looks under the finger, or a tap that takes a moment would seem to have missed.
+  const tapped = justTapped();
+  tapped?.classList.add('tapped');
   document.body.ariaBusy = 'true';
   const { ready, finished, updateCallbackDone } = document.startViewTransition(async () => {
-    changed = change();
-    await Promise.race([changed, new Promise((resolve) => setTimeout(resolve, HOLD_MS))]);
-    await tick();
-    if (now === changes) document.body.ariaBusy = null;
+    try {
+      changed = change();
+      await Promise.race([changed, new Promise((resolve) => setTimeout(resolve, HOLD_MS))]);
+      await tick();
+    } finally {
+      tapped?.classList.remove('tapped');
+      if (now === changes) document.body.ariaBusy = null;
+    }
   });
   // Rejected when another change comes before the browser has shown this one, which is fine.
   for (const end of [ready, finished]) end.catch(() => undefined);

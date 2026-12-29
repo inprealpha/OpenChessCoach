@@ -266,7 +266,8 @@
         return;
       } catch (err) {
         if (droppedConnection(err)) {
-          await desktopBack();
+          // Once it counts as lost, what this device keeps shows meanwhile.
+          if (api.state === 'online') await desktopBack();
           continue;
         }
         if (err instanceof ApiError && err.code === 'not-found') {

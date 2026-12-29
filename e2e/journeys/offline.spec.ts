@@ -615,6 +615,9 @@ test.describe('a desktop that goes silent', () => {
     const error = card.getByRole('alert');
     await expect(error).toHaveText('Not saved: your desktop can’t be reached right now. Save again once it’s back.');
     await expect(error).toBeInViewport();
+    // What comes in above still later doesn't push it out either.
+    await card.evaluate((c) => { c.style.marginTop = '200px'; });
+    await expect(error).toBeInViewport({ ratio: 0.9 });
     await expect(page.getByRole('alert')).toHaveCount(1);
     // The form keeps what the Player typed.
     await expect(card.getByLabel('Username')).toHaveValue('CoachVerify');

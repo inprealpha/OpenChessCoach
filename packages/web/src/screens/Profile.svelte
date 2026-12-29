@@ -130,11 +130,20 @@
     }
   }
 
-  // The error sits under Save, which on a phone can be the bottom of the screen: bring it into view, and again when the
-  // desktop counts as gone a moment later, as the note about that comes in above and pushes it down.
+  // The error sits under Save, which on a phone can be the bottom of the screen: bring it into view, and again whenever
+  // something comes in above and pushes it down, as the note that the desktop is gone does. The Player's own touch ends it.
   $effect(() => {
-    void api.state;
-    if (saveError) saveErrorLine?.scrollIntoView({ block: 'nearest' });
+    const line = saveErrorLine;
+    if (!line) return;
+    const above = new ResizeObserver(() => line.scrollIntoView({ block: 'nearest' }));
+    above.observe(document.body);
+    const stop = () => above.disconnect();
+    const theirs = ['pointerdown', 'wheel', 'keydown'] as const;
+    for (const way of theirs) addEventListener(way, stop, { passive: true });
+    return () => {
+      stop();
+      for (const way of theirs) removeEventListener(way, stop);
+    };
   });
 
   const LEVEL_NAME: Record<PlayerLevel, string> = { beginner: 'Beginner', casual: 'Casual', club: 'Club' };

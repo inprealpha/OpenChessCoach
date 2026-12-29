@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { flushSync, tick, untrack, type Snippet } from 'svelte';
+  import { flushSync, onDestroy, tick, untrack, type Snippet } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { REVIEW_REFLECTIONS } from '@chess-coach/shared/coach/types';
   import type { GameDetail, Review } from '@chess-coach/shared/protocol';
@@ -154,8 +154,11 @@
   const more = $derived((way.length === review.moments.length && current === way.at(-1)?.ply ? others : undefined) ?? (free ? undefined
     : (focus && ownMoments.includes(current) ? timeSays(times, focus) : undefined) ?? (commonest?.ply === current ? wentWrongToo(commonest.common) : undefined)));
   $effect(() => {
+    // One that the saved lines say nothing about can still get its words.
+    movePointsStore.reading(review, reason || explained?.works ? current : undefined);
     if (!own && api.state === 'online') void movePointsStore.ask(review, [...(explained ? [current] : []), ...leading]);
   });
+  onDestroy(() => movePointsStore.reading());
   $effect(() => {
     if (!reviewingOwnSide || starting || !review.createdAt || api.state !== 'online') return;
     void heldMovesStore.ask(review);

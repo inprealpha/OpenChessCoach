@@ -1,0 +1,39 @@
+name: Stress
+on:
+  push:
+    branches: [claude/project-thread-u1gi2s]
+jobs:
+  iphone:
+    name: iPhone ${{ matrix.n }}
+    strategy:
+      fail-fast: false
+      matrix: { n: [1, 2, 3, 4] }
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host --init
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm run build -w @chess-coach/web
+      - run: git config --system --add safe.directory "$GITHUB_WORKSPACE"
+      - run: npx playwright test -c playwright.browsers.config.ts --project=iphone --workers=4 --repeat-each=2 --reporter=list
+        env: { HOME: /root }
+  chromium:
+    name: Chromium ${{ matrix.n }}
+    strategy:
+      fail-fast: false
+      matrix: { n: [1, 2, 3, 4, 5] }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npx playwright install --only-shell chromium
+      - run: npm run build -w @chess-coach/web
+      - run: npx playwright test --workers=4 --repeat-each=2 --shard=${{ matrix.n }}/5 --reporter=list

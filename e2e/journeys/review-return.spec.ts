@@ -1,7 +1,7 @@
 // A visit to a tool belongs to the current Review. It must not require
 // knowing the name of the layout the Player was using.
 import type { Page } from '@playwright/test';
-import { board, expect, fenOf, finishedReview, reviewMade, test, type AppFixture } from '../fixtures/app.ts';
+import { board, expect, fenOf, finishedReview, reviewMade, settled, test, type AppFixture } from '../fixtures/app.ts';
 
 function button(p: Page, name: string | RegExp) {
   return p.getByRole('button', { name, exact: true });
@@ -21,6 +21,7 @@ async function tool(p: Page, name: string) {
 }
 
 async function exitAtStart(p: Page) {
+  await settled(p);
   const exit = button(p, 'Back to Review');
   await expect(exit).toHaveCount(1);
   await expect(exit).toBeInViewport({ ratio: 1 });

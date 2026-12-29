@@ -47,7 +47,7 @@ Stockfish judges the moves. The Coach explains them, and can be wrong: try its l
 
 ## Your phone
 
-Scan the QR code on your desktop with a phone on the same Wi-Fi. Your phone needs the desktop for your games and Reviews, awake and with the app running. An installed app can start when you log in to your computer, if you tick that in **Settings**. **Anyone with the code can open your games and use your Coach**, so keep it private. **Settings → Reset pairing** signs other devices out.
+Scan the QR code on your desktop with a phone on the same Wi-Fi. The Coach and your older games need the desktop awake, with the app running. An installed app can start when you log in to your computer, if you tick that in **Settings**. While the desktop sleeps, the app still opens on the phone, with Lessons, Puzzles, Engine Games and your next Second chances. It also asks Lichess or chess.com for the game you have just played, finds your mistakes in it and makes its Review, without the Coach. Your browser keeps all that, except in a private window. Don’t press Reload meanwhile, which needs the desktop. If you did, close the tab and open the address again. **Anyone with the code can open your games and use your Coach**, so keep it private. **Settings → Reset pairing** signs other devices out.
 
 **On a café’s or another shared Wi-Fi**, use one of the two ways below instead: what passes over plain Wi-Fi isn’t encrypted, so others there could read it and get in. With no phone to connect, start with `--host 127.0.0.1`, and nobody else can reach the app.
 
@@ -66,7 +66,7 @@ Away from home, **Settings → Away from home** makes a free Cloudflare address,
 On this version:
 
 - Codex, Pi and OpenCode with a real sign-in. All three worked in older versions, in November and December 2026.
-- A real phone, on Wi-Fi or through Cloudflare. We tried the real Safari on two simulated iPhones, and test in Chrome’s engine at phone size.
+- A real phone, on Wi-Fi or through Cloudflare. We tried the real Safari on two simulated iPhones, and test in Chrome’s engine at phone size. So we don’t know for how many days an iPhone keeps the app while the desktop is off.
 - Tailscale, on any version. The steps come from its manual.
 - Somebody’s own Mac or PC. GitHub’s computers install and start it on Windows, macOS and Linux.
 

@@ -159,9 +159,14 @@ export async function bestMove(fen: string, options: PlayOptions): Promise<strin
 /** Deep enough to see a fork and what it wins; the numbers in practise-forks.ts were measured with it. */
 const QUICK_DEPTH = 10;
 
-/** The best line from a quick search, for the opponent's choice: a dozen of these fit into the time of one full search. Kept nowhere. */
+/** A quick search of one line: a dozen of these fit into the time of one full search. Kept nowhere. */
+export function quickLook(fen: string, signal?: AbortSignal): Promise<Analysis> {
+  return search((e) => e.analyse(fen, { multiPv: 1, depth: QUICK_DEPTH, nodes: MOST_NODES, ...(signal ? { signal } : {}) }));
+}
+
+/** The best line from a quick search, for the opponent's choice. */
 export async function quickLine(fen: string, signal?: AbortSignal): Promise<EngineLine | undefined> {
-  return (await search((e) => e.analyse(fen, { multiPv: 1, depth: QUICK_DEPTH, nodes: MOST_NODES, ...(signal ? { signal } : {}) }))).lines[0];
+  return (await quickLook(fen, signal)).lines[0];
 }
 
 /** Analyses a position at the configured depth, with the configured lines unless told fewer. Progress updates stream to every caller's `onProgress`, from what is known already. */

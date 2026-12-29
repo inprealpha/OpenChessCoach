@@ -2,6 +2,8 @@
 // the site (imports/new-games.ts); a device only says when a Player is there to see them.
 import type { NewGames } from '@chess-coach/shared/protocol';
 import { api } from './api.svelte.ts';
+import { triedHere, syncChances } from './kept-chances.svelte.ts';
+import { lookHere, newHere } from './game-here.svelte.ts';
 import { profile } from './profile.svelte.ts';
 
 /** Away for this long, the Player may have played a game. */
@@ -9,10 +11,18 @@ const A_GAME = 3 * 60_000;
 /** How long the main menu waits for the site, and for the desktop to look through the game that was lost. */
 const SITE_MS = 3000;
 const LOSS_MS = 10_000;
+/** A phone that does it by itself takes about twice as long. */
+const LOSS_HERE_MS = 25_000;
 const ASK_EVERY = 400;
 
+const NONE: NewGames = { count: 0, games: [], lost: null };
+
 class NewGamesState {
-  found = $state.raw<NewGames>({ count: 0, games: [], lost: null });
+  found = $state.raw<NewGames>(NONE);
+  /** What this device found by itself while the desktop couldn't be reached. */
+  private here = $state.raw<NewGames>(NONE);
+  /** What is new, from the desktop or, away from it, from this device. */
+  readonly now = $derived(api.state === 'online' ? this.found : api.state === 'offline' ? this.here : NONE);
   /** How many games have arrived since the app opened here, so a screen that lists games rereads them. */
   arrived = $state(0);
   /** The desktop is asking the linked site at this moment. */
@@ -28,18 +38,28 @@ class NewGamesState {
 
   /** Rereads what the desktop already has, without asking the site. */
   async refresh(): Promise<void> {
+    if (api.state === 'offline') this.here = await newHere(await triedHere());
     if (api.state !== 'online') return;
     // Silent: without an answer the main menu shows what it did before.
+    this.found = await api.request('games.new', {}).catch(() => this.found);
+    // Tried on this device already, before the desktop had the game.
+    const position = this.found.lost?.chance?.position;
+    if (position === undefined || !(await triedHere()).includes(position)) return;
+    await syncChances();
     this.found = await api.request('games.new', {}).catch(() => this.found);
   }
 
   /** Has the desktop ask the linked site, while someone is looking at this page. `came`: they weren't until now. */
   async look(came = false): Promise<void> {
-    if (api.state !== 'online' || !profile.profile?.ratingSource || document.visibilityState !== 'visible') return;
+    if ((api.state !== 'online' && api.state !== 'offline') || !profile.profile?.ratingSource || document.visibilityState !== 'visible') return;
     if (came && !this.waiting && Date.now() - this.lookedAt > A_GAME) void this.wait();
     if (this.busy) return;
     this.busy = this.looking = true;
     try {
+      if (api.state === 'offline') return await lookHere(async () => {
+        await this.refresh();
+        if (this.waiting === 'site' && this.now.lost) this.waiting = 'game';
+      });
       const { arrived, ...found } = await api.request('games.new', { look: true });
       this.found = found;
       this.arrived += arrived;
@@ -58,10 +78,10 @@ class NewGamesState {
     const started = performance.now();
     const passed = () => performance.now() - started;
     const pause = () => new Promise((r) => setTimeout(r, ASK_EVERY / 4));
-    do await pause(); while (this.busy && passed() < SITE_MS);
+    do await pause(); while (this.busy && this.waiting === 'site' && passed() < SITE_MS);
     // A slow site: what the menu has is from before it answered.
     if (!this.busy) this.waiting = 'game';
-    while (this.waiting === 'game' && this.found.lost && !this.found.lost.chance && !this.found.lost.resigned && api.state === 'online' && passed() < LOSS_MS) {
+    while (this.waiting === 'game' && this.now.lost && !this.now.lost.chance && !this.now.lost.resigned && passed() < (api.state === 'offline' ? LOSS_HERE_MS : LOSS_MS)) {
       await new Promise((r) => setTimeout(r, ASK_EVERY));
       await this.refresh();
     }

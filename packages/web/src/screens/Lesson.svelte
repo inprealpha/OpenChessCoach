@@ -47,7 +47,6 @@
   import { api } from '../lib/api.svelte.ts';
   import { lessonArrows, lessonHighlights } from '../lib/arrows.ts';
   import { askAbout } from '../lib/ask.ts';
-  import { keyboardOpen } from '../lib/keyboard.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
@@ -94,29 +93,6 @@
   let asking = $state(false);
   let doneCard = $state<HTMLElement>();
   let panelBody = $state<HTMLElement>();
-  // On iOS the keyboard pans and shortens only the visual viewport. Keep both the position and
-  // the focused field in that rectangle, leaving pinch zoom and normal page scrolling alone.
-  let keyboard = $state<{ height: number; top: number }>();
-  $effect(() => {
-    const v = window.visualViewport;
-    if (!v || !narrow.on || phase === 'intro') return;
-    const fit = () => {
-      const open = keyboardOpen(v);
-      keyboard = open ? { height: v.height, top: v.offsetTop } : undefined;
-      const field = document.activeElement;
-      if (open && field instanceof HTMLTextAreaElement) {
-        void tick().then(() => field.scrollIntoView({ block: 'nearest' }));
-      }
-    };
-    fit();
-    v.addEventListener('resize', fit);
-    v.addEventListener('scroll', fit);
-    return () => {
-      v.removeEventListener('resize', fit);
-      v.removeEventListener('scroll', fit);
-      keyboard = undefined;
-    };
-  });
   // Each decision, its feedback and the end open the panel at its top, where the choice to make is.
   $effect(() => {
     void step;
@@ -633,9 +609,7 @@
   );
 </script>
 
-<section class="screen" class:page={overview} class:overview class:board-screen={lesson && !overview} class:just-shown={justShown}
-  class:composing={!!keyboard}
-  style:--visual-height={keyboard ? keyboard.height + 'px' : undefined} style:--offset={keyboard ? keyboard.top + 'px' : undefined}>
+<section class="screen" class:page={overview} class:overview class:board-screen={lesson && !overview} class:just-shown={justShown}>
   {#if loading.failed}
     <p role="alert">This Lesson couldn’t load. We’ll try again when your desktop reconnects.</p>
     <button type="button" onclick={loading.retry}>Retry</button>
@@ -772,7 +746,7 @@
         </section>
       </div>
     {:else if part}
-      <div class="board-layout">
+      <div class="board-layout" class:arrows-come={api.coachReady && (phase === 'feedback' || phase === 'shown')}>
         <div class="board-col">
           <BoardBar onflip={() => (flipped = !flipped)} onstep={phase === 'done' && variation.active ? stepVariation : undefined} />
           <div class="board-and-bar">
@@ -914,7 +888,7 @@
                to type; Why Questions follow the Move Grade, once the answer is no longer kept back. -->
           {#if phase === 'decide'}
             <div class="action-bar">
-              <button type="button" class="hint" onclick={hint} disabled={coach.busy || grading}>{#if grading}Checking your move…{:else}<Icon name="bulb" /> {hintLevel === 0 ? LESSON_BUTTONS.hint : LESSON_BUTTONS.show}{/if}</button>
+              <button type="button" class="hint" onclick={hint} disabled={coach.busy || grading}><span class="soon" aria-hidden={grading}><Icon name="bulb" /> {hintLevel === 0 ? LESSON_BUTTONS.hint : LESSON_BUTTONS.show}</span>{#if grading}<span class="late">Checking your move…</span>{/if}</button>
             </div>
           {:else if otherMove}
             <div class="action-bar">
@@ -1024,23 +998,23 @@
     .intro .reading { padding-top: 16px; border-top: 1px solid var(--line); }
     .board-screen .side.deciding > :global(.coach) { font-size: var(--type-15); padding-block: .45rem .7rem; }
     .board-screen .deciding :global(.coach:not(.reading) .log) { max-height: 4.1em; }
-    .board-screen.composing {
+    :global(html.typing) .board-screen {
       /* When the keyboard pans the page, use the intersection of
          the visible rectangle and the cutout-free part of the screen. */
-      --top: max(var(--offset), var(--safe-top));
-      --bottom: min(100dvh - var(--safe-bottom), var(--offset) + var(--visual-height, 100dvh));
+      --top: max(var(--visible-top, 0px), var(--safe-top));
+      --bottom: min(100dvh - var(--safe-bottom), var(--visible-top, 0px) + var(--visible-height, 100dvh));
       --viewport: calc(var(--bottom) - var(--top));
       position: fixed; inset: var(--top) var(--safe-right) auto var(--safe-left); z-index: 6;
       height: var(--viewport); background: var(--bg);
     }
-    .board-screen.composing .board-layout .board-col {
+    :global(html.typing) .board-screen .board-layout .board-col {
       --board-max: clamp(84px, calc(var(--viewport) - 230px), 40vw); padding-block: 0 4px;
     }
-    .board-screen.composing .panel > :global(.coach) { min-height: 0; max-height: 72%; }
-    .board-screen.composing .side.deciding > :global(.coach) { padding-block: 0 .35rem; }
-    .board-screen.composing .deciding :global(.log) { max-height: 4.1em; }
-    .board-screen.composing .typed, .board-screen.composing .note { order: -1; }
-    .board-screen.composing .typed textarea { scroll-margin-bottom: 7px; }
+    :global(html.typing) .board-screen .panel > :global(.coach) { min-height: 0; max-height: 72%; }
+    :global(html.typing) .board-screen .side.deciding > :global(.coach) { padding-block: 0 .35rem; }
+    :global(html.typing) .board-screen .deciding :global(.log) { max-height: 4.1em; }
+    :global(html.typing) .board-screen .typed, :global(html.typing) .board-screen .note { order: -1; }
+    :global(html.typing) .board-screen .typed textarea { scroll-margin-bottom: 7px; }
     .panel-body.feedback > .choice { order: -2; }
     .choice { display: flex; flex-direction: column; gap: 0.5rem; }
     .choice > :global(*) { margin: 0; }

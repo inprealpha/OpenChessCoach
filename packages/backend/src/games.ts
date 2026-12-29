@@ -1,7 +1,8 @@
 // Imported Games and Engine Games, stored side by side in one table.
 import { randomUUID } from 'node:crypto';
 import { INITIAL_FEN, isValidFen, playLine, type Side } from '@chess-coach/shared/chess';
-import { makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, splitPgn, type ParsedGame } from '@chess-coach/shared/pgn';
+import { breathe, READ_AT_ONCE } from '@chess-coach/shared/breathe';
+import { headerDate, makeSimplePgn, movesHash, parseSinglePgn, PgnImportError, sideOf, splitPgn, type ParsedGame } from '@chess-coach/shared/pgn';
 import { opponentName } from '@chess-coach/shared/opponent';
 import type { EngineGameRecord, GameDetail, GameSource, GameSummary, PgnsImported, ResponseBody } from '@chess-coach/shared/protocol';
 import { SAMPLE_GAME_PGN, SAMPLE_GAME_SIDE } from '@chess-coach/shared/sample-game';
@@ -109,22 +110,6 @@ function findBySource(db: Db, source: GameSource, sourceId: string): GameSummary
   return row ? toSummary(row) : undefined;
 }
 
-/**
- * The day a game was played, from its PGN headers; undefined when they don't give one or give a
- * day that doesn't exist (such as 2020.02.30), which is shown as unknown like a missing date.
- */
-export function headerDate(headers: Record<string, string>): string | undefined {
-  const raw = headers.UTCDate ?? headers.Date;
-  const m = raw?.match(/^(\d{4})\.(\d{2})\.(\d{2})$/);
-  if (!m) return undefined;
-  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const d = new Date(Date.UTC(year, month - 1, day));
-  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return undefined;
-  const t = headers.UTCTime?.match(/^(\d{2}):(\d{2}):(\d{2})$/);
-  const validTime = t && Number(t[1]) < 24 && Number(t[2]) < 60 && Number(t[3]) < 60;
-  return `${m[1]}-${m[2]}-${m[3]}${validTime ? `T${headers.UTCTime}Z` : 'T00:00:00Z'}`;
-}
-
 interface InsertGame {
   kind: 'imported' | 'engine';
   source: GameSource;
@@ -223,9 +208,6 @@ export function importPgn(db: Db, clock: Clock, pgn: string, playerSide: Side | 
   return insertPasted(db, clock, pgn, game, side);
 }
 
-/** How many games are read or saved before other requests get their turn. */
-export const READ_AT_ONCE = 20;
-
 /**
  * Imports the finished games of a PGN that holds several, each as if pasted alone. Nothing is
  * imported while the Player still has to say which names are theirs. Pasting it again is safe: a
@@ -271,9 +253,6 @@ export async function importPgns(db: Db, clock: Clock, pgn: string, names: strin
   done.left.sort((a, b) => a.index - b.index);
   return done;
 }
-
-/** Lets the desktop answer whatever else is waiting, in the middle of a long piece of work. */
-export const breathe = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 /** The players named in these games, most often named first: the Player is in most of their own. */
 function namesIn(games: Record<string, string>[]): string[] {

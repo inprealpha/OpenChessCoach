@@ -12,7 +12,7 @@ import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
 import { CHANCE_RULES, losesSomething } from '../../packages/shared/src/second-chance.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '../../packages/shared/src/chess.ts';
-import { answerFirstRun, board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, setUp, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { answerFirstRun, board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, setUp, settled, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { NewPositions, type NewPosition } from '../../packages/backend/src/new-positions.ts';
 import { answerTo, tryMove, twoToTry, type ChanceRow } from '../fixtures/second-chances.ts';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
@@ -789,6 +789,7 @@ test('what one position has shown is not asked of the next, and only the game’
     const game = (await rows.filter({ hasText: /^Game/ }).locator('button').allInnerTexts()).map((text) => text.replace(/^\d+\.+/, ''));
     expect(game).toEqual(played.slice(known.ply - 1, known.ply - 1 + game.length));
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
+    await settled(page);
     await expect(page.getByText('Finding a position…')).toHaveCount(0);
     if (!(await board(page).count())) break;
   }

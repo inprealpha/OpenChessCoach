@@ -1,6 +1,6 @@
 import type { GameSource } from '@chess-coach/shared/protocol';
+import { CHESSCOM_GAME } from '@chess-coach/shared/sites';
 
-export const CHESSCOM_GAME = /^https?:\/\/(?:www\.)?chess\.com\/game\/((?:live|daily)\/\d+)(?:[/?#]|$)/i;
 // A Lichess URL can include four private characters after the eight-character game id.
 const LICHESS_GAME = /^https?:\/\/(?:www\.)?lichess\.org\/([a-z0-9]{8})(?:[a-z0-9]{4})?(?:[/?#]|$)/i;
 

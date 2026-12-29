@@ -8,6 +8,8 @@
   /** Answered here: a yes is confirmed where it was given. */
   let said = $state(false);
 
+  const ASKING = 'Now your browser asks whether it may. If you see no question, press the bell in the address bar.';
+
   async function answer(yes: boolean): Promise<void> {
     await lossNotice.choose(yes);
     said = yes && lossNotice.answer !== 'not asked';
@@ -27,6 +29,7 @@
     </label>
     <p class="muted">Once a day at most, a few minutes after the game, and not while you play. Keep a tab of the app open.</p>
     {#if lossNotice.blocked}<p role="status">Your browser blocks notices from this app. Allow them in its settings for this page first.</p>{/if}
+    {#if lossNotice.asking}<p role="status">{ASKING}</p>{/if}
   </section>
 {:else if lossNotice.possible && (said || (lossNotice.answer === 'not asked' && !lossNotice.blocked && newGames.now.lost))}
   <section class="ask" aria-labelledby="loss-title">
@@ -39,6 +42,7 @@
         <button type="button" class="secondary" onclick={() => answer(false)}>No thanks</button>
         <button type="button" class="secondary" onclick={() => answer(true)}>Yes, tell me</button>
       </div>
+      {#if lossNotice.asking}<p class="asking" role="status">{ASKING}</p>{/if}
     {/if}
   </section>
 {/if}
@@ -50,5 +54,6 @@
   .ask { border-top: 1px solid var(--line); padding-top: 14px; max-width: 45rem; }
   .ask h2 { font-size: var(--type-16); font-weight: var(--weight-bold); letter-spacing: var(--space-tight); margin: 0 0 4px; }
   .answers { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+  .asking { margin-top: 10px; }
   .answers button { flex: 1 1 9rem; max-width: 16rem; min-height: var(--tap); }
 </style>

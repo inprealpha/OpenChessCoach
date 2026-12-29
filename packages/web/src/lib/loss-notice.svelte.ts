@@ -23,12 +23,16 @@ class LossNotice {
   private told = choiceOf<string>(TOLD, [new Date().toDateString()], '');
   /** The browser refuses, and only the Player can change that, in its own settings. */
   blocked = $state(typeof Notification !== 'undefined' && Notification.permission === 'denied');
+  /** The browser's own question is open. Edge asks it with nothing but a small bell in the address bar. */
+  asking = $state(false);
   readonly possible = $derived(profile.profile?.ratingSource?.site === 'lichess' && !onPhoneOrTablet && typeof Notification !== 'undefined' && isSecureContext);
   readonly on = $derived(this.possible && this.answer === 'yes' && !this.blocked);
 
   async choose(yes: boolean): Promise<void> {
     // Dismissed without an answer, the browser's own question can come again.
+    this.asking = yes && Notification.permission === 'default';
     const said = yes ? await Notification.requestPermission() : 'granted';
+    this.asking = false;
     this.blocked = said === 'denied';
     if (said === 'default') return;
     this.answer = yes ? 'yes' : 'no';

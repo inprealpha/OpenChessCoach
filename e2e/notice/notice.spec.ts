@@ -196,6 +196,11 @@ test('the real notice', async ({ app }) => {
     console.log('events', await events());
     screen('notice-again');
     if (mac) console.log('notices', sh('osascript', '-e', NOTICES));
+    if (!mac && process.env.CHANNEL === 'chrome') {
+      console.log('centre', ps(`Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k,byte s,int f,int e);' -Name K -Namespace W; [W.K]::keybd_event(0x5B,0,0,0); [W.K]::keybd_event(0x4E,0,0,0); [W.K]::keybd_event(0x4E,0,2,0); [W.K]::keybd_event(0x5B,0,2,0)`));
+      await wait(3000);
+      screen('centre');
+    }
     // A person's click on it.
     if (mac) {
       console.log('click', sh('osascript', '-e', `tell application "System Events" to tell process "NotificationCenter"
@@ -210,7 +215,7 @@ test('the real notice', async ({ app }) => {
         return "not found"
       end tell`));
     } else {
-      console.log('click', ps(`Add-Type -AssemblyName System.Windows.Forms; Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name M -Namespace W; $s=[System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; [System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point ($s.Right-200),($s.Bottom-90); Start-Sleep -Milliseconds 400; [W.M]::mouse_event(2,0,0,0,0); [W.M]::mouse_event(4,0,0,0,0)`));
+      console.log('click', ps(`Add-Type -AssemblyName System.Windows.Forms; Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name M -Namespace W; $s=[System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; [System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point ($s.Right-200),${process.env.CHANNEL === 'chrome' ? '(200)' : '($s.Bottom-50)'}; Start-Sleep -Milliseconds 400; [W.M]::mouse_event(2,0,0,0,0); [W.M]::mouse_event(4,0,0,0,0)`));
     }
     await wait(2500);
     console.log('events', await events(), new URL(page.url()).hash);

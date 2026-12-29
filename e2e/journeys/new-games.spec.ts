@@ -435,7 +435,8 @@ test.describe('a notice after a loss on Lichess', () => {
     const shown: { title: string; click: () => void }[] = [];
     class Notice {
       static permission = 'default';
-      static requestPermission = () => Promise.resolve((Notice.permission = 'granted'));
+      /** Waits, as a browser does, until somebody has answered it. */
+      static requestPermission = () => new Promise((answer) => Object.assign(window, { allow: () => answer((Notice.permission = 'granted')) }));
       onclick = () => {};
       constructor(title: string) { shown.push({ title, click: () => this.onclick() }); }
       close() {}
@@ -454,6 +455,9 @@ test.describe('a notice after a loss on Lichess', () => {
     await open(page, app);
     const ask = page.getByRole('region', { name: 'Hear from the app after a loss?' });
     await ask.getByRole('button', { name: 'Yes, tell me' }).click();
+    // Edge shows its question only as a bell, so the app says where to look.
+    await expect(ask.getByRole('status')).toContainText('press the bell in the address bar');
+    await page.evaluate(() => (window as unknown as { allow: () => void }).allow());
     await expect(page.getByText('Keep a tab of the app open.')).toBeVisible();
 
     const show = await leaveFor20Minutes(page, app);

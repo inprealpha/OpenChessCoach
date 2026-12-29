@@ -149,7 +149,7 @@ const THEIR_GAMES = `${LATELY} "wholeGame" is the game this move is from, with t
 If the question is about the move alone, leave both out. If it is about another moment of this game, how the game went, their other games, or whether something keeps happening, answer from them and say which game and day. If nothing there is like this one, say so.`;
 
 /** The Coach's own earlier answers about the Player. */
-const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, answer with those counts: how often it went wrong since, and how often before. Say that something changed only where it says "clearly". Otherwise it is too early to tell, though a game without the mistake is a good start. Otherwise leave "told" out.`;
+const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, answer with those counts: how often it went wrong since, and how often before. Say that something changed only where it says "clearly". Otherwise it is too early to tell, though a game without the mistake is a good start. If they ask about something else, leave "told" out.`;
 
 /** The Player said how they want to be taught. */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.

@@ -147,6 +147,8 @@ describe('answers from the moves', () => {
     expect(goal(20)).toBe('In 10 games you leave something to be taken 20 times. Players 200 points higher: 12 times.');
     // As good as those: the next ones.
     expect(goal(12)).toBe('In 10 games you leave something to be taken 12 times. Players 400 points higher: 10 times.');
+    // Hardly fewer is no goal.
+    expect(goal(11)).toBe('In 10 games you leave something to be taken 11 times.');
     expect(goal(5)).toBe('In 10 games you leave something to be taken 5 times, as few as players 400 points higher.');
   });
   it('says how the pieces came to be left, and which way is the Player’s own', () => {

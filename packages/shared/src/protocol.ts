@@ -10,11 +10,10 @@ import type { MoveGrade } from './grader.ts';
 import type { KnownMistake } from './chance-answer.ts';
 import type { OwnOpening } from './own-openings.ts';
 import type { LevelRecord } from './player-level.ts';
-import type { Meeting, MeetingNews } from './meeting.ts';
 import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
 import type { PlayTopic } from './traits.ts';
-import type { WorkSoFar } from './work.ts';
+import type { WorkIn, WorkSoFar } from './work.ts';
 import type { MistakeRate, Tally, Try } from './second-chance.ts';
 import type { GoesAnyway } from './material-down.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
@@ -549,15 +548,18 @@ export interface RequestMap {
   /** Who the Player is, counted from the games they have now. */
   'play.picture': { req: Record<string, never>; res: PlayerPicture };
 
-  /** Whether the first meeting is ready, for the menu. Asking has the desktop go through the Player's games. */
-  'play.meeting': { req: Record<string, never>; res: MeetingNews };
-  /** What it says. Once it is read, the menu no longer leads with it. */
-  'play.readMeeting': { req: Record<string, never>; res: Meeting };
+  /** What they do clearly more or less often than the people they play, a sentence each. */
+  'play.apart': { req: Record<string, never>; res: { says: string[] } };
+
+  /** How far the desktop is with the Player's games, for the menu; null where little is left. Asking has it go through them. */
+  'play.looking': { req: Record<string, never>; res: { done: number; total: number; minutes: number | null } | null };
 
   /** What the Player said they would work on, with what the games since show; null where there is nothing. */
   'play.work': { req: Record<string, never>; res: WorkSoFar | null };
   /** The piece of work to offer after this second chance: what the app would have them work on, where this mistake is of that kind. */
   'play.workAt': { req: { position: string }; res: { topic: PlayTopic | null } };
+  /** What the Review of a game says of it: that this wasn't the only one, or how it went with what they agreed to. */
+  'play.workIn': { req: { gameId: number }; res: WorkIn | null };
   /** They say yes to a piece of work, in place of the one before it, or drop it with null. */
   'play.keepWork': { req: { topic: PlayTopic | null }; res: WorkSoFar | null };
 

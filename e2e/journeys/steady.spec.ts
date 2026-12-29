@@ -2,7 +2,8 @@
 // state and the next (everyFrame).
 import type { Locator, Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { boxOf, connection, expect, fenOf, play, settled, square, test } from '../fixtures/app.ts';
+import { isSoundGrade } from '../../packages/shared/src/grader.ts';
+import { boxOf, connection, expect, fenOf, play, settled, square, test, type AppFixture } from '../fixtures/app.ts';
 import { everyFrame } from '../fixtures/frames.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
@@ -152,36 +153,54 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     expect(seen.length, JSON.stringify(seen)).toBeLessThanOrEqual(3);
   });
 
-  test('words that a slow desktop could make better stay as they are while they are read', async ({ paired, app }) => {
-    const settings = await CoachClient.connect(app.url, app.token);
-    await settings.request('settings.update', { coachProvider: 'off' });
-    await settings.close();
+  /** Without the Coach, whose words come later and take the place of the app's. Says how many searches for words are done. */
+  async function wordsAlone(paired: Page, app: AppFixture, ms: number): Promise<() => number> {
+    const desktop = await CoachClient.connect(app.url, app.token);
+    await desktop.request('settings.update', { coachProvider: 'off' });
+    await desktop.close();
     await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    const searches = new Set<string>();
+    let done = 0;
     await paired.routeWebSocket(/\/ws\b/, (ws) => {
-      const desktop = ws.connectToServer();
-      const searches = new Set<string>();
+      const server = ws.connectToServer();
       ws.onMessage((message) => {
         const { id, type } = JSON.parse(String(message)) as { id: string; type: string };
         if (type === 'review.points') searches.add(id);
-        desktop.send(message);
+        server.send(message);
       });
-      desktop.onMessage((message) => {
-        const { id } = JSON.parse(String(message)) as { id?: string };
-        setTimeout(() => ws.send(message), id && searches.has(id) ? 4000 : 0);
+      server.onMessage((message) => {
+        const searched = searches.delete((JSON.parse(String(message)) as { id: string }).id);
+        setTimeout(() => { ws.send(message); if (searched) done++; }, searched ? ms : 0);
       });
     });
     await paired.goto(`${app.url}/#/review/1`);
     await paired.reload();
-    const words = paired.locator('.caption span');
     await paired.getByRole('button', { name: 'Start the Review' }).tap();
-    await expect(words).toBeVisible({ timeout: 60_000 });
+    await expect(paired.locator('.caption span')).toBeVisible({ timeout: 60_000 });
+    return () => done;
+  }
+
+  test('words that a slow desktop could make better stay as they are while they are read', async ({ paired, app }) => {
+    await wordsAlone(paired, app, 4000);
     const seen = await everyFrame(paired, () => document.querySelector<HTMLElement>('.caption span')!.innerText, () => paired.waitForTimeout(4000));
     expect(seen).toHaveLength(1);
+    expect(seen[0]).not.toMatch(/threatening exf3/);
     // Opened again, the move says what the desktop has found.
     await paired.getByRole('button', { name: 'Previous move', exact: true }).click();
     for (let step = 0; step < 2; step++) await paired.getByRole('button', { name: 'Next move', exact: true }).click();
-    await expect(words).toHaveText(/threatening exf3/);
-    expect(seen[0]).not.toMatch(/threatening exf3/);
+    await expect(paired.locator('.caption span')).toHaveText(/threatening exf3/);
+  });
+
+  test('each move of a Review has its words as soon as it is on the board', async ({ paired, app }) => {
+    const done = await wordsAlone(paired, app, 300);
+    const desktop = await CoachClient.connect(app.url, app.token);
+    const { review } = await desktop.request('review.get', { gameId: 1 });
+    await desktop.close();
+    await expect.poll(done).toBe(review!.moves.filter((m) => !isSoundGrade(m.grade)).length);
+    const seen = await everyFrame(paired, () => getComputedStyle(document.querySelector('.caption span')!).visibility, async () => {
+      for (let step = 0; step < 6; step++) await paired.getByRole('button', { name: 'Previous move', exact: true }).click();
+    });
+    expect(seen).toEqual(['visible']);
   });
 
   test('a refused move says why, and nothing under the board moves', async ({ paired, app }) => {

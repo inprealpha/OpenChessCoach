@@ -74,7 +74,7 @@ export class ReviewRun {
         );
         // The Review opens with its first words, not a moment before them.
         const opens = openingMoment(review);
-        if (opens) await Promise.race([movePointsStore.ask(review, [opens.ply]), new Promise((resolve) => setTimeout(resolve, WORDS_MS))]);
+        if (opens) await Promise.race([movePointsStore.ask(review, opens.ply), new Promise((resolve) => setTimeout(resolve, WORDS_MS))]);
         return review;
       } catch (err) {
         if (!droppedConnection(err) || attempt >= RETRIES) throw err;

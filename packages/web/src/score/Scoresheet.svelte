@@ -156,7 +156,11 @@
   $effect(() => {
     // One that the saved lines say nothing about can still get its words.
     movePointsStore.reading(review, reason || explained?.works ? current : undefined);
-    if (!own && api.state === 'online') void movePointsStore.ask(review, [...(explained ? [current] : []), ...leading]);
+    if (own || api.state !== 'online') return;
+    if (explained) void movePointsStore.ask(review, current);
+    // What else has words of this kind, the next ones first: a Player who steps through the game meets them all.
+    const rest = review.moves.flatMap((m, i) => (isSoundGrade(m.grade) ? [] : [i + 1]));
+    movePointsStore.askAhead(review, [...leading, ...rest.filter((ply) => ply > current), ...rest]);
   });
   onDestroy(() => movePointsStore.reading());
   $effect(() => {

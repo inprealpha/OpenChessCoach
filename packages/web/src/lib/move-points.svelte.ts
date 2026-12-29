@@ -9,11 +9,8 @@ type MovePoints = RequestMap['review.points']['res'];
 /** A re-run Review has new lines, so its points are asked for again. */
 const keyOf = (review: Review, ply: number) => `${review.gameId} ${review.createdAt} ${ply}`;
 
-/**
- * How long a move goes without words, so that they don't change just after the Player has begun to read. The searches
- * took 0.35 to 1.04 s for the five moves of a real game, on four cores.
- */
-const HOLD_MS = 1000;
+/** How long a move goes without words, so that they don't change just after the Player has begun to read. */
+const HOLD_MS = 400;
 
 class MovePointsStore {
   private readonly found = new SvelteMap<string, MovePoints>();
@@ -23,6 +20,9 @@ class MovePointsStore {
   private read: string | undefined;
   /** What came for it once it was. */
   private late: MovePoints | undefined;
+  /** What to ask for next, before it is opened. */
+  private plan: readonly [Review, readonly number[]] | undefined;
+  private planned: Promise<void> | undefined;
 
   of(review: Review, ply: number): MovePoints | undefined {
     return this.found.get(keyOf(review, ply));
@@ -42,25 +42,39 @@ class MovePointsStore {
     this.read = key;
   }
 
-  /** One after another, in this order: the first is the one the Player looks at. */
-  async ask(review: Review, plies: readonly number[]): Promise<void> {
-    for (const ply of plies) {
-      const key = keyOf(review, ply);
-      if (this.asked.has(key)) continue;
-      this.asked.add(key);
-      this.held.add(key);
-      const timer = setTimeout(() => this.held.delete(key), HOLD_MS);
-      try {
-        const answer = await api.request('review.points', { gameId: review.gameId, ply });
-        if (key === this.read && !this.held.has(key)) this.late = answer;
-        else this.found.set(key, answer);
-      } catch {
-        // The saved lines still say something. Opening a move asks again.
-        this.asked.delete(key);
-      } finally {
-        clearTimeout(timer);
-        this.held.delete(key);
-      }
+  /** For the move the Player looks at. False when the desktop didn't answer: opening the move asks again. */
+  async ask(review: Review, ply: number): Promise<boolean> {
+    const key = keyOf(review, ply);
+    if (this.asked.has(key)) return true;
+    this.asked.add(key);
+    this.held.add(key);
+    const timer = setTimeout(() => this.held.delete(key), HOLD_MS);
+    try {
+      const answer = await api.request('review.points', { gameId: review.gameId, ply });
+      if (key === this.read && !this.held.has(key)) this.late = answer;
+      else this.found.set(key, answer);
+      return true;
+    } catch {
+      // The saved lines still say something.
+      this.asked.delete(key);
+      return false;
+    } finally {
+      clearTimeout(timer);
+      this.held.delete(key);
+    }
+  }
+
+  /** For the moves the Player may open next, one after another in this order, so that their words are there by then. */
+  askAhead(review: Review, plies: readonly number[]): void {
+    this.plan = [review, plies];
+    this.planned ??= this.goOn().finally(() => (this.planned = undefined));
+  }
+
+  private async goOn(): Promise<void> {
+    for (let answered = true; answered;) {
+      const [review, plies] = this.plan!;
+      const ply = plies.find((p) => !this.asked.has(keyOf(review, p)));
+      answered = ply !== undefined && await this.ask(review, ply);
     }
   }
 }

@@ -5,9 +5,11 @@ import { type Clock, iso } from './clock.ts';
 import { getMeta, one, setMeta, type Db } from './db.ts';
 
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+/**
+ * Too long to guess: at 10,000 tries a second it takes over a million years. So wrong codes don't lock pairing.
+ * They did, and anybody on the Wi-Fi, or any web page open on the desktop, could keep a new device out with five a minute.
+ */
 const CODE_LENGTH = 12;
-const MAX_FAILURES = 5;
-const LOCKOUT_MS = 60_000;
 
 export interface Device {
   id: string;
@@ -19,7 +21,6 @@ export class PairingRefused extends Error {}
 export class Pairing {
   private readonly db: Db;
   private readonly clock: Clock;
-  private failures: number[] = [];
 
   constructor(db: Db, clock: Clock) {
     this.db = db;
@@ -33,13 +34,7 @@ export class Pairing {
 
   /** Exchanges the pairing code for a device token. */
   pair(code: string, deviceName: string): { token: string; deviceId: string } {
-    const now = this.clock.now().getTime();
-    this.failures = this.failures.filter((t) => now - t < LOCKOUT_MS);
-    if (this.failures.length >= MAX_FAILURES) {
-      throw new PairingRefused('Too many wrong pairing codes. Wait a minute and scan the QR code again.');
-    }
     if (!sameCode(normaliseCode(code), this.code)) {
-      this.failures.push(now);
       throw new PairingRefused('That pairing code is wrong or has been reset. Scan the current QR code.');
     }
     return this.issue(deviceName);
@@ -65,7 +60,6 @@ export class Pairing {
   reset(keepDeviceName?: string): { token: string | undefined } {
     this.db.prepare('UPDATE devices SET revoked_at = ? WHERE revoked_at IS NULL').run(iso(this.clock));
     setMeta(this.db, 'pairing_code', newCode());
-    this.failures = [];
     return { token: keepDeviceName ? this.issue(keepDeviceName).token : undefined };
   }
 

@@ -50,11 +50,9 @@ describe('pairing', () => {
     expect(new Uint8Array(await given.arrayBuffer())).toEqual(Uint8Array.of(1, 2, 3));
   });
 
-  it('refuses a wrong code and locks out after five in a minute', async () => {
+  it('refuses wrong codes, and lets the right one in however many came before', async () => {
     const app = await instance();
-    for (let i = 0; i < 5; i++) await expect(pairDevice(app.url, 'AAAAAAAAAAAA')).rejects.toThrow('wrong or has been reset');
-    await expect(pairDevice(app.url, app.code)).rejects.toThrow('Too many wrong pairing codes');
-    app.clock.advance(61_000);
+    for (let i = 0; i < 20; i++) await expect(pairDevice(app.url, 'AAAAAAAAAAAA')).rejects.toThrow('wrong or has been reset');
     await expect(pairDevice(app.url, app.code)).resolves.toMatch(/.{20,}/);
   });
 

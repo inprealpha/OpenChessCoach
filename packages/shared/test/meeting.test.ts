@@ -21,10 +21,22 @@ it('leads with the decision that keeps going wrong, and puts a weakness beside i
   expect(meetingFrom(picture({ traits: [trait('time', 'more')] }), [], [])).toMatchObject({ wrong: { title: 'Your time runs out too often' }, also: null });
 });
 
-it('leads with what happened more than twice, and calls two times no more than that', () => {
+it('leads with what happened more than twice, and says nothing of what twice may be chance', () => {
   const twice = repeat({ opening: 'Pirc Defense', wrong: 2, times: 2, moves: [{ move: '3… Bg7', times: 2 }] });
   expect(meetingFrom(picture({ repeats: [twice, repeat({})] }), [], []).wrong?.title).toBe('You keep playing 8. Bxh6 here');
-  expect(meetingFrom(picture({ repeats: [twice] }), [], []).wrong?.title).toBe('Twice you played 3… Bg7 here');
+  expect(meetingFrom(picture({ repeats: [twice] }), [], []).wrong).toBe(null);
+});
+
+it('never leads with resigning too early, which costs few games', () => {
+  const early = { title: 'You resign before the game is lost' };
+  expect(meetingFrom(picture({ traits: [trait('resigning', 'more'), trait('taken', 'less')] }), [], [])).toMatchObject({ wrong: null, also: early });
+  expect(meetingFrom(picture({ traits: [trait('resigning', 'more'), trait('time', 'more')] }), [], [])).toMatchObject({ wrong: { title: 'Your time runs out too often' }, also: early });
+});
+
+it('names the moves on the menu, unless they are many', () => {
+  const [a, b, c] = ['4. Bc4', '4. d3', '4. Bb5'].map((move) => ({ move, times: 2 }));
+  expect(meetingFrom(picture({ repeats: [repeat({ moves: [a!, b!] })] }), [], []).wrong?.title).toBe('You keep playing 4. Bc4 or 4. d3 here');
+  expect(meetingFrom(picture({ repeats: [repeat({ moves: [a!, b!, c!] })] }), [], []).wrong?.title).toBe('You keep going wrong here');
 });
 
 it('claims nothing that is like other players’ or not settled', () => {

@@ -188,7 +188,6 @@ const WORK: [PlayTopic, string][] = [
   ['mates', 'Look for a quick mate.'],
   ['free', 'Take what is left for you to take.'],
   ['opening-moves', 'Take care over the first ten moves.'],
-  ['resigning', 'Don’t resign before the game is lost.'],
 ];
 const PIECES = {
   already: 'Before each move, look at which of your pieces can be taken already.',
@@ -210,18 +209,24 @@ export const stillOpen = (looking: PlayerPicture['looking']): boolean => !!looki
  * Most people have no weakness that luck doesn't explain. They are told so, but under the thing to do: strangers who read
  * "No weakness stands out so far." in its place took it for "nothing to say", and found what to do in the small print.
  * Null while too few games say anything.
+ *
+ * Resigning too early costs about 1 point in 100 games (docs/research/play-questions.md), far less than pieces cost
+ * somebody who leaves no more of them than others do. For a test player it headed the page four evenings in a row, while
+ * the Coach told them to work on their pieces.
  */
 export function workOn({ traits, forks }: Pick<PlayerPicture, 'traits' | 'forks'>): { says: string; why?: string; trait?: Trait } | null {
   for (const [topic, says] of WORK) {
     const trait = traits.find((t) => t.topic === topic && standsOut(t) === 'more');
     if (trait) return { says: topic === 'taken' ? piecesSay(trait) : says, trait };
   }
+  const early = traits.find((t) => t.topic === 'resigning' && standsOut(t) === 'more');
+  const resigning = early ? { says: 'Don’t resign before the game is lost.', trait: early } : null;
   const pieces = traits.find((t) => t.topic === 'taken');
-  if (!pieces || pieces.verdict === 'few') return null;
-  const none = forks?.verdict === 'more' ? 'Only knight forks stand out as a weakness so far.' : 'No weakness stands out so far.';
+  if (!pieces || pieces.verdict === 'few') return resigning;
+  const none = early ? 'You resign too early, but that costs you few games.' : forks?.verdict === 'more' ? 'Only knight forks stand out as a weakness so far.' : 'No weakness stands out so far.';
   // Told to work on it, somebody who does it half as often as others found it under "What goes well" four days later.
-  if (standsOut(pieces) === 'less' || pieces.leansGood) return { says: none };
-  return { says: piecesSay(pieces), why: `${none} But what stronger players do better, most of all, is to leave less to be taken.`, trait: pieces };
+  if (standsOut(pieces) === 'less' || pieces.leansGood) return resigning ?? { says: none };
+  return { says: piecesSay(pieces), why: `${none} ${early ? 'What' : 'But what'} stronger players do better, most of all, is to leave less to be taken.`, trait: pieces };
 }
 
 function piecesSay({ mostly }: Pick<Trait, 'mostly'>): string {

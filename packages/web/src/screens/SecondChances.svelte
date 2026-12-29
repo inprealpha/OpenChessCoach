@@ -655,7 +655,7 @@
                 {#if alsoSound.length}<p class="muted">Also fine: {alsoSound.map((m) => m.san).join(', ')}.</p>{/if}
                 <p class="muted">{@render ends(!solution.done, answer?.sound)}</p>
                 {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
-                {#if left > 0}<button type="button" class="whole" onclick={nextOne}>Try {left === 1 ? 'the other move' : 'another move'} of this game first <Icon name="right" size={15} /></button>{/if}
+                {#if left > 0}<button type="button" class="whole" onclick={nextOne}>Try another move of this game first <Icon name="right" size={15} /></button>{/if}
                 {#if !gameId && !safeMoves && !lesson && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
               {:else if words === 'wrong' && answer?.move}
                 <div>

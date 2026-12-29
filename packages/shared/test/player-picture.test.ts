@@ -65,11 +65,16 @@ describe('the one thing to work on', () => {
     ['what to do all the same where there is none', [trait('taken', 'no', { mostly: 'already' }), trait('time', 'few')], 'Before each move, look at which of your pieces can be taken already.', 'taken'],
     ['no pieces beside it for somebody good at keeping them', [trait('taken', 'less')], 'No weakness stands out so far.', undefined],
     ['no pieces either for somebody who may turn out good at keeping them', [trait('taken', 'unsure', { leansGood: true })], 'No weakness stands out so far.', undefined],
+    ['pieces before resigning, which costs far less', [trait('resigning', 'more'), trait('taken', 'no')], 'Before each move, look at what could be taken after it.', 'taken'],
+    ['resigning to somebody good at keeping them', [trait('resigning', 'more'), trait('taken', 'less')], 'Don’t resign before the game is lost.', 'resigning'],
     ['nothing after a few games', [trait('taken', 'few')], undefined, undefined],
   ])('says %s', (_, traits, says, topic) => {
     const work = workOn({ traits, forks: null });
     expect(work?.says).toBe(says);
     expect(work?.trait?.topic).toBe(topic);
+  });
+  it('doesn’t say that nothing stands out beside resigning too early', () => {
+    expect(workOn({ traits: [trait('resigning', 'more'), trait('taken', 'no')], forks: null })?.why).toMatch(/^You resign too early, but that costs you few games\. What stronger/);
   });
 });
 

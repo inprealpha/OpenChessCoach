@@ -10,7 +10,7 @@ import { decisions, TRACKS, type LessonData } from '../../packages/shared/src/co
 import { ideaShown, whyItFails } from '../../packages/shared/src/content/idea-puzzles.ts';
 import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
 import { toYou } from '../../packages/web/src/lib/to-you.ts';
-import { coachIdle, connection, expect, fenOf, openQuestion, play, settled, storedOnDevice, test } from '../fixtures/app.ts';
+import { boxOf, coachIdle, connection, expect, fenOf, openQuestion, play, settled, storedOnDevice, test } from '../fixtures/app.ts';
 
 const load = (file: string) => (JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), 'utf8')) as PuzzleFile).puzzles;
 const puzzles = [...load('puzzles.json'), ...load('theme-puzzles.json')];
@@ -566,14 +566,14 @@ test('on a phone the progress line shares the choice’s row, so the board start
         const where = `${route} at ${width}×${height}${font ? ' in a wide font' : ''}`;
         await paired.setViewportSize({ width, height });
         await expect(progress).toBeVisible();
-        const [c, p, b] = [await choice.boundingBox(), await progress.boundingBox(), await board.boundingBox()];
+        const [c, p, b] = [await boxOf(choice), await boxOf(progress), await boxOf(board)];
         // One row: the progress line's middle is inside the choice's box, and the board starts under that row.
-        expect(p!.y + p!.height / 2, where).toBeGreaterThan(c!.y);
-        expect(p!.y + p!.height / 2, where).toBeLessThan(c!.y + c!.height);
-        expect(b!.y - (c!.y + c!.height), where).toBeLessThan(12);
-        expect(b!.y, where).toBeLessThanOrEqual(144);
+        expect(p.y + p.height / 2, where).toBeGreaterThan(c.y);
+        expect(p.y + p.height / 2, where).toBeLessThan(c.y + c.height);
+        expect(b.y - (c.y + c.height), where).toBeLessThan(12);
+        expect(b.y, where).toBeLessThanOrEqual(144);
         // The choice keeps its tap target.
-        expect(c!.height, where).toBeGreaterThanOrEqual(44);
+        expect(c.height, where).toBeGreaterThanOrEqual(44);
         // The count shows whole, and the page never scrolls sideways.
         await expect(progress).toHaveText(/\d+ (of \d+ done|Puzzles)/);
         expect(await progress.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight), where).toBe(true);

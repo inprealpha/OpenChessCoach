@@ -541,7 +541,7 @@ test('back at a game after one try, the Player reads that there is one more', as
 test('another move of the game can be tried before its story, and after the last one the story opens by itself', async ({ paired: page, app }) => {
   const first = await openFirstOfTwo(page, app);
   await play(page, first.candidates[0]!.uci);
-  await page.getByRole('button', { name: 'Try the other move of this game first' }).click();
+  await page.getByRole('button', { name: 'Try another move of this game first' }).click();
   await expect(page.getByText(/· move 11$/)).toBeVisible();
   await giveUp(page, app);
   await expect(page.getByRole('link', { name: /^The (whole )?game$/ })).toBeVisible();

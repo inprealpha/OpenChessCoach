@@ -755,7 +755,8 @@
         <button type="button" class={waiting ? 'light' : 'primary'} onclick={() => pick(current)}>Before</button>
       {/if}
     {:else}
-      {#if movable}
+      {#if coachs}<!-- Its board can be tried on as it stands; this button would start from the game's. -->
+      {:else if movable}
         <button type="button" class="light" bind:this={trialButton} onclick={startTrial}><Icon name="retry" size={17} /> Try this position</button>
       {:else}
         <button type="button" class="light" onclick={() => pick(current)}>Before this move</button>
@@ -1194,7 +1195,7 @@
       position: fixed; min-height: 0; background: var(--bg); z-index: 6;
     }
     .question:has(.answered) { --board-max: min(var(--usable-width), 390px, max(100px, calc(var(--viewport) - 260px))); }
-    .question.talking { --board-max: min(var(--usable-width), 390px, max(180px, calc(var(--viewport) - 330px))); }
+    .question.talking { --board-max: min(var(--usable-width), 390px, max(180px, calc(var(--viewport) - 20.6rem))); }
     .talking .centre :global(.talk-board) { width: 100%; }
     .talking .centre :global(.talk-board > .wrap) { width: var(--board-max); max-width: 100%; margin-inline: auto; }
     .talking .centre :global(.talk-board > :not(.wrap)) { padding-inline: 14px; }

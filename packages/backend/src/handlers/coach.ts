@@ -12,7 +12,7 @@ import { BoardTool, type BoardGame } from '../coach/board-tool.ts';
 import { GamesTool } from '../coach/games-tool.ts';
 import type { AskOptions } from '../coach/service.ts';
 import { ownersGame } from '../game-record.ts';
-import { aboutMove, everythingAbout, ownRow, ownRows, type OwnGame } from '../player-picture.ts';
+import { aboutMove, everythingAbout, ownRow, ownRows, withGame, type OwnGame } from '../player-picture.ts';
 import { findGames, localDay } from '../find-games.ts';
 import { findMoves } from '../find-moves.ts';
 import { findGame } from '../games.ts';
@@ -62,16 +62,13 @@ const gamesFor = (app: AppContext, keptBack: KeptBack | undefined, say: (status:
 /** Every saved game, to SQLite. */
 const EVERY = -1;
 
-/** A game against the computer isn't among the Player's games, but its summary can be asked about too. */
-const withAsked = (rows: OwnGame[], asked: OwnGame | undefined): OwnGame[] => (!asked || rows.some((g) => g.id === asked.id) ? rows : [asked, ...rows]);
-
 /** The board beside a conversation about the Player's own chess, for one answer of the Coach's. `asked` is the game they ask about. */
 function boardFor(app: AppContext, asked: OwnGame | undefined, say: (status: string) => void, signal: AbortSignal): BoardTool {
   const now = app.clock.now();
   const rating = knownPlayerMaiaRating(app.db);
   let games: BoardGame[] | undefined;
   return new BoardTool({
-    games: () => games ??= withAsked(ownRows(app.db, EVERY), asked).map((g) => ({
+    games: () => games ??= withGame(ownRows(app.db, EVERY), asked).map((g) => ({
       id: g.id, startFen: g.start_fen, moves: g.moves.split(' '), side: g.player_side,
       days: [dayOf(g.played_at, now), ...calendarDays(g.played_at, now), localDay(g.played_at)],
       title: `Your game of ${calendarDays(g.played_at, now).at(-1)}`,
@@ -188,7 +185,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
         ...(deadlineMs ? { deadlineMs: deadlineMs - (Date.now() - started) - 500 } : {}),
       });
       if (req.job !== 'about-player' && !inReview) return reply;
-      const games = gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said]);
+      const games = gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said], asked);
       return { ...reply, ...(games.length ? { games } : {}), ...(picked ? starts?.under(picked, { board: board?.before ?? inReview, games }) : {}) };
     }, deadlineMs).catch((err: unknown) => {
       // Still connected: the Player went on, and didn't close the app.

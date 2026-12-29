@@ -63,6 +63,9 @@ export function ownRow(db: Db, id: number): Row | undefined {
   return row && ownersGame(getProfile(db), row) ? row : undefined;
 }
 
+/** The Player's games with the one they ask about, which can be a game against the computer. */
+export const withGame = (rows: Row[], game: Row | undefined): Row[] => (!game || rows.some((g) => g.id === game.id) ? rows : [game, ...rows]);
+
 /** The Player's own finished games against people, newest first. */
 export function ownRows(db: Db, most = RESULT_GAMES): Row[] {
   const profile = getProfile(db);

@@ -1306,7 +1306,7 @@
                 {/if}
                 <!-- Played on from a game of their own, the way on is what that game teaches. A new game starts from the main menu. -->
                 {#if game.from?.id}
-                  <a class="button secondary" href={`#/review/${game.from.id}?view=score&ply=0`}>Back to your own game</a>
+                  <a class="button secondary" href={`#/review/${game.from.id}?view=score&ply=0&tried=${game.from.moves.length}`}>Back to your own game</a>
                 {:else}
                   <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
                 {/if}

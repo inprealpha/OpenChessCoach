@@ -673,7 +673,8 @@ for (const [side, pgn, better, mover] of [
     const back = page.getByRole('link', { name: 'Back to your own game' });
     await expect(back).toBeInViewport();
     await back.click();
-    await expect(page).toHaveURL(new RegExp(`#/review/${game}\\?`));
+    // To its other key moments: this one they have just tried and played.
+    await expect(page).toHaveURL(new RegExp(`#/review/${game}\\?.*&tried=${side === 'White' ? 5 : 6}$`));
     await expect(page.getByRole('region', { name: 'Game summary' })).toBeVisible();
   });
 }

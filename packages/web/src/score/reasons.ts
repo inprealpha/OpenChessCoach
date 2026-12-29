@@ -501,8 +501,10 @@ function stopsThreat(san: string, after: string | undefined, theirs: string, thr
 
 /** What a sound move that takes nothing is for: a threat it stops, one it makes, and what it wins later. */
 function whatElse(fen: string, san: string, line: readonly string[], side: Side, further: SoundPoint): string[] {
-  const stopped = further.stops && threatens(fen, further.stops, true);
   const [move] = readLine(fen, line);
+  // Of a piece that is taken nobody needs to hear what it threatened.
+  const taken = further.stops?.pv[0]?.slice(0, 2) === line[0]?.slice(2, 4);
+  const stopped = further.stops && !taken && threatens(fen, further.stops, true);
   const made = move && further.threat && threatens(move.fenAfter, further.threat);
   // Won with the move itself, it has been said.
   const later = further.wins?.from ? laterSentence(fen, line, further, side) : undefined;

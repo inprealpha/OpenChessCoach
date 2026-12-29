@@ -992,7 +992,7 @@
   .words > p:has(+ .coach-words :global(p)) { padding-bottom: 4px; }
   .coach-words:has(:global(p)) { padding-bottom: 14px; }
   .coach-words :global(p) { margin: 0; }
-  .point.best { color: var(--accent); border-top: 1px solid var(--line); }
+  .point.best { color: var(--best-ink); border-top: 1px solid var(--line); }
   .compare { scroll-margin: 4px; justify-content: start; height: 44px; width: 100%; border-top: 1px solid var(--line); border-radius: 0; font-size: var(--type-15); gap: 10px; }
   .readings { color: var(--muted); font-size: var(--type-14); padding-block: 24px 12px; }
   .start button { min-height: 44px; }
@@ -1114,7 +1114,7 @@
     .choice b { font-weight: var(--weight-medium); font-size: calc(20px + var(--room) * .039); letter-spacing: var(--space-tight); }
     .choice b.mate { font-size: var(--type-16); }
     .choice.best { padding-left: 19px; border-left: 1px solid var(--line); }
-    .choice.best .name { color: var(--accent); }
+    .choice.best .name { color: var(--best-ink); }
     .choice:hover, .caption:hover { background: color-mix(in srgb, var(--inset) 45%, transparent); }
     .summary { display: flex; align-items: center; flex: 1; min-height: var(--summary); container: annotation / inline-size; }
     .caption { text-align: left; align-items: center; padding-inline: var(--edge) 9px; flex: 1; align-self: stretch; min-width: 0; font-size: calc(15px + var(--room) * .014); font-weight: var(--weight-medium); letter-spacing: var(--space-tight); line-height: 1.235; gap: 4px; }

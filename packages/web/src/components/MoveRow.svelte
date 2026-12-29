@@ -55,14 +55,14 @@
   .move-row { display: grid; grid-template-columns: minmax(4.1rem, auto) minmax(0, 1fr); align-items: center; min-height: 44px; }
   .move-row + :global(.move-row) { border-top: 1px solid var(--line); }
   .who { align-self: stretch; display: flex; align-items: center; border-right: 1px solid var(--line); font-size: var(--type-15); font-weight: var(--weight-bold); letter-spacing: var(--space-tight); }
-  .best .who { color: var(--accent); }
+  .best .who { color: var(--best-ink); }
   .line { display: flex; align-items: center; min-width: 0; padding: 0 1.2rem 0 0.35rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; mask-image: linear-gradient(to left, transparent, black 1.2rem); font-variant-numeric: proportional-nums; }
   .line > :global(*) { flex: none; }
   button { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border-radius: 0; background: none; color: inherit; font-size: var(--type-16); font-weight: var(--weight-medium); letter-spacing: var(--space-tight); }
   button > span { padding: 0.2rem 0.45rem; border-radius: var(--round-chip); }
   button:hover > span { background: var(--inset); }
   button.current > span { background: var(--primary); color: var(--primary-text); font-weight: var(--weight-bold); }
-  .best button.current > span { background: var(--accent); color: var(--accent-text); }
+  .best button.current > span { background: var(--best-ink); color: var(--best-text); }
   button:focus-visible { outline-offset: -3px; }
   .gone { padding: 0 0.45rem; color: var(--muted); font-size: var(--type-16); font-weight: var(--weight-medium); letter-spacing: var(--space-tight); }
 </style>

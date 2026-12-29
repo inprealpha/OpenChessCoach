@@ -738,7 +738,7 @@
   .words .point { margin-bottom: 0.15rem; padding-top: 0.2rem; }
   .point b { font-size: var(--type-18); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
   .point .muted { font-size: var(--type-14); }
-  .san { color: var(--accent); }
+  .san { color: var(--best-ink); }
   .whole { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; padding: 0; border-radius: 0; background: var(--bg); color: var(--text); font-weight: var(--weight-strong); text-decoration: none; }
   .whole:hover { text-decoration: underline; text-underline-offset: 3px; }
   .action-bar { border-top: 1px solid var(--line); }

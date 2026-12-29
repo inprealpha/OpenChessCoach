@@ -109,7 +109,7 @@
   .bar::after { content: ''; position: absolute; width: 1px; inset: -2px auto -2px 50%; background: var(--muted); opacity: .6; }
   i { display: block; height: 100%; background: currentColor; opacity: .66; }
   .played { color: var(--played-ink); }
-  .best { color: var(--accent); }
+  .best { color: var(--best-ink); }
   .played .bar, .best .bar, .played :global(svg), .best :global(svg) { color: inherit; }
   .played i, .best i { opacity: 1; }
   .pawns.played span:first-child { text-decoration: underline; text-underline-offset: 3px; }

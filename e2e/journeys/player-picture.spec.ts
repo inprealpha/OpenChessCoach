@@ -24,10 +24,10 @@ for (const width of [1280, 390, 320]) {
     await playedGames(app);
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
-    await expect(region.getByText('You went wrong in the same position 6 of 6 times, each time with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
+    await expect(region.getByText('You had this position 6 times and went wrong every time, with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
     // To try it, not a list of the games.
-    await expect(region.getByRole('listitem').filter({ hasText: '6 of 6 times' }).getByRole('link')).toHaveText(['Try it again']);
-    await expect(region.getByText('You went wrong in the same position 2 times, each time with 2… g6. You haven’t in the 4 times since.')).toBeVisible();
+    await expect(region.getByRole('listitem').filter({ hasText: 'had this position 6 times' }).getByRole('link')).toHaveText(['Find the better move']);
+    await expect(region.getByText('You went wrong in this position 2 times, each time with 2… g6. You haven’t in the 4 times since.')).toBeVisible();
     await expect(region.getByRole('heading', { level: 3, name: /^What/ })).toHaveText(['What to work on', 'What goes wrong', 'What goes well']);
     // What to do comes first, and why second.
     await expect(region.getByText('Before each move: what can be taken?', { exact: true })).toBeVisible();
@@ -71,7 +71,7 @@ for (const width of [1280, 390]) {
     db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
     // The game that is there from the start would count as well, once the desktop has looked through it.
     db.prepare('DELETE FROM games').run();
-    // 300 games already looked through, a day apart, all begun with the f-pawn: in every second of the older half they left something, and since then in every sixth.
+    // 300 games already looked through, a day apart, in every second of the older half they left something, and since then in every sixth.
     const game = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
       VALUES ('imported', 'pgn', ?, '[WhiteElo "1500"]\n[BlackElo "1500"]\n\n1. f4 *', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'f2f4', 'Us', 'Them', 'white', '1-0', '', ?, '2026-12-27')`);
     const looked = db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')");
@@ -84,8 +84,6 @@ for (const width of [1280, 390]) {
     const region = section(page);
     const says = 'In your last 150 games slower than bullet you left something to be taken 0.3 times in every 40 moves while the game was open. In the 150 up to May 2026 it was 1.0.';
     await expect(region.getByText(says)).toBeVisible();
-    // How they play, beside the people they play.
-    await expect(region.getByText('More than the people you play, you move the f-pawn by move 12: in 300 of 300 games, and they in none.')).toBeVisible();
     await region.getByRole('textbox', { name: 'Your question' }).fill('Am I getting better at anything?');
     await region.getByRole('button', { name: 'Ask the Coach' }).click();
     await expect(region.getByText(/Counted in your games/)).toBeVisible();
@@ -165,7 +163,7 @@ for (const width of [1280, 390]) {
     const own = page.getByRole('link', { name: 'Find one you missed in your own game' });
     // Once the desktop has looked through the games, and nothing of the kind is in them.
     await page.goto(`${app.url}/#/profile`);
-    await expect(section(page).getByRole('link', { name: 'Try it again' }).first()).toBeVisible({ timeout: 60_000 });
+    await expect(section(page).getByRole('link', { name: 'Find the better move' }).first()).toBeVisible({ timeout: 60_000 });
     await solve();
     await expect(page.getByRole('link', { name: 'Read the Lesson' })).toBeVisible();
     await expect(own).toHaveCount(0);
@@ -215,7 +213,7 @@ for (const width of [1280, 390]) {
     await playedGames(app);
     await page.goto(`${app.url}/#/profile`);
     await page.reload();
-    await expect(section(page).getByText('You went wrong in the same position 6 of 6 times', { exact: false })).toBeVisible({ timeout: 60_000 });
+    await expect(section(page).getByText('You had this position 6 times and went wrong every time, with 3. Qg4.', { exact: false })).toBeVisible({ timeout: 60_000 });
     await expect(section(page).getByRole('status').filter({ hasText: 'Your desktop has looked through 27 of 300 games. This follows along, and what to work on stands here after 30.' })).toBeVisible();
     await expect(section(page).getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
     looking = JSON.stringify({ done: 30, total: 300 });
@@ -224,19 +222,10 @@ for (const width of [1280, 390]) {
   });
 }
 
-test('“Your mistakes” follows the count while the Player Profile stays open', async ({ paired: page, app }) => {
-  await page.goto(`${app.url}/#/profile`);
-  const mistakes = page.getByRole('region', { name: 'Your mistakes' });
-  await expect(mistakes.getByText('Shows once your desktop has looked closely at 5 of your games. The quicker look for “How you play” goes first.')).toBeVisible();
-  // Only now: a quick desktop has looked through five before a page opened later shows anything.
-  await playedGames(app);
-  await expect(mistakes.getByText(/over your last 13 games\./)).toBeVisible({ timeout: 60_000 });
-});
-
 test('a position the Player keeps going wrong in is one press from trying it again', async ({ paired: page, app }) => {
   await playedGames(app);
   await page.goto(`${app.url}/#/profile`);
-  const again = section(page).getByRole('link', { name: 'Try it again' });
+  const again = section(page).getByRole('link', { name: 'Find the better move' });
   await expect(again).toHaveCount(1, { timeout: 60_000 });
   const position = decodeURIComponent((await again.getAttribute('href'))!.split('position=')[1]!);
   await again.click();
@@ -276,7 +265,7 @@ for (const width of [1280, 390]) {
     await playedGames(app);
     await page.goto(`${app.url}/#/profile`);
     // The position that came back has links to the same games, once the desktop has checked it.
-    await expect(section(page).getByText('You went wrong in the same position 6 of 6 times')).toBeVisible({ timeout: 60_000 });
+    await expect(section(page).getByText('You had this position 6 times and went wrong every time, with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
     const last = section(page).locator('.work').getByRole('link', { name: /^\d+ Jan, / });
     await expect(last).toHaveText(['11 Jan, 3. Qg4', '9 Jan, 3. Qg4', '7 Jan, 3. Qg4'], { timeout: 60_000 });
     for (const box of await last.evaluateAll((links) => links.map((a) => a.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
@@ -299,7 +288,7 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
     await playedGames(app);
     await page.goto(`${app.url}/#/profile`);
-    await expect(section(page).getByText(/^You went wrong in the same position 6 of 6/)).toBeVisible({ timeout: 60_000 });
+    await expect(section(page).getByText(/^You had this position 6 times/)).toBeVisible({ timeout: 60_000 });
     // One game had the first move, and several the second.
     app.app.db.prepare("UPDATE games SET moves = 'e2e4 d7d5 e4d5 d8d5 b1c3 d5a5' WHERE played_at LIKE '2026-01-11%'").run();
     app.coach.script({ kind: 'reply', reply: { text: 'You did better with 3. Nc3 on 11 January than with 3. Qg4 before.', arrows: [], highlights: [] } });
@@ -325,11 +314,11 @@ for (const width of [1280, 390]) {
     await c.request('games.importPgns', { pgn, names: ['Us'] });
     await c.close();
     await page.goto(`${app.url}/#/profile`);
-    const says = 'In 4 nearly identical positions after Qxd5 you went wrong 3 of 4 times, each time with Qg4. The last time you got it right.';
+    const says = 'You had this position after Qxd5, or one almost the same, 4 times and went wrong 3 times, each time with Qg4. The last time you got it right.';
     const entry = section(page).getByRole('listitem').filter({ hasText: says });
     await expect(entry).toBeVisible({ timeout: 60_000 });
     await expect(section(page).getByText('What to work on stands here after 10 games slower than bullet.')).toBeVisible();
-    await expect(entry.getByRole('link')).toHaveText(['Try it again']);
+    await expect(entry.getByRole('link')).toHaveText(['Find the better move']);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await entry.scrollIntoViewIfNeeded();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/decision-${width}.png` });
@@ -337,7 +326,7 @@ for (const width of [1280, 390]) {
     await section(page).getByRole('textbox', { name: 'Your question' }).fill('Am I repeating any mistakes?');
     await section(page).getByRole('button', { name: 'Ask the Coach' }).click();
     await expect.poll(() => app.coach.briefs.at(-1)?.player?.find((l) => l.startsWith('Keeps happening'))).toContain(`${says} Wrong there most recently on 3 January 2026 (4. Qg4), 2 January 2026 (4. Qg4), 1 January 2026 (3. Qg4). Right there on 4 January 2026 (4. Nc3).`);
-    await entry.getByRole('link', { name: 'Try it again' }).click();
+    await entry.getByRole('link', { name: 'Find the better move' }).click();
     await expect(page.getByLabel('Second chance board').first()).toBeVisible();
   });
 }
@@ -349,7 +338,7 @@ for (const width of [1280, 390, 320]) {
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
     const coachs = page.getByRole('region', { name: 'The Coach’s board' });
-    await expect(region.getByText('You went wrong in the same position 6 of 6 times, each time with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
+    await expect(region.getByText('You had this position 6 times and went wrong every time, with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
     await expect(coachs).toHaveCount(0);
     const ask = async (question: string) => {
       await region.getByRole('textbox', { name: 'Your question' }).fill(question);
@@ -429,6 +418,8 @@ for (const width of [1280, 390, 320]) {
     await topics.getByRole('button', { name: 'Forks' }).click();
     await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
     await expect(page.locator('main :focus')).toHaveCount(1);
+    // The conversation says what they pressed, not what the Coach was asked.
+    await expect(region.getByRole('log')).toContainText('You: Forks');
     expect(app.coach.lastBrief?.question).toBe('Teach me forks with positions from my own games. One at a time: I find the move first.');
     await expect(topics).toHaveCount(0);
     // Not while the move is still to be found, nor after one that fails.
@@ -452,7 +443,8 @@ for (const width of [1280, 390, 320]) {
     await expect(page.getByText('“Another one”')).toHaveCount(0);
 
     // Forgotten, it takes its positions along: “Another one” would go on from nothing.
-    await page.getByRole('button', { name: /^Forget “Teach me forks/ }).click();
+    await page.getByText(/^See or forget/).click();
+    await page.getByRole('button', { name: 'Forget “Forks”' }).click();
     await expect(coachs).toHaveCount(0);
     await expect(region.getByText('And here?')).toHaveCount(0);
     await expect(region.getByText('Another one')).toHaveCount(0);
@@ -485,7 +477,7 @@ for (const width of [1280, 390, 320]) {
     await playedGames(app);
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
-    await expect(region.getByText('You went wrong in the same position 6 of 6 times, each time with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
+    await expect(region.getByText('You had this position 6 times and went wrong every time, with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
     const answer = async (start: string, name: string, show?: { opening: string[] } | { day: string; move: string }) => {
       app.coach.script({ kind: 'reply', reply: { text: 'Do this next.', start }, ...(show ? { show } : {}) });
       await region.getByRole('textbox', { name: 'Your question' }).fill('What should I do?');

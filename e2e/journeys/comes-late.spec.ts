@@ -130,6 +130,7 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     await late(page, 300, 'coach.forget');
     await page.goto(`${app.url}/#/profile`);
     await page.reload();
+    await page.getByText('See or forget all 2 things').click();
     await page.getByRole('button', { name: 'Forget all 2' }).click();
     const seen = await everyFrame(page, () => [...document.querySelectorAll('button')].some((b) => /^Forget all \d/.test(b.textContent!.trim())), async () => {
       await page.getByRole('alertdialog').getByRole('button', { name: 'Forget all' }).click();

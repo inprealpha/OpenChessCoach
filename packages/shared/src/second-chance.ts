@@ -399,32 +399,3 @@ export function freshFor<T extends Waiting>(known: readonly T[], now: number, da
 export function suspects(moves: readonly GradedMove[], side: Side): GradedMove[] {
   return moves.filter((m) => m.side === side && (m.winLoss >= SWEEP_LOSS || isBadGrade(m.grade)) && !isDecided(m));
 }
-
-/** One game's count: decisions made while it was still open, and how many were Mistakes or Blunders. */
-export interface GameCount {
-  decisions: number;
-  mistakes: number;
-}
-
-export interface MistakeRate {
-  games: number;
-  /** Mistakes and Blunders in every 40 of the Player's moves while the game was open. */
-  per40: number;
-}
-
-/** Fewer games than this say too little to show a rate. */
-export const RATE_GAMES = 5;
-/** The newest games the rate is counted over. */
-export const RATE_OVER = 40;
-
-/**
- * How often the Player goes wrong, from their games, newest first; null while there are too few. It
- * says nothing about change: 20 games beside the 20 before them notice a real fall of a fifth one time
- * in five. The Player's rating answers that (rating.ts).
- */
-export function mistakeRate(all: readonly GameCount[]): MistakeRate | null {
-  const games = all.filter((g) => g.decisions > 0).slice(0, RATE_OVER);
-  if (games.length < RATE_GAMES) return null;
-  const sum = (of: keyof GameCount) => games.reduce((n, g) => n + g[of], 0);
-  return { games: games.length, per40: (40 * sum('mistakes')) / sum('decisions') };
-}

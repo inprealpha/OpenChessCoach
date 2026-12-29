@@ -125,7 +125,7 @@ test('after twenty games without a clear change the box asks what else to do, an
   await page.goto(`${app.url}/#/profile`);
   const region = page.getByRole('region', { name: 'How you play' });
   await expect(region.getByText(/^24 games since: you left something \d+ times in 10 games, before that \d+\. No clear change yet\.$/)).toBeVisible();
-  await expect(region.getByRole('textbox', { name: 'Your question' })).toHaveAttribute('placeholder', 'Nothing changes. What else?');
+  await expect(region.getByRole('textbox', { name: 'Your question' })).toHaveAttribute('placeholder', 'What else could I work on?');
   await page.goto(app.url);
   await expect(line(page)).toHaveText('Before each move: what can be taken?');
 
@@ -134,7 +134,7 @@ test('after twenty games without a clear change the box asks what else to do, an
   await page.reload();
   await expect(line(page)).toHaveText('Before each move: what can be taken? Clearly less often than before.');
   await progress(page).click();
-  await expect(region.getByRole('textbox', { name: 'Your question' })).toHaveAttribute('placeholder', 'How do I work on that?');
+  await expect(region.getByRole('textbox', { name: 'Your question' })).toHaveAttribute('placeholder', 'How do I stop leaving pieces?');
 });
 
 for (const width of [1280, 390]) {

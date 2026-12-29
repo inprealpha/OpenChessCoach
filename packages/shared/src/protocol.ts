@@ -14,7 +14,7 @@ import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
 import type { PlayTopic } from './traits.ts';
 import type { WorkIn, WorkSoFar } from './work.ts';
-import type { MistakeRate, Tally, Try } from './second-chance.ts';
+import type { Tally, Try } from './second-chance.ts';
 import type { GoesAnyway } from './material-down.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { Threat } from './threat.ts';
@@ -242,8 +242,6 @@ export interface SecondChances {
   backIn: number | null;
   /** The desktop looking through recent games for mistakes, with no Coach call. */
   scan: { done: number; total: number; running: boolean; failed: number };
-  /** How often the Player goes wrong; null while too few games were looked through. */
-  rate: MistakeRate | null;
   /** How many different positions the Player has ever tried: the first few come with how it works. */
   everTried: number;
 }
@@ -570,8 +568,6 @@ export interface RequestMap {
   /** Who the Player is, counted from the games they have now. */
   'play.picture': { req: Record<string, never>; res: PlayerPicture };
 
-  /** What they do clearly more or less often than the people they play, a sentence each. */
-  'play.apart': { req: Record<string, never>; res: { says: string[] } };
 
   /** How far the desktop is with the Player's games, for the menu; null where little is left. Asking has it go through them. */
   'play.looking': { req: Record<string, never>; res: { done: number; total: number; minutes: number | null } | null };

@@ -261,7 +261,7 @@ it('knows a mistake the Player keeps making and one they got over, and offers th
   const fen = playLine(INITIAL_FEN, ['e2e4', 'd7d5', 'e4d5', 'd8d5']).at(-1)!.fenAfter;
   const ask = (moveUci: string) => c.request('coach.ask', { job: 'why', fen, recentMoves: ['e4', 'd5', 'exd5', 'Qxd5'], playerSide: 'white', moveUci, question: 'Why?' });
   await ask('d1g4');
-  expect(app.coach.lastBrief?.player?.[0]).toBe('You went wrong in the same position 3 of 3 times, each time with 3. Qg4.');
+  expect(app.coach.lastBrief?.player?.[0]).toBe('You had this position 3 times and went wrong every time, with 3. Qg4.');
   await ask('b1c3');
   expect(app.coach.lastBrief).not.toHaveProperty('player');
 });

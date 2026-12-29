@@ -253,6 +253,7 @@ describe('a move meant in words', () => {
     ['couldn’t I just take the knight?', 'Bxe5'],
     ['Why not take the horse with my bishop?', 'Bxe5'],
     ['CAN I MOVE THE ROOK', 'Re8'],
+    ['why can’t I just move the bishop away?', 'Bc8'],
     // It isn't among the Engine's moves, or no piece is named, or they ask why their own move was wrong.
     ['should my king step aside?', undefined],
     ['what about something quieter?', undefined],

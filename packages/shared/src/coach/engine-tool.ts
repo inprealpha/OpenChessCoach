@@ -297,7 +297,8 @@ export function firstLook(fen: string, question: string, moveUci?: string, playe
 const PIECE = '(knight|horse|bishop|rook|queen|king)s?\\b';
 /** Asks for another move, not why the one they played was wrong. */
 const ANOTHER_MOVE = /\b(?:what if|what about|why not|how about|instead|can i|could|should|can ?not|can['’]?t|couldn['’]?t|shouldn['’]?t)\b/i;
-const TAKES = new RegExp(`\\b(?:take|taken|taking|grab|capture|win)\\s+(?:(?:the|his|her|their|that|this|white['’]s|black['’]s)\\s+)?${PIECE}`, 'i');
+const TAKE = '\\b(?:take|taken|taking|grab|capture|win)\\b';
+const TAKES = new RegExp(`${TAKE}\\s+(?:(?:the|his|her|their|that|this|white['’]s|black['’]s)\\s+)?${PIECE}`, 'i');
 const MOVES = new RegExp(`\\b${PIECE}`, 'i');
 
 /**
@@ -307,10 +308,12 @@ const MOVES = new RegExp(`\\b${PIECE}`, 'i');
 export function moveInWords({ fen, question = '', move, playerSide, candidates }: Pick<CoachAsk, 'fen' | 'question' | 'move' | 'playerSide' | 'candidates'>): string | undefined {
   if (turnOf(fen) !== playerSide || !ANOTHER_MOVE.test(question)) return undefined;
   const taken = TAKES.exec(question)?.[1];
+  const takes = new RegExp(TAKE, 'i').test(question);
   const piece = (taken ?? MOVES.exec(question)?.[1])?.toLowerCase().replace('horse', 'knight');
   return piece && candidates.find((c) => {
     const played = readLine(fen, [c.uci])[0];
-    return c.uci !== move?.uci && (taken ? played?.captured : played?.role) === piece;
+    // "Move the bishop away" isn't a capture.
+    return c.uci !== move?.uci && (taken ? played?.captured === piece : played?.role === piece && (!played.captured || takes));
   })?.san;
 }
 

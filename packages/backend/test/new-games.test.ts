@@ -425,6 +425,32 @@ it('names the game they have just lost, looks through it before all others, and 
   expect((await news()).lost).toBeNull();
 });
 
+it('names the newest game when they won it, until its Review is made', async () => {
+  const long = '1. d4 d5 2. c4 dxc4 3. e3 b5 4. a4 c6 5. axb5 cxb5 6. Qf3';
+  const site = lichess([
+    { id: 'lost0001', at: NOW - 4 * MINUTE, moves: long, lost: true },
+    { id: 'won00001', at: NOW - 3 * MINUTE, moves: long },
+  ]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app, 'Owner', 'lichess', 0);
+  const c = await client(app);
+  const news = await c.request('games.new', { look: true });
+  const id = app.app.db.prepare("SELECT id FROM games WHERE source_id = 'won00001'").get()!.id as number;
+  expect(news).toMatchObject({ lost: null, won: { id, opponent: 'rival-won00001', playerSide: 'white', fen: expect.stringMatching(/^rnbqkbnr\/p3pppp\/8\/1p6\/2pP4\/4PQ2\//) } });
+
+  // A game lost since comes first, and a win that was over before it began has nothing to show.
+  const played = (at: number) => app.app.db.prepare("UPDATE games SET played_at = ? WHERE source_id = 'lost0001'").run(new Date(at).toISOString());
+  played(NOW);
+  expect((await c.request('games.new', {})).won).toBeUndefined();
+  played(NOW - 4 * MINUTE);
+  app.app.db.prepare("UPDATE games SET moves = 'e2e4 e7e5' WHERE id = ?").run(id);
+  expect((await c.request('games.new', {})).won).toBeUndefined();
+  app.app.db.prepare("UPDATE games SET moves = 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7' WHERE id = ?").run(id);
+  expect((await c.request('games.new', {})).won).toMatchObject({ id });
+  await c.request('review.start', { gameId: id });
+  expect((await c.request('games.new', {})).won).toBeUndefined();
+});
+
 it('counts an unrated chess.com game in no rating and in no count of rated games', async () => {
   // The PGN is the same for both kinds: only the archive tells them apart.
   const game = (id: number, rated: boolean) => ({

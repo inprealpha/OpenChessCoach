@@ -548,3 +548,28 @@ test.describe('a notice after a loss on Lichess', () => {
     await expect(setting).toHaveCount(0);
   });
 });
+
+test('a game just won leads the menu, and its Review says what won it', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  site.games = [GAMES[1]!];
+  site.takes = 500;
+  link(app);
+  await open(page, app);
+  await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('region').first().getByRole('link')).toBeVisible({ timeout: 10_000 });
+  // They lose, then win: Black puts the queen where a knight takes her.
+  site.games.push({ ...GAMES[0]!, at: NOW - 2 * HOUR }, { id: 'won00001', at: NOW - HOUR, opponent: 'bishop_fan', moves: '1. e4 e5 2. Nf3 d6 3. d4 Qg5 4. Nxg5 h6 5. Nf3 Nc6 6. d5', result: '1-0' });
+  await (await leaveFor20Minutes(page, app))('visible');
+  const card = page.getByRole('region', { name: 'Your newest game' });
+  await expect(card).toContainText('You beat bishop_fan');
+  // Their positions to try again are one tap away, as ever.
+  await expect(page.getByRole('link', { name: /^Second chances/ })).toBeVisible();
+  await card.getByRole('link', { name: 'See how you won' }).click();
+  const summary = page.getByRole('region', { name: 'Game summary' });
+  const what = summary.getByRole('button', { name: /after .*…/ });
+  await expect(what).toContainText(/^4\.\sNxg5 after 3…\sQg5/);
+  await what.click();
+  await expect(page.getByRole('button', { name: 'g5, white knight' })).toBeVisible();
+  // Seen, it makes room for what there is to try.
+  await page.goto(`${app.url}/#/`);
+  await expect(page.getByRole('region', { name: 'Second chance' })).toBeVisible();
+});

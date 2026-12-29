@@ -16,7 +16,7 @@ True everywhere:
 
 `#/`. Journeys: `menu`, `new-games`, `work`.
 
-- The card shows the first of these that fits: a game in progress, a second chance, the next game once the day's practice is done, the next Lesson. A game left alone for 12 hours comes after a second chance.
+- The card shows the first of these that fits: a game in progress, the newest game if the Player has just lost or won it, a second chance, the next game once the day's practice is done, the next Lesson. A game left alone for 12 hours comes after a second chance.
 - `Try a sample Review` shows until the Player has a game of their own. The sample never counts towards the Player Profile.
 - `Yes, work on it` in How you play puts a line here, which counts only later games.
 - `#/menu` opens the menu on an `empty` run, before first run is done.

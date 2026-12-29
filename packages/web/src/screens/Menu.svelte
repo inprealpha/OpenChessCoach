@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The main menu: a Continue card that follows the Player (an Engine Game in progress, a position
+  // The main menu: a Continue card that follows the Player (an Engine Game in progress, the game they have just won, a position
   // from their own games worth another try, a game once the day's positions are done, or their next Lesson; a game left for half a day comes
   // after the position), then everything there is to do, each row saying what waits there, and a prompt to
   // import games while the Player has none (with a sample Review to try first). The Board, Settings
@@ -25,7 +25,7 @@
   import { offersGame } from '../lib/next-game.ts';
   import { opponentToOffer } from '../lib/opponent.ts';
   import { engineStatus } from '../lib/engine/engine.svelte.ts';
-  import { outcome } from '../lib/game-words.ts';
+  import { gameAt, outcome } from '../lib/game-words.ts';
   import { keptApp } from '../lib/keep-app.svelte.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
   import { playOnLink } from '../lib/play-on.ts';
@@ -118,11 +118,11 @@
   /** Games have just arrived, and the desktop hasn't said yet what it makes of them. */
   let stale = $state(false);
   /**
-   * What the card offers, from when it first offers something: the game the Player has just lost, a position, a game for
+   * What the card offers, from when it first offers something: the game the Player has just lost or won, a position, a game for
    * today, or a Lesson or a game in progress. It stays what it was: what is found later waits in its row. Only a position
    * that is gone makes room.
    */
-  let card = $state<'loss' | 'position' | 'game' | 'other'>();
+  let card = $state<'loss' | 'win' | 'position' | 'game' | 'other'>();
   const settled = $derived(card === 'game' || card === 'other');
   /** How far the desktop is with the Player's games; null once it is through them. */
   let looking = $state.raw<ResponseBody<'play.looking'>>(null);
@@ -140,6 +140,9 @@
   const loss = $derived(card === 'loss' ? led : lost?.chance || lost?.resigned ? lost : null);
   /** The game they lost is one they resigned and weren't losing: they can play it on. */
   const resigned = $derived(loss?.resigned);
+  /** The game they won, until they have opened its Review: whoever has just won wants to see that game, not a mistake first. */
+  let ledWin = $state.raw<NewGames['won']>();
+  const won = $derived(loss ? undefined : card === 'win' ? ledWin : card ? undefined : newGames.now.won);
   const chance = $derived(card === 'other' ? null : found);
   // Neither wait may keep a Player from starting: a slow answer, or games that take long to look through.
   let slow = $state(false);
@@ -150,11 +153,11 @@
   });
   let chances = $state.raw<SecondChances>();
   /** Enough second chances for a day without a game: the card offers one before more positions or the next Lesson. */
-  const wantsGame = $derived(loss ? false : settled ? card === 'game' : Boolean(looked && games && chances && lastHere !== undefined && offersGame(chances, latest, lastHere ?? undefined)));
+  const wantsGame = $derived(loss || won ? false : settled ? card === 'game' : Boolean(looked && games && chances && lastHere !== undefined && offersGame(chances, latest, lastHere ?? undefined)));
   /** The position the card may show. */
-  const offered = $derived(loss ? loss.chance : wantsGame ? null : chance);
+  const offered = $derived(loss ? loss.chance : won || wantsGame ? null : chance);
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
-  const playing = $derived(inProgress && (!inProgress.old || (looked && !offered && !resigned)) ? inProgress : null);
+  const playing = $derived(inProgress && (!inProgress.old || (looked && !offered && !resigned && !won)) ? inProgress : null);
   /** The site the Player's games come from by themselves. */
   const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
@@ -195,6 +198,7 @@
     };
   });
   const shownFen = $derived.by(() => {
+    if (won) return won.fen;
     const from = resigned ?? offered;
     return from && new Line(from.startFen, from.moves).fen;
   });
@@ -203,7 +207,7 @@
   const searching = $derived.by(() => {
     if (undecided) return false;
     if (newGames.waiting && lost && !playing) return true;
-    if (offline || playing || offered || resigned || settled || long) return false;
+    if (offline || playing || offered || resigned || won || settled || long) return false;
     const scan = chances?.scan;
     return coming || stale || Boolean(scan && scan.done < Math.min(scan.total, 10));
   });
@@ -211,8 +215,9 @@
   // Somebody who comes back from another app has nothing under their finger: the card is chosen anew.
   $effect(() => {
     if (newGames.waiting) card = undefined;
-    else if (card === 'loss' || settled || undecided || searching) return;
+    else if (card === 'loss' || card === 'win' || settled || undecided || searching) return;
     else if (loss) [led, card] = [loss, 'loss'];
+    else if (won) [ledWin, card] = [won, 'win'];
     else if (offered) card = 'position';
     else if (lastHere === undefined) return;
     else if (playNext) card = 'game';
@@ -262,7 +267,7 @@
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
-      text: nextLesson && (playing || offered || resigned || playNext) ? `Next: ${nextLesson.lesson.name}${nextLesson.why === 'yours' ? ', from your games' : ''}.` : 'Themes, openings and endgames.' },
+      text: nextLesson && (playing || offered || resigned || won || playNext) ? `Next: ${nextLesson.lesson.name}${nextLesson.why === 'yours' ? ', from your games' : ''}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
@@ -323,17 +328,17 @@
         <div class="art" aria-hidden="true"><Diagram fen={undefined} side="white" /></div>
         <p class="name">{lost ? `You lost to ${lost.opponent}` : coming ? 'Bringing in your games' : 'Looking through your games'}</p>
       </section>
-    {:else if playing || resigned || offered || playNext || nextLesson}
+    {:else if playing || resigned || won || offered || playNext || nextLesson}
       {@const resume = nextLesson?.why === 'unfinished'}
-      {@const side = playing?.playerSide ?? resigned?.playerSide ?? offered?.playerSide ?? (playNext ? 'white' : (decision?.part.side ?? nextLesson!.lesson.side))}
+      {@const side = playing?.playerSide ?? resigned?.playerSide ?? won?.playerSide ?? offered?.playerSide ?? (playNext ? 'white' : (decision?.part.side ?? nextLesson!.lesson.side))}
       {@const lesson = nextLesson?.lesson}
       <section class="next" aria-labelledby="continue-heading">
-        <h2 id="continue-heading">{playing || (resume && !resigned && !offered && !playNext) ? 'Continue' : resigned ? { winning: 'You were winning', better: 'You stood better', level: 'It was level' }[resigned.stood] : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
+        <h2 id="continue-heading">{playing || (resume && !resigned && !won && !offered && !playNext) ? 'Continue' : won ? 'Your newest game' : resigned ? { winning: 'You were winning', better: 'You stood better', level: 'It was level' }[resigned.stood] : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
         {#if !playing && offered}
           <span class="measure">{SIDE_NAMES[side]} to play{!loss && today > 1 && today <= PLENTY && !counting ? ` · ${today} to try today` : ''}</span>
         {:else if playNext}
           <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
-        {:else if !playing && !resigned && lesson}
+        {:else if !playing && !resigned && !won && lesson}
           <span class="measure">{SIDE_NAMES[side]} <span>to play</span> · {nextLesson?.why === 'yours' ? 'from your games' : `${lesson.decisions} ${lesson.decisions === 1 ? 'decision' : 'decisions'}`}</span>
         {/if}
         <div class="art">
@@ -345,6 +350,9 @@
         {:else if resigned}
           <p class="name" class:long={loss!.opponent.length > 12}>You resigned against {loss!.opponent}</p>
           <a class="button" href={playOnLink(resigned, resigned.playerSide, 'resigned')}>Play on from there <Icon name="arrow" /></a>
+        {:else if won}
+          <p class="name" class:long={won.opponent.length > 12}>You beat {won.opponent}</p>
+          <a class="button" href={gameAt({ gameId: won.id, ply: 0 })}>See how you won <Icon name="arrow" /></a>
         {:else if offered}
           <p class="name" class:long={offered.opponent.length > 12}>{offered.lesson ? 'Missed in a Lesson' : `${loss ? 'You lost to' : 'Your game against'} ${offered.opponent}`}</p>
           <a class="button" href={chanceLink(offered.position, loss ? offered.gameId : undefined)}>Choose your move <Icon name="arrow" /></a>

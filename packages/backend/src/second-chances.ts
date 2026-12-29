@@ -470,6 +470,20 @@ export async function lookAhead(app: AppContext, { position, uci }: RequestMap['
   if (await app.desktopEngine.lanes() < 2) return;
   // Beside the game's grading, which starts now too. After it, "Show me the answer" would wait up to a minute on a slow computer.
   await Promise.all([app.desktopEngine.analyse(asked.mistake.fenBefore, undefined, signal, 'review'), lookInto(app, asked, { uci }, signal, 'review')]);
+  // The Player is told whether a move works once it has been searched, which takes most of a second.
+  for (const likely of await likelyTries(app, asked, signal)) {
+    if (signal.aborted) return;
+    await app.desktopEngine.grade(asked.mistake.fenBefore, likely, asked.mistake.ply, signal, 'review');
+  }
+}
+
+/** Players of the Player's rating make one of so many moves four times in five. One after another they take the Engine three seconds. */
+const LIKELY_TRIES = 5;
+
+/** The moves the Player is most likely to try, by Maia-3; none without it. */
+async function likelyTries(app: AppContext, { mistake, from }: ReturnType<typeof askedAbout>, signal: AbortSignal): Promise<string[]> {
+  const likely = from && (await guessAt(app, getGame(app.db, from.game_id), mistake.ply, undefined, signal));
+  return [...(likely ?? [])].sort((a, b) => b[1] - a[1]).slice(0, LIKELY_TRIES).map(([uci]) => uci);
 }
 
 export async function answerChance(app: AppContext, req: RequestMap['chances.answer']['req'], { signal, connected }: Pick<RequestContext, 'signal' | 'connected'>): Promise<SecondChanceAnswer> {

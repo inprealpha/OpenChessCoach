@@ -54,6 +54,9 @@ class Router {
   /** The step the browser is on: ahead of the one showing while a screen gets ready. */
   #going = '';
   #goingTo = this.route;
+  /** Counts the steps the browser went to, and which of them is showing. */
+  #turn = 0;
+  #turnShown = 0;
   /** Whether Back, Forward or a reload led to the step showing, and not a link. */
   returned = false;
   /** The address showing now. */
@@ -128,9 +131,11 @@ class Router {
     // The step before may still wait to be shown.
     const moved = [this.route, this.#goingTo].some((from) => next.name !== from.name || next.params.join('/') !== from.params.join('/'));
     this.#goingTo = next;
+    const turn = ++this.#turn;
     const show = async (): Promise<void> => {
-      // The Player has gone on meanwhile: shown now, this step would take the place of the newer one.
-      if (key !== this.#going) return;
+      // Shown now, this step would take the place of a newer one.
+      if (turn < this.#turnShown) return;
+      this.#turnShown = turn;
       this.returned = !!step;
       this.#key = key;
       this.#loading = false;

@@ -204,10 +204,23 @@ test('two addresses one right after the other end on the second', async ({ paire
   await p.goto(`${app.url}/#/games`);
   await settled(p);
   await p.evaluate(() => {
-    location.hash = '#/review/1?view=score&ply=5';
+    location.hash = '#/second-chances';
     // The router hears of the first, and the browser hasn't shown it yet.
-    addEventListener('hashchange', () => (location.hash = '#/review/1?view=score&ply=23'), { once: true });
+    addEventListener('hashchange', () => (location.hash = '#/second-chances?game=1'), { once: true });
   });
-  await expect(p.getByRole('textbox', { name: 'Your Why Question' })).toHaveAttribute('placeholder', /12\. Bg5/);
-  await expect(p).toHaveURL(/ply=23/);
+  // Among all games it would ask "What would you play".
+  await expect(p.getByText('Find a better move for')).toBeVisible();
+});
+
+test('a screen left and opened again at once is a new one', async ({ paired: p, app }) => {
+  await enter(p, app);
+  await p.goto(`${app.url}/#/games`);
+  await settled(p);
+  await p.locator('main h1').evaluate((h) => h.setAttribute('data-before', ''));
+  await p.evaluate(() => {
+    location.hash = '#/settings';
+    addEventListener('hashchange', () => (location.hash = '#/games'), { once: true });
+  });
+  await expect(p.locator('[data-before]')).toHaveCount(0);
+  await expect(p.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible();
 });

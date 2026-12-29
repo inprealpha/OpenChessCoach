@@ -125,9 +125,12 @@ class Router {
     const key = step?.key ?? markStep();
     if (!step) this.#parent.set(key, this.#going);
     this.#going = key;
-    const moved = next.name !== this.#goingTo.name || next.params.join('/') !== this.#goingTo.params.join('/');
+    // The step before may still wait to be shown.
+    const moved = [this.route, this.#goingTo].some((from) => next.name !== from.name || next.params.join('/') !== from.params.join('/'));
     this.#goingTo = next;
     const show = async (): Promise<void> => {
+      // The Player has gone on meanwhile: shown now, this step would take the place of the newer one.
+      if (key !== this.#going) return;
       this.returned = !!step;
       this.#key = key;
       this.#loading = false;

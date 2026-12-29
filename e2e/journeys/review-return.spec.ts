@@ -198,3 +198,16 @@ test.describe('on a phone', () => {
     await expect(board(p)).toHaveAttribute('data-fen', prior);
   });
 });
+
+test('two addresses one right after the other end on the second', async ({ paired: p, app }) => {
+  await enter(p, app);
+  await p.goto(`${app.url}/#/games`);
+  await settled(p);
+  await p.evaluate(() => {
+    location.hash = '#/review/1?view=score&ply=5';
+    // The router hears of the first, and the browser hasn't shown it yet.
+    addEventListener('hashchange', () => (location.hash = '#/review/1?view=score&ply=23'), { once: true });
+  });
+  await expect(p.getByRole('textbox', { name: 'Your Why Question' })).toHaveAttribute('placeholder', /12\. Bg5/);
+  await expect(p).toHaveURL(/ply=23/);
+});

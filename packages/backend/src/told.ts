@@ -65,6 +65,9 @@ function talked(db: Db): Told[] {
       next = [];
     }
   }
+  // What they went on from is forgotten or gone.
+  const [first, ...rest] = next;
+  if (first) talks.push({ ...first, next: rest });
   return talks;
 }
 const answers = (db: Db) => all<Omit<Told, 'next'>>(db, `SELECT id, at, brief ->> '$.question' AS question, raw_reply ->> '$.text' AS text

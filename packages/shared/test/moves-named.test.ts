@@ -13,6 +13,10 @@ it('takes the moves it was given for real, however they are written, and the bet
   expect(nowhere('You played 21.Bf4?? and should have played 21. Nd5. Before that came 16. Bg5, 9...cxd4 and 12. 0-0, 3.5 points apart.')).toEqual([]);
 });
 
+it('leaves the first move of each side alone: it names an opening', () => {
+  expect(nowhere('Against 1. d4, answer 1… Nf6 and 2… e6.')).toEqual(['2… e6']);
+});
+
 it.each([
   ['At the end I took with 2... Nc6 and lost. What else?', 3],
   ['and 3.Bb5?', 4],

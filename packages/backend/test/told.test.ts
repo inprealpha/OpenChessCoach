@@ -145,3 +145,13 @@ it('keeps each “Another one” with the topic it went on from, and forgets it 
   forget(context, remembered(db)[1]!.id);
   expect(db.prepare('SELECT count(*) AS n FROM coach_calls WHERE raw_reply IS NOT NULL').get()).toEqual({ n: 1 });
 });
+
+it('still shows an “Another one” whose topic is gone, to be forgotten too', async () => {
+  const app = await instance({ seed: 'empty' });
+  const { context, db } = app.app;
+  const call = db.prepare("INSERT INTO coach_calls (coach, job, model, brief, raw_reply, at) VALUES ('fake', 'about-player', 'opus', ?, ?, '2025-12-31T12:00:00.000Z')");
+  for (const text of ['From Tuesday.', 'From Friday.']) call.run(JSON.stringify({ question: ANOTHER }), JSON.stringify({ text }));
+  expect(remembered(db).map((t) => t.answer)).toEqual(['From Tuesday.']);
+  forget(context, 'all');
+  expect(db.prepare('SELECT count(*) AS n FROM coach_calls WHERE raw_reply IS NOT NULL').get()).toEqual({ n: 0 });
+});

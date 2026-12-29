@@ -19,8 +19,29 @@ const ENOUGH = 100;
 /** Where Maia-3 stands for somebody whose rating doesn't convert, such as from daily games. */
 const UNKNOWN_RATING = 1500;
 
-/** Reads somebody's public games and gives how they open. The games themselves are never saved. */
-export async function somebody(app: AppContext, site: RatingSite, username: string, signal: AbortSignal, progress: (done: number, total: number) => void): Promise<Somebody> {
+type Asked = [app: AppContext, site: RatingSite, username: string, signal: AbortSignal, progress: (done: number, total: number) => void];
+const reading = new WeakMap<AppContext, { done: Promise<unknown>; stop: AbortController }>();
+
+/**
+ * Reads somebody's public games and gives how they open. The games themselves are never saved. Whoever is asked for
+ * last is who is wanted: a busy player's games take a minute, and a wrong name would hold up the right one for that long.
+ */
+export async function somebody(...[app, site, username, signal, progress]: Asked): Promise<Somebody> {
+  const before = reading.get(app);
+  before?.stop.abort();
+  const stop = new AbortController();
+  const found = Promise.resolve(before?.done).then(() => read(app, site, username, AbortSignal.any([signal, stop.signal]), progress));
+  const mine = { stop, done: found.catch(() => undefined) };
+  reading.set(app, mine);
+  try {
+    return await found;
+  } finally {
+    if (reading.get(app) === mine) reading.delete(app);
+  }
+}
+
+async function read(...[app, site, username, signal, progress]: Asked): Promise<Somebody> {
+  signal.throwIfAborted();
   // One request at a time for a site: what the Player waits for goes first, and the rest carries on later.
   await stopLooking(app);
   const { rating, pool, blitz } = await fetchRating(app.fetch, site, username, signal);
@@ -29,7 +50,7 @@ export async function somebody(app: AppContext, site: RatingSite, username: stri
   let name = username.trim();
   let games = 0;
   const now = app.clock.now().getTime();
-  const read = (batch: SiteGame[]) => {
+  const add = (batch: SiteGame[]) => {
     for (const { finished, game } of batch) {
       const side = (['white', 'black'] as const).find((s) => game.headers[s === 'white' ? 'White' : 'Black']?.toLowerCase() === wanted);
       if (!finished || !side || game.startFen !== INITIAL_FEN) continue;
@@ -42,7 +63,7 @@ export async function somebody(app: AppContext, site: RatingSite, username: stri
   let until = Infinity;
   for (const days of STRETCHES) {
     const since = now - days * DAY;
-    if (games < ENOUGH) await fetchGamesSince({ fetch: app.fetch, signal, now: () => now, ...(until < Infinity ? { until } : {}) }, site, username, since, read);
+    if (games < ENOUGH) await fetchGamesSince({ fetch: app.fetch, signal, now: () => now, ...(until < Infinity ? { until } : {}) }, site, username, since, add);
     until = since;
   }
   if (!games) throw new AppError('not-found', `${name} has played no games there in the past year.`);

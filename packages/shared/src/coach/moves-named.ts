@@ -22,8 +22,9 @@ export function moveAskedAbout(sans: readonly string[], question: string): numbe
  * The moves in an answer about the Player's games that nothing the Coach was given has. Without a number there, a move is
  * the Engine's better one, and may be given the number of the move it is better than. In 93 answers of Haiku and Opus on
  * four players' games none of 201 moves was from nowhere; a small model put a move of one game into another, five moves later.
+ * The first move of each side names an opening, not a game: "against 1. e4" had whole answers about openings withheld.
  */
 export function movesFromNowhere(answer: string, given: string): NamedMove[] {
   const unnumbered = new Set([...given.replace(NUMBERED, ' ').matchAll(SAN_IN_TEXT)].map((m) => tidySan(m[1]!)));
-  return movesNamed(answer).filter((m) => !unnumbered.has(m.san) && !names(given, m));
+  return movesNamed(answer).filter((m) => m.ply > 2 && !unnumbered.has(m.san) && !names(given, m));
 }

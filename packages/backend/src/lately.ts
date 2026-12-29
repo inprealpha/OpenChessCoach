@@ -3,7 +3,7 @@
 // Without it every question met a Coach that had never seen another game of theirs. All of it is read
 // from the saved games, Reviews and tries at each question, so there is no memory to go stale.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { moveLabel, otherSide, outcomeOf, outcomeOfLine, playLine, playUci, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
+import { moveLabel, otherSide, outcomeOf, outcomeOfLine, playLine, playUci, positionKey, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
 import { clip, explained } from '@chess-coach/shared/coach/brief';
 import { describeFacts, moveFacts, type MoveFact } from '@chess-coach/shared/coach/explain';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
@@ -211,26 +211,29 @@ export function wholeGame({ db }: AppContext, gameId: number): CoachAsk['wholeGa
 
 const FALLS = 8;
 
-/** The Player's Mistakes and Blunders in a game, the costliest where there are many, in the numbers its Review shows: "24. Qxc7 48→18". */
-function falls({ playerSide, moves }: Review, rating: number): string[] {
+/** The Mistakes and Blunders of one side, the costliest where there are many, each with what the Player's winning chances did, in the numbers its Review shows: "24. Qxc7 48→18". */
+function falls({ playerSide, moves }: Review, side: Side, rating: number): string {
   const shown = ({ percent, mate }: WinningChances) => (mate ? `${SIDE_NAMES[mate.winner]} mates` : String(Math.round(percent)));
-  return moves.flatMap((m) => {
+  const bad = moves.flatMap((m) => {
     const best = m.candidates[0];
-    const at = m.side === playerSide && isBadGrade(m.grade) && best && scoreAfterPly(moves, m.ply);
+    const at = m.side === side && isBadGrade(m.grade) && best && scoreAfterPly(moves, m.ply);
     if (!at) return [];
-    const before = winningChancesFor(best.score, m.side, m.side, { rating });
-    const after = winningChancesFor(at.score, at.pov, m.side, { rating, before: at.before });
-    return [{ ply: m.ply, fell: before.percent - after.percent, text: `${moveLabel(m.fenBefore, m.san)} ${shown(before)}→${shown(after)}` }];
-  }).sort((a, b) => b.fell - a.fell).slice(0, FALLS).sort((a, b) => a.ply - b.ply).map((f) => f.text);
+    const before = winningChancesFor(best.score, m.side, playerSide, { rating });
+    const after = winningChancesFor(at.score, at.pov, playerSide, { rating, before: at.before });
+    return [{ ply: m.ply, moved: Math.abs(before.percent - after.percent), text: `${moveLabel(m.fenBefore, m.san)} ${shown(before)}→${shown(after)}` }];
+  });
+  if (!bad.length) return 'none';
+  const worst = bad.toSorted((a, b) => b.moved - a.moved).slice(0, FALLS).sort((a, b) => a.ply - b.ply).map((f) => f.text).join(', ');
+  return `${bad.length}${bad.length > FALLS ? `, the worst ${FALLS} of them` : ''}: ${worst}`;
 }
 
-/** The game whose summary the Player asks under. Without its turning points the Coach looked for them move by move, and missed one. */
+/** The game whose summary the Player asks under. Without its turning points the Coach looked for them move by move, and missed one; without the opponent's it said that their mistakes aren't counted. */
 export function thisGame({ db, clock }: AppContext, g: OwnGame): string {
   const review = getReview(db, g.id);
-  const fell = review && falls(review, getProfile(db).lichessRating);
+  const { lichessRating } = getProfile(db);
   return [
     `${gameLine(g, clock.now())}${g.source === 'engine' ? ', against the computer' : ''}. The Player asks from under its summary.`,
-    fell && (fell.length ? `Their winning chances before→after their worst moves: ${fell.join(', ')}.` : 'None of their moves was a mistake.'),
+    review && `Mistakes and Blunders, each with the Player's winning chances before→after it. The Player's ${falls(review, g.player_side, lichessRating)}. The opponent's ${falls(review, otherSide(g.player_side), lichessRating)}.`,
     review?.overview && `They have just read there: “${review.overview.text}”`,
   ].filter(Boolean).join(' ');
 }

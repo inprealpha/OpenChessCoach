@@ -246,6 +246,11 @@ function ratingLine(s: RatingStory): string {
   return `${name}, ${moved} ${since}, ${s.games} rated games ago. ${RATING[s.verdict]}${s.sure || s.verdict === 'same' ? '' : ', probably'}.`;
 }
 
+/** What a trait costs, its numbers and what to get to. */
+const reasons = (t: Trait) => [t.costs, ...t.because, t.goal].filter(Boolean).join(' ');
+/** A trait with its verdict and its numbers; undefined where too few games say anything. */
+export const traitSays = (t: Trait): string | undefined => (t.verdict === 'few' ? undefined : `${TRAITS[t.topic]}: ${VERDICT[t.verdict]}. ${reasons(t)}`);
+
 /** Everything the app has counted about the Player, a sentence or two each, for a question about themselves. What matters most comes first: a brief that is too long loses its end. */
 export function pictureLines(picture: PlayerPicture, ratings: readonly RatingStory[] = []): string[] {
   const { traits, repeats, ideas, forks, games, clock } = picture;
@@ -253,7 +258,6 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
   const kinds = clock.kinds.filter((k) => k.looked);
   const told = (state: RepeatState) => repeats.filter((r) => r.state === state).slice(0, TOLD_REPEATS);
   const leaving = leavingSays(clock);
-  const reasons = (t: Trait) => [t.costs, ...t.because, t.goal].filter(Boolean).join(' ');
   const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}.${t === work?.trait ? '' : ` ${reasons(t)}`}`));
   return [
     ...(work ? [`What to work on: ${work.says}${work.says.endsWith('?') ? '' : '.'} ${reasons(work.trait)}`.trim()] : []),

@@ -47,7 +47,7 @@ for (const [width, height] of [[1280, 800], [390, 664], [320, 568], [740, 360]] 
     await expect.poll(() => fenOf(page)).toBe(AFTER_QXD5);
     await expect(page.locator('.board')).toHaveCount(1);
     await expect(coachs.getByRole('heading')).toHaveText('This game');
-    expect(app.coach.briefs.at(-1)).toMatchObject({ job: 'about-player', thisGame: expect.stringMatching(/Friday 2 January.*from under its summary.*worst moves: .*3\. Qg4 \d+→\d+.*They have just read there: “/s) });
+    expect(app.coach.briefs.at(-1)).toMatchObject({ job: 'about-player', thisGame: expect.stringMatching(/Friday 2 January.*from under its summary.*The Player's [0-9]+: .*3\. Qg4 \d+→\d+.*The opponent's .*They have just read there: “/s) });
     await expect(page.getByRole('link', { name: 'Play on from here' })).toBeVisible();
     await shot(page, `shown-${width}`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

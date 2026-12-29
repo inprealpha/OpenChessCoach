@@ -215,6 +215,16 @@ it('says when a kind of mistake is what everybody of that rating makes', async (
   };
   expect(await says(13)).toMatch(/13 of 22 fit "left a piece"\. Players of their strength do it in about 1\d of 22 such games, so this is usual, and no habit of their own\./);
   expect(await says(2)).toMatch(/so they do it less often than others\./);
-  // Nobody has measured it for bullet, for won games, or for other mistakes.
-  for (const other of [await says(13, {}, '60'), await says(13, { result: 'won' }), await says(13, { mistake: 'any' })]) expect(other).toContain('How often other players do that isn’t counted here.');
+  // Measured for slower games only, and not for every kind of mistake; of won games, only how often it comes in all games.
+  expect(await says(13, { mistake: 'any' })).toContain('How often other players do that isn’t counted.');
+  expect(await says(13, {}, '60')).toContain('in all their games slower than bullet: too few chances so far to say.');
+  expect(await says(13, { result: 'won' })).toContain('Beside other players, in all their games slower than bullet: Keeping your pieces safe: ');
+});
+
+it('tells how often others miss a mate where “How you play” compares it', async () => {
+  const app = await empty();
+  const says = (f: GameFilters) => find(app, { mistake: 'missed a mate', ...f });
+  many(app, 40, 20, { mine: 1400, theirs: 1400 }).forEach((id, i) => app.app.db.prepare('INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, ?)').run(id, '[[1, 0, 0, 0]]', JSON.stringify(i < 5 ? [] : [[1, 'mate', i < 20 ? 'missed' : 'took']])));
+  expect(says({})).toMatch(/15 of 40 fit "missed a mate"\. Beside other players, in all their games slower than bullet: Seeing a quick mate: .*You had a mate in one or two moves 35 times and played one 20 times \(57%\)\. Players of your strength do in \d+%/);
+  expect(says({})).not.toContain('isn’t counted');
 });

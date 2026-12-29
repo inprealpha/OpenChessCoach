@@ -679,7 +679,7 @@ test('Blunder check: the Player plays the opponent’s best answer to a tempting
     await coachIdle(paired);
     await next.click();
   }
-  await expect(paired.getByRole('region', { name: 'Lesson complete' })).toBeVisible();
+  await expect(paired.getByRole('region', { name: 'Lesson complete' }).getByRole('link', { name: 'Practise Safe moves' })).toHaveAttribute('href', '#/puzzles/safe-moves');
   // The answers need no Coach: it is asked about the Player's own moves only.
   expect(sent.map((f) => f.job)).toEqual(steps.filter((s) => !s.answers).map(() => 'lesson-turn'));
 });

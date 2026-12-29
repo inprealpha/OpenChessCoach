@@ -32,6 +32,7 @@
   import { answerChance, answerToFind, judgeChance, lookAhead, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
   import { isHere } from '../lib/game-here.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
+  import { lessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { misjudgedAgain } from '../lib/misjudged.ts';
   import { winsPawn } from '@chess-coach/shared/second-chance-why';
@@ -64,6 +65,12 @@
     /** Other people's positions, and none of the Player's own: what the game went on with is nobody's to explain. */
     safeMoves?: boolean;
   } = $props();
+
+  /** The Lesson for the Safe moves is named once in a sitting, when they have tried a few. */
+  const NAMES_LESSON_AT = 3;
+  let begun = $state(0);
+  const progress = lessonProgress();
+  const itsLesson = $derived(safeMoves && begun === NAMES_LESSON_AT && !progress.list.some((p) => p.completed && p.lessonId === SAFE_MOVES.lessonId) ? lessonCatalogue.find((l) => l.id === SAFE_MOVES.lessonId) : undefined);
 
   /** How many positions come with how it works. */
   const EXPLAINED = 5;
@@ -325,6 +332,7 @@
 
   function begin(next: SecondChance): void {
     started = true;
+    begun++;
     if (api.state === 'online') void api.request('chances.opened', { position: next.position }).catch(() => undefined);
     chance = next;
     toWorkOn = null;
@@ -612,6 +620,10 @@
   </ul>
 {/snippet}
 
+{#snippet toLesson()}
+  {#if itsLesson}<p class="to-lesson"><a href={`#/lesson/${itsLesson.id}`}>The Lesson for this: {itsLesson.name}</a></p>{/if}
+{/snippet}
+
 {#if chance}
   <section class="screen board-screen chances" class:just-shown={justShown}>
     <Mast title={safeMoves ? SAFE_MOVES.name : 'Second chances'} back={safeMoves ? { href: '#/puzzles', text: 'Puzzles', label: 'Puzzles' } : { href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More' }} onflip={() => (flipped = !flipped)}>
@@ -644,7 +656,7 @@
             <!-- One region for the whole exchange: a screen reader misses words that arrive in a region of their own. -->
             <div class="words" role="status" aria-atomic="false">
               {#if three}
-                <ThreeMoves {three} works={chance.works} {marked} {again} asks={asksAgain} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered} />
+                <ThreeMoves {three} works={chance.works} {marked} {again} asks={asksAgain} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered}>{@render toLesson()}</ThreeMoves>
                 {#if status === 'over'}
                   <p class="muted">{@render ends(!judgedRight(three, marked) && chance.tried + 1 < ASKED_AT_MOST)}</p>
                 {:else}
@@ -654,6 +666,7 @@
                 <p class="lead">
                   {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
                 </p>
+                {@render toLesson()}
                 <!-- Before the reasons: on a phone nobody saw it under them. -->
                 {#if toWorkOn && (keptWork.now === null || keptWork.now?.topic === toWorkOn)}<KeepWork topic={toWorkOn} />{/if}
                 <!-- At once, or it looks as if a move that was fine came back as a mistake. -->
@@ -801,6 +814,8 @@
   .lead + .coachs { min-height: 4lh; }
   .words .before { margin-bottom: 0.3rem; }
   .words .point { margin-bottom: 0.15rem; padding-top: 0.2rem; }
+  .words .to-lesson { margin: 0; }
+  .to-lesson a { display: inline-flex; align-items: center; min-height: var(--tap); margin-block: -0.6rem -0.2rem; font-size: var(--type-14); font-weight: var(--weight-strong); }
   .point b { font-size: var(--type-18); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
   .point .muted { font-size: var(--type-14); }
   .san { color: var(--best-ink); }

@@ -329,6 +329,15 @@ export interface Today<T> {
   backIn: number | null;
 }
 
+/** Asked before its first try here: in the Lesson, or as the Player's own mistake that it stands for. So it is never one of the day's new ones. */
+const cameBack = (e: Waiting): boolean => !!e.lesson || !!e.standsFor;
+
+/** When a position comes back. Only the Player's own mistakes need finding more than once. */
+export function planOf(e: Waiting, now: number): Schedule {
+  if (cameBack(e) && !e.tries.length) return { done: false, due: e.standsFor?.due ?? now };
+  return schedule(e.tries, e.held || cameBack(e) || e.level !== undefined);
+}
+
 /**
  * The next position: the one left after a wrong move, then in turns a new one until the day's share is
  * done (or on, with `more`) and one that has come back. With all that came back first, a Player who stops after
@@ -338,8 +347,7 @@ export interface Today<T> {
  * What another position of its game has shown today waits until tomorrow: finding it would prove nothing.
  */
 export function chooseToday<T extends Waiting>(all: readonly T[], now: number, { more = false, asked, inOrder = false }: { more?: boolean; asked?: string | undefined; inOrder?: boolean } = {}): Today<T> {
-  // A Lesson's question was asked in the Lesson, so it has come back before its first try here.
-  const plans = new Map(all.map((e) => [e, e.lesson && !e.tries.length ? { due: now } : e.standsFor && !e.tries.length ? e.standsFor : schedule(e.tries, e.held || !!e.lesson || !!e.standsFor || e.level !== undefined)]));
+  const plans = new Map(all.map((e) => [e, planOf(e, now)]));
   const dueAt = (e: T) => plans.get(e)!.due;
   const last = (e: T) => e.tries.at(-1)?.at ?? 0;
   const start = practiceDay(now);
@@ -348,10 +356,10 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const isTold = (e: T) => shownToday.some((s) => shows(s, e));
   // Back in the order they were tried, which keeps two of one game in the game's order.
   const due = all.filter((e) => dueAt(e) !== null && dueAt(e)! <= now && !isTold(e)).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
-  const triedToday = (e: Waiting) => !e.lesson && !e.standsFor && !!e.tries[0]?.first && e.tries[0].at >= start;
+  const triedToday = (e: Waiting) => !cameBack(e) && !!e.tries[0]?.first && e.tries[0].at >= start;
   const newToday = all.filter(triedToday).length;
   const today = all.flatMap((e) => e.tries.filter((t) => t.first).map((t, i) => ({ ...t, again: i > 0 || !!e.lesson }))).filter((t) => t.at >= start);
-  const untried = all.filter((e) => !e.tries.length && !e.lesson && !e.standsFor && e.inReach);
+  const untried = all.filter((e) => !e.tries.length && !cameBack(e) && e.inReach);
   // Planned with the new ones tried today still in it, so the order stays the same as the day goes on.
   // Going wrong twice in one position is rare and certain, so it comes first.
   const planned = inOrder ? untried : mix(all.filter((e) => untried.includes(e) || triedToday(e))

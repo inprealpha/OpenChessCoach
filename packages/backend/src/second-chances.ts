@@ -16,7 +16,7 @@ import { gameTimes } from '@chess-coach/shared/move-times';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, misjudgedBefore, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, misjudgedBefore, mistakeRate, NEW_PER_DAY, practiceDay, planOf, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, getMeta, one, setMeta, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -329,7 +329,7 @@ export function keepChances(app: AppContext): KeptChances {
   const known = entries(db, games);
   const now = clock.now().getTime();
   // Done today still counts in what today came to.
-  const done = (e: Entry | Other) => schedule(e.tries, e.held || !!e.standsFor).done && e.tries.at(-1)!.at < practiceDay(now);
+  const done = (e: Entry | Other) => planOf(e, now).done && e.tries.at(-1)!.at < practiceDay(now);
   const kept: (Entry | Other)[] = [...withStandIns(app, known).filter((e) => (e.tries.length || e.standsFor) && !done(e)), ...freshFor(known, now, KEPT_DAYS), ...missedInLessons(app), ...others(app, KEPT_OTHERS)];
   const asks = asking(db);
   return {

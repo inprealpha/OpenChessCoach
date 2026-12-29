@@ -116,7 +116,9 @@ test('an answer of the Coach’s can be kept on the menu too', async ({ paired: 
   await region.getByRole('textbox', { name: 'Your question' }).fill('What should I work on?');
   await region.getByRole('button', { name: 'Ask the Coach' }).click();
   await expect(region.getByText('Keep an eye on your clock.')).toBeVisible();
-  await region.locator('.coach').getByRole('button', { name: 'Yes, work on it' }).click();
+  // Asked once on the page, although the app would have asked it above.
+  await expect(region.getByRole('button', { name: 'Yes, work on it' })).toHaveCount(1);
+  await region.getByRole('button', { name: 'Yes, work on it' }).click();
   // It takes the place of what the app would have them do: one thing at a time.
   await expect(region.getByRole('heading', { name: 'You are working on' })).toBeVisible();
   await expect(region.getByRole('heading', { name: 'What to work on' })).toHaveCount(0);

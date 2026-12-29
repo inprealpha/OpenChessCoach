@@ -41,7 +41,7 @@ async function oneIsHard(app: AppFixture): Promise<{ move: GradedMove; trap: str
   return { move, trap: playUci(move.fenBefore, wrong)!.san };
 }
 
-const SAID = 'About 7 in 10 players at your level go wrong here too.';
+const SAID = 'About 7 in 10 players at your level go wrong here too';
 
 for (const width of [1280, 390]) {
   const height = width === 1280 ? 800 : 664;
@@ -89,7 +89,7 @@ for (const width of [1280, 390]) {
     await expect(said).toBeVisible();
     await said.scrollIntoViewIfNeeded();
     await expect(said).toBeInViewport({ ratio: 1 });
-    await expect(said).toContainText('That is an estimate from millions of games on Lichess.');
+    await expect(said).toContainText('go wrong here too, as estimated from Lichess games.');
     expect(await app.rows('coach_calls')).toEqual([]);
   });
 

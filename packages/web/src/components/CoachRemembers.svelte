@@ -4,6 +4,7 @@
   import { tick } from 'svelte';
   import type { Settings, Talk } from '@chess-coach/shared/protocol';
   import { api, ApiError, isOffline } from '../lib/api.svelte.ts';
+  import { landIfLost } from '../lib/screen-focus.ts';
   import type { CoachThread } from '../lib/coach.svelte.ts';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import OwnLines from './OwnLines.svelte';
@@ -16,7 +17,6 @@
   let problem = $state('');
   let confirming = $state(false);
   let heading = $state<HTMLElement>();
-  let box = $state<OwnLines>();
 
   const kept = $derived(thread.entries.filter(({ offer }) => offer?.state === 'kept').length);
   $effect(() => {
@@ -43,7 +43,17 @@
       return false;
     }
   }
-  const keep = (corrections: string[]) => attempt(async () => { settings = await api.request('settings.update', { corrections }); });
+  /** The heading, or the page's once the last line has gone and this with it. */
+  async function land(): Promise<void> {
+    await tick();
+    if (heading) heading.focus({ preventScroll: true });
+    else await landIfLost();
+  }
+  async function keep(corrections: string[]): Promise<boolean> {
+    const kept = await attempt(async () => { settings = await api.request('settings.update', { corrections }); });
+    if (!corrections.length) await land();
+    return kept;
+  }
 
   async function forget(gone: readonly Talk[], id: number | 'all'): Promise<void> {
     confirming = false;
@@ -51,13 +61,12 @@
       ({ talks } = await api.request('coach.forget', { talk: id }));
       for (const { said } of gone) thread.forget(said);
     });
-    await tick();
-    heading?.focus({ preventScroll: true });
+    await land();
   }
 
-  export function putRight(): void {
+  export function show(): void {
     heading?.scrollIntoView({ block: 'start' });
-    box?.focus();
+    heading?.focus({ preventScroll: true });
   }
 </script>
 
@@ -77,11 +86,12 @@
   </ul>
 {/snippet}
 
-{#if settings && talks && (api.coach.provider !== 'off' || talks.length || settings.corrections.length)}
+<!-- Nothing yet, nothing here: whoever wants to tell the Coach something says it in the conversation, which offers to keep it. -->
+{#if settings && talks && (talks.length || settings.corrections.length)}
   <section aria-label="What the Coach remembers">
     <h2 tabindex="-1" bind:this={heading}>What the Coach remembers</h2>
     <p class="muted">Did it get you wrong, or should it know something? Say how it is, and it goes by that when you ask about your play.</p>
-    <OwnLines bind:this={box} lines={settings.corrections} label="What the Coach should know about you" placeholder="Such as: I resign when I have to go" {keep} {heading} disabled={api.state !== 'online'} />
+    <OwnLines lines={settings.corrections} label="What the Coach should know about you" placeholder="Such as: I resign when I have to go" {keep} {heading} disabled={api.state !== 'online'} />
     <p class="muted">The numbers on this page come from your games alone. To leave a game out, delete it under <a href="#/games">Games</a>.</p>
     {#if settings.wishes.length}<p class="muted">How you asked to be taught is in <a href="#/settings">Settings</a>.</p>{/if}
     {#if talks.length}

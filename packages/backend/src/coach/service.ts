@@ -47,6 +47,8 @@ export interface AskOptions {
   /** The board beside a conversation about the Player's own chess, and what stands on it already, for the Coach to read. */
   board?: BoardTool;
   onBoard?: string;
+  /** What the Player can start from the answer, by name. */
+  starts?: readonly string[];
   /** Hears what the Coach is doing while no text streams, such as asking the Engine. */
   onStatus?: (status: string) => void;
   /** Hears the lines the app had the Engine look at, before the Coach has said anything. */
@@ -57,6 +59,11 @@ export interface AskOptions {
   deadlineMs?: number;
   /** What was false in its first answer, when it is asked once more. */
   foundFalse?: FoundFalse[];
+}
+
+/** An answer before the desktop has looked up what its button opens: `picked` is that by its name. */
+export interface Answer extends CoachReply {
+  picked?: string;
 }
 
 /** What the Player typed, with a look at the Engine or their games: the questions to the Engine end by 20 seconds (`engineLimits`), then the Coach answers. */
@@ -102,6 +109,7 @@ export const CALLS_AT_ONCE = 4;
 export const REVIEW_CALLS_AT_ONCE = CALLS_AT_ONCE - 1;
 /** How long a stopped call keeps its place, for its program to end. */
 const STOPPING_MS = 10_000;
+/** How many of the newest calls are kept, whatever they were for. */
 export const MAX_LOGGED_CALLS = 500;
 /** Clears the questions of Coach calls older than the oldest one kept (the parameter), through the index on call_id. */
 export const QUESTION_CLEANUP = 'DELETE FROM coach_questions WHERE call_id < ?';
@@ -305,9 +313,9 @@ export class CoachService {
    * Asks the Coach. Every Engine fact in `ask` comes from the desktop's Engine.
    * A Why Question or a Review moment may also ask `options.engine` while it answers.
    */
-  async ask(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions = {}): Promise<CoachReply> {
+  async ask(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions = {}): Promise<Answer> {
     const provider = this.provider;
-    let soFar: (() => CoachReply | undefined) | undefined;
+    let soFar: (() => Answer | undefined) | undefined;
     return withCoachDeadline(options.signal, async (signal) => {
       await this.assertAvailable();
       signal.throwIfAborted();
@@ -339,7 +347,7 @@ export class CoachService {
     return job === 'why' || job === 'about-player' ? QUESTION_DEADLINE_MS : undefined;
   }
 
-  private async answer(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions, provider: CoachSelection, onSoFar: (reply: () => CoachReply | undefined) => void): Promise<CoachReply> {
+  private async answer(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions, provider: CoachSelection, onSoFar: (reply: () => Answer | undefined) => void): Promise<Answer> {
     const coachName = this.coach.name;
     const brief: Brief = { ...this.brief(ask), ...(options.foundFalse ? { foundFalse: options.foundFalse } : {}) };
     const settings = getSettings(this.db);
@@ -382,6 +390,7 @@ export class CoachService {
           ...(options.games ? { games: options.games } : {}),
           ...(options.board ? { board: options.board } : {}),
           ...(options.onBoard ? { looked: options.onBoard } : {}),
+          ...(options.starts ? { starts: options.starts } : {}),
           ...(tool ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
         },
         // Another provider's deltas can contain the input or tool chatter, and a Lesson's answer is
@@ -440,7 +449,7 @@ export class CoachService {
     const view = board?.view;
     const guarded = guardReply(view ? { ...brief, fen: view.fen, candidates: view.candidates } : brief, raw, view?.moves ?? tool?.moves, board ? await board.keptBack() : keptBack(ask));
     const onBoard = board?.shown(raw.line);
-    const reply: CoachReply = {
+    const reply: Answer = {
       // It gave the move away that the Player is to find.
       text: guarded.text || (onBoard?.find ? FIND_IT : ''),
       arrows: guarded.arrows,
@@ -449,6 +458,8 @@ export class CoachService {
       model,
       engineQuestions: tool?.questions ?? 0,
       ...(onBoard ? { board: onBoard } : {}),
+      // A Puzzle set's name would tell what to look for.
+      ...(raw.start && options.starts?.includes(raw.start) && !onBoard?.find ? { picked: raw.start } : {}),
     };
     // Out of time from here on, the Player gets it as it was written.
     onSoFar(() => reply);
@@ -570,14 +581,11 @@ export class CoachService {
     for (const c of engineCalls) {
       question.run(lastInsertRowid, JSON.stringify(c.question), c.answer ? JSON.stringify(c.answer) : null, c.refused ?? null, c.ms);
     }
-    const trimmed = this.db
-      .prepare('DELETE FROM coach_calls WHERE id NOT IN (SELECT id FROM coach_calls ORDER BY id DESC LIMIT ?)')
-      .run(MAX_LOGGED_CALLS);
+    const oldest = this.db.prepare('SELECT MIN(id) AS id FROM (SELECT id FROM coach_calls ORDER BY id DESC LIMIT ?)').get(MAX_LOGGED_CALLS) as { id: number };
+    // What it told the Player about their play stays: told.ts follows it up, also after months of Lessons.
+    const trimmed = this.db.prepare("DELETE FROM coach_calls WHERE id < ? AND job <> 'about-player'").run(oldest.id);
     // Only once calls were trimmed: most calls trim nothing and ask the Engine nothing.
-    if (trimmed.changes) {
-      const oldest = this.db.prepare('SELECT MIN(id) AS id FROM coach_calls').get() as { id: number };
-      this.db.prepare(QUESTION_CLEANUP).run(oldest.id);
-    }
+    if (trimmed.changes) this.db.prepare(QUESTION_CLEANUP).run(oldest.id);
   }
 }
 

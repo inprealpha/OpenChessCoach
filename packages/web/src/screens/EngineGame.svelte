@@ -71,7 +71,7 @@
   import { whatIsLeft } from '../lib/wrong-try.ts';
 
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
-  let { from }: { from?: PlayOnFrom | undefined } = $props();
+  let { from, asked }: { from?: PlayOnFrom | undefined; /** The Player's own opening that the form begins with. */ asked?: { name: string; side: Side } | undefined } = $props();
 
   const slot = currentSlot();
   let closed = false;
@@ -88,7 +88,7 @@
   let loaded = $state(false);
   /** Playing on takes the place of the game in progress on this device. */
   let replaces = $state(false);
-  let side = $state<Side>('white');
+  let side = $state<Side>(untrack(() => asked?.side) ?? 'white');
   /** What the desktop said about its opponents; null until it answers, and away from it. */
   let opponents = $state<{ human: boolean; rating: number | null } | null>(null);
   /** The Player's rating on the opponents' scale, kept on the device for when the desktop is away. */
@@ -156,7 +156,7 @@
   });
   const ownHere = $derived(openings.filter((o) => o.side === side));
   /** The name of the opening to practise with each colour; empty for any. */
-  let openingNames = $state<Record<Side, string>>({ white: '', black: '' });
+  let openingNames = $state<Record<Side, string>>({ white: '', black: '', ...untrack(() => asked && { [asked.side]: asked.name }) });
   const opening = $derived(ownHere.find((o) => o.name === openingNames[side]));
   const openingFen = $derived(opening && playLine(INITIAL_FEN, opening.moves).at(-1)?.fenAfter);
   let wantsForks = $state(false);
@@ -1147,8 +1147,8 @@
       <div class="preview"><Diagram fen={from?.fen ?? openingFen ?? INITIAL_FEN} side={from?.side ?? side} /></div>
       {#if from}
         <div class="colours">
-          <h2>You have {SIDE_NAMES[from.side]}, and {from.resigned ? 'it isn’t lost' : 'you are winning'}</h2>
-          <p>{from.resigned ? 'You resigned here.' : 'Now win it.'}</p>
+          <h2>You have {SIDE_NAMES[from.side]}{from.because === 'shown' ? '' : from.because ? ', and it isn’t lost' : ', and you are winning'}</h2>
+          <p>{from.because === 'shown' ? 'The game starts from this position.' : from.because ? 'You resigned here.' : 'Now win it.'}</p>
           {#if replaces}<p class="muted">This takes the place of your game in progress.</p>{/if}
         </div>
       {:else}
@@ -1196,7 +1196,7 @@
         </label>
       {/if}
       {#if from}<p class="muted">{playerFirst(from) ? 'You move first.' : 'Your opponent moves first.'}</p>{/if}
-      <button type="submit">{from ? 'Play on' : 'Start the Engine Game'}</button>
+      <button type="submit">{from && from.because !== 'shown' ? 'Play on' : 'Start the Engine Game'}</button>
     </form>
   {:else}
     <div class="board-layout">

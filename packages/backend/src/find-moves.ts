@@ -8,6 +8,7 @@ import { moveLabel, moveNumberOf, otherSide, playLine, positionFromFen, sanLine,
 import { materialBalance } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { formatScore, GRADE_THRESHOLDS, negateScore, scoreToCp } from '@chess-coach/shared/grader';
+import type { Habit } from '@chess-coach/shared/meeting';
 import type { Turn } from '@chess-coach/shared/traits';
 import type { Db } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
@@ -184,7 +185,67 @@ const HABITS: Record<string, string> = {
   'gives check': 'gives_check = 1',
 };
 
+/** The same as the app says it to the Player, after "You". Which pawn they start with they know themselves. */
+const YOU: Record<string, string> = {
+  'castles by move 8': 'castle by move 8',
+  'castles at all': 'castle',
+  'castles queenside': 'castle queenside',
+  'brings the queen out by move 8 without taking anything': 'bring the queen out by move 8 without taking anything',
+  'moves the same piece again in the first ten moves without taking anything': 'move a piece a second time in the first ten moves without taking anything',
+  'moves an a- or h-pawn in the first ten moves': 'move an a- or h-pawn in the first ten moves',
+  'moves the f-pawn by move 12': 'move the f-pawn by move 12',
+  'puts a bishop on the long diagonal (b2, g2, b7 or g7)': 'put a bishop on b2, g2, b7 or g7',
+  'gives a bishop for a knight in the first ten moves': 'give a bishop for a knight in the first ten moves',
+  'starts a trade of knights or bishops': 'start a trade of knights or bishops',
+  'puts a knight on the edge': 'put a knight on the edge of the board',
+  'moves a pawn in front of the castled king while the queens are on': 'move a pawn in front of your castled king',
+  'gives check': 'give check',
+};
+
 const capped = (s: Score) => Math.max(-1000, Math.min(1000, scoreToCp(s)));
+
+/** The games in hand and a table of the moves in them, in a database that holds nothing else. The caller closes it. Undefined while no game was looked through. */
+async function moveTable(app: AppContext): Promise<{ games: Map<number, OwnGame>; table: DatabaseSync } | undefined> {
+  const kept = keptTurns(app.db);
+  const games = new Map(ownRows(app.db, -1).filter((g) => kept.get(g.id)?.turns.length).slice(0, NEWEST).map((g) => [g.id, g]));
+  if (!games.size) return undefined;
+  const rows = known.get(app.db) ?? new Map<number, Row[]>();
+  known.set(app.db, rows);
+  const table = new DatabaseSync(':memory:');
+  const columns = ['ply', 'mine', 'elsewhere', ...COLUMNS];
+  table.exec(`CREATE TABLE moves (${columns.join(', ')}); BEGIN`);
+  const insert = table.prepare(`INSERT INTO moves VALUES (${columns.map(() => '?').join(', ')})`);
+  let fresh = 0;
+  for (const [id, g] of games) {
+    if (!rows.has(id) && ++fresh % 10 === 0) await setImmediate(); // the app answers others meanwhile
+    if (!rows.has(id)) rows.set(id, rowsOf(g, new Map(kept.get(id)!.turns.map((t) => [t.ply, t]))));
+    for (const row of rows.get(id)!) insert.run(...columns.map((c) => row[c]!));
+  }
+  table.exec('COMMIT');
+  return { games, table };
+}
+
+/** In how many of the games each side made such a move, game by game. */
+const inGames = (table: DatabaseSync, games: ReadonlyMap<number, OwnGame>, condition: string, mine: 0 | 1): number[] => {
+  const times = new Map(table.prepare(`SELECT game, count(*) AS n FROM moves WHERE mine = ${mine} AND (${condition}) GROUP BY game`).all().map((r) => [r.game, r.n as number]));
+  return [...games.keys()].map((id) => times.get(id) ?? 0);
+};
+
+/** What sets the Player's way of playing apart, for the app to say without a Coach. */
+export async function habitsOf(app: AppContext): Promise<Habit[]> {
+  const made = await moveTable(app);
+  if (!made) return [];
+  const { games, table } = made;
+  try {
+    return Object.entries(YOU).map(([habit, you]) => {
+      const condition = HABITS[habit]!;
+      const [own, theirs] = [inGames(table, games, condition, 1), inGames(table, games, condition, 0)];
+      return { you, verdict: besideOpponents(own, theirs), own: own.filter(Boolean).length, theirs: theirs.filter(Boolean).length, games: games.size };
+    });
+  } finally {
+    table.close();
+  }
+}
 
 /**
  * The Player's moves that fit, for the Coach to read. `waiting` are moves that Second chances may still ask about: of
@@ -195,31 +256,13 @@ export async function findMoves(app: AppContext, { where, instead }: MoveQuestio
     const word = condition && strangerIn(condition);
     if (word) return `That didn't fit: "${word}" is no column. Write only a condition on the columns.`;
   }
-  const kept = keptTurns(app.db);
-  const games = new Map(ownRows(app.db, -1).filter((g) => kept.get(g.id)?.turns.length).slice(0, NEWEST).map((g) => [g.id, g]));
-  if (!games.size) return 'None of their games was looked through move by move yet.';
-  const rows = known.get(app.db) ?? new Map<number, Row[]>();
-  known.set(app.db, rows);
-  // In a database that holds nothing else.
-  const table = new DatabaseSync(':memory:');
+  const made = await moveTable(app);
+  if (!made) return 'None of their games was looked through move by move yet.';
+  const { games, table } = made;
   try {
-    const columns = ['ply', 'mine', 'elsewhere', ...COLUMNS];
-    table.exec(`CREATE TABLE moves (${columns.join(', ')}); BEGIN`);
-    const insert = table.prepare(`INSERT INTO moves VALUES (${columns.map(() => '?').join(', ')})`);
-    let fresh = 0;
-    for (const [id, g] of games) {
-      if (!rows.has(id) && ++fresh % 10 === 0) await setImmediate(); // the app answers others meanwhile
-      if (!rows.has(id)) rows.set(id, rowsOf(g, new Map(kept.get(id)!.turns.map((t) => [t.ply, t]))));
-      for (const row of rows.get(id)!) insert.run(...columns.map((c) => row[c]!));
-    }
-    table.exec('COMMIT');
     const select = (condition: string) => table.prepare(`SELECT game, ply, loss, elsewhere FROM moves WHERE mine = 1 AND (${condition})`).all() as unknown as Found[];
-    const inGames = (condition: string, mine: 0 | 1) => {
-      const times = new Map(table.prepare(`SELECT game, count(*) AS n FROM moves WHERE mine = ${mine} AND (${condition}) GROUP BY game`).all().map((r) => [r.game, r.n as number]));
-      return [...games.keys()].map((id) => times.get(id) ?? 0);
-    };
     const beside = (condition: string) => {
-      const [own, theirs] = [inGames(condition, 1), inGames(condition, 0)];
+      const [own, theirs] = [inGames(table, games, condition, 1), inGames(table, games, condition, 0)];
       return { theirs: `${theirs.reduce((a, b) => a + b, 0)} times in ${theirs.filter(Boolean).length} of the same games`, verdict: besideOpponents(own, theirs) };
     };
     const besideSays = (condition: string) => {

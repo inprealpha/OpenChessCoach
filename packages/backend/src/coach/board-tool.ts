@@ -160,6 +160,11 @@ export class BoardTool {
     return board.gameId === undefined && board.startFen === INITIAL_FEN && board.moves.length ? this.reached(board.moves).map((g) => g.moves.slice(0, board.moves.length + 4)) : [];
   }
 
+  /** What stands before the Player, new or not. */
+  get before(): ShownBoard | undefined {
+    return this.placed?.board;
+  }
+
   /** The position, and the Engine's moves in it: what an arrow may show. */
   get view(): { fen: string; candidates: BriefCandidate[]; moves: EngineMove[] } | undefined {
     if (!this.placed) return undefined;

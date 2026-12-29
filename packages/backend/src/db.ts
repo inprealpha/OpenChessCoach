@@ -486,6 +486,11 @@ export const MIGRATIONS: string[] = [
   `,
   // A Review no longer asks which of a few good moves is hardest to answer.
   'DROP TABLE IF EXISTS testing_moves;',
+  // Whether the best answer to a wrong try takes something that the try left to be taken: how often that
+  // happened this week is said to a Player who works on it (work.ts). Null for tries from before.
+  `
+  ALTER TABLE chance_tries ADD COLUMN left_taken INTEGER;
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */

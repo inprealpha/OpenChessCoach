@@ -143,5 +143,5 @@ export function suggestNext(
 
 /** Why an opening of their own comes next, from their games. The Lesson's move there is still theirs to find. */
 export function playedSays({ games, of, instead }: PlayedOpening, side: Side): string {
-  return `You played it in ${games} of your last ${of} games as ${SIDE_NAMES[side]}.${instead ? ` In ${instead.games} of them you chose ${instead.move}, where this Lesson plays another move.` : ''}`;
+  return `${games} of your last ${of} games as ${SIDE_NAMES[side]} began this way.${instead ? ` In ${instead.games} of them you chose ${instead.move}, where this Lesson plays another move.` : ''}`;
 }

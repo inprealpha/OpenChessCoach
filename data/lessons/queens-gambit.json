@@ -11,7 +11,9 @@
  "side": "white",
  "eco": "D27",
  "puzzleTags": [
-  "Queens_Gambit_Accepted"
+  "Queens_Gambit_Accepted",
+  "Queens_Gambit",
+  "Slav_Defense"
  ],
  "puzzleThemes": [],
  "intro": {
@@ -364,7 +366,23 @@
       ]
      },
      "notes": {
-      "text": "2.c4 is the Queen's Gambit. It attacks the d5 pawn from the side: if Black takes, the d-pawn has left the centre, and Black usually cannot keep the extra pawn for long. Black can also turn the offer down with 2...e6 or 2...c6."
+      "text": "2.c4 is the Queen's Gambit. It attacks the d5 pawn from the side: if Black takes, the d-pawn has left the centre, and Black usually cannot keep the extra pawn for long.",
+      "others": [
+       {
+        "moves": [
+         "e7e6",
+         "b1c3"
+        ],
+        "text": "Black guards d5 with a pawn and keeps it in the centre. Bring out a knight that attacks it too. The offer still stands."
+       },
+       {
+        "moves": [
+         "c7c6",
+         "g1f3"
+        ],
+        "text": "Black guards d5 and leaves the road open for the bishop on c8. Develop a knight. If Black takes on c4 later, you can win that pawn back."
+       }
+      ]
      },
      "wrong": {
       "e2e4": "This is the Blackmar-Diemer Gambit: you give a pawn to bring your pieces out fast. But Black can keep the pawn and still develop."

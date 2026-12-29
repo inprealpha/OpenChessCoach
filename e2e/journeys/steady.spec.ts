@@ -276,3 +276,20 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     expect(await holds()).toBe(3);
   });
 });
+
+test('two steps in quick succession end on the second', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/puzzles`);
+  await expect(paired.getByRole('heading', { level: 1, name: 'Puzzles' })).toBeVisible();
+  // The browser shows a new step a frame later, so the second one overtakes the first.
+  await paired.evaluate(async () => {
+    const arrives = () => new Promise((resolve) => addEventListener('hashchange', resolve, { once: true }));
+    const first = arrives();
+    location.hash = '#/second-chances';
+    await first;
+    const second = arrives();
+    location.hash = '#/second-chances?game=1';
+    await second;
+  });
+  // The seeded game has something to try, and only its own page leads to the whole game.
+  await expect(paired.getByText('Find a better move for')).toBeVisible();
+});

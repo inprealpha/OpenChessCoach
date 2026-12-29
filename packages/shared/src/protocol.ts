@@ -266,6 +266,8 @@ export interface SecondChanceAnswer {
   repeated: boolean;
   /** The last earlier day on which the Player tried this same move here and it failed: how many days ago, and whether they then found one that works. */
   before?: { days: number; found: boolean };
+  /** They work on leaving nothing to be taken, and this try did so again: how many did this week. Said once a day. */
+  leftAgain?: number;
   /** What the Player expected the opponent to answer, and what that answer is worth. */
   expected?: { uci: string; san: string; grade: MoveGrade };
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */

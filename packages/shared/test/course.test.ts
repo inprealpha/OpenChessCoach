@@ -177,7 +177,7 @@ describe('suggestNext, by what is known of the Player', () => {
   });
 
   it('says why in the Player’s own numbers, and names only their own move', () => {
-    expect(playedSays({ ...french, instead: { move: '2… b6', games: 25 } }, 'black')).toBe('You played it in 54 of your last 100 games as Black. In 25 of them you chose 2… b6, where this Lesson plays another move.');
+    expect(playedSays({ ...french, instead: { move: '2… b6', games: 25 } }, 'black')).toBe('54 of your last 100 games as Black began this way. In 25 of them you chose 2… b6, where this Lesson plays another move.');
   });
 });
 

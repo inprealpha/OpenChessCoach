@@ -95,6 +95,8 @@ test.describe('on a phone', () => {
     await expect(menu).toBeVisible({ timeout: 3000 });
     await menu.tap();
     await p.getByRole('menuitem', { name: 'Settings', exact: true }).tap();
+    // The Lesson, with a way back of its own, stays up until Settings can show at once.
+    await expect(p.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
     await (await exitAtStart(p)).tap();
     await expect(button(p, 'Review options')).toBeVisible();
   });

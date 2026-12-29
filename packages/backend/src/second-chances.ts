@@ -29,7 +29,8 @@ import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
 import { endFor } from '@chess-coach/shared/resigning';
-import { endKept, keepTurns } from './turns.ts';
+import { endKept, keepTurns, leftBehind } from './turns.ts';
+import { leftAgain } from './work.ts';
 
 /** How many of the Player's newest games are looked through: the mistake rate is over the same. */
 export const SCAN_GAMES = RATE_OVER;
@@ -538,14 +539,21 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   const [ofTry, ofBest] = [said(played), said(answer.solution?.best[0])];
   if (ofTry) answer.said = ofTry;
   if (ofBest && !answer.solution!.explained) answer.solution!.said = ofBest;
+  const left = !!tried && !answer.sound && takesWhatWasLeft(tried);
   if (at === undefined || !known.some((t) => isSameTry(t, { uci: played, at: when }))) {
-    db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, reply, reply_good, move_ms, reply_ms, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, reply, reply_good, move_ms, reply_ms, level, left_taken) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0, mistake.held ? 1 : 0, CHANCE_RULES,
-        ...(tried?.expected && look ? [tried.expected.uci, isBadGrade(tried.expected.grade) ? 0 : 1, Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null]), other?.level ?? null);
+        ...(tried?.expected && look ? [tried.expected.uci, isBadGrade(tried.expected.grade) ? 0 : 1, Math.round(look.moveMs), Math.round(look.replyMs)] : [null, null, null, null]), other?.level ?? null, left ? 1 : 0);
     app.broadcast({ kind: 'chances' });
   }
+  const again = left && logged.first && at === undefined && !answer.before ? leftAgain(app, when) : undefined;
+  if (again) return { ...answer, leftAgain: again };
   return common !== undefined && answer.solution ? { ...answer, solution: { ...answer.solution, common } } : answer;
 }
+
+/** The best answer takes what the move left to be taken. Where it mates, the piece is beside the point. */
+const takesWhatWasLeft = ({ move, replies: [reply] }: TriedMove): boolean =>
+  !!reply && move.playedScore.mate === undefined && leftBehind(move, reply)?.piece.square === reply.slice(2, 4);
 
 /** The Player said which of three moves are mistakes. */
 export function chanceJudged(app: AppContext, { position, losing, at }: RequestMap['chances.judged']['req']): void {

@@ -17,6 +17,8 @@ import { NewPositions, type NewPosition } from '../../packages/backend/src/new-p
 import { leftBehind } from '../../packages/backend/src/turns.ts';
 import { answerTo, tryMove, twoToTry, type ChanceRow } from '../fixtures/second-chances.ts';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
+import { toYou } from '../../packages/web/src/lib/to-you.ts';
+import { markedForNothing, whyNothingGoes } from '../../packages/web/src/lib/wrong-try.ts';
 
 const DAY = 86_400_000;
 
@@ -1332,6 +1334,8 @@ test.describe('Safe moves: other people’s positions', () => {
         // Marked for nothing is said at each move. The missed ones are named together, once.
         const missed = right ? [] : three.filter(losesSomething).map((m) => m.move.san);
         await expect(words.getByText(/^You marked/)).toHaveCount(right ? 0 : 3 - missed.length);
+        // With why nothing goes, where the board shows it.
+        for (const m of right ? [] : three.filter((x) => !losesSomething(x))) await expect(words.getByText([markedForNothing(m), toYou(whyNothingGoes(m) ?? '', m.move.side)].join(' ').trim(), { exact: true }).first()).toBeVisible();
         await expect(words.getByText('You missed that ')).toHaveCount(missed.length ? 1 : 0);
         for (const san of missed) await expect(words.getByText('You missed that ')).toContainText(san);
         // The answer to the first one they got wrong is played on the board.

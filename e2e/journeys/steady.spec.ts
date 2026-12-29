@@ -14,6 +14,21 @@ async function slowly(page: Page, ms: number): Promise<void> {
   });
 }
 
+/** Lets a test take the connection to the desktop away for a while. Works from the next load on. */
+async function losable(paired: Page): Promise<(ms: number) => Promise<void>> {
+  await paired.addInitScript(() => {
+    const open: WebSocket[] = [];
+    const [Socket, ask] = [window.WebSocket, window.fetch];
+    let gone = false;
+    let back = 0;
+    window.WebSocket = class extends Socket { constructor(url: string) { super(url); open.push(this); } } as typeof WebSocket;
+    window.fetch = async (...what) => { if (gone) throw new TypeError('Load failed'); return ask(...what); };
+    // As a phone does that is locked and picked up again.
+    Object.assign(window, { drop: (ms: number) => { gone = true; for (const socket of open.splice(0)) socket.close(); clearTimeout(back); back = window.setTimeout(() => (gone = false), ms); } });
+  });
+  return (ms: number) => paired.evaluate((time) => (window as unknown as { drop(time: number): void }).drop(time), ms);
+}
+
 test.describe('on a phone', { tag: '@browsers' }, () => {
   test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
   test.skip(({ browserName }) => browserName === 'firefox', 'Playwright’s Firefox can’t act as a phone');
@@ -187,17 +202,7 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
   });
 
   test('a connection that is back within a moment changes nothing in sight', async ({ paired, app }) => {
-    await paired.addInitScript(() => {
-      const open: WebSocket[] = [];
-      const [Socket, ask] = [window.WebSocket, window.fetch];
-      let gone = false;
-      let back = 0;
-      window.WebSocket = class extends Socket { constructor(url: string) { super(url); open.push(this); } } as typeof WebSocket;
-      window.fetch = async (...what) => { if (gone) throw new TypeError('Load failed'); return ask(...what); };
-      // As a phone does that is locked and picked up again.
-      Object.assign(window, { drop: (ms: number) => { gone = true; for (const socket of open.splice(0)) socket.close(); clearTimeout(back); back = window.setTimeout(() => (gone = false), ms); } });
-    });
-    const drop = (ms: number) => paired.evaluate((time) => (window as unknown as { drop(time: number): void }).drop(time), ms);
+    const drop = await losable(paired);
     await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
     await paired.goto(`${app.url}/#/board`);
     await paired.reload();
@@ -217,6 +222,27 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     // One that stays away is said to be.
     await drop(60_000);
     await expect(connection(paired)).toHaveText(/Desktop offline/);
+  });
+
+  test.describe('with a Coach that takes a moment', () => {
+    test.use({ appOptions: { chunkDelayMs: 300 } });
+    test('what was asked just before the connection was lost is still answered', async ({ paired, app }) => {
+      const drop = await losable(paired);
+      await paired.goto(`${app.url}/#/board`);
+      await paired.reload();
+      await paired.getByLabel('Your Why Question').fill('What should I look at?');
+      await paired.keyboard.press('Enter');
+      await expect(paired.getByText('What should I look at?')).toBeVisible();
+      await drop(500);
+      await expect(paired.getByText('That answers your Why Question.')).toBeVisible();
+      await expect(paired.getByText(/can’t be reached/)).toHaveCount(0);
+      // A screen that was reading when it went shows what it read.
+      await paired.evaluate(() => { location.hash = '#/profile'; });
+      await paired.waitForFunction(() => document.querySelector('h1')?.textContent === 'Player Profile');
+      await drop(500);
+      await paired.waitForTimeout(1000);
+      await expect(paired.getByText(/couldn’t work this out/)).toHaveCount(0);
+    });
   });
 
   test('a swipe back keeps the picture that Safari already shows', async ({ paired, app }) => {

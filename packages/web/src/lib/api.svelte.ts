@@ -41,7 +41,20 @@ interface Pending {
   reject: (err: ApiError) => void;
   onDelta?: (text: string, status?: string, checked?: CheckedLine[]) => void;
   onProgress?: (done: number, total: number) => void;
+  /** Asks it once more over the next connection, where asking twice does no harm. */
+  again?: () => void;
 }
+
+/**
+ * What only asks, so a question that a lost connection cut off is asked once more when that is back. A phone locked
+ * during a Coach's answer used to say on return that the desktop can't be reached, though it could.
+ * What saves something isn't here: it may have been saved before the connection went.
+ */
+const ONLY_ASKS: ReadonlySet<RequestType> = new Set<RequestType>([
+  'chances.next', 'coach.ask', 'coach.models', 'engine.analyse', 'engine.grade', 'engine.threat', 'games.get', 'games.list', 'lessons.progress', 'opponent.info', 'opponent.move',
+  'pairing.info', 'play.meeting', 'play.openings', 'play.picture', 'play.rating', 'play.work', 'play.workAt', 'profile.get', 'puzzles.progress',
+  'review.get', 'review.held', 'review.points', 'settings.get', 'tempting.status', 'usage.get',
+]);
 
 const OFFLINE_REASON = 'Your desktop can’t be reached, so the Coach is unavailable. You can still use what’s loaded on this device.';
 
@@ -288,10 +301,14 @@ class Api {
     if (this.ws !== ws) return;
     this.ws = null;
     clearInterval(this.watchdog);
-    for (const p of this.pending.values()) p.reject(new ApiError('offline', OFFLINE_REASON));
+    const waiting = [...this.pending.values()];
     this.pending.clear();
     if (code === CLOSE_UNAUTHORISED) void this.unpair();
     else this.goOffline();
+    for (const p of waiting) {
+      if (this.returning && p.again) p.again();
+      else p.reject(new ApiError('offline', OFFLINE_REASON));
+    }
   }
 
   /** What waited for the connection goes on: over it, or without it. */
@@ -417,6 +434,8 @@ class Api {
     const p = this.pending.get(msg.id);
     if (!p) return;
     if (msg.type === 'coach.delta') {
+      // A second answer isn't put behind the beginning of the first.
+      if (msg.text) p.again = undefined;
       p.onDelta?.(msg.text, msg.status, msg.checked);
       return;
     }
@@ -435,8 +454,9 @@ class Api {
     onDelta?: (text: string, status?: string, checked?: CheckedLine[]) => void,
     onProgress?: (done: number, total: number) => void,
     signal?: AbortSignal,
+    mayRepeat = ONLY_ASKS.has(type),
   ): Promise<ResponseBody<K>> {
-    if (this.returning && type !== 'hello') return this.returning.settled.then(() => this.request(type, body, onDelta, onProgress, signal));
+    if (this.returning && type !== 'hello') return this.returning.settled.then(() => this.request(type, body, onDelta, onProgress, signal, mayRepeat));
     const ws = this.ws;
     if (!ws || ws.readyState !== WebSocket.OPEN || (type !== 'hello' && this.state !== 'online')) {
       return Promise.reject(new ApiError('offline', OFFLINE_REASON));
@@ -462,6 +482,10 @@ class Api {
         },
         onDelta,
         onProgress,
+        ...(mayRepeat ? { again: () => {
+          signal?.removeEventListener('abort', cancel);
+          this.request(type, body, onDelta, onProgress, signal, false).then(resolve, reject);
+        } } : {}),
       });
       ws.send(JSON.stringify({ v: PROTOCOL_VERSION, id, type, ...body }));
     });

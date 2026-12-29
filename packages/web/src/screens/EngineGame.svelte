@@ -1148,7 +1148,7 @@
       {#if from}
         <div class="colours">
           <h2>You have {SIDE_NAMES[from.side]}{from.because === 'shown' ? '' : from.because ? ', and it isn’t lost' : ', and you are winning'}</h2>
-          <p>{from.because === 'shown' ? 'The game starts from this position.' : from.because ? 'You resigned here.' : 'Now win it.'}</p>
+          <p>{from.because === 'shown' ? 'The game starts from this position.' : from.because === 'mistake' ? 'Your game went wrong here. This time it didn’t.' : from.because ? 'You resigned here.' : 'Now win it.'}</p>
           {#if replaces}<p class="muted">This takes the place of your game in progress.</p>{/if}
         </div>
       {:else}

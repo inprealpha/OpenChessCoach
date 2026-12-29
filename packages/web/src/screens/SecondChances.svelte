@@ -41,7 +41,7 @@
   import { inOne } from '../lib/in-one.ts';
   import { router } from '../lib/router.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
+  import { playOnLink, positionAfter, stillOpen, worthPlayingOn } from '../lib/play-on.ts';
   import { leftAgainSays, playedBefore } from '../lib/played-before.ts';
   import { moveSeen } from '../lib/slide.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
@@ -147,11 +147,14 @@
   const told = ({ why, now }: { why: string[]; now: string }) => (why.length ? why.join(' ') : now);
   /** The move that failed is on the board, not one further into the line after it. */
   const onTry = $derived(line.cursor === root + 1);
-  /** Found while winning: the rest of the game is practice too, against an opponent of the Player's level. */
+  /** The rest of the game is practice too, against an opponent of the Player's level: where they are winning, or in the one game they came for, from where it went wrong. */
   const playOn = $derived.by(() => {
-    if (!chance || !answer?.sound || !answer.move || !worthPlayingOn(answer.move.playedScore)) return undefined;
+    if (!chance || !answer?.sound || !answer.move) return undefined;
+    const { playedScore } = answer.move;
+    const winning = worthPlayingOn(playedScore);
+    if (!winning && !(gameId && solution && !solution.held && stillOpen(playedScore))) return undefined;
     const game = { startFen: chance.startFen, moves: [...chance.moves, answer.move.uci] };
-    return positionAfter(game) && playOnLink(game, side);
+    return positionAfter(game) && playOnLink(game, side, winning ? undefined : 'mistake');
   });
   const three = $derived(chance?.three);
   /** The one of them that a question is about, also with the answer to it on the board. */
@@ -205,6 +208,11 @@
   const bestAdds = $derived(!own || (!!best?.why.length && !((answer!.move!.playedScore.mate ?? 0) > 0 && (solution!.bestScore.mate ?? 0) > LONGEST_MATE)
     && best.why.join(' ').replaceAll(bestLine[0]!.san, '') !== own.why.join(' ').replaceAll(answer!.move!.san, '')));
   const saysBest = $derived(!!solution && !!best && ((!own && (coachs.waiting || !!coachs.words || !!bestSaid)) || !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds)));
+  /** A short mate let go by a move that works all the same: "Bxc7 works. Good" with mate on the board was read as having found it. */
+  const mateLeft = $derived.by(() => {
+    const [here, had] = [answer?.move?.playedScore.mate ?? 0, solution?.bestScore.mate ?? 0];
+    return own && !saysBest && had > 0 && had <= LONGEST_MATE && !(here > 0 && here <= LONGEST_MATE) ? had : undefined;
+  });
   /** What the best move wins stands on the screen, in the app's words. */
   const chanceTold = $derived(saysBest && !coachs.waiting && !coachs.words && !bestSaid && !!best && namesChance(best.why));
   const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, chanceTold ? 'shown' : solution?.held && !saysBest ? 'hidden' : 'named', winsPawn(rootFen, solution?.best ?? [], solution?.bestScore) >= 0) : undefined);
@@ -638,6 +646,7 @@
                 <!-- The move named above comes first, with its reason: on a phone the rest is a scroll away. The move that goes wrong is named where its reason starts. -->
                 {#if own}<p class:coachs={coachs.asked}>{@render whyOwn(told(own))}</p>{/if}
                 {@render whyBest()}
+                {#if mateLeft}<p><b>{bestLine[0]!.san}</b> {mateLeft === 1 ? 'was mate' : `was mate in ${mateLeft}`}.</p>{/if}
                 <!-- In view, and before the game's move, which may be another one. -->
                 {#if invite && asksWhy}<p><strong>{invite}</strong></p>{/if}
                 {#if solution.held}

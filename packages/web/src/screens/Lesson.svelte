@@ -60,6 +60,7 @@
   import { sayOfOtherMove } from '../lib/other-move.ts';
   import { lessonProgress, lessonStatus, saveLessonProgress } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
+  import { SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { router } from '../lib/router.svelte.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { editWork, store } from '../lib/storage.ts';
@@ -229,6 +230,7 @@
   const nextLesson = $derived(suggestion?.lesson);
   /** An opening from their own games says so. */
   const nextPlayed = $derived(suggestion?.why === 'yours' ? progress.known.openings?.find((o) => o.lessonId === suggestion.lesson.id) : undefined);
+  const forSafeMoves = $derived(lesson?.id === SAFE_MOVES.lessonId);
   /** The next unfinished Lesson in this one's track, in the course order, whatever its level. */
   const nextInTrack = $derived.by(() => {
     if (!lesson) return undefined;
@@ -860,13 +862,16 @@
               {:else}
                 <p>You have done every Lesson. Go over any of them again, or practise with <a href="#/puzzles">Puzzles</a>.</p>
               {/if}
-              {#if lesson.playOut || lesson.kind === 'opening' || lesson.puzzleThemes.length || (nextLesson && nextInTrack && nextInTrack.id !== nextLesson.id)}
+              {#if lesson.playOut || lesson.kind === 'opening' || lesson.puzzleThemes.length || forSafeMoves || (nextLesson && nextInTrack && nextInTrack.id !== nextLesson.id)}
                 <ul class="more">
                   {#if lesson.playOut}
                     <li><a href={`#/play-out/${lesson.id}`}>Play it out against the Engine: {lesson.playOut.title} <Icon name="right" size={18} /></a></li>
                   {/if}
                   {#if lesson.kind === 'opening' || lesson.puzzleThemes.length}
                     <li><a href={`#/puzzles/${lesson.id}`}>Practise with {lesson.name} Puzzles <Icon name="right" size={18} /></a></li>
+                  {/if}
+                  {#if forSafeMoves}
+                    <li><a href={`#/puzzles/${SAFE_MOVES.id}`}>Practise {SAFE_MOVES.name} <Icon name="right" size={18} /></a></li>
                   {/if}
                   {#if nextLesson && nextInTrack && nextInTrack.id !== nextLesson.id}
                     <li><a href={`#/lesson/${nextInTrack.id}`}>Next in {TRACK_NAMES[lesson.track].name}: {nextInTrack.name} <Icon name="right" size={18} /></a></li>

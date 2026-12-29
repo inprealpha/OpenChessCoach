@@ -4,8 +4,11 @@ import type { PuzzleData } from '@chess-coach/shared/content/puzzles';
 import { LISTED_IDEAS, type IdeaRecord } from '@chess-coach/shared/player-picture';
 import { lessonCatalogue } from './content.ts';
 
-/** Not in the Puzzle files, as a Puzzle has one answer: other people's positions, where the Player says which moves are mistakes (SecondChances.svelte). */
-export const SAFE_MOVES = { id: 'safe-moves', name: 'Safe moves' } as const;
+/**
+ * Not in the Puzzle files, as a Puzzle has one answer: other people's positions, where the Player says which moves are mistakes (SecondChances.svelte).
+ * Its Lesson is the one on what a move leaves to be taken. “Attack and defence” names the attacked piece in every question.
+ */
+export const SAFE_MOVES = { id: 'safe-moves', name: 'Safe moves', lessonId: 'blunder-check' } as const;
 
 export interface PuzzleSet {
   id: string;

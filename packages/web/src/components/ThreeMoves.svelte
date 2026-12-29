@@ -1,6 +1,7 @@
 <script lang="ts">
   // Three moves for one position, and which of them are mistakes: the Player marks those, then hears
   // about each, the ones they got wrong first, and where all three are, sees one that works. No Engine and no Coach is asked: the lines come along.
+  import type { Snippet } from 'svelte';
   import { playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
   import type { AnsweredMove } from '@chess-coach/shared/protocol';
   import { list } from '@chess-coach/shared/coach/explain';
@@ -13,7 +14,7 @@
   import { markedForNothing } from '../lib/wrong-try.ts';
   import MoveRow from './MoveRow.svelte';
 
-  let { three, works, marked, again, asks, over, shown, onmark, onpick }: {
+  let { three, works, marked, again, asks, over, shown, onmark, onpick, children }: {
     three: readonly AnsweredMove[];
     /** The best move, where all three are mistakes. */
     works?: AnsweredMove | undefined;
@@ -29,6 +30,8 @@
     onmark: (uci: string) => void;
     /** Puts a move's line on the board, up to its move `at`, from 0. */
     onpick: (answered: AnsweredMove, at: number) => void;
+    /** Beside the verdict: a line of its own pushed the reason off a phone. */
+    children?: Snippet;
   } = $props();
 
   const wrong = (m: AnsweredMove) => losesSomething(m) !== marked.includes(m.move.uci);
@@ -51,7 +54,7 @@
 {/snippet}
 
 {#if over}
-  <p class="lead"><strong>{right === 3 ? 'All three right.' : `${right || 'None'} of 3 right.`}</strong>
+  <p class="lead"><strong>{right === 3 ? 'All three right.' : `${right || 'None'} of 3 right.`}</strong> {@render children?.()}
     {#if sameAgain}{again!.says}{:else if missed.length}You missed that {list(missed)} {missed.length > 1 ? 'are mistakes' : 'is a mistake'}.{/if}</p>
   {#if again && !(sameAgain && !asks)}<p>{sameAgain ? '' : again.says} {#if asks}<strong>{asks}</strong>{/if}</p>{/if}
   {#if works}<p><b>{works.move.san}</b> works here.</p>{/if}

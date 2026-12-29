@@ -1307,6 +1307,44 @@ test.describe('Safe moves: other people’s positions', () => {
     await expect(page.getByRole('heading', { name: 'Puzzles', exact: true })).toBeVisible();
   });
 
+  for (const width of [1280, 390, 320]) for (const level of ['below 1400', 'about 1600']) {
+    test(`at ${width}px, a Player ${level} hears once of the Lesson for them, which leads back here`, async ({ paired: page, app }) => {
+      await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
+      await setUp(page);
+      if (level === 'about 1600') stronger(app);
+      const lesson = page.getByRole('link', { name: 'Lesson: Blunder check' });
+      const four = async (named: boolean) => {
+        await page.goto(`${app.url}/#/`);
+        await page.goto(`${app.url}/#/puzzles/safe-moves`);
+        for (let i = 1; i <= 4; i++) {
+          const start = await fenOf(page);
+          // Nothing before the answer: it says what to look for.
+          await expect(lesson).toHaveCount(0);
+          if (level === 'about 1600') {
+            await tryMove(page, known(start).uci);
+            await expect(page.getByText(/ works\.$/).first()).toBeVisible();
+          } else {
+            await page.getByRole('button', { name: 'None of them' }).click();
+            await expect(page.getByText(/ right\.$/)).toBeVisible();
+          }
+          if (named && i === 3) {
+            // Its words whole: the target for a finger reaches a little over the edge.
+            await expect(lesson).toBeInViewport({ ratio: 0.9 });
+            // The reason stays in view with it.
+            if (level === 'below 1400' && width > 320) await expect(page.locator('.judged p').first()).toBeInViewport({ ratio: 0.9 });
+          }
+          else await expect(lesson).toHaveCount(0);
+          await next(page);
+          await expect.poll(() => fenOf(page)).not.toBe(start);
+        }
+      };
+      await four(true);
+      app.app.db.prepare("INSERT INTO lesson_progress (lesson_id, step, completed, updated_at) VALUES ('blunder-check', 7, 1, ?)").run(app.clock.now().toISOString());
+      await page.reload();
+      await four(false);
+    });
+  }
+
   test('what went wrong comes back between new ones, and once all have been asked it says so', async ({ paired: page, app }) => {
     const missed = app.app.db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, level) VALUES (?, ?, ?, NULL, 1, 0, 800)');
     const ago = (days: number) => new Date(app.clock.now().getTime() - days * DAY).toISOString();

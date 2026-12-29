@@ -98,14 +98,16 @@ const parts: Record<string, (c: Ctx) => Promise<void>> = {
   async cold({ phone, url, film, say }) {
     for (let i = 0; i < 12; i++) {
       const way = i % 2 ? 'shelf' : 'plain';
-      const open = async (then: string) => { phone.open(`${url}/?${way}=${i}${then}#/`); await sleep(6000); };
-      await open('a');
-      const puzzles = middle(await phone.find(/^Puzzles/));
-      const lessons = middle(await phone.find(/^Lessons/));
-      await film(`${way}-puzzles`, async () => { say('tap'); await phone.tapAt(...puzzles); await sleep(2200); });
-      await open('b');
-      await phone.tapAt(...lessons); await sleep(6000);
-      await film(`${way}-menu`, async () => { say('back'); await phone.tap(/^OpenChessCoach/); await sleep(1500); });
+      try {
+        const open = async (then: string) => { phone.open(`${url}/?${way}=${i}${then}#/`); await sleep(7000); say(`opened ${way} ${i}${then}`); };
+        await open('a');
+        const puzzles = middle(await phone.find(/^Puzzles/));
+        await film(`${way}-puzzles`, async () => { say('tap'); await phone.tapAt(...puzzles); await sleep(2200); });
+        await open('b');
+        await phone.tap(/^Lessons/); await sleep(6000);
+        const home = middle(await phone.find(/^OpenChessCoach/, { type: 'Link' }).catch(() => phone.find('OpenChessCoach')));
+        await film(`${way}-menu`, async () => { say('home'); await phone.tapAt(...home); await sleep(1800); });
+      } catch (error) { say(`round ${i} ${(error as Error).message.slice(0, 900)}`); }
     }
   },
   async twice({ phone, film, say, go }) {

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import { THIS_AGAIN } from '@chess-coach/shared/coach/types';
 import type { FakeClock } from '../src/clock.ts';
 import { MAX_LOGGED_CALLS } from '../src/coach/service.ts';
 import { ANOTHER } from '@chess-coach/shared/coach/types';
@@ -24,7 +25,7 @@ it('reminds the Coach in a new conversation of what it told the Player before, a
   db.prepare('UPDATE games SET played_at = ? WHERE id = 1').run(new Date(clock.now().getTime() - 60_000).toISOString());
   const { told } = await ask('Did I do it?', 'wednesday');
   expect(told).toHaveLength(3);
-  expect(told!.at(-1)).toMatch(/^\w+day \d+ \w+, they asked: .* Games since: 1\. They lost on time in 0\./);
+  expect(told!.at(-1)).toMatch(/^\w+day \d+ \w+, they asked: .* Games since: 1 \(1 at 6\+3\)\. They lost on time in 0\./);
   // Of what is older it hears in short: it denied having said something that the Player had read two days before.
   const older = (await ask('What did you say on Monday?', 'thursday')).told!;
   expect(older).toHaveLength(4);
@@ -120,7 +121,7 @@ it('counts the games they resigned too early since then, of those it knows the e
 it('counts what went wrong since, and calls it a change only when luck can’t be it', async () => {
   const often = (i: number) => i % 10 < 7;
   // Three games without it happen by luck one time in 37.
-  expect(await season(often, 3, () => false)).toContain('Games since: 3. They lost on time in 0 (before: 0 in 100 games). In the 3 looked through, they left something to be taken in 0 (before: 70 in 100 games), went wrong in the first ten moves in 0 (before: 0 in 100 games)');
+  expect(await season(often, 3, () => false)).toContain('Games since: 3 (3 at 10+0). They lost on time in 0 (before: 0 in 100 games). In the 3 looked through, they left something to be taken in 0 (before: 70 in 100 games), went wrong in the first ten moves in 0 (before: 0 in 100 games)');
   expect(await season(often, 40, (i) => i % 10 < 3)).toContain('left something to be taken in 12 (before: 70 in 100 games, clearly fewer)');
   expect(await season((i) => i % 10 < 3, 40, often)).toContain('left something to be taken in 28 (before: 30 in 100 games, clearly more)');
   expect(await season(often, 40, (i) => i % 10 < 6)).toContain('left something to be taken in 24 (before: 70 in 100 games)');
@@ -130,9 +131,37 @@ it('counts what went wrong since, and calls it a change only when luck can’t b
 
 it('takes no evening of bullet for a change', async () => {
   const often = (i: number) => i % 10 < 3;
-  expect(await season(often, 40, (i) => i % 2 === 0 || often(i), 100, (i) => i % 2 === 0)).toContain('Games since: 40. They lost on time in 0 (before: 0 in 100 games), bullet left out. In the 20 looked through, bullet left out, they left something to be taken in 4 (before: 30 in 100 games)');
+  expect(await season(often, 40, (i) => i % 2 === 0 || often(i), 100, (i) => i % 2 === 0)).toContain('Games since: 40 (20 at 1+0, 20 at 10+0). They lost on time in 0 (before: 0 in 100 games), bullet left out. In the 20 looked through, bullet left out, they left something to be taken in 4 (before: 30 in 100 games)');
   // With nothing but bullet since, there is none before to hold it against.
   expect(await season(often, 40, () => true, 100, () => true)).toContain('In the 40 looked through, they left something to be taken in 40, went');
+});
+
+it('comes back to advice it gave under a move, with what they played since, and not to what it said of the move alone', async () => {
+  const app = await instance();
+  const c = await client(app);
+  const { db, clock } = app.app.context;
+  db.prepare("UPDATE games SET source = 'pgn', played_at = '2025-12-01T12:00:00.000Z' WHERE id = 1").run();
+  const why = async (question: string, text: string, start?: string, threadId?: string) => {
+    app.coach.script({ kind: 'reply', reply: { text, ...(start ? { start } : {}) } });
+    await c.request('coach.ask', { job: 'why', fen: INITIAL_FEN, recentMoves: [], playerSide: 'white', gameId: 1, moveUci: 'e2e4', question, ...(threadId ? { threadId } : {}) });
+    return app.coach.lastBrief!;
+  };
+  await why('Why is this bad?', 'It leaves the pawn.');
+  await why('Can I try that again?', 'Yes, from here.', THIS_AGAIN);
+  await why('How do I stop running out of time?', 'Try games with extra seconds.', 'Keep in mind: Don’t run out of time', 'one');
+  // In the same conversation it is in the summary.
+  const next = await why('Really?', 'Yes.', undefined, 'one');
+  expect(next.told).toBeUndefined();
+  expect(next.summary).toContain('extra seconds');
+  (clock as FakeClock).advance(3 * 86_400_000);
+  db.prepare('UPDATE games SET played_at = ? WHERE id = 1').run(new Date(clock.now().getTime() - 60_000).toISOString());
+  const { told } = await why('I ran out of time again', 'You did.');
+  expect(told).toEqual([expect.stringMatching(/^\w+day \d+ \w+, they asked about 1\. e4: “How do I stop running out of time\?” You said: “Try games with extra seconds\.” Games since: 1 \(1 at 6\+3\)\./)]);
+  // The Player sees it where they see what else the Coach remembers, and can take it out.
+  const { talks } = await c.request('coach.remembered', {});
+  expect(talks).toMatchObject([{ said: 'How do I stop running out of time?', about: '1. e4', answer: 'Try games with extra seconds.' }]);
+  await c.request('coach.forget', { talk: talks[0]!.id });
+  expect((await why('And now?', 'Fine.')).told).toBeUndefined();
 });
 
 it('keeps each “Another one” with the topic it went on from, and forgets it with that', async () => {

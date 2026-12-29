@@ -5,7 +5,7 @@ import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, keptBack, next
 import { ENGINE_TOOL_JOBS, firstLooks, maxEngineQuestions, plainAnswer, type CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import { isQuestion, offeredWish } from '@chess-coach/shared/coach/wishes';
-import type { CoachAsk, CoachReply, FoundFalse } from '@chess-coach/shared/coach/types';
+import { FROM_HERE, THIS_AGAIN, type CoachAsk, type CoachReply, type FoundFalse } from '@chess-coach/shared/coach/types';
 import { saidInPlay, type CoachJob, type CoachModels, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
 import { all, getMeta, setMeta, type Db } from '../db.ts';
@@ -114,6 +114,12 @@ export const REVIEW_CALLS_AT_ONCE = CALLS_AT_ONCE - 1;
 const STOPPING_MS = 10_000;
 /** How many of the newest calls are kept, whatever they were for. */
 export const MAX_LOGGED_CALLS = 500;
+/**
+ * The logged answers about the Player's own play, as an SQL condition: those they asked for as such, and those under a move
+ * that sent them to practise something or to keep something in mind. "Why is this bad?" gets no such start. Under the clock
+ * that ran out they were told to play with extra seconds, and for a week nothing came back to it.
+ */
+export const ABOUT_THEIR_PLAY = `(job = 'about-player' OR (job = 'why' AND brief ->> '$.weAsked' IS NULL AND COALESCE(raw_reply ->> '$.start', '${THIS_AGAIN}') NOT IN ('${THIS_AGAIN}', '${FROM_HERE}')))`;
 /** Clears the questions of Coach calls older than the oldest one kept (the parameter), through the index on call_id. */
 export const QUESTION_CLEANUP = 'DELETE FROM coach_questions WHERE call_id < ?';
 
@@ -613,7 +619,7 @@ export class CoachService {
     }
     const oldest = this.db.prepare('SELECT MIN(id) AS id FROM (SELECT id FROM coach_calls ORDER BY id DESC LIMIT ?)').get(MAX_LOGGED_CALLS) as { id: number };
     // What it told the Player about their play stays: told.ts follows it up, also after months of Lessons.
-    const trimmed = this.db.prepare("DELETE FROM coach_calls WHERE id < ? AND job <> 'about-player'").run(oldest.id);
+    const trimmed = this.db.prepare(`DELETE FROM coach_calls WHERE id < ? AND NOT ${ABOUT_THEIR_PLAY}`).run(oldest.id);
     // Only once calls were trimmed: most calls trim nothing and ask the Engine nothing.
     if (trimmed.changes) this.db.prepare(QUESTION_CLEANUP).run(oldest.id);
   }

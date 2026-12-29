@@ -77,7 +77,7 @@ export function ownRows(db: Db, most = RESULT_GAMES): Row[] {
 }
 
 /** The time control of a game, and whose time ran out. */
-function clocksIn(g: Row): Pick<PlayedGame, 'ranOut' | 'control'> {
+export function clocksIn(g: Row): Pick<PlayedGame, 'ranOut' | 'control'> {
   const headers = pgnHeaders(g.pgn);
   const control = timeControl({ get: (name) => headers[name] });
   if (!control) return {};

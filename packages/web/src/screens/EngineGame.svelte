@@ -73,6 +73,8 @@
 
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
   let { from, asked }: { from?: PlayOnFrom | undefined; /** The Player's own opening that the form begins with. */ asked?: { name: string; side: Side } | undefined } = $props();
+  /** They came here to play somebody they know. */
+  const askWho = untrack(() => router.route.query.somebody === '1');
 
   const slot = currentSlot();
   let closed = false;
@@ -1118,6 +1120,7 @@
   <button type="button" role="menuitem" onclick={askNewGame}>New game</button>
   {@render signsItem()}
 {/snippet}
+{#snippet who()}<SomebodyYouKnow bind:found={somebody} {side} asked={askWho} onfound={(s) => { strength = nearestOpponent(s.rating); picked = true; }} />{/snippet}
 {#snippet signsItem()}<button type="button" role="menuitem" onclick={() => signs.show(() => mast?.focus())}>{SIGNS}</button>{/snippet}
 
 {#snippet hintButton()}
@@ -1168,6 +1171,8 @@
             {/each}
           </div>
         </fieldset>
+        <!-- Further down it slid behind the button at the foot of a phone, as the openings came in above it. -->
+        {#if askWho}<div class="who">{@render who()}</div>{/if}
         {#if ownHere.length && !somebody}
           <div class="own-opening">
             <label>
@@ -1192,7 +1197,7 @@
           {/each}
         </div>
         <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne || !isRatedOpponent(strength) ? '' : ` ${besideYou(ownRating, strength)}`}</p>
-        {#if !from}<SomebodyYouKnow bind:found={somebody} {side} asked={router.route.query.somebody === '1'} onfound={(s) => { strength = nearestOpponent(s.rating); picked = true; }} />{/if}
+        {#if !from && !askWho}{@render who()}{/if}
       </fieldset>
       {#if canPractiseForks}
         <label class="practise">
@@ -1402,6 +1407,7 @@
   /* A row more: from the top, so the way on stays in the first screen of a laptop. */
   .setup:not(.goes-on) { grid-template-rows: auto; row-gap: min(var(--space), 20px); }
   .setup:not(.goes-on) .preview { grid-row: 1 / 6; align-self: start; }
+  .setup:has(> .who) .preview { grid-row: 1 / 7; }
   .own-opening label { display: flex; align-items: center; gap: 12px; font-weight: var(--weight-strong); }
   .own-opening select { flex: 1; min-width: 0; min-height: var(--tap); }
   .own-opening p { padding-top: 8px; }
@@ -1414,7 +1420,7 @@
   @media (max-width: 820px) {
     .engine-game.preparing { max-width: 35rem; padding-top: var(--space); }
     .setup { grid-template-columns: minmax(0, 47fr) minmax(0, 49fr); grid-template-rows: auto; column-gap: 4%; }
-    .preview, .setup:not(.goes-on) .preview { grid-row: auto; }
+    .preview, .setup:not(.goes-on) .preview, .setup:has(> .who) .preview { grid-row: auto; }
     .colours { align-self: center; }
     .setup > :not(.preview, .colours) { grid-column: 1 / -1; }
     .setup p { font-size: var(--type-14); }

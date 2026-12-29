@@ -1,7 +1,7 @@
 // Journey fixtures: a fresh verify-mode instance per test and helpers that drive the web app
 // the way a Player does, by accessible name. Database readback goes through the verify route.
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { expect, test as base, type Locator, type Page, type Request } from '@playwright/test';
+import { expect, test as base, type Locator, type Page, type Request, type Response } from '@playwright/test';
 import { startVerifyInstance, type VerifyInstance, type VerifyOptions } from '../../packages/backend/src/verify/instance.ts';
 import type { ScriptedReply } from '../../packages/backend/src/coach/fake.ts';
 import { READABLE_TABLES } from '../../packages/backend/src/db.ts';
@@ -91,9 +91,24 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
     }
     page.off('request', asked).off('requestfinished', answered).off('requestfailed', answered);
     await expect(connection(page)).toHaveText(/Desktop connected/);
+    arrives(page);
     await use(page);
   },
 });
+
+/** From here on, going somewhere ends once its screen is there: the one before stays in sight until then. */
+function arrives(page: Page): void {
+  for (const way of ['goto', 'goBack', 'goForward', 'reload'] as const) {
+    const go = page[way].bind(page) as (...to: unknown[]) => Promise<Response | null>;
+    Object.assign(page, { [way]: async (...to: unknown[]) => {
+      const response = await go(...to);
+      // The page hears of a new address just after it has it.
+      await page.evaluate(() => new Promise((heard) => setTimeout(heard)));
+      await settled(page);
+      return response;
+    } });
+  }
+}
 
 export { expect };
 

@@ -177,8 +177,8 @@
   section > :global(.coach) { margin-top: 10px; padding: 0 0 10px; border-top: 0; border-bottom: 1px solid var(--line); }
   /* The page scrolls here, not the conversation. */
   section > :global(.coach :is(.log-wrap, .log)) { flex: none; max-height: none; min-height: auto; }
-  /* The row with Cancel stands above it, and goes with the answer. */
-  section :global(.from-player) { scroll-margin-top: calc(var(--tap) + 18px); }
+  /* The row with Cancel stands above it, and goes with the answer: 49 px here, 62 on CI. */
+  section :global(.from-player) { scroll-margin-top: calc(var(--tap) + 32px); }
   section > :global(.talk-board) { margin-top: 10px; }
   h3 { margin: 18px 0 0; font: 500 var(--type-12) var(--mono); color: var(--muted); letter-spacing: var(--space-wide); text-transform: uppercase; }
   h4 { margin: 0; font-size: var(--type-16); letter-spacing: var(--space-text); }

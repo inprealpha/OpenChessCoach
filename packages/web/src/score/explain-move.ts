@@ -7,7 +7,8 @@ import { goesAnyway } from '@chess-coach/shared/material-down';
 import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { pawnIn, repliesTo, savedPoints, type LinePoint, type MovePoints } from '@chess-coach/shared/second-chance-why';
 import { whyTryFails } from '../lib/wrong-try.ts';
-import { chanceMissed, comesLater, goesToo, LONGEST_MATE, whyRight, whyWrong, type Reasons } from './reasons.ts';
+import { chanceMissed, comesLater, goesToo, whyRight, whyWrong, type Reasons } from './reasons.ts';
+import { LONGEST_MATE } from '@chess-coach/shared/own-move';
 
 const IN_THE_LINE = 'In the Engine’s line, ';
 

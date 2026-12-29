@@ -274,6 +274,8 @@ export interface SecondChanceAnswer {
   goesAnyway?: GoesAnyway;
   /** What the line after the move tried shows beyond its first moves. */
   further: SoundPoint;
+  /** Why the move tried works or fails, in the Coach's words, where they are written already. */
+  said?: string;
   /** Only once the position is over: found, or shown. */
   solution: {
     /** The game's own move, with the Engine's line after it. */
@@ -284,6 +286,8 @@ export interface SecondChanceAnswer {
     common?: number;
     /** What the Coach wrote about this move in the game's Review, when there is one. */
     explained?: string;
+    /** Why the best move works, as `said`. */
+    said?: string;
     /** The Engine's best line, in UCI, and the other sound moves. */
     best: string[];
     bestScore: Score;

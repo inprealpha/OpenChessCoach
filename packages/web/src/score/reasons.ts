@@ -1,6 +1,7 @@
 // Why a move fails or works, in a sentence or two and with no Coach call: what the reply does, what
 // the Engine's line wins, and how the position changed. These are the facts the Coach is given,
 // said to the Player: each is left out unless the board and the Engine's line confirm it.
+import { LONGEST_MATE } from '@chess-coach/shared/own-move';
 import type { GradedMove } from '@chess-coach/shared/analysis';
 import { isLegalUci, legalMoves, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
 import { describeFact, describeOutcome, guardsOf, held, lineOutcome, materialOver, moveFacts, pinnedBy, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
@@ -32,11 +33,6 @@ const HELD_PLIES = 8;
 /** A line longer than this is for stepping through, not for reading in a sentence. */
 const READABLE_PLIES = 7;
 
-/**
- * The longest mate given as a reason. A longer one says nothing to a Player who can't follow it: what
- * is won on the way does (docs/research/mates-players-find.md).
- */
-export const LONGEST_MATE = 3;
 
 /** What a move threatens or wins, as opposed to what it merely is (a check, a developing move). */
 const POINT: readonly MoveFact['kind'][] = ['double-attack', 'skewer', 'attacks'];

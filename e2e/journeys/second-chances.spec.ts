@@ -1261,6 +1261,9 @@ test.describe('Safe moves: other people’s positions', () => {
       test(`at ${width}px, one they never saw stands in, and says whose it is`, async ({ paired: page, app }) => {
         await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
         await foundTwice(app);
+        await page.goto(`${app.url}/#/`);
+        await page.reload();
+        await expect(page.getByRole('region', { name: 'Second chance' }).getByText('From somebody else’s game', { exact: true })).toBeVisible();
         await page.goto(`${app.url}/#/second-chances`);
         await expect(page.getByText('It takes the place of one of yours that you found twice.')).toBeInViewport({ ratio: 1 });
         const mistake = known(await fenOf(page));

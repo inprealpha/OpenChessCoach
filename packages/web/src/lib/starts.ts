@@ -16,8 +16,8 @@ export function startLink(start: Start): { text: string; href: string } {
     case 'puzzles': return { text: `${start.name} Puzzles`, href: `#/puzzles/${start.id}` };
     case 'lesson': return { text: `Lesson: ${start.name}`, href: `#/lesson/${start.id}` };
     case 'review': return { text: 'Open the game', href: `#/review/${start.gameId}?view=score` };
-    case 'somebody': return { text: 'Play somebody you know', href: '#/engine-game?somebody=' };
     case 'game': return { text: 'Play a game', href: '#/engine-game' };
+    case 'somebody': return { text: 'Play somebody you know', href: '#/engine-game?somebody=1' };
     case 'opening': return { text: `Play the ${start.name} with ${SIDE_NAMES[start.side]}`, href: `#/engine-game?${new URLSearchParams({ opening: start.name, side: start.side }).toString()}` };
     case 'from-here': return { text: 'Play on from here', href: playOnLink(start, start.side, 'shown') };
   }

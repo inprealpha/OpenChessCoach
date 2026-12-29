@@ -356,6 +356,9 @@ function whatItMissed(m: GradedMove, replies: readonly string[], chance: 'mate' 
   return `${san}, which ${later ? `in the Engine's line ${wins} a few moves on` : wins}`;
 }
 
+/** What the best move wins that `m`, a sound one, doesn't: "Nxe2+, which wins a queen". */
+export const winsMore = (m: GradedMove, replies: readonly string[]) => whatItMissed(m, replies, 'material', 'named');
+
 /**
  * Why a Mistake or a Blunder is one. `replies` is the Engine's line after it, and `chance` what
  * could be won in the position: a move can fail because of what it misses, not what it loses. What the

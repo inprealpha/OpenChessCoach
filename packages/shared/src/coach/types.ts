@@ -278,8 +278,10 @@ export type Start =
   | { kind: 'safe-moves' }
   | { kind: 'puzzles' | 'lesson'; id: string; name: string }
   | { kind: 'review'; gameId: number }
-  /** An Engine Game: any, one against somebody whose name the Player types there, one of the Player's own openings, or one from a position. */
-  | { kind: 'game' | 'somebody' }
+  /** An Engine Game: any, one of the Player's own openings, or one from a position. */
+  | { kind: 'game' }
+  /** An Engine Game against somebody who begins as a person the Player names there. */
+  | { kind: 'somebody' }
   | { kind: 'opening'; name: string; side: Side }
   | { kind: 'from-here'; startFen: string; moves: string[]; side: Side };
 

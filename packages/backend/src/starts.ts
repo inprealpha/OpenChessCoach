@@ -50,7 +50,7 @@ export class Starts {
       ['Second chances', { kind: 'chances' }],
       ['Safe moves', { kind: 'safe-moves' }],
       ['Game: somebody of your level', { kind: 'game' }],
-      ['Game: like a person you know', { kind: 'somebody' }],
+      ['Game: like somebody they know', { kind: 'somebody' }],
       ...ownOpenings(db).map(({ name, side }): [string, Start] => [`Game: ${name} as ${SIDE_NAMES[side]}`, { kind: 'opening', name, side }]),
       ...(last ? [['Review: your last game', { kind: 'review', gameId: last.id }] as [string, Start]] : []),
       ...(lost ? [['Review: your last loss', { kind: 'review', gameId: lost.id }] as [string, Start]] : []),

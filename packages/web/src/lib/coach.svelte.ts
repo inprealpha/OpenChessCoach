@@ -1,5 +1,6 @@
 // One conversation with the Coach on a board screen: checked replies, follow-ups that share a
 // thread, and the arrows of the latest reply.
+import { ANOTHER } from '@chess-coach/shared/coach/types';
 import type { Arrow, CoachReply, CoachRequest, NamedGame, ShownBoard, Start } from '@chess-coach/shared/coach/types';
 import type { PlayTopic } from '@chess-coach/shared/traits';
 import type { CheckedLine } from '@chess-coach/shared/coach/engine-tool';
@@ -84,10 +85,15 @@ export class CoachThread {
     this.threadId = randomId();
   }
 
-  /** Takes the last such question and its answer out, once the Player had it forgotten. */
-  forget(question: string): void {
+  /** Takes the last such question out, once the Player had it forgotten, with its answer and each “Another one” that went on from it. Gives what it took out. */
+  forget(question: string): Entry[] {
     const at = this.entries.findLastIndex((e) => e.from === 'player' && isQuestion(question, e.text));
-    if (at >= 0) this.entries = this.entries.toSpliced(at, this.entries[at + 1]?.from === 'coach' ? 2 : 1);
+    if (at < 0) return [];
+    const next = this.entries.findIndex((e, i) => i > at && e.from === 'player' && e.text !== ANOTHER);
+    const entries = [...this.entries];
+    const gone = entries.splice(at, (next < 0 ? entries.length : next) - at);
+    this.entries = entries;
+    return gone;
   }
 
   /** Stops the calls still on their way. A late answer cannot annotate a new position. */

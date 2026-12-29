@@ -72,7 +72,9 @@
   import { whatIsLeft } from '../lib/wrong-try.ts';
 
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
-  let { from, asked, askWho = false }: { from?: PlayOnFrom | undefined; /** The Player's own opening that the form begins with. */ asked?: { name: string; side: Side } | undefined; /** The Coach sent them here to play somebody they know. */ askWho?: boolean } = $props();
+  let { from, asked }: { from?: PlayOnFrom | undefined; /** The Player's own opening that the form begins with. */ asked?: { name: string; side: Side } | undefined } = $props();
+  /** They came here to play somebody they know. */
+  const askWho = untrack(() => router.route.query.somebody === '1');
 
   const slot = currentSlot();
   let closed = false;
@@ -1118,7 +1120,7 @@
   <button type="button" role="menuitem" onclick={askNewGame}>New game</button>
   {@render signsItem()}
 {/snippet}
-{#snippet who()}<SomebodyYouKnow bind:found={somebody} {side} ask={askWho} onfound={(s) => { strength = nearestOpponent(s.rating); picked = true; }} />{/snippet}
+{#snippet who()}<SomebodyYouKnow bind:found={somebody} {side} asked={askWho} onfound={(s) => { strength = nearestOpponent(s.rating); picked = true; }} />{/snippet}
 {#snippet signsItem()}<button type="button" role="menuitem" onclick={() => signs.show(() => mast?.focus())}>{SIGNS}</button>{/snippet}
 
 {#snippet hintButton()}

@@ -52,10 +52,10 @@ for (const width of [1280, 390, 320]) {
     const region = page.getByRole('region', { name: 'How you play' });
     await expect(region.getByRole('heading', { name: 'You are working on' })).toBeInViewport();
    
-    await expect(region.getByRole('link', { name: 'Practise Safe moves' })).toBeVisible();
+    await expect(region.getByRole('link', { name: 'Practise with Safe moves' })).toBeVisible();
     // It is also what the app would have them do, and is said once.
     await expect(region.getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
-    await expect(region.getByText(/^In \d+ games you left a piece or pawn to be taken/)).toBeVisible();
+    await expect(region.getByText(/^What you leave to be taken is/)).toBeVisible();
     await region.getByRole('button', { name: 'Take it off the menu' }).click();
     await expect(region.getByRole('heading', { name: 'You are working on' })).toHaveCount(0);
     await page.goto(app.url);
@@ -73,12 +73,11 @@ test('an answer of the Coach’s can be kept on the menu too', async ({ paired: 
   await region.getByRole('textbox', { name: 'Your question' }).fill('What should I work on?');
   await region.getByRole('button', { name: 'Ask the Coach' }).click();
   await expect(region.getByText('Keep an eye on your clock.')).toBeVisible();
-  await region.locator('.coach').getByRole('button', { name: 'Work on this in my games' }).click();
-  // Something else in its place: one at a time.
+  await region.locator('.coach').getByRole('button', { name: 'Yes, work on it' }).click();
+  // It takes the place of what the app would have them do: one thing at a time.
   await expect(region.getByRole('heading', { name: 'You are working on' })).toBeVisible();
-  await region.locator('.work').getByRole('button', { name: 'Work on this instead' }).click();
-  await expect(region.getByText('Your next game counts.')).toBeVisible();
-  await region.locator('.coach').getByRole('button', { name: 'Work on this instead' }).click();
+  await expect(region.getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
+  await expect(region.locator('.work .says')).toHaveText('Don’t run out of time');
   await page.goto(app.url);
   await expect(line(page)).toHaveText('Don’t run out of time Your next game counts.');
 });

@@ -65,7 +65,7 @@ describe('answers from results', () => {
     answerTopic('time', record({ games: games(n, (i) => { const at = (i * 37) % n; return { ranOut: at < own ? 'own' : at < own + theirs ? 'theirs' : 'nobody', ...change }; }) }));
   it('holds the Player’s clock against their opponents’ in the same games', () => {
     const a = timed(200, 40, 6);
-    expect(a).toEqual({ verdict: 'more', because: [
+    expect(a).toEqual({ verdict: 'more', points: expect.closeTo(7.4), because: [
       'In your last 200 rated games slower than bullet your time ran out 40 times, and your opponents’ 6 times.',
       'Players whose time runs out as often lost less on time when they moved faster, but more on the board, and scored no better.',
     ] });
@@ -139,17 +139,22 @@ describe('answers from the moves', () => {
     expect(beginner.because[0]).toContain('Players of your strength do it 5.7 times.');
     expect(answerTopic('taken', record({ looked: leaves(3), rating: 200 })).because[0]).toContain('do it 6.7 times.');
   });
-  it('says who may turn out good at keeping their pieces, before it is settled', () => {
-    const left = (each: number) => answerTopic('taken', record({ looked: looked(3, 0, {}).slice(0, 12).map((g, i) => ({ ...g, turns: g.turns.map((t, k) => (k < 3 && i % each === 0 ? { ...t, left: 'moved' as const } : t)) })) }));
-    expect(left(4)).toMatchObject({ verdict: 'unsure', leansGood: true });
-    expect(left(2).leansGood).toBeUndefined();
+  it('sets a goal: what players a little higher do in games as long', () => {
+    const goal = (inTen: number) => answerTopic('taken', record({
+      looked: looked(3, 0, {}).map((g, i) => ({ ...g, turns: g.turns.map((t, k) => (k < (i % 10 < inTen % 10 ? 1 : 0) + Math.floor(inTen / 10) ? { ...t, left: 'moved' as const } : t)) })),
+      above: [{ points: 200, rating: 1700 }, { points: 400, rating: 1900 }],
+    })).goal;
+    expect(goal(20)).toBe('In 10 games you leave something to be taken 20 times. Players 200 points higher: 12 times.');
+    // As good as those: the next ones.
+    expect(goal(12)).toBe('In 10 games you leave something to be taken 12 times. Players 400 points higher: 10 times.');
+    expect(goal(5)).toBe('In 10 games you leave something to be taken 5 times, as few as players 400 points higher.');
   });
   it('says how the pieces came to be left, and which way is the Player’s own', () => {
     const left = (already: number, moved: number) => answerTopic('taken', record({ looked: looked(3, 0, {}).map((g, i) => ({ ...g, turns: g.turns.map((t) => (t.loss ? { ...t, left: i < already ? 'already' as const : i < already + moved ? 'moved' as const : 'uncovered' as const } : t)) })) }));
     // Three each game. As many moved there as could be taken already is what others do, near enough.
-    expect(left(20, 15)).toMatchObject({ because: [expect.any(String), '60 could be taken before your move too, 45 you moved to where they could be taken, and 15 your move left without cover. Together they are 100% of what your mistakes cost.'] });
+    expect(left(20, 15)).toMatchObject({ costs: 'What you leave to be taken is 100% of all that your mistakes cost you.', because: [expect.any(String), '60 could be taken before your move too, 45 you moved to where they could be taken, and 15 your move left without cover.'] });
     expect(left(20, 15).mostly).toBeUndefined();
-    expect(left(35, 5)).toMatchObject({ mostly: 'already', because: [expect.any(String), expect.stringContaining('without cover. More of yours could be taken already than of other players’. Together')] });
+    expect(left(35, 5)).toMatchObject({ mostly: 'already', costs: expect.stringMatching(/ More often than with other players, it could be taken before your move too\.$/) });
     expect(left(5, 35)).toMatchObject({ mostly: 'moved' });
   });
   it('needs only what it counts', () => {

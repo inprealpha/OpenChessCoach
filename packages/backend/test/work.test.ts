@@ -31,7 +31,7 @@ async function setUp() {
 it('keeps one thing until the Player changes it or drops it', async () => {
   const { app, keep, c } = await setUp();
   expect(await c.request('play.work', {})).toBeNull();
-  expect(await keep(TAKEN)).toMatchObject({ topic: 'taken', since: 'Your next game counts.', start: { kind: 'safe-moves' } });
+  expect(await keep(TAKEN)).toMatchObject({ topic: 'taken', since: 'Your next game counts.' });
   expect(await keep('time')).toEqual({ topic: 'time', since: 'Your next game counts.' });
   await expect(keep('luck' as PlayTopic)).rejects.toThrow('no piece of work');
   expect(workSoFar(app.app.context)?.topic).toBe('time');

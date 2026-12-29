@@ -632,7 +632,7 @@
                   {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
                 </p>
                 <!-- Before the reasons: on a phone nobody saw it under them. -->
-                {#if toWorkOn && (keptWork.now === null || keptWork.now?.topic === toWorkOn)}<KeepWork topic={toWorkOn} ask />{/if}
+                {#if toWorkOn && (keptWork.now === null || keptWork.now?.topic === toWorkOn)}<KeepWork topic={toWorkOn} />{/if}
                 <!-- At once, or it looks as if a move that was fine came back as a mistake. -->
                 {#if solution.held && !safeMoves}<p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}</p>{/if}
                 <!-- The move named above comes first, with its reason: on a phone the rest is a scroll away. The move that goes wrong is named where its reason starts. -->

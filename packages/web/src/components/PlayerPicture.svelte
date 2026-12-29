@@ -6,24 +6,21 @@
 </script>
 
 <script lang="ts">
-  // Who the Player is as a chess player, from their own games: first the one thing to work on, then the other
-  // strengths and weaknesses, and the positions they keep going wrong in and those they got over. The desktop
+  // Who the Player is as a chess player, from their own games: the one thing to work on, the box for questions, and what
+  // stands out. What is like other players or not settled only the Coach is told: strangers stopped at a list of it. The desktop
   // counts it afresh on every visit; nothing here is kept.
   import { tick } from 'svelte';
   import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
-  import { repeatSays, standsOut, stillOpen, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
+  import { keeps, repeatSays, standsOut, stillOpen, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
-  import { WORK } from '@chess-coach/shared/work';
   import { IDEA_PUZZLES } from '@chess-coach/shared/content/idea-puzzles';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { api } from '../lib/api.svelte.ts';
   import { gameAt } from '../lib/game-words.ts';
-  import { foldOpen, rememberFold } from '../lib/folds.ts';
   import { SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { router } from '../lib/router.svelte.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { talkBoard } from '../lib/talk-board.svelte.ts';
-  import { startLink } from '../lib/starts.ts';
   import { keptWork } from '../lib/work.svelte.ts';
   import CoachPanel from './CoachPanel.svelte';
   import KeepWork from './KeepWork.svelte';
@@ -34,6 +31,7 @@
 
   let picture = $state.raw<PlayerPicture | null>(null);
   let failed = $state(false);
+  let section: HTMLElement | undefined = $state();
 
   $effect(() => {
     void api.playerPicture;
@@ -51,33 +49,27 @@
   });
 
   /** More positions than this make a list nobody reads. */
-  const SHOWN = 4;
+  const SHOWN = 3;
   const SIDES: { title: string; verdict: Trait['verdict']; state: RepeatState }[] = [
     { title: 'What goes wrong', verdict: 'more', state: 'again' },
     { title: 'What goes well', verdict: 'less', state: 'over' },
   ];
-  /** Counted, but no strength and no weakness. */
-  const OPEN: Partial<Record<Trait['verdict'], string>> = { no: 'like other players', unsure: 'not settled', few: 'too few games yet' };
   const open = $derived(!!picture && stillOpen(picture.looking));
-  const work = $derived(picture && !open ? workOn(picture) : null);
-  /** What they said yes to is what the app would have them do: said once, as a test player read the same advice twice, one above the other. */
-  const same = $derived(work?.trait && work.trait.topic === agreed?.topic ? work.trait : null);
+  const work = $derived(picture && (agreed || !open) ? workOn({ ...picture, agreed: agreed?.topic ?? null }) : null);
   const rest = $derived(picture?.traits.filter((t) => t !== work?.trait) ?? []);
   const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
     title,
     traits: rest.filter((t) => standsOut(t) === verdict).sort((a, b) => Number(!a.change) - Number(!b.change)),
     forks: picture?.forks?.verdict === verdict ? picture.forks : null,
-    repeats: picture?.repeats.filter((r) => r.state === state).slice(0, SHOWN) ?? [],
+    repeats: picture?.repeats.filter((r) => r.state === state && (state === 'over' || keeps(r))).slice(0, SHOWN) ?? [],
   })).filter((s) => s.traits.length + s.repeats.length || s.forks));
   const clock = $derived(picture ? clockSays(picture.clock) : []);
-  /** Those whose numbers people want to read even where they are like everybody's. Strangers stopped at a list of all of them; the Coach has the rest. */
-  const counted = $derived(rest.filter((t) => OPEN[standsOut(t)] && ((t.topic === 'time' && clock.length > 0) || (t.verdict !== 'few' && ['taken', 'won-games', 'time'].includes(t.topic)))));
   const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   const versus = ({ better }: { better: boolean }) => `${better ? 'better' : 'worse'} than before`;
   const again = (position: string) => `#/second-chances?position=${encodeURIComponent(position)}`;
 
   /** Also what an empty box asks. Above it stands what to work on, where there is something. */
-  const suggested = $derived(work?.trait ? 'How do I work on that?' : 'What should I work on?');
+  const suggested = $derived(work ? 'How do I work on that?' : 'What should I work on?');
   const put = async ({ position, arrows }: NonNullable<Entry['board']>) => {
     talkBoard.put(position, arrows);
     await tick();
@@ -89,7 +81,11 @@
     const question = typed || suggested;
     const { onScreen } = talkBoard;
     const { fen } = talkBoard.line;
-    const reply = await coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, ...(onScreen ? { board: onScreen } : {}) }, question);
+    const answered = coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, ...(onScreen ? { board: onScreen } : {}) }, question);
+    // The answer comes in below: two of three test players lost sight of it.
+    await tick();
+    [...section?.querySelectorAll('.from-player') ?? []].at(-1)?.scrollIntoView({ block: 'start' });
+    const reply = await answered;
     if (reply?.board) await put({ position: reply.board, arrows: reply.arrows });
     else if (reply) talkBoard.draw(reply.arrows, fen);
   };
@@ -97,30 +93,33 @@
 
 {#snippet lines(t: Trait)}
   {#if t.change}<p class="muted">{t.change.says}</p>{/if}
-  {#each t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
-  {@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'Last', t.last)}
-  {#if t.again && (t.verdict === 'more' || t === work?.trait)}<a href={again(t.again)}>Play one of these again</a>{/if}
-  {#if t.topic === 'mates' && t.verdict === 'more'}<a href="#/puzzles/mate-in-two">Practise with mate in two Puzzles</a>{/if}
-  {#if t.topic === 'taken' && t.verdict === 'more'}<a href={`#/puzzles/${SAFE_MOVES.id}`}>Practise with Safe moves</a>{/if}
-  {#if t.topic === 'free' && t.verdict === 'more'}<a href={`#/puzzles/${IDEA_PUZZLES['free-piece']}`}>Practise with free piece Puzzles</a>{/if}
+  <!-- What costs the most has its reason in one sentence. The Coach has the other numbers. -->
+  {#each t === work?.trait && t.costs ? [[t.costs, t.goal].filter(Boolean).join(' ')] : t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
 {/snippet}
 
-<!-- `unnamed`: without the move, which would give away what Second chances is about to ask. -->
-{#snippet lastOnes(label: string, last: Seen[], unnamed = false)}
+{#snippet ways(t: Trait)}
+  {@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'Last', t.last)}
+  {#if t.again}<a href={again(t.again)}>Play one of these again</a>{/if}
+  {#if t.topic === 'mates'}<a href="#/puzzles/mate-in-two">Practise with mate in two Puzzles</a>{/if}
+  {#if t.topic === 'taken'}<a href={`#/puzzles/${SAFE_MOVES.id}`}>Practise with Safe moves</a>{/if}
+  {#if t.topic === 'free'}<a href={`#/puzzles/${IDEA_PUZZLES['free-piece']}`}>Practise with free piece Puzzles</a>{/if}
+{/snippet}
+
+{#snippet lastOnes(label: string, last: Seen[])}
   {#if last.length}
-    <p class="last"><span class="muted">{label}:</span>{#each last as g (g.gameId)}<a href={gameAt(g)}>{day(g.playedAt)}{unnamed ? '' : `, ${g.move}`}</a>{/each}</p>
+    <p class="last"><span class="muted">{label}:</span>{#each last as g (g.gameId)}<a href={gameAt(g)}>{day(g.playedAt)}, {g.move}</a>{/each}</p>
   {/if}
 {/snippet}
 
+<!-- What goes well needs no games to look at and nothing to practise. -->
 {#snippet trait(t: Trait)}
-  {@const label = t.change ? versus(t.change) : OPEN[t.verdict]}
   <li>
-    <h4>{TRAITS[t.topic]} {#if label}<span class="muted">{label}</span>{/if}</h4>
-    {@render lines(t)}
+    <h4>{TRAITS[t.topic]} {#if t.change}<span class="muted">{versus(t.change)}</span>{/if}</h4>
+    {#if standsOut(t) === 'less'}<p class="muted">{t.change?.says ?? t.because[0]}</p>{:else}{@render lines(t)}{@render ways(t)}{/if}
   </li>
 {/snippet}
 
-<section aria-label="How you play">
+<section aria-label="How you play" bind:this={section}>
   <h2 tabindex="-1">How you play</h2>
   {#if !picture}
     <p class="muted">{failed ? 'Your desktop couldn’t work this out. Open the Player Profile again to retry.' : 'Counting…'}</p>
@@ -133,25 +132,15 @@
         {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}
       {/if}
     </p>
-    {#if agreed}
-      <div>
-        <h3>You are working on</h3>
-        <p class="says">{WORK[agreed.topic]}</p>
-        <p class="muted">{agreed.since} {agreed.before ?? ''}</p>
-        <div class="do">
-          {#if agreed.start}{@const { text, href } = startLink(agreed.start)}<a {href}>{text}</a>{/if}
-          <KeepWork topic={agreed.topic} quiet />
-        </div>
-        {#if same}{@render lines(same)}{/if}
-      </div>
-    {/if}
-    {#if work && !same}
+    {#if work}
       <div class="work">
-        <h3>What to work on</h3>
+        <h3>{agreed ? 'You are working on' : 'What to work on'}</h3>
         <p class="says">{work.says}</p>
-        {#if work.why}<p class="muted">{work.why}</p>{/if}
-        {#if work.trait}{@render lines(work.trait)}{/if}
-        {#if work.trait}<KeepWork topic={work.trait.topic} />{/if}
+        {#if agreed}<p class="muted">{agreed.since} {agreed.before ?? ''}</p>{/if}
+        {@render lines(work.trait)}
+        <!-- Before the games: under them nobody saw it. -->
+        <KeepWork topic={work.trait.topic} quiet />
+        {@render ways(work.trait)}
       </div>
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}
@@ -167,7 +156,7 @@
           <li>
             <h4>Knight forks {#if forks.change}<span class="muted">{versus(forks.change)}</span>{/if}</h4>
             <p class="muted">{forks.says}</p>
-            {@render lastOnes('Last missed', forks.last)}
+            {#if forks.verdict === 'more'}{@render lastOnes('Last missed', forks.last)}{/if}
             {#if forks.verdict === 'more' && forks.again}<a href={again(forks.again)}>Play one you missed</a>{/if}
             {#if forks.verdict === 'more'}<a href={`#/puzzles/${IDEA_PUZZLES['knight-fork']}`}>Practise with knight fork Puzzles</a>{/if}
           </li>
@@ -176,20 +165,11 @@
           <li>
             <h4>{r.opening}</h4>
             <p class="muted">{repeatSays(r)}</p>
-            {#if r.state === 'again'}{@render lastOnes('Last wrong', r.last)}{@render lastOnes('Got it right', r.right, !!r.tryIt)}{/if}
-            {#if r.tryIt && r.state === 'again'}<a href={again(r.tryIt)}>Try it again</a>{/if}
+            {#if r.state === 'again'}{#if r.tryIt}<a href={again(r.tryIt)}>Try it again</a>{:else}{@render lastOnes('Last wrong', r.last)}{/if}{/if}
           </li>
         {/each}
       </ul>
     {/each}
-    {#if counted.length}
-      <details open={foldOpen('also-counted', false)} ontoggle={(e) => rememberFold('also-counted', e.currentTarget.open)}>
-        <summary><strong>Also counted</strong><span class="muted">{counted.map((t) => TRAITS[t.topic]).join(', ')}</span></summary>
-        <ul>
-          {#each counted as t (t.topic)}{@render trait(t)}{/each}
-        </ul>
-      </details>
-    {/if}
   {/if}
 </section>
 
@@ -197,6 +177,8 @@
   section > :global(.coach) { margin-top: 10px; padding: 0 0 10px; border-top: 0; border-bottom: 1px solid var(--line); }
   /* The page scrolls here, not the conversation. */
   section > :global(.coach :is(.log-wrap, .log)) { flex: none; max-height: none; min-height: auto; }
+  /* The row with Cancel stands above it, and goes with the answer. */
+  section :global(.from-player) { scroll-margin-top: calc(var(--tap) + 18px); }
   section > :global(.talk-board) { margin-top: 10px; }
   h3 { margin: 18px 0 0; font: 500 var(--type-12) var(--mono); color: var(--muted); letter-spacing: var(--space-wide); text-transform: uppercase; }
   h4 { margin: 0; font-size: var(--type-16); letter-spacing: var(--space-text); }
@@ -205,19 +187,11 @@
   ul { margin: 0; padding: 0; list-style: none; }
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
   p { margin: 4px 0 0; }
-  .do { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; }
-  .do a { margin: 0; }
   h2 + p, .ideas { margin-top: 10px; }
   .muted { font-size: var(--type-14); line-height: 1.4; }
-  li > a + a { margin-left: 14px; }
+  :is(li, .work) > a + a { margin-left: 14px; }
   a { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: -10px; font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }
   .last { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; margin: -6px 0 -10px; }
   .last a { margin-bottom: 0; }
   a:hover { text-decoration: underline; }
-  /* Open, each has its own line. */
-  details[open] summary .muted { display: none; }
-  summary { display: grid; gap: 4px; padding: 10px 24px 10px 0; position: relative; border-bottom: 1px solid var(--line); cursor: pointer; }
-  summary strong { font-size: var(--type-16); letter-spacing: var(--space-text); }
-  summary::after { position: absolute; top: 20px; right: 4px; }
-  details[open] summary { border-bottom: 0; }
 </style>

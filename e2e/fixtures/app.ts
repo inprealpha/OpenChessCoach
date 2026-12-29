@@ -32,6 +32,7 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
   // before it, though the app loads. Let that load settle and reload again, so the journey goes on
   // from a whole load.
   page: async ({ page, browserName }, use) => {
+    atAPersonsPace(page);
     if (browserName === 'firefox') {
       const reload = page.reload.bind(page);
       page.reload = async (options) => {
@@ -95,6 +96,40 @@ export const test = base.extend<Options & { app: AppFixture; paired: Page }>({
     await use(page);
   },
 });
+
+/** When each page's last tap was, and whether it was on a square. */
+const lastTap = new WeakMap<Page, { at: number; square: boolean }>();
+/** The app may take two taps within this time for one intention (lib/second-tap.ts). */
+const PERSONS_PACE_MS = 900;
+
+/**
+ * A person reads what a tap brought before tapping on that, and the app does nothing on a tap that comes sooner.
+ * So a journey's taps wait for that too, except from square to square. For quicker ones, use `page.touchscreen`.
+ */
+function atAPersonsPace(page: Page): void {
+  const touch = page.touchscreen.tap.bind(page.touchscreen);
+  page.touchscreen.tap = async (x, y) => {
+    await touch(x, y);
+    lastTap.set(page, { at: Date.now(), square: false });
+  };
+  const locators = Object.getPrototypeOf(page.locator('body')) as Record<'click' | 'tap', (this: Locator, options?: object) => Promise<void>> & { paced?: true };
+  if (locators.paced) return;
+  locators.paced = true;
+  for (const way of ['click', 'tap'] as const) {
+    const tap = locators[way];
+    locators[way] = async function (options) {
+      const on = this.page();
+      const square = /\^[a-h][1-8],/.test(String(this));
+      const last = lastTap.get(on);
+      if (last && !(square && last.square)) {
+        await settled(on).catch(() => undefined);
+        await new Promise((go) => setTimeout(go, last.at + PERSONS_PACE_MS - Date.now()));
+      }
+      await tap.call(this, options);
+      lastTap.set(on, { at: Date.now(), square });
+    };
+  }
+}
 
 /** From here on, going somewhere ends once its screen is there: the one before stays in sight until then. */
 function arrives(page: Page): void {

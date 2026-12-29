@@ -3,7 +3,7 @@
   // far luck alone moves such a rating. A bad week is shown for what it usually is.
   import type { PlayerProfile } from '@chess-coach/shared/protocol';
   import { ratingName, SITE_NAME, type RatingStory } from '@chess-coach/shared/rating';
-  import { api } from '../lib/api.svelte.ts';
+  import { api, isOffline } from '../lib/api.svelte.ts';
 
   let { account, rating }: { account: PlayerProfile['ratingSource']; rating: number | null } = $props();
 
@@ -19,7 +19,7 @@
     // Another account has other games.
     void account?.username;
     if (api.state !== 'online') return;
-    void api.request('play.rating', {}).then((r) => { stories = r.stories; fetching = r.fetching; failed = false; }, () => { failed = true; });
+    void api.request('play.rating', {}).then((r) => { stories = r.stories; fetching = r.fetching; failed = false; }, (err) => { failed = !isOffline(err); });
   });
 
   const said = ({ verdict, sure }: RatingStory): string => ({

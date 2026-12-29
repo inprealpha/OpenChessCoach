@@ -7,7 +7,7 @@ import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grad
 import { ideaOf } from '@chess-coach/shared/ideas';
 import { alikeFor, sameAnswer, type Faced } from '@chess-coach/shared/same-decision';
 import { isDecided } from '@chess-coach/shared/key-moments';
-import { CHANCES, gamesBehind, missedIn, missedToo, LAST_LOSSES, onTimeSays, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
+import { CHANCES, gamesBehind, missedIn, missedToo, LAST_LOSSES, nextLevel, onTimeSays, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
 import { forksIn, ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Seen, type Trait, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameDetail, GameSource } from '@chess-coach/shared/protocol';
 import { gameTimes, isQuick, PLENTY, ranOut, timeControl, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
@@ -246,6 +246,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
     games: looked.length,
     agreed: keptIn(app)?.topic ?? null,
     clock: clockIn([...record.games.map((g) => g.row), ...rows.slice(0, LOOK_GAMES).filter((g) => speedOf(g) === 'bullet' && played(g))], looked),
+    nextLevel: nextLevel(record),
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
     traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t), last: lastSeen(gamesBehind(t.topic, record, t.mostly)) })),
     repeats: known.map((r) => ({ ...r, tryIt: oneToTry(app, r.positions, due.map((d) => d.position)) })),

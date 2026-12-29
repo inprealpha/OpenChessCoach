@@ -106,6 +106,8 @@ export interface PlayerPicture {
   repeats: Repeat[];
   ideas: IdeaRecord[];
   clock: PlayerClock;
+  /** What players a little higher do, for the Coach. */
+  nextLevel?: string | undefined;
   /** What the Player said they work on. */
   agreed: PlayTopic | null;
   /** Null unless the Player is clearly weak or good at them, or has clearly changed. */
@@ -189,11 +191,11 @@ export function repeatSays({ state, positions, asked, times, wrong, since, moves
 export const standsOut = ({ verdict, change }: Pick<Trait, 'verdict' | 'change'>): Trait['verdict'] =>
   (change && verdict !== 'more' && verdict !== 'less' ? (change.better ? 'less' : 'more') : verdict);
 
-/** So few games left to look through hardly change the advice. */
-const NEARLY_ALL = 10;
-
-/** Whether what to work on may still change as the desktop looks through more games: a test player read three different ones within a minute, and believed none. */
-export const stillOpen = (looking: PlayerPicture['looking']): boolean => !!looking && looking.total - looking.done > NEARLY_ALL;
+/**
+ * After so many games the advice hardly changes any more. A first evening ends after about a hundred of the 300: kept back until
+ * the end, it reached nobody then. Shown from the first game on, a test player read three different ones within a minute.
+ */
+export const SETTLED = 30;
 
 /**
  * The one thing the Player works on, for every screen and the Coach alike, with the trait whose numbers belong to it: what
@@ -202,13 +204,14 @@ export const stillOpen = (looking: PlayerPicture['looking']): boolean => !!looki
  * within a month to 6 of 19 people, and to 10 of them not the costliest (docs/research/play-questions.md). Null while too
  * few games say anything.
  */
-export function workOn({ traits, agreed }: Pick<PlayerPicture, 'traits' | 'agreed'>): { says: string; trait: Trait } | null {
+export function workOn({ traits, agreed, looking }: Pick<PlayerPicture, 'traits' | 'agreed' | 'looking'>): { says: string; trait: Trait } | null {
   const of = (topic: PlayTopic | null) => traits.find((t) => t.topic === topic);
   const [pieces, time] = [of('taken'), of('time')];
   // Who leaves fewer pieces than others has less to win there: the Coach sent somebody who lost 102 of 300 games on time to their clock, past a page about pieces.
   const toWin = (pieces?.points ?? 0) * (pieces?.verdict === 'less' ? 0.5 : 1);
   const late = time && standsOut(time) === 'more' && (time.points ?? 0) > toWin;
-  const trait = of(agreed) ?? (late ? time : pieces?.verdict === 'few' ? undefined : pieces);
+  const early = looking && looking.done < SETTLED;
+  const trait = of(agreed) ?? (early ? undefined : late ? time : pieces?.verdict === 'few' ? undefined : pieces);
   return trait ? { says: WORK[trait.topic], trait } : null;
 }
 
@@ -253,6 +256,7 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
     `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.looked} ${k.name}`).join(', ')})` : ''}. ${withoutBullet(clock)}`.trim(),
     ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),
     ...traitLines('more', 'less'),
+    ...(picture.nextLevel ? [picture.nextLevel] : []),
     ...(forks ? [`${LISTED_IDEAS['knight-fork']}: ${forks.change ? (forks.change.better ? 'better than before' : 'worse than before') : VERDICT[forks.verdict]}. ${forks.says}`] : []),
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
     ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),

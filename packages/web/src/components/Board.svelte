@@ -7,7 +7,7 @@
   import { illegalReason, isCheck, isPromotion, legalDests, piecesOf, SIDE_NAMES, turnOf, type BoardPiece, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { ARROW_LOOK, coachArrows, drawOrder, hides, legendOf, type ArrowKind, type BoardArrow } from '../lib/arrows.ts';
   import { SLIDE_MS } from '../lib/slide.ts';
-  import { FINGER_SLIP, meantCell, MOUSE_SLIP, REACH } from '../lib/finger.ts';
+  import { FINGER_SLIP, mayTurnThePage, meantCell, MOUSE_SLIP, REACH } from '../lib/finger.ts';
   import type { GradeMark } from '../lib/grades.ts';
   import { moveInWords, positionInWords, turnInWords } from '../lib/spoken.ts';
   import GradeSymbol from './GradeSymbol.svelte';
@@ -388,6 +388,8 @@
 
   function pointerDown(e: PointerEvent): void {
     byFinger = e.pointerType === 'touch';
+    // A tap there still counts, by its click.
+    if (byFinger && mayTurnThePage(e.clientX, window.innerWidth)) return;
     const sq = squareAt(e, selected);
     if (!sq) return;
     const p = pieces.get(sq);

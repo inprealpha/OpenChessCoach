@@ -60,6 +60,25 @@ for (const [width, height] of [[390, 664], [320, 568]] as const) {
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await expect(board(paired)).toHaveAttribute('data-fen', AFTER_E4);
     });
+
+    test('a swipe back that begins on the board plays nothing, and a drag up the same file does', async ({ paired, app, browserName }) => {
+      test.skip(browserName !== 'chromium', 'only Chromium can be sent a real touch drag');
+      await paired.goto(`${app.url}/#/board`);
+      const touch = await paired.context().newCDPSession(paired);
+      const drag = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [to] });
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      };
+      // Safari moves the page along with the finger, so to the page the finger hardly leaves the edge.
+      const { y } = await point(paired, 'a3', -0.35);
+      await drag({ x: 1, y }, { x: 21, y });
+      await expect(paired.locator('.ghost')).toHaveCount(0);
+      await expect(board(paired)).toHaveAttribute('data-fen', INITIAL_FEN);
+
+      await drag(await point(paired, 'a2'), await point(paired, 'a4'));
+      await expect(board(paired)).toHaveAttribute('data-fen', playUci(INITIAL_FEN, 'a2a4')!.fenAfter);
+    });
   });
 }
 

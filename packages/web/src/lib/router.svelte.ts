@@ -68,6 +68,8 @@ class Router {
   #restore: number | undefined;
   /** Whether the step's screen is still loading its content (`loadsLater`). */
   #loading = false;
+  /** The browser is already showing the step it goes to: a swipe back in Safari. */
+  #swiped = false;
   /** Called once the step's screen has its content. */
   #shown: (() => void) | undefined;
   /** Whether the step's place is kept as the Player scrolls (`opensAtTop` stops it). */
@@ -83,6 +85,7 @@ class Router {
     // the step's screen has rendered its content.
     history.scrollRestoration = 'manual';
     window.addEventListener('scroll', () => this.#remember(), { passive: true });
+    window.addEventListener('popstate', (e) => { this.#swiped = e.hasUAVisualTransition; });
     window.addEventListener('hashchange', () => this.#arrive());
   }
 
@@ -149,7 +152,10 @@ class Router {
       if (moved) await this.#ready();
       else this.#putBack();
     };
-    void (waits && !atOnce ? inOne(show) : show());
+    // Under Safari's own picture of that step, the screen being left mustn't be held in sight.
+    const swiped = this.#swiped;
+    this.#swiped = false;
+    void (waits && !atOnce && !swiped ? inOne(show) : show());
   }
 
   /** The step's screen has rendered, with its content and its pieces. */

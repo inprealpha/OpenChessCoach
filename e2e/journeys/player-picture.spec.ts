@@ -69,9 +69,9 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
     const { db } = app.app;
     db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
-    // 300 games already looked through, a day apart: in every second of the older half they left something, and since then in every sixth.
+    // 300 games already looked through, a day apart, all begun with the f-pawn: in every second of the older half they left something, and since then in every sixth.
     const game = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
-      VALUES ('imported', 'pgn', ?, '[WhiteElo "1500"]\n[BlackElo "1500"]\n\n1. e4 *', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4', 'Us', 'Them', 'white', '1-0', '', ?, '2026-12-27')`);
+      VALUES ('imported', 'pgn', ?, '[WhiteElo "1500"]\n[BlackElo "1500"]\n\n1. f4 *', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'f2f4', 'Us', 'Them', 'white', '1-0', '', ?, '2026-12-27')`);
     const looked = db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')");
     for (let i = 0; i < 300; i++) {
       const { lastInsertRowid } = game.run(`g${i}`, new Date(Date.UTC(2026, 0, 1 + i)).toISOString());
@@ -82,6 +82,8 @@ for (const width of [1280, 390]) {
     const region = section(page);
     const says = 'In your last 150 games slower than bullet you left something to be taken 0.3 times in every 40 moves while the game was open. In the 150 up to May 2026 it was 1.0.';
     await expect(region.getByText(says)).toBeVisible();
+    // How they play, beside the people they play.
+    await expect(region.getByText('More than the people you play, you move the f-pawn by move 12: in 300 of 300 games, and they in none.')).toBeVisible();
     await region.getByRole('textbox', { name: 'Your question' }).fill('Am I getting better at anything?');
     await region.getByRole('button', { name: 'Ask the Coach' }).click();
     await expect(region.getByText(/Counted in your games/)).toBeVisible();
@@ -167,9 +169,9 @@ for (const width of [1280, 390]) {
 }
 
 for (const width of [1280, 390]) {
-  test(`at ${width}px, what to work on waits until nearly all games are looked through, so that it doesn't change while it is read`, async ({ paired: page, app }) => {
+  test(`at ${width}px, what to work on waits until enough games are looked through, so that it doesn't change while it is read`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 844 });
-    let looking = JSON.stringify({ done: 37, total: 300 });
+    let looking = JSON.stringify({ done: 27, total: 300 });
     await page.routeWebSocket(/\/ws\b/, (ws) => {
       ws.connectToServer().onMessage((message) => ws.send(String(message).replace(/"looking":(null|\{[^}]*\})/, `"looking":${looking}`)));
     });
@@ -177,9 +179,9 @@ for (const width of [1280, 390]) {
     await page.goto(`${app.url}/#/profile`);
     await page.reload();
     await expect(section(page).getByText('You went wrong in the same position 6 of 6 times', { exact: false })).toBeVisible({ timeout: 60_000 });
-    await expect(section(page).getByRole('status').filter({ hasText: 'Your desktop has looked through 37 of 300 games. This follows along, and what to work on stands here at the end.' })).toBeVisible();
+    await expect(section(page).getByRole('status').filter({ hasText: 'Your desktop has looked through 27 of 300 games. This follows along, and what to work on stands here after 30.' })).toBeVisible();
     await expect(section(page).getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
-    looking = JSON.stringify({ done: 298, total: 300 });
+    looking = JSON.stringify({ done: 30, total: 300 });
     await page.reload();
     await expect(section(page).getByRole('heading', { name: 'What to work on' })).toBeVisible();
   });

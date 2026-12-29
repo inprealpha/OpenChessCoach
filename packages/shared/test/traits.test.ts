@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerTopic, changeIn, expectedScore, gamesBehind, judge, luckApart, PLAY_TOPICS, seenGap, onTimeSays, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
+import { answerTopic, changeIn, expectedScore, gamesBehind, judge, luckApart, PLAY_TOPICS, seenGap, nextLevel, onTimeSays, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
 
 /** Games between equals, won, drawn and lost in turn, each changed by `with`. */
 function games(n: number, change: (i: number) => Partial<PlayedGame> = () => ({})): PlayedGame[] {
@@ -147,7 +147,16 @@ describe('answers from the moves', () => {
     expect(goal(20)).toBe('In 10 games you leave something to be taken 20 times. Players 200 points higher: 12 times.');
     // As good as those: the next ones.
     expect(goal(12)).toBe('In 10 games you leave something to be taken 12 times. Players 400 points higher: 10 times.');
+    // Hardly fewer is no goal.
+    expect(goal(11)).toBe('In 10 games you leave something to be taken 11 times.');
     expect(goal(5)).toBe('In 10 games you leave something to be taken 5 times, as few as players 400 points higher.');
+  });
+  it('says what players 200 points higher do, whoever the goal names, and nothing where nobody was measured', () => {
+    const of = (rating: number, games = 40) => nextLevel(record({ looked: looked(3, 0, {}).slice(0, games), rating, above: [{ points: 200, rating: rating + 200 }, { points: 400, rating: rating + 400 }] }));
+    expect(of(1500)).toMatch(/^Players 200 points higher leave something to be taken 12 times in 10 games, and players of the Player's strength 15 \(it can happen several times in one game\)\. Once they are winning they score 84%, and players of the Player's strength 80%\./);
+    expect(of(2100)).toBeUndefined();
+    expect(of(1500, 9)).toBeUndefined();
+    expect(nextLevel(record({ looked: looked(3, 0, {}) }))).toBeUndefined();
   });
   it('says how the pieces came to be left, and which way is the Player’s own', () => {
     const left = (already: number, moved: number) => answerTopic('taken', record({ looked: looked(3, 0, {}).map((g, i) => ({ ...g, turns: g.turns.map((t) => (t.loss ? { ...t, left: i < already ? 'already' as const : i < already + moved ? 'moved' as const : 'uncovered' as const } : t)) })) }));

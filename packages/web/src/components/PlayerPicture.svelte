@@ -1,8 +1,11 @@
 <script lang="ts" module>
+  import type { PlayerPicture } from '@chess-coach/shared/player-picture';
   import { CoachThread, type Entry } from '../lib/coach.svelte.ts';
 
   /** Kept while the app is open: back from a game that an answer names, the answer is still there. */
   const coach = new CoachThread();
+  /** What stood here last. Somebody who came back to “Counting…” took it that nothing was ready yet, and left. */
+  const before: { picture: PlayerPicture | null; apart: string[] } = { picture: null, apart: [] };
 </script>
 
 <script lang="ts">
@@ -11,13 +14,13 @@
   // counts it afresh on every visit; nothing here is kept.
   import { tick } from 'svelte';
   import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
-  import { keeps, repeatSays, standsOut, stillOpen, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
+  import { keeps, repeatSays, SETTLED, standsOut, withoutBullet, workOn, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
   import type { Start } from '@chess-coach/shared/coach/types';
   import { ALONE } from '@chess-coach/shared/content/idea-puzzles';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { PRACTISE } from '@chess-coach/shared/work';
-  import { api } from '../lib/api.svelte.ts';
+  import { api, isOffline } from '../lib/api.svelte.ts';
   import { gameAt } from '../lib/game-words.ts';
   import { router } from '../lib/router.svelte.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
@@ -31,14 +34,20 @@
   /** Whether the board has a column of its own beside this one, and otherwise stands above the conversation. */
   let { boardBeside = false }: { boardBeside?: boolean } = $props();
 
-  let picture = $state.raw<PlayerPicture | null>(null);
+  let picture = $state.raw(before.picture);
   let failed = $state(false);
   let section: HTMLElement | undefined = $state();
 
   $effect(() => {
     void api.playerPicture;
     if (api.state !== 'online') return;
-    void api.request('play.picture', {}).then((p) => { picture = p; failed = false; }, () => { failed = true; });
+    void api.request('play.picture', {}).then((p) => { before.picture = picture = p; failed = false; }, (err) => { failed = !isOffline(err); });
+  });
+
+  /** What sets their way of playing apart: the two simulated players who got to know this by asking called it the one thing that was theirs. */
+  let apart = $state.raw(before.apart);
+  $effect(() => {
+    if (picture && picture.games >= SETTLED) void api.request('play.apart', {}).then(({ says }) => (before.apart = apart = says), () => undefined);
   });
 
   keptWork.follow();
@@ -56,8 +65,7 @@
     { title: 'What goes wrong', verdict: 'more', state: 'again' },
     { title: 'What goes well', verdict: 'less', state: 'over' },
   ];
-  const open = $derived(!!picture && stillOpen(picture.looking));
-  const work = $derived(picture && (agreed || !open) ? workOn({ ...picture, agreed: agreed?.topic ?? null }) : null);
+  const work = $derived(picture ? workOn({ ...picture, agreed: agreed?.topic ?? null }) : null);
   const rest = $derived(picture?.traits.filter((t) => t !== work?.trait) ?? []);
   const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
     title,
@@ -128,16 +136,17 @@
 <section aria-label="How you play" bind:this={section}>
   <h2 tabindex="-1">How you play</h2>
   {#if !picture}
-    <p class="muted">{failed ? 'Your desktop couldn’t work this out. Open the Player Profile again to retry.' : 'Counting…'}</p>
+    <p class="muted">{failed ? 'Your desktop couldn’t work this out. Open the Player Profile again to retry.' : api.state === 'offline' ? 'This needs your desktop.' : 'Counting…'}</p>
   {:else}
     <p class="muted">
       {#if picture.looking && picture.looking.done < picture.looking.total}
-        <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along{open ? ', and what to work on stands here at the end' : ''}.</span>
+        <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along{picture.looking.done < SETTLED && picture.looking.total > SETTLED ? `, and what to work on stands here after ${SETTLED}` : ''}.</span>
       {:else}
         {picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. ${withoutBullet(picture.clock)}${work ? '' : ` What to work on stands here after ${LOOKED_GAMES} games slower than bullet.`}` : 'This fills in from games you play against other people.'}
         {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}
       {/if}
     </p>
+    {#each apart as says (says)}<p class="apart">{says}</p>{/each}
     {#if work}
       <div class="work">
         <h3>{agreed ? 'You are working on' : 'What to work on'}</h3>
@@ -194,6 +203,8 @@
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
   p { margin: 4px 0 0; }
   h2 + p, .ideas { margin-top: 10px; }
+  .apart { line-height: 1.4; }
+  .muted + .apart { margin-top: 10px; }
   .muted { font-size: var(--type-14); line-height: 1.4; }
   :is(li, .work) > a + a { margin-left: 14px; }
   a { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: -10px; font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }

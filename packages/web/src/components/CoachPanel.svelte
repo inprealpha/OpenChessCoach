@@ -335,7 +335,7 @@
   .reason { margin: 0; font-size: var(--type-14); }
   .empty { margin: 0; font-size: var(--type-14); color: var(--muted); }
   .log-wrap { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  .log { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; }
+  .log { position: relative; flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; }
   /* Keep the live region ready for the first answer without adding a gap above Ask. */
   .log-wrap.blank { position: absolute; }
   .earlier { display: flex; flex-direction: column; gap: 0.5rem; font-size: var(--type-14); }

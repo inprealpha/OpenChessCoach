@@ -55,6 +55,15 @@
     const timer = setTimeout(() => (slow = true), 1000);
     return () => clearTimeout(timer);
   });
+  /** The desktop was away, a moment ago or still: what the note says then stays until the list has come. */
+  let away = $state(false);
+  $effect(() => {
+    if (api.state === 'offline') away = true;
+    else {
+      const timer = setTimeout(() => (away = false), 1000);
+      return () => clearTimeout(timer);
+    }
+  });
   let readable = $state<number[]>([]);
   let pending = $state(0);
   let pgn = $state('');
@@ -521,9 +530,9 @@
       {/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       {#if pending}<p class="muted">{pending} Engine {pending === 1 ? 'Game' : 'Games'} played offline will be saved when your desktop is reachable.</p>{/if}
-      {#if listFrom === 'device' && (slow || api.state === 'offline')}
+      {#if listFrom === 'device' && (slow || away)}
         <p class="card muted" role="note">
-          {#if api.state === 'online' || api.state === 'starting'}
+          {#if !away}
             Showing this device’s last game list while the desktop reconnects.
           {:else if readable.length}
             Your desktop can’t be reached. Open a saved copy to study on this device.

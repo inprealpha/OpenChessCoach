@@ -303,14 +303,16 @@ test('a refused change says why by the game’s row', async ({ paired, app }) =>
   const table = paired.getByRole('table', { name: 'Game list' });
   const other = await CoachClient.connect(app.url, app.token);
   try {
-    // The game's Review is being made, from another device.
+    await table.getByRole('button', { name: /^More: / }).click();
+    await table.getByRole('button', { name: 'Delete game' }).click();
+    // Another device starts the game's Review while the Player is being asked.
+    await expect(paired.getByRole('alertdialog')).toBeVisible();
     let grading!: () => void;
     const started = new Promise<void>((resolve) => (grading = resolve));
     const reviewing = other.request('review.start', { gameId: 1 }, undefined, () => grading());
     await started;
-    await table.getByRole('button', { name: /^More: / }).click();
-    await table.getByRole('button', { name: 'Delete game' }).click();
-    await paired.getByRole('alertdialog').getByRole('button', { name: 'Yes, delete it' }).click();
+    // By key, as a click here waits its turn, and the Review may be done by then.
+    await paired.getByRole('alertdialog').getByRole('button', { name: 'Yes, delete it' }).press('Enter');
     await expect(table.getByRole('alert')).toContainText('being made right now');
     await reviewing;
   } finally {

@@ -20,6 +20,7 @@ interface Search {
   /** What it has found so far, and who hears about more. */
   soFar?: Analysis;
   following: ((a: Analysis) => void)[];
+  over?: true;
 }
 
 export const engineStatus = $state<{ error: string | null; ready: boolean }>({ error: null, ready: false });
@@ -181,6 +182,9 @@ export function analyse(fen: string, onProgress?: (a: Analysis) => void, multiPv
         for (const f of asked.following) f(soFar);
       }));
     }
+    // Whoever followed it is let go once it is over: each held its whole screen in memory for as long as the app was open.
+    const over = () => { asked.over = true; asked.following = []; };
+    asked.result.then(over, over);
     hit = asked;
     cache.set(key, hit);
     if (cache.size > 500) cache.delete(cache.keys().next().value as string);
@@ -188,7 +192,7 @@ export function analyse(fen: string, onProgress?: (a: Analysis) => void, multiPv
   const { soFar } = hit;
   // Never at once: an effect that asks must not come to depend on what its callback reads.
   if (onProgress && soFar) queueMicrotask(() => onProgress(soFar));
-  if (onProgress) hit.following.push(onProgress);
+  if (onProgress && !hit.over) hit.following.push(onProgress);
   return hit.result;
 }
 

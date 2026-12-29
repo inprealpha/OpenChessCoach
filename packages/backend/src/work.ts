@@ -1,16 +1,19 @@
 // The one piece of work the Player agreed to (shared/work.ts): kept here, with what their games since show.
 import type { Start } from '@chess-coach/shared/coach/types';
+import { moveLabel, piecesOf, playLine } from '@chess-coach/shared/chess';
+import { VALUE } from '@chess-coach/shared/coach/explain';
 import { workOn } from '@chess-coach/shared/player-picture';
 import type { PlayTopic } from '@chess-coach/shared/traits';
-import { PRACTISE, WORK, type WorkSoFar } from '@chess-coach/shared/work';
+import { PRACTISE, WORK, type LeftPiece, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
 import { all, getMeta, one, setMeta } from './db.ts';
 import { practiceDay } from '@chess-coach/shared/second-chance';
 import { AppError } from './errors.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
-import { pictureOf } from './player-picture.ts';
-import { hasOf, quickLooks } from './quick-look.ts';
-import { sinceThen, WENT_WRONG, type Since } from './since.ts';
+import { ownRows, pictureOf, type OwnGame } from './player-picture.ts';
+import { hasOf, quickLooks, type QuickLook } from './quick-look.ts';
+import { sinceThen, WENT_WRONG, wentWrongIn, type Since } from './since.ts';
+import { leftBehind } from './turns.ts';
 
 const KEY = 'work';
 export interface Kept { topic: PlayTopic; at: string }
@@ -38,6 +41,60 @@ export function workAt(app: AppContext, position: string): PlayTopic | null {
   const chance = one<{ game_id: number; ply: number }>(app.db, 'SELECT game_id, ply FROM second_chances WHERE position = ? ORDER BY game_id DESC', position);
   const look = chance && quickLooks(app).get(chance.game_id);
   return kind && look && hasOf(kind, { ...look, seen: look.seen.filter((s) => s.ply === chance.ply) }) ? topic : null;
+}
+
+/** How many of the newest games are gone through for pieces lost the same way, and how many of them are named. */
+const NEWEST = 20;
+const NAMED = 3;
+
+/**
+ * What the Review of a game says of the piece of work: while they haven't agreed to one, that this game wasn't the only one
+ * where it went wrong; afterwards, how it went in this game. In three simulated first evenings of three this is the page they
+ * went to by themselves, and nobody opened How you play from the menu.
+ */
+export function workIn(app: AppContext, gameId: number): WorkIn | null {
+  const [rows, looks] = [ownRows(app.db), quickLooks(app)];
+  const row = rows.find((g) => g.id === gameId);
+  const trait = row && workOn(pictureOf(app))?.trait;
+  if (!trait) return null;
+  const { topic, costs, because } = trait;
+  const look = looks.get(gameId);
+  const kept = keptIn(app);
+  const since = !!kept && Date.parse(row.played_at) > Date.parse(kept.at);
+  const [wrong, kind] = [wentWrongIn(topic, row, look), WENT_WRONG[topic]];
+  // Of the clock and of resigning, the result has said already that it went well.
+  if (wrong === undefined || (!wrong && !(since && kind))) return null;
+  const plies = kind && look ? look.seen.filter((s) => hasOf(kind, { ...look, seen: [s] })).map((s) => s.ply) : [];
+  const left = topic === 'taken' && look ? leftIn(row, look) : [];
+  const newest = rows.filter((g) => looks.has(g.id)).slice(0, NEWEST);
+  return {
+    topic,
+    ...(since ? { went: WENT[topic][wrong ? 'wrong' : 'right'] } : {}),
+    moves: plies.map((ply) => left.find((l) => l.ply === ply) ?? { ply, move: played(row, ply).label }),
+    before: since || topic !== 'taken' ? [] : newest.filter((g) => g.id !== gameId).flatMap((g) => dearest(leftIn(g, looks.get(g.id)!).filter((l) => l.lost)).slice(0, 1).map(({ ply, move, role }) => ({ ply, move, role, gameId: g.id, opponent: g.player_side === 'white' ? g.black : g.white })))
+      .sort((a, b) => VALUE[b.role] - VALUE[a.role]).slice(0, NAMED),
+    of: newest.length,
+    costs: costs ?? because[0]!,
+  };
+}
+
+const dearest = <T extends LeftPiece>(of: readonly T[]) => [...of].sort((a, b) => VALUE[b.role] - VALUE[a.role]);
+
+function played(g: OwnGame, ply: number) {
+  const line = playLine(g.start_fen, g.moves.split(' ').slice(0, ply + 1));
+  const move = line[ply - 1]!;
+  return { move, next: line[ply], label: moveLabel(move.fenBefore, move.san) };
+}
+
+/** The pieces the Player left in a game, pawns aside. `lost`: the opponent took it at once, and not in return for something as good. */
+function leftIn(g: OwnGame, look: QuickLook): (LeftPiece & { lost: boolean })[] {
+  return look.seen.filter((s) => s.left).flatMap(({ ply, reply }) => {
+    const { move, next, label } = played(g, ply);
+    const piece = leftBehind({ ...move, side: g.player_side }, reply)?.piece;
+    if (!piece || piece.role === 'pawn') return [];
+    const gained = piecesOf(move.fenBefore).find((p) => p.square === move.uci.slice(2, 4));
+    return [{ ply, move: label, role: piece.role, lost: next?.uci.slice(2, 4) === piece.square && VALUE[piece.role] - (gained ? VALUE[gained.role] : 0) >= VALUE.knight - VALUE.pawn }];
+  });
 }
 
 export function keepWork(app: AppContext, topic: PlayTopic | null): WorkSoFar | null {

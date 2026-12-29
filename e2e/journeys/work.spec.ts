@@ -1,4 +1,4 @@
-// Feature map: the piece of work the Player agreed to, on the main menu.
+// Feature map: the piece of work the Player agreed to, on the main menu and in the Review of each game; and how far the desktop is with their games.
 import type { Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { expect, play, test, type AppFixture } from '../fixtures/app.ts';
@@ -17,6 +17,11 @@ async function playedGames(app: AppFixture): Promise<void> {
 }
 /** The newest games, as if they were played from now on. */
 const playedSince = (app: AppFixture, count: number) => app.app.db.prepare('UPDATE games SET played_at = ? WHERE id IN (SELECT id FROM games ORDER BY played_at DESC, id DESC LIMIT ?)').run(new Date(app.app.context.clock.now().getTime() + 1000).toISOString(), count);
+/** The newest game that they lost as White. */
+async function openReview(page: Page, app: AppFixture): Promise<void> {
+  const { id } = app.app.db.prepare("SELECT id FROM games WHERE player_side = 'white' AND white = 'Us' ORDER BY played_at DESC, id DESC").get() as { id: number };
+  await page.goto(`${app.url}/#/review/${id}?view=score&start=1&ply=0`);
+}
 const line = (page: Page) => page.getByRole('link', { name: /^You are working on:/ });
 
 for (const width of [1280, 390, 320]) {
@@ -24,23 +29,23 @@ for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
     await playedGames(app);
     await page.goto(app.url);
-    await expect(page.getByRole('link', { name: 'You keep playing 3. Qg4 here' })).toBeVisible({ timeout: 60_000 });
     await expect(line(page)).toHaveCount(0);
 
-    // Once they have found a better move than the one that left something to be taken, they are asked.
-    await page.goto(`${app.url}/#/meeting`);
-    await page.getByRole('link', { name: 'Find a better move' }).click();
-    await expect(page.getByText('What would you play for White?')).toBeVisible();
-    const keep = page.getByRole('button', { name: 'Yes, work on it' });
-    await expect(keep).toHaveCount(0);
-    await play(page, 'b1c3');
-    await expect(page.getByText('Nc3 works.')).toBeVisible();
-    await keep.click();
-    await expect(page.getByText('On your main menu: “Before each move: what can be taken?”')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Take it off the menu' })).toBeFocused();
+    // The Review of a lost game asks, with what they lost the same way in other games. The desktop is still at those when it opens.
+    await openReview(page, app);
+    const summary = page.getByRole('region', { name: 'Game summary' });
+    await expect(summary.getByRole('heading', { name: 'Not only in this game' })).toBeVisible({ timeout: 60_000 });
+    await expect(summary).toContainText('3. Qg4 left your queen to be taken. In your last 20 games you also lost a queen to Them (3. Qg4), a queen to Them (3. Qg4) and a queen to Them (3. Qg4).');
+    await expect(summary).toContainText('Before each move: what can be taken?');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await summary.getByRole('button', { name: 'Yes, work on it' }).click();
+    await expect(summary.getByRole('button', { name: 'Take it off the menu' })).toBeFocused();
 
     // The next evening, after three games.
     playedSince(app, 3);
+    await page.goto(app.url);
+    await openReview(page, app);
+    await expect(summary).toContainText('Before each move: what can be taken? In this game you left something: 3. Qg4.');
     await page.goto(app.url);
     await expect(line(page)).toHaveText('Before each move: what can be taken? 3 games since: left something in 1.');
     await expect(line(page)).toBeInViewport({ ratio: 1 });
@@ -63,6 +68,21 @@ for (const width of [1280, 390, 320]) {
     await expect(line(page)).toHaveCount(0);
   });
 }
+
+test('a second chance asks too, once they have found a better move than the one that left something', async ({ paired: page, app }) => {
+  await playedGames(app);
+  await page.goto(app.url);
+  await expect.poll(async () => (await app.rows('game_turns')).length, { timeout: 60_000 }).toBeGreaterThan(40);
+  await page.goto(`${app.url}/#/second-chances`);
+  await expect(page.getByText('What would you play for White?')).toBeVisible();
+  const keep = page.getByRole('button', { name: 'Yes, work on it' });
+  await expect(keep).toHaveCount(0);
+  await play(page, 'b1c3');
+  await expect(page.getByText('Nc3 works.')).toBeVisible();
+  await keep.click();
+  await expect(page.getByText('On your main menu: “Before each move: what can be taken?”')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Take it off the menu' })).toBeFocused();
+});
 
 test('an answer of the Coach’s can be kept on the menu too', async ({ paired: page, app }) => {
   await playedGames(app);
@@ -117,3 +137,33 @@ for (const width of [1280, 390]) {
     })]);
   });
 }
+
+test('while the games are looked through, the menu counts them in one place', async ({ paired: page, app }) => {
+  await playedGames(app);
+  let found = false;
+  await page.routeWebSocket(/\/ws\b/, (ws) => {
+    const desktop = ws.connectToServer();
+    const asked = new Map<number, string>();
+    ws.onMessage((message) => {
+      const { id, type } = JSON.parse(String(message)) as { id: number; type: string };
+      asked.set(id, type);
+      desktop.send(message);
+    });
+    desktop.onMessage((message) => {
+      const m = JSON.parse(String(message)) as { id?: number; data?: Record<string, unknown> };
+      const type = m.id === undefined ? undefined : asked.get(m.id);
+      if (type === 'play.looking') m.data = { done: 7, total: 120, minutes: 2 };
+      if (type === 'chances.next' && m.data) Object.assign(m.data, { scan: { done: 4, total: 40, running: true, failed: 0 }, due: 0, fresh: found ? 1 : 0 }, found ? {} : { chance: null });
+      ws.send(JSON.stringify(m));
+    });
+  });
+  await page.reload();
+  const menu = page.getByRole('navigation', { name: 'Main menu' });
+  const counts = menu.getByText(/\d+ of \d+/);
+  await expect(counts).toHaveText('4 of 40 games');
+  await expect(menu.getByRole('link', { name: /^Your games/ })).toContainText('61 games so far.');
+
+  found = true;
+  await expect(menu.getByRole('link', { name: 'Choose your move' })).toBeVisible({ timeout: 30_000 });
+  await expect(counts).toHaveText('Going through them: 7 of 120, about 2 minutes left.');
+});

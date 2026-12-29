@@ -76,6 +76,8 @@ export interface GameSummary {
 /** Games that arrived from the Player's linked account in the last day and have no Review yet. */
 export interface NewGames {
   count: number;
+  /** The Player was in a game on Lichess when the desktop last looked. chess.com doesn't say. */
+  playing?: boolean;
   /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
   games: (GameSummary & { moments: number | null })[];
   /** The newest of them that the Player lost and hasn't tried again yet. No `chance`: the desktop is still looking for their first mistake in it. */

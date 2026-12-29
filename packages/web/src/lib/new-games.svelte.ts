@@ -73,6 +73,13 @@ class NewGamesState {
     }
   }
 
+  /** Asks the site while nobody looks at this page (loss-notice.svelte.ts). Not counted as a look: whoever comes back still gets one. */
+  async whileAway(): Promise<NewGames> {
+    const { arrived, ...found } = await api.request('games.new', { look: true });
+    this.arrived += arrived;
+    return (this.found = found);
+  }
+
   private async wait(): Promise<void> {
     this.waiting = 'site';
     const started = performance.now();

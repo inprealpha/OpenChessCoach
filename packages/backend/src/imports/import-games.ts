@@ -26,6 +26,8 @@ export interface ImportRun {
    * up to and the ids of the games that are new to the list.
    */
   saved: (through: number, ids: number[]) => void;
+  /** Called for each game that somebody is playing against the clock at this moment. */
+  playing?: () => void;
 }
 
 export async function importGames(app: AppContext, run: ImportRun): Promise<void> {
@@ -49,6 +51,8 @@ export async function importGames(app: AppContext, run: ImportRun): Promise<void
         if (!g.finished) {
           // Never import a game that is still going (no help in live games).
           skippedUnfinished++;
+          // Without one, a game goes on for days.
+          if (/^\d+\+\d+$/.test(g.game.headers.TimeControl ?? '')) run.playing?.();
           // Lichess can be asked for it again by id, so the import moves past it; chess.com
           // can't, so the import stops just before it.
           if (g.site === 'lichess') {

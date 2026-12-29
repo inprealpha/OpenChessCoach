@@ -52,6 +52,8 @@ interface Look {
   failures: number;
   /** The stretch of the past year still to fetch; empty once `from` has reached `until`. */
   past?: { from: number; until: number };
+  /** The Player was in a game against the clock at the last look. Only Lichess says so. */
+  playing?: boolean;
 }
 
 const lookKey = ({ site, username }: Account): string => `look:${site}:${username.trim().toLowerCase()}`;
@@ -178,9 +180,11 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
   const past = before.past ?? (before.through ? undefined : { from: clock.now().getTime() - RATING_DAYS * DAY, until: since });
   const save = (state: Partial<Look>) => setMeta(db, lookKey(account), JSON.stringify({ ...before, through, ...(past ? { past } : {}), ...state }));
   const counts: ImportCounts = { imported: 0, duplicates: 0, skippedUnfinished: 0, unreadable: 0 };
+  let playing = false;
   try {
     await importGames(app, {
       site, username, since, counts,
+      playing: () => void (playing = true),
       signal: AbortSignal.any([app.stopping, stopped]),
       saved: (reached, ids) => {
         through = reached;
@@ -192,7 +196,7 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
     // The first look comes right after linking, when the site has just been asked for the rating itself.
     if (counts.imported && before.through) followRating(db);
     await lateRating(app, account, AbortSignal.any([app.stopping, stopped]));
-    save({ askAgain: clock.now().getTime() + LOOK_EVERY, failures: 0 });
+    save({ askAgain: clock.now().getTime() + LOOK_EVERY, failures: 0, playing });
     if (countGames(db) < FEW_GAMES) return counts.imported + (await pastYear(app, account, stopped));
   } catch (err) {
     const code = err instanceof AppError ? err.code : undefined;
@@ -234,7 +238,9 @@ export function newGames(app: AppContext): NewGames {
       FROM games WHERE id IN (SELECT value FROM json_each(?)) ORDER BY played_at DESC, id DESC`,
     JSON.stringify(arrivals(app).map((a) => a.id)));
   const ids = arrived.filter((g) => !g.reviewed).map((g) => g.id);
-  return { count: ids.length, lost: newestLoss(app, arrived), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
+  const account = getProfile(db).ratingSource;
+  const playing = account && savedLook(app, account).playing;
+  return { ...(playing ? { playing } : {}), count: ids.length, lost: newestLoss(app, arrived), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
 }
 
 /**

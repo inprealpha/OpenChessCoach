@@ -30,6 +30,8 @@ class Site {
   asked = 0;
   status = 200;
   takes = 2000;
+  /** The Player is in a game at this moment. */
+  playing = false;
   fetch: typeof fetch = async (input, init) => {
     this.asked++;
     // Stops when told to, as a real request does: one left running by a desktop that has closed
@@ -38,7 +40,9 @@ class Site {
     if (this.status !== 200) return new Response('', { status: this.status });
     if (String(input).includes('/api/user/')) return new Response(JSON.stringify({ id: 'owner', username: 'Owner', perfs: { rapid: { games: 40, rating: 1500 } } }));
     const since = Number(new URL(String(input)).searchParams.get('since') ?? 0);
-    return new Response(this.games.filter((g) => g.at >= since).map((g) => JSON.stringify(line(g))).join('\n'));
+    const now = { ...line({ ...LATER, id: 'playing1', at: NOW }), status: 'started' };
+    now.pgn = now.pgn.replace(/1-0/g, '*').replace('[Termination', '[TimeControl "600+0"]\n[Termination');
+    return new Response([...this.games.filter((g) => g.at >= since).map(line), ...(this.playing ? [now] : [])].map((g) => JSON.stringify(g)).join('\n'));
   };
 }
 
@@ -397,4 +401,95 @@ test('games fetched by username offer to bring in the new ones too, and one pres
   await paired.getByRole('button', { name: 'Fetch finished games' }).click();
   await expect(paired.getByRole('status').filter({ hasText: 'already in your list' })).toBeVisible();
   await expect(offer).toHaveCount(0);
+});
+
+test.describe('a notice after a loss on Lichess', () => {
+  /** What the browser would show, and the Player's answer to its question. */
+  const browser = (page: Page) => page.addInitScript(() => {
+    const shown: { title: string; click: () => void }[] = [];
+    class Notice {
+      static permission = 'default';
+      static requestPermission = () => Promise.resolve((Notice.permission = 'granted'));
+      onclick = () => {};
+      constructor(title: string) { shown.push({ title, click: () => this.onclick() }); }
+      close() {}
+    }
+    Object.assign(window, { Notification: Notice, shown });
+  });
+  const shown = (page: Page) => page.evaluate(() => (window as unknown as { shown: { title: string }[] }).shown.map((n) => n.title));
+  const lossAt = (id: string, at: number): Played => ({ ...GAMES[0]!, id, at });
+
+  test('comes once they have stopped, not while they play, once a day, and leads to the move', async ({ page, app }) => {
+    site.takes = 0;
+    site.games = [GAMES[0]!];
+    link(app);
+    await page.clock.install();
+    await browser(page);
+    await open(page, app);
+    const ask = page.getByRole('region', { name: 'Hear from the app after a loss?' });
+    await ask.getByRole('button', { name: 'Yes, tell me' }).click();
+    await expect(page.getByText('Keep a tab of the app open.')).toBeVisible();
+
+    const show = await leaveFor20Minutes(page, app);
+    /** Two minutes pass, and the look they bring is over. */
+    const look = async () => {
+      app.clock.advance(2 * 60_000);
+      const before = site.asked;
+      await page.clock.runFor(2 * 60_000);
+      await expect.poll(() => site.asked).toBeGreaterThan(before);
+      await page.waitForTimeout(300);
+    };
+    await look();
+    await look();
+    // The loss from before they left is no news.
+    expect(await shown(page)).toEqual([]);
+
+    site.games.push(lossAt('second01', NOW - HOUR));
+    await look();
+    expect(await shown(page)).toEqual([]);
+    site.playing = true;
+    await look();
+    await look();
+    expect(await shown(page)).toEqual([]);
+    site.playing = false;
+    await expect(async () => {
+      await look();
+      expect(await shown(page)).toEqual(['You lost to marta_k']);
+    }).toPass({ timeout: 20_000 });
+
+    await page.evaluate(() => (window as unknown as { shown: { click: () => void }[] }).shown[0]!.click());
+    await expect(page).toHaveURL(/#\/second-chances\?game=\d+&position=/);
+    // Enough for today, and the site isn't asked again meanwhile.
+    const asked = site.asked;
+    site.games.push(lossAt('third001', NOW - HOUR / 2));
+    await page.clock.runFor(10 * 60_000);
+    expect(site.asked).toBe(asked);
+    expect(await shown(page)).toHaveLength(1);
+    await show('visible');
+    await page.goto(`${app.url}/#/settings`);
+    await expect(page.getByRole('checkbox', { name: 'Tell me when there is a move to try again' })).toBeChecked();
+  });
+
+  test('isn’t offered again after a no, nor at all for chess.com', async ({ page, app }) => {
+    site.takes = 0;
+    link(app);
+    await browser(page);
+    await open(page, app);
+    const ask = page.getByRole('region', { name: 'Hear from the app after a loss?' });
+    await expect(ask).toHaveCount(0); // They drew after it.
+    site.games = [GAMES[0]!, lossAt('second01', NOW - HOUR)];
+    app.clock.advance(60_000);
+    await page.reload();
+    await ask.getByRole('button', { name: 'No thanks' }).click();
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Second chance' })).toContainText('You lost to marta_k', { timeout: 15_000 });
+    await expect(ask).toHaveCount(0);
+    await page.goto(`${app.url}/#/settings`);
+    const setting = page.getByRole('checkbox', { name: 'Tell me when there is a move to try again' });
+    await expect(setting).not.toBeChecked();
+    updateProfile(app.app.db, { rating: { site: 'chesscom', username: 'Owner', rating: 1500, pool: 'rapid' } });
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Pair another device' })).toBeVisible();
+    await expect(setting).toHaveCount(0);
+  });
 });

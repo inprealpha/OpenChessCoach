@@ -37,7 +37,7 @@ for (const width of [1280, 390, 320]) {
     await region.getByText('Also counted').click();
     await expect(region.getByRole('heading', { name: 'Keeping enough time too few games yet' })).toBeVisible();
     // All about the clock stands in one place.
-    await expect(region.getByRole('listitem').filter({ hasText: 'Keeping enough time' })).toContainText('Lichess blitz: 1 of your 6 losses was on time (other players: about 1 in 5). You weren’t winning then.');
+    await expect(region.getByRole('listitem').filter({ hasText: 'Keeping enough time' })).toContainText('Lichess blitz: 1 of your last 6 losses was on time (other players: about 1 in 5). You weren’t winning then.');
     expect(await app.rows('coach_calls')).toEqual([]);
 
     const ideas = region.getByText('What do you think costs you most games?');

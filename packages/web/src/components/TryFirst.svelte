@@ -5,16 +5,17 @@
   import type { SecondChances } from '@chess-coach/shared/protocol';
   import { api } from '../lib/api.svelte.ts';
 
-  let { gameId, making, onfound, onnothing }: {
+  let { gameId, making, found = $bindable(), onfound, onnothing }: {
     gameId: number;
     /** The Review is being made already. */
     making: boolean;
+    /** What the desktop said last: kept by the Review, so the line stays when it goes on from one state to the next. */
+    found: SecondChances | undefined;
     onfound: (moves: number) => void;
     /** The desktop has looked at every move, and there is none to try. */
     onnothing: () => void;
   } = $props();
 
-  let found = $state.raw<SecondChances>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let gone = false;
   onDestroy(() => {

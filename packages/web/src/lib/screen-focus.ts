@@ -92,8 +92,14 @@ function toBoard(main: HTMLElement): void {
   const to = [...main.querySelectorAll<HTMLElement>('.board')].find(seen) ?? [...main.querySelectorAll('h1')].find(seen);
   if (!to) return;
   if (!to.hasAttribute('tabindex')) to.tabIndex = -1;
-  to.focus({ preventScroll: true });
+  // After a tap, Safari on an iPhone draws a ring round the whole board. Playwright's WebKit doesn't.
+  to.focus({ preventScroll: true, ...(byTouch && { focusVisible: false }) });
 }
+
+/** The Player's last press was a finger's, not a key's. */
+let byTouch = false;
+addEventListener('pointerdown', (e) => { byTouch = e.pointerType === 'touch'; }, true);
+addEventListener('keydown', () => { byTouch = false; }, true);
 
 function seen(el: Element): boolean {
   return el.getClientRects().length > 0;

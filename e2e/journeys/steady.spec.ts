@@ -112,6 +112,25 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     expect(seen).toHaveLength(1);
   });
 
+  test('a Review keeps its words while it is made and while the desktop looks further', async ({ paired, app }) => {
+    await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+    await slowly(paired, 60);
+    await paired.goto(`${app.url}/#/review/1`);
+    await paired.reload();
+    await expect(paired.getByRole('link', { name: /^Try (it|them) first/ })).toBeVisible();
+    const seen = await everyFrame(paired, () => {
+      const words = document.querySelector<HTMLElement>('.caption span');
+      return words ? getComputedStyle(words).visibility === 'visible' && words.innerText : /worth another try/.test(document.querySelector('main')!.textContent);
+    }, async () => {
+      await paired.getByRole('button', { name: 'Start the Review' }).tap();
+      await expect(paired.locator('.caption span:not(.unsettled)')).toBeVisible({ timeout: 60_000 });
+      await paired.waitForTimeout(600);
+    });
+    // The offer, then nothing for as long as the desktop looks, then one reason. The Coach's own words come later.
+    expect(seen.slice(0, 3)).toEqual([true, false, expect.any(String)]);
+    expect(seen.length).toBeLessThanOrEqual(4);
+  });
+
   test('a refused move says why, and nothing under the board moves', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/board`);
     await expect(paired.getByRole('tablist')).toBeVisible();

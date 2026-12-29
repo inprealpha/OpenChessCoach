@@ -124,6 +124,8 @@
   const explained = $derived(focus && explainMove(review.moves, current, points));
   // The checked reason is there at once. The Coach's words say the same and more, so they take its place.
   const reason = $derived(moment?.explanation || toYou(explained?.fails ?? '', side) || undefined);
+  /** The words are about to be better ones: their place is kept, and they show once. */
+  const unsettled = $derived(!own && !!explained && !moment?.explanation && movePointsStore.soon(review, current));
   /** Why the better move's piece can't just be taken, unless it has been said. */
   const free = $derived.by(() => {
     const answer = points?.free;
@@ -323,6 +325,7 @@
   /** What a look at the screen shows beside a move once it is on the board, for a Player who hears it: its grade and the reason. */
   const spoken = $derived.by(() => {
     if (warning) return warning;
+    if (unsettled) return '';
     if (own) return ready || stored || opponent.waiting || tried === undefined ? '' : [tried && `${decisionLabel}, ${tried.grade}.`, openNote].filter(Boolean).join(' ');
     return (moment || praise) && !summarising && !waiting && focus ? `${label}, ${focus.grade}. ${openNote}`.trim() : '';
   });
@@ -622,7 +625,7 @@
     <Summary {game} {review} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} {held}
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
-    <section class="words" aria-label="Move comparison">
+    <section class="words" class:unsettled aria-label="Move comparison">
       {#if !phone}
         <div class="point game-move">
           <button type="button" class="tool played" aria-label={`${label}${notation(focus.grade)}, Show the move played`} onclick={() => pick(current, false)}>{label}{notation(focus.grade)}</button>
@@ -853,7 +856,7 @@
           {/if}
           <div class="summary">
             <button type="button" class="tool caption" aria-expanded="false" bind:this={caption} onclick={read}>
-              <span class:warning={!!warning}>
+              <span class:warning={!!warning} class:unsettled={unsettled && !warning}>
                 {openNote || (own ? 'Your line in detail' : 'Compare moves')}
               </span>
               <Icon name="right" size={16} />
@@ -961,6 +964,7 @@
   .point .tool, .point small { align-self: baseline; }
   .point .tool { min-height: 42px; }
   .point small { font-size: var(--type-13); font-weight: var(--weight-strong); }
+  span.unsettled, .unsettled > p { visibility: hidden; }
   .words p { font-size: var(--type-16); line-height: 1.32; font-weight: var(--weight-text); text-wrap: pretty; }
   .words p.more { padding-block: 10px 14px; border-top: 1px solid var(--line); }
   .point + p { padding-bottom: 18px; }

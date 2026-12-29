@@ -127,12 +127,14 @@
     } finally {
       saving = '';
     }
-    // The error sits under Save, which on a phone can be the bottom of the screen: bring it into view.
-    if (saveError) {
-      await tick();
-      saveErrorLine?.scrollIntoView({ block: 'nearest' });
-    }
   }
+
+  // The error sits under Save, which on a phone can be the bottom of the screen: bring it into view, and again when the
+  // desktop counts as gone a moment later, as the note about that comes in above and pushes it down.
+  $effect(() => {
+    void api.state;
+    if (saveError) saveErrorLine?.scrollIntoView({ block: 'nearest' });
+  });
 
   const LEVEL_NAME: Record<PlayerLevel, string> = { beginner: 'Beginner', casual: 'Casual', club: 'Club' };
 </script>

@@ -13,7 +13,9 @@
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
   import { ASKED_AT_MOST, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
+  import BoardBar from '../components/BoardBar.svelte';
   import AskDock from '../components/AskDock.svelte';
+  import CoachPanel from '../components/CoachPanel.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import Mast from '../components/Mast.svelte';
   import MoveRow from '../components/MoveRow.svelte';
@@ -558,6 +560,7 @@
     </Mast>
     <div class="board-layout">
       <div class="board-col">
+        <BoardBar onflip={() => (flipped = !flipped)} onstep={status === 'over' ? step : undefined} />
         <div class="board-and-bar">
           <Board
             {fen}
@@ -642,6 +645,7 @@
               {#if error}<p class="error" role="alert">{error}</p>{/if}
             </div>
             {#if wordsFirst}{@render rows()}{/if}
+            {#if status === 'over' && !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}
           </section>
         </div>
         {#if status === 'over'}

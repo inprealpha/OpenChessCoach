@@ -19,12 +19,15 @@ changes, change this page in the same PR. Words follow `CONTEXT.md`.
 
 The Board, Engine Games, Lessons, Puzzles and Second chances share one frame:
 
-- **Header line** (`Mast.svelte`): the way back, the screen's name, and the board's tools.
-- **Board**, with the Winning Chances bar where the screen shows one.
+- **Header line** (`Mast.svelte`): the way back, the screen's name, and what the screen offers.
+- **Board**, with the Winning Chances bar where the screen shows one. On a desktop it has one size and one
+  place on every screen, and one bar under it (`BoardBar.svelte`): its tools, the step buttons, and what the
+  arrows' colours mean.
 - **Panel**: the words, the moves and the Coach. It scrolls inside itself, so the page doesn't.
-- **Foot**: what to do now. The step buttons stand on either side of the Ask box or the next action.
+- **Foot**: what to do now. On a phone the step buttons stand here too.
 
-Nothing stands between the board and the panel. A Review has its own layout, below.
+What opens on a desktop, such as the choice of Puzzles, lies over the board and doesn't move it. Nothing
+stands between the board and the panel. A Review has its own layout, below.
 
 On a phone, design for Safari with its bars showing (390 by 664), not for the bare screen. The board
 keeps its size while the panel scrolls, a Hint arrives or the Player types. A choice the Player must make
@@ -108,6 +111,7 @@ At most two arrows show by themselves, or three to judge. The rest come when the
   to press.
 - Under it stands one row for each thing to do, with what is waiting there. No row only opens another list.
 - The card and the rows fit the first screen of a small phone (320 by 568).
+- What opens in place has a small arrow after its words, turned over while it is open (`summary` in `app.css`).
 - Lists are ruled, not boxed: a thick line under the heading, thin lines between the rows, no cards.
 - No streaks, points or reminders.
 
@@ -128,7 +132,7 @@ move shows only when it is found or asked for. After a miss, the screen shows th
 the move, not the answer. Before a game's Review its positions come first, and nothing links to the
 Review until they are done, because it would give them away.
 
-**Lesson.** The decision, then what the Player played and what there is to say about it. The board stays
+**Lesson.** It opens with what it is about, on a desktop beside the position it starts from. Then the decision, then what the Player played and what there is to say about it. The board stays
 where it is from one decision to the next.
 
 **Engine Game.** During play there are no Winning Chances and no Move Grades. A Blunder that gives

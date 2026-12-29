@@ -1,0 +1,39 @@
+name: Notice (temporary)
+on: { push: { branches: [claude/project-thread-cs419s] } }
+permissions: { contents: read }
+defaults: { run: { shell: bash } }
+jobs:
+  look:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, channel: chrome }
+          - { os: macos-26, channel: chrome }
+          - { os: windows-latest, channel: chrome }
+          - { os: windows-latest, channel: msedge }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm run build -w @chess-coach/web
+      - run: npx playwright test -c e2e/notice/config.ts
+        env: { CHANNEL: "${{ matrix.channel }}" }
+      - name: Pictures
+        if: always()
+        run: for f in e2e/notice/out/*; do echo "@@@ $(basename $f)"; base64 < $f | tr -d '\r\n' | fold -w 4000; echo; done; echo "@@@ end"
+  wait:
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-14, macos-latest, macos-15-intel] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 2
+    steps: [{ run: sw_vers }]
+  again:
+    needs: wait
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps: [{ run: 'echo "wait was ${{ needs.wait.result }}"' }]

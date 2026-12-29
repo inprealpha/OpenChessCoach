@@ -122,6 +122,8 @@
   keptWork.follow();
   /** The Lesson the Player missed it in, by name. The name often tells the idea (“Pins”), so it waits until the position is over. */
   const lesson = $derived(chance?.lesson && (lessonCatalogue.find((l) => l.id === chance!.lesson)?.name ?? 'earlier'));
+  /** From somebody else's game: among the Safe moves, or in place of one of the Player's own that they found twice. */
+  const elsewhere = $derived(safeMoves || !!chance?.standsFor);
   const place = $derived(lesson ? 'Lesson' : 'game');
   const rootFen = $derived(root ? line.moves[root - 1]?.fenAfter ?? line.startFen : line.startFen);
   const fen = $derived(variation.active ? variation.fen : line.fen);
@@ -133,7 +135,7 @@
   const bestAnswer = $derived(answer?.move ? playLine(answer.move.fenAfter, answer.replies.slice(0, 1))[0]?.san : undefined);
   /** The move that goes wrong here: the game's own or, where that was sound, the one most players at this level make. */
   const failing = $derived.by(() => {
-    const it = solution?.held?.trap ?? (safeMoves ? undefined : solution?.game);
+    const it = solution?.held?.trap ?? (elsewhere ? undefined : solution?.game);
     // It comes without the better moves, and what it missed may be all that is wrong with it.
     const [uci, ...pv] = solution?.best ?? [];
     return it && uci ? { ...it, move: { ...it.move, candidates: [{ uci, san: playLine(rootFen, [uci])[0]!.san, score: solution!.bestScore, pv: [uci, ...pv] }] } } : it;
@@ -171,7 +173,7 @@
     const { playedScore } = answer.move;
     const winning = worthPlayingOn(playedScore);
     if (!winning && !(gameId && solution && !solution.held && stillOpen(playedScore))) return undefined;
-    const game = { startFen: chance.startFen, moves: [...chance.moves, answer.move.uci], ...(safeMoves || chance.lesson ? {} : { id: chance.gameId }) };
+    const game = { startFen: chance.startFen, moves: [...chance.moves, answer.move.uci], ...(elsewhere || chance.lesson ? {} : { id: chance.gameId }) };
     return positionAfter(game) && playOnLink(game, side, winning ? undefined : 'mistake');
   });
   const three = $derived(chance?.three);
@@ -206,7 +208,7 @@
     // Found after a wrong try: the screen is about the move that works, and so is the Ask box. Unless they keep choosing the wrong one.
     if (!asksWhy && (failed || !answer?.sound)) return undefined;
     // On a later day it was asked before, and they have shown what they think now.
-    const theirs = asksWhy ? failed : (solution.held || safeMoves || chance?.tried ? undefined : solution.game);
+    const theirs = asksWhy ? failed : (solution.held || elsewhere || chance?.tried ? undefined : solution.game);
     const at = line.moves[root];
     return theirs && line.cursor === root + 1 && (at?.uci === theirs.move.uci || at?.uci === (answer?.move?.uci ?? solution.best[0])) ? theirs : undefined;
   });
@@ -336,7 +338,7 @@
     if (api.state === 'online') void api.request('chances.opened', { position: next.position }).catch(() => undefined);
     chance = next;
     toWorkOn = null;
-    if (api.state === 'online' && !gameId && !safeMoves && !lesson && !keptWork.asked) void api.request('play.workAt', { position: next.position }).then(({ topic }) => { if (chance === next && topic) [toWorkOn, keptWork.asked] = [topic, true]; }, () => undefined);
+    if (api.state === 'online' && !gameId && !elsewhere && !lesson && !keptWork.asked) void api.request('play.workAt', { position: next.position }).then(({ topic }) => { if (chance === next && topic) [toWorkOn, keptWork.asked] = [topic, true]; }, () => undefined);
     answer = undefined;
     coachs = { waiting: false };
     failed = undefined;
@@ -540,7 +542,7 @@
   }
 
   function whyAbout(): WhyAsk {
-    const about = { playerSide: side, hideWinningChances: true, ...(safeMoves ? { othersMoves: root } : {}) };
+    const about = { playerSide: side, hideWinningChances: true, ...(elsewhere ? { othersMoves: root } : {}) };
     if (variation.active) return { ...variation.question(line.moves), ...about };
     if (judged) return { fen: rootFen, recentMoves: line.moves.slice(0, root).map((m) => m.san), moveUci: judged.move.uci, judged: marked.includes(judged.move.uci) ? 'a mistake' : 'no mistake', ...about, label: `Why ${judged.move.san}?` };
     if (last && line.cursor > root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, ...(whyWorks && last.fenBefore === answer?.move?.fenBefore && last.uci === answer.move.uci ? { shown: whyWorks } : {}), label: `Why ${last.san}?` };
@@ -573,7 +575,7 @@
 {#snippet rows()}
   {#if !three}<div class="rows">
     {#if status === 'over' && solution}
-      {#if !solution.held && !safeMoves}<!-- Not "Game": only its first move was played there. -->{@render row(solution.game.move.grade, gameLine, [solution.game.move.uci, ...solution.game.replies], `The ${place}’s move and the best answer`)}{/if}
+      {#if !solution.held && !elsewhere}<!-- Not "Game": only its first move was played there. -->{@render row(solution.game.move.grade, gameLine, [solution.game.move.uci, ...solution.game.replies], `The ${place}’s move and the best answer`)}{/if}
       {#if own && answer?.move}{@render row('Yours', ownLine, [answer.move.uci, ...answer.replies], 'Your line')}{/if}
       {#if solution.held}{@render row('Trap', trapLine, [solution.held.trap.move.uci, ...solution.held.trap.replies], 'The usual mistake')}{/if}
       {@render row('Best', bestLine, solution.best, 'The best line', true)}
@@ -627,7 +629,7 @@
 {#if chance}
   <section class="screen board-screen chances" class:just-shown={justShown}>
     <Mast title={safeMoves ? SAFE_MOVES.name : 'Second chances'} back={safeMoves ? { href: '#/puzzles', text: 'Puzzles', label: 'Puzzles' } : { href: '#/', text: 'Menu', label: 'Main menu' }} menu={{ label: 'More' }} onflip={() => (flipped = !flipped)}>
-      {#snippet line()}<p class="head-line">{safeMoves ? 'Move' : `${lesson ? 'Lesson' : chance?.opponent} · move`} {where}</p>{/snippet}
+      {#snippet line()}<p class="head-line">{elsewhere ? 'Move' : `${lesson ? 'Lesson' : chance?.opponent} · move`} {where}</p>{/snippet}
       {#snippet tools()}{#if status === 'over' && variation.active}<VariationBar place="header" back="Undo" label="Back to the position" onback={() => variation.leave()} />{/if}{/snippet}
     </Mast>
     <div class="board-layout">
@@ -670,7 +672,7 @@
                 <!-- Before the reasons: on a phone nobody saw it under them. -->
                 {#if toWorkOn && (keptWork.now === null || keptWork.now?.topic === toWorkOn)}<KeepWork topic={toWorkOn} />{/if}
                 <!-- At once, or it looks as if a move that was fine came back as a mistake. -->
-                {#if solution.held && !safeMoves}<p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}</p>{/if}
+                {#if solution.held && !elsewhere}<p>{answer?.repeated ? 'You played it in the game too.' : `You played ${solution.game.move.san} in the game, which works${answer?.sound ? ' too' : ''}.`}</p>{/if}
                 <!-- The move named above comes first, with its reason: on a phone the rest is a scroll away. The move that goes wrong is named where its reason starts. -->
                 {#if own}<p class:coachs={coachs.asked}>{@render whyOwn(told(own))}</p>{/if}
                 {@render whyBest()}
@@ -679,7 +681,7 @@
                 {#if invite && asksWhy}<p><strong>{invite}</strong></p>{/if}
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
-                  <p>{goWrongWhereHeld(danger, chance.level)}, most often with <b>{trap.move.san}</b>.</p>
+                  <p>{goWrongWhereHeld(danger, chance.level ?? chance.standsFor?.level)}, most often with <b>{trap.move.san}</b>.</p>
                   {#if inGame}<p>{@render named(trap.move.san, whyWrong)}</p>{/if}
                 {/if}
                 {#if safeMoves}
@@ -693,7 +695,7 @@
                 <p class="muted">{@render ends(!solution.done, answer?.sound)}</p>
                 {#if playOn}<div class="button-row"><a class="button secondary" href={playOn}>Play on from here</a></div>{/if}
                 {#if left > 0}<button type="button" class="whole" onclick={nextOne}>Try another move of this game first <Icon name="right" size={15} /></button>{/if}
-                {#if !gameId && !safeMoves && !lesson && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
+                {#if !gameId && !elsewhere && !lesson && api.state !== 'offline'}<a class="whole" href={`#/review/${chance.gameId}?view=score`}>Open the whole game <Icon name="right" size={15} /></a>{/if}
               {:else if words === 'wrong' && answer?.move}
                 <div>
                   <p class="lead"><strong>{moveLabel(answer.move.fenBefore, answer.move.san)}</strong> <GradeBadge grade={answer.move.grade} /></p>
@@ -711,8 +713,8 @@
                 <p class="lead"><strong>{gameId ? `Find a better move for ${SIDE_NAMES[side]}.` : `What would you play for ${SIDE_NAMES[side]}?`}</strong></p>
                 {#if notice}<p>{notice}</p>{/if}
                 <p class="muted">
-                  {#if chance.tried}You have tried this one before.{:else if lesson}From a Lesson, where your first move went wrong.{:else if safeMoves}{ELSEWHERE}{:else if !gameId}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
-                  {#if learning}{gameId || chance.tried || safeMoves || lesson ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
+                  {#if chance.tried}You have tried this one before.{:else if lesson}From a Lesson, where your first move went wrong.{:else if chance.standsFor}{ELSEWHERE} It takes the place of one of yours that you found twice.{:else if safeMoves}{ELSEWHERE}{:else if !gameId}From your game against {chance.opponent}{chance.opening ? `, ${chance.opening}` : ''}.{/if}
+                  {#if learning}{gameId || chance.tried || elsewhere || lesson ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
                 </p>
               {/if}
               {#if checking}<p class="late">{showing ? 'Getting the answer…' : 'Checking your move…'}</p>{/if}

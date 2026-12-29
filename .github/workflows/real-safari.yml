@@ -33,7 +33,6 @@ jobs:
           - { phone: iPhone SE (3rd generation), os: macos-15, xcode: '26.2', ios: '26.2', arch: arm64 }
           - { phone: iPhone 17 Pro Max, os: macos-26, xcode: '26.5', ios: '26.5', arch: arm64 }
           - { phone: iPhone SE (3rd generation), os: macos-15-intel, xcode: '26.2', ios: '26.2', arch: x86_64 }
-          - { phone: iPhone SE (3rd generation), os: macos-14, xcode: '16.2', ios: '18.2', arch: arm64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:

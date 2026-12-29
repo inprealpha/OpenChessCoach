@@ -84,8 +84,8 @@ const parts: Record<string, (c: Ctx) => Promise<void>> = {
         say('swipe back low'); await phone.edge(w * 0.6, h * 0.8); await sleep(2500);
         say('swipe forward'); await phone.fingers(slide([w - 1, h / 2], [w * 0.2, h / 2], 250)); await sleep(2200);
         say('swipe, then not'); await phone.fingers(slide([1, h / 2], [w * 0.5, h / 2], 300, [4, h / 2], 300)); await sleep(1500);
-        say('tap and swipe at once'); await phone.fingers(back()); await sleep(1500);
-        await phone.fingers([...press(at), wait(150), ...back(200)]); await sleep(2000);
+        say('tap and swipe at once'); await phone.edge(w * 0.85, h / 2); await sleep(1500);
+        await phone.fingers(press(at), [wait(190), ...back(200)]); await sleep(2000);
       });
     }
     await go('/games');
@@ -102,14 +102,14 @@ const parts: Record<string, (c: Ctx) => Promise<void>> = {
       if (!t) { say(`no ${name}`); continue; }
       const at = middle(t);
       await film(`twice-${name}`, async () => {
-        say('two taps 130 ms apart'); await phone.fingers([...press(at), wait(90), ...press(at)]); await sleep(2500);
+        say('two taps 130 ms apart'); await phone.fingers(press(at), [wait(130), ...press(at)]); await sleep(2500);
         await go('/', 1500);
-        say('two taps 300 ms apart'); await phone.fingers([...press(at), wait(260), ...press(at)]); await sleep(2500);
+        say('two taps 300 ms apart'); await phone.fingers(press(at), [wait(300), ...press(at)]); await sleep(2500);
       });
     }
     await go('/');
     const [a, b] = [middle(await phone.find(/^Lessons/)), middle(await phone.find(/^Puzzles/))];
-    await film('two-rows', async () => { say('Lessons then Puzzles'); await phone.fingers([...press(a), wait(120), ...press(b)]); await sleep(3000); });
+    await film('two-rows', async () => { say('Lessons then Puzzles'); await phone.fingers(press(a), [wait(160), ...press(b)]); await sleep(3000); });
   },
   async moves({ phone, film, say, go, back, w, h }) {
     await go('/board');

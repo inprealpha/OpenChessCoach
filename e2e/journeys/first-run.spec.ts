@@ -117,20 +117,6 @@ test.describe('a fresh install', () => {
       await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
     });
   }
-
-  test('a new Player Profile keeps its empty parts short', async ({ page, app }) => {
-    await page.goto(`${app.url}/#pair=${app.code}`);
-    await setUp(page);
-    // Skip saves the Player Profile, then opens the menu: wait for it, or that late step would
-    // take the page back to the menu from the Profile.
-    await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
-    await page.goto(`${app.url}/#/profile`);
-    const lessons = page.getByRole('region', { name: 'Lesson progress' });
-    await expect(lessons).toContainText('No Lesson move found yet.');
-    await expect(lessons.getByRole('link', { name: 'Browse the Lessons' })).toHaveAttribute('href', '#/lessons');
-    await expect(lessons).not.toContainText('not started');
-    await expect(lessons).toContainText('No Puzzle finished yet.');
-  });
 });
 
 test('the Player Profile edits the level', async ({ paired, app }) => {
@@ -296,7 +282,7 @@ test('the Player Profile keeps nothing the Coach said about the Player', async (
   await paired.goto(`${app.url}/#/profile`);
   await expect(paired.getByRole('region', { name: 'How you play' })).toBeVisible();
   await expect(paired.getByText('Leaves pieces loose.')).toHaveCount(0);
-  await expect(paired.getByRole('heading', { level: 2 })).toHaveText(['How you play', 'Lesson progress', 'Your rating', 'Your mistakes']);
+  await expect(paired.getByRole('heading', { level: 2 })).toHaveText(['How you play', 'Your rating']);
   await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

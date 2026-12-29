@@ -13,7 +13,7 @@ import type { Db } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
 import { earlyScore } from './find-games.ts';
 import { gameLine, outcome } from './lately.ts';
-import { LOOK_GAMES, ownRows, type OwnGame } from './player-picture.ts';
+import { ownRows, type OwnGame } from './player-picture.ts';
 import type { KeptBack } from './quick-look.ts';
 import { keptTurns } from './turns.ts';
 
@@ -184,29 +184,12 @@ const HABITS: Record<string, string> = {
   'gives check': 'gives_check = 1',
 };
 
-/** The same as the app says it to the Player, after "You". Which pawn they start with they know themselves. */
-const YOU: Record<string, string> = {
-  'castles by move 8': 'castle by move 8',
-  'castles at all': 'castle',
-  'castles queenside': 'castle queenside',
-  'brings the queen out by move 8 without taking anything': 'bring the queen out by move 8 without taking anything',
-  'moves the same piece again in the first ten moves without taking anything': 'move a piece a second time in the first ten moves without taking anything',
-  'moves an a- or h-pawn in the first ten moves': 'move an a- or h-pawn in the first ten moves',
-  'moves the f-pawn by move 12': 'move the f-pawn by move 12',
-  'puts a bishop on the long diagonal (b2, g2, b7 or g7)': 'put a bishop on b2, g2, b7 or g7',
-  'gives a bishop for a knight in the first ten moves': 'give a bishop for a knight in the first ten moves',
-  'starts a trade of knights or bishops': 'start a trade of knights or bishops',
-  'puts a knight on the edge': 'put a knight on the edge of the board',
-  'moves a pawn in front of the castled king while the queens are on': 'move a pawn in front of your castled king',
-  'gives check': 'give check',
-};
-
 const capped = (s: Score) => Math.max(-1000, Math.min(1000, scoreToCp(s)));
 
-/** The games in hand, of the `newest` where that is given, and a table of the moves in them, in a database that holds nothing else. The caller closes it. Undefined while no game was looked through. */
-async function moveTable(app: AppContext, newest?: number): Promise<{ games: Map<number, OwnGame>; table: DatabaseSync } | undefined> {
+/** The games in hand and a table of the moves in them, in a database that holds nothing else. The caller closes it. Undefined while no game was looked through. */
+async function moveTable(app: AppContext): Promise<{ games: Map<number, OwnGame>; table: DatabaseSync } | undefined> {
   const kept = keptTurns(app.db);
-  const games = new Map(ownRows(app.db, -1).slice(0, newest).filter((g) => kept.get(g.id)?.turns.length).slice(0, NEWEST).map((g) => [g.id, g]));
+  const games = new Map(ownRows(app.db, -1).filter((g) => kept.get(g.id)?.turns.length).slice(0, NEWEST).map((g) => [g.id, g]));
   if (!games.size) return undefined;
   const rows = known.get(app.db) ?? new Map<number, Row[]>();
   known.set(app.db, rows);
@@ -229,30 +212,6 @@ const inGames = (table: DatabaseSync, games: ReadonlyMap<number, OwnGame>, condi
   const times = new Map(table.prepare(`SELECT game, count(*) AS n FROM moves WHERE mine = ${mine} AND (${condition}) GROUP BY game`).all().map((r) => [r.game, r.n as number]));
   return [...games.keys()].map((id) => times.get(id) ?? 0);
 };
-
-/** Ways of playing said to the Player: more than two make a list. */
-const SAID = 2;
-const THEM = 'the people you play';
-
-/** What sets the Player's way of playing apart from the people they play, the biggest difference first, for the app to say without a Coach. */
-export async function apartIn(app: AppContext): Promise<string[]> {
-  // The same games as the page counts: "in 9 of 370 games" stood under "From your last 300 games".
-  const made = await moveTable(app, LOOK_GAMES);
-  if (!made) return [];
-  const { games, table } = made;
-  try {
-    return Object.entries(YOU).flatMap(([habit, you]) => {
-      const [own, theirs] = [inGames(table, games, HABITS[habit]!, 1), inGames(table, games, HABITS[habit]!, 0)];
-      const verdict = besideOpponents(own, theirs);
-      const [mine, others] = [own.filter(Boolean).length, theirs.filter(Boolean).length];
-      // In how many more games, not how many times as often: who somebody is shows in what they do a lot.
-      const apart = verdict === 'more' ? mine - others : verdict === 'less' ? others - mine : 0;
-      return apart > 0 ? [{ apart, says: `${verdict === 'more' ? 'More' : 'Less'} than ${THEM}, you ${you}: in ${mine || 'none'} of ${games.size} games, and they in ${others || 'none'}.` }] : [];
-    }).sort((a, b) => b.apart - a.apart).slice(0, SAID).map((a, i) => (i ? a.says.replace(THEM, 'they do') : a.says));
-  } finally {
-    table.close();
-  }
-}
 
 /**
  * The Player's moves that fit, for the Coach to read. `waiting` are moves that Second chances may still ask about: of

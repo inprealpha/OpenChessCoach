@@ -112,6 +112,12 @@ function atAPersonsPace(page: Page): void {
     await touch(x, y);
     lastTap.set(page, { at: Date.now(), square: false });
   };
+  const twice = page.mouse.dblclick.bind(page.mouse);
+  page.mouse.dblclick = async (...at) => {
+    await settled(page).catch(() => undefined);
+    await twice(...at);
+    lastTap.set(page, { at: Date.now(), square: false });
+  };
   const locators = Object.getPrototypeOf(page.locator('body')) as Record<'click' | 'tap', (this: Locator, options?: object) => Promise<void>> & { paced?: true };
   if (locators.paced) return;
   locators.paced = true;

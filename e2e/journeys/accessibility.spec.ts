@@ -23,7 +23,7 @@ const SCREENS: Record<Screen, [address: string, words: string] | 'opened by hand
   games: ['games', 'Your games'],
   review: 'opened by hand below',
   board: ['board', 'Moves'],
-  profile: ['profile', 'Your mistakes'],
+  profile: ['profile', 'Your rating'],
   settings: ['settings', 'Choose a Coach'],
 };
 const ADDRESSES = Object.values(SCREENS).filter((screen) => typeof screen !== 'string');

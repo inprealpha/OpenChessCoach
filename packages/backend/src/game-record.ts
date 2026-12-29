@@ -70,8 +70,10 @@ export function speedOf(game: Pick<GameDetail, 'source' | 'pgn'>): Speed | undef
   return pool === 'ultrabullet' ? 'bullet' : pool === 'correspondence' ? 'daily' : SPEEDS.find((s) => s === pool);
 }
 
-/** Each player's rating as the game's record gives it, with its site and pool. A PGN never changes, and reading hundreds of them takes a while. */
+/** By source and PGN. A PGN never changes, and reading hundreds of them takes a while. */
 const ratings = new Map<GameDetail['source'], Map<string, Readonly<GameRatings>>>();
+
+/** Each player's rating as the game's record gives it, with its site and pool. */
 export function gameRatings(game: Pick<GameDetail, 'source' | 'pgn'>): Readonly<GameRatings> {
   // An Engine Game's PGN is the app's own, and the Engine's strength is no rating.
   if (game.source === 'engine') return {};

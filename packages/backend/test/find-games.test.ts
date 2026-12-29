@@ -195,6 +195,16 @@ it('names the piece that was left to be taken, which need not be the one that mo
   expect(find(app, { mistake: 'left a piece' })).toMatch(/3\. a3\?\? left the queen on h5 to be taken \(it could be taken before the move too\)$/);
 });
 
+it('says of a move that let the opponent mate only that, and nothing of a piece it left', async () => {
+  const app = await empty();
+  const id = add(app, { won: false });
+  app.app.db.prepare("UPDATE games SET moves = 'e2e4 e7e5 f1c4 b8c6 d1h5 g8f6 h5f7' WHERE id = ?").run(id);
+  app.app.db.prepare("UPDATE games SET player_side = 'black' WHERE id = ?").run(id);
+  app.app.db.prepare('INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, ?)').run(id, '[[6, 0, 1, 1, "g7g6", "h5f7"]]', '[[6, "mate", "allowed"]]');
+  expect(find(app, { mistake: 'allowed a mate' })).toMatch(/3… Nf6\?\? allowed a mate in one or two$/);
+  expect(find(app, { mistake: 'left a piece' })).not.toContain('Nf6');
+});
+
 it('says that a piece left to be taken wasn’t taken, and what the opponent played', async () => {
   const app = await empty();
   const said = (moves: string) => {

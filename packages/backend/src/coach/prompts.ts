@@ -150,7 +150,7 @@ const THEIR_GAMES = `${LATELY} "wholeGame" is the game this move is from, with t
 If the question is about the move alone, leave both out. If it is about another moment of this game, how the game went, their other games, or whether something keeps happening, answer from them and say which game and day. If nothing there is like this one, say so.`;
 
 /** The Coach's own earlier answers about the Player. */
-const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, answer with those counts: how often it went wrong since, and how often before. Say that something changed only where it says "clearly". Otherwise it is too early to tell, though a game without the mistake is a good start. If they ask about something else, leave "told" out.`;
+const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, answer with how often it went wrong since, and before. Say that something changed only where it says "clearly". Otherwise it is too early to tell, though a game without the mistake is a good start. If their question touches that advice, or they still do what you advised against, come back to it in one sentence: what you told them, and what their games show since. Otherwise leave "told" out.`;
 
 /** The Player's own word about themselves, or about what the Coach had wrong. */
 const CORRECTIONS = `"corrections" is what the Player has told you about themselves, in their own words. Take their word for it, also against what you told them before. It doesn't change what was counted, only what it means. Use it where it matters for the question, and otherwise leave it out.`;

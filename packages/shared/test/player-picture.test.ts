@@ -13,13 +13,16 @@ describe('the same decision again', () => {
   });
   const repeat: Repeat = { positions: ['p'], state: 'again', opening: 'Italian Game', moves: [{ move: '5. Nc3', times: 4 }], times: 5, wrong: 4, since: 0, last: [], right: [], tryIt: 'p' };
   it('says what happened, and never the better move', () => {
-    expect(repeatSays(repeat)).toBe('You went wrong in the same position 4 of 5 times, each time with 5. Nc3.');
-    expect(repeatSays({ ...repeat, moves: [{ move: '5. Nc3', times: 2 }, { move: '5. d3', times: 1 }, { move: '5. h3', times: 1 }] })).toBe('You went wrong in the same position 4 of 5 times, with 5. Nc3 (2), 5. d3 (1) and 5. h3 (1).');
-    expect(repeatSays({ ...repeat, state: 'over', times: 7, wrong: 3, since: 4 })).toBe('You went wrong in the same position 3 times, each time with 5. Nc3. You haven’t in the 4 times since.');
-    expect(repeatSays({ ...repeat, times: 6, since: 1 })).toBe('You went wrong in the same position 4 of 6 times, each time with 5. Nc3. The last time you got it right.');
+    expect(repeatSays(repeat)).toBe('You had this position 5 times and went wrong 4 times, each time with 5. Nc3.');
+    expect(repeatSays({ ...repeat, times: 4 })).toBe('You had this position 4 times and went wrong every time, with 5. Nc3.');
+    const moves = [{ move: '5. Nc3', times: 2 }, { move: '5. d3', times: 1 }, { move: '5. h3', times: 1 }];
+    expect(repeatSays({ ...repeat, moves })).toBe('You had this position 5 times and went wrong 4 times, twice with 5. Nc3, once with 5. d3 and once with 5. h3.');
+    expect(repeatSays({ ...repeat, times: 4, moves })).toBe('You had this position 4 times and went wrong every time, twice with 5. Nc3, once with 5. d3 and once with 5. h3.');
+    expect(repeatSays({ ...repeat, state: 'over', times: 7, wrong: 3, since: 4 })).toBe('You went wrong in this position 3 times, each time with 5. Nc3. You haven’t in the 4 times since.');
+    expect(repeatSays({ ...repeat, times: 6, since: 1 })).toBe('You had this position 6 times and went wrong 4 times, each time with 5. Nc3. The last time you got it right.');
     const several = { ...repeat, positions: ['p', 'q'], moves: [{ move: 'Bh5', times: 4 }] };
-    expect(repeatSays({ ...several, asked: 'h3' })).toBe('In 2 nearly identical positions after h3 you went wrong 4 of 5 times, each time with Bh5.');
-    expect(repeatSays({ ...several, state: 'over', since: 3 })).toBe('In 2 nearly identical positions you went wrong 4 times, each time with Bh5. You haven’t in the 3 times since.');
+    expect(repeatSays({ ...several, asked: 'h3' })).toBe('You had this position after h3, or one almost the same, 5 times and went wrong 4 times, each time with Bh5.');
+    expect(repeatSays({ ...several, state: 'over', since: 3 })).toBe('You went wrong in this position, or one almost the same, 4 times, each time with Bh5. You haven’t in the 3 times since.');
   });
 });
 

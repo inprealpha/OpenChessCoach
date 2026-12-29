@@ -3,7 +3,7 @@
 import { luckApart, luckInLeft, SELDOM, type LeftOver, type PlayTopic } from '@chess-coach/shared/traits';
 import type { AppContext } from './handlers/index.ts';
 import { speedOf } from './game-record.ts';
-import { gaveUp, LOOK_GAMES, lostOnTime, ownRows, scoreOf, type OwnGame } from './player-picture.ts';
+import { clocksIn, gaveUp, LOOK_GAMES, lostOnTime, ownRows, scoreOf, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks, type MistakeKind, type QuickLook } from './quick-look.ts';
 
 /** From fewer earlier games than this, how often something went wrong before says nothing. */
@@ -59,6 +59,15 @@ const DID: Record<PlayTopic, Did> = {
 /** Whether it went wrong in this one game; undefined where the game can't say. */
 export const wentWrongIn = (topic: PlayTopic, row: OwnGame, look: QuickLook | undefined) => DID[topic]({ row, look });
 
+function controlsOf(games: readonly OwnGame[]): string {
+  const played = new Map<string, number>();
+  for (const { control } of games.map(clocksIn)) {
+    const says = control && `${control.base / 60}+${control.increment}`;
+    if (says) played.set(says, (played.get(says) ?? 0) + 1);
+  }
+  return [...played].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([says, n]) => `${n} at ${says}`).join(', ');
+}
+
 export class Since {
   /** Games since then, of every speed. */
   readonly games: number;
@@ -68,6 +77,8 @@ export class Since {
   readonly pending: boolean;
   /** Bullet has far more of every mistake, so an evening of it would look like a change. */
   readonly withoutBullet: boolean;
+  /** At which time controls, the most played first, such as "31 at 5+0, 2 at 3+2": whether they took the advice to try another one shows nowhere else. */
+  readonly controls: string;
   private readonly now: Game[];
   private readonly then: Game[];
 
@@ -77,6 +88,7 @@ export class Since {
     const like = (of: readonly OwnGame[]) => of.filter((g) => (speedOf(g) === 'bullet') === bullet).map((row) => ({ row, look: looks.get(row.id) }));
     [this.now, this.then] = [like(since), like(mine.slice(since.length))];
     this.games = since.length;
+    this.controls = controlsOf(since);
     this.looked = this.now.filter((g) => g.look).length;
     this.pending = this.looked < MOST * Math.min(this.now.length, LOOK_GAMES);
     this.withoutBullet = this.now.length < since.length;

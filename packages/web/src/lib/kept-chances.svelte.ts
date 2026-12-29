@@ -91,7 +91,6 @@ export async function nextChance(req: RequestBody<'chances.next'>): Promise<Seco
       chance: next ? { ...next.chance, tried: next.tries.filter((t) => t.first).length, ...(next.chance.three ? { misjudged: misjudgedBefore(next.chance.three, next.tries, now) } : {}) } : null,
       fresh: fresh.length,
       scan: { done: kept.games, total: kept.games, running: ofGameHere && !(await chancesHere())?.sure, failed: 0 },
-      rate: null,
       everTried: Math.max(kept.everTried ?? 0, positions.filter((k) => k.tries.some((t) => t.first)).length),
     };
   });

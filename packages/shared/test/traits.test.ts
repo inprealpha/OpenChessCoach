@@ -131,14 +131,14 @@ describe('answers from the moves', () => {
     const leaves = (n: number) => looked(3, n, {}).map((g) => ({ ...g, turns: g.turns.map((t, i) => ({ ...t, left: i >= 30 && t.loss > 0 ? 'moved' as const : undefined })) }));
     const typical = answerTopic('taken', record({ looked: leaves(1).map((g, i) => (i % 2 ? g : { ...g, turns: g.turns.map((t) => ({ ...t, left: undefined })) })) }));
     // It can cost them the most all the same, and then both are said: 'good at' and 'work on this' read like a mistake of the app's.
-    expect(typical).toMatchObject({ verdict: 'less', costs: expect.stringMatching(/^You leave less to be taken than most players of your strength, and it is still \d+% of all that your mistakes cost you\./) });
+    expect(typical).toMatchObject({ verdict: 'less', costs: expect.stringMatching(/^You already leave less to be taken than most players of your strength\. Even so, it is \d+% of all that your mistakes cost you\./) });
     expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more', costs: expect.stringMatching(/^What you leave to be taken is/) });
-    expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left a piece or pawn to be taken 120 times, taken or not: 3.0 in every 40 moves while the game was open. Players of your strength do it 2.4 times.');
+    expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left a piece or pawn to be taken 120 times, taken or not: 3.0 in every 40 moves while the game was open. Players of your strength do it 2.3 times.');
     // Below 1000 it rises faster, down to 400 (docs/research/low-ratings.md).
     const beginner = answerTopic('taken', record({ looked: leaves(3), rating: 500 }));
     expect(beginner).toMatchObject({ verdict: 'less' });
-    expect(beginner.because[0]).toContain('Players of your strength do it 5.7 times.');
-    expect(answerTopic('taken', record({ looked: leaves(3), rating: 200 })).because[0]).toContain('do it 6.7 times.');
+    expect(beginner.because[0]).toContain('Players of your strength do it 5.4 times.');
+    expect(answerTopic('taken', record({ looked: leaves(3), rating: 200 })).because[0]).toContain('do it 6.4 times.');
   });
   it('sets a goal: what players a little higher do in games as long', () => {
     const goal = (inTen: number) => answerTopic('taken', record({
@@ -154,7 +154,7 @@ describe('answers from the moves', () => {
   });
   it('says what players 200 points higher do, whoever the goal names, and nothing where nobody was measured', () => {
     const of = (rating: number, games = 40) => nextLevel(record({ looked: looked(3, 0, {}).slice(0, games), rating, above: [{ points: 200, rating: rating + 200 }, { points: 400, rating: rating + 400 }] }));
-    expect(of(1500)).toMatch(/^Players 200 points higher leave something to be taken 12 times in 10 games, and players of the Player's strength 15 \(it can happen several times in one game\)\. Once they are winning they score 84%, and players of the Player's strength 80%\./);
+    expect(of(1500)).toMatch(/^Players 200 points higher leave something to be taken 12 times in 10 games, and players of the Player's strength 14 \(it can happen several times in one game\)\. Once they are winning they score 84%, and players of the Player's strength 80%\./);
     expect(of(2100)).toBeUndefined();
     expect(of(1500, 9)).toBeUndefined();
     expect(nextLevel(record({ looked: looked(3, 0, {}) }))).toBeUndefined();

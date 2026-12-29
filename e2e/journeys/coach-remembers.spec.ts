@@ -24,12 +24,16 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 664 
 
       await app.script({ kind: 'reply', reply: { text: 'You give up too early.' } });
       await ask(page, 'Why do I lose?');
+      // Folded, and nothing to type in: a second box under the question box took questions for facts.
+      await expect(card(page).getByRole('listitem')).toHaveCount(0);
+      await card(page).getByText('See or forget it').click();
       await expect(card(page).getByRole('listitem')).toHaveText([/“Why do I lose\?”\s*What the Coach said\s*You give up too early\./]);
       await card(page).getByText('What the Coach said').click();
       await expect(card(page).getByText('You give up too early.')).toBeVisible();
-      const box = card(page).getByRole('textbox', { name: 'What the Coach should know about you' });
-      await box.fill('I resign when I have to go');
-      await box.press('Enter');
+      await expect(page.getByRole('textbox')).toHaveCount(1);
+      await app.script({ kind: 'reply', reply: { text: 'Good to know.', aboutThem: 'I resign when I have to go' } });
+      await ask(page, 'I resign when I have to go');
+      await page.getByRole('button', { name: 'Remember', exact: true }).click();
       await expect(card(page).getByRole('button', { name: 'Delete “I resign when I have to go”' })).toBeVisible();
 
       await ask(page, 'And now?');
@@ -42,7 +46,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 664 
       await ask(page, 'What did you tell me?');
       expect(JSON.stringify(app.coach.briefs.at(-1))).not.toContain('give up too early');
 
-      await card(page).getByRole('button', { name: 'Forget all 2' }).click();
+      await card(page).getByRole('button', { name: 'Forget all 3' }).click();
       await page.getByRole('alertdialog').getByRole('button', { name: 'Forget all' }).click();
       await expect(card(page).getByRole('button', { name: /^Forget/ })).toHaveCount(0);
       await card(page).getByRole('button', { name: /^Delete/ }).click();
@@ -69,7 +73,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 664 
         await offer.getByRole('button', { name: answer, exact: true }).click();
         await expect(offer).toHaveCount(0);
       }
-      await expect(line).toBeVisible();
+      await expect(line).toBeHidden();
       await expect(page.getByRole('button', { name: 'See what it remembers' })).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(card(page).getByRole('heading', { level: 2 })).toBeFocused();

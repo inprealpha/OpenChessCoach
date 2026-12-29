@@ -37,7 +37,7 @@ it('finds the Player\'s Mistakes and Blunders with the Engine alone, and gives n
   const { app, c } = await scanned();
   const next = await c.request('chances.next', {});
   expect(rows(app, 'SELECT ply FROM second_chances ORDER BY ply').map((r) => r.ply)).toEqual([21, 23]);
-  expect(next).toMatchObject({ due: 0, fresh: 2, newToday: 0, backIn: null, rate: null, scan: { done: 1, total: 1, running: false } });
+  expect(next).toMatchObject({ due: 0, fresh: 2, newToday: 0, backIn: null, scan: { done: 1, total: 1, running: false } });
   expect(next.chance).toMatchObject({ gameId: 1, playerSide: 'white', games: 1, tried: 0 });
   expect(next.chance!.moves).toHaveLength(next.chance!.ply - 1);
   expect(positionKey(fenOf(next.chance!))).toBe(next.chance!.position);
@@ -422,20 +422,6 @@ it('doesn’t ask for a better move where the game’s own was a premove', async
   await scanIdle(context);
   expect(rows(app, 'SELECT ply, reach FROM second_chances WHERE reach = 0')).toEqual([{ ply: 21, reach: 0 }]);
   expect(await c.request('chances.next', {})).toMatchObject({ fresh: 1, chance: { ply: 23 } });
-});
-
-it('goes on counting mistakes over the games looked through when many new ones arrive', async () => {
-  const { app, c, db } = await scanned();
-  for (let i = 0; i < 4; i++) copyGame(db);
-  const { rate } = await c.request('chances.next', {});
-  expect(rate).toMatchObject({ games: 5 });
-  vi.spyOn(app.app.context.desktopEngine, 'sweep').mockImplementation(() => new Promise(() => {}));
-  for (let i = 0; i < 40; i++) {
-    const id = copyGame(db);
-    db.prepare("UPDATE games SET played_at = '2030-01-01T00:00:00.000Z' WHERE id = ?").run(id);
-    db.prepare('DELETE FROM game_scans WHERE game_id = ?').run(id);
-  }
-  expect((await c.request('chances.next', {})).rate).toEqual(rate);
 });
 
 it('looks through the game the Player is waiting for before the others', async () => {

@@ -25,7 +25,7 @@
   // Since when, because "You're getting better" after three losses in a row read as if nobody had looked.
   const said = (of: RatingStory): string => ({
     up: `You’re ${of.sure ? '' : 'probably '}better than ${when(of)}.`,
-    down: of.sure ? 'You’ve slipped.' : 'You’ve probably slipped a little.',
+    down: of.sure ? 'You’ve slipped.' : 'You’ve probably slipped.',
     same: 'No clear change.', early: 'Too early to say.',
   })[of.verdict];
   const month = (at: number) => new Date(at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
@@ -35,14 +35,18 @@
   const start = (of: RatingStory) => (lately(of) ? day(of.since) : month(of.since));
   const when = (of: RatingStory) => `${lately(of) ? 'on' : 'in'} ${start(of)}`;
 
+  /** No number for luck, and no grey band in the drawing for it: three of three players who had them for a week never understood either. */
   function because(of: RatingStory): string {
-    const { verdict, now, then, games, needs, luck } = of;
+    const { verdict, now, then, games, needs } = of;
     if (verdict === 'early' && games >= needs) return 'Your rating here hasn’t moved lately, so there is no telling yet how far luck alone moves it.';
     if (verdict === 'early') return `It takes at least ${needs} rated games at one time control to tell progress from luck. You have ${games} here.`;
-    const many = `${games.toLocaleString()} games`;
+    const many = `${games.toLocaleString()} rated games`;
     const moved = now === then ? `Still ${now} after ${many} since ${start(of)}` : `${now > then ? 'Up' : 'Down'} ${Math.abs(now - then)} in ${many}, from ${then} ${when(of)}`;
-    return `${moved}. Nine times in ten, luck alone moves it ${luck} or less.${verdict === 'down' ? ' On average, about a third comes back in the next 100 games.' : ''}`;
+    return `${moved}. ${verdict === 'same' ? 'Luck alone often moves it as far.' : `That is ${of.sure ? '' : 'probably '}more than luck.`}`;
   }
+
+  const fell = ({ by, half, tenth }: NonNullable<RatingStory['fall']>) =>
+    (by <= 1.2 * half ? 'That is ordinary: in any 100 games half of all players fall about as far.' : `In any 100 games, ${by < tenth ? 'fewer than half of all players fall' : 'one in ten players falls'} as far.`);
 
   // ---------- The line ----------
   const HEIGHT = 96;
@@ -51,13 +55,13 @@
   let at = $state<number | null>(null);
   const chart = $derived.by(() => {
     if (!story || story.verdict === 'early' || !width) return null;
-    const { line, then, luck } = story;
+    const { line } = story;
     const ratings = line.map(([, r]) => r);
-    const [low, high] = [Math.min(then - luck, ...ratings) - 8, Math.max(then + luck, ...ratings) + 8];
+    const [low, high] = [Math.min(...ratings) - 8, Math.max(...ratings) + 8];
     const [from, to] = [line[0]![0], line.at(-1)![0]];
     const x = (t: number) => ((t - from) / (to - from || 1)) * (width - 8) + 4;
     const y = (r: number) => ((high - r) / (high - low)) * HEIGHT;
-    return { points: line.map(([t, r]) => ({ t, r, x: x(t), y: y(r) })), top: y(then + luck), bottom: y(then - luck) };
+    return { points: line.map(([t, r]) => ({ t, r, x: x(t), y: y(r) })) };
   });
   const under = $derived(chart && at !== null ? chart.points[at] : undefined);
   function point(event: PointerEvent): void {
@@ -77,20 +81,19 @@
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="chart" bind:clientWidth={width} onpointermove={point} onpointerdown={point} onpointerleave={() => (at = null)}>
           {#if chart}
-            <svg {width} height={HEIGHT} role="img" aria-label={`On ${ratingName(story)}, your rating went from ${story.then} ${when(story)} to ${story.now}. Nine times in ten, luck alone would leave it between ${story.then - story.luck} and ${story.then + story.luck}.`}>
-              <rect x="0" y={chart.top} {width} height={chart.bottom - chart.top} />
+            <svg {width} height={HEIGHT} role="img" aria-label={`On ${ratingName(story)}, your rating went from ${story.then} ${when(story)} to ${story.now}.`}>
               <polyline points={chart.points.map((p) => `${p.x},${p.y}`).join(' ')} />
               {#if under}<line x1={under.x} x2={under.x} y1="0" y2={HEIGHT} />{/if}
               {#each [under ?? chart.points.at(-1)!] as p (p.t)}<circle cx={p.x} cy={p.y} r="4.5" />{/each}
             </svg>
           {/if}
         </div>
-        <p class="ends muted"><span>{start(story)}</span><span class="key">Grey: where luck alone would leave it</span></p>
+        <p class="ends muted"><span>{start(story)}</span><span>now</span></p>
       {/if}
       <p class="verdict" data-testid="rating-verdict"><strong>{said(story)}</strong></p>
       <p class="muted">{because(story)}</p>
       {#if story.fall}
-        <p class="muted">You’re {story.fall.by} below your recent high, {story.fall.best} on {day(story.fall.at)}. {story.fall.by <= 1.2 * story.fall.half ? 'That is ordinary: in' : 'In'} any 100 games, half of all players fall {story.fall.half} or more, and one in ten falls {story.fall.tenth}.</p>
+        <p class="muted">You’re {story.fall.by} below your recent high, {story.fall.best} on {day(story.fall.at)}. {fell(story.fall)}</p>
       {/if}
       {#if stories && stories.length > 1}
         <ul>
@@ -120,12 +123,10 @@
   svg { display: block; }
   /* The line and what is said about it are a moment away: what stands below keeps its place. */
   .room { height: 232px; }
-  rect { fill: color-mix(in srgb, var(--text) 9%, transparent); }
   polyline { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; }
   line { stroke: var(--muted); stroke-width: 1; }
   circle { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
   .ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; font-size: var(--type-13); }
-  .key::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; background: color-mix(in srgb, var(--text) 9%, transparent); }
   .verdict { margin-top: 12px; }
   .verdict strong { font-size: var(--type-18); letter-spacing: var(--space-tight); }
   .verdict + p { margin-top: 4px; }

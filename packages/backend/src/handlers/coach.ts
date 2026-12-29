@@ -115,7 +115,7 @@ async function askOf(app: AppContext, req: CoachRequest, asked: OwnGame | undefi
     const from = game?.id ?? (Number.isInteger(req.fromGame) ? req.fromGame : undefined);
     const keptBack = keptBackFor(app, req);
     ask.lately = latelyLines(app, { except: from, keptBack });
-    ask.told = [...workLine(app), ...toldLines(app, [])];
+    ask.told = [...workLine(app), ...toldLines(app, app.coach.saidIn(req.threadId))];
     ask.corrections = getSettings(app.db).corrections;
     if (req.weAsked) ask.weAsked = weAsked(app, req.weAsked);
     const whole = from !== undefined && wholeGame(app, from, keptBack);

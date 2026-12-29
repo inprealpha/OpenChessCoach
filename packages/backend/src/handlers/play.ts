@@ -1,4 +1,3 @@
-import { apartIn } from '../find-moves.ts';
 import { fetchPastYear } from '../imports/new-games.ts';
 import { ownOpenings } from '../own-openings.ts';
 import { howFar, LOOK_GAMES, minutesLeft, ownRows, pictureOf, readGames } from '../player-picture.ts';
@@ -20,7 +19,7 @@ async function looking(app: AppContext) {
   return { ...(now ?? { done: games, total: games }), minutes: fetching ? null : minutesLeft(app, now) };
 }
 
-export const playHandlers: HandlerMap<'play.apart' | 'play.looking' | 'play.openings' | 'play.somebody' | 'play.picture' | 'play.work' | 'play.workAt' | 'play.workIn' | 'play.keepWork' | 'play.rating'> = {
+export const playHandlers: HandlerMap<'play.looking' | 'play.openings' | 'play.somebody' | 'play.picture' | 'play.work' | 'play.workAt' | 'play.workIn' | 'play.keepWork' | 'play.rating'> = {
   'play.openings': async (_req, { app }) => ({ openings: ownOpenings(app.db) }),
   'play.somebody': async ({ site, username }, { app, signal, progress }) => {
     if (site !== 'lichess' && site !== 'chesscom') throw new AppError('bad-request', 'Pick Lichess or chess.com.');
@@ -30,7 +29,6 @@ export const playHandlers: HandlerMap<'play.apart' | 'play.looking' | 'play.open
     await readGames(app);
     return pictureOf(app);
   },
-  'play.apart': async (_req, { app }) => ({ says: await apartIn(app) }),
   'play.looking': async (_req, { app }) => looking(app),
   'play.work': async (_req, { app }) => workSoFar(app),
   'play.workAt': async ({ position }, { app }) => ({ topic: workAt(app, position) }),

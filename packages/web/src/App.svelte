@@ -243,7 +243,7 @@
   {:else if route.name === 'review'}
     <!-- The Review above stays mounted during a trip to a utility. -->
   {:else if route.name === 'engine-game'}
-    {#key `${route.query.moves} ${route.query.opening}`}<EngineGame from={playOnFrom(route.query)} asked={openingAsked(route.query)} />{/key}
+    {#key `${route.query.moves} ${route.query.opening} ${route.query.somebody}`}<EngineGame from={playOnFrom(route.query)} asked={openingAsked(route.query)} />{/key}
   {:else}
     <Menu />
   {/if}

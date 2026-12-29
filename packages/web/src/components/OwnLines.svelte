@@ -1,20 +1,19 @@
 <script lang="ts">
-  // Lines in the Player's own words that the Coach goes by, with a box to add one: how they want to be taught (Settings)
-  // and what is so about them (the Player Profile).
+  // Lines in the Player's own words that the Coach goes by, with a box to add one: how they want to be taught (Settings).
+  // Without a `label` they can only be taken out: what is so about them (the Player Profile) is said in the conversation.
   import { tick } from 'svelte';
   import { MAX_WISH_LENGTH, MAX_WISHES, withWish } from '@chess-coach/shared/coach/wishes';
 
   interface Props {
     lines: readonly string[];
-    label: string;
-    placeholder?: string;
+    label?: string;
     /** Saves the list, and says whether it did. */
     keep: (lines: string[]) => Promise<boolean>;
     /** Where the keyboard goes on once a pressed button has gone. */
     heading: HTMLElement | undefined;
     disabled?: boolean;
   }
-  let { lines, label, placeholder = label, keep, heading, disabled = false }: Props = $props();
+  let { lines, label, keep, heading, disabled = false }: Props = $props();
   let typed = $state('');
   let box = $state<HTMLInputElement>();
   const id = $props.id();
@@ -43,10 +42,12 @@
     {/each}
   </ul>
 {/if}
-{#if lines.length < MAX_WISHES}
+{#if !label}
+  <!-- Nothing to add here. -->
+{:else if lines.length < MAX_WISHES}
   <form onsubmit={add}>
     <label class="visually-hidden" for={id}>{label}</label>
-    <input {id} type="text" bind:this={box} bind:value={typed} maxlength={MAX_WISH_LENGTH} autocomplete="off" {placeholder} />
+    <input {id} type="text" bind:this={box} bind:value={typed} maxlength={MAX_WISH_LENGTH} autocomplete="off" placeholder={label} />
     <button type="submit" class="secondary" disabled={disabled || !typed.trim()}>Add</button>
   </form>
 {:else}

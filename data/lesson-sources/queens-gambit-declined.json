@@ -1,19 +1,23 @@
 {
  "id": "queens-gambit-declined",
- "name": "Queen's Gambit Declined",
+ "name": "Black against 1.d4",
  "kind": "opening",
  "track": "openings",
  "level": "beginner",
  "side": "black",
  "eco": "D60",
  "puzzleTags": [
-  "Queens_Gambit_Declined"
+  "Queens_Gambit_Declined",
+  "Queens_Gambit",
+  "Queens_Pawn_Game",
+  "London_System",
+  "Rapport-Jobava_System"
  ],
  "goal": "As Black against 1.d4, you can meet the Queen's Gambit with the e-pawn on e6, develop and castle, and bring the bishop from c8 out early when White leaves out c4.",
  "priorKnowledge": [
   "queens-gambit"
  ],
- "intro": "In the Queen's Gambit Declined, Black answers White's 2.c4 (the c-pawn to c4) with 2...e6 (the e-pawn to e6). The e-pawn backs up the pawn on d5, so Black keeps a pawn in the centre and the bishop on f8 can come out. The cost is the other bishop: the pawn on e6 shuts in the bishop on c8. You develop the pieces on your kingside, the half of the board where your king starts. To develop a knight or bishop is to bring it off its starting square. Then you castle and look for a way to bring that bishop into play. Many White players never play c4. The second part shows what changes for you then.",
+ "intro": "In the Queen's Gambit Declined, Black answers White's 2.c4 (the c-pawn to c4) with 2...e6 (the e-pawn to e6). The e-pawn backs up the pawn on d5, so Black keeps a pawn in the centre and the bishop on f8 can come out. The cost is the other bishop: the pawn on e6 shuts in the bishop on c8. You develop the pieces on your kingside, the half of the board where your king starts. To develop a knight or bishop is to bring it off its starting square. Then you castle and look for a way to bring that bishop into play. More often than not White leaves c4 out. The second part shows what changes for you then.",
  "parts": [
   {
    "title": "The Orthodox Defence",

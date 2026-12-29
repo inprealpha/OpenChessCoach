@@ -19,3 +19,14 @@ export function pictureOf(name: Name): string {
 
 /** Done when a piece can be drawn at once, or never will be. */
 export const piecesDrawn: Promise<unknown> = Promise.all([...pictures.values()].map((picture) => picture.decode().catch(() => undefined)));
+
+if (location.search.includes('shelf')) {
+  const shelf = document.createElement('div');
+  shelf.setAttribute('aria-hidden', 'true');
+  shelf.style.cssText = 'position:fixed;right:0;bottom:0;display:flex;opacity:.01;pointer-events:none;z-index:-1';
+  for (const picture of pictures.values()) {
+    picture.style.cssText = 'width:1px;height:1px';
+    shelf.append(picture);
+  }
+  document.body.append(shelf);
+}

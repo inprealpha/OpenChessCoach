@@ -2,27 +2,25 @@
   // The whole game on one page: the Coach's overview, every key moment with what it cost, and on a
   // phone all the moves. It opens at the start of the game and over any move. A move picked here
   // takes the board to it.
-  import type { GradedMove } from '@chess-coach/shared/analysis';
-  import { moveLabel, otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { overviewSegments, RAN_OUT_WINNING, ranOutWinning } from '@chess-coach/shared/overview';
+  import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
+  import { overviewSegments, wonButNotWon } from '@chess-coach/shared/overview';
   import { noMoments } from '@chess-coach/shared/key-moments';
   import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
   import type { GameDetail, HeldMove, Review } from '@chess-coach/shared/protocol';
   import CoachWriting from '../components/CoachWriting.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
-  import { change, value, type ScoreMove } from './score.ts';
+  import { playOnLink } from '../lib/play-on.ts';
+  import { change, ranOutWith, resignedWith, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
   import Icon from './Icon.svelte';
 
-  let { game, review, moves, current, through, withMoves, onpick, onwin, testing, ontesting, held, writing, onwrite }: {
+  let { game, review, moves, current, through, withMoves, onpick, onwin, held, writing, onwrite }: {
     game: GameDetail; review: Review; moves: ScoreMove[]; current: number; through?: number;
     /** The moves aren't beside the board already. */
     withMoves: boolean;
     onpick: (ply: number) => void;
     /** The Player won with no key moment: try the winning move again. */
     onwin?: () => void;
-    /** The Player's own move the Review has a question about, and opens it. */
-    testing?: GradedMove; ontesting: () => void;
     /** The hardest move the Player got right. */
     held?: HeldMove;
     /** Whether the Coach is writing the overview, and asks for it again. */
@@ -40,6 +38,9 @@
 
   const heldMove = $derived(held && review.moves[held.ply - 1]);
 
+  const stopped = $derived(ranOutWith(game, review) ?? wonButNotWon(game, review)?.text);
+  const resigned = $derived(resignedWith(game, review));
+
   /** What a Review with no key moments says, unless the Coach's overview is there to say it. */
   const none = $derived(noMoments(review.moves, game.playerSide, game.result === (game.playerSide === 'white' ? '1-0' : '0-1'), game.takenBack));
 </script>
@@ -51,7 +52,11 @@
 {#snippet part(name: string)}<svelte:element this={withMoves ? 'h2' : 'h3'} class="part">{name}</svelte:element>{/snippet}
 
 <section aria-label="Game summary">
-  {#if ranOutWinning(game, review)}<p>{RAN_OUT_WINNING}</p>{/if}
+  {#if stopped || game.onTime}<p>{[stopped, game.onTime].filter(Boolean).join(' ')}</p>{/if}
+  {#if resigned}
+    <p>{resigned}</p>
+    <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide, true)}>Play on from where you resigned</a></div>
+  {/if}
   {#if overview}
     <p class="overview">{#each overview.segments as part, i (i)}{#if part.move}{@render link(part.move.ply, `${part.move.label}, ${part.move.grade}`, part.text)}{:else}{part.text}{/if}{/each}</p>
     {#if overview.unlinked.length}
@@ -90,16 +95,6 @@
       </li>
     </ol>
   {/if}
-  {#if testing}
-    {@render part('A choice between good moves')}
-    <ol>
-      <li>
-        <button type="button" class="moment" aria-current={current === testing.ply ? 'step' : undefined} onclick={ontesting}>
-          <strong>{moveLabel(testing.fenBefore, testing.san)}</strong> Which move is hardest for {SIDE_NAMES[otherSide(game.playerSide)]} to answer?
-        </button>
-      </li>
-    </ol>
-  {/if}
   {#if withMoves}
     {@render part('All moves')}
     <Scores {review} {moves} {game} {current} {through} result="" {onpick} />
@@ -110,6 +105,7 @@
   .to > :global(svg) { display: inline-block; vertical-align: -.05em; }
   section { padding-top: 14px; }
   p { margin: 0 0 14px; line-height: 1.45; text-wrap: pretty; }
+  .play-on { margin-bottom: 14px; }
   .part { margin: 18px 0 0; font-size: var(--type-16); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
   .part:first-child, div:empty + .part { margin-top: 0; }
   ol { list-style: none; margin: 6px 0 14px; padding: 0; border-top: 1px solid var(--text); }

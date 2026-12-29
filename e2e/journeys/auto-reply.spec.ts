@@ -127,8 +127,7 @@ test('a recapture that loses to mate and a check the other side played', async (
   };
   await pick(/^24\. Bxc5,/);
   await play(p, 'e3c5');
-  const trap = p.getByText('If White takes back with Rxd1, Black has checkmate with Rxd1#.', { exact: true });
-  await expect(trap).toBeVisible();
+  await expect(p.getByText('If you take back with Rxd1, Black has checkmate with Rxd1#.', { exact: true })).toBeVisible();
   await button(p, 'Reveal move').click();
   await expect(button(p, 'Play h3')).toBeVisible();
   await button(p, 'Retry').click();
@@ -136,7 +135,8 @@ test('a recapture that loses to mate and a check the other side played', async (
   await expect(p.getByText(/^You · /)).toHaveCount(0);
   await play(p, 'e3c5');
   await play(p, 'd5d1');
-  await expect(trap).toBeVisible();
+  // They play both sides now, so neither is "you".
+  await expect(p.getByText('If White takes back with Rxd1, Black has checkmate with Rxd1#.', { exact: true })).toBeVisible();
   await button(p, 'Back to Review').click();
   await pick(/^6… Bb4\+,/);
   await play(p, 'c5b4');

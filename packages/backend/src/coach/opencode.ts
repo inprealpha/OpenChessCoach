@@ -2,6 +2,7 @@
 // routes) and OpenCode v2 (`/api/*` HTTP + SSE with server password), reusing local provider logins
 // (`opencode auth login`) or OpenCode's built-in free Zen models.
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -11,6 +12,7 @@ import {
   type AssistantMessage,
   type Config,
   type Event,
+  type McpRemoteConfig,
   type OutputFormat,
   type Part,
   type PermissionRuleset,
@@ -30,6 +32,8 @@ import { containsInternalText, parseTextAndStructuredReply, toRawReply } from '.
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 import { SimilarModels, similarModels } from './similar-models.ts';
 import { fencedReply, replySchema, systemPromptFor, userPrompt } from './prompts.ts';
+import { pastTheProxy, serveTools, TOOL_SERVER, type ToolServer } from './tool-server.ts';
+import { coachTools, mostCalls } from './tools.ts';
 
 /** Built-in OpenCode tools disabled on v1 sessions so the Coach remains strictly text-only. */
 export const OPENCODE_DISABLED_TOOLS: Record<string, boolean> = {
@@ -76,6 +80,9 @@ export const OPENCODE_ISOLATED_CONFIG: Config = {
  * tool can execute.
  */
 const ASK_ALL_PERMISSIONS: PermissionRuleset = [{ permission: '*', pattern: '*', action: 'ask' }];
+/** How OpenCode names the app's own tools, the only ones that may run. The last rule that fits wins. */
+const OURS = `${TOOL_SERVER}_`;
+const ASK_ALL_BUT_OURS: PermissionRuleset = [...ASK_ALL_PERMISSIONS, { permission: `${OURS}*`, pattern: '*', action: 'allow' }];
 
 /**
  * Server-level config passed via `OPENCODE_CONFIG_CONTENT` when spawning `opencode serve`.
@@ -114,6 +121,10 @@ export interface OpenCodeClientLike {
     ): Promise<{ data?: { info: AssistantMessage; parts: Array<Part> }; error?: unknown }>;
     abort(params: { sessionID: string; directory?: string }): Promise<unknown>;
     delete(params: { sessionID: string; directory?: string }): Promise<unknown>;
+  };
+  mcp?: {
+    add(params: { directory?: string; name?: string; config?: McpRemoteConfig }): Promise<{ data?: unknown; error?: unknown }>;
+    disconnect(params: { name: string; directory?: string }): Promise<unknown>;
   };
   permission?: {
     reply(params: {
@@ -294,7 +305,7 @@ async function readJsonError(res: Response): Promise<ParsedOpenCodeError> {
 }
 
 function createOpenCodeV2Client(baseUrl: string, password: string): OpenCodeV2ClientLike {
-  const authHeader = `Basic ${Buffer.from(`opencode:${password}`).toString('base64')}`;
+  const authHeader = basicAuth(password);
   const jsonHeaders = {
     Authorization: authHeader,
     'Content-Type': 'application/json',
@@ -418,7 +429,17 @@ export function pickFreePort(hostname = '127.0.0.1'): Promise<number> {
   });
 }
 
-async function startOpenCodeServer(
+const basicAuth = (password: string): string => `Basic ${Buffer.from(`opencode:${password}`).toString('base64')}`;
+
+/** Whether the server lets in somebody without its password, as versions do that don't know of one. */
+async function answersStrangers(url: string): Promise<boolean> {
+  const res = await fetch(`${url}/session`, { signal: AbortSignal.timeout(10_000) });
+  await res.body?.cancel();
+  return res.status !== 401;
+}
+
+/** OpenCode's server can run commands, so it starts with a password and isn't used without one. */
+export async function startOpenCodeServer(
   opencodePath: string | undefined,
   options: ServerOptions = {},
 ): Promise<OpenCodeInstanceLike> {
@@ -426,6 +447,7 @@ async function startOpenCodeServer(
   const port = options.port && options.port > 0 ? options.port : await pickFreePort(hostname);
   const timeoutMs = options.timeout ?? 15_000;
   const bin = opencodePath || 'opencode';
+  const password = randomBytes(32).toString('base64url');
   // npm can launch a wrapper whose child owns the server and inherits both pipes.
   const ownGroup = process.platform !== 'win32';
 
@@ -434,8 +456,10 @@ async function startOpenCodeServer(
     cwd: tmpdir(),
     detached: ownGroup,
     env: {
-      ...process.env,
+      ...pastTheProxy(),
       OPENCODE_CONFIG_CONTENT: JSON.stringify(OPENCODE_SERVER_CONFIG),
+      OPENCODE_SERVER_USERNAME: 'opencode',
+      OPENCODE_SERVER_PASSWORD: password,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -519,7 +543,13 @@ async function startOpenCodeServer(
     };
   }
 
-  const client = createOpencodeClient({ baseUrl: banner.url }) as unknown as OpenCodeClientLike;
+  try {
+    if (await answersStrangers(banner.url)) throw new CoachUnavailableError(TOO_OLD);
+  } catch (err) {
+    await close();
+    throw err;
+  }
+  const client = createOpencodeClient({ baseUrl: banner.url, headers: { Authorization: basicAuth(password) } }) as unknown as OpenCodeClientLike;
   return {
     apiVersion: 'v1',
     client,
@@ -527,13 +557,15 @@ async function startOpenCodeServer(
   };
 }
 
+/** How OpenCode v2 takes a tool hasn't been tried, so there the Coach answers without. */
+const withoutTools = ({ engine: _, games: __, ...call }: CoachCall): CoachCall => call;
+
+const TOO_OLD = 'This OpenCode is too old for the Coach: its local server has no password. Update OpenCode, then choose Check again.';
 const STOPPED = 'OpenCode stopped on the desktop. Choose Check again to restart it, then ask your question again.';
 
 export class OpenCodeCoach implements CoachPort {
   readonly name = 'opencode' as const;
   readonly provider = 'opencode' as const;
-  /** `@opencode-ai/sdk` does not expose an in-process custom tool callback API. */
-  readonly supportsEngineTool = false;
 
   private readonly opencodePath: string | undefined;
   private readonly createInstance: (options?: ServerOptions) => Promise<OpenCodeInstanceLike>;
@@ -571,8 +603,8 @@ export class OpenCodeCoach implements CoachPort {
     if (!this.stoppedReason) return;
     try {
       await this.getInstance();
-    } catch {
-      this.stoppedReason = 'Could not restart OpenCode. Check that it is installed or choose another Coach in Settings.';
+    } catch (err) {
+      this.stoppedReason = err instanceof CoachUnavailableError && err.message === TOO_OLD ? TOO_OLD : 'Could not restart OpenCode. Check that it is installed or choose another Coach in Settings.';
     }
   }
 
@@ -595,13 +627,14 @@ export class OpenCodeCoach implements CoachPort {
           inst.server.exited?.addEventListener('abort', () => this.dropped(inst), { once: true });
           return inst;
         })
-        .catch(() => {
+        .catch((err: unknown) => {
+          const reason = err instanceof CoachUnavailableError ? err.message : STOPPED;
           if (this.instancePromise === pending) {
             this.instancePromise = undefined;
-            this.stoppedReason = STOPPED;
+            this.stoppedReason = reason;
             this.listener?.();
           }
-          throw new CoachUnavailableError(STOPPED);
+          throw new CoachUnavailableError(reason);
         });
       this.instancePromise = pending;
     }
@@ -665,7 +698,7 @@ export class OpenCodeCoach implements CoachPort {
       controller.signal.throwIfAborted();
       const ctx = { started, workingDirectory, modelSpec, variant, signal: controller.signal, isTimedOut: () => timedOut };
       const answer = inst.apiVersion === 'v2'
-        ? await this.askV2(inst.v2Client, call, ctx)
+        ? await this.askV2(inst.v2Client, withoutTools(call), ctx)
         : await this.askV1(inst.client, call, ctx);
       controller.signal.throwIfAborted();
       // Nothing heard on the event stream is safe to display until the request succeeds.
@@ -873,11 +906,28 @@ export class OpenCodeCoach implements CoachPort {
     },
   ): Promise<CoachRawReply> {
     let sessionID: string | undefined;
+    let server: ToolServer | undefined;
+    const tools = coachTools(call);
+    const calls = new Set<string>();
     try {
+      if (tools.length) {
+        server = await serveTools(tools);
+        // Known only in this call's own folder, so no other session sees it.
+        ctx.signal.throwIfAborted();
+        // OpenCode first starts the owner's own servers, and one of them may never answer.
+        const stopped = new Promise<never>((_, reject) => { ctx.signal.addEventListener('abort', () => reject(ctx.signal.reason), { once: true }); });
+        stopped.catch(() => {});
+        const added = await Promise.race([stopped, client.mcp?.add({
+          directory: ctx.workingDirectory,
+          name: TOOL_SERVER,
+          config: { type: 'remote', url: server.url, headers: { Authorization: `Bearer ${server.token}` }, oauth: false },
+        })]);
+        if (added?.error) throw this.mapError(formatOpenCodeError(added.error));
+      }
       const created = await client.session.create({
         directory: ctx.workingDirectory,
         title: `OpenChessCoach ${call.job}`,
-        permission: ASK_ALL_PERMISSIONS,
+        permission: tools.length ? ASK_ALL_BUT_OURS : ASK_ALL_PERMISSIONS,
       });
       if (created.error || !created.data?.id) {
         const err = formatOpenCodeError(created.error ?? 'Failed to create OpenCode session.');
@@ -912,7 +962,10 @@ export class OpenCodeCoach implements CoachPort {
             if (event.type === 'message.part.updated') {
               const part = event.properties.part;
               if (part.sessionID !== sessionID) continue;
-              if (part.type === 'tool' && part.tool !== 'StructuredOutput') {
+              if (part.type !== 'tool') continue;
+              const ours = tools.length > 0 && part.tool.startsWith(OURS);
+              if (ours) calls.add(part.callID);
+              if (ours ? calls.size > mostCalls(call) : part.tool !== 'StructuredOutput') {
                 unexpectedTool = part.tool;
                 streamAbort.abort();
                 promptAbort.abort();
@@ -1006,7 +1059,7 @@ export class OpenCodeCoach implements CoachPort {
         if (info.role !== 'assistant' || info.sessionID !== sessionID || !info.id) {
           throw new Error('OpenCode did not return an assistant message for this session.');
         }
-        const toolPart = parts.find((p) => p.type === 'tool' && p.tool !== 'StructuredOutput');
+        const toolPart = parts.find((p) => p.type === 'tool' && p.tool !== 'StructuredOutput' && !(tools.length && p.tool.startsWith(OURS)));
         if (toolPart && toolPart.type === 'tool') {
           throw new Error(`OpenCode attempted an unexpected tool call (${toolPart.tool}) during Coach reply.`);
         }
@@ -1052,6 +1105,10 @@ export class OpenCodeCoach implements CoachPort {
     } finally {
       if (sessionID) {
         await client.session.delete({ sessionID, directory: ctx.workingDirectory }).catch(() => {});
+      }
+      if (server) {
+        server.close();
+        void client.mcp?.disconnect({ name: TOOL_SERVER, directory: ctx.workingDirectory }).catch(() => {});
       }
     }
   }

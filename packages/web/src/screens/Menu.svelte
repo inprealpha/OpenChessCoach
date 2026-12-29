@@ -13,7 +13,7 @@
   import { store } from '../lib/storage.ts';
   import { decisionsMade, suggestNext } from '@chess-coach/shared/content/course';
   import { opponentName } from '@chess-coach/shared/opponent';
-  import type { GameSummary, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
+  import type { GameSummary, NewGames, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
   import { NEW_PER_DAY } from '@chess-coach/shared/second-chance';
   import NewerVersion from '../components/NewerVersion.svelte';
   import ShareUsage from '../components/ShareUsage.svelte';
@@ -26,6 +26,7 @@
   import { engineStatus } from '../lib/engine/engine.svelte.ts';
   import { outcome } from '../lib/game-words.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
+  import { playOnLink } from '../lib/play-on.ts';
   import { nextChance, sync } from '../lib/kept-chances.svelte.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
@@ -105,9 +106,20 @@
   let looked = $state(false);
   /** Games have just arrived, and the desktop hasn't said yet what it makes of them. */
   let stale = $state(false);
-  /** What the card has offered that isn't a position: a game for today, or a Lesson or a game in progress. It stays what it was, and a position found later waits in its row. */
-  let settled = $state<'game' | 'other'>();
-  const chance = $derived(settled === 'other' ? null : found);
+  /**
+   * What the card offers, from when it first offers something: the game the Player has just lost, a position, a game for
+   * today, or a Lesson or a game in progress. It stays what it was: what is found later waits in its row. Only a position
+   * that is gone makes room.
+   */
+  let card = $state<'loss' | 'position' | 'game' | 'other'>();
+  const settled = $derived(card === 'game' || card === 'other');
+  const lost = $derived(api.state === 'online' && (!card || card === 'loss') ? newGames.found.lost : null);
+  /** It stays the one shown, also when the desktop finds a costlier mistake or the game gets its Review on another device. */
+  let led = $state.raw<NewGames['lost']>(null);
+  const loss = $derived(card === 'loss' ? led : lost?.chance || lost?.resigned ? lost : null);
+  /** The game they lost is one they resigned and weren't losing: they can play it on. */
+  const resigned = $derived(loss?.resigned);
+  const chance = $derived(card === 'other' ? null : found);
   // Neither wait may keep a Player from starting: a slow answer, or games that take long to look through.
   let slow = $state(false);
   let long = $state(false);
@@ -117,13 +129,17 @@
   });
   let chances = $state.raw<SecondChances>();
   /** Enough second chances for a day without a game: the card offers one before more positions or the next Lesson. */
-  const wantsGame = $derived(settled ? settled === 'game' : Boolean(looked && games && chances && lastHere !== undefined && offersGame(chances, latest, lastHere ?? undefined)));
+  const wantsGame = $derived(loss ? false : settled ? card === 'game' : Boolean(looked && games && chances && lastHere !== undefined && offersGame(chances, latest, lastHere ?? undefined)));
   /** The position the card may show. */
-  const offered = $derived(wantsGame ? null : chance);
+  const offered = $derived(loss ? loss.chance : wantsGame ? null : chance);
   /** The Engine Game the card offers: one the Player is in the middle of, or an older one when no position is due. */
-  const playing = $derived(inProgress && (!inProgress.old || (looked && !offered)) ? inProgress : null);
+  const playing = $derived(inProgress && (!inProgress.old || (looked && !offered && !resigned)) ? inProgress : null);
+  /** The site the Player's games come from by themselves. */
+  const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
+  /** Their first games are on the way: asking them to import some would be asking for the same thing. */
+  const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
   /** Until the first answer about a position is in, and for a Player who has practised today, which games they have. */
-  const undecided = $derived(!playing && !slow && (!looked || (games === null && Boolean(chances?.today.tried))));
+  const undecided = $derived(!playing && (newGames.waiting && !coming ? newGames.waiting === 'site' || !lost : !slow && (!looked || (games === null && Boolean(chances?.today.tried)))));
   let arrived = newGames.arrived;
   $effect(() => {
     void api.changes;
@@ -137,14 +153,14 @@
     let timer: ReturnType<typeof setTimeout> | undefined;
     let left = false;
     const ask = async () => {
-      const r = await nextChance({ own: true }).catch(() => undefined);
+      // A game tried or reviewed since the menu was last open is no longer news.
+      const [r] = await Promise.all([nextChance({}).catch(() => undefined), untrack(() => newGames.found.count) ? newGames.refresh() : undefined]);
       if (left) return;
       found = (keep ? found : null) ?? r?.chance ?? null;
       looked = true;
       stale = false;
       chances = r ?? chances;
       keep = true;
-      if (untrack(() => newGames.found.count)) await newGames.refresh();
       if (r?.scan.running && !left) timer = setTimeout(ask, 2000);
     };
     void ask();
@@ -153,26 +169,32 @@
       clearTimeout(timer);
     };
   });
-  const chanceFen = $derived(offered ? new Line(offered.startFen, offered.moves).fen : undefined);
+  const shownFen = $derived.by(() => {
+    const from = resigned ?? offered;
+    return from && new Line(from.startFen, from.moves).fen;
+  });
 
-  /** The site the Player's games come from by themselves. */
-  const site = $derived(profile.profile?.ratingSource && (profile.profile.ratingSource.site === 'lichess' ? 'Lichess' : 'chess.com'));
-  /** Their first games are on the way: asking them to import some would be asking for the same thing. */
-  const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
   /** The card keeps its place for a position from the Player's games while the first of them come in and are looked through. */
   const searching = $derived.by(() => {
-    if (offline || playing || offered || settled || long || undecided) return false;
+    if (undecided) return false;
+    if (newGames.waiting && lost && !playing) return true;
+    if (offline || playing || offered || resigned || settled || long) return false;
     const scan = chances?.scan;
     return coming || stale || Boolean(scan && scan.done < Math.min(scan.total, 10));
   });
   const playNext = $derived(wantsGame && !playing && !undecided && !searching);
+  // Somebody who comes back from another app has nothing under their finger: the card is chosen anew.
   $effect(() => {
-    if (settled || undecided || searching || offered || lastHere === undefined) return;
-    if (playNext) settled = 'game';
-    else if (playing || (nextLesson && games !== null)) settled = 'other';
+    if (newGames.waiting) card = undefined;
+    else if (card === 'loss' || settled || undecided || searching) return;
+    else if (loss) [led, card] = [loss, 'loss'];
+    else if (offered) card = 'position';
+    else if (lastHere === undefined) return;
+    else if (playNext) card = 'game';
+    else if (playing || (nextLesson && games !== null)) card = 'other';
   });
-  /** The positions to try today: those that came back, what is left of the day's new ones, and other people's. */
-  const today = $derived(chances ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) + chances.others : 0);
+  /** The positions to try today: those that came back, and what is left of the day's new ones. */
+  const today = $derived(chances ? chances.due + Math.min(chances.fresh, Math.max(0, NEW_PER_DAY - chances.newToday)) : 0);
   /** The first few games are still being looked through, so the day's number isn't known yet. */
   const counting = $derived(Boolean(chances?.scan.running && chances.newToday + chances.fresh < NEW_PER_DAY));
   /** More than this isn't a day's work, and someone who practises ten minutes a day would watch the number grow. */
@@ -214,7 +236,7 @@
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
-      text: nextLesson && (playing || offered || playNext) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
+      text: nextLesson && (playing || offered || resigned || playNext) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
@@ -263,39 +285,42 @@
   <nav aria-label="Main menu">
     {#if undecided}
       <div class="next hold" aria-hidden="true">
-        <h2 style:visibility="hidden">Second chance</h2><span class="measure">&nbsp;</span>
-        <div class="art"></div>
+        <h2 style:color="transparent">Second chance</h2><span class="measure">&nbsp;</span>
+        <div class="art"><Diagram fen={undefined} side="white" /></div>
         <p class="name"></p>
       </div>
     {:else if searching}
       <section class="next hold" aria-labelledby="continue-heading">
         <h2 id="continue-heading">Second chance</h2>
-        <span class="measure">{chances?.scan.total ? `${chances.scan.done} of ${chances.scan.total} games` : coming ? `From ${site}` : ''}</span>
+        <span class="measure">{lost ? 'Looking through the game' : chances?.scan.total ? `${chances.scan.done} of ${chances.scan.total} games` : coming ? `From ${site}` : ''}</span>
         <div class="art" aria-hidden="true"><Diagram fen={undefined} side="white" /></div>
-        <p class="name">{coming ? 'Bringing in your games' : 'Looking through your games'}</p>
+        <p class="name">{lost ? `You lost to ${lost.opponent}` : coming ? 'Bringing in your games' : 'Looking through your games'}</p>
       </section>
-    {:else if playing || offered || playNext || nextLesson}
+    {:else if playing || resigned || offered || playNext || nextLesson}
       {@const resume = nextLesson?.why === 'unfinished'}
-      {@const side = playing?.playerSide ?? offered?.playerSide ?? (playNext ? 'white' : (decision?.part.side ?? nextLesson!.lesson.side))}
+      {@const side = playing?.playerSide ?? resigned?.playerSide ?? offered?.playerSide ?? (playNext ? 'white' : (decision?.part.side ?? nextLesson!.lesson.side))}
       {@const lesson = nextLesson?.lesson}
       <section class="next" aria-labelledby="continue-heading">
-        <h2 id="continue-heading">{playing || (resume && !offered && !playNext) ? 'Continue' : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
+        <h2 id="continue-heading">{playing || (resume && !resigned && !offered && !playNext) ? 'Continue' : resigned ? { winning: 'You were winning', better: 'You stood better', level: 'It was level' }[resigned.stood] : offered ? 'Second chance' : playNext ? 'Your next game' : 'Your next Lesson'}</h2>
         {#if !playing && offered}
-          <span class="measure">{SIDE_NAMES[side]} to play{today > 1 && today <= PLENTY && !counting ? ` · 1 of ${today} today` : ''}</span>
+          <span class="measure">{SIDE_NAMES[side]} to play{!loss && today > 1 && today <= PLENTY && !counting ? ` · ${today} to try today` : ''}</span>
         {:else if playNext}
           <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
-        {:else if !playing && lesson}
+        {:else if !playing && !resigned && lesson}
           <span class="measure">{SIDE_NAMES[side]} <span>to play</span> · {lesson.decisions} {lesson.decisions === 1 ? 'decision' : 'decisions'}</span>
         {/if}
         <div class="art">
-          <Diagram fen={playing?.fen ?? chanceFen ?? (playNext ? INITIAL_FEN : decision?.node.fen)} {side} />
+          <Diagram fen={playing?.fen ?? shownFen ?? (playNext ? INITIAL_FEN : decision?.node.fen)} {side} />
         </div>
         {#if playing}
           <p class="name game">Your Engine Game: move {playing.moveNumber}, you play {SIDE_NAMES[playing.playerSide]}.</p>
           <a class="button" href="#/engine-game">Continue your game <Icon name="arrow" /></a>
+        {:else if resigned}
+          <p class="name" class:long={loss!.opponent.length > 12}>You resigned against {loss!.opponent}</p>
+          <a class="button" href={playOnLink(resigned, resigned.playerSide, true)}>Play on from there <Icon name="arrow" /></a>
         {:else if offered}
-          <p class="name">Your game against {offered.opponent}</p>
-          <a class="button" href={`#/second-chances?position=${encodeURIComponent(offered.position)}`}>Choose your move <Icon name="arrow" /></a>
+          <p class="name" class:long={offered.opponent.length > 12}>{offered.lesson ? 'Missed in a Lesson' : `${loss ? 'You lost to' : 'Your game against'} ${offered.opponent}`}</p>
+          <a class="button" href={`#/second-chances?${loss ? `game=${offered.gameId}&` : ''}position=${encodeURIComponent(offered.position)}`}>Choose your move <Icon name="arrow" /></a>
         {:else if playNext}
           <p class="name">Done for today</p>
           <a class="button" href="#/engine-game">Play a game <Icon name="arrow" /></a>
@@ -383,7 +408,6 @@
   .next h2 { grid-area: 1 / 1 / 2 / -1; }
   .measure { grid-area: 1 / 2; justify-self: end; color: var(--muted); text-transform: uppercase; font: 500 var(--type-11) var(--mono); letter-spacing: var(--space-wide); }
   .art { grid-area: 2 / 1 / 3 / -1; margin: 16px 0 14px; }
-  .art:empty { aspect-ratio: 1; }
   .name { overflow-wrap: anywhere; font-size: var(--type-title); font-weight: var(--weight-heavy); line-height: 1.08; padding-right: 10px; letter-spacing: var(--space-tighter); text-wrap: balance; }
   .name.game { font-size: var(--type-20); line-height: 1.2; }
   .button, button { display: flex; align-items: center; justify-content: center; text-align: center; gap: 9px; min-height: 44px; padding: 6px 14px; font-weight: var(--weight-bold); line-height: 1.15; }
@@ -417,16 +441,18 @@
   @media (max-width: 760px) {
     .menu { margin: 0 auto; padding: 0 4.1vw; max-width: 600px; }
     nav { display: block; }
-    .next { padding-block: 19px; border-bottom: 2px solid var(--text); grid-template-columns: 43% 1fr; grid-template-rows: auto auto auto auto; column-gap: clamp(12px,4.8vw,22px); }
+    .next { padding-block: 19px; border-bottom: 2px solid var(--text); grid-template-columns: 43% 1fr; grid-template-rows: auto auto 1fr auto; column-gap: clamp(12px,4.8vw,22px); }
     .art { grid-area: 1 / 1 / 5 / 2; margin: 0; }
     .next h2 { grid-area: 1 / 2; font: 500 var(--type-12) var(--mono); text-transform: uppercase; letter-spacing: var(--space-wide); min-height: 0; color: var(--muted); border: 0; }
     .name { grid-area: 2 / 2; padding: 0; font-weight: var(--weight-heavy); line-height: 1.03; margin-top: 7px; }
     .name.game { grid-row: 2 / 4; font-size: var(--type-18); }
-    .measure { grid-area: 3 / 2; justify-self: start; text-transform: none; font: 500 var(--type-14) Inter, sans-serif; letter-spacing: var(--space-text); margin-top: 6px; }
+    /* A username has no place to break: smaller, it mostly fits on its line. */
+    .name.long { font-size: var(--type-18); }
+    .measure { grid-area: 3 / 2; align-self: start; justify-self: start; text-transform: none; font: 500 var(--type-14) Inter, sans-serif; letter-spacing: var(--space-text); margin-top: 6px; }
     .measure span { display: none; }
     .next .button { grid-area: 4 / 2; padding: 5px 6px; margin-top: 14px; font-size: var(--type-15); }
-    /* As tall as the card it becomes, with a name over three lines and its button: the rows below stay where they are. */
-    .hold .name { min-height: 3.09em; }
+    /* Always tall enough for a name over three lines, and while it waits for the button: the rows below stay where they are. */
+    .next::before { content: ''; grid-area: 2 / 2 / 4 / 3; width: 0; height: calc(3.09 * var(--type-title) + 7px + 6px + 17px); }
     .hold::after { content: ''; grid-area: 4 / 2; height: 44px; margin-top: 14px; }
     h1 { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     h2 { font-size: var(--type-20); }
@@ -441,6 +467,7 @@
   }
   @media (max-width: 355px) {
     .name, .name.game { font-size: var(--type-18); }
+    .name.long { font-size: var(--type-16); }
     .measure { font-size: var(--type-12); }
     .next .button, .buttons > * { font-size: var(--type-14); }
     .next .button :global(svg) { display: none; }

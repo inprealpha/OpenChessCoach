@@ -30,6 +30,20 @@ describe('the score of a Review position', () => {
     expect(chances?.short).toBe('30%');
   });
 
+  it('counts what the mover had before only where the opponent may miss the reply', () => {
+    const after = (fen: string, uci: string, best: number, reply: { cp: number } | { mate: number }) => {
+      const move = gradeFromAnalyses(1, uci, { fen, depth: 10, lines: [{ depth: 10, score: { cp: best }, pv: ['a2a3'] }] }, { fen: playLine(fen, [uci])[0]!.fenAfter, depth: 10, lines: [{ depth: 10, score: reply, pv: ['a7a6'] }] });
+      return scoreAfterPly([move], 1)?.before;
+    };
+    // 90. Qc4+ gave the queen to the queen on g8, with nothing left but the king: it stood as "96% to 36%".
+    expect(after('6q1/8/8/3Q4/6k1/8/P7/6K1 w - - 0 90', 'd5c4', 900, { cp: 1000 })).toBeUndefined();
+    // A queen that another one can take, and be taken back, isn't lost. Nor is a pawn or a knight more than opponents miss.
+    expect(after('6q1/8/8/3Q4/6k1/1P6/P7/6K1 w - - 0 90', 'd5c4', 900, { cp: 0 })).toEqual({ cp: 900 });
+    expect(after('4k3/p7/8/4p3/8/5N2/P7/4K3 w - - 0 1', 'f3d4', 300, { cp: 100 })).toEqual({ cp: 300 });
+    // 1. f3 e5 2. g4 Qh4#
+    expect(after('rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2', 'g2g4', 50, { mate: 1 })).toBeUndefined();
+  });
+
   it('at the start, is the Engine’s best line there', () => {
     expect(whiteChances('i425hmuv', 0)?.evaluation).toBe('+0.38');
   });

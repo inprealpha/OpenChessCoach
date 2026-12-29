@@ -1,4 +1,4 @@
-// Other people's positions in Second chances: new boards to look for danger on, near the
+// Other people's positions, a set to choose among the Puzzles: new boards to look for danger on, near the
 // Player's level, with a trap or without one. A Player below COMPARES_BELOW gets
 // those with three moves to judge, and nothing else. They come graded by the desktop's Engine
 // (data-prep/new-positions.ts, data-prep/three-moves.ts), and never count as the Player's mistakes.
@@ -29,6 +29,8 @@ export interface NewPosition {
 
 export interface OtherPosition {
   position: string;
+  /** Each is from a game of its own; the Player's have numbers above 0. */
+  game: number;
   level: number;
   moves: string[];
   /** The best move stands for the game's: nobody in particular went wrong here. */
@@ -41,7 +43,7 @@ const scoreOf = (kept: number | string): Score => (typeof kept === 'number' ? { 
 const analysis = (fen: string, lines: readonly Line[]): Analysis => ({ fen, depth: 0, lines: lines.flatMap(([pv, score]) => (pv ? [{ pv: pv.split(' '), score: scoreOf(score), depth: 0 }] : [])) });
 
 /** Undefined when the app's grades have changed since and the trap is none any more. */
-function read({ level, position, game, best, trap, three }: NewPosition): OtherPosition | undefined {
+function read({ level, position, game, best, trap, three }: NewPosition, index: number): OtherPosition | undefined {
   const moves = game.split(' ');
   const fen = playLine(INITIAL_FEN, moves).at(-1)!.fenAfter;
   const before = analysis(fen, best);
@@ -50,7 +52,7 @@ function read({ level, position, game, best, trap, three }: NewPosition): OtherP
   const known: KnownMistake = { ...gradeFromAnalyses(ply, first!.pv[0]!, before, undefined), replies: first!.pv.slice(1), level };
   const graded = ({ uci, after, back }: { uci: string; after: Line; back?: string }): AnsweredMove =>
     ({ move: { ...gradeFromAnalyses(ply, uci, before, analysis(playLine(fen, [uci])[0]!.fenAfter, [after])), candidates: [] }, replies: after[0].split(' ').filter(Boolean), ...(back ? { back: back.split(' ') } : {}) });
-  const other = { position, level, moves, known, ...(three ? { three: three.map(graded) } : {}) };
+  const other = { position, game: -1 - index, level, moves, known, ...(three ? { three: three.map(graded) } : {}) };
   if (!trap) return other;
   const wrong = graded(trap);
   if (!isBadGrade(wrong.move.grade)) return undefined;
@@ -67,11 +69,20 @@ export class NewPositions {
     this.list = list;
   }
 
-  /** The first `count` for a rating, the nearest level first, without those that `skip` says yes to. */
-  near(rating: number, count: number, skip: (position: string) => boolean): OtherPosition[] {
+  /**
+   * The first `count` for a rating, the nearest level first, without those that `skip` says yes to. Each level
+   * begins at its `start`th and goes round: in one order for everybody, how hard the later ones happen to be
+   * would look like Players getting better or worse.
+   */
+  near(rating: number, count: number, skip: (position: string) => boolean, start = 0): OtherPosition[] {
     const out: OtherPosition[] = [];
-    const far = (p: NewPosition) => Math.abs(p.level - rating);
-    for (const p of this.list.filter((p) => rating >= COMPARES_BELOW || p.three).sort((a, b) => far(a) - far(b) || a.level - b.level)) {
+    const asked = this.list.filter((p) => rating >= COMPARES_BELOW || p.three);
+    const far = (level: number) => Math.abs(level - rating);
+    const levels = [...new Set(asked.map((p) => p.level))].sort((a, b) => far(a) - far(b) || a - b);
+    for (const p of levels.flatMap((level) => {
+      const of = asked.filter((p) => p.level === level);
+      return of.map((_, i) => of[(i + start) % of.length]!);
+    })) {
       if (out.length >= count) break;
       const other = skip(p.position) ? undefined : this.open(p);
       if (other) out.push(other);
@@ -85,7 +96,7 @@ export class NewPositions {
   }
 
   private open(p: NewPosition): OtherPosition | undefined {
-    if (!this.opened.has(p.position)) this.opened.set(p.position, read(p));
+    if (!this.opened.has(p.position)) this.opened.set(p.position, read(p, this.list.indexOf(p)));
     return this.opened.get(p.position);
   }
 

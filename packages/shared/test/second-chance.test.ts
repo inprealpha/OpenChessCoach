@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KnownMistake } from '../src/chance-answer.ts';
-import { chooseToday, freshFor, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
+import { chooseToday, freshFor, hasAnswerToFind, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -145,7 +145,7 @@ describe('two positions of one game', () => {
   /** Black passes with its king, so every move here can be played. */
   const at = (ply: number, best: string, game: string[], more: Partial<{ game: number; tries: Try[] }> = {}) => ({
     position: String(ply), game: 1, ply, gamesSince: 0, tries: [] as Try[], times: 1, worth: 1 / ply, inReach: true, ...more,
-    mistake: () => ({ uci: game[0], replies: game.slice(1), fenBefore: before, side: 'white', candidates: [{ uci: best, san: '', score: { cp: 0 }, pv: [best] }] }) as unknown as KnownMistake,
+    mistake: () => ({ ply, uci: game[0], replies: game.slice(1), fenBefore: before, side: 'white', candidates: [{ uci: best, san: '', score: { cp: 0 }, pv: [best] }] }) as unknown as KnownMistake,
   });
   const next = (all: ReturnType<typeof at>[], days = 0, inOrder = false) => chooseToday(all, now + days * 86_400_000, { inOrder }).next?.position;
   const tried: Try[] = [{ at: now - 1000, first: true, sound: true }];
@@ -164,20 +164,36 @@ describe('two positions of one game', () => {
     expect(next([at(21, 'e2e4', line, { tries: tried, game: 2 }), at(23, 'g1f3', ['h2h3'])])).toBe('23');
   });
 
-  it('are asked in an order that keeps both, before a Review', () => {
-    const [tells, told] = [at(21, 'e2e4', ['a2a3', 'e8d8', 'g1f3']), at(23, 'g1f3', ['h2h3'])];
-    expect(next([tells, told], 0, true)).toBe('23');
-    expect(next([tells, { ...told, tries: tried }], 0, true)).toBe('21');
+  it('are both asked when the move comes too late in the line to be read, or the other is far off in the game', () => {
+    const shuffle = ['h2h3', 'e8d8', 'h3h4', 'd8e8', 'h4h5', 'e8d8', 'h5h6', 'd8e8', 'a2a3', 'e8d8'];
+    expect(next([at(21, 'e2e4', shuffle.toSpliced(8, 1, 'g1f3'), { tries: tried }), at(23, 'g1f3', ['h2h3'])])).toBeUndefined();
+    expect(next([at(21, 'e2e4', [...shuffle, 'g1f3'], { tries: tried }), at(23, 'g1f3', ['h2h3'])])).toBe('23');
+    expect(next([at(21, 'g1f3', ['a2a3'], { tries: tried }), at(31, 'g1f3', ['h2h3'])])).toBeUndefined();
+    expect(next([at(21, 'g1f3', ['a2a3'], { tries: tried }), at(33, 'g1f3', ['h2h3'])])).toBe('33');
+  });
+
+  it('start with the one that was on the menu’s board, though another one shows it', () => {
+    const all = [at(21, 'e2e4', ['a2a3', 'e8d8', 'g1f3']), at(23, 'g1f3', ['h2h3'])];
+    expect(chooseToday(all, now, { inOrder: true, asked: '21' }).next?.position).toBe('21');
+    // Each shows the other, so only one of them has a turn.
+    const pair = [at(25, 'b2b3', ['c2c3']), at(27, 'b2b3', ['c2c4'])];
+    expect(chooseToday(pair, now, { inOrder: true, asked: '27' }).next?.position).toBe('27');
+  });
+
+  it('are asked costliest first after a game, though the first shows the answer to the second', () => {
+    const [costly, small] = [at(21, 'e2e4', ['a2a3', 'e8d8', 'g1f3']), at(23, 'g1f3', ['h2h3'])];
+    expect(chooseToday([costly, small], now, { inOrder: true }).fresh).toEqual([costly]);
+    expect(next([{ ...costly, tries: tried }, small], 1, true)).toBe('23');
   });
 
   it('are promised before a Review only when they will be asked, whether found or shown', () => {
-    // 25 shows the answer to 27 and 27 to 25; 21 shows 23's, so it comes after it; 29 stands alone.
+    // 25 shows the answer to 27 and 27 to 25; 21 shows 23's; 29 stands alone.
     const all = [at(21, 'e2e4', ['a2a3', 'e8d8', 'g1f3']), at(23, 'g1f3', ['h2h3']), at(25, 'b2b3', ['c2c3']), at(27, 'b2b3', ['c2c4']), at(29, 'd2d4', ['h2h4'])];
     for (const how of [{ sound: true }, { sound: false, shown: true }]) {
       let left = all;
       const today = () => chooseToday(left, now, { inOrder: true });
       const promised = today().fresh.map((e) => e.position);
-      expect(promised).toEqual(['23', '21', '29', '25']);
+      expect(promised).toEqual(['21', '25', '29']);
       const asked: string[] = [];
       for (let e = today().next; e; e = today().next) {
         // What is still to come is right at every step too.
@@ -233,7 +249,6 @@ describe('other people’s positions', () => {
   const day = 86_400_000;
   const now = Date.UTC(2026, 11, 23, 12);
   const at = (position: string, tries: Try[] = [], level?: number) => ({ position, game: Number(position.split(' ')[1]), ply: 20, gamesSince: 0, tries, times: 1, worth: 0.2, inReach: true, ...(level ? { level } : {}) });
-  const fresh = Array.from({ length: 20 }, (_, i) => at(`new ${i}`));
   const back = Array.from({ length: 20 }, (_, i) => at(`back ${i}`, [{ at: now - 2 * day + i * 60_000, first: true, sound: false }]));
   const others = Array.from({ length: 30 }, (_, i) => at(`other ${i}`, [], 1200));
   /** One sitting: which kinds come up, until nothing does. */
@@ -249,82 +264,53 @@ describe('other people’s positions', () => {
     return { kinds: kinds.join(' '), known };
   };
 
-  it('take turns with the Player’s own, which come first, for about ten minutes', () => {
-    expect(sitting([...fresh, ...back, ...others]).kinds).toBe('new back other new back other new back new back new back');
-  });
-
-  it('fill the ten minutes when little or nothing of the Player’s own waits', () => {
-    expect(sitting([...fresh.slice(0, 2), ...others]).kinds).toBe('new other new other other other other other');
-    expect(sitting(others).kinds).toBe(Array(8).fill('other').join(' '));
+  it('take turns with those that came back', () => {
     expect(sitting(others, { more: true }).kinds).toBe(Array(12).fill('other').join(' '));
+    const missed = back.map((e) => ({ ...e, level: 1200 }));
+    expect(sitting([...missed, ...others], { more: true }).kinds).toBe('other back other back other back other back other back other back');
   });
 
-  it('are counted for the menu: as many as get a turn in the ten minutes', () => {
-    const left = (all: ReturnType<typeof at>[]) => chooseToday(all, now, { own: true }).others;
-    expect(left(others)).toBe(8);
-    expect(left([...fresh.slice(0, 2), ...others])).toBe(6);
-    expect(left([...fresh, ...back, ...others])).toBe(2);
-    // Five new ones: other people's have four turns between them, not only the three that are left of eight.
-    expect(sitting([...fresh, ...others]).kinds.split(' ').filter((k) => k === 'other')).toHaveLength(4);
-    expect(left([...fresh, ...others])).toBe(4);
-    expect(left(others.slice(0, 3))).toBe(3);
-    // One left after a wrong move is still to be put right.
-    expect(left([at('other 40', [{ at: now - 60_000, first: true, sound: false }], 1200), ...others])).toBe(8);
-    expect(left(sitting(others, {}, 8).known)).toBe(0);
-  });
-
-  it('are asked once, and change no count but what today came to', () => {
-    const { known } = sitting(others);
-    const later = chooseToday(known, now + day);
-    expect(later.next!.tries).toEqual([]);
-    expect(later).toMatchObject({ due: 0, newToday: 0, backIn: null });
-    expect(chooseToday(known, now + 3_600_000)).toMatchObject({ next: undefined, newToday: 0, today: { tried: 8, found: 8 } });
-  });
-
-  it('come back, before new ones, when three moves to judge were judged wrong, and three times at most', () => {
-    const three = (tries: Try[]) => ({ ...at('other 40', tries, 1200), three: [] });
+  it('come back when they went wrong, three times at most, and are over once found at once', () => {
     const wrong = (days: number): Try => ({ at: now + days * day, first: true, sound: false, shown: true });
     const right = (days: number): Try => ({ at: now + days * day, first: true, sound: true });
-    const next = (tries: Try[], days: number) => chooseToday([...others, three(tries)], now + days * day).next!.position;
-    expect(next([wrong(0)], 0)).toBe('other 0');
+    const next = (tries: Try[], days: number) => chooseToday([at('other 40', tries, 1200)], now + days * day).next?.position;
+    expect(next([wrong(0)], 0)).toBeUndefined();
     expect(next([wrong(0)], 1)).toBe('other 40');
-    expect(next([right(0)], 30)).toBe('other 0');
-    expect(next([wrong(0), right(1)], 2)).toBe('other 0');
+    expect(next([right(0)], 30)).toBeUndefined();
+    expect(next([wrong(0), right(1)], 2)).toBeUndefined();
     expect(next([wrong(0), right(1)], 4)).toBe('other 40');
-    expect(next([wrong(0), wrong(1), wrong(2)], 30)).toBe('other 0');
-    expect(chooseToday([three([wrong(0)])], now)).toMatchObject({ next: undefined, others: 0, backIn: 1 });
-    expect(chooseToday([three([wrong(0)])], now + day, { own: true })).toMatchObject({ next: undefined, due: 0, others: 1, backIn: null });
+    expect(next([wrong(0), wrong(1), wrong(2)], 30)).toBeUndefined();
+    expect(chooseToday([at('other 40', [wrong(0)], 1200)], now)).toMatchObject({ next: undefined, backIn: 1 });
   });
+});
 
-  it('are half new ones at least while any are left, and what the day had no room for comes tomorrow', () => {
-    const three = (n: number) => ({ ...at(`missed ${n}`, [{ at: now - day - n * 60_000, first: true, sound: false, shown: true }], 1200), three: [] });
-    const missed = Array.from({ length: 8 }, (_, n) => three(n));
-    const seen = sitting([...missed, ...others]);
-    const asked = seen.known.filter((e) => e.tries.some((t) => t.first && t.at >= practiceDay(now)));
-    expect(asked.filter((e) => e.position.startsWith('missed')).map((e) => e.position)).toEqual(['missed 4', 'missed 5', 'missed 6', 'missed 7']);
-    expect(asked).toHaveLength(8);
-    expect(chooseToday(seen.known, now + 3_600_000)).toMatchObject({ next: undefined, backIn: 1, today: { tried: 8, found: 8, again: { tried: 4, found: 4 } } });
-    // With nothing new left, all of them come.
-    expect(chooseToday(sitting(missed).known, now + 3_600_000).today).toMatchObject({ tried: 8, again: { tried: 8 } });
+it('asks what the Player missed in a Lesson as one that came back, and is done with it when found at once', () => {
+  const day = 86_400_000;
+  const now = Date.UTC(2026, 11, 23, 12);
+  const missed = (tries: Try[], n = 0) => ({ position: `lesson ${n}`, game: -1 - n, ply: 3, gamesSince: 0, tries, times: 0, worth: 0, inReach: true, lesson: 'forks' });
+  const seen = (days: number): Try => ({ at: now - days * day, first: false, sound: false, shown: true });
+  const only = (tries: Try[], days = 0) => chooseToday([missed(tries)], now + days * day);
+  // None of the day's five new ones is spent on it.
+  expect(only([])).toMatchObject({ due: 1, fresh: [], newToday: 0, next: { position: 'lesson 0' } });
+  expect(only([{ at: now - 60_000, first: true, sound: true }])).toMatchObject({ next: undefined, newToday: 0, today: { tried: 1, again: { tried: 1 } } });
+  expect(only([seen(0)])).toMatchObject({ next: undefined, backIn: 1, due: 0 });
+  expect(only([seen(1), { at: now, first: true, sound: true }], 30)).toMatchObject({ next: undefined, backIn: null });
+  expect(only([seen(1), { at: now, first: true, sound: false }], 1).next).toBeDefined();
+  expect(only([seen(1)]).today.again.tried).toBe(0);
+});
+
+describe('an answer to find', () => {
+  const replies = (...cps: number[]) => cps.map((cp) => ({ uci: 'a1a2', san: 'Ra2', pv: ['a1a2'], score: { cp } }));
+  it('is one that is better than another', () => {
+    expect(hasAnswerToFind(replies(300, 40, 20, 10, 0))).toBe(true);
+    // A piece to take, though the chances hardly move with everything won already.
+    expect(hasAnswerToFind(replies(1400, 900, 880, 870, 860))).toBe(true);
   });
-
-  it('give up turns to what the Player missed in a Lesson, which takes none of the Player’s own and is over when found at once', () => {
-    const seen = (n: number, days = 1): Try => ({ at: now - days * day + n * 60_000, first: false, sound: false, shown: true });
-    const missed = Array.from({ length: 8 }, (_, n) => ({ ...at(`lesson ${n}`, [seen(n)]), lesson: 'forks' }));
-    const own = [...fresh, ...back];
-    expect(sitting([...own, ...missed, ...others]).kinds).toBe(sitting([...own, ...others]).kinds.replace('other', 'lesson'));
-    expect(sitting([...missed, ...others]).kinds.split(' ').filter((k) => k === 'lesson')).toHaveLength(4);
-    const only = (tries: Try[], days = 0) => chooseToday([{ ...at('lesson 0', tries), lesson: 'forks' }], now + days * day);
-    expect(only([seen(0, 0)])).toMatchObject({ next: undefined, backIn: 1, due: 0 });
-    expect(only([seen(0), { at: now, first: true, sound: true }], 30)).toMatchObject({ next: undefined, backIn: null });
-    expect(only([seen(0), { at: now, first: true, sound: false }], 1).next).toBeDefined();
-    expect(only([seen(0)]).today.again.tried).toBe(0);
+  it('is none where any calm move will do: a chance was missed, and nothing refutes the move', () => {
+    expect(hasAnswerToFind(replies(310, 305, 290, 288, 285))).toBe(false);
+    expect(hasAnswerToFind([])).toBe(false);
   });
-
-  it('are left out where only the Player’s own are asked for, even one left after a wrong move', () => {
-    const left = at('other 40', [{ at: now - 60_000, first: true, sound: false }], 1200);
-    expect(chooseToday([left, ...others], now).next).toBe(left);
-    expect(chooseToday([left, ...others], now, { own: true })).toMatchObject({ next: undefined, today: { tried: 1 } });
-    expect(chooseToday([left, ...fresh], now, { own: true }).next!.position).toMatch(/^new/);
+  it('is none where the opponent has one legal move', () => {
+    expect(hasAnswerToFind(replies(900))).toBe(false);
   });
 });

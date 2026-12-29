@@ -16,7 +16,9 @@ import type { EngineService } from '../engine/service.ts';
 import { getSettings, modelFor } from '../settings.ts';
 import { historyFromSans } from '../tempting-moves/ask.ts';
 import { withCoachDeadline } from './deadline.ts';
+import { movesFromNowhere } from '@chess-coach/shared/coach/moves-named';
 import { containsInternalText, wholeSentences } from './parse.ts';
+import type { GamesTool } from './games-tool.ts';
 import { engineLimits, EngineTool, type AskPeople, type EngineCall } from './engine-tool.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachPort } from './port.ts';
 import { proofPrompt } from './prompts.ts';
@@ -39,6 +41,8 @@ export interface AskOptions {
   signal?: AbortSignal;
   /** The desktop's Engine, which the Coach may ask. */
   engine?: EngineService;
+  /** The Player's games, for something they typed about their play. */
+  games?: GamesTool;
   /** Hears what the Coach is doing while no text streams, such as asking the Engine. */
   onStatus?: (status: string) => void;
   /** Hears the lines the app had the Engine look at, before the Coach has said anything. */
@@ -51,8 +55,8 @@ export interface AskOptions {
   foundFalse?: FoundFalse[];
 }
 
-/** A Why Question with the Engine's help: its questions end by 20 seconds (`engineLimits`), then the Coach answers. */
-const WHY_DEADLINE_MS = 45_000;
+/** What the Player typed, with a look at the Engine or their games: the questions to the Engine end by 20 seconds (`engineLimits`), then the Coach answers. */
+const QUESTION_DEADLINE_MS = 45_000;
 /** The models that may add a word to a Lesson's note without being asked: what they said was measured to be true. */
 const NOTE_MODELS = ['opus', 'sonnet'];
 /** Before what the Engine found, when the Coach couldn't finish its answer. */
@@ -323,11 +327,11 @@ export class CoachService {
   }
 
   /**
-   * How long a request for `job` may take in all, when longer than usual: a Why Question whose
-   * lines the Engine plays out first needs more time than one answered from its brief.
+   * How long a request for `job` may take in all, when longer than usual: an answer that looks at the
+   * Engine or through the Player's games first needs more time than one from its brief.
    */
   deadlineFor(job: CoachJob): number | undefined {
-    return job === 'why' ? WHY_DEADLINE_MS : undefined;
+    return job === 'why' || job === 'about-player' ? QUESTION_DEADLINE_MS : undefined;
   }
 
   private async answer(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions, provider: CoachSelection, onSoFar: (reply: () => CoachReply | undefined) => void): Promise<CoachReply> {
@@ -341,10 +345,7 @@ export class CoachService {
     const cancel = () => stop.abort();
     signal?.addEventListener('abort', cancel, { once: true });
     const why = ask.job === 'why';
-    const canAsk = this.coach.supportsEngineTool !== false;
-    // A Why Question on every model and every Coach: one that takes no tool still gets what the app
-    // looks at first.
-    const tool = why || canAsk ? this.engineTool(ask, options, stop.signal) : undefined;
+    const tool = this.engineTool(ask, options, stop.signal);
     // What the Coach has written so far, and the sentences of it the Player has seen, which stay as they are.
     let written = '';
     let shown = '';
@@ -373,7 +374,8 @@ export class CoachService {
           ...(signal ? { signal } : {}),
           ...(looked.length ? { looked: JSON.stringify(looked) } : {}),
           ...(why && options.people ? { people: true } : {}),
-          ...(tool && canAsk ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
+          ...(options.games ? { games: options.games } : {}),
+          ...(tool ? { engine: tool, ...(options.deadlineMs !== undefined ? { deadlineMs: options.deadlineMs } : {}) } : {}),
         },
         // Another provider's deltas can contain the input or tool chatter, and a Lesson's answer is
         // checked as a whole. Those are shown once they are complete and checked, below.
@@ -420,6 +422,12 @@ export class CoachService {
       this.log(coachName, ask, model, brief, raw, [], tool?.calls);
       throw new AppError('coach-error', 'The Coach couldn’t answer: its reply was empty. Try asking again.');
     }
+    // Its own words come back to it as what it told the Player, so a move of no game would be believed again tomorrow.
+    const madeUp = ask.job === 'about-player' ? movesFromNowhere(raw.text, [ask.question, brief.summary, ...[brief.player, brief.lately, brief.told, options.games?.said].flatMap((of) => of ?? [])].join('\n')) : [];
+    if (madeUp.length) {
+      this.log(coachName, ask, model, brief, null, madeUp.map(({ text }) => `text names ${text}, which is in no game it was told of`));
+      throw new AppError('coach-error', `The Coach named ${madeUp[0]!.text}, a move it saw in none of your games, so its answer isn’t shown. Try asking again.`);
+    }
     // Moves the Engine's answers gave the Coach count as Engine output; a move it made up is still stripped.
     const guarded = guardReply(brief, raw, tool?.moves, keptBack(ask));
     const reply: CoachReply = {
@@ -451,7 +459,7 @@ export class CoachService {
    */
   private async readAgain(ask: CoachAsk, brief: Brief, reply: CoachReply, { engine, signal }: AskOptions, provider: CoachSelection): Promise<string[]> {
     const { coach } = this;
-    if (ask.job !== 'review-moment' || reply.model !== 'opus' || !engine || !coach.proofread) return [];
+    if (ask.job !== 'review-moment' || !reply.text || reply.model !== 'opus' || !engine || !coach.proofread) return [];
     const late = AbortSignal.timeout(SECOND_READING_MS);
     const stop = signal ? AbortSignal.any([signal, late]) : late;
     try {
@@ -499,8 +507,13 @@ export class CoachService {
     if (tool) await this.lookFirst(tool, ask, options);
   }
 
-  private threadOf(ask: CoachAsk): string | undefined {
-    return ask.threadId ? `${this.provider}:${ask.threadId}` : undefined;
+  private threadOf({ threadId }: Pick<CoachAsk, 'threadId'>): string | undefined {
+    return threadId ? `${this.provider}:${threadId}` : undefined;
+  }
+
+  /** The Coach's last answers in a conversation. */
+  saidIn(threadId: string | undefined): string[] {
+    return (this.threads.get(this.threadOf({ threadId }) ?? '') ?? []).map((t) => t.answer);
   }
 
   /** Builds and checks the brief exactly as a Coach call would. */

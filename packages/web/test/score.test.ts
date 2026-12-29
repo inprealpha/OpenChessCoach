@@ -1,9 +1,9 @@
 import { expect, it, vi } from 'vitest';
 import { gradeFromAnalyses } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, playLine, playUci } from '@chess-coach/shared/chess';
-import { ranOutWinning } from '@chess-coach/shared/overview';
+import { wonButNotWon } from '@chess-coach/shared/overview';
 import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
-import { chances, change, continuation, gameInfo, material, options, scoreRows, value, valueOfLine, valueSpoken } from '../src/score/score.ts';
+import { chances, change, continuation, gameInfo, material, options, ranOutWith, scoreRows, value, valueOfLine, valueSpoken, worstMoment } from '../src/score/score.ts';
 
 vi.mock('../src/lib/profile.svelte.ts', () => ({ profile: { lichessRating: 1200 } }));
 
@@ -89,25 +89,42 @@ it('ends a saved continuation at the third occurrence of a position', () => {
   expect(option?.moves.map(m => m.san)).toEqual(['Ng1', 'Ng8']);
 });
 
-it('says the Player was winning when their time ran out only for a loss on time in a winning position', () => {
+it('says the Player was winning when their time ran out or they left only for such a loss in a winning position', () => {
   const ended = (how: string) => ({ pgn: `[White "Alex"]\n[Termination "${how}"]\n\n1. e4 0-1` });
   // Black is six pawns up after 18. d5, and after 18… Ne5 too.
   const lost: Review = { ...review, result: '0-1' };
   expect([1, 2].map((ply) => chances(lost, ply, 'white')!.percent < 35)).toEqual([true, true]);
   const black: Review = { ...lost, playerSide: 'black', result: '1-0' };
-  for (const how of ['Time forfeit', 'Sam won on time']) {
-    expect(ranOutWinning(ended(how), black)).toBe(true);
+  for (const [how, says] of [['Time forfeit', 'time ran out'], ['Sam won on time', 'time ran out'], ['Sam won - game abandoned', 'left the game']] as const) {
+    expect(wonButNotWon(ended(how), black)).toEqual({ text: expect.stringContaining(says), byMove: false });
     // Losing on the board as well, or the one who won.
-    expect(ranOutWinning(ended(how), lost)).toBe(false);
-    expect(ranOutWinning(ended(how), { ...black, result: '0-1' })).toBe(false);
-    // Time against bare king: a draw.
-    expect(ranOutWinning(ended(how), { ...black, result: '1/2-1/2' })).toBe(false);
+    expect(wonButNotWon(ended(how), lost)).toBeUndefined();
+    expect(wonButNotWon(ended(how), { ...black, result: '0-1' })).toBeUndefined();
   }
-  for (const how of ['Normal', 'Abandoned', 'Sam won by resignation', 'Sam won - game abandoned']) expect(ranOutWinning(ended(how), black)).toBe(false);
-  expect(ranOutWinning({ pgn: '1. e4 0-1' }, black)).toBe(false);
+  // Black's time ran out against too little to mate with, or a draw was agreed.
+  expect(wonButNotWon(ended('Time forfeit'), { ...black, result: '1/2-1/2' })).toEqual({ text: expect.stringContaining('too little left'), byMove: false });
+  expect(wonButNotWon(ended('Normal'), { ...black, result: '1/2-1/2' })).toEqual({ text: 'You were winning when the game ended in a draw.', byMove: false });
+  expect(wonButNotWon(ended('Normal'), { ...lost, result: '1/2-1/2' })).toBeUndefined();
+  for (const how of ['Normal', 'Abandoned', 'Sam won by resignation']) expect(wonButNotWon(ended(how), black)).toBeUndefined();
+  expect(wonButNotWon({ pgn: '1. e4 0-1' }, black)).toBeUndefined();
   // Level until the last move of the game.
-  expect(ranOutWinning(ended('Time forfeit'), { ...black, moves: [{ ...first, playedScore: { cp: 0 } }, second] })).toBe(false);
-  expect(ranOutWinning(ended('Time forfeit'), { ...black, moves: [] })).toBe(false);
+  expect(wonButNotWon(ended('Time forfeit'), { ...black, moves: [{ ...first, playedScore: { cp: 0 } }, second] })).toBeUndefined();
+  expect(wonButNotWon(ended('Time forfeit'), { ...black, moves: [] })).toBeUndefined();
+});
+
+it('says of a loss on time how the Player stood and what the opponent had left, and nothing of any other loss', () => {
+  // Black is six pawns up at the end, and White moved last but one.
+  const clocks = (white: string, black: string, how = 'Time forfeit') => ({ pgn: `[TimeControl "600+0"]\n[Termination "${how}"]\n\n1. d4 {[%clk 0:${white}]} d5 {[%clk 0:${black}]} *` }) as GameDetail;
+  const as = (playerSide: 'white' | 'black', moves = review.moves): Review => ({ ...review, moves, playerSide, result: playerSide === 'white' ? '0-1' : '1-0' });
+  const level = review.moves.map((m) => ({ ...m, playedScore: { cp: 0 } }));
+  expect(ranOutWith(clocks('00:04', '05:36'), as('white'))).toBe('You were already losing when your time ran out. Your opponent had 5:36 left.');
+  expect(ranOutWith(clocks('00:04', '05:36'), as('white', level))).toMatch(/^Your time ran out, but your winning chances were still \d\d%\. Your opponent had 5:36 left\.$/);
+  expect(ranOutWith(clocks('00:09', '00:02'), as('black'))).toBe('You were winning when your time ran out. Your opponent had 0:09 left.');
+  // Left with most of the time still there, won, resigned, or without a clock.
+  expect(ranOutWith(clocks('08:00', '05:36'), as('white'))).toBeUndefined();
+  expect(ranOutWith(clocks('00:04', '05:36'), { ...as('white'), result: '1-0' })).toBeUndefined();
+  expect(ranOutWith(clocks('00:04', '05:36', 'Normal'), as('white'))).toBeUndefined();
+  expect(ranOutWith({ pgn: '[Termination "Time forfeit"]\n\n1. d4 *' } as GameDetail, as('white'))).toBe('You were already losing when your time ran out.');
 });
 
 it('a mistake never seems to raise the chances, even right after the opponent’s blunder', () => {
@@ -116,4 +133,13 @@ it('a mistake never seems to raise the chances, even right after the opponent’
   const reply = { ...second, ply: 1, side: 'black' as const, candidates: [{ ...second.candidates[0]!, score: { cp: 1400 } }] };
   const [before, after] = change({ ...review, moves: [reply, blundered] }, 2);
   expect(before!.percent).toBeGreaterThan(after!.percent);
+});
+
+it('calls a key moment the worst only where no other lost more, by its grade or by the numbers beside it', () => {
+  const lost = (ply: number, before: number, after: number, winLoss: number) => ({ ...first, ply, winLoss, playedScore: { cp: after }, candidates: [{ ...first.candidates[0]!, score: { cp: before } }] });
+  const worst = (...moves: ReturnType<typeof lost>[]) => worstMoment({ ...review, moves, moments: moves.map((m) => ({ ...turn, ply: m.ply })) })?.ply;
+  expect(worst(lost(1, 0, -100, 0.2), lost(2, 100, -300, 0.6))).toBe(2);
+  // The second lost more by its grade, and the first more on the screen.
+  expect(worst(lost(1, 100, -300, 0.4), lost(2, 0, -100, 0.6))).toBeUndefined();
+  expect(worst(lost(1, 100, -300, 0.4))).toBeUndefined();
 });

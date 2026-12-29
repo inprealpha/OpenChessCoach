@@ -121,6 +121,11 @@ if (Test-Path -LiteralPath $InstallDir) {
 if ($Uninstall) {
   if ($Old) {
     $removed = Join-Path $ParentDir ([IO.Path]::GetRandomFileName())
+    Stop-App
+    # A version that never starts at login doesn't know this option.
+    $ErrorActionPreference = 'Continue'
+    & (Join-Path $InstallDir 'openchesscoach.cmd') --not-at-login 2>&1 | Out-Null
+    $ErrorActionPreference = 'Stop'
     Move-ExistingInstall $removed
     Remove-Item -LiteralPath $removed -Recurse -Force
     Write-Host "Removed OpenChessCoach $Old."
@@ -189,6 +194,27 @@ function Expand-CheckedZip([string]$File, [string]$Destination) {
   }
 }
 
+# Says how far it is. Invoke-WebRequest's own progress bar makes a download many times slower.
+function Save-Download([string]$Url, [string]$File) {
+  $response = [Net.WebRequest]::Create($Url).GetResponse()
+  try {
+    $from = $response.GetResponseStream()
+    $to = [IO.File]::Create($File)
+    try {
+      $total = [Math]::Round($response.ContentLength / 1MB)
+      $buffer = New-Object byte[] 1MB
+      $next = 10MB
+      while (($read = $from.Read($buffer, 0, $buffer.Length)) -gt 0) {
+        $to.Write($buffer, 0, $read)
+        if ($to.Length -ge $next) {
+          Write-Host "Downloaded $([Math]::Floor($to.Length / 1MB)) of $total MB..."
+          $next += 10MB
+        }
+      }
+    } finally { $to.Dispose() }
+  } finally { $response.Dispose() }
+}
+
 # Stock Windows 10 PowerShell 5.1 can default to TLS 1.0.
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $archRaw = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
@@ -223,7 +249,7 @@ try {
     $ProgressPreference = 'SilentlyContinue' # Its progress bar makes the download many times slower.
     try {
       Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/SHA256SUMS.txt" -OutFile $SumsPath
-      Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/$ArchiveName" -OutFile $ZipPath
+      Save-Download "$BaseUrl/$ArchiveName" $ZipPath
     } catch {
       throw 'Download failed. Check your connection and the release tag, then retry.'
     }

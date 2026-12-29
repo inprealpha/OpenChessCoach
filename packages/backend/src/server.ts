@@ -21,7 +21,8 @@ import { phoneStatus } from './phone.ts';
 import { sameKey, type InstanceKeys } from './running.ts';
 import { serveStatic } from './static.ts';
 import { CoachService } from './coach/service.ts';
-import { createNodeEngine, desktopThreads } from './engine/node-engine.ts';
+import { createNodeEngine } from './engine/node-engine.ts';
+import type { AtLogin } from './at-login.ts';
 import { EnginePool } from './engine/pool.ts';
 import { DESKTOP_ENGINE, EngineService } from './engine/service.ts';
 import type { Engine } from '@chess-coach/shared/engine';
@@ -63,10 +64,12 @@ export interface AppOptions {
   onEvent?: (event: ServerEvent) => void;
   /** Where the moves a Player would reach for come from; the fixed fake by default. */
   temptingMoves?: TemptingMovesService;
-  /** Other people's positions for Second chances; none by default. */
+  /** Other people's positions, for Safe moves; none by default. */
   newPositions?: readonly NewPosition[];
   /** For a start the owner can find and stop again (running.ts). */
   instance?: InstanceKeys & { stop: () => void; background: boolean };
+  /** For an app that can start when its owner logs in (at-login.ts). */
+  atLogin?: AtLogin;
   /** Where a day of use goes for a Player who agreed (usage.ts); nowhere by default. */
   usageAddress?: string;
   /** Where to ask for the newest version (newest.ts); by default nobody is asked. */
@@ -99,7 +102,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
   const coach = new CoachService(db, options.clock, options.coach, (status) => broadcast({ kind: 'coach-status', status }));
   const newPositions = new NewPositions(options.newPositions ?? []);
   const desktopEngine = new EngineService(
-    options.engineStarter ?? (() => (options.engine.singleThread ? createNodeEngine(1) : EnginePool.start(desktopThreads() + 1))),
+    options.engineStarter ?? (() => (options.engine.singleThread ? createNodeEngine(1) : EnginePool.forDesktop())),
     // Verify mode searches the same everywhere.
     options.engine.singleThread ? { depth: options.engine.depth, multiPv: options.engine.multiPv } : DESKTOP_ENGINE,
     (fen) => newPositions.deeperLines(fen),
@@ -170,6 +173,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     temptingMoves: options.temptingMoves ?? TemptingMovesService.fake(),
     newPositions,
     ...(options.instance?.background ? { stop: options.instance.stop } : {}),
+    ...(options.atLogin ? { atLogin: options.atLogin } : {}),
   };
 
   server.on('request', (req, res) => {
@@ -327,7 +331,8 @@ function attachSocket(context: AppContext, ws: WebSocket, device: Device, workin
     const ctx: RequestContext = {
       app: context,
       device,
-      signal: abort.signal,
+      // Also when the app closes: Codex and OpenCode went on answering a desktop that had quit.
+      signal: AbortSignal.any([abort.signal, context.stopping]),
       cancelCoach: (requestId) => {
         const request = inflight.get(requestId);
         if (request?.type !== 'coach.ask' || request.abort.signal.aborted) return false;

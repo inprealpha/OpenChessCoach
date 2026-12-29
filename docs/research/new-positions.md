@@ -1,6 +1,6 @@
-# Positions from other people's games, for Second chances
+# Positions from other people's games, for Safe moves
 
-Made in December 2026 (scripts and marks: `new-positions-in-practice` in the project's evidence, outside the repository), for other people's positions in Second chances. All games are public Lichess games of August, October and November 2026, rated, 3 minutes a side or longer, both players rated 700 to 1950.
+Made in December 2026 (scripts and marks: `new-positions-in-practice` in the project's evidence, outside the repository), for the Safe moves among the Puzzles, which stood in Second chances until 28 December. All games are public Lichess games of August, October and November 2026, rated, 3 minutes a side or longer, both players rated 700 to 1950.
 
 ## How they were picked
 
@@ -13,8 +13,8 @@ Each position without a trap was chosen for looking like one that has one: the s
 
 | Rated about | 800 | 1000 | 1200 | 1400 | 1600 | 1800 | All |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Positions | 164 | 224 | 260 | 200 | 165 | 160 | 1,173 |
-| With a trap | 82 | 112 | 130 | 160 | 132 | 128 | 744 |
+| Positions | 164 | 224 | 258 | 200 | 165 | 155 | 1,166 |
+| With a trap | 82 | 112 | 129 | 160 | 132 | 124 | 739 |
 
 Below 1400 half have a trap, whichever side moves, and in each four in a row two do: by chance alone, one first evening in 128 would have had no trap at all, or nothing else. There the question is which of three moves are mistakes.
 
@@ -32,7 +32,8 @@ Below 1400 half have a trap, whichever side moves, and in each four in a row two
 | Mark, written down first | Result |
 | --- | --- |
 | Graded again two plies deeper, 49 of 50 stay right | 100 of 100, and all 452 traps from 1400 up at the time |
-| Enough for a year at three a day: 1,095 | 1,173, from the nearest level first, then the next |
+| All searched again at depth 18, and what looked wrong at 24 (December 2026) | At 18 every trap and every set of three moves is right. In 11 of 1,173 the best move or the grade of another one was wrong: nine got the deeper lines. Two went, as the best move was the trap, or the trap no Mistake any more, and five others to keep the share of traps |
+| Enough for a year at three a day: 1,095 | 1,166, from the nearest level first, then the next |
 | Less than 100 KB on a phone | 37 KB for a week: the phone keeps 21, the rest stays on the desktop (284 KB in the download, compressed) |
 | Whose move it is, or how far on the Player is, doesn't tell a trap within 10 points | The same share for both sides, and for each half of a level within 1 in 100 |
 | No more words than for one of the Player's own | 137 for question and answer together on average, 176 for the Player's own |

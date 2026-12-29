@@ -49,11 +49,11 @@ The Player asking the Coach why a move or position is good or bad, or saying why
 _Avoid_: Explain request, query
 
 **Live Coaching**:
-A Blunder in an Engine Game answered while the game is on: the Player may be asked for the opponent's best answer, hears what the move allows and may take it back. A Mistake, or a Blunder that only misses a chance, waits until the game is over. The Coach says it on its best model, and otherwise the app does, from checked facts. Optional.
+A Blunder, or a move that loses the queen, in an Engine Game answered while the game is on: the Player may be asked for the opponent's best answer, hears what the move allows and may take it back. A Mistake, or a Blunder that only misses a chance, waits until the game is over. The Coach says it on its best model, and otherwise the app does, from checked facts. Optional.
 _Avoid_: Real-time analysis, commentary
 
 **Hint**:
-What to look at before choosing a move, without naming the move. The app says it, from the board and the Engine's line, with no Coach call. Offered in Engine Games, Puzzles and Lessons.
+What to look at before choosing a move, without naming the move. The app says it, from the board and the Engine's line, with no Coach call. Offered in Engine Games, Puzzles and Lessons, and given unasked when a game stops a second time in one position.
 _Avoid_: Tip, suggestion, assist
 
 **Lesson**:
@@ -96,25 +96,25 @@ A position from a real game where the Player must find the strongest continuatio
 _Avoid_: Exercise, tactic, problem
 
 **Second chance**:
-A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; it comes back on two later days at most, and is fixed when solved at the first try all three times. In the others they held, and the question doesn't say which it is. The day's first new one is a mistake from their newest game that has one. Positions from other people's games stand between them, to try once: most with a trap, some without. Below 1400 they ask something else: which of three moves lose something, and those judged wrong come back. A question the Player got wrong in a Lesson takes one of their turns, on another day. They are never counted as the Player's. After their move the Player may be asked for the opponent's **best answer**, and hears the verdict after that. Why their move works or fails, the Coach says on its best model, and otherwise the app does.
+A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; in the others they held, and the question doesn't say which it is. It comes back on two later days at most. Questions they got wrong in a Lesson come back here too. **Safe moves**, among the Puzzles, asks the same of positions from other people's games, which are never counted as the Player's. After a move that fails the Player may be asked for the opponent's **best answer** before they read why.
 _Avoid_: Flashcard, mistake drill, second look
 
 **Held**:
 The Player played a sound move in a position where players of their rating often go wrong.
 _Avoid_: Survived, near miss
 
-**Testing move**:
-Among moves that are equally sound, the one players of the opponent's level most often answer with a Mistake or a Blunder. A Review asks about one at most, on the Player's own move, and the Player picks before being told.
-_Avoid_: Trappy move, practical chance
-
 **Player Profile**:
-Who the Player is: their level, rating, how often they go wrong, how they play and Lesson progress. How they play is counted from their games each time it is asked for and never stored: their **traits**, the positions they keep going wrong in or got over, and the ideas, such as knight forks, they found, missed or gave the opponent. The Coach hears all of it when the Player asks about themselves, and what concerns the move when they ask about a move.
+Who the Player is: their level, rating, how often they go wrong, how they play and Lesson progress. How they play is counted from their games each time it is asked for and never stored: their **traits**, the **decisions** they keep getting wrong or got over, and the ideas, such as knight forks, they found, missed or gave the opponent. The Coach hears all of it when the Player asks about themselves, and what concerns the move when they ask about a move.
 _Avoid_: Memory, weakness profile, player model
+
+**Same decision**:
+Two positions in which the Player has the same thing to decide: the same move would be wrong in both, few squares differ, and two of these three are the same: the opponent's last move, the better move and how the mistake is punished. The app works it out; the Coach never decides that two mistakes are one.
+_Avoid_: Same idea, similar position
 
 **Wish**:
 A way of being taught the Player asked for, such as "show me the plan too", kept in their own words once they said yes to it.
 _Avoid_: Teaching style, learning preference
 
 **Trait**:
-Something players of the same rating really differ in, such as winning won games or keeping their pieces safe. The Player is good or weak at it only when their games show more than chance does; otherwise they are like other players, or it is too early to say.
+Something players of the same rating really differ in, such as winning won games or keeping their pieces safe. The Player is good or weak at it only when their games show more than chance does; otherwise they are like other players, or it is too early to say. Held against their own older games, they can also have got better or worse at it.
 _Avoid_: Insight, statistic, weakness report

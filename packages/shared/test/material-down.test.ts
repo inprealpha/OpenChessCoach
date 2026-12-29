@@ -2,8 +2,7 @@
 import { expect, it } from 'vitest';
 import type { GradedMove } from '../src/analysis.ts';
 import { playUci, turnOf } from '../src/chess.ts';
-import { soundButLoses } from '../src/material-down.ts';
-import { soundMoves } from '../src/testing-move.ts';
+import { losesQueen, soundButLoses } from '../src/material-down.ts';
 
 /** A move graded Good, with the Engine's line after it and its line for the best move. */
 function good(fen: string, uci: string, cp: number, best: string, bestCp: number): GradedMove {
@@ -54,10 +53,14 @@ it('never says that a queen was lost where a pawn became one', () => {
   expect(soundButLoses(ke2, 'a2a1q e2e3 a1e5 e3f3'.split(' '))).toBeUndefined();
 });
 
-it('is no choice between good moves where one of them gives a piece away', () => {
-  expect(soundMoves(nh5, 'white')?.map((m) => m.san)).toEqual(['Rxg6', 'Nh5']);
-  expect(soundMoves(nh5, 'white', nh5Line)).toBeUndefined();
-  // Also where the Player played another.
-  const played = { ...nh5, uci: 'g1g6', candidates: [...nh5.candidates, { uci: 'g7h5', san: 'Nh5', score: { cp: 616 }, pv: ['g7h5', ...nh5Line] }] };
-  expect(soundMoves(played, 'white')).toBeUndefined();
+it('says that a queen goes for less, though the game is won all the same', () => {
+  // From beginners' games on Lichess: 92% before the move and 86% after it.
+  const fen = 'rnb1k1r1/1ppp1p1p/p4n1B/1Bb1p3/4P3/2NP2Q1/PPP2PPP/R3NRK1 w q - 0 11';
+  const takes = good(fen, 'g3g8', 820, 'g3e5 e8d8 e5c5 d7d6 c5h5 f6h5', 1100);
+  const line = 'f6g8 h6e3 a6b5 e3c5 d7d6 c5e3'.split(' ');
+  expect(losesQueen(takes, line)).toMatch(/^a queen for a rook/);
+  // Lost before, it says nothing new; and where the queen isn't taken there is nothing to say.
+  expect(losesQueen({ ...takes, candidates: [{ ...takes.candidates[0]!, score: { cp: -400 } }] }, line)).toBeUndefined();
+  expect(losesQueen(takes, 'e8e7 g8f7 e7f7 h6e3 a6b5 e3c5'.split(' ').slice(0, 1))).toBeUndefined();
+  expect(losesQueen(nh5, nh5Line)).toBeUndefined();
 });

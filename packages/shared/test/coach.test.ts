@@ -7,6 +7,7 @@ import { negateScore } from '../src/grader.ts';
 import {
   assertBriefWithinBudget,
   BRIEF_BUDGET,
+  GAMES_BUDGET,
   BriefTooLargeError,
   briefSize,
   buildBrief,
@@ -86,6 +87,16 @@ describe('the Coach brief', () => {
     expect(briefSize(buildBrief({ ask: { ...ask, ownGame: false }, profile, summary: 'y'.repeat(5000) }))).toBeLessThanOrEqual(BRIEF_BUDGET);
   });
 
+  it('makes room for the Player’s games without taking any from the move, and drops the oldest first', () => {
+    const ask = longGameAsk();
+    const lately = Array.from({ length: 30 }, (_, i) => `Game ${i} ${'x'.repeat(200)}`);
+    const { lately: kept, wholeGame, ...rest } = buildBrief({ ask: { ...ask, lately, wholeGame: { ended: 'won', moves: 'm '.repeat(2000) } }, profile });
+    expect(rest).toEqual(buildBrief({ ask, profile }));
+    expect(kept!.length).toBeGreaterThan(5);
+    expect(kept).toEqual(lately.slice(0, kept!.length));
+    expect(JSON.stringify({ lately: kept, wholeGame }).length).toBeLessThanOrEqual(GAMES_BUDGET);
+  });
+
   it('keeps the moves other people played apart from the Player’s own', () => {
     const recentMoves = ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6'];
     const fen = playLine(INITIAL_FEN, ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6']).at(-1)!.fenAfter;
@@ -104,6 +115,15 @@ describe('the Coach brief', () => {
     const brief = buildBrief({ ask: { ...longGameAsk(), question: 'x'.repeat(400) }, profile, wishes: Array.from({ length: 5 }, () => 'z'.repeat(150)), summary: parts.join(' | ') });
     expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);
     expect(brief.summary).toBe(parts[3]);
+  });
+
+  it('keeps the conversation about the Player’s play, however much was counted about them', () => {
+    const summary = 'About their own play: Coach said: Yesterday 27. Nd5 left your queen on e6. On Friday 6. exf4 left your bishop.';
+    const player = Array.from({ length: 30 }, (_, i) => `Trait ${i}: ${'x'.repeat(200)}`);
+    const about: CoachAsk = { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], candidates: [], player, question: 'What day was the second one?' };
+    const brief = buildBrief({ ask: about, profile, summary });
+    expect(brief.summary).toBe(summary);
+    expect(brief.player).toEqual(buildBrief({ ask: about, profile }).player);
   });
 
   it('stays within its budget for a long game, with a huge question and summary', () => {
@@ -561,7 +581,7 @@ describe('a Review overview’s brief', () => {
   it('says that no move lost a game the Player lost on time while winning', () => {
     const ask = overviewAsk('i425hmuv');
     expect(buildBrief({ ask, profile }).game?.ending).toBeUndefined();
-    expect(buildBrief({ ask: { ...ask, game: { ...ask.game!, ranOutWinning: true } }, profile }).game?.ending).toContain('no move cost them the game');
+    expect(buildBrief({ ask: { ...ask, game: { ...ask.game!, winLost: { text: 'You were winning when your time ran out.', byMove: false } } }, profile }).game?.ending).toContain('No move of theirs cost them the win');
   });
 
   it('carries the moves that turned the game, in its order, and no position facts', () => {
@@ -625,6 +645,24 @@ describe('the Coach-move guard', () => {
     expect(out.text).toBe(text);
     expect(out.arrows).toEqual([]);
     expect(out.stripped).toHaveLength(1);
+  });
+
+  it('drops words that call the opponent’s reply the best move', () => {
+    // 16. Bg5 Bxc3, and 16. Bd2 was best: from a small model (issue 766).
+    const fen = '2b4q/1ppnpkb1/3p2p1/7p/4P1nP/1PNPB3/2P2PP1/Q4RK1 w - - 1 16';
+    const about = (question?: string) => buildBrief({ profile, ask: {
+      job: question ? 'why' : 'review-moment', fen, recentMoves: ['h4', 'Ng4'], playerSide: 'white', ...(question ? { question } : {}),
+      move: { uci: 'e3g5', san: 'Bg5', grade: 'Mistake', playedScore: { cp: -200 } },
+      candidates: [{ uci: 'e3d2', san: 'Bd2', score: { cp: 0 }, pv: ['e3d2', 'g7c3', 'd2c3'] }],
+      replies: [{ uci: 'g7c3', san: 'Bxc3', score: { cp: 200 }, pv: ['g7c3'] }],
+    } });
+    const text = (best: string) => `Your move left that knight hanging. ${best}`;
+    const said = (words: string, question?: string) => guardReply(about(question), reply({ text: text(words) })).text;
+    expect(said('**Best move:** Bxc3 wins the knight.')).toBe('');
+    expect(said('The best move was Bxc3.')).toBe('');
+    for (const fine of ['**Best move:** Bd2 guards the knight.', 'The best move is 16. Bd2, as it guards the knight.', 'Black’s best move is Bxc3.', 'Then the best move is Bxc3.']) expect(said(fine)).toBe(text(fine));
+    // The Player can ask about any position.
+    expect(said('The best move is Bxc3.', 'What should Black play then?')).toBe(text('The best move is Bxc3.'));
   });
 
   it('draws no circle where a kept arrow ends', () => {

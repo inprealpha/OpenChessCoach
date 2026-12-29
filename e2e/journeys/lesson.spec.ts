@@ -801,7 +801,7 @@ test('the app’s own words keep the answer hidden on a failed Coach call and le
   await play(paired, 'b2b4', board);
   const log = paired.getByLabel('Coach conversation');
   const choice = paired.getByRole('region', { name: 'Your choice' });
-  await expect(choice).toContainText('White loses a knight. The Coach couldn’t answer what you typed.');
+  await expect(choice).toContainText('You lose a knight. The Coach couldn’t answer what you typed.');
   await expect(choice).not.toContainText('Nxg8');
   await paired.getByRole('button', { name: 'Try another move' }).click();
   await expect(paired.getByLabel('Explain your thinking')).toHaveCount(0);
@@ -812,6 +812,7 @@ test('the app’s own words keep the answer hidden on a failed Coach call and le
   await play(paired, 'f6g8', board);
   await expect(choice).toContainText(decisions(readLesson('attack-and-defend'))[0]!.node.notes!.text);
   await paired.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(paired.getByText(/^Decision 2 of /)).toBeVisible();
   await play(paired, 'g8e7', board);
   await expect(paired.getByRole('region', { name: 'Your choice' })).toContainText('Before taking an undefended piece');
 });
@@ -1406,9 +1407,6 @@ for (const width of [1280, 390]) {
     expect(await fenOf(page)).toBe(asked.fen);
     await page.screenshot({ path: test.info().outputPath(`asked-${width}.png`) });
     await play(page, asked.main);
-    await expect(words).toContainText(/best answer/);
-    expect(await says()).not.toMatch(/decoy/i);
-    await play(page, legalMoves(await fenOf(page))[0]!);
     await expect(words).toContainText('Ne8+ works.');
     await expect(words).toContainText('You played this in the Lesson “Decoy”.');
     await expect(words).toContainText('It won’t come back.');

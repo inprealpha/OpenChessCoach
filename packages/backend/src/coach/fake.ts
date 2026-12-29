@@ -56,6 +56,9 @@ export class FakeCoach implements CoachPort {
   /** The deadline each call with the Engine was given, if any. */
   readonly deadlines: (number | undefined)[] = [];
 
+  /** The Player's games, where the last call could look through them. */
+  lastGames: CoachCall['games'];
+
   get lastBrief(): Brief | undefined {
     return this.briefs.at(-1);
   }
@@ -81,6 +84,7 @@ export class FakeCoach implements CoachPort {
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     this.briefs.push(call.brief);
     this.models.push(call.model);
+    this.lastGames = call.games;
     if (call.engine) this.deadlines.push(call.deadlineMs);
     const scripted = this.scripted.shift();
     if (call.engine && scripted && scripted.kind !== 'reply' && scripted.kind !== 'deadline') {

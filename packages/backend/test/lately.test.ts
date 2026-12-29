@@ -1,0 +1,149 @@
+import { expect, it } from 'vitest';
+import { INITIAL_FEN, moveLabel, playLine } from '@chess-coach/shared/chess';
+import type { RequestBody } from '@chess-coach/shared/protocol';
+import { findGames } from '../src/find-games.ts';
+import { latelyLines } from '../src/lately.ts';
+import { lookIdle } from '../src/player-picture.ts';
+import { KEPT_BACK } from '../src/quick-look.ts';
+import { scanIdle, stillToTry } from '../src/second-chances.ts';
+import { copyGame } from '../src/verify/seed.ts';
+import { client, instance, reviewed } from './helpers.ts';
+
+type CoachRequest = RequestBody<'coach.ask'>;
+
+const gameMoves = (app: Awaited<ReturnType<typeof instance>>, id: number) => (app.app.db.prepare('SELECT moves FROM games WHERE id = ?').get(id) as { moves: string }).moves.split(' ');
+
+/** The seeded game as the Player's own, played today, with a Review; and a copy of it from the day before that has none. */
+async function twoEvenings() {
+  const app = await instance();
+  const c = await client(app);
+  const { db, context } = app.app;
+  const now = context.clock.now().getTime();
+  db.prepare("UPDATE games SET source = 'pgn', played_at = ? WHERE id = 1").run(new Date(now - 60_000).toISOString());
+  const review = await reviewed(c, 1);
+  db.prepare('UPDATE games SET played_at = ? WHERE id = ?').run(new Date(now - 86_400_000).toISOString(), copyGame(db));
+  return { app, c, review };
+}
+
+const typed = (rest: Partial<CoachRequest> = {}): CoachRequest => ({ job: 'why', fen: INITIAL_FEN, recentMoves: [], playerSide: 'white', gameId: 1, question: 'Did I do this yesterday too?', ...rest });
+
+it('tells the Coach of the other games and of the whole of this one, when the Player types a question', async () => {
+  const { app, c, review } = await twoEvenings();
+  await c.request('coach.ask', typed());
+  const brief = app.coach.lastBrief!;
+  expect(brief.lately!.join('\n')).toMatch(/^The last 7 days: 2 games, /);
+  expect(brief.lately!.filter((l) => l.startsWith('Today'))).toEqual([]);
+  expect(brief.lately!.filter((l) => l.startsWith('Yesterday, '))).toHaveLength(1);
+  expect(brief.wholeGame!.moves).toMatch(/^1\. e4 e5 2\. /);
+  const mistakes = review.moves.filter((m) => m.grade === 'Mistake');
+  expect(mistakes).not.toEqual([]);
+  for (const { san } of mistakes) expect(brief.wholeGame!.moves).toContain(`${san}? `);
+  expect(brief.wholeGame!.story).toBe(review.overview!.text);
+});
+
+it('tells the Coach that the Player’s time ran out in a game they were winning, which no move shows', async () => {
+  const { app, c } = await twoEvenings();
+  app.app.db.prepare("UPDATE games SET result = '1/2-1/2', player_side = 'black', pgn = ? WHERE id = 1").run('[Termination "Time forfeit"]\n\n*');
+  await c.request('coach.ask', typed({ playerSide: 'black', question: 'why was that a draw?' }));
+  expect(app.coach.lastBrief!.wholeGame!.ended).toMatch(/ and drew by time running out\. The app told them: "You were winning when your time ran out\. It’s a draw because/);
+});
+
+it('keeps them out of a question nobody typed, and out of one about somebody else’s game', async () => {
+  const { app, c } = await twoEvenings();
+  const heard = async (rest: Partial<CoachRequest>) => {
+    await c.request('coach.ask', typed(rest));
+    const { lately, wholeGame } = app.coach.lastBrief!;
+    return lately ?? wholeGame;
+  };
+  expect(await heard({})).toBeDefined();
+  expect(await heard({ question: undefined, moveUci: 'e2e4' })).toBeUndefined();
+  expect(await heard({ hideWinningChances: true, lessonFocus: { lesson: 'Italian Game', learningGoal: 'Take the centre.', keyIdea: '' } })).toBeUndefined();
+  app.app.db.prepare("UPDATE games SET source = 'sample' WHERE id = 1").run();
+  expect(await heard({})).toBeUndefined();
+});
+
+it('says for a question about the Player what went wrong in each game, and whether they have found it since', async () => {
+  const { app, c, review } = await twoEvenings();
+  const about = async () => {
+    await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What went wrong today?' });
+    return app.coach.lastBrief!.lately!;
+  };
+  const today = (await about()).find((l) => l.startsWith('Today, '))!;
+  expect(today).toMatch(/\d+\. \S+\?\?? \w/);
+  expect(today).not.toMatch(/was better|Second chances/);
+  // Yesterday's has no Review, so its mistakes come from the Engine alone.
+  expect((await about()).find((l) => l.startsWith('Yesterday'))).toContain('Not looked through yet.');
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  const { chance } = await c.request('chances.next', {});
+  expect((await about()).find((l) => l.startsWith('Yesterday'))).toMatch(/\d+\. \S+\?\?? \w/);
+  const better = review.moves[chance!.ply - 1]!.candidates[0]!.uci;
+  expect(await c.request('chances.answer', { position: chance!.position, uci: better })).toMatchObject({ sound: true });
+  const [, tries, since] = await about();
+  expect(tries).toBe('Second chances in the last 7 days: 1 of their own positions tried, 1 right at once.');
+  expect(since).toContain('(In Second chances since: right once.)');
+});
+
+/** Second chances at a mistake from a game of today, and what the Coach hears of it afterwards. */
+async function secondChance() {
+  const { app, c, review } = await twoEvenings();
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  const { chance } = await c.request('chances.next', {});
+  const { fenBefore, uci, candidates } = review.moves[chance!.ply - 1]!;
+  const better = candidates[0]!;
+  const heard = async () => {
+    await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'Did I find it?' });
+    return app.coach.lastBrief!.lately!.join('\n');
+  };
+  return { c, position: chance!.position, wrong: uci, better: better.uci, found: `wrong at first, then found ${moveLabel(fenBefore, better.san)}`, heard };
+}
+
+it('tells the Coach that the Player found the move when they tried again', async () => {
+  const { c, position, wrong, better, found, heard } = await secondChance();
+  expect(await c.request('chances.answer', { position, uci: wrong })).toMatchObject({ sound: false });
+  expect(await heard()).toContain('(In Second chances since: wrong again.)');
+  expect(await c.request('chances.answer', { position, uci: better })).toMatchObject({ sound: true });
+  expect(await heard()).toContain(`(In Second chances since: ${found}.)`);
+  // Right at once is another thing.
+  expect(await heard()).toContain('1 of their own positions tried, 0 right at once.');
+});
+
+it('doesn’t say they found a move that they were shown', async () => {
+  const { c, position, wrong, better, heard } = await secondChance();
+  await c.request('chances.answer', { position, uci: wrong });
+  await c.request('chances.answer', { position, uci: null });
+  await c.request('chances.answer', { position, uci: better });
+  expect(await heard()).toContain('(In Second chances since: wrong again.)');
+});
+
+it('tells the Coach of the other games in Second chances too, but not of the mistakes still to be tried', async () => {
+  const { app, c } = await twoEvenings();
+  const { context } = app.app;
+  await c.request('chances.next', {});
+  await scanIdle(context);
+  await lookIdle(context);
+  const typedThere = async () => {
+    await c.request('coach.ask', { ...typed({ hideWinningChances: true }), gameId: undefined });
+    return [...app.coach.lastBrief!.lately!, findGames(context, {}, stillToTry(context)), findGames(context, { mistake: 'any' }, stillToTry(context))].join('\n');
+  };
+  const { chance } = await c.request('chances.next', {});
+  const { moves, startFen, ply, position } = chance!;
+  const played = moveLabel(playLine(startFen, moves).at(-1)!.fenAfter, playLine(startFen, gameMoves(app, chance!.gameId).slice(0, ply)).at(-1)!.san);
+  // It is told everywhere else, so its silence here means something.
+  expect(latelyLines(context).join('\n')).toContain(played);
+  const keepsQuiet = async () => {
+    const told = await typedThere();
+    expect(told).toContain(KEPT_BACK);
+    expect(told).not.toContain(played);
+  };
+  await keepsQuiet();
+  // Not looked through to the end, the game may still have more to ask about.
+  app.app.db.exec('CREATE TEMP TABLE done AS SELECT * FROM game_scans; DELETE FROM game_scans');
+  await keepsQuiet();
+  app.app.db.exec('INSERT INTO game_scans SELECT * FROM done');
+  // Seen, it isn't a secret any more.
+  await c.request('chances.answer', { position, uci: gameMoves(app, chance!.gameId)[ply - 1]! });
+  await c.request('chances.answer', { position, uci: null });
+  expect(await typedThere()).toContain(played);
+});

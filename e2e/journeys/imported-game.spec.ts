@@ -384,6 +384,38 @@ test('clearing an import box clears the message from the last import', async ({ 
   await expect(paired.getByRole('status').filter({ hasText: 'Imported' })).toHaveCount(0);
 });
 
+test('on a phone, the import forms wait for the list above them instead of jumping under it', async ({ paired, app }) => {
+  await paired.setViewportSize({ width: 390, height: 664 });
+  let release = (): void => {};
+  const answered = new Promise<void>((resolve) => (release = resolve));
+  await paired.routeWebSocket(/\/ws\b/, (ws) => {
+    const server = ws.connectToServer();
+    const lists = new Set<string>();
+    ws.onMessage((m) => {
+      const msg = JSON.parse(String(m)) as { id: string; type: string };
+      if (msg.type === 'games.list') lists.add(msg.id);
+      server.send(m);
+    });
+    server.onMessage((m) => {
+      const msg = JSON.parse(String(m)) as { id?: string };
+      if (msg.id && lists.has(msg.id)) void answered.then(() => ws.send(m));
+      else ws.send(m);
+    });
+  });
+  // A new page load, so the connection goes through the route. This device has no list of its own yet.
+  await paired.reload();
+  // Connected first: a desktop that is slow to connect counts as away for a moment, and then the forms show at once.
+  await expect(paired.getByRole('status', { name: 'Connection' })).toHaveText('Desktop connected');
+  await paired.goto(`${app.url}/#/games`);
+  await expect(paired.getByRole('heading', { name: 'Your games', level: 1 })).toBeVisible();
+  const username = paired.getByPlaceholder('Username');
+  await expect(username).toBeAttached();
+  await expect(username).toBeHidden();
+  release();
+  await expect(paired.getByRole('table', { name: 'Game list' })).toBeVisible();
+  await expect(username).toBeVisible();
+});
+
 test('typing the next username while the list still loads keeps the cursor in the box', async ({ paired, app }) => {
   // The import has answered, but the list it refreshes is slow.
   let holding = false;
@@ -860,7 +892,6 @@ test('without a Coach, a Review with no key moments says so in a way that fits h
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   await expect(paired.getByRole('status').filter({ hasText: 'Imported: Alex vs Sam' })).toBeVisible();
   await paired.getByRole('link', { name: 'Review: Sam, 2021-02-03' }).click();
-  await paired.getByRole('button', { name: 'Start the Review' }).click();
   // With no moment to open, the Review starts on its summary.
   const region = paired.getByRole('region', { name: 'Game summary' });
   await expect(region).toBeVisible({ timeout: 90_000 });
@@ -869,6 +900,31 @@ test('without a Coach, a Review with no key moments says so in a way that fits h
   await expect(region).toContainText('A short game, with no key moment to walk through.');
   await expect(region).not.toContainText('decided');
 });
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a Review says of a mistake played at once, with time in hand, how long it took`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    const desktop = await CoachClient.connect(app.url, app.token);
+    // White gives a knight away at move 4 in two seconds, and the queen at move 6 after a minute and a half.
+    const clocks = ['10:00', '10:00', '9:55', '9:50', '9:40', '9:41', '9:38', '9:35', '9:20', '9:12', '7:50', '9:10', '7:45', '9:01'];
+    const sans = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'd6', 'Nxe5', 'dxe5', 'd3', 'Nf6', 'Qg4', 'Bxg4', 'h3', 'Be6'];
+    const pgn = `[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n[TimeControl "600"]\n\n${sans.map((san, i) => `${i % 2 ? '' : `${i / 2 + 1}. `}${san} {[%clk 0:${clocks[i]!.padStart(5, '0')}]}`).join(' ')} 0-1`;
+    const { game } = await desktop.request('games.importPgn', { pgn, playerSide: 'white' });
+    await desktop.request('review.start', { gameId: game.id });
+    const said = paired.getByText('You played Nxe5 in 2 seconds, with 9 minutes left.');
+    const at = async (ply: number, move: RegExp) => {
+      await paired.goto(`${app.url}/#/review/${game.id}?ply=${ply}`);
+      await paired.reload();
+      await expect(paired.getByRole('img', { name: `Move played: ${sans[ply - 1]}, Blunder` })).toBeVisible({ timeout: 90_000 });
+      if (width === 390) await paired.getByRole('button', { name: move }).click();
+    };
+    await at(7, /^Nxe5/);
+    await expect(said).toBeInViewport({ ratio: 1 });
+    await at(11, /^Qg4/);
+    await expect(paired.getByRole('region', { name: 'Move comparison' })).toBeVisible();
+    await expect(paired.getByText(/You played \S+ in|seconds left/)).toHaveCount(0);
+  });
+}
 
 test('a game lost on time while winning opens on its summary, which says so', async ({ paired, app }) => {
   const desktop = await CoachClient.connect(app.url, app.token);
@@ -889,6 +945,71 @@ test('a game lost on time while winning opens on its summary, which says so', as
   await paired.reload();
   await paired.getByRole('button', { name: 'You were winning when your time ran out.' }).click();
   await expect(summary.getByText('You were winning when your time ran out.')).toBeVisible();
+});
+
+test('a game lost on time from a level position says what chances were left, and what the opponent’s clock showed', async ({ paired, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  const pgn = '[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n[TimeControl "600"]\n[Termination "Time forfeit"]\n\n1. e4 {[%clk 0:10:00]} e5 {[%clk 0:10:00]} 2. Nf3 {[%clk 0:05:00]} Nc6 {[%clk 0:09:00]} 3. Bc4 {[%clk 0:00:03]} Bc5 {[%clk 0:05:36]} 0-1';
+  const { game } = await desktop.request('games.importPgn', { pgn, playerSide: 'white' });
+  await desktop.request('review.start', { gameId: game.id });
+  await paired.goto(`${app.url}/#/review/${game.id}`);
+  const summary = paired.getByRole('region', { name: 'Game summary' });
+  const said = /^Your time ran out, but your winning chances were still \d\d%\. Your opponent had 5:36 left\.$/;
+  await expect(summary.getByText(said)).toBeVisible({ timeout: 90_000 });
+  if (process.env.SHOTS) await paired.screenshot({ path: `${process.env.SHOTS}/ran-out-1280.png` });
+  // On a phone the line under the board says it, and leads to the summary.
+  await paired.setViewportSize({ width: 390, height: 664 });
+  await expect(paired.getByRole('heading', { name: 'Lost on time' })).toBeVisible();
+  if (process.env.SHOTS) await paired.screenshot({ path: `${process.env.SHOTS}/ran-out-390.png` });
+  await paired.getByRole('button', { name: said }).click();
+  await expect(summary.getByText(said)).toBeVisible();
+});
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px, a game lost on time says how often to somebody who loses many that way, and a resigned one doesn’t`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+    const { db } = app.app;
+    db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
+    const add = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+      VALUES ('imported', 'pgn', ?, ?, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4 e7e5 g1f3', 'Us', 'Them', 'white', ?, '', ?, '2026-12-27')`);
+    const ids = Array.from({ length: 100 }, (_, i) => {
+      // Every fourth is lost: the older ones by resigning, the last fifteen on time.
+      const [result, ended] = i % 4 ? ['1-0', 'Normal'] : ['0-1', i < 40 ? 'Normal' : 'Time forfeit'];
+      return Number(add.run(`g${i}`, `[Site "https://lichess.org/x"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[TimeControl "180+0"]\n[Termination "${ended}"]\n\n1. e4 e5 2. Nf3 *`, result, new Date(Date.UTC(2026, 0, 1 + i)).toISOString()).lastInsertRowid);
+    });
+    const desktop = await CoachClient.connect(app.url, app.token);
+    const says = paired.getByText('Your time ran out in 15 of your last 20 losses. Players whose time runs out as often scored about 6 points more in 100 games with two extra seconds a move (3+2).');
+    const open = async (id: number) => {
+      await desktop.request('review.start', { gameId: id });
+      await paired.goto(`${app.url}/#/review/${id}?ply=0`);
+      await expect(paired.getByRole('region', { name: 'Game summary' })).toBeVisible();
+    };
+    await open(ids[96]!);
+    await expect(says).toBeVisible();
+    if (process.env.SHOTS) await paired.screenshot({ path: `${process.env.SHOTS}/on-time-${width}.png` });
+    await open(ids[36]!);
+    await expect(says).toHaveCount(0);
+  });
+}
+
+test('a game resigned too early says what chances were left, and can be played on', async ({ paired, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  // White resigns a level game.
+  const { game } = await desktop.request('games.importPgn', { pgn: '[Site "https://lichess.org/abcdefgh"]\n[White "Alex"]\n[Black "Sam"]\n[Date "2021.02.03"]\n[Termination "Normal"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 0-1', playerSide: 'white' });
+  await desktop.request('review.start', { gameId: game.id });
+  await paired.goto(`${app.url}/#/review/${game.id}`);
+  const summary = paired.getByRole('region', { name: 'Game summary' });
+  await expect(summary.getByText(/^You resigned, but your winning chances were still \d\d%\.$/)).toBeVisible({ timeout: 90_000 });
+  // On a phone the line under the board says it, and leads to the summary.
+  await paired.setViewportSize({ width: 390, height: 844 });
+  await expect(summary).toHaveCount(0);
+  await expect(paired.getByRole('heading', { name: 'Resigned too early' })).toBeVisible();
+  await expect(paired.getByText('No key moments')).toHaveCount(0);
+  await paired.getByRole('button', { name: /^You resigned, but/ }).click();
+  await summary.getByRole('link', { name: 'Play on from where you resigned' }).click();
+  await expect(paired.getByRole('heading', { name: 'You have White, and it isn’t lost' })).toBeVisible();
+  await paired.getByRole('button', { name: 'Play on', exact: true }).click();
+  await expect(paired.getByRole('button', { name: 'c3, white pawn' })).toBeVisible();
 });
 
 test.describe('a Review being made', () => {

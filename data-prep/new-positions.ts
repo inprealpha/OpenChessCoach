@@ -1,4 +1,4 @@
-// Grades other people's positions with the desktop's own Engine for Second chances and
+// Grades other people's positions with the desktop's own Engine for Safe moves and
 // writes data/new-positions.json: with a trap and without one, as `trapsPerCalm` says.
 // How the positions are picked from public Lichess games: docs/research/new-positions.md.
 //

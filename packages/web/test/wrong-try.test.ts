@@ -29,7 +29,7 @@ it('says that the piece is taken back also where a check comes first', () => {
 
 it('says what the move cost, and what was missing before it only as that', () => {
   const pawn = said('rnb1kb1r/ppppqppp/7n/4p2Q/2B1P3/5N2/PPPP1PPP/RNB1K2R b KQkq - 5 4', 'g7g6', -184, 0.27, 'h5e5 e7e5 f3e5 d7d6 e5f3 f8g7 d2d4 b8c6 c2c3');
-  expect(pawn).toMatchObject({ why: ['White’s queen takes the pawn on e5, and Black takes back.', 'Black loses a pawn.'], cost: 'Black loses a pawn.', now: 'Black went from level to worse.' });
+  expect(pawn).toMatchObject({ why: ['White’s queen takes the pawn on e5, Black takes back, and White takes again.', 'Black loses a pawn.'], cost: 'Black loses a pawn.', now: 'Black went from level to worse.' });
   const trade = said('4r1k1/ppp3pp/8/8/3P2n1/2PKN1PP/PP6/4R3 b - - 0 26', 'g4e3', -263, 0.43, 'e1e3 e8e3 d3e3 g8f7 b2b4 f7e6 e3e4 a7a6 c3c4 c7c6');
   expect(trade).toMatchObject({ why: ['After the trade, Black is still a pawn down.'], cost: 'After the trade, Black is still a pawn down.', now: 'Black went from level to worse.' });
 });
@@ -50,7 +50,7 @@ it('names what goes a few moves on only where the Player can see it', () => {
 
 it('says that the piece the reply attacks is lost, where it is', () => {
   const bishop = said('r1b1k1nr/pp3ppp/3b1q2/3BP3/8/2N5/PPP1QPPP/R1B1K2R b KQkq - 0 10', 'd6e5', -472, 0.33, 'f2f4 g8e7 f4e5 f6h4 g2g3 h4b4 a2a3 b4b6 d5b3', { further: { wins: { from: 2, to: 3 } } });
-  expect(bishop.why).toEqual(['White plays f4, which attacks Black’s bishop on e5.', 'Black loses the bishop.']);
+  expect(bishop.why).toEqual(['White plays f4, which attacks Black’s pinned bishop on e5.', 'Black loses the bishop.']);
 });
 
 it('gives no reason where the board shows none, and never that a move loses nothing', () => {

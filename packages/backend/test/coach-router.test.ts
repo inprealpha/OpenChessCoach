@@ -17,14 +17,12 @@ const BRIEF: Brief = {
 function stubPort(
   name: CoachPort['name'],
   provider: 'claude' | 'codex' | 'pi' | 'opencode',
-  supportsEngineTool: boolean,
   replyText: string,
 ): CoachPort & { fireBack: () => void } {
   let listener: (() => void) | undefined;
   return {
     name,
     provider,
-    supportsEngineTool,
     async status() {
       return { state: 'ready', provider };
     },
@@ -45,8 +43,8 @@ describe('CoachRouter', () => {
   const question = { job: 'why' as const, fen: BRIEF.fen, recentMoves: ['e4'], threadId: 'same' };
 
   it.each(['limit', 'refused', 'answer'])('keeps a late %s and its history on the original provider', async (result) => {
-    const opencode = stubPort('opencode', 'opencode', false, 'Old answer.');
-    const codex = stubPort('codex', 'codex', false, 'Develop a knight.');
+    const opencode = stubPort('opencode', 'opencode', 'Old answer.');
+    const codex = stubPort('codex', 'codex', 'Develop a knight.');
     const router = new CoachRouter({ initial: 'opencode', providers: { opencode, codex } });
     const app = await instance({ coachPort: router });
     app.app.context.desktopEngine.factsFor = async () => ({ ...question, candidates: [] });
@@ -83,8 +81,25 @@ describe('CoachRouter', () => {
     await expect.poll(() => c.events.findLast((e) => e.kind === 'coach-status')).toMatchObject({ status: { provider: 'opencode', state: 'ready' } });
   });
 
+  it('stops a call when the desktop closes, so that no program goes on answering', async () => {
+    const port = stubPort('codex', 'codex', 'Answer.');
+    const app = await instance({ coachPort: port });
+    const c = await client(app);
+    let begun = (_: AbortSignal | undefined) => {};
+    const signal = new Promise<AbortSignal | undefined>((resolve) => { begun = resolve; });
+    port.ask = (call) => new Promise((_, reject) => {
+      call.signal?.addEventListener('abort', () => reject(new Error('Stopped.')));
+      begun(call.signal);
+    });
+    const asked = c.request('coach.ask', question).catch(() => undefined);
+    const during = await signal;
+    await app.app.close();
+    expect(during?.aborted).toBe(true);
+    await asked;
+  });
+
   it('stops a hung call without replaying it or sending late answers', async () => {
-    const port = stubPort('opencode', 'opencode', false, 'Answer.');
+    const port = stubPort('opencode', 'opencode', 'Answer.');
     const app = await instance({ coachPort: port });
     const service = app.app.context.coach;
     const calls: CoachCall[] = [];
@@ -103,8 +118,8 @@ describe('CoachRouter', () => {
   });
 
   it('delegates to the active provider, switches live, lists all providers, and forwards recovery events', async () => {
-    const claude = stubPort('real', 'claude', true, 'From Claude');
-    const codex = stubPort('codex', 'codex', false, 'From Codex');
+    const claude = stubPort('real', 'claude', 'From Claude');
+    const codex = stubPort('codex', 'codex', 'From Codex');
 
     const router = new CoachRouter({
       providers: { claude, codex },
@@ -113,13 +128,11 @@ describe('CoachRouter', () => {
     });
 
     expect(router.provider).toBe('claude');
-    expect(router.supportsEngineTool).toBe(true);
     expect((await router.ask({ job: 'why', model: 'haiku', brief: BRIEF }, () => {})).text).toBe('From Claude');
 
     // Switch to Codex
     router.switchProvider('codex');
     expect(router.provider).toBe('codex');
-    expect(router.supportsEngineTool).toBe(false);
     expect((await router.ask({ job: 'why', model: 'default', brief: BRIEF }, () => {})).text).toBe('From Codex');
 
     // Switching to an unavailable provider reports unavailable status and throws CoachUnavailableError on ask()
@@ -131,10 +144,10 @@ describe('CoachRouter', () => {
     // List providers includes available and unavailable entries
     const list = router.listProviders();
     expect(list).toEqual([
-      { provider: 'claude', label: 'Claude', available: true, supportsEngineTool: true },
-      { provider: 'codex', label: 'Codex', available: true, supportsEngineTool: false },
-      { provider: 'pi', label: 'Pi', available: false, reason: 'Pi is not logged in.', supportsEngineTool: true },
-      { provider: 'opencode', label: 'OpenCode', available: false, reason: 'OpenCode CLI not found.', supportsEngineTool: false },
+      { provider: 'claude', label: 'Claude', available: true },
+      { provider: 'codex', label: 'Codex', available: true },
+      { provider: 'pi', label: 'Pi', available: false, reason: 'Pi is not logged in.' },
+      { provider: 'opencode', label: 'OpenCode', available: false, reason: 'OpenCode CLI not found.' },
     ]);
 
     // Recovery watch forwards only from the currently active provider

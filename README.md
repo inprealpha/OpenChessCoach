@@ -42,7 +42,7 @@ With [Node.js 22.19 or newer](https://nodejs.org/en/download), `npx openchesscoa
 
 ## Your first evening
 
-Type your Lichess or Chess.com username, and your games of the last 30 days arrive. **Import your games** brings in older ones, or a PGN. No games, or only looking? Press **Choose my level instead**, then **Skip to the main menu**. There you can **Try a sample Review** or play a game.
+Type your Lichess or Chess.com username, and your games of the last 30 days arrive, or of the past year if those are fewer than ten. **Import your games** brings in older ones, or a PGN. No games, or only looking? Press **Choose my level instead**, then **Skip to the main menu**. There you can **Try a sample Review** or play a game.
 
 ## Add a Coach
 
@@ -51,7 +51,7 @@ The app starts without one, and sends nothing to a Coach until you choose it. Se
 | Coach | On your computer | Tried on this version |
 | --- | --- | --- |
 | Claude | [Claude Code](https://claude.com/claude-code), signed in with a paid plan or an API key | Yes, every part |
-| Codex | [Codex CLI](https://developers.openai.com/codex/cli/), signed in with ChatGPT or an API key | Only with a small practice model |
+| Codex | [Codex CLI](https://developers.openai.com/codex/cli/) 0.150 or newer, signed in with ChatGPT or an API key | Only with a small practice model |
 | Pi | [Pi](https://pi.dev/) with a model | Only with a small practice model |
 | OpenCode | [OpenCode](https://opencode.ai/docs/) with a model. Some are free, with limits. | Not yet |
 
@@ -61,15 +61,18 @@ Stockfish judges the moves. The Coach explains them, and can be wrong: try its l
 
 ## Your phone
 
-Scan the QR code on your desktop with a phone on the same Wi-Fi. Your phone needs the desktop for your games and Reviews. **Anyone with the code can open your games and use your Coach**, so keep it private. **Settings → Reset pairing** signs other devices out.
+Scan the QR code on your desktop with a phone on the same Wi-Fi. Your phone needs the desktop for your games and Reviews, awake and with the app running. An installed app can start when you log in to your computer, if you tick that in **Settings**. **Anyone with the code can open your games and use your Coach**, so keep it private. **Settings → Reset pairing** signs other devices out.
 
-Away from home, **Settings → Away from home** makes a free Cloudflare address, a new one after each start. For one that stays, sign in to [Tailscale](https://tailscale.com/download) on both devices, run `tailscale serve --bg 8737` on the desktop and open the address it prints. Over these, not over plain Wi-Fi, the phone can also play, learn and solve Puzzles while the desktop is off.
+**On a café’s or another shared Wi-Fi**, use one of the two ways below instead: what passes over plain Wi-Fi isn’t encrypted, so others there could read it and get in. With no phone to connect, start with `--host 127.0.0.1`, and nobody else can reach the app.
+
+Away from home, **Settings → Away from home** makes a free Cloudflare address, a new one after each start. What the phone and the desktop tell each other then passes through Cloudflare. For one that stays, sign in to [Tailscale](https://tailscale.com/download) on both devices, run `tailscale serve --bg 8737` on the desktop and open the address it prints. Over these, not over plain Wi-Fi, the phone can also play, learn and solve Puzzles while the desktop is off.
 
 ## Your data
 
-- Your games stay on your computer, in `%APPDATA%\ai-chess-coach` on Windows, `~/Library/Application Support/ai-chess-coach` on macOS or `~/.local/share/ai-chess-coach` on Linux. Stop the app before you copy or move that folder.
-- A Coach you choose is sent positions, moves, Engine lines and your questions, with your level, your rating, how you asked to be taught and what the app counted about your play.
-- Lichess or Chess.com is asked for your games and rating. GitHub is asked once for Maia (21 MB), which plays the rated opponents on your own devices, and once a day whether a newer version is out.
+- Your games stay on your computer, in `%APPDATA%\ai-chess-coach` on Windows, `~/Library/Application Support/ai-chess-coach` on macOS or `~/.local/share/ai-chess-coach` on Linux.
+- **A new computer?** Install the app there too. Finish the games you have open, on your phone too, then stop the app on both computers and put your old folder in place of the new one. Windows, macOS and Linux read the same folder. Your phone has to scan the QR code again. Use one computer from then on, as the two don’t share later games.
+- A Coach you choose is sent positions, moves, Engine lines and your questions, with your level, your rating, how you asked to be taught and what the app has counted in your games. With a question you type, it is also sent your latest games and what it told you before, and it can look through your saved games. Your username and your opponents’ names are not sent.
+- Lichess or Chess.com is asked for your games and rating. GitHub is asked once for Maia (21 MB), which plays the rated opponents on your own devices, and once a day whether a newer version is out. The first time you use **Away from home**, it is also asked for Cloudflare’s program.
 - How you use the app is sent to nobody.
 
 ## Not tried yet
@@ -77,7 +80,7 @@ Away from home, **Settings → Away from home** makes a free Cloudflare address,
 On this version:
 
 - Codex, Pi and OpenCode with a real sign-in. All three worked in older versions, in November and December 2026.
-- A real phone, on Wi-Fi or through Cloudflare. We test in Safari’s and Chrome’s engines, at phone size.
+- A real phone, on Wi-Fi or through Cloudflare. We tried the real Safari on two simulated iPhones, and test in Chrome’s engine at phone size.
 - Tailscale, on any version. The steps come from its manual.
 - Somebody’s own Mac or PC. GitHub’s computers install and start it on Windows, macOS and Linux.
 

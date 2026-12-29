@@ -1,5 +1,5 @@
 // Grades every move of a game with any Engine implementation.
-import { INITIAL_FEN, isQueenOrRookEnding, legalMoves, outcomeOf, outcomeOfLine, piecesOf, playLine, playUci, positionFromFen, positionKey, recordedGameStatus, SIDE_NAMES, startPositionKey, turnOf, uciToSan, type Outcome, type Side } from './chess.ts';
+import { INITIAL_FEN, endingOf, legalMoves, outcomeOf, outcomeOfLine, piecesOf, playLine, playUci, positionFromFen, positionKey, recordedGameStatus, SIDE_NAMES, startPositionKey, turnOf, uciToSan, type Side } from './chess.ts';
 import type { Analysis, Engine, Score } from './engine.ts';
 import { numberedMoves } from './engine-lines.ts';
 import { gradeMove, negateScore, standing, winningChances, type MoveGrade } from './grader.ts';
@@ -12,6 +12,8 @@ export interface Candidate {
   score: Score;
   /** Principal variation in UCI, starting with the candidate. */
   pv: string[];
+  /** The move that brings a position up a third time, which is a draw: this one, or the opponent's answer where this one was better than a draw. */
+  repeats?: string;
 }
 
 export interface GradedMove {
@@ -28,6 +30,8 @@ export interface GradedMove {
   playedScore: Score;
   /** The Engine's candidates in the position before the move, best first. */
   candidates: Candidate[];
+  /** As in a candidate: the move played draws by repetition, or lets the opponent. */
+  repeats?: string;
 }
 
 /** With at most this many pieces a score this even is a draw: the endgame tables agree on all 28 such moves in the Lessons. With more, a level game can still be won. */
@@ -76,7 +80,7 @@ export interface GameSoFar {
   moves: readonly { fenAfter: string }[];
 }
 
-/** History behind a draw score. A FEN search alone can still show a win after the third occurrence. */
+/** History behind a draw score. A FEN search alone can still show a win where a position comes up a third time. */
 export function drawExplanation(graded: readonly GradedMove[], ply: number): string | undefined {
   const move = graded[ply - 1];
   const start = graded[0]?.fenBefore;
@@ -87,10 +91,13 @@ export function drawExplanation(graded: readonly GradedMove[], ply: number): str
   const times = Number(startPositionKey(start) === key) + graded.slice(0, ply).filter((m) => positionKey(m.fenAfter) === key).length;
   if (times >= 5) return `${move.san} draws the game automatically by fivefold repetition.`;
   if (position.halfmoves >= 150) return `${move.san} draws the game automatically under the 75-move rule.`;
-  if (times < 3 && position.halfmoves < 100) return;
+  const answer = move.repeats !== undefined && move.repeats !== move.uci ? uciToSan(move.fenAfter, move.repeats) : undefined;
+  if (times < 3 && position.halfmoves < 100 && !answer) return;
   const rule = times >= 3 ? 'by threefold repetition' : 'under the 50-move rule';
-  const claim = `After ${move.san}, ${SIDE_NAMES[position.turn]} can claim a draw ${rule}.`;
-  const continued = ply < graded.length ? ' The game continued instead.' : '';
+  const claim = answer
+    ? `${move.san} lets ${SIDE_NAMES[position.turn]} repeat the position a third time with ${answer}, which is a draw.`
+    : `After ${move.san}, ${SIDE_NAMES[position.turn]} can claim a draw ${rule}.`;
+  const continued = ply < graded.length && graded[ply]!.uci !== move.repeats ? ' The game continued instead.' : '';
   const best = move.candidates[0];
   if (!best || best.uci === move.uci || (best.score.mate ?? 0) <= 0) return claim + continued;
   const alternative = numberedMoves(move.fenBefore, best.pv.slice(0, 5));
@@ -101,9 +108,9 @@ export function drawExplanation(graded: readonly GradedMove[], ply: number): str
 }
 
 /**
- * Grades one move given the analyses of the positions before and after it. With the game so far,
- * a move that brings a position up a third time is scored as a claimable draw: the Engine analyses
- * bare positions, and a position alone doesn't show a repetition.
+ * Grades one move given the analyses of the positions before and after it. The Engine analyses bare
+ * positions, which don't show a repetition. With the game so far, a move that brings a position up a
+ * third time is scored as the draw it is, and one after which the opponent can do so is worth no more.
  */
 export function gradeFromAnalyses(
   ply: number,
@@ -114,15 +121,14 @@ export function gradeFromAnalyses(
 ): GradedMove {
   const played = playLine(before.fen, [uci])[0];
   if (!played) throw new Error(`Illegal move ${uci} in ${before.fen}`);
-  const ends = (m: { fenAfter: string }): Outcome => (game ? outcomeOfLine(game.startFen, [...game.moves, m]) : outcomeOf(m.fenAfter));
-  const candidates = scoringDraws(before.fen, candidatesFrom(before), ends);
+  const twice = cameUpTwice(game);
+  const candidates = candidatesInGame(before, twice);
   const best = candidates[0];
   if (!best) throw new Error(`No Engine candidates for ${before.fen}`);
-  const inCandidates = candidates.find((c) => c.uci === played.uci);
-  const outcome = ends(played);
-  const playedScore = inCandidates?.score ?? scoreAfterMove(outcome, played.fenAfter, after);
-  const givesMate = outcome?.reason === 'checkmate';
-  const { grade, winLoss } = gradeMove({ best: best.score, played: playedScore, isTopMove: best.uci === played.uci, givesMate, queenOrRookEnding: isQueenOrRookEnding(played.fenAfter) });
+  const { score: playedScore, repeats } = candidates.find((c) => c.uci === played.uci)
+    ?? inGame(before.fen, { uci: played.uci, san: played.san, score: scoreAfterMove(played.fenAfter, after, twice), pv: [played.uci] }, twice);
+  const givesMate = outcomeOf(played.fenAfter)?.reason === 'checkmate';
+  const { grade, winLoss } = gradeMove({ best: best.score, played: playedScore, isTopMove: best.uci === played.uci, givesMate, ending: endingOf(played.fenAfter) });
   return {
     ply,
     side: turnOf(before.fen),
@@ -134,32 +140,55 @@ export function gradeFromAnalyses(
     winLoss,
     playedScore,
     candidates,
+    ...(repeats ? { repeats } : {}),
   };
 }
 
-/** The candidates, with any that ends the game in a draw scored as one (its line ends there), best first. */
-function scoringDraws(fen: string, candidates: Candidate[], ends: (m: { fenAfter: string }) => Outcome): Candidate[] {
-  let changed = false;
-  const out = candidates.map((c) => {
-    const m = playUci(fen, c.uci);
-    const outcome = m && ends(m);
-    if (!outcome || outcome.winner) return c;
-    changed = true;
-    return { ...c, score: { cp: 0 }, pv: [c.uci] };
-  });
-  // The Engine lists its lines best first; only a rescored one moves.
-  return changed ? out.sort((a, b) => scoreOrder(b.score) - scoreOrder(a.score)) : out;
+/** The positions that came up twice in the game so far: once more is a draw. */
+function cameUpTwice(game: GameSoFar | undefined): ReadonlySet<string> {
+  if (!game) return new Set();
+  const keys = [startPositionKey(game.startFen), ...game.moves.map((m) => positionKey(m.fenAfter))];
+  return new Set(keys.filter((key, i) => keys.indexOf(key) !== i));
 }
 
+/** The legal moves that bring a position up a third time. */
+function drawingMoves(fen: string, twice: ReadonlySet<string>): string[] {
+  return twice.size ? legalMoves(fen).filter((uci) => twice.has(positionKey(playUci(fen, uci)!.fenAfter))) : [];
+}
+
+/** A candidate with what the Engine can't see on a bare position: that it ends the game in a draw, or lets the opponent. Its line ends there. */
+function inGame(fen: string, c: Candidate, twice: ReadonlySet<string>): Candidate {
+  const m = playUci(fen, c.uci);
+  const outcome = m && outcomeOf(m.fenAfter);
+  if (!m || outcome?.winner) return c;
+  const draw = { ...c, score: { cp: 0 }, pv: [c.uci] };
+  if (outcome) return draw;
+  if (twice.has(positionKey(m.fenAfter))) return { ...draw, repeats: c.uci };
+  // Behind, the opponent has better than a draw.
+  const [answer] = scoreOrder(c.score) > 0 ? drawingMoves(m.fenAfter, twice) : [];
+  return answer ? { ...draw, pv: [c.uci, answer], repeats: answer } : c;
+}
+
+/** The Engine's candidates as this game makes them, best first, with a draw by repetition that it didn't list where everything else is worse. */
+function candidatesInGame(before: Analysis, twice: ReadonlySet<string>): Candidate[] {
+  const listed = candidatesFrom(before);
+  const out = listed.map((c) => inGame(before.fen, c, twice));
+  if (out.every((c) => scoreOrder(c.score) < 0)) {
+    for (const uci of drawingMoves(before.fen, twice)) out.push({ uci, san: uciToSan(before.fen, uci)!, score: { cp: 0 }, pv: [uci], repeats: uci });
+  }
+  // The Engine lists its lines best first; only a rescored one moves.
+  return out.length === listed.length && out.every((c, i) => c === listed[i]) ? out : out.sort((a, b) => scoreOrder(b.score) - scoreOrder(a.score));
+}
 /** Orders scores from the side to move's point of view: a mate for it first, sooner first, then centipawns, then a mate against it. */
 function scoreOrder(score: Score): number {
   if (score.mate === undefined) return score.cp;
   return score.mate > 0 ? 1e6 - score.mate : -1e6 - score.mate;
 }
 
-function scoreAfterMove(outcome: Outcome, fenAfter: string, after: Analysis | undefined): Score {
+function scoreAfterMove(fenAfter: string, after: Analysis | undefined, twice: ReadonlySet<string>): Score {
+  const outcome = outcomeOf(fenAfter);
   if (outcome?.reason === 'checkmate') return { mate: 1 };
-  if (outcome) return { cp: 0 };
+  if (outcome || twice.has(positionKey(fenAfter))) return { cp: 0 };
   const top = after?.lines[0];
   if (!top) throw new Error(`No Engine analysis after the move in ${fenAfter}`);
   return negateScore(top.score);

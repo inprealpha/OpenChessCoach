@@ -2,17 +2,17 @@
 // the Engine's line wins, and how the position changed. These are the facts the Coach is given,
 // said to the Player: each is left out unless the board and the Engine's line confirm it.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { isLegalUci, legalMoves, moveLabel, otherSide, outcomeOf, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
-import { describeFact, describeOutcome, guardsOf, lineOutcome, materialOver, moveFacts, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
+import { isLegalUci, legalMoves, moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
+import { describeFact, describeOutcome, guardsOf, held, lineOutcome, materialOver, moveFacts, pinnedBy, readLine, VALUE, worth, worthSaying, type LineOutcome, type LinePly, type MoveFact, type PieceAt } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { numberedMoves } from '@chess-coach/shared/engine-lines';
 import { isSoundGrade, standing, winningChances, type MoveGrade } from '@chess-coach/shared/grader';
-import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
+import type { FailedAnswer, SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { chanceIn, threatOutcome, winsLater, winsPawn, worthAPawn, type LinePoint, type ScoredLine, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { namedIn, withoutLines } from '@chess-coach/shared/kept-back';
 import { soundOptions } from '@chess-coach/shared/key-moments';
 import { nullMoveFen } from '@chess-coach/shared/threat';
-import { behind, quiet } from '@chess-coach/shared/material-down';
+import { behind, quiet, type GoesAnyway } from '@chess-coach/shared/material-down';
 import { gainsTime, prevents, type Failed } from './prevents.ts';
 
 export interface Reasons {
@@ -25,6 +25,9 @@ export interface Reasons {
   /** How many plies of the line, from the move itself, it takes to see it. */
   plies: number;
 }
+
+/** How soon the line must take a piece for it to be called trapped, in plies. */
+const HELD_PLIES = 8;
 
 /** A line longer than this is for stepping through, not for reading in a sentence. */
 const READABLE_PLIES = 7;
@@ -44,8 +47,29 @@ const sentence = (s: string) => `${s}.`.replaceAll('\'', '’');
 const capital = (s: string) => `${s[0]!.toUpperCase()}${s.slice(1)}`;
 const named = (p: PieceAt) => `${SIDE_NAMES[p.side]}'s ${p.role} on ${p.square}`;
 
-/** A fact as the rest of a sentence that starts with the move to `to`. */
-function say(f: MoveFact, to: string): string {
+/**
+ * "traps White's queen on g3" or "pins" it: more than an attack, which everybody answers by moving the piece away. For a
+ * piece that `line`, whose first move goes for it, goes on to take, there or where it went.
+ */
+function trapsOrPins([move, ...rest]: readonly LinePly[], piece: PieceAt): string | undefined {
+  const how = move && piece.side !== move.side ? held(move.fenAfter, piece.square) : undefined;
+  if (!how) return undefined;
+  let at = piece.square;
+  for (const p of rest.slice(0, HELD_PLIES)) {
+    if (p.capturedAt === at) return how === 'trapped' ? `traps ${named(piece)}` : pins(move!, piece.square) ? `pins ${named(piece)}` : `attacks ${named(piece).replace(`${piece.role} on`, `pinned ${piece.role} on`)}`;
+    if (p.from === at) at = p.to;
+  }
+  return undefined;
+}
+
+/** Whether the moved piece itself pins the one on `square` to its king: it can also attack one that was pinned before. */
+function pins(move: LinePly, square: string): boolean {
+  const pinned = pinnedBy(move.fenAfter, move.to);
+  return pinned?.piece.square === square && pinned.behind.role === 'king';
+}
+
+/** A fact as the rest of a sentence that starts with the first move of `line`. */
+function say(f: MoveFact, line: readonly LinePly[]): string {
   if (f.kind === 'skewer') return `checks the king with ${named(f.behind)} behind it`;
   // "Two pieces at once" isn't how a chess player counts a pawn: just name them.
   if (f.kind === 'double-attack' && f.targets.some((t) => t.role === 'pawn')) return describeFact(f).replace(/ \w+ pieces at once:/, '');
@@ -54,18 +78,17 @@ function say(f: MoveFact, to: string): string {
   if (f.kind !== 'attacks') return describeFact(f);
   return f.targets.map(({ piece, attacker, defended, guard }) => {
     const target = `${SIDE_NAMES[piece.side]}'s ${defended || guard ? '' : 'undefended '}${piece.role} on ${piece.square}`;
-    return attacker.square === to ? `attacks ${target}` : `opens an attack by ${named(attacker)} on ${target}`;
+    return attacker.square === line[0]?.to ? trapsOrPins(line, piece) ?? `attacks ${target}` : `opens an attack by ${named(attacker)} on ${target}`;
   }).join(' and ');
 }
 
-/** `untold`: that the move takes something is no reason to play it, so nothing is said of it. */
-function facts(fen: string, uci: string, line: readonly string[], kinds: readonly MoveFact['kind'][], untold = false): string {
+function facts(fen: string, uci: string, line: readonly string[], kinds: readonly MoveFact['kind'][]): string {
   // A capture that is taken back ends in what the other side does, and a pin in what the pinning piece
   // does, so nothing can follow them: it would read as that piece's doing.
   const last = (f: MoveFact) => Number(f.kind === 'pinned-attackers' || (f.kind === 'takes' && !!f.trade));
   const found = moveFacts(fen, uci, line).filter((f) => kinds.includes(f.kind));
   const plies = readLine(fen, [uci, ...line]);
-  return found.map((f) => sharpest(f, found, plies, untold ? undefined : plies[0]?.captured)).filter((f) => f !== undefined).sort((a, b) => last(a) - last(b)).map((f) => say(f, uci.slice(2, 4))).join(' and ');
+  return found.map((f) => sharpest(f, found, plies, plies[0]?.captured)).filter((f) => f !== undefined).sort((a, b) => last(a) - last(b)).map((f) => say(f, plies)).join(' and ');
 }
 
 const attacked = (f: MoveFact): readonly PieceAt[] => (f.kind === 'attacks' ? f.targets.map((t) => t.piece) : f.kind === 'double-attack' ? f.targets : []);
@@ -179,7 +202,7 @@ function result(o: LineOutcome, fen: string, all: readonly string[], told = true
   return sentence(line.length > 1 || !told ? `${words} (${moves.join(' ')})` : words);
 }
 
-/** "Nxc4, which wins a bishop": a threat in `fen`, where the side to move would have to pass. */
+/** "Nxc4, which wins a bishop", or "to take the queen with Nxc4": a threat in `fen`, where the side to move would have to pass. */
 function threatens(fen: string, threat: ScoredLine, would = false): string | undefined {
   const o = threatOutcome(fen, threat);
   const passed = nullMoveFen(fen);
@@ -189,6 +212,8 @@ function threatens(fen: string, threat: ScoredLine, would = false): string | und
   if (o.mate && o.mate.in > LONGEST_MATE) return undefined;
   if (o.mate) return o.mate.in === 1 ? `checkmate with ${move.san.replace('#', '')}` : `mate in ${o.mate.in}, starting with ${move.san}`;
   const what = winning(o, passed ?? fen, threat.pv);
+  // Everybody moves a queen that is attacked: "wins a queen for a knight" was read as if she were lost.
+  if (!would && what.startsWith('wins a queen') && move.captured === 'queen') return `to take the queen with ${move.san}`;
   return `${move.san}, which ${would ? `would ${plain(what)}` : what}`;
 }
 
@@ -215,8 +240,11 @@ function threatSentence(fen: string, line: readonly string[], point: LinePoint):
   const move = threat && plies[threat.at];
   const what = move && threatens(move.fenAfter, threat);
   if (!what) return undefined;
-  const before = threat.at ? `After ${numberedMoves(fen, line.slice(0, threat.at)).map((m) => m.label).join(' ')}, ` : '';
-  return sentence(`${before}${SIDE_NAMES[move.side]} plays ${move.san}, threatening ${what}`);
+  // A threat to take the queen sounds like one she can walk away from.
+  const at = what.startsWith('to take the queen') ? threat.pv[0]!.slice(2, 4) : undefined;
+  const stuck = at && trapsOrPins(plies.slice(threat.at), { side: otherSide(move.side), role: 'queen', square: at });
+  const before = threat.at ? `After ${numberedMoves(fen, line.slice(0, threat.at)).map((m, i) => m.label + inPassing(plies[i]!)).join(' ')}, ` : '';
+  return sentence(`${before}${SIDE_NAMES[move.side]} plays ${move.san}${inPassing(move)}, ${stuck ? `which ${stuck}` : `threatening ${what}`}`);
 }
 
 /** Which move of the line takes what it wins. */
@@ -335,6 +363,10 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const them = SIDE_NAMES[otherSide(m.side)];
   const now = change(m.side, Math.min(1, after + m.winLoss), after);
   const end = outcomeOf(m.fenAfter);
+  if (m.repeats) {
+    const answer = m.repeats === m.uci ? undefined : playUci(m.fenAfter, m.repeats)?.san;
+    return { why: [`${m.san} ${answer ? `lets ${them} repeat` : 'repeats'} the position a third time${answer ? ` with ${answer}` : ''}, which is a draw.`], now, plies: answer ? 2 : 1 };
+  }
   if (end && !end.winner) return { why: [end.reason === 'stalemate' ? `${m.san} is stalemate: ${them} has no legal move, so the game is a draw.` : `The game is a draw after ${m.san}.`], now, plies: 1 };
 
   const line = readLine(m.fenAfter, replies);
@@ -357,7 +389,10 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const caused = point && !because?.startsWith(`${m.san} stops guarding the `) ? undefined : because;
   const reason = point && !caused ? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes', ...POINT])}` : caused;
   if (lost && lost.gain < 0) {
-    const cost = `${result(lost, m.fenAfter, replies.slice(0, Math.max(1, lost.line.length - 1)), !!reason)}${mated ? '' : noBetterBack(lost, readLine(m.fenBefore, [m.uci, ...replies]))}`;
+    // The reason named the piece and what takes it: the moves would only say it again.
+    const [piece, more] = lost.losses.filter((r) => r !== 'pawn');
+    const told = !!caused && !!piece && !more && !/ stops guarding [a-h][1-8],/.test(caused) && caused.includes(`he ${piece} `);
+    const cost = `${result(lost, m.fenAfter, replies.slice(0, told ? 1 : Math.max(1, lost.line.length - 1)), !!reason)}${mated ? '' : noBetterBack(lost, readLine(m.fenBefore, [m.uci, ...replies]))}`;
     return { why: [...(reason ? [sentence(reason)] : []), cost, ...(mated ? [mated] : [])], cost, now, plies: Math.max(2, lost.line.length) };
   }
   const rest = Math.max(toARest(m.fenBefore, [m.uci, ...replies]), further.wins ? further.wins.to + 1 : 0);
@@ -365,8 +400,10 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const later = laterSentence(m.fenAfter, replies, further, m.side, readLine(m.fenBefore, [m.uci]));
   const passed = chance ? whatItMissed(m, replies, chance, answer) : undefined;
   const missed = passed ? sentence(`${m.san} misses ${passed}`) : undefined;
-  if (missed && !later && after > -0.18) return { why: [missed], now, plies: rest };
-  const threat = point ? undefined : threatSentence(m.fenAfter, replies, further);
+  // A piece or a mate that was there to be taken at once is what a Player can see: it comes before what the reply prepares.
+  if (missed && !later && (after > -0.18 || (answer === 'named' && !reply.captured && missedAtOnce(m)))) return { why: [missed], now, plies: rest };
+  // A threat that comes only after more moves is too far to follow where something plainer is known.
+  const threat = point || (because && further.threat?.at) ? undefined : threatSentence(m.fenAfter, replies, further);
   const more = [threat, later].filter((s) => s !== undefined);
   // Why it isn't taken back says more than what else the reply attacks.
   const takes = caused ?? `${them} plays ${reply.san}, which ${facts(m.fenAfter, reply.uci, replies.slice(1), ['takes'])}`;
@@ -374,6 +411,13 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   // Whoever took the piece themselves needn't hear that it could be taken.
   const cost = reason?.startsWith(`${m.san} puts the `) ? { cost: more.join(' ') } : {};
   return { why: why.length || !missed ? why : [missed], ...cost, now, plies: rest };
+}
+
+/** Whether the best move `m` passed up takes a piece with the move itself, or mates soon. */
+function missedAtOnce(m: GradedMove): boolean {
+  const passed = passedUp(m);
+  const [take] = readLine(m.fenBefore, [m.candidates[0]!.uci]);
+  return !!passed && !passed.later && (!!passed.won.mate || (passed.won.gain > 2 && !!take?.captured));
 }
 
 /** What `m` missed, which another way to take the same piece did not. */
@@ -422,15 +466,42 @@ export function namesSound(m: GradedMove): (words: string) => boolean {
   return (words) => namedIn(words, sound) !== undefined;
 }
 
+/**
+ * "If Black's bishop takes White's rook on a1, White mates in 2 (…).": why a piece that the better move leaves to be
+ * taken can't be. In one sentence, as it stands beside why that move is better; undefined where nothing shows it.
+ */
+export function whyNotTaken({ move, replies, further }: FailedAnswer): string | undefined {
+  const [take] = readLine(move.fenBefore, [move.uci]);
+  const [first] = readLine(move.fenAfter, replies);
+  if (!take?.captured || !first) return undefined;
+  const lost = outcome(move.fenBefore, move.uci, replies, move.playedScore);
+  const does = facts(move.fenAfter, first.uci, replies.slice(1), ['takes', ...POINT]);
+  const then = first.san.endsWith('#') ? `${SIDE_NAMES[first.side]} can give checkmate with ${first.san}.`
+    : lost && (lost.mate || lost.gain < 0) ? result(mainly(lost), move.fenAfter, lost.mate ? replies : replies.slice(0, Math.max(1, lost.line.length - 1)), false)
+    : threatSentence(move.fenAfter, replies, further) ?? (goesForPiece(does) && sentence(`${SIDE_NAMES[first.side]} plays ${first.san}, which ${does}`));
+  return then ? `If ${sentence(`${SIDE_NAMES[take.side]}'s ${take.role} takes ${named({ side: first.side, role: take.captured, square: take.to })}`).slice(0, -1)}, ${then}` : undefined;
+}
+
 /** What the Player played as the opponent's best answer, next to what the Engine answers: `best`, and `them` by name. */
 export function whatWasExpected({ san, grade }: { san: string; grade: MoveGrade }, best: string | undefined, them: string): string {
-  return san === best ? `You found ${them}’s best answer.` : isSoundGrade(grade) ? `Your ${san} is a good answer too.` : `You expected ${san}, but ${them} has ${best}.`;
+  return san === best ? `You found ${them}’s best answer.` : isSoundGrade(grade) ? `${san} is a good answer for ${them} too.` : `You expected ${san}, but ${them} has ${best}.`;
 }
 
 /** Both sides can have a move of the same name, such as Nxd5: `words` about the Player's `san` then say whose it is, next to the `answers` named before them. */
 export function ownMove(san: string, answers: readonly (string | undefined)[], words: string): string {
   const bare = (s: string) => s.replace(/[+#]/g, '');
   return answers.some((a) => a && bare(a) === bare(san)) && words.startsWith(`${san} `) ? `Your own move ${words}` : words;
+}
+
+/** Whether `why` tells of something won, which "that chance" can then point at. "You are still better" was all a Player had read. */
+export const namesChance = (why: readonly string[]) => why.some((s) => /\b(?:wins?|mate|checkmate)\b/.test(s));
+
+/** That `san` stops the threat, or, where the same move is still there and only wins nothing any more, that. */
+function stopsThreat(san: string, after: string | undefined, theirs: string, threat: ScoredLine, stopped: string): string {
+  const [, named, wins] = /^(\S+), which would (?:take the \S+ and )?(.+)$/.exec(stopped) ?? [];
+  const still = named && after && playUci(after, threat.pv[0]!)?.san;
+  const bare = (move: string) => move.replace(/[+#]$/, '');
+  return still && bare(still) === bare(named) ? `${san} means that ${theirs} ${named} would no longer ${wins}` : `${san} stops ${theirs} threat of ${stopped}`;
 }
 
 /** What a sound move that takes nothing is for: a threat it stops, one it makes, and what it wins later. */
@@ -441,7 +512,7 @@ function whatElse(fen: string, san: string, line: readonly string[], side: Side,
   // Won with the move itself, it has been said.
   const later = further.wins?.from ? laterSentence(fen, line, further, side) : undefined;
   return [
-    ...(stopped ? [sentence(`${san} stops ${SIDE_NAMES[otherSide(side)]}'s threat of ${stopped}`)] : []),
+    ...(stopped ? [sentence(stopsThreat(san, move?.fenAfter, `${SIDE_NAMES[otherSide(side)]}'s`, further.stops!, stopped))] : []),
     ...(made ? [sentence(`${stopped ? 'It also' : san} threatens ${made}`)] : []),
     ...(later ? [later] : []),
   ];
@@ -469,12 +540,35 @@ export function comesLater({ fenBefore, uci }: Pick<GradedMove, 'fenBefore' | 'u
   return move && next?.uci === uci && next.role === move.role && next.captured === move.captured ? `In the best line, ${next.san} comes a move later.` : undefined;
 }
 
+/**
+ * "The rook is lost after Kf5 too, but not with check.": said after `why` where all that shows is a piece that goes, and
+ * the best move doesn't keep it either. `best` names that move, or is "the best move" while it stays back.
+ */
+export function goesToo(goes: GoesAnyway | undefined, best: string, why: readonly string[]): string | undefined {
+  const said = why.join(' ');
+  if (!goes || /threatening|checkmate| mates? in |In the Engine’s line|promotes/.test(said)) return undefined;
+  const counted = / loses /.test(said);
+  // What the reply attacks besides says more than the piece it takes.
+  if (!counted && / (?:attacks|traps|pins) /.test(said)) return undefined;
+  const names = counted ? ` loses an? ${goes.role}\\b` : `\\b${goes.role} (?:on [a-h][1-8]|where)\\b`;
+  return new RegExp(names).test(said) ? `The ${goes.role} is lost after ${best} too${goes.check ? ', but not with check' : ''}.` : undefined;
+}
+
+/** Whether `said`, the words above, already tell what happens after that capture: by its moves, or as "If White takes on f6". */
+export function saysOfTaking(said: string, { move, replies }: FailedAnswer): boolean {
+  const beats = replies[0] && playUci(move.fenAfter, replies[0])?.san;
+  return !!beats && said.includes(move.san) && said.includes(beats)
+    || new RegExp(`\\b[Ii]f (?:\\w+ takes the |[^.,]*\\btakes? [^.,]*\\b${move.uci.slice(2, 4)}\\b)`).test(said);
+}
+
+/** Whether what a move `does` takes or attacks more than pawns: a pawn is not worth a piece. */
+const goesForPiece = (does: string) => / (?!pawn)\w+ on [a-h][1-8]/.test(does.replace(/, and .*/, ''));
+
 /** "If White takes the rook, Nd3+ attacks two pieces at once: …": what a piece is given up for, by the move after it is taken. */
 function givenFor([move, back, next, ...rest]: readonly LinePly[]): string | undefined {
   if (!move || !next || back?.capturedAt !== move.to || next.capturedAt === move.to || VALUE[move.promotion ?? move.role] - (move.captured ? VALUE[move.captured] : 0) < 2) return undefined;
   const does = facts(back.fenAfter, next.uci, rest.map((p) => p.uci), GOOD);
-  // A pawn is not worth a piece.
-  return / (?!pawn)\w+ on [a-h][1-8]/.test(does.replace(/, and .*/, '')) ? sentence(`If ${SIDE_NAMES[back.side]} takes the ${move.promotion ?? move.role}, ${next.san} ${does}`) : undefined;
+  return goesForPiece(does) ? sentence(`If ${SIDE_NAMES[back.side]} takes the ${move.promotion ?? move.role}, ${next.san} ${does}`) : undefined;
 }
 
 /** What a sound move does. `line` is the Engine's line after it, `score` the Engine's score of it for its side, and `failed` the move it is compared with. */
@@ -493,7 +587,7 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
   // Nor is one that is taken back at a loss: what it is for comes later in the line.
   const [back] = readLine(move.fenAfter, line);
   const gives = !!move.captured && back?.capturedAt === move.to && VALUE[move.promotion ?? move.role] - VALUE[move.captured] > 1;
-  const does = facts(fen, uci, line, same || gives ? GOOD.filter((k) => k !== 'takes') : GOOD, same || gives);
+  const does = facts(fen, uci, line, same || gives ? GOOD.filter((k) => k !== 'takes') : GOOD);
   // Nothing can take it back, and the score says that it is won: the other side can still win as much elsewhere.
   const keeps = move.captured === 'pawn' ? worthAPawn(fen, move.side, score) : !!won && won.gain > 0;
   const free = !!move.captured && keeps && !(won && won.gain > 0 && won.line.length > 1) && !same && !gives && back?.capturedAt !== move.to && !legalMoves(move.fenAfter).some((u) => u.slice(2, 4) === move.to);

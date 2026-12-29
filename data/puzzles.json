@@ -22,7 +22,8 @@
     "Caro-Kann_Defense",
     "Caro-Kann_Defense_Panov_Attack"
    ],
-   "gameUrl": "https://lichess.org/o8mUGNj8#32"
+   "gameUrl": "https://lichess.org/o8mUGNj8#32",
+   "idea": "mate"
   },
   {
    "id": "OPBiN",
@@ -67,7 +68,8 @@
     "Caro-Kann_Defense",
     "Caro-Kann_Defense_Hillbilly_Attack"
    ],
-   "gameUrl": "https://lichess.org/TS4KUrgf#34"
+   "gameUrl": "https://lichess.org/TS4KUrgf#34",
+   "idea": "mate"
   },
   {
    "id": "UI8jS",
@@ -114,7 +116,8 @@
     "Caro-Kann_Defense",
     "Caro-Kann_Defense_Advance_Variation"
    ],
-   "gameUrl": "https://lichess.org/INvnq7DN#36"
+   "gameUrl": "https://lichess.org/INvnq7DN#36",
+   "idea": "fork"
   },
   {
    "id": "xWmN1",
@@ -137,7 +140,8 @@
     "Caro-Kann_Defense",
     "Caro-Kann_Defense_Hillbilly_Attack"
    ],
-   "gameUrl": "https://lichess.org/HzsxX6MG#36"
+   "gameUrl": "https://lichess.org/HzsxX6MG#36",
+   "idea": "discovered-attack"
   },
   {
    "id": "SO2nV",
@@ -161,7 +165,8 @@
     "Caro-Kann_Defense",
     "Caro-Kann_Defense_Classical_Variation"
    ],
-   "gameUrl": "https://lichess.org/5R65TH3a#32"
+   "gameUrl": "https://lichess.org/5R65TH3a#32",
+   "idea": "mate"
   },
   {
    "id": "YlMwx",
@@ -184,7 +189,8 @@
     "Caro-Kann_Defense",
     "Caro-Kann_Defense_Two_Knights_Attack"
    ],
-   "gameUrl": "https://lichess.org/cpM04pQD#20"
+   "gameUrl": "https://lichess.org/cpM04pQD#20",
+   "idea": "fork"
   },
   {
    "id": "q9pd2",
@@ -207,7 +213,8 @@
     "Caro-Kann_Defense",
     "Caro-Kann_Defense_Advance_Variation"
    ],
-   "gameUrl": "https://lichess.org/m8yNR63Q#20"
+   "gameUrl": "https://lichess.org/m8yNR63Q#20",
+   "idea": "fork"
   },
   {
    "id": "P2PNG",
@@ -230,7 +237,8 @@
     "Caro-Kann_Defense",
     "Caro-Kann_Defense_Two_Knights_Attack"
    ],
-   "gameUrl": "https://lichess.org/2AekYm5Y#28"
+   "gameUrl": "https://lichess.org/2AekYm5Y#28",
+   "idea": "discovered-attack"
   },
   {
    "id": "AglVM",
@@ -253,7 +261,8 @@
     "Caro-Kann_Defense",
     "Caro-Kann_Defense_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/VMGVVKbF#32"
+   "gameUrl": "https://lichess.org/VMGVVKbF#32",
+   "idea": "discovered-attack"
   },
   {
    "id": "flmjR",
@@ -276,7 +285,8 @@
     "Caro-Kann_Defense",
     "Caro-Kann_Defense_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/kBCiqWHL#20"
+   "gameUrl": "https://lichess.org/kBCiqWHL#20",
+   "idea": "fork"
   },
   {
    "id": "aikC4",
@@ -322,7 +332,8 @@
     "Caro-Kann_Defense",
     "Caro-Kann_Defense_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/KWT2eaBd#14"
+   "gameUrl": "https://lichess.org/KWT2eaBd#14",
+   "idea": "fork"
   },
   {
    "id": "l1XFv",
@@ -425,7 +436,8 @@
     "Caro-Kann_Defense",
     "Caro-Kann_Defense_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/TgiT6KjJ#14"
+   "gameUrl": "https://lichess.org/TgiT6KjJ#14",
+   "idea": "fork"
   },
   {
    "id": "drMu6",
@@ -448,7 +460,8 @@
     "Caro-Kann_Defense",
     "Caro-Kann_Defense_Campomanes_Attack"
    ],
-   "gameUrl": "https://lichess.org/twyeCFFN#14"
+   "gameUrl": "https://lichess.org/twyeCFFN#14",
+   "idea": "fork"
   },
   {
    "id": "rWbfh",
@@ -689,7 +702,8 @@
     "French_Defense",
     "French_Defense_Exchange_Variation"
    ],
-   "gameUrl": "https://lichess.org/FF5SbQfZ/black#30"
+   "gameUrl": "https://lichess.org/FF5SbQfZ/black#30",
+   "idea": "discovered-attack"
   },
   {
    "id": "F8NkT",
@@ -715,7 +729,8 @@
     "French_Defense",
     "French_Defense_Classical_Variation"
    ],
-   "gameUrl": "https://lichess.org/IBVtDk3G/black#30"
+   "gameUrl": "https://lichess.org/IBVtDk3G/black#30",
+   "idea": "mate"
   },
   {
    "id": "v1mBW",
@@ -739,7 +754,8 @@
     "French_Defense",
     "French_Defense_Knight_Variation"
    ],
-   "gameUrl": "https://lichess.org/1m7IeU36/black#32"
+   "gameUrl": "https://lichess.org/1m7IeU36/black#32",
+   "idea": "discovered-attack"
   },
   {
    "id": "1vM24",
@@ -783,7 +799,8 @@
     "French_Defense",
     "French_Defense_Queens_Knight"
    ],
-   "gameUrl": "https://lichess.org/bFlJnvcP/black#26"
+   "gameUrl": "https://lichess.org/bFlJnvcP/black#26",
+   "idea": "mate"
   },
   {
    "id": "DBdCK",
@@ -808,7 +825,8 @@
     "French_Defense",
     "French_Defense_Knight_Variation"
    ],
-   "gameUrl": "https://lichess.org/W1q5NsBm/black#32"
+   "gameUrl": "https://lichess.org/W1q5NsBm/black#32",
+   "idea": "mate"
   },
   {
    "id": "d9j0G",
@@ -854,31 +872,8 @@
     "French_Defense",
     "French_Defense_Advance_Variation"
    ],
-   "gameUrl": "https://lichess.org/A2oU8aNX/black#30"
-  },
-  {
-   "id": "P37PQ",
-   "fen": "rnb1k2r/pp3ppp/1q3n2/2bp2B1/8/2N2N2/PPP2PPP/R2QKB1R w KQkq - 4 8",
-   "moves": [
-    "g5f6",
-    "c5f2",
-    "e1d2",
-    "b6e3"
-   ],
-   "rating": 1118,
-   "themes": [
-    "attackingF2F7",
-    "mate",
-    "mateIn2",
-    "opening",
-    "short"
-   ],
-   "lessonId": "french-defence",
-   "openingTags": [
-    "French_Defense",
-    "French_Defense_Knight_Variation"
-   ],
-   "gameUrl": "https://lichess.org/8cWFum9f#15"
+   "gameUrl": "https://lichess.org/A2oU8aNX/black#30",
+   "idea": "discovered-attack"
   },
   {
    "id": "8lr1x",
@@ -901,7 +896,8 @@
     "French_Defense",
     "French_Defense_Schlechter_Variation"
    ],
-   "gameUrl": "https://lichess.org/YIt6GBZi/black#36"
+   "gameUrl": "https://lichess.org/YIt6GBZi/black#36",
+   "idea": "discovered-attack"
   },
   {
    "id": "MqXuj",
@@ -925,7 +921,8 @@
     "French_Defense",
     "French_Defense_Kings_Indian_Attack"
    ],
-   "gameUrl": "https://lichess.org/qJ1TWk1C/black#34"
+   "gameUrl": "https://lichess.org/qJ1TWk1C/black#34",
+   "idea": "discovered-attack"
   },
   {
    "id": "JFz6V",
@@ -1047,7 +1044,8 @@
     "French_Defense",
     "French_Defense_Knight_Variation"
    ],
-   "gameUrl": "https://lichess.org/tq5BJzh2/black#36"
+   "gameUrl": "https://lichess.org/tq5BJzh2/black#36",
+   "idea": "mate"
   },
   {
    "id": "sDVW2",
@@ -1144,7 +1142,8 @@
     "French_Defense",
     "French_Defense_Steiner_Variation"
    ],
-   "gameUrl": "https://lichess.org/6S2nW6NF/black#28"
+   "gameUrl": "https://lichess.org/6S2nW6NF/black#28",
+   "idea": "fork"
   },
   {
    "id": "JXGX8",
@@ -1317,7 +1316,8 @@
     "French_Defense",
     "French_Defense_Normal_Variation"
    ],
-   "gameUrl": "https://lichess.org/dy9BSgb5/black#20"
+   "gameUrl": "https://lichess.org/dy9BSgb5/black#20",
+   "idea": "discovered-attack"
   },
   {
    "id": "rpUbV",
@@ -1394,7 +1394,8 @@
     "Italian_Game",
     "Italian_Game_Classical_Variation"
    ],
-   "gameUrl": "https://lichess.org/V5MgGJlw/black#21"
+   "gameUrl": "https://lichess.org/V5MgGJlw/black#21",
+   "idea": "mate"
   },
   {
    "id": "Hzxlt",
@@ -1418,7 +1419,8 @@
     "Italian_Game",
     "Italian_Game_Anti-Fried_Liver_Defense"
    ],
-   "gameUrl": "https://lichess.org/4aKQ7CHF/black#15"
+   "gameUrl": "https://lichess.org/4aKQ7CHF/black#15",
+   "idea": "mate"
   },
   {
    "id": "RejBm",
@@ -1443,7 +1445,8 @@
     "Italian_Game",
     "Italian_Game_Anti-Fried_Liver_Defense"
    ],
-   "gameUrl": "https://lichess.org/OMGkhCm7/black#27"
+   "gameUrl": "https://lichess.org/OMGkhCm7/black#27",
+   "idea": "mate"
   },
   {
    "id": "P6czc",
@@ -1467,7 +1470,8 @@
     "Italian_Game",
     "Italian_Game_Two_Knights_Defense"
    ],
-   "gameUrl": "https://lichess.org/mkbQb0aN/black#21"
+   "gameUrl": "https://lichess.org/mkbQb0aN/black#21",
+   "idea": "mate"
   },
   {
    "id": "SQ3dq",
@@ -1494,7 +1498,8 @@
     "Italian_Game",
     "Italian_Game_Two_Knights_Defense"
    ],
-   "gameUrl": "https://lichess.org/enP7GFyf/black#33"
+   "gameUrl": "https://lichess.org/enP7GFyf/black#33",
+   "idea": "mate"
   },
   {
    "id": "G8Tkd",
@@ -1805,7 +1810,8 @@
     "Italian_Game",
     "Italian_Game_Two_Knights_Defense"
    ],
-   "gameUrl": "https://lichess.org/zeKKgwv8/black#21"
+   "gameUrl": "https://lichess.org/zeKKgwv8/black#21",
+   "idea": "fork"
   },
   {
    "id": "G0eP2",
@@ -1899,7 +1905,8 @@
     "Italian_Game",
     "Italian_Game_Giuoco_Pianissimo"
    ],
-   "gameUrl": "https://lichess.org/lrFTVuIn/black#31"
+   "gameUrl": "https://lichess.org/lrFTVuIn/black#31",
+   "idea": "knight-fork"
   },
   {
    "id": "Zwrwk",
@@ -1954,7 +1961,8 @@
     "Italian_Game",
     "Italian_Game_Two_Knights_Defense"
    ],
-   "gameUrl": "https://lichess.org/9TEBlWfC/black#19"
+   "gameUrl": "https://lichess.org/9TEBlWfC/black#19",
+   "idea": "discovered-attack"
   },
   {
    "id": "gzGqo",
@@ -2029,7 +2037,8 @@
     "Italian_Game",
     "Italian_Game_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/Wu27H5MU/black#17"
+   "gameUrl": "https://lichess.org/Wu27H5MU/black#17",
+   "idea": "mate"
   },
   {
    "id": "AEYpl",
@@ -2052,7 +2061,8 @@
     "Queens_Pawn_Game",
     "Queens_Pawn_Game_Accelerated_London_System"
    ],
-   "gameUrl": "https://lichess.org/A4FanvBp/black#33"
+   "gameUrl": "https://lichess.org/A4FanvBp/black#33",
+   "idea": "discovered-attack"
   },
   {
    "id": "jDYRd",
@@ -2099,7 +2109,8 @@
     "Queens_Pawn_Game",
     "Queens_Pawn_Game_London_System"
    ],
-   "gameUrl": "https://lichess.org/881m8bmV/black#35"
+   "gameUrl": "https://lichess.org/881m8bmV/black#35",
+   "idea": "knight-fork"
   },
   {
    "id": "zLw7G",
@@ -2122,7 +2133,8 @@
     "Queens_Pawn_Game",
     "Queens_Pawn_Game_Accelerated_London_System"
    ],
-   "gameUrl": "https://lichess.org/oQMt0vJg/black#25"
+   "gameUrl": "https://lichess.org/oQMt0vJg/black#25",
+   "idea": "discovered-attack"
   },
   {
    "id": "eltAO",
@@ -2148,7 +2160,8 @@
     "Indian_Defense",
     "Indian_Defense_London_System"
    ],
-   "gameUrl": "https://lichess.org/OS0qpJZT/black#37"
+   "gameUrl": "https://lichess.org/OS0qpJZT/black#37",
+   "idea": "mate"
   },
   {
    "id": "dYhjh",
@@ -2173,7 +2186,8 @@
     "Queens_Pawn_Game",
     "Queens_Pawn_Game_Accelerated_London_System"
    ],
-   "gameUrl": "https://lichess.org/5qUgTol7/black#31"
+   "gameUrl": "https://lichess.org/5qUgTol7/black#31",
+   "idea": "mate"
   },
   {
    "id": "BDVsE",
@@ -2220,7 +2234,8 @@
     "Queens_Pawn_Game",
     "Queens_Pawn_Game_Accelerated_London_System"
    ],
-   "gameUrl": "https://lichess.org/KYQYseRq/black#33"
+   "gameUrl": "https://lichess.org/KYQYseRq/black#33",
+   "idea": "mate"
   },
   {
    "id": "TTWED",
@@ -2270,7 +2285,8 @@
     "Queens_Pawn_Game",
     "Queens_Pawn_Game_Accelerated_London_System"
    ],
-   "gameUrl": "https://lichess.org/o4cXM2lm/black#23"
+   "gameUrl": "https://lichess.org/o4cXM2lm/black#23",
+   "idea": "fork"
   },
   {
    "id": "YtpU6",
@@ -2462,7 +2478,8 @@
     "Indian_Defense",
     "Indian_Defense_London_System"
    ],
-   "gameUrl": "https://lichess.org/UssHU2kq/black#25"
+   "gameUrl": "https://lichess.org/UssHU2kq/black#25",
+   "idea": "discovered-attack"
   },
   {
    "id": "lmZJg",
@@ -2534,7 +2551,8 @@
     "Queens_Pawn_Game",
     "Queens_Pawn_Game_Accelerated_London_System"
    ],
-   "gameUrl": "https://lichess.org/uksVH0TG/black#15"
+   "gameUrl": "https://lichess.org/uksVH0TG/black#15",
+   "idea": "fork"
   },
   {
    "id": "g6Skt",
@@ -2603,7 +2621,8 @@
     "Indian_Defense",
     "Indian_Defense_London_System"
    ],
-   "gameUrl": "https://lichess.org/4dWZmgYz/black#25"
+   "gameUrl": "https://lichess.org/4dWZmgYz/black#25",
+   "idea": "discovered-attack"
   },
   {
    "id": "qzuCI",
@@ -2654,7 +2673,8 @@
     "Queens_Pawn_Game",
     "Queens_Pawn_Game_Accelerated_London_System"
    ],
-   "gameUrl": "https://lichess.org/hKIPtUj1/black#31"
+   "gameUrl": "https://lichess.org/hKIPtUj1/black#31",
+   "idea": "mate"
   },
   {
    "id": "6v8Ll",
@@ -2677,7 +2697,8 @@
     "Queens_Pawn_Game",
     "Queens_Pawn_Game_Accelerated_London_System"
    ],
-   "gameUrl": "https://lichess.org/8WMzDHdN/black#19"
+   "gameUrl": "https://lichess.org/8WMzDHdN/black#19",
+   "idea": "discovered-attack"
   },
   {
    "id": "VcKUq",
@@ -2752,7 +2773,8 @@
     "Queens_Gambit_Accepted",
     "Queens_Gambit_Accepted_Normal_Variation"
    ],
-   "gameUrl": "https://lichess.org/rKMOxnOb/black#35"
+   "gameUrl": "https://lichess.org/rKMOxnOb/black#35",
+   "idea": "mate"
   },
   {
    "id": "zWxXl",
@@ -2824,7 +2846,8 @@
     "Queens_Gambit_Accepted",
     "Queens_Gambit_Accepted_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/h8xgaHJT/black#33"
+   "gameUrl": "https://lichess.org/h8xgaHJT/black#33",
+   "idea": "mate"
   },
   {
    "id": "yahiO",
@@ -2872,7 +2895,8 @@
     "Queens_Gambit_Accepted",
     "Queens_Gambit_Accepted_Old_Variation"
    ],
-   "gameUrl": "https://lichess.org/Jzcd5JDD/black#19"
+   "gameUrl": "https://lichess.org/Jzcd5JDD/black#19",
+   "idea": "fork"
   },
   {
    "id": "iXm0I",
@@ -2895,7 +2919,8 @@
     "Queens_Gambit_Accepted",
     "Queens_Gambit_Accepted_Central_Variation"
    ],
-   "gameUrl": "https://lichess.org/njG8HCVa/black#27"
+   "gameUrl": "https://lichess.org/njG8HCVa/black#27",
+   "idea": "mate"
   },
   {
    "id": "KX9YD",
@@ -2919,7 +2944,8 @@
     "Queens_Gambit_Accepted",
     "Queens_Gambit_Accepted_Old_Variation"
    ],
-   "gameUrl": "https://lichess.org/5sN9Nblx/black#25"
+   "gameUrl": "https://lichess.org/5sN9Nblx/black#25",
+   "idea": "discovered-attack"
   },
   {
    "id": "voqi7",
@@ -2968,7 +2994,8 @@
     "Queens_Gambit_Accepted",
     "Queens_Gambit_Accepted_Central_Variation"
    ],
-   "gameUrl": "https://lichess.org/6xzaC31w/black#19"
+   "gameUrl": "https://lichess.org/6xzaC31w/black#19",
+   "idea": "fork"
   },
   {
    "id": "LgZc3",
@@ -3017,7 +3044,8 @@
     "Queens_Gambit_Accepted",
     "Queens_Gambit_Accepted_Old_Variation"
    ],
-   "gameUrl": "https://lichess.org/pDpAOHm3/black#11"
+   "gameUrl": "https://lichess.org/pDpAOHm3/black#11",
+   "idea": "mate"
   },
   {
    "id": "v1s84",
@@ -3065,7 +3093,8 @@
     "Queens_Gambit_Accepted",
     "Queens_Gambit_Accepted_Central_Variation"
    ],
-   "gameUrl": "https://lichess.org/CoyUhfDg/black#9"
+   "gameUrl": "https://lichess.org/CoyUhfDg/black#9",
+   "idea": "fork"
   },
   {
    "id": "r6DPR",
@@ -3136,7 +3165,8 @@
     "Queens_Gambit_Accepted",
     "Queens_Gambit_Accepted_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/009Nqup6/black#13"
+   "gameUrl": "https://lichess.org/009Nqup6/black#13",
+   "idea": "fork"
   },
   {
    "id": "uVa9R",
@@ -3159,7 +3189,8 @@
     "Queens_Gambit_Accepted",
     "Queens_Gambit_Accepted_Central_Variation"
    ],
-   "gameUrl": "https://lichess.org/lD4qAWvK/black#15"
+   "gameUrl": "https://lichess.org/lD4qAWvK/black#15",
+   "idea": "fork"
   },
   {
    "id": "VwxAq",
@@ -3182,7 +3213,8 @@
     "Queens_Gambit_Accepted",
     "Queens_Gambit_Accepted_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/AGqNL8El/black#15"
+   "gameUrl": "https://lichess.org/AGqNL8El/black#15",
+   "idea": "fork"
   },
   {
    "id": "uIxrh",
@@ -3251,7 +3283,8 @@
     "Queens_Gambit_Accepted",
     "Queens_Gambit_Accepted_Central_Variation"
    ],
-   "gameUrl": "https://lichess.org/IanCXBE8/black#23"
+   "gameUrl": "https://lichess.org/IanCXBE8/black#23",
+   "idea": "fork"
   },
   {
    "id": "0pT9G",
@@ -3396,7 +3429,8 @@
     "Queens_Gambit_Declined",
     "Queens_Gambit_Declined_Queens_Knight_Variation"
    ],
-   "gameUrl": "https://lichess.org/JAUOqOI9#36"
+   "gameUrl": "https://lichess.org/JAUOqOI9#36",
+   "idea": "knight-fork"
   },
   {
    "id": "aSgS1",
@@ -3420,7 +3454,8 @@
     "Queens_Gambit_Declined",
     "Queens_Gambit_Declined_Austrian_Defense"
    ],
-   "gameUrl": "https://lichess.org/GsmvpeLY#22"
+   "gameUrl": "https://lichess.org/GsmvpeLY#22",
+   "idea": "skewer"
   },
   {
    "id": "w0S4y",
@@ -3443,7 +3478,8 @@
     "Queens_Gambit_Declined",
     "Queens_Gambit_Declined_Marshall_Defense"
    ],
-   "gameUrl": "https://lichess.org/fQ2gRfpk#18"
+   "gameUrl": "https://lichess.org/fQ2gRfpk#18",
+   "idea": "knight-fork"
   },
   {
    "id": "nysFl",
@@ -3559,7 +3595,8 @@
     "Queens_Gambit_Declined",
     "Queens_Gambit_Declined_Marshall_Defense"
    ],
-   "gameUrl": "https://lichess.org/5palQH99#22"
+   "gameUrl": "https://lichess.org/5palQH99#22",
+   "idea": "mate"
   },
   {
    "id": "gMWqC",
@@ -3583,7 +3620,8 @@
     "Queens_Gambit_Declined",
     "Queens_Gambit_Declined_Queens_Knight_Variation"
    ],
-   "gameUrl": "https://lichess.org/WGCpPyZg#26"
+   "gameUrl": "https://lichess.org/WGCpPyZg#26",
+   "idea": "discovered-attack"
   },
   {
    "id": "mtD4Y",
@@ -3656,7 +3694,8 @@
     "Queens_Gambit_Declined",
     "Queens_Gambit_Declined_Exchange_Variation"
    ],
-   "gameUrl": "https://lichess.org/L70li58D#16"
+   "gameUrl": "https://lichess.org/L70li58D#16",
+   "idea": "fork"
   },
   {
    "id": "touYg",
@@ -3753,7 +3792,8 @@
     "Queens_Gambit_Declined",
     "Queens_Gambit_Declined_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/COOeYeR4#18"
+   "gameUrl": "https://lichess.org/COOeYeR4#18",
+   "idea": "fork"
   },
   {
    "id": "YrlAC",
@@ -3801,7 +3841,8 @@
     "Queens_Gambit_Declined",
     "Queens_Gambit_Declined_Modern_Variation"
    ],
-   "gameUrl": "https://lichess.org/Rw6Gfmjf#32"
+   "gameUrl": "https://lichess.org/Rw6Gfmjf#32",
+   "idea": "discovered-attack"
   },
   {
    "id": "aEKbO",
@@ -3824,7 +3865,8 @@
     "Queens_Gambit_Declined",
     "Queens_Gambit_Declined_Exchange_Variation"
    ],
-   "gameUrl": "https://lichess.org/nYEvsHm3#18"
+   "gameUrl": "https://lichess.org/nYEvsHm3#18",
+   "idea": "fork"
   },
   {
    "id": "es9y1",
@@ -3847,7 +3889,8 @@
     "Queens_Gambit_Declined",
     "Queens_Gambit_Declined_Marshall_Defense"
    ],
-   "gameUrl": "https://lichess.org/y5L2gPfo#18"
+   "gameUrl": "https://lichess.org/y5L2gPfo#18",
+   "idea": "fork"
   },
   {
    "id": "8R7Z8",
@@ -3870,7 +3913,8 @@
     "Queens_Gambit_Declined",
     "Queens_Gambit_Declined_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/HSoUlyhm#18"
+   "gameUrl": "https://lichess.org/HSoUlyhm#18",
+   "idea": "fork"
   },
   {
    "id": "98SC3",
@@ -3916,7 +3960,8 @@
     "Queens_Gambit_Declined",
     "Queens_Gambit_Declined_Chigorin_Defense"
    ],
-   "gameUrl": "https://lichess.org/H0vRr6UK#30"
+   "gameUrl": "https://lichess.org/H0vRr6UK#30",
+   "idea": "fork"
   },
   {
    "id": "dZvyI",
@@ -3986,7 +4031,8 @@
     "Queens_Gambit_Declined",
     "Queens_Gambit_Declined_Albin_Countergambit"
    ],
-   "gameUrl": "https://lichess.org/MaIB0MIL#22"
+   "gameUrl": "https://lichess.org/MaIB0MIL#22",
+   "idea": "knight-fork"
   },
   {
    "id": "0evkd",
@@ -4127,7 +4173,8 @@
     "Ruy_Lopez",
     "Ruy_Lopez_Classical_Variation"
    ],
-   "gameUrl": "https://lichess.org/LiLDXiF1#23"
+   "gameUrl": "https://lichess.org/LiLDXiF1#23",
+   "idea": "mate"
   },
   {
    "id": "TTOsb",
@@ -4148,7 +4195,8 @@
     "Ruy_Lopez",
     "Ruy_Lopez_Exchange_Variation"
    ],
-   "gameUrl": "https://lichess.org/SzMyI9JC/black#38"
+   "gameUrl": "https://lichess.org/SzMyI9JC/black#38",
+   "idea": "mate"
   },
   {
    "id": "gycbw",
@@ -4195,7 +4243,8 @@
     "Ruy_Lopez",
     "Ruy_Lopez_Classical_Variation"
    ],
-   "gameUrl": "https://lichess.org/RLfarxug/black#34"
+   "gameUrl": "https://lichess.org/RLfarxug/black#34",
+   "idea": "mate"
   },
   {
    "id": "9x7ck",
@@ -4508,7 +4557,8 @@
     "Kings_Pawn_Game",
     "Kings_Pawn_Game_Wayward_Queen_Attack"
    ],
-   "gameUrl": "https://lichess.org/XEsoPFuD/black#12"
+   "gameUrl": "https://lichess.org/XEsoPFuD/black#12",
+   "idea": "mate"
   },
   {
    "id": "FsAcC",
@@ -4533,7 +4583,8 @@
     "Kings_Pawn_Game",
     "Kings_Pawn_Game_Wayward_Queen_Attack"
    ],
-   "gameUrl": "https://lichess.org/ZI6l7sjj/black#12"
+   "gameUrl": "https://lichess.org/ZI6l7sjj/black#12",
+   "idea": "mate"
   },
   {
    "id": "XfIPi",
@@ -4577,7 +4628,8 @@
     "Kings_Pawn_Game",
     "Kings_Pawn_Game_Wayward_Queen_Attack"
    ],
-   "gameUrl": "https://lichess.org/lCfGS0tR/black#14"
+   "gameUrl": "https://lichess.org/lCfGS0tR/black#14",
+   "idea": "mate"
   },
   {
    "id": "nCEuI",
@@ -4600,7 +4652,8 @@
     "Kings_Pawn_Game",
     "Kings_Pawn_Game_Wayward_Queen_Attack"
    ],
-   "gameUrl": "https://lichess.org/T1a9bfLs/black#32"
+   "gameUrl": "https://lichess.org/T1a9bfLs/black#32",
+   "idea": "fork"
   },
   {
    "id": "RZ1jU",
@@ -4669,7 +4722,8 @@
     "Kings_Pawn_Game",
     "Kings_Pawn_Game_Wayward_Queen_Attack"
    ],
-   "gameUrl": "https://lichess.org/09tFrN5E#15"
+   "gameUrl": "https://lichess.org/09tFrN5E#15",
+   "idea": "knight-fork"
   },
   {
    "id": "GscsZ",
@@ -4783,7 +4837,8 @@
     "Kings_Pawn_Game",
     "Kings_Pawn_Game_Napoleon_Attack"
    ],
-   "gameUrl": "https://lichess.org/lpHiG3e7#31"
+   "gameUrl": "https://lichess.org/lpHiG3e7#31",
+   "idea": "mate"
   },
   {
    "id": "Zukam",
@@ -4806,7 +4861,8 @@
     "Kings_Pawn_Game",
     "Kings_Pawn_Game_Wayward_Queen_Attack"
    ],
-   "gameUrl": "https://lichess.org/osFhdBYv/black#32"
+   "gameUrl": "https://lichess.org/osFhdBYv/black#32",
+   "idea": "skewer"
   },
   {
    "id": "7qAmD",
@@ -4903,7 +4959,8 @@
     "Kings_Pawn_Game",
     "Kings_Pawn_Game_Wayward_Queen_Attack"
    ],
-   "gameUrl": "https://lichess.org/L4mRhxJj#37"
+   "gameUrl": "https://lichess.org/L4mRhxJj#37",
+   "idea": "fork"
   },
   {
    "id": "9pgeL",
@@ -4926,7 +4983,8 @@
     "Kings_Pawn_Game",
     "Kings_Pawn_Game_Wayward_Queen_Attack"
    ],
-   "gameUrl": "https://lichess.org/FjmYs7Dc#29"
+   "gameUrl": "https://lichess.org/FjmYs7Dc#29",
+   "idea": "discovered-attack"
   },
   {
    "id": "28Gzd",
@@ -4950,7 +5008,8 @@
     "Kings_Pawn_Game",
     "Kings_Pawn_Game_Wayward_Queen_Attack"
    ],
-   "gameUrl": "https://lichess.org/pKyBJLOA#19"
+   "gameUrl": "https://lichess.org/pKyBJLOA#19",
+   "idea": "discovered-attack"
   },
   {
    "id": "11SnK",
@@ -5148,7 +5207,8 @@
     "Kings_Pawn_Game",
     "Kings_Pawn_Game_Wayward_Queen_Attack"
    ],
-   "gameUrl": "https://lichess.org/nxkKftSo/black#22"
+   "gameUrl": "https://lichess.org/nxkKftSo/black#22",
+   "idea": "mate"
   },
   {
    "id": "MFfRf",
@@ -5173,7 +5233,8 @@
     "Scotch_Game",
     "Scotch_Game_Scotch_Gambit"
    ],
-   "gameUrl": "https://lichess.org/L1MgvNP0#21"
+   "gameUrl": "https://lichess.org/L1MgvNP0#21",
+   "idea": "discovered-attack"
   },
   {
    "id": "cpAHT",
@@ -5220,7 +5281,8 @@
     "Scotch_Game",
     "Scotch_Game_Schmidt_Variation"
    ],
-   "gameUrl": "https://lichess.org/8QaqG7Ed/black#34"
+   "gameUrl": "https://lichess.org/8QaqG7Ed/black#34",
+   "idea": "discovered-attack"
   },
   {
    "id": "BvoWt",
@@ -5246,7 +5308,8 @@
     "Scotch_Game",
     "Scotch_Game_Goring_Gambit"
    ],
-   "gameUrl": "https://lichess.org/On1cjHNF/black#32"
+   "gameUrl": "https://lichess.org/On1cjHNF/black#32",
+   "idea": "mate"
   },
   {
    "id": "tbo4y",
@@ -5267,7 +5330,8 @@
     "Scotch_Game",
     "Scotch_Game_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/86oM19xh/black#36"
+   "gameUrl": "https://lichess.org/86oM19xh/black#36",
+   "idea": "mate"
   },
   {
    "id": "F88Hg",
@@ -5288,7 +5352,8 @@
     "Scotch_Game",
     "Scotch_Game_Goring_Gambit"
    ],
-   "gameUrl": "https://lichess.org/BGoz2oHI/black#22"
+   "gameUrl": "https://lichess.org/BGoz2oHI/black#22",
+   "idea": "mate"
   },
   {
    "id": "RRRzQ",
@@ -5311,7 +5376,8 @@
     "Scotch_Game",
     "Scotch_Game_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/biKBOg2h/black#26"
+   "gameUrl": "https://lichess.org/biKBOg2h/black#26",
+   "idea": "discovered-attack"
   },
   {
    "id": "3l1vX",
@@ -5336,7 +5402,8 @@
     "Scotch_Game",
     "Scotch_Game_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/JhrydwFG/black#22"
+   "gameUrl": "https://lichess.org/JhrydwFG/black#22",
+   "idea": "mate"
   },
   {
    "id": "fVPoJ",
@@ -5456,7 +5523,8 @@
     "Scotch_Game",
     "Scotch_Game_Classical_Variation"
    ],
-   "gameUrl": "https://lichess.org/YA55pSK6/black#14"
+   "gameUrl": "https://lichess.org/YA55pSK6/black#14",
+   "idea": "discovered-attack"
   },
   {
    "id": "nqPWp",
@@ -5559,7 +5627,8 @@
     "Scotch_Game",
     "Scotch_Game_Classical_Variation"
    ],
-   "gameUrl": "https://lichess.org/aUpr962p/black#34"
+   "gameUrl": "https://lichess.org/aUpr962p/black#34",
+   "idea": "mate"
   },
   {
    "id": "K6yyG",
@@ -5607,7 +5676,8 @@
     "Scotch_Game",
     "Scotch_Game_Other_variations"
    ],
-   "gameUrl": "https://lichess.org/0hgpennr#37"
+   "gameUrl": "https://lichess.org/0hgpennr#37",
+   "idea": "discovered-attack"
   },
   {
    "id": "VKumJ",
@@ -5830,7 +5900,8 @@
     "Scotch_Game",
     "Scotch_Game_Lolli_Variation"
    ],
-   "gameUrl": "https://lichess.org/4lL3n5Zc#19"
+   "gameUrl": "https://lichess.org/4lL3n5Zc#19",
+   "idea": "fork"
   },
   {
    "id": "VzAQr",
@@ -5854,7 +5925,8 @@
     "Sicilian_Defense",
     "Sicilian_Defense_Alapin_Variation"
    ],
-   "gameUrl": "https://lichess.org/CX6hJQqR/black#28"
+   "gameUrl": "https://lichess.org/CX6hJQqR/black#28",
+   "idea": "discovered-attack"
   },
   {
    "id": "5bFnp",
@@ -5876,7 +5948,8 @@
     "Sicilian_Defense",
     "Sicilian_Defense_Alapin_Variation"
    ],
-   "gameUrl": "https://lichess.org/TOwngcqA/black#36"
+   "gameUrl": "https://lichess.org/TOwngcqA/black#36",
+   "idea": "mate"
   },
   {
    "id": "4DSKD",
@@ -5899,7 +5972,8 @@
     "Sicilian_Defense",
     "Sicilian_Defense_Bowdler_Attack"
    ],
-   "gameUrl": "https://lichess.org/yiUllKDi/black#24"
+   "gameUrl": "https://lichess.org/yiUllKDi/black#24",
+   "idea": "discovered-attack"
   },
   {
    "id": "PSZVB",
@@ -5949,7 +6023,8 @@
     "Sicilian_Defense",
     "Sicilian_Defense_Najdorf_Variation"
    ],
-   "gameUrl": "https://lichess.org/fcFrCmiz/black#22"
+   "gameUrl": "https://lichess.org/fcFrCmiz/black#22",
+   "idea": "mate"
   },
   {
    "id": "pqXNT",
@@ -6067,7 +6142,8 @@
     "Sicilian_Defense",
     "Sicilian_Defense_Closed"
    ],
-   "gameUrl": "https://lichess.org/jAMCEFFO#31"
+   "gameUrl": "https://lichess.org/jAMCEFFO#31",
+   "idea": "mate"
   },
   {
    "id": "9E53I",
@@ -6090,7 +6166,8 @@
     "Sicilian_Defense",
     "Sicilian_Defense_Bowdler_Attack"
    ],
-   "gameUrl": "https://lichess.org/LMHkn0rT/black#20"
+   "gameUrl": "https://lichess.org/LMHkn0rT/black#20",
+   "idea": "knight-fork"
   },
   {
    "id": "O3Cbj",
@@ -6115,7 +6192,8 @@
     "Sicilian_Defense",
     "Sicilian_Defense_Modern_Variations"
    ],
-   "gameUrl": "https://lichess.org/ughhGGpA#27"
+   "gameUrl": "https://lichess.org/ughhGGpA#27",
+   "idea": "fork"
   },
   {
    "id": "z36l8",
@@ -6218,7 +6296,8 @@
     "Sicilian_Defense",
     "Sicilian_Defense_Smith-Morra_Gambit_Declined"
    ],
-   "gameUrl": "https://lichess.org/MgNWABW5#35"
+   "gameUrl": "https://lichess.org/MgNWABW5#35",
+   "idea": "knight-fork"
   },
   {
    "id": "AJOjt",
@@ -6267,7 +6346,8 @@
     "Sicilian_Defense",
     "Sicilian_Defense_Najdorf_Variation"
    ],
-   "gameUrl": "https://lichess.org/7uwb3WvC/black#38"
+   "gameUrl": "https://lichess.org/7uwb3WvC/black#38",
+   "idea": "mate"
   },
   {
    "id": "qO9S3",
@@ -6339,7 +6419,8 @@
     "Sicilian_Defense",
     "Sicilian_Defense_Delayed_Alapin_Variation"
    ],
-   "gameUrl": "https://lichess.org/yxgotK9l#23"
+   "gameUrl": "https://lichess.org/yxgotK9l#23",
+   "idea": "mate"
   },
   {
    "id": "dbdmq",
@@ -6389,7 +6470,8 @@
     "Sicilian_Defense",
     "Sicilian_Defense_Alapin_Variation"
    ],
-   "gameUrl": "https://lichess.org/SQxt8IS2/black#30"
+   "gameUrl": "https://lichess.org/SQxt8IS2/black#30",
+   "idea": "mate"
   },
   {
    "id": "rUrKB",
@@ -6412,7 +6494,8 @@
     "Sicilian_Defense",
     "Sicilian_Defense_Old_Sicilian"
    ],
-   "gameUrl": "https://lichess.org/eQ3gCg5S/black#28"
+   "gameUrl": "https://lichess.org/eQ3gCg5S/black#28",
+   "idea": "fork"
   },
   {
    "id": "9zvLf",
@@ -6467,7 +6550,8 @@
     "Sicilian_Defense",
     "Sicilian_Defense_Modern_Variations"
    ],
-   "gameUrl": "https://lichess.org/GrFPZYGN/black#30"
+   "gameUrl": "https://lichess.org/GrFPZYGN/black#30",
+   "idea": "mate"
   },
   {
    "id": "jgDzL",
@@ -6543,7 +6627,8 @@
     "Italian_Game",
     "Italian_Game_Two_Knights_Defense"
    ],
-   "gameUrl": "https://lichess.org/pH5l1xDc#27"
+   "gameUrl": "https://lichess.org/pH5l1xDc#27",
+   "idea": "mate"
   },
   {
    "id": "cmWS6",
@@ -6567,7 +6652,8 @@
     "Italian_Game",
     "Italian_Game_Two_Knights_Defense"
    ],
-   "gameUrl": "https://lichess.org/1ljqDGyn/black#32"
+   "gameUrl": "https://lichess.org/1ljqDGyn/black#32",
+   "idea": "mate"
   },
   {
    "id": "gyaul",
@@ -6590,7 +6676,8 @@
     "Italian_Game",
     "Italian_Game_Two_Knights_Defense"
    ],
-   "gameUrl": "https://lichess.org/aywg742L/black#24"
+   "gameUrl": "https://lichess.org/aywg742L/black#24",
+   "idea": "fork"
   },
   {
    "id": "mlndE",

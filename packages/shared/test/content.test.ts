@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COURSE } from '../../../data-prep/course.ts';
+import { piecesOf, playUci, turnOf } from '../src/chess.ts';
 import type { CatalogueItem } from '../src/content/course.ts';
 import {
   checkPositionCredit,
@@ -18,6 +19,7 @@ import {
   type LessonData,
   type OpenText,
 } from '../src/content/lessons.ts';
+import { failingIdea, forkedFrom, ideaShown, IDEA_PUZZLES, puzzleIdea, takesFree, whyItFails } from '../src/content/idea-puzzles.ts';
 import { pickPuzzles, validatePuzzles, type PuzzleFile } from '../src/content/puzzles.ts';
 
 const dataDir = new URL('../../../data/', import.meta.url);
@@ -46,6 +48,19 @@ describe('Lesson data', () => {
   it.each(lessons.map((l) => [l.id, l] as const))('%s passes the data check', (_id, lesson) => {
     expect(validateLesson(lesson, ids)).toEqual([]);
     expect(keptOpenText(lesson, openTexts)).toEqual([]);
+  });
+
+  it('never solves two positions by exactly the same moves', () => {
+    const seen = new Map<string, string>();
+    const twice: string[] = [];
+    for (const l of lessons) for (const p of l.parts) {
+      const moves = p.nodes.map((n) => n.mainSan).join(' ');
+      const at = `${l.id}, "${p.title}"`;
+      const before = seen.get(moves);
+      if (before) twice.push(`${at} repeats ${before}: ${moves}`);
+      seen.set(moves, at);
+    }
+    expect(twice).toEqual([]);
   });
 
   it('has no prior knowledge going round in a circle', () => {
@@ -302,6 +317,70 @@ describe('Puzzle data', () => {
     }
   });
 
+  it('names the idea of a Puzzle as the app names it in the Player’s games', () => {
+    expect([...puzzles.puzzles, ...themePuzzles.puzzles].filter((p) => (p.idea ?? null) !== puzzleIdea(p)).map((p) => p.id)).toEqual([]);
+  });
+
+  it('has ten knight forks and ten free pieces for every 200 rating points, and words and attacks for every idea it practises', () => {
+    const all = [...puzzles.puzzles, ...themePuzzles.puzzles];
+    for (const idea of ['knight-fork', 'free-piece']) {
+      const its = all.filter((p) => p.idea === idea);
+      for (let low = 600; low < 2000; low += 200) expect(its.filter((p) => p.rating >= low && p.rating < low + 200).length, `${idea} ${low}`).toBeGreaterThanOrEqual(10);
+    }
+    for (const p of all.filter((x) => x.idea && x.idea in IDEA_PUZZLES)) {
+      const start = playUci(p.fen, p.moves[0]!)!.fenAfter;
+      const after = playUci(start, p.moves[1]!)!.fenAfter;
+      const { says, attacks } = ideaShown(p)!;
+      if (p.idea === 'free-piece') {
+        expect(says).toMatch(/^A free piece: \S+ takes (White|Black)’s (queen|rook|bishop|knight) on \w\d, and nothing can take back\.$/);
+        expect([takesFree(start, p.moves[1]!), p.moves[0]!.slice(2, 4) === p.moves[1]!.slice(2, 4)], p.id).toEqual([true, false]);
+        continue;
+      }
+      expect(says).toMatch(/^A (knight fork|fork|skewer|discovered attack): /);
+      // Every attack goes from one of the solver's pieces to one of the opponent's.
+      const sideOn = (square: string) => piecesOf(after).find((x) => x.square === square)?.color;
+      expect(attacks.map((a) => [sideOn(a.from), sideOn(a.to)])).toEqual(attacks.map(() => [turnOf(start), turnOf(after)]));
+      expect(attacks.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('says what a fork, a skewer and a discovered attack hit', () => {
+    const says = (id: string) => ideaShown([...puzzles.puzzles, ...themePuzzles.puzzles].find((p) => p.id === id)!)?.says;
+    expect(says('9E53I')).toBe('A knight fork: Nd6+ attacks Black’s king on e8 and queen on b5 at once.');
+    // The pawn on b6 is attacked too, and isn't what makes it a fork.
+    expect(says('rRQ8j')).toBe('A fork: Qb3+ attacks Black’s king on g8 and bishop on b2 at once.');
+    expect(says('gyZMq')).toBe('A skewer: Qa2+ checks the king, and Black’s queen on e6 stands behind it on the same line.');
+    expect(says('irihR')).toBe('A discovered attack: Nxe6+ opens the way for White’s queen on d1 to attack Black’s queen on d6.');
+  });
+
+  it('has knight forks that fail for every level, each a fork that isn’t the answer and whose knight can be taken', () => {
+    const failing = themePuzzles.puzzles.filter((p) => failingIdea(p) === 'knight-fork');
+    for (let low = 800; low < 2000; low += 200) expect(failing.filter((p) => p.rating >= low && p.rating < low + 200).length, `${low}`).toBeGreaterThanOrEqual(10);
+    for (const p of failing) {
+      const [fork, taken] = p.fails!;
+      const { fenAfter } = playUci(playUci(p.fen, p.moves[0]!)!.fenAfter, fork)!;
+      expect(forkedFrom(fenAfter, fork.slice(2, 4)).length, p.id).toBeGreaterThan(1);
+      expect([fork === p.moves[1], p.idea === 'knight-fork', taken.slice(2, 4)], p.id).toEqual([false, false, fork.slice(2, 4)]);
+      expect(whyItFails(p)).toMatch(/^A knight fork that fails: N\S+ attacks (White|Black)’s .+ and .+ at once, but \S+ takes the knight\.$/);
+    }
+  });
+
+  it('has pieces that only look free for every level, each lost by a mate or a piece taken elsewhere', () => {
+    const failing = themePuzzles.puzzles.filter((p) => failingIdea(p) === 'free-piece');
+    for (let low = 800; low < 2000; low += 200) expect(failing.filter((p) => p.rating >= low && p.rating < low + 200).length, `${low}`).toBeGreaterThanOrEqual(10);
+    for (const p of failing) {
+      expect([p.fails![0] === p.moves[1], p.idea === 'free-piece'], p.id).toEqual([false, false]);
+      expect(whyItFails(p)).toMatch(/^Not a free piece: \S+ takes the (queen|rook|bishop|knight) on \w\d, but (\S+# is checkmate|\S+ takes (White|Black)’s (queen|rook|bishop|knight) on \w\d)\.$/);
+    }
+  });
+
+  it('starts no Puzzle from a position that a Lesson explains', () => {
+    const board = (fen: string) => fen.split(' ')[0]!;
+    const explained = new Map(lessons.flatMap((l) => l.parts.flatMap((p) => p.nodes.map((n) => [board(n.fen), `${l.id}, "${p.title}"`]))));
+    const repeats = [...puzzles.puzzles, ...themePuzzles.puzzles].flatMap((p) => (explained.has(board(p.fen)) ? `${p.id} is ${explained.get(board(p.fen))}` : []));
+    expect(repeats).toEqual([]);
+  });
+
   it('fails on an illegal move and on a Puzzle outside its Lesson', () => {
     const broken = copy(puzzles);
     const [first, second] = broken.puzzles;
@@ -315,10 +394,9 @@ describe('Puzzle data', () => {
   });
 
   it('picks Puzzles near the Player’s level and skips ones already done', () => {
-    const [a, b] = pickPuzzles(puzzles.puzzles, 1300, { lessonId: 'caro-kann', count: 2 });
-    expect(a?.lessonId).toBe('caro-kann');
+    const [a, b] = pickPuzzles(puzzles.puzzles, 1300, { count: 2 });
     expect(Math.abs((a?.rating ?? 0) - 1300)).toBeLessThanOrEqual(Math.abs((b?.rating ?? 0) - 1300));
-    const next = pickPuzzles(puzzles.puzzles, 1300, { lessonId: 'caro-kann', exclude: new Set([a?.id ?? '']), count: 1 });
+    const next = pickPuzzles(puzzles.puzzles, 1300, { exclude: new Set([a?.id ?? '']), count: 1 });
     expect(next[0]?.id).toBe(b?.id);
   });
 });

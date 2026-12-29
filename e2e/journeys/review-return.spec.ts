@@ -58,7 +58,7 @@ test('browser Back and the visible return lead to the same live decision without
   await expect(summary).toHaveCount(0);
   await intact();
 
-  for (const name of ['Settings', 'Second chances', 'Puzzles', 'Player Profile']) {
+  for (const name of ['Settings', 'Second chances', 'Puzzles', 'How you play: Player Profile']) {
     await p.getByRole('link', { name, exact: true }).click();
     await expect(board(p, 'Review board')).toHaveCount(0);
     await button(p, 'Back to Review').click();
@@ -69,7 +69,7 @@ test('browser Back and the visible return lead to the same live decision without
   await button(p, 'Back to Review').click();
   await intact();
   await p.getByRole('link', { name: 'Settings', exact: true }).click();
-  await p.getByRole('link', { name: 'Player Profile', exact: true }).click();
+  await p.getByRole('link', { name: 'How you play: Player Profile', exact: true }).click();
   await expect(p).toHaveURL(/#\/profile$/);
   await p.goBack();
   await expect(p).toHaveURL(/#\/settings\?/);

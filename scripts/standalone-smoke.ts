@@ -10,6 +10,7 @@ import { homedir, tmpdir, userInfo } from 'node:os';
 import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { checkPackage, checkRetainedReview, probeEnv } from './package-probe.ts';
+import { loginFile } from '../packages/backend/src/at-login.ts';
 import { defaultDataDir } from '../packages/backend/src/paths.ts';
 import { appVersion } from '../packages/backend/src/runtime.ts';
 import { pairingCodeOf, runningInstance } from '../packages/backend/src/running.ts';
@@ -144,7 +145,7 @@ async function pastedLine(): Promise<void> {
   const own = process.env.RUNNER_ENVIRONMENT === 'github-hosted' ? homedir() : join(work, 'pasted home');
   mkdirSync(own, { recursive: true });
   const env = {
-    ...process.env, HOME: own, OPENCHESSCOACH_DOWNLOAD_URL: from, XDG_DATA_HOME: '',
+    ...process.env, HOME: own, OPENCHESSCOACH_DOWNLOAD_URL: from, XDG_DATA_HOME: '', XDG_CONFIG_HOME: '',
     CHESS_COACH_CLAUDE: '', CLAUDECODE: '1', ...(mac || win ? {} : { SHELL: '/bin/bash', DISPLAY: '', WAYLAND_DISPLAY: '' }),
   };
   const written = (file: string, after = '') => {
@@ -230,10 +231,38 @@ async function pastedLine(): Promise<void> {
       console.log(`  No console window left. Browser windows to see: ${browsers}.`);
     }
 
+    // The day after: the owner logs in, and the system starts what they chose to have started.
+    const chosen = async (url: string, on?: boolean) => {
+      const client = await CoachClient.connect(url, await pairDevice(url, code, 'release check'));
+      if (on !== undefined) await client.request('app.atLogin', { on });
+      const { atLogin } = await client.request('pairing.info', {});
+      await client.close();
+      return atLogin;
+    };
+    const login = win || mac ? loginFile().replace(homedir(), own) : join(own, '.config', 'autostart', 'openchesscoach.desktop');
+    assert.equal(await chosen(second.url), false, 'Starting at login was on before anybody chose it');
+    assert.equal(await chosen(second.url, true), true);
+    assert(existsSync(login), `Nothing for the system to start at ${login}`);
+    process.kill(second.pid);
+    while (await runningInstance(data)) await delay(100);
+    if (win) execFileSync('powershell.exe', ['-NoProfile', '-Command', `Start-Process '${login.replace(/'/g, "''")}'`]);
+    else if (mac) {
+      execFileSync('plutil', ['-lint', login]);
+      execFileSync('launchctl', ['bootstrap', `gui/${userInfo().uid}`, login]);
+    } else execFileSync('sh', ['-c', readFileSync(login, 'utf8').match(/^Exec=(.+)$/m)![1]!], { env: { HOME: own, SHELL: '/bin/bash', PATH: '/usr/bin:/bin' } });
+    const atLogin = await running('after logging in');
+    // Its launcher has ended by then, and the system must not end the app with it.
+    await delay(5000);
+    assert.equal((await runningInstance(data))?.id, atLogin.id, 'The app ended with its launcher');
+    assert.notEqual(atLogin.id, second.id);
+    assert.equal(atLogin.port, second.port, 'A phone would not find it: another port');
+    console.log('✓ Logging in started it again, on the same port.');
+
     // The same line again is the update: it stops the running app and starts the new one.
     await say(win ? 'bash' : true);
     const third = await running('after the update');
-    assert.notEqual(third.id, second.id);
+    assert.notEqual(third.id, atLogin.id);
+    assert.equal(await chosen(third.url), true, 'The update forgot that it starts at login');
     console.log('✓ The same line updated the running app and started it again.');
     await say(true, '', removal);
     if (win) {
@@ -243,6 +272,7 @@ async function pastedLine(): Promise<void> {
       assert(!existsSync(icon), 'Its icon stayed');
     }
     assert.equal(await runningInstance(data), undefined, 'The removed app still runs');
+    assert(!existsSync(login), 'The system would still start the removed app');
     assert(existsSync(join(data, 'coach.sqlite')), 'Removal deleted the games');
     // A stopped app holds no file open, which only Windows would mind: the README says to stop it before moving the folder.
     renameSync(data, `${data} moved`);

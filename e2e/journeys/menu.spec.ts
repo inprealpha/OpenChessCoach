@@ -49,9 +49,6 @@ test.describe('a Player with no games', () => {
 
     await menu(page).getByRole('region', { name: 'Import your games' }).getByRole('button', { name: 'Try a sample Review' }).click();
     await expect(page).toHaveURL(/#\/review\/\d+\?view=score$/);
-    await expect(page.getByText('You lost with White', { exact: false })).toBeVisible();
-    await expect(page.getByRole('note')).toHaveText('A sample game: it doesn’t count towards your Player Profile.');
-    await page.getByRole('button', { name: 'Start the Review' }).click();
     await expect(page.getByRole('region', { name: 'Move comparison' })).toBeVisible({ timeout: 90_000 });
     // The questions for the Player's own moves aren't asked of a game that isn't theirs.
     await expect(page.getByText('Questions to ask about this move', { exact: true })).toHaveCount(0);
@@ -224,7 +221,7 @@ test('each thing to do opens in one step; the Board opens from the header', asyn
   await paired.getByRole('link', { name: 'OpenChessCoach' }).click();
   // A position that is due stands on the card with the day's count, so its row is left out: one place, once.
   const card = menu(paired).getByRole('region', { name: 'Second chance' });
-  await expect(card).toContainText('1 of 2 today', { timeout: 30_000 });
+  await expect(card).toContainText('2 to try today', { timeout: 30_000 });
   await expect(choice(paired, 'Second chances')).toHaveCount(0);
   await card.getByRole('link', { name: 'Choose your move' }).click();
   await expect(paired.getByRole('heading', { name: 'Second chances', exact: true, level: 1 })).toBeVisible();
@@ -325,6 +322,17 @@ test('Settings and the Player Profile open from the icons in the top right of ev
     await paired.goto(`${app.url}/#/${route}`);
     await banner.getByRole('link', { name: 'Player Profile' }).click();
     await expect(paired.getByRole('heading', { name: 'Player Profile', exact: true, level: 1 })).toBeVisible();
+  }
+});
+
+test('How you play has its name in a desktop’s header, and leads there from the games on every size', async ({ paired, app }) => {
+  await expect(paired.getByRole('banner').getByText('How you play', { exact: true })).toBeVisible();
+  for (const width of [1280, 390]) {
+    await paired.setViewportSize({ width, height: 664 });
+    await paired.goto(`${app.url}/#/games`);
+    await paired.getByRole('main').getByRole('link', { name: 'How you play', exact: true }).click();
+    // Without scrolling: the level and the account come after it.
+    await expect(paired.getByRole('heading', { name: 'How you play' })).toBeInViewport({ ratio: 1 });
   }
 });
 
@@ -436,16 +444,14 @@ test('Settings lets the Player switch between Claude, Codex, Pi and OpenCode, an
   await expect(qualityCard.getByRole('status')).toHaveText('Saved.');
   expect(await app.rows<{ key: string; value: string }>('settings')).toContainEqual({ key: 'otherQuality', value: '"best"' });
 
-  // Without such a list a Coach runs on its own default model. Only Pi can ask the Engine more while it answers.
-  for (const [name, model, asks] of [['OpenCode', 'Uses your OpenCode default model.', false], ['Pi', 'Uses your Pi default model.', true]] as const) {
+  // Without such a list a Coach runs on its own default model.
+  for (const [name, model] of [['OpenCode', 'Uses your OpenCode default model.'], ['Pi', 'Uses your Pi default model.']] as const) {
     const choice = backendCard.getByRole('radio', { name: new RegExp(`^${name}`) });
     await choice.check();
     await expect(backendCard.getByText('Saved.')).toBeVisible();
     await expect(qualityCard).toHaveCount(0);
     const option = backendCard.locator('label').filter({ hasText: model });
     await expect(option.getByRole('radio')).toBeChecked();
-    if (asks) await expect(option).not.toContainText('ask it for more');
-    else await expect(option).toContainText('The Engine checks the position first. This Coach can’t ask it for more.');
   }
 
   // Persisted in the desktop database and survives a reload.

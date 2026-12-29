@@ -1,14 +1,18 @@
 // The two views are projections of one saved Review. All percentages follow the
 // player named in its heading, including after a flip or a move by the other side.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { moveNumberOf, outcomeOfLine, piecesOf, SIDE_NAMES, turnOf, type BoardPiece, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+import { moveNumberOf, otherSide, outcomeOfLine, piecesOf, SIDE_NAMES, turnOf, type BoardPiece, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import { materialBalance, VALUE } from '@chess-coach/shared/coach/explain';
 import { numberedMoves, type LineMove } from '@chess-coach/shared/engine-lines';
 import type { MoveGrade } from '@chess-coach/shared/grader';
 import { parseSinglePgn } from '@chess-coach/shared/pgn';
-import { scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
-import type { GameDetail, Review } from '@chess-coach/shared/protocol';
+import { afterMove, scoreAfterCandidate, scoreAfterPly } from '@chess-coach/shared/position-score';
+import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
+import { clockText, gameTimes, ranOut, terminationOf } from '@chess-coach/shared/move-times';
+import { wonButNotWon } from '@chess-coach/shared/overview';
+import { couldBeSaved, endFor, resignedEarly } from '@chess-coach/shared/resigning';
 import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
+import { cost, openingMoment } from '../lib/coach-parts.ts';
 import { GRADE_LOOK } from '../lib/grades.ts';
 import { profile } from '../lib/profile.svelte.ts';
 
@@ -37,12 +41,48 @@ export function chances(review: Review, ply: number, side: Side): WinningChances
   return at ? winningChancesFor(at.score, at.pov, side, { rating: profile.lichessRating, before: at.before }) : undefined;
 }
 
+/** What to say of a game the Player resigned too early: the chances they still had. */
+export function resignedWith(game: GameDetail, review: Review): string | undefined {
+  const left = resignedEarly(game, review) && chances(review, review.moves.length, game.playerSide);
+  return left ? `You resigned, but your winning chances were still ${left.short}.` : undefined;
+}
+
+/**
+ * What to say of a game the Player lost on time: how they stood, which tells the clock's share from the board's, and the
+ * opponent's clock. Three such losses in four aren't from a winning position, and the Review said nothing of the clock then.
+ */
+export function ranOutWith(game: GameDetail, review: Review): string | undefined {
+  const { playerSide: side, moves } = review;
+  const times = gameTimes(game.pgn);
+  const score = endFor(moves, side);
+  const left = chances(review, moves.length, side);
+  if (score === undefined || !left || review.result !== (side === 'white' ? '0-1' : '1-0') || !ranOut(terminationOf(game.pgn), times, side)) return undefined;
+  const stood = wonButNotWon(game, review)?.text
+    ?? (couldBeSaved(score) ? `Your time ran out, but your winning chances were still ${left.short}.` : 'You were already losing when your time ran out.');
+  const theirs = times?.end[otherSide(side)];
+  return theirs === undefined ? stood : `${stood} Your opponent had ${clockText(theirs)} left.`;
+}
+
 /** The mover's Winning Chances with the best move and after the one played: a mistake never raises them. */
 export function change(review: Review, ply: number): [WinningChances | undefined, WinningChances | undefined] {
   const m = review.moves[ply - 1];
   const best = m?.candidates[0];
   if (!best) return [undefined, undefined];
   return [winningChancesFor(best.score, m.side, m.side, { rating: profile.lichessRating }), chances(review, ply, m.side)];
+}
+
+/**
+ * The opening moment, where it may be called the worst of several. The desktop chooses by what a move costs against people,
+ * and the grade by best play. So no other may have lost more, by the grade or by the numbers the Player reads beside it.
+ */
+export function worstMoment(review: Review): KeyMoment | undefined {
+  const opening = openingMoment(review);
+  if (!opening || review.moments.length < 2) return undefined;
+  const lost = ({ ply }: KeyMoment) => {
+    const [before, after] = change(review, ply);
+    return before && after ? Math.round(before.percent) - Math.round(after.percent) : 0;
+  };
+  return review.moments.every((m) => cost(review, m) <= cost(review, opening) && lost(m) <= lost(opening)) ? opening : undefined;
 }
 
 /** A move of the game, with its grade once the Review has one. */
@@ -97,20 +137,21 @@ export function options(review: Review, move: GradedMove, side: Side): Option[] 
     }
     return branch;
   }
-  const at = { rating: profile.lichessRating, before: move.candidates[0]?.score };
-  const options = move.candidates.map((c, i) => {
+  const { lichessRating: rating } = profile;
+  const had = move.candidates[0]?.score;
+  const options = move.candidates.flatMap((c, i): Option[] => {
     const moves = line(c.pv);
-    const { score, pov } = moves[0] && c.score.mate
-      ? scoreAfterCandidate(move.side, moves[0].fenAfter, c.score)
-      : { score: c.score, pov: move.side };
-    return { moves, chances: winningChancesFor(score, pov, side, at), played: c.uci === move.uci, best: i === 0 };
+    const first = moves[0]?.fenAfter;
+    if (!first) return [];
+    const { score, pov, before } = afterMove(c.score.mate ? scoreAfterCandidate(move.side, first, c.score) : { score: c.score, pov: move.side }, first, move.side, had);
+    return [{ moves, chances: winningChancesFor(score, pov, side, { rating, before }), played: c.uci === move.uci, best: i === 0 }];
   });
   if (!options.some((o) => o.played)) {
     const next = review.moves[move.ply];
     const rest = next?.fenBefore === move.fenAfter ? next.candidates[0]?.pv : undefined;
     options.push({
       moves: line([move.uci, ...rest ?? []]),
-      chances: chances(review, move.ply, side) ?? winningChancesFor(move.playedScore, move.side, side, at),
+      chances: chances(review, move.ply, side) ?? winningChancesFor(move.playedScore, move.side, side, { rating, before: had }),
       played: true,
       best: false,
     });

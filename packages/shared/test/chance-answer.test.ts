@@ -1,6 +1,7 @@
-import { expect, it } from 'vitest';
-import { alreadyGraded, answerTo, NO_REASONS, type KnownMistake } from '../src/chance-answer.ts';
+import { expect, it, vi } from 'vitest';
+import { alreadyGraded, answerTo, looksFree, NO_REASONS, type KnownMistake } from '../src/chance-answer.ts';
 import { playUci } from '../src/chess.ts';
+import type { Analysis } from '../src/engine.ts';
 
 // From a Lichess game of October 2026: 21. Kc2 leaves the rook on h8, which White could have taken, for
 // one more move. The line after it goes 21... Ne7 22. Rxh8.
@@ -76,4 +77,49 @@ it('needs no search for the trap, which comes with its line: on a phone away fro
   const trap = { move: { ...mistake, uci: 'a4a7' }, replies: ['b8a7'] };
   expect(alreadyGraded({ ...mistake, held: { danger: 0.4, trap } }, 'a4a7')).toBe(trap);
   expect(alreadyGraded(mistake, 'a4a7')).toBeNull();
+});
+
+it('says with a failed try which piece the best move gives up too, and never which move that is', () => {
+  const fen = 'r7/6R1/8/8/p2r2k1/R3K3/5p2/8 b - - 1 45';
+  const rook: KnownMistake = {
+    ply: 90, side: 'black', ...playUci(fen, 'g4h3')!, grade: 'Blunder', winLoss: 0.7, playedScore: { cp: -445 },
+    candidates: [{ uci: 'g4f5', san: 'Kf5', score: { cp: 0 }, pv: ['g4f5', 'e3d4', 'f5f6', 'g7g3', 'f2f1q'] }], replies: ['e3d4', 'h3h2', 'a3f3', 'f2f1q'],
+  };
+  expect(answer(rook).goesAnyway).toEqual({ role: 'rook', check: true });
+  expect(answer({ ...rook, candidates: [{ uci: 'g4f5', san: 'Kf5', score: { cp: 0 }, pv: ['g4f5', 'a3f3', 'a8e8'] }] })).not.toHaveProperty('goesAnyway');
+});
+
+it('knows a wrong move that failed on an earlier day, and whether a better one was found after it', () => {
+  const day = (d: number, minute = 0) => new Date(2026, 11, d, 20, minute).getTime();
+  const wrong = (at: number, uci: string, first = true) => ({ at, uci, first, sound: false });
+  const right = (at: number) => ({ at, uci: 'h1h8', first: false, sound: true });
+  const shown = (at: number) => ({ at, uci: null, first: false, sound: false, shown: true });
+  const before = (...tries: Parameters<typeof answerTo>[2]) => answerTo(mistake, { move: mistake, replies: mistake.replies }, tries, day(27), NO_REASONS).answer.before;
+  expect(before()).toBeUndefined();
+  // Another wrong move is no repeat, and neither is the same one a minute ago.
+  expect(before(wrong(day(26), 'a2a3'), wrong(day(27), 'c1c2'))).toBeUndefined();
+  expect(before(wrong(day(23), 'c1c2'), wrong(day(23, 1), 'a2a3', false), right(day(23, 2)))).toEqual({ days: 4, found: true });
+  // Tried twice that day, then shown: once, and not found.
+  expect(before(wrong(day(26), 'c1c2'), wrong(day(26, 1), 'c1c2', false), shown(day(26, 2)), right(day(26, 3)))).toEqual({ days: 1, found: false });
+  // The last day counts. Left open that evening and found the next: not after it.
+  expect(before(wrong(day(20), 'c1c2'), right(day(21)), wrong(day(24), 'c1c2'))).toEqual({ days: 3, found: false });
+  expect(before(wrong(day(20), 'c1c2'), right(day(21)))).toEqual({ days: 7, found: false });
+  // A move that works is no failure, however often it was tried.
+  expect(answerTo(mistake, alreadyGraded(mistake, 'h1h8'), [right(day(26))], day(27), NO_REASONS).answer).not.toHaveProperty('before');
+});
+
+it('finds the capture that looks free after the best move and isn’t, and searches for nothing else', async () => {
+  const best = (fenBefore: string, pv: string[]): KnownMistake => ({ ...mistake, side: 'black', fenBefore, candidates: [{ uci: pv[0]!, san: playUci(fenBefore, pv[0]!)!.san, score: { cp: 300 }, pv }] });
+  const analyse = (lines: Record<string, Analysis['lines']>) => vi.fn((fen: string) => Promise.resolve({ fen, depth: 16, lines: lines[fen.split(' ')[1]!]! }));
+  // 10… Qxh4 leaves the bishop on b4 to a pawn, and 11. cxb4 is mate with 11… Qxf2.
+  const bishop = best('r2qk2r/ppp3pp/2n1p1b1/3p1p2/1b1PnBPN/2PBP2P/PP1N1P2/R2QK2R b KQkq - 0 10', ['d8h4', 'e1g1']);
+  const found = analyse({ w: [{ depth: 16, score: { cp: -300 }, pv: ['e1g1', 'b4d6'] }], b: [{ depth: 16, score: { mate: 1 }, pv: ['h4f2'] }] });
+  expect(await looksFree(found, bishop)).toMatchObject({ move: { san: 'cxb4', side: 'white', grade: 'Blunder' }, replies: ['h4f2'] });
+  // Taking it is right after all.
+  const fine = analyse({ w: [{ depth: 16, score: { cp: -300 }, pv: ['e1g1', 'b4d6'] }], b: [{ depth: 16, score: { cp: 290 }, pv: ['h4h6'] }] });
+  expect(await looksFree(fine, bishop)).toBeUndefined();
+  // Nothing looks free after 3… Nf6: 4. Bxc6 is a plain trade.
+  const trade = analyse({});
+  expect(await looksFree(trade, best('r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3', ['g8f6', 'e1g1']))).toBeUndefined();
+  expect(trade).not.toHaveBeenCalled();
 });

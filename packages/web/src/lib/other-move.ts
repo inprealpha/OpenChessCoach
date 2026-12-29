@@ -5,6 +5,7 @@ import { isSoundGrade, negateScore } from '@chess-coach/shared/grader';
 import { whyFails, type LinePoint } from '@chess-coach/shared/second-chance-why';
 import { analyse } from './engine/engine.svelte.ts';
 import { afterOtherMove } from './lesson-clue.ts';
+import { toYou } from './to-you.ts';
 
 /** The Engine's line after a graded move, from its own reply on. */
 const lineAfter = async (g: GradedMove): Promise<string[]> =>
@@ -22,5 +23,5 @@ export async function whatFollows(g: GradedMove): Promise<{ pv: string[]; furthe
 
 export async function sayOfOtherMove(g: GradedMove): Promise<string> {
   const { pv, further } = await whatFollows(g);
-  return afterOtherMove(g, pv, further);
+  return toYou(afterOtherMove(g, pv, further), g.side);
 }

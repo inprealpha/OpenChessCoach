@@ -3,10 +3,12 @@ import { alreadyGraded, answerTo, gradeTried, mistakeFor, reasonsFor } from '@ch
 import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '@chess-coach/shared/chess';
 import type { Engine } from '@chess-coach/shared/engine';
 import type { SecondChance } from '@chess-coach/shared/protocol';
+import { wonButNotWon } from '@chess-coach/shared/overview';
 import { asksReply, CHANCE_RULES, chooseToday, NEW_PER_DAY } from '@chess-coach/shared/second-chance';
+import { isSoundGrade } from '@chess-coach/shared/grader';
 import { MIGRATIONS, openDb } from '../src/db.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
-import { scanIdle } from '../src/second-chances.ts';
+import { chancesFirst, scanIdle } from '../src/second-chances.ts';
 import { copyGame, mistakesApart } from '../src/verify/seed.ts';
 import type { VerifyOptions } from '../src/verify/instance.ts';
 import { client, instance, rows, reviewed, sentAsleep } from './helpers.ts';
@@ -75,7 +77,7 @@ it('has searched for an answer before the Player asks for it, and says nothing',
   // Any answer the Engine lists after the move, not only its best one, costs no search either.
   const lookAfter = async (uci: string) => {
     const reply = (await c.request('engine.analyse', { fen: playUci(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE position = ?', position).map((r) => JSON.parse(r.data))[0].fenBefore, uci)!.fenAfter })).lines[1]!.pv[0]!;
-    return { reply, takenBack: [], moveMs: 1, replyMs: 1 };
+    return { reply, moveMs: 1, replyMs: 1 };
   };
   // As on a desktop that was started again since it looked through the game.
   app.app.context.desktopEngine['cache'].clear();
@@ -87,6 +89,20 @@ it('has searched for an answer before the Player asks for it, and says nothing',
     expect([uci, searches]).toEqual([uci, 0]);
   }
   expect(rows(app, 'SELECT uci FROM chance_tries')).toEqual([{ uci: null }, { uci: own }, { uci: other }]);
+});
+
+it('gets the answer ready while the game is graded for its Review', async () => {
+  // Grading keeps every Engine busy, so what nobody waits for never gets one.
+  let busy = false;
+  const engineStarter = async () => {
+    const engine = await createNodeEngine(1);
+    return { lanes: 2, analyse: (fen, options) => (busy && options.waiting === 'nobody' ? new Promise(() => {}) : engine.analyse(fen, options)), dispose: () => engine.dispose() } satisfies Partial<Engine> as Engine;
+  };
+  const { app, c } = await scanned({ engineStarter });
+  const { position } = (await c.request('chances.next', {})).chance!;
+  app.app.context.desktopEngine['cache'].clear();
+  busy = true;
+  expect(await c.request('chances.ahead', { position, uci: null })).toEqual({});
 });
 
 it.each([
@@ -132,6 +148,24 @@ it('leaves out positions almost nobody at the Player\'s rating solves, and ranks
   db.prepare('UPDATE second_chances SET reach = 0.2, win_loss = 0.6 WHERE ply = 23').run();
   expect(await c.request('chances.next', {})).toMatchObject({ chance: { ply: 21 } });
   expect(rows(app, 'SELECT * FROM chance_tries')).toEqual([]);
+});
+
+it('asks for the move that decided a game last when it is too hard, and no lesser one that hard', async () => {
+  const { c, db } = await scanned();
+  const { data } = db.prepare('SELECT data FROM second_chances WHERE ply = 21').get() as { data: string };
+  const mistake = JSON.parse(data) as { candidates: object[] };
+  db.prepare('DELETE FROM second_chances').run();
+  // Neither better move shows in the other's lines.
+  const add = (ply: number, uci: string, loss: number, reach: number) => db.prepare('INSERT INTO second_chances (game_id, ply, position, win_loss, reach, data) VALUES (1, ?, ?, ?, ?, ?)')
+    .run(ply, `made up ${ply}`, loss, reach, JSON.stringify({ ...mistake, candidates: [{ ...mistake.candidates[0], uci, pv: [uci] }] }));
+  add(101, 'h2h3', 0.6, 0.02);
+  add(103, 'g2g3', 0.3, 0.6);
+  const ask = () => c.request('chances.next', { gameId: 1 });
+  expect(await ask()).toMatchObject({ fresh: 2, chance: { ply: 103 } });
+  await c.request('chances.answer', { position: 'made up 103', uci: null });
+  expect(await ask()).toMatchObject({ fresh: 1, chance: { ply: 101 } });
+  db.prepare('UPDATE second_chances SET win_loss = 0.2 WHERE ply = 101').run();
+  expect(await ask()).toMatchObject({ fresh: 0, chance: null });
 });
 
 it('counts a mistake double when the opponent punishes it with a capture that wins something', async () => {
@@ -205,6 +239,24 @@ it('uses Maia-3 on this desktop to judge what is within reach', async () => {
   await c.request('chances.next', {});
   await scanIdle(app.app.context);
   expect(rows<{ reach: number }>(app, 'SELECT reach FROM second_chances').every((r) => r.reach === 0)).toBe(true);
+});
+
+it('counts a sound move the Engine had no room to list, so the move that lost the game isn’t taken for too hard', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  const { temptingMoves, desktopEngine } = app.app.context;
+  // A level rook ending: nearly every rook move holds it, and trading the rooks loses it.
+  const fen = '8/5p2/6k1/5r1p/R5pP/6P1/6K1/8 w - - 0 44';
+  const { move } = await desktopEngine.grade(fen, 'a4f4');
+  const listed = move.candidates.map((m) => m.uci);
+  let unlisted = '';
+  for (const uci of legalMoves(fen)) if (!unlisted && !listed.includes(uci) && isSoundGrade((await desktopEngine.grade(fen, uci)).move.grade)) unlisted = uci;
+  expect(unlisted).not.toBe('');
+  vi.spyOn(temptingMoves, 'suggestMaia').mockResolvedValue({ moves: [], probabilities: new Map([[unlisted, 0.8], ['a4f4', 0.15]]) });
+  await c.request('games.importPgn', { playerSide: 'white', pgn: `[SetUp "1"]\n[FEN "${fen}"]\n\n44. Rf4 Rxf4 0-1` });
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  expect(rows(app, 'SELECT ply, reach FROM second_chances')).toEqual([{ ply: 1, reach: 0.8 }]);
 });
 
 it('keeps a position open after a wrong move, until it is solved or shown', async () => {
@@ -302,6 +354,33 @@ it('has nothing to try in the sample game or a friend\'s', async () => {
   app.app.db.prepare("UPDATE games SET source = 'sample' WHERE id = 1").run();
   expect(await c.request('chances.next', { gameId: 1 })).toMatchObject({ chance: null, scan: { total: 0, running: false } });
   expect(rows(app, 'SELECT * FROM game_scans')).toEqual([]);
+});
+
+it('reads nothing more once the desktop is stopped while other work waits for the first games', async () => {
+  const app = await instance();
+  const c = await client(app);
+  app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  let end!: () => void;
+  vi.spyOn(app.app.context.desktopEngine, 'sweep').mockImplementation(() => new Promise((_, no) => { end = () => no(new Error('stopped')); }));
+  await c.request('chances.next', {});
+  const waiting = chancesFirst(app.app.context);
+  await app.app.close();
+  end();
+  await expect(waiting).resolves.toBeUndefined();
+});
+
+it('goes on counting mistakes over the games looked through when many new ones arrive', async () => {
+  const { app, c, db } = await scanned();
+  for (let i = 0; i < 4; i++) copyGame(db);
+  const { rate } = await c.request('chances.next', {});
+  expect(rate).toMatchObject({ games: 5 });
+  vi.spyOn(app.app.context.desktopEngine, 'sweep').mockImplementation(() => new Promise(() => {}));
+  for (let i = 0; i < 40; i++) {
+    const id = copyGame(db);
+    db.prepare("UPDATE games SET played_at = '2030-01-01T00:00:00.000Z' WHERE id = ?").run(id);
+    db.prepare('DELETE FROM game_scans WHERE game_id = ?').run(id);
+  }
+  expect((await c.request('chances.next', {})).rate).toEqual(rate);
 });
 
 it('looks through the game the Player is waiting for before the others', async () => {
@@ -581,16 +660,16 @@ it('keeps what the Player expected the opponent to answer, and says no to a good
   const best = graded.find((m) => m.uci === known.replies[0])!;
   const good = graded.find((m) => m.grade === 'Good');
   const bad = graded.find((m) => m.grade === 'Blunder')!;
-  const look = { takenBack: ['a2a3', 'h2h3'], moveMs: 4000.4, replyMs: 2500 };
+  const look = { moveMs: 4000.4, replyMs: 2500 };
   for (const m of [best, good, bad]) {
     if (m) expect(await c.request('chances.answer', { position, uci: known.uci, look: { ...look, reply: m.uci } })).toMatchObject({ sound: false, solution: null, expected: { uci: m.uci, san: m.san, grade: m.grade } });
   }
   expect(await c.request('chances.answer', { position, uci: null })).not.toHaveProperty('expected');
-  const stored = rows(app, 'SELECT uci, reply, reply_good, taken_back, move_ms, reply_ms FROM chance_tries ORDER BY id');
-  expect(stored[0]).toEqual({ uci: known.uci, reply: best.uci, reply_good: 1, taken_back: 'a2a3 h2h3', move_ms: 4000, reply_ms: 2500 });
+  const stored = rows(app, 'SELECT uci, reply, reply_good, move_ms, reply_ms FROM chance_tries ORDER BY id');
+  expect(stored[0]).toEqual({ uci: known.uci, reply: best.uci, reply_good: 1, move_ms: 4000, reply_ms: 2500 });
   expect(stored.at(-2)).toMatchObject({ reply: bad.uci, reply_good: 0 });
-  expect(stored.at(-1)).toEqual({ uci: null, reply: null, reply_good: null, taken_back: null, move_ms: null, reply_ms: null });
-  for (const wrong of [{ ...look, reply: 'the best one' }, { ...look, reply: best.uci, moveMs: -1 }, { ...look, reply: best.uci, takenBack: null }]) {
+  expect(stored.at(-1)).toEqual({ uci: null, reply: null, reply_good: null, move_ms: null, reply_ms: null });
+  for (const wrong of [{ ...look, reply: 'the best one' }, { ...look, reply: best.uci, moveMs: -1 }]) {
     await expect(c.request('chances.answer', { position, uci: known.uci, look: wrong as never })).rejects.toMatchObject({ code: 'bad-request' });
   }
   // An answer that isn't legal after the move, from a device that got them mixed up, leaves the try as it is.
@@ -627,7 +706,7 @@ it('searches the expected answer while it still works out the reasons', async ()
     // One that the Engine lists needs no search.
     return fen === known.fenAfter ? { ...found, lines: found.lines.filter((l) => l.pv[0] !== reply.uci) } : found;
   });
-  const look = { takenBack: [], moveMs: 1, replyMs: 1, reply: reply.uci };
+  const look = { moveMs: 1, replyMs: 1, reply: reply.uci };
   expect((await c.request('chances.answer', { position, uci: known.uci, look })).expected).toMatchObject({ uci: reply.uci });
   expect(held).toBeGreaterThan(0);
 });
@@ -785,4 +864,21 @@ it('says how common a mistake is only once the position is over', async () => {
   expect(shown.solution!.common).toBe(1);
   maia.mockResolvedValue({ moves: [], probabilities: new Map([[game, 0.2], [shown.solution!.best[0]!, 0.8]]) });
   expect((await c.request('chances.answer', { position, uci: shown.solution!.best[0]! })).solution).not.toHaveProperty('common');
+});
+
+it('asks about the move that let the opponent repeat a won position, and says so in the Review too', async () => {
+  const app = await instance({ seed: 'empty' });
+  const c = await client(app);
+  // A queen up, White lets the position after 4… a6 come back a third time with 8… Nc6.
+  const { game } = await c.request('games.importPgn', { playerSide: 'white', pgn: '[White "Alex"]\n[Black "Sam"]\n\n1. e4 e5 2. Qh5 Qg5 3. Qxg5 Nc6 4. Nf3 a6 5. Ng1 Nb8 6. Nf3 Nc6 7. Ng1 Nb8 8. Nf3 Nc6 1/2-1/2' });
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  const [row] = rows(app, 'SELECT position FROM second_chances WHERE game_id = ? AND ply = 15', game.id);
+  const again = await c.request('chances.answer', { position: row!.position as string, uci: 'g1f3' });
+  expect(again).toMatchObject({ sound: false, repeated: true, replies: ['b8c6'], move: { grade: 'Blunder', repeats: 'b8c6' } });
+  const review = await c.request('review.start', { gameId: game.id });
+  expect(review.moments.map((m) => m.ply)).toContain(15);
+  expect(wonButNotWon(await c.request('games.get', { gameId: game.id }), review)).toMatchObject({ byMove: true, text: expect.stringContaining('three times') });
+  await c.request('coach.ask', { job: 'why', fen: review.moves[14]!.fenBefore, moveUci: 'g1f3', recentMoves: review.moves.slice(0, 14).map((m) => m.san), gameId: game.id, playerSide: 'white', question: 'Why?' });
+  expect(app.coach.lastBrief!.move?.draw).toMatch(/^Nf3 lets Black repeat the position a third time with Nc6, which is a draw\./);
 });

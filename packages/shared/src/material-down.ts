@@ -1,7 +1,7 @@
 // How far behind a side is once the captures and checks of a line are over, in words.
 import type { GradedMove } from './analysis.ts';
 import { piecesOf, SIDE_NAMES, type Side } from './chess.ts';
-import { pieces, readLine, worth, type LinePly, type VALUE } from './coach/explain.ts';
+import { pieces, readLine, VALUE, worth, type LinePly } from './coach/explain.ts';
 import { isSoundGrade, standing, winningChances } from './grader.ts';
 
 type Role = keyof typeof VALUE;
@@ -52,6 +52,45 @@ export function materialLost(side: Side, before: string, after: string, replies:
   const later = (rest < 0 ? [] : still.slice(rest)).map((p) => goneSince(side, before, p.fenAfter));
   const [gone] = later;
   return gone && Math.min(...later.map((l) => l.by)) >= Math.max(1, gone.by - 1) ? named(gone) : undefined;
+}
+
+/** How many half-moves of each line `goesAnyway` reads: a piece that goes later is another story. */
+const GOES_BY = 6;
+
+/** A piece that goes both after a move and after the best one. `check`: only after the first is it taken with check. */
+export interface GoesAnyway {
+  role: Role;
+  check: boolean;
+}
+
+/** Whether what takes a piece at `i` is taken there itself, and is worth as much: that piece is traded, not lost. */
+function wonBack(line: readonly LinePly[], i: number): boolean {
+  const { captured, to } = line[i]!;
+  const next = line.slice(i + 1).find((p) => p.from === to || p.capturedAt === to);
+  return !!captured && !!next?.captured && next.capturedAt === to && VALUE[next.captured] >= VALUE[captured];
+}
+
+/**
+ * The biggest piece that goes in `own`, the move played and the line after it, when the very same one goes in the
+ * `best` line too, for nothing as good, and as much is lost there: that it goes is then not why the move fails.
+ */
+export function goesAnyway(side: Side, before: string, own: readonly string[], best: readonly string[]): GoesAnyway | undefined {
+  const [mine, other] = [own, best].map((uci) => {
+    const line = readLine(before, uci);
+    const still = quiet(line);
+    const rest = still.find((p) => !p.san.endsWith('+')) ?? still[0];
+    const taken = line.slice(0, GOES_BY).flatMap((p, i) => (p.side === side || !p.captured ? [] : [{
+      role: p.captured,
+      // Where it stood before the line, should it have moved on the way.
+      from: line.slice(0, i).reduceRight((at, q) => (q.side === side && q.to === at ? q.from : at), p.capturedAt!),
+      check: p.san.endsWith('+'),
+      traded: wonBack(line, i),
+    }]));
+    return { taken, gone: rest && goneSince(side, before, rest.fenAfter) };
+  });
+  const goes = mine?.taken.find((t) => t.role === mine.gone?.short[0]);
+  const too = goes && other?.taken.find((t) => t.from === goes.from && !t.traded);
+  return too && mine?.gone && other?.gone && mine.gone.by >= 1 && mine.gone.by - other.gone.by < 1 ? { role: goes.role, check: goes.check && !too.check } : undefined;
 }
 
 /** Whether the end of a line still leaves `side` with less than it had before the move: a pawn that never comes back, say. */
@@ -113,4 +152,16 @@ export function soundButLoses(m: GradedMove, replies: readonly string[]): string
   const why = before === 'losing' ? `${name} was already far behind.` : before === 'worse' ? `${name} was already worse.`
     : now === 'winning' ? `${name} is still far ahead.` : now === 'better' ? `${name} is still better.` : 'The game stays level.';
   return `${m.san} loses ${given}. ${why}`;
+}
+
+/**
+ * What the Player gets for a queen that a move loses, "a queen for a rook": undefined where it keeps her, or the game
+ * was lost before. Far ahead it costs so little that no Move Grade shows it, and a beginner wants to be told all the same.
+ */
+export function losesQueen(m: GradedMove, replies: readonly string[]): string | undefined {
+  if (standing(winningChances(m.candidates[0]!.score)) === 'losing' || (m.playedScore.mate ?? 0) > 0) return undefined;
+  // Theirs, and taken: a pawn that promotes on the other side counts as a queen less, too.
+  const goes = readLine(m.fenAfter, replies).slice(0, AFTER_REPLIES.at(-1)).some((p) => p.side !== m.side && p.captured === 'queen');
+  const given = goes ? givesAway(m, replies) : undefined;
+  return given?.startsWith('a queen') ? given : undefined;
 }

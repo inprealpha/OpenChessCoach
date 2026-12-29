@@ -3,6 +3,7 @@
   import { tick } from 'svelte';
   import { PLAYER_LEVELS, type PlayerLevel, type RatingSite } from '@chess-coach/shared/protocol';
   import { decisionsMade } from '@chess-coach/shared/content/course';
+  import { SITE_NAME } from '@chess-coach/shared/rating';
   import { RATE_GAMES, type MistakeRate } from '@chess-coach/shared/second-chance';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
@@ -41,12 +42,29 @@
     void api.changes;
     if (api.state !== 'online') return;
     void profile.load();
-    void api.request('chances.next', {}).then((r) => { rate = r.rate; }, () => undefined);
+  });
+
+  // The rate counts the games Second chances has looked through, so it is asked again while that goes on,
+  // and when games come in: they are looked through from then on.
+  $effect(() => {
+    void api.changes;
+    void api.playerPicture;
+    if (api.state !== 'online') return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let left = false;
+    const ask = async () => {
+      const r = await api.request('chances.next', {}).catch(() => null);
+      if (left) return;
+      if (r) rate = r.rate;
+      if (r?.scan.running) timer = setTimeout(() => void ask(), 3000);
+    };
+    void ask();
+    return () => { left = true; clearTimeout(timer); };
   });
 
   /** How often the Player goes wrong; null until the desktop has looked through enough games. */
   let rate = $state.raw<MistakeRate | null>(null);
-  const RATE_AFTER = `Shows once your desktop has looked through ${RATE_GAMES} of your games.`;
+  const RATE_AFTER = `Shows once your desktop has looked closely at ${RATE_GAMES} of your games. The quicker look for “How you play” goes first.`;
   const perForty = (n: number): string => (Math.abs(n - 1) < 0.05 ? '1 mistake' : `${n.toFixed(1)} mistakes`);
 
   /** Opens the form; from "Link an account" it starts at the Site, the part the Player came for. */
@@ -111,7 +129,6 @@
   }
 
   const LEVEL_NAME: Record<PlayerLevel, string> = { beginner: 'Beginner', casual: 'Casual', club: 'Club' };
-  const SITE_NAME = { lichess: 'Lichess', chesscom: 'chess.com' };
 </script>
 
 <section class="screen page columns">
@@ -123,6 +140,31 @@
       <!-- Says why the buttons below are greyed out. -->
       <p class="muted" role="note">Your Player Profile lives on your desktop, which can’t be reached right now. You can change it once it’s back.</p>
     {/if}
+    <div class="column">
+      <PlayerPicture />
+      <section aria-label="Lesson progress">
+        <h2>Lesson progress</h2>
+        {#if begun.length}
+          <ul>
+            {#each begun as { lesson: l, prog } (l.id)}
+              <li>{l.name}: {prog.completed ? 'complete' : `${decisionsMade(prog.step, l.decisions)} of ${l.decisions} decisions`}</li>
+            {/each}
+          </ul>
+          {#if begun.length < lessonCatalogue.length}
+            {@const left = lessonCatalogue.length - begun.length}
+            <p class="muted browse">{left} more {left === 1 ? 'Lesson' : 'Lessons'} to try. <a href="#/lessons">Browse the Lessons</a></p>
+          {/if}
+        {:else}
+          <p class="muted browse">No Lesson move found yet. <a href="#/lessons">Browse the Lessons</a></p>
+        {/if}
+        {#if p.puzzles.attempted}
+          <p>Puzzles: {p.puzzles.solved} of {p.puzzles.attempted} solved at the first try, without a Hint.</p>
+        {:else}
+          <p class="muted">No Puzzle finished yet.</p>
+        {/if}
+      </section>
+    </div>
+
     <div class="column">
       <section aria-label="Level and account">
         {#if editing}
@@ -137,7 +179,7 @@
             {/if}
             <fieldset class="account">
               <legend>Your online account</legend>
-              <p class="muted small">The Coach uses your rating to compare your moves with other players at your level. Games you finish there arrive when you open the app, starting with the last 30 days.</p>
+              <p class="muted small">The Coach uses your rating to compare your moves with other players at your level. Games you finish there arrive when you open the app.</p>
               <div class="login">
                 <label>
                   Site
@@ -197,31 +239,6 @@
           <p class="muted">{RATE_AFTER}</p>
         {/if}
         <p class="browse"><a href="#/second-chances">Try your mistakes again</a></p>
-      </section>
-    </div>
-
-    <div class="column">
-      <PlayerPicture />
-      <section aria-label="Lesson progress">
-        <h2>Lesson progress</h2>
-        {#if begun.length}
-          <ul>
-            {#each begun as { lesson: l, prog } (l.id)}
-              <li>{l.name}: {prog.completed ? 'complete' : `${decisionsMade(prog.step, l.decisions)} of ${l.decisions} decisions`}</li>
-            {/each}
-          </ul>
-          {#if begun.length < lessonCatalogue.length}
-            {@const left = lessonCatalogue.length - begun.length}
-            <p class="muted browse">{left} more {left === 1 ? 'Lesson' : 'Lessons'} to try. <a href="#/lessons">Browse the Lessons</a></p>
-          {/if}
-        {:else}
-          <p class="muted browse">No Lesson move found yet. <a href="#/lessons">Browse the Lessons</a></p>
-        {/if}
-        {#if p.puzzles.attempted}
-          <p>Puzzles: {p.puzzles.solved} of {p.puzzles.attempted} solved at the first try, without a Hint.</p>
-        {:else}
-          <p class="muted">No Puzzle finished yet.</p>
-        {/if}
       </section>
     </div>
   {/if}

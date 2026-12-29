@@ -1,28 +1,26 @@
 // The real Coach: Claude through the Claude Agent SDK, on the owner's own Claude Code login. Never the
 // Messages API with that login's token: Anthropic's terms don't allow an app to handle it.
 // It has no built-in tools, no file access, no MCP servers of its own or from the
-// claude.ai account's connectors, and no settings from disk. Its only possible tool is the
-// desktop's Engine, as an in-process MCP server.
+// claude.ai account's connectors, and no settings from disk. Its only possible tools are the
+// desktop's Engine and the Player's saved games, as an in-process MCP server.
 import { createSdkMcpServer, query, tool, type McpServerConfig, type Options, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
-import { MAX_QUESTION_PLIES } from '@chess-coach/shared/coach/engine-tool';
-import { z } from 'zod';
 import { saidInPlay, type CoachJob, type CoachStatus } from '@chess-coach/shared/protocol';
 import { tmpdir } from 'node:os';
 import { checkClaude, findClaude, refusedLogin } from '../claude-check.ts';
 import { THINK_DEEPER_DEADLINE_MS } from './deadline.ts';
 import { extractPartialJsonText, toRawReply } from './parse.ts';
-import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachCall, type CoachEngine, type CoachPort, type FalseWords, type ProofCall } from './port.ts';
+import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreachedError, type CoachCall, type CoachPort, type FalseWords, type ProofCall } from './port.ts';
 import { PROOF_SCHEMA, PROOFREADER, replySchema, systemPromptFor, userPrompt } from './prompts.ts';
+import { coachTools, mostCalls, type CoachTool } from './tools.ts';
 
 /** Turns without the Engine: the answer, and a retry of its structured output. */
 const BASE_TURNS = 3;
-const ENGINE_SERVER = 'engine';
-const ENGINE_TOOL = 'ask_engine';
+const APP_SERVER = 'app';
 /** The Agent SDK's own tool that takes the reply. */
 const REPLY_TOOL = 'StructuredOutput';
-/** The tool's full name, the only tool the Coach may call. */
-export const ENGINE_TOOL_NAME = `mcp__${ENGINE_SERVER}__${ENGINE_TOOL}`;
+/** A tool's name to Claude. */
+export const toolName = (name: string): string => `mcp__${APP_SERVER}__${name}`;
 /**
  * A ceiling far above any normal answer (under 4,000 output tokens and 25 seconds in the off/on
  * comparison): one answer ran away to 130,000 output tokens over ten minutes, repeating
@@ -37,23 +35,17 @@ export const COACH_OUTPUT_TOKENS = 8000;
  */
 const effortFor = (job: CoachJob): string => (job === 'why' || saidInPlay(job) ? 'low' : 'medium');
 
-/** The desktop's Engine as an in-process MCP server with one tool. It reads no files and opens no connections. */
-function engineServer(engine: CoachEngine): McpServerConfig {
-  const ask = tool(
-    ENGINE_TOOL,
-    `Look at the position after a line of moves from the brief's position: the Engine's best moves there, what people at this level often play there, and optionally one move you name. At most ${engine.questionsLeft} questions per answer.`,
-    {
-      line: z.array(z.string()).max(MAX_QUESTION_PLIES).optional().describe("SAN moves played one after another from the brief's fen. Leave out for the brief's position."),
-      move: z.string().optional().describe('One SAN move in the position after the line, to grade and explain.'),
-      deeper: z.boolean().optional().describe('Search further ahead, for a position the first look leaves unexplained. Slower.'),
-    },
-    async (args) => {
-      const { text, refused } = await engine.ask({ ...(args.line ? { line: args.line } : {}), ...(args.move ? { move: args.move } : {}), ...(args.deeper ? { deeper: true } : {}) });
+/** The app's own tools as an in-process MCP server. They read the app's database and ask its Engine, and open no files or connections. */
+function appServer(tools: readonly CoachTool[]): McpServerConfig {
+  return createSdkMcpServer({
+    name: APP_SERVER,
+    version: '1.0.0',
+    tools: tools.map(({ name, description, args, run }) => tool(name, description, args, async (given) => {
+      const { text, refused } = await run(given);
       return { content: [{ type: 'text', text }], ...(refused ? { isError: true } : {}) };
-    },
-    { alwaysLoad: true },
-  );
-  return createSdkMcpServer({ name: ENGINE_SERVER, version: '1.0.0', tools: [ask], alwaysLoad: true });
+    }, { alwaysLoad: true })),
+    alwaysLoad: true,
+  });
 }
 
 export interface RealCoachOptions {
@@ -68,7 +60,6 @@ export interface RealCoachOptions {
 export class RealCoach implements CoachPort {
   readonly name = 'real' as const;
   readonly provider = 'claude' as const;
-  readonly supportsEngineTool = true;
   private readonly claudePath: string | undefined;
   private readonly deadlineMs: number;
   private readonly query: typeof query;
@@ -124,11 +115,11 @@ export class RealCoach implements CoachPort {
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     const abort = new AbortController();
     call.signal?.addEventListener('abort', () => abort.abort());
-    const engine = call.engine;
+    const tools = coachTools(call);
     const started = Date.now();
     let late = false;
     const deadlineMs = call.deadlineMs ?? this.deadlineMs;
-    const deadline = engine
+    const deadline = call.engine
       ? setTimeout(() => {
           late = true;
           abort.abort();
@@ -140,13 +131,11 @@ export class RealCoach implements CoachPort {
         ...this.callOptions(abort, effortFor(call.job)),
         model: call.model,
         systemPrompt: systemPromptFor(call),
-        // No built-in tools, and no MCP servers but the Engine's: the Engine tool is the only one allowed to run.
-        allowedTools: engine ? [ENGINE_TOOL_NAME] : [],
-        mcpServers: engine ? { [ENGINE_SERVER]: engineServer(engine) } : {},
+        // No built-in tools, and no MCP server but the app's own: only its tools are allowed to run.
+        allowedTools: tools.map(({ name }) => toolName(name)),
+        mcpServers: tools.length ? { [APP_SERVER]: appServer(tools) } : {},
         includePartialMessages: true,
-        // A turn for every call the tool takes, refused ones included; the tool refuses any past
-        // them, telling the Coach to answer, before this stops the call.
-        maxTurns: BASE_TURNS + (engine ? engine.maxCalls : 0),
+        maxTurns: BASE_TURNS + mostCalls(call),
         outputFormat: { type: 'json_schema', schema: replySchema(call.brief) as unknown as Record<string, unknown> },
       },
     });

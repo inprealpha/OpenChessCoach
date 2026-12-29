@@ -2,10 +2,12 @@
 // positions and grades the moves. This device keeps the next positions with the Engine's answers, so
 // the Player can go on without it, and sends the tries once it is back. The desktop grades them again
 // and has the last word.
+import type { Candidate, GradedMove } from '@chess-coach/shared/analysis';
 import { alreadyGraded, answerTo, expecting, gradeTried, mistakeFor, NO_REASONS, reasonsFor } from '@chess-coach/shared/chance-answer';
 import { playUci } from '@chess-coach/shared/chess';
+import { isSoundGrade } from '@chess-coach/shared/grader';
 import type { KeptChance, KeptChances, LoggedTry, Look, RequestBody, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { chooseToday, isFirst, isSameTry, judgedTry, readingCounts, settle } from '@chess-coach/shared/second-chance';
+import { chooseToday, hasAnswerToFind, isFirst, isSameTry, judgedTry, readingCounts, settle } from '@chess-coach/shared/second-chance';
 import { api, ApiError } from './api.svelte.ts';
 import { desktopFirst } from './engine/desktop-first.ts';
 import { analyse } from './engine/engine.svelte.ts';
@@ -72,9 +74,9 @@ export async function nextChance(req: RequestBody<'chances.next'>): Promise<Seco
     if (!here) throw away('Your games are on the desktop. Reconnect to practise your own positions.');
     const { kept, positions, now } = here;
     const { next, fresh, ...today } = chooseToday(
-      positions.map((k) => ({ ...k, position: k.chance.position, game: k.chance.gameId, ply: k.chance.ply, times: k.chance.games, inReach: true, held: !!k.mistakes[0]?.held, mistake: () => k.mistakes[0]!, level: k.chance.level, three: k.chance.three, lesson: k.chance.lesson })),
+      positions.filter((k) => (k.chance.level !== undefined) === !!req.others).map((k) => ({ ...k, position: k.chance.position, game: k.chance.gameId, ply: k.chance.ply, times: k.chance.games, inReach: true, held: k.chance.level === undefined && !!k.mistakes[0]?.held, mistake: () => k.mistakes[0]!, level: k.chance.level, lesson: k.chance.lesson })),
       now,
-      { more: req.more ?? false, own: req.own ?? false, ...(req.position ? { asked: req.position } : {}) },
+      { more: req.more ?? req.others ?? false, ...(req.position ? { asked: req.position } : {}) },
     );
     return {
       ...today,
@@ -93,6 +95,21 @@ export function lookAhead(position: string, uci: string | null): void {
     const known = uci && (await read())?.positions.find((k) => k.chance.position === position);
     if (known) await analyse(playUci(known.mistakes[0]!.fenBefore, uci)!.fenAfter);
   }).catch(() => undefined);
+}
+
+/**
+ * Whether a move fails to an answer that the Player can look for. To be asked for it is to hear that the move
+ * fails, so where neither the desktop nor this device can tell, nobody is asked.
+ */
+export async function answerToFind(position: string, fen: string, uci: string): Promise<boolean> {
+  const graded = await desktopFirst<{ move: GradedMove; replies: readonly Pick<Candidate, 'score'>[] } | undefined>(api.state === 'online', () => api.request('engine.grade', { fen, uci }), async () => {
+    const known = (await read())?.positions.find((k) => k.chance.position === position);
+    if (!known) return undefined;
+    const mistake = mistakeFor(known.mistakes, uci);
+    const after = await analyse(playUci(mistake.fenBefore, uci)!.fenAfter);
+    return { ...(alreadyGraded(mistake, uci) ?? gradeTried(mistake, uci, after)), replies: after.lines };
+  }).catch(() => undefined);
+  return !!graded && !isSoundGrade(graded.move.grade) && hasAnswerToFind(graded.replies);
 }
 
 /** Grades a move in a second chance and logs the try, on the desktop or here; a null move shows the answer. */

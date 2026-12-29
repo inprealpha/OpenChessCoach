@@ -7,8 +7,9 @@ import type { HandlerMap } from './index.ts';
 
 export const engineHandlers: HandlerMap<'engine.analyse' | 'engine.grade' | 'engine.threat' | 'opponent.info' | 'opponent.move' | 'opponent.heard'> = {
   'engine.analyse': async (req, { app, signal }) => app.desktopEngine.analyse(String(req.fen), undefined, signal),
-  'engine.grade': async (req, { app, signal }) =>
-    app.desktopEngine.grade(String(req.fen), String(req.uci), Number.isInteger(req.ply) && (req.ply as number) > 0 ? (req.ply as number) : 1, signal, req.ahead === true ? 'nobody' : 'player'),
+  'engine.grade': async ({ fen, uci, ply, ahead, game }, { app, signal }) =>
+    app.desktopEngine.grade(String(fen), String(uci), Number.isInteger(ply) && (ply as number) > 0 ? (ply as number) : 1, signal, ahead === true ? 'nobody' : 'player',
+      game && gameSoFar(game.startFen, game.moves)),
   'engine.threat': async (req, { app, signal }) => ({ threat: (await app.desktopEngine.threat(String(req.fen), signal)) ?? null }),
   'opponent.info': async (_req, { app }) => {
     await lastGameRead(app);
@@ -16,7 +17,7 @@ export const engineHandlers: HandlerMap<'engine.analyse' | 'engine.grade' | 'eng
   },
   'opponent.move': async (req, { app, signal }) => ({ move: await opponentMove(app.temptingMoves, req, signal) }),
   'opponent.heard': async (req, { app }) => {
-    await readAhead(app, gameSoFar(INITIAL_FEN, req.moves));
+    await readAhead(app, gameSoFar(INITIAL_FEN, req.moves).moves);
     return {};
   },
 };

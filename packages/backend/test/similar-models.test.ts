@@ -45,7 +45,7 @@ describe('Codex', () => {
         return { runStreamed: async () => ({ events: (async function* () {})() }) };
       },
     });
-    const coach = new CodexCoach({ createClient, listModels, checkAuth: async () => ({ ok: true, path: 'codex', authSource: 'env' }) });
+    const coach = new CodexCoach({ listServers: async () => [], createClient, listModels, checkAuth: async () => ({ ok: true, path: 'codex', authSource: 'env' }) });
     return { coach, asked };
   }
 

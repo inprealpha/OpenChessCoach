@@ -223,7 +223,7 @@ test('a second chance says what to do and the verdict, and each screen opens wit
   await square(page, 'e2').focus();
   await heard();
   await type(page, mistake.uci);
-  await expect.poll(async () => (await heard()).join(' ')).toMatch(/White bishop takes pawn on f7, check\..*Now play Black’s best answer\./);
+  await expect.poll(async () => (await heard()).join(' ')).toMatch(/White bishop takes pawn on f7, check\..*Black has a good answer to that\. Play it\./);
   await type(page, legalMoves(await fenOf(page))[0]!);
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await expect.poll(async () => (await heard()).join(' ')).toMatch(/11\. Bxf7\+ \? ?Mistake .*You played this in the game too\./);
@@ -380,7 +380,7 @@ test.describe('with text at twice its size on a phone', () => {
     await page.goto(`${app.url}/#/engine-game`);
     await page.reload();
     const name = (await page.getByRole('link', { name: 'OpenChessCoach' }).boundingBox())!;
-    const next = (await page.getByRole('link', { name: 'Player Profile', exact: true }).boundingBox())!;
+    const next = (await page.getByRole('link', { name: 'How you play: Player Profile', exact: true }).boundingBox())!;
     expect(name.x + name.width).toBeLessThanOrEqual(next.x);
     // Each strength's words fit its own cell.
     const cells = page.getByRole('radio', { name: /^(About \d+|Strong)$/ }).locator('..');

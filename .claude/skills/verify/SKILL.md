@@ -17,6 +17,7 @@ A PR merges on evidence from the running app, not on a claim that it is done. Fo
   ```
 
 - **Safari and Firefox:** CI runs the journeys tagged `@browsers` there. Run `npm run test:browsers` yourself when you change how a screen is drawn or what the browser's Engine does, and look at a WebKit screenshot: a drawing can be wrong while every journey passes.
+- **The real Safari:** when you change what the keyboard, Safari's bars or a finger does on a phone, run the `Real Safari` workflow by hand (Actions). It uses the app on a small and a large simulated iPhone and on a Mac, and keeps pictures. Look at them: most faults there are seen, not caught.
 - **Lesson data:** `node data-prep/lessons.ts`, then `node data-prep/engine-check.ts <ids you changed>`.
 - A change to docs or comments alone needs none of this again.
 - Read the one failure you need, not whole logs.

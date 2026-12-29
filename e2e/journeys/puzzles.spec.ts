@@ -7,7 +7,9 @@ import { legalMoves, moveLabel, outcomeOf, piecesOf, playLine, playUci, turnOf, 
 import type { Brief } from '../../packages/shared/src/coach/brief.ts';
 import type { CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { decisions, TRACKS, type LessonData } from '../../packages/shared/src/content/lessons.ts';
-import { LEVEL_PUZZLE_RATING, type PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
+import { ideaShown, whyItFails } from '../../packages/shared/src/content/idea-puzzles.ts';
+import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
+import { toYou } from '../../packages/web/src/lib/to-you.ts';
 import { coachIdle, connection, expect, fenOf, openQuestion, play, storedOnDevice, test } from '../fixtures/app.ts';
 
 const load = (file: string) => (JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), 'utf8')) as PuzzleFile).puzzles;
@@ -124,6 +126,98 @@ test('a Theme Lesson has its own Puzzles', async ({ paired, app }) => {
     .toEqual([[puzzle.id, 'forks']]);
 });
 
+for (const [width, height] of [[1280, 800], [390, 664]] as const) {
+  test(`at ${width}x${height}, knight forks can be practised alone, and a solved one says and shows what the knight attacked`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height });
+    await paired.goto(`${app.url}/#/puzzles`);
+    await current(paired);
+    await paired.getByText('Choose what to practise').click();
+    await paired.getByRole('list', { name: 'Themes' }).getByRole('link', { name: /^Knight forks/ }).click();
+    await expect(paired.getByRole('heading', { name: 'Knight forks Puzzles' })).toBeVisible();
+    await expect(paired).toHaveTitle('Puzzles: Knight forks · OpenChessCoach');
+    const region = paired.getByRole('region', { name: 'Puzzle', exact: true });
+    let last: string | undefined;
+    for (let i = 0; i < 2; i++) {
+      const puzzle = await current(paired, last);
+      last = puzzle.id;
+      expect(puzzle.idea).toBe('knight-fork');
+      await expect(region).not.toContainText('A knight fork');
+      const { says, attacks } = ideaShown(puzzle)!;
+      await solveStepwise(paired, puzzle.moves);
+      const words = region.getByText(says, { exact: true });
+      await expect(words).toBeInViewport({ ratio: 1 });
+      await expect(region.getByRole('link', { name: 'Read the Lesson' })).toBeInViewport({ ratio: 1 });
+      await expect(paired.getByRole('button', { name: 'Next Puzzle' })).toBeInViewport({ ratio: 1 });
+      // Back at the fork itself, the arrows go from the knight to what it attacks.
+      const drawn = paired.locator('line[data-kind="attacks"]');
+      await expect(drawn).toHaveCount(0);
+      const [, fork] = playLine(puzzle.fen, puzzle.moves);
+      await region.getByRole('button', { name: moveLabel(fork!.fenBefore, fork!.san) }).click();
+      await expect(drawn).toHaveCount(attacks.length);
+      await expect(words).toBeInViewport({ ratio: 1 });
+      if (!i) await paired.getByRole('button', { name: 'Next Puzzle' }).click();
+    }
+    await region.getByRole('link', { name: 'Read the Lesson' }).click();
+    await expect(paired).toHaveURL(/#\/lesson\/forks$/);
+  });
+
+  test(`at ${width}x${height}, free pieces can be practised alone, and a solved one says what was free`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height });
+    await paired.goto(`${app.url}/#/puzzles`);
+    await current(paired);
+    await paired.getByText('Choose what to practise').click();
+    await paired.getByRole('list', { name: 'Themes' }).getByRole('link', { name: /^Free pieces/ }).click();
+    await expect(paired).toHaveTitle('Puzzles: Free pieces · OpenChessCoach');
+    const puzzle = await current(paired);
+    const region = paired.getByRole('region', { name: 'Puzzle', exact: true });
+    await expect(region).not.toContainText('A free piece');
+    await solveStepwise(paired, puzzle.moves);
+    await expect(region.getByText(ideaShown(puzzle)!.says, { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Next Puzzle' })).toBeInViewport({ ratio: 1 });
+    await region.getByRole('link', { name: 'Read the Lesson' }).click();
+    await expect(paired).toHaveURL(/#\/lesson\/attack-and-defend$/);
+  });
+}
+
+const FAILING = [
+  { set: 'knight-forks', name: 'knight forks', idea: 'knight-fork', someFail: 'Some of these forks fail, so check before you play one.' },
+  { set: 'free-pieces', name: 'free pieces', idea: 'free-piece', someFail: 'Some of these pieces aren’t free, so check before you take one.' },
+];
+for (const { set, name, idea, someFail } of FAILING) for (const [width, height] of [[1280, 800], [390, 664]] as const) {
+  test(`at ${width}x${height}, after eight ${name} some fail, and one that does says why`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height });
+    await paired.goto(`${app.url}/#/puzzles/${set}`);
+    const region = paired.getByRole('region', { name: 'Puzzle', exact: true });
+    // The way back is to the choice, as from Safe moves: the Lesson is named once a Puzzle is over.
+    await expect(paired.locator('a.back')).toHaveAttribute('href', '#/puzzles');
+    const right = pickPuzzles(puzzles.filter((p) => p.idea === idea), LEVEL_PUZZLE_RATING.beginner, { count: 9 }).map((p) => p.id);
+    await doneOnDevice(paired, right.slice(0, 7));
+    const eighth = await current(paired);
+    expect([eighth.idea, eighth.fails]).toEqual([idea, undefined]);
+    await expect(region).not.toContainText(someFail);
+    await doneOnDevice(paired, right);
+    const puzzle = await current(paired);
+    await expect(region.getByText(someFail)).toBeInViewport({ ratio: 1 });
+    // The same one after a reload.
+    await paired.reload();
+    expect((await current(paired)).id).toBe(puzzle.id);
+    const start = playUci(puzzle.fen, puzzle.moves[0]!)!.fenAfter;
+    const says = toYou(whyItFails(puzzle)!, turnOf(start));
+    await expect(region).not.toContainText(/A knight fork that fails|Not a free piece/);
+    await play(paired, puzzle.fails![0], BOARD);
+    await expect(region.getByText(says, { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(region).not.toContainText(playUci(start, puzzle.moves[1]!)!.san);
+    await expect(paired.getByRole('group', { name: BOARD })).toHaveAttribute('data-fen', start);
+    await solveStepwise(paired, puzzle.moves);
+    await expect(paired.getByText('Solved after 1 wrong try.')).toBeVisible();
+    await expect(region.getByText(says, { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(paired.getByRole('button', { name: 'Next Puzzle' })).toBeInViewport({ ratio: 1 });
+    await paired.getByRole('button', { name: 'Next Puzzle' }).click();
+    await current(paired, puzzle.id);
+    await expect(region.getByText(someFail)).toBeVisible();
+  });
+}
+
 test('on an iPhone, Next Puzzle shows under the board once the solution is shown', { tag: '@browsers' }, async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/puzzles/italian-game`);
   for (const [width, height] of [[402, 714], [440, 790]] as const) {
@@ -210,7 +304,7 @@ test('when a Lesson’s Puzzles run out, an offline miss still counts after a su
   await expect(paired.getByText(`Two Knights Defence: ${count} Puzzles.`)).toBeVisible();
   const { choice, sets } = picker(paired);
   await choice.click();
-  await expect(sets.locator('[aria-current="page"]')).toHaveText(`Two Knights Defence ${count} Puzzles`);
+  await expect(sets.locator('[aria-current="page"]')).toHaveText('Two Knights Defence');
   await choice.click();
 
   // Solved on its second go, it still counts as missed first time, and as one Puzzle.
@@ -233,10 +327,10 @@ test('the Player chooses what to practise: every Lesson mixed, or one Theme, ope
   await expect(sets).toBeHidden();
   await choice.click();
   // Mixed is the default: every Lesson's Puzzles, near the Player's level.
-  await expect(sets.locator('[aria-current="page"]')).toHaveText(`Mixed ${puzzles.length} Puzzles`);
-  // Each Theme, opening and endgame with Puzzles is offered, with how many it has; a Lesson without Puzzles isn't.
-  await expect(sets.getByRole('list', { name: 'Themes' }).getByRole('link', { name: /^Pins/ })).toHaveText(`Pins ${count('pins')} Puzzles`);
-  await expect(sets.getByRole('list', { name: 'Openings' }).getByRole('link', { name: /^Italian Game/ })).toHaveText(`Italian Game ${count('italian-game')} Puzzles`);
+  await expect(sets.locator('[aria-current="page"]')).toHaveText('Mixed');
+  // Each Theme, opening and endgame with Puzzles is offered; a Lesson without Puzzles isn't.
+  await expect(sets.getByRole('list', { name: 'Themes' }).getByRole('link', { name: /^Pins/ })).toHaveText('Pins');
+  await expect(sets.getByRole('list', { name: 'Openings' }).getByRole('link', { name: /^Italian Game/ })).toHaveCount(1);
   await expect(sets.getByRole('list', { name: 'Endgames' }).getByRole('link', { name: /^Rook endgames/ })).toHaveCount(1);
   await expect(sets.getByRole('link', { name: /Mate with king and queen/ })).toHaveCount(0);
 
@@ -259,7 +353,7 @@ test('the Player chooses what to practise: every Lesson mixed, or one Theme, ope
   await showSolution(paired);
   await expect(paired.getByText(`Pins: 2 of ${count('pins')} done (1 to try again).`)).toBeVisible();
   await choice.click();
-  await expect(sets.locator('[aria-current="page"]')).toHaveText(`Pins ${count('pins')} Puzzles · 2 done (1 to try again)`);
+  await expect(sets.locator('[aria-current="page"]')).toHaveText(`Pins 2 of ${count('pins')} done (1 to try again)`);
 
   // And back to the mix.
   await sets.getByRole('link', { name: /^Mixed/ }).click();
@@ -290,6 +384,8 @@ test('arrow keys never change the set; following one gives focus back to the cho
   await expect(sets).toBeVisible();
   await paired.keyboard.press('Tab');
   await expect(sets.getByRole('link', { name: /^Mixed/ })).toBeFocused();
+  await paired.keyboard.press('Tab');
+  await expect(sets.getByRole('link', { name: /^Safe moves/ })).toBeFocused();
   await paired.keyboard.press('Tab');
   const set = sets.getByRole('link', { name: new RegExp(`^${firstSet.name}`) });
   await expect(set).toBeFocused();
@@ -338,7 +434,7 @@ test('the Mixed choice counts only the Puzzles in the data', async ({ paired, ap
   await expect(paired.getByText(`Mixed: ${puzzles.length} Puzzles.`)).toBeVisible();
   const { choice, sets } = picker(paired);
   await choice.click();
-  await expect(sets.getByRole('link', { name: /^Mixed/ })).toHaveText(`Mixed ${puzzles.length} Puzzles`);
+  await expect(sets.getByRole('link', { name: /^Mixed/ })).toHaveText('Mixed');
 });
 
 test('a link to a Lesson without Puzzles, or to none, serves every Lesson’s Puzzles and says so', async ({ paired, app }) => {
@@ -354,7 +450,7 @@ test('a link to a Lesson without Puzzles, or to none, serves every Lesson’s Pu
     await expect(paired.getByText(`Mixed: ${puzzles.length} Puzzles.`)).toBeVisible();
     const { choice, sets } = picker(paired);
     await choice.click();
-    await expect(sets.locator('[aria-current="page"]')).toHaveText(`Mixed ${puzzles.length} Puzzles`);
+    await expect(sets.locator('[aria-current="page"]')).toHaveText('Mixed');
   }
 });
 
@@ -414,6 +510,18 @@ test('a Puzzle of several moves offers a Hint again for each move to find', asyn
   await solveStepwise(paired, puzzle.moves.slice(0, 3));
   await expect(paired.getByRole('button', { name: 'Hint', exact: true })).toBeEnabled();
   await expect(paired.getByRole('button', { name: 'Show the solution' })).toHaveCount(0);
+});
+
+test('a capture that only looks like a trade: the Hint asks where taking back allows mate, and the solved Puzzle names it', async ({ paired, app }) => {
+  const only = puzzles.find((p) => p.id === '71emT')!;
+  await onlyPuzzle(paired, app.url, only.id);
+  expect((await current(paired)).id).toBe(only.id);
+  await solveStepwise(paired, only.moves.slice(0, -1));
+  await paired.getByRole('button', { name: 'Hint', exact: true }).click();
+  await expect(paired.getByText('Hint · You can take one of White’s pieces, and to take back would allow checkmate. Which one?')).toBeVisible();
+  await solveStepwise(paired, only.moves.slice(-2));
+  await expect(paired.getByText('Solved with a Hint.')).toBeVisible();
+  await expect(paired.getByText('If White takes back, Qh2 is checkmate.')).toBeVisible();
 });
 
 test('a Puzzle solved with a Hint isn’t counted as solved alone, and can be tried again', async ({ paired, app }) => {
@@ -563,6 +671,11 @@ async function onlyPuzzle(page: Page, url: string, id: string): Promise<void> {
   const lessonId = puzzles.find((p) => p.id === id)!.lessonId;
   const others = puzzles.filter((p) => p.lessonId === lessonId && p.id !== id).map((p) => p.id);
   await page.goto(`${url}/#/puzzles/${lessonId}`);
+  await doneOnDevice(page, others);
+}
+
+/** Every Puzzle in `ids` is done on this device, each without a wrong move. */
+async function doneOnDevice(page: Page, ids: readonly string[]): Promise<void> {
   await current(page);
   await page.evaluate(
     (done) =>
@@ -576,7 +689,7 @@ async function onlyPuzzle(page: Page, url: string, id: string): Promise<void> {
           tx.onerror = () => reject(tx.error);
         };
       }),
-    others,
+    [...ids],
   );
   await page.reload();
 }

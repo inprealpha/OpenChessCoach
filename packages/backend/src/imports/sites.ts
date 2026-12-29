@@ -2,6 +2,7 @@
 // app can never be used to look at a game that is still being played.
 import { parseSinglePgn, type ParsedGame } from '@chess-coach/shared/pgn';
 import type { RatingSite } from '@chess-coach/shared/protocol';
+import { SITE_NAME } from '@chess-coach/shared/rating';
 import { AppError } from '../errors.ts';
 import { breathe, headerDate, READ_AT_ONCE } from '../games.ts';
 import { CHESSCOM_GAME } from './identity.ts';
@@ -41,8 +42,6 @@ export interface SiteOptions {
   /** Only games before this time (ms, as the site orders games), for a stretch of the past. */
   until?: number;
 }
-
-const SITE_NAME: Record<RatingSite, string> = { lichess: 'Lichess', chesscom: 'chess.com' };
 
 /** An error from the caller's own code while an answer streams in, passed on untouched. */
 class CallerError extends Error {
@@ -238,7 +237,7 @@ const LICHESS_VOID = new Set(['aborted', 'noStart', 'unknownFinish']);
 const LICHESS_IDS_MAX = 300;
 
 async function lichessGames(opts: SiteOptions, username: string, since: number, playing: readonly string[], onBatch: OnBatch): Promise<void> {
-  const shape = { pgnInJson: 'true', opening: 'true', clocks: 'false', evals: 'false' };
+  const shape = { pgnInJson: 'true', opening: 'true', clocks: 'true', evals: 'false' };
   const params = new URLSearchParams({
     // Games still being played come too: Lichess picks games by when they started, so the import
     // moves past them and asks for each again by id next time.
@@ -322,7 +321,7 @@ async function chesscomGames(opts: SiteOptions, username: string, since: number,
   const to = opts.until === undefined ? '9999/12' : monthOf(opts.until);
   // One month at a time: chess.com limits parallel requests, not requests in a row.
   for (const archive of all.filter((a) => archiveMonth(a) >= from && archiveMonth(a) <= to)) {
-    type Month = { games?: { url: string; uuid?: string; pgn?: string; rules?: string; end_time?: number }[] };
+    type Month = { games?: { url: string; uuid?: string; pgn?: string; rules?: string; rated?: boolean; end_time?: number }[] };
     const { games = [] } = await request(opts, 'chesscom', archive, username, 'application/json', readJson<Month>);
     const [year, month] = archiveMonth(archive).split('/').map(Number) as [number, number];
     // A game with no end time isn't over; it counts as played when its month began. Only the
@@ -354,6 +353,8 @@ async function chesscomGames(opts: SiteOptions, username: string, since: number,
       // chess.com can send either its UUID or URL as the identifier. Keep the public
       // game link in the saved PGN so a later paste or fetch can use either form.
       if (CHESSCOM_GAME.test(g.url)) parsed.headers.Link = g.url;
+      // A chess.com PGN says "Live Chess" for rated and unrated games alike. Lichess calls the unrated ones casual.
+      if (g.rated === false) parsed.headers.Event = 'Casual game';
       batch.push({ site: 'chesscom', sourceId: g.uuid ?? g.url, game: parsed, finished, time });
       if (batch.length >= BATCH) hand();
     }

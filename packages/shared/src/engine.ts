@@ -42,7 +42,7 @@ export interface AnalyseOptions {
 }
 
 /** The Player right now, the Review they asked for, or nobody: the desktop looks through games by itself. */
-export type Waiting = 'player' | 'review' | 'nobody';
+export type Waiting = 'player' | 'review' | 'picture' | 'nobody';
 
 /** A search cancelled through its signal: nobody wants its result, so it has none. */
 export class EngineCancelled extends Error {

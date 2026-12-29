@@ -1,5 +1,6 @@
 // A Review overview's facts, from a real game, and where its text names the game's moves.
 import { describe, expect, it } from 'vitest';
+import type { GradedMove } from '../src/analysis.ts';
 import { playUci } from '../src/chess.ts';
 import { pickKeyMoments } from '../src/key-moments.ts';
 import { gameFacts, namedMoves, overviewSegments } from '../src/overview.ts';
@@ -86,6 +87,27 @@ describe('the overview’s facts', () => {
     });
     const { moves } = gameFacts({ opening: '', result: '0-1', playerSide: 'white' }, drifted, []);
     expect(moves.map((m) => [m.ply, m.grade, m.stood])).toEqual([[7, 'Inaccuracy', { before: 'worse', after: 'losing' }]]);
+  });
+
+  /** The first moves of the game with White's scores after them, in hundredths of a pawn. */
+  const withScores = (scores: readonly number[], grades: Record<number, GradedMove['grade']> = {}) => scores.map((cp, i) => {
+    const m = g.moves[i]!, sign = m.side === 'white' ? 1 : -1;
+    return { ...m, grade: grades[i + 1] ?? 'Good' as const, playedScore: { cp: sign * cp }, candidates: [{ ...m.candidates[0]!, score: { cp: sign * (scores[i - 1] ?? 0) } }] };
+  });
+
+  it('tells no change of standing where the number only crosses the line by a hair', () => {
+    // Losing after ply 5, and 22 hundredths better before ply 7 without a better move by anybody.
+    const moves = withScores([0, 0, -80, -80, -310, -288, -520], { 5: 'Blunder', 7: 'Mistake' });
+    expect(gameFacts({ opening: '', result: '0-1', playerSide: 'white' }, moves, [moves[4]!, moves[6]!]).moves.map((m) => m.stood))
+      .toEqual([{ before: 'worse', after: 'losing' }, { before: 'losing', after: 'losing' }]);
+  });
+
+  it('never says that a sound move settled the game: it names the slip before it', () => {
+    // The number crosses the line on the opponent's good move, after the Player's Inaccuracy.
+    const moves = withScores([0, 0, -80, -80, -170, -170, -289, -306, -330], { 7: 'Inaccuracy', 8: 'Best' });
+    const told = gameFacts({ opening: '', result: '0-1', playerSide: 'white' }, moves, []);
+    expect(told.moves.map((m) => [m.ply, m.stood])).toEqual([[7, { before: 'worse', after: 'losing' }]]);
+    expect(told.end).toBe('losing');
   });
 
   it('says how the Player stood when the game stopped, and leaves mate to the result', () => {

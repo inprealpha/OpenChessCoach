@@ -62,7 +62,7 @@ export default ts.config(
   },
   {
     // The opponent, the Engine, Second chances and what is counted about the Player.
-    files: ['engine/**', 'tempting-moves/**', 'imports/**', 'opponent.ts', 'player-level.ts', 'second-chances.ts', 'new-positions.ts', 'looks.ts', 'opening-moment.ts', 'testing-moves.ts', 'how-common.ts', 'play-questions.ts', 'rating.ts', 'handlers/{chances,engine,games,play,profile}.ts']
+    files: ['engine/**', 'tempting-moves/**', 'imports/**', 'opponent.ts', 'player-level.ts', 'second-chances.ts', 'new-positions.ts', 'looks.ts', 'opening-moment.ts', 'how-common.ts', 'play-questions.ts', 'rating.ts', 'handlers/{chances,engine,games,play,profile}.ts']
       .map((path) => `packages/backend/src/${path}`),
     rules: {
       'no-restricted-imports': ['error', { patterns: [

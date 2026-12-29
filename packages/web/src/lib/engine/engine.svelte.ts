@@ -1,7 +1,7 @@
 // One Engine for the whole app, with a cache so each position is analysed once.
 import { gradeFromAnalyses, type GameSoFar, type GradedMove } from '@chess-coach/shared/analysis';
-import { positionKey, recordedGameStatus } from '@chess-coach/shared/chess';
-import { MOST_NODES, type Analysis, type PlayOptions } from '@chess-coach/shared/engine';
+import { recordedGameStatus, type PlayedMove } from '@chess-coach/shared/chess';
+import { MOST_NODES, type Analysis, type EngineLine, type PlayOptions } from '@chess-coach/shared/engine';
 import { noBlunder } from '@chess-coach/shared/quick-look';
 import { findThreat, type Threat } from '@chess-coach/shared/threat';
 import { EngineCrashed } from '@chess-coach/shared/uci-engine';
@@ -156,6 +156,14 @@ export async function bestMove(fen: string, options: PlayOptions): Promise<strin
   return search((e) => e.bestMove(fen, options));
 }
 
+/** Deep enough to see a fork and what it wins; the numbers in practise-forks.ts were measured with it. */
+const QUICK_DEPTH = 10;
+
+/** The best line from a quick search, for the opponent's choice: a dozen of these fit into the time of one full search. Kept nowhere. */
+export async function quickLine(fen: string, signal?: AbortSignal): Promise<EngineLine | undefined> {
+  return (await search((e) => e.analyse(fen, { multiPv: 1, depth: QUICK_DEPTH, nodes: MOST_NODES, ...(signal ? { signal } : {}) }))).lines[0];
+}
+
 /** Analyses a position at the configured depth, with the configured lines unless told fewer. Progress updates stream to every caller's `onProgress`, from what is known already. */
 export function analyse(fen: string, onProgress?: (a: Analysis) => void, multiPv = api.engine.multiPv): Promise<Analysis> {
   const key = `${fen}|${api.engine.depth}|${multiPv}`;
@@ -213,19 +221,17 @@ export async function gradeMove(ply: number, fenBefore: string, uci: string, fen
 /**
  * Grades the Player's move in an Engine Game: in the browser, or on the desktop while the browser's
  * Engine is still being downloaded, so the first move away from home doesn't wait for it.
- * The desktop grades a position on its own, so a game that has repeated one already waits for the browser.
  * A Review takes no grade from a browser, so the desktop looks at the move meanwhile, after all that
  * anybody waits for: the Review is there when the game ends. `onDesktop` hears its grade, which is
  * the one that counts: it looks deeper, and now and then sees a Blunder where the browser saw a Mistake.
  */
-export async function gradeInPlay(ply: number, fenBefore: string, uci: string, fenAfter: string, game: GameSoFar, onFine: () => void, onDesktop: (g: GradedMove) => void): Promise<GradedMove> {
+export async function gradeInPlay(ply: number, fenBefore: string, uci: string, fenAfter: string, game: { startFen: string; moves: readonly PlayedMove[] }, onFine: () => void, onDesktop: (g: GradedMove) => void): Promise<GradedMove> {
   const here = gradeMove(ply, fenBefore, uci, fenAfter, game, onFine);
-  const positions = [game.startFen, ...game.moves.map((m) => m.fenAfter)].map(positionKey);
-  const repeated = positions.some((p, i) => positions.indexOf(p) !== i);
   if (api.state !== 'online') return here;
-  const waits = !engineStatus.ready && !repeated;
-  const there = api.request('engine.grade', { fen: fenBefore, uci, ply, ahead: !waits }).then((r) => {
-    if (!repeated) onDesktop(r.move);
+  const waits = !engineStatus.ready;
+  const soFar = { startFen: game.startFen, moves: game.moves.map((m) => m.uci) };
+  const there = api.request('engine.grade', { fen: fenBefore, uci, ply, ahead: !waits, game: soFar }).then((r) => {
+    onDesktop(r.move);
     return r.move;
   });
   if (waits) return Promise.any([here, there]);

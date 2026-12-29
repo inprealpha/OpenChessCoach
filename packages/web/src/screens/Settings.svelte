@@ -19,6 +19,7 @@
   import { router } from '../lib/router.svelte.ts';
   import { onPhoneOrTablet, thisBrowser } from '../lib/this-device.ts';
   import { coachReason } from '../lib/try-again.ts';
+  import AtLogin from '../components/AtLogin.svelte';
   import CopyLine from '../components/CopyLine.svelte';
   import UsageShared from '../components/UsageShared.svelte';
   import { usage } from '../lib/usage.svelte.ts';
@@ -263,7 +264,7 @@
                 {:else if p.provider === 'claude'}
                   <span class="muted small">Installed on your desktop.</span>
                 {:else}
-                  <span class="muted small">{similar && settings.coachProvider === p.provider ? '' : `Uses your ${p.label} default model. `}{p.supportsEngineTool ? '' : 'The Engine checks the position first. This Coach can’t ask it for more.'}</span>
+                  <span class="muted small">{similar && settings.coachProvider === p.provider ? '' : `Uses your ${p.label} default model.`}</span>
                 {/if}
               </span>
             </label>
@@ -390,6 +391,7 @@
           <span class="address link" data-testid="pairing-link">{pairing.pairUrl}</span>
           {@render copyButton('pairing', pairing.pairUrl)}
         </p>
+        {#if pairing.atLogin !== undefined && !onPhoneOrTablet}<AtLogin on={pairing.atLogin} />{/if}
         {#if confirmReset}
           <p>Every other device will have to scan a new QR code. Resetting clears saved practice in this browser. Continue?</p>
           <button type="button" onclick={resetPairing}>Yes, reset pairing</button>

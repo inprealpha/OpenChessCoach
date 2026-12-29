@@ -527,7 +527,8 @@
         {@const c = center(sq)}
         <circle role="img" aria-label={`Highlight on ${sq}`} cx={c.x} cy={c.y} r="0.45" fill="none" stroke="#e68f00" stroke-width="0.07" opacity="0.9" />
       {/each}
-      {#each drawn as a, i (`${a.from}${a.to}${i}`)}
+      <!-- Keyed by its kind too: WebKit keeps the old arrowhead when only the marker's name changes. -->
+      {#each drawn as a, i (`${a.kind}${a.from}${a.to}${i}`)}
         {@const s = center(a.from)}
         {@const t = center(a.to)}
         {@const len = Math.hypot(t.x - s.x, t.y - s.y)}
@@ -773,8 +774,8 @@
     .keys { font-size: var(--type-11); line-height: 1.2; }
   }
   .swatch { display: inline-block; width: 1.1rem; height: 0.22rem; border-radius: 2px; background: var(--swatch); }
-  /* The played arrow's navy is drawn on the board's grey. On a dark page it needs an edge. */
-  @media (prefers-color-scheme: dark) { [data-kind='played'] .swatch { box-shadow: 0 0 0 1px var(--played-ink); } }
+  /* Navy is drawn on the board's grey. On a dark page it needs an edge. */
+  @media (prefers-color-scheme: dark) { [data-kind='played'] .swatch, [data-kind='judge'] .swatch { box-shadow: 0 0 0 1px var(--played-ink); } }
   .swatch.dashed { background: repeating-linear-gradient(90deg, var(--swatch) 0 0.3rem, transparent 0.3rem 0.45rem); }
 
   @media (forced-colors: active) {

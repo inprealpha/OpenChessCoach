@@ -7,7 +7,7 @@ import { whyNotThePuzzleMove } from '../src/lib/puzzle-reason.ts';
 
 // Real Puzzles, wrong moves by Maia-3, lines and scores as the Engine gave them.
 function wrong(fen: string, uci: string, playedScore: Score, solution: { uci: string; san: string; score: Score; pv: string[] }): GradedMove {
-  return { ...playUci(fen, uci)!, ply: 1, side: turnOf(fen), candidates: [solution], playedScore, ...gradeMove({ best: solution.score, played: playedScore, isTopMove: false, givesMate: false, queenOrRookEnding: false }) };
+  return { ...playUci(fen, uci)!, ply: 1, side: turnOf(fen), candidates: [solution], playedScore, ...gradeMove({ best: solution.score, played: playedScore, isTopMove: false, givesMate: false, ending: undefined }) };
 }
 
 it('says what the board shows, without the moves of the line', () => {
@@ -49,4 +49,13 @@ it('never calls a wrong move as good as the Puzzle’s, however much a quick sea
   expect(whyNotThePuzzleMove(level, ['a3b4', 'c5c4'], {}, 'cxb4+')).toBe('White’s best reply is 44. axb4. After it the game is level, but there is a stronger move.');
   const fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   expect(whyNotThePuzzleMove(wrong(fen, 'e2e4', { cp: 60 }, { uci: 'd2d4', san: 'd4', score: { cp: 62 }, pv: ['d2d4'] }), ['e7e5'], {}, 'd4')).toBe('Black’s best reply is 1… e5. After it White is still better, but there is a stronger move.');
+});
+
+it('says that a reply takes en passant, as nobody else finds the pawn on that square', () => {
+  const m = wrong('r4rk1/pp3ppp/8/4P3/3n1PQ1/4q3/PP4PP/RN3R1K b - - 1 18', 'f7f5', { cp: -130 }, { uci: 'd4c2', san: 'Nc2', score: { cp: 230 }, pv: ['d4c2', 'b1c3', 'c2a1'] });
+  const threat = { threat: { at: 0, pv: ['g4g7'], score: { mate: 1 } } };
+  expect(whyNotThePuzzleMove(m, ['e5f6', 'f8f6', 'b1c3', 'f6f7'], threat, 'Nc2')).toBe('White plays exf6 en passant, threatening checkmate with Qxg7.');
+  // Where the threat comes later, it is in the moves before it.
+  const run = wrong('8/6pp/1p2P3/1K6/2pp3P/3k4/1P6/8 w - - 0 48', 'b2b4', { cp: -445 }, { uci: 'e6e7', san: 'e7', score: { cp: 515 }, pv: ['e6e7', 'c4c3', 'b2c3'] });
+  expect(whyNotThePuzzleMove(run, ['c4b3', 'b5b6', 'b3b2', 'b6c7'], { threat: { at: 2, pv: ['b2b1q'], score: { cp: 679 } } }, 'e7')).toMatch(/^After 48… cxb3 en passant 49\. Kxb6, Black plays b2/);
 });

@@ -18,7 +18,6 @@ const MEASURE_AGAIN = `Measure these again, then change MEASURED_WITH. Each page
   how strong each opponent plays       docs/research/human-opponent.md, low-ratings.md, level-from-moves.md
   Winning Chances                      docs/research/winning-chances.md
   "6 in 10 go wrong here too"          docs/research/how-common-is-a-mistake.md
-  which move is hardest to answer      docs/research/testing-moves.md
   what is typical at a rating          docs/research/play-questions.md
   which moment a Review opens on       docs/research/opening-moment.md`;
 

@@ -1,7 +1,7 @@
 // The desktop's Engine: it grades games for Reviews, grades Lesson turns, and computes
 // every Engine fact in a Coach brief, so the Coach move guard checks the Coach against facts the
 // backend produced, never facts a client sent. Each position is analysed once.
-import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type GradedMove } from '@chess-coach/shared/analysis';
+import { candidatesFrom, gradeFromAnalyses, gradeGame, type Candidate, type GameSoFar, type GradedMove } from '@chess-coach/shared/analysis';
 import { INITIAL_FEN, isValidFen, playLine, playUci, questionMove, recordedGameStatus, sansIn, turnOf, type Side } from '@chess-coach/shared/chess';
 import { moveFeared, movesInWords, withoutTheirMoves } from '@chess-coach/shared/coach/players-words';
 import { JUDGED, type CoachAsk, type CoachRequest } from '@chess-coach/shared/coach/types';
@@ -170,14 +170,14 @@ export class EngineService {
     return findThreat((f, multiPv) => this.analyse(f, multiPv, signal), fen);
   }
 
-  /** Grades one move and lists the Engine's replies to it. */
-  async grade(fen: string, uci: string, ply = 1, signal?: AbortSignal, waiting?: Waiting): Promise<{ move: GradedMove; replies: Candidate[] }> {
+  /** Grades one move and lists the Engine's replies to it. Without the `game` before it, a draw by repetition isn't seen. */
+  async grade(fen: string, uci: string, ply = 1, signal?: AbortSignal, waiting?: Waiting, game?: GameSoFar): Promise<{ move: GradedMove; replies: Candidate[] }> {
     if (!isValidFen(fen)) throw new AppError('bad-request', 'The position is not valid.');
     const played = playLine(fen, [uci])[0];
     if (!played) throw new AppError('bad-request', `${uci} is not a legal move in this position.`);
     const [before, after] = await Promise.all([this.analyse(fen, undefined, signal, waiting), this.analyse(played.fenAfter, undefined, signal, waiting)]);
     if (!before.lines.length) throw new AppError('bad-request', 'The game is already over in this position.');
-    return { move: gradeFromAnalyses(ply, played.uci, before, after), replies: candidatesFrom(after) };
+    return { move: gradeFromAnalyses(ply, played.uci, before, after, game), replies: candidatesFrom(after) };
   }
 
   /** Grades every move of a game, reporting each position as it is analysed. */
@@ -196,6 +196,11 @@ export class EngineService {
       dispose: () => undefined,
     };
     return gradeGame(cached, moves, this.settings, startFen, onProgress);
+  }
+
+  /** A quick look at one position, to choose between positions: never for what is said of one. */
+  async glance(fen: string, multiPv: number, signal?: AbortSignal): Promise<Analysis> {
+    return this.search(fen, { multiPv, depth: Math.min(SWEEP_DEPTH, this.settings.depth), waiting: 'player', ...(signal ? { signal } : {}) });
   }
 
   /**

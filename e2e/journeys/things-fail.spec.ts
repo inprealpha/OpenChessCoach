@@ -75,7 +75,7 @@ test('storage full and the desktop away: a try, a Puzzle and a Lesson are kept u
   const start = await fenOf(page);
   const { data } = known.find((row) => start.startsWith(row.position))!;
   await tryMove(page, (JSON.parse(data) as GradedMove).candidates[0]!.uci);
-  await expect(page.getByText('This one will be back.')).toBeVisible();
+  await expect(page.getByText('This one will be back another day, to see if you still find it.')).toBeVisible();
   await expect(page.getByText('Saved on this device')).toHaveCount(0);
   await expect(page.getByText(NOTICE)).toBeVisible();
 

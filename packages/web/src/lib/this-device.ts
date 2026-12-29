@@ -23,4 +23,7 @@ export const thisDeviceName = deviceName(agent.userAgent, { points: agent.maxTou
 /** A phone or tablet never asks the Player to pair one. */
 export const onPhoneOrTablet = isPhoneOrTablet(thisDeviceName);
 
+/** Opened from an iPhone's Home Screen, where iOS gives the app a storage of its own: Safari's pairing isn't in it. */
+export const fromHomeScreen = typeof navigator !== 'undefined' && 'standalone' in navigator && navigator.standalone === true;
+
 export const thisBrowser = browserName(agent.userAgent, thisDeviceName);

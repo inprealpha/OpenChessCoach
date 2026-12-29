@@ -6,14 +6,22 @@ import { AppError } from '../errors.ts';
 import { LEFT_LESSON } from '../counts.ts';
 import { withCoachDeadline } from '../coach/deadline.ts';
 import type { AskPeople } from '../coach/engine-tool.ts';
+import { GamesTool } from '../coach/games-tool.ts';
 import type { AskOptions } from '../coach/service.ts';
 import { ownersGame } from '../game-record.ts';
 import { aboutMove, everythingAbout } from '../player-picture.ts';
+import { findGames, localDay } from '../find-games.ts';
+import { findMoves } from '../find-moves.ts';
 import { findGame } from '../games.ts';
+import { gamesNamed } from '../games-named.ts';
+import { latelyLines, wholeGame } from '../lately.ts';
 import { beingExplained, withReviewScores } from '../reviews.ts';
 import { historyFromSans, peopleFrom } from '../tempting-moves/ask.ts';
 import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
 import { getProfile } from '../profile.ts';
+import type { KeptBack } from '../quick-look.ts';
+import { stillToTry } from '../second-chances.ts';
+import { toldLines } from '../told.ts';
 import { countToday } from '../usage.ts';
 import type { AppContext, HandlerMap } from './index.ts';
 
@@ -32,11 +40,26 @@ function check(req: CoachRequest): void {
   }
 }
 
+/** The Player's games and moves for one answer of the Coach's; `say` tells the Player that it looks. */
+const gamesFor = (app: AppContext, keptBack: KeptBack | undefined, say: (status: string) => void, signal: AbortSignal) => new GamesTool(localDay(app.clock.now()), {
+  games: (filters) => {
+    say('The Coach is looking through your games…');
+    return findGames(app, filters, keptBack);
+  },
+  moves: (question) => {
+    say('The Coach is looking through your moves…');
+    return findMoves(app, question, keptBack ?? stillToTry(app), !!keptBack, signal);
+  },
+});
+
+/** Where the screen keeps the answer back, the Coach isn't told of the mistakes that wait to be tried either. */
+const keptBackFor = (app: AppContext, { hideWinningChances }: CoachRequest) => (hideWinningChances ? stillToTry(app) : undefined);
+
 /** The request with the desktop Engine's facts, and what people play after a line from its position. */
 async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
   if (req.job === 'about-player') {
     const { question = '', threadId } = req;
-    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), ...(threadId ? { threadId } : {}) } };
+    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), told: toldLines(app, app.coach.saidIn(threadId)), ...(threadId ? { threadId } : {}) } };
   }
   const rating = knownPlayerMaiaRating(app.db);
   const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);
@@ -45,6 +68,13 @@ async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): 
   const game = typeof req.gameId === 'number' ? findGame(app.db, req.gameId) : undefined;
   if (game && (game.source === 'sample' || !ownersGame(getProfile(app.db), game))) ask.ownGame = false;
   else if (req.job === 'why' && ask.move && ask.playerSide === turnOf(ask.fen) && !ask.othersMoves && !ask.lessonFocus) ask.player = aboutMove(app, ask);
+  // Only for what somebody typed: with nothing to ask of it, it would only distract from the move.
+  if (req.job === 'why' && req.question?.trim() && ask.ownGame !== false && !ask.lessonFocus) {
+    ask.lately = latelyLines(app, { except: game?.id, keptBack: keptBackFor(app, req) });
+    ask.told = toldLines(app, []);
+    const whole = game && wholeGame(app, game.id);
+    if (whole) ask.wholeGame = whole;
+  }
   const people = peopleFrom({ service: app.temptingMoves, rating, history });
   return { ask, ...(people ? { people } : {}) };
 }
@@ -84,7 +114,9 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       if (req.job === 'try' && !ask.move) throw new AppError('bad-request', 'There is no move to explain.');
       signal.throwIfAborted();
       app.coach.assertProvider(provider);
+      const said = req.job === 'about-player' ? app.coach.saidIn(req.threadId) : [];
       const options: AskOptions = {
+        ...(ask.lately ? { games: gamesFor(app, keptBackFor(app, req), (status) => delta('', status), signal) } : {}),
         signal, engine: app.desktopEngine, onStatus: (status) => delta('', status), onChecked: (lines) => delta('', '', lines),
         ...(people ? { people } : {}),
       };
@@ -97,11 +129,14 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
         app.coach.assertProvider(provider);
         ask = withReviewScores(app.db, req.gameId, ask);
       }
-      return app.coach.ask(ask, (text) => delta(text), {
+      const reply = await app.coach.ask(ask, (text) => delta(text), {
         ...options,
         // Its own time ends just before this request's, so it can still say what it checked.
         ...(deadlineMs ? { deadlineMs: deadlineMs - (Date.now() - started) - 500 } : {}),
       });
+      if (req.job !== 'about-player') return reply;
+      const games = gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said]);
+      return games.length ? { ...reply, games } : reply;
     }, deadlineMs).catch((err: unknown) => {
       // Still connected: the Player went on, and didn't close the app.
       if (req.job === 'lesson-turn' && client?.aborted && connected()) countToday(app.db, app.clock, LEFT_LESSON);

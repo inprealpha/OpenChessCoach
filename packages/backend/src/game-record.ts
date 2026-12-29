@@ -11,6 +11,8 @@ export interface GameRatings {
   site?: RatingSite;
   /** The site's name for the pool, as the Player Profile records it: "blitz" on Lichess, "chess_blitz" on chess.com. */
   pool?: string;
+  /** It counted for no rating. A chess.com PGN that was pasted, or fetched before the import wrote it down, doesn't say so. */
+  casual?: true;
 }
 
 /**
@@ -59,6 +61,15 @@ export function poolOf(site: RatingSite, timeControl: string | undefined): strin
   return total < 180 ? 'chess_bullet' : total < 600 ? 'chess_blitz' : 'chess_rapid';
 }
 
+export const SPEEDS = ['bullet', 'blitz', 'rapid', 'classical', 'daily'] as const;
+export type Speed = (typeof SPEEDS)[number];
+
+/** How fast a game was, in the words both sites share; undefined where its record doesn't say. */
+export function speedOf(game: Pick<GameDetail, 'source' | 'pgn'>): Speed | undefined {
+  const pool = gameRatings(game).pool?.replace('chess_', '').toLowerCase();
+  return pool === 'ultrabullet' ? 'bullet' : pool === 'correspondence' ? 'daily' : SPEEDS.find((s) => s === pool);
+}
+
 /** Each player's rating as the game's record gives it, with its site and pool. */
 export function gameRatings(game: Pick<GameDetail, 'source' | 'pgn'>): GameRatings {
   // An Engine Game's PGN is the app's own, and the Engine's strength is no rating.
@@ -70,7 +81,7 @@ export function gameRatings(game: Pick<GameDetail, 'source' | 'pgn'>): GameRatin
   // Lichess names the pool in its Event ("Rated Blitz game"); otherwise the time control says.
   const named = site === 'lichess' ? headers.Event?.match(/\b(ultraBullet|bullet|blitz|rapid|classical|correspondence)\b/i)?.[1] : undefined;
   const pool = named ? LICHESS_POOLS.find((p) => p.toLowerCase() === named.toLowerCase()) : site ? poolOf(site, headers.TimeControl) : undefined;
-  return { ...(white ? { white } : {}), ...(black ? { black } : {}), ...(site ? { site } : {}), ...(pool ? { pool } : {}) };
+  return { ...(white ? { white } : {}), ...(black ? { black } : {}), ...(site ? { site } : {}), ...(pool ? { pool } : {}), ...(/^casual/i.test(headers.Event ?? '') ? { casual: true } : {}) };
 }
 
 /**

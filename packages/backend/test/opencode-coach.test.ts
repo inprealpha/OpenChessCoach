@@ -1,4 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { describe, expect, it, vi } from 'vitest';
 import type { Brief } from '@chess-coach/shared/coach/brief';
@@ -9,12 +11,13 @@ import {
   parseOpenCodeModel,
   parseOpenCodeServerBanner,
   pickFreePort,
+  startOpenCodeServer,
   type OpenCodeClientLike,
   type OpenCodeInstanceLike,
   type OpenCodeV2ClientLike,
   type OpenCodeV2Event,
 } from '../src/coach/opencode.ts';
-import { CoachLimitError, CoachUnavailableError } from '../src/coach/port.ts';
+import { CoachDeadlineError, CoachLimitError, CoachUnavailableError } from '../src/coach/port.ts';
 import { checkOpenCode, isOpenCodeAuthError, isOpenCodeLimitError } from '../src/opencode-check.ts';
 
 const BRIEF: Brief = {
@@ -220,7 +223,6 @@ describe('OpenCodeCoach', () => {
 
     expect(coach.name).toBe('opencode');
     expect(coach.provider).toBe('opencode');
-    expect(coach.supportsEngineTool).toBe(false);
 
     const deltas: string[] = [];
     const reply = await coach.ask(
@@ -379,6 +381,57 @@ describe('OpenCodeCoach', () => {
       CoachLimitError,
     );
     expect(aborted).toContain('sess-retry');
+  });
+
+  it("runs the app's own tools for the call that brought them, and stops one that only goes on asking", async () => {
+    const steps: string[] = [];
+    const run = async (toolCalls: number) => {
+      const tool = (i: number) => ({ type: 'message.part.updated', properties: { part: { type: 'tool', sessionID: 'sess-3', callID: `c${i}`, tool: 'openchesscoach_call_ask_engine' } } }) as unknown as Event;
+      const client = {
+        mcp: {
+          add: async ({ directory, name, config }) => {
+            const call = { method: 'POST', headers: config!.headers!, body: JSON.stringify({ id: 1, method: 'tools/call', params: { name: 'ask_engine', arguments: { move: 'Bb5' } } }) };
+            steps.push(`${name}: ${await (await fetch(config!.url, call)).text()}`);
+            expect(directory).toContain('chess-coach-opencode-');
+            return {};
+          },
+          disconnect: async ({ name }) => steps.push(`${name} off`),
+        },
+        session: {
+          create: async ({ permission }) => {
+            expect(permission).toEqual([{ permission: '*', pattern: '*', action: 'ask' }, { permission: 'openchesscoach_call_*', pattern: '*', action: 'allow' }]);
+            return { data: { id: 'sess-3' } };
+          },
+          prompt: async (_params, opts) => {
+            await nextTurn();
+            opts?.signal?.throwIfAborted();
+            return { data: { info: makeAssistantInfo({ sessionID: 'sess-3', structured: { text: 'Bb5 pins the knight.' } }), parts: [] } };
+          },
+          abort: async () => ({}),
+          delete: async () => ({}),
+        },
+        event: { subscribe: async () => ({ stream: (async function* () { for (let i = 0; i < toolCalls; i++) yield tool(i); })() }) },
+      } as OpenCodeClientLike;
+      const coach = new OpenCodeCoach({
+        createInstance: async () => ({ client, server: { url: 'http://127.0.0.1:12345', close: () => {} } }),
+        checkAuth: async () => ({ ok: true, path: '/usr/local/bin/opencode', authSource: 'opencode-cli' }),
+      });
+      const engine = { maxQuestions: 2, questionsLeft: 2, maxCalls: 3, exhausted: false, ask: async () => ({ text: 'Good.', refused: false }) };
+      return (await coach.ask({ job: 'why', model: 'default', brief: BRIEF, engine }, () => {})).text;
+    };
+    expect(await run(3)).toBe('Bb5 pins the knight.');
+    expect(steps).toEqual([expect.stringContaining('openchesscoach_call: {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"Good."}]'), 'openchesscoach_call off']);
+    await expect(run(4)).rejects.toThrow(/unexpected tool call/);
+  });
+
+  it("stops when asked to, while one of the owner's own servers keeps OpenCode waiting", async () => {
+    const client = { mcp: { add: () => new Promise(() => {}), disconnect: () => new Promise(() => {}) } } as unknown as OpenCodeClientLike;
+    const coach = new OpenCodeCoach({
+      createInstance: async () => ({ client, server: { url: 'http://127.0.0.1:12345', close: () => {} } }),
+      checkAuth: async () => ({ ok: true, path: '/usr/local/bin/opencode', authSource: 'opencode-cli' }),
+    });
+    const engine = { maxQuestions: 2, questionsLeft: 2, maxCalls: 3, exhausted: false, ask: async () => ({ text: 'Good.', refused: false }) };
+    await expect(coach.ask({ job: 'why', model: 'default', brief: BRIEF, engine, deadlineMs: 50 }, () => {})).rejects.toBeInstanceOf(CoachDeadlineError);
   });
 
   it('falls back to parsing JSON text when structured output is absent', async () => {
@@ -976,4 +1029,43 @@ describe('OpenCode answer boundaries and child process recovery', () => {
     expect(prompts).toHaveBeenCalledTimes(2);
     await coach.close();
   });
+});
+
+// A program that serves as OpenCode does; `asks` is whether it knows of the password.
+describe.skipIf(process.platform === 'win32')('the server OpenCode starts', () => {
+  const withProgram = async (asks: boolean, use: (path: string) => Promise<void>) => {
+    const dir = mkdtempSync(join(tmpdir(), 'opencode-test-'));
+    const path = join(dir, 'opencode');
+    writeFileSync(path, `#!${process.execPath}
+const port = Number(process.argv.find((a) => a.startsWith('--port=')).slice(7));
+const wanted = 'Basic ' + Buffer.from(process.env.OPENCODE_SERVER_USERNAME + ':' + process.env.OPENCODE_SERVER_PASSWORD).toString('base64');
+require('node:http').createServer((req, res) => {
+  res.writeHead(${asks} && req.headers.authorization !== wanted ? 401 : 200, { 'content-type': 'application/json' }).end('{"id":"ses_1"}');
+}).listen(port, '127.0.0.1', () => console.log('opencode server listening on http://127.0.0.1:' + port));
+`, { mode: 0o755 });
+    try {
+      await use(path);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it('takes orders from the Coach and from nobody else on this computer', () => withProgram(true, async (path) => {
+    const started = await startOpenCodeServer(path);
+    try {
+      expect((await fetch(`${started.server.url}/session`, { method: 'POST' })).status).toBe(401);
+      if (started.apiVersion === 'v2') throw new Error('expected v1');
+      expect((await started.client.session.create({})).data?.id).toBe('ses_1');
+    } finally {
+      await started.server.close();
+    }
+  }));
+
+  it('isn’t used when it lets anybody in, and the Player is told to update', () => withProgram(false, async (path) => {
+    const coach = new OpenCodeCoach({ opencodePath: path, checkAuth: async () => ({ ok: true, path, authSource: 'opencode-cli' }), listModels: async () => [] });
+    await expect(coach.ask({ job: 'why', model: 'default', brief: BRIEF }, () => {})).rejects.toThrow('Update OpenCode');
+    expect(await coach.status()).toMatchObject({ state: 'unavailable', reason: expect.stringContaining('Update OpenCode') });
+    await coach.retry();
+    expect(await coach.status()).toMatchObject({ state: 'unavailable', reason: expect.stringContaining('Update OpenCode') });
+  }));
 });

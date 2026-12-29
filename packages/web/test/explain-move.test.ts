@@ -9,14 +9,21 @@ import { explainMove, whyItFails, whyTrapFails } from '../src/score/explain-move
 function mistake(fen: string, uci: string, playedScore: Score, best: readonly string[], score: Score, replies: string[]): GradedMove[] {
   const move = playUci(fen, uci)!;
   const candidates = [{ uci: best[0]!, san: playUci(fen, best[0]!)!.san, score, pv: [...best] }];
-  const m = { ...move, ply: 1, side: turnOf(fen), candidates, playedScore, ...gradeMove({ best: score, played: playedScore, isTopMove: false, givesMate: false, queenOrRookEnding: false }) };
+  const m = { ...move, ply: 1, side: turnOf(fen), candidates, playedScore, ...gradeMove({ best: score, played: playedScore, isTopMove: false, givesMate: false, ending: undefined }) };
   return [m, { ...m, ply: 2, fenBefore: m.fenAfter, candidates: [{ uci: replies[0]!, san: '', score, pv: replies }] }];
 }
 const explain = (...args: Parameters<typeof mistake>) => explainMove(mistake(...args), 1)!;
 
+it('says first which piece could have been taken, not what the reply prepares', () => {
+  // 37. Bxc2 takes a queen that nothing guards. The reply goes to d2, which the king guarded.
+  const { fails, works } = explain('1k1r4/pp3ppp/8/4RB2/8/5P2/2q1K1nP/1R6 w - - 1 37', 'e2f1', { cp: -700 }, ['f5c2', 'g2f4', 'e2f2'], { cp: 780 }, ['c2d2', 'f5d3', 'g2e3']);
+  expect(fails).toBe('Kf1 misses Bxc2, which wins a queen.');
+  expect(works).toBe('');
+});
+
 it('says which pawn goes where nothing bigger does', () => {
   expect(explain('r3r1k1/pp3pb1/3p1npp/2qPp3/8/2N2PPK/PPP1N2P/R2Q1R2 w - - 4 19', 'c3a4', { cp: -268 }, ['c3e4', 'f6e4', 'f3e4', 'e8c8', 'e2c3', 'c5b6', 'a1b1', 'c8c4', 'd1f3'], { cp: -65 },
-    ['c5d5', 'd1d5', 'f6d5', 'e2c3', 'd5e3', 'f1f2', 'd6d5', 'c3d1', 'e3f5', 'a4c3', 'e8d8', 'f2d2']).fails).toBe('Black’s queen takes the pawn on d5, and White takes back. White loses a pawn.');
+    ['c5d5', 'd1d5', 'f6d5', 'e2c3', 'd5e3', 'f1f2', 'd6d5', 'c3d1', 'e3f5', 'a4c3', 'e8d8', 'f2d2']).fails).toBe('Black’s queen takes the pawn on d5, White takes back, and Black takes again. White loses a pawn.');
 });
 
 it('calls no pawn lost that comes back, or that the score does not miss', () => {
@@ -89,4 +96,16 @@ it('calls nothing missed where the move wins as much itself', () => {
   // 11… Bxe3 and 11… Qxe7 both win a piece.
   expect(explain('r2qk2r/2p1Nppp/p1pp4/2b5/4P3/4B3/PPP2PPP/R2QK2R b KQkq - 0 11', 'c5e3', { cp: -159 }, ['d8e7', 'e3c5', 'd6c5', 'e1g1', 'e8g8', 'd1e2', 'e7e6', 'b2b3'], { cp: -63 },
     ['e7c6', 'd8h4', 'e1g1', 'e3b6', 'g2g3', 'h4h3', 'd1f3', 'e8g8']).works).toBe('Qxe7 takes White’s knight on e7.');
+});
+
+it('says where the piece that goes after the mistake goes after the best move too', () => {
+  // 45… Kh3 46. Kxd4+ and 45… Kf5 46. Kxd4: the check is all the difference (issue 763).
+  const fen = 'r7/6R1/8/8/p2r2k1/R3K3/5p2/8 b - - 1 45';
+  expect(explain(fen, 'g4h3', { cp: -445 }, ['g4f5', 'e3d4', 'f5f6', 'g7g3', 'f2f1q', 'g3f3', 'f1f3', 'a3f3'], { cp: 0 }, ['e3d4', 'h3h2', 'a3f3', 'f2f1q', 'f3f1']).fails)
+    .toBe('The rook on d4 was already under attack, and White’s king can take it. Black loses a rook. The rook is lost after Kf5 too, but not with check.');
+  // Where the best move keeps it, that it goes is the reason.
+  expect(explain(fen, 'g4h3', { cp: -445 }, ['g4f5', 'a3f3', 'a8e8'], { cp: 0 }, ['e3d4', 'h3h2', 'a3f3', 'f2f1q', 'f3f1']).fails).not.toContain('too');
+  // Nor where the best move only trades it: 9… Bd7 10. Nxc6 b5 11. Qd4 Bxc6.
+  expect(explain('r1b1kb1r/1pq2ppp/p1nppn2/8/2QNP3/2N1B3/PPP2PPP/2KR1B1R b kq - 0 9', 'b7b5', { cp: -400 }, ['c8d7', 'd4c6', 'b7b5', 'c4d4', 'd7c6', 'f1d3', 'f8e7', 'f2f3'], { cp: 0 },
+    ['c4c6', 'c7c6', 'd4c6', 'c8d7', 'c6b4', 'd6d5', 'a2a3']).fails).toMatch(/loses a knight(?!.*too)/);
 });

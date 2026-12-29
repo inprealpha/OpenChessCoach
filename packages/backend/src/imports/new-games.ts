@@ -1,25 +1,31 @@
 // New games arrive by themselves: when a device opens the app, the desktop asks the Player's linked
 // site for the games finished since it last asked. Nothing here is ever an error to the Player: a
 // site that fails or limits requests is left alone for longer each time, and asked again later.
-import type { NewGames, PlayerProfile } from '@chess-coach/shared/protocol';
+import { playLine } from '@chess-coach/shared/chess';
+import { SHORT_GAME } from '@chess-coach/shared/key-moments';
+import type { NewGames, PlayerProfile, Resigned } from '@chess-coach/shared/protocol';
 import { RATING_DAYS } from '@chess-coach/shared/rating';
+import { gaveUpUnbeaten, resignedOrMated } from '@chess-coach/shared/resigning';
 import { all, getMeta, one, setMeta } from '../db.ts';
 import { AppError, savingProblem } from '../errors.ts';
-import { getGame, importedThrough, setImportedThrough } from '../games.ts';
+import { countGames, getGame, importedThrough, setImportedThrough } from '../games.ts';
 import type { AppContext } from '../handlers/index.ts';
 import { getProfile, updateProfile } from '../profile.ts';
 import { followRating } from '../rating.ts';
-import { leftToTry } from '../second-chances.ts';
+import { knowsCostliest, leftToTry, nextChance, stoodAtEnd } from '../second-chances.ts';
 import { importGames, type ImportCounts } from './import-games.ts';
 import { fetchRating, isImporting } from './sites.ts';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 /**
- * How far back the first look goes. The rest of the year comes once the Player looks at their rating
- * (`fetchPastYear`), and the whole history only when they fetch it.
+ * How far back the first look goes. The rest of the year comes at once for a Player with few games
+ * (`FEW_GAMES`), for others once they look at their rating (`fetchPastYear`), and the whole history
+ * only when they fetch it.
  */
 const FIRST_LOOK = 30 * DAY;
+/** Fewer than this give about a week of Second chances: somebody who hardly played this month still has mistakes of their own. */
+const FEW_GAMES = 10;
 /** The least time between two looks, however many devices are open. */
 const LOOK_EVERY = 30_000;
 /** After a failure: a minute (the desktop may just have woken up), then twice as long each time. */
@@ -83,7 +89,7 @@ export async function stopLooking(app: AppContext): Promise<void> {
   await Promise.all(now.map((run) => run?.done));
 }
 
-const past = new WeakMap<AppContext, { done: Promise<void>; stop: AbortController }>();
+const past = new WeakMap<AppContext, { done: Promise<unknown>; stop: AbortController }>();
 
 /**
  * Brings in the linked account's games of the past year, which a rating is judged over,
@@ -121,14 +127,15 @@ function stretch(app: AppContext, account: Account): Look['past'] {
   return left.from < left.until ? left : undefined;
 }
 
-async function pastYear(app: AppContext, account: Account, stopped: AbortSignal): Promise<void> {
+/** Fetches what is missing of the past year, and gives how many games came. */
+async function pastYear(app: AppContext, account: Account, stopped: AbortSignal): Promise<number> {
+  const counts: ImportCounts = { imported: 0, duplicates: 0, skippedUnfinished: 0, unreadable: 0 };
   const left = stretch(app, account);
-  if (!left || stopped.aborted || app.stopping.aborted) return;
+  if (!left || stopped.aborted || app.stopping.aborted) return 0;
   const save = (state: Partial<Look>) => setMeta(app.db, lookKey(account), JSON.stringify({ ...savedLook(app, account), ...state }));
   try {
     await importGames(app, {
-      ...account, since: left.from, until: left.until,
-      counts: { imported: 0, duplicates: 0, skippedUnfinished: 0, unreadable: 0 },
+      ...account, since: left.from, until: left.until, counts,
       signal: AbortSignal.any([app.stopping, stopped]),
       saved: (reached) => {
         save({ past: { ...left, from: Math.min(reached, left.until) } });
@@ -137,9 +144,9 @@ async function pastYear(app: AppContext, account: Account, stopped: AbortSignal)
     });
     save({ past: { from: left.until, until: left.until }, failures: 0 });
   } catch (err) {
-    if (app.stopping.aborted || (err instanceof AppError && err.code === 'cancelled')) return;
-    leaveAlone(app, account, err);
+    if (!app.stopping.aborted && !(err instanceof AppError && err.code === 'cancelled')) leaveAlone(app, account, err);
   }
+  return counts.imported;
 }
 
 /** After a failure the site is asked again later, and later still each time. */
@@ -179,6 +186,7 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
     if (counts.imported && before.through) followRating(db);
     await lateRating(app, account, AbortSignal.any([app.stopping, stopped]));
     save({ askAgain: clock.now().getTime() + LOOK_EVERY, failures: 0 });
+    if (countGames(db) < FEW_GAMES) return counts.imported + (await pastYear(app, account, stopped));
   } catch (err) {
     const code = err instanceof AppError ? err.code : undefined;
     // Stopped for something the Player asked for: no fault of the site's.
@@ -215,10 +223,41 @@ function addNew(app: AppContext, ids: number[]): void {
 /** The games that arrived by themselves and that the Player hasn't got to yet, newest first. */
 export function newGames(app: AppContext): NewGames {
   const { db } = app;
-  const ids = all<{ id: number }>(db, `SELECT id FROM games WHERE id IN (SELECT value FROM json_each(?))
-      AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.game_id = games.id) ORDER BY played_at DESC, id DESC`,
-    JSON.stringify(arrivals(app).map((a) => a.id))).map((g) => g.id);
-  return { count: ids.length, games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
+  const arrived = all<{ id: number; reviewed: number }>(db, `SELECT id, EXISTS (SELECT 1 FROM reviews r WHERE r.game_id = games.id) AS reviewed
+      FROM games WHERE id IN (SELECT value FROM json_each(?)) ORDER BY played_at DESC, id DESC`,
+    JSON.stringify(arrivals(app).map((a) => a.id)));
+  const ids = arrived.filter((g) => !g.reviewed).map((g) => g.id);
+  return { count: ids.length, lost: newestLoss(app, arrived), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
+}
+
+/**
+ * The newest of these games that the Player lost and hasn't begun to try again, which is what they open the app for: it is
+ * looked through before everything else. One in which no move of theirs is worth another try makes room for the loss before it.
+ * One they have tried or reviewed doesn't: they are done with their loss, and what comes back today is next.
+ * Nor does a win or a draw played since: whoever has just won isn't greeted with the loss before it.
+ */
+function newestLoss(app: AppContext, arrived: readonly { id: number; reviewed: number }[]): NewGames['lost'] {
+  for (const { id, reviewed } of arrived) {
+    const { result, playerSide, opponent } = summary(app, id);
+    if (result !== (playerSide === 'white' ? '0-1' : '1-0') || reviewed) return null;
+    const { chance, scan, today } = nextChance(app, { gameId: id });
+    if (today.tried) return null;
+    const resigned = resignedUnbeaten(app, id);
+    if (resigned) return { opponent, chance: null, resigned };
+    if (chance || scan.running) return { opponent, chance: knowsCostliest(app, id) ? chance : null };
+  }
+  return null;
+}
+
+function resignedUnbeaten(app: AppContext, id: number): Resigned | undefined {
+  const game = getGame(app.db, id);
+  const { moves, startFen, playerSide } = game;
+  // Somebody who leaves after a few moves had to go: there is nothing to say about how they stood.
+  if (!resignedOrMated(game) || moves.length < 2 * SHORT_GAME) return undefined;
+  const score = stoodAtEnd(app, id);
+  const stood = score === undefined ? undefined : gaveUpUnbeaten(score);
+  const end = playLine(startFen, moves).at(-1)!.fenAfter;
+  return stood && !one(app.db, "SELECT 1 FROM games WHERE source = 'engine' AND start_fen = ?", end) ? { moves, startFen, playerSide, stood } : undefined;
 }
 
 function summary(app: AppContext, id: number) {

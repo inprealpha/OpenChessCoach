@@ -1,7 +1,7 @@
 <script lang="ts">
   // An Engine Game: the Player picks a colour and an opponent, and plays. A rated opponent plays like
   // a person where this device or the desktop has the model for it, and is the browser's Engine
-  // otherwise. Live Coaching speaks up only on a Blunder that gives something away: the Coach says why
+  // otherwise. Live Coaching speaks up only on a Blunder that gives something away, or a lost queen: the Coach says why
   // it fails when it is there in time, and otherwise the app does, from the board and the Engine's
   // line. After such a Blunder the Player first plays the
   // opponent's best answer themselves. They may take the move back and look for a better
@@ -17,14 +17,17 @@
   import { INITIAL_FEN, legalMoves, otherSide, outcomeOfLine, playUci, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { isDecided } from '@chess-coach/shared/key-moments';
+  import { goesAnyway, losesQueen } from '@chess-coach/shared/material-down';
   import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
+  import { ENOUGH_FORKS, forkIn } from '@chess-coach/shared/practise-forks';
   import type { BlunderLook, EngineGameRecord } from '@chess-coach/shared/protocol';
   import { movePoints, whyFails, whyWorks, type LinePoint, type SoundPoint } from '@chess-coach/shared/second-chance-why';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
+  import ForksInGame from '../components/ForksInGame.svelte';
   import GameEnd from '../components/GameEnd.svelte';
   import Piece from '../components/Piece.svelte';
   import Diagram from '../score/Diagram.svelte';
@@ -38,7 +41,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { punishingArrow, type BoardArrow } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { analyse, analyseForCoach, engineStatus, gradeInPlay } from '../lib/engine/engine.svelte.ts';
+  import { analyse, analyseForCoach, engineStatus, gradeInPlay, quickLine } from '../lib/engine/engine.svelte.ts';
   import { hintFor } from '../lib/hint.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -58,7 +61,8 @@
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
   import { store } from '../lib/storage.ts';
-  import { ownMove, whatItAllows, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { goesToo, ownMove, whatItAllows, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { toYou } from '../lib/to-you.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   import { whatIsLeft } from '../lib/wrong-try.ts';
 
@@ -136,6 +140,9 @@
     maiaOnDevice.start();
     return () => maiaOnDevice.stop();
   });
+  let wantsForks = $state(false);
+  /** Only the model on this device can look for moves that bring a fork about. */
+  const canPractiseForks = $derived(!from && maiaOnDevice.ready && isRatedOpponent(strength));
   /** How the opponent picked in the form plays. */
   const opponentNote = $derived.by(() => {
     if (!isRatedOpponent(strength)) return 'The Engine at full strength.';
@@ -182,10 +189,10 @@
   const switchByTurn = $derived(narrow.on && !finished && !away && !awaitingChoice);
   const coachIntro = $derived.by(() => {
     if (!game || away || awaitingChoice) return undefined;
-    // On a phone the switch says the rest once the game is on.
-    if (narrow.on && line.moves.length) return game.live ? 'The game stops only when a move badly hurts your chances of winning.' : undefined;
+    // On a phone the switch says the rest once the game is on. After a stop the Player has seen it, and the moves need the room.
+    if (narrow.on && line.moves.length) return game.live && !coach.entries.length ? 'The game stops only when a move badly hurts your chances of winning or loses your queen.' : undefined;
     if (!game.live) return 'Live Coaching is off in this game. Press Hint for a nudge.';
-    return 'The game stops only when a move badly hurts your chances of winning, and you can take it back. Everything else waits until the end. Press Hint for a nudge.';
+    return 'The game stops only when a move badly hurts your chances of winning or loses your queen, and you can take it back. Everything else waits until the end. Press Hint for a nudge.';
   });
   /** The Player's own line before Analyze: it shows no Move Grades or Winning Chances, and the Engine searches only for the game. */
   const unanalyzed = $derived(variation.active && !variation.analyzed);
@@ -195,7 +202,9 @@
   const boardFen = $derived(variation.active ? variation.fen : look.active ? look.fen : line.fen);
   const shownLast = $derived(variation.active ? variation.line.lastMove : look.active ? look.lastMove : line.lastMove);
   /** Why the board takes no move while the game is on, in one line beside it. Away from the latest position every move is the Player's own line. */
-  const refusal = $derived(away ? '' : thinking ? 'It’s the Engine’s move.' : awaitingChoice ? 'Take the move back or carry on first.' : '');
+  /** The other answer to "Take the move back": a Blunder can be the move that ends the game, as a stalemate does. */
+  const orElse = $derived(awaitingChoice && outcomeOfLine(line.startFen, line.moves) ? 'accept the draw' : 'carry on');
+  const refusal = $derived(away ? '' : thinking ? 'It’s the Engine’s move.' : awaitingChoice ? `Take the move back or ${orElse} first.` : '');
   /** Where the Player's own line branches from the game, in words: "after 8. Bb3", or "from the start". */
   const lineFrom = $derived(variation.from ? `after ${positionName(line.moves, variation.from)}` : 'from the start');
   // The Player's last graded move keeps its symbol through the Engine's reply, unless the reply
@@ -342,7 +351,7 @@
       }
     }
     if (closed || game) return;
-    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString() };
+    const started: Saved = { clientId: randomId(), playerSide: side, strength, moves: [], grades: [], live, startedAt: new Date().toISOString(), ...(wantsForks && canPractiseForks ? { forks: [] } : {}) };
     if (from) {
       await slot.write(undefined).catch(() => undefined);
       // A game that can't be written stays with the slot, and its screen offers to try again.
@@ -508,21 +517,22 @@
     const fine = new Promise<undefined>((r) => (onFine = () => r(undefined)));
     // Without a grade, which only an Engine that broke off leaves, the game goes on.
     grading = grade(ply, m, onFine).catch(() => undefined);
-    if (outcomeOfLine(line.startFen, line.moves)) {
-      await grading;
-      if (goesOn()) await checkEnd();
-      if (game === playing) thinking = false;
-      return;
-    }
-    const g = playing.live ? await Promise.race([grading, fine]) : undefined;
+    const over = Boolean(outcomeOfLine(line.startFen, line.moves));
+    const g = over ? await grading : playing.live ? await Promise.race([grading, fine]) : undefined;
     if (!goesOn()) return;
     if (g?.grade === 'Blunder' && playing.live) {
       const goOn = await nothingGiven(g).catch(() => false);
       if (!goesOn()) return;
       // Live Coaching may have been switched off meanwhile.
       if (!goOn && playing.live) return offerTakeback(ply, m, g);
+    } else if (g && playing.live && !over) {
+      const { pv } = await lineAfter(g).catch(() => ({ pv: [] }));
+      if (!goesOn()) return;
+      if (losesQueen(g, pv) && playing.live) return offerTakeback(ply, m, g);
     }
-    await engineMove();
+    if (!over) return engineMove();
+    await checkEnd();
+    if (game === playing) thinking = false;
   }
 
   /** Every move the Player makes gets its Move Grade. */
@@ -553,14 +563,19 @@
 
   /** What the Coach is writing about the Blunder that is asked about. */
   let coming: InPlay | undefined;
+  /** Finds out why the better move of the offer on screen is better, once, whoever asks first. */
+  let explainBetter: (() => Promise<void>) | undefined;
 
   /** Live Coaching offers a Blunder back, and says what is wrong with it. */
   async function offerTakeback(ply: number, m: PlayedMove, g: GradedMove): Promise<void> {
     if (!game) return;
     const playing = game;
     const told = lookAt(m)?.reason;
-    const coachs = told ? undefined : coachOn(m);
-    const question = await questionFor(m, g);
+    const over = outcomeOfLine(line.startFen, line.moves);
+    // A move that ends the game in a draw has no answer to look for, and the app's own words say it all.
+    // Nor does the Coach have more to say about a queen that goes where the game is won all the same.
+    const coachs = told || over || g.grade !== 'Blunder' ? undefined : coachOn(m);
+    const question = over ? undefined : await questionFor(m, g);
     if (game !== playing || game.result) return;
     // The takeback offer is saved with the game, so a reload shows it again instead of letting the Engine reply.
     const better = betterThan(g);
@@ -580,6 +595,8 @@
     askedAt = performance.now();
     const offer = game.offer;
     coming = coachs;
+    let explained: Promise<void> | undefined;
+    explainBetter = () => (explained ??= whyBetter(offer, g).catch(() => undefined));
     if (question) {
       void coachs?.words.then(async (words) => {
         // Nobody waits while the Player looks for the answer. What they have read already is never replaced.
@@ -587,7 +604,7 @@
         offer.comment = offer.asks.found = lookAt(m)!.reason = words;
         await persist();
       });
-      return void whyBetter(offer, g).catch(() => undefined);
+      return void explainBetter();
     }
     void lineAfter(g).then(({ pv: [reply] }) => { if (reply) offer.reply = reply; }).catch(() => undefined);
     const keep = async (words: string): Promise<void> => {
@@ -600,14 +617,14 @@
     // Kept while the Coach writes, so a reload still says why.
     void own.then((words) => (offer.comment ? undefined : keep(words)));
     const comment = await coach.sayFound(async () => (await coachs?.inTime()) ?? own);
-    void whyBetter(offer, g).catch(() => undefined);
+    if (game?.offer === offer) void explainBetter();
     await keep(comment);
   }
 
   /** Why the better move is better, with a few searches more, while the Player reads what theirs allows. */
   async function whyBetter(offer: NonNullable<Saved['offer']>, g: GradedMove): Promise<void> {
     const best = g.candidates[0];
-    const open = () => game?.offer === offer && !offer.shown;
+    const open = () => game?.offer === offer;
     if (!best || !offer.better || !engineStatus.ready) return;
     const { pv } = await lineAfter(g);
     if (!pv.length) return;
@@ -615,7 +632,7 @@
     const search = (fen: string, multiPv?: number) => (open() ? analyse(fen, undefined, multiPv) : Promise.reject(new Error('The choice is made.')));
     const points = await movePoints(search, g, pv);
     if (!open()) return;
-    offer.better.why = whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score, points.best, { uci: g.uci, replies: pv }).why.join(' ');
+    offer.better.why = toYou(whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score, points.best, { uci: g.uci, replies: pv }).why.join(' '), g.side);
     await persist();
   }
 
@@ -628,7 +645,7 @@
     if (!asksReply || legalMoves(m.fenAfter).length < 2 || lookAt(m)) return undefined;
     const found = await findings(g).catch(() => undefined);
     const comment = found && whatItAllows(g, found.pv, found.further);
-    return comment ? { comment, reply: found!.pv[0]!, asks: { found: whatItAllows(g, found.pv, found.further, true) ?? comment } } : undefined;
+    return comment ? { comment: toYou(orAnyway(g, found.pv, comment), g.side), reply: found.pv[0]!, asks: { found: toYou(orAnyway(g, found.pv, whatItAllows(g, found.pv, found.further, true) ?? comment), g.side) } } : undefined;
   }
 
   /** The question already asked about a Blunder, in this game. */
@@ -703,7 +720,7 @@
 
   /** The Engine's line after a graded move: from the search before it where that listed it, or one of the position after it. */
   async function lineAfter(g: GradedMove): Promise<{ pv: string[]; score?: Score }> {
-    const listed = g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1);
+    const listed = g.repeats && g.repeats !== g.uci ? [g.repeats] : g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1);
     return listed ? { pv: listed } : (await search(g.fenAfter)).lines[0] ?? { pv: [] };
   }
 
@@ -720,12 +737,16 @@
     return { pv, further: await whyFails(search, g.fenBefore, g.uci, { pv, score }, best) };
   }
 
+  /** `said`, and where the piece it names goes after the best move too, that. */
+  const orAnyway = (g: GradedMove, replies: string[], said: string) =>
+    [said, goesToo(goesAnyway(g.side, g.fenBefore, [g.uci, ...replies], g.candidates[0]!.pv), 'the best move', [said])].filter(Boolean).join(' ');
+
   /** Why the move fails, or the most that can be said. */
   async function whatWentWrong(g: GradedMove): Promise<string> {
     const found = await findings(g).catch(() => undefined);
-    return found
-      ? whatItAllows(g, found.pv, found.further) ?? whatIsLeft(g, found.pv, found.further)
-      : whatIsLeft(g, (await lineAfter(g).catch(() => ({ pv: [] }))).pv, {});
+    return toYou(found
+      ? orAnyway(g, found.pv, whatItAllows(g, found.pv, found.further) ?? whatIsLeft(g, found.pv, found.further))
+      : whatIsLeft(g, (await lineAfter(g).catch(() => ({ pv: [] }))).pv, {}), g.side);
   }
 
   /** The move the Player missed, from the search that graded theirs, so it costs no other. */
@@ -733,14 +754,17 @@
     const best = g.candidates[0];
     if (!best || best.uci === g.uci) return undefined;
     const replies = g.candidates.find((c) => c.uci === g.uci)?.pv.slice(1) ?? [];
-    return { uci: best.uci, san: best.san, why: whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score, {}, { uci: g.uci, replies }).why.join(' ') };
+    return { uci: best.uci, san: best.san, why: toYou(whyRight(g.fenBefore, best.uci, best.pv.slice(1), best.score, {}, { uci: g.uci, replies }).why.join(' '), g.side) };
+  }
+
+  function inWords(better: BetterMove): string {
+    // "exd5, which takes …" rather than the move's name twice.
+    const why = better.why.startsWith(`${better.san} `) ? `, which ${better.why.slice(better.san.length + 1)}` : `. ${better.why}`;
+    return `The better move was ${better.san}${better.why ? why : '.'}`;
   }
 
   function sayBetter(better: BetterMove | undefined): void {
-    if (!better) return;
-    // "exd5, which takes …" rather than the move's name twice.
-    const why = better.why.startsWith(`${better.san} `) ? `, which ${better.why.slice(better.san.length + 1)}` : `. ${better.why}`;
-    coach.say(`The better move was ${better.san}${better.why ? why : '.'}`);
+    if (better) coach.say(inWords(better));
   }
 
   /** Names and draws the better move, with no Coach call; the choice stays open. */
@@ -748,7 +772,9 @@
     if (!game?.offer?.better || game.offer.shown) return;
     game.offer.shown = true;
     keepLook(line.lastMove!, game.offer, { told: true });
-    sayBetter(game.offer.better);
+    const { better } = game.offer;
+    if (better.why || !explainBetter) sayBetter(better);
+    else void coach.sayFound(async () => (await explainBetter!(), inWords(better)), inWords(better));
     void showWords(status);
     // The button goes once it is pressed: the keyboard goes on to the choice beside it.
     await tick();
@@ -760,8 +786,11 @@
     if (!game || !awaitingChoice) return;
     const shown = game.offer?.shown ? game.offer.better : undefined;
     const m = line.lastMove!;
+    // Stopped here before: another look alone didn't find it, so the idea comes with it, and then the move.
+    const before = (game.looks ?? []).filter((l) => l.takenBack && l.position === m.fenBefore).length;
+    const better = before > 1 && !shown ? game.offer?.better : undefined;
     // It was played: it counts after the game, and comes back in Second chances.
-    if (game.offer) keepLook(m, game.offer, { takenBack: true });
+    if (game.offer) keepLook(m, game.offer, { takenBack: true, ...(better ? { told: true } : {}) });
     // The Player has another look from the position before the move, wherever they were looking.
     backToGame();
     line.takeBack(1);
@@ -770,10 +799,12 @@
     delete game.offer;
     awaitingChoice = false;
     coach.drop();
-    coach.say(shown ? `Move taken back. The better move was ${shown.san}.` : 'Move taken back. Have another look.');
+    coach.say(shown ? `Move taken back. The better move was ${shown.san}.` : before ? 'Move taken back.' : 'Move taken back. Have another look.');
+    sayBetter(better);
     await tick();
     boardAfterButton();
     await persist();
+    if (before && !shown && !better) await hint();
   }
 
   async function carryOn(): Promise<void> {
@@ -788,7 +819,7 @@
     await tick();
     boardAfterButton();
     await persist();
-    await engineMove();
+    if (!await checkEnd()) await engineMove();
   }
 
   async function engineMove(): Promise<void> {
@@ -799,16 +830,29 @@
       const uci = await opponentMove(playing.strength, line.fen, {
         startFen: playing.from?.startFen ?? line.startFen,
         moves: [...(playing.from?.moves ?? []), ...line.moves.map((m) => m.uci)],
-      });
+      }, { forks: Boolean(playing.forks && playing.forks.length < ENOUGH_FORKS) });
       if (game !== playing || game.result) return;
       line.play(uci);
       game.moves = line.moves.map((x) => x.uci);
+      if (game.forks) void noteFork();
       await persist();
       if (outcomeOfLine(line.startFen, line.moves)) await grading;
       if (game === playing && !game.result) await checkEnd();
     } finally {
       if (game === playing) thinking = false;
     }
+  }
+
+  /** Keeps the fork that the opponent's move left on the board, for the end of the game. Nothing says so before. */
+  async function noteFork(): Promise<void> {
+    const playing = game!;
+    const { fen } = line;
+    const ply = line.moves.length;
+    const fork = await forkIn(fen, quickLine).catch(() => undefined);
+    // Moves taken back since, or a game that is over: the position is gone.
+    if (!fork || game !== playing || line.moves[ply - 1]?.fenAfter !== fen || playing.forks!.some((f) => f.ply === ply)) return;
+    playing.forks!.push({ ply, ...fork });
+    if (!playing.result) await persist();
   }
 
   async function checkEnd(): Promise<boolean> {
@@ -1067,8 +1111,8 @@
       <div class="preview"><Diagram fen={from?.fen ?? INITIAL_FEN} side={from?.side ?? side} /></div>
       {#if from}
         <div class="colours">
-          <h2>You have {SIDE_NAMES[from.side]}, and you are winning</h2>
-          <p>Now win it.</p>
+          <h2>You have {SIDE_NAMES[from.side]}, and {from.resigned ? 'it isn’t lost' : 'you are winning'}</h2>
+          <p>{from.resigned ? 'You resigned here.' : 'Now win it.'}</p>
           {#if replaces}<p class="muted">This takes the place of your game in progress.</p>{/if}
         </div>
       {:else}
@@ -1097,6 +1141,12 @@
         </div>
         <p class="opponent muted" role="status">{#if whyThisOne}<strong>{whyThisOne}</strong>{/if}{whyThisOne ? ' ' : ''}{opponentNote}{ownRating === null || whyThisOne ? '' : ` You are about ${ownRating} there.`}</p>
       </fieldset>
+      {#if canPractiseForks}
+        <label class="practise">
+          <input type="checkbox" bind:checked={wantsForks} />
+          <span class="words">Practise forks <small class="muted">A fork attacks two pieces at once. Your opponent allows more of them, and tries more.</small></span>
+        </label>
+      {/if}
       {#if from}<p class="muted">{playerFirst(from) ? 'You move first.' : 'Your opponent moves first.'}</p>{/if}
       <button type="submit">{from ? 'Play on' : 'Start the Engine Game'}</button>
     </form>
@@ -1169,9 +1219,9 @@
                 <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} {takenBack} />
               {:else if asking}
                 <p class="turn"><strong>What does {SIDE_NAMES[otherSide(game.playerSide)]} play now?</strong></p>
-                <p>{game.offer?.san} is a Blunder. Play {SIDE_NAMES[otherSide(game.playerSide)]}’s best answer on the board.</p>
+                <p>{game.offer?.san} {game.offer?.grade === 'Blunder' ? 'is a Blunder' : 'loses your queen'}. Play {SIDE_NAMES[otherSide(game.playerSide)]}’s best answer on the board.</p>
               {:else if awaitingChoice}
-                <p class="turn"><strong>Take the move back, or carry on?</strong></p>
+                <p class="turn"><strong>Take the move back, or {orElse}?</strong></p>
               {:else}
                 <p class="turn">
                   <strong>{!thinking ? 'Your move' : ending(outcomeOfLine(line.startFen, line.moves)) || (engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…')}</strong>
@@ -1206,6 +1256,7 @@
                 {/if}
                 <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
               </div>
+              {#if game.forks}<ForksInGame forks={game.forks} moves={line.moves} grades={game.grades} onshow={pickMove} />{/if}
             {/if}
           </div>
           {#if !finished && !away && !switchByTurn && !(awaitingChoice && narrow.on)}{@render liveSwitch()}{/if}
@@ -1235,7 +1286,7 @@
         {#if !finished && awaitingChoice}
           <div class="action-bar choices">
             {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? () => tell() : showBetter}>{asking ? `${SIDE_NAMES[otherSide(game.playerSide)]}’s reply` : 'Better move'}</button>{/if}
-            <button type="button" onclick={carryOn}>Carry on</button>
+            <button type="button" onclick={carryOn}>{orElse[0]!.toUpperCase()}{orElse.slice(1)}</button>
             <button type="button" class="primary" onclick={takeBack}><Icon name="retry" /> Take the move back</button>
           </div>
         {:else}
@@ -1288,6 +1339,10 @@
   @media (hover: hover) { .strength label:hover:not(:has(:checked)) { background: var(--inset); } }
   /* Forced colours drop the ink: the system's own highlight marks the choice. */
   @media (forced-colors: active) { .strength label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+  .practise { align-self: start; }
+  .practise input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--text); }
+  .setup .practise .words { margin: 0; width: auto; height: auto; flex: 1; filter: none; padding-block: 10px; }
+  .practise small { display: block; font-size: var(--type-14); font-weight: var(--weight-text); letter-spacing: var(--space-text); }
   .setup p { margin: 0; }
   .setup button { min-height: 48px; align-self: start; }
   @media (max-width: 820px) {

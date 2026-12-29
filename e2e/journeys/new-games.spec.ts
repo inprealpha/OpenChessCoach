@@ -3,7 +3,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Page } from '@playwright/test';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
-import { expect, phoneLater, test, type AppFixture } from '../fixtures/app.ts';
+import { expect, phoneLater, resign, test, type AppFixture } from '../fixtures/app.ts';
 
 const NOW = Date.parse('2026-01-01T12:00:00Z');
 const HOUR = 3_600_000;
@@ -45,7 +45,7 @@ class Site {
 function line({ id, at, opponent, black, moves, result }: Played) {
   const [date, time] = new Date(at).toISOString().split('T') as [string, string];
   const [white, dark] = black ? [opponent, 'Owner'] : ['Owner', opponent];
-  const pgn = `[Site "https://lichess.org/${id}"]\n[White "${white}"]\n[Black "${dark}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n\n${moves} ${result}\n`;
+  const pgn = `[Site "https://lichess.org/${id}"]\n[White "${white}"]\n[Black "${dark}"]\n[Result "${result}"]\n[UTCDate "${date.replaceAll('-', '.')}"]\n[UTCTime "${time.slice(0, 8)}"]\n[Termination "Normal"]\n\n${moves} ${result}\n`;
   return { id, status: 'resign', variant: 'standard', createdAt: at, pgn };
 }
 
@@ -65,6 +65,21 @@ async function open(page: Page, app: AppFixture): Promise<void> {
 /** Leaves the page for another app and comes back to it. */
 async function comeBack(page: Page): Promise<void> {
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+}
+
+/** The page is hidden for 20 minutes, long enough to play a game; `show('visible')` comes back to it. */
+async function leaveFor20Minutes(page: Page, app: AppFixture): Promise<(state: string) => Promise<void>> {
+  app.clock.advance(20 * 60_000);
+  const show = (state: string) => page.evaluate((s) => {
+    Object.defineProperty(document, 'visibilityState', { get: () => s, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, state);
+  await show('hidden');
+  await page.evaluate(() => {
+    const { now } = Date;
+    Date.now = () => now() + 20 * 60_000;
+  });
+  return show;
 }
 
 for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]] as const) {
@@ -96,12 +111,74 @@ for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['pho
     app.clock.advance(60_000);
     await page.reload();
     await expect(three).toBeVisible();
-    await expect.poll(() => site.asked).toBe(3);
+    // With so few games, the first look also asked for the past year.
+    await expect.poll(() => site.asked).toBe(4);
     expect((await app.rows<{ source_id: string }>('games')).map((g) => g.source_id).filter((id) => /001$/.test(id)).sort()).toEqual(['later001', 'queen001', 'quiet001']);
     await three.getByRole('link', { name: /marta_k/ }).click();
     await expect(page).toHaveURL(/#\/review\/\d+\?view=score$/);
   });
 }
+
+test('a game just lost leads the menu, one tap from the move that cost most, also for a Player who comes back from the site', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  site.games = [GAMES[1]!];
+  site.takes = 500;
+  link(app);
+  await open(page, app);
+  const next = page.getByRole('navigation', { name: 'Main menu' }).getByRole('region').first();
+  await expect(next.getByRole('link')).toBeVisible({ timeout: 10_000 });
+  await expect(next).not.toContainText('You lost');
+
+  // They play on the site, win, then lose, and the page is still open when they come back.
+  site.games.push({ ...LATER, at: NOW - 3 * HOUR }, { ...GAMES[0]!, at: NOW - HOUR });
+  const show = await leaveFor20Minutes(page, app);
+  // Every card there is to press from here on. The wait itself can be over before a look at the page.
+  await page.evaluate(() => {
+    const offered = ((window as unknown as { offered: string[] }).offered = [] as string[]);
+    new MutationObserver(() => {
+      const card = document.querySelector('nav .next:has(a) .name')?.textContent;
+      if (card && card !== offered.at(-1)) offered.push(card);
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
+  await show('visible');
+  await expect(page.getByRole('region', { name: 'Second chance' })).toContainText('You lost to marta_k');
+  await expect(page.getByRole('link', { name: 'Choose your move' })).toBeVisible();
+  // Nothing to press until it was known what to offer.
+  expect(await page.evaluate(() => (window as unknown as { offered: string[] }).offered)).toEqual(['You lost to marta_k']);
+  await page.getByRole('link', { name: 'Choose your move' }).click();
+  await expect(page).toHaveURL(/#\/second-chances\?game=\d+&position=/);
+  await expect(page.getByText('marta_k · move 4')).toBeVisible();
+});
+
+test('a game resigned while winning comes before its mistakes, until it is played on', async ({ page, app }) => {
+  // White has just won the queen, and resigns.
+  const moves = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. d3 O-O 6. Nc3 d6 7. h3 h6 8. a3 a6 9. Be3 Bxe3 10. fxe3 Be6 11. Bxe6 fxe6 12. Qe1 Qd7 13. Qg3 Qf7 14. Nh4 Qg6 15. Nxg6';
+  site.games = [GAMES[1]!];
+  site.takes = 500;
+  link(app);
+  await open(page, app);
+  await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('region').first().getByRole('link')).toBeVisible({ timeout: 10_000 });
+  site.games.push({ id: 'gaveup01', at: NOW - HOUR, opponent: 'marta_k', moves, result: '0-1' });
+  await (await leaveFor20Minutes(page, app))('visible');
+  const card = page.getByRole('region', { name: 'You were winning' });
+  await expect(card).toContainText('You resigned against marta_k', { timeout: 20_000 });
+  await card.getByRole('link', { name: 'Play on from there' }).click();
+  await expect(page.getByRole('heading', { name: 'You have White, and it isn’t lost' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play on', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'g6, white knight' })).toBeVisible();
+  await resign(page);
+  await expect(page.getByRole('link', { name: 'Review this game' })).toBeVisible();
+  await page.goto(`${app.url}/#/`);
+  await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('region').first()).not.toContainText('You resigned');
+});
+
+test('a game with nothing to try opens its Review by itself', async ({ page, app }) => {
+  link(app);
+  await open(page, app);
+  await page.getByRole('region', { name: '2 new games' }).getByRole('link', { name: /long_name/ }).click();
+  await expect(page.getByRole('region', { name: 'Game summary' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: 'Start the Review' })).toHaveCount(0);
+});
 
 test.describe('a fresh install', () => {
   test.use({ seed: 'empty' });
@@ -217,16 +294,16 @@ test('the menu gives the day’s number once enough games were looked through fo
     const desktop = ws.connectToServer();
     desktop.onMessage((message) => {
       const m = JSON.parse(String(message));
-      if (m.data?.today && 'newToday' in m.data) Object.assign(m.data, { fresh, others: 4, scan: { done: 2, total: 40, running: true, failed: 0 } });
+      if (m.data?.today && 'newToday' in m.data) Object.assign(m.data, { fresh, scan: { done: 2, total: 40, running: true, failed: 0 } });
       ws.send(JSON.stringify(m));
     });
   });
   await page.reload();
   const card = page.getByRole('region', { name: 'Second chance' });
   await expect(card).toContainText('to play');
-  await expect(card).not.toContainText('today');
+  await expect(card).not.toContainText('to try');
   fresh = 5;
-  await expect(card).toContainText('1 of 9 today', { timeout: 10_000 });
+  await expect(card).toContainText('5 to try today', { timeout: 10_000 });
 });
 
 test('an open game list takes in the games that arrive', async ({ paired, app }) => {

@@ -11,8 +11,8 @@ import type { LevelRecord } from './player-level.ts';
 import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
 import type { MistakeRate, Tally, Try } from './second-chance.ts';
+import type { GoesAnyway } from './material-down.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
-import type { TestingMove } from './testing-move.ts';
 import type { Threat } from './threat.ts';
 import type { Screen, UsageSharing } from './usage.ts';
 
@@ -74,6 +74,13 @@ export interface NewGames {
   count: number;
   /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
   games: (GameSummary & { moments: number | null })[];
+  /** The newest of them that the Player lost and hasn't tried again yet. No `chance`: the desktop is still looking for their first mistake in it. */
+  lost: { opponent: string; chance: SecondChance | null; resigned?: Resigned } | null;
+}
+
+/** A game the Player resigned when they stood no worse, and haven't played on since: that cost more than any move, so it comes before their mistakes in it. */
+export interface Resigned extends Pick<GameDetail, 'moves' | 'startFen' | 'playerSide'> {
+  stood: 'winning' | 'better' | 'level';
 }
 
 /** How many games the game list sends at a time, newest first. */
@@ -91,6 +98,8 @@ export interface GameDetail extends GameSummary {
   startFen: string;
   /** How many moves the Player took back when an Engine Game stopped for them, and didn't play again. */
   takenBack?: number;
+  /** What to say of a loss on time, for somebody who loses many games that way. */
+  onTime?: string;
 }
 
 /** A choice made on the current record, checked again by the desktop before changing it. */
@@ -173,9 +182,9 @@ export interface SecondChance {
   games: number;
   /** Earlier days on which the Player tried it. */
   tried: number;
-  /** After a move, whichever it is, the Player also plays the opponent's best answer. */
+  /** After a move that is refuted, the Player plays the opponent's best answer before they read why. */
   asksReply: boolean;
-  /** From other people's games, for players of about this rating; `gameId` is 0 and there is no opponent. */
+  /** From other people's games, for players of about this rating; `gameId` is negative, one for each, and there is no opponent. */
   level?: number;
   /** The id of the Lesson in which the Player missed it; there is no game and no opponent. */
   lesson?: string;
@@ -200,8 +209,6 @@ export interface AnsweredMove {
 export interface Look {
   /** What they played as the opponent's best answer, in UCI. */
   reply: string;
-  /** Moves of their own they put on the board and took back before that, in UCI. */
-  takenBack: string[];
   /** How long their move and the opponent's answer took, each from when the board was ready for it, in milliseconds. */
   moveMs: number;
   replyMs: number;
@@ -214,8 +221,6 @@ export interface SecondChances {
   fresh: number;
   /** New positions tried today; past the day's share only `more` offers another. */
   newToday: number;
-  /** Other people's positions still to come today, in turns with the Player's own. */
-  others: number;
   /** Today's first tries, and which of them were at positions the Player had tried on an earlier day: those may be remembered. */
   today: Tally & { again: Tally };
   /** In how many days the next one comes back, by the desktop's clock, if any is waiting. */
@@ -235,6 +240,13 @@ export interface HeldMove {
   trap: { move: GradedMove; replies: string[]; further: LinePoint };
 }
 
+/** An answer of the opponent's that is a Mistake or Blunder, and what beats it. */
+export interface FailedAnswer {
+  move: GradedMove;
+  replies: string[];
+  further: LinePoint;
+}
+
 export interface SecondChanceAnswer {
   /** The move tried, without the Engine's candidates; null when the Player asked to see the answer. */
   move: GradedMove | null;
@@ -245,12 +257,16 @@ export interface SecondChanceAnswer {
   open?: number;
   /** The Player played the same move again as in the game. */
   repeated: boolean;
+  /** The last earlier day on which the Player tried this same move here and it failed: how many days ago, and whether they then found one that works. */
+  before?: { days: number; found: boolean };
   /** What the Player expected the opponent to answer, and what that answer is worth. */
   expected?: { uci: string; san: string; grade: MoveGrade };
   /** What the best move wins, if anything: a try can fail by missing that. Which move it is stays unsaid. */
   chance: 'mate' | 'material' | null;
   /** Where `chance` is null: the best move wins a pawn, or wins one back. */
   pawn?: true;
+  /** The piece that goes after the failed try, where the best move doesn't keep it either. */
+  goesAnyway?: GoesAnyway;
   /** What the line after the move tried shows beyond its first moves. */
   further: SoundPoint;
   /** Only once the position is over: found, or shown. */
@@ -343,8 +359,6 @@ export interface CoachProviderInfo {
   available: boolean;
   /** Plain-language reason when this backend is not ready. */
   reason?: string;
-  /** Whether this backend can ask the Engine mid-answer. */
-  supportsEngineTool: boolean;
 }
 
 export interface Settings {
@@ -412,6 +426,8 @@ export interface PairingInfo {
   phone: PhoneStatus;
   /** What to do when the desktop's system asks about Node.js (Windows, macOS), shown beside the QR code; null elsewhere. */
   systemPrompt: string | null;
+  /** Whether the desktop starts the app when its owner logs in; missing where it can't, as when it runs from source. */
+  atLogin?: boolean;
 }
 
 /** Whether the Player has a phone or tablet paired. */
@@ -499,6 +515,8 @@ export interface RequestMap {
     };
   };
   'app.stop': { req: Record<string, never>; res: { stopping: true } };
+  /** Has the desktop start the app when its owner logs in, or no longer. */
+  'app.atLogin': { req: { on: boolean }; res: { on: boolean } };
   'pairing.info': { req: Record<string, never>; res: PairingInfo };
   /** Revokes every device token and the pairing code. The caller gets a fresh token so it stays paired. */
   'pairing.reset': { req: Record<string, never>; res: { token: string } };
@@ -576,13 +594,7 @@ export interface RequestMap {
   /** The saved Review, if any; `beingMade` when the desktop is making it right now, for whichever request asked. */
   'review.get': { req: { gameId: number }; res: { review: Review | null; beingMade: boolean } };
   /** Why a move of a saved Review fails and why the best move works, as far as the desktop's Engine can show it with no Coach. */
-  'review.points': { req: { gameId: number; ply: number }; res: MovePoints & { common?: number } };
-  /**
-   * Of the sound moves the Player could choose from at one point of the game, the one that is hardest
-   * to answer. Worked out once, after the Review has opened; null when the game has none,
-   * or without Maia-3 on this desktop.
-   */
-  'review.testing': { req: { gameId: number }; res: { testing: TestingMove | null } };
+  'review.points': { req: { gameId: number; ply: number }; res: MovePoints & { common?: number; free?: FailedAnswer } };
   /**
    * The hardest position the Player held in their own game, where about half of the players at their
    * level go wrong. The answer comes once Second chances has looked through the game; null
@@ -596,10 +608,9 @@ export interface RequestMap {
    * answer to, the costliest first: everything counted is then about that game alone, and
    * `scan.total` is 0 for a game that isn't theirs to learn from. With `position`, that one first
    * while it is still to be tried: what the menu showed is what opens, whatever was found since.
-   * Other people's positions take turns with the Player's, up to about ten minutes a day, unless only
-   * their `own` are asked for.
+   * With `others`, the next of other people's positions, the Safe moves, and none of the Player's own.
    */
-  'chances.next': { req: { more?: boolean; gameId?: number; position?: string; own?: boolean }; res: SecondChances };
+  'chances.next': { req: { more?: boolean; gameId?: number; position?: string; others?: boolean }; res: SecondChances };
   /** This second chance is on the board. The desktop only counts it, once a day. */
   'chances.opened': { req: { position: string }; res: Record<string, never> };
   /** The Player read, in a game's Review, what they should have played at `ply`. `at` as in `chances.answer`. */
@@ -644,7 +655,7 @@ export interface RequestMap {
    * The desktop Engine's Move Grade for one move, with its candidates and the replies to it. `ahead`
    * when nobody waits for it yet: a move of a game whose Review may be asked for later.
    */
-  'engine.grade': { req: { fen: string; uci: string; ply?: number; ahead?: boolean }; res: { move: GradedMove; replies: Candidate[] } };
+  'engine.grade': { req: { fen: string; uci: string; ply?: number; ahead?: boolean; game?: { startFen: string; moves: string[] } }; res: { move: GradedMove; replies: Candidate[] } };
   /** The desktop Engine's threat in a position (the opponent's best move if they could move now), or null when there is none worth showing. */
   'engine.threat': { req: { fen: string }; res: { threat: Threat | null } };
 

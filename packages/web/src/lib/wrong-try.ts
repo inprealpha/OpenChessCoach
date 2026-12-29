@@ -23,8 +23,8 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
   const later = pieceLost(m, plies, wins);
   if (said.why.length && !(later && said.why[0]!.startsWith(`${m.san} misses `))) {
     // The reply goes for the very piece that is lost: it is more than a threat.
-    if (later?.square && said.why.length === 1 && / attacks /.test(said.why[0]!) && said.why[0]!.includes(` on ${later.square}`)) return { ...said, why: [...said.why, later.words.replace(` on ${later.square}`, '')] };
-    return said.cost === '' && later ? { ...said, cost: later.words } : said;
+    if (later?.square && said.why.length === 1 && / (?:attacks|traps|pins) /.test(said.why[0]!) && said.why[0]!.includes(` on ${later.square}`)) return { ...said, why: [...said.why, later.words.replace(` on ${later.square}`, '')] };
+    return said;
   }
   if (later) return { ...said, why: [later.words], plies: Math.max(said.plies, later.at + 2) };
 
@@ -51,8 +51,13 @@ export function whyTryFails(m: GradedMove, { replies, chance, pawn, further, ope
     // The Player's own next move may be the one to find.
     const at = plies.findIndex((p, i) => i % 2 === 1 && p.capturedAt === reply.to);
     const taken = at > 0 && (open === undefined || open > at);
-    const takes = `${SIDE_NAMES[reply.side]}’s ${reply.role} takes the ${reply.captured} on ${reply.capturedAt}${inPassing(reply)}${taken ? `, and ${name} takes back${at > 1 ? ' later' : ''}` : ''}.`;
-    if (lost > 0) return { ...said, why: loses ? [takes, loses] : [takes], cost: loses ?? (missed && gone ? `${name} loses a pawn.` : '') };
+    const cost = lost > 0 ? loses ?? (missed && gone ? `${name} loses a pawn.` : '') : '';
+    // Taken back at once and still a loss: what makes it one is what goes next.
+    const next = cost && at === 1 ? plies.findIndex((p, i) => i > 1 && p.captured && p.side === reply.side && plies[i + 1]?.capturedAt !== p.to) : -1;
+    const then = next < 0 || next > 4 ? undefined : plies[next]!.capturedAt === reply.to ? 'takes again' : `then takes the ${plies[next]!.captured} on ${plies[next]!.capturedAt}`;
+    const back = !taken || (cost && at > 1) ? '' : then ? `, ${name} takes back, and ${SIDE_NAMES[reply.side]} ${then}` : `, and ${name} takes back${at > 1 ? ' later' : ''}`;
+    const takes = `${SIDE_NAMES[reply.side]}’s ${reply.role} takes the ${reply.captured} on ${reply.capturedAt}${inPassing(reply)}${back}.`;
+    if (lost > 0) return { ...said, why: loses ? [takes, loses] : [takes], cost };
     if (!pawn) return { ...said, why: [takes], cost: '' };
   }
   if (loses) return always(loses);
@@ -89,7 +94,7 @@ function pieceLost(m: GradedMove, plies: readonly LinePly[], wins: LinePoint['wi
   if (!square) return undefined;
   const outcome = describeOutcome(o, false).replace(' gives up ', ' loses ');
   // Put there only after the try: named by the reply that wins it, if that is the move before.
-  if (plies.slice(0, at).some((p) => p.to === square)) return at === 2 ? { words: `${SIDE_NAMES[plies[0]!.side]} plays ${plies[0]!.san}, and ${outcome}.`, at } : undefined;
+  if (plies.slice(0, at).some((p) => p.to === square)) return at === 2 ? { words: `${SIDE_NAMES[plies[0]!.side]} plays ${plies[0]!.san}${inPassing(plies[0]!)}, and ${outcome}.`, at } : undefined;
   const words = outcome.replace(` a ${role}`, ` the ${role} on ${square}`);
   return { words: `${words[0]!.toUpperCase()}${words.slice(1)}${at > 2 ? ' a few moves on' : ''}.`, at, square };
 }

@@ -2,6 +2,8 @@
   import { untrack } from 'svelte';
   import { api } from './lib/api.svelte.ts';
   import { lessonCatalogue } from './lib/content.ts';
+  import { keyboardOpen } from './lib/keyboard.ts';
+  import { narrow } from './lib/narrow.svelte.ts';
   import { pageTitle } from './lib/page-title.svelte.ts';
   import { phone } from './lib/phone.svelte.ts';
   import { playOnFrom } from './lib/play-on.ts';
@@ -38,6 +40,7 @@
   import { syncChances } from './lib/kept-chances.svelte.ts';
   import { syncLessonProgress } from './lib/lesson-progress.svelte.ts';
   import { syncPuzzleProgress } from './lib/puzzle-progress.ts';
+  import { puzzleSets, SAFE_MOVES } from './lib/puzzle-sets.ts';
   import { engineStatus, retryEngine } from './lib/engine/engine.svelte.ts';
 
   let noticeHeight = $state(0);
@@ -74,7 +77,7 @@
   const linked = $derived(account ? `${account.site}:${account.username}` : '');
   $effect(() => {
     void api.reconnects;
-    if (api.state === 'online' && linked) void newGames.look();
+    if (api.state === 'online' && linked) void untrack(() => newGames.look(true));
   });
 
   // A desktop browser asks the Player to pair their phone; a pairing reset unpairs it and makes a new
@@ -85,19 +88,26 @@
     if (api.state === 'online' && !onPhoneOrTablet) void phone.load();
   });
 
-  // Safari resizes the visual viewport, not dvh, when the keyboard opens.
+  // Safari resizes the visual viewport, not dvh, when the keyboard opens. A board screen then fits
+  // above the keyboard, but Safari has already scrolled the page to the box that was tapped, which
+  // would leave the board off the top of the screen: scroll back.
   $effect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
-    const resize = () => {
-      const root = document.documentElement;
-      if (viewport.scale === 1 && viewport.height < root.clientHeight - 100) {
-        root.style.setProperty('--visible-height', `${viewport.height}px`);
-      } else root.style.removeProperty('--visible-height');
+    const root = document.documentElement;
+    const fit = () => {
+      if (!keyboardOpen(viewport)) return root.style.removeProperty('--visible-height');
+      root.style.setProperty('--visible-height', `${viewport.height}px`);
+      const fits = narrow.on && !root.classList.contains('page-scrolls') && document.querySelector('.board-screen > .board-layout');
+      if (fits && viewport.pageTop) requestAnimationFrame(() => window.scrollTo(0, 0));
     };
-    resize();
-    viewport.addEventListener('resize', resize);
-    return () => viewport.removeEventListener('resize', resize);
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+    };
   });
 
   const route = $derived(router.route);
@@ -156,8 +166,8 @@
     if (needsFirstRun && route.name === '') return SCREENS['first-run'];
     if (pageTitle.text) return pageTitle.text;
     const name = isScreen(route.name) && route.name !== 'menu' ? SCREENS[route.name] : undefined;
-    const lesson = (route.name === 'lesson' || route.name === 'puzzles') && lessonCatalogue.find((l) => l.id === route.params[0]);
-    return lesson ? `${name}: ${lesson.name}` : name;
+    const topic = route.name === 'puzzles' ? [SAFE_MOVES, ...puzzleSets].find((s) => s.id === route.params[0]) : route.name === 'lesson' ? lessonCatalogue.find((l) => l.id === route.params[0]) : undefined;
+    return topic ? `${name}: ${topic.name}` : name;
   }
   $effect(() => {
     const name = screenTitle();
@@ -167,7 +177,7 @@
 
 <svelte:window onfocus={() => newGames.look()} onbeforeunload={warn} />
 <!-- Coming back from the site's own app or tab: the game just played there is what the Player wants to see. -->
-<svelte:document onvisibilitychange={() => newGames.look()} />
+<svelte:document onvisibilitychange={() => newGames.look(true)} />
 <header class="top" class:visiting={!!away}>
   {#if away && api.state !== 'unpaired'}
     <ReviewReturn onback={() => trip.close()} />
@@ -183,7 +193,7 @@
       <span class="conn-text">{#if api.state === 'online'}Desktop connected{:else if api.state === 'offline'}Desktop offline{:else if api.state === 'unpaired'}Not paired{:else}Connecting…{/if}</span>
     </span>
     {#if api.state !== 'unpaired'}
-      <a href="#/profile" class="icon" aria-label="Player Profile" title="Player Profile" aria-current={route.name === 'profile' ? 'page' : undefined}><Icon name="person" size={22} /></a>
+      <a href="#/profile" class="icon" aria-label="How you play: Player Profile" title="Player Profile" aria-current={route.name === 'profile' ? 'page' : undefined}><Icon name="person" size={22} /><span class="word">How you play</span></a>
       <a href="#/settings" class="icon" aria-label="Settings" title="Settings" aria-current={route.name === 'settings' ? 'page' : undefined}><Icon name="sliders" size={21} /></a>
     {/if}
   </div>
@@ -212,7 +222,7 @@
   {#if api.state === 'unpaired'}
     <Pair />
   {:else if api.state === 'starting' || !profile.loaded}
-    <p class="screen muted">Connecting to your desktop…</p>
+    <p class="screen page muted connecting">Connecting to your desktop…</p>
   {:else if route.name === 'first-run' || (needsFirstRun && route.name === '')}
     <FirstRun />
   {:else if route.name === 'board'}
@@ -228,7 +238,7 @@
   {:else if route.name === 'play-out'}
     {#key route.params[0]}<PlayOut lessonId={route.params[0] ?? ''} />{/key}
   {:else if route.name === 'puzzles'}
-    {#key route.params.join('/')}<Puzzles opening={route.params[0]} />{/key}
+    {#if route.params[0] === SAFE_MOVES.id}<SecondChances safeMoves />{:else}{#key route.params.join('/')}<Puzzles opening={route.params[0]} />{/key}{/if}
   {:else if route.name === 'games'}
     {#key route.params[0]}<Games startImport={route.params[0] === 'import'} />{/key}
   {:else if route.name === 'second-chances'}
@@ -244,6 +254,9 @@
 <SignsDialog />
 
 <style>
+  /* Mostly over before it could be read. */
+  .connecting { animation: appear 0s 0.6s both; }
+  @keyframes appear { from { visibility: hidden; } }
   /* Hide the app's header only once the screen's own navigation is available. */
   :global(body:has(.folio)) .top { display: none; }
   .top {
@@ -268,8 +281,11 @@
   .brand span { width: 30px; height: 30px; flex: none; }
   .brand:focus-visible { outline-offset: -2px; }
   .end { display: flex; flex-shrink: 0; align-items: center; margin-left: auto; }
-  .icon { display: inline-flex; min-width: var(--tap); min-height: var(--tap); align-items: center; justify-content: center; border-radius: var(--round-field); color: var(--text); }
+  .icon { display: inline-flex; min-width: var(--tap); min-height: var(--tap); align-items: center; justify-content: center; border-radius: var(--round-field); color: var(--text); text-decoration: none; }
   .icon:hover { background: var(--inset); }
+  /* The person alone led nobody to it. Where the word has no room, "Your games" leads there. */
+  .icon:has(.word) { gap: 6px; padding-inline: 8px; }
+  .word { font-size: var(--type-15); font-weight: var(--weight-medium); white-space: nowrap; }
   .icon[aria-current='page'] { color: var(--accent); }
   .conn { font-size: var(--type-13); color: var(--muted); margin-right: 0.6rem; white-space: nowrap; }
   .conn::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--line); }
@@ -289,6 +305,7 @@
     :global(body:has(.frame-head)) .conn.online::before { opacity: 0; }
   }
   /* Five places leave no room for the words between a phone and a full desktop: the dot stays. */
-  @media (max-width: 1000px) { .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+  @media (max-width: 1060px) { .conn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+  @media (max-width: 940px) { .word { display: none; } .icon:has(.word) { padding: 0; } }
   @media (max-width: 360px) { .brand { font-size: var(--type-16); gap: 3px; } .brand span { width: 22px; height: 22px; } }
 </style>

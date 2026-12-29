@@ -30,10 +30,9 @@ describe('key moments', () => {
     const { moves } = game('ydbin4d9');
     const all = pickKeyMoments(moves, 'black');
     expect(leftOut(moves, 'black', all)).toBe(undefined);
-    expect(leftOut(moves, 'black', all.slice(1))).toBe('Your other Mistake cost less.');
-    expect(leftOut(moves, 'black', [])).toBe('Your 2 Mistakes and Blunders cost less.');
+    expect(leftOut(moves, 'black', all.slice(1))).toBe('Not a key moment: a Mistake that cost less.');
     const over = moves.map((m) => ({ ...m, candidates: m.candidates.map((c) => ({ ...c, score: { cp: -2000 } })) }));
-    expect(leftOut(over, 'black', all.slice(0, 1))).toBe('Your other Blunder came when you were already far behind.');
+    expect(leftOut(over, 'black', all.slice(0, 1))).toBe('Not a key moment: a Blunder that came when you were further behind.');
   });
 
   it('calls a game clean only where its end counted no Mistake and no Blunder, taken back or not', () => {
@@ -42,9 +41,9 @@ describe('key moments', () => {
     expect(noMoments(clean, 'black', true)).toBe('A clean game: no mistake or blunder from you.');
     expect(noMoments(clean, 'black', false)).toBe('You made no mistake or blunder, so there is no key moment to walk through.');
     expect(noMoments(clean.slice(0, 6), 'black', false)).toBe('A short game, with no key moment to walk through.');
-    expect(noMoments(clean, 'black', true, 1)).toBe('No key moment to walk through. You took your Blunder back.');
+    expect(noMoments(clean, 'black', true, 1)).toBe('No key moment to walk through. You took a move back.');
     const ahead = moves.map((m) => ({ ...m, playedScore: { cp: 1500 }, candidates: m.candidates.map((c) => ({ ...c, score: { cp: 2000 } })) }));
-    expect(noMoments(ahead, 'black', true, 2)).toBe('No key moment to walk through. You took your 2 Blunders back. Your 2 Mistakes and Blunders came when you were already far ahead.');
+    expect(noMoments(ahead, 'black', true, 2)).toBe('No key moment to walk through. You took 2 moves back. Your 2 Mistakes and Blunders came when you were already far ahead.');
   });
 
   it('picks none in a game with nothing worse than an Inaccuracy', () => {

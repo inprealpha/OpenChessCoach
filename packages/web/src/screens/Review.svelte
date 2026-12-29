@@ -9,7 +9,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { otherSide, outcomeOfLine, playUci, positionKey, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
-  import { ranOutWinning } from '@chess-coach/shared/overview';
+  import { wonButNotWon } from '@chess-coach/shared/overview';
   import { sideOf } from '@chess-coach/shared/pgn';
   import type { GameDetail, GameSummary, Review, ReviewWords } from '@chess-coach/shared/protocol';
   import Scoresheet from '../score/Scoresheet.svelte';
@@ -31,7 +31,6 @@
   import { forgetReview, keepReview, keptReviews } from '../lib/kept-review.ts';
   import Icon from '../score/Icon.svelte';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { testingMovesStore } from '../lib/testing-moves.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { desktopBack, droppedConnection, runningReview, startReview, type ReviewRun } from '../lib/review-runs.svelte.ts';
@@ -147,6 +146,12 @@
   });
   let words = $state.raw(new CoachWords());
 
+  /** The move a link leads to. */
+  function linkedPly(): number | undefined {
+    const ply = Number(router.route.query.ply);
+    return line.moves[ply - 1] && ply;
+  }
+
   /** Use the side and result that were current when this exact Review was read.
    * Never reset the board or the draft when only the explanations changed. */
   function showReview(saved: Review, initial: boolean, fromCache = false): void {
@@ -165,16 +170,22 @@
       beforeMove = false;
     }
     if (!initial || variation.active) return;
-    const target = Number(router.route.query.ply);
-    if (Number.isInteger(target) && target > 0 && target <= saved.moves.length) {
+    const target = linkedPly();
+    if (target) {
       goto(target, true);
       if (router.route.query.try === '1') trialMove();
       return;
     }
+    // Straight from trying their mistakes, the Player hears the story of the game first: it gives nothing away any more.
+    if (router.route.query.ply === '0') {
+      goto(0);
+      detailsOpen = true;
+      return;
+    }
     // Keep the sample walkthrough on its bishop sacrifice at both Engine depths.
     const example = game.source === 'sample' && saved.moments.find((m) => m.san === 'Bxf7+');
-    // A game lost on time while winning wasn't lost by a move: it opens on the summary, which says so.
-    const first = example || (ranOutWinning(game, saved) ? undefined : openingMoment(saved));
+    // Where no move cost the Player a won game, as when their time ran out, it opens on the summary, which says so.
+    const first = example || (wonButNotWon(game, saved)?.byMove === false ? undefined : openingMoment(saved));
     goto(first ? first.ply : 0, true);
   }
 
@@ -226,8 +237,8 @@
         else {
           review = null;
           phase = 'ready';
-          // Before there is a Review, the game's last position says which game this is.
-          if (!resume) line.goTo(line.moves.length);
+          // Before there is a Review, the game's last position says which game this is, unless a link leads to a move.
+          if (!resume) goto(linkedPly() ?? line.moves.length, !!linkedPly());
         }
         // An already-saved set of grades can still be waiting on the Coach.
         const running = runningReview(id) ?? (reply.beingMade ? startReview(id, line.moves.length) : undefined);
@@ -284,6 +295,11 @@
   function start(): void {
     if (!game || run) return;
     void follow(startReview(game.id, line.moves.length));
+  }
+
+  /** With nothing to try first there is nothing to ask the Player. One that failed waits for them. */
+  function openUnasked(): void {
+    if (phase === 'ready' && !error && api.state === 'online') start();
   }
 
   /** Off to try the mistakes first: the Review and the Coach's words are made meanwhile. */
@@ -579,7 +595,7 @@
   // Engine's best on a decision, with the threat when the Player asked for it.
   const arrows = $derived(
     coach.arrows.length ? coachArrows(coach.arrows, askedMove?.uci)
-      : [...threatArrows(threats.threat), ...momentFen && !variation.active && !(review && testingMovesStore.waiting(review, line.cursor)) ? reviewArrows(review?.moves[line.cursor - 1]) : []],
+      : [...threatArrows(threats.threat), ...momentFen && !variation.active ? reviewArrows(review?.moves[line.cursor - 1]) : []],
   );
 
   $effect(() => {
@@ -603,7 +619,7 @@
 </script>
 
 {#snippet tryFirst(making: boolean)}
-  <TryFirst {gameId} {making} onfound={(n) => (toTry = n)} />
+  <TryFirst {gameId} {making} onfound={(n) => (toTry = n)} onnothing={openUnasked} />
 {/snippet}
 
 {#snippet pendingNotice()}
@@ -631,7 +647,6 @@
         </div>
       {/if}
       {@render tryFirst(false)}
-      {#if game?.source === 'sample'}<p class="muted" role="note">A sample game: it doesn’t count towards your Player Profile.</p>{/if}
     {:else if run?.interrupted}
       <p role="status">The connection to your desktop dropped. The Review goes on once it is back.</p>
     {:else if run}
@@ -639,7 +654,8 @@
         <label for="grading">Grading move {run.progress.done} of {run.progress.total}…</label>
         <progress id="grading" max={run.progress.total} value={run.progress.done}></progress>
       </div>
-      {@render tryFirst(true)}
+      <!-- A link to the summary comes from a try: whoever follows it wants the game now, not another position. -->
+      {#if router.route.query.ply !== '0'}{@render tryFirst(true)}{/if}
     {/if}
   </div>
 {/snippet}

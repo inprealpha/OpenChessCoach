@@ -54,6 +54,17 @@ describe('Engine results survive missing commentary', () => {
     expect(rows(app, 'SELECT * FROM review_pending')).toHaveLength(0);
   });
 
+  it('leaves out words that call the wrong move best, and asks for them only once', async () => {
+    const { app, c } = await seededGame();
+    const review = await c.request('review.start', { gameId: 1 });
+    const { ply } = review.moments[0]!;
+    app.coach.script({ kind: 'reply', reply: { text: '**Best move:** Kh1.' } });
+    await expect(c.request('review.explain', { gameId: 1, ply })).rejects.toMatchObject({ code: 'coach-error' });
+    const after = (await c.request('review.get', { gameId: 1 })).review!;
+    expect(after.moments[0]!.explanation).toBe('');
+    expect(app.coach.briefs).toHaveLength(1);
+  });
+
   it('commits a full Review at once or not at all, including a failed database write', async () => {
     const { app, c } = await seededGame();
     app.app.db.exec("CREATE TRIGGER interrupted BEFORE INSERT ON review_pending BEGIN SELECT RAISE(ABORT, 'full'); END;");
@@ -69,7 +80,7 @@ describe('Engine results survive missing commentary', () => {
     const id = MIGRATIONS.findIndex(sql => sql.includes('TEMP TABLE incomplete_reviews'));
     const db = app.app.db;
     db.prepare('UPDATE schema_version SET version = ?').run(id);
-    db.exec('ALTER TABLE game_scans DROP COLUMN held; ALTER TABLE chance_tries DROP COLUMN held; ALTER TABLE chance_tries DROP COLUMN rules; ALTER TABLE game_turns DROP COLUMN ideas;');
+    db.exec('ALTER TABLE game_scans DROP COLUMN held; ALTER TABLE chance_tries DROP COLUMN held; ALTER TABLE chance_tries DROP COLUMN rules; ALTER TABLE game_turns DROP COLUMN ideas; ALTER TABLE game_turns DROP COLUMN ended;');
     for (const column of ['reply', 'reply_good', 'taken_back', 'move_ms', 'reply_ms', 'level']) db.exec(`ALTER TABLE chance_tries DROP COLUMN ${column}`);
     db.exec("INSERT INTO reviews (game_id, created_at, moments, counted) VALUES(1, '2025-01-01', '[]', 1)");
     db.exec("INSERT INTO graded_moves VALUES(1,1,'white','e2e4','e4','Best',0,'{}')");

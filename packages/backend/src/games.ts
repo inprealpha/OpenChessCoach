@@ -371,7 +371,11 @@ export function importSiteGame(
 ): { id: number } | 'duplicate' | 'deleted' {
   // A whole history can be thousands of games. Check the indexed source id first,
   // then only look at a paste or alternate chess.com URL with the exact same line.
-  if (one(db, 'SELECT 1 FROM games WHERE source = ? AND source_id = ?', source, sourceId)) return 'duplicate';
+  if (one(db, 'SELECT 1 FROM games WHERE source = ? AND source_id = ?', source, sourceId)) {
+    // Saved before move times were kept. A PGN with comments has them, or is the Player's own paste.
+    if (game.clocks.some((c) => c !== undefined)) db.prepare("UPDATE games SET pgn = ? WHERE source = ? AND source_id = ? AND moves = ? AND instr(pgn, '{') = 0").run(pgn, source, sourceId, game.moves.join(' '));
+    return 'duplicate';
+  }
   if (one(db, 'SELECT 1 FROM deleted_games WHERE source = ? AND source_id = ?', source, sourceId)) return 'deleted';
   const key = siteIdentity(game.headers, source, sourceId);
   if (key) {
@@ -484,7 +488,7 @@ export function saveEngineGame(db: Db, clock: Clock, record: EngineGameRecord): 
       source: 'engine',
       sourceId: record.clientId,
       pgn,
-      game: { headers, startFen: start, moves: played.map((m) => m.uci), sans: played.map((m) => m.san), result: record.result, finished: true },
+      game: { headers, startFen: start, moves: played.map((m) => m.uci), sans: played.map((m) => m.san), clocks: [], result: record.result, finished: true },
       playerSide: record.playerSide,
       playedAt: record.finishedAt,
     });

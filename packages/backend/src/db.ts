@@ -464,6 +464,28 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (position, uci)
   );
   `,
+  // Looked for again: a piece taken back in a trade no longer counts as one left to take.
+  'UPDATE game_turns SET ideas = NULL;',
+  // The past year is fetched once more, for the move times that weren't kept before.
+  "UPDATE meta SET value = json_remove(value, '$.past') WHERE key LIKE 'look:%';",
+  // How the Player stood when the game ended, in hundredths of a pawn: whether a resignation came too early. Looked for again.
+  'ALTER TABLE game_turns ADD COLUMN ended INTEGER; UPDATE game_turns SET ideas = NULL;',
+  // How a piece came to be left to be taken (`Left`). Looked for again.
+  'UPDATE game_turns SET ideas = NULL;',
+  // What the Engine would have played, and what it answers to a mistake: whether two positions are the same decision. Looked for again.
+  `
+  UPDATE game_turns SET ideas = NULL;
+  DROP TABLE checked_moves;
+  CREATE TABLE checked_moves (
+    position TEXT NOT NULL,
+    uci TEXT NOT NULL,
+    wrong INTEGER NOT NULL,
+    reply TEXT,
+    PRIMARY KEY (position, uci)
+  );
+  `,
+  // A Review no longer asks which of a few good moves is hardest to answer.
+  'DROP TABLE IF EXISTS testing_moves;',
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -479,7 +501,6 @@ export const READABLE_TABLES = [
   'graded_moves',
   'reviews',
   'review_pending',
-  'testing_moves',
   'lesson_progress',
   'lesson_misses',
   'puzzle_attempts',

@@ -4,6 +4,7 @@ import type { Candidate } from '../analysis.ts';
 import type { Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import type { MoveGrade, Standing } from '../grader.ts';
+import type { WinLost } from '../overview.ts';
 import type { PositionScore } from '../position-score.ts';
 import type { CoachJob, ClientJob } from '../protocol.ts';
 import type { Threat } from '../threat.ts';
@@ -63,7 +64,7 @@ export interface CoachRequest {
   gameId?: number;
   /**
    * The screen hides the Winning Chances bar so it doesn't give the answer away, as a Lesson and a
-   * Puzzle do: the brief then leaves them out as well.
+   * Puzzle do: the brief then leaves them out as well, and which mistakes wait in Second chances.
    */
   hideWinningChances?: boolean;
   /**
@@ -97,8 +98,8 @@ export interface GameFacts {
   moves: (GameMoveFact & { only: boolean })[];
   /** How the Player stood when it stopped, unless mate or a drawn position ended it. */
   end?: Standing;
-  /** The Player lost on time while winning, which the app says above the overview. */
-  ranOutWinning?: boolean;
+  /** The Player was winning and didn't win, which the app says above the overview in these words. */
+  winLost?: WinLost;
 }
 
 /** A Coach request with the desktop Engine's facts added. Every chess fact in it comes from the Engine. */
@@ -106,6 +107,12 @@ export interface CoachAsk {
   job: CoachJob;
   /** What the app has counted in the Player's own games: everything for a question about themselves, else only what is about this move. Only the desktop sets it. */
   player?: string[];
+  /** Their newest games with what went wrong in each, for something they typed. Only the desktop sets it. */
+  lately?: string[];
+  /** With `lately`: what the Coach has told them about their play before (told.ts). Only the desktop sets it. */
+  told?: string[];
+  /** The game the question is about, all of it: they ask about its opening from a move much later. Only the desktop sets it. */
+  wholeGame?: { ended: string; moves: string; story?: string };
   /** Follow-up questions in the same thread share a short summary, never the full history. */
   threadId?: string;
   /** The position the candidates were computed in: before the move under discussion, if there is one. */
@@ -203,6 +210,13 @@ export interface FoundFalse {
   because: string;
 }
 
+/** A move of the answer's that was played in one of the Player's games, as the answer writes it. */
+export interface NamedGame {
+  text: string;
+  gameId: number;
+  ply: number;
+}
+
 /** What clients receive: the guarded reply. */
 export interface CoachReply {
   text: string;
@@ -215,6 +229,8 @@ export interface CoachReply {
   engineQuestions: number;
   /** The lines the Engine looked at for this answer, for the Player to play through on the board. */
   checked?: CheckedLine[];
+  /** The Player's games it names, in the order of its words, where only one can be meant. */
+  games?: NamedGame[];
   /** What was false in it, when that was the whole reason why the Player's move fails and only the better move is left. */
   lostReason?: FoundFalse[];
   /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep. */

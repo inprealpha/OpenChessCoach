@@ -1,10 +1,11 @@
 // Builds the compact, fresh brief every Coach call starts from.
 import { boardFacts } from './players-words.ts';
 import type { Candidate } from '../analysis.ts';
-import { isQueenOrRookEnding, otherSide, outcomeOf, playUci, sansIn, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
+import { endingOf, otherSide, outcomeOf, playUci, sansIn, SIDE_NAMES, turnOf, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import { formatScore, GRADE_THRESHOLDS, gradeMove, isSoundGrade, negateScore, standing, winningChances, type MoveGrade } from '../grader.ts';
 import { namedIn, tells } from '../kept-back.ts';
+import type { WinLost } from '../overview.ts';
 import { finishedScore, type PositionScore } from '../position-score.ts';
 import { saidInPlay, type CoachJob, type PlayerLevel, type PlayerProfile } from '../protocol.ts';
 import { isForcing, nullMoveFen } from '../threat.ts';
@@ -15,6 +16,8 @@ import { WISH_JOBS } from './wishes.ts';
 
 /** Hard ceiling on the serialised brief, in characters. */
 export const BRIEF_BUDGET = 3500;
+/** What the Player's games may add to it, for something they typed. Apart, so that a long game never takes the facts about the move away. */
+export const GAMES_BUDGET = 3500;
 
 const MAX_CANDIDATES = 5;
 const MAX_REPLIES = 3;
@@ -108,6 +111,12 @@ export interface Brief {
   focus?: { lesson?: string; learningGoal: string; keyIdea?: string; next?: string };
   /** What the app has counted in the Player's own games (player-picture.ts), a sentence or two each. */
   player?: string[];
+  /** The Player's other games, newest first, with what went wrong in each (lately.ts). */
+  lately?: string[];
+  /** What the Coach told the Player about their play in earlier conversations, newest first (told.ts). */
+  told?: string[];
+  /** The whole game the move is from. */
+  wholeGame?: CoachAsk['wholeGame'];
   /** How the Player asked to be taught, in their own words, oldest first. */
   wishes?: string[];
   /** With wishes: the opening the game came from. */
@@ -167,7 +176,8 @@ export class BriefTooLargeError extends Error {
 
 /** Throws when a brief is over budget. The backend runs it before every Coach call. */
 export function assertBriefWithinBudget(brief: Brief): void {
-  const size = briefSize(brief);
+  const { lately: _lately, told: _told, wholeGame: _game, summary, ...rest } = brief;
+  const size = briefSize(brief.job === 'about-player' ? rest : { ...rest, summary } as Brief);
   if (size > BRIEF_BUDGET) throw new BriefTooLargeError(size);
 }
 
@@ -276,9 +286,22 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
     const board = boardFacts(ask.fen, ask.move.uci, brief.question);
     if (board.length) brief.board = board;
   }
-  if (summary?.trim()) brief.summary = clip(summary.trim(), MAX_SUMMARY);
-  return fitToBudget(brief);
+  const talk = summary?.trim() ? { summary: clip(summary.trim(), MAX_SUMMARY) } : {};
+  // What was counted fills the budget by itself. Without the talk so far, "the second one" was answered about another game.
+  if (ask.job === 'about-player') return withGames({ ...fitToBudget(brief), ...talk }, ask);
+  return withGames(fitToBudget({ ...brief, ...talk }), ask);
 }
+
+/** Adds the Player's games, the oldest left out first when they don't all fit, and what the Coach said about them before, which takes no game's place. */
+function withGames(brief: Brief, { lately = [], told = [], wholeGame }: CoachAsk): Brief {
+  if (wholeGame) brief.wholeGame = { ...wholeGame, moves: clip(wholeGame.moves, 1500) };
+  if (told.length) brief.told = [...told];
+  if (lately.length) brief.lately = [...lately];
+  while (brief.lately && gamesSize(brief) > GAMES_BUDGET) brief.lately.pop();
+  return brief;
+}
+
+const gamesSize = ({ lately, wholeGame }: Brief): number => JSON.stringify({ lately, wholeGame }).length;
 
 /**
  * The moves (in SAN) that the Coach's words may not give away, for the guard: after a move that fails in a game or a
@@ -359,15 +382,16 @@ function winningChancesOf(ask: CoachAsk, after: PositionScore | undefined, ratin
   };
 }
 
-/** Without it the Coach says that the Player's Mistakes cost them the game. */
-const RAN_OUT = 'The Player was winning on the board and lost because their time ran out: no move cost them the game. The app says so right above your text, so don\'t say it again.';
+/** Without it the Coach says that the Player's Mistakes cost them a game that no move did, or takes the draw for a fair result. */
+const howItEnded = ({ text, byMove }: WinLost): string =>
+  `The app says right above your text: "${text}" So don't say it again.${byMove ? '' : ' No move of theirs cost them the win.'}`;
 
 /** The overview's facts about the whole game, for the Player on `playerSide`. */
 function gameBrief(game: GameFacts): NonNullable<Brief['game']> {
   return {
     opening: clip(game.opening, MAX_LESSON_NAME),
     result: clip(game.result, 8),
-    ...(game.ranOutWinning ? { ending: RAN_OUT } : {}),
+    ...(game.winLost ? { ending: howItEnded(game.winLost) } : {}),
     ...(game.end ? { playerAtTheEnd: game.end } : {}),
     moves: game.moves.map(({ label, side, grade, stood, only }) => ({
       move: label, by: side, grade, ...(stood ? { player: `${stood.before}, then ${stood.after}` } : {}), ...(only ? { only } : {}),
@@ -445,7 +469,7 @@ export function briefCandidates(
       san: played.san,
       uci: played.uci,
       evaluation: formatScore(c.score),
-      grade: gradeMove({ best: best.score, played: c.score, isTopMove: c.uci === best.uci, givesMate: outcomeOf(played.fenAfter)?.reason === 'checkmate', queenOrRookEnding: isQueenOrRookEnding(played.fenAfter) }).grade,
+      grade: gradeMove({ best: best.score, played: c.score, isTopMove: c.uci === best.uci, givesMate: outcomeOf(played.fenAfter)?.reason === 'checkmate', ending: endingOf(played.fenAfter) }).grade,
       line,
       ...explain(c, i),
     });
@@ -533,7 +557,7 @@ function numbered(moves: readonly string[], fen: string, later = 0): string {
   return parts.join(' ');
 }
 
-function clip(text: string, max: number): string {
+export function clip(text: string, max: number): string {
   // Never cut a pair of UTF-16 code units in half (an emoji, say): half a pair is not text.
   return text.length <= max ? text : `${text.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '')}…`;
 }

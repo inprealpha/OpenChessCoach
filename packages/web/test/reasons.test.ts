@@ -7,13 +7,13 @@ import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
 import { whatIsLeft } from '../src/lib/wrong-try.ts';
 import { explainMove } from '../src/score/explain-move.ts';
-import { comesLater, ownMove, whatItAllows, whatWasExpected, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { comesLater, namesChance, ownMove, whatItAllows, saysOfTaking, whatWasExpected, whyNotTaken, whyRight, whyWrong } from '../src/score/reasons.ts';
 import { withoutLines } from '@chess-coach/shared/kept-back';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
 function played(fen: string, uci: string, playedScore: Score, best: Score): GradedMove {
   const move = playUci(fen, uci)!;
-  return { ...move, ply: 1, side: turnOf(fen), candidates: [], playedScore, ...gradeMove({ best, played: playedScore, isTopMove: false, givesMate: false, queenOrRookEnding: false }) };
+  return { ...move, ply: 1, side: turnOf(fen), candidates: [], playedScore, ...gradeMove({ best, played: playedScore, isTopMove: false, givesMate: false, ending: undefined }) };
 }
 
 it('says what a check wins, not that it is a check', () => {
@@ -23,6 +23,36 @@ it('says what a check wins, not that it is a check', () => {
     cost: 'White loses a rook (5… Qe5+ 6. Ne2 Qxa1).',
     now: 'White went from level to losing.',
     plies: 4,
+  });
+});
+
+// "Threatening to take the queen" was read as a queen that simply moves away.
+describe('a piece that can’t get away', () => {
+  const replyTo = (fen: string, uci: string, replies: string[], threat?: { pv: string[]; score: Score }) =>
+    whyWrong(played(fen, uci, { cp: -200 }, { cp: 350 }), replies, null, threat ? { threat: { at: 0, ...threat } } : {}).why[0];
+
+  it('is trapped where every square it can go to loses it', () => {
+    const fen = 'rn3rk1/p3ppbp/2p2np1/1p3b2/3qpP2/1BN5/PPPBQ1PP/2KR2NR b - - 1 11';
+    const threat = { pv: ['e3d4', 'b4c3', 'h2h3', 'f6d5', 'd4g7', 'g8g7'], score: { cp: 406 } };
+    expect(replyTo(fen, 'b5b4', ['d2e3', 'd4e3', 'e2e3', 'b4c3', 'b2c3'], threat)).toBe('White plays Be3, which traps Black’s queen on d4.');
+    // Without the pawn on f4 it can go to e5.
+    const open = fen.replace('3qpP2', '3qp3');
+    expect(replyTo(open, 'b5b4', ['d2e3', 'd4e3', 'e2e3', 'b4c3', 'b2c3'], threat)).toBe('White plays Be3, threatening to take the queen with Bxd4.');
+  });
+
+  it('is told by what the threat wins where that isn’t a queen left standing', () => {
+    const threat = { pv: ['d1d6', 'f6d6', 'c5d6', 'e8e6', 'c4d4', 'b7b5', 'd4b2', 'e6d6', 'g1f1', 'g7g6', 'b2g7', 'a8e8', 'g7f7', 'e8e7', 'f7g8'], score: { cp: 480} };
+    expect(replyTo('r6r/pp1k1ppp/2pb1q2/2P5/8/5P1P/PpP1QP2/1R1R2K1 b - - 0 17', 'h8e8', ['e2c4', 'e8e6', 'c4g4', 'a8d8', 'd1d6', 'd7c8', 'c2c4', 'd8d6', 'c5d6', 'h7h5', 'g4h5', 'e6d6', 'h5g4', 'd6e6', 'h3h4', 'a7a5', 'g1f1'], threat)).toBe('White plays Qc4, threatening Rxd6+, which wins a queen for a rook.');
+  });
+
+  it('is pinned to its king by the piece that moved', () => {
+    const fen = 'r1bqkbnr/pp1p1ppp/2n5/4p3/2P2P2/2Q5/PP2P1PP/RNB1KBNR b KQkq f3 0 5';
+    expect(whyRight(fen, 'f8b4', ['f4e5', 'd7d6', 'e5d6', 'b4c3', 'b1c3'], { cp: 482 }).why[0]).toBe('Bb4 pins White’s queen on c3.');
+  });
+
+  it('was pinned before, where a pawn or another piece attacks it', () => {
+    const wins = ['h2h4', 'd8d1', 'h1h2', 'e5d3', 'h4g5'];
+    expect(replyTo('5rk1/8/4pp2/4n1n1/8/5NR1/5PPP/7K b - - 1 31', 'f8d8', wins)).toBe('White plays h4, which attacks Black’s pinned knight on g5.');
   });
 });
 
@@ -46,6 +76,17 @@ it('does not call a pawn a piece', () => {
 it('names a draw by stalemate', () => {
   const m = played('7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', 'g1g6', { cp: 0 }, { mate: 1 });
   expect(whyWrong(m, [])).toMatchObject({ why: ['Qg6 is stalemate: Black has no legal move, so the game is a draw.'], now: 'White went from winning to level.' });
+});
+
+it('names a draw by repetition, whoever repeats, and before the mate that was there', () => {
+  const m = played('7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', 'g1h1', { cp: 0 }, { mate: 6 });
+  const best = { uci: 'g1g7', san: 'Qg7#', score: { mate: 6 }, pv: ['g1g7'] };
+  const fails = (repeats: string) => explainMove([{ ...m, candidates: [best], repeats }], 1)?.fails;
+  expect(fails('g1h1')).toBe('Qh1+ repeats the position a third time, which is a draw.');
+  expect(fails('h8g8')).toBe('Qh1+ lets Black repeat the position a third time with Kg8, which is a draw.');
+  // The same for a stalemate.
+  const s = played('7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', 'g1g6', { cp: 0 }, { mate: 6 });
+  expect(explainMove([{ ...s, candidates: [best] }], 1)?.fails).toContain('is stalemate');
 });
 
 it('says that checks save the game only when the Engine calls it even, and never that they go on for ever', () => {
@@ -149,10 +190,16 @@ it('says what a quiet reply threatens', () => {
   expect(whyWrong({ ...m, playedScore: { cp: 20 } }, line, 'material', { threat }).why).toEqual(['Nxd5 misses a chance to win something.']);
 });
 
+it('doesn’t call a queen won that is only attacked', () => {
+  const m = played('4k3/8/2n5/8/8/1Q6/P6P/4K3 w - - 0 1', 'h2h3', { cp: 300 }, { cp: 600 });
+  const line = ['c6d4', 'b3b4', 'd4c2'];
+  expect(whyWrong(m, line, null, { threat: { at: 0, pv: ['d4b3', 'a2b3'], score: { cp: 0 } } }).why.join(' ')).not.toMatch(/wins a queen/);
+});
+
 it('says what a threat after a forced exchange is, with the moves to it', () => {
   const m = played('r1b2rk1/pp2npp1/nbp1p1q1/6Pp/4PB1P/1NPB2N1/PP1Q4/2KR3R b - - 3 16', 'a6c5', { cp: -202 }, { cp: -36 });
   const threat = { at: 2, pv: ['d3g6', 'f7g6', 'c3c4'], score: { cp: 452 } };
-  expect(whyWrong(m, ['b3c5', 'b6c5', 'e4e5', 'e7f5'], null, { threat }).why).toEqual(['After 17. Nxc5 Bxc5, White plays e5, threatening Bxg6, which wins a queen for a bishop.']);
+  expect(whyWrong(m, ['b3c5', 'b6c5', 'e4e5', 'e7f5'], null, { threat }).why).toEqual(['After 17. Nxc5 Bxc5, White plays e5, threatening to take the queen with Bxg6.']);
 });
 
 it('says what goes a few moves on, as the Engine\'s line, and shows the line that far', () => {
@@ -172,6 +219,19 @@ it('says which threat a sound move stops, and which one it makes', () => {
     .toEqual(['Qg6 stops Black’s threat of checkmate with Qc2.', 'It also threatens checkmate with Qxg7.']);
 });
 
+it('points at "that chance" only where one has been named', () => {
+  expect(namesChance(['Bxf3 takes the rook on f3, and wins a rook.'])).toBe(true);
+  expect(namesChance(['Rd8 is checkmate.'])).toBe(true);
+  expect(namesChance(['You are still better.'])).toBe(false);
+});
+
+it('calls a threat stopped only where the move is gone', () => {
+  // 10… h6 11. exd6 is still there, and now a trade: Black takes the knight on g5.
+  const stops = { pv: ['e5d6', 'g8f6'], score: { cp: 400 } };
+  expect(whyRight('r1bqk1nr/pppp1ppp/1b1n4/4P1N1/3P4/2P5/PP4PP/RNBQ1RK1 b kq - 0 10', 'h7h6', ['d1g4', 'h6g5', 'c1g5'], { cp: 2 }, { stops }).why)
+    .toEqual(['h6 attacks White’s knight on g5.', 'h6 means that White’s exd6 would no longer win a knight.']);
+});
+
 /** One graded move of a Review, with the Engine's line that answers it as the next position's best. */
 function reviewed(fen: string, uci: string, after: number, replies: string[], best: { pv: string[]; cp: number }) {
   const [move, reply] = playLine(fen, [uci, replies[0]!]);
@@ -179,7 +239,7 @@ function reviewed(fen: string, uci: string, after: number, replies: string[], be
   const line = (pv: string[], cp: number, from: string) => [{ uci: pv[0]!, san: playUci(from, pv[0]!)!.san, pv, score: { cp } }];
   const m: GradedMove = {
     ...move!, ply: 1, side, candidates: line(best.pv, best.cp, fen), playedScore: { cp: after },
-    ...gradeMove({ best: { cp: best.cp }, played: { cp: after }, isTopMove: false, givesMate: false, queenOrRookEnding: false }),
+    ...gradeMove({ best: { cp: best.cp }, played: { cp: after }, isTopMove: false, givesMate: false, ending: undefined }),
   };
   return [m, { ...reply!, ply: 2, side: otherSide(side), candidates: line(replies, -after, m.fenAfter), playedScore: { cp: -after }, winLoss: 0, grade: 'Best' }] satisfies GradedMove[];
 }
@@ -204,7 +264,7 @@ it('says why a piece that could be taken back is lost', () => {
   expect(withoutLines(fork)).not.toContain('Taking back');
   // 16… Qxd2 17. bxc4: only Black could take back there.
   const queens = played('r4rk1/pp4p1/2n1pn1p/q2p4/N1pP4/4P1P1/PP1Q1PBP/R3R1K1 w - - 1 16', 'b2b3', { cp: -900 }, { cp: 180 });
-  expect(whyWrong(queens, 'a5d2 b3c4 b7b6 c4d5 e6d5 e1c1 c6a5 a2a3 g8h8 c1c7 a5c4 a1b1'.split(' ')).why.join(' ')).toMatch(/^The queen on d2 was already under attack.* loses a queen[^.]*\(16… Qxd2 17\. bxc4\)\.$/);
+  expect(whyWrong(queens, 'a5d2 b3c4 b7b6 c4d5 e6d5 e1c1 c6a5 a2a3 g8h8 c1c7 a5c4 a1b1'.split(' ')).why.join(' ')).toMatch(/^The queen on d2 was already under attack.* loses a queen[^.(]*\.$/);
 });
 
 it('names what a threat takes for certain, not what else goes in the line', () => {
@@ -217,7 +277,7 @@ it('explains a mistake in a Review from the saved lines, and says more with the 
   // The pawn on a3 goes later in the line, but it isn't what the move costs.
   expect(explainMove(knight, 1)).toEqual({ fails: 'White loses a knight (25… Bxc3).', works: 'Ne4 takes the knight out of reach of Black’s bishop.' });
   const stops = { pv: ['g4f2', 'h1g1', 'f2d1', 'c3d1', 'g7d4', 'g1h1'], score: { cp: 652 } };
-  expect(explainMove(knight, 1, { game: {}, best: { stops } })!.works).toBe('Ne4 stops Black’s threat of Nxf2+, which would take the bishop and come out a rook ahead.');
+  expect(explainMove(knight, 1, { game: {}, best: { stops } })!.works).toBe('Ne4 means that Black’s Nxf2+ would no longer come out a rook ahead.');
   // A sound move needs no reason.
   expect(explainMove(knight, 2)).toBeUndefined();
 });
@@ -248,7 +308,7 @@ it('never tells the same gain or loss twice', () => {
 it('names the queen a mistake loses, not the bishop that goes after it', () => {
   const queenGoes = reviewed('r2b1rk1/3p1ppp/3P4/1PPb2q1/p2pN3/P2B2P1/4QP1P/R4RK1 b - - 1 23', 'g5h5', -726, ['e4f6', 'd8f6', 'e2h5', 'd5e4', 'd3e4', 'g7g6'],
     { pv: ['g5e5'], cp: -256 });
-  expect(explainMove(queenGoes, 1)!.fails).toMatch(/Black loses a queen for a knight \(24\. Nf6\+ Bxf6 25\. Qxh5\)\.$/);
+  expect(explainMove(queenGoes, 1)!.fails).toMatch(/Black loses a queen for a knight\.$/);
 });
 
 it('counts a rook given up on the way to what the line wins', () => {
@@ -304,7 +364,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
   it('says what the reply threatens', () => {
     const m = mistake('r2qk2r/ppp2ppp/5n2/4p3/1PBP4/4PQ2/1P3PPP/3R1RK1 b kq - 0 14', 'e5d4', { cp: -195 }, [['e4', 'e5e4', -53, ['e5e4', 'f3f5']]]);
     const threat = { at: 0, pv: ['d4d8', 'a8d8', 'c4b5', 'c7c6', 'b5c6', 'b7c6', 'f3c6', 'd8d7'], score: { cp: 497 } };
-    expect(whatItAllows(m, ['d1d4', 'd8c8', 'd4e4', 'e8f8'], { threat })).toBe('White plays Rxd4, threatening Rxd8+, which wins a queen for a rook.');
+    expect(whatItAllows(m, ['d1d4', 'd8c8', 'd4e4', 'e8f8'], { threat })).toBe('White plays Rxd4, threatening to take the queen with Rxd8+.');
   });
 
   it('says nothing of a chance the move missed, or of a piece that goes only much later', () => {
@@ -339,16 +399,18 @@ describe('what a Mistake allows, for Live Coaching', () => {
   });
 
   it('leaves the line out where it plays a sound move the Player could still choose', () => {
-    // 4. Bc4 loses the bishop, and Nxd4, played a move later in the line, was sound at once.
+    // 14. gxf4 loses a bishop to a fork, and Ke2, played a move later in the line, was sound at once.
+    const fork = (more: [string, string, number][]) => whatItAllows(mistake('r1bk3r/ppp1n1b1/4p2p/4n1p1/5p2/5NPP/PPP2P1B/RN2KB1R w KQ - 0 14', 'g3f4', { cp: -500 }, [['Nxe5', 'f3e5', 0], ...more]), ['e5f3', 'e1e2', 'f3h2', 'f1g2', 'g5f4', 'b1c3'], {});
+    expect(fork([])).toContain('(14… Nxf3+ 15. Ke2 Nxh2)');
+    expect(fork([['Ke2', 'e1e2', -10]])).not.toContain('Ke2');
+    // 4. Bc4 leaves a bishop to be taken: the sentence says it all.
     const fen = 'rnbqkbnr/ppp2ppp/8/3p4/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4';
     const line = ['d5c4', 'f3d4', 'b8c6', 'd4c6', 'd8d1', 'e1d1', 'b7c6'];
     const words = 'Bc4 puts the bishop where Black’s pawn can take it. White loses a bishop for a pawn';
     const best: [string, string, number, string[]] = ['exd5', 'e4d5', 33, ['e4d5', 'd8d5']];
-    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {})).toBe(`${words} (4… dxc4 5. Nxd4).`);
-    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best, ['Nxd4', 'f3d4', 1]]), line, {})).toBe(`${words}.`);
-    // To a Player who found the reply themselves, only what it costs, with the same move kept out.
-    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {}, true)).toBe('White loses a bishop for a pawn (4… dxc4 5. Nxd4).');
-    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best, ['Nxd4', 'f3d4', 1]]), line, {}, true)).toBe('White loses a bishop for a pawn.');
+    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {})).toBe(`${words}.`);
+    // To a Player who found the reply themselves, only what it costs.
+    expect(whatItAllows(mistake(fen, 'f1c4', { cp: -387 }, [best]), line, {}, true)).toBe('White loses a bishop for a pawn.');
   });
 
   it('says nothing where the reason itself names a sound move the Player could still choose', () => {
@@ -376,7 +438,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
 
   it('says what the Player expected the opponent to answer, next to what the Engine answers', () => {
     expect(whatWasExpected({ san: 'Nxa6', grade: 'Best' }, 'Nxa6', 'Black')).toBe('You found Black’s best answer.');
-    expect(whatWasExpected({ san: 'bxa6', grade: 'Good' }, 'Nxa6', 'Black')).toBe('Your bxa6 is a good answer too.');
+    expect(whatWasExpected({ san: 'bxa6', grade: 'Good' }, 'Nxa6', 'Black')).toBe('bxa6 is a good answer for Black too.');
     // An Inaccuracy can be to walk into mate at once, where another move holds out.
     for (const grade of ['Inaccuracy', 'Blunder'] as const) expect(whatWasExpected({ san: 'dxe4', grade }, 'Nxa6', 'Black')).toBe('You expected dxe4, but Black has Nxa6.');
   });
@@ -391,11 +453,41 @@ describe('what a Mistake allows, for Live Coaching', () => {
         said++;
         const best = m.candidates[0]!;
         for (const c of m.candidates) {
-          if (c.uci === m.uci || (c !== best && !isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: false, givesMate: false, queenOrRookEnding: false }).grade))) continue;
+          if (c.uci === m.uci || (c !== best && !isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: false, givesMate: false, ending: undefined }).grade))) continue;
           expect(text.replace(/ on [a-h][1-8]/g, '').split(/[^\w-]+/), `${g.site} ply ${m.ply}`).not.toContain(c.san.replace(/[+#]$/, ''));
         }
       }
     }
     expect(said).toBeGreaterThan(5);
+  });
+});
+
+describe('why a piece that the better move leaves can’t just be taken', () => {
+  const said = (fen: string, uci: string, playedScore: Score, best: Score, replies: string[]) => whyNotTaken({ move: played(fen, uci, playedScore, best), replies, further: {} });
+
+  it('says the mate that taking it allows', () => {
+    // After 10… Qxh4, the bishop on b4 stands where a pawn takes it.
+    expect(said('r3k2r/ppp3pp/2n1p1b1/3p1p2/1b1PnB1q/2PBP2P/PP1N1P2/R2QK2R w KQkq - 0 11', 'c3b4', { mate: -1 }, { cp: -300 }, ['h4f2'])).toBe('If White’s pawn takes Black’s bishop on b4, Black can give checkmate with Qxf2#.');
+  });
+
+  it('says what the other side loses in all, with the moves that show it', () => {
+    // 6… Bxd1 7. Kxd1: the queen goes for the two pieces.
+    expect(said('rn1qkb1r/ppp2ppp/3p1n2/4P3/4P3/2P2b2/PP3PPP/RNBQKB1R w KQkq - 0 6', 'e5f6', { cp: -450 }, { cp: 30 }, ['f3d1', 'e1d1', 'b8d7', 'c1e3'])).toBe('If White’s pawn takes Black’s knight on f6, White loses a queen for a bishop and a knight (6… Bxd1 7. Kxd1).');
+  });
+
+  it('is left out where the Coach has just said it, in moves or in words', () => {
+    // 11… Nxd4 leaves the knight on f6 to a pawn, and 12. exf6 Nxf3+ takes the queen.
+    const answer = { move: played('r2q1rk1/ppp2ppp/1b1p1n2/4P1B1/2Bn4/5Q2/PP3PPP/RN2R1K1 w - - 0 12', 'e5f6', { cp: -700 }, { cp: -100 }), replies: ['d4f3', 'g2f3'], further: {} };
+    expect(whyNotTaken(answer)).toContain('White loses a queen');
+    expect(saysOfTaking('Nxd4 was better: your knight also attacks White\'s queen. If White takes on f6 now, you take the queen.', answer)).toBe(true);
+    expect(saysOfTaking('Nxd4 was better. If the pawn takes on f6 now, you take the queen.', answer)).toBe(true);
+    expect(saysOfTaking('Nxd4 was better: after exf6, Nxf3+ takes the queen.', answer)).toBe(true);
+    // About this knight, but not what happens when it is taken, and about another piece.
+    expect(saysOfTaking('After Bxd4, White\'s e5 pawn takes your knight on f6. Nxd4 was better: it takes the same pawn.', answer)).toBe(false);
+    expect(saysOfTaking('Nxd4 was better: if White takes your knight on d4, you take back.', answer)).toBe(false);
+  });
+
+  it('says nothing where all it shows is a pawn', () => {
+    expect(said('r2qk1nr/ppp2ppp/1b1p4/n2P4/1P2P3/3B1b2/P4PPP/RNBQK2R w KQkq - 0 10', 'b4a5', { cp: -500 }, { cp: -100 }, ['b6a5', 'c1d2'])).toBeUndefined();
   });
 });

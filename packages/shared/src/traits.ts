@@ -1,9 +1,10 @@
 // What the Player is good and weak at, counted from their own games: whether they win won games, keep
-// their pieces, see a quick mate. Each count is held against what is typical at their rating and starts
+// their pieces, see a quick mate, have enough time. Each count is held against what is typical at their rating and starts
 // from how far players really differ, so a gap that luck explains is never told as a trait. No Coach
 // call, and nothing is kept: it is counted again each time, so it can't outlive the games it came from.
 import { GRADE_THRESHOLDS } from './grader.ts';
 import type { Idea, IdeaSeen } from './ideas.ts';
+import { STILL_SAVED } from './resigning.ts';
 
 /** One finished game against a rated opponent, as its record gives it. */
 export interface PlayedGame {
@@ -12,8 +13,10 @@ export interface PlayedGame {
   score: number;
   rating: number;
   opponent: number;
-  /** Full moves played. */
-  moves: number;
+  /** Whose time ran out; undefined for a game without a clock. */
+  ranOut?: 'own' | 'theirs' | 'nobody';
+  /** The time control, in seconds. */
+  control?: { base: number; increment: number };
 }
 
 /** One of the Player's own decisions while the game was still open, from the Engine's quick look. */
@@ -23,19 +26,36 @@ export interface Turn {
   before: number;
   /** What the move gave up. */
   loss: number;
-  /** It was a mistake, and the opponent could take something of the Player's and come out ahead. */
-  left: boolean;
+  /** It was a mistake, and the opponent could take something of the Player's and come out ahead: how that came about. */
+  left?: Left | undefined;
+  /** What the Engine would have played, as UCI. */
+  best?: string | undefined;
+  /** What it answers to a mistake. */
+  reply?: string | undefined;
 }
 
+/** What was left to be taken: could be taken before the move too, is the piece that moved, or was safe until another one moved. */
+export const LEFT = ['already', 'moved', 'uncovered'] as const;
+export type Left = (typeof LEFT)[number];
+
 export interface LookedGame {
+  /** When it was played. */
+  at: number;
   score: number;
+  /** The Player's time ran out. */
+  onTime?: boolean;
+  /** Who resigned while the game could still be saved. */
+  gaveUp?: 'own' | 'theirs';
   turns: readonly Turn[];
   ideas: readonly IdeaSeen[];
 }
 
 export interface PlayRecord {
+  /** Newest first, as is `looked`. */
   games: readonly PlayedGame[];
   looked: readonly LookedGame[];
+  /** Looked through too, but never beside what is typical, which was measured on slower games. */
+  bullet?: readonly LookedGame[];
   /** What the Player was rated in these games, on the Lichess scale, which the typical numbers are measured on. */
   rating: number;
 }
@@ -45,8 +65,12 @@ export type Verdict = 'more' | 'less' | 'no' | 'unsure' | 'few';
 
 export interface PlayAnswer {
   verdict: Verdict;
-  /** The Player's own numbers and how sure they are. No rule for the next game: rules of thumb teach next to nothing, a position from their own games does. */
+  /** The Player's own numbers. No rule for the next game: rules of thumb teach next to nothing, a position from their own games does. What was measured to help such players may be said (`EXTRA_SECONDS`). */
   because: string[];
+  /** For pieces left to be taken: the kind that is more of theirs than of other players'. */
+  mostly?: 'already' | 'moved';
+  /** Not settled, but more likely than not they leave pieces less often than others: with a few games more it may be called a strength. */
+  leansGood?: true;
 }
 
 /** What is counted, by the name it has when the Player is good at it or weak at it. Each differs between players: what is the same for everybody isn't here. */
@@ -56,7 +80,8 @@ export const TRAITS = {
   free: 'Taking pieces when you can',
   mates: 'Seeing a quick mate',
   'opening-moves': 'The first ten moves',
-  'long-games': 'Long games',
+  time: 'Keeping enough time',
+  resigning: 'Resigning only when it’s lost',
 } as const;
 export type PlayTopic = keyof typeof TRAITS;
 export const PLAY_TOPICS = Object.keys(TRAITS) as PlayTopic[];
@@ -66,13 +91,24 @@ export const PLAY_TOPICS = Object.keys(TRAITS) as PlayTopic[];
 // games looked through by this app's own Engine at its quick depth, and how far players differ from it
 // from 9.2 million moves of 925 players (docs/research/play-questions.md says how to measure again).
 
-/** Results in long games: one standard deviation of players' true differences, in points a game. */
-const LONG_GAMES = 0.092;
+/**
+ * How much more often a player's time runs out than their opponents', as a share of their games: one standard deviation
+ * of the true differences. The opponents' clocks in the same games are the measure, so no time control needs its own number.
+ * It stands where long games stood: those mostly showed who doesn't resign, as players "weak" at them were lost before move 40
+ * (docs/research/play-questions.md).
+ */
+const ON_TIME = 0.06;
+/**
+ * How much more often a player resigns too early than their opponents do, as a share of their games. The true spread is
+ * 0.026, but most players hardly do it and a few do it all the time: a little wider finds those few after 100 games,
+ * and in their later games they still did it four times as often. Two in 100 games cost half a point.
+ */
+const RESIGNS = { spread: 0.035, matters: 0.02 };
 /** How far one game's score is from what the ratings predict, one standard deviation. */
 const GAME_NOISE = 0.453;
 
 /** Mistakes in the first ten moves: how many times as often they happen there as later at 1500 (log), how that changes per 100 points, players' true spread, and how much noisier it is than a coin toss per mistake, because mistakes come together in games. */
-const EARLY = { at1500: -0.71, per100: -0.039, spread: 0.31, clumps: 1.27 };
+const EARLY = { at1500: -0.97, per100: -0.11, spread: 0.31, clumps: 1.27 };
 
 /** Beyond this a game is decided, and mistakes in it are rare: rates count the moves before that. */
 const OPEN = 0.7;
@@ -83,20 +119,30 @@ const open = (t: Turn) => Math.abs(t.before) <= OPEN;
  * per 100 points above 1000 and below, players' true spread. Measured from 400 to 2200 (docs/research/low-ratings.md).
  */
 const TAKEN = { at1500: -3.29, per100: -0.094, per100Below1000: -0.173, spread: 0.235, clumps: 1.24 };
+/** In how many games players leave something at least once, at 1500 and per 100 points, from 400 to 2200: in all their games, and in those they lose. */
+const GAMES_WITH_TAKEN = { all: { at1500: 0.63, per100: -0.025 }, lost: { at1500: 0.8, per100: -0.02 } };
+export const gamesWithTaken = (of: keyof typeof GAMES_WITH_TAKEN, rating: number): number =>
+  GAMES_WITH_TAKEN[of].at1500 + (GAMES_WITH_TAKEN[of].per100 * (Math.min(2200, Math.max(400, rating)) - 1500)) / 100;
 const typicallyTaken = (rating: number) => {
   const r = Math.min(2200, Math.max(400, rating));
   return Math.exp(TAKEN.at1500 + (TAKEN.per100 * (Math.max(1000, r) - 1500) + TAKEN.per100Below1000 * Math.min(0, r - 1000)) / 100);
 };
 
+/**
+ * How many of the pieces left to be taken could be taken already, beside those moved there (log of the odds): the same
+ * from 300 to 2200. Players differ in it, and the two halves of their games agree (docs/research/play-questions.md).
+ */
+const ALREADY = { typical: 0.32, spread: 0.22, clumps: 1.09 };
+
 /** Games in which the Player's winning chance reached this were won, as good as. */
-const WON = 0.7;
+export const WON = 0.7;
 /** What players of a rating score from such games, and their spread; measured from 1000 to 2200. */
 const WON_GAMES = { at1500: 0.803, per100: 0.0202, spread: 0.081, noise: 0.369 };
 
-/** The share of chances for an idea that players of a rating miss, as the log of the odds: measured from 600 to 2100 on 28 people's games (docs/research/play-questions.md). */
-const MISSED: Record<Idea, { at1500: number; per100: number }> = {
-  'free-piece': { at1500: -2.5, per100: -0.133 },
-  mate: { at1500: -1.6, per100: -0.056 },
+/** The share of chances for an idea that players of a rating miss, as the log of the odds: measured from 600 to 2100, free pieces on 3,518 people's games, mates on those and 28 people's, the others on the 28 (docs/research/play-questions.md). `upTo`: from this rating on it stays the same. */
+const MISSED: Record<Idea, { at1500: number; per100: number; upTo?: number }> = {
+  'free-piece': { at1500: -1.6, per100: -0.1 },
+  mate: { at1500: -1.171, per100: -0.146, upTo: 1400 },
   'knight-fork': { at1500: -0.94, per100: -0.029 },
   fork: { at1500: -0.85, per100: -0.088 },
   skewer: { at1500: -0.75, per100: -0.043 },
@@ -104,22 +150,26 @@ const MISSED: Record<Idea, { at1500: number; per100: number }> = {
 };
 /** `times`: how many times the odds of players of that rating. */
 const typicallyMissed = (idea: Idea, rating: number, times = 1) =>
-  1 / (1 + Math.exp(-(MISSED[idea].at1500 + (MISSED[idea].per100 * (Math.min(2100, Math.max(600, rating)) - 1500)) / 100)) / times);
+  1 / (1 + Math.exp(-(MISSED[idea].at1500 + (MISSED[idea].per100 * (Math.min(MISSED[idea].upTo ?? 2100, Math.max(600, rating)) - 1500)) / 100)) / times);
 export const typicallyFound = (idea: Idea, rating: number): number => 1 - typicallyMissed(idea, rating);
 /** Where chances come often enough to tell players apart: their spread, and how much noisier it is than a coin toss a chance. */
-const CHANCE_SPREAD = { free: { spread: 0.25, clumps: 1.12 }, mates: { spread: 0.35, clumps: 1.38 } };
+const CHANCE_SPREAD = { free: { spread: 0.25, clumps: 1.12 }, mates: { spread: 0.24, clumps: 1.36 } };
 
 /** Differences smaller than this change nothing a Player would do: 5 points in 100 games, or a fifth more mistakes. */
 const MATTERS = { points: 0.05, times: Math.log(1.2) };
-/** How sure an answer has to be. */
-const SURE = 0.7;
+/** How sure an answer has to be, and how sure it is still said once it was: on one line for both, a strength came and went every few weeks. */
+const SURE = 0.75;
+const STILL_SURE = 0.5;
+/** Whether it was said already is worked out from the games up to then, this many ago. */
+const GAMES_AGO = [100, 75, 50, 25, 0];
 /** Fewer than this on either side says nothing yet. */
 const MIN_GAMES = 5;
 const MIN_TURNS = 20;
 const MIN_MISTAKES = 10;
 const MIN_CHANCES = 20;
-/** A count over the Player's games says nothing about fewer. */
-const LOOKED_GAMES = 10;
+const CLOCK_GAMES = 20;
+/** From so many games slower than bullet on, there is something to work on. */
+export const LOOKED_GAMES = 10;
 
 /** The normal distribution's share below `z` (Abramowitz and Stegun 26.2.17, right to 7 decimals). */
 function below(z: number): number {
@@ -136,9 +186,9 @@ export const seenGap = (gap: number, noise: number): Evidence => (d) => -(((gap 
 /**
  * What to believe about a difference: start from how far players really differ (`spread`), weigh each
  * size by how well it explains what was seen, then ask how likely it is to be big enough to matter. A
- * positive difference is the trouble the question asks about.
+ * positive difference is the trouble the question asks about. `said`: the answer up to then.
  */
-export function judge(evidence: Evidence, spread: number, matters: number, sure = SURE): 'more' | 'less' | 'no' | 'unsure' {
+export function judge(evidence: Evidence, spread: number, matters: number, said?: Verdict): 'more' | 'less' | 'no' | 'unsure' {
   const sizes = Array.from({ length: 401 }, (_, i) => (i / 200 - 1) * 4 * spread);
   const logs = sizes.map((d) => evidence(d) - (d / spread) ** 2 / 2);
   const top = Math.max(...logs);
@@ -149,9 +199,19 @@ export function judge(evidence: Evidence, spread: number, matters: number, sure 
     if (d >= matters) more += weight;
     if (d <= -matters) less += weight;
   });
-  if (more >= sure * all) return 'more';
-  if (less >= sure * all) return 'less';
-  return all - more - less >= sure * all ? 'no' : 'unsure';
+  const sure = (side: Verdict) => (said === side ? STILL_SURE : SURE) * all;
+  if (more >= sure('more')) return 'more';
+  if (less >= sure('less')) return 'less';
+  return all - more - less >= sure('no') ? 'no' : 'unsure';
+}
+
+/**
+ * Whether a gap in score between some of the Player's games and their others is more than luck, where players' true
+ * scores differ by `spread`. `less`: less trouble, so a better score there.
+ */
+export function fairlyJudged(gap: number, some: number, others: number, spread: number): { verdict: 'more' | 'less' | 'no' | 'unsure'; luckInTen: number } {
+  const noise = GAME_NOISE * Math.sqrt(1 / some + 1 / others);
+  return { verdict: judge(seenGap(-gap, noise), spread, MATTERS.points / 2), luckInTen: luckInTen(gap, noise) };
 }
 
 /** The score ratings predict, White's first move included; fitted on the same 7.1 million games. */
@@ -162,27 +222,100 @@ export function expectedScore(g: Pick<PlayedGame, 'rating' | 'opponent' | 'white
 // ---------- The answers ----------
 
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const inForty = (share: number) => (40 * share).toFixed(1);
 const percent = (x: number) => `${Math.round(100 * Math.min(1, Math.max(0, x)))}%`;
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-const few = (what: string): PlayAnswer => ({ verdict: 'few', because: [what] });
+const FEW: PlayAnswer = { verdict: 'few', because: [] };
 
-/** How often luck alone gives a gap at least this big. */
-function luck(gap: number, noise: number): string {
-  const p = 2 * below(-Math.abs(gap) / noise);
-  const inTen = Math.round(p * 10);
-  return inTen >= 1 ? `Luck alone gives a gap that size ${inTen >= 10 ? 'nearly every time' : `about ${inTen} ${inTen === 1 ? 'time' : 'times'} in 10`}.` : 'Luck alone seldom gives a gap that size.';
+/** How many times in ten luck alone gives a gap at least this big. */
+export const luckInTen = (gap: number, noise: number) => Math.round(20 * below(-Math.abs(gap) / noise));
+
+/**
+ * How often luck alone puts something that happened in `a` of `n` games and in `b` of `m` others so far apart, or
+ * further, either way (Fisher's exact test, with half the chance of what was seen, as without that a few games hide a real difference).
+ */
+export function luckApart([a, n]: readonly [number, number], [b, m]: readonly [number, number]): number {
+  const logs = [0];
+  for (let i = 1; i <= n + m; i++) logs.push(logs[i - 1]! + Math.log(i));
+  const ways = (of: number, pick: number) => logs[of]! - logs[pick]! - logs[of - pick]!;
+  const all = a + b;
+  let [fewer, more] = [0, 0];
+  for (let x = Math.max(0, all - m); x <= Math.min(n, all); x++) {
+    const chance = Math.exp(ways(n, x) + ways(m, all - x) - ways(n + m, all));
+    if (x <= a) fewer += x === a ? chance / 2 : chance;
+    if (x >= a) more += x === a ? chance / 2 : chance;
+  }
+  return Math.min(1, 2 * Math.min(fewer, more));
+}
+/**
+ * A difference is said flatly only where luck gives it less often than this. The Coach can ask about every kind of mistake in
+ * every kind of game, and people ask how they are doing every evening: at one in a hundred, 4 in 100 stretches of shuffled games had a change.
+ */
+export const SELDOM = 0.001;
+
+/**
+ * For somebody short of time who mostly plays without extra seconds. It stands where the time left after 20 moves stood:
+ * from that the Coach set them a target, and players like them who kept more time gained nothing (docs/research/play-questions.md).
+ */
+const FASTER = 'Players whose time runs out as often lost less on time when they moved faster, but more on the board, and scored no better.';
+
+/**
+ * What players who are weak at keeping enough time score more with extra seconds than the same players without, in
+ * points in 100 games, by the minutes they start with. Others gain nothing, and at ten minutes nor do these
+ * (docs/research/play-questions.md).
+ */
+const EXTRA_SECONDS = [
+  { minutes: 3, seconds: 2, spelled: 'two', points: 6 },
+  { minutes: 5, seconds: 3, spelled: 'three', points: 5 },
+];
+
+/** For somebody short of time: the games they mostly play, with extra seconds. Undefined where that wasn't measured to help. */
+function extraSeconds(timed: readonly PlayedGame[]): string | undefined {
+  const most = EXTRA_SECONDS.find(({ minutes }) => 2 * timed.filter(({ control }) => control?.base === 60 * minutes && !control.increment).length > timed.length);
+  return most && `Players whose time runs out as often scored about ${most.points} points more in 100 games with ${most.spelled} extra seconds a move (${most.minutes}+${most.seconds}).`;
 }
 
-function longGames(games: readonly PlayedGame[]): PlayAnswer {
-  const long = games.filter((g) => g.moves > 40);
-  const short = games.filter((g) => g.moves <= 40);
-  if (long.length < MIN_GAMES || short.length < MIN_GAMES) return few('It takes at least 5 rated games on each side of move 40.');
-  const over = (gs: readonly PlayedGame[]) => mean(gs.map((g) => g.score - expectedScore(g)));
-  const gap = over(long) - over(short);
-  const noise = GAME_NOISE * Math.sqrt(1 / long.length + 1 / short.length);
-  const verdict = judge(seenGap(-gap, noise), LONG_GAMES, MATTERS.points);
-  const numbers = `Of your last ${games.length} rated games, ${long.length} went past move 40, and you scored ${percent(mean(long.map((g) => g.score)))} in them. Going by the ratings and your other games, it would be ${percent(mean(long.map(expectedScore)) + over(short))}.`;
-  return { verdict, because: [numbers, luck(gap, noise)] };
+function time({ games }: PlayRecord, said?: Verdict): PlayAnswer {
+  const timed = games.filter((g) => g.ranOut !== undefined);
+  if (timed.length < CLOCK_GAMES) return FEW;
+  const [own, theirs] = (['own', 'theirs'] as const).map((who) => timed.filter((g) => g.ranOut === who).length) as [number, number];
+  // One more on the clock than there were, so that a few games without any don't look certain.
+  const verdict = judge(seenGap((own - theirs) / timed.length, Math.sqrt(own + theirs + 1) / timed.length), ON_TIME, MATTERS.points, said);
+  const extra = verdict === 'more' ? extraSeconds(timed) : undefined;
+  return {
+    verdict,
+    because: [
+      `In your last ${timed.length} rated games slower than bullet your time ran out ${count(own, 'time')}, and your opponents’ ${count(theirs, 'time')}.`,
+      ...(verdict === 'more' && 2 * timed.filter(({ control }) => !control?.increment).length > timed.length ? [FASTER] : []),
+      ...(extra ? [extra] : []),
+    ],
+  };
+}
+
+/** So many losses are looked at: from 20, a third or more on time went on in 4 to 6 of the next 10, where 2 or 3 are usual (docs/research/play-questions.md). */
+export const LAST_LOSSES = 20;
+const MANY_ON_TIME = 1 / 3;
+
+/**
+ * What to say beside a game lost on time, for somebody who loses many that way. Of all that a Player's last losses can
+ * share, only this is theirs: anything else came as often in losses mixed from other people's games.
+ * `losses`: the newest first, slower than bullet, whether each was on time. Undefined for everybody else.
+ */
+export function onTimeSays(losses: readonly boolean[], record: PlayRecord, control: PlayedGame['control']): string | undefined {
+  const last = losses.slice(0, LAST_LOSSES);
+  const onTime = last.filter(Boolean).length;
+  if (last.length < LAST_LOSSES || onTime < MANY_ON_TIME * LAST_LOSSES) return undefined;
+  const timed = record.games.filter((g) => g.ranOut !== undefined);
+  // Only for whom it was measured, and beside a game they could have played with extra seconds.
+  const extra = answerTopic('time', record).verdict === 'more' && EXTRA_SECONDS.some(({ minutes }) => control?.base === 60 * minutes && !control.increment) ? extraSeconds(timed) : undefined;
+  return [`Your time ran out in ${onTime} of your last ${LAST_LOSSES} losses.`, ...(extra ? [extra] : [])].join(' ');
+}
+
+function resigning({ looked }: PlayRecord, said?: Verdict): PlayAnswer {
+  if (looked.length < CLOCK_GAMES) return FEW;
+  const [own, theirs] = (['own', 'theirs'] as const).map((who) => looked.filter((g) => g.gaveUp === who).length) as [number, number];
+  const verdict = judge(seenGap((own - theirs) / looked.length, Math.sqrt(own + theirs + 1) / looked.length), RESIGNS.spread, RESIGNS.matters, said);
+  return { verdict, because: [`In your last ${looked.length} games slower than bullet you resigned ${count(own, 'time')} when the game wasn’t lost yet, and your opponents ${count(theirs, 'time')}.${own ? ` From such positions ${STILL_SAVED}.` : ''}`] };
 }
 
 const FIRST_MOVES = 20;
@@ -190,8 +323,8 @@ const FIRST_MOVES = 20;
 /** The Player's decisions that what is counted from the moves is about. */
 export const ABOUT = {
   'won-games': (t: Turn) => t.before >= WON,
-  'opening-moves': (t: Turn) => t.ply <= FIRST_MOVES,
-  taken: (t: Turn) => t.left,
+  'opening-moves': (t: Pick<Turn, 'ply'>) => t.ply <= FIRST_MOVES,
+  taken: (t: Turn) => !!t.left,
 };
 /** The chances that what is counted from the named ideas is about. */
 export const CHANCES = { free: 'free-piece', mates: 'mate' } as const satisfies Partial<Record<PlayTopic, Idea>>;
@@ -199,72 +332,181 @@ export const CHANCES = { free: 'free-piece', mates: 'mate' } as const satisfies 
 /** What is typical, but for pieces left to be taken, was fitted from 1000 to 2200; from 400 on it is as at 1000 (docs/research/low-ratings.md). */
 const clampRating = (rating: number) => Math.min(2200, Math.max(1000, rating));
 const isMistake = (t: Turn) => t.loss >= GRADE_THRESHOLDS.Mistake;
-function openingMoves(record: PlayRecord): PlayAnswer {
+/** Whether the Player went wrong with a move of the kind `about`: many of those it counts were good. */
+export const wentWrong = (about: keyof typeof ABOUT, t: Turn): boolean => ABOUT[about](t) && isMistake(t);
+
+function openingMoves(record: PlayRecord, said?: Verdict): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const [early, later] = [turns.filter(ABOUT['opening-moves']), turns.filter((t) => t.ply > FIRST_MOVES)];
   const [wrong, wrongLater] = [early.filter(isMistake).length, later.filter(isMistake).length];
-  if (early.length < MIN_TURNS || later.length < MIN_TURNS || wrong + wrongLater < MIN_MISTAKES) return few(`It takes more games to compare these moves with your later ones. You have ${record.looked.length} so far.`);
+  if (early.length < MIN_TURNS || later.length < MIN_TURNS || wrong + wrongLater < MIN_MISTAKES) return FEW;
   const typical = EARLY.at1500 + (EARLY.per100 * (clampRating(record.rating) - 1500)) / 100;
   // Of all the mistakes, how many come early depends only on how often they happen there and later.
   const odds = (early.length / later.length) * Math.exp(typical);
   const verdict = judge((d) => {
     const share = 1 / (1 + 1 / (odds * Math.exp(d)));
     return (wrong * Math.log(share) + wrongLater * Math.log(1 - share)) / EARLY.clumps;
-  }, EARLY.spread, MATTERS.times);
-  const seen = wrong / early.length;
-  const expected = (wrongLater / later.length) * Math.exp(typical);
-  const numbers = `While the game was open, you went wrong on ${wrong} of your ${early.length} moves up to move 10 (${percent(seen)}). For a player of your strength, going by the rest of your moves, it would be ${percent(expected)}.`;
-  if (verdict === 'unsure') return { verdict, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
-  return { verdict, because: [numbers, ...(verdict === 'no' && seen >= expected * Math.exp(MATTERS.times) ? ['The gap looks like luck.'] : [])] };
+  }, EARLY.spread, MATTERS.times, said);
+  return { verdict, because: [`While the game was open, you went wrong on ${wrong} of your ${early.length} moves up to move 10 (${percent(wrong / early.length)}). For a player of your strength, going by the rest of your moves, it would be ${percent((wrongLater / later.length) * Math.exp(typical))}.`] };
 }
 
-function wonGames({ looked, rating }: PlayRecord): PlayAnswer {
-  const won = looked.filter((g) => g.turns.some(ABOUT['won-games']));
-  if (won.length < MIN_GAMES) return few(`It takes ${MIN_GAMES} games in which you were winning but it wasn’t over yet. You have had ${won.length} in ${count(looked.length, 'game')}.`);
+function wonGames({ looked, bullet = [], rating }: PlayRecord, said?: Verdict): PlayAnswer {
+  const [won, fast] = [looked, bullet].map((of) => of.filter((g) => g.turns.some(ABOUT['won-games']))) as [LookedGame[], LookedGame[]];
+  if (won.length < MIN_GAMES) return FEW;
   const typical = Math.min(0.95, WON_GAMES.at1500 + (WON_GAMES.per100 * (clampRating(rating) - 1500)) / 100);
   const seen = mean(won.map((g) => g.score));
   const noise = WON_GAMES.noise / Math.sqrt(won.length);
-  const verdict = judge(seenGap(typical - seen, noise), WON_GAMES.spread, MATTERS.points);
-  const numbers = `In ${count(won.length, 'game')} you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.`;
-  if (verdict === 'unsure') return { verdict, because: [numbers, 'Players do differ here. More games will settle it.'] };
-  return { verdict, because: [numbers] };
+  const onTime = won.filter((g) => g.onTime).length;
+  const verdict = judge(seenGap(typical - seen, noise), WON_GAMES.spread, MATTERS.points, said);
+  return { verdict, because: [`In ${count(won.length, 'game')} slower than bullet you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.${onTime ? ` Of the ${won.filter((g) => g.score < 1).length} you didn’t win, ${onTime} ${onTime === 1 ? 'was' : 'were'} lost on time.` : ''}${fast.length ? ` In bullet you won ${fast.filter((g) => g.score === 1).length} of the ${fast.length} you were winning.` : ''}`] };
 }
 
-function taken(record: PlayRecord): PlayAnswer {
+/** Whether more of what they leave could be taken already, or was moved there, than for others. */
+function mostlyLeft(looked: readonly LookedGame[]): PlayAnswer['mostly'] {
+  const verdict = GAMES_AGO.reduce<Verdict | undefined>((said, ago) => {
+    const left = looked.slice(ago).flatMap((g) => g.turns).filter(open);
+    const [already, moved] = (['already', 'moved'] as const).map((kind) => left.filter((t) => t.left === kind).length) as [number, number];
+    return judge((d) => {
+      const share = 1 / (1 + Math.exp(-(ALREADY.typical + d)));
+      return (already * Math.log(share) + moved * Math.log(1 - share)) / ALREADY.clumps;
+    }, ALREADY.spread, MATTERS.times, said);
+  }, undefined);
+  return verdict === 'more' ? 'already' : verdict === 'less' ? 'moved' : undefined;
+}
+
+/** How the pieces came to be left, and what they are of all that went wrong. */
+function leftHow(turns: readonly Turn[], mostly: PlayAnswer['mostly']): string {
+  const lost = turns.filter(ABOUT.taken);
+  const [already, moved, uncovered] = LEFT.map((kind) => lost.filter((t) => t.left === kind).length) as [number, number, number];
+  const cost = (of: readonly Turn[]) => of.reduce((sum, t) => sum + t.loss, 0);
+  const more = mostly && (mostly === 'already' ? ' More of yours could be taken already than of other players’.' : ' More of yours were moved there than of other players’.');
+  return `${already} could be taken before your move too, ${moved} you moved to where they could be taken, and ${uncovered} your move left without cover.${more ?? ''} Together they are ${percent(cost(lost) / cost(turns.filter(isMistake)))} of what your mistakes cost.`;
+}
+
+function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
   const turns = record.looked.flatMap((g) => g.turns).filter(open);
   const left = turns.filter(ABOUT.taken).length;
-  if (record.looked.length < LOOKED_GAMES) return few(`It takes ${LOOKED_GAMES} games against other people. You have ${record.looked.length} so far.`);
+  if (record.looked.length < LOOKED_GAMES) return FEW;
   const { clumps, spread } = TAKEN;
   const typical = typicallyTaken(record.rating);
-  const verdict = judge((d) => (left * d - turns.length * typical * Math.exp(d)) / clumps, spread, MATTERS.times);
-  const inForty = (share: number) => (40 * share).toFixed(1);
-  const numbers = `In ${count(record.looked.length, 'game')} you left something to be taken ${count(left, 'time')}: ${inForty(left / turns.length)} in every 40 moves while the game was open. Players of your strength do it ${inForty(typical)} times.`;
-  if (verdict === 'unsure') return { verdict, because: [numbers, `Players do differ here, and ${count(record.looked.length, 'game')} can’t settle it.`] };
-  return { verdict, because: [numbers] };
+  const seen: Evidence = (d) => (left * d - turns.length * typical * Math.exp(d)) / clumps;
+  const verdict = judge(seen, spread, MATTERS.times, said);
+  const mostly = mostlyLeft(record.looked);
+  const numbers = `In ${count(record.looked.length, 'game')} you left a piece or pawn to be taken ${count(left, 'time')}, taken or not: ${inForty(left / turns.length)} in every 40 moves while the game was open. Players of your strength do it ${inForty(typical)} times.`;
+  return {
+    verdict,
+    because: [numbers, ...(left ? [leftHow(turns, mostly)] : [])],
+    ...(mostly ? { mostly } : {}),
+    ...(verdict === 'unsure' && judge(seen, spread, MATTERS.times, 'less') === 'less' ? { leansGood: true as const } : {}),
+  };
 }
 
 const FOUND = {
-  free: (took: number, all: number, typical: string) => `You could simply take a piece, or take one back, ${count(all, 'time')}, and you did ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
-  mates: (took: number, all: number, typical: string) => `You had a mate in one or two moves ${count(all, 'time')} and went for mate ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
+  free: (took: number, all: number, typical: string) => `You could simply take a piece ${count(all, 'time')}, trades left out, and you did ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
+  mates: (took: number, all: number, typical: string) => `You had a mate in one or two moves ${count(all, 'time')} and played one ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
 };
 
-function chances(topic: keyof typeof CHANCES, { looked, rating }: PlayRecord): PlayAnswer {
+function chances(topic: keyof typeof CHANCES, { looked, rating }: PlayRecord, said?: Verdict): PlayAnswer {
   const seen = looked.flatMap((g) => g.ideas).filter((s) => s.idea === CHANCES[topic]);
   const [took, missed] = [seen.filter((s) => s.did === 'took').length, seen.filter((s) => s.did === 'missed').length];
-  if (took + missed < MIN_CHANCES) return few(`It takes ${MIN_CHANCES} chances. You have had ${took + missed} in ${count(looked.length, 'game')}.`);
+  if (took + missed < MIN_CHANCES) return FEW;
   const { spread, clumps } = CHANCE_SPREAD[topic];
   const share = (d: number) => typicallyMissed(CHANCES[topic], rating, Math.exp(d));
-  const verdict = judge((d) => (missed * Math.log(share(d)) + took * Math.log(1 - share(d))) / clumps, spread, MATTERS.times);
+  const verdict = judge((d) => (missed * Math.log(share(d)) + took * Math.log(1 - share(d))) / clumps, spread, MATTERS.times, said);
   return { verdict, because: [FOUND[topic](took, took + missed, percent(1 - share(0)))] };
 }
 
-export function answerTopic(topic: PlayTopic, record: PlayRecord): PlayAnswer {
-  switch (topic) {
-    case 'won-games': return wonGames(record);
-    case 'taken': return taken(record);
-    case 'free':
-    case 'mates': return chances(topic, record);
-    case 'opening-moves': return openingMoves(record);
-    case 'long-games': return longGames(record.games);
+// ---------- Which games were those? ----------
+
+/** What the last games behind a number are called, where they are only a part of what it counts. */
+export const LAST_ONES: Partial<Record<PlayTopic, string>> = { 'won-games': 'Last not won', free: 'Last missed', mates: 'Last missed' };
+
+/** The same where only one kind of lost piece is linked. */
+export const LAST_OF: Record<NonNullable<PlayAnswer['mostly']>, string> = { already: 'Last left there', moved: 'Last moved there' };
+
+/** The move that cost the most, of those that count. */
+const worst = ({ turns }: LookedGame, counts: (t: Turn) => boolean) => turns.filter((t) => open(t) && counts(t)).sort((a, b) => b.loss - a.loss)[0]?.ply;
+/** Whether a move that left something also missed a chance: then that is what its Review and Second chances talk about, and it shows nobody how they leave pieces. */
+export const missedToo = ({ ideas }: Pick<LookedGame, 'ideas'>, { ply }: Pick<Turn, 'ply'>): boolean => ideas.some((s) => s.ply === ply && s.did === 'missed');
+/** The Player's last missed chance for an idea in a game. */
+export const missedIn = (idea: Idea, { ideas }: LookedGame): number | undefined => ideas.findLast((s) => s.idea === idea && s.did === 'missed')?.ply;
+
+/**
+ * The games in which what an answer counts went wrong, newest first, with the move where it did; without one, it was the
+ * end of the game. From the record the answer counted, so nobody is sent to a game that isn't in the number.
+ * `mostly`: where one kind of lost piece is the Player's weakness, the games are of that kind.
+ */
+export function gamesBehind<P extends PlayedGame, L extends LookedGame>(topic: PlayTopic, { games, looked }: { games: readonly P[]; looked: readonly L[] }, mostly?: PlayAnswer['mostly']): { game: P | L; ply?: number }[] {
+  if (topic === 'time') return games.filter((g) => g.ranOut === 'own').map((game) => ({ game }));
+  if (topic === 'resigning') return looked.filter((g) => g.gaveUp === 'own').map((game) => ({ game }));
+  const at = (g: L): number | undefined => {
+    switch (topic) {
+      case 'won-games': return g.score < 1 ? (g.turns.findLast((t) => wentWrong('won-games', t)) ?? g.turns.findLast(ABOUT['won-games']))?.ply : undefined;
+      case 'taken': return worst(g, (t) => (mostly ? t.left === mostly : ABOUT.taken(t)) && !missedToo(g, t));
+      case 'opening-moves': return worst(g, (t) => wentWrong('opening-moves', t));
+      case 'free': case 'mates': return missedIn(CHANCES[topic], g);
+    }
+  };
+  return looked.flatMap((game) => { const ply = at(game); return ply === undefined ? [] : [{ game, ply }]; });
+}
+
+// ---------- Has it changed? ----------
+// Others of the Player's rating get better with them, so somebody who climbs stays "like other players" in
+// everything above. This holds the Player against themselves, in what changes enough for games to show it.
+
+/** How many games are held against as many older ones: with 100, luck speaks as often and a real change less. */
+const SIDE_GAMES = 150;
+/** How many times luck's usual reach a change is before it is said, and while it still is. In a year without any, 1 in 10 players hears of one (docs/research/play-questions.md). */
+const CHANGED = 2.5;
+const STILL_CHANGED = 1.5;
+const CHANGES: { [T in PlayTopic]?: { of: (t: Turn) => boolean; wrong: (t: Turn) => boolean; clumps: number; number: (share: number) => string; says: (number: string) => string } } = {
+  taken: { of: () => true, wrong: ABOUT.taken, clumps: TAKEN.clumps, number: inForty, says: (n) => `left something to be taken ${n} times in every 40 moves` },
+  'opening-moves': { of: ABOUT['opening-moves'], wrong: isMistake, clumps: EARLY.clumps, number: percent, says: (n) => `went wrong on ${n} of your moves up to move 10` },
+};
+
+export interface Change {
+  better: boolean;
+  /** The Player's own numbers, then and now. */
+  says: string;
+}
+
+/** What the Player got better or worse at since their oldest games in `looked`, newest first; null where luck could be all of it. */
+export function changeIn(topic: PlayTopic, looked: readonly LookedGame[]): Change | null {
+  const change = CHANGES[topic];
+  if (!change) return null;
+  let said: Change | null = null;
+  for (const ago of GAMES_AGO) {
+    const games = looked.slice(ago);
+    if (games.length < 2 * SIDE_GAMES) continue;
+    const [now, then] = [games.slice(0, SIDE_GAMES), games.slice(-SIDE_GAMES)].map((side) => {
+      const turns = side.flatMap((g) => g.turns).filter((t) => open(t) && change.of(t));
+      const wrong = turns.filter(change.wrong).length;
+      return { share: wrong / turns.length, wrong: wrong + 0.5, turns: turns.length };
+    }) as [Side, Side];
+    const size = Math.log(now.wrong / now.turns / (then.wrong / then.turns)) / Math.sqrt(change.clumps * (1 / now.wrong + 1 / then.wrong));
+    const better = size < 0;
+    if (!(Math.abs(size) >= (said?.better === better ? STILL_CHANGED : CHANGED))) {
+      said = null;
+      continue;
+    }
+    const until = new Date(games.at(-SIDE_GAMES)!.at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    said = { better, says: `In your last ${SIDE_GAMES} games slower than bullet you ${change.says(change.number(now.share))} while the game was open. In the ${SIDE_GAMES} up to ${until} it was ${change.number(then.share)}.` };
   }
+  return said;
+}
+type Side = Record<'share' | 'wrong' | 'turns', number>;
+
+const ANSWERS: Record<PlayTopic, (record: PlayRecord, said?: Verdict) => PlayAnswer> = {
+  'won-games': wonGames,
+  taken,
+  free: (record, said) => chances('free', record, said),
+  mates: (record, said) => chances('mates', record, said),
+  'opening-moves': openingMoves,
+  time,
+  resigning,
+};
+
+export function answerTopic(topic: PlayTopic, { games, looked, ...rest }: PlayRecord): PlayAnswer {
+  const [first, ...later] = GAMES_AGO.map((ago) => ({ games: games.slice(ago), looked: looked.slice(ago), ...rest }));
+  return later.reduce((before, then) => ANSWERS[topic](then, before.verdict), ANSWERS[topic](first!));
 }

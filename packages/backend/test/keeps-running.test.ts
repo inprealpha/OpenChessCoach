@@ -3,12 +3,12 @@
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import os, { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { fetchPastYear } from '../src/imports/new-games.ts';
 import { CHESSCOM, fetchGamesSince } from '../src/imports/sites.ts';
 import { updateProfile } from '../src/profile.ts';
-import { startCloudflared, TunnelManager, type TunnelStarter } from '../src/tunnel.ts';
+import { ownCloudflared, startCloudflared, TunnelManager, type TunnelStarter } from '../src/tunnel.ts';
 import { client, instance } from './helpers.ts';
 
 const game = (n: number) => ({
@@ -55,14 +55,14 @@ describe('the tunnel', () => {
   const folder = () => {
     const dir = mkdtempSync(join(tmpdir(), 'occ-tunnel-'));
     onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
-    mkdirSync(join(dir, 'bin'));
+    mkdirSync(dirname(ownCloudflared(dir)), { recursive: true });
     return dir;
   };
   const manager = (dataDir: string, starter?: TunnelStarter) => new TunnelManager({ localUrl: 'http://127.0.0.1:1', dataDir, onChange: () => {}, log: () => {}, ...(starter ? { starter } : {}) });
 
   it.skipIf(process.platform === 'win32')('says so when the system won’t run cloudflared, and the app goes on', async () => {
     const dir = folder();
-    const program = join(dir, 'bin', 'cloudflared');
+    const program = ownCloudflared(dir);
     writeFileSync(program, '#!/bin/sh\nexit 1\n', { mode: 0o644 });
     const tunnel = manager(dir);
     await expect(tunnel.start()).rejects.toThrow('doesn’t let cloudflared run');
@@ -74,8 +74,8 @@ describe('the tunnel', () => {
   it.skipIf(process.platform === 'win32')('ends a cloudflared that is still starting when the box is unticked or the app stops', async () => {
     const dir = folder();
     const started = join(dir, 'started');
-    writeFileSync(join(dir, 'bin', 'cloudflared'), `#!/bin/sh\ntrap 'rm "${started}"; exit 0' TERM\ntouch "${started}"\nwhile :; do sleep 0.05; done\n`);
-    chmodSync(join(dir, 'bin', 'cloudflared'), 0o755);
+    writeFileSync(ownCloudflared(dir), `#!/bin/sh\ntrap 'rm "${started}"; exit 0' TERM\ntouch "${started}"\nwhile :; do sleep 0.05; done\n`);
+    chmodSync(ownCloudflared(dir), 0o755);
     const tunnel = manager(dir, startCloudflared);
     const starting = tunnel.start();
     await expect.poll(() => existsSync(started)).toBe(true);
@@ -83,6 +83,20 @@ describe('the tunnel', () => {
     await starting;
     expect(tunnel.state()).toEqual({ enabled: false, status: 'off', url: null });
     await expect.poll(() => existsSync(started)).toBe(false);
+  });
+
+  it('doesn’t run the cloudflared of the computer the games came from', async () => {
+    vi.stubEnv('PATH', '');
+    onTestFinished(() => void vi.unstubAllEnvs().unstubAllGlobals());
+    const theirs = process.platform;
+    const dir = folder();
+    writeFileSync(ownCloudflared(dir), 'a program for the old computer');
+    Object.defineProperty(process, 'platform', { value: theirs === 'linux' ? 'darwin' : 'linux' });
+    onTestFinished(() => void Object.defineProperty(process, 'platform', { value: theirs }));
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', (url: string) => { asked.push(url); return Promise.reject(new TypeError('fetch failed')); });
+    await expect(manager(dir).start()).rejects.toThrow('Couldn’t download cloudflared');
+    expect(asked).toHaveLength(1);
   });
 
   it('says why without a network, or without room for cloudflared', async () => {

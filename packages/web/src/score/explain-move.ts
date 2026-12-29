@@ -1,12 +1,13 @@
 // What a Review says about a move that wasn't sound, with no Coach call: why it fails, and what the
 // better move does.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+import { outcomeOf, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
 import { isSoundGrade, winningChances } from '@chess-coach/shared/grader';
+import { goesAnyway } from '@chess-coach/shared/material-down';
 import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { pawnIn, repliesTo, savedPoints, type LinePoint, type MovePoints } from '@chess-coach/shared/second-chance-why';
 import { whyTryFails } from '../lib/wrong-try.ts';
-import { chanceMissed, comesLater, LONGEST_MATE, whyRight, whyWrong, type Reasons } from './reasons.ts';
+import { chanceMissed, comesLater, goesToo, LONGEST_MATE, whyRight, whyWrong, type Reasons } from './reasons.ts';
 
 const IN_THE_LINE = 'In the Engine’s line, ';
 
@@ -32,7 +33,7 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
   const { why } = whyItFails(m, replies, chance, game, 'named');
   if (why.length && why[0] === longMate(m, replies)) return { fails: why[0]!, works: '' };
   const does = whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, { uci: m.uci, replies }).why;
-  return { fails: why.join(' '), works: [...notTwice(m, replies, why, does), comesLater(m, best.pv) ?? ''].join(' ').trim() };
+  return { fails: [...why, goesToo(goesAnyway(m.side, m.fenBefore, [m.uci, ...replies], best.pv), best.san, why) ?? ''].join(' ').trim(), works: [...notTwice(m, replies, why, does), comesLater(m, best.pv) ?? ''].join(' ').trim() };
 }
 
 /** Why the wrong move most players make fails; empty where nothing shows it, and then the Review doesn't bring it up. */
@@ -47,6 +48,8 @@ export function whyTrapFails({ move, replies }: AnsweredMove, further: LinePoint
  */
 export function whyItFails(m: GradedMove, replies: readonly string[], chance: SecondChanceAnswer['chance'], further: LinePoint, answer: 'hidden' | 'named' | 'shown', pawn = pawnIn(m)): Reasons {
   const said = whyWrong(m, replies, chance, further, answer);
+  // How the game is drawn says more than the mate that was there.
+  if (m.repeats || outcomeOf(m.fenAfter)) return said;
   const mate = longMate(m, replies);
   if (mate && !saysMore(m, said.why)) return { ...said, why: [mate] };
   if (said.why.some((s) => !s.startsWith(IN_THE_LINE))) return said;
@@ -88,5 +91,5 @@ function notTwice(m: GradedMove, replies: readonly string[], why: readonly strin
 
 /** Whether a sentence of `whyRight` says only what `side` wins: by a piece taken, a line's outcome or mate. */
 function tellsTheGain(words: string, side: Side): boolean {
-  return words.startsWith(IN_THE_LINE) || words.startsWith(`${SIDE_NAMES[side]} `) || words.endsWith(' is checkmate.') || /^\S+ takes [^,]* on [a-h][1-8](, and nothing can take back)?\.$/.test(words);
+  return words.startsWith(IN_THE_LINE) || words.startsWith(`${SIDE_NAMES[side]} `) || words.endsWith(' is checkmate.') || /^\S+ takes [^,]* on [a-h][1-8](, and .* (?:can take back|takes back [^.]*))?\.$/.test(words);
 }

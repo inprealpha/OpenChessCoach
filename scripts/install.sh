@@ -158,6 +158,8 @@ PLIST
 
 if [ "$UNINSTALL" -eq 1 ]; then
   stop_app
+  # A version that never starts at login doesn't know this option.
+  if [ -n "$OLD" ]; then "$INSTALL_DIR/openchesscoach" --not-at-login >/dev/null 2>&1 || true; fi
   if owns_icon; then rm -rf "$ICON"; echo "Removed its icon."; fi
   if [ -n "$OLD" ]; then
     rm -rf "$INSTALL_DIR"

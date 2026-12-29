@@ -1,12 +1,24 @@
+<script lang="ts" module>
+  import { CoachThread } from '../lib/coach.svelte.ts';
+
+  /** Kept while the app is open: back from a game that an answer names, the answer is still there. */
+  const coach = new CoachThread();
+</script>
+
 <script lang="ts">
-  // Who the Player is as a chess player, from their own games: strengths and weaknesses, the
-  // positions they keep going wrong in and those they got over, and the ideas they find. The desktop
+  // Who the Player is as a chess player, from their own games: first the one thing to work on, then the other
+  // strengths and weaknesses, and the positions they keep going wrong in and those they got over. The desktop
   // counts it afresh on every visit; nothing here is kept.
-  import { TRAITS } from '@chess-coach/shared/traits';
-  import { ideaSays, LISTED_IDEAS, repeatSays, type ListedIdea, type PlayerPicture, type RepeatState, type Trait } from '@chess-coach/shared/player-picture';
+  import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
+  import { repeatSays, standsOut, stillOpen, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
+  import { clockSays } from '@chess-coach/shared/move-times';
+  import { IDEA_PUZZLES } from '@chess-coach/shared/content/idea-puzzles';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { api } from '../lib/api.svelte.ts';
-  import { CoachThread } from '../lib/coach.svelte.ts';
+  import { gameAt } from '../lib/game-words.ts';
+  import { foldOpen, rememberFold } from '../lib/folds.ts';
+  import { SAFE_MOVES } from '../lib/puzzle-sets.ts';
+  import { router } from '../lib/router.svelte.ts';
   import CoachPanel from './CoachPanel.svelte';
 
   let picture = $state.raw<PlayerPicture | null>(null);
@@ -18,37 +30,66 @@
     void api.request('play.picture', {}).then((p) => { picture = p; failed = false; }, () => { failed = true; });
   });
 
+  // Back from one of the games leads to the place it was opened from.
+  const contentShown = router.loadsLater();
+  $effect(() => {
+    if (picture || failed || api.state === 'offline') contentShown();
+  });
+
   /** More positions than this make a list nobody reads. */
   const SHOWN = 4;
-  const REPEATS: { state: RepeatState; title: string }[] = [
-    { state: 'again', title: 'You keep going wrong here' },
-    { state: 'over', title: 'You got over these' },
+  const SIDES: { title: string; verdict: Trait['verdict']; state: RepeatState }[] = [
+    { title: 'What goes wrong', verdict: 'more', state: 'again' },
+    { title: 'What goes well', verdict: 'less', state: 'over' },
   ];
-  const groups = $derived.by(() => {
-    if (!picture) return [];
-    const of = (...verdicts: Trait['verdict'][]) => picture!.traits.filter((t) => verdicts.includes(t.verdict));
-    return [
-      { title: 'Good at', traits: of('less') },
-      { title: 'Weak at', traits: of('more') },
-    ].filter((g) => g.traits.length);
-  });
-  const ordinary = $derived(picture?.traits.filter((t) => t.verdict === 'no') ?? []);
-  const open = $derived(picture?.traits.filter((t) => t.verdict === 'unsure' || t.verdict === 'few') ?? []);
+  /** Counted, but no strength and no weakness. */
+  const OPEN: Partial<Record<Trait['verdict'], string>> = { no: 'like other players', unsure: 'not settled', few: 'too few games yet' };
+  const open = $derived(!!picture && stillOpen(picture.looking));
+  const work = $derived(picture && !open ? workOn(picture) : null);
+  const rest = $derived(picture?.traits.filter((t) => t !== work?.trait) ?? []);
+  const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
+    title,
+    traits: rest.filter((t) => standsOut(t) === verdict).sort((a, b) => Number(!a.change) - Number(!b.change)),
+    forks: picture?.forks?.verdict === verdict ? picture.forks : null,
+    repeats: picture?.repeats.filter((r) => r.state === state).slice(0, SHOWN) ?? [],
+  })).filter((s) => s.traits.length + s.repeats.length || s.forks));
+  const clock = $derived(picture ? clockSays(picture.clock) : []);
+  /** Those whose numbers people want to read even where they are like everybody's. Strangers stopped at a list of all of them; the Coach has the rest. */
+  const counted = $derived(rest.filter((t) => OPEN[standsOut(t)] && ((t.topic === 'time' && clock.length > 0) || (t.verdict !== 'few' && ['taken', 'won-games', 'time'].includes(t.topic)))));
+  const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const versus = ({ better }: { better: boolean }) => `${better ? 'better' : 'worse'} than before`;
   const again = (position: string) => `#/second-chances?position=${encodeURIComponent(position)}`;
-  /** The last chances for an idea, as many as fit in a line on a phone. */
-  const DOTS = 12;
 
-  const coach = new CoachThread();
-  /** Also what an empty box asks. */
-  const ASK = 'What should I work on?';
-  const ask = async (question: string) => { await coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: question || ASK }, question || ASK); };
+  /** Also what an empty box asks. Above it stands what to work on, where there is something. */
+  const suggested = $derived(work?.trait ? 'How do I work on that?' : 'What should I work on?');
+  const ask = async (typed: string) => {
+    const question = typed || suggested;
+    await coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question }, question);
+  };
 </script>
 
+{#snippet lines(t: Trait)}
+  {#if t.change}<p class="muted">{t.change.says}</p>{/if}
+  {#each t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
+  {@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'Last', t.last)}
+  {#if t.again && (t.verdict === 'more' || t === work?.trait)}<a href={again(t.again)}>Play one of these again</a>{/if}
+  {#if t.topic === 'mates' && t.verdict === 'more'}<a href="#/puzzles/mate-in-two">Practise with mate in two Puzzles</a>{/if}
+  {#if t.topic === 'taken' && t.verdict === 'more'}<a href={`#/puzzles/${SAFE_MOVES.id}`}>Practise with Safe moves</a>{/if}
+  {#if t.topic === 'free' && t.verdict === 'more'}<a href={`#/puzzles/${IDEA_PUZZLES['free-piece']}`}>Practise with free piece Puzzles</a>{/if}
+{/snippet}
+
+<!-- `unnamed`: without the move, which would give away what Second chances is about to ask. -->
+{#snippet lastOnes(label: string, last: Seen[], unnamed = false)}
+  {#if last.length}
+    <p class="last"><span class="muted">{label}:</span>{#each last as g (g.gameId)}<a href={gameAt(g)}>{day(g.playedAt)}{unnamed ? '' : `, ${g.move}`}</a>{/each}</p>
+  {/if}
+{/snippet}
+
 {#snippet trait(t: Trait)}
+  {@const label = t.change ? versus(t.change) : OPEN[t.verdict]}
   <li>
-    <h4>{TRAITS[t.topic]}</h4>
-    {#each t.because as line (line)}<p class="muted">{line}</p>{/each}
-    {#if t.again && t.verdict === 'more'}<a href={again(t.again)}>Play one of these again</a>{/if}
+    <h4>{TRAITS[t.topic]} {#if label}<span class="muted">{label}</span>{/if}</h4>
+    {@render lines(t)}
   </li>
 {/snippet}
 
@@ -58,53 +99,56 @@
     <p class="muted">{failed ? 'Your desktop couldn’t work this out. Open the Player Profile again to retry.' : 'Counting…'}</p>
   {:else}
     <p class="muted">
-      {#if picture.games}From your last {picture.games === 1 ? 'game' : `${picture.games} games`}.{:else if !picture.looking}This fills in from games you play against other people.{/if}
-      {#if picture.looking}<span role="status">{picture.looking.done < picture.looking.total ? `Your desktop has looked through ${picture.looking.done} of ${picture.looking.total} games. This follows along.` : 'Your desktop is now checking the positions that came back.'}</span>{/if}
-    </p>
-    {#if picture.games && api.coach.provider !== 'off'}<CoachPanel thread={coach} onwhy={ask} placeholder={ASK} aboutPlayer standalone />{/if}
-    {#each groups as g (g.title)}
-      <h3>{g.title}</h3>
-      <ul>{#each g.traits as t (t.topic)}{@render trait(t)}{/each}</ul>
-    {/each}
-    {#each REPEATS as { state, title } (state)}
-      {@const found = picture.repeats.filter((r) => r.state === state).slice(0, SHOWN)}
-      {#if found.length}
-        <h3>{title}</h3>
-        <ul>
-          {#each found as r (r.position)}
-            <li>
-              <h4>{r.opening}</h4>
-              <p class="muted">{repeatSays(r)}</p>
-              {#if r.tryIt && state === 'again'}<a href={again(r.position)}>Try it again</a>{/if}
-            </li>
-          {/each}
-        </ul>
+      {#if picture.looking && picture.looking.done < picture.looking.total}
+        <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along{open ? ', and what to work on stands here at the end' : ''}.</span>
+      {:else}
+        {picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. ${withoutBullet(picture.clock)}${work ? '' : ` What to work on stands here after ${LOOKED_GAMES} games slower than bullet.`}` : 'This fills in from games you play against other people.'}
+        {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}
       {/if}
-    {/each}
-    {#if picture.ideas.length}
-      <h3>Chances you had</h3>
+    </p>
+    {#if work}
+      <div class="work">
+        <h3>What to work on</h3>
+        <p class="says">{work.says}</p>
+        {#if work.why}<p class="muted">{work.why}</p>{/if}
+        {#if work.trait}{@render lines(work.trait)}{/if}
+      </div>
+    {/if}
+    {#if picture.games && api.coach.provider !== 'off'}
+      {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are, or whether trading queens when ahead suits you.</p>{/if}
+      <CoachPanel thread={coach} onwhy={ask} placeholder={suggested} aboutPlayer standalone />
+    {/if}
+    {#each sides as { title, traits, forks, repeats } (title)}
+      <h3>{title}</h3>
       <ul>
-        {#each picture.ideas as i (i.idea)}
+        {#each traits as t (t.topic)}{@render trait(t)}{/each}
+        {#if forks}
           <li>
-            <div class="idea">
-              <h4>{LISTED_IDEAS[i.idea as ListedIdea]}</h4>
-              <span class="dots" aria-hidden="true">{#each i.chances.slice(-DOTS) as c, n (n)}<i class={c}></i>{/each}</span>
-            </div>
-            <p class="muted">{ideaSays(i)}</p>
-            {#if i.again}<a href={again(i.again)}>Play one you missed</a>{/if}
+            <h4>Knight forks {#if forks.change}<span class="muted">{versus(forks.change)}</span>{/if}</h4>
+            <p class="muted">{forks.says}</p>
+            {@render lastOnes('Last missed', forks.last)}
+            {#if forks.verdict === 'more' && forks.again}<a href={again(forks.again)}>Play one you missed</a>{/if}
+            {#if forks.verdict === 'more'}<a href={`#/puzzles/${IDEA_PUZZLES['knight-fork']}`}>Practise with knight fork Puzzles</a>{/if}
+          </li>
+        {/if}
+        {#each repeats as r (r.positions[0])}
+          <li>
+            <h4>{r.opening}</h4>
+            <p class="muted">{repeatSays(r)}</p>
+            {#if r.state === 'again'}{@render lastOnes('Last wrong', r.last)}{@render lastOnes('Got it right', r.right, !!r.tryIt)}{/if}
+            {#if r.tryIt && r.state === 'again'}<a href={again(r.tryIt)}>Try it again</a>{/if}
           </li>
         {/each}
       </ul>
-      <p class="muted key"><i class="took"></i> found <i class="missed"></i> missed, the newest on the right</p>
-    {/if}
-    {#each [{ title: 'The same as other players', traits: ordinary }, { title: 'Too early to say', traits: open }] as g (g.title)}
-      {#if g.traits.length && picture.games}
-        <details>
-          <summary><strong>{g.title}</strong><span class="muted">{g.traits.map((t) => TRAITS[t.topic]).join(', ')}</span></summary>
-          <ul>{#each g.traits as t (t.topic)}{@render trait(t)}{/each}</ul>
-        </details>
-      {/if}
     {/each}
+    {#if counted.length}
+      <details open={foldOpen('also-counted', false)} ontoggle={(e) => rememberFold('also-counted', e.currentTarget.open)}>
+        <summary><strong>Also counted</strong><span class="muted">{counted.map((t) => TRAITS[t.topic]).join(', ')}</span></summary>
+        <ul>
+          {#each counted as t (t.topic)}{@render trait(t)}{/each}
+        </ul>
+      </details>
+    {/if}
   {/if}
 </section>
 
@@ -114,20 +158,20 @@
   section > :global(.coach :is(.log-wrap, .log)) { flex: none; max-height: none; min-height: auto; }
   h3 { margin: 18px 0 0; font: 500 var(--type-12) var(--mono); color: var(--muted); letter-spacing: var(--space-wide); text-transform: uppercase; }
   h4 { margin: 0; font-size: var(--type-16); letter-spacing: var(--space-text); }
+  h4 span { margin-left: 4px; font-weight: var(--weight-text); }
+  .says { margin-top: 8px; font-size: var(--type-18); font-weight: var(--weight-strong); line-height: 1.3; letter-spacing: var(--space-text); text-wrap: balance; }
   ul { margin: 0; padding: 0; list-style: none; }
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
   p { margin: 4px 0 0; }
-  h2 + p { margin-top: 10px; }
+  h2 + p, .ideas { margin-top: 10px; }
   .muted { font-size: var(--type-14); line-height: 1.4; }
+  li > a + a { margin-left: 14px; }
   a { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: -10px; font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }
+  .last { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; margin: -6px 0 -10px; }
+  .last a { margin-bottom: 0; }
   a:hover { text-decoration: underline; }
-  .idea { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .dots { display: flex; gap: 5px; }
-  i { display: inline-block; width: 10px; height: 10px; border: 1.5px solid var(--text); border-radius: 50%; }
-  i.took { background: var(--text); }
   /* Open, each has its own line. */
   details[open] summary .muted { display: none; }
-  .key { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; margin-top: 8px; font-size: var(--type-13); }
   summary { display: grid; gap: 4px; padding: 10px 24px 10px 0; position: relative; border-bottom: 1px solid var(--line); cursor: pointer; }
   summary strong { font-size: var(--type-16); letter-spacing: var(--space-text); }
   summary::after { content: ''; position: absolute; top: 16px; right: 4px; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }

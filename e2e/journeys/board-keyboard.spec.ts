@@ -400,6 +400,8 @@ test.describe('a button that goes away leaves the keyboard on the board, not at 
     await expect(board(page)).toBeFocused();
     // In a narrow window, such as one zoomed in, Flip board is in the menu too: it leaves the keyboard on the menu's button.
     await page.setViewportSize({ width: 390, height: 664 });
+    // The narrow window's menu is another button: pressed before it is there, the old one opens and goes away with its items.
+    await expect(page.getByText('You play White', { exact: true })).toBeVisible();
     await menu.press('Enter');
     await page.getByRole('menuitem', { name: 'Flip board' }).press('Enter');
     await expect(board(page)).toHaveAttribute('data-orientation', 'black');

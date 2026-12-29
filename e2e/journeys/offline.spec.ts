@@ -176,6 +176,55 @@ test('away from the desktop, a rated opponent plays like a person by the model t
   }
 });
 
+test('a Player practises forks: the opponent’s form offers it, nothing says so during the game, and the end does', async ({ page }) => {
+  const app: VerifyInstance = await startVerifyInstance();
+  app.app.context.temptingMoves.packedModel = () => packWeights(evenWeights());
+  try {
+    await page.goto(`${app.url}/#pair=${app.code}`);
+    await expect(connection(page)).toHaveText(/Desktop connected/);
+    await expect.poll(() => page.evaluate(() => caches.keys())).toContain(`maia-${PACKED_NAME}`);
+    await page.goto(`${app.url}/#/engine-game`);
+    const forks = page.getByRole('checkbox', { name: /^Practise forks/ });
+    await page.getByRole('radio', { name: 'Strong' }).check();
+    await expect(forks).toHaveCount(0);
+    await page.getByRole('radio', { name: 'About 1000' }).check();
+    await forks.check();
+    await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+
+    // From here the desktop answers with moves that let White fork king and rook on c7, twice.
+    const service = app.app.context.temptingMoves;
+    const status = service.status.bind(service);
+    service.status = () => ({ ...status(), source: 'maia' });
+    service.packedModel = () => undefined;
+    service.suggestMaia = async ({ moves }) => {
+      const move = ['e7e5', 'd8g5', 'g5g6'][(moves.length - 1) / 2]!;
+      return { moves: [move], probabilities: new Map([[move, 1]]) };
+    };
+    await page.evaluate((name) => caches.delete(name), `maia-${PACKED_NAME}`);
+    await page.reload();
+    const moves = page.getByRole('list', { name: 'Moves' }).getByRole('button');
+    await play(page, 'b1c3', 'Engine Game board');
+    await expect(moves).toHaveCount(2);
+    await play(page, 'c3d5', 'Engine Game board');
+    await expect(moves).toHaveCount(4);
+    const kept = async () => ((await storedOnDevice(page, 'engineGame')) as { forks: unknown[] }).forks;
+    await expect.poll(kept).toEqual([{ ply: 4, whose: 'yours', uci: 'd5c7' }]);
+    await expect(page.getByText('fork', { exact: false })).toHaveCount(0);
+    // Something else, and the fork is still there when the Player gives up.
+    await play(page, 'h2h3', 'Engine Game board');
+    await expect(moves).toHaveCount(6);
+    await expect.poll(kept).toHaveLength(2);
+    await expect.poll(async () => ((await storedOnDevice(page, 'engineGame')) as { grades: unknown[] }).grades[4]).toBeTruthy();
+    await resign(page);
+    const list = page.getByRole('heading', { name: 'Forks in this game' }).locator('..').getByRole('listitem');
+    await expect(list).toHaveText([/Move 3\s+You had a fork, and you missed it\./, /Move 4\s+There was a fork on the board when the game ended\./]);
+    await list.first().getByRole('button', { name: 'Move 3' }).click();
+    await expect(board(page, 'Engine Game board').getByRole('button', { name: 'h2, white pawn' })).toBeVisible();
+  } finally {
+    await app.stop();
+  }
+});
+
 test('the game list says the desktop can’t be reached rather than "No games yet"', async ({ page }) => {
   const dataDir = mkdtempSync(join(tmpdir(), 'chess-coach-offline-'));
   let app: VerifyInstance = await startVerifyInstance({ dataDir });

@@ -41,7 +41,7 @@ export interface VerifyOptions {
   coachPort?: CoachPort;
   /** Where the tempting moves come from; the fixed fake by default. */
   temptingMoves?: TemptingMovesService;
-  /** Other people's positions for Second chances; none by default, so a test meets the seeded games alone. */
+  /** Other people's positions, for Safe moves; none by default, so a test meets the seeded games alone. */
   newPositions?: readonly NewPosition[];
   /** Where a day of use goes for a Player who agreed; nowhere by default, as in the released app. */
   usageAddress?: string;
@@ -78,19 +78,18 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
   const dataDir = options.dataDir ?? mkdtempSync(join(tmpdir(), 'chess-coach-verify-'));
   const clock = new FakeClock();
   const coach = new FakeCoach({ chunkDelayMs: options.chunkDelayMs ?? 5, recordings: coachRecordings() });
-  const fakeFor = (provider: 'claude' | 'codex' | 'pi' | 'opencode', supportsEngineTool: boolean): CoachPort => ({
+  const fakeFor = (provider: 'claude' | 'codex' | 'pi' | 'opencode'): CoachPort => ({
     name: 'fake',
     provider,
-    supportsEngineTool,
     ask: (call, onText) => coach.ask(call, onText),
     status: () => coach.status(),
   });
   const routedCoach = new CoachRouter({
     providers: {
-      claude: fakeFor('claude', true),
-      codex: { ...fakeFor('codex', false), similarModels: async () => ({ thrifty: 'gpt-6-luna', balanced: 'gpt-6.2-sol', best: 'gpt-6.3-astra' }) },
-      pi: fakeFor('pi', true),
-      opencode: fakeFor('opencode', false),
+      claude: fakeFor('claude'),
+      codex: { ...fakeFor('codex'), similarModels: async () => ({ thrifty: 'gpt-6-luna', balanced: 'gpt-6.2-sol', best: 'gpt-6.3-astra' }) },
+      pi: fakeFor('pi'),
+      opencode: fakeFor('opencode'),
     },
     initial: 'claude',
   });
@@ -98,6 +97,7 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
   seed(seeded, clock, options.seed ?? 'default');
   seeded.close();
 
+  let startsAtLogin = false;
   const appOptions: AppOptions = {
     dataDir,
     host: options.host ?? '127.0.0.1',
@@ -110,6 +110,8 @@ export async function startVerifyInstance(options: VerifyOptions = {}): Promise<
     engine: options.engine ?? VERIFY_ENGINE,
     engineStarter: options.engineStarter,
     tunnelStarter: options.tunnelStarter ?? fakeTunnelStarter,
+    // Pretend: a test never changes what this computer starts.
+    atLogin: { on: () => startsAtLogin, set: async (on) => void (startsAtLogin = on) },
     log: options.log ?? (() => {}),
     // Imports by username answer from recordings (see recordings/sites.json), never the network.
     fetch: options.fetch ?? recordedFetch(),

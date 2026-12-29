@@ -1,0 +1,116 @@
+import { expect, it } from 'vitest';
+import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import type { FakeClock } from '../src/clock.ts';
+import { toldLines } from '../src/told.ts';
+import { client, instance } from './helpers.ts';
+
+it('reminds the Coach in a new conversation of what it told the Player before, and how many games they have played since', async () => {
+  const app = await instance();
+  const c = await client(app);
+  app.app.db.prepare("UPDATE games SET source = 'pgn', played_at = '2025-12-01T12:00:00.000Z' WHERE id = 1").run();
+  const { db, clock } = app.app.context;
+  const ask = async (question: string, threadId: string) => {
+    const { text } = await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, threadId });
+    return { text, told: app.coach.lastBrief!.told };
+  };
+  app.coach.script({ kind: 'reply', reply: { text: 'Look for queen checks.' } });
+  expect((await ask('What should I work on?', 'monday')).told).toBeUndefined();
+  // The conversation itself is in the summary.
+  expect((await ask('And in the opening?', 'monday')).told).toBeUndefined();
+  expect((await ask('Did I do it?', 'later')).told!.at(-1)).toBe('Today, they asked: “What should I work on?” You said: “Look for queen checks.” They have played no game since.');
+  (clock as FakeClock).advance(2 * 86_400_000);
+  db.prepare('UPDATE games SET played_at = ? WHERE id = 1').run(new Date(clock.now().getTime() - 60_000).toISOString());
+  const { told } = await ask('Did I do it?', 'wednesday');
+  expect(told).toHaveLength(3);
+  expect(told!.at(-1)).toMatch(/^\w+day \d+ \w+, they asked: .* Games since: 1\. They lost on time in 0\./);
+});
+
+it('reminds the Coach of an answer with a move that it found by looking through the games', async () => {
+  const app = await instance({ seed: 'empty' });
+  const { context, db } = app.app;
+  db.prepare("INSERT INTO coach_calls (coach, job, model, brief, raw_reply, at) VALUES ('fake', 'about-player', 'opus', ?, ?, '2025-12-31T12:00:00.000Z')")
+    .run(JSON.stringify({ question: 'And in October?', lately: ['Monday, White, Pirc Defense. 16. Bg5? h6 attacks the bishop.'] }), JSON.stringify({ text: 'In October you lost with 21. Bg5.' }));
+  expect(toldLines(context, [])).toEqual([expect.stringContaining('You said: “In October you lost with 21. Bg5.”')]);
+});
+
+it('doesn’t show an answer with a move of no game, and doesn’t take it for what it told the Player', async () => {
+  const app = await instance();
+  const c = await client(app);
+  app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  const ask = (question: string, text: string) => {
+    app.coach.script({ kind: 'reply', reply: { text } });
+    return c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, threadId: 'one' });
+  };
+  await expect(ask('What do I repeat?', 'You keep playing 21. Bg5.')).rejects.toThrow('The Coach named 21. Bg5, a move it saw in none of your games, so its answer isn’t shown. Try asking again.');
+  expect(toldLines(app.app.context, [])).toEqual([]);
+  // Asked about by the Player, it can be denied.
+  expect((await ask('Did I play 21.Bg5?', 'No, 21. Bg5 is in none of them.')).text).toContain('21. Bg5');
+});
+
+it('reminds the Coach of it too when the Player types a question in a Review, and not when nothing was typed', async () => {
+  const app = await instance();
+  const c = await client(app);
+  app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What should I work on?' });
+  const why = async (question?: string) => {
+    await c.request('coach.ask', { job: 'why', fen: INITIAL_FEN, recentMoves: [], playerSide: 'white', gameId: 1, moveUci: 'e2e4', ...(question ? { question } : {}) });
+    return app.coach.lastBrief!.told;
+  };
+  expect(await why('Did I do that again?')).toHaveLength(1);
+  expect(await why()).toBeUndefined();
+});
+
+/** 100 `games` before the Coach said something and `since` after it. In each, the Player leaves something to be taken as often as `left` says, always at move 20. `bullet`: which of those since then were. */
+async function season(before: (i: number) => boolean, since: number, left: (i: number) => boolean, games = 100, bullet: (i: number) => boolean = () => false) {
+  const { app } = await instance({ seed: 'empty' });
+  const { db, context } = app;
+  db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
+  const game = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+    VALUES ('imported', 'pgn', ?, ?, ?, 'e2e4', 'Us', 'Them', 'white', '1-0', '', ?, '2025-12-31')`);
+  const looked = db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')");
+  const now = context.clock.now().getTime();
+  const play = (id: string, at: number, wrong: boolean, clock = 600) => looked.run(game.run(id, `[Site "https://lichess.org/x"]\n[TimeControl "${clock}+0"]\n\n1. e4 *`, INITIAL_FEN, new Date(at).toISOString()).lastInsertRowid, JSON.stringify([[39, 0, wrong ? 0.3 : 0, Number(wrong)]]));
+  for (let i = 0; i < games; i++) play(`b${i}`, now - 86_400_000 * (10 + i), before(i));
+  for (let i = 0; i < since; i++) play(`s${i}`, now - 60_000 * (i + 1), left(i), bullet(i) ? 60 : 600);
+  db.prepare("INSERT INTO coach_calls (coach, job, model, brief, raw_reply, at) VALUES ('fake', 'about-player', 'opus', ?, ?, ?)")
+    .run(JSON.stringify({ question: 'What now?' }), JSON.stringify({ text: 'Keep your pieces safe.' }), new Date(now - 86_400_000 * 5).toISOString());
+  return toldLines(context, [])[0];
+}
+
+it('counts the games they resigned too early since then, of those it knows the end of', async () => {
+  const { app } = await instance({ seed: 'empty' });
+  const { db, context } = app;
+  db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
+  const now = context.clock.now().getTime();
+  const add = (id: string, at: number, how: string, ended: number) => {
+    const game = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+      VALUES ('imported', 'pgn', ?, ?, ?, 'e2e4', 'Us', 'Them', 'white', '0-1', '', ?, '2025-12-31')`).run(id, `[Site "https://lichess.org/x"]\n[TimeControl "600+0"]\n[Termination "${how}"]\n\n1. e4 0-1`, INITIAL_FEN, new Date(at).toISOString());
+    db.prepare("INSERT INTO game_turns (game_id, turns, ideas, ended) VALUES (?, '[]', '[]', ?)").run(game.lastInsertRowid, ended);
+  };
+  for (let i = 0; i < 40; i++) add(`b${i}`, now - 86_400_000 * (10 + i), 'Normal', i % 2 ? -200 : -900);
+  // Lost by then, in time trouble, and too early.
+  add('s1', now - 60_000, 'Normal', -900);
+  add('s2', now - 120_000, 'Time forfeit', -200);
+  add('s3', now - 180_000, 'Normal', -200);
+  db.prepare("INSERT INTO coach_calls (coach, job, model, brief, raw_reply, at) VALUES ('fake', 'about-player', 'opus', ?, ?, ?)")
+    .run(JSON.stringify({ question: 'What now?' }), JSON.stringify({ text: 'Play on.' }), new Date(now - 86_400_000 * 5).toISOString());
+  expect(toldLines(context, [])[0]).toContain("resigned when it wasn't lost yet in 1 (before: 50 in 100 games)");
+});
+
+it('counts what went wrong since, and calls it a change only when luck can’t be it', async () => {
+  const often = (i: number) => i % 10 < 7;
+  // Three games without it happen by luck one time in 37.
+  expect(await season(often, 3, () => false)).toContain('Games since: 3. They lost on time in 0 (before: 0 in 100 games). In the 3 looked through, they left something to be taken in 0 (before: 70 in 100 games), went wrong in the first ten moves in 0 (before: 0 in 100 games)');
+  expect(await season(often, 40, (i) => i % 10 < 3)).toContain('left something to be taken in 12 (before: 70 in 100 games, clearly fewer)');
+  expect(await season((i) => i % 10 < 3, 40, often)).toContain('left something to be taken in 28 (before: 30 in 100 games, clearly more)');
+  expect(await season(often, 40, (i) => i % 10 < 6)).toContain('left something to be taken in 24 (before: 70 in 100 games)');
+  // One game says nothing about before.
+  expect(await season(often, 3, often, 1)).toContain('left something to be taken in 3, went wrong');
+});
+
+it('takes no evening of bullet for a change', async () => {
+  const often = (i: number) => i % 10 < 3;
+  expect(await season(often, 40, (i) => i % 2 === 0 || often(i), 100, (i) => i % 2 === 0)).toContain('Games since: 40. They lost on time in 0 (before: 0 in 100 games), bullet left out. In the 20 looked through, bullet left out, they left something to be taken in 4 (before: 30 in 100 games)');
+  // With nothing but bullet since, there is none before to hold it against.
+  expect(await season(often, 40, () => true, 100, () => true)).toContain('In the 40 looked through, they left something to be taken in 40, went');
+});

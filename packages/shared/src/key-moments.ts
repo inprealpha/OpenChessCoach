@@ -1,7 +1,7 @@
 // Picks the key moments of a graded game for a Review, at most five, and the moves that
 // stood out on both sides for the Review's overview.
 import type { GradedMove } from './analysis.ts';
-import { isQueenOrRookEnding, outcomeOf, playUci, type Side } from './chess.ts';
+import { endingOf, outcomeOf, playUci, type Side } from './chess.ts';
 import { GRADE_THRESHOLDS, gradeMove, isBadGrade, isSoundGrade, winningChances } from './grader.ts';
 import type { KeyMoment } from './protocol.ts';
 import { evaluationOf } from './winning-chances.ts';
@@ -19,7 +19,7 @@ export function soundOptions(move: GradedMove): GradedMove['candidates'] {
     const played = playUci(move.fenBefore, c.uci);
     if (!played) return false;
     const givesMate = outcomeOf(played.fenAfter)?.reason === 'checkmate';
-    return isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c.uci === best.uci, givesMate, queenOrRookEnding: isQueenOrRookEnding(played.fenAfter) }).grade);
+    return isSoundGrade(gradeMove({ best: best.score, played: c.score, isTopMove: c.uci === best.uci, givesMate, ending: endingOf(played.fenAfter) }).grade);
   });
 }
 
@@ -55,31 +55,34 @@ export function pickKeyMoments(moves: readonly GradedMove[], playerSide: Side): 
     .sort((a, b) => a.ply - b.ply);
 }
 
-/** Why the Player's other Mistakes and Blunders are no key moments; undefined without any. */
+/**
+ * Why the Player's other Mistakes and Blunders are no key moments; undefined without any. It stands under the last key
+ * moment, where "your other Mistakes cost less" was read as those of the other key moments too, which can have cost more.
+ */
 export function leftOut(moves: readonly GradedMove[], playerSide: Side, moments: readonly { ply: number }[]): string | undefined {
   const others = moves.filter((m) => m.side === playerSide && isBadGrade(m.grade) && !moments.some((k) => k.ply === m.ply));
   if (!others.length) return undefined;
-  const one = others.length === 1;
-  const other = moments.length ? 'other ' : '';
   const grade = (['Mistake', 'Blunder'] as const).find((g) => others.every((m) => m.grade === g));
-  const named = one ? `${other}${grade}` : `${others.length} ${other}${grade ? `${grade}s` : 'Mistakes and Blunders'}`;
+  const named = others.length === 1 ? grade : `${others.length} ${grade ? `${grade}s` : 'Mistakes and Blunders'}`;
   // Never "decided": the game can still have ended the other way, or in a draw.
   const decided = others.filter(isDecided);
   const behind = decided.filter((m) => winningChances(m.playedScore) < 0).length;
-  const when = `came when ${!behind ? 'you were already far ahead' : behind === decided.length ? 'you were already far behind' : 'one side was already far ahead'}`;
+  // Without a key moment they were all decided. A key moment can stand far behind too, but never as far.
+  if (!moments.length) return `Your ${named} came when ${!behind ? 'you were already far ahead' : behind === decided.length ? 'you were already far behind' : 'one side was already far ahead'}.`;
+  const when = `came when ${!behind ? 'you were far ahead and stayed so' : behind === decided.length ? 'you were further behind' : 'one side was far ahead'}`;
   const why = !decided.length ? 'cost less' : decided.length < others.length ? `cost less or ${when}` : when;
-  return `Your ${named} ${why}.`;
+  return `${others.length === 1 ? 'Not a key moment: a' : 'Not key moments:'} ${named} that ${why}.`;
 }
 
 /** Fewer moves of the Player's than this make a short game, such as one resigned in the opening. */
-const SHORT_GAME = 10;
+export const SHORT_GAME = 10;
 
 /**
  * What a Review with no key moment says instead. "A clean game" only where the end of the game counted no
  * Mistake and no Blunder: `takenBack` is how many moves the Player took back when the game stopped for them.
  */
 export function noMoments(moves: readonly GradedMove[], playerSide: Side, won: boolean, takenBack = 0): string {
-  const back = takenBack ? `You took ${takenBack === 1 ? 'your Blunder' : `your ${takenBack} Blunders`} back.` : '';
+  const back = takenBack ? `You took ${takenBack === 1 ? 'a move' : `${takenBack} moves`} back.` : '';
   const said = [back, leftOut(moves, playerSide, [])].filter(Boolean);
   if (said.length) return `No key moment to walk through. ${said.join(' ')}`;
   if (won) return 'A clean game: no mistake or blunder from you.';

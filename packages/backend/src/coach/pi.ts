@@ -11,7 +11,6 @@ import {
   type AgentSessionEvent,
   type ToolDefinition,
 } from '@earendil-works/pi-coding-agent';
-import type { EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import type { CoachRawReply, CoachUsage } from '@chess-coach/shared/coach/types';
 import type { CoachModels, CoachStatus } from '@chess-coach/shared/protocol';
 import { PI_LOGIN_FIX, checkPi, isPiAuthError, isPiLimitError, type PiCheckResult } from '../pi-check.ts';
@@ -21,11 +20,11 @@ import {
   CoachLimitError,
   CoachUnavailableError,
   type CoachCall,
-  type CoachEngine,
   type CoachPort,
 } from './port.ts';
 import { SimilarModels, similarModels } from './similar-models.ts';
 import { fencedReply, systemPromptFor, userPrompt } from './prompts.ts';
+import { coachTools, inputSchema, type CoachTool } from './tools.ts';
 
 /** How long a call with the Engine tool may take before it is aborted (matches `RealCoach`). */
 const ENGINE_DEADLINE_MS = 90_000;
@@ -64,41 +63,16 @@ export interface PiCoachOptions {
   deadlineMs?: number;
 }
 
-const ASK_ENGINE_PARAMETERS = {
-  type: 'object',
-  properties: {
-    line: {
-      type: 'array',
-      items: { type: 'string' },
-      description: "SAN moves played one after another from the brief's fen. Leave out for the brief's position.",
-    },
-    move: {
-      type: 'string',
-      description: 'One SAN move in the position after the line, to grade and explain.',
-    },
-    deeper: { type: 'boolean', description: 'Search further ahead, for a position the first look leaves unexplained. Slower.' },
-  },
-  additionalProperties: false,
-} as const;
-
-function buildAskEngineTool(engine: CoachEngine): ToolDefinition {
+function piTool(tool: CoachTool): ToolDefinition {
+  const { name, description, run } = tool;
   return {
-    name: 'ask_engine',
-    label: 'Ask chess engine',
-    description: `Ask the Engine about the position after a line of moves from the brief's position, and optionally one move there. At most ${engine.questionsLeft} questions per answer.`,
-    parameters: ASK_ENGINE_PARAMETERS as unknown as ToolDefinition['parameters'],
+    name,
+    label: name,
+    description,
+    parameters: inputSchema(tool) as unknown as ToolDefinition['parameters'],
     async execute(_toolCallId, params) {
-      const args = (params ?? {}) as Record<string, unknown>;
-      const question: EngineQuestion = {
-        ...(Array.isArray(args.line) ? { line: args.line.filter((m): m is string => typeof m === 'string') } : {}),
-        ...(typeof args.move === 'string' ? { move: args.move } : {}),
-        ...(args.deeper === true ? { deeper: true } : {}),
-      };
-      const answer = await engine.ask(question);
-      return {
-        content: [{ type: 'text', text: answer.text }],
-        details: { refused: answer.refused },
-      };
+      const { text, refused } = await run(params);
+      return { content: [{ type: 'text', text }], details: { refused } };
     },
   };
 }
@@ -183,7 +157,6 @@ async function defaultCreateSession(req: PiSessionRequest): Promise<PiSessionLik
 export class PiCoach implements CoachPort {
   readonly name = 'pi' as const;
   readonly provider = 'pi' as const;
-  readonly supportsEngineTool = true;
 
   private readonly createSession: (req: PiSessionRequest) => Promise<PiSessionLike>;
   private readonly checkAuth: () => Promise<PiCheckResult>;
@@ -218,12 +191,12 @@ export class PiCoach implements CoachPort {
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     const started = Date.now();
-    const engine = call.engine;
+    const { engine, games } = call;
     const systemPrompt =
       systemPromptFor(call) +
       `\n\n${fencedReply(call.brief)}`;
 
-    const customTools = engine ? [buildAskEngineTool(engine)] : [];
+    const customTools = coachTools(call).map(piTool);
     const { model, effort } = await this.similar.pick(call.model);
     const session = await this.createSession({
       model,
@@ -283,7 +256,7 @@ export class PiCoach implements CoachPort {
         const ae = event.assistantMessageEvent;
         if (ae.type === 'text_delta' && ae.delta) {
           currentTurnText += ae.delta;
-          if (!engine || engine.exhausted) flushSafeProse(false);
+          if (!games && (!engine || engine.exhausted)) flushSafeProse(false);
         } else if (ae.type === 'error') {
           streamError = ae.error.errorMessage || 'Pi returned an error.';
         }

@@ -2,7 +2,10 @@
   // Puzzles from the Lessons' openings, Themes and endgames, picked near the Player's level. A wrong move is shown as wrong
   // and the Player retries; every finished Puzzle is recorded in the Player Profile. Once finished, the solution is
   // written out and can be stepped through, and the Puzzles the Player missed can be tried again. The Player picks what
-  // to practise: every Lesson mixed, or one Lesson's Puzzles, grouped by track, each with this device's progress.
+  // to practise: every Lesson mixed, one Lesson's Puzzles, or the knight forks or free pieces alone, grouped by track, each with this
+  // device's progress; above them stand the ideas they missed in their own games. A finished Puzzle that turned on
+  // such an idea names it and says what it attacked, so that the Player learns what to look for. Once they know knight
+  // forks or free pieces, some of those Puzzles tempt with one that fails, and say why.
   // A finished Puzzle's board is free: a move on it starts a variation, which Back to the Puzzle drops.
   // Stuck, the Player gets a Hint first, as in a Lesson: the Coach's nudge from the Engine's line, naming no move, and
   // only then Show the solution.
@@ -10,6 +13,7 @@
   import { moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
   import { TRACK_NAMES } from '@chess-coach/shared/content/course';
   import { TRACKS } from '@chess-coach/shared/content/lessons';
+  import { ideaShown, IDEA_PUZZLES, whyItFails } from '@chess-coach/shared/content/idea-puzzles';
   import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleData } from '@chess-coach/shared/content/puzzles';
   import Board from '../components/Board.svelte';
   import AskDock from '../components/AskDock.svelte';
@@ -19,13 +23,15 @@
   import VariationBar from '../components/VariationBar.svelte';
   import { api } from '../lib/api.svelte.ts';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
-  import { hintFor } from '../lib/hint.ts';
+  import { hintFor, mateIfTakenBack } from '../lib/hint.ts';
   import { showWords } from '../lib/large-text.ts';
-  import { lessonCatalogue, loadPuzzles } from '../lib/content.ts';
+  import { loadPuzzles } from '../lib/content.ts';
   import { loadContent } from '../lib/load-content.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { titleFrom } from '../lib/page-title.svelte.ts';
+  import { attackArrows } from '../lib/arrows.ts';
   import { arrivedByChoosing, markChosen } from '../lib/puzzle-choice.ts';
+  import { missedIdeas, nextFrom, puzzleSet, puzzleSets, SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { store } from '../lib/storage.ts';
   import { keepSoFar, offerAgain, savePuzzleProgress, soFar, syncPuzzleProgress } from '../lib/puzzle-progress.ts';
@@ -35,6 +41,7 @@
   import { whyNotThePuzzleMove } from '../lib/puzzle-reason.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { toYou } from '../lib/to-you.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
   let { opening }: { opening?: string | undefined } = $props();
 
@@ -68,17 +75,21 @@
   /** The Player's own moves from a position of the finished Puzzle; its solution never changes. */
   const variation = new Variation();
 
-  /** The Lesson whose Puzzles these are. A link to a Lesson without Puzzles, or to none, gets every Lesson's. */
-  const lesson = $derived(all.length && !all.some((p) => p.lessonId === opening) ? undefined : lessonCatalogue.find((l) => l.id === opening));
-  const lessonName = $derived(lesson?.name);
+  /** The set these are from. A link to a Lesson without Puzzles, or to none, gets every Lesson's. */
+  const set = $derived.by(() => {
+    const named = puzzleSet(opening);
+    return all.length && named && !all.some(named.has) ? undefined : named;
+  });
+  const setName = $derived(set?.name);
   const solver = $derived(puzzle ? otherSide(turnOf(puzzle.fen)) : 'white');
   /** The Player turned the board: it then shows the solver's side at the top. */
   let flipped = $state(false);
-  /** This screen's Puzzles: a Lesson's, or all of them. */
-  const pool = $derived(all.filter((p) => !lesson || p.lessonId === lesson.id).map((p) => p.id));
+  /** This screen's Puzzles: a set's, or all of them. */
+  const mine = $derived(set ? all.filter(set.has) : all);
+  const pool = $derived(mine.map((p) => p.id));
   const here = $derived(progressOn(pool));
   // Every Lesson's Puzzles, whatever Lesson the address names.
-  titleFrom(() => (opening && all.length && !lesson ? 'Puzzles' : null));
+  titleFrom(() => (opening && all.length && !set ? 'Puzzles' : null));
   const finished = $derived(status === 'solved' || status === 'shown');
   const boardFen = $derived(variation.active ? variation.fen : line.fen);
   const shownLast = $derived(variation.active ? variation.line.lastMove : line.lastMove);
@@ -93,15 +104,30 @@
   /** On a phone the Ask box opens over the words, and the board stays. */
   let asking = $state(false);
 
-  /** What the Player can practise: every Lesson mixed, then each Lesson that has Puzzles, with this device's progress on them. */
+  /** What the Player can practise: every Lesson mixed, then each set that has Puzzles, with this device's progress on them. */
   const mixed = $derived({ id: '', name: 'Mixed', ...progressOn(all.map((p) => p.id)) });
   const sets = $derived(
-    lessonCatalogue
-      .map((l) => ({ id: l.id, name: l.name, track: l.track, ...progressOn(all.filter((p) => p.lessonId === l.id).map((p) => p.id)) }))
+    puzzleSets
+      .map((s) => ({ id: s.id, name: s.name, track: s.lesson.track, ...progressOn(all.filter(s.has).map((p) => p.id)) }))
       .filter((s) => s.count > 0),
   );
   /** The sets by the Lessons' tracks, as the Lessons screen shows them; a track with no Puzzles is left out. */
   const groups = $derived(TRACKS.map((track) => ({ track, label: TRACK_NAMES[track].name, sets: sets.filter((s) => s.track === track) })).filter((g) => g.sets.length));
+
+  /** What the Player missed in their own games. Asked for once they look at the choice: it makes the desktop look through games. */
+  let fromGames = $state.raw<ReturnType<typeof missedIdeas>>([]);
+  $effect(() => {
+    if (!choosing || api.state !== 'online') return;
+    void api.request('play.picture', {}).then(({ ideas }) => { fromGames = missedIdeas(ideas); }, () => {});
+  });
+
+  /** Among the knight forks, a Puzzle whose fork fails is about that fork, whatever its answer is. Free pieces too. */
+  const failsHere = $derived(set?.someFail && puzzle ? whyItFails(puzzle) : null);
+  /** The named idea a finished Puzzle turned on. */
+  const shown = $derived(finished && puzzle && !failsHere ? ideaShown(puzzle) : null);
+  const more = $derived(finished && failsHere ? set : shown && puzzleSet(IDEA_PUZZLES[shown.idea]));
+  /** Its arrows belong to the position right after the Puzzle's first move. */
+  const ideaArrows = $derived(shown && !variation.active && line.cursor === 2 ? attackArrows(shown.attacks) : []);
 
   /**
    * The Player's progress on some Puzzles. Missed counts only Puzzles that are done: tried again, a missed Puzzle is
@@ -112,10 +138,9 @@
     return { count: ids.length, done: doneOnes, missed: missed.filter((id) => doneOnes.includes(id)) };
   }
 
-  /** "25 Puzzles · 2 done (1 to try again)": how big a set is and how far the Player got. */
-  function sizeAndProgress(set: { count: number; done: string[]; missed: string[] }): string {
-    const progress = set.done.length ? ` · ${set.done.length} done${set.missed.length ? ` (${set.missed.length} to try again)` : ''}` : '';
-    return `${set.count} Puzzles${progress}`;
+  /** "2 of 25 done (1 to try again)": how far the Player got in a set they have begun. */
+  function begun(set: { count: number; done: string[]; missed: string[] }): string {
+    return set.done.length ? `${set.done.length} of ${set.count} done${set.missed.length ? ` (${set.missed.length} to try again)` : ''}` : '';
   }
 
   /**
@@ -158,7 +183,8 @@
     flipped = false;
     await readProgress();
     const target = profile.profile?.rating ?? LEVEL_PUZZLE_RATING[profile.profile?.level ?? 'beginner'];
-    const [p] = pickPuzzles(all, target, { ...(lesson ? { lessonId: lesson.id } : {}), exclude: new Set(done), count: 1 });
+    const { from, someFail } = nextFrom(set, mine, done, missed);
+    const [p] = pickPuzzles(from, target, { exclude: new Set(done), count: 1 });
     coach.reset();
     variation.leave();
     explained = null;
@@ -176,6 +202,7 @@
     ({ mistakes, helped } = await soFar(p.id));
     line.reset(p.fen);
     status = 'solving';
+    if (someFail) feedback = set!.someFail!;
     busy = true;
     await landIfLost();
     await pause(500);
@@ -232,12 +259,17 @@
   /** Says why a wrong move fails, naming neither the Puzzle's move nor what it wins. */
   async function explain({ fenBefore, uci, fenAfter }: PlayedMove): Promise<void> {
     const look = looks;
+    if (index === 1 && uci === puzzle!.fails?.[0]) {
+      reason = toYou(whyItFails(puzzle!)!, solver);
+      void showWords(() => verdict);
+      return;
+    }
     const solution = playUci(fenBefore, puzzle!.moves[index]!)!.san;
     try {
       const g = await gradeForCoach(1, fenBefore, uci, fenAfter);
       const { pv, further } = await whatFollows(g);
       if (look !== looks) return;
-      reason = whyNotThePuzzleMove(g, pv, further, solution);
+      reason = toYou(whyNotThePuzzleMove(g, pv, further, solution), g.side);
       void showWords(() => verdict);
     } catch {
       // Without an Engine the Player knows that it isn't the move, as before.
@@ -247,6 +279,11 @@
   async function finish(found: boolean): Promise<void> {
     if (!puzzle) return;
     status = found ? 'solved' : 'shown';
+    // Its last move can look like a mere trade.
+    const last = line.moves.at(-1)!;
+    const mate = last.san.includes('x') && mateIfTakenBack({ ...last, to: last.uci.slice(2, 4) });
+    reason = toYou(failsHere ?? ideaShown(puzzle)?.says ?? '', solver);
+    if (mate && !failsHere) reason = `If ${SIDE_NAMES[otherSide(solver)]} takes back, ${mate.replace('#', '')} is checkmate.`;
     feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : helped ? 'Solved with a Hint.' : 'Solved without a wrong move.') : '';
     const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0 && !helped, mistakes };
     ({ done, missed } = await savePuzzleProgress(attempt));
@@ -333,32 +370,38 @@
 </script>
 
 <section class="screen board-screen puzzles">
-  <Mast title={lessonName ? (narrow.on ? lessonName : `${lessonName} Puzzles`) : 'Puzzles'} name={lessonName ? `${lessonName} Puzzles` : undefined} back={lesson ? { href: `#/lesson/${lesson.id}`, text: 'Lesson' } : { href: '#/', text: 'Menu', label: 'Main menu' }}
+  <Mast title={setName ? (narrow.on ? setName : `${setName} Puzzles`) : 'Puzzles'} name={setName ? `${setName} Puzzles` : undefined} back={set?.someFail ? { href: '#/puzzles', text: 'Puzzles', label: 'Puzzles' } : set ? { href: `#/lesson/${set.lesson.id}`, text: 'Lesson' } : { href: '#/', text: 'Menu', label: 'Main menu' }}
     onflip={puzzle && status !== 'empty' && status !== 'loading' ? () => (flipped = !flipped) : undefined}>
-    {#snippet line()}{#if puzzle && status !== 'empty'}<p class="head-line">{narrow.on && lessonName ? 'Puzzles · ' : ''}Rated {puzzle.rating}</p>{/if}{/snippet}
+    {#snippet line()}{#if puzzle && status !== 'empty'}<p class="head-line">{narrow.on && setName ? 'Puzzles · ' : ''}Rated {puzzle.rating}</p>{/if}{/snippet}
     {#snippet tools()}{#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the Puzzle" onback={() => variation.leave()} />{/if}{/snippet}
   </Mast>
   {#if all.length}
-    {#if opening && !lesson}
-      <p role="note">There are no Puzzles for {lessonCatalogue.find((l) => l.id === opening)?.name ?? 'that link'}, so these are mixed.</p>
+    {#if opening && !set}
+      <p role="note">There are no Puzzles for {puzzleSet(opening)?.name ?? 'that link'}, so these are mixed.</p>
     {/if}
     <!-- Links, not a select: an arrow key on a closed select changes it, and the set would change under the Player. -->
     <div class="picker">
       <details bind:open={choosing}>
         <summary bind:this={summary} aria-describedby="puzzle-progress">Choose what to practise</summary>
         <nav aria-label="Puzzles to practise">
-          {#snippet item(set: typeof mixed)}
+          {#snippet item(one: { id: string; name: string }, note: string)}
             <li>
-              <a href={set.id ? `#/puzzles/${set.id}` : '#/puzzles'} aria-current={set.id === (lesson?.id ?? '') ? 'page' : undefined} onclick={(e) => choose(e, set.id)}>
-                <span>{set.name}</span> <span class="muted small">{sizeAndProgress(set)}</span>
+              <a href={one.id ? `#/puzzles/${one.id}` : '#/puzzles'} aria-current={one.id === (set?.id ?? '') ? 'page' : undefined} onclick={(e) => choose(e, one.id)}>
+                <span>{one.name}</span> <span class="muted small">{note}</span>
               </a>
             </li>
           {/snippet}
-          <ul class="sets">{@render item(mixed)}</ul>
+          <ul class="sets">{@render item(mixed, begun(mixed))}{@render item(SAFE_MOVES, 'Keep your pieces safe')}</ul>
+          {#if fromGames.length}
+            <h2>From your games</h2>
+            <ul class="sets" aria-label="From your games">
+              {#each fromGames as m (m.id)}{@render item(m, `you missed ${m.missed} of ${m.of}`)}{/each}
+            </ul>
+          {/if}
           {#each groups as g (g.track)}
             <h2>{g.label}</h2>
             <ul class="sets" aria-label={g.label}>
-              {#each g.sets as s (s.id)}{@render item(s)}{/each}
+              {#each g.sets as s (s.id)}{@render item(s, begun(s))}{/each}
             </ul>
           {/each}
         </nav>
@@ -366,7 +409,7 @@
       <!-- On a phone the set's name is left to screen readers, so the line shares the choice's row; where the count is
            too wide for what the choice leaves, the count to try again goes under it, within the same row. -->
       <p id="puzzle-progress" class="muted small">
-        <span class="set-name">{lessonName ?? 'Mixed'}:</span> <span class="phrase">{here.done.length ? `${here.done.length} of ${here.count} done` : `${here.count} Puzzles`}{here.missed.length ? '' : '.'}</span>{here.missed.length ? ' ' : ''}{#if here.missed.length}<span class="phrase">({here.missed.length} to try again).</span>{/if}
+        <span class="set-name">{setName ?? 'Mixed'}:</span> <span class="phrase">{here.done.length ? `${here.done.length} of ${here.count} done` : `${here.count} Puzzles`}{here.missed.length ? '' : '.'}</span>{here.missed.length ? ' ' : ''}{#if here.missed.length}<span class="phrase">({here.missed.length} to try again).</span>{/if}
       </p>
     </div>
   {/if}
@@ -377,19 +420,19 @@
     <p class="muted">Loading Puzzles…</p>
   {:else if status === 'empty'}
     <section class="card" aria-label="No more Puzzles">
-      <p>You have done every {lessonName ? `${lessonName} ` : ''}Puzzle.</p>
+      <p>You have done every {setName ? `${setName} ` : ''}Puzzle.</p>
       <div class="row">
         {#if here.missed.length}
           <button type="button" onclick={() => tryAgain(here.missed)}>Try {here.missed.length} of them again</button>
         {/if}
-        <button type="button" class="secondary" onclick={() => tryAgain(pool)}>Start {lessonName ? 'these' : 'all the'} Puzzles again</button>
+        <button type="button" class="secondary" onclick={() => tryAgain(pool)}>Start {setName ? 'these' : 'all the'} Puzzles again</button>
       </div>
       <p>
-        {#if lesson}<a href="#/puzzles">Mixed Puzzles</a>{:else}<a href="#/lessons">Lessons</a>{/if}
+        {#if set}<a href="#/puzzles">Mixed Puzzles</a>{:else}<a href="#/lessons">Lessons</a>{/if}
       </p>
     </section>
   {:else if puzzle}
-    <div class="board-layout">
+    <div class="board-layout" class:attacks-shown={ideaArrows.length > 0 && explained !== boardFen}>
       <div class="board-col">
         <div class="board-and-bar">
         <Board
@@ -397,7 +440,7 @@
           orientation={flipped ? otherSide(solver) : solver}
           movable={busy ? 'none' : finished ? 'both' : status === 'solving' ? solver : 'none'}
           lastMove={shownLast}
-          arrows={explained === boardFen ? coach.arrows : []}
+          arrows={explained === boardFen ? coach.arrows : ideaArrows}
           highlights={explained === boardFen ? coach.highlights : []}
           gradeMark={variation.active ? variation.mark : undefined}
           onmove={finished ? explore : onmove}
@@ -424,7 +467,12 @@
               </strong>
             </p>
             <div bind:this={verdict}>
-              <p role="status" aria-live="polite" class:error={feedback.includes('not the move')}>{feedback}</p>
+              <div class="verdict">
+                <p role="status" aria-live="polite" class:error={feedback.includes('not the move')}>{feedback}</p>
+                {#if more}
+                  <a href={more === set ? `#/lesson/${more.lesson.id}` : `#/puzzles/${more.id}`}>{more === set ? 'Read the Lesson' : `More ${more.name.toLowerCase()}`}</a>
+                {/if}
+              </div>
               <p role="status" aria-live="polite" class="reason">{reason}</p>
             </div>
           </section>
@@ -453,12 +501,22 @@
   .panel-body section p { margin: 0 0 0.4rem; }
   .action-bar { border-top: 1px solid var(--line); }
   .reason:empty { display: none; }
+  .verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
+  /* A full target for a finger that takes no more room than its line. */
+  .verdict a { display: inline-flex; align-items: center; min-height: var(--tap); margin-block: -0.75rem -0.35rem; font-size: var(--type-14); font-weight: var(--weight-strong); }
   .credit { margin: 0; }
   /* On a phone, why a move fails takes the place of the credit line. */
   @media (max-width: 820px) {
     .side:has(.reason:not(:empty)) .credit { display: none; }
     .side:has(.hint) .panel-body { flex: 0 1 auto; }
     .action-bar { margin-top: auto; }
+    /* The two lines under it say that it is solved, and what to look for next time: in Safari they need the room. */
+    .panel-body section:has(.verdict a) .lead { display: none; }
+    .panel-body section:has(.verdict a) .rows { margin-bottom: 0.2rem; }
+    .side:has(.verdict a) .panel-body { padding-top: 0; padding-bottom: 10px; }
+    /* The words under the board say what the two arrows show. */
+    .attacks-shown :global(.legend) { display: none; }
+    .panel-body section:has(.verdict a) :is(p, .reason) { margin-bottom: 0; line-height: 1.3; }
     /* Three lines of a reason fit under the board of a small phone. */
     .panel-body section:has(.reason:not(:empty)) :is(.lead, p) { margin-bottom: 0.2rem; }
   }
@@ -491,7 +549,7 @@
   .picker h2 { margin: 1.1rem 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--text); font-size: var(--type-16); font-weight: var(--weight-bold); }
   /* As on the Lessons screen: ruled rows that wrap their names, one column on a phone. */
   .sets { list-style: none; padding: 0; margin: 0; display: grid; gap: 0 1.5rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-  /* The name, then the size and progress beside it, or under it where the name is long. */
+  /* The name, then the progress beside it, or under it where the name is long. */
   .sets a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; align-content: center; gap: 0 0.6rem; height: 100%; min-height: var(--tap); padding: 0.45rem 0; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; }
   @media (hover: hover) { .sets a:hover { color: var(--accent); } }
   .sets a[aria-current='page'] { color: var(--accent); font-weight: var(--weight-bold); }

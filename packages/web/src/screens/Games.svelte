@@ -14,6 +14,7 @@
   import { tick, untrack } from 'svelte';
   import { otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { GAMES_LIST_MAX, GAMES_PAGE_SIZE, MAX_PGNS, TOO_MANY_PGNS, type GameChange, type GameSummary, type PgnsImported, type RatingSite } from '@chess-coach/shared/protocol';
+  import { SITE_NAME } from '@chess-coach/shared/rating';
   import { splitPgn } from '@chess-coach/shared/pgn';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { forgetEngineGame, pendingGames, syncOfflineGames } from '../lib/offline.ts';
@@ -47,6 +48,12 @@
   let place = takePlace();
   /** Where the list came from: the desktop, this device's copy while the desktop is away, or not loaded yet. */
   let listFrom = $state<'desktop' | 'device' | null>(null);
+  /** The desktop mostly answers before a note about waiting for it could be read. */
+  let slow = $state(false);
+  $effect(() => {
+    const timer = setTimeout(() => (slow = true), 1000);
+    return () => clearTimeout(timer);
+  });
   let readable = $state<number[]>([]);
   let pending = $state(0);
   let pgn = $state('');
@@ -67,7 +74,6 @@
   let accountTyped = false;
   // The linked account fills the import, also when the Player Profile arrives after the list opened.
   const linked = $derived(profile.profile?.ratingSource);
-  const SITE_NAME = { lichess: 'Lichess', chesscom: 'chess.com' };
   $effect(() => {
     if (!linked || accountTyped) return;
     site = linked.site;
@@ -354,8 +360,9 @@
   const LEFT_SHOWN = 10;
 
   const dateOf = (g: GameSummary): string => (g.date ? g.date.slice(0, 10) : 'Unknown');
+  /** Where a game is from, unless that is where the Player's games come from. */
   const sourceOf = (g: GameSummary): string =>
-    g.source === 'engine' ? '' : ` (${g.source === 'pgn' ? 'PGN' : g.source === 'sample' ? 'sample' : g.source === 'lichess' ? 'Lichess' : 'chess.com'})`;
+    g.source === 'engine' || g.source === linked?.site ? '' : `(${g.source === 'pgn' ? 'PGN' : g.source === 'sample' ? 'sample' : g.source === 'lichess' ? 'Lichess' : 'chess.com'})`;
   const againstOn = (g: GameSummary): string => `${g.opponent}, ${g.date ? g.date.slice(0, 10) : 'date unknown'}`;
   const names = $derived(games.map(againstOn));
   /** How a game is named to a screen reader: the opponent and the day, and what tells it from another game against them that day. */
@@ -489,7 +496,7 @@
     {/if}
   </header>
 
-  <div class="shelf">
+  <div class="shelf" class:unknown={!listFrom}>
     <div class="history" bind:this={history} tabindex="-1">
       {#if fetching !== null}<p class="muted" aria-live="polite">Fetching games… {fetching} so far.</p>{/if}
       {#if importing}<p class="muted" aria-live="polite">Importing games… {importing} so far.</p>{/if}
@@ -513,7 +520,7 @@
       {/if}
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       {#if pending}<p class="muted">{pending} Engine {pending === 1 ? 'Game' : 'Games'} played offline will be saved when your desktop is reachable.</p>{/if}
-      {#if listFrom === 'device'}
+      {#if listFrom === 'device' && (slow || api.state === 'offline')}
         <p class="card muted" role="note">
           {#if api.state === 'online' || api.state === 'starting'}
             Showing this device’s last game list while the desktop reconnects.
@@ -529,6 +536,7 @@
       {:else}
         <p class="muted small summary">
           {#if games.length < total}Showing {games.length.toLocaleString()} of {total.toLocaleString()} games.{:else if total === 1}Showing your one game.{:else}Showing all {total.toLocaleString()} games.{/if}
+          <a href="#/profile">How you play <Icon name="arrow" size={16} /></a>
         </p>
         <table aria-label="Game list">
           <thead><tr><th class="wide-only">Date</th><th>Opponent</th><th>Result</th><th class="wide-only">Opening</th><th>Review</th></tr></thead>
@@ -538,7 +546,7 @@
               <tr data-game-id={g.id}>
                 <td class="wide-only date">{dateOf(g)}</td>
                 <td class="opponent">
-                  {g.opponent}{sourceOf(g)}
+                  {g.opponent} {#if sourceOf(g)}<span class="source muted">{sourceOf(g)}</span>{/if}
                   <span class="narrow-only muted">{dateOf(g)} · {g.opening}</span>
                 </td>
                 <td class={`result ${outcome(g).split(' ')[0]?.toLowerCase()}`}>{outcome(g)}</td>
@@ -562,6 +570,9 @@
                         <button type="button" class="secondary" onclick={() => ask(g, 'delete')}>Delete game</button>
                       </div>
                     {/if}
+                  {:else if api.state !== 'offline'}
+                    <!-- Keeps the button's place, so no row grows when the desktop answers. -->
+                    <span class="more"></span>
                   {/if}
                 </td>
               </tr>
@@ -692,7 +703,9 @@
   .row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
   .row input { flex: 1; min-width: 0; }
   .small { font-size: var(--type-14); margin: 0; }
-  .summary { margin-block: 8px; }
+  .summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .summary a { display: inline-flex; align-items: center; gap: 5px; min-height: var(--tap); font-weight: var(--weight-strong); text-decoration: none; }
+  .summary a:hover { text-decoration: underline; }
   table { width: 100%; border-collapse: collapse; font-size: var(--type-15); font-variant-numeric: tabular-nums; }
   th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
   th { font: 500 var(--type-12) var(--mono); letter-spacing: var(--space-wide); color: var(--muted); text-transform: uppercase; border-color: var(--text); }
@@ -701,6 +714,7 @@
   .date { white-space: nowrap; }
   td { overflow-wrap: anywhere; }
   .opponent { font-weight: var(--weight-bold); }
+  .source { font-weight: var(--weight-text); font-size: var(--type-14); white-space: nowrap; }
   .result { overflow-wrap: normal; }
   .won { font-weight: var(--weight-bold); }
   .lost { color: var(--danger); font-weight: var(--weight-text); }
@@ -740,10 +754,12 @@
     .games { max-width: 760px; }
     .shelf { grid-template-columns: minmax(0, 1fr); }
     .startImport .imports { grid-row: 1; }
+    /* Under a list still on its way, the forms would show for a moment and jump. */
+    .games:not(.startImport) .unknown .imports { visibility: hidden; }
   }
   /* The smallest phone gives the opponent the room instead. */
   @media (min-width: 361px) { .result { min-width: 4.4rem; } }
-  @media (min-width: 661px) { .result { white-space: nowrap; } }
+  @media (min-width: 661px) { .result { white-space: nowrap; } th:nth-child(2) { width: 24%; } }
   /* A phone: the date and opening go under the opponent, so the list never scrolls sideways. */
   @media (max-width: 660px) {
     .wide-only { display: none; }
@@ -754,6 +770,8 @@
     .actions:has(.more) { white-space: nowrap; }
     .menu { white-space: normal; width: max-content; max-width: 85vw; }
     td { padding: 10px 3px; }
+    th { padding-inline: 3px; }
+    .opponent, th:nth-child(2) { padding-left: 0; }
     .heading { gap: 6px; }
     .jump { font-size: var(--type-13); }
     .actions { padding-right: 0; white-space: normal; }

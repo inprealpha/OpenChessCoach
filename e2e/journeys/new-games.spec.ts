@@ -445,7 +445,7 @@ test.describe('a notice after a loss on Lichess', () => {
   const shown = (page: Page) => page.evaluate(() => (window as unknown as { shown: { title: string }[] }).shown.map((n) => n.title));
   const lossAt = (id: string, at: number): Played => ({ ...GAMES[0]!, id, at });
 
-  test('can be asked for while the menu still fills in: nothing moves from under the finger', { tag: '@browsers' }, async ({ page, app }) => {
+  test('can be asked for while the menu still fills in: nothing moves from under the finger', async ({ page, app }) => {
     site.takes = 0;
     site.games = [GAMES[0]!];
     link(app);

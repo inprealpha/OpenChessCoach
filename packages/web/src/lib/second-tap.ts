@@ -33,8 +33,13 @@ export const justTapped = (): Element | undefined => (last?.on && performance.no
  * The board's squares have rules of their own (Board.svelte). Keys are never held back.
  */
 export function onePerIntention(): void {
-  let changed = -Infinity;
-  new MutationObserver(() => { if (!document.body.ariaBusy) changed = performance.now(); }).observe(document.body, { attributeFilter: ['aria-busy'] });
+  // The last screen that a tap brought, by which tap, and when it was there.
+  let by: typeof last;
+  let there = -Infinity;
+  new MutationObserver(() => {
+    if (document.body.ariaBusy) by = justTapped() && last;
+    else there = performance.now();
+  }).observe(document.body, { attributeFilter: ['aria-busy'] });
   addEventListener('click', (e) => {
     if (!e.detail || !(e.target instanceof Element)) return;
     const field = e.target.closest<HTMLInputElement>('input, select, textarea');
@@ -44,7 +49,7 @@ export function onePerIntention(): void {
     const now = performance.now();
     const before = last;
     const near = before && Math.hypot(e.clientX - before.x, e.clientY - before.y) < SAME_PLACE_PX;
-    const soon = before && (now - before.at < ONE_INTENTION_MS || now - changed < NOTICED_MS);
+    const soon = before && (now - before.at < ONE_INTENTION_MS || (before === by && now - there < NOTICED_MS));
     const squares = on?.matches('.sq') && before?.on?.matches('.sq');
     if (document.body.ariaBusy || (near && soon && !squares && (on !== before.on || says !== before.says))) {
       e.preventDefault();

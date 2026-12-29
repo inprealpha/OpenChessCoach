@@ -79,9 +79,9 @@ const parts: Record<string, (c: Ctx) => Promise<void>> = {
       const at = middle(await phone.find(row));
       await film(`back-from-${name}`, async () => {
         say('tap'); await phone.tapAt(...at); await sleep(2200);
-        say('swipe back'); await phone.fingers(back()); await sleep(2200);
+        say('swipe back'); await phone.edge(w * 0.85, h / 2); await sleep(2500);
         say('tap'); await phone.tapAt(...at); await sleep(2200);
-        say('quick swipe back'); await phone.fingers(back(120)); await sleep(2200);
+        say('swipe back low'); await phone.edge(w * 0.6, h * 0.8); await sleep(2500);
         say('swipe forward'); await phone.fingers(slide([w - 1, h / 2], [w * 0.2, h / 2], 250)); await sleep(2200);
         say('swipe, then not'); await phone.fingers(slide([1, h / 2], [w * 0.5, h / 2], 300, [4, h / 2], 300)); await sleep(1500);
         say('tap and swipe at once'); await phone.fingers(back()); await sleep(1500);
@@ -117,7 +117,7 @@ const parts: Record<string, (c: Ctx) => Promise<void>> = {
     const s = (name: string) => sq[name]!;
     await film('quick-moves', async () => {
       say('four moves without a pause');
-      await phone.fingers(['e2', 'e4', 'e7', 'e5', 'g1', 'f3', 'b8', 'c6'].flatMap((x) => [...press(s(x)), wait(110)])); await sleep(1500);
+      await phone.fingers(...['e2', 'e4', 'e7', 'e5', 'g1', 'f3', 'b8', 'c6'].map((x, i) => [wait(1 + i * 150), ...press(s(x))])); await sleep(1500);
       say('two fingers'); await phone.fingers(slide(s('d2'), s('d4'), 600), [wait(150), ...slide(s('d7'), s('d5'), 300)]); await sleep(1500);
       say('second finger taps in a drag'); await phone.fingers(slide(s('f1'), s('c4'), 900), [wait(300), ...press(s('b1'))]); await sleep(1500);
       say('back in the middle of a move'); await phone.fingers([...press(s('d1')), wait(60), ...back(200)]); await sleep(2000);
@@ -197,7 +197,7 @@ for (const name of only ? only.split(',') : Object.keys(parts)) {
   try {
     phone.open(`${url}/#pair=${app.code}`);
     await phone.find(/^Lessons/, { timeout: 60_000 });
-    if (await phone.has('Close', 1500)) await phone.tap('Close');
+    if (await phone.has('Close', 1500)) await phone.tap('Close').catch(() => {});
     const { width: w, height: h } = (await phone.things())[0]!;
     log = join(folder, name, 'page.log');
     const say = (what: string) => appendFileSync(log, `${Date.now()} >>> ${what}\n`);

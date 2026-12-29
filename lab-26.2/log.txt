@@ -1,0 +1,58 @@
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
+Simulator device failed to open http://192.168.64.11:8123/.
+Operation timed out
+Underlying error (domain=NSPOSIXErrorDomain, code=60):
+	The operation couldn’t be completed. Operation timed out
+	Operation timed out
+node:internal/errors:986
+  const err = new Error(message);
+              ^
+
+Error: Command failed: xcrun simctl openurl 223EC9CF-EABB-42DE-BEB3-C4F77EDC478F http://192.168.64.11:8123/
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
+Simulator device failed to open http://192.168.64.11:8123/.
+Operation timed out
+Underlying error (domain=NSPOSIXErrorDomain, code=60):
+	The operation couldn’t be completed. Operation timed out
+	Operation timed out
+
+    at genericNodeError (node:internal/errors:986:15)
+    at wrappedFn (node:internal/errors:540:14)
+    at checkExecSyncError (node:child_process:1010:11)
+    at execFileSync (node:child_process:1046:15)
+    at file:///Users/runner/work/OpenChessCoach/OpenChessCoach/e2e/real-safari/lab.mjs:26:1 {
+  status: 60,
+  signal: null,
+  output: [
+    null,
+    Buffer(0) [Uint8Array] [],
+    Buffer(302) [Uint8Array] [
+       65, 110,  32, 101, 114, 114, 111, 114,  32, 119,  97, 115,
+       32, 101, 110,  99, 111, 117, 110, 116, 101, 114, 101, 100,
+       32, 112, 114, 111,  99, 101, 115, 115, 105, 110, 103,  32,
+      116, 104, 101,  32,  99, 111, 109, 109,  97, 110, 100,  32,
+       40, 100, 111, 109,  97, 105, 110,  61,  78,  83,  80,  79,
+       83,  73,  88,  69, 114, 114, 111, 114,  68, 111, 109,  97,
+      105, 110,  44,  32,  99, 111, 100, 101,  61,  54,  48,  41,
+       58,  10,  83, 105, 109, 117, 108,  97, 116, 111, 114,  32,
+      100, 101, 118, 105,
+      ... 202 more items
+    ]
+  ],
+  pid: 3339,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(302) [Uint8Array] [
+     65, 110,  32, 101, 114, 114, 111, 114,  32, 119,  97, 115,
+     32, 101, 110,  99, 111, 117, 110, 116, 101, 114, 101, 100,
+     32, 112, 114, 111,  99, 101, 115, 115, 105, 110, 103,  32,
+    116, 104, 101,  32,  99, 111, 109, 109,  97, 110, 100,  32,
+     40, 100, 111, 109,  97, 105, 110,  61,  78,  83,  80,  79,
+     83,  73,  88,  69, 114, 114, 111, 114,  68, 111, 109,  97,
+    105, 110,  44,  32,  99, 111, 100, 101,  61,  54,  48,  41,
+     58,  10,  83, 105, 109, 117, 108,  97, 116, 111, 114,  32,
+    100, 101, 118, 105,
+    ... 202 more items
+  ]
+}
+
+Node.js v24.24.0

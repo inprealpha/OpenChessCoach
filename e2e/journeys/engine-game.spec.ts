@@ -369,13 +369,13 @@ test('the opponent offered first follows the Player’s linked rating', async ({
   app.app.db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'chess_rapid', NULL)").run();
   await paired.reload();
   await expect(paired.getByRole('radio', { name: 'About 1600' })).toBeChecked();
-  await expect(paired.getByText('You are about 1620 there.')).toBeVisible();
+  await expect(paired.getByText('About as strong as you.')).toBeVisible();
   // A beginner's rating gets one of the opponents below 800.
   app.app.db.prepare('UPDATE profile SET rating = 250').run();
   await paired.reload();
   await expect(paired.getByRole('radio', { name: 'About 600' })).toBeChecked();
   await expect(paired.getByRole('radio', { name: 'About 400' })).toBeVisible();
-  await expect(paired.getByText('You are about 633 there.')).toBeVisible();
+  await expect(paired.getByText('About as strong as you.')).toBeVisible();
   // The longest note still leaves the whole form within the screen's width.
   for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
     await paired.setViewportSize({ width, height });
@@ -388,7 +388,7 @@ test('a desktop slow to answer leaves the opponent this device last offered', as
   app.app.db.prepare("UPDATE profile SET rating = 1500, rating_site = 'chesscom', rating_username = 'someone'").run();
   app.app.db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'chess_rapid', NULL)").run();
   await paired.goto(`${app.url}/#/engine-game`);
-  await expect(paired.getByText('You are about 1620 there.')).toBeVisible();
+  await expect(paired.getByText('About as strong as you.')).toBeVisible();
   // It never says who the opponents are.
   await paired.routeWebSocket(/\/ws\b/, (ws) => {
     const server = ws.connectToServer();
@@ -401,7 +401,7 @@ test('a desktop slow to answer leaves the opponent this device last offered', as
   await expect(connection(paired)).toHaveText(/Desktop connected/);
   await paired.getByRole('link', { name: /^Play a game/ }).click();
   await expect(paired.getByRole('radio', { name: 'About 1600' })).toBeChecked();
-  await expect(paired.getByText('You are about 1620 there.')).toBeVisible();
+  await expect(paired.getByText('About as strong as you.')).toBeVisible();
 });
 
 test('after a lost game the Player is offered an opponent nearer to their level, and a strength they pick stays', async ({ paired, app }) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawMove, FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, scoreFor, stockfishLevel, temperature } from '../src/opponent.ts';
+import { besideYou, drawMove, FULL_STRENGTH, isRatedOpponent, nearestOpponent, OPPONENT_RATINGS, opponentName, scoreFor, stockfishLevel, temperature } from '../src/opponent.ts';
 
 describe('the opponents of an Engine Game', () => {
   it('are named by their rating, and older games by their level', () => {
@@ -10,6 +10,11 @@ describe('the opponents of an Engine Game', () => {
 
   it('start from the one nearest to a rating, within the ratings on offer', () => {
     expect([150, 499, 501, 899, 901, 1500, 1701, 2700].map(nearestOpponent)).toEqual([400, 400, 600, 800, 1000, 1400, 1800, 2000]);
+  });
+
+  it('are told by how strong they are beside the Player, in words', () => {
+    expect([400, 600, 800, 1000, 1200].map((strength) => besideYou(864, strength))).toEqual(
+      ['Much weaker than you.', 'A little weaker than you.', 'About as strong as you.', 'A little stronger than you.', 'Much stronger than you.']);
   });
 
   it('each have a Stockfish setting, never weaker than the one below', () => {

@@ -91,3 +91,14 @@ export function drawMove(chances: ReadonlyMap<string, number>, temperature: numb
   for (const [uci, w] of weights) if ((left -= w) < 0) return uci;
   return weights[0]?.[0];
 }
+
+/**
+ * How strong a rated opponent is beside the Player. Not the Player's rating on the opponents' scale: "You are about 864
+ * there" was no help to somebody who knows themselves as a 580.
+ */
+export function besideYou(rating: number, strength: number): string {
+  const over = strength - rating;
+  // Half the step between two opponents: the one nearest to the Player is about as strong.
+  if (Math.abs(over) <= 100) return 'About as strong as you.';
+  return `${Math.abs(over) < 300 ? 'A little' : 'Much'} ${over > 0 ? 'stronger' : 'weaker'} than you.`;
+}

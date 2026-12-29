@@ -256,7 +256,11 @@ for (const [width, height] of [[1280, 800], [390, 664]] as const) {
     await expect(listed).toHaveText([/14\. g4/, /15\. Nd1/, /7\. Na3/, /13\. h3/, /17\. Kh1/]);
     await expect(summary.getByRole('button', { name: '3 more' })).toHaveCount(0);
     await expect(listed.nth(2)).toBeFocused();
-    await listed.nth(3).click();
+    // 7. Na3 stands after 15. Nd1: the numbers go on, and the game goes back.
+    await listed.nth(2).click();
+    await count(phone ? 'Earlier 3 / 5' : 'Earlier in the game');
+    await page.getByRole('button', { name: 'Next key moment' }).click();
     await count('4 / 5');
+    await expect(page.getByText(/^Earlier/)).toHaveCount(0);
   });
 }

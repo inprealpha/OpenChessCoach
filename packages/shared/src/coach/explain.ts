@@ -169,10 +169,10 @@ export function lineOutcome(side: Side, plies: readonly LinePly[], score?: Score
   for (let e = line.length + 2; e <= Math.min(plies.length, line.length + SETTLE_PLIES); e++) {
     if (!forcing(plies[e - 2] as LinePly) && !forcing(plies[e - 1] as LinePly)) end = e;
   }
-  // A loss that only grows from there is not undone: when a bishop goes after the queen, the queen went.
+  // What only grows from there is not undone: when a bishop goes after the queen, the queen went.
   const change = tally(side, plies.slice(0, end)).gain - now.gain;
-  const worse = now.gain <= -MIN_GAIN && change < 0;
-  return { ...base, ...now, line: line.map((p) => p.san), settled: worse || Math.abs(change) < MIN_GAIN };
+  const grows = Math.abs(now.gain) >= MIN_GAIN && Math.sign(change) === Math.sign(now.gain);
+  return { ...base, ...now, line: line.map((p) => p.san), settled: grows || Math.abs(change) < MIN_GAIN };
 }
 
 /** What `side` comes out with over all of `plies`, however quiet the moves between the captures. */

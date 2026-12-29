@@ -81,12 +81,18 @@ for (const [width, height] of [[1280, 800], [390, 664]] as const) {
       await expect(heading(page, 'Main menu')).toBeVisible();
     });
 
-    test('after two Lessons in a row, back is the list they were chosen from, and a double tap goes no further', async ({ paired: page }) => {
+    test('after two Lessons in a row, back is the list they were chosen from, and more taps go no further', async ({ paired: page }) => {
       await open(page, 'lessons', 'Lessons');
       await open(page, 'lesson/blunder-check', 'Blunder check');
       await open(page, 'lesson/italian-game', 'Italian Game');
       await expect(back(page)).toHaveText('Lessons');
-      await back(page).evaluate((link: HTMLElement) => { link.click(); link.click(); });
+      // The second and third come while the Lesson still shows: before the browser has gone back, and after.
+      // A further step would have come within the second.
+      await back(page).evaluate((link: HTMLElement) => new Promise<void>((done) => {
+        addEventListener('hashchange', () => { link.click(); setTimeout(done, 1000); }, { once: true });
+        link.click();
+        link.click();
+      }));
       await expect(heading(page, 'Lessons')).toBeVisible();
       await page.goBack();
       await expect(heading(page, 'Main menu')).toBeVisible();

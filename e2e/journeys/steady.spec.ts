@@ -225,8 +225,9 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
       Object.assign(window, { taps });
       addEventListener('click', () => taps.push(performance.now()), true);
     });
-    const twice = async (from: string, thing: Locator, apart: number) => {
+    const twice = async (from: string, thing: Locator, apart: number, before?: string) => {
       for (;;) {
+        if (before) await paired.goto(`${app.url}/#/${before}`);
         await paired.goto(`${app.url}/#/${from}`);
         await paired.reload();
         await expect(thing).toBeEnabled();
@@ -248,8 +249,9 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
       await expect(button('Show the solution')).toBeVisible();
       await twice('lessons', paired.getByRole('navigation', { name: 'Tracks' }).getByRole('link').first(), apart);
       await expect(paired.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
-      // Back to the Lessons before it, and not a step further.
-      await twice('board', paired.locator('a.back'), apart);
+      // Back to the Lessons before it, and not a step further. They are opened anew for each try: a slow
+      // second tap may have led on from them.
+      await twice('board', paired.locator('a.back', { hasText: 'Lessons' }), apart, 'lessons');
       await expect(paired.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
       await twice('lesson/italian-game', button('Start the Lesson'), apart);
       await expect(paired.locator('.sq')).toHaveCount(64);

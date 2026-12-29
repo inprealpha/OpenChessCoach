@@ -90,7 +90,7 @@ class Router {
   // Only links opened here have parents. Never infer a distance from
   // history.length, which also counts visits to other sites.
   #openers = new Map<string, Opener>();
-  /** The step being left by the way back, so a double tap takes it once. */
+  /** The step being left by the way back, until another one shows: its link is there till then, for a second tap. */
   #leaving = '';
   /** The place to put back on the step showing, once its screen has rendered. */
   #restore: number | undefined;
@@ -167,8 +167,8 @@ class Router {
   goBack(e: MouseEvent, steps?: number): void {
     if (!steps || e.button || e.metaKey || e.altKey || e.shiftKey || e.ctrlKey) return;
     e.preventDefault();
-    if (this.#leaving === this.#going) return;
-    this.#leaving = this.#going;
+    if (this.#leaving === this.#key) return;
+    this.#leaving = this.#key;
     history.go(-steps);
   }
 
@@ -180,7 +180,6 @@ class Router {
     if (step?.key === this.#going && location.hash === this.#address) return;
     const from = this.#address;
     this.#address = location.hash;
-    this.#leaving = '';
     // Opening a new step: the one being left keeps the place it is at now. Its last scroll event can
     // still be on its way (the browser sends them with the next frame), and that one would land on
     // the new step. Back and Forward are left out: by now the browser's own restoring may have scrolled.
@@ -204,6 +203,7 @@ class Router {
       this.#showing = nth;
       this.returned = !!step;
       this.#key = key;
+      this.#leaving = '';
       this.#loading = false;
       this.#keeping = true;
       this.#restore = step ? savedPlaces.get(key) : undefined;

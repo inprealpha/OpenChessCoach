@@ -5,14 +5,14 @@
   import { newGames } from '../lib/new-games.svelte.ts';
 
   let { settings = false }: { settings?: boolean } = $props();
-  /** Answered here: a yes is confirmed where it was given. */
-  let said = $state(false);
+  /** Yes was pressed here: it is confirmed where it was given, once the browser agrees. */
+  let pressed = $state(false);
+  const said = $derived(pressed && lossNotice.answer !== 'not asked');
+  const ASKING = 'Your browser has to allow it first. If it shows no question, press the bell in its address bar.';
 
-  const ASKING = 'Now your browser asks whether it may. If you see no question, press the bell in the address bar.';
-
-  async function answer(yes: boolean): Promise<void> {
-    await lossNotice.choose(yes);
-    said = yes && lossNotice.answer !== 'not asked';
+  function answer(yes: boolean): void {
+    pressed = yes;
+    void lossNotice.choose(yes);
   }
 </script>
 

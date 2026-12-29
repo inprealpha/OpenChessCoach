@@ -105,6 +105,20 @@ export interface PlayerClock {
   /** Moves with five minutes or more left while the game was open, and how many of them were played within three seconds; the same of the mistakes among them. */
   moves: Quick;
   mistakes: Quick;
+  /** With any time left: all the moves that have times, and those that left something to be taken. */
+  leaving?: { all: Hurried; left: Hurried };
+}
+
+/** Moves, how many of them were played within three seconds, and how many with less than a tenth of the time left. */
+export interface Hurried extends Quick {
+  short: number;
+}
+
+/** Counts one more move into `of`. `base` is the time each side began with. */
+export function hurry(of: Hurried, { spent, left }: MoveTime, base: number): void {
+  of.of++;
+  of.quick += Number(Math.floor(spent) <= QUICK);
+  of.short += Number(left < base / 10);
 }
 
 /** The site's words for a pool, and the share of losses in it that are on time, as `ranOut` counts them. Lichess and chess.com, 2026, the same from 600 to 1800 within a few points. */
@@ -135,6 +149,14 @@ function kindSays({ name, lost, onTime, winning }: ClockRecord): string {
 }
 
 const share = ({ of, quick }: Quick) => `${Math.round((100 * quick) / of)}%`;
+const shortOf = ({ of, short }: Hurried) => share({ of, quick: short });
+
+/** For "Do I hang things when I move fast?", for the Coach: in blitz nobody has five minutes left, so the line below never says. */
+export function leavingSays({ leaving }: PlayerClock): string | undefined {
+  if (!leaving || leaving.left.of < MIN_MISTAKES) return undefined;
+  const { all, left } = leaving;
+  return `Of the ${left.of} moves that left something to be taken, ${share(left)} were played within 3 seconds and ${shortOf(left)} with less than a tenth of the time left. Of all their moves, ${share(all)} and ${shortOf(all)}.`;
+}
 
 /** What the clock says over the Player's games, a line for each kind of game and one for quick mistakes. */
 export function clockSays({ kinds, moves, mistakes }: PlayerClock): string[] {

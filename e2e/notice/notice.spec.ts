@@ -215,7 +215,7 @@ test('the real notice', async ({ app }) => {
         return "not found"
       end tell`));
     } else {
-      console.log('click', ps(`Add-Type -AssemblyName System.Windows.Forms; Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name M -Namespace W; $s=[System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; [System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point ($s.Right-200),${process.env.CHANNEL === 'chrome' ? '(200)' : '($s.Bottom-50)'}; Start-Sleep -Milliseconds 400; [W.M]::mouse_event(2,0,0,0,0); [W.M]::mouse_event(4,0,0,0,0)`));
+      console.log('click', ps(`Add-Type -AssemblyName System.Windows.Forms; Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(int f,int x,int y,int d,int e);' -Name M -Namespace W; $s=[System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; [System.Windows.Forms.Cursor]::Position=New-Object System.Drawing.Point ($s.Right-200),${process.env.CHANNEL === 'chrome' ? '(280)' : '($s.Bottom-50)'}; Start-Sleep -Milliseconds 400; [W.M]::mouse_event(2,0,0,0,0); [W.M]::mouse_event(4,0,0,0,0)`));
     }
     await wait(2500);
     console.log('events', await events(), new URL(page.url()).hash);

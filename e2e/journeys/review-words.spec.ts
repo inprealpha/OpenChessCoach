@@ -186,5 +186,12 @@ test('a piece that the better move leaves to be taken: the Review says why it ca
   const why = 'If White’s pawn takes your knight on f6, White loses a queen for a knight (6… Bxd1).';
   await page.goto(`${app.url}/#/review/${game.id}?ply=10`);
   await reviewMade(page);
-  await expect(comparison(page)).toContainText(why);
+  // Words that come after the first 400 ms wait until the Player leaves the move, so that nothing changes while they read.
+  const move = (name: RegExp) => page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name });
+  await expect(async () => {
+    await move(/^5\. dxe5/).click();
+    await expect(comparison(page)).toContainText('5. dxe5');
+    await move(/^5… Nxe4/).click();
+    await expect(comparison(page)).toContainText(why, { timeout: 2000 });
+  }).toPass();
 });

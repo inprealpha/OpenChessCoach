@@ -53,6 +53,9 @@ for (const width of [1280, 390, 320]) {
     await expect(region.getByRole('heading', { name: 'You are working on' })).toBeInViewport();
    
     await expect(region.getByRole('link', { name: 'Practise Safe moves' })).toBeVisible();
+    // It is also what the app would have them do, and is said once.
+    await expect(region.getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
+    await expect(region.getByText(/^In \d+ games you left a piece or pawn to be taken/)).toBeVisible();
     await region.getByRole('button', { name: 'Take it off the menu' }).click();
     await expect(region.getByRole('heading', { name: 'You are working on' })).toHaveCount(0);
     await page.goto(app.url);

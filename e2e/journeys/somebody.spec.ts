@@ -8,8 +8,10 @@ const games = Array.from({ length: 6 }, (_, i) => ({
   url: `https://www.chess.com/game/live/7000${i}`, uuid: `sam-${i}`, rules: 'chess', end_time: 0,
   pgn: `[White "x${i}"]\n[Black "Sam"]\n[Result "1-0"]\n\n1. e4 h5 2. d4 a5 1-0`,
 }));
-const site: typeof fetch = async (input) => {
+const site: typeof fetch = async (input, init) => {
   const url = String(input instanceof Request ? input.url : input);
+  // Somebody whose games take for ever.
+  if (url.endsWith('/busy/stats')) return new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal!.reason as Error)));
   if (url.endsWith('/sam/stats')) return Response.json({ chess_rapid: { last: { rating: 815 } } });
   if (url.endsWith('/sam/games/archives')) return Response.json({ archives: [month] });
   if (url === month) return Response.json({ games });
@@ -32,7 +34,19 @@ test('the opponent opens as somebody the Player knows does, also after a reload'
   await expect(paired.getByText(/nobody.*chess\.com|chess\.com.*nobody/)).toBeVisible();
   await expect(square(paired, 'e2', BOARD)).toHaveCount(0);
 
+  // The wrong name doesn't hold up the right one, not even after leaving.
+  await name.fill('busy');
+  await name.press('Enter');
+  await expect(paired.getByText('Reading their games…')).toBeVisible();
+  await paired.goto(`${app.url}/#/`);
+  await paired.goto(`${app.url}/#/engine-game?somebody=1`);
+  await expect(name).toBeInViewport();
+  await paired.getByRole('combobox', { name: 'Where they play' }).selectOption('chesscom');
+  await name.fill('busy');
+  await name.press('Enter');
+  await expect(paired.getByText('Reading their games…')).toBeVisible();
   await name.fill('sam');
+  await expect(paired.getByText('Reading their games…')).toHaveCount(0);
   await paired.getByRole('button', { name: 'Find', exact: true }).click();
   await expect(paired.getByText('Begins like Sam. With Black they answer 1. e4 with 1… h5 in 6 of 6 games.')).toBeVisible();
   // Rated 815 on chess.com is about 1090 on Lichess.

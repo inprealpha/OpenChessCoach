@@ -9,7 +9,7 @@
   import { store } from '../lib/storage.ts';
   import { untrack } from 'svelte';
 
-  let { found = $bindable(null), side, onfound }: { found: Somebody | null; side: Side; onfound: (somebody: Somebody) => void } = $props();
+  let { found = $bindable(null), side, asked = false, onfound }: { found: Somebody | null; side: Side; /** The Player came here for this. */ asked?: boolean; onfound: (somebody: Somebody) => void } = $props();
 
   let site = $state<RatingSite>(untrack(() => profile.profile?.ratingSource?.site) ?? 'lichess');
   let username = $state('');
@@ -19,30 +19,40 @@
   let input = $state<HTMLInputElement>();
   let result = $state<HTMLParagraphElement>();
   let row = $state<HTMLElement>();
-  let open = $state(false);
-  let gone = false;
-  $effect(() => () => (gone = true));
+  let open = $state(untrack(() => asked));
+  /** Counts the names, so that what comes in for an earlier one is dropped. */
+  let run = 0;
+  $effect(() => stop);
   // Whoever it was last time is probably who it is this time.
   void store.get<{ site: RatingSite; username: string }>('somebody').then((last) => {
     if (last && !username) ({ site, username } = last);
   });
 
+  /** Another name than the one being read: the desktop drops that once the next is asked for. */
+  function stop(): void {
+    run++;
+    reading = null;
+    failed = '';
+  }
+
   async function find(): Promise<void> {
     const who = { site, username: username.trim() };
     if (!who.username || reading !== null) return;
-    failed = '';
+    stop();
+    const mine = run;
     reading = 0;
     try {
-      const somebody = await api.request('play.somebody', who, undefined, (done) => (reading = done));
-      if (gone) return;
+      const somebody = await api.request('play.somebody', who, undefined, (done) => { if (mine === run) reading = done; });
+      if (mine !== run) return;
+      reading = null;
       found = somebody;
       onfound(somebody);
       void store.set('somebody', who);
       requestAnimationFrame(() => result?.focus());
     } catch (err) {
-      failed = err instanceof ApiError ? err.message : 'Their games couldn’t be read.';
-    } finally {
+      if (mine !== run) return;
       reading = null;
+      failed = err instanceof ApiError ? err.message : 'Their games couldn’t be read.';
     }
   }
 
@@ -71,12 +81,12 @@
     <summary>Play somebody you know</summary>
     <p class="muted">A friend, or whoever you meet next. Your opponent begins as they do, from their public games.</p>
     <div class="row" bind:this={row}>
-      <select bind:value={site} aria-label="Where they play" disabled={reading !== null}>
+      <select bind:value={site} aria-label="Where they play" onchange={stop}>
         <option value="lichess">Lichess</option>
         <option value="chesscom">chess.com</option>
       </select>
       <!-- Enter looks them up, rather than starting the game without them. -->
-      <input bind:this={input} bind:value={username} aria-label="Their username" placeholder="Their username" autocomplete="off" autocapitalize="none" spellcheck="false" readonly={reading !== null}
+      <input bind:this={input} bind:value={username} aria-label="Their username" placeholder="Their username" autocomplete="off" autocapitalize="none" spellcheck="false" oninput={stop}
         onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void find(); } }} />
       <button type="button" class="find" onclick={find} disabled={!username.trim() || reading !== null || api.state !== 'online'}>Find</button>
     </div>

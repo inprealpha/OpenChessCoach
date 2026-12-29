@@ -1,7 +1,7 @@
 // New games arrive by themselves: when a device opens the app, the desktop asks the Player's linked
 // site for the games finished since it last asked. Nothing here is ever an error to the Player: a
 // site that fails or limits requests is left alone for longer each time, and asked again later.
-import { playLine } from '@chess-coach/shared/chess';
+import { outcomeOf, playLine } from '@chess-coach/shared/chess';
 import { SHORT_GAME } from '@chess-coach/shared/key-moments';
 import type { NewGames, PlayerProfile, Resigned } from '@chess-coach/shared/protocol';
 import { RATING_DAYS } from '@chess-coach/shared/rating';
@@ -13,7 +13,6 @@ import type { AppContext } from '../handlers/index.ts';
 import { getProfile, updateProfile } from '../profile.ts';
 import { followRating } from '../rating.ts';
 import { knowsCostliest, leftToTry, nextChance, stoodAtEnd } from '../second-chances.ts';
-import { winOf } from '@chess-coach/shared/win';
 import { importGames, type ImportCounts } from './import-games.ts';
 import { fetchRating, isImporting, KEPT_ANSWER_MS } from '@chess-coach/shared/sites';
 
@@ -242,7 +241,7 @@ export function newGames(app: AppContext): NewGames {
     JSON.stringify(arrivals(app).map((a) => a.id)));
   const ids = arrived.filter((g) => !g.reviewed).map((g) => g.id);
   const account = getProfile(db).ratingSource;
-  const won = arrived[0] && !arrived[0].reviewed ? winOf(getGame(db, arrived[0].id)) : undefined;
+  const won = arrived[0] && !arrived[0].reviewed ? win(app, arrived[0].id) : undefined;
   const { missingSince, playing } = account ? savedLook(app, account) : {};
   const late = missingSince !== undefined && app.clock.now().getTime() - missingSince < KEPT_ANSWER_MS;
   return { ...(late ? { late } : {}), ...(playing ? { playing } : {}), count: ids.length, lost: newestLoss(app, arrived), ...(won ? { won } : {}), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
@@ -265,6 +264,17 @@ function newestLoss(app: AppContext, arrived: readonly { id: number; reviewed: n
     if (chance || scan.running) return { opponent, chance: knowsCostliest(app, id) ? chance : null };
   }
   return null;
+}
+
+/** Fewer moves than this by both sides together, and no mate: the opponent only left. */
+const A_GAME = 10;
+
+/** The game with its last position, when the Player won it: half of all evenings end so, and then the main menu leads with it. */
+function win(app: AppContext, id: number): NewGames['won'] {
+  const { opponent, playerSide, result, startFen, moves } = getGame(app.db, id);
+  if (result !== (playerSide === 'white' ? '1-0' : '0-1')) return undefined;
+  const fen = playLine(startFen, moves).at(-1)?.fenAfter;
+  return fen && (moves.length >= A_GAME || outcomeOf(fen)) ? { id, opponent, playerSide, fen } : undefined;
 }
 
 function resignedUnbeaten(app: AppContext, id: number): Resigned | undefined {

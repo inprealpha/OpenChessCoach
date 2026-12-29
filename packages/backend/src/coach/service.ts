@@ -489,12 +489,14 @@ export class CoachService {
     const takenOut = await this.readAgain(ask, brief, reply, options, provider);
     this.log(coachName, ask, model, brief, takenOut.length ? { ...raw, takenOut } : raw, guarded.stripped, tool?.calls);
     const wish = offeredWish(raw.wish, ask.question, settings.wishes);
+    const aboutThem = offeredWish(raw.aboutThem, ask.question, settings.corrections);
     if (ask.threadId) this.remember(`${provider}:${ask.threadId}`, ask, reply.text);
     onText(reply.text.slice(shown.length));
     return {
       ...reply,
       ...(why && tool?.checked.length ? { checked: tool.checked } : {}),
       ...(why && wish ? { wish } : {}),
+      ...(aboutThem ? { aboutThem } : {}),
     };
   }
 

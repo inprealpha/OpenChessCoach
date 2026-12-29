@@ -169,6 +169,12 @@ const noticesWish = (brief: Brief): boolean => brief.job === 'why' && Boolean(br
 const NOTICE_WISH = `Last, look at "question" once more. If any part of it says how the Player wants to be taught or answered, such as "shorter please", "show the lines", "best move first" or "compare me with others", copy that part into "wish", in their words. If they also say that it is only for now, such as "just this once" or "explain this one", copy those words into "onlyNow".
 "wish" is null when they only ask about this position ("what's my plan here?", "what happens after Nd4?"), or when "wishes" already says it.`;
 
+/** Whether the reply says if the Player tells something about themselves: only where they ask about their own chess. */
+const noticesFact = (brief: Brief): boolean => brief.job === 'about-player' && Boolean(brief.question);
+
+const NOTICE_FACT = `Last, look at "question" once more. If they tell you something lasting that changes what their games mean or which advice suits them, such as "I play on the bus", "my brother played those games" or "I resign when the baby wakes up", copy those words into "aboutThem".
+"aboutThem" is null for anything else: a question, what they think of their chess ("I think my endgames are terrible"), what they play or how they score, how they feel, what they want to reach, what is soon past ("I was tired", "I have a tournament on Friday"), or what "corrections" already says.`;
+
 /** The Coach may ask the Engine itself, when it wants to. Pushier words made it ask more and not explain better. */
 export function engineToolPrompt(maxQuestions: number): string {
   return `You also have Stockfish, a strong chess engine, as the tool ask_engine. Whether you use it is up to you, at most ${maxQuestions} times. The answers read like the brief, and you may use their moves and facts in the same way.`;
@@ -277,7 +283,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
   if (saidInPlay(brief.job)) return `${linesOf(brief)}\n\n${taskInPlay(brief)}`;
   if (brief.job === 'about-player') {
     const { level, rating, question, player, lately, told, corrections, summary, wishes, thisGame } = brief;
-    return [JOBS[brief.job], told && TOLD, corrections && CORRECTIONS, summary && '"summary" is the conversation so far.', wishes && WISHES, `Brief:\n${JSON.stringify({ level, rating, player, lately, told, corrections, wishes, summary, thisGame, question })}`, looked && `${ON_BOARD}\n${looked}`].filter(Boolean).join('\n\n');
+    return [JOBS[brief.job], told && TOLD, corrections && CORRECTIONS, summary && '"summary" is the conversation so far.', wishes && WISHES, `Brief:\n${JSON.stringify({ level, rating, player, lately, told, corrections, wishes, summary, thisGame, question })}`, looked && `${ON_BOARD}\n${looked}`, noticesFact(brief) && NOTICE_FACT].filter(Boolean).join('\n\n');
   }
   const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : brief.job === 'lesson-turn' ? lessonTurn(brief) : JOBS[brief.job];
   return [
@@ -375,6 +381,8 @@ const WISH_FIELDS = {
   onlyNow: { type: ['string', 'null'], maxLength: 60 },
 };
 
+const FACT_FIELD = { aboutThem: { type: ['string', 'null'], maxLength: 120 } };
+
 const startField = (starts?: readonly string[]): object => (starts ? { start: { type: ['string', 'null'], enum: [...starts, null] } } : {});
 
 /** The reply's schema, with the field for a wish only where the Player typed something. */
@@ -384,8 +392,8 @@ export function replySchema(brief: Brief, starts?: readonly string[]): object {
   if (brief.job === 'about-player') {
     return {
       ...REPLY_SCHEMA,
-      required: [...REPLY_SCHEMA.required, 'line', ...(starts ? ['start'] : [])],
-      properties: { ...REPLY_SCHEMA.properties, line: { type: 'array', maxItems: 12, items: { type: 'string' } }, ...startField(starts) },
+      required: [...REPLY_SCHEMA.required, 'line', ...(starts ? ['start'] : []), ...(noticesFact(brief) ? ['aboutThem'] : [])],
+      properties: { ...REPLY_SCHEMA.properties, line: { type: 'array', maxItems: 12, items: { type: 'string' } }, ...startField(starts), ...(noticesFact(brief) ? FACT_FIELD : {}) },
     };
   }
   if (!noticesWish(brief)) return REPLY_SCHEMA;
@@ -399,5 +407,5 @@ export function replySchema(brief: Brief, starts?: readonly string[]): object {
 /** Pi and OpenCode v2 take an example of the structured part in place of a JSON schema. */
 export const fencedReply = (brief: Brief, starts?: readonly string[]): string => `After your plain-language explanation, append a fenced JSON block with the structured data:
 \`\`\`json
-{"text":"<same plain-language explanation>","arrows":[],"highlights":[]${brief.job === 'about-player' ? ',"line":[]' : ''}${starts ? ',"start":null' : ''}${noticesWish(brief) ? ',"wish":null,"onlyNow":null' : ''}}
+{"text":"<same plain-language explanation>","arrows":[],"highlights":[]${brief.job === 'about-player' ? ',"line":[]' : ''}${starts ? ',"start":null' : ''}${noticesWish(brief) ? ',"wish":null,"onlyNow":null' : ''}${noticesFact(brief) ? ',"aboutThem":null' : ''}}
 \`\`\`${starts ? `\nThe names for "start":\n${starts.join('\n')}` : ''}`;

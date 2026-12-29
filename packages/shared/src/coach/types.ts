@@ -228,6 +228,8 @@ export interface CoachRawReply {
   start?: string;
   /** What the Coach took for a lasting wish in the Player's message. */
   wish?: string;
+  /** What the Player's message told about themselves, in their words. */
+  aboutThem?: string;
   /** What the call cost, when the Coach reports it. Logged, never shown. */
   usage?: CoachUsage;
 }
@@ -300,4 +302,6 @@ export interface CoachReply {
   lostReason?: FoundFalse[];
   /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep. */
   wish?: string;
+  /** Something about themselves the Player told in this message, in their words, for the app to offer to remember. */
+  aboutThem?: string;
 }

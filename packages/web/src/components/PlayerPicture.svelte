@@ -171,7 +171,7 @@
     {#if picture.games && api.coach.provider !== 'off'}
       {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are, or whether trading queens when ahead suits you.</p>{/if}
       {#if talkBoard.shown && !boardBeside}<TalkBoard board={talkBoard} onclose={closeBoard} />{/if}
-      <CoachPanel thread={coach} onwhy={ask} onboard={showAgain} onBoard={talkBoard.shown} placeholder={suggested} aboutPlayer standalone />
+      <CoachPanel thread={coach} onwhy={ask} onboard={showAgain} onBoard={talkBoard.shown} placeholder={suggested} aboutPlayer standalone onremembered={() => remembers?.putRight()} />
       {#if coach.entries.length && !coach.busy}<p class="muted wrong">Did the Coach get you wrong? <button type="button" class="link" onclick={() => remembers?.putRight()}>Put it right</button></p>{/if}
     {/if}
     {#each sides as { title, traits, forks, repeats } (title)}

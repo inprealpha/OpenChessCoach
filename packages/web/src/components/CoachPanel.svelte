@@ -35,6 +35,8 @@
     onBoard?: ShownBoard | undefined;
     /** A Review can keep the board and draft while visiting Settings. */
     onsettings?: (event: MouseEvent) => void;
+    /** Goes to what the Coach remembers, where this screen has it: a link would lead here. */
+    onremembered?: () => void;
     placeholder?: string;
     /** What the panel is for, shown until something is said. */
     empty?: string;
@@ -60,7 +62,7 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onrestore, onwhy, whyAbout, online, onboard, here, onBoard, onsettings, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, aboutPlayer = false, standalone = false, boxOnly = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, whyAbout, online, onboard, here, onBoard, onsettings, onremembered, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, aboutPlayer = false, standalone = false, boxOnly = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
@@ -153,8 +155,12 @@
   });
 
   /** The buttons go once one is pressed. A focused box would open the on-screen keyboard on a touch screen. */
-  function justThisTime(id: number): void {
-    void thread.answerWish(id, false);
+  const OFFERS = {
+    wishes: { ask: 'Always answer like this?', yes: 'Always', no: 'Just this time', kept: 'Kept for Reviews and your questions.', change: 'Change it in Settings', where: '#/settings' },
+    corrections: { ask: 'Should the Coach remember this?', yes: 'Remember', no: 'Don’t remember', kept: 'The Coach will remember it.', change: 'See what it remembers', where: '#/profile' },
+  };
+  function turnDown(id: number): void {
+    void thread.answerOffer(id, false);
     (matchMedia('(pointer: coarse)').matches ? log : whyInput)?.focus({ preventScroll: true });
   }
 
@@ -248,18 +254,24 @@
           {/each}
         </p>
       {/if}
-      {#if entry.wish}
-        {@const { text, state, error } = entry.wish}
+      {#if entry.offer}
+        {@const { list, text, state, error } = entry.offer}
+        {@const { ask, yes, no } = OFFERS[list]}
         {#if state === 'asked' || state === 'saving'}
-          <div class="wish" role="group" aria-label="Always answer like this?">
-            <p>Always answer like this? <q>{text}</q></p>
-            <button type="button" class="secondary" disabled={state === 'saving'} onclick={() => thread.answerWish(entry.id, true)}>Always</button>
-            <button type="button" class="secondary" disabled={state === 'saving'} onclick={() => justThisTime(entry.id)}>Just this time</button>
+          <div class="wish" role="group" aria-label={ask}>
+            <p>{ask} <q>{text}</q></p>
+            <button type="button" class="secondary" disabled={state === 'saving'} onclick={() => thread.answerOffer(entry.id, true)}>{yes}</button>
+            <button type="button" class="secondary" disabled={state === 'saving'} onclick={() => turnDown(entry.id)}>{no}</button>
           </div>
         {:else}
+          {@const { kept, change, where } = OFFERS[list]}
           <p class="note wish" class:error role="status">
-            {state === 'kept' ? 'Kept for Reviews and your questions.' : error}
-            <a href="#/settings" onclick={onsettings} {@attach (link) => link.focus({ preventScroll: true })}>{state === 'kept' ? 'Change it in Settings' : 'Settings'}</a>
+            {state === 'kept' ? kept : error}
+            {#if list === 'corrections' && onremembered}
+              <button type="button" class="secondary" onclick={onremembered} {@attach (at) => at.focus({ preventScroll: true })}>{change}</button>
+            {:else}
+              <a href={where} onclick={list === 'wishes' ? onsettings : undefined} {@attach (link) => link.focus({ preventScroll: true })}>{change}</a>
+            {/if}
           </p>
         {/if}
       {/if}
@@ -401,7 +413,8 @@
   .checked span { font-style: normal; }
   .wish { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; font-size: var(--type-14); }
   div.wish > p { margin: 0; flex: 1 0 100%; overflow-wrap: anywhere; }
-  .wish button { min-height: var(--tap); }
+  div.wish { padding-bottom: 10px; }
+  .wish button { min-height: var(--tap); font-style: normal; }
   .wish a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: var(--weight-strong); font-style: normal; }
   .cursor { display: inline-block; width: 0.35em; height: 1em; margin-left: 1px; vertical-align: -0.15em; background: currentColor; animation: blink 1s steps(2) infinite; }
   @keyframes blink { to { opacity: 0; } }

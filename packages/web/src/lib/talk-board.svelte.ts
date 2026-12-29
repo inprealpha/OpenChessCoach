@@ -27,6 +27,8 @@ export class TalkBoard {
   private drawn = $state.raw<Arrow[]>([]);
   /** Whether the move the Player was asked for is still to be found. */
   looking = $state(false);
+  /** Whether the Player was asked for a move here, found by now or not. */
+  asked = $state(false);
   /** What came of the last try, or of asking for the move. */
   says = $state('');
   busy = $state(false);
@@ -54,7 +56,7 @@ export class TalkBoard {
     this.line.reset(board.startFen, [...board.moves, ...(board.line ?? [])]);
     this.line.goTo(board.moves.length);
     this.drawn = arrows;
-    this.looking = !!board.find;
+    this.looking = this.asked = !!board.find;
     this.says = '';
     this.busy = false;
     this.tried = undefined;

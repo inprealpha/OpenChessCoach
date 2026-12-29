@@ -39,6 +39,7 @@
   import { profile } from '../lib/profile.svelte.ts';
   import { desktopBack, droppedConnection, runningReview, startReview, type ReviewRun } from '../lib/review-runs.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { ANOTHER } from '@chess-coach/shared/coach/types';
   import { TalkBoard } from '../lib/talk-board.svelte.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
@@ -742,7 +743,7 @@
 {/snippet}
 
 {#snippet coachsBoard()}
-  <TalkBoardView board={talk} onclose={() => talk.close()} here={{ gameId, go: (ply) => void desk?.goTo(ply) }} />
+  <TalkBoardView board={talk} onclose={() => talk.close()} onanother={api.coachReady && !coach.busy ? () => void askOfGame(ANOTHER) : undefined} here={{ gameId, go: (ply) => void desk?.goTo(ply) }} />
 {/snippet}
 
 {#if paused}

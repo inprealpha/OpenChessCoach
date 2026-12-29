@@ -156,6 +156,13 @@ export class IPhone {
     await sleep(1000);
   }
 
+  /** As a swipe up in the app switcher does. */
+  quit(app = SAFARI): void {
+    try {
+      simctl('terminate', this.udid, app);
+    } catch { /* it wasn't running */ }
+  }
+
   async picture(name: string): Promise<void> {
     const file = join(this.pictures, `${String(++this.shot).padStart(2, '0')}-${name}.png`);
     simctl('io', this.udid, 'screenshot', file);

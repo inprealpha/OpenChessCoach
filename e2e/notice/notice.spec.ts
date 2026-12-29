@@ -131,8 +131,12 @@ test('the real notice', async ({ app }) => {
     await ask.scrollIntoViewIfNeeded();
     // The browser's own question, not answered by anybody yet.
     await ask.getByRole('button', { name: 'Yes, tell me' }).click();
-    await wait(3000);
-    screen('question');
+    await ask.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    for (let i = 0; i < 4; i++) {
+      await wait(i === 0 ? 700 : 2500);
+      console.log('asked', i, await page.evaluate(() => Notification.permission), JSON.stringify(await ask.innerText().catch(() => 'gone')));
+      screen(`question-${i}`);
+    }
     await context.grantPermissions(['notifications'], { origin: app.url });
     await page.reload();
     await wait(1500);

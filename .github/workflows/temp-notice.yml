@@ -8,8 +8,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, channel: chrome }
-          - { os: macos-26, channel: chrome }
           - { os: windows-latest, channel: chrome }
           - { os: windows-latest, channel: msedge }
     runs-on: ${{ matrix.os }}
@@ -25,15 +23,3 @@ jobs:
       - name: Pictures
         if: always()
         run: for f in e2e/notice/out/*; do echo "@@@ $(basename $f)"; base64 < $f | tr -d '\r\n' | fold -w 4000; echo; done; echo "@@@ end"
-  wait:
-    strategy:
-      fail-fast: false
-      matrix: { os: [macos-14, macos-latest, macos-15-intel] }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 2
-    steps: [{ run: sw_vers }]
-  again:
-    needs: wait
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    steps: [{ run: 'echo "wait was ${{ needs.wait.result }}"' }]

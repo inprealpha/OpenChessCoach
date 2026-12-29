@@ -2,6 +2,7 @@
 // app on the LAN, prints a QR code that pairs a phone, and opens the desktop browser already paired.
 import { spawn } from 'node:child_process';
 import { join, resolve } from 'node:path';
+import { atLogin } from './at-login.ts';
 import { checkClaude } from './claude-check.ts';
 import { systemClock } from './clock.ts';
 import { CodexCoach } from './coach/codex.ts';
@@ -62,6 +63,7 @@ async function main(): Promise<void> {
     process.stdout.write(`OpenChessCoach ${appVersion()}\n`);
     return;
   }
+  if (options.do === 'not-at-login') return atLogin()?.set(false);
   if (options.do === 'counts') {
     const report = countsReport(options.dataDir ?? defaultDataDir());
     if ('text' in report) process.stdout.write(report.text);
@@ -128,6 +130,8 @@ async function main(): Promise<void> {
     // Another program can have the usual port for good. One the owner asked for by number is not swapped for another.
     ...(options.portGiven ? {} : { otherPorts: Array.from({ length: 9 }, (_, i) => port + 1 + i) }),
     instance: { ...keys, background: inBackground, stop: () => void quit() },
+    // The Coach is not among these: the choice in Settings counts the next time.
+    atLogin: atLogin(['--data-dir', resolve(dataDir), ...(options.portGiven ? ['--port', String(port)] : []), ...(host === '0.0.0.0' ? [] : ['--host', host])]),
     webRoot: webRoot(),
     verify: false,
     coach,
@@ -249,7 +253,9 @@ async function startWithoutTerminal(dataDir: string, from: 'terminal' | 'icon', 
   const started = await startInBackground({ dataDir, args, env: from === 'icon' ? await terminalEnv() : process.env });
   if ('problem' in started) {
     process.stderr.write(`\n✗ OpenChessCoach did not start.\n\n${started.problem}\n`);
-    if (from === 'icon') openBrowser(problemPage(dataDir, started.problem));
+    const page = from === 'icon' ? problemPage(dataDir, started.problem) : undefined;
+    // Not at login, when the owner asked for nothing: the icon says it, once they open the app.
+    if (page && open) openBrowser(page);
     process.exitCode = 1;
     return;
   }

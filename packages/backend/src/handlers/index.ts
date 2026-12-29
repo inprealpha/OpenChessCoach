@@ -1,5 +1,6 @@
 import type { CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import type { RequestBody, RequestType, ResponseBody, ServerEvent } from '@chess-coach/shared/protocol';
+import type { AtLogin } from '../at-login.ts';
 import type { Clock } from '../clock.ts';
 import type { Db } from '../db.ts';
 import type { Pairing, Device } from '../pairing.ts';
@@ -52,6 +53,8 @@ export interface AppContext {
   log: (line: string) => void;
   /** Ends the app, when it runs without a terminal to end it in. */
   stop?: () => void;
+  /** Starts the app when its owner logs in, where the installers put it. */
+  atLogin?: AtLogin;
 }
 
 export interface RequestContext {

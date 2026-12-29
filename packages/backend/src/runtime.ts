@@ -84,6 +84,7 @@ export type StartOptions =
   | { do: 'stop'; dataDir?: string }
   | { do: 'help' }
   | { do: 'version' }
+  | { do: 'not-at-login' }
   | { do: 'counts'; dataDir?: string }
   | { do: 'error'; message: string };
 
@@ -96,6 +97,8 @@ const START_OPTIONS = {
   background: { type: 'boolean' },
   /** What the installers' app icon passes. */
   icon: { type: 'boolean' },
+  /** What the installers pass before they remove the app. */
+  'not-at-login': { type: 'boolean' },
   stop: { type: 'boolean' },
   counts: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
@@ -120,6 +123,7 @@ export function startOptions(argv: readonly string[]): StartOptions {
   }
   if (values.help) return { do: 'help' };
   if (values.version) return { do: 'version' };
+  if (values['not-at-login']) return { do: 'not-at-login' };
   const port = typeof values.port === 'string' ? values.port : '8737';
   if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
     return { do: 'error', message: `--port needs a whole number from 1 to 65535, and "${port}" isn't one.` };

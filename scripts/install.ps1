@@ -118,6 +118,11 @@ if (Test-Path -LiteralPath $InstallDir) {
 if ($Uninstall) {
   if ($Old) {
     $removed = Join-Path $ParentDir ([IO.Path]::GetRandomFileName())
+    Stop-App
+    # A version that never starts at login doesn't know this option.
+    $ErrorActionPreference = 'Continue'
+    & (Join-Path $InstallDir 'openchesscoach.cmd') --not-at-login 2>&1 | Out-Null
+    $ErrorActionPreference = 'Stop'
     Move-ExistingInstall $removed
     Remove-Item -LiteralPath $removed -Recurse -Force
     Write-Host "Removed OpenChessCoach $Old."

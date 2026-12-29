@@ -22,6 +22,7 @@ import { sameKey, type InstanceKeys } from './running.ts';
 import { serveStatic } from './static.ts';
 import { CoachService } from './coach/service.ts';
 import { createNodeEngine } from './engine/node-engine.ts';
+import type { AtLogin } from './at-login.ts';
 import { EnginePool } from './engine/pool.ts';
 import { DESKTOP_ENGINE, EngineService } from './engine/service.ts';
 import type { Engine } from '@chess-coach/shared/engine';
@@ -67,6 +68,8 @@ export interface AppOptions {
   newPositions?: readonly NewPosition[];
   /** For a start the owner can find and stop again (running.ts). */
   instance?: InstanceKeys & { stop: () => void; background: boolean };
+  /** For an app that can start when its owner logs in (at-login.ts). */
+  atLogin?: AtLogin;
   /** Where a day of use goes for a Player who agreed (usage.ts); nowhere by default. */
   usageAddress?: string;
   /** Where to ask for the newest version (newest.ts); by default nobody is asked. */
@@ -170,6 +173,7 @@ export async function startApp(options: AppOptions): Promise<RunningApp> {
     temptingMoves: options.temptingMoves ?? TemptingMovesService.fake(),
     newPositions,
     ...(options.instance?.background ? { stop: options.instance.stop } : {}),
+    ...(options.atLogin ? { atLogin: options.atLogin } : {}),
   };
 
   server.on('request', (req, res) => {

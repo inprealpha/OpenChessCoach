@@ -47,7 +47,7 @@ Stockfish judges the moves. The Coach explains them, and can be wrong: try its l
 
 ## Your phone
 
-Scan the QR code on your desktop with a phone on the same Wi-Fi. Your phone needs the desktop for your games and Reviews. **Anyone with the code can open your games and use your Coach**, so keep it private. **Settings → Reset pairing** signs other devices out.
+Scan the QR code on your desktop with a phone on the same Wi-Fi. Your phone needs the desktop for your games and Reviews, awake and with the app running. An installed app can start when you log in to your computer, if you tick that in **Settings**. **Anyone with the code can open your games and use your Coach**, so keep it private. **Settings → Reset pairing** signs other devices out.
 
 Away from home, **Settings → Away from home** makes a free Cloudflare address, a new one after each start. For one that stays, sign in to [Tailscale](https://tailscale.com/download) on both devices, run `tailscale serve --bg 8737` on the desktop and open the address it prints. Over these, not over plain Wi-Fi, the phone can also play, learn and solve Puzzles while the desktop is off.
 

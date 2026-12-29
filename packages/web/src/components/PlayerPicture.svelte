@@ -28,6 +28,7 @@
   import { talkBoard } from '../lib/talk-board.svelte.ts';
   import { keptWork } from '../lib/work.svelte.ts';
   import CoachPanel from './CoachPanel.svelte';
+  import CoachRemembers from './CoachRemembers.svelte';
   import KeepWork from './KeepWork.svelte';
   import TalkBoard from './TalkBoard.svelte';
 
@@ -37,6 +38,7 @@
   let picture = $state.raw(before.picture);
   let failed = $state(false);
   let section: HTMLElement | undefined = $state();
+  let remembers = $state<CoachRemembers>();
 
   $effect(() => {
     void api.playerPicture;
@@ -170,6 +172,7 @@
       {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are, or whether trading queens when ahead suits you.</p>{/if}
       {#if talkBoard.shown && !boardBeside}<TalkBoard board={talkBoard} onclose={closeBoard} />{/if}
       <CoachPanel thread={coach} onwhy={ask} onboard={showAgain} onBoard={talkBoard.shown} placeholder={suggested} aboutPlayer standalone />
+      {#if coach.entries.length && !coach.busy}<p class="muted wrong">Did the Coach get you wrong? <button type="button" class="link" onclick={() => remembers?.putRight()}>Put it right</button></p>{/if}
     {/if}
     {#each sides as { title, traits, forks, repeats } (title)}
       <h3>{title}</h3>
@@ -196,6 +199,8 @@
   {/if}
 </section>
 
+<CoachRemembers bind:this={remembers} thread={coach} />
+
 <style>
   section > :global(.coach) { margin-top: 10px; padding: 0 0 10px; border-top: 0; border-bottom: 1px solid var(--line); }
   /* The page scrolls here, not the conversation. */
@@ -211,6 +216,9 @@
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
   p { margin: 4px 0 0; }
   h2 + p, .ideas { margin-top: 10px; }
+  .wrong { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+  .link { min-height: var(--tap); padding: 0; border: 0; border-radius: 0; background: none; font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); }
+  .link:hover { text-decoration: underline; }
   .apart { line-height: 1.4; }
   .muted + .apart { margin-top: 10px; }
   .muted { font-size: var(--type-14); line-height: 1.4; }

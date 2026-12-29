@@ -51,7 +51,7 @@ interface Pending {
  * What saves something isn't here: it may have been saved before the connection went.
  */
 const ONLY_ASKS: ReadonlySet<RequestType> = new Set<RequestType>([
-  'chances.next', 'coach.ask', 'coach.models', 'engine.analyse', 'engine.grade', 'engine.threat', 'games.get', 'games.list', 'lessons.progress', 'opponent.info', 'opponent.move',
+  'chances.next', 'coach.ask', 'coach.models', 'coach.remembered', 'engine.analyse', 'engine.grade', 'engine.threat', 'games.get', 'games.list', 'lessons.progress', 'opponent.info', 'opponent.move',
   'pairing.info', 'play.apart', 'play.looking', 'play.openings', 'play.picture', 'play.rating', 'play.work', 'play.workAt', 'play.workIn', 'profile.get', 'puzzles.progress',
   'review.get', 'review.held', 'review.points', 'settings.get', 'tempting.status', 'usage.get',
 ]);

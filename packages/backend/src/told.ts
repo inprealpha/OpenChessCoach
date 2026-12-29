@@ -5,7 +5,8 @@ import { moveLabel } from '@chess-coach/shared/chess';
 import { clip } from '@chess-coach/shared/coach/brief';
 import type { WeAsked } from '@chess-coach/shared/coach/types';
 import type { PlayTopic } from '@chess-coach/shared/traits';
-import { all } from './db.ts';
+import type { Talk } from '@chess-coach/shared/protocol';
+import { all, transaction, type Db } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
 import { ownRows } from './player-picture.ts';
@@ -37,20 +38,51 @@ function sinceSays(since: Since): string {
 /** Earlier answers the Coach hears of when the app asks again. */
 const ANSWERS = 2;
 
+/** What the Player answered when the app asked how they had looked, newest first. */
+const answered = (db: Db) => all<{ id: number; at: string; fen: string; san: string; question: string }>(db, `SELECT id, at, brief ->> '$.fen' AS fen, brief ->> '$.move.san' AS san, brief ->> '$.question' AS question
+    FROM coach_calls WHERE job = 'why' AND brief ->> '$.weAsked' IS NOT NULL AND raw_reply IS NOT NULL ORDER BY id DESC`);
+
 /** What the app asks now, with what the Player answered when it asked before: "on Monday, about 14. fxe6: I looked for checks". */
 export function weAsked({ db, clock }: AppContext, asked: string): WeAsked {
-  const before = all<{ at: string; fen: string; san: string; question: string }>(db, `SELECT at, brief ->> '$.fen' AS fen, brief ->> '$.move.san' AS san, brief ->> '$.question' AS question
-    FROM coach_calls WHERE job = 'why' AND brief ->> '$.weAsked' IS NOT NULL AND raw_reply IS NOT NULL ORDER BY id DESC LIMIT ?`, ANSWERS);
+  const before = answered(db).slice(0, ANSWERS);
   return { asked: clip(asked, 200), before: before.map(({ at, fen, san, question }) => `${dayOf(at, clock.now())}, about ${moveLabel(fen, san)}: “${clip(question, 150)}”`) };
 }
+
+/** The questions about their play that the Coach answered, newest first. */
+const talked = (db: Db) => all<{ id: number; at: string; question: string; text: string }>(db, `SELECT id, at, brief ->> '$.question' AS question, raw_reply ->> '$.text' AS text
+    FROM coach_calls WHERE job = 'about-player' AND raw_reply IS NOT NULL ORDER BY id DESC`).filter(({ text }) => text);
 
 /** What the Coach told them, newest first. `except`: its answers in this conversation, which it hears of anyway. */
 export function toldLines(app: AppContext, except: readonly string[]): string[] {
   const mine = ownRows(app.db);
   const looks = quickLooks(app);
-  return all<{ at: string; question: string; text: string }>(app.db, `SELECT at, brief ->> '$.question' AS question, raw_reply ->> '$.text' AS text
-    FROM coach_calls WHERE job = 'about-player' AND raw_reply IS NOT NULL ORDER BY id DESC`)
-    .filter(({ text }) => text && !except.includes(text)).slice(0, TOLD).map(({ at, question, text }) => {
+  return talked(app.db).filter(({ text }) => !except.includes(text)).slice(0, TOLD).map(({ at, question, text }) => {
       return `${dayOf(at, app.clock.now())}, they asked: “${clip(question, 120)}” You said: “${clip(text, 400)}” ${sinceSays(new Since(at, mine, looks))}`;
     });
+}
+
+/** All that the Coach may be reminded of, for the Player to see and take out: every row that `toldLines` and `weAsked` read. */
+export function remembered(db: Db): Talk[] {
+  return [
+    ...talked(db).map(({ id, at, question, text }) => ({ id, at, said: question, answer: text })),
+    ...answered(db).map(({ id, at, fen, san, question }) => ({ id, at, said: question, about: moveLabel(fen, san) })),
+  ].sort((a, b) => b.id - a.id);
+}
+
+/**
+ * Forgets what they talked about. The call stays in the log without its words, as calls are counted. Later calls were
+ * reminded of it, so what each was told of earlier talks goes from the log too.
+ */
+export function forget({ db, coach }: Pick<AppContext, 'db' | 'coach'>, id: number | 'all'): void {
+  const gone = remembered(db).filter((t) => id === 'all' || t.id === id);
+  transaction(db, () => {
+    const blank = db.prepare("UPDATE coach_calls SET brief = '{}', raw_reply = NULL, stripped = '[]' WHERE id = ?");
+    const looks = db.prepare('DELETE FROM coach_questions WHERE call_id = ?');
+    for (const t of gone) {
+      blank.run(t.id);
+      looks.run(t.id);
+    }
+    if (gone.length) db.exec("UPDATE coach_calls SET brief = json_remove(brief, '$.told', '$.summary', '$.weAsked.before')");
+  });
+  coach.forget(gone.map((t) => t.said));
 }

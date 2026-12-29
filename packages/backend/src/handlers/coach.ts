@@ -24,7 +24,8 @@ import { getProfile } from '../profile.ts';
 import type { KeptBack } from '../quick-look.ts';
 import { stillToTry } from '../second-chances.ts';
 import { Starts } from '../starts.ts';
-import { toldLines, weAsked } from '../told.ts';
+import { getSettings } from '../settings.ts';
+import { forget, remembered, toldLines, weAsked } from '../told.ts';
 import { workLine } from '../work.ts';
 import { countToday } from '../usage.ts';
 import type { AppContext, HandlerMap } from './index.ts';
@@ -99,7 +100,7 @@ const keptBackFor = (app: AppContext, { hideWinningChances }: CoachRequest) => (
 async function askOf(app: AppContext, req: CoachRequest, asked: OwnGame | undefined, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
   if (req.job === 'about-player') {
     const { question = '', threadId } = req;
-    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), told: [...workLine(app), ...toldLines(app, app.coach.saidIn(threadId))], ...(asked ? { thisGame: thisGame(app, asked) } : {}), ...(threadId ? { threadId } : {}) } };
+    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), told: [...workLine(app), ...toldLines(app, app.coach.saidIn(threadId))], corrections: getSettings(app.db).corrections, ...(asked ? { thisGame: thisGame(app, asked) } : {}), ...(threadId ? { threadId } : {}) } };
   }
   const rating = knownPlayerMaiaRating(app.db);
   const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);
@@ -112,6 +113,7 @@ async function askOf(app: AppContext, req: CoachRequest, asked: OwnGame | undefi
   if (req.job === 'why' && req.question?.trim() && ask.ownGame !== false && !ask.lessonFocus) {
     ask.lately = latelyLines(app, { except: game?.id, keptBack: keptBackFor(app, req) });
     ask.told = [...workLine(app), ...toldLines(app, [])];
+    ask.corrections = getSettings(app.db).corrections;
     if (req.weAsked) ask.weAsked = weAsked(app, req.weAsked);
     const whole = game && wholeGame(app, game.id);
     if (whole) ask.wholeGame = whole;
@@ -120,7 +122,13 @@ async function askOf(app: AppContext, req: CoachRequest, asked: OwnGame | undefi
   return { ask, ...(people ? { people } : {}) };
 }
 
-export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.cancel' | 'coach.retry' | 'coach.find' | 'coach.models'> = {
+export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.cancel' | 'coach.retry' | 'coach.find' | 'coach.models' | 'coach.remembered' | 'coach.forget'> = {
+  'coach.remembered': async (_req, { app }) => ({ talks: remembered(app.db) }),
+  'coach.forget': async ({ talk }, { app }) => {
+    if (talk !== 'all' && !Number.isInteger(talk)) throw new AppError('bad-request', 'There is nothing to forget.');
+    forget(app, talk);
+    return { talks: remembered(app.db) };
+  },
   'coach.cancel': async ({ requestId }, { cancelCoach }) => ({ cancelled: cancelCoach?.(requestId) ?? false }),
   'coach.retry': async ({ provider }, { app }) => app.coach.retry(provider),
   'coach.find': async (_req, { app }) => app.coach.lookAgain(),

@@ -144,6 +144,8 @@ export interface CoachAsk {
   lately?: string[];
   /** With `lately`: what the Coach has told them about their play before (told.ts). Only the desktop sets it. */
   told?: string[];
+  /** With `lately`: what the Player says is so about them (`Settings.corrections`). Only the desktop sets it. */
+  corrections?: string[];
   /** The game the question is about, all of it: they ask about its opening from a move much later. Only the desktop sets it. */
   wholeGame?: { ended: string; moves: string; story?: string };
   /** With a question under a game's summary: which game that is, and what the screen says of it. Only the desktop sets it. */

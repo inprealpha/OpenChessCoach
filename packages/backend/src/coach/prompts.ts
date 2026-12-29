@@ -151,6 +151,9 @@ If the question is about the move alone, leave both out. If it is about another 
 /** The Coach's own earlier answers about the Player. */
 const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, answer with those counts: how often it went wrong since, and how often before. Say that something changed only where it says "clearly". Otherwise it is too early to tell, though a game without the mistake is a good start. If they ask about something else, leave "told" out.`;
 
+/** The Player's own word about themselves, or about what the Coach had wrong. */
+const CORRECTIONS = `"corrections" is what the Player has told you about themselves, in their own words. Take their word for it, also against what you told them before. It doesn't change what was counted, only what it means. Use it where it matters for the question, and otherwise leave it out.`;
+
 /** The Player said how they want to be taught. */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.
 - If they want something more, such as the plan, add a sentence for it.
@@ -273,8 +276,8 @@ const ON_BOARD = `This is on the board beside you now, so "here" and "this move"
 export function userPrompt(brief: Brief, looked?: string): string {
   if (saidInPlay(brief.job)) return `${linesOf(brief)}\n\n${taskInPlay(brief)}`;
   if (brief.job === 'about-player') {
-    const { level, rating, question, player, lately, told, summary, wishes, thisGame } = brief;
-    return [JOBS[brief.job], told && TOLD, summary && '"summary" is the conversation so far.', wishes && WISHES, `Brief:\n${JSON.stringify({ level, rating, player, lately, told, wishes, summary, thisGame, question })}`, looked && `${ON_BOARD}\n${looked}`].filter(Boolean).join('\n\n');
+    const { level, rating, question, player, lately, told, corrections, summary, wishes, thisGame } = brief;
+    return [JOBS[brief.job], told && TOLD, corrections && CORRECTIONS, summary && '"summary" is the conversation so far.', wishes && WISHES, `Brief:\n${JSON.stringify({ level, rating, player, lately, told, corrections, wishes, summary, thisGame, question })}`, looked && `${ON_BOARD}\n${looked}`].filter(Boolean).join('\n\n');
   }
   const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : brief.job === 'lesson-turn' ? lessonTurn(brief) : JOBS[brief.job];
   return [
@@ -288,6 +291,7 @@ export function userPrompt(brief: Brief, looked?: string): string {
     brief.job === 'why' && brief.player && BEEN_HERE,
     (brief.lately || brief.wholeGame) && THEIR_GAMES,
     brief.told && TOLD,
+    brief.corrections && CORRECTIONS,
     brief.wishes && WISHES,
     brief.focus?.next && keepNext(brief.focus.next),
     whoseTurn(brief),

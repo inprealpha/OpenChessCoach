@@ -6,8 +6,8 @@
 #   - On a PR that touches how the package is built or started: the same package check, no publish, and
 #     only on an Intel Mac. GitHub has too few Macs with Apple silicon: at busy times 4 in 10 checks
 #     waited 15 minutes and were then cancelled without a run (December 2026).
-#   - On a push of the same files to main: with Apple silicon too, tried up to three times. While one
-#     check runs, only the newest commit waits for the next, so main always gets its turn.
+#   - Every night on main: with Apple silicon too, tried up to three times. At this hour most jobs got
+#     a Mac; after a push in the afternoon three tries in a row found none.
 #     To check a branch on Apple silicon, run this workflow by hand on that branch: it publishes nothing.
 # Publishing uses npm's trusted publishing (GitHub's OIDC token), so no npm token is stored here.
 name: Release
@@ -15,8 +15,10 @@ name: Release
 on:
   push:
     tags: ['v*']
-    branches: [main]
-    paths: &paths
+  schedule:
+    - cron: '17 3 * * *'
+  pull_request:
+    paths:
       # Everything bundled into the package's Node.js side, and how the web app is built.
       - packages/backend/**
       - packages/shared/**
@@ -30,15 +32,13 @@ on:
       - scripts/install.ps1
       - scripts/install.sh
       - .github/workflows/release.yml
-  pull_request:
-    paths: *paths
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  # With the event, so that a push to main never takes the place of a release that waits.
+  # With the event, so that the nightly check never takes the place of a release that waits.
   group: release-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -186,7 +186,7 @@ jobs:
     name: Mac with Apple silicon, second try
     needs: [pack, standalone-build, mac]
     if: ${{ !cancelled() && contains(fromJSON('["cancelled", "abandoned"]'), needs.mac.result) }}
-    runs-on: macos-latest
+    runs-on: macos-15 # Another queue: it had a machine while macos-latest had none.
     timeout-minutes: 30
     steps: *mac
 

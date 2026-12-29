@@ -1,8 +1,8 @@
 # Releasing OpenChessCoach
 
 Use **Actions → Release → Run workflow** on the default branch when you intend to publish.
-A pull request runs the same package checks without publishing, on an Intel Mac only. Every push to
-`main` that touches the package runs them on Apple silicon too, and so does a run by hand on a branch.
+A pull request runs the same package checks without publishing, on an Intel Mac only. Every night `main` is
+checked on Apple silicon too, and so is a branch when you run the workflow by hand on it.
 
 1. Choose a new version with `npm version 0.6.0-rc.1 -w packages/backend`, substituting the
    intended version. Commit both the manifest and lockfile. A version with a dash goes to

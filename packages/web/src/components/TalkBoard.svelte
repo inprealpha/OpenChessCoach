@@ -6,6 +6,7 @@
   import { gameAt } from '../lib/game-words.ts';
   import { gradeMark } from '../lib/grades.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
+  import { pastSecondTap } from '../lib/second-tap.ts';
   import { talkBoard as board } from '../lib/talk-board.svelte.ts';
   import { stepLine } from '../lib/variation.svelte.ts';
   import Board from './Board.svelte';
@@ -20,7 +21,14 @@
   const caption = $derived(board.says || (board.looking ? `Find ${SIDE_NAMES[shown.side]}’s move.` : ahead > 0 ? `Step through ${ahead === 1 ? 'the move' : `the ${ahead} moves`} with the arrows, or try your own.` : 'You can try moves here.'));
 
   // Each of these buttons goes once it is pressed.
-  const tryAgain = () => { board.tryAgain(); void landIfLost(); };
+  /** "Show the move" takes the place of "Try again": a second tap there would give the move away. */
+  let justBack = $state(false);
+  const tryAgain = () => {
+    board.tryAgain();
+    justBack = true;
+    void pastSecondTap().then(() => (justBack = false));
+    void landIfLost();
+  };
   const tell = async () => { await board.tell(); await landIfLost(); };
   const close = async () => {
     board.close();
@@ -35,12 +43,12 @@
     {#if shown.gameId !== undefined && !board.looking}<a href={gameAt({ gameId: shown.gameId, ply: board.base + 1 })}>Open game</a>{/if}
     <button type="button" class="link" onclick={close}>Close<span class="visually-hidden"> the board</span></button>
   </header>
-  <Board fen={line.fen} orientation={shown.side} lastMove={line.lastMove} arrows={coachArrows(board.arrows)} gradeMark={mark} movable={board.busy || missed ? 'none' : board.looking ? shown.side : 'both'} refusal={missed ? 'Press “Try again” first.' : 'One moment…'} onmove={(uci) => board.play(uci)} />
+  <Board fen={line.fen} orientation={shown.side} lastMove={line.lastMove} arrows={coachArrows(board.arrows, undefined, 'aims')} gradeMark={mark} movable={board.busy || missed ? 'none' : board.looking ? shown.side : 'both'} refusal={missed ? 'Press “Try again” first.' : 'One moment…'} onmove={(uci) => board.play(uci)} />
   <p class="says" role="status">{caption}</p>
   <div class="steps">
     {#if board.looking}
       {#if missed}<button type="button" disabled={board.busy} onclick={tryAgain}>Try again</button>{/if}
-      <button type="button" class="secondary" disabled={board.busy} onclick={tell}>Show the move</button>
+      <button type="button" class="secondary" disabled={board.busy} onclick={() => justBack || tell()}>Show the move</button>
     {:else}
       <StepButtons scrolls onfirst={() => stepLine(line, 'first')} onprevious={() => stepLine(line, 'previous')} onnext={() => stepLine(line, 'next')} onlast={() => stepLine(line, 'last')} />
     {/if}

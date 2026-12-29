@@ -6,6 +6,7 @@ import { playUci, positionKey } from '../chess.ts';
 import { namedIn } from '../kept-back.ts';
 import { threatFen, type Brief } from './brief.ts';
 import type { EngineMove } from './engine-tool.ts';
+import { nullMoveFen } from '../threat.ts';
 import type { Arrow, CoachRawReply } from './types.ts';
 
 const SQUARE = /^[a-h][1-8]$/;
@@ -71,6 +72,9 @@ function wronglyBest({ question, move, candidates }: Brief, text: string): strin
 export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly EngineMove[] = [], kept: readonly string[] = []): GuardResult {
   const allowed = allowedMoves(brief);
   for (const uci of answeredMoves(brief, answered)) allowed.add(uci);
+  // On the board of a talk, yellow points at what the side that isn't to move threatens: it needs no Engine to be there.
+  const passed = brief.job === 'about-player' && brief.candidates.length ? nullMoveFen(brief.fen) : undefined;
+  const threatens = ({ uci, brush }: { uci: string; brush: string }) => brush === 'yellow' && !!passed && !!playUci(passed, uci);
   const stripped: string[] = [];
 
   const arrows: Arrow[] = [];
@@ -80,7 +84,7 @@ export function guardReply(brief: Brief, raw: CoachRawReply, answered: readonly 
       stripped.push(`arrow ${a.uci}: an overview draws no arrows`);
       continue;
     }
-    if (!allowed.has(a.uci)) {
+    if (!allowed.has(a.uci) && !threatens(a)) {
       stripped.push(`arrow ${a.uci} is not in the Engine's output`);
       continue;
     }

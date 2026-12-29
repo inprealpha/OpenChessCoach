@@ -4,6 +4,7 @@
 import { INITIAL_FEN, legalMoves, moveLabel, otherSide, playLine, playUci, positionKey, turnOf, type Side } from '@chess-coach/shared/chess';
 import type { CoachAsk } from '@chess-coach/shared/coach/types';
 import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grader';
+import { IDEA_PUZZLES } from '@chess-coach/shared/content/idea-puzzles';
 import { ideaOf } from '@chess-coach/shared/ideas';
 import { alikeFor, sameAnswer, type Faced } from '@chess-coach/shared/same-decision';
 import { isDecided } from '@chess-coach/shared/key-moments';
@@ -258,6 +259,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
   const record = recordOf(db, rows, looked);
   const ideas = ideaRecords(record.looked.toReversed().flatMap((g) => g.ideas), record.rating);
   const forks = forksIn(ideas);
+  const ideasAgain = Object.fromEntries(Object.keys(IDEA_PUZZLES).flatMap((idea) => { const position = missed(idea); return position ? [[idea, position]] : []; }));
   return {
     games: looked.length,
     agreed: keptIn(app)?.topic ?? null,
@@ -268,7 +270,8 @@ export function pictureOf(app: AppContext): PlayerPicture {
     traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t), last: lastSeen(gamesBehind(t.topic, record, t.mostly)) })),
     repeats: known.map((r) => ({ ...r, tryIt: oneToTry(app, r.positions, due.map((d) => d.position)) })),
     ideas,
-    forks: forks && { ...forks, again: missed('knight-fork'), last: lastSeen(record.looked.flatMap((game) => { const ply = missedIn('knight-fork', game); return ply ? [{ game, ply }] : []; })) },
+    ideasAgain,
+    forks: forks && { ...forks, again: ideasAgain['knight-fork'] ?? null, last: lastSeen(record.looked.flatMap((game) => { const ply = missedIn('knight-fork', game); return ply ? [{ game, ply }] : []; })) },
   };
 
   function againFor({ topic, mostly }: Pick<Trait, 'topic' | 'mostly'>): string | null {

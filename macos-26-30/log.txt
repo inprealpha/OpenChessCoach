@@ -1,0 +1,1 @@
+FAILED  cold: Nothing is called /^Puzzles/. On the screen: 

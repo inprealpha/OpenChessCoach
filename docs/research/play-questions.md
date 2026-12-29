@@ -284,7 +284,26 @@ Whether anybody scores more once they are told isn't known. The app says it in t
 
 ## One thing to work on
 
-Of the 20 players followed for a year, counted every 25 games from the hundredth on, 76 in 100 times there was no weakness, the clock and resigning not looked at, 21 times one and 3 times more. So "How you play" says first what to work on, and to most people that nothing stands out. Which one comes first where there are several goes by what 300 rating points are made of: 116 of them are pieces left to be taken and 44 missed chances.
+Of the 20 players followed for a year, counted every 25 games from the hundredth on, 76 in 100 times there was no weakness, the clock and resigning not looked at, 21 times one and 3 times more. So "How you play" said first what to work on, and to most people that nothing stands out. Which one came first where there are several went by what 300 rating points are made of: 116 of them are pieces left to be taken and 44 missed chances.
+
+29 December 2026: 20 other players (6 on Lichess, 14 on chess.com, 489 to 2019 there), as they stood on their last five Mondays. One plays only bullet and isn't counted.
+
+| Of 19 players | Led by what stands out | Led by what costs the most (what the app does) |
+| --- | --- | --- |
+| Named something else within the month | 6 | 2 |
+| Named something else than what costs them the most | 10 | 2 |
+
+"Costs" is winning chances given up in open positions, in points for 100 games, for pieces left, free pieces missed, mates missed and the first ten moves; for time, what the position was worth when it ran out; for won games, what was missed of the point. Pieces left cost 7 to 41 points, the middle player 25, and are 25 to 54% of all that mistakes cost. Time cost the most for one, with 17 points. Mates missed in open positions cost nobody a point, yet "Look for a quick mate" had led for one player on all five Mondays. Resigning too early, which led for two, cost at most 2. Both who are named something else are sent to their clock, and both changed to it within the month: they leave as few pieces as players 400 points higher, so there is less to win there, and one of them lost 102 of 300 games on time.
+
+**What do players 200 points higher do?** Pieces left to be taken, in 40 moves, from the line fitted on 1,630 games:
+
+| Rating | 600 | 800 | 1000 | 1200 | 1400 | 1600 | 1800 | 2000 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Left in 40 moves | 4.8 | 3.4 | 2.4 | 2.0 | 1.6 | 1.4 | 1.1 | 0.9 |
+| 200 points higher | 29% fewer | 29% | 17% | 17% | 17% | 17% | 17% | 17% |
+| Luck in 300 games | 4% | 4% | 5% | 6% | 6% | 7% | 8% | 8% |
+
+So the next 200 points are more than luck, at every rating. Somebody who leaves as few as those already is told of players 400 points higher.
 
 ## The same decision in another position
 

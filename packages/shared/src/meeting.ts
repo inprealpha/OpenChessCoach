@@ -3,7 +3,7 @@
 // weakness that luck doesn't explain, a decision they keep getting wrong. Where there is none, it says so.
 import type { Side } from './chess.ts';
 import { ratingName, type RatingStory } from './rating.ts';
-import { LISTED_IDEAS, repeatSays, standsOut, workOn, type PlayerPicture, type Repeat, type Seen, type Trait } from './player-picture.ts';
+import { keeps, LISTED_IDEAS, repeatSays, standsOut, workOn, type PlayerPicture, type Repeat, type Seen, type Trait } from './player-picture.ts';
 import { TRAITS, type PlayTopic } from './traits.ts';
 
 /** A way of playing: in how many of the games the Player did it, and in how many their opponents did. */
@@ -88,8 +88,6 @@ export interface Said extends Omit<Meeting, 'wrong'> {
   wrong: (Point & { from: Repeat | Trait }) | null;
 }
 
-/** Twice is chance: of 20 real players, none who had gone wrong only twice did it again in their next hundred games. */
-const keeps = ({ state, wrong }: Repeat): boolean => state === 'again' && wrong > 2;
 function titleOf({ moves: [first, second, third] }: Repeat): string {
   // Named on the menu too: "You keep going wrong here" was passed over two evenings, as it didn't say with what.
   return third ? 'You keep going wrong here' : `You keep playing ${first!.move}${second ? ` or ${second.move}` : ''} here`;
@@ -101,7 +99,7 @@ export function meetingFrom(picture: PlayerPicture, habits: readonly Habit[], ra
   // Resigning too early costs few games (see `workOn`), and the last position of such a game shows nothing to do better.
   const early = more.find((t) => t.topic === 'resigning');
   const work = workOn(picture)?.trait;
-  const weak = more.find((t) => t === work && t !== early);
+  const weak = more.find((t) => t === work && t !== early) ?? more.find((t) => t !== early);
   const also = repeat && weak ? weak : early;
   return {
     games: picture.games,

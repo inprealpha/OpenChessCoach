@@ -5,12 +5,12 @@
   import { api } from '../lib/api.svelte.ts';
   import { keptWork } from '../lib/work.svelte.ts';
 
-  /** `quiet`: what it is stands right above. `ask`: puts it to them as a question, which more people answer than press a link. */
-  let { topic, quiet = false, ask = false }: { topic: PlayTopic; quiet?: boolean; ask?: boolean } = $props();
+  /** `quiet`: what it is stands right above. A question with a button, as nobody pressed the link that stood here first. */
+  let { topic, quiet = false }: { topic: PlayTopic; quiet?: boolean } = $props();
   let failed = $state(false);
 
   const kept = $derived(keptWork.now?.topic === topic);
-  const says = $derived(failed ? 'Not saved. Try again.' : quiet ? '' : kept ? `On your main menu: “${WORK[topic]}”` : ask ? `“${WORK[topic]}” Work on this until next time?` : '');
+  const says = $derived(failed ? 'Not saved. Try again.' : kept ? (quiet ? '' : `On your main menu: “${WORK[topic]}”`) : `${quiet ? '' : `“${WORK[topic]}” `}Work on this ${keptWork.now ? 'instead' : 'until next time'}?`);
   // One button for both, so that the focus stays on it.
   const press = () => keptWork.keep(kept ? null : topic).then(() => (failed = false), () => (failed = true));
 </script>
@@ -18,7 +18,7 @@
 {#if keptWork.now !== undefined}
   <p class="keep">
     <span role="status" class:said={says}>{says}</span>
-    <button type="button" class={ask && !kept ? 'secondary' : 'link'} onclick={press} disabled={api.state !== 'online'}>{kept ? 'Take it off the menu' : ask ? 'Yes, work on it' : keptWork.now ? 'Work on this instead' : 'Work on this in my games'}</button>
+    <button type="button" class={kept ? 'link' : 'secondary'} onclick={press} disabled={api.state !== 'online'}>{kept ? 'Take it off the menu' : 'Yes, work on it'}</button>
   </p>
 {/if}
 

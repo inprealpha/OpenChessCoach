@@ -25,19 +25,16 @@ for (const width of [1280, 390, 320]) {
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
     await expect(region.getByText('You went wrong in the same position 6 of 6 times, each time with 3. Qg4.')).toBeVisible({ timeout: 60_000 });
-    await expect(region.getByText('Last wrong:').locator('..').getByRole('link', { name: /, 3\. Qg4$/ })).toHaveCount(3);
+    // To try it, not a list of the games.
+    await expect(region.getByRole('listitem').filter({ hasText: '6 of 6 times' }).getByRole('link')).toHaveText(['Try it again']);
     await expect(region.getByText('You went wrong in the same position 2 times, each time with 2… g6. You haven’t in the 4 times since.')).toBeVisible();
     await expect(region.getByRole('heading', { level: 3, name: /^What/ })).toHaveText(['What to work on', 'What goes wrong', 'What goes well']);
-    // What to do comes first, and that it is no weakness second.
-    await expect(region.getByText(/^Before (each move|you move a piece), look at/)).toBeVisible();
-    await expect(region.getByText(/^No weakness stands out so far\. But what stronger players do better/)).toBeVisible();
-    await expect(region.getByText(/could be taken before your move too, \d+ you moved to where they could be taken/)).toBeVisible();
+    // What to do comes first, and why second.
+    await expect(region.getByText('Before each move: what can be taken?', { exact: true })).toBeVisible();
+    await expect(region.getByText(/^What you leave to be taken is \d+% of all that your mistakes cost you\. In 10 games you leave something to be taken \d+ times\. Players 200 points higher: \d+ times?\.$/)).toBeVisible();
     await expect(region.getByText(/Your desktop has looked through/)).toHaveCount(0);
-    // What twelve short games can't show is said to be open.
-    await region.getByText('Also counted').click();
-    await expect(region.getByRole('heading', { name: 'Keeping enough time too few games yet' })).toBeVisible();
-    // All about the clock stands in one place.
-    await expect(region.getByRole('listitem').filter({ hasText: 'Keeping enough time' })).toContainText('Lichess blitz: 1 of your last 6 losses was on time (other players: about 1 in 5). You weren’t winning then.');
+    // What is like other players, or can't be said yet, only the Coach is told.
+    await expect(region.getByText(/Keeping enough time|Winning won games/)).toHaveCount(0);
     expect(await app.rows('coach_calls')).toEqual([]);
 
     const ideas = region.getByText('What do you think costs you most games?');
@@ -47,6 +44,12 @@ for (const width of [1280, 390, 320]) {
     const answer = region.getByText(/Counted in your games/);
     await expect(answer).toBeVisible();
     await expect(ideas).toHaveCount(0);
+    // It comes in below what they were reading, so the page goes there.
+    await expect(region.getByText('Am I repeating any mistakes?')).toBeInViewport({ ratio: 1 });
+    await expect(answer).toBeInViewport();
+    const brief = app.coach.briefs.at(-1)!.player!.join('\n');
+    expect(brief).toContain('Lichess blitz: 1 of your last 6 losses was on time (other players: about 1 in 5). You weren’t winning then.');
+    expect(brief).toMatch(/could be taken before your move too, \d+ you moved to where they could be taken/);
     // The page scrolls, so the answer stands there whole.
     expect(await answer.evaluate((e) => e.parentElement!.scrollHeight - e.parentElement!.clientHeight)).toBeLessThanOrEqual(1);
     expect(await app.rows<{ job: string }>('coach_calls')).toMatchObject([{ job: 'about-player' }]);
@@ -76,7 +79,6 @@ for (const width of [1280, 390]) {
     }
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
-    await expect(region.getByRole('heading', { name: 'Keeping your pieces safe better than before' })).toBeVisible();
     const says = 'In your last 150 games slower than bullet you left something to be taken 0.3 times in every 40 moves while the game was open. In the 150 up to May 2026 it was 1.0.';
     await expect(region.getByText(says)).toBeVisible();
     await region.getByRole('textbox', { name: 'Your question' }).fill('Am I getting better at anything?');
@@ -119,7 +121,6 @@ for (const width of [1280, 390]) {
     await expect(section(page).getByRole('heading', { name: 'What goes wrong' })).toBeVisible();
     await expect(forks).toContainText('You found 0 of 12. Players of your strength find 7 in 10.');
     await expect(forks.getByRole('link')).toHaveText(['12 Jan, 1. e4', '11 Jan, 1. e4', '10 Jan, 1. e4', 'Practise with knight fork Puzzles']);
-    await expect(section(page).getByText(/^Only knight forks stand out as a weakness so far\./)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
     // From there to Puzzles that are knight forks and nothing else, where the choice says what their games showed.
@@ -216,14 +217,14 @@ for (const width of [1280, 390]) {
     }
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
-    await expect(region.getByText('Your time runs out too often.')).toBeVisible();
+    await expect(region.getByText('Don’t run out of time', { exact: true })).toBeVisible();
     const says = 'Players whose time runs out as often scored about 6 points more in 100 games with two extra seconds a move (3+2).';
     await expect(region.getByText(says)).toBeVisible();
     await expect(region.getByText('moved faster, but more on the board, and scored no better.')).toBeVisible();
     await region.getByRole('textbox', { name: 'Your question' }).fill('What can I do about my clock?');
     await region.getByRole('button', { name: 'Ask the Coach' }).click();
     await expect.poll(() => JSON.stringify(app.coach.briefs.at(-1) ?? '')).toContain(says);
-    expect(app.coach.briefs.at(-1)?.player?.[0]).toBe('What to work on: Your time runs out too often.');
+    expect(app.coach.briefs.at(-1)?.player?.[0]).toBe('What to work on: Don’t run out of time');
     await region.getByRole('heading', { name: 'What to work on' }).scrollIntoViewIfNeeded();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/clock-${width}.png` });
   });
@@ -240,8 +241,7 @@ for (const width of [1280, 390]) {
     await expect(last).toHaveText(['11 Jan, 3. Qg4', '9 Jan, 3. Qg4', '7 Jan, 3. Qg4'], { timeout: 60_000 });
     for (const box of await last.evaluateAll((links) => links.map((a) => a.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-    // In a page that scrolls, with the list below open.
-    await section(page).getByText('Also counted').click();
+    // In a page that scrolls.
     await last.nth(1).evaluate((a) => scrollTo(0, scrollY + a.getBoundingClientRect().top - 300));
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
     await last.nth(1).click();
@@ -249,7 +249,7 @@ for (const width of [1280, 390]) {
     await expect(page.getByText(/Qg4 was a blunder/i).first()).toBeVisible({ timeout: 60_000 });
     // Back at the same place, for the next one.
     await page.goBack();
-    await expect(section(page).getByRole('heading', { name: 'Keeping enough time too few games yet' })).toBeVisible();
+    await expect(section(page).getByRole('heading', { name: 'What to work on' })).toBeVisible();
     await expect.poll(async () => Math.abs((await last.nth(1).boundingBox())!.y - 300)).toBeLessThan(40);
   });
 }
@@ -279,24 +279,24 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
     app.app.db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
     const c = await CoachClient.connect(app.url, app.token);
-    // The queen goes to g4, where the bishop takes it, whatever the pawns on the edge do. The third time she isn't given away.
-    const pgn = ['1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4', '1. a4 d5 2. e4 a6 3. exd5 Qxd5 4. Qg4 Bxg4', '1. h3 d5 2. e4 h6 3. exd5 Qxd5 4. Nc3 Qa5']
+    // The queen goes to g4, where the bishop takes it, whatever the pawns on the edge do. The last time she isn't given away.
+    const pgn = ['1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4', '1. a4 d5 2. e4 a6 3. exd5 Qxd5 4. Qg4 Bxg4', '1. a3 d5 2. e4 a5 3. exd5 Qxd5 4. Qg4 Bxg4', '1. h3 d5 2. e4 h6 3. exd5 Qxd5 4. Nc3 Qa5']
       .map((moves, i) => `[White "Us"]\n[Black "Them"]\n[Result "0-1"]\n[UTCDate "2026.01.0${i + 1}"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[Site "https://lichess.org/abcdef0${i}"]\n\n${moves} 0-1`).join('\n\n');
     await c.request('games.importPgns', { pgn, names: ['Us'] });
     await c.close();
     await page.goto(`${app.url}/#/profile`);
-    const says = 'In 3 nearly identical positions after Qxd5 you went wrong 2 of 3 times, each time with Qg4. The last time you got it right.';
+    const says = 'In 4 nearly identical positions after Qxd5 you went wrong 3 of 4 times, each time with Qg4. The last time you got it right.';
     const entry = section(page).getByRole('listitem').filter({ hasText: says });
     await expect(entry).toBeVisible({ timeout: 60_000 });
     await expect(section(page).getByText('What to work on stands here after 10 games slower than bullet.')).toBeVisible();
-    await expect(entry.getByRole('link')).toHaveText(['2 Jan, 4. Qg4', '1 Jan, 3. Qg4', '3 Jan', 'Try it again']);
+    await expect(entry.getByRole('link')).toHaveText(['Try it again']);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await entry.scrollIntoViewIfNeeded();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/decision-${width}.png` });
 
     await section(page).getByRole('textbox', { name: 'Your question' }).fill('Am I repeating any mistakes?');
     await section(page).getByRole('button', { name: 'Ask the Coach' }).click();
-    await expect.poll(() => app.coach.briefs.at(-1)?.player?.find((l) => l.startsWith('Keeps happening'))).toContain(`${says} Wrong there most recently on 2 January 2026 (4. Qg4), 1 January 2026 (3. Qg4). Right there on 3 January 2026 (4. Nc3).`);
+    await expect.poll(() => app.coach.briefs.at(-1)?.player?.find((l) => l.startsWith('Keeps happening'))).toContain(`${says} Wrong there most recently on 3 January 2026 (4. Qg4), 2 January 2026 (4. Qg4), 1 January 2026 (3. Qg4). Right there on 4 January 2026 (4. Nc3).`);
     await entry.getByRole('link', { name: 'Try it again' }).click();
     await expect(page.getByLabel('Second chance board').first()).toBeVisible();
   });

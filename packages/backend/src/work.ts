@@ -50,15 +50,16 @@ export function keepWork(app: AppContext, topic: PlayTopic | null): WorkSoFar | 
   return workSoFar(app);
 }
 
-const keptIn = ({ db }: AppContext) => JSON.parse(getMeta(db, KEY) ?? 'null') as Kept | null;
+/** What the Player agreed to work on. */
+export const keptIn = ({ db }: Pick<AppContext, 'db'>) => JSON.parse(getMeta(db, KEY) ?? 'null') as Kept | null;
 
 export function workSoFar(app: AppContext): WorkSoFar | null {
   const kept = keptIn(app);
   if (!kept) return null;
   const { topic, at } = kept;
-  const [since, start] = [sinceThen(app, at), PRACTISE[topic]];
+  const since = sinceThen(app, at);
   const { of, before } = since.count(topic);
-  return { topic, since: sinceSays(topic, since), ...(of && before !== null ? { before: `Before that, in ${before} of 100 games.` } : {}), ...(start ? { start } : {}) };
+  return { topic, since: sinceSays(topic, since), ...(of && before !== null ? { before: `Before that, in ${before} of 100 games.` } : {}) };
 }
 
 /** For the Coach, which hears of it before its own advice. */

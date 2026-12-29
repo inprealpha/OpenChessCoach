@@ -21,6 +21,7 @@ import { openingName } from './openings.ts';
 import { getProfile } from './profile.ts';
 import { ratingStories } from './rating.ts';
 import { chancesFirst, copiesOf, oneToTry, reachOf, save, toTry } from './second-chances.ts';
+import { keptIn } from './work.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
 import { knownPlayerMaiaRating, maiaRating } from './tempting-moves/rating.ts';
 import { keepTurns, keptTurns } from './turns.ts';
@@ -119,14 +120,15 @@ function recordOf(db: Db, rows: readonly Row[], all: readonly Looked[]): OwnReco
   const looked = comparable(all);
   const bullet = all.filter((g) => !looked.includes(g));
   const games = rows.filter((g) => speedOf(g) !== 'bullet').slice(0, LOOK_GAMES).flatMap((g) => { const p = played(g); return p ? [{ ...p, ...clocksIn(g), row: g }] : []; });
-  return { games, looked, bullet, rating: ratingIn(looked.map((g) => g.row)) ?? knownPlayerMaiaRating(db) ?? mean(games.slice(0, 20).map((g) => g.rating)) ?? DEFAULT_RATING };
+  const above = [200, 400].flatMap((points) => { const rating = ratingIn(looked.map((g) => g.row), points); return rating ? [{ points, rating }] : []; });
+  return { games, looked, bullet, above, rating: ratingIn(looked.map((g) => g.row)) ?? knownPlayerMaiaRating(db) ?? mean(games.slice(0, 20).map((g) => g.rating)) ?? DEFAULT_RATING };
 }
 
-/** What the Player was rated in some of their games, on the Lichess scale. */
-export function ratingIn(rows: readonly Row[]): number | undefined {
+/** What the Player was rated in some of their games, on the Lichess scale, or somebody so many points higher on that site. */
+export function ratingIn(rows: readonly Row[], higher = 0): number | undefined {
   return mean(rows.flatMap((row) => {
     const { site, pool, [row.player_side]: rating } = gameRatings(row);
-    return (rating && maiaRating({ rating, site, pool })) || [];
+    return (rating && maiaRating({ rating: rating + higher, site, pool })) || [];
   }));
 }
 
@@ -242,6 +244,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
   const forks = forksIn(ideas);
   return {
     games: looked.length,
+    agreed: keptIn(app)?.topic ?? null,
     clock: clockIn([...record.games.map((g) => g.row), ...rows.slice(0, LOOK_GAMES).filter((g) => speedOf(g) === 'bullet' && played(g))], looked),
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
     traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t), last: lastSeen(gamesBehind(t.topic, record, t.mostly)) })),

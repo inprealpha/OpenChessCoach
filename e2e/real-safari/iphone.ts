@@ -60,11 +60,13 @@ export class IPhone {
   /** Never print the address: it can hold the pairing code. */
   open(url: string): void {
     // A simulator that has only just started answers too late now and then.
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 6; i++) {
       try {
         simctl('openurl', this.udid, url);
         return;
-      } catch { /* once more */ }
+      } catch {
+        execFileSync('sleep', ['5']);
+      }
     }
     throw new Error('Safari didn’t open the address');
   }
@@ -156,11 +158,9 @@ export class IPhone {
     await sleep(1000);
   }
 
-  /** As a swipe up in the app switcher does. */
+  /** As a swipe up in the app switcher does. Fails when it isn't running, so that nothing is taken for freshly started. */
   quit(app = SAFARI): void {
-    try {
-      simctl('terminate', this.udid, app);
-    } catch { /* it wasn't running */ }
+    simctl('terminate', this.udid, app);
   }
 
   async picture(name: string): Promise<void> {

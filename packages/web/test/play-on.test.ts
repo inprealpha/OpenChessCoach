@@ -40,6 +40,9 @@ describe('playing on from a position of the Player’s own game', () => {
     // Where they resigned they may not be winning, and the form mustn't say so.
     expect(playOnFrom(queryOf(playOnLink(before, 'white', 'resigned')))).toEqual({ ...from, because: 'resigned' });
     expect(playOnFrom(queryOf(playOnLink(before, 'white', 'mistake')))).toEqual({ ...from, because: 'mistake' });
+    // The game it comes from, to go back to; other people's games have none.
+    expect(playOnFrom(queryOf(playOnLink({ ...before, id: 7 }, 'white')))).toEqual({ ...from, id: 7 });
+    expect(playOnFrom({ ...queryOf(link), game: '-7' })).toEqual(from);
   });
 
   it('keeps the start of a game that began from another position', () => {

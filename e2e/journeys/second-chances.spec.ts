@@ -664,6 +664,15 @@ for (const [side, pgn, better, mover] of [
     // The opponent has answered the better move.
     await expect.poll(() => fenOf(page)).not.toBe(found);
     expect((await fenOf(page)).split(' ')[1]).toBe(side === 'White' ? 'w' : 'b');
+
+    // Once it is over the way leads back to the game they lost.
+    await resign(page);
+    await expect(page.getByRole('link', { name: 'Review this game' })).toBeVisible();
+    const back = page.getByRole('link', { name: 'Back to your own game' });
+    await expect(back).toBeInViewport();
+    await back.click();
+    await expect(page).toHaveURL(new RegExp(`#/review/${game}\\?`));
+    await expect(page.getByRole('region', { name: 'Game summary' })).toBeVisible();
   });
 }
 

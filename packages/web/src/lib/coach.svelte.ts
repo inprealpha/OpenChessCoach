@@ -28,8 +28,6 @@ export interface Entry {
   start?: Start;
   /** The piece of work it advises. */
   work?: PlayTopic;
-  /** How many questions the Coach asked the Engine for this reply. */
-  engineQuestions?: number;
   /** The lines the Engine looked at for this reply, from the position it was asked in. */
   checked?: { fen: string; lines: CheckedLine[] };
   /** While it streams: what the Coach is doing meanwhile, such as asking the Engine. */
@@ -214,7 +212,7 @@ export class CoachThread {
         update((current) => ({ ...current, text: current.text + text, ...(status !== undefined ? { status } : {}), ...(lines ? { checked: { fen: ask.fen, lines } } : {}) }));
       }, undefined, controller.signal);
       if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
-      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, engineQuestions: reply.engineQuestions, ...(reply.games ? { games: reply.games } : {}), ...(reply.board ? { board: { position: reply.board, arrows: reply.arrows } } : {}), ...(reply.start ? { start: reply.start } : {}), ...(reply.work ? { work: reply.work } : {}), ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}), ...(reply.wish ? { wish: { text: reply.wish, state: 'asked' } } : {}) }));
+      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, ...(reply.games ? { games: reply.games } : {}), ...(reply.board ? { board: { position: reply.board, arrows: reply.arrows } } : {}), ...(reply.start ? { start: reply.start } : {}), ...(reply.work ? { work: reply.work } : {}), ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}), ...(reply.wish ? { wish: { text: reply.wish, state: 'asked' } } : {}) }));
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
         this.highlights = reply.highlights;

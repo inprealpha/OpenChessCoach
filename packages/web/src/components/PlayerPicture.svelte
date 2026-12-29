@@ -77,8 +77,11 @@
   const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   const versus = ({ better }: { better: boolean }) => `${better ? 'better' : 'worse'} than before`;
 
-  /** Also what an empty box asks. Above it stands what to work on, where there is something. */
-  const suggested = $derived(work ? 'How do I work on that?' : 'What should I work on?');
+  /**
+   * Also what an empty box asks. Above it stands what to work on, where there is something. Where nothing has changed the app
+   * proposes no smaller job itself: 14 of 20 players had none that was the same in both halves of their games (docs/research/play-questions.md).
+   */
+  const suggested = $derived(agreed?.stuck ? 'Nothing changes. What else?' : work ? 'How do I work on that?' : 'What should I work on?');
   const put = async ({ position, arrows }: NonNullable<Entry['board']>) => {
     talkBoard.put(position, arrows);
     await tick();
@@ -156,7 +159,7 @@
       <div class="work">
         <h3>{agreed ? 'You are working on' : 'What to work on'}</h3>
         <p class="says">{work.says}</p>
-        {#if agreed}<p class="muted">{agreed.since} {agreed.before ?? ''}</p>{/if}
+        {#if agreed}<p class="muted">{agreed.since}</p>{/if}
         {@render lines(work.trait)}
         <!-- Before the games: under them nobody saw it. -->
         <KeepWork topic={work.trait.topic} quiet />

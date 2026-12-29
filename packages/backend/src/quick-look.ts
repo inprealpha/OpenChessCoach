@@ -2,7 +2,7 @@
 import { moveLabel, playLine, playUci } from '@chess-coach/shared/chess';
 import { GRADE_THRESHOLDS, standing } from '@chess-coach/shared/grader';
 import type { Did, Idea } from '@chess-coach/shared/ideas';
-import { ABOUT, WON, type Left, type Turn } from '@chess-coach/shared/traits';
+import { ABOUT, leftOver, WON, type Left, type LeftOver, type Turn } from '@chess-coach/shared/traits';
 import type { AppContext } from './handlers/index.ts';
 import type { OwnGame } from './player-picture.ts';
 import { keptTurns, leftBehind } from './turns.ts';
@@ -28,6 +28,8 @@ export interface QuickLook {
   /** Whether they were losing when this move began. */
   losingAt: (move: number) => boolean;
   seen: Seen[];
+  /** What was left to be taken while the game was open, as How you play counts it. */
+  left: LeftOver;
 }
 
 /** Every game the Engine has looked through this way. */
@@ -39,7 +41,7 @@ export function quickLooks({ db }: AppContext): Map<number, QuickLook> {
       const { loss = 0, left, reply } = turns.find((t) => t.ply === ply) ?? {};
       return { ply, loss, left, reply, ideas: ideas.filter((i) => i.ply === ply) };
     });
-    return [id, { ...(ended === undefined ? {} : { ended }), hadWon: turns.some((t) => t.before >= WON), losingAt: (move) => losingAt(turns, move), seen }];
+    return [id, { ...(ended === undefined ? {} : { ended }), hadWon: turns.some((t) => t.before >= WON), losingAt: (move) => losingAt(turns, move), seen, left: leftOver(turns) }];
   }));
 }
 

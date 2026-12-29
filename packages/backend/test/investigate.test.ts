@@ -94,6 +94,10 @@ describe('a Coach that can’t finish its answer', () => {
     const reply = await c.request('coach.ask', ask('What if I play exd5, they take back Qxd5 and I go Nc3?'));
     expect(reply.text).toContain(`${opening} After exd5 Qxd5, Nc3 is the best move. The best reply is `);
     expect(reply).toMatchObject({ model: 'local', arrows: [], checked: [{ moves: ['e4d5', 'd8d5', 'b1c3', expect.any(String)] }] });
+    // Said in words, it is about the piece they mean, and not about the better move.
+    const inWords = await c.request('coach.ask', ask('What if I just move my knight instead?', { moveUci: 'a2a3' }));
+    expect(inWords.text).toMatch(/Here, N\w+ is .* The best reply is /);
+    expect(inWords.checked?.at(-1)?.text).toMatch(/^2\. N/);
     // With nothing checked there is nothing to give, so the Player is told it failed: a follow-up names no line.
     vi.mocked(app.coach.ask).mockResolvedValueOnce({ text: 'Take the pawn.', arrows: [], highlights: [] });
     await c.request('coach.ask', ask('What should my plan be?', { threadId: 't' }));

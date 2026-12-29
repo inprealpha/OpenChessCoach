@@ -248,7 +248,7 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
   const reasons = (t: Trait) => [t.costs, ...t.because, t.goal].filter(Boolean).join(' ');
   const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}.${t === work?.trait ? '' : ` ${reasons(t)}`}`));
   return [
-    ...(work ? [`What to work on: ${work.says} ${reasons(work.trait)}`.trim()] : []),
+    ...(work ? [`What to work on: ${work.says}${work.says.endsWith('?') ? '' : '.'} ${reasons(work.trait)}`.trim()] : []),
     ...ratings.map(ratingLine),
     `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.looked} ${k.name}`).join(', ')})` : ''}. ${withoutBullet(clock)}`.trim(),
     ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),

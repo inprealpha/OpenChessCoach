@@ -224,7 +224,7 @@ for (const width of [1280, 390]) {
     await region.getByRole('textbox', { name: 'Your question' }).fill('What can I do about my clock?');
     await region.getByRole('button', { name: 'Ask the Coach' }).click();
     await expect.poll(() => JSON.stringify(app.coach.briefs.at(-1) ?? '')).toContain(says);
-    expect(app.coach.briefs.at(-1)?.player?.[0]).toBe('What to work on: Don’t run out of time');
+    expect(app.coach.briefs.at(-1)?.player?.[0]).toMatch(/^What to work on: Don’t run out of time\. In your last \d+ rated games/);
     await region.getByRole('heading', { name: 'What to work on' }).scrollIntoViewIfNeeded();
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/clock-${width}.png` });
   });

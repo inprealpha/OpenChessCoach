@@ -102,8 +102,8 @@ function arrives(page: Page): void {
     const go = page[way].bind(page) as (...to: unknown[]) => Promise<Response | null>;
     Object.assign(page, { [way]: async (...to: unknown[]) => {
       const response = await go(...to);
-      // The page hears of a new address just after it has it.
-      await page.evaluate(() => new Promise((heard) => setTimeout(heard)));
+      // The page hears of a new address just after it has it. One that loads itself anew meanwhile can't say so.
+      await page.evaluate(() => new Promise((heard) => setTimeout(heard))).catch(() => undefined);
       await settled(page);
       return response;
     } });

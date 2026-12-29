@@ -539,7 +539,9 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
 
   // Each moment shows the Player's Winning Chances before and after their move: 11. Bxf7+ (Mistake)
   // took White from 49% to 42%.
-  await expect(moments.first()).toContainText(/11\. Bxf7\+.*Mistake.*49% to 42%/);
+  // It stands second: 12. Bg5 cost more.
+  await expect(moments.first()).toContainText('12. Bg5');
+  await expect(moments.last()).toContainText(/11\. Bxf7\+.*Mistake.*49% to 42%/);
   // The Coach is told the same numbers, without the screen's label (#32), and the fake Coach repeats them.
   const bxf7 = calls.find((c) => c.job === 'review-moment');
   expect(JSON.parse(bxf7?.brief ?? '{}').winningChances).toEqual({ side: 'white', before: '49%', after: '42%' });
@@ -548,7 +550,7 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   const board = paired.getByRole('group', { name: 'Review board' });
   const comparison = paired.getByRole('region', { name: 'Move comparison' });
   const compared = paired.getByRole('region', { name: 'Compare moves' }).getByRole('button', { name: /^Try / });
-  await moments.first().getByRole('button').click();
+  await moments.last().getByRole('button').click();
   await expect(summary).toHaveCount(0);
   await expect(paired.getByRole('heading', { name: 'Key moment' })).toBeVisible();
   // One number for the move played and one for the best: the table has the rest.

@@ -1,0 +1,94 @@
+Application [0 0 440 956] Safari
+Other [0 0 440 956] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=C5C732A8-78FD-4A35-8151-E190865E0CE6&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=true
+Other [0 0 440 956] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=B9876592-3D13-47D0-AAE9-AB5DE81D4840&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=8098
+WebView [0 0 440 956] WebView
+Other [0 62 440 993] OpenChessCoach
+Other [0 62 440 48] banner
+Link [49 72 165 26] OpenChessCoach
+StaticText [49 72 165 26] OpenChessCoach
+Other [334 76 14 19] Connection, application status
+StaticText [348 76 117 18] Desktop connected
+Link [348 63 44 45] How you play: Player Profile
+Link [392 63 44 45] Settings
+Other [0 110 440 944] main
+Other [18 110 405 944] Main menu, navigation
+Other [18 110 405 235] YOUR NEXT LESSON, region
+Other [212 129 210 17] YOUR NEXT LESSON = 2
+StaticText [212 129 124 17] YOUR NEXT LESSON
+StaticText [212 188 43 18] White = White 
+StaticText [254 188 82 18] · 6 decisions
+StaticText [212 149 196 37] Spot the threat
+Link [247 292 114 20] Start the Lesson
+StaticText [247 292 114 20] Start the Lesson
+Other [18 344 2 3] Main menu = 1
+StaticText [18 332 102 26] Main menu = 1
+Link [18 344 405 77] Second chances 5 positions to try today.
+Link [68 359 152 26] Second chances = 2
+StaticText [68 359 152 26] Second chances
+StaticText [68 387 152 19] 5 positions to try today.
+Link [18 421 405 77] Lessons Themes, openings and endgames.
+Link [68 436 77 26] Lessons = 2
+StaticText [68 436 77 26] Lessons
+StaticText [68 464 223 19] Themes, openings and endgames.
+Link [18 498 405 77] Puzzles Find the move in a real game.
+Link [68 513 72 26] Puzzles = 2
+StaticText [68 513 72 26] Puzzles
+StaticText [68 541 189 19] Find the move in a real game.
+Link [18 575 405 77] Play a game Play the Engine at your level.
+Link [68 590 109 26] Play a game = 2
+StaticText [68 590 109 26] Play a game
+StaticText [68 618 185 19] Play the Engine at your level.
+Link [18 652 405 77] Your games 4 games so far.
+Link [68 667 109 26] Your games = 2
+StaticText [68 667 109 26] Your games
+StaticText [68 695 100 19] 4 games so far.
+Other [18 729 405 325] 3 new games, region
+Other [18 748 405 26] 3 new games = 2
+StaticText [18 748 121 26] 3 new games
+Link [18 780 405 87] Arash_Tahbaz Drew with White · Queen's Pawn Game: Modern Defense 5 moments worth another try Review
+Link [18 787 112 21] Arash_Tahbaz
+StaticText [18 787 112 21] Arash_Tahbaz
+StaticText [18 812 313 20] Drew with White · Queen's Pawn Game: Modern Defense
+StaticText [18 835 192 19] 5 moments worth another try
+StaticText [343 810 55 21] Review
+Link [18 874 405 65] mattisan2011 Lost with Black · St. George Defense Review
+Link [18 882 110 21] mattisan2011
+StaticText [18 882 110 21] mattisan2011
+StaticText [18 907 251 20] Lost with Black · St. George Defense
+StaticText [343 894 55 21] Review
+Link [18 946 405 88] edfeeed Lost with White · Horwitz Defense 2 moments worth another try Review
+Link [18 954 65 21] edfeeed
+StaticText [18 954 65 21] edfeeed
+StaticText [18 979 235 20] Lost with White · Horwitz Defense
+StaticText [18 1002 192 19] 2 moments worth another try
+StaticText [343 977 55 21] Review
+Other [18 1053 2 2] application status
+StaticText [18 1054 100 21] 3 new games
+Image [-120 814 680 284] AdditionalDimmingOverlay
+Other [407 62 30 832] Vertical scroll bar, 2 pages = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [407 62 30 832] Vertical scroll bar, 2 pages = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 440 956] CapsuleViewController
+Button [358 874 48 48] More
+Other [0 0 440 956] TabBarMoreMenu
+Button [164 603 251 42] Share
+Image [195 612 20 22] Share
+Button [164 645 251 42] Add to Bookmarks
+Image [196 656 18 21] bookmark
+Button [164 687 251 42] Add Bookmark to…
+Image [193 699 23 18] bookmark
+Button [164 750 251 42] New Tab
+Image [195 763 19 17] add
+Button [164 792 251 42] New Private Tab
+Image [194 802 21 21] block
+Button [172 845 118 77] Bookmarks
+Image [219 864 24 19] bookmark
+Button [289 845 118 77] All Tabs
+Image [337 863 23 22] square.fill.on.square.fill
+Other [381 623 31 269] Vertical scroll bar, 1 page = 0%
+Other [226 859 189 30] Horizontal scroll bar, 1 page = 0%
+Other [381 623 31 269] Vertical scroll bar, 1 page = 0%
+Other [226 859 189 30] Horizontal scroll bar, 1 page = 0%

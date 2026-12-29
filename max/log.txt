@@ -1,0 +1,35 @@
+player with a recent game: GothamChess
+## icon, first opening, computer awake
+   after 11.6 s: Pair this device · OpenChessCoach
+   desktop's games: 4, 283 s
+## computer silent, Safari restarted
+   NOT SEEN /^(You lost to|Your game against|Second chance|Continue your game|Main menu)/; on the screen: Horizontal scroll bar, 3 pages | Vertical scroll bar, 3 pages | Horizontal scroll bar, 3 pages | Horizontal scroll bar, 1 page | Horizontal scroll bar, 1 page | CapsuleViewController | Back | CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false | Page Menu | Address | Close | More
+## computer silent, the game just played
+   NOT SEEN /^(You lost to|1 new game)/; on the screen: Vertical scroll bar, 1 page | Horizontal scroll bar, 1 page | Vertical scroll bar, 1 page | Horizontal scroll bar, 1 page | Horizontal scroll bar, 1 page | Horizontal scroll bar, 1 page | CapsuleViewController | Back | CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false | Page Menu | Address | refresh | More
+## review: could not, Nothing is called /Review$/. On the screen: Safari | SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=C5C732A8-78FD-4A35-8151-E190865E0CE6&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=true | TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=61EAF023-888F-4D6F-99BB
+## computer off, address opened again 1
+   after 1.0 s: Safari can’t open the page because it couldn’t connect to the server.
+## computer off, address opened again 2
+   after 0.3 s: Safari can’t open the page because it couldn’t connect to the server.
+## computer off, address opened again 3
+   after 1.6 s: Safari can’t open the page because it couldn’t connect to the server.
+## computer off, address opened again 4
+   after 0.5 s: Safari can’t open the page because it couldn’t connect to the server.
+## computer off, Safari restarted 1
+   after 7.2 s: Safari can’t open the page because it couldn’t connect to the server.
+## computer off, Safari restarted 2
+   after 4.6 s: Safari can’t open the page because it couldn’t connect to the server.
+## computer off, Safari restarted 3
+   after 5.1 s: Safari can’t open the page because it couldn’t connect to the server.
+## computer off, reload pressed
+   after 0.3 s: Safari can’t open the page because it couldn’t connect to the server.
+## address opened after the reload
+   after 1.3 s: Safari can’t open the page because it couldn’t connect to the server.
+## Safari opened from its icon
+   after 6.0 s: Safari can’t open the page because it couldn’t connect to the server.
+## Home Screen, computer off
+   after 0.3 s: Pair this device · OpenChessCoach
+## phone restarted, computer off
+   after 10.9 s: Safari can’t open the page because it couldn’t connect to the server.
+## computer awake again
+   after 4.7 s: Desktop connected

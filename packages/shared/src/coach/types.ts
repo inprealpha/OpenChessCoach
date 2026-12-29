@@ -8,6 +8,7 @@ import type { WinLost } from '../overview.ts';
 import type { PositionScore } from '../position-score.ts';
 import type { CoachJob, ClientJob } from '../protocol.ts';
 import type { Threat } from '../threat.ts';
+import type { PlayTopic } from '../traits.ts';
 
 export type Brush = 'green' | 'blue' | 'red' | 'yellow';
 
@@ -282,6 +283,8 @@ export interface CoachReply {
   board?: ShownBoard;
   /** What the Player can start from here. */
   start?: Start;
+  /** The piece of work it advises, which the Player can keep on the main menu. */
+  work?: PlayTopic;
   /** What was false in it, when that was the whole reason why the Player's move fails and only the better move is left. */
   lostReason?: FoundFalse[];
   /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep. */

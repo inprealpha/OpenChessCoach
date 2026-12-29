@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type CSSOptions, type Plugin } from 'vite';
 
 const require = createRequire(import.meta.url);
 
@@ -76,10 +76,30 @@ function serviceWorker(): Plugin {
   };
 }
 
+type PostcssPlugins = NonNullable<Exclude<CSSOptions['postcss'], string | undefined>['plugins']>;
+
+/** `:hover` counts only where something can hover: a phone keeps it on what was tapped last, until the next tap. */
+const hoverNeedsAMouse: PostcssPlugins[number] = {
+  postcssPlugin: 'hover-needs-a-mouse',
+  Rule(rule, { AtRule }) {
+    const around = rule.parent;
+    if (around?.type === 'atrule' && 'params' in around && around.params === '(hover: hover)') return;
+    const hovered = rule.selectors.filter((s) => s.includes(':hover'));
+    if (!hovered.length) return;
+    const others = rule.selectors.filter((s) => !hovered.includes(s));
+    const withMouse = new AtRule({ name: 'media', params: '(hover: hover)' });
+    withMouse.append(rule.clone({ selectors: hovered }));
+    rule.after(withMouse);
+    if (others.length) rule.selectors = others;
+    else rule.remove();
+  },
+};
+
 const backend = process.env.COACH_BACKEND ?? 'http://127.0.0.1:8737';
 
 export default defineConfig({
   plugins: [engineFiles(), stockfish(), svelte(), serviceWorker()],
+  css: { postcss: { plugins: [hoverNeedsAMouse] } },
   build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
   server: {
     headers: {

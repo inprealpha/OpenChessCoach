@@ -106,9 +106,9 @@ At most two arrows show by themselves, or three to judge. The rest come when the
 
 - The menu leads with one position to play, and once with what their games show. Then it stays:
   nothing moves under a finger.
-- Under it stands one row for each thing to do, with what is waiting there. No row only opens another list.
-- The card and the rows fit a small phone's first screen (320 by 568).
-- Lists are ruled, not boxed: a thick line under the heading, thin lines between the rows, no cards.
+- Under it: the agreed piece of work, then a row per thing to do, with what waits there. No row only opens another list.
+- All of it fits a small phone's first screen (320 by 568).
+- Lists are ruled, not boxed: a thick line under the heading, thin lines between the rows.
 - No streaks, points or reminders.
 
 ## Screen recipes

@@ -13,6 +13,8 @@ import type { LevelRecord } from './player-level.ts';
 import type { Meeting, MeetingNews } from './meeting.ts';
 import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
+import type { PlayTopic } from './traits.ts';
+import type { WorkSoFar } from './work.ts';
 import type { MistakeRate, Tally, Try } from './second-chance.ts';
 import type { GoesAnyway } from './material-down.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
@@ -541,6 +543,13 @@ export interface RequestMap {
   'play.meeting': { req: Record<string, never>; res: MeetingNews };
   /** What it says. Once it is read, the menu no longer leads with it. */
   'play.readMeeting': { req: Record<string, never>; res: Meeting };
+
+  /** What the Player said they would work on, with what the games since show; null where there is nothing. */
+  'play.work': { req: Record<string, never>; res: WorkSoFar | null };
+  /** The piece of work to offer after this second chance: what the app would have them work on, where this mistake is of that kind. */
+  'play.workAt': { req: { position: string }; res: { topic: PlayTopic | null } };
+  /** They say yes to a piece of work, in place of the one before it, or drop it with null. */
+  'play.keepWork': { req: { topic: PlayTopic | null }; res: WorkSoFar | null };
 
   /** Whether the Player is getting better, by their own ratings, the one to show first first. `fetching`: their games of the past year are on their way. */
   'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };

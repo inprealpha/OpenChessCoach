@@ -192,6 +192,68 @@ const parts: Record<string, Part> = {
     await landed(phone, 'g1f3');
     await phone.write('plays-on');
   },
+  // What only a film shows: what Safari adds to a tap, a page that turns white for a moment, bars that jump.
+  async motion(phone, _app, url) {
+    const middle = (t: { x: number; y: number; width: number; height: number }): [number, number] => [t.x + t.width / 2, t.y + t.height / 2];
+    const { width, height } = (await phone.things())[0]!;
+    const swipe = async (from: number, to: number) => {
+      await phone.drag(width * 0.6, height * from, width * 0.6, height * to, 250);
+      await sleep(900);
+    };
+    await phone.film('menu-and-back', async () => {
+      const [row, second] = [middle(await phone.find(/^Lessons/)), middle(await phone.find(/^Puzzles/))];
+      await phone.hold(...row, 700);
+      await sleep(1500);
+      await swipe(0.75, 0.3);
+      await swipe(0.75, 0.3);
+      await swipe(0.3, 0.75);
+      // From the left edge, Safari's own way back.
+      await phone.drag(2, height / 2, width * 0.8, height / 2, 300);
+      await sleep(1500);
+      await phone.tapAt(...second);
+      await sleep(2000);
+    });
+    phone.open(`${url}/#/board`);
+    const [e2, e4, e7, e5] = [middle(await phone.square('e2')), middle(await phone.square('e4')), middle(await phone.square('e7')), middle(await phone.square('e5'))];
+    await phone.film('board', async () => {
+      for (const at of [e2, e4]) await phone.tapAt(...at);
+      await sleep(1200);
+      await phone.drag(...e7, ...e5);
+      await sleep(1200);
+      const step = middle(await phone.find(/^Previous move/));
+      await phone.tapTwice(...step);
+      await sleep(1000);
+      await phone.hold(...step, 600);
+      await sleep(1000);
+      await phone.tapTwice(...middle(await phone.find(/^Next move/)));
+      await sleep(1000);
+    });
+    phone.open(`${url}/#/lesson/caro-kann`);
+    await phone.find('Start the Lesson');
+    await phone.film('page-turned', async () => {
+      await swipe(0.75, 0.3);
+      await phone.turn('LANDSCAPE');
+      await phone.turn('PORTRAIT');
+      await swipe(0.3, 0.75);
+      await swipe(0.3, 0.75);
+      await phone.tap('Start the Lesson');
+      await sleep(1500);
+    });
+    phone.open(`${url}/#/games`);
+    const game = middle(await phone.find(/^Review: /));
+    await phone.film('review', async () => {
+      await phone.tapAt(...game);
+      await phone.tap('Start the Review', { timeout: 60_000 });
+      await sleep(2000);
+      await phone.tap(/^Ask why/);
+      await sleep(1500);
+      const box = await phone.find(/./, { type: 'TextField' }).catch(() => phone.find(/./, { type: 'TextView' }));
+      await phone.tapAt(...middle(box));
+      await sleep(1500);
+      await phone.type('Why?\n');
+      await sleep(3000);
+    });
+  },
   async icon(phone, app) {
     await phone.write('safari');
     await phone.tap('More');

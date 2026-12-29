@@ -45,6 +45,32 @@ const savedPlaces = {
   },
 };
 
+/**
+ * Which step of this tab opened which, and at what address it stood. Kept with the places, so the way
+ * back outlasts a reload, as the browser's own history does.
+ */
+interface Opener {
+  step: string;
+  hash: string;
+}
+
+const savedOpeners = {
+  get(key: string): Opener | undefined {
+    try {
+      return (JSON.parse(sessionStorage.getItem(`opener:${key}`) ?? 'null') as Opener | null) ?? undefined;
+    } catch {
+      return undefined;
+    }
+  },
+  set(key: string, opener: Opener): void {
+    try {
+      sessionStorage.setItem(`opener:${key}`, JSON.stringify(opener));
+    } catch {
+      // Without storage, the way back is known until a reload.
+    }
+  },
+};
+
 class Router {
   route = $state<Route>(parseRoute(location.hash));
   /** The app has just been opened, and its first screen has nothing to show yet. */
@@ -63,7 +89,9 @@ class Router {
   #address = location.hash;
   // Only links opened here have parents. Never infer a distance from
   // history.length, which also counts visits to other sites.
-  #parent = new Map<string, string>();
+  #openers = new Map<string, Opener>();
+  /** The step being left by the way back, so a double tap takes it once. */
+  #leaving = '';
   /** The place to put back on the step showing, once its screen has rendered. */
   #restore: number | undefined;
   /** Whether the step's screen is still loading its content (`loadsLater`). */
@@ -112,9 +140,36 @@ class Router {
     let cursor: string | undefined = this.#key;
     for (let distance = 0; cursor; distance++) {
       if (cursor === step) return distance;
-      cursor = this.#parent.get(cursor);
+      cursor = this.#openers.get(cursor)?.step;
     }
     return undefined;
+  }
+
+  /** The addresses that led to the step showing, the nearest first: each one step further back. */
+  get trail(): string[] {
+    const hashes: string[] = [];
+    let opener = this.#openerOf(this.#key);
+    while (opener) {
+      hashes.push(opener.hash);
+      opener = this.#openerOf(opener.step);
+    }
+    return hashes;
+  }
+
+  #openerOf(step: string): Opener | undefined {
+    return this.#openers.get(step) ?? savedOpeners.get(step);
+  }
+
+  /**
+   * For a link to a screen `steps` back on the trail: goes there as the browser's own Back would, so
+   * that one goes on from there. A new step would lead it back to the screen just left.
+   */
+  goBack(e: MouseEvent, steps?: number): void {
+    if (!steps || e.button || e.metaKey || e.altKey || e.shiftKey || e.ctrlKey) return;
+    e.preventDefault();
+    if (this.#leaving === this.#going) return;
+    this.#leaving = this.#going;
+    history.go(-steps);
   }
 
   #arrive(atOnce = false): void {
@@ -123,13 +178,19 @@ class Router {
     // `push` has already shown this step; its hashchange comes later. The address tells it from a step
     // whose address was replaced: WebKit keeps the step's state then, other browsers drop it.
     if (step?.key === this.#going && location.hash === this.#address) return;
+    const from = this.#address;
     this.#address = location.hash;
+    this.#leaving = '';
     // Opening a new step: the one being left keeps the place it is at now. Its last scroll event can
     // still be on its way (the browser sends them with the next frame), and that one would land on
     // the new step. Back and Forward are left out: by now the browser's own restoring may have scrolled.
     if (!step) this.#remember(this.#key, true);
     const key = step?.key ?? markStep();
-    if (!step) this.#parent.set(key, this.#going);
+    if (!step) {
+      const opener = { step: this.#going, hash: from || '#/' };
+      this.#openers.set(key, opener);
+      savedOpeners.set(key, opener);
+    }
     this.#going = key;
     const moved = next.name !== this.#goingTo.name || next.params.join('/') !== this.#goingTo.params.join('/');
     this.#goingTo = next;

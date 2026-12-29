@@ -248,8 +248,9 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
       await expect(button('Show the solution')).toBeVisible();
       await twice('lessons', paired.getByRole('navigation', { name: 'Tracks' }).getByRole('link').first(), apart);
       await expect(paired.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
-      await twice('board', paired.getByRole('link', { name: 'Games', exact: true }), apart);
-      await expect(paired.getByRole('heading', { level: 1, name: 'Your games' })).toBeVisible();
+      // Back to the Lessons before it, and not a step further.
+      await twice('board', paired.locator('a.back'), apart);
+      await expect(paired.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
       await twice('lesson/italian-game', button('Start the Lesson'), apart);
       await expect(paired.locator('.sq')).toHaveCount(64);
       await expect(paired.locator('.sq.selected')).toHaveCount(0);

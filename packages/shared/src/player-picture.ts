@@ -106,6 +106,8 @@ export interface PlayerPicture {
   repeats: Repeat[];
   ideas: IdeaRecord[];
   clock: PlayerClock;
+  /** What players a little higher do, for the Coach. */
+  nextLevel?: string | undefined;
   /** What the Player said they work on. */
   agreed: PlayTopic | null;
   /** Null unless the Player is clearly weak or good at them, or has clearly changed. */
@@ -254,6 +256,7 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
     `Counted in the Player's last ${count(games, 'game')}${kinds.length ? ` (${kinds.map((k) => `${k.looked} ${k.name}`).join(', ')})` : ''}. ${withoutBullet(clock)}`.trim(),
     ...traits.flatMap(({ topic, change }) => (change ? [`${TRAITS[topic]}: ${change.better ? 'better' : 'worse'} than before. ${change.says}`] : [])),
     ...traitLines('more', 'less'),
+    ...(picture.nextLevel ? [picture.nextLevel] : []),
     ...(forks ? [`${LISTED_IDEAS['knight-fork']}: ${forks.change ? (forks.change.better ? 'better than before' : 'worse than before') : VERDICT[forks.verdict]}. ${forks.says}`] : []),
     ...told('again').map((r) => `Keeps happening (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),
     ...told('over').map((r) => `Got over (${r.opening}): ${repeatSays(r)} ${lastDays(r)}`),

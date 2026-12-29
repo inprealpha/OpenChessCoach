@@ -13,7 +13,7 @@ import type { Db } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
 import { earlyScore } from './find-games.ts';
 import { gameLine, outcome } from './lately.ts';
-import { ownRows, type OwnGame } from './player-picture.ts';
+import { LOOK_GAMES, ownRows, type OwnGame } from './player-picture.ts';
 import type { KeptBack } from './quick-look.ts';
 import { keptTurns } from './turns.ts';
 
@@ -203,10 +203,10 @@ const YOU: Record<string, string> = {
 
 const capped = (s: Score) => Math.max(-1000, Math.min(1000, scoreToCp(s)));
 
-/** The games in hand and a table of the moves in them, in a database that holds nothing else. The caller closes it. Undefined while no game was looked through. */
-async function moveTable(app: AppContext): Promise<{ games: Map<number, OwnGame>; table: DatabaseSync } | undefined> {
+/** The games in hand, of the `newest` where that is given, and a table of the moves in them, in a database that holds nothing else. The caller closes it. Undefined while no game was looked through. */
+async function moveTable(app: AppContext, newest?: number): Promise<{ games: Map<number, OwnGame>; table: DatabaseSync } | undefined> {
   const kept = keptTurns(app.db);
-  const games = new Map(ownRows(app.db, -1).filter((g) => kept.get(g.id)?.turns.length).slice(0, NEWEST).map((g) => [g.id, g]));
+  const games = new Map(ownRows(app.db, -1).slice(0, newest).filter((g) => kept.get(g.id)?.turns.length).slice(0, NEWEST).map((g) => [g.id, g]));
   if (!games.size) return undefined;
   const rows = known.get(app.db) ?? new Map<number, Row[]>();
   known.set(app.db, rows);
@@ -236,7 +236,8 @@ const THEM = 'the people you play';
 
 /** What sets the Player's way of playing apart from the people they play, the biggest difference first, for the app to say without a Coach. */
 export async function apartIn(app: AppContext): Promise<string[]> {
-  const made = await moveTable(app);
+  // The same games as the page counts: "in 9 of 370 games" stood under "From your last 300 games".
+  const made = await moveTable(app, LOOK_GAMES);
   if (!made) return [];
   const { games, table } = made;
   try {

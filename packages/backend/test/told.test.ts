@@ -24,6 +24,10 @@ it('reminds the Coach in a new conversation of what it told the Player before, a
   const { told } = await ask('Did I do it?', 'wednesday');
   expect(told).toHaveLength(3);
   expect(told!.at(-1)).toMatch(/^\w+day \d+ \w+, they asked: .* Games since: 1\. They lost on time in 0\./);
+  // Of what is older it hears in short: it denied having said something that the Player had read two days before.
+  const older = (await ask('What did you say on Monday?', 'thursday')).told!;
+  expect(older).toHaveLength(4);
+  expect(older.at(-1)).toMatch(/^In short: \w+day \d+ \w+, they asked: “What should I work on\?” You said: “Look for queen checks\.”$/);
 });
 
 it('still knows what it told the Player after hundreds of calls for other things', async () => {

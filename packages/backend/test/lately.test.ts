@@ -42,10 +42,22 @@ it('tells the Coach of the other games and of the whole of this one, when the Pl
   const best = mistakes.map((m) => `${m.san}? [best: ${m.candidates[0]!.san}]`);
   for (const said of best) expect(brief.wholeGame!.moves).toContain(said);
   expect(brief.wholeGame!.story).toBe(review.overview!.text);
-  // Not on a screen that keeps the answer back.
+  // On a screen that keeps answers back, only that they went wrong, while they wait to be tried.
   await c.request('coach.ask', typed({ hideWinningChances: true }));
-  expect(app.coach.lastBrief!.wholeGame!.moves).toContain(`${mistakes[0]!.san}? `);
-  expect(app.coach.lastBrief!.wholeGame!.moves).not.toContain('best:');
+  const { moves } = app.coach.lastBrief!.wholeGame!;
+  expect(moves).toContain(`${mistakes[0]!.san}? [waits in Second chances`);
+  expect(moves).not.toContain('best:');
+});
+
+it('tells the Coach how the game went, in Second chances once the answer is shown', async () => {
+  const { app, c } = await twoEvenings();
+  await c.request('coach.ask', typed({ gameId: undefined, hideWinningChances: true }));
+  expect(app.coach.lastBrief!.wholeGame).toBeUndefined();
+  await c.request('coach.ask', typed({ gameId: undefined, hideWinningChances: true, fromGame: 1 }));
+  const { lately, wholeGame } = app.coach.lastBrief!;
+  expect(wholeGame!.moves).toMatch(/^1\. e4 e5 2\. /);
+  // Not told twice.
+  expect(lately!.filter((l) => /^(Today|Yesterday), /.test(l))).toHaveLength(1);
 });
 
 it('tells the Coach the moves of a game without a Review too, with the mistakes found so far', async () => {

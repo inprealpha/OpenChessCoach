@@ -124,8 +124,8 @@
 
 {#snippet lines(t: Trait)}
   {#if t.change}<p class="muted">{t.change.says}</p>{/if}
-  <!-- What costs the most has its reason in one sentence. The Coach has the other numbers. -->
-  {#each t === work?.trait && t.costs ? [[t.costs, t.goal].filter(Boolean).join(' ')] : t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
+  <!-- What costs the most has its reason in one sentence. The Coach has the other numbers. Counted since they agreed, their own number stands above: next to it a second one, over all games, was read as the same thing counted wrong. -->
+  {#each t === work?.trait && t.costs ? [[t.costs, agreed?.counted ? undefined : t.goal?.own, t.goal?.above].filter(Boolean).join(' ')] : t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
 {/snippet}
 
 <!-- The same words and place as the button under the Coach's answer. -->

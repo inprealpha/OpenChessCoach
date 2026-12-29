@@ -302,6 +302,12 @@ function change(side: Side, before: number, after: number): string {
   return after > 0 ? `${name} is still ${to}, but by much less.` : `${name} was ${from} already, and this makes it worse.`;
 }
 
+/** Where a move that the Player didn't play would leave them: "White went from better to level" was read as their own move. */
+export function wouldStand({ side, playedScore }: GradedMove): string {
+  const to = standing(winningChances(playedScore));
+  return `${SIDE_NAMES[side]} would ${to === 'level' || to === 'better' ? 'only ' : ''}be ${to}.`;
+}
+
 /** Whether `uci` takes something too, and stays as far ahead as `won`, give or take a pawn: then what `won` counts is not what the other move is better for. */
 function winsAsMuch(fen: string, { uci, replies }: Failed, won: LineOutcome): boolean {
   const [move] = readLine(fen, [uci]);

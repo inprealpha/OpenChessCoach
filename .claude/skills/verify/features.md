@@ -130,12 +130,12 @@ Regions of `#/profile`. Journeys: `rating`, `player-picture`.
 - The recorded sites have too few games for either. The journeys bring their own.
 - Only the question box in How you play asks the Coach. Opening the screen starts the Engine on the newest 300 games, and the region follows along.
 
-## The first meeting
+## The piece of work
 
-What the menu leads with until it is read once, then `#/meeting`. Journey: `meeting`.
+On the menu, in the summary of a game's Review, after a second chance and in How you play. Journey: `work`.
 
-- It needs 50 own games that the Engine has looked through, and a mistake made twice in the same position for the board. The journey brings both. In a real history it takes 5 to 10 minutes.
-- To see it again, delete `meeting:read` from `meta` while the app is stopped.
+- It is offered once the Engine has looked through 30 of the Player's games, about a minute after the first ones came in.
+- The Review offers it only where that game has a mistake of the kind. After the yes, games played later say how it went.
 
 ## Away from the desktop
 

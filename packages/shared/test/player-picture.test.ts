@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IdeaSeen } from '../src/ideas.ts';
-import { forksIn, ideaRecords, ideaSays, pictureLines, repeatSays, repeatState, stillOpen, traitsOf, workOn, type PlayerPicture, type Repeat, type Trait } from '../src/player-picture.ts';
+import { forksIn, ideaRecords, ideaSays, pictureLines, repeatSays, repeatState, SETTLED, traitsOf, workOn, type PlayerPicture, type Repeat, type Trait } from '../src/player-picture.ts';
 import type { ClockRecord } from '../src/move-times.ts';
 import type { RatingStory } from '../src/rating.ts';
 
@@ -62,12 +62,18 @@ describe('the one thing to work on', () => {
     ['pieces also to somebody who keeps them better than others', [trait('resigning', 'more'), trait('time', 'no'), trait('taken', 'less')], 'Before each move: what can be taken?', 'taken'],
     ['nothing after a few games', [trait('taken', 'few')], undefined, undefined],
   ])('says %s', (_, traits, says, topic) => {
-    const work = workOn({ traits, agreed: null });
+    const work = workOn({ traits, agreed: null, looking: null });
     expect(work?.says).toBe(says);
     expect(work?.trait?.topic).toBe(topic);
   });
+  it('waits for enough games, not for all of them: a first evening is over long before', () => {
+    const says = (looking: PlayerPicture['looking']) => workOn({ traits: [trait('taken', 'no')], agreed: null, looking })?.trait.topic;
+    expect(says({ done: SETTLED - 1, total: 300 })).toBeUndefined();
+    expect(says({ done: SETTLED, total: 300 })).toBe('taken');
+    expect(says(null)).toBe('taken');
+  });
   it('stays with what the Player said yes to', () => {
-    expect(workOn({ traits: [trait('taken', 'more'), trait('time', 'no')], agreed: 'time' })?.trait?.topic).toBe('time');
+    expect(workOn({ traits: [trait('taken', 'more'), trait('time', 'no')], agreed: 'time', looking: { done: 1, total: 300 } })?.trait?.topic).toBe('time');
   });
 });
 
@@ -103,8 +109,3 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
   ]);
 });
 
-it('holds the advice back while many games are still to be looked through, not for the few of a new evening', () => {
-  expect(stillOpen({ done: 37, total: 300 })).toBe(true);
-  expect(stillOpen({ done: 298, total: 300 })).toBe(false);
-  expect(stillOpen(null)).toBe(false);
-});

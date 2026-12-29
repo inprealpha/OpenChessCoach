@@ -27,7 +27,6 @@ export const COUNT_NAMES = Object.keys(COUNTS) as CountName[];
 /** The app's screens, by the name in the address, with the words the Player and the page's title know them by. */
 export const SCREENS = {
   menu: 'Main menu',
-  meeting: 'What your games show',
   'first-run': 'Welcome',
   lessons: 'Lessons',
   lesson: 'Lesson',

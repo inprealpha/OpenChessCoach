@@ -53,7 +53,6 @@ class Router {
   #key = $state('');
   /** The step the browser is on: ahead of the one showing while a screen gets ready. */
   #going = '';
-  #goingTo = this.route;
   /** Whether Back, Forward or a reload led to the step showing, and not a link. */
   returned = false;
   /** The address showing now. */
@@ -125,9 +124,10 @@ class Router {
     const key = step?.key ?? markStep();
     if (!step) this.#parent.set(key, this.#going);
     this.#going = key;
-    const moved = next.name !== this.#goingTo.name || next.params.join('/') !== this.#goingTo.params.join('/');
-    this.#goingTo = next;
+    const moved = next.name !== this.route.name || next.params.join('/') !== this.route.params.join('/');
     const show = async (): Promise<void> => {
+      // `inOne` calls this a moment later. A step taken since then may be showing already, and stays.
+      if (key !== this.#going) return;
       this.returned = !!step;
       this.#key = key;
       this.#loading = false;
@@ -200,7 +200,7 @@ class Router {
   replace(path: string): void {
     history.replaceState(history.state, '', `#/${path}`);
     this.#address = location.hash;
-    this.route = this.#goingTo = parseRoute(location.hash);
+    this.route = parseRoute(location.hash);
   }
 }
 

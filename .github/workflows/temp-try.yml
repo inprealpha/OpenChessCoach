@@ -8,12 +8,12 @@ jobs:
     needs: first
     if: ${{ always() }}
     runs-on: ubuntu-latest
-    steps: [{ run: 'echo "first was ${{ needs.first.result }}, cancelled() is ${{ cancelled() }}"' }]
+    steps: [{ run: 'echo \"first was ${{ needs.first.result }}\"' }, { if: '${{ cancelled() }}', run: 'echo first-says-cancelled' }]
   say-b:
     needs: first-b
     if: ${{ always() }}
     runs-on: ubuntu-latest
-    steps: [{ run: 'echo "first-b was ${{ needs.first-b.result }}, cancelled() is ${{ cancelled() }}"' }]
+    steps: [{ run: 'echo \"first-b was ${{ needs.first-b.result }}\"' }, { if: '${{ cancelled() }}', run: 'echo first-says-cancelled' }]
   second:
     needs: first
     if: ${{ !cancelled() && contains(fromJSON('["cancelled", "abandoned"]'), needs.first.result) }}

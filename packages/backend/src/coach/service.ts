@@ -462,7 +462,7 @@ export class CoachService {
       throw new AppError('coach-error', 'The Coach couldn’t answer: its reply was empty. Try asking again.');
     }
     // Its own words come back to it as what it told the Player, so a move of no game would be believed again tomorrow.
-    const madeUp = ask.job === 'about-player' ? movesFromNowhere(raw.text, [ask.question, brief.summary, brief.thisGame, ...[brief.player, brief.lately, brief.told, options.games?.said, options.board?.said].flatMap((of) => of ?? [])].join('\n')) : [];
+    const madeUp = ask.job === 'about-player' ? movesFromNowhere(raw.text, [ask.question, brief.summary, ...(brief.corrections ?? []), brief.thisGame, ...[brief.player, brief.lately, brief.told, options.games?.said, options.board?.said].flatMap((of) => of ?? [])].join('\n')) : [];
     if (madeUp.length) {
       this.log(coachName, ask, model, brief, null, madeUp.map(({ text }) => `text names ${text}, which is in no game it was told of`));
       throw new AppError('coach-error', `The Coach named ${madeUp[0]!.text}, a move it saw in none of your games, so its answer isn’t shown. Try asking again.`);
@@ -537,7 +537,7 @@ export class CoachService {
   }
 
   private async lookFirst(tool: EngineTool, ask: CoachAsk, { onChecked }: AskOptions): Promise<void> {
-    const looks = firstLooks(ask, this.threads.has(this.threadOf(ask) ?? ''));
+    const looks = firstLooks(ask, !!this.threads.get(this.threadOf(ask) ?? '')?.length);
     await Promise.all(looks.map((look) => tool.ask(look)));
     // Whichever search ends first, the move they asked about is read first.
     tool.calls.sort((a, b) => looks.indexOf(a.question) - looks.indexOf(b.question));
@@ -562,6 +562,11 @@ export class CoachService {
     return (this.threads.get(this.threadOf({ threadId }) ?? '') ?? []).map((t) => t.answer);
   }
 
+  /** Takes these questions with their answers out of every conversation. */
+  forget(questions: readonly string[]): void {
+    for (const [thread, turns] of this.threads) this.threads.set(thread, turns.filter(({ question = '' }) => !questions.includes(question.trim())));
+  }
+
   /** Builds and checks the brief exactly as a Coach call would. */
   brief(ask: CoachAsk): Brief {
     try {
@@ -571,7 +576,7 @@ export class CoachService {
         ask: wishes.length ? { ...ask, ...openingOf(ask) } : ask,
         profile: getProfile(this.db),
         wishes,
-        ...(thread && this.threads.has(thread) ? { summary: summaryOf(this.threads.get(thread)!) } : {}),
+        ...(thread && this.threads.get(thread)?.length ? { summary: summaryOf(this.threads.get(thread)!) } : {}),
       });
       // Told the better moves, Haiku said them in other words ("race your a-pawn"). Only Opus keeps them to itself.
       if (saidInPlay(ask.job) && !this.speaksInPlay) brief.candidates = brief.candidates.filter((c) => c.asked);

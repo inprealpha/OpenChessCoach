@@ -119,6 +119,10 @@ _Avoid_: Same idea, similar position
 A way of being taught the Player asked for, such as "show me the plan too", kept in their own words once they said yes to it.
 _Avoid_: Teaching style, learning preference
 
+**Correction**:
+What the Player says is so about them, such as "I resign when I have to go", in their own words: something the Coach should know or had wrong. It changes what the Coach makes of a number, never the number. It stands in the Player Profile under **What the Coach remembers**, with everything the two talked about that the Coach is reminded of, and the Player can have any of it forgotten.
+_Avoid_: Personal fact
+
 **Trait**:
 Something players of the same rating really differ in, such as winning won games or keeping their pieces safe. The Player is good or weak at it only when their games show more than chance does; otherwise they are like other players, or it is too early to say. Held against their own older games, they can also have got better or worse at it.
 _Avoid_: Insight, statistic, weakness report

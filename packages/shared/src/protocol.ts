@@ -397,6 +397,19 @@ export interface Settings {
   tunnelEnabled: boolean;
   /** How the Player asked the Coach to teach them, in their own words, oldest first. */
   wishes: string[];
+  /** What the Player says is so about them, in their own words, oldest first: what the Coach should know, or had wrong. It goes before what the Coach said earlier. */
+  corrections: string[];
+}
+
+/** Something the Player said to the Coach about their own play. */
+export interface Talk {
+  id: number;
+  at: string;
+  said: string;
+  /** The Coach's answer, where that is what it is reminded of. */
+  answer?: string;
+  /** The move they answered a question of the app's about: "14. fxe6". */
+  about?: string;
 }
 
 /** A change to the settings: only the fields named are changed. */
@@ -689,6 +702,10 @@ export interface RequestMap {
   'coach.find': { req: Record<string, never>; res: CoachProviderInfo[] };
   /** The models of the chosen Coach that are similar to Claude's three, or none when it isn't known to have them. */
   'coach.models': { req: Record<string, never>; res: { models?: CoachModels } };
+  /** Everything the Player and the Coach talked about that the Coach may be reminded of, newest first. */
+  'coach.remembered': { req: Record<string, never>; res: { talks: Talk[] } };
+  /** Takes one of them, or all, out of the log and out of the conversations still going on. Gives what is left. */
+  'coach.forget': { req: { talk: number | 'all' }; res: { talks: Talk[] } };
   'coach.retry': { req: { provider: CoachSelection }; res: CoachStatus };
 
   /** The desktop Engine's top lines in a position, for clients without their own Engine. */
@@ -723,7 +740,8 @@ export interface RequestMap {
 }
 
 export type RequestType = keyof RequestMap;
-export type RequestBody<K extends RequestType> = RequestMap[K]['req'];
+/** The body goes in one object with `v`, `id` and `type`: a field of such a name would take the place of the message's own, and no answer would ever arrive. */
+export type RequestBody<K extends RequestType> = RequestMap[K]['req'] & { v?: never; id?: never; type?: never };
 export type ResponseBody<K extends RequestType> = RequestMap[K]['res'];
 
 // ---------- Server messages ----------

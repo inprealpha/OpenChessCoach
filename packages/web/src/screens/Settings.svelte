@@ -1,7 +1,6 @@
 <script lang="ts">
   // The Coach and, for Claude, its quality, Live Coaching, pairing (QR code, pairing code and reset)
   // and the away-from-home tunnel.
-  import { tick } from 'svelte';
   import {
     COACH_QUALITIES,
     type CoachModels,
@@ -13,13 +12,13 @@
     type SettingsPatch,
     type TemptingMovesStatus,
   } from '@chess-coach/shared/protocol';
-  import { MAX_WISH_LENGTH, MAX_WISHES, withWish } from '@chess-coach/shared/coach/wishes';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { pairingCode } from '../lib/pairing-code.ts';
   import { router } from '../lib/router.svelte.ts';
   import { onPhoneOrTablet, thisBrowser } from '../lib/this-device.ts';
   import { coachReason } from '../lib/try-again.ts';
   import AtLogin from '../components/AtLogin.svelte';
+  import OwnLines from '../components/OwnLines.svelte';
   import LossNotice from '../components/LossNotice.svelte';
   import CopyLine from '../components/CopyLine.svelte';
   import UsageShared from '../components/UsageShared.svelte';
@@ -38,7 +37,6 @@
   /** What came of the last change, shown in the card where the Player made it rather than at the foot of the page. */
   let outcome = $state<{ card: Card; text: string; failed: boolean } | null>(null);
   let confirmReset = $state(false);
-  let wish = $state('');
   let wishesHeading = $state<HTMLElement>();
 
   const code = $derived(pairing ? pairingCode(pairing.pairUrl) : '');
@@ -172,18 +170,9 @@
     }
   }
 
-  /** Add and Delete go or are switched off once pressed: the keyboard's place moves to the card's name, and stays in the field. */
   async function keepWishes(wishes: string[]): Promise<boolean> {
     await update('wishes', { wishes });
-    if (outcome?.failed) return false;
-    await tick();
-    if (document.activeElement?.id !== 'wish') wishesHeading?.focus({ preventScroll: true });
-    return true;
-  }
-
-  async function addWish(event: SubmitEvent): Promise<void> {
-    event.preventDefault();
-    if (settings && wish.trim() && (await keepWishes(withWish(settings.wishes, wish)))) wish = '';
+    return !outcome?.failed;
   }
 
   async function shareUsage(yes: boolean): Promise<void> {
@@ -333,25 +322,7 @@
         <section aria-label="How the Coach teaches you">
           <h2 tabindex="-1" bind:this={wishesHeading}>How the Coach teaches you</h2>
           <p class="small">Say it as you would to a person, such as “short answers please” or “show me the plan too”. The Coach goes by it in Reviews and when you ask.</p>
-          {#if settings.wishes.length}
-            <ul class="wishes">
-              {#each settings.wishes as line (line)}
-                <li>
-                  <span>{line}</span>
-                  <button type="button" class="secondary" aria-label="Delete “{line}”" onclick={() => keepWishes(settings!.wishes.filter((w) => w !== line))}>Delete</button>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-          {#if settings.wishes.length < MAX_WISHES}
-            <form class="add" onsubmit={addWish}>
-              <label class="visually-hidden" for="wish">How you want to be taught</label>
-              <input id="wish" type="text" bind:value={wish} maxlength={MAX_WISH_LENGTH} autocomplete="off" placeholder="How you want to be taught" />
-              <button type="submit" class="secondary" disabled={!wish.trim()}>Add</button>
-            </form>
-          {:else}
-            <p class="muted small">{MAX_WISHES} lines is the most. Delete one to add another.</p>
-          {/if}
+          <OwnLines lines={settings.wishes} label="How you want to be taught" keep={keepWishes} heading={wishesHeading} />
           {@render said('wishes')}
         </section>
       {/if}
@@ -483,11 +454,6 @@
     font-size: var(--type-15); font-weight: var(--weight-strong); line-height: 1.3; letter-spacing: var(--space-tight); text-wrap: balance;
   }
   .check + .muted { margin: 0 0 0 32px; }
-  .wishes { list-style: none; margin: 0; padding: 0; }
-  .wishes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line); }
-  .wishes button, .add button { margin: 0; flex: none; }
-  .add { display: flex; gap: 8px; margin-top: 12px; }
-  .settings .add input { flex: 1; min-width: 0; width: auto; height: auto; min-height: var(--tap); cursor: text; }
   .outcome { font-weight: var(--weight-strong); scroll-margin-block: 1rem; }
   .warning {
     padding: 8px 10px; border-left: 3px solid var(--accent);

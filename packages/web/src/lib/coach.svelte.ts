@@ -84,6 +84,12 @@ export class CoachThread {
     this.threadId = randomId();
   }
 
+  /** Takes the last such question and its answer out, once the Player had it forgotten. */
+  forget(question: string): void {
+    const at = this.entries.findLastIndex((e) => e.from === 'player' && e.text === question);
+    if (at >= 0) this.entries = this.entries.toSpliced(at, this.entries[at + 1]?.from === 'coach' ? 2 : 1);
+  }
+
   /** Stops the calls still on their way. A late answer cannot annotate a new position. */
   cancel(): void {
     // Untracked: an effect that resets the thread must not run again with every call.

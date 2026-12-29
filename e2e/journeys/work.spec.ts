@@ -189,11 +189,17 @@ for (const width of [1280, 390]) {
 test('while the games are looked through, the menu counts them in one place', async ({ paired: page, app }) => {
   await playedGames(app);
   let found = false;
+  const looking = { scan: { done: 4, total: 40, running: true, failed: 0 }, due: 0 };
+  const c = await CoachClient.connect(app.url, app.token);
+  const nothingYet = { ...(await c.request('chances.next', {})), ...looking, fresh: 0, chance: null };
+  await c.close();
   await page.routeWebSocket(/\/ws\b/, (ws) => {
     const desktop = ws.connectToServer();
     const asked = new Map<number, string>();
     ws.onMessage((message) => {
-      const { id, type } = JSON.parse(String(message)) as { id: number; type: string };
+      const { v, id, type } = JSON.parse(String(message)) as { v: number; id: number; type: string };
+      // At once: after 1.5 s without an answer the card offers a Lesson instead, and this desktop is busy with 61 games.
+      if (type === 'chances.next' && !found) return ws.send(JSON.stringify({ v, id, type: 'result', ok: true, data: nothingYet }));
       asked.set(id, type);
       desktop.send(message);
     });
@@ -201,7 +207,7 @@ test('while the games are looked through, the menu counts them in one place', as
       const m = JSON.parse(String(message)) as { id?: number; data?: Record<string, unknown> };
       const type = m.id === undefined ? undefined : asked.get(m.id);
       if (type === 'play.looking') m.data = { done: 7, total: 120, minutes: 2 };
-      if (type === 'chances.next' && m.data) Object.assign(m.data, { scan: { done: 4, total: 40, running: true, failed: 0 }, due: 0, fresh: found ? 1 : 0 }, found ? {} : { chance: null });
+      if (type === 'chances.next' && m.data) Object.assign(m.data, looking, { fresh: 1 });
       ws.send(JSON.stringify(m));
     });
   });

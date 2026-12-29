@@ -3,7 +3,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Page } from '@playwright/test';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
-import { expect, phoneLater, resign, test, type AppFixture } from '../fixtures/app.ts';
+import { engineGate, expect, phoneLater, resign, test, type AppFixture } from '../fixtures/app.ts';
 
 const NOW = Date.parse('2026-01-01T12:00:00Z');
 const HOUR = 3_600_000;
@@ -450,6 +450,27 @@ test.describe('a notice after a loss on Lichess', () => {
   });
   const shown = (page: Page) => page.evaluate(() => (window as unknown as { shown: { title: string }[] }).shown.map((n) => n.title));
   const lossAt = (id: string, at: number): Played => ({ ...GAMES[0]!, id, at });
+
+  test('can be asked for while the menu still fills in: nothing moves from under the finger', async ({ page, app }) => {
+    site.takes = 0;
+    site.games = [GAMES[0]!];
+    link(app);
+    // The game isn't looked through until the finger is down.
+    const engine = engineGate(app);
+    engine.hold();
+    await browser(page);
+    await open(page, app);
+    const yes = page.getByRole('button', { name: 'Yes, tell me' });
+    await yes.scrollIntoViewIfNeeded();
+    const at = (await yes.boundingBox())!;
+    const count = page.getByText('worth another try');
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await page.mouse.down();
+    engine.release();
+    await expect(count).toBeVisible({ timeout: 15_000 });
+    await page.mouse.up();
+    await expect(page.getByText('press the bell in its address bar')).toBeVisible();
+  });
 
   test('comes once they have stopped, not while they play, once a day, and leads to the move', async ({ page, app }) => {
     site.takes = 0;

@@ -69,6 +69,8 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
     const { db } = app.app;
     db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
+    // The game that is there from the start would count as well, once the desktop has looked through it.
+    db.prepare('DELETE FROM games').run();
     // 300 games already looked through, a day apart, all begun with the f-pawn: in every second of the older half they left something, and since then in every sixth.
     const game = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
       VALUES ('imported', 'pgn', ?, '[WhiteElo "1500"]\n[BlackElo "1500"]\n\n1. f4 *', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'f2f4', 'Us', 'Them', 'white', '1-0', '', ?, '2026-12-27')`);

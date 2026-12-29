@@ -290,12 +290,13 @@
   });
 </script>
 
-{#snippet game(g: GameSummary, moments: number | null = null)}
+{#snippet game(g: GameSummary, moments?: number | null)}
   <a href={`#/review/${g.id}?view=score`}>
     <div>
       <strong>{g.opponent}</strong>
       <span class="muted">{outcome(g)}{g.opening ? ` · ${g.opening}` : ''}</span>
-      {#if moments}<span class="moments">{moments} {moments === 1 ? 'moment' : 'moments'} worth another try</span>{/if}
+      <!-- Its place is kept, as the count comes seconds later and would move what is below from under a finger. -->
+      {#if moments !== undefined}<span class="moments">{#if moments}{moments} {moments === 1 ? 'moment' : 'moments'} worth another try{:else}&nbsp;{/if}</span>{/if}
     </div>
     {g.hasReview ? 'Open Review' : 'Review'} <Icon name="arrow" />
   </a>

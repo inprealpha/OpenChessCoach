@@ -724,8 +724,7 @@ test('a Review of a game the Player had as Black names Black’s Winning Chances
   // In a Review the numbers are the Player's own (guidelines, Numbers and words); only the Board's are White's (#52).
   app.app.db.prepare(`UPDATE games SET player_side = 'black'`).run();
   await paired.goto(`${app.url}/#/review/1`);
-  await paired.getByRole('button', { name: 'Start the Review' }).click();
-  // Black made no Mistake or Blunder, so it opens on its summary, at the start of the game.
+  // Black made no Mistake or Blunder: with nothing to try first the Review starts by itself, and opens on its summary, at the start of the game.
   // The Coach's overview says how the game went, so the app's own line isn't there too.
   const summary = paired.getByRole('region', { name: 'Game summary' });
   await expect(summary).toContainText('Your moves that stood out:', { timeout: 90_000 });

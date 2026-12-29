@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { recordedFetch } from '../../packages/backend/src/verify/recorded-sites.ts';
 import { suggestNext, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
-import { connection, expect, finishedReview, phoneLater, setUp, storedOnDevice, test } from '../fixtures/app.ts';
+import { connection, expect, finishedReview, setUp, storedOnDevice, test } from '../fixtures/app.ts';
 
 const lessonIndex = JSON.parse(readFileSync(new URL('../../data/lessons/index.json', import.meta.url), 'utf8')) as CatalogueItem[];
 /** The first Lesson the app suggests to a new Player at this level. */
@@ -37,7 +37,6 @@ test.describe('a fresh install', () => {
     await expect(page.getByRole('radio', { name: 'Lichess' })).toBeFocused();
     await none.click();
     await page.getByRole('button', { name: 'Start with this Lesson' }).click();
-    await phoneLater(page);
     await expect(page.getByRole('heading', { name: firstLesson('beginner')!, exact: true, level: 1 })).toBeInViewport();
     const [profile] = await app.rows('profile');
     expect(profile).toMatchObject({ onboarded: 1, level: 'beginner', rating: null });
@@ -60,7 +59,6 @@ test.describe('a fresh install', () => {
     await page.getByRole('button', { name: 'I play on Lichess or chess.com' }).scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
     await start.click();
-    await phoneLater(page);
     // The Lesson the screen named opens, at its top: no list in between.
     await expect(page.getByRole('heading', { name: firstLesson('club')!, exact: true, level: 1 })).toBeInViewport();
     expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -77,9 +75,6 @@ test.describe('a fresh install', () => {
     await page.getByRole('radio', { name: 'Lichess' }).check();
     await page.getByLabel('Your username there').fill('CoachVerify');
     await page.getByLabel('Your username there').press('Enter');
-    // Said on the way, while a desktop asks for the phone.
-    await expect(page.getByRole('status').filter({ hasText: 'Rated 1612 on Lichess rapid.' })).toBeVisible();
-    await phoneLater(page);
     await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
     const [profile] = await app.rows('profile');
     expect(profile).toMatchObject({ onboarded: 1, rating: 1612, rating_site: 'lichess', rating_username: 'CoachVerify' });

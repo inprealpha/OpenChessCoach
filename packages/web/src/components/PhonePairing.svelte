@@ -1,7 +1,7 @@
 <script lang="ts">
   // How to open the app on a phone: three steps beside the QR code, the address and pairing code
-  // for a phone whose camera opens no link, and, once a phone pairs, a line that says so. Shown by
-  // first run's second step.
+  // for a phone whose camera opens no link, and, once a phone pairs, a line that says so. Shown on
+  // the main menu.
   //
   // A phone kept out by the desktop's firewall, a guest Wi-Fi or a VPN gets no answer at all, and
   // the desktop can't test for it (#31). So when the QR code has been up for a while with no phone,

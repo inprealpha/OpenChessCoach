@@ -105,6 +105,8 @@ export interface PlayerPicture {
   traits: Trait[];
   repeats: Repeat[];
   ideas: IdeaRecord[];
+  /** For each idea that has Puzzles of its own, the newest position where the Player missed it, to play again as a second chance. */
+  ideasAgain: Partial<Record<Idea, string>>;
   clock: PlayerClock;
   /** What players a little higher do, for the Coach. */
   nextLevel?: string | undefined;

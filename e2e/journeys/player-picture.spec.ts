@@ -143,6 +143,33 @@ for (const width of [1280, 390]) {
     await practise.click();
     await expect(page.getByRole('heading', { name: 'Free pieces Puzzles' })).toBeVisible();
   });
+  test(`at ${width}px, a Puzzle for one idea leads to a position of their own where they missed it`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
+    await playedGames(app);
+    const solve = async () => {
+      await page.goto(`${app.url}/#/puzzles/free-pieces`);
+      await page.getByRole('button', { name: 'Hint' }).click();
+      await page.getByRole('button', { name: 'Show the solution' }).click();
+      await expect(page.getByRole('button', { name: 'Next Puzzle' })).toBeVisible();
+    };
+    const own = page.getByRole('link', { name: 'Find one you missed in your own game' });
+    // Once the desktop has looked through the games, and nothing of the kind is in them.
+    await page.goto(`${app.url}/#/profile`);
+    await expect(section(page).getByRole('link', { name: 'Try it again' }).first()).toBeVisible({ timeout: 60_000 });
+    await solve();
+    await expect(page.getByRole('link', { name: 'Read the Lesson' })).toBeVisible();
+    await expect(own).toHaveCount(0);
+
+    app.app.db.prepare("UPDATE game_turns SET ideas = ? WHERE game_id IN (SELECT id FROM games WHERE player_side = 'white')").run(JSON.stringify([[5, 'free-piece', 'missed']]));
+    await page.goto(`${app.url}/#/`);
+    await solve();
+    await expect(own).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Next Puzzle' })).toBeInViewport({ ratio: 1 });
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/own-${width}.png` });
+    await own.click();
+    await expect(page).toHaveURL(/#\/second-chances/);
+    await expect(page.getByRole('group', { name: 'Second chance board' })).toHaveAttribute('data-fen', /^rnb1kbnr\/ppp1pppp\/8\/3q4\//);
+  });
   test(`at ${width}px, pressing Ask twice doesn’t cancel the question`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
     await playedGames(app);

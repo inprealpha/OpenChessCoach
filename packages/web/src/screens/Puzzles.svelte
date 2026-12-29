@@ -15,6 +15,7 @@
   import { TRACKS } from '@chess-coach/shared/content/lessons';
   import { ideaShown, IDEA_PUZZLES, whyItFails } from '@chess-coach/shared/content/idea-puzzles';
   import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleData } from '@chess-coach/shared/content/puzzles';
+  import type { PlayerPicture } from '@chess-coach/shared/player-picture';
   import Board from '../components/Board.svelte';
   import BoardBar from '../components/BoardBar.svelte';
   import AskDock from '../components/AskDock.svelte';
@@ -33,6 +34,7 @@
   import { titleFrom } from '../lib/page-title.svelte.ts';
   import { attackArrows } from '../lib/arrows.ts';
   import { arrivedByChoosing, markChosen } from '../lib/puzzle-choice.ts';
+  import { chanceLink } from '../lib/starts.ts';
   import { missedIdeas, nextFrom, puzzleSet, puzzleSets, SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { store } from '../lib/storage.ts';
@@ -119,9 +121,13 @@
 
   /** What the Player missed in their own games. Asked for once they look at the choice: it makes the desktop look through games. */
   let fromGames = $state.raw<ReturnType<typeof missedIdeas>>([]);
+  let missedAt = $state.raw<PlayerPicture['ideasAgain']>({});
+  const practised = $derived((Object.keys(IDEA_PUZZLES) as (keyof typeof IDEA_PUZZLES)[]).find((idea) => IDEA_PUZZLES[idea] === set?.id));
+  /** Where they missed what this set practises, to play again now that they have seen one. */
+  const ownOne = $derived(practised && missedAt[practised]);
   $effect(() => {
-    if (!choosing || api.state !== 'online') return;
-    void api.request('play.picture', {}).then(({ ideas }) => { fromGames = missedIdeas(ideas); }, () => {});
+    if (!(choosing || (practised && finished)) || api.state !== 'online') return;
+    void api.request('play.picture', {}).then(({ ideas, ideasAgain }) => { fromGames = missedIdeas(ideas); missedAt = ideasAgain; }, () => {});
   });
 
   /** Among the knight forks, a Puzzle whose fork fails is about that fork, whatever its answer is. Free pieces too. */
@@ -491,7 +497,9 @@
             <div bind:this={verdict}>
               <div class="verdict">
                 <p role="status" aria-live="polite" class:error={feedback.includes('not the move')}>{feedback}</p>
-                {#if more}
+                {#if ownOne}
+                  <a href={chanceLink(ownOne)}>Find one you missed in your own game</a>
+                {:else if more}
                   <a href={more === set ? `#/lesson/${more.lesson.id}` : `#/puzzles/${more.id}`}>{more === set ? 'Read the Lesson' : `More ${more.name.toLowerCase()}`}</a>
                 {/if}
               </div>

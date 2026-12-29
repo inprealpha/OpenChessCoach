@@ -10,7 +10,7 @@ import { practiceDay } from '@chess-coach/shared/second-chance';
 import { AppError } from './errors.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
-import { ownRows, pictureOf, type OwnGame } from './player-picture.ts';
+import { ownRows, pictureOf, scoreOf, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks, type QuickLook } from './quick-look.ts';
 import { ENOUGH_TO_SAY, sinceThen, WENT_WRONG, wentWrongIn, type Since } from './since.ts';
 import { leftBehind } from './turns.ts';
@@ -66,6 +66,8 @@ export function workIn(app: AppContext, gameId: number): WorkIn | null {
   const [wrong, kind] = [wentWrongIn(topic, row, look), WENT_WRONG[topic]];
   // Of the clock and of resigning, the result has said already that it went well.
   if (wrong === undefined || (!wrong && !(since && kind))) return null;
+  // After a loss nobody believes it: one had lost a knight to a fork that no single move gave away.
+  if (!wrong && scoreOf(row) === 0) return null;
   const plies = kind && look ? look.seen.filter((s) => hasOf(kind, { ...look, seen: [s] })).map((s) => s.ply) : [];
   const left = topic === 'taken' && look ? leftIn(row, look) : [];
   // A piece lost at once comes before one that nobody took: the first two of the game were named, and the knight and the bishop it lost weren't.

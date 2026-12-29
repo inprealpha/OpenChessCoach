@@ -1,0 +1,69 @@
+1798540631605 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798540631644 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798540631744 pageshow #/
+1798540632010 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798540632058 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":266}
+1798540632130 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":304}
+1798540636191 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540695700 >>> FILM the-computer-goes
+1798540700117 >>> rolling
+1798540700639 >>> gone
+1798540703938 gap 180ms
+1798540703939 frame {"at":"#/","h1":"Main menu","top":337,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":454}
+1798540704063 gap 139ms
+1798540704063 frame {"at":"#/","h1":"Main menu","top":337,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":354}
+1798540704466 gap 255ms
+1798540708176 >>> END the-computer-goes
+1798540708178 >>> FILM asleep-chances
+1798540710669 >>> rolling
+1798540710672 >>> tap
+1798540711496 pointerdown A|Choose your move @257,219
+1798540711504 gap 172ms
+1798540711515 pointerup A|Choose your move @257,219
+1798540711595 click A|Choose your move @257,219
+1798540711657 popstate #/second-chances?position=r1bq1rk1%2Fppp2ppp%2F2n5%2F8%2F1bBPp3%2FP4N2%2F1P3PPP%2FR1BQ1RK1%20w%20-%20- ua=false
+1798540711661 hashchange #/second-chances?position=r1bq1rk1%2Fppp2ppp%2F2n5%2F8%2F1bBPp3%2FP4N2%2F1P3PPP%2FR1BQ1RK1%20w%20-%20-
+1798540711674 hold 
+1798540711680 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","h1":"Main menu","top":337,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":354}
+1798540711876 hold-over 
+1798540711884 gap 205ms
+1798540711887 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":600}
+1798540712012 gap 128ms
+1798540715153 >>> back
+1798540715554 pointerdown DIV|White: king g1, queen d1, rooks a1 and f1, bishops @1,314
+1798540715850 pointerup DIV|White: king g1, queen d1, rooks a1 and f1, bishops @319,314
+1798540719931 >>> END asleep-chances
+1798540719931 >>> FILM asleep-games
+1798540721545 >>> rolling
+1798540721546 >>> tap
+1798540721881 gap 129ms
+1798540722310 pointerdown DIV|Game 10. a3dxe4 Your move goes here11. ? What woul @140,483
+1798540722372 pointerup DIV|Game 10. a3dxe4 Your move goes here11. ? What woul @140,483
+1798540722427 click DIV|Game 10. a3dxe4 Your move goes here11. ? What woul @140,483
+1798540726065 >>> back
+1798540726426 pointerdown DIV|White: king g1, queen d1, rooks a1 and f1, bishops @1,314
+1798540726723 pointerup DIV|White: king g1, queen d1, rooks a1 and f1, bishops @319,314
+1798540730753 >>> END asleep-games
+1798540730754 >>> FILM asleep-puzzles
+1798540732354 >>> rolling
+1798540732355 >>> tap
+1798540732648 gap 156ms
+1798540733051 pointerdown SPAN|dxe4 @188,353
+1798540733109 pointerup SPAN|dxe4 @188,353
+1798540733144 click SPAN|dxe4 @188,353
+1798540736817 >>> back
+1798540737266 pointerdown DIV|White: king g1, queen d1, rooks a1 and f1, bishops @1,314
+1798540737563 pointerup DIV|White: king g1, queen d1, rooks a1 and f1, bishops @319,314
+1798540741660 >>> END asleep-puzzles
+1798540741665 >>> FILM asleep-lessons
+1798540746559 >>> rolling
+1798540746562 >>> tap
+1798540746980 gap 152ms
+1798540747461 pointerdown BUTTON|e1, empty @188,288
+1798540747519 pointerup BUTTON|e1, empty @188,288
+1798540747538 click BUTTON|e1, empty @188,288
+1798540747569 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":670}
+1798540751222 >>> back
+1798540751755 pointerdown DIV|White: king g1, queen d1, rooks a1 and f1, bishops @1,314
+1798540752035 pointerup DIV|White: king g1, queen d1, rooks a1 and f1, bishops @319,314
+1798540756067 >>> END asleep-lessons

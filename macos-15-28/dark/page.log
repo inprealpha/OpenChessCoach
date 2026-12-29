@@ -1,0 +1,43 @@
+1798541158106 popstate #/board ua=false
+1798541158106 hashchange #/board
+1798541158107 hold 
+1798541158138 frame {"at":"#/board","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":304}
+1798541158221 hold-over 
+1798541158224 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":503}
+1798541159175 gap 136ms
+1798541159179 frame {"at":"#/board","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798541160999 >>> FILM turns-dark
+1798541162747 >>> rolling
+1798541162749 >>> dark
+1798541164078 gap 159ms
+1798541164799 gap 680ms
+1798541165116 gap 235ms
+1798541167597 >>> END turns-dark
+1798541168293 popstate #/ ua=false
+1798541168295 hashchange #/
+1798541168297 hold 
+1798541168357 frame {"at":"#/","h1":"Board","top":3,"y":0,"board":"39,57 297","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":510}
+1798541168470 hold-over 
+1798541168472 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798541171576 >>> FILM dark-screens
+1798541172565 >>> rolling
+1798541173009 pointerdown H2|Lessons Next: Spot the threat. @188,288
+1798541173036 pointerup H2|Lessons Next: Spot the threat. @188,288
+1798541173076 click DIV|Lessons Next: Spot the threat. @188,288
+1798541173086 popstate #/lessons ua=false
+1798541173086 hashchange #/lessons
+1798541173087 hold 
+1798541173088 frame {"at":"#/lessons","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798541173119 hold-over 
+1798541173126 frame {"at":"#/lessons","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":2995}
+1798541175263 >>> back
+1798541175972 pointerdown SECTION|Lessons From your first moves to the end of interm @1,314
+1798541176270 pointerup SECTION|Lessons From your first moves to the end of interm @319,314
+1798541178489 >>> reload
+1798541179126 popstate #/games ua=false
+1798541179126 hashchange #/games
+1798541179126 hold 
+1798541179161 frame {"at":"#/games","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":2995}
+1798541179278 hold-over 
+1798541179279 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":378}
+1798541183014 >>> END dark-screens

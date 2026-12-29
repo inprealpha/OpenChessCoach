@@ -1,0 +1,153 @@
+1798540484087 gap 153ms
+1798540484609 gap 126ms
+1798540484614 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798540484808 gap 199ms
+1798540484808 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798540484917 pageshow #/
+1798540485218 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798540485618 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":266}
+1798540485685 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":304}
+1798540487072 >>> FILM twice-lessons
+1798540493540 >>> rolling
+1798540493540 >>> two taps 130 ms apart
+1798540493941 pointerdown DIV|Lessons Themes, openings and endgames. @188,288
+1798540493972 pointerup DIV|Lessons Themes, openings and endgames. @188,288
+1798540494064 click DIV|Lessons Themes, openings and endgames. @188,288
+1798540494091 popstate #/lessons ua=false
+1798540494092 hashchange #/lessons
+1798540494096 hold 
+1798540494100 frame {"at":"#/lessons","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":304}
+1798540494165 hold-over 
+1798540494550 gap 450ms
+1798540494551 frame {"at":"#/lessons","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":2995}
+1798540498981 popstate #/ ua=false
+1798540498981 hashchange #/
+1798540498982 hold 
+1798540499017 frame {"at":"#/","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":2995}
+1798540499228 hold-over 
+1798540499230 gap 213ms
+1798540499230 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540500594 >>> two taps 300 ms apart
+1798540500932 pointerdown DIV|Lessons Next: Spot the threat. @188,288
+1798540500988 pointerup DIV|Lessons Next: Spot the threat. @188,288
+1798540501037 click DIV|Lessons Next: Spot the threat. @188,288
+1798540501044 popstate #/lessons ua=false
+1798540501044 hashchange #/lessons
+1798540501045 hold 
+1798540501046 frame {"at":"#/lessons","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540501081 hold-over 
+1798540501124 frame {"at":"#/lessons","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":2995}
+1798540505213 >>> END twice-lessons
+1798540507814 popstate #/ ua=false
+1798540507815 hashchange #/
+1798540507818 hold 
+1798540507878 frame {"at":"#/","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":2995}
+1798540508079 hold-over 
+1798540508084 gap 212ms
+1798540508084 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540511174 >>> FILM twice-games
+1798540514228 >>> rolling
+1798540514229 >>> two taps 130 ms apart
+1798540514573 pointerdown H2|Your games 1 game so far. @140,483
+1798540514594 pointerup H2|Your games 1 game so far. @140,483
+1798540520855 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798540520943 pageshow #/
+1798540521078 gap 223ms
+1798540521078 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798540521618 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798540521753 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":266}
+1798540521785 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540522301 >>> two taps 300 ms apart
+1798540522628 pointerdown H2|Your games 1 game so far. @140,483
+1798540522671 pointerup H2|Your games 1 game so far. @140,483
+1798540526865 >>> END twice-games
+1798540530272 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798540530330 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798540530406 pageshow #/
+1798540530784 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798540531224 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":266}
+1798540531285 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540531659 gap 351ms
+1798540532999 gap 841ms
+1798540533736 >>> FILM twice-chances
+1798540536708 >>> rolling
+1798540536709 >>> two taps 130 ms apart
+1798540537036 pointerdown A|Choose your move @257,219
+1798540537083 pointerup A|Choose your move @257,219
+1798540543263 pageshow #/
+1798540543797 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798540544508 >>> two taps 300 ms apart
+1798540544015 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":266}
+1798540544197 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540544855 pointerdown A|Choose your move @257,219
+1798540544923 pointerup A|Choose your move @257,219
+1798540549156 >>> END twice-chances
+1798540552597 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798540552732 gap 135ms
+1798540552732 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798540552741 pageshow #/
+1798540553035 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798540553154 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540555615 >>> FILM twice-puzzles
+1798540557202 >>> rolling
+1798540557202 >>> two taps 130 ms apart
+1798540557445 pointerdown DIV|Puzzles Find the move in a real game. @188,353
+1798540557525 pointerup DIV|Puzzles Find the move in a real game. @188,353
+1798540564027 gap 2303ms
+1798540564606 >>> two taps 300 ms apart
+1798540564500 pageshow #/
+1798540564354 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798540564448 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798540565147 pointerdown BODY|OpenChessCoach Second chancesLessonsPuzzlesPlayGam @188,353
+1798540565171 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":28}
+1798540565205 pointerup BODY|OpenChessCoach Second chancesLessonsPuzzlesPlayGam @188,353
+1798540565211 frame {"at":"#/","h1":"Main menu","top":337,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":255}
+1798540565306 frame {"at":"#/","h1":"Main menu","top":337,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn offline","text":354}
+1798540565413 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":177}
+1798540565545 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":258}
+1798540565676 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540569819 >>> END twice-puzzles
+1798540573425 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798540573532 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798540573544 pageshow #/
+1798540573751 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798540573819 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":266}
+1798540573847 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540576495 >>> FILM twice-game
+1798540578565 >>> rolling
+1798540578565 >>> two taps 130 ms apart
+1798540578873 pointerdown DIV|Play a game Play the Engine at your level. @188,418
+1798540578887 pointerup DIV|Play a game Play the Engine at your level. @188,418
+1798540583118 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798540583168 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798540583230 pageshow #/
+1798540583420 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798540583517 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540584423 >>> two taps 300 ms apart
+1798540584694 pointerdown DIV|Play a game Play the Engine at your level. @188,418
+1798540584737 pointerup DIV|Play a game Play the Engine at your level. @188,418
+1798540588914 >>> END twice-game
+1798540591145 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798540591226 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540597848 >>> no board
+1798540599284 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798540599443 gap 159ms
+1798540599443 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798540599525 pageshow #/
+1798540599810 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798540599920 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540602912 >>> FILM two-rows
+1798540605013 >>> rolling
+1798540605018 >>> Lessons then Puzzles
+1798540605599 pointerdown DIV|Lessons Next: Spot the threat. @188,288
+1798540605604 pointerup DIV|Lessons Next: Spot the threat. @188,288
+1798540605689 click DIV|Puzzles Find the move in a real game. @188,353
+1798540605739 popstate #/puzzles ua=false
+1798540605742 hashchange #/puzzles
+1798540605751 hold 
+1798540605754 frame {"at":"#/puzzles","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798540605990 hold-over 
+1798540605998 gap 244ms
+1798540605998 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":23,"ghost":0,"vv":"375x549+0","conn":"conn online","text":450}
+1798540606530 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":22,"ghost":0,"vv":"375x549+0","conn":"conn online","text":477}
+1798540610654 >>> END two-rows

@@ -1,0 +1,194 @@
+1798540982486 frame {"at":"#/","y":0,"ghost":0,"vv":"375x549+0"}
+1798540982541 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn starting","text":28}
+1798540982642 pageshow #/
+1798540983044 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":185}
+1798540983410 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":304}
+1798540985391 >>> FILM back-from-lessons
+1798540989532 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":353}
+1798540990925 >>> rolling
+1798540990926 >>> tap
+1798540991492 pointerdown H2|Lessons Next: Spot the threat. @188,288
+1798540991540 pointerup H2|Lessons Next: Spot the threat. @188,288
+1798540991579 click DIV|Lessons Next: Spot the threat. @188,288
+1798540991591 popstate #/lessons ua=false
+1798540991592 hashchange #/lessons
+1798540991595 hold 
+1798540991596 frame {"at":"#/lessons","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":353}
+1798540991628 hold-over 
+1798540991649 frame {"at":"#/lessons","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":2995}
+1798540993995 >>> swipe back
+1798540994570 gap 356ms
+1798540995248 gap 359ms
+1798540996031 pointerdown SECTION|Lessons From your first moves to the end of interm @0,314
+1798540996775 pointerup SECTION|Lessons From your first moves to the end of interm @14,314
+1798540999633 >>> tap
+1798541000308 gap 392ms
+1798541001252 pointerdown SECTION|Your next Lesson Spot the threat How to think duri @188,288
+1798541001311 pointerup SECTION|Your next Lesson Spot the threat How to think duri @188,288
+1798541001352 click SECTION|Your next Lesson Spot the threat How to think duri @188,288
+1798541003729 >>> swipe back low
+1798541004423 gap 464ms
+1798541005334 gap 440ms
+1798541006235 pointerdown SECTION|Lessons From your first moves to the end of interm @0,514
+1798541006750 pointerup SECTION|Lessons From your first moves to the end of interm @18,514
+1798541009485 >>> swipe forward
+1798541010286 pointerdown SECTION|Lessons From your first moves to the end of interm @374,314
+1798541010531 pointerup SECTION|Lessons From your first moves to the end of interm @75,314
+1798541012987 >>> swipe, then not
+1798541014080 pointerdown SECTION|Lessons From your first moves to the end of interm @1,314
+1798541014668 pointerup SECTION|Lessons From your first moves to the end of interm @4,314
+1798541016439 >>> tap and swipe at once
+1798541017046 gap 352ms
+1798541017665 gap 274ms
+1798541018493 pointerdown SECTION|Lessons From your first moves to the end of interm @0,314
+1798541019210 pointerup SECTION|Lessons From your first moves to the end of interm @14,314
+1798541021990 pointerdown SECTION|Your next Lesson Spot the threat How to think duri @188,288
+1798541022053 pointerup SECTION|Your next Lesson Spot the threat How to think duri @188,288
+1798541022088 click SECTION|Your next Lesson Spot the threat How to think duri @188,288
+1798541025974 >>> END back-from-lessons
+1798541028575 popstate #/ ua=false
+1798541028575 hashchange #/
+1798541028587 hold 
+1798541028643 frame {"at":"#/","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":2995}
+1798541028902 hold-over 
+1798541028903 gap 267ms
+1798541028903 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798541032016 >>> FILM back-from-games
+1798541033589 >>> rolling
+1798541033589 >>> tap
+1798541034049 pointerdown H2|Your games 1 game so far. @140,483
+1798541034133 pointerup H2|Your games 1 game so far. @140,483
+1798541036525 >>> swipe back
+1798541037132 pointerdown SECTION|Second chance White to play · 2 to try today 8 7 6 @0,314
+1798541037850 pointerup SECTION|Second chance White to play · 2 to try today 8 7 6 @14,314
+1798541040598 >>> tap
+1798541041103 pointerdown H2|Your games 1 game so far. @140,483
+1798541041163 pointerup H2|Your games 1 game so far. @140,483
+1798541041200 click H2|Your games 1 game so far. @140,483
+1798541041214 popstate #/games ua=false
+1798541041218 hashchange #/games
+1798541041222 hold 
+1798541041224 frame {"at":"#/games","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798541041485 hold-over 
+1798541041488 gap 264ms
+1798541041488 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":378}
+1798541043636 >>> swipe back low
+1798541044084 pointerdown SECTION|Your games Showing your one game. How you play Dat @0,514
+1798541044598 pointerup SECTION|Your games Showing your one game. How you play Dat @18,514
+1798541047340 >>> swipe forward
+1798541047586 pointerdown SECTION|Your games Showing your one game. How you play Dat @374,314
+1798541047849 pointerup SECTION|Your games Showing your one game. How you play Dat @75,314
+1798541050308 >>> swipe, then not
+1798541050655 pointerdown SECTION|Your games Showing your one game. How you play Dat @1,314
+1798541051251 pointerup SECTION|Your games Showing your one game. How you play Dat @4,314
+1798541052983 >>> tap and swipe at once
+1798541053554 pointerdown SECTION|Your games Showing your one game. How you play Dat @0,314
+1798541054272 pointerup SECTION|Your games Showing your one game. How you play Dat @14,314
+1798541056390 pointerdown BUTTON|Fetch finished games @140,483
+1798541056439 pointerup BUTTON|Fetch finished games @140,483
+1798541060226 >>> END back-from-games
+1798541061697 popstate #/ ua=false
+1798541061698 hashchange #/
+1798541061701 hold 
+1798541061730 frame {"at":"#/","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":378}
+1798541062090 hold-over 
+1798541062092 gap 363ms
+1798541062092 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798541064946 >>> FILM back-from-chances
+1798541066219 >>> rolling
+1798541066219 >>> tap
+1798541066664 pointerdown A|Choose your move @257,219
+1798541066726 pointerup A|Choose your move @257,219
+1798541069126 >>> swipe back
+1798541069461 pointerdown SECTION|Second chance White to play · 2 to try today 8 7 6 @0,314
+1798541070194 pointerup SECTION|Second chance White to play · 2 to try today 8 7 6 @14,314
+1798541072913 >>> tap
+1798541073348 pointerdown A|Choose your move @257,219
+1798541073415 pointerup A|Choose your move @257,219
+1798541073454 click A|Choose your move @257,219
+1798541073460 popstate #/second-chances?position=r1bq1rk1%2Fppp2ppp%2F2n5%2F8%2F1bBPp3%2FP4N2%2F1P3PPP%2FR1BQ1RK1%20w%20-%20- ua=false
+1798541073461 hashchange #/second-chances?position=r1bq1rk1%2Fppp2ppp%2F2n5%2F8%2F1bBPp3%2FP4N2%2F1P3PPP%2FR1BQ1RK1%20w%20-%20-
+1798541073462 hold 
+1798541073478 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798541073693 hold-over 
+1798541073697 gap 224ms
+1798541073697 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn online","text":600}
+1798541076181 >>> swipe back low
+1798541076502 gap 200ms
+1798541076824 gap 161ms
+1798541077253 pointerdown DIV|Game 10. a3dxe4 Your move goes here11. ? What woul @0,514
+1798541077786 pointerup DIV|Game 10. a3dxe4 Your move goes here11. ? What woul @18,514
+1798541080593 >>> swipe forward
+1798541080938 pointerdown DIV|White: king g1, queen d1, rooks a1 and f1, bishops @374,314
+1798541081184 pointerup DIV|White: king g1, queen d1, rooks a1 and f1, bishops @75,314
+1798541083656 >>> swipe, then not
+1798541084052 pointerdown DIV|White: king g1, queen d1, rooks a1 and f1, bishops @1,314
+1798541084667 pointerup DIV|White: king g1, queen d1, rooks a1 and f1, bishops @4,314
+1798541086407 >>> tap and swipe at once
+1798541087122 pointerdown DIV|White: king g1, queen d1, rooks a1 and f1, bishops @0,314
+1798541087835 pointerup DIV|White: king g1, queen d1, rooks a1 and f1, bishops @14,314
+1798541089904 pointerdown BUTTON|g3, empty @257,219
+1798541089953 pointerup BUTTON|g3, empty @257,219
+1798541089955 click BUTTON|g3, empty @257,219
+1798541089962 frame {"at":"#/second-chances?position=r1bq1rk1%2Fppp","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn online","text":663}
+1798541093654 >>> END back-from-chances
+1798541094535 popstate #/ ua=false
+1798541094535 hashchange #/
+1798541094536 hold 
+1798541094560 frame {"at":"#/","h1":"Second chances","top":3,"y":0,"board":"51,44 273","pieces":27,"ghost":0,"vv":"375x549+0","conn":"conn online","text":663}
+1798541094623 hold-over 
+1798541094624 frame {"at":"#/","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798541097766 >>> FILM back-from-puzzles
+1798541099112 >>> rolling
+1798541099113 >>> tap
+1798541099509 pointerdown H2|Puzzles Find the move in a real game. @188,353
+1798541099572 pointerup H2|Puzzles Find the move in a real game. @188,353
+1798541101972 >>> swipe back
+1798541102420 pointerdown SECTION|Second chance White to play · 2 to try today 8 7 6 @0,314
+1798541103146 pointerup SECTION|Second chance White to play · 2 to try today 8 7 6 @14,314
+1798541105852 >>> tap
+1798541106291 pointerdown H2|Puzzles Find the move in a real game. @188,353
+1798541106353 pointerup H2|Puzzles Find the move in a real game. @188,353
+1798541106391 click DIV|Puzzles Find the move in a real game. @188,353
+1798541106398 popstate #/puzzles ua=false
+1798541106399 hashchange #/puzzles
+1798541106400 hold 
+1798541106426 frame {"at":"#/puzzles","h1":"Main menu","top":255,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":357}
+1798541106543 hold-over 
+1798541106545 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":23,"ghost":0,"vv":"375x549+0","conn":"conn online","text":450}
+1798541107057 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":22,"ghost":0,"vv":"375x549+0","conn":"conn online","text":477}
+1798541108772 >>> swipe back low
+1798541109323 gap 134ms
+1798541109720 pointerdown DIV|Hint @0,514
+1798541110238 pointerup DIV|Hint @18,514
+1798541112970 >>> swipe forward
+1798541113306 pointerdown DIV|White: king g1, queen h3, rooks d1 and g3, bishop  @374,314
+1798541113552 pointerup DIV|White: king g1, queen h3, rooks d1 and g3, bishop  @75,314
+1798541116007 >>> swipe, then not
+1798541116553 pointerdown DIV|White: king g1, queen h3, rooks d1 and g3, bishop  @1,314
+1798541117154 pointerup DIV|White: king g1, queen h3, rooks d1 and g3, bishop  @4,314
+1798541118918 >>> tap and swipe at once
+1798541119188 gap 164ms
+1798541119530 gap 159ms
+1798541119953 pointerdown DIV|White: king g1, queen h3, rooks d1 and g3, bishop  @0,314
+1798541120687 pointerup DIV|White: king g1, queen h3, rooks d1 and g3, bishop  @7,314
+1798541122873 pointerdown BUTTON|e1, empty @188,353
+1798541122920 pointerup BUTTON|e1, empty @188,353
+1798541122923 click BUTTON|e1, empty @188,353
+1798541122929 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":22,"ghost":0,"vv":"375x549+0","conn":"conn online","text":507}
+1798541126669 >>> END back-from-puzzles
+1798541127173 popstate #/games ua=false
+1798541127176 hashchange #/games
+1798541127180 hold 
+1798541127208 frame {"at":"#/games","h1":"Puzzles","top":3,"y":0,"board":"49,88 277","pieces":22,"ghost":0,"vv":"375x549+0","conn":"conn online","text":507}
+1798541127261 hold-over 
+1798541127262 frame {"at":"#/games","h1":"Your games","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":378}
+1798541130311 >>> FILM back-from-review
+1798541130975 >>> rolling
+1798541130975 >>> tap
+1798541131324 pointerdown A|Review: ikatsca, 5 Jan 2013 @283,248
+1798541131386 pointerup A|Review: ikatsca, 5 Jan 2013 @283,248
+1798541136594 >>> swipe back
+1798541136769 pointerdown SECTION|Your games Showing your one game. How you play Dat @1,514
+1798541137069 pointerup SECTION|Your games Showing your one game. How you play Dat @300,514
+1798541141045 >>> END back-from-review

@@ -1,0 +1,160 @@
+1798540784932 pointerdown BUTTON|Start the Engine Game @188,486
+1798540784970 pointerup BUTTON|Start the Engine Game @188,486
+1798540784974 click BUTTON|Start the Engine Game @188,486
+1798540785137 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":591}
+1798540785589 gap 151ms
+1798540786021 gap 282ms
+1798540787348 gap 157ms
+1798540788350 gap 193ms
+1798540788757 pointerdown BUTTON|e2, white pawn @207,302
+1798540788821 pointerup BUTTON|e2, white pawn @207,302
+1798540788824 click BUTTON|e2, white pawn @207,302
+1798540788836 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":640}
+1798540789435 gap 281ms
+1798540790803 gap 159ms
+1798540791245 pointerdown BUTTON|e4, empty @207,222
+1798540791304 pointerup BUTTON|e4, empty @207,222
+1798540791775 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":557}
+1798540791806 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":533}
+1798540791309 click BUTTON|e4, empty @207,222
+1798540791361 frame {"at":"#/engine-game","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":553}
+1798540795981 >>> FILM locked
+1798540800814 >>> rolling
+1798540800816 >>> lock
+1798540802814 blur #/engine-game
+1798540802834 visibilitychange hidden
+1798540851198 focus #/engine-game
+1798540851294 focus #/engine-game
+1798540851350 gap 49655ms
+1798540851434 visibilitychange visible
+1798540851477 gap 126ms
+1798540853216 >>> back
+1798540861356 >>> END locked
+1798540861357 >>> FILM app-switch
+1798540865283 >>> rolling
+1798540865716 gap 269ms
+1798540867223 blur #/engine-game
+1798540867240 visibilitychange hidden
+1798540867348 focus #/engine-game
+1798540867349 focus #/engine-game
+1798540867349 gap 773ms
+1798540867364 visibilitychange visible
+1798540867522 gap 172ms
+1798540870738 blur #/engine-game
+1798540870741 visibilitychange hidden
+1798540870940 focus #/engine-game
+1798540870942 focus #/engine-game
+1798540870943 visibilitychange visible
+1798540870985 gap 516ms
+1798540874429 blur #/engine-game
+1798540874430 visibilitychange hidden
+1798540874793 focus #/engine-game
+1798540874794 focus #/engine-game
+1798540874794 gap 786ms
+1798540874797 visibilitychange visible
+1798540881173 >>> END app-switch
+1798540883160 popstate #/lessons ua=false
+1798540883165 hashchange #/lessons
+1798540883204 hold 
+1798540883280 gap 179ms
+1798540883281 frame {"at":"#/lessons","h1":"You play White","top":3,"y":0,"board":"29,44 317","pieces":32,"ghost":0,"vv":"375x549+0","conn":"conn online","text":533}
+1798540883483 hold-over 
+1798540883542 gap 262ms
+1798540883542 frame {"at":"#/lessons","h1":"Lessons","top":64,"y":0,"pieces":0,"ghost":0,"vv":"375x549+0","conn":"conn online","text":2995}
+1798540885882 gap 365ms
+1798540888136 pointerdown P|This is most of what sets stronger players apart. @188,447
+1798540888154 pointercancel P|This is most of what sets stronger players apart. @0,0
+1798540888327 gap 174ms
+1798540888327 frame {"at":"#/lessons","h1":"Lessons","top":17,"y":47,"pieces":0,"ghost":0,"vv":"375x555+0","conn":"conn online","text":2995}
+1798540888363 frame {"at":"#/lessons","h1":"Lessons","top":-116,"y":180,"pieces":0,"ghost":0,"vv":"375x556+0","conn":"conn online","text":2995}
+1798540888471 frame {"at":"#/lessons","h1":"Lessons","top":-146,"y":210,"pieces":0,"ghost":0,"vv":"375x563+0","conn":"conn online","text":2995}
+1798540888499 frame {"at":"#/lessons","h1":"Lessons","top":-234,"y":298,"pieces":0,"ghost":0,"vv":"375x585+0","conn":"conn online","text":2995}
+1798540888517 frame {"at":"#/lessons","h1":"Lessons","top":-245,"y":309,"pieces":0,"ghost":0,"vv":"375x586+0","conn":"conn online","text":2995}
+1798540888548 frame {"at":"#/lessons","h1":"Lessons","top":-256,"y":320,"pieces":0,"ghost":0,"vv":"375x587+0","conn":"conn online","text":2995}
+1798540888631 frame {"at":"#/lessons","h1":"Lessons","top":-316,"y":380,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888701 frame {"at":"#/lessons","h1":"Lessons","top":-333,"y":397,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888713 frame {"at":"#/lessons","h1":"Lessons","top":-357,"y":421,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888753 frame {"at":"#/lessons","h1":"Lessons","top":-372,"y":436,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888769 frame {"at":"#/lessons","h1":"Lessons","top":-379,"y":443,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888786 frame {"at":"#/lessons","h1":"Lessons","top":-385,"y":449,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888803 frame {"at":"#/lessons","h1":"Lessons","top":-392,"y":456,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888821 frame {"at":"#/lessons","h1":"Lessons","top":-398,"y":462,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888837 frame {"at":"#/lessons","h1":"Lessons","top":-404,"y":468,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888854 frame {"at":"#/lessons","h1":"Lessons","top":-410,"y":474,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888870 frame {"at":"#/lessons","h1":"Lessons","top":-416,"y":480,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888887 frame {"at":"#/lessons","h1":"Lessons","top":-421,"y":485,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888904 frame {"at":"#/lessons","h1":"Lessons","top":-427,"y":491,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888920 frame {"at":"#/lessons","h1":"Lessons","top":-432,"y":496,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888938 frame {"at":"#/lessons","h1":"Lessons","top":-437,"y":501,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888954 frame {"at":"#/lessons","h1":"Lessons","top":-442,"y":506,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888969 frame {"at":"#/lessons","h1":"Lessons","top":-446,"y":510,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540888986 frame {"at":"#/lessons","h1":"Lessons","top":-451,"y":515,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889002 frame {"at":"#/lessons","h1":"Lessons","top":-455,"y":519,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889020 frame {"at":"#/lessons","h1":"Lessons","top":-460,"y":524,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889037 frame {"at":"#/lessons","h1":"Lessons","top":-464,"y":528,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889053 frame {"at":"#/lessons","h1":"Lessons","top":-468,"y":532,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889069 frame {"at":"#/lessons","h1":"Lessons","top":-471,"y":535,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889086 frame {"at":"#/lessons","h1":"Lessons","top":-475,"y":539,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889103 frame {"at":"#/lessons","h1":"Lessons","top":-479,"y":543,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889120 frame {"at":"#/lessons","h1":"Lessons","top":-482,"y":546,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889136 frame {"at":"#/lessons","h1":"Lessons","top":-486,"y":550,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889154 frame {"at":"#/lessons","h1":"Lessons","top":-489,"y":553,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889170 frame {"at":"#/lessons","h1":"Lessons","top":-492,"y":556,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889186 frame {"at":"#/lessons","h1":"Lessons","top":-495,"y":559,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889207 frame {"at":"#/lessons","h1":"Lessons","top":-501,"y":565,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889249 frame {"at":"#/lessons","h1":"Lessons","top":-506,"y":570,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889257 frame {"at":"#/lessons","h1":"Lessons","top":-509,"y":573,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889271 frame {"at":"#/lessons","h1":"Lessons","top":-511,"y":575,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889304 frame {"at":"#/lessons","h1":"Lessons","top":-514,"y":578,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889333 frame {"at":"#/lessons","h1":"Lessons","top":-518,"y":582,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889349 frame {"at":"#/lessons","h1":"Lessons","top":-520,"y":584,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889379 frame {"at":"#/lessons","h1":"Lessons","top":-524,"y":588,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889410 frame {"at":"#/lessons","h1":"Lessons","top":-526,"y":590,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889427 frame {"at":"#/lessons","h1":"Lessons","top":-528,"y":592,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889447 frame {"at":"#/lessons","h1":"Lessons","top":-530,"y":594,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889458 frame {"at":"#/lessons","h1":"Lessons","top":-534,"y":598,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889475 frame {"at":"#/lessons","h1":"Lessons","top":-535,"y":599,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889503 frame {"at":"#/lessons","h1":"Lessons","top":-537,"y":601,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889520 frame {"at":"#/lessons","h1":"Lessons","top":-538,"y":602,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889547 frame {"at":"#/lessons","h1":"Lessons","top":-540,"y":604,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889584 frame {"at":"#/lessons","h1":"Lessons","top":-544,"y":608,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889604 frame {"at":"#/lessons","h1":"Lessons","top":-545,"y":609,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889625 frame {"at":"#/lessons","h1":"Lessons","top":-547,"y":611,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889637 frame {"at":"#/lessons","h1":"Lessons","top":-548,"y":612,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889659 frame {"at":"#/lessons","h1":"Lessons","top":-549,"y":613,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889676 frame {"at":"#/lessons","h1":"Lessons","top":-551,"y":615,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889709 frame {"at":"#/lessons","h1":"Lessons","top":-552,"y":616,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889720 frame {"at":"#/lessons","h1":"Lessons","top":-553,"y":617,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889749 frame {"at":"#/lessons","h1":"Lessons","top":-554,"y":618,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889762 frame {"at":"#/lessons","h1":"Lessons","top":-556,"y":620,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889787 frame {"at":"#/lessons","h1":"Lessons","top":-558,"y":622,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889807 frame {"at":"#/lessons","h1":"Lessons","top":-559,"y":623,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889820 frame {"at":"#/lessons","h1":"Lessons","top":-560,"y":624,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889854 frame {"at":"#/lessons","h1":"Lessons","top":-561,"y":625,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889888 frame {"at":"#/lessons","h1":"Lessons","top":-562,"y":626,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889974 >>> FILM locked-lessons
+1798540889907 frame {"at":"#/lessons","h1":"Lessons","top":-563,"y":627,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889928 frame {"at":"#/lessons","h1":"Lessons","top":-564,"y":628,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889952 frame {"at":"#/lessons","h1":"Lessons","top":-565,"y":629,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540889957 frame {"at":"#/lessons","h1":"Lessons","top":-566,"y":630,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540890011 frame {"at":"#/lessons","h1":"Lessons","top":-567,"y":631,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540890036 frame {"at":"#/lessons","h1":"Lessons","top":-568,"y":632,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540890076 frame {"at":"#/lessons","h1":"Lessons","top":-569,"y":633,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540890093 frame {"at":"#/lessons","h1":"Lessons","top":-570,"y":634,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540890137 frame {"at":"#/lessons","h1":"Lessons","top":-571,"y":635,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540890155 frame {"at":"#/lessons","h1":"Lessons","top":-572,"y":636,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540890204 frame {"at":"#/lessons","h1":"Lessons","top":-573,"y":637,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540890254 frame {"at":"#/lessons","h1":"Lessons","top":-574,"y":638,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540890307 frame {"at":"#/lessons","h1":"Lessons","top":-575,"y":639,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540890353 frame {"at":"#/lessons","h1":"Lessons","top":-576,"y":640,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540890420 frame {"at":"#/lessons","h1":"Lessons","top":-577,"y":641,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540890487 frame {"at":"#/lessons","h1":"Lessons","top":-578,"y":642,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540890570 frame {"at":"#/lessons","h1":"Lessons","top":-579,"y":643,"pieces":0,"ghost":0,"vv":"375x589+0","conn":"conn online","text":2995}
+1798540895143 >>> rolling
+1798540939502 focus #/lessons
+1798540939593 focus #/lessons
+1798540939607 gap 43591ms
+1798540939671 visibilitychange visible
+1798540939971 gap 364ms
+1798540942092 >>> back
+1798540949546 >>> END locked-lessons

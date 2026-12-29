@@ -1370,7 +1370,7 @@
   .strength input[type='radio'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
   .strength label:has(:checked) { background: var(--primary); color: var(--primary-text); }
   .strength label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
-  @media (hover: hover) { .strength label:hover:not(:has(:checked)) { background: var(--inset); } }
+  .strength label:hover:not(:has(:checked)) { background: var(--inset); }
   /* Forced colours drop the ink: the system's own highlight marks the choice. */
   @media (forced-colors: active) { .strength label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
   /* A row more: from the top, so the way on stays in the first screen of a laptop. */

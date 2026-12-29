@@ -24,31 +24,32 @@
   let { score, pov, orientation, names }: Props = $props();
 
   const at = $derived({ rating: profile.lichessRating });
+  /** The last evaluation stays in sight while the Engine thinks: without it the bar blinked after every move. */
+  let last: { score: Score; pov: Side } | undefined;
+  const seen = $derived.by(() => {
+    if (score) last = { score, pov };
+    return last;
+  });
   /** The bottom side's share, which fills the bar from its end. */
-  const bottom = $derived(score ? winningChancesFor(score, pov, orientation, at) : null);
+  const bottom = $derived(seen && winningChancesFor(seen.score, seen.pov, orientation, at));
   /** What the bar says: the named side's Winning Chances. */
   const named = $derived(score ? winningChancesFor(score, pov, names ?? orientation, at) : null);
-  /** The fill keeps its last value while the Engine thinks, so the bar doesn't jump to even. */
-  let shown = $state(50);
-  $effect(() => {
-    if (bottom) shown = bottom.percent;
-  });
   /** Each side's percentage at its own end, top first; a mate shows only at the winner's end ("M3"). */
   const labels = $derived.by(() => {
-    if (!bottom || !score) return [];
+    if (!seen || !bottom) return [];
     const ends: Side[] = [otherSide(orientation), orientation];
     if (bottom.mate) {
       const { winner, moves } = bottom.mate;
       return [{ side: winner, label: moves === 0 ? '#' : `M${moves}` }];
     }
-    return ends.map((side) => ({ side, label: winningChancesFor(score, pov, side, at).short }));
+    return ends.map((side) => ({ side, label: winningChancesFor(seen.score, seen.pov, side, at).short }));
   });
   const name = $derived(`Winning Chances bar: ${named ? named.text : 'the Engine is thinking'}`);
 </script>
 
 <div
   class="wc-bar"
-  class:waiting={!bottom}
+  class:waiting={!score}
   role={named ? 'meter' : 'status'}
   aria-label={name}
   aria-valuemin={named ? 0 : undefined}
@@ -58,7 +59,7 @@
   data-orientation={orientation}
 >
   <div class="track {otherSide(orientation)}">
-    <div class="fill {orientation}" data-testid="bar-fill" data-side={orientation} style:--share={`${shown}%`}></div>
+    <div class="fill {orientation}" data-testid="bar-fill" data-side={orientation} style:--share={`${bottom?.percent ?? 50}%`}></div>
     {#each labels as l (l.side)}
       <span class="percent {l.side}" class:start={l.side === orientation} data-testid="bar-percent" data-side={l.side} aria-hidden="true">{l.label}</span>
     {/each}
@@ -97,7 +98,8 @@
     height: var(--share);
     transition: height 0.4s ease, width 0.4s ease;
   }
-  .waiting .fill { opacity: 0.7; }
+  /* Most answers come sooner than this, and need no sign that they are awaited. */
+  .waiting .track > * { opacity: 0.7; transition: opacity 0.2s 0.5s; }
   .percent {
     position: absolute;
     left: 0;

@@ -435,7 +435,7 @@
   h1, h2, p, ul { margin: 0; }
   h1, h2 { font-size: var(--type-23); letter-spacing: var(--space-tighter); font-weight: var(--weight-heavy); }
   a:where(:not(.button)) { text-decoration: none; color: var(--text); }
-  @media (hover: hover) { a:not(.button):hover { color: var(--accent); } }
+  a:not(.button):hover { color: var(--accent); }
   .next { position: relative; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .next h2, h1 { display: flex; align-items: center; border-bottom: 2px solid var(--text); min-height: 46px; font-size: var(--type-20); }
   .next h2 { grid-area: 1 / 1 / 2 / -1; }

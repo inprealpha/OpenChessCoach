@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { playSan, playUci } from '../src/chess.ts';
 import { buildBrief, explained } from '../src/coach/brief.ts';
-import { describeFact, describeOutcome, landsOpen, lineOutcome, loosePieces, moveFacts, readLine, worthSaying, type MoveFact } from '../src/coach/explain.ts';
+import { describeFact, describeOutcome, landsOpen, lineOutcome, missedWin, loosePieces, moveFacts, readLine, worthSaying, type MoveFact } from '../src/coach/explain.ts';
 import { golden } from './golden.ts';
 
 interface Puzzle {
@@ -549,13 +549,13 @@ describe('facts the adversarial reviews broke, on real positions', () => {
     expect(outcome.settled).toBe(true);
   });
 
-  it('keeps a win that the moves after it only make bigger', () => {
+  it('calls a win missed that the moves after it only make bigger', () => {
     // 18. Nxb6+ forks king and queen, and White takes more after it. Unsaid, a queen missed was "a chance to win a pawn".
     const fen = '2kr1r2/1bpq1pp1/pp2p3/3PP2p/N2n4/6P1/P1Q2PBP/R4RK1 w - - 0 18';
     const line = ['a4b6', 'c8b8', 'b6d7', 'd8d7', 'c2b2', 'e6d5', 'b2d4', 'c7c5', 'd4a4', 'f8d8', 'f1b1', 'b8c8', 'h2h4', 'd5d4', 'b1b7', 'd7b7', 'g2b7', 'c8b7'];
     const outcome = lineOutcome('white', readLine(fen, line));
     expect(outcome.gains).toContain('queen');
-    expect(outcome.settled).toBe(true);
+    expect(missedWin(outcome, fen, { cp: 612 })).toBe(true);
   });
 
   it('says a loss the Engine’s score agrees with, though the score grows slower than the material', () => {

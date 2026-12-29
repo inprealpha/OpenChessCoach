@@ -120,6 +120,8 @@ export interface LineOutcome {
   gain: number;
   /** False when counting further into the line changes the count by a piece's worth or more, unless a loss only grows. */
   settled: boolean;
+  /** Not settled because a win only grows. Enough for what a move missed (`missedWin`), not for a threat, which it would find everywhere. */
+  grows?: true;
   /** The moves the outcome is read from, so it is plain when it happens. */
   line: string[];
   /**
@@ -169,10 +171,11 @@ export function lineOutcome(side: Side, plies: readonly LinePly[], score?: Score
   for (let e = line.length + 2; e <= Math.min(plies.length, line.length + SETTLE_PLIES); e++) {
     if (!forcing(plies[e - 2] as LinePly) && !forcing(plies[e - 1] as LinePly)) end = e;
   }
-  // What only grows from there is not undone: when a bishop goes after the queen, the queen went.
+  // A loss that only grows from there is not undone: when a bishop goes after the queen, the queen went.
   const change = tally(side, plies.slice(0, end)).gain - now.gain;
-  const grows = Math.abs(now.gain) >= MIN_GAIN && Math.sign(change) === Math.sign(now.gain);
-  return { ...base, ...now, line: line.map((p) => p.san), settled: grows || Math.abs(change) < MIN_GAIN };
+  const worse = now.gain <= -MIN_GAIN && change < 0;
+  const settled = worse || Math.abs(change) < MIN_GAIN;
+  return { ...base, ...now, line: line.map((p) => p.san), settled, ...(!settled && now.gain >= MIN_GAIN && change > 0 ? { grows: true } : {}) };
 }
 
 /** What `side` comes out with over all of `plies`, however quiet the moves between the captures. */
@@ -227,6 +230,9 @@ export function worthSaying(o: LineOutcome, fen: string, score: Score): boolean 
   const lean = Math.max(-12, Math.min(12, score.cp / 100)) - materialBalance(fen, o.side);
   return Math.sign(lean) === Math.sign(o.gain) && Math.abs(lean) >= Math.max(AGREEMENT, 0.4 * Math.abs(o.gain));
 }
+
+/** Whether a line that was passed up won something: as `worthSaying`, and also where more goes further on. */
+export const missedWin = (o: LineOutcome, fen: string, score: Score): boolean => o.gain > 0 && worthSaying(o.grows ? { ...o, settled: true } : o, fen, score);
 
 /** `side`'s material minus the other side's, in pawns. */
 export function materialBalance(fen: string, side: Side, value = VALUE): number {

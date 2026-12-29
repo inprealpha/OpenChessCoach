@@ -61,7 +61,8 @@ export async function lookHere(changed: () => Promise<void>): Promise<void> {
     await fetchGamesSince({ fetch: plainFetch }, account.site, account.username, Math.max(through + 1, Date.now() - DAY), (games) => {
       newest = games.findLast((g) => g.finished && sideOf(g.game.headers, account.username)) ?? newest;
     }).catch(() => undefined);
-    if (newest && idFor(newest.time) !== here?.game.id) {
+    // A site can hand out an answer from before the game that is here already.
+    if (newest && newest.time > (here?.time ?? 0)) {
       here = { game: detail(newest, account.username), time: newest.time, mistakes: [], sure: false };
       await store.set(GAME_HERE, here);
     }

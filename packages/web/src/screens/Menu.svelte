@@ -417,7 +417,10 @@
           {#if newGames.waiting === 'site' && site}<p class="muted">Asking {site} for new ones…</p>{:else}{@render game(latest)}{/if}
         </section>
       {/if}
-      <!-- Always here, so a screen reader hears the games arrive. -->
+      <!-- Always here, as the line below it, so a screen reader hears the games arrive or that one may be missing. -->
+      <p class="muted late" role="status">
+        {#if newGames.late && !offline}chess.com can take half an hour to show a game you just finished. You can <a href="#/games/paste">paste it</a> meanwhile.{/if}
+      </p>
       <p class="visually-hidden" role="status">{news}</p>
       {#if sampleError}<p class="error" role="alert">{sampleError}</p>{/if}
       <NewerVersion />
@@ -469,6 +472,8 @@
   .latest .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .latest .moments { color: var(--accent); font-size: var(--type-14); }
   .latest a + a { border-top: 1px solid var(--line); }
+  .late { font-size: var(--type-15); line-height: 1.4; }
+  .late a { color: var(--accent); font-weight: var(--weight-strong); }
   .latest a.all { min-height: var(--tap); padding: 0; color: var(--accent); }
   .buttons { display: flex; gap: 8px; padding-top: 6px; }
   .buttons > * { flex: 1; padding-inline: 4px; }

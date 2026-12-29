@@ -234,7 +234,7 @@
   {:else if route.name === 'puzzles'}
     {#if route.params[0] === SAFE_MOVES.id}<SecondChances safeMoves />{:else}{#key route.params.join('/')}<Puzzles opening={route.params[0]} />{/key}{/if}
   {:else if route.name === 'games'}
-    {#key route.params[0]}<Games startImport={route.params[0] === 'import'} />{/key}
+    {#key route.params[0]}<Games startImport={route.params[0] === 'import' || route.params[0] === 'paste'} paste={route.params[0] === 'paste'} />{/key}
   {:else if route.name === 'second-chances'}
     {#key route.query.game}<SecondChances gameId={Number(route.query.game) || undefined} first={route.query.position} />{/key}
   {:else if route.name === 'review'}

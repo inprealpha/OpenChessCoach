@@ -451,6 +451,114 @@ it('works from chess.com’s monthly archives too', async () => {
   expect(await c.request('games.new', { look: true })).toMatchObject({ arrived: 2, count: 3 });
 });
 
+describe('a chess.com that hands out each answer for half an hour, as the real one does', () => {
+  interface OnChessCom { id: string; at: number; moves?: string; rated?: boolean; rules?: string; extra?: string }
+  const uuid = (id: string) => `${id}-026b-11f2-abce-4e823d01000f`;
+  const publicLink = (id: string) => `https://www.chess.com/game/live/${Number.parseInt(id, 36)}`;
+
+  /** After half an hour an answer is made again, or found to hold and handed out with its old date. */
+  async function chesscom(games: OnChessCom[]) {
+    const base = `${CHESSCOM}/pub/player/owner/games`;
+    const pgn = (g: OnChessCom, link: string) => {
+      const [date, time] = new Date(g.at).toISOString().split('T') as [string, string];
+      const [day, clock] = [date.replaceAll('-', '.'), time.slice(0, 8)];
+      return `[Event "Live Chess"]\n[Site "Chess.com"]\n[White "Owner"]\n[Black "rival-${g.id}"]\n[Result "0-1"]\n${g.extra ?? ''}[UTCDate "${day}"]\n[UTCTime "${clock}"]\n[EndDate "${day}"]\n[EndTime "${clock}"]\n[Link "${link}"]\n\n${g.moves ?? '1. e4 {[%clk 0:09:58]} 1... e5 {[%clk 0:09:57]}'} 0-1\n`;
+    };
+    const asked: string[] = [];
+    const kept = new Map<string, { made: number; body: string }>();
+    const app = await instance({
+      seed: 'empty',
+      fetch: async (input) => {
+        const url = String(input);
+        asked.push(url.replace(`${base}/`, ''));
+        if (url.endsWith('/archives')) return Response.json({ archives: [`${base}/2026/01`] });
+        const now = app.clock.now().getTime();
+        const body = url.endsWith('/pgn')
+          ? games.toReversed().map((g) => pgn(g, `https://www.chess.com/game/live/${uuid(g.id)}`)).join('\n\n')
+          : JSON.stringify({ games: games.map((g) => ({ url: publicLink(g.id), uuid: uuid(g.id), rules: g.rules ?? 'chess', rated: g.rated ?? true, end_time: g.at / 1000, pgn: pgn(g, `https://www.chess.com/game/live/${uuid(g.id)}`) })) });
+        const last = kept.get(url);
+        const answer = last && (now - last.made < 30 * MINUTE || last.body === body) ? last : { made: now, body };
+        kept.set(url, answer);
+        const [, day, month, year, time] = /, (\d+) (\w+) (\d+) (\S+)/.exec(new Date(answer.made).toUTCString())!;
+        return new Response(answer.body, { headers: { 'last-modified': `Thursday, ${day}-${month}-${year} ${time} GMT+0000` } });
+      },
+    });
+    link(app, 'Owner', 'chesscom');
+    const c = await client(app);
+    return {
+      app, c, asked,
+      play: (g: Omit<OnChessCom, 'at'>) => games.push({ ...g, at: app.clock.now().getTime() }),
+      look: async () => {
+        asked.length = 0;
+        return c.request('games.new', { look: true });
+      },
+      pgns: () => rows<{ pgn: string }>(app, "SELECT pgn FROM games WHERE source = 'chesscom' ORDER BY played_at, id").map((r) => r.pgn),
+    };
+  }
+
+  it('finds the game lost since the app last looked, once, and says when it can’t', async () => {
+    const { app, look, play, asked, pgns } = await chesscom([{ id: 'aaaaaaa1', at: NOW - 60 * MINUTE }]);
+    const first = await look();
+    expect(first).toMatchObject({ arrived: 1 });
+    expect(first.late).toBeUndefined();
+    // Its answer was new: nothing more to ask.
+    expect(asked).toEqual(['archives', '2026/01']);
+
+    app.clock.advance(10 * MINUTE);
+    play({ id: 'aaaaaaa2', rated: false });
+    app.clock.advance(MINUTE);
+    play({ id: 'aaaaaab2', moves: '1. e4 c5' });
+    app.clock.advance(MINUTE);
+    const second = await look();
+    expect(asked).toEqual(['archives', '2026/01', '2026/01/pgn']);
+    expect(second).toMatchObject({ arrived: 2, lost: { opponent: 'rival-aaaaaab2' } });
+    expect(second.late).toBeUndefined();
+
+    // Another within the same half hour: now both answers are old.
+    app.clock.advance(10 * MINUTE);
+    play({ id: 'aaaaaaa3', moves: '1. d4 d5' });
+    app.clock.advance(2 * MINUTE);
+    expect(await look()).toMatchObject({ arrived: 0, late: true });
+    expect(await (await client(app)).request('games.new', {})).toMatchObject({ late: true });
+
+    // Then the site's answer is new again: the game is there, and those from the file are whole.
+    app.clock.advance(20 * MINUTE);
+    const last = await look();
+    expect(last).toMatchObject({ arrived: 1, count: 4 });
+    expect(last.late).toBeUndefined();
+    expect(pgns()).toHaveLength(4);
+    expect(pgns()[1]).toContain('[Event "Casual game"]');
+    expect(pgns()[1]).toContain(`[Link "${publicLink('aaaaaaa2')}"]`);
+
+    // An answer older than half an hour was checked again and holds: nothing more is asked, nothing said.
+    app.clock.advance(3 * 60 * MINUTE);
+    expect((await look()).late).toBeUndefined();
+    expect(asked).toEqual(['archives', '2026/01']);
+  });
+
+  it('leaves variants in the file alone, and a game the Player pasted or deleted meanwhile', async () => {
+    const { app, c, look, play, pgns } = await chesscom([{ id: 'aaaaaaa1', at: NOW - 60 * MINUTE }]);
+    await look();
+    app.clock.advance(5 * MINUTE);
+    play({ id: 'odds0001', rules: 'oddschess', extra: '[SetUp "1"]\n[FEN "rnbqkbnr/pppppppp/8/8/8/8/1PPPPPPP/1NBQKBNR w Kkq - 0 1"]\n' });
+    play({ id: 'pasted01', moves: '1. d4 d5 2. c4 e6' });
+    const { game } = await c.request('games.importPgn', { pgn: `[White "Owner"]\n[Black "rival-pasted01"]\n[Result "0-1"]\n[Link "${publicLink('pasted01')}"]\n\n1. d4 d5 2. c4 e6 0-1` });
+    app.clock.advance(5 * MINUTE);
+    expect(await look()).toMatchObject({ arrived: 0 });
+    play({ id: 'deleted1', moves: '1. c4 c5' });
+    // The file was made a moment ago; half an hour later both answers are new, and the paste gets its place on the site.
+    app.clock.advance(31 * MINUTE);
+    const { arrived, games } = await look();
+    expect(arrived).toBe(1);
+    expect(rows(app, 'SELECT source FROM games WHERE id = ?', game.id)).toEqual([{ source: 'chesscom' }]);
+    expect(pgns()).toHaveLength(3);
+    await c.request('games.delete', { gameId: games[0]!.id });
+    app.clock.advance(MINUTE);
+    expect(await look()).toMatchObject({ arrived: 0 });
+    expect(pgns()).toHaveLength(2);
+  });
+});
+
 it('keeps how long each move took, and adds it to a game that was saved without', async () => {
   const timed = { id: 'withtime', at: NOW - DAY, moves: '1. e4 { [%clk 0:10:00] } 1... e5 { [%clk 0:09:58] } 2. Nf3 { [%clk 0:09:55] }' };
   const site = lichess([timed]);

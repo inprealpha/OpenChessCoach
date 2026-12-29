@@ -14,7 +14,7 @@ import { getProfile, updateProfile } from '../profile.ts';
 import { followRating } from '../rating.ts';
 import { knowsCostliest, leftToTry, nextChance, stoodAtEnd } from '../second-chances.ts';
 import { importGames, type ImportCounts } from './import-games.ts';
-import { fetchRating, isImporting } from '@chess-coach/shared/sites';
+import { fetchRating, isImporting, KEPT_ANSWER_MS } from '@chess-coach/shared/sites';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -52,6 +52,8 @@ interface Look {
   failures: number;
   /** The stretch of the past year still to fetch; empty once `from` has reached `until`. */
   past?: { from: number; until: number };
+  /** The last look brought nothing, and the site's answer was from this time: a game finished since can be missing. */
+  missingSince?: number;
 }
 
 const lookKey = ({ site, username }: Account): string => `look:${site}:${username.trim().toLowerCase()}`;
@@ -179,7 +181,7 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
   const save = (state: Partial<Look>) => setMeta(db, lookKey(account), JSON.stringify({ ...before, through, ...(past ? { past } : {}), ...state }));
   const counts: ImportCounts = { imported: 0, duplicates: 0, skippedUnfinished: 0, unreadable: 0 };
   try {
-    await importGames(app, {
+    const missingSince = await importGames(app, {
       site, username, since, counts,
       signal: AbortSignal.any([app.stopping, stopped]),
       saved: (reached, ids) => {
@@ -192,7 +194,7 @@ async function look(app: AppContext, account: Account, stopped: AbortSignal): Pr
     // The first look comes right after linking, when the site has just been asked for the rating itself.
     if (counts.imported && before.through) followRating(db);
     await lateRating(app, account, AbortSignal.any([app.stopping, stopped]));
-    save({ askAgain: clock.now().getTime() + LOOK_EVERY, failures: 0 });
+    save({ askAgain: clock.now().getTime() + LOOK_EVERY, failures: 0, missingSince: counts.imported ? undefined : missingSince });
     if (countGames(db) < FEW_GAMES) return counts.imported + (await pastYear(app, account, stopped));
   } catch (err) {
     const code = err instanceof AppError ? err.code : undefined;
@@ -234,7 +236,10 @@ export function newGames(app: AppContext): NewGames {
       FROM games WHERE id IN (SELECT value FROM json_each(?)) ORDER BY played_at DESC, id DESC`,
     JSON.stringify(arrivals(app).map((a) => a.id)));
   const ids = arrived.filter((g) => !g.reviewed).map((g) => g.id);
-  return { count: ids.length, lost: newestLoss(app, arrived), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
+  const account = getProfile(db).ratingSource;
+  const { missingSince } = account ? savedLook(app, account) : {};
+  const late = missingSince !== undefined && app.clock.now().getTime() - missingSince < KEPT_ANSWER_MS;
+  return { ...(late ? { late } : {}), count: ids.length, lost: newestLoss(app, arrived), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
 }
 
 /**

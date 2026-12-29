@@ -15,6 +15,13 @@ const USER_AGENT = 'OpenChessCoach (a personal chess learning app; one request a
 export const SITE_TIMEOUT_MS = 30_000;
 /** The games handed over at a time: they are saved together, and the desktop answers nobody meanwhile. */
 const BATCH = 100;
+/**
+ * chess.com hands out the same answer for up to half an hour, whoever asks, so a game finished since it
+ * was made is missing. One younger than a minute is as good as new; one older has been checked again
+ * and still holds. (Measured in December 2026 on 294 players; the `Age` header can say less than the truth.)
+ */
+const NEW_ANSWER_MS = 60_000;
+export const KEPT_ANSWER_MS = 31 * 60_000;
 
 export interface SiteGame {
   site: RatingSite;
@@ -41,6 +48,8 @@ export interface SiteOptions {
   timeoutMs?: number;
   /** Only games before this time (ms, as the site orders games), for a stretch of the past. */
   until?: number;
+  /** The time now, in ms; the device's own clock by default. */
+  now?: () => number;
 }
 
 /** An error from the caller's own code while an answer streams in, passed on untouched. */
@@ -200,6 +209,7 @@ export async function fetchRating(fetchImpl: typeof fetch, site: RatingSite, use
  * Every game a username played since `since` (ms; 0 for their whole history), oldest first,
  * handed to `onBatch` as it arrives so a long history is saved as it goes. On Lichess, the games
  * in `playing` (still being played at the last import) are then asked for again by id.
+ * Gives the time since when a finished game can still be missing, where the site only had an old answer.
  */
 export async function fetchGamesSince(
   opts: SiteOptions,
@@ -208,13 +218,13 @@ export async function fetchGamesSince(
   since: number,
   onBatch: OnBatch,
   playing: readonly string[] = [],
-): Promise<void> {
+): Promise<number | undefined> {
   const u = cleanUsername(username);
   // Per site, not per username: the site limits this desktop's requests, whoever they are for.
   if (importing.has(site)) throw new AppError('rate-limited', `Games are already being fetched from ${SITE_NAME[site]}. Wait for that to finish.`);
   importing.add(site);
   try {
-    await (site === 'lichess' ? lichessGames(opts, u, since, playing, onBatch) : chesscomGames(opts, u, since, onBatch));
+    return await (site === 'lichess' ? lichessGames(opts, u, since, playing, onBatch) : chesscomGames(opts, u, since, onBatch));
   } finally {
     importing.delete(site);
   }
@@ -236,7 +246,7 @@ const LICHESS_VOID = new Set(['aborted', 'noStart', 'unknownFinish']);
 /** Lichess hands over at most this many games per request by id. */
 const LICHESS_IDS_MAX = 300;
 
-async function lichessGames(opts: SiteOptions, username: string, since: number, playing: readonly string[], onBatch: OnBatch): Promise<void> {
+async function lichessGames(opts: SiteOptions, username: string, since: number, playing: readonly string[], onBatch: OnBatch): Promise<undefined> {
   const shape = { pgnInJson: 'true', opening: 'true', clocks: 'true', evals: 'false' };
   const params = new URLSearchParams({
     // Games still being played come too: Lichess picks games by when they started, so the import
@@ -310,7 +320,30 @@ function archiveMonth(url: string): string {
   return url.match(/\/(\d{4})\/(\d{2})$/)?.slice(1, 3).join('/') ?? '';
 }
 
-async function chesscomGames(opts: SiteOptions, username: string, since: number, onBatch: OnBatch): Promise<void> {
+/** When chess.com made this answer, if that is so long ago that a game can be missing and not so long that it was checked again. */
+function madeBefore(res: Response, now: number): number | undefined {
+  // "Tuesday, 29-Dec-2026 10:55:47 GMT+0000", which not every browser reads as it is.
+  const [, day, month, year, time] = /(\d+)[- ](\w+)[- ](\d{4}) ([\d:]+)/.exec(res.headers.get('last-modified') ?? '') ?? [];
+  const made = Date.parse(`${day} ${month} ${year} ${time} GMT`);
+  return now - made > NEW_ANSWER_MS && now - made < KEPT_ANSWER_MS ? made : undefined;
+}
+
+/** The finished games of a month's PGN file that aren't in `known`, by id, oldest first. It doesn't say which were unrated. */
+function gamesInFile(file: string, known: ReadonlySet<string>): SiteGame[] {
+  const found: SiteGame[] = [];
+  for (const pgn of file.split(/\r?\n\r?\n(?=\[Event )/)) {
+    const id = /^\[Link ".*\/([\w-]+)"\]/m.exec(pgn)?.[1];
+    if (!id || known.has(id)) continue;
+    const game = parseOne(pgn);
+    // Only the answer itself names every variant: a game from a set position can be one, and waits for it.
+    if (!game?.finished || game.headers.Variant || game.headers.FEN) continue;
+    const time = Date.parse(`${game.headers.EndDate?.replaceAll('.', '-')}T${game.headers.EndTime}Z`);
+    if (time) found.push({ site: 'chesscom', sourceId: id, game, finished: true, time });
+  }
+  return found.sort((a, b) => a.time - b.time);
+}
+
+async function chesscomGames(opts: SiteOptions, username: string, since: number, onBatch: OnBatch): Promise<number | undefined> {
   const base = `${CHESSCOM}/pub/player/${encodeURIComponent(username.toLowerCase())}`;
   const { archives = [] } = await request(opts, 'chesscom', `${base}/games/archives`, username, 'application/json', readJson<{ archives?: string[] }>);
   const all = archives.filter((a) => a.startsWith(`${CHESSCOM}/`) && archiveMonth(a)).sort((a, b) => archiveMonth(a).localeCompare(archiveMonth(b)));
@@ -319,10 +352,15 @@ async function chesscomGames(opts: SiteOptions, username: string, since: number,
   const monthOf = (time: number) => new Date(time).toISOString().slice(0, 7).replace('-', '/');
   const from = since > 0 ? monthOf(since) : '';
   const to = opts.until === undefined ? '9999/12' : monthOf(opts.until);
+  const now = opts.now ?? Date.now;
   // One month at a time: chess.com limits parallel requests, not requests in a row.
   for (const archive of all.filter((a) => archiveMonth(a) >= from && archiveMonth(a) <= to)) {
     type Month = { games?: { url: string; uuid?: string; pgn?: string; rules?: string; rated?: boolean; end_time?: number }[] };
-    const { games = [] } = await request(opts, 'chesscom', archive, username, 'application/json', readJson<Month>);
+    let made: number | undefined;
+    const { games = [] } = await request(opts, 'chesscom', archive, username, 'application/json', (res, alive) => {
+      made = madeBefore(res, now());
+      return readJson<Month>(res, alive);
+    });
     const [year, month] = archiveMonth(archive).split('/').map(Number) as [number, number];
     // A game with no end time isn't over; it counts as played when its month began. Only the
     // newest month can hold one: anywhere else it is a game that never finished and never will.
@@ -359,5 +397,16 @@ async function chesscomGames(opts: SiteOptions, username: string, since: number,
       if (batch.length >= BATCH) hand();
     }
     if (batch.length || unreadable) hand();
+    if (archive !== newest || made === undefined) continue;
+    // The same month as a PGN file is an answer of its own, mostly a newer one.
+    let file = '';
+    await request(opts, 'chesscom', `${archive}/pgn`, username, '*/*', (res, alive) => {
+      made = madeBefore(res, now());
+      return readChunks(res, alive, (text) => (file += text));
+    });
+    batch = gamesInFile(file, new Set(games.map((g) => g.uuid ?? g.url))).filter((g) => g.time >= since && g.time < (opts.until ?? Infinity));
+    if (batch.length) hand();
+    return made;
   }
+  return undefined;
 }

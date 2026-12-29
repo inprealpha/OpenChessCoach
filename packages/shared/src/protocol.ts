@@ -76,6 +76,8 @@ export interface GameSummary {
 /** Games that arrived from the Player's linked account in the last day and have no Review yet. */
 export interface NewGames {
   count: number;
+  /** The site only had an answer from before now, up to half an hour old, and nothing new in it: a game just finished can be missing. */
+  late?: true;
   /** The newest few. `moments`: how many positions are worth another try, null until the desktop has looked through the game. */
   games: (GameSummary & { moments: number | null })[];
   /** The newest of them that the Player lost and hasn't tried again yet. No `chance`: the desktop is still looking for their first mistake in it. */

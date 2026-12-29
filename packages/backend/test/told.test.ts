@@ -46,6 +46,19 @@ it('still knows what it told the Player after hundreds of calls for other things
   expect(db.prepare('SELECT job, COUNT(*) AS n FROM coach_calls GROUP BY job ORDER BY job').all()).toEqual([{ job: 'about-player', n: 1 }, { job: 'lesson-turn', n: MAX_LOGGED_CALLS - 1 }, { job: 'why', n: 1 }]);
 });
 
+it('doesn’t remind the Coach of what it said while it was told something they have taken back', async () => {
+  const app = await instance();
+  const c = await client(app);
+  const ask = (question: string, threadId: string) => c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, threadId });
+  await c.request('settings.update', { corrections: ['I play on the train', 'I am 12'] });
+  await ask('Why do I lose on time?', 'a');
+  expect(toldLines(app.app.context, [])).toHaveLength(1);
+  await c.request('settings.update', { corrections: ['I am 12'] });
+  expect(toldLines(app.app.context, [])).toEqual([]);
+  await ask('And now?', 'b');
+  expect(toldLines(app.app.context, [])).toEqual([expect.stringContaining('And now?')]);
+});
+
 it('reminds the Coach of an answer with a move that it found by looking through the games', async () => {
   const app = await instance({ seed: 'empty' });
   const { context, db } = app.app;

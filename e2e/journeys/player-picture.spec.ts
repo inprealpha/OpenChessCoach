@@ -400,7 +400,7 @@ for (const width of [1280, 390, 320]) {
     app.coach.script({ kind: 'reply', show: { ...show, find: true }, reply: { text: 'What would you play here?' } });
     await ask('Again');
     await coachs.getByRole('button', { name: 'Show the move' }).click();
-    await expect(coachs.locator('.says')).toContainText('3. Nc3 was best.');
+    await expect(coachs.locator('.says')).toContainText('3. Nc3 is the best move.');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 

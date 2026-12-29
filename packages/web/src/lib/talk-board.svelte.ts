@@ -151,7 +151,7 @@ export class TalkBoard {
       const move = this.line.moves[this.base]!;
       const { why } = whyRight(fen, uci, then, best.score);
       const stands = standing(winningChances(best.score));
-      this.says = [`${moveLabel(fen, move.san)} was best.`, toYou(why.join(' '), turnOf(fen)) || `${SIDE_NAMES[turnOf(fen)]} is ${stands} after it.`, this.inTheGame(uci)].join(' ').trim();
+      this.says = [`${moveLabel(fen, move.san)} is the best move.`, toYou(why.join(' '), turnOf(fen)) || `${SIDE_NAMES[turnOf(fen)]} is ${stands} after it.`, this.inTheGame(uci)].join(' ').trim();
     } catch {
       if (run === this.run) this.says = 'The Engine couldn’t look at this. Try again.';
     } finally {

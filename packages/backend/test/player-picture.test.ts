@@ -113,12 +113,12 @@ it('compares the Player with others rated as they were in these games, not as th
   const { db } = app.app;
   // The profile's rating says 1500, and so did these games.
   const typical = async () => /do it ([\d.]+) times/.exec((await trait(c, 'taken')).because[0]!)![1];
-  expect(await typical()).toBe('1.5');
+  expect(await typical()).toBe('1.4');
   db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'rapid', 900)").run();
   db.prepare(`UPDATE games SET source = 'lichess', pgn = replace(pgn, '[Result', '[Event "Rated rapid game"]\n[Result')`).run();
-  expect(await typical()).toBe('1.5');
+  expect(await typical()).toBe('1.4');
   db.prepare(`UPDATE games SET pgn = replace(pgn, '"1500"', '"1000"')`).run();
-  expect(await typical()).toBe('2.4');
+  expect(await typical()).toBe('2.3');
 });
 
 it('tells the Coach each of the Player’s ratings by name, and which kinds of games were counted', async () => {

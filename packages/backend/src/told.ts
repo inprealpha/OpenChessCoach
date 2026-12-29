@@ -12,6 +12,7 @@ import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
 import { ownRows } from './player-picture.ts';
 import { quickLooks } from './quick-look.ts';
+import { getSettings } from './settings.ts';
 import { Since, type Count } from './since.ts';
 
 /** How many earlier answers the Coach is reminded of, with what was counted since. */
@@ -88,7 +89,16 @@ export function toldLines(app: AppContext, except: readonly string[]): string[] 
 export const olderLines = (app: AppContext, except: readonly string[]): string[] =>
   toldOf(app, except).slice(TOLD, TOLD + OLDER).map((t) => `In short: ${said(app, t, 100, 160)}`);
 
-const toldOf = ({ db }: AppContext, except: readonly string[]) => talked(db).filter(({ text }) => !except.includes(text));
+/**
+ * Without the talks from while it was told something about the Player that they have taken back since: asked what to work on, it went on
+ * blaming the clock on a train that was no longer true.
+ */
+function toldOf({ db }: AppContext, except: readonly string[]): Told[] {
+  const { corrections } = getSettings(db);
+  const relied = new Set(all<{ id: number; line: string }>(db, "SELECT c.id, line.value AS line FROM coach_calls c, json_each(c.brief, '$.corrections') line")
+    .filter(({ line }) => !corrections.includes(line)).map(({ id }) => id));
+  return talked(db).filter(({ id, text }) => !relied.has(id) && !except.includes(text)).map((t) => ({ ...t, next: t.next.filter((n) => !relied.has(n.id)) }));
+}
 const said = ({ clock }: AppContext, { at, question, text, about }: Told, asked: number, answered: number) =>
   `${dayOf(at, clock.now())}, they asked${about ? ` about ${about}` : ''}: “${clip(question, asked)}” You said: “${clip(text, answered)}”`;
 

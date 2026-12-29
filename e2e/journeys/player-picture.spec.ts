@@ -169,9 +169,9 @@ for (const width of [1280, 390]) {
 }
 
 for (const width of [1280, 390]) {
-  test(`at ${width}px, what to work on waits until nearly all games are looked through, so that it doesn't change while it is read`, async ({ paired: page, app }) => {
+  test(`at ${width}px, what to work on waits until enough games are looked through, so that it doesn't change while it is read`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 844 });
-    let looking = JSON.stringify({ done: 37, total: 300 });
+    let looking = JSON.stringify({ done: 27, total: 300 });
     await page.routeWebSocket(/\/ws\b/, (ws) => {
       ws.connectToServer().onMessage((message) => ws.send(String(message).replace(/"looking":(null|\{[^}]*\})/, `"looking":${looking}`)));
     });
@@ -179,9 +179,9 @@ for (const width of [1280, 390]) {
     await page.goto(`${app.url}/#/profile`);
     await page.reload();
     await expect(section(page).getByText('You went wrong in the same position 6 of 6 times', { exact: false })).toBeVisible({ timeout: 60_000 });
-    await expect(section(page).getByRole('status').filter({ hasText: 'Your desktop has looked through 37 of 300 games. This follows along, and what to work on stands here at the end.' })).toBeVisible();
+    await expect(section(page).getByRole('status').filter({ hasText: 'Your desktop has looked through 27 of 300 games. This follows along, and what to work on stands here after 30.' })).toBeVisible();
     await expect(section(page).getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
-    looking = JSON.stringify({ done: 298, total: 300 });
+    looking = JSON.stringify({ done: 30, total: 300 });
     await page.reload();
     await expect(section(page).getByRole('heading', { name: 'What to work on' })).toBeVisible();
   });

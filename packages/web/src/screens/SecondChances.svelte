@@ -153,7 +153,7 @@
     const { playedScore } = answer.move;
     const winning = worthPlayingOn(playedScore);
     if (!winning && !(gameId && solution && !solution.held && stillOpen(playedScore))) return undefined;
-    const game = { startFen: chance.startFen, moves: [...chance.moves, answer.move.uci] };
+    const game = { startFen: chance.startFen, moves: [...chance.moves, answer.move.uci], ...(safeMoves || chance.lesson ? {} : { id: chance.gameId }) };
     return positionAfter(game) && playOnLink(game, side, winning ? undefined : 'mistake');
   });
   const three = $derived(chance?.three);

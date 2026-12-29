@@ -54,7 +54,7 @@ function canPlay(position: string, uci: string): boolean {
  */
 export function alikeFor(uci: string, wrong: Faced, other: Faced): 'yes' | 'answer' | null {
   const [a, b] = [wrong.position, other.position];
-  if (turnOf(a) !== turnOf(b) || from(a, uci) !== from(b, uci)) return null;
+  if (from(a, uci) !== from(b, uci) || turnOf(a) !== turnOf(b)) return null;
   const same = Number(alike(cameTo(wrong), cameTo(other))) + Number(alike(from(a, wrong.best), from(b, other.best)));
   if (!same || differs(a, b) > SQUARES || !canPlay(b, uci)) return null;
   return same === 2 ? 'yes' : 'answer';

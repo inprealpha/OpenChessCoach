@@ -648,11 +648,13 @@ interface Looking {
   failed: Map<number, number>;
   /** The queue is being worked through, one game after another. */
   busy: boolean;
+  /** The newest games have been graded ahead since the desktop started, or are being graded now. */
+  graded: boolean;
 }
 
 const looking = new WeakMap<AppContext, Looking>();
 function lookingAt(app: AppContext): Looking {
-  const known = looking.get(app) ?? { queue: [], now: new Map(), waitedFor: new Set(), known: new Map(), ended: new Map(), failed: new Map(), busy: false };
+  const known = looking.get(app) ?? { queue: [], now: new Map(), waitedFor: new Set(), known: new Map(), ended: new Map(), failed: new Map(), busy: false, graded: false };
   looking.set(app, known);
   return known;
 }
@@ -678,6 +680,8 @@ function scanSoon(app: AppContext, ids: readonly number[], first = false): Secon
     }
   } else at.queue = [...left.filter((id) => !at.now.has(id)), ...others];
   void workThrough(app);
+  // The Engine's memory went with the last start: a Review of yesterday's game took 25 seconds although it had been graded.
+  if (!first && !at.graded && !at.now.size) void gradeAhead(app);
   return { done: ids.length - unseen.length, total: ids.length, running: first ? left.some((id) => at.known.get(id) !== 'all') : at.now.size > 0, failed: unseen.length - left.length };
 }
 
@@ -721,6 +725,7 @@ function lookAt(app: AppContext, id: number): Promise<void> {
  * Engine remembers it (engine/service.ts): no Review is saved that the Player didn't ask for.
  */
 async function gradeAhead(app: AppContext): Promise<void> {
+  lookingAt(app).graded = true;
   for (const { id } of ownGames(app.db).filter((g) => !g.hasReview).slice(0, GRADED_AHEAD)) {
     if (lookingAt(app).now.size || app.stopping.aborted) return;
     await gradeSoon(app, id, 'nobody');

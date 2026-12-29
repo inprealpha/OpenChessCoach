@@ -490,6 +490,19 @@ it('grades the newest games ahead of their Review, after everything anybody wait
   expect(ahead).toHaveLength(2);
 });
 
+it('grades the newest games again after a restart, once, when there is nothing left to look through', async () => {
+  const app = await instance();
+  const c = await client(app);
+  const { db, context } = app.app;
+  db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  db.prepare("INSERT INTO game_scans (game_id, scanned_at, decisions, mistakes, held) VALUES (1, ?, 9, 2, 0)").run(context.clock.now().toISOString());
+  vi.spyOn(context.desktopEngine, 'lanes').mockResolvedValue(2);
+  const graded = vi.spyOn(context.desktopEngine, 'gradeGame').mockResolvedValue([]);
+  for (const _ of [1, 2]) expect((await c.request('chances.next', {})).scan).toMatchObject({ done: 1, running: false });
+  const { moves } = await c.request('games.get', { gameId: 1 });
+  await vi.waitFor(() => expect(graded.mock.calls).toEqual([[moves, INITIAL_FEN, undefined, context.stopping, 'nobody']]));
+});
+
 it('asks for a game’s other mistakes when the Player was told the better moves of its worst ones during the game', async () => {
   const { app, c, db } = await scanned();
   // The worst five are one mistake over and over, told each time. The better moves of the other two show in none of its lines, nor in each other's.

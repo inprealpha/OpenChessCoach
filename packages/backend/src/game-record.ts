@@ -70,10 +70,19 @@ export function speedOf(game: Pick<GameDetail, 'source' | 'pgn'>): Speed | undef
   return pool === 'ultrabullet' ? 'bullet' : pool === 'correspondence' ? 'daily' : SPEEDS.find((s) => s === pool);
 }
 
-/** Each player's rating as the game's record gives it, with its site and pool. */
-export function gameRatings(game: Pick<GameDetail, 'source' | 'pgn'>): GameRatings {
+/** Each player's rating as the game's record gives it, with its site and pool. A PGN never changes, and reading hundreds of them takes a while. */
+const ratings = new Map<GameDetail['source'], Map<string, Readonly<GameRatings>>>();
+export function gameRatings(game: Pick<GameDetail, 'source' | 'pgn'>): Readonly<GameRatings> {
   // An Engine Game's PGN is the app's own, and the Engine's strength is no rating.
   if (game.source === 'engine') return {};
+  const from = ratings.get(game.source) ?? new Map<string, Readonly<GameRatings>>();
+  ratings.set(game.source, from);
+  const known = from.get(game.pgn) ?? readRatings(game);
+  from.set(game.pgn, known);
+  return known;
+}
+
+function readRatings(game: Pick<GameDetail, 'source' | 'pgn'>): GameRatings {
   const headers = pgnHeaders(game.pgn);
   const white = elo(headers.WhiteElo);
   const black = elo(headers.BlackElo);

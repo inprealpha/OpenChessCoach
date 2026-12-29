@@ -251,6 +251,16 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     });
   });
 
+  test('words that go on under the bar at the foot fade into it, and the last ones do not', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/lesson/threats`);
+    await paired.getByRole('button', { name: 'Start the Lesson' }).click();
+    const panel = paired.locator('.panel-body');
+    const faded = () => panel.evaluate((e) => getComputedStyle(e).maskImage !== 'none');
+    await expect.poll(faded).toBe(true);
+    await panel.evaluate((e) => e.scrollTo(0, e.scrollHeight));
+    await expect.poll(faded).toBe(false);
+  });
+
   test('a swipe back keeps the picture that Safari already shows', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/lessons`);
     await paired.evaluate(() => {

@@ -746,7 +746,7 @@
         </section>
       </div>
     {:else if part}
-      <div class="board-layout">
+      <div class="board-layout" class:arrows-come={api.coachReady && (phase === 'feedback' || phase === 'shown')}>
         <div class="board-col">
           <BoardBar onflip={() => (flipped = !flipped)} onstep={phase === 'done' && variation.active ? stepVariation : undefined} />
           <div class="board-and-bar">

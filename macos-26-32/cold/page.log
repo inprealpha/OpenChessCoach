@@ -1,0 +1,784 @@
+1798545435250 blur #/
+1798545435331 gap 375ms
+1798545435647 visibilitychange hidden
+1798545437009 gap 223ms
+1798545437009 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x956+0","conn":"conn starting","text":28}
+1798545437066 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545437409 pageshow #/
+1798545437659 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798545438064 gap 405ms
+1798545438065 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545442051 >>> opened plain 0a
+1798545442548 >>> FILM plain-puzzles
+1798545445312 >>> rolling
+1798545445313 >>> tap
+1798545445706 pointerdown H2|Puzzles Find the move in a real game. @221,398
+1798545445746 pointerup H2|Puzzles Find the move in a real game. @221,398
+1798545445792 click H2|Puzzles Find the move in a real game. @221,398
+1798545445851 popstate #/puzzles ua=false
+1798545445857 hashchange #/puzzles
+1798545445872 hold 
+1798545445896 frame {"at":"#/puzzles","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545446089 hold-over 
+1798545446096 gap 211ms
+1798545446097 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":23,"ghost":0,"vv":"440x796+0","conn":"conn online","text":450}
+1798545446614 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":22,"ghost":0,"vv":"440x796+0","conn":"conn online","text":477}
+1798545460477 >>> END plain-puzzles
+1798545494501 gap 34544ms
+1798545494505 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":22,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":477}
+1798545560824 gap 66324ms
+1798545561960 blur #/puzzles
+1798545562095 gap 872ms
+1798545562220 visibilitychange hidden
+1798545564623 gap 360ms
+1798545564625 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545565699 pageshow #/
+1798545565718 gap 1096ms
+1798545565718 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545566036 gap 319ms
+1798545566491 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":255}
+1798545566544 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":354}
+1798545567405 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":177}
+1798545567699 gap 127ms
+1798545567699 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545570707 >>> opened plain 0b
+1798545572382 pointerdown H2|Lessons Next: Spot the threat. @221,320
+1798545572496 pointercancel H2|Lessons Next: Spot the threat. @221,320
+1798545578917 >>> FILM plain-menu
+1798545590831 >>> rolling
+1798545590832 >>> home
+1798545591149 pointerdown A|OpenChessCoach @132,23
+1798545592568 pointerup A|OpenChessCoach @132,23
+1798545601330 >>> END plain-menu
+1798545599819 gap 8475ms
+1798545599851 click A|OpenChessCoach @132,23
+1798545611843 popstate #/ ua=false
+1798545611853 gap 12034ms
+1798545624480 gap 12628ms
+1798545624481 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":354}
+1798545624646 gap 165ms
+1798545625349 blur #/
+1798545625613 gap 657ms
+1798545625701 visibilitychange hidden
+1798545634590 gap 202ms
+1798545634594 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545634785 gap 194ms
+1798545634785 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545634951 pageshow #/
+1798545635001 gap 217ms
+1798545635222 gap 148ms
+1798545635347 gap 126ms
+1798545635507 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":28}
+1798545635552 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":255}
+1798545635687 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":354}
+1798545636794 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":177}
+1798545637368 gap 412ms
+1798545637369 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545640284 >>> opened shelf 1a
+1798545641404 >>> FILM shelf-puzzles
+1798545650429 >>> rolling
+1798545650430 >>> tap
+1798545652197 pointerdown H2|Puzzles Find the move in a real game. @221,398
+1798545652219 pointerup H2|Puzzles Find the move in a real game. @221,398
+1798545652260 gap 272ms
+1798545652316 click H2|Puzzles Find the move in a real game. @221,398
+1798545652474 popstate #/puzzles ua=false
+1798545652482 hashchange #/puzzles
+1798545652490 hold 
+1798545652493 gap 232ms
+1798545652493 frame {"at":"#/puzzles","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545652682 hold-over 
+1798545652687 gap 195ms
+1798545652687 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":23,"ghost":0,"vv":"440x796+0","conn":"conn online","text":450}
+1798545653201 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":22,"ghost":0,"vv":"440x796+0","conn":"conn online","text":477}
+1798545661196 >>> END shelf-puzzles
+1798545662867 gap 208ms
+1798545664845 blur #/puzzles
+1798545664975 gap 385ms
+1798545665129 visibilitychange hidden
+1798545666876 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":354}
+1798545666028 pageshow #/
+1798545666037 gap 193ms
+1798545666037 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545666346 gap 309ms
+1798545666778 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":28}
+1798545666819 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":255}
+1798545667390 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":177}
+1798545667462 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545671659 >>> opened shelf 1b
+1798545672847 pointerdown H2|Lessons Next: Spot the threat. @221,320
+1798545672878 pointerup H2|Lessons Next: Spot the threat. @221,320
+1798545672918 click H2|Lessons Next: Spot the threat. @221,320
+1798545672938 popstate #/lessons ua=false
+1798545672946 hashchange #/lessons
+1798545672949 hold 
+1798545672952 frame {"at":"#/lessons","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545673039 hold-over 
+1798545673081 gap 129ms
+1798545673081 frame {"at":"#/lessons","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545679871 gap 371ms
+1798545681658 >>> FILM shelf-menu
+1798545682888 >>> rolling
+1798545682888 >>> home
+1798545683337 gap 303ms
+1798545683977 pointerdown A|OpenChessCoach @132,23
+1798545684040 pointerup A|OpenChessCoach @132,23
+1798545684082 click A|OpenChessCoach @132,23
+1798545684088 popstate #/ ua=false
+1798545684088 hashchange #/
+1798545684090 hold 
+1798545684112 frame {"at":"#/","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545684438 hold-over 
+1798545684440 gap 329ms
+1798545684440 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545688635 >>> END shelf-menu
+1798545689323 blur #/
+1798545689401 gap 179ms
+1798545689436 visibilitychange hidden
+1798545689748 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545689828 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545689865 pageshow #/
+1798545690191 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798545690345 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545696372 >>> opened plain 2a
+1798545696726 >>> FILM plain-puzzles
+1798545697557 >>> rolling
+1798545697557 >>> tap
+1798545697914 pointerdown H2|Puzzles Find the move in a real game. @221,398
+1798545697992 pointerup H2|Puzzles Find the move in a real game. @221,398
+1798545698032 click H2|Puzzles Find the move in a real game. @221,398
+1798545698082 popstate #/puzzles ua=false
+1798545698083 hashchange #/puzzles
+1798545698085 hold 
+1798545698087 frame {"at":"#/puzzles","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545698721 hold-over 
+1798545698722 gap 635ms
+1798545698722 frame {"at":"#/puzzles","h1":"Puzzles","top":5,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":87}
+1798545698779 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":23,"ghost":0,"vv":"440x796+0","conn":"conn online","text":450}
+1798545699290 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":22,"ghost":0,"vv":"440x796+0","conn":"conn online","text":477}
+1798545701698 >>> END plain-puzzles
+1798545702330 blur #/puzzles
+1798545702401 visibilitychange hidden
+1798545702805 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545702930 gap 126ms
+1798545702931 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545703153 pageshow #/
+1798545703641 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":28}
+1798545703670 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":255}
+1798545703743 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":354}
+1798545703962 gap 157ms
+1798545704055 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":177}
+1798545704153 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545709708 >>> opened plain 2b
+1798545710072 gap 291ms
+1798545710594 pointerdown H2|Lessons Next: Spot the threat. @221,320
+1798545710657 pointerup H2|Lessons Next: Spot the threat. @221,320
+1798545710692 click H2|Lessons Next: Spot the threat. @221,320
+1798545710697 popstate #/lessons ua=false
+1798545710697 hashchange #/lessons
+1798545710698 hold 
+1798545710718 frame {"at":"#/lessons","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545710746 hold-over 
+1798545710747 frame {"at":"#/lessons","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545717273 gap 264ms
+1798545718293 >>> FILM plain-menu
+1798545721064 >>> rolling
+1798545721065 >>> home
+1798545725326 gap 311ms
+1798545726138 pointerdown A|OpenChessCoach @132,23
+1798545726142 pointerup A|OpenChessCoach @132,23
+1798545726202 click A|OpenChessCoach @132,23
+1798545726256 popstate #/ ua=false
+1798545726257 hashchange #/
+1798545726264 hold 
+1798545726268 gap 126ms
+1798545726283 frame {"at":"#/","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545726731 hold-over 
+1798545726733 gap 466ms
+1798545726734 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545730385 >>> END plain-menu
+1798545731717 blur #/
+1798545731829 gap 273ms
+1798545731899 visibilitychange hidden
+1798545732244 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545732338 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545732342 pageshow #/
+1798545733145 gap 520ms
+1798545733146 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":28}
+1798545733262 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798545733452 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545738553 >>> opened shelf 3a
+1798545739060 gap 434ms
+1798545739390 gap 330ms
+1798545739597 gap 205ms
+1798545739820 >>> FILM shelf-puzzles
+1798545741576 >>> rolling
+1798545741599 >>> tap
+1798545743097 pointerdown H2|Puzzles Find the move in a real game. @221,398
+1798545743163 pointerup H2|Puzzles Find the move in a real game. @221,398
+1798545743215 click H2|Puzzles Find the move in a real game. @221,398
+1798545743317 popstate #/puzzles ua=false
+1798545743318 hashchange #/puzzles
+1798545743321 hold 
+1798545743323 gap 128ms
+1798545743323 frame {"at":"#/puzzles","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545743492 hold-over 
+1798545743503 gap 180ms
+1798545743505 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":23,"ghost":0,"vv":"440x796+0","conn":"conn online","text":450}
+1798545744007 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":22,"ghost":0,"vv":"440x796+0","conn":"conn online","text":477}
+1798545747966 >>> END shelf-puzzles
+1798545748867 blur #/puzzles
+1798545748945 gap 173ms
+1798545749008 visibilitychange hidden
+1798545749541 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545749649 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545749652 pageshow #/
+1798545749808 gap 159ms
+1798545750006 gap 131ms
+1798545750374 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":28}
+1798545750409 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":255}
+1798545750466 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":354}
+1798545750890 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":177}
+1798545751255 gap 365ms
+1798545751255 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":258}
+1798545751272 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545755780 >>> opened shelf 3b
+1798545756224 gap 365ms
+1798545756783 pointerdown H2|Lessons Next: Spot the threat. @221,320
+1798545756840 pointerup H2|Lessons Next: Spot the threat. @221,320
+1798545756876 click H2|Lessons Next: Spot the threat. @221,320
+1798545756881 popstate #/lessons ua=false
+1798545756881 hashchange #/lessons
+1798545756883 hold 
+1798545756904 frame {"at":"#/lessons","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545756934 hold-over 
+1798545756945 frame {"at":"#/lessons","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545757557 gap 158ms
+1798545763435 gap 220ms
+1798545764460 >>> FILM shelf-menu
+1798545765673 >>> rolling
+1798545765674 >>> home
+1798545766081 gap 285ms
+1798545766728 pointerdown A|OpenChessCoach @132,23
+1798545766805 pointerup A|OpenChessCoach @132,23
+1798545766865 click A|OpenChessCoach @132,23
+1798545766908 popstate #/ ua=false
+1798545766908 hashchange #/
+1798545766910 hold 
+1798545766980 gap 201ms
+1798545766981 frame {"at":"#/","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545767246 hold-over 
+1798545767271 gap 291ms
+1798545767272 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545767405 gap 134ms
+1798545767977 gap 187ms
+1798545771134 >>> END shelf-menu
+1798545772021 blur #/
+1798545772102 gap 257ms
+1798545772290 visibilitychange hidden
+1798545772816 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545772916 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545772926 pageshow #/
+1798545773404 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798545773499 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545778877 >>> opened plain 4a
+1798545780409 gap 1463ms
+1798545781036 >>> FILM plain-puzzles
+1798545781007 gap 418ms
+1798545781931 >>> rolling
+1798545781931 >>> tap
+1798545782806 pointerdown H2|Puzzles Find the move in a real game. @221,398
+1798545782860 pointerup H2|Puzzles Find the move in a real game. @221,398
+1798545782897 click H2|Puzzles Find the move in a real game. @221,398
+1798545782907 popstate #/puzzles ua=false
+1798545782907 hashchange #/puzzles
+1798545782909 hold 
+1798545782910 frame {"at":"#/puzzles","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545783051 hold-over 
+1798545783055 gap 144ms
+1798545783055 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":23,"ghost":0,"vv":"440x796+0","conn":"conn online","text":450}
+1798545783571 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":22,"ghost":0,"vv":"440x796+0","conn":"conn online","text":477}
+1798545787579 >>> END plain-puzzles
+1798545788069 blur #/puzzles
+1798545788132 visibilitychange hidden
+1798545788901 pageshow #/
+1798545788902 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545789656 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":28}
+1798545789686 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798545789894 gap 139ms
+1798545789894 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545795353 >>> opened plain 4b
+1798545795744 gap 299ms
+1798545796296 pointerdown H2|Lessons Next: Spot the threat. @221,320
+1798545796351 pointerup H2|Lessons Next: Spot the threat. @221,320
+1798545796391 click H2|Lessons Next: Spot the threat. @221,320
+1798545796407 popstate #/lessons ua=false
+1798545796409 hashchange #/lessons
+1798545796415 hold 
+1798545796423 frame {"at":"#/lessons","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545796491 hold-over 
+1798545796521 frame {"at":"#/lessons","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545802938 gap 181ms
+1798545803996 >>> FILM plain-menu
+1798545805045 >>> rolling
+1798545805045 >>> home
+1798545805401 gap 223ms
+1798545806130 pointerdown A|OpenChessCoach @132,23
+1798545806201 pointerup A|OpenChessCoach @132,23
+1798545806238 click A|OpenChessCoach @132,23
+1798545806280 popstate #/ ua=false
+1798545806280 hashchange #/
+1798545806283 hold 
+1798545806287 frame {"at":"#/","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545806450 hold-over 
+1798545806451 gap 164ms
+1798545806451 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545810322 >>> END plain-menu
+1798545811584 blur #/
+1798545811731 gap 393ms
+1798545811901 visibilitychange hidden
+1798545812398 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545812531 gap 132ms
+1798545812531 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545812541 pageshow #/
+1798545813098 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798545813408 gap 253ms
+1798545813408 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545818352 >>> opened shelf 5a
+1798545818707 >>> FILM shelf-puzzles
+1798545819226 >>> rolling
+1798545819226 >>> tap
+1798545819635 pointerdown H2|Puzzles Find the move in a real game. @221,398
+1798545819695 pointerup H2|Puzzles Find the move in a real game. @221,398
+1798545819736 click H2|Puzzles Find the move in a real game. @221,398
+1798545819747 popstate #/puzzles ua=false
+1798545819748 hashchange #/puzzles
+1798545819750 hold 
+1798545819752 frame {"at":"#/puzzles","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545819925 hold-over 
+1798545819928 gap 176ms
+1798545819928 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":23,"ghost":0,"vv":"440x796+0","conn":"conn online","text":450}
+1798545820444 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":22,"ghost":0,"vv":"440x796+0","conn":"conn online","text":477}
+1798545823639 >>> END shelf-puzzles
+1798545824559 blur #/puzzles
+1798545824612 gap 456ms
+1798545824650 visibilitychange hidden
+1798545825123 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545825243 pageshow #/
+1798545825252 gap 130ms
+1798545825252 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545825752 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798545825965 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":266}
+1798545826018 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545826918 gap 394ms
+1798545831230 >>> opened shelf 5b
+1798545831900 pointerdown H2|Lessons Next: Spot the threat. @221,320
+1798545831976 pointerup H2|Lessons Next: Spot the threat. @221,320
+1798545832012 click H2|Lessons Next: Spot the threat. @221,320
+1798545832015 popstate #/lessons ua=false
+1798545832016 hashchange #/lessons
+1798545832016 hold 
+1798545832042 frame {"at":"#/lessons","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545832071 hold-over 
+1798545832080 frame {"at":"#/lessons","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545832696 gap 167ms
+1798545838438 gap 198ms
+1798545838813 gap 224ms
+1798545839951 >>> FILM shelf-menu
+1798545842980 >>> rolling
+1798545842981 >>> home
+1798545843381 gap 237ms
+1798545844019 pointerdown A|OpenChessCoach @132,23
+1798545844076 pointerup A|OpenChessCoach @132,23
+1798545844128 click A|OpenChessCoach @132,23
+1798545844147 popstate #/ ua=false
+1798545844147 hashchange #/
+1798545844150 hold 
+1798545844154 frame {"at":"#/","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545844364 hold-over 
+1798545844366 gap 213ms
+1798545844366 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545849537 >>> END shelf-menu
+1798545850727 blur #/
+1798545850892 gap 436ms
+1798545850973 visibilitychange hidden
+1798545851573 pageshow #/
+1798545851584 gap 214ms
+1798545851584 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545852295 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798545852573 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545857466 >>> opened plain 6a
+1798545858566 >>> FILM plain-puzzles
+1798545859093 >>> rolling
+1798545859093 >>> tap
+1798545860323 pointerdown H2|Puzzles Find the move in a real game. @221,398
+1798545860337 pointerup H2|Puzzles Find the move in a real game. @221,398
+1798545860374 click H2|Puzzles Find the move in a real game. @221,398
+1798545860395 popstate #/puzzles ua=false
+1798545860398 hashchange #/puzzles
+1798545860401 hold 
+1798545860403 frame {"at":"#/puzzles","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545861136 hold-over 
+1798545861136 gap 733ms
+1798545861136 frame {"at":"#/puzzles","h1":"Puzzles","top":5,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":87}
+1798545861197 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":23,"ghost":0,"vv":"440x796+0","conn":"conn online","text":450}
+1798545861707 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":22,"ghost":0,"vv":"440x796+0","conn":"conn online","text":477}
+1798545864749 >>> END plain-puzzles
+1798545865708 blur #/puzzles
+1798545865762 gap 223ms
+1798545865817 visibilitychange hidden
+1798545866449 gap 130ms
+1798545866449 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545866463 pageshow #/
+1798545867146 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798545867970 gap 580ms
+1798545868013 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545872554 >>> opened plain 6b
+1798545873539 pointerdown H2|Lessons Next: Spot the threat. @221,320
+1798545873577 pointerup H2|Lessons Next: Spot the threat. @221,320
+1798545873616 click H2|Lessons Next: Spot the threat. @221,320
+1798545873620 popstate #/lessons ua=false
+1798545873620 hashchange #/lessons
+1798545873621 hold 
+1798545873641 frame {"at":"#/lessons","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545873670 hold-over 
+1798545873670 frame {"at":"#/lessons","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545878283 gap 221ms
+1798545880239 gap 221ms
+1798545881312 >>> FILM plain-menu
+1798545887514 >>> rolling
+1798545887515 >>> home
+1798545887890 gap 214ms
+1798545888615 pointerdown A|OpenChessCoach @132,23
+1798545888660 pointerup A|OpenChessCoach @132,23
+1798545888713 click A|OpenChessCoach @132,23
+1798545888737 popstate #/ ua=false
+1798545888739 hashchange #/
+1798545888745 hold 
+1798545888751 frame {"at":"#/","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545888869 hold-over 
+1798545889698 gap 946ms
+1798545889701 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545892447 >>> END plain-menu
+1798545894384 blur #/
+1798545894569 gap 430ms
+1798545894670 visibilitychange hidden
+1798545895569 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545895736 pageshow #/
+1798545895749 gap 181ms
+1798545895749 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545896467 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798545896598 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545899225 gap 486ms
+1798545901163 >>> opened shelf 7a
+1798545903219 >>> FILM shelf-puzzles
+1798545905266 >>> rolling
+1798545905266 >>> tap
+1798545905794 pointerdown H2|Puzzles Find the move in a real game. @221,398
+1798545905821 pointerup H2|Puzzles Find the move in a real game. @221,398
+1798545905827 gap 155ms
+1798545905866 click H2|Puzzles Find the move in a real game. @221,398
+1798545905901 popstate #/puzzles ua=false
+1798545905903 hashchange #/puzzles
+1798545905911 hold 
+1798545905916 frame {"at":"#/puzzles","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545906172 hold-over 
+1798545906176 gap 261ms
+1798545906176 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":23,"ghost":0,"vv":"440x796+0","conn":"conn online","text":450}
+1798545906689 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":22,"ghost":0,"vv":"440x796+0","conn":"conn online","text":477}
+1798545909666 >>> END shelf-puzzles
+1798545910739 blur #/puzzles
+1798545910894 gap 405ms
+1798545911033 visibilitychange hidden
+1798545911670 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545911804 gap 136ms
+1798545911804 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545911809 pageshow #/
+1798545912023 gap 125ms
+1798545912541 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":28}
+1798545912593 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":255}
+1798545913279 gap 672ms
+1798545913281 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":177}
+1798545913573 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545917491 >>> opened shelf 7b
+1798545918332 pointerdown H2|Lessons Next: Spot the threat. @221,320
+1798545918358 pointerup H2|Lessons Next: Spot the threat. @221,320
+1798545918397 click H2|Lessons Next: Spot the threat. @221,320
+1798545918406 popstate #/lessons ua=false
+1798545918407 hashchange #/lessons
+1798545918408 hold 
+1798545918411 frame {"at":"#/lessons","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545918441 hold-over 
+1798545918462 frame {"at":"#/lessons","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545924992 gap 227ms
+1798545926050 >>> FILM shelf-menu
+1798545927602 >>> rolling
+1798545927602 >>> home
+1798545928001 gap 252ms
+1798545928611 pointerdown A|OpenChessCoach @132,23
+1798545928675 pointerup A|OpenChessCoach @132,23
+1798545928724 click A|OpenChessCoach @132,23
+1798545928754 popstate #/ ua=false
+1798545928755 hashchange #/
+1798545928757 hold 
+1798545928763 frame {"at":"#/","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545928946 hold-over 
+1798545928955 gap 193ms
+1798545928955 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545934282 >>> END shelf-menu
+1798545935258 blur #/
+1798545935412 gap 357ms
+1798545935528 visibilitychange hidden
+1798545936077 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545936173 pageshow #/
+1798545936180 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545937297 gap 641ms
+1798545937299 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":28}
+1798545937424 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":255}
+1798545937485 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":266}
+1798545937570 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545942085 >>> opened plain 8a
+1798545942535 >>> FILM plain-puzzles
+1798545944547 >>> rolling
+1798545944547 >>> tap
+1798545944890 pointerdown H2|Puzzles Find the move in a real game. @221,398
+1798545944967 pointerup H2|Puzzles Find the move in a real game. @221,398
+1798545945012 click H2|Puzzles Find the move in a real game. @221,398
+1798545945032 popstate #/puzzles ua=false
+1798545945034 hashchange #/puzzles
+1798545945038 hold 
+1798545945041 frame {"at":"#/puzzles","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545945187 hold-over 
+1798545945200 gap 158ms
+1798545945200 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":23,"ghost":0,"vv":"440x796+0","conn":"conn online","text":450}
+1798545945710 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":22,"ghost":0,"vv":"440x796+0","conn":"conn online","text":477}
+1798545949332 >>> END plain-puzzles
+1798545950028 blur #/puzzles
+1798545950101 gap 146ms
+1798545950143 visibilitychange hidden
+1798545950558 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545950632 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545950710 pageshow #/
+1798545950750 gap 125ms
+1798545951392 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":255}
+1798545951465 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":354}
+1798545951800 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":177}
+1798545952049 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545957474 >>> opened plain 8b
+1798545958115 pointerdown H2|Lessons Next: Spot the threat. @221,320
+1798545958174 pointerup H2|Lessons Next: Spot the threat. @221,320
+1798545958209 click H2|Lessons Next: Spot the threat. @221,320
+1798545958220 popstate #/lessons ua=false
+1798545958220 hashchange #/lessons
+1798545958222 hold 
+1798545958256 frame {"at":"#/lessons","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545958282 hold-over 
+1798545958286 frame {"at":"#/lessons","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545964753 gap 205ms
+1798545965770 >>> FILM plain-menu
+1798545967792 >>> rolling
+1798545967792 >>> home
+1798545968099 gap 187ms
+1798545968864 pointerdown A|OpenChessCoach @132,23
+1798545968911 pointerup A|OpenChessCoach @132,23
+1798545968958 click A|OpenChessCoach @132,23
+1798545969070 popstate #/ ua=false
+1798545969071 hashchange #/
+1798545969074 hold 
+1798545969076 gap 165ms
+1798545969077 frame {"at":"#/","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798545969304 hold-over 
+1798545969306 gap 230ms
+1798545969306 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545972592 >>> END plain-menu
+1798545974441 blur #/
+1798545974615 gap 392ms
+1798545974726 visibilitychange hidden
+1798545976986 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798545977096 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798545977107 pageshow #/
+1798545977223 gap 127ms
+1798545977704 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798545978056 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545981229 >>> opened shelf 9a
+1798545981709 >>> FILM shelf-puzzles
+1798545983609 >>> rolling
+1798545983609 >>> tap
+1798545994662 pointerdown H2|Puzzles Find the move in a real game. @221,398
+1798545994673 pointerup H2|Puzzles Find the move in a real game. @221,398
+1798545994704 gap 164ms
+1798545994739 click H2|Puzzles Find the move in a real game. @221,398
+1798545994796 popstate #/puzzles ua=false
+1798545994808 hashchange #/puzzles
+1798545994830 hold 
+1798545994840 gap 134ms
+1798545994841 frame {"at":"#/puzzles","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798545995096 hold-over 
+1798545995109 gap 271ms
+1798545995109 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":23,"ghost":0,"vv":"440x796+0","conn":"conn online","text":450}
+1798545995609 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":22,"ghost":0,"vv":"440x796+0","conn":"conn online","text":477}
+1798545998739 >>> END shelf-puzzles
+1798546000246 blur #/puzzles
+1798546000413 gap 407ms
+1798546000551 visibilitychange hidden
+1798546000982 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798546001091 pageshow #/
+1798546001105 gap 123ms
+1798546001105 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798546002210 gap 571ms
+1798546002212 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":28}
+1798546002641 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":255}
+1798546002699 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":354}
+1798546002839 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":177}
+1798546002918 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798546007008 >>> opened shelf 9b
+1798546008015 pointerdown H2|Lessons Next: Spot the threat. @221,320
+1798546008045 pointerup H2|Lessons Next: Spot the threat. @221,320
+1798546008092 click H2|Lessons Next: Spot the threat. @221,320
+1798546008101 popstate #/lessons ua=false
+1798546008102 hashchange #/lessons
+1798546008103 hold 
+1798546008138 frame {"at":"#/lessons","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798546008170 hold-over 
+1798546008184 frame {"at":"#/lessons","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798546014779 gap 286ms
+1798546016807 >>> FILM shelf-menu
+1798546021025 >>> rolling
+1798546021026 >>> home
+1798546021419 gap 254ms
+1798546022259 pointerdown A|OpenChessCoach @132,23
+1798546022272 pointerup A|OpenChessCoach @132,23
+1798546022279 gap 140ms
+1798546022343 click A|OpenChessCoach @132,23
+1798546022416 popstate #/ ua=false
+1798546022419 hashchange #/
+1798546022448 hold 
+1798546022455 gap 176ms
+1798546022455 frame {"at":"#/","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798546022920 hold-over 
+1798546022923 gap 468ms
+1798546022924 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798546023056 gap 132ms
+1798546026297 >>> END shelf-menu
+1798546027884 blur #/
+1798546028077 gap 471ms
+1798546028272 visibilitychange hidden
+1798546029042 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798546029148 pageshow #/
+1798546029162 gap 124ms
+1798546029162 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798546029631 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798546029794 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":266}
+1798546029834 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798546034614 >>> opened plain 10a
+1798546035008 >>> FILM plain-puzzles
+1798546035582 >>> rolling
+1798546035583 >>> tap
+1798546036572 pointerdown H2|Puzzles Find the move in a real game. @221,398
+1798546036592 pointerup H2|Puzzles Find the move in a real game. @221,398
+1798546036628 click H2|Puzzles Find the move in a real game. @221,398
+1798546036640 popstate #/puzzles ua=false
+1798546036645 hashchange #/puzzles
+1798546036646 hold 
+1798546036648 frame {"at":"#/puzzles","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798546036769 hold-over 
+1798546036773 gap 124ms
+1798546036773 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":23,"ghost":0,"vv":"440x796+0","conn":"conn online","text":450}
+1798546037284 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":22,"ghost":0,"vv":"440x796+0","conn":"conn online","text":477}
+1798546040743 >>> END plain-puzzles
+1798546041926 blur #/puzzles
+1798546041973 gap 217ms
+1798546042004 visibilitychange hidden
+1798546042639 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798546042736 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798546042739 pageshow #/
+1798546043474 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":255}
+1798546043533 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":354}
+1798546044143 gap 554ms
+1798546044290 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":177}
+1798546044327 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":258}
+1798546044542 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798546048768 >>> opened plain 10b
+1798546049769 pointerdown H2|Lessons Next: Spot the threat. @221,320
+1798546049793 pointerup H2|Lessons Next: Spot the threat. @221,320
+1798546049835 click H2|Lessons Next: Spot the threat. @221,320
+1798546049847 popstate #/lessons ua=false
+1798546049849 hashchange #/lessons
+1798546049850 hold 
+1798546049851 frame {"at":"#/lessons","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798546049878 hold-over 
+1798546049890 frame {"at":"#/lessons","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798546056416 gap 237ms
+1798546057548 >>> FILM plain-menu
+1798546059131 >>> rolling
+1798546059131 >>> home
+1798546059477 gap 215ms
+1798546060116 pointerdown A|OpenChessCoach @132,23
+1798546060187 pointerup A|OpenChessCoach @132,23
+1798546060229 click A|OpenChessCoach @132,23
+1798546060259 popstate #/ ua=false
+1798546060259 hashchange #/
+1798546060263 hold 
+1798546060267 frame {"at":"#/","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798546060436 hold-over 
+1798546060436 gap 170ms
+1798546060446 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798546064429 >>> END plain-menu
+1798546067426 blur #/
+1798546067594 gap 372ms
+1798546067690 visibilitychange hidden
+1798546068827 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798546068973 pageshow #/
+1798546068999 gap 173ms
+1798546069000 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798546069736 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":255}
+1798546069807 frame {"at":"#/","h1":"Main menu","top":343,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":354}
+1798546069942 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":177}
+1798546070490 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":258}
+1798546070508 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798546074232 >>> opened shelf 11a
+1798546074658 >>> FILM shelf-puzzles
+1798546077706 >>> rolling
+1798546077707 >>> tap
+1798546078028 pointerdown H2|Puzzles Find the move in a real game. @221,398
+1798546078074 pointerup H2|Puzzles Find the move in a real game. @221,398
+1798546078115 click H2|Puzzles Find the move in a real game. @221,398
+1798546078135 popstate #/puzzles ua=false
+1798546078136 hashchange #/puzzles
+1798546078139 hold 
+1798546078142 frame {"at":"#/puzzles","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798546078250 hold-over 
+1798546078290 gap 148ms
+1798546078290 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":23,"ghost":0,"vv":"440x796+0","conn":"conn online","text":450}
+1798546078764 frame {"at":"#/puzzles","h1":"Puzzles","top":3,"y":0,"board":"0,88 440","pieces":22,"ghost":0,"vv":"440x796+0","conn":"conn online","text":477}
+1798546082661 >>> END shelf-puzzles
+1798546084406 blur #/puzzles
+1798546084567 gap 395ms
+1798546084647 visibilitychange hidden
+1798546085240 frame {"at":"#/","y":0,"ghost":0,"vv":"440x796+0"}
+1798546085456 pageshow #/
+1798546085467 gap 228ms
+1798546085467 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn starting","text":28}
+1798546086810 gap 705ms
+1798546086811 frame {"at":"#/","y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn offline","text":28}
+1798546086856 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":185}
+1798546087431 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798546091205 >>> opened shelf 11b
+1798546092181 pointerdown H2|Lessons Next: Spot the threat. @221,320
+1798546092225 pointerup H2|Lessons Next: Spot the threat. @221,320
+1798546092266 click H2|Lessons Next: Spot the threat. @221,320
+1798546092278 popstate #/lessons ua=false
+1798546092280 hashchange #/lessons
+1798546092283 hold 
+1798546092286 frame {"at":"#/lessons","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":357}
+1798546092334 hold-over 
+1798546092352 frame {"at":"#/lessons","h1":"Lessons","top":66,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":2995}
+1798546101935 gap 3430ms
+1798546102276 gap 197ms
+1798546103338 >>> FILM shelf-menu
+1798546105836 >>> rolling
+1798546105876 >>> home
+1798546106237 gap 209ms
+1798546107016 pointerdown A|OpenChessCoach @132,23
+1798546107166 pointercancel A|OpenChessCoach @132,23
+1798546111243 >>> END shelf-menu

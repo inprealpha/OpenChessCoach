@@ -2,7 +2,7 @@
 // to do first. Each rule of suggestNext, on a small made-up catalogue in course order.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { canSkip, decisionsMade, HABITS, suggestNext, type CatalogueItem } from '../src/content/course.ts';
+import { canSkip, decisionsMade, HABITS, playedSays, suggestNext, type CatalogueItem } from '../src/content/course.ts';
 import { decisionAfter } from '../src/content/lessons.ts';
 import type { LessonProgress, PlayerLevel } from '../src/protocol.ts';
 
@@ -133,6 +133,51 @@ describe('suggestNext', () => {
 
   it('suggests nothing from an empty catalogue', () => {
     expect(suggestNext([], [started('forks', 2)], 'beginner')).toBeUndefined();
+  });
+});
+
+describe('suggestNext, by what is known of the Player', () => {
+  const COURSE = JSON.parse(readFileSync(new URL('../../../data/lessons/index.json', import.meta.url), 'utf8')) as CatalogueItem[];
+  const french = { lessonId: 'french-defence', games: 54, of: 100 };
+  const scotch = { lessonId: 'scotch-game', games: 28, of: 100 };
+  const next = (known: Parameters<typeof suggestNext>[3], progress: LessonProgress[] = [], level: PlayerLevel = 'beginner') => {
+    const s = suggestNext(COURSE, progress, level, known);
+    return s && [s.lesson.id, s.why];
+  };
+
+  it('offers the opening they play most, then their next one, then the habits', () => {
+    const known = { rating: 1290, openings: [french, scotch] };
+    expect(next(known)).toEqual(['french-defence', 'yours']);
+    expect(next(known, [done('french-defence')])).toEqual(['scotch-game', 'yours']);
+    expect(next(known, [done('french-defence'), done('scotch-game')])).toEqual(['threats', 'habit']);
+    expect(next(known, [started('pins', 2)])).toEqual(['pins', 'unfinished']);
+  });
+
+  it('keeps a new Player on the first Lessons, whatever they play', () => {
+    const known = { rating: 1100, openings: [french] };
+    expect(next(known)).toEqual(['attack-and-defend', 'first']);
+    const basics = ['attack-and-defend', 'check', 'mate-in-one', 'piece-values'].map((id) => done(id));
+    expect(next(known, basics)).toEqual(['opening-principles', 'next']);
+  });
+
+  it('starts somebody past the first Lessons at a habit, with too few games to know their openings', () => {
+    expect(next({ rating: 1200 })).toEqual(['threats', 'habit']);
+  });
+
+  it('leaves openings they don’t play until everything else at their level is done', () => {
+    const rest = COURSE.filter((l) => !l.opening && l.level === 'beginner').map((l) => l.id);
+    const seen: string[] = [];
+    for (let i = 0; i < rest.length; i++) {
+      const s = suggestNext(COURSE, seen.map((id) => done(id)), 'beginner', { rating: 800, openings: [] })!;
+      expect(s.lesson.opening).toBeUndefined();
+      seen.push(s.lesson.id);
+    }
+    // Without games the course order stands.
+    expect(suggestNext(COURSE, rest.slice(0, 13).map((id) => done(id)), 'beginner')!.lesson.id).toBe('italian-game');
+  });
+
+  it('says why in the Player’s own numbers, and names only their own move', () => {
+    expect(playedSays({ ...french, instead: { move: '2… b6', games: 25 } }, 'black')).toBe('You played it in 54 of your last 100 games as Black. In 25 of them you chose 2… b6, where this Lesson plays another move.');
   });
 });
 

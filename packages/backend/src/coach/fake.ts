@@ -64,6 +64,8 @@ export class FakeCoach implements CoachPort {
   lastStarts: CoachCall['starts'];
   /** What the last call was told of the board the Player had before them. */
   onBoard: string | undefined;
+  /** The board of the last call, for a test to ask itself. */
+  lastBoard: CoachCall['board'];
 
   get lastBrief(): Brief | undefined {
     return this.briefs.at(-1);
@@ -117,6 +119,7 @@ export class FakeCoach implements CoachPort {
       }
     }
     this.onBoard = call.board && call.looked;
+    this.lastBoard = call.board;
     if (scripted?.kind === 'reply' && scripted.show) for (const show of [scripted.show].flat()) await call.board?.show(show);
     const reply: CoachRawReply = scripted?.kind === 'reply' ? { ...base, ...scripted.reply } : base;
     for (const chunk of chunks(reply.text)) {

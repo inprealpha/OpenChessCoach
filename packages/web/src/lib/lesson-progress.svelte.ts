@@ -2,7 +2,7 @@
 // the desktop's, asked afresh whenever the desktop can be reached. Progress saved while the desktop
 // can't be reached is kept on this device, shown in the lists with the rest, and sent to the desktop
 // once it is back (the desktop's database stays the single source of truth).
-import { decisionsMade } from '@chess-coach/shared/content/course';
+import { decisionsMade, type KnownPlayer } from '@chess-coach/shared/content/course';
 import type { LessonProgress } from '@chess-coach/shared/protocol';
 import { api } from './api.svelte.ts';
 import { WORK } from './in-memory.ts';
@@ -86,8 +86,16 @@ function withUnsent(list: readonly LessonProgress[]): LessonProgress[] {
   return [...merged, ...unsent.filter((u) => !list.some((p) => p.lessonId === u.lessonId))];
 }
 
+/** What the Player's own games say about which Lesson comes next, kept for when the desktop is away. */
+type Known = Pick<KnownPlayer, 'openings'>;
+const KNOWN = 'lesson-openings';
+let known = $state.raw<Known>({});
+void store.get<Known>(KNOWN).then((kept) => {
+  if (kept && !known.openings) known = kept;
+});
+
 /** Call it as the screen is created. */
-export function lessonProgress(): { readonly list: LessonProgress[] } {
+export function lessonProgress(): { readonly list: LessonProgress[]; readonly known: Known } {
   let fetched = $state<LessonProgress[] | null>(null);
   $effect(() => {
     void api.changes;
@@ -95,7 +103,11 @@ export function lessonProgress(): { readonly list: LessonProgress[] } {
       // Progress kept on this device goes first, so the desktop's answer includes it.
       void syncLessonProgress()
         .then(() => api.request('lessons.progress', {}))
-        .then((r) => (fetched = r.lessons))
+        .then((r) => {
+          fetched = r.lessons;
+          known = r.openings ? { openings: r.openings } : {};
+          return store.set(KNOWN, known);
+        })
         .catch(() => undefined);
     }
   });
@@ -103,6 +115,9 @@ export function lessonProgress(): { readonly list: LessonProgress[] } {
   return {
     get list() {
       return list;
+    },
+    get known() {
+      return known;
     },
   };
 }

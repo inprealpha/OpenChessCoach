@@ -693,7 +693,25 @@
       ]
      },
      "notes": {
-      "text": "White's bishop on c4 aims at f7. 3...Nf6, the Two Knights Defence, develops your other knight (brings it off its starting square) and attacks the e4 pawn, which nothing defends, so White has to think about defence too. 3...Bc5 is the other main move. White does not have to play 4.Ng5: after 4.d3 or 4.Nc3 you keep developing, for example with ...Bc5 or ...Be7, and then castle."
+      "text": "White's bishop on c4 aims at f7. 3...Nf6, the Two Knights Defence, develops your other knight (brings it off its starting square) and attacks the e4 pawn, which nothing defends, so White has to think about defence too. 3...Bc5 is the other main move.",
+      "others": [
+       {
+        "moves": [
+         "d2d3",
+         "f8c5"
+        ],
+        "text": "White guards e4 quietly. You bring out your bishop, and can castle next."
+       },
+       {
+        "moves": [
+         "b1c3",
+         "f6e4",
+         "c3e4",
+         "d7d5"
+        ],
+        "text": "The knight guards e4, but you can take there all the same. When White takes back, your d-pawn attacks the knight and the bishop together, and wins the piece back."
+       }
+      ]
      },
      "wrong": {
       "c6d4": "White can trade knights on d4. Your pawn that takes back gets stranded there, and White later wins it."

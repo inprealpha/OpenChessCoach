@@ -46,8 +46,8 @@ export interface Source {
      * Player finds first. `text` is the note on the answer.
      */
     tempting?: { san: string; answer: string; text: string };
-    /** Notes on the Player's moves. `url` names the Wikibooks or Wikipedia page a kept note comes from. */
-    notes?: { ply: number; san: string; text: string; url?: string }[];
+    /** Notes on the Player's moves. `url` names the Wikibooks or Wikipedia page a kept note comes from. `others`: other replies to the move, in SAN from the position after it, each with the answer to it. */
+    notes?: { ply: number; san: string; text: string; url?: string; others?: { line: string; text: string }[] }[];
     /** Why likely wrong moves fail, by SAN. `fen` is the position they were written for: when `line` changes, they no longer fit and the build says so. */
     wrong?: { fen: string; moves: Record<string, string> }[];
   }[];

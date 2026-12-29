@@ -46,6 +46,9 @@
     "steps": [
       "Bc4"
     ],
+    "needs": [
+      "pf7"
+    ],
     "text": "As White, strong players often put the bishop on c4, where it aims at f7."
   },
   {
@@ -64,6 +67,9 @@
     "steps": [
       "c4"
     ],
+    "needs": [
+      "pd5"
+    ],
     "text": "As White, strong players often push the pawn to c4 and attack d5."
   },
   {
@@ -71,6 +77,9 @@
     "side": "black",
     "steps": [
       "c5"
+    ],
+    "needs": [
+      "Pd4"
     ],
     "text": "As Black, strong players often push the pawn to c5 and attack d4."
   },
@@ -80,6 +89,9 @@
     "steps": [
       "c3"
     ],
+    "needs": [
+      "Pd"
+    ],
     "text": "As White, strong players often play c3, so that a later push to d4 has a pawn behind it."
   },
   {
@@ -87,6 +99,9 @@
     "side": "black",
     "steps": [
       "d6"
+    ],
+    "needs": [
+      "pe5"
     ],
     "text": "As Black, strong players often play d6, which guards e5 and lets the c8 bishop out."
   },
@@ -105,6 +120,9 @@
       "d6",
       "Bd7"
     ],
+    "needs": [
+      "pe5"
+    ],
     "text": "As Black, strong players often guard e5 with d6 and put the bishop on d7, behind the knight."
   },
   {
@@ -112,6 +130,9 @@
     "side": "white",
     "steps": [
       "c3"
+    ],
+    "needs": [
+      "Pd4"
     ],
     "text": "As White, strong players often play c3, so that d4 has a pawn behind it."
   },
@@ -122,6 +143,9 @@
       "Ne7",
       "Nf5"
     ],
+    "needs": [
+      "Pd4"
+    ],
     "text": "As Black, strong players often bring the g8 knight to e7, and from there to f5, where it attacks d4."
   },
   {
@@ -129,6 +153,9 @@
     "side": "white",
     "steps": [
       "e3"
+    ],
+    "needs": [
+      "pc4"
     ],
     "text": "As White, strong players often play e3, so that the f1 bishop attacks the c4 pawn."
   },
@@ -154,6 +181,9 @@
     "side": "white",
     "steps": [
       "c3"
+    ],
+    "needs": [
+      "Pd"
     ],
     "text": "As White, strong players often play c3, so that a push to d4 has a pawn behind it."
   },
@@ -188,6 +218,9 @@
     "steps": [
       "c5"
     ],
+    "needs": [
+      "Pd4"
+    ],
     "text": "As Black, strong players often push the pawn to c5 and attack d4."
   },
   {
@@ -195,6 +228,9 @@
     "side": "black",
     "steps": [
       "a6"
+    ],
+    "needs": [
+      "Bc4"
     ],
     "text": "As Black, strong players often play a6, so that a push to b5 can chase the bishop."
   },
@@ -213,6 +249,9 @@
       "Na5",
       "c6"
     ],
+    "needs": [
+      "B"
+    ],
     "text": "As Black, strong players often answer with d5, and then chase the bishop with Na5 and c6."
   },
   {
@@ -220,6 +259,9 @@
     "side": "white",
     "steps": [
       "c3"
+    ],
+    "needs": [
+      "Pd"
     ],
     "text": "As White, strong players often play c3, so that a push to d4 has a pawn behind it."
   },
@@ -230,6 +272,9 @@
       "d6",
       "Be7"
     ],
+    "needs": [
+      "pe5"
+    ],
     "text": "As Black, strong players often guard e5 with d6 and put the bishop on e7."
   },
   {
@@ -238,6 +283,9 @@
     "steps": [
       "c3"
     ],
+    "needs": [
+      "Pd4"
+    ],
     "text": "As White, strong players often play c3, so that d4 has a pawn behind it."
   },
   {
@@ -245,6 +293,9 @@
     "side": "white",
     "steps": [
       "Qe3"
+    ],
+    "needs": [
+      "Qd4"
     ],
     "text": "As White, strong players often step back to e3 when the knight attacks the queen."
   },
@@ -316,6 +367,9 @@
       "d4",
       "c4"
     ],
+    "needs": [
+      "n"
+    ],
     "text": "As White, strong players often take the center with d4, and chase the knight with c4 once it’s on d5."
   },
   {
@@ -331,6 +385,9 @@
     "side": "white",
     "steps": [
       "c3"
+    ],
+    "needs": [
+      "Pd"
     ],
     "text": "As White, strong players often play c3, so that a push to d4 has a pawn behind it."
   },

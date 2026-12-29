@@ -95,6 +95,25 @@ it('the linked rating follows the newest games, without asking the site for it',
   expect(site.asked.filter((u) => u.pathname.startsWith('/api/user/'))).toEqual([]);
 });
 
+it('the linked rating goes over to rapid once the Player mostly plays that', async () => {
+  const rapid = Array.from({ length: 40 }, (_, i): Played => ({ id: `rapid${String(i).padStart(3, '0')}`, at: NOW + (i + 1) * MINUTE, rated: { event: 'rapid', before: 1160, moved: 2 } }));
+  const site = lichess([{ id: 'first001', at: NOW - 3 * DAY }]);
+  const app = await instance({ seed: 'empty', fetch: site.fetch });
+  link(app);
+  updateProfile(app.app.db, { rating: { site: 'lichess', username: 'Owner', rating: 942, pool: 'blitz', blitz: 942 } });
+  const c = await client(app);
+  await c.request('games.new', { look: true });
+  const linked = async () => [(await c.request('profile.get', {})).rating, rows<{ pool: string }>(app, 'SELECT pool FROM rating_pools')[0]!.pool];
+  site.games.push(...rapid.slice(0, 20));
+  app.clock.advance(60 * MINUTE);
+  await c.request('games.new', { look: true });
+  expect(await linked()).toEqual([942, 'blitz']);
+  site.games.push(...rapid.slice(20));
+  app.clock.advance(60 * MINUTE);
+  await c.request('games.new', { look: true });
+  expect(await linked()).toEqual([1162, 'rapid']);
+});
+
 it('brings in the last 30 days once, then only what was played since, each game once', async () => {
   const site = lichess([{ id: 'ancient1', at: NOW - 31 * DAY }, { id: 'recent01', at: NOW - 3 * DAY }]);
   const app = await instance({ seed: 'empty', fetch: site.fetch });

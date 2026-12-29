@@ -428,6 +428,7 @@ for (const width of [1280, 390, 320]) {
     app.coach.script({ kind: 'reply', show: { day: '11 January 2026', move: '3. Qg4', find: true }, reply: { text: 'What would you play here?' } });
     await topics.getByRole('button', { name: 'Forks' }).click();
     await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
+    await expect(page.locator('main :focus')).toHaveCount(1);
     expect(app.coach.lastBrief?.question).toBe('Teach me forks with positions from my own games. One at a time: I find the move first.');
     await expect(topics).toHaveCount(0);
     // Not while the move is still to be found, nor after one that fails.
@@ -445,6 +446,8 @@ for (const width of [1280, 390, 320]) {
     await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
     await expect(another).toHaveCount(0);
     expect(app.coach.lastBrief?.question).toBe('Another one');
+    // Nor is the keyboard sent to the top of the page.
+    await expect(page.locator('main :focus')).toHaveCount(1);
     // What they talked about is the topic, not each press.
     await expect(page.getByText('“Another one”')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

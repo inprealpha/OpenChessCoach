@@ -119,11 +119,13 @@
     section?.querySelector('h2')?.focus({ preventScroll: true });
   }
   /** The next move to find, on the same topic. */
-  export const another = () => void ask(ANOTHER);
+  export const another = () => press(ANOTHER);
   export const canAsk = () => api.coachReady && !coach.busy;
   /** What people name when they want to practise something, each a thing the Coach finds in their moves. */
   const TOPICS = { Forks: 'forks', Checkmates: 'the checkmates I missed', Endgames: 'endgames' };
-  const teach = (topic: string) => ask(`Teach me ${topic} with positions from my own games. One at a time: I find the move first.`);
+  const teach = (topic: string) => press(`Teach me ${topic} with positions from my own games. One at a time: I find the move first.`);
+  /** The button goes once it is pressed. */
+  const press = async (question: string) => { await ask(question); await landIfLost(); };
   const ask = async (typed: string) => {
     const question = typed || suggested;
     const { onScreen } = talkBoard;

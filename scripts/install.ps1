@@ -142,7 +142,7 @@ if ($Uninstall) {
   } else {
     Write-Host 'User PATH unchanged.'
   }
-  Write-Host "Games and Player Profile kept. Default data folder: $DataDir"
+  Write-Host "Games and Player Profile kept in $DataDir, unless you chose another folder. To remove them too, delete that folder."
   return
 }
 

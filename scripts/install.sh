@@ -178,7 +178,7 @@ if [ "$UNINSTALL" -eq 1 ]; then
   else
     echo "Shell settings unchanged."
   fi
-  echo "Games and Player Profile kept. Default data folder: $DATA_DIR"
+  echo "Games and Player Profile kept in $DATA_DIR, unless you chose another folder. To remove them too, delete that folder."
   exit 0
 fi
 

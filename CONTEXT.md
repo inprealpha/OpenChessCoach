@@ -107,12 +107,8 @@ _Avoid_: Survived, near miss
 Who the Player is: their level, rating, how often they go wrong, how they play and Lesson progress. How they play is counted from their games each time it is asked for and never stored: their **traits**, the **decisions** they keep getting wrong or got over, and the ideas, such as knight forks, they found, missed or gave the opponent. The Coach hears all of it when the Player asks about themselves, and what concerns the move when they ask about a move.
 _Avoid_: Memory, weakness profile, player model
 
-**First meeting**:
-What the app found in the Player's games, told once: how they play, what goes well and what keeps going wrong, with its board. The app counts it, with or without a Coach. On screen it is called "Your last 300 games", with the number there are.
-_Avoid_: Player report, onboarding
-
 **Piece of work**:
-The one thing the Player agreed to work on, always something to watch in every game, such as “Before each move: what can be taken?” It stays on the main menu until they change it or drop it, with what the app counts in the games since. The Coach or the app advises it; only the Player keeps it.
+The one thing the Player agreed to work on, always something to watch in every game, such as “Before each move: what can be taken?” It stays on the main menu until they change it or drop it, with what the app counts in the games since. The Coach or the app advises it; only the Player keeps it. The Review of a game asks for it, naming pieces they lost the same way in other games, and says how it went in each game since.
 _Avoid_: Goal, task, streak
 
 **Same decision**:

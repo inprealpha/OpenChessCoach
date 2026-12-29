@@ -1,9 +1,9 @@
 // The piece of work on the main menu: what the Player says yes to stays, and code counts what the games since show.
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import type { PlayTopic } from '@chess-coach/shared/traits';
 import type { FakeClock } from '../src/clock.ts';
-import { leftAgain, workSoFar } from '../src/work.ts';
+import { leftAgain, workIn, workSoFar } from '../src/work.ts';
 import { client, instance } from './helpers.ts';
 
 const TAKEN = 'taken';
@@ -84,4 +84,62 @@ it('says that something was left to be taken again: once a day, on another day o
   await keep(TAKEN);
   at(0);
   expect(says()).toBeUndefined();
+});
+
+describe('in the Review of a game', () => {
+  /** Three games in which a queen went for a pawn, one that lost a knight, and others where nothing was left. */
+  async function played() {
+    const made = await setUp();
+    const { db, context } = made.app.app;
+    // In the games before, of one move each, nothing was left.
+    db.exec("UPDATE game_turns SET turns = '[[1, 0, 0, 0]]'");
+    let n = 0;
+    const game = (moves: string, turns: [number, number, number, number, string, string][], black: string) => {
+      made.clock.advance(60_000);
+      db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+        VALUES ('imported', 'pgn', ?, '[TimeControl "600+0"]', ?, ?, 'Us', ?, 'white', '0-1', '', ?, '2025-12-31')`).run(`own${++n}`, INITIAL_FEN, moves, black, made.clock.now().toISOString());
+      return looked(turns);
+    };
+    const looked = (turns: unknown[]) => {
+      const { id } = db.prepare('SELECT max(id) AS id FROM games').get() as { id: number };
+      db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')").run(id, JSON.stringify(turns));
+      return id;
+    };
+    const queen = (black: string) => game('e2e4 d7d5 e4d5 d8d5 d1g4 c8g4', [[5, 0, 0.9, 2, 'b1c3', 'c8g4']], black);
+    const knight = (black: string) => game('e2e4 e7e5 g1f3 b8c6 f3e5 c6e5', [[5, 0, 0.5, 2, 'f1b5', 'c6e5']], black);
+    const nothing = (black: string) => game('e2e4 e7e5', [[1, 0, 0, 0, 'e2e4', '']], black);
+    return { ...made, queen, knight, nothing, says: (id: number) => workIn(context, id) };
+  }
+
+  it('names the pieces lost the same way in the other games, the dearest first', async () => {
+    const { queen, knight, nothing, says } = await played();
+    const [first, second] = [queen('Ann'), knight('Bob')];
+    const fine = nothing('Cy');
+    const tonight = queen('Dee');
+    const said = says(tonight)!;
+    expect(said).toMatchObject({ topic: 'taken', moves: [{ ply: 5, move: '3. Qg4', role: 'queen' }], of: 20 });
+    expect(said.went).toBeUndefined();
+    expect(said.before).toEqual([
+      { gameId: first, ply: 5, move: '3. Qg4', role: 'queen', opponent: 'Ann' },
+      { gameId: second, ply: 5, move: '3. Nxe5', role: 'knight', opponent: 'Bob' },
+    ]);
+    // Nothing to say of a game in which nothing was left.
+    expect(says(fine)).toBeNull();
+  });
+
+  it('says how it went in each game since they agreed, also where it went well', async () => {
+    const { queen, nothing, keep, says } = await played();
+    const before = queen('Ann');
+    await keep(TAKEN);
+    expect(says(before)!.went).toBeUndefined();
+    expect(says(nothing('Bob'))).toMatchObject({ went: 'left nothing', moves: [] });
+    expect(says(queen('Cy'))).toMatchObject({ went: 'left something', moves: [{ move: '3. Qg4' }], before: [] });
+  });
+
+  it('waits until the game was looked through', async () => {
+    const { app, queen, says } = await played();
+    const id = queen('Ann');
+    app.app.db.prepare('DELETE FROM game_turns WHERE game_id = ?').run(id);
+    expect(says(id)).toBeNull();
+  });
 });

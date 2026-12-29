@@ -8,7 +8,6 @@ import { moveLabel, moveNumberOf, otherSide, playLine, positionFromFen, sanLine,
 import { materialBalance } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { formatScore, GRADE_THRESHOLDS, negateScore, scoreToCp } from '@chess-coach/shared/grader';
-import type { Habit } from '@chess-coach/shared/meeting';
 import type { Turn } from '@chess-coach/shared/traits';
 import type { Db } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
@@ -231,17 +230,24 @@ const inGames = (table: DatabaseSync, games: ReadonlyMap<number, OwnGame>, condi
   return [...games.keys()].map((id) => times.get(id) ?? 0);
 };
 
-/** What sets the Player's way of playing apart, for the app to say without a Coach. */
-export async function habitsOf(app: AppContext): Promise<Habit[]> {
+/** Ways of playing said to the Player: more than two make a list. */
+const SAID = 2;
+const THEM = 'the people you play';
+
+/** What sets the Player's way of playing apart from the people they play, the biggest difference first, for the app to say without a Coach. */
+export async function apartIn(app: AppContext): Promise<string[]> {
   const made = await moveTable(app);
   if (!made) return [];
   const { games, table } = made;
   try {
-    return Object.entries(YOU).map(([habit, you]) => {
-      const condition = HABITS[habit]!;
-      const [own, theirs] = [inGames(table, games, condition, 1), inGames(table, games, condition, 0)];
-      return { you, verdict: besideOpponents(own, theirs), own: own.filter(Boolean).length, theirs: theirs.filter(Boolean).length, games: games.size };
-    });
+    return Object.entries(YOU).flatMap(([habit, you]) => {
+      const [own, theirs] = [inGames(table, games, HABITS[habit]!, 1), inGames(table, games, HABITS[habit]!, 0)];
+      const verdict = besideOpponents(own, theirs);
+      const [mine, others] = [own.filter(Boolean).length, theirs.filter(Boolean).length];
+      // In how many more games, not how many times as often: who somebody is shows in what they do a lot.
+      const apart = verdict === 'more' ? mine - others : verdict === 'less' ? others - mine : 0;
+      return apart > 0 ? [{ apart, says: `${verdict === 'more' ? 'More' : 'Less'} than ${THEM}, you ${you}: in ${mine || 'none'} of ${games.size} games, and they in ${others || 'none'}.` }] : [];
+    }).sort((a, b) => b.apart - a.apart).slice(0, SAID).map((a, i) => (i ? a.says.replace(THEM, 'they do') : a.says));
   } finally {
     table.close();
   }

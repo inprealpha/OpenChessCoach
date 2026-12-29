@@ -14,6 +14,7 @@
   import { playOnLink } from '../lib/play-on.ts';
   import { change, ranOutWith, resignedWith, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
+  import WorkInGame from './WorkInGame.svelte';
   import Icon from './Icon.svelte';
 
   let { game, review, moves, current, through, withMoves, onpick, onwin, held, writing, onwrite }: {
@@ -70,6 +71,7 @@
   {:else}
     <div aria-live="polite"><CoachWriting state={writing} about="the whole game" onretry={onwrite} /></div>
   {/if}
+  <WorkInGame {game} {link} {part} />
   {#if onwin}
     <p>You found a winning combination. Try it again with the next moves hidden.</p>
     <button type="button" onclick={onwin}>Find the win as {SIDE_NAMES[game.playerSide]}</button>

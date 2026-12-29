@@ -397,14 +397,17 @@ const MOSTLY = {
 
 /**
  * How often players a little higher leave something, in games as long as the Player's. Each 200 points it is a sixth to a
- * third less often, and luck moves 300 games by 4 to 8 in 100. Somebody who does as well as those is told of the next.
+ * third less often, and luck moves 300 games by 4 to 8 in 100. Somebody who does nearly as well as those is told of the next,
+ * and of nobody where nothing is far enough: "12 times. Players 200 points higher: 11" made two of three simulated players doubt the advice.
  */
 function lessTaken(left: number, turns: number, { looked, above = [] }: PlayRecord): string | undefined {
   const inTen = (share: number) => Math.round((10 * share * turns) / looked.length);
   const own = inTen(left / turns);
-  const next = above.map(({ points, rating }) => ({ points, times: inTen(typicallyTaken(rating)) })).find(({ times }) => times < own);
+  const next = above.map(({ points, rating }) => ({ points, times: inTen(typicallyTaken(rating)) })).find(({ times }) => own / times >= Math.exp(MATTERS.times));
   const furthest = above.at(-1);
-  return furthest && `In 10 games you leave something to be taken ${count(own, 'time')}${next ? `. Players ${next.points} points higher: ${count(next.times, 'time')}.` : `, as few as players ${furthest.points} points higher.`}`;
+  if (!furthest) return undefined;
+  const beside = next ? `. Players ${next.points} points higher: ${count(next.times, 'time')}` : own <= inTen(typicallyTaken(furthest.rating)) ? `, as few as players ${furthest.points} points higher` : '';
+  return `In 10 games you leave something to be taken ${count(own, 'time')}${beside}.`;
 }
 
 const cost = (of: readonly Turn[]) => of.reduce((sum, t) => sum + t.loss, 0);

@@ -1,7 +1,7 @@
 // Playing on from a solved second chance: when it is offered, and a link that carries the game.
 import { describe, expect, it } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
-import { playOnFrom, playOnLink, playerFirst, worthPlayingOn } from '../src/lib/play-on.ts';
+import { playOnFrom, playOnLink, playerFirst, stillOpen, worthPlayingOn } from '../src/lib/play-on.ts';
 
 const queryOf = (link: string) => Object.fromEntries(new URLSearchParams(link.split('?')[1]));
 const ENDING = '8/8/8/4k3/8/8/4P3/4K2R b K - 0 40';
@@ -19,6 +19,17 @@ describe('playing on from a position of the Player’s own game', () => {
     expect(worthPlayingOn(score)).toBe(offered);
   });
 
+  it.each([
+    [{ cp: 250 }, true],
+    [{ cp: 0 }, true],
+    [{ cp: -40 }, true],
+    [{ cp: -100 }, false],
+    [{ mate: 2 }, false],
+    [{ mate: -5 }, false],
+  ])('is offered where the game went wrong with a score of %j: %s', (score, offered) => {
+    expect(stillOpen(score)).toBe(offered);
+  });
+
   it('gets from its link the position, the moves before it and the Player’s side', () => {
     const before = { startFen: INITIAL_FEN, moves: ['e2e4', 'e7e5', 'd1h5', 'd8g5', 'h5g5'] };
     const link = playOnLink(before, 'white');
@@ -28,6 +39,7 @@ describe('playing on from a position of the Player’s own game', () => {
     expect(playerFirst(from)).toBe(false);
     // Where they resigned they may not be winning, and the form mustn't say so.
     expect(playOnFrom(queryOf(playOnLink(before, 'white', 'resigned')))).toEqual({ ...from, because: 'resigned' });
+    expect(playOnFrom(queryOf(playOnLink(before, 'white', 'mistake')))).toEqual({ ...from, because: 'mistake' });
   });
 
   it('keeps the start of a game that began from another position', () => {

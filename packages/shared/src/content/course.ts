@@ -96,7 +96,7 @@ export interface Suggestion {
  * 1. the Lesson the Player most recently worked on without finishing it;
  * 2. otherwise the opening they get most in their own games. Somebody who plays it needs no Lesson before
  *    it, except the very first ones;
- * 3. otherwise the next of the `HABITS`, once they are past the first Lessons;
+ * 3. otherwise the next of the `HABITS`, once they are past the first Lessons, or went straight to one of these;
  * 4. otherwise the first Lesson in the course order that is not finished, is not below the Player's
  *    level, and whose prior knowledge is all finished (or below the Player's level). Openings that they
  *    don't play come after everything else at their level;
@@ -121,15 +121,17 @@ export function suggestNext(
   const known = knownLevels(level);
   const met = (id: string) => {
     const at = levelOf.get(id);
-    return finished.has(id) || at === undefined || known.includes(at) || (pastBasics && BASICS.has(id));
+    return finished.has(id) || at === undefined || known.includes(at) || (basicsBehind && BASICS.has(id));
   };
   const pastBasics = level !== 'beginner' || rating >= BASICS_BEHIND;
+  // Safe moves leads a beginner straight to a habit, and from there the first Lessons are a step back.
+  const basicsBehind = pastBasics || ([...HABITS].some((id) => finished.has(id)) && [...BASICS].some((id) => !finished.has(id)));
   const open = catalogue.filter((l) => !finished.has(l.id));
   const builtUpTo = (l: CatalogueItem) => l.priorKnowledge.every(met);
   const own = (openings ?? []).flatMap((o) => open.find((l) => l.id === o.lessonId) ?? []).find((l) => pastBasics || builtUpTo(l));
   if (own) return { lesson: own, why: 'yours' };
-  const inOrder = open.filter((l) => !canSkip(l, level) && !(pastBasics && BASICS.has(l.id)));
-  const habit = pastBasics && inOrder.find((l) => HABITS.has(l.id) && builtUpTo(l));
+  const inOrder = open.filter((l) => !canSkip(l, level) && !(basicsBehind && BASICS.has(l.id)));
+  const habit = basicsBehind && inOrder.find((l) => HABITS.has(l.id) && builtUpTo(l));
   if (habit) return { lesson: habit, why: 'habit' };
   // Whatever is left of the openings isn't theirs.
   const atLevel = openings ? [...inOrder.filter((l) => !l.opening), ...inOrder.filter((l) => l.opening)] : inOrder;

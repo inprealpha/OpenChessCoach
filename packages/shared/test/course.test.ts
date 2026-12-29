@@ -164,6 +164,13 @@ describe('suggestNext, by what is known of the Player', () => {
     expect(next({ rating: 1200 })).toEqual(['threats', 'habit']);
   });
 
+  it('goes on with the habits after one of them, not back to the first Lessons', () => {
+    const weak = { rating: 700, openings: [french] };
+    expect(next(weak, [done('blunder-check')])).toEqual(['threats', 'habit']);
+    expect(next(weak, [done('blunder-check'), done('threats')])).toEqual(['checks-captures-threats', 'habit']);
+    expect(next(weak, [...HABITS].map((id) => done(id)))).toEqual(['opening-principles', 'next']);
+  });
+
   it('leaves openings they don’t play until everything else at their level is done', () => {
     const rest = COURSE.filter((l) => !l.opening && l.level === 'beginner').map((l) => l.id);
     const seen: string[] = [];

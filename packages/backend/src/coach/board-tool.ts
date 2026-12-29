@@ -9,6 +9,7 @@ import type { BoardOnScreen, ShownBoard } from '@chess-coach/shared/coach/types'
 import { isSoundGrade } from '@chess-coach/shared/grader';
 import { z } from 'zod';
 import type { EngineTool } from './engine-tool.ts';
+import { MOVE_TO_FIND, WITH_A_BOARD } from './prompts.ts';
 
 export const BOARD_TOOL = 'show_board';
 export const BOARD_TOOL_DESCRIPTION = 'Puts a position on the board beside your answer and tells you what the engine finds there. Name it by a move from one of their games, or by the moves of an opening. The Player sees the last one you show.';
@@ -236,18 +237,18 @@ export class BoardTool {
       player: board.side,
       ...(board.gameId === undefined ? this.often(board.moves) : {}),
     };
-    if (this.hidden) return this.say({ ...facts, find: `The Player is asked for ${SIDE_NAMES[board.side]}'s move. The app says whether it is good and shows the best one.` });
+    if (this.hidden) return `${this.say({ ...facts, find: `The Player is asked for ${SIDE_NAMES[board.side]}'s move. The app says whether it is good and shows the best one.` })}\n${MOVE_TO_FIND}`;
     const move = tried ?? theirs?.san;
     const { text } = await engine.ask(move ? { move } : {});
     const answer = JSON.parse(text.startsWith('{') ? text : 'null') as Record<string, unknown> | null;
     const { questionsLeft: _, after: __, ...engineSays } = answer ?? {};
-    return this.say({
+    return `${this.say({
       ...facts,
       ...(theirs ? { inTheGame: `${moveLabel(fen, theirs.san)} was played${on.length ? `, and then ${written(on)}${then.length > WENT_ON + 1 ? '' : ', which ended the game'}` : ' and ended the game'}` } : board.gameId === undefined ? {} : { inTheGame: 'The game ended here.' }),
       ...(tried ? { tried: `The Player tried ${moveLabel(fen, tried)} on this board` } : {}),
       ...(onScreen && board.find && !tried ? { find: 'The Player is still looking for the move here.' } : {}),
       engine: answer ? engineSays : 'The engine couldn’t look at this. Say nothing about which move is good.',
-    });
+    })}\n${WITH_A_BOARD}`;
   }
 
   private say(facts: object): string {

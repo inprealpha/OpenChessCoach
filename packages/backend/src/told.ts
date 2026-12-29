@@ -82,7 +82,14 @@ const answers = (db: Db) => all<Omit<Told, 'next' | 'about'> & { fen: string; sa
 export function toldLines(app: AppContext, except: readonly string[]): string[] {
   const mine = ownRows(app.db);
   const looks = quickLooks(app);
-  return toldOf(app, except).slice(0, TOLD).map((t) => `${said(app, t, 120, 400)} ${wentOn(t)}${sinceSays(new Since(t.at, mine, looks))}`);
+  let games: number | undefined;
+  return toldOf(app, except).slice(0, TOLD).map((t) => {
+    const since = new Since(t.at, mine, looks);
+    // Three answers of one evening came with the same six counts three times.
+    const counted = since.games && since.games === games ? 'The same games since.' : sinceSays(since);
+    games = since.games;
+    return `${said(app, t, 120, 400)} ${wentOn(t)}${counted}`;
+  });
 }
 
 /** What it told them before that, in short: for a question about their play, which may be about any of it. */

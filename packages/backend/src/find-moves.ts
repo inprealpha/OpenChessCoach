@@ -9,6 +9,7 @@ import { materialBalance } from '@chess-coach/shared/coach/explain';
 import type { Score } from '@chess-coach/shared/engine';
 import { formatScore, GRADE_THRESHOLDS, negateScore, scoreToCp } from '@chess-coach/shared/grader';
 import type { Turn } from '@chess-coach/shared/traits';
+import { ABOUT_AN_IDEA, WHAT_KIND } from './coach/prompts.ts';
 import type { Db } from './db.ts';
 import type { AppContext } from './handlers/index.ts';
 import { earlyScore } from './find-games.ts';
@@ -249,6 +250,7 @@ export async function findMoves(app: AppContext, { where, instead }: MoveQuestio
     return [
       `Fits: ${share(found, all, games.size)}.${ended(found)}${besideSays(where)}${others ? ` Instead: ${share(others, all, games.size)}.${ended(others)}${besideSays(instead!)}` : ''} Moves without a capture are harder than taking back, so a somewhat higher share alone doesn't make an idea bad.`,
       ...await examples(app, found, games, waiting, quiet, signal),
+      ABOUT_AN_IDEA,
     ].join('\n');
   } catch (err) {
     if (err instanceof Error && 'errcode' in err) return `That didn't fit: ${err.message}`;
@@ -288,6 +290,7 @@ function standsOut(all: readonly Found[], games: number, look: (condition: strin
     `How they play, in ${games} games, beside their opponents in the same games. How often says nothing about whether it is good. Of all their moves ${inHundred(mistakesOf(all).length, judged(all).length)} were a mistake.`,
     ...(lines.length ? lines : ['Nothing stands out.']),
     ...(rest.length ? [`No clear difference: ${rest.join('; ')}.`] : []),
+    WHAT_KIND,
   ].join('\n');
 }
 

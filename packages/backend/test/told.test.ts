@@ -25,7 +25,9 @@ it('reminds the Coach in a new conversation of what it told the Player before, a
   db.prepare('UPDATE games SET played_at = ? WHERE id = 1').run(new Date(clock.now().getTime() - 60_000).toISOString());
   const { told } = await ask('Did I do it?', 'wednesday');
   expect(told).toHaveLength(3);
-  expect(told!.at(-1)).toMatch(/^\w+day \d+ \w+, they asked: .* Games since: 1 \(1 at 6\+3\)\. They lost on time in 0\./);
+  expect(told![0]).toMatch(/^\w+day \d+ \w+, they asked: .* Games since: 1 \(1 at 6\+3\)\. They lost on time in 0\./);
+  // The same counts for each answer of that evening are said once.
+  expect(told!.at(-1)).toMatch(/^\w+day \d+ \w+, they asked: .* The same games since\.$/);
   // Of what is older it hears in short: it denied having said something that the Player had read two days before.
   const older = (await ask('What did you say on Monday?', 'thursday')).told!;
   expect(older).toHaveLength(4);

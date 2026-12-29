@@ -22,7 +22,8 @@ export function getProfile(db: Db): PlayerProfile {
   const row = one<ProfileRow>(db, 'SELECT * FROM profile WHERE id = 1') as ProfileRow;
   const chosen = (PLAYER_LEVELS as readonly string[]).includes(row.level) ? (row.level as PlayerProfile['level']) : 'beginner';
   const level = bandFor(chosen, row.rating);
-  const ratingSource = row.rating_site && row.rating_username ? { site: row.rating_site as RatingSite, username: row.rating_username } : null;
+  const pool = one<{ pool: string | null }>(db, 'SELECT pool FROM rating_pools WHERE id = 1')?.pool;
+  const ratingSource = row.rating_site && row.rating_username ? { site: row.rating_site as RatingSite, username: row.rating_username, ...(pool ? { pool } : {}) } : null;
   return {
     onboarded: row.onboarded === 1,
     level,
@@ -53,7 +54,7 @@ export function getPuzzleStats(db: Db): PuzzleStats {
 export interface ProfilePatch {
   level?: string;
   onboarded?: boolean;
-  /** `pool` and `blitz` are for Maia-3: the Player Profile shows only `rating`. */
+  /** `blitz` is for Maia-3 only. */
   rating?: { site: RatingSite; username: string; rating: number | null; pool?: string; blitz?: number } | null;
 }
 

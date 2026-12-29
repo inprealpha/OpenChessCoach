@@ -78,7 +78,7 @@ test.describe('a fresh install', () => {
     await page.getByLabel('Your username there').fill('CoachVerify');
     await page.getByLabel('Your username there').press('Enter');
     // Said on the way, while a desktop asks for the phone.
-    await expect(page.getByRole('status').filter({ hasText: 'Rated 1612 on Lichess.' })).toContainText('The app starts you at Casual.');
+    await expect(page.getByRole('status').filter({ hasText: 'Rated 1612 on Lichess rapid.' })).toContainText('The app starts you at Casual.');
     await phoneLater(page);
     await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
     const [profile] = await app.rows('profile');

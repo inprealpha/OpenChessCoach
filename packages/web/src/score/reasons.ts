@@ -295,6 +295,8 @@ function change(side: Side, before: number, after: number): string {
   const name = SIDE_NAMES[side];
   // "From winning to better" sounds like a gain.
   if (from === 'winning' && to === 'better') return `${name} is still better, but no longer winning.`;
+  // "From winning to worse" stood beside 45 to 55%: those numbers are of what people make of it, and these words the Engine's.
+  if (from === 'winning' && to === 'worse') return `${name} is no longer winning.`;
   if (from !== to) return `${name} went from ${from} to ${to}.`;
   if (to === 'level') return `The game is still about level, but a small edge went from ${name} to ${SIDE_NAMES[otherSide(side)]}.`;
   return after > 0 ? `${name} is still ${to}, but by much less.` : `${name} was ${from} already, and this makes it worse.`;
@@ -397,7 +399,7 @@ export function whyWrong(m: GradedMove, replies: readonly string[], chance: Seco
   const passed = chance ? whatItMissed(m, replies, chance, answer) : undefined;
   const missed = passed ? sentence(`${m.san} misses ${passed}`) : undefined;
   // A piece or a mate that was there to be taken at once is what a Player can see: it comes before what the reply prepares.
-  if (missed && !later && (after > -0.18 || (answer === 'named' && !reply.captured && missedAtOnce(m)))) return { why: [missed], now, plies: rest };
+  if (missed && !later && (after > -0.18 || (answer !== 'hidden' && !reply.captured && missedAtOnce(m)))) return { why: [missed], now, plies: rest };
   // A threat that comes only after more moves is too far to follow where something plainer is known.
   const threat = point || (because && further.threat?.at) ? undefined : threatSentence(m.fenAfter, replies, further);
   const more = [threat, later].filter((s) => s !== undefined);
@@ -537,16 +539,30 @@ export function comesLater({ fenBefore, uci }: Pick<GradedMove, 'fenBefore' | 'u
 
 /**
  * "The rook is lost after Kf5 too, but not with check.": said after `why` where all that shows is a piece that goes, and
- * the best move doesn't keep it either. `best` names that move, or is "the best move" while it stays back.
+ * the best move doesn't keep it either. `best` names that move, or is "the best move" while it stays back. And why that
+ * one is better all the same: "The knight is lost after Bc5 too" left somebody asking what Bc5 was good for.
  */
-export function goesToo(goes: GoesAnyway | undefined, best: string, why: readonly string[]): string | undefined {
+export function goesToo({ side, playedScore, winLoss }: Pick<GradedMove, 'side' | 'playedScore' | 'winLoss'>, goes: GoesAnyway | undefined, best: string, why: readonly string[]): string | undefined {
   const said = why.join(' ');
   if (!goes || /threatening|checkmate| mates? in |In the Engine’s line|promotes/.test(said)) return undefined;
   const counted = / loses /.test(said);
   // What the reply attacks besides says more than the piece it takes.
   if (!counted && / (?:attacks|traps|pins) /.test(said)) return undefined;
   const names = counted ? ` loses an? ${goes.role}\\b` : `\\b${goes.role} (?:on [a-h][1-8]|where)\\b`;
-  return new RegExp(names).test(said) ? `The ${goes.role} is lost after ${best} too${goes.check ? ', but not with check' : ''}.` : undefined;
+  if (!new RegExp(names).test(said)) return undefined;
+  const after = winningChances(playedScore);
+  const stays = standing(Math.min(1, after + winLoss));
+  const all = goes.check ? ', but not with check'
+    : stays === standing(after) || stays === 'worse' || stays === 'losing' ? ''
+    : stays === 'level' ? ', but the game stays about level' : `, but ${SIDE_NAMES[side]} is still ${stays} there`;
+  return `The ${goes.role} is lost after ${best} too${all}.`;
+}
+
+/** `does`, what the best move does, without a piece it keeps from being won when that piece goes later all the same (`goesToo`). */
+export function withoutKept(does: readonly string[], goes: GoesAnyway | undefined): string[] {
+  const kept = goes ? does.find((s) => new RegExp(` would no longer .*\\b${goes.role}\\b`).test(s)) : undefined;
+  // What came after it began with "It also".
+  return does.filter((s) => s !== kept).map((s) => (kept ? s.replace(/^It also /, `${kept.split(' ')[0]} `) : s));
 }
 
 /** Whether `said`, the words above, already tell what happens after that capture: by its moves, or as "If White takes on f6". */

@@ -7,7 +7,7 @@ import { goesAnyway } from '@chess-coach/shared/material-down';
 import type { AnsweredMove, SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { pawnIn, repliesTo, savedPoints, type LinePoint, type MovePoints } from '@chess-coach/shared/second-chance-why';
 import { whyTryFails } from '../lib/wrong-try.ts';
-import { chanceMissed, comesLater, goesToo, whyRight, whyWrong, type Reasons } from './reasons.ts';
+import { chanceMissed, comesLater, goesToo, whyRight, whyWrong, withoutKept, type Reasons } from './reasons.ts';
 import { LONGEST_MATE } from '@chess-coach/shared/own-move';
 
 const IN_THE_LINE = 'In the Engine’s line, ';
@@ -33,8 +33,9 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
   const chance = chanceMissed(m);
   const { why } = whyItFails(m, replies, chance, game, 'named');
   if (why.length && why[0] === longMate(m, replies)) return { fails: why[0]!, works: '' };
-  const does = whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, { uci: m.uci, replies }).why;
-  return { fails: [...why, goesToo(goesAnyway(m.side, m.fenBefore, [m.uci, ...replies], best.pv), best.san, why) ?? ''].join(' ').trim(), works: [...notTwice(m, replies, why, does), comesLater(m, best.pv) ?? ''].join(' ').trim() };
+  const goes = goesAnyway(m.side, m.fenBefore, [m.uci, ...replies], best.pv);
+  const does = withoutKept(whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, { uci: m.uci, replies }).why, goes);
+  return { fails: [...why, goesToo(m, goes, best.san, why) ?? ''].join(' ').trim(), works: [...notTwice(m, replies, why, does), comesLater(m, best.pv) ?? ''].join(' ').trim() };
 }
 
 /** Why the wrong move most players make fails; empty where nothing shows it, and then the Review doesn't bring it up. */

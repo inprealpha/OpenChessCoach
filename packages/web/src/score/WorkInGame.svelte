@@ -19,9 +19,7 @@
     const gameId = game.id;
     if (api.state === 'online' && !work) void api.request('play.workIn', { gameId }).then((w) => { if (gameId === game.id) work ??= w; }, () => undefined);
   });
-  /** More of one game make a list. */
-  const SHOWN = 2;
-  const moves = $derived(work?.moves.slice(0, SHOWN) ?? []);
+  const moves = $derived(work?.moves ?? []);
   const an = (role: string) => `a ${role}`;
 </script>
 

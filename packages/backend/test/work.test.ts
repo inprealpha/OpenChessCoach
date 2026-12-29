@@ -117,7 +117,7 @@ describe('in the Review of a game', () => {
     const queen = (black: string) => game('e2e4 d7d5 e4d5 d8d5 d1g4 c8g4', [[5, 0, 0.9, 2, 'b1c3', 'c8g4']], black);
     const knight = (black: string) => game('e2e4 e7e5 g1f3 b8c6 f3e5 c6e5', [[5, 0, 0.5, 2, 'f1b5', 'c6e5']], black);
     const nothing = (black: string) => game('e2e4 e7e5', [[1, 0, 0, 0, 'e2e4', '']], black);
-    return { ...made, queen, knight, nothing, says: (id: number) => workIn(context, id) };
+    return { ...made, game, queen, knight, nothing, says: (id: number) => workIn(context, id) };
   }
 
   it('names the pieces lost the same way in the other games, the dearest first', async () => {
@@ -134,6 +134,13 @@ describe('in the Review of a game', () => {
     ]);
     // Nothing to say of a game in which nothing was left.
     expect(says(fine)).toBeNull();
+  });
+
+  it('names the two moves of a game that lost the most, not its first two', async () => {
+    const { game, says } = await played();
+    // 2. a3 leaves a pawn, 3. Qg4 the queen and 4. Ba6 a bishop.
+    const id = game('e2e4 d7d5 a2a3 d5e4 d1g4 c8g4 f1a6 b8a6', [[3, 0, 0.2, 1, 'e4d5', 'd5e4'], [5, 0, 0.9, 2, 'b1c3', 'c8g4'], [7, 0, 0.3, 2, 'f2f3', 'b8a6']], 'Ann');
+    expect(says(id)!.moves).toEqual([{ ply: 5, move: '3. Qg4', role: 'queen', lost: true }, { ply: 7, move: '4. Ba6', role: 'bishop', lost: true }]);
   });
 
   it('says how it went in each game since they agreed, also where it went well', async () => {

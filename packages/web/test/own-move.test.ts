@@ -32,6 +32,11 @@ it('needs no Coach for a mate: given, forced, missed or stopped', () => {
   expect(plain(AFTER_D5, 'b1c3', true, 'd5e4', { further: { stops: { pv: ['d8d1'], score: { mate: 1 } } } })).toBe(true);
 });
 
+it('needs no Coach for a draw by repetition: on its own the position still looks won', () => {
+  const move: GradedMove = { ...playUci(AFTER_D5, 'b1c3')!, ply: 1, side: 'white', grade: 'Blunder', winLoss: 0.9, playedScore: { cp: 0 }, candidates: [], repeats: 'b1c3' };
+  expect(isPlain({ move, sound: false, replies: ['d5e4'], chance: null, further: {} })).toBe(true);
+});
+
 it('asks the Coach where the app speaks of something else than the piece or the mate', () => {
   const rook = ['5rk1/p1N2ppp/1p6/5b2/2P5/P7/1q1rQPPP/R3R1K1 w - - 3 19', 'e2e8', false, 'b2a1 e8f8 g8f8 e1a1 d2c2', {}, { cp: -189 }] as const;
   expect(plain(...rook, 'White loses a rook.')).toBe(true);

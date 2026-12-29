@@ -46,6 +46,8 @@ export function workAt(app: AppContext, position: string): PlayTopic | null {
 /** How many of the newest games are gone through for pieces lost the same way, and how many of them are named. */
 const NEWEST = 20;
 const NAMED = 3;
+/** Moves of the game itself: more make a list. */
+const HERE = 2;
 
 /**
  * What the Review of a game says of the piece of work: while they haven't agreed to one, that this game wasn't the only one
@@ -66,11 +68,14 @@ export function workIn(app: AppContext, gameId: number): WorkIn | null {
   if (wrong === undefined || (!wrong && !(since && kind))) return null;
   const plies = kind && look ? look.seen.filter((s) => hasOf(kind, { ...look, seen: [s] })).map((s) => s.ply) : [];
   const left = topic === 'taken' && look ? leftIn(row, look) : [];
+  // A piece lost at once comes before one that nobody took: the first two of the game were named, and the knight and the bishop it lost weren't.
+  const weight = (l: ReturnType<typeof leftIn>[number] | undefined) => (l ? VALUE[l.role] + (l.lost ? VALUE.queen : 0) : 0);
+  const worst = plies.map((ply) => ({ ply, here: left.find((l) => l.ply === ply) })).sort((a, b) => weight(b.here) - weight(a.here)).slice(0, HERE).sort((a, b) => a.ply - b.ply);
   const newest = rows.filter((g) => looks.has(g.id)).slice(0, NEWEST);
   return {
     topic,
     ...(since ? { went: WENT[topic][wrong ? 'wrong' : 'right'] } : {}),
-    moves: plies.map((ply) => left.find((l) => l.ply === ply) ?? { ply, move: played(row, ply).label }),
+    moves: worst.map(({ ply, here }) => here ?? { ply, move: played(row, ply).label }),
     before: since || topic !== 'taken' ? [] : newest.filter((g) => g.id !== gameId).flatMap((g) => dearest(leftIn(g, looks.get(g.id)!).filter((l) => l.lost)).slice(0, 1).map(({ ply, move, role }) => ({ ply, move, role, gameId: g.id, opponent: g.player_side === 'white' ? g.black : g.white })))
       .sort((a, b) => VALUE[b.role] - VALUE[a.role]).slice(0, NAMED),
     of: newest.length,

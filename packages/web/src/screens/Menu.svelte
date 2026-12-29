@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The main menu: a Continue card that follows the Player (an Engine Game in progress, a position
+  // The main menu: once, what the app found in the Player's games. Otherwise a Continue card that follows the Player (an Engine Game in progress, a position
   // from their own games worth another try, a game once the day's positions are done, or their next Lesson; a game left for half a day comes
   // after the position), then everything there is to do, each row saying what waits there, and a prompt to
   // import games while the Player has none (with a sample Review to try first). The Board, Settings
@@ -13,6 +13,7 @@
   import { store } from '../lib/storage.ts';
   import { decisionsMade, suggestNext } from '@chess-coach/shared/content/course';
   import { opponentName } from '@chess-coach/shared/opponent';
+  import type { MeetingNews } from '@chess-coach/shared/meeting';
   import type { GameSummary, NewGames, SecondChance, SecondChances } from '@chess-coach/shared/protocol';
   import { NEW_PER_DAY } from '@chess-coach/shared/second-chance';
   import NewerVersion from '../components/NewerVersion.svelte';
@@ -107,12 +108,26 @@
   /** Games have just arrived, and the desktop hasn't said yet what it makes of them. */
   let stale = $state(false);
   /**
-   * What the card offers, from when it first offers something: the game the Player has just lost, a position, a game for
+   * What the card offers, from when it first offers something: what the app found in their games, the game the Player has just lost, a position, a game for
    * today, or a Lesson or a game in progress. It stays what it was: what is found later waits in its row. Only a position
    * that is gone makes room.
    */
-  let card = $state<'loss' | 'position' | 'game' | 'other'>();
+  let card = $state<'meeting' | 'loss' | 'position' | 'game' | 'other'>();
   const settled = $derived(card === 'game' || card === 'other');
+  /** What there is to read about the Player's games, or how far the desktop is; undefined until it says. */
+  let meeting = $state.raw<MeetingNews>();
+  $effect(() => {
+    void api.changes;
+    void api.playerPicture;
+    if (api.state === 'online') void api.request('play.meeting', {}).then((m) => (meeting = m), () => (meeting ??= null));
+  });
+  /** What it says once ready. */
+  const ready = $derived(meeting && 'ready' in meeting ? meeting.ready : null);
+  const through = $derived.by(() => {
+    if (!meeting || !('looking' in meeting) || !meeting.looking.total) return '';
+    const { done, total, minutes } = meeting.looking;
+    return `Going through them: ${done} of ${total}${minutes ? `, about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} left` : ''}.`;
+  });
   const lost = $derived(api.state === 'online' && (!card || card === 'loss') ? newGames.found.lost : null);
   /** It stays the one shown, also when the desktop finds a costlier mistake or the game gets its Review on another device. */
   let led = $state.raw<NewGames['lost']>(null);
@@ -139,7 +154,7 @@
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
   const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
   /** Until the first answer about a position is in, and for a Player who has practised today, which games they have. */
-  const undecided = $derived(!playing && (newGames.waiting && !coming ? newGames.waiting === 'site' || !lost : !slow && (!looked || (games === null && Boolean(chances?.today.tried)))));
+  const undecided = $derived(!playing && (newGames.waiting && !coming ? newGames.waiting === 'site' || !lost : !slow && (!looked || (api.state === 'online' && meeting === undefined) || (games === null && Boolean(chances?.today.tried)))));
   let arrived = newGames.arrived;
   $effect(() => {
     void api.changes;
@@ -174,9 +189,12 @@
     return from && new Line(from.startFen, from.moves).fen;
   });
 
+  /** The card leads with it, unless a game is going on or nothing keeps going wrong: then a loss teaches more. */
+  const leads = $derived(Boolean(ready?.board && (card === 'meeting' || (!card && !playing && !undecided))));
+
   /** The card keeps its place for a position from the Player's games while the first of them come in and are looked through. */
   const searching = $derived.by(() => {
-    if (undecided) return false;
+    if (undecided || leads) return false;
     if (newGames.waiting && lost && !playing) return true;
     if (offline || playing || offered || resigned || settled || long) return false;
     const scan = chances?.scan;
@@ -186,7 +204,8 @@
   // Somebody who comes back from another app has nothing under their finger: the card is chosen anew.
   $effect(() => {
     if (newGames.waiting) card = undefined;
-    else if (card === 'loss' || settled || undecided || searching) return;
+    else if (card === 'meeting' || card === 'loss' || settled || undecided || searching) return;
+    else if (leads) card = 'meeting';
     else if (loss) [led, card] = [loss, 'loss'];
     else if (offered) card = 'position';
     else if (lastHere === undefined) return;
@@ -236,13 +255,13 @@
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
-      text: nextLesson && (playing || offered || resigned || playNext) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
+      text: nextLesson && (leads || playing || offered || resigned || playNext) ? `Next: ${nextLesson.lesson.name}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
     { href: '#/engine-game', title: 'Play a game', role: 'king', works: cached || engineStatus.ready,
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'Play the Engine at your level.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
-      text: games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
-  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext)));
+      text: through ? through : games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
+  ] as const).filter((c) => leads || ((c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext))));
   let decision = $state.raw<Decision>();
 
   // Show the actual position they're about to reach, oriented for that part of the Lesson.
@@ -289,6 +308,14 @@
         <div class="art"><Diagram fen={undefined} side="white" /></div>
         <p class="name"></p>
       </div>
+    {:else if leads && ready}
+      {@const side = ready.board?.side ?? 'white'}
+      <section class="next" aria-labelledby="continue-heading">
+        <h2 id="continue-heading">Your last {ready.games} games</h2>
+        <div class="art"><Diagram fen={ready.board?.fen ?? INITIAL_FEN} {side} /></div>
+        <p class="name">{ready.title}</p>
+        <a class="button" href="#/meeting">See what they show <Icon name="arrow" /></a>
+      </section>
     {:else if searching}
       <section class="next hold" aria-labelledby="continue-heading">
         <h2 id="continue-heading">Second chance</h2>
@@ -356,6 +383,12 @@
         {/each}
       </ul>
 
+      {#if ready && !leads && !undecided}
+        <section class="latest" aria-labelledby="meeting-heading">
+          <h2 id="meeting-heading">Your last {ready.games} games</h2>
+          <a href="#/meeting"><div><strong>{ready.title}</strong></div><Icon name="arrow" /></a>
+        </section>
+      {/if}
       {#if coming}
         {#if !searching}
           <section class="latest" aria-labelledby="coming-heading">

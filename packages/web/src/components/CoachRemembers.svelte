@@ -18,8 +18,10 @@
   let heading = $state<HTMLElement>();
   let box = $state<OwnLines>();
 
+  const kept = $derived(thread.entries.filter(({ offer }) => offer?.state === 'kept').length);
   $effect(() => {
-    // An answer that has just come in is remembered as well.
+    void kept;
+    // An answer that has just come in is remembered as well, and what the Player had it keep.
     if (api.state !== 'online' || thread.busy) return;
     void Promise.all([api.request('coach.remembered', {}), api.request('settings.get', {})]).then(([r, s]) => {
       talks = r.talks;

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import { replySchema, userPrompt } from '../src/coach/prompts.ts';
 import { client, instance, rows } from './helpers.ts';
 
 async function talking() {
@@ -51,6 +52,26 @@ it('forgets a long question in its conversation too, where the log has only its 
   app.app.db.exec("UPDATE coach_calls SET brief = json_set(brief, '$.question', substr(brief ->> '$.question', 1, 199) || '…')");
   await c.request('coach.forget', { talk: (await c.request('coach.remembered', {})).talks[0]!.id });
   expect(await ask('And now?', 'one')).not.toHaveProperty('summary');
+});
+
+it('offers to remember what the Player tells about themselves, in their words, keeps nothing by itself, and stops once it is kept', async () => {
+  const { app, c, why } = await talking();
+  const ask = async (question: string, aboutThem: string) => {
+    app.coach.script({ kind: 'reply', reply: { text: 'Watch your clock.', aboutThem } });
+    return c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question });
+  };
+  const said = 'I play on the bus';
+  expect(await ask(`${said}. What now?`, said)).toMatchObject({ aboutThem: said });
+  expect((await c.request('settings.get', {})).corrections).toEqual([]);
+  // Asked for only about their play. It stands after the brief, or Haiku overlooks it.
+  expect(replySchema(app.coach.lastBrief!)).toHaveProperty('properties.aboutThem');
+  expect(userPrompt(app.coach.lastBrief!)).toMatch(/Brief:.*"aboutThem"/s);
+  const typed = await why({ question: 'why?' });
+  expect(JSON.stringify([replySchema(typed), userPrompt(typed)])).not.toContain('aboutThem');
+  // The Coach's own idea of the Player isn't offered.
+  expect(await ask('What should I work on?', 'The Player is often in a hurry')).not.toHaveProperty('aboutThem');
+  await c.request('settings.update', { corrections: [said] });
+  expect(await ask(`${said}. What now?`, said)).not.toHaveProperty('aboutThem');
 });
 
 it('tells the Coach at once what the Player says is so, where they ask about their play or type a question', async () => {

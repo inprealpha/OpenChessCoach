@@ -55,5 +55,27 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 664 
       for (const gone of ['told', 'summary', 'corrections']) expect(brief).not.toHaveProperty(gone);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     });
+
+    test('what a Player tells about themselves in the conversation is kept after a yes', async ({ paired: page, app }) => {
+      app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+      await page.goto(`${app.url}/#/profile`);
+      const offer = page.getByRole('group', { name: 'Should the Coach remember this?' });
+      const said = 'I play on the bus';
+      const line = card(page).getByRole('button', { name: `Delete “${said}”` });
+      for (const answer of ['Don’t remember', 'Remember']) {
+        await app.script({ kind: 'reply', reply: { text: 'Then leave the clock.', aboutThem: said } });
+        await ask(page, `${said}. What else?`);
+        await expect(offer).toContainText(said);
+        await expect(line).toHaveCount(0);
+        await offer.getByRole('button', { name: answer, exact: true }).click();
+        await expect(offer).toHaveCount(0);
+      }
+      await expect(line).toBeVisible();
+      await expect(page.getByRole('button', { name: 'See what it remembers' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(card(page).getByRole('textbox', { name: 'What the Coach should know about you' })).toBeFocused();
+      await line.click();
+      await expect(line).toHaveCount(0);
+    });
   });
 }

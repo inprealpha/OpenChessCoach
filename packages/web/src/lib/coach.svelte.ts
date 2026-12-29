@@ -32,8 +32,8 @@ export interface Entry {
   checked?: { fen: string; lines: CheckedLine[] };
   /** While it streams: what the Coach is doing meanwhile, such as asking the Engine. */
   status?: string;
-  /** A way of being taught the Player asked for in this message, to keep if they say yes, and what came of it. */
-  wish?: { text: string; state: 'asked' | 'saving' | 'kept' | 'failed'; error?: string };
+  /** What the Player said in this message, to keep if they say yes: how they want to be taught, or something about themselves. */
+  offer?: { list: 'wishes' | 'corrections'; text: string; state: 'asked' | 'saving' | 'kept' | 'failed'; error?: string };
   /** Put away: the Coach panel folds it behind "Earlier". */
   putAway?: boolean;
 }
@@ -118,18 +118,18 @@ export class CoachThread {
     }
   }
 
-  /** The Player's answer to keeping a wish: "Always" saves it in Settings, and otherwise it is only for this answer. */
-  async answerWish(id: number, always: boolean): Promise<void> {
-    const set = (wish: Entry['wish']): void => { this.entries = this.entries.map((e) => (e.id === id ? { ...e, wish } : e)); };
-    const text = this.entries.find((e) => e.id === id)?.wish?.text;
-    if (!text || !always) return set(undefined);
-    set({ text, state: 'saving' });
+  /** The Player's answer to keeping what they said. Without a yes nothing is kept. */
+  async answerOffer(id: number, yes: boolean): Promise<void> {
+    const set = (offer: Entry['offer']): void => { this.entries = this.entries.map((e) => (e.id === id ? { ...e, offer } : e)); };
+    const { list, text } = this.entries.find((e) => e.id === id)?.offer ?? {};
+    if (!list || !text || !yes) return set(undefined);
+    set({ list, text, state: 'saving' });
     try {
-      const { wishes } = await api.request('settings.get', {});
-      await api.request('settings.update', { wishes: withWish(wishes, text) });
-      set({ text, state: 'kept' });
+      const settings = await api.request('settings.get', {});
+      await api.request('settings.update', { [list]: withWish(settings[list], text) });
+      set({ list, text, state: 'kept' });
     } catch (err) {
-      set({ text, state: 'failed', error: err instanceof ApiError ? err.message : 'Could not save.' });
+      set({ list, text, state: 'failed', error: err instanceof ApiError ? err.message : 'Could not save.' });
     }
   }
 
@@ -218,7 +218,7 @@ export class CoachThread {
         update((current) => ({ ...current, text: current.text + text, ...(status !== undefined ? { status } : {}), ...(lines ? { checked: { fen: ask.fen, lines } } : {}) }));
       }, undefined, controller.signal);
       if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
-      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, ...(reply.games ? { games: reply.games } : {}), ...(reply.board ? { board: { position: reply.board, arrows: reply.arrows } } : {}), ...(reply.start ? { start: reply.start } : {}), ...(reply.work ? { work: reply.work } : {}), ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}), ...(reply.wish ? { wish: { text: reply.wish, state: 'asked' } } : {}) }));
+      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, ...(reply.games ? { games: reply.games } : {}), ...(reply.board ? { board: { position: reply.board, arrows: reply.arrows } } : {}), ...(reply.start ? { start: reply.start } : {}), ...(reply.work ? { work: reply.work } : {}), ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}), ...(reply.wish ? { offer: { list: 'wishes', text: reply.wish, state: 'asked' } } : reply.aboutThem ? { offer: { list: 'corrections', text: reply.aboutThem, state: 'asked' } } : {}) }));
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
         this.highlights = reply.highlights;

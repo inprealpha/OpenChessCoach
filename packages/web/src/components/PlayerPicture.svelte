@@ -49,8 +49,20 @@
   /** What sets their way of playing apart: the two simulated players who got to know this by asking called it the one thing that was theirs. */
   let apart = $state.raw(before.apart);
   $effect(() => {
-    if (picture && picture.games >= SETTLED) void api.request('play.apart', {}).then(({ says }) => (before.apart = apart = says), () => undefined);
+    if (picture && picture.games >= SETTLED) void api.request('play.apart', {}).then(({ says }) => (before.apart = apart = says), () => undefined).then(toBox);
+    else if (picture) void toBox();
   });
+
+  /** The main menu leads to the box for questions, which stands below what to work on. Only once, and not on the way back. */
+  let toAsk = router.route.query.ask === '1' && !router.returned;
+  async function toBox(): Promise<void> {
+    if (!toAsk) return;
+    toAsk = false;
+    await tick();
+    section?.querySelector('.ideas')?.scrollIntoView({ block: 'start' });
+    // On a phone the keyboard would cover what the box is for.
+    if (!matchMedia('(pointer: coarse)').matches) section?.querySelector<HTMLInputElement>('.coach input')?.focus({ preventScroll: true });
+  }
 
   keptWork.follow();
   const agreed = $derived(keptWork.now);
@@ -206,6 +218,7 @@
   /* The page scrolls here, not the conversation. */
   section > :global(.coach :is(.log-wrap, .log)) { flex: none; max-height: none; min-height: auto; }
   /* The row with Cancel stands above it, and goes with the answer. */
+  .ideas { scroll-margin-top: 8px; }
   section :global(.from-player) { scroll-margin-top: calc(var(--tap) + 18px); }
   section > :global(.talk-board) { margin-top: 10px; }
   h3 { margin: 18px 0 0; font: 500 var(--type-12) var(--mono); color: var(--muted); letter-spacing: var(--space-wide); text-transform: uppercase; }

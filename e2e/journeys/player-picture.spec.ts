@@ -91,6 +91,14 @@ for (const width of [1280, 390]) {
     await expect(region.getByText(/Counted in your games/)).toBeVisible();
     expect(JSON.stringify(app.coach.briefs.at(-1))).toContain(`Keeping your pieces safe: better than before. ${says}`);
 
+    // The main menu leads to that box, and past what stands above it.
+    await page.goto(`${app.url}/#/`);
+    await page.reload();
+    await page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Ask about your play' }).click();
+    await expect(region.getByText('What do you think costs you most games?')).toBeInViewport({ ratio: 1 });
+    await expect(region.getByRole('textbox', { name: 'Your question' })).toBeInViewport({ ratio: 1 });
+    await expect(region.getByRole('textbox', { name: 'Your question' })).toBeFocused();
+
     // Twice in every game is far more than others leave, and leads to positions that practise it.
     db.prepare('UPDATE game_turns SET turns = ?').run(JSON.stringify(Array.from({ length: 20 }, (_, t) => [21 + 2 * t, 0, t < 2 ? 0.3 : 0, Number(t < 2)])));
     await page.reload();

@@ -50,6 +50,6 @@ it('starts from the position on the board, where there is one that it can start 
 
 it('has no button while the Player looks for a move: its name could tell what to look for', async () => {
   const { start } = await setUp();
-  expect(await start('Puzzles: Knight forks', { day: 'Yesterday', move: '3. Qg4', find: true })).toBeUndefined();
+  expect(await start('Puzzles: Knight forks', { day: 'Yesterday', move: '3. Qg4', which: 1, find: true })).toBeUndefined();
   expect(await start('Puzzles: Knight forks', undefined, { board: { startFen: INITIAL_FEN, moves: ['e2e4'], side: 'black', title: 'T', find: true } })).toBeUndefined();
 });

@@ -449,6 +449,34 @@ export function nextLevel({ looked, rating, above = [] }: Pick<PlayRecord, 'look
   return `Players ${next.points} points higher leave something to be taken ${count(taken(next.rating), 'time')} in 10 games, and players of the Player's strength ${taken(rating)} (it can happen several times in one game). Once they are winning they score ${percent(typicallyWon(next.rating))}, and players of the Player's strength ${percent(typicallyWon(rating))}. Of what separates players of 900 from players of 1800, two thirds is what they leave to be taken and a quarter is what they miss when the opponent leaves something.`;
 }
 
+/** A game begun this long after the one before it still belongs to the same sitting. */
+const SAME_SITTING = 60 * 60_000;
+const LATE_IN_SITTING = 6;
+
+/**
+ * Whether they do worse right after a loss or late in a sitting, which players ask after a bad evening. Without it the Coach
+ * said that the app hasn't counted it, and then made up a rule, "stop after two losses", that they still quoted days later.
+ * One player's games can't show a difference this small, so what 38,849 players show stands beside their own count.
+ */
+export function playingOn(games: readonly (PlayedGame & { at: number })[]): string | undefined {
+  if (games.length < LOOKED_GAMES) return undefined;
+  const inOrder = games.toSorted((a, b) => a.at - b.at);
+  const afterLoss: PlayedGame[] = [];
+  const late: PlayedGame[] = [];
+  let nth = 0;
+  for (const [i, game] of inOrder.entries()) {
+    const last = inOrder[i - 1];
+    const playedOn = !!last && game.at - last.at <= SAME_SITTING;
+    nth = playedOn ? nth + 1 : 1;
+    if (playedOn && last.score === 0) afterLoss.push(game);
+    if (nth >= LATE_IN_SITTING) late.push(game);
+  }
+  const says = (of: readonly PlayedGame[], which: string) =>
+    of.length < LOOKED_GAMES ? [] : [`${which} they scored ${percent(mean(of.map((g) => g.score)))} (${of.length} games, ${percent(mean(of.map(expectedScore)))} expected against those opponents)`];
+  const own = [...says(afterLoss, 'in games begun within an hour of a loss'), ...says(late, 'from the sixth game of a sitting on')];
+  return `Playing on after a loss, and long sittings: ${own.length ? `${own.join(', and ')}. A few points either way are luck. ` : ''}Of 38,849 players, each compared with themselves, playing on after a loss costs 0.2 points in 100 games, after three losses in a row 1 point, and late in a long sitting nothing. So give no rule about when to stop.`;
+}
+
 const FOUND = {
   free: (took: number, all: number, typical: string) => `You could simply take a piece ${count(all, 'time')}, trades left out, and you did ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,
   mates: (took: number, all: number, typical: string) => `You had a mate in one or two moves ${count(all, 'time')} and played one ${took} times (${percent(took / all)}). Players of your strength do in ${typical}.`,

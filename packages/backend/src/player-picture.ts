@@ -7,10 +7,10 @@ import { GRADE_THRESHOLDS, isBadGrade, standing } from '@chess-coach/shared/grad
 import { ideaOf } from '@chess-coach/shared/ideas';
 import { alikeFor, sameAnswer, type Faced } from '@chess-coach/shared/same-decision';
 import { isDecided } from '@chess-coach/shared/key-moments';
-import { CHANCES, gamesBehind, missedIn, missedToo, LAST_LOSSES, nextLevel, onTimeSays, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
+import { CHANCES, gamesBehind, missedIn, missedToo, LAST_LOSSES, nextLevel, onTimeSays, playingOn, wentWrong, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '@chess-coach/shared/traits';
 import { forksIn, ideaLine, ideaRecords, pictureLines, repeatSays, repeatState, traitsOf, type PlayerPicture, type Repeat, type Seen, type Trait, type Visit } from '@chess-coach/shared/player-picture';
 import type { GameDetail, GameSource } from '@chess-coach/shared/protocol';
-import { gameTimes, isQuick, PLENTY, ranOut, timeControl, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
+import { gameTimes, hurry, isQuick, PLENTY, ranOut, timeControl, type ClockRecord, type PlayerClock } from '@chess-coach/shared/move-times';
 import { couldBeSaved, resignedOrMated } from '@chess-coach/shared/resigning';
 import { ratingName } from '@chess-coach/shared/rating';
 import { all, one, type Db } from './db.ts';
@@ -180,13 +180,18 @@ function clockIn(timed: readonly Row[], looked: readonly Looked[]): PlayerClock 
   const seen = new Map(looked.map((g) => [g.row.id, g]));
   const moves = { of: 0, quick: 0 };
   const mistakes = { of: 0, quick: 0 };
+  const leaving = { all: { of: 0, quick: 0, short: 0 }, left: { of: 0, quick: 0, short: 0 } };
   for (const { row, turns } of looked) {
     const kind = kindOf(row);
     if (kind) kind.looked++;
     const clock = timesOf(row);
-    for (const { ply, loss } of turns) {
+    for (const turn of turns) {
+      const { ply, loss } = turn;
       const time = clock?.moves[ply - 1];
-      if (!time || time.left < PLENTY) continue;
+      if (!clock || !time) continue;
+      hurry(leaving.all, time, clock.base);
+      if (wentWrong('taken', turn)) hurry(leaving.left, time, clock.base);
+      if (time.left < PLENTY) continue;
       for (const count of loss >= GRADE_THRESHOLDS.Mistake ? [moves, mistakes] : [moves]) {
         count.of++;
         count.quick += Number(isQuick(time));
@@ -202,7 +207,7 @@ function clockIn(timed: readonly Row[], looked: readonly Looked[]): PlayerClock 
     const game = seen.get(row.id);
     of.winning = game && of.winning !== undefined ? of.winning + Number(endedWinning(game)) : undefined;
   }
-  return { kinds: [...kinds.values()].sort((a, b) => b.looked - a.looked), moves, mistakes };
+  return { kinds: [...kinds.values()].sort((a, b) => b.looked - a.looked), moves, mistakes, leaving };
 }
 
 /** How many of the games behind a number are linked. */
@@ -247,6 +252,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
     agreed: keptIn(app)?.topic ?? null,
     clock: clockIn([...record.games.map((g) => g.row), ...rows.slice(0, LOOK_GAMES).filter((g) => speedOf(g) === 'bullet' && played(g))], looked),
     nextLevel: nextLevel(record),
+    playingOn: playingOn(record.games.map((g) => ({ ...g, at: Date.parse(g.row.played_at) }))),
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
     traits: traitsOf(record, comparable(lookedGames(db, rows, RESULT_GAMES))).map((t) => ({ ...t, again: againFor(t), last: lastSeen(gamesBehind(t.topic, record, t.mostly)) })),
     repeats: known.map((r) => ({ ...r, tryIt: oneToTry(app, r.positions, due.map((d) => d.position)) })),

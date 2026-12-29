@@ -758,7 +758,7 @@
 
   /** `said`, and where the piece it names goes after the best move too, that. */
   const orAnyway = (g: GradedMove, replies: string[], said: string) =>
-    [said, goesToo(goesAnyway(g.side, g.fenBefore, [g.uci, ...replies], g.candidates[0]!.pv), 'the best move', [said])].filter(Boolean).join(' ');
+    [said, goesToo(g, goesAnyway(g.side, g.fenBefore, [g.uci, ...replies], g.candidates[0]!.pv), 'the best move', [said])].filter(Boolean).join(' ');
 
   /** Why the move fails, or the most that can be said. */
   async function whatWentWrong(g: GradedMove): Promise<string> {

@@ -14,6 +14,8 @@ describe('a reason in the Player’s own words', () => {
     ['When the captures are over, White has lost a pawn.', 'When the captures are over, you have lost a pawn.'],
     ['Black can take back, but then so can White (17… Bxe5 18. Rxe5).', 'Black can take back, but then so can you (17… Bxe5 18. Rxe5).'],
     ['White went from better to level.', 'You went from better to level.'],
+    ['White is no longer winning.', 'You are no longer winning.'],
+    ['The knight is lost after Bc5 too, but White is still winning there.', 'The knight is lost after Bc5 too, but you are still winning there.'],
     ['If White takes back with Rxd1, Black has checkmate with Re1.', 'If you take back with Rxd1, Black has checkmate with Re1.'],
     ['The game is still about level, but a small edge went from White to Black.', 'The game is still about level, but a small edge went from you to Black.'],
     ['White wins a rook and promotes a pawn to a queen.', 'You win a rook and promote a pawn to a queen.'],

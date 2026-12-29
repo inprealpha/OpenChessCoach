@@ -1,5 +1,5 @@
 // Whether the app's own words about the Player's move in a Second chance say it all, so the Coach
-// needn't be asked: a mate, or a piece that is simply taken and not taken back, nor the end of a trade.
+// needn't be asked: a mate, a draw by repetition, or a piece that is simply taken and not taken back, nor the end of a trade.
 // After a wrong move they also have to name it: the board alone kept the Coach out where the app spoke of something else.
 import { outcomeOf } from './chess.ts';
 import { readLine } from './coach/explain.ts';
@@ -19,9 +19,9 @@ const isMate = (score: Score | undefined): boolean => score?.mate !== undefined 
  * `words` are the app's about a wrong move, as the screen would show them. The desktop, which asks the Coach
  * while the Player still looks for the answer, leaves them out: they are then taken to name it.
  */
-export function isPlain({ move, sound, replies, chance, further }: Pick<SecondChanceAnswer, 'sound' | 'replies' | 'chance' | 'further'> & { move: Pick<GradedMove, 'uci' | 'fenBefore' | 'fenAfter' | 'playedScore'> | null }, words?: string): boolean {
+export function isPlain({ move, sound, replies, chance, further }: Pick<SecondChanceAnswer, 'sound' | 'replies' | 'chance' | 'further'> & { move: Pick<GradedMove, 'uci' | 'fenBefore' | 'fenAfter' | 'playedScore' | 'repeats'> | null }, words?: string): boolean {
   const name = (what: string) => words === undefined || words.includes(what);
-  if (!move || outcomeOf(move.fenAfter) || isMate(move.playedScore)) return true;
+  if (!move || move.repeats || outcomeOf(move.fenAfter) || isMate(move.playedScore)) return true;
   if (sound ? isMate(further.stops?.score) : chance === 'mate' && name(' misses a forced mate')) return true;
   const [played, ...line] = readLine(move.fenBefore, [move.uci, ...replies]);
   const [taken, next] = sound ? [played, ...line] : line;

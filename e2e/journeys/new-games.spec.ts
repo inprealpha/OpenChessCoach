@@ -224,7 +224,7 @@ test.describe('a fresh install', () => {
       await page.getByRole('button', { name: 'Find my games' }).click();
       if (size === 'desktop') {
         // They arrive while the Player pairs the phone.
-        const status = page.getByRole('status').filter({ hasText: 'Rated 1500 on Lichess.' });
+        const status = page.getByRole('status').filter({ hasText: 'Rated 1500 on Lichess rapid.' });
         await expect(status).toContainText('Bringing in your games');
         await expect(status).toContainText('2 games are in.');
         await phoneLater(page);

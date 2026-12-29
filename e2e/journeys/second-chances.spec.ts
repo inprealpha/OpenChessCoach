@@ -857,6 +857,7 @@ test('found on a later day, a position doesn’t ask again what the Player thoug
   const start = await fenOf(page);
   const { uci, candidates } = await answerTo(app, start);
   await giveUp(page, app, uci);
+  await expect(page.getByText(`${candidates[0]!.san} was the move.`)).toBeVisible();
   app.clock.advance(DAY);
   await page.goto(`${app.url}/#/second-chances?position=${encodeURIComponent(positionKey(start))}`);
   await page.reload();

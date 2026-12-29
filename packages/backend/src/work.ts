@@ -1,9 +1,8 @@
 // The one piece of work the Player agreed to (shared/work.ts): kept here, with what their games since show.
 import type { Start } from '@chess-coach/shared/coach/types';
-import { ALONE } from '@chess-coach/shared/content/idea-puzzles';
 import { workOn } from '@chess-coach/shared/player-picture';
 import type { PlayTopic } from '@chess-coach/shared/traits';
-import { WORK, type WorkSoFar } from '@chess-coach/shared/work';
+import { PRACTISE, WORK, type WorkSoFar } from '@chess-coach/shared/work';
 import { all, getMeta, one, setMeta } from './db.ts';
 import { practiceDay } from '@chess-coach/shared/second-chance';
 import { AppError } from './errors.ts';
@@ -25,11 +24,6 @@ const WENT: Record<PlayTopic, { wrong: string; right: string }> = {
   time: { wrong: 'lost on time', right: 'never lost on time' },
   resigning: { wrong: 'gave up early', right: 'never gave up early' },
   'won-games': { wrong: 'let one slip', right: 'let none slip' },
-};
-const PRACTISE: Partial<Record<PlayTopic, Start>> = {
-  taken: { kind: 'safe-moves' },
-  mates: { kind: 'puzzles', id: 'mate-in-two', name: 'Mate in two' },
-  free: { kind: 'puzzles', id: ALONE['free-piece'].id, name: ALONE['free-piece'].name },
 };
 
 /** The piece of work that such a start is practice for. */

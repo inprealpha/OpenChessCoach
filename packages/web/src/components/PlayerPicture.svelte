@@ -13,13 +13,15 @@
   import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
   import { keeps, repeatSays, standsOut, stillOpen, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
-  import { IDEA_PUZZLES } from '@chess-coach/shared/content/idea-puzzles';
+  import type { Start } from '@chess-coach/shared/coach/types';
+  import { ALONE } from '@chess-coach/shared/content/idea-puzzles';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
+  import { PRACTISE } from '@chess-coach/shared/work';
   import { api } from '../lib/api.svelte.ts';
   import { gameAt } from '../lib/game-words.ts';
-  import { SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { router } from '../lib/router.svelte.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
+  import { chanceLink, startLink } from '../lib/starts.ts';
   import { talkBoard } from '../lib/talk-board.svelte.ts';
   import { keptWork } from '../lib/work.svelte.ts';
   import CoachPanel from './CoachPanel.svelte';
@@ -66,7 +68,6 @@
   const clock = $derived(picture ? clockSays(picture.clock) : []);
   const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   const versus = ({ better }: { better: boolean }) => `${better ? 'better' : 'worse'} than before`;
-  const again = (position: string) => `#/second-chances?position=${encodeURIComponent(position)}`;
 
   /** Also what an empty box asks. Above it stands what to work on, where there is something. */
   const suggested = $derived(work ? 'How do I work on that?' : 'What should I work on?');
@@ -97,12 +98,17 @@
   {#each t === work?.trait && t.costs ? [[t.costs, t.goal].filter(Boolean).join(' ')] : t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
 {/snippet}
 
+<!-- The same words and place as the button under the Coach's answer. -->
+{#snippet opens(start: Start)}
+  {@const { text, href } = startLink(start)}
+  <a {href}>{text}</a>
+{/snippet}
+
 {#snippet ways(t: Trait)}
   {@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'Last', t.last)}
-  {#if t.again}<a href={again(t.again)}>Play one of these again</a>{/if}
-  {#if t.topic === 'mates'}<a href="#/puzzles/mate-in-two">Practise with mate in two Puzzles</a>{/if}
-  {#if t.topic === 'taken'}<a href={`#/puzzles/${SAFE_MOVES.id}`}>Practise with Safe moves</a>{/if}
-  {#if t.topic === 'free'}<a href={`#/puzzles/${IDEA_PUZZLES['free-piece']}`}>Practise with free piece Puzzles</a>{/if}
+  {#if t.again}<a href={chanceLink(t.again)}>Play one of these again</a>{/if}
+  {@const practise = PRACTISE[t.topic]}
+  {#if practise}{@render opens(practise)}{/if}
 {/snippet}
 
 {#snippet lastOnes(label: string, last: Seen[])}
@@ -157,15 +163,15 @@
             <h4>Knight forks {#if forks.change}<span class="muted">{versus(forks.change)}</span>{/if}</h4>
             <p class="muted">{forks.says}</p>
             {#if forks.verdict === 'more'}{@render lastOnes('Last missed', forks.last)}{/if}
-            {#if forks.verdict === 'more' && forks.again}<a href={again(forks.again)}>Play one you missed</a>{/if}
-            {#if forks.verdict === 'more'}<a href={`#/puzzles/${IDEA_PUZZLES['knight-fork']}`}>Practise with knight fork Puzzles</a>{/if}
+            {#if forks.verdict === 'more' && forks.again}<a href={chanceLink(forks.again)}>Play one you missed</a>{/if}
+            {#if forks.verdict === 'more'}{@render opens({ kind: 'puzzles', ...ALONE['knight-fork'] })}{/if}
           </li>
         {/if}
         {#each repeats as r (r.positions[0])}
           <li>
             <h4>{r.opening}</h4>
             <p class="muted">{repeatSays(r)}</p>
-            {#if r.state === 'again'}{#if r.tryIt}<a href={again(r.tryIt)}>Try it again</a>{:else}{@render lastOnes('Last wrong', r.last)}{/if}{/if}
+            {#if r.state === 'again'}{#if r.tryIt}<a href={chanceLink(r.tryIt)}>Try it again</a>{:else}{@render lastOnes('Last wrong', r.last)}{/if}{/if}
           </li>
         {/each}
       </ul>

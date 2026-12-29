@@ -90,7 +90,7 @@ for (const width of [1280, 390]) {
     // Twice in every game is far more than others leave, and leads to positions that practise it.
     db.prepare('UPDATE game_turns SET turns = ?').run(JSON.stringify(Array.from({ length: 20 }, (_, t) => [21 + 2 * t, 0, t < 2 ? 0.3 : 0, Number(t < 2)])));
     await page.reload();
-    await expect(region.getByRole('link', { name: 'Practise with Safe moves' })).toHaveAttribute('href', '#/puzzles/safe-moves');
+    await expect(region.getByRole('link', { name: 'Practise Safe moves' })).toHaveAttribute('href', '#/puzzles/safe-moves');
   });
   test(`at ${width}px, a Player who learned to see knight forks, or keeps missing them, reads it, and so does the Coach`, async ({ paired: page, app }) => {
     await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
@@ -121,11 +121,11 @@ for (const width of [1280, 390]) {
     await page.reload();
     await expect(section(page).getByRole('heading', { name: 'What goes wrong' })).toBeVisible();
     await expect(forks).toContainText('You found 0 of 12. Players of your strength find 7 in 10.');
-    await expect(forks.getByRole('link')).toHaveText(['12 Jan, 1. e4', '11 Jan, 1. e4', '10 Jan, 1. e4', 'Practise with knight fork Puzzles']);
+    await expect(forks.getByRole('link')).toHaveText(['12 Jan, 1. e4', '11 Jan, 1. e4', '10 Jan, 1. e4', 'Knight forks Puzzles']);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
     // From there to Puzzles that are knight forks and nothing else, where the choice says what their games showed.
-    await forks.getByRole('link', { name: 'Practise with knight fork Puzzles' }).click();
+    await forks.getByRole('link', { name: 'Knight forks Puzzles' }).click();
     await expect(page.getByRole('heading', { name: 'Knight forks Puzzles' })).toBeVisible();
     await page.getByText('Choose what to practise').click();
     const missed = page.getByRole('list', { name: 'From your games' }).getByRole('link');
@@ -136,7 +136,7 @@ for (const width of [1280, 390]) {
     db.prepare(`UPDATE game_turns SET ideas = ? WHERE ideas != '[]'`).run(JSON.stringify(Array.from({ length: 10 }, () => [1, 'free-piece', 'missed'])));
     await page.goto(`${app.url}/#/profile`);
     await page.reload();
-    const practise = section(page).getByRole('link', { name: 'Practise with free piece Puzzles' });
+    const practise = section(page).getByRole('link', { name: 'Free pieces Puzzles' });
     await expect(practise).toBeVisible();
     await practise.click();
     await expect(page.getByRole('heading', { name: 'Free pieces Puzzles' })).toBeVisible();

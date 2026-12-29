@@ -179,10 +179,12 @@ export function connection(page: Page): Locator {
   return page.getByRole('status', { name: 'Connection' });
 }
 
-/** Answers first run's questions without an online account. */
+/** Answers first run's questions without an online account, and waits until they are saved: a page opened sooner has no level. */
 export async function setUp(page: Page, start: 'Skip to the main menu' | 'Start with this Lesson' = 'Skip to the main menu'): Promise<void> {
   await page.getByRole('button', { name: 'Choose my level instead' }).click();
-  await page.getByRole('button', { name: start }).click();
+  const go = page.getByRole('button', { name: start });
+  await go.click();
+  await expect(go).toHaveCount(0);
 }
 
 /** Makes a game's Review with everything the Coach writes about it, for a journey that isn't about how those arrive. */

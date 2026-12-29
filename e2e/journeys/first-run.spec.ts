@@ -78,7 +78,7 @@ test.describe('a fresh install', () => {
     await page.getByLabel('Your username there').fill('CoachVerify');
     await page.getByLabel('Your username there').press('Enter');
     // Said on the way, while a desktop asks for the phone.
-    await expect(page.getByRole('status').filter({ hasText: 'Rated 1612 on Lichess rapid.' })).toContainText('The app starts you at Casual.');
+    await expect(page.getByRole('status').filter({ hasText: 'Rated 1612 on Lichess rapid.' })).toBeVisible();
     await phoneLater(page);
     await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
     const [profile] = await app.rows('profile');
@@ -182,7 +182,7 @@ test('the Player Profile links, changes and removes a Lichess or chess.com accou
   // Changing it to another site reads that site's rating and replaces the link. The rating gives the
   // level, so the form doesn't ask for one.
   await paired.goto(`${app.url}/#/profile`);
-  await expect(card).toContainText('Level: Casual (from your rating)');
+  await expect(card).not.toContainText('Level:');
   await card.getByRole('button', { name: 'Edit account' }).click();
   await expect(card.getByLabel('Level', { exact: true })).toHaveCount(0);
   await expect(site).toHaveValue('lichess');
@@ -296,7 +296,9 @@ test('the Player Profile keeps nothing the Coach said about the Player', async (
   await paired.goto(`${app.url}/#/profile`);
   await expect(paired.getByRole('region', { name: 'How you play' })).toBeVisible();
   await expect(paired.getByText('Leaves pieces loose.')).toHaveCount(0);
-  await expect(paired.getByRole('heading', { level: 2 })).toHaveText(['How you play', 'Lesson progress', 'Your rating', 'Your mistakes']);
+  await expect(paired.getByRole('heading', { level: 2 })).toHaveText(['How you play', 'What the Coach remembers', 'Lesson progress', 'Your rating', 'Your mistakes']);
+  // A Review is no talk: it leaves nothing there.
+  await expect(paired.getByRole('button', { name: /^Forget/ })).toHaveCount(0);
   await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

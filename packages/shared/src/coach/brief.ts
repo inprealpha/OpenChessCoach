@@ -117,6 +117,8 @@ export interface Brief {
   lately?: string[];
   /** What the Coach told the Player about their play in earlier conversations, newest first (told.ts). */
   told?: string[];
+  /** What the Player says is so about them, in their own words, oldest first. */
+  corrections?: string[];
   /** The game the Player asks about, from under its summary, with where their Winning Chances fell. */
   thisGame?: string;
   /** The whole game the move is from. */
@@ -180,7 +182,7 @@ export class BriefTooLargeError extends Error {
 
 /** Throws when a brief is over budget. The backend runs it before every Coach call. */
 export function assertBriefWithinBudget(brief: Brief): void {
-  const { lately: _lately, told: _told, wholeGame: _game, thisGame: _this, summary, ...rest } = brief;
+  const { lately: _lately, told: _told, corrections: _corrections, wholeGame: _game, thisGame: _this, summary, ...rest } = brief;
   const size = briefSize(brief.job === 'about-player' ? rest : { ...rest, summary } as Brief);
   if (size > BRIEF_BUDGET) throw new BriefTooLargeError(size);
 }
@@ -298,10 +300,11 @@ export function buildBrief({ ask, profile, summary, wishes }: BriefInput): Brief
 }
 
 /** Adds the Player's games, the oldest left out first when they don't all fit, and what the Coach said about them before, which takes no game's place. */
-function withGames(brief: Brief, { lately = [], told = [], wholeGame, thisGame }: CoachAsk): Brief {
+function withGames(brief: Brief, { lately = [], told = [], corrections = [], wholeGame, thisGame }: CoachAsk): Brief {
   if (thisGame) brief.thisGame = thisGame;
   if (wholeGame) brief.wholeGame = { ...wholeGame, moves: clip(wholeGame.moves, 1500) };
   if (told.length) brief.told = [...told];
+  if (corrections.length) brief.corrections = [...corrections];
   if (lately.length) brief.lately = [...lately];
   while (brief.lately && gamesSize(brief) > GAMES_BUDGET) brief.lately.pop();
   return brief;
@@ -587,13 +590,14 @@ export const TRIM_STEPS: readonly ((b: Brief) => void)[] = [
     if (b.othersMoves) b.othersMoves = b.othersMoves.split(' ').slice(-12).join(' ');
   },
   (b) => { if (b.board) b.board = b.board.slice(0, 3); },
-  (b) => { if (b.question) b.question = clip(b.question, 200); },
   (b) => { delete b.summary; },
   // Listed with what matters most first.
   (b) => { while (b.player && briefSize(b) > BRIEF_BUDGET) b.player.pop(); },
   // Last, the facts on the key moves themselves.
   (b) => { b.replies?.forEach((r) => delete r.does); b.candidates.forEach((c) => { delete c.does; delete c.result; }); },
   (b) => { if (b.move) { delete b.move.does; delete b.move.result; } },
+  // Never before the rest: the Coach answered half a question and asked for the other half again.
+  (b) => { if (b.question) b.question = clip(b.question, 200); },
 ];
 
 /** Trims the least important parts until the brief fits. */

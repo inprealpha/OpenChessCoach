@@ -63,7 +63,7 @@ async function personLikeMove(rating: number, fen: string, game: PlayedBefore, f
     if (move) return move;
   }
   if (api.state !== 'online') return undefined;
-  return (await inTime(api.request('opponent.move', { ...game, rating }), DESKTOP_MS))?.move ?? undefined;
+  return (await inTime(api.request('opponent.move', { startFen: game.startFen, moves: game.moves, rating }), DESKTOP_MS))?.move ?? undefined;
 }
 
 /** The opponent's move in `fen`, the position `game` leads to. `forks`: it brings one about where it can, which only the model on this device can do.

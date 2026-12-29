@@ -96,7 +96,7 @@ A position from a real game where the Player must find the strongest continuatio
 _Avoid_: Exercise, tactic, problem
 
 **Second chance**:
-A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; in the others they held, and the question doesn't say which it is. It comes back on two later days at most. Questions they got wrong in a Lesson come back here too. **Safe moves**, among the Puzzles, asks the same of positions from other people's games, which are never counted as the Player's. After a move that fails the Player may be asked for the opponent's **best answer** before they read why.
+A position from the Player's own game to play again until they find a sound move: one graded Best or Good. In most of them the Player made a Mistake or a Blunder; in the others they held, and the question doesn't say which it is. It comes back on two later days at most. Questions they got wrong in a Lesson come back here too. A mistake that left a piece to be taken, found on both of its first two days, comes back the third time as a **stand-in**: a position from somebody else's game that they never saw, so that remembering the move isn't enough. **Safe moves**, among the Puzzles, asks the same of positions from other people's games, which are never counted as the Player's. After a move that fails the Player may be asked for the opponent's **best answer** before they read why.
 _Avoid_: Flashcard, mistake drill, second look
 
 **Held**:
@@ -118,6 +118,10 @@ _Avoid_: Same idea, similar position
 **Wish**:
 A way of being taught the Player asked for, such as "show me the plan too", kept in their own words once they said yes to it.
 _Avoid_: Teaching style, learning preference
+
+**Correction**:
+What the Player says is so about them, such as "I resign when I have to go", in their own words: something the Coach should know or had wrong. It changes what the Coach makes of a number, never the number. It stands in the Player Profile under **What the Coach remembers**, with everything the two talked about that the Coach is reminded of, and the Player can have any of it forgotten.
+_Avoid_: Personal fact
 
 **Trait**:
 Something players of the same rating really differ in, such as winning won games or keeping their pieces safe. The Player is good or weak at it only when their games show more than chance does; otherwise they are like other players, or it is too early to say. Held against their own older games, they can also have got better or worse at it.

@@ -36,6 +36,7 @@ const DEFAULT_SETTINGS: Settings = {
   liveCoachingDefault: true,
   tunnelEnabled: false,
   wishes: [],
+  corrections: [],
 };
 
 function isQuality(value: unknown): value is CoachQuality {
@@ -55,17 +56,20 @@ function parseStored(value: string): unknown {
   }
 }
 
+const linesIn = (stored: unknown): string[] => (Array.isArray(stored) ? stored.filter((w): w is string => typeof w === 'string') : []);
+
 export function getSettings(db: Db): Settings {
   const stored: Partial<Record<string, unknown>> = {};
   for (const r of all<{ key: string; value: string }>(db, 'SELECT key, value FROM settings')) stored[r.key] = parseStored(r.value);
-  const { coachProvider = DEFAULT_SETTINGS.coachProvider, quality, otherQuality, liveCoachingDefault, tunnelEnabled, wishes } = stored;
+  const { coachProvider = DEFAULT_SETTINGS.coachProvider, quality, otherQuality, liveCoachingDefault, tunnelEnabled, wishes, corrections } = stored;
   return {
     coachProvider: isSelection(coachProvider) ? coachProvider : 'off',
     quality: isQuality(quality) ? quality : DEFAULT_SETTINGS.quality,
     otherQuality: otherQuality === 'own' || isQuality(otherQuality) ? otherQuality : DEFAULT_SETTINGS.otherQuality,
     liveCoachingDefault: (liveCoachingDefault as boolean | undefined) ?? DEFAULT_SETTINGS.liveCoachingDefault,
     tunnelEnabled: (tunnelEnabled as boolean | undefined) ?? DEFAULT_SETTINGS.tunnelEnabled,
-    wishes: Array.isArray(wishes) ? wishes.filter((w): w is string => typeof w === 'string') : DEFAULT_SETTINGS.wishes,
+    wishes: linesIn(wishes),
+    corrections: linesIn(corrections),
   };
 }
 
@@ -94,12 +98,14 @@ export function updateSettings(db: Db, patch: SettingsPatch): Settings {
   if (patch.otherQuality !== undefined && patch.otherQuality !== 'own' && !isQuality(patch.otherQuality)) {
     throw new AppError('bad-request', 'The Coach quality is Thrifty, Balanced, Best or your own default model.');
   }
-  if (patch.wishes !== undefined) {
-    if (!Array.isArray(patch.wishes) || patch.wishes.some((w) => typeof w !== 'string')) throw new AppError('bad-request', 'What you asked for must be a list of lines.');
-    const wishes = patch.wishes.map(tidyWish).filter(Boolean);
-    if (wishes.length > MAX_WISHES) throw new AppError('bad-request', `The Coach keeps ${MAX_WISHES} lines at most. Delete one first.`);
-    if (wishes.some((w) => w.length > MAX_WISH_LENGTH)) throw new AppError('bad-request', `Keep each line to ${MAX_WISH_LENGTH} characters.`);
-    patch = { ...patch, wishes };
+  for (const key of ['wishes', 'corrections'] as const) {
+    const typed: unknown = patch[key];
+    if (typed === undefined) continue;
+    if (!Array.isArray(typed) || typed.some((w) => typeof w !== 'string')) throw new AppError('bad-request', 'What you tell the Coach must be a list of lines.');
+    const lines = (typed as string[]).map(tidyWish).filter(Boolean);
+    if (lines.length > MAX_WISHES) throw new AppError('bad-request', `The Coach keeps ${MAX_WISHES} lines at most. Delete one first.`);
+    if (lines.some((w) => w.length > MAX_WISH_LENGTH)) throw new AppError('bad-request', `Keep each line to ${MAX_WISH_LENGTH} characters.`);
+    patch = { ...patch, [key]: lines };
   }
   // Only what the Player changed is stored: a setting never touched follows its default, so a new
   // default reaches every install without a migration (#32).

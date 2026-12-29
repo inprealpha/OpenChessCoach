@@ -126,6 +126,15 @@ describe('the Coach brief', () => {
     expect(brief.player).toEqual(buildBrief({ ask: about, profile }).player);
   });
 
+  it('gives the Coach a long question whole, however much was counted about the Player', () => {
+    const question = `Where did it go wrong, 10. cxd5 or 11. Bb5+, ${'and why '.repeat(30)}what is the normal move instead of 4. Nf3?`;
+    const player = Array.from({ length: 30 }, (_, i) => `Trait ${i}: ${'x'.repeat(200)}`);
+    const summary = 'About their own play: Coach said: Yesterday 27. Nd5 left your queen on e6. On Friday 6. exf4 left your bishop.';
+    const brief = buildBrief({ ask: { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], candidates: [], player, question }, profile, summary });
+    expect(brief.question).toBe(question);
+    expect(brief.summary).toBe(summary);
+  });
+
   it('stays within its budget for a long game, with a huge question and summary', () => {
     const brief = buildBrief({ ask: longGameAsk(), profile, summary: 'y'.repeat(5000) });
     expect(briefSize(brief)).toBeLessThanOrEqual(BRIEF_BUDGET);

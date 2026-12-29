@@ -6,7 +6,7 @@ import type { CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { api, ApiError, isOffline } from './api.svelte.ts';
-import { withWish } from '@chess-coach/shared/coach/wishes';
+import { isQuestion, withWish } from '@chess-coach/shared/coach/wishes';
 import { LOOKING } from './in-play.ts';
 import { randomId } from './random-id.ts';
 
@@ -82,6 +82,12 @@ export class CoachThread {
     this.entries = [];
     this.clearAnnotations();
     this.threadId = randomId();
+  }
+
+  /** Takes the last such question and its answer out, once the Player had it forgotten. */
+  forget(question: string): void {
+    const at = this.entries.findLastIndex((e) => e.from === 'player' && isQuestion(question, e.text));
+    if (at >= 0) this.entries = this.entries.toSpliced(at, this.entries[at + 1]?.from === 'coach' ? 2 : 1);
   }
 
   /** Stops the calls still on their way. A late answer cannot annotate a new position. */

@@ -103,10 +103,10 @@ describe('in the Review of a game', () => {
     // In the games before, of one move each, nothing was left.
     db.exec("UPDATE game_turns SET turns = '[[1, 0, 0, 0]]'");
     let n = 0;
-    const game = (moves: string, turns: [number, number, number, number, string, string][], black: string) => {
+    const game = (moves: string, turns: [number, number, number, number, string, string][], black: string, result = '0-1') => {
       made.clock.advance(60_000);
       db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
-        VALUES ('imported', 'pgn', ?, '[TimeControl "600+0"]', ?, ?, 'Us', ?, 'white', '0-1', '', ?, '2025-12-31')`).run(`own${++n}`, INITIAL_FEN, moves, black, made.clock.now().toISOString());
+        VALUES ('imported', 'pgn', ?, '[TimeControl "600+0"]', ?, ?, 'Us', ?, 'white', ?, '', ?, '2025-12-31')`).run(`own${++n}`, INITIAL_FEN, moves, black, result, made.clock.now().toISOString());
       return looked(turns);
     };
     const looked = (turns: unknown[]) => {
@@ -116,14 +116,14 @@ describe('in the Review of a game', () => {
     };
     const queen = (black: string) => game('e2e4 d7d5 e4d5 d8d5 d1g4 c8g4', [[5, 0, 0.9, 2, 'b1c3', 'c8g4']], black);
     const knight = (black: string) => game('e2e4 e7e5 g1f3 b8c6 f3e5 c6e5', [[5, 0, 0.5, 2, 'f1b5', 'c6e5']], black);
-    const nothing = (black: string) => game('e2e4 e7e5', [[1, 0, 0, 0, 'e2e4', '']], black);
+    const nothing = (black: string, result: string) => game('e2e4 e7e5', [[1, 0, 0, 0, 'e2e4', '']], black, result);
     return { ...made, game, queen, knight, nothing, says: (id: number) => workIn(context, id) };
   }
 
   it('names the pieces lost the same way in the other games, the dearest first', async () => {
     const { queen, knight, nothing, says } = await played();
     const [first, second] = [queen('Ann'), knight('Bob')];
-    const fine = nothing('Cy');
+    const fine = nothing('Cy', '1-0');
     const tonight = queen('Dee');
     const said = says(tonight)!;
     expect(said).toMatchObject({ topic: 'taken', moves: [{ ply: 5, move: '3. Qg4', role: 'queen' }], of: 20 });
@@ -148,7 +148,9 @@ describe('in the Review of a game', () => {
     const before = queen('Ann');
     await keep(TAKEN);
     expect(says(before)!.went).toBeUndefined();
-    expect(says(nothing('Bob'))).toMatchObject({ went: 'left nothing', moves: [] });
+    expect(says(nothing('Bob', '1-0'))).toMatchObject({ went: 'left nothing', moves: [] });
+    // Nobody believes it of a game they lost.
+    expect(says(nothing('Dee', '0-1'))).toBeNull();
     expect(says(queen('Cy'))).toMatchObject({ went: 'left something', moves: [{ move: '3. Qg4' }], before: [] });
   });
 

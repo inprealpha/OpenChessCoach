@@ -46,8 +46,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 19: so it is on every other day: a move that works gets its verdict at once. The move that decided a game is asked last where it is too hard, instead of never.
  * 20: only the Player's own. Other people's positions are a set among the Puzzles, where one gone wrong comes back at every rating.
  * 21: a move judged wrong there on an earlier day too is named, and its reason asked for.
+ * 22: a piece left to be taken, found on two days, comes back the third time as a position the Player never saw.
  */
-export const CHANCE_RULES = 21;
+export const CHANCE_RULES = 22;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -271,6 +272,8 @@ export interface Waiting {
   level?: number | undefined;
   /** The Lesson in which the Player's first move here went wrong. It counts as one that came back, and found at once it is over. */
   lesson?: string | undefined;
+  /** Somebody else's position in place of the Player's own mistake, which would have been asked again at `due`. Found at once it is over. */
+  standsFor?: { due: number } | undefined;
 }
 
 /** Players at the Player's rating go wrong here at least this often: a position worth holding. */
@@ -336,7 +339,7 @@ export interface Today<T> {
  */
 export function chooseToday<T extends Waiting>(all: readonly T[], now: number, { more = false, asked, inOrder = false }: { more?: boolean; asked?: string | undefined; inOrder?: boolean } = {}): Today<T> {
   // A Lesson's question was asked in the Lesson, so it has come back before its first try here.
-  const plans = new Map(all.map((e) => [e, e.lesson && !e.tries.length ? { due: now } : schedule(e.tries, e.held || !!e.lesson || e.level !== undefined)]));
+  const plans = new Map(all.map((e) => [e, e.lesson && !e.tries.length ? { due: now } : e.standsFor && !e.tries.length ? e.standsFor : schedule(e.tries, e.held || !!e.lesson || !!e.standsFor || e.level !== undefined)]));
   const dueAt = (e: T) => plans.get(e)!.due;
   const last = (e: T) => e.tries.at(-1)?.at ?? 0;
   const start = practiceDay(now);
@@ -345,10 +348,10 @@ export function chooseToday<T extends Waiting>(all: readonly T[], now: number, {
   const isTold = (e: T) => shownToday.some((s) => shows(s, e));
   // Back in the order they were tried, which keeps two of one game in the game's order.
   const due = all.filter((e) => dueAt(e) !== null && dueAt(e)! <= now && !isTold(e)).sort((a, b) => dueAt(a)! - dueAt(b)! || last(a) - last(b) || b.worth - a.worth);
-  const triedToday = (e: Waiting) => !e.lesson && !!e.tries[0]?.first && e.tries[0].at >= start;
+  const triedToday = (e: Waiting) => !e.lesson && !e.standsFor && !!e.tries[0]?.first && e.tries[0].at >= start;
   const newToday = all.filter(triedToday).length;
   const today = all.flatMap((e) => e.tries.filter((t) => t.first).map((t, i) => ({ ...t, again: i > 0 || !!e.lesson }))).filter((t) => t.at >= start);
-  const untried = all.filter((e) => !e.tries.length && !e.lesson && e.inReach);
+  const untried = all.filter((e) => !e.tries.length && !e.lesson && !e.standsFor && e.inReach);
   // Planned with the new ones tried today still in it, so the order stays the same as the day goes on.
   // Going wrong twice in one position is rare and certain, so it comes first.
   const planned = inOrder ? untried : mix(all.filter((e) => untried.includes(e) || triedToday(e))

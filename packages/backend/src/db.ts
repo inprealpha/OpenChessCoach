@@ -491,6 +491,13 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE chance_tries ADD COLUMN left_taken INTEGER;
   `,
+  // Other people's positions that are asked in place of one the Player found twice, and which: see `withStandIns` in second-chances.ts.
+  `
+  CREATE TABLE IF NOT EXISTS stand_ins (
+    position TEXT PRIMARY KEY,
+    stands_for TEXT NOT NULL UNIQUE
+  );
+  `,
 ];
 
 /** Tables `coachctl db get` may read. */
@@ -514,6 +521,7 @@ export const READABLE_TABLES = [
   'game_scans',
   'second_chances',
   'chance_tries',
+  'stand_ins',
   'chance_opens',
   'day_counts',
   'game_turns',

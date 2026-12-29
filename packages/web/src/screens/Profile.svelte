@@ -233,10 +233,10 @@
             {#if saveError}<p bind:this={saveErrorLine} class="error small save-error" role="alert">{saveError}</p>{/if}
           </form>
         {:else}
-          <p class="fact">
-            <strong>Level:</strong> <span data-testid="profile-level">{LEVEL_NAME[p.level]}</span>
-            {#if p.rating !== null}<span class="muted small">(from your rating)</span>{/if}
-          </p>
+          <!-- With a rating known, the level only repeats it in a word: somebody rated 1614 read "Casual". -->
+          {#if p.rating === null}
+            <p class="fact"><strong>Level:</strong> <span data-testid="profile-level">{LEVEL_NAME[p.level]}</span></p>
+          {/if}
           <p class="fact">
             <strong>Account:</strong>
             {#if p.ratingSource}{p.ratingSource.username} ({SITE_NAME[p.ratingSource.site]}){:else}<span class="muted">not linked</span>

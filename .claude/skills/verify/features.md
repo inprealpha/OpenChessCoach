@@ -14,10 +14,11 @@ True everywhere:
 
 ## Main menu
 
-`#/`. Journeys: `menu`, `new-games`.
+`#/`. Journeys: `menu`, `new-games`, `work`.
 
 - The card shows the first of these that fits: a game in progress, a second chance, the next game once the day's practice is done, the next Lesson. A game left alone for 12 hours comes after a second chance.
 - `Try a sample Review` shows until the Player has a game of their own. The sample never counts towards the Player Profile.
+- `Work on this in my games` in How you play puts a line here, which counts only later games.
 - `#/menu` opens the menu on an `empty` run, before first run is done.
 
 ## First run and Player Profile
@@ -135,12 +136,6 @@ What the menu leads with until it is read once, then `#/meeting`. Journey: `meet
 
 - It needs 50 own games that the Engine has looked through, and a mistake made twice in the same position for the board. The journey brings both. In a real history it takes 5 to 10 minutes.
 - To see it again, delete `meeting:read` from `meta` while the app is stopped.
-
-## The piece of work on the main menu
-
-`Work on this in my games` under an answer in How you play or under What to work on, or `Yes, work on it` after a second chance whose mistake is of the kind that How you play says to work on (asked once while the app is open). Then a line above the rows of the menu, and `You are working on` in How you play. Journey: `work`.
-
-- The counts cover only games played after the Player said yes, and that the Engine has looked through.
 
 ## Away from the desktop
 

@@ -596,7 +596,7 @@ test.describe('a desktop that goes silent', () => {
       });
     });
     await page.route(/\/api\//, (route) => (silent ? route.abort('connectionrefused') : route.continue()));
-    // The error just fits, until the note above it comes in and pushes it down.
+    // So high that the error first stands just above the bottom, and the note that comes in above it pushes it out.
     await page.setViewportSize({ width: 390, height: 760 });
     await page.clock.install();
     await page.goto(`${app.url}/#pair=${app.code}`);

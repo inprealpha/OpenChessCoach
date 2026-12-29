@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerTopic, changeIn, expectedScore, gamesBehind, judge, luckApart, PLAY_TOPICS, seenGap, nextLevel, onTimeSays, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
+import { answerTopic, changeIn, expectedScore, gamesBehind, judge, luckApart, PLAY_TOPICS, seenGap, nextLevel, onTimeSays, playingOn, type LookedGame, type PlayedGame, type PlayRecord, type Turn } from '../src/traits.ts';
 
 /** Games between equals, won, drawn and lost in turn, each changed by `with`. */
 function games(n: number, change: (i: number) => Partial<PlayedGame> = () => ({})): PlayedGame[] {
@@ -130,8 +130,9 @@ describe('answers from the moves', () => {
   it('counts what was left to be taken against players of the same rating', () => {
     const leaves = (n: number) => looked(3, n, {}).map((g) => ({ ...g, turns: g.turns.map((t, i) => ({ ...t, left: i >= 30 && t.loss > 0 ? 'moved' as const : undefined })) }));
     const typical = answerTopic('taken', record({ looked: leaves(1).map((g, i) => (i % 2 ? g : { ...g, turns: g.turns.map((t) => ({ ...t, left: undefined })) })) }));
-    expect(typical).toMatchObject({ verdict: 'less' });
-    expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more' });
+    // It can cost them the most all the same, and then both are said: 'good at' and 'work on this' read like a mistake of the app's.
+    expect(typical).toMatchObject({ verdict: 'less', costs: expect.stringMatching(/^You leave less to be taken than most players of your strength, and it is still \d+% of all that your mistakes cost you\./) });
+    expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more', costs: expect.stringMatching(/^What you leave to be taken is/) });
     expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left a piece or pawn to be taken 120 times, taken or not: 3.0 in every 40 moves while the game was open. Players of your strength do it 2.4 times.');
     // Below 1000 it rises faster, down to 400 (docs/research/low-ratings.md).
     const beginner = answerTopic('taken', record({ looked: leaves(3), rating: 500 }));
@@ -157,6 +158,15 @@ describe('answers from the moves', () => {
     expect(of(2100)).toBeUndefined();
     expect(of(1500, 9)).toBeUndefined();
     expect(nextLevel(record({ looked: looked(3, 0, {}) }))).toBeUndefined();
+  });
+  it('counts the games begun soon after a loss and late in a sitting, and says how little it matters to anybody', () => {
+    const minutes = (of: number[]) => games(of.length, (i) => ({ score: i % 2 })).map((g, i) => ({ ...g, at: of[i]! * 60_000 }));
+    // Twenty games ten minutes apart, newest first: lost, won, lost, won. Ten follow a loss, and all of those are won.
+    const oneEvening = playingOn(minutes(Array.from({ length: 20 }, (_, i) => i * 10)).toReversed());
+    expect(oneEvening).toMatch(/in games begun within an hour of a loss they scored 100% \(10 games, 48% expected/);
+    expect(oneEvening).toMatch(/from the sixth game of a sitting on they scored 53% \(15 games, \d+% expected/);
+    expect(playingOn(minutes(Array.from({ length: 20 }, (_, i) => i * 90)))).toMatch(/^Playing on after a loss, and long sittings: Of 38,849 players/);
+    expect(playingOn(minutes([1, 2, 3]))).toBeUndefined();
   });
   it('says how the pieces came to be left, and which way is the Player’s own', () => {
     const left = (already: number, moved: number) => answerTopic('taken', record({ looked: looked(3, 0, {}).map((g, i) => ({ ...g, turns: g.turns.map((t) => (t.loss ? { ...t, left: i < already ? 'already' as const : i < already + moved ? 'moved' as const : 'uncovered' as const } : t)) })) }));

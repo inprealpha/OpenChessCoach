@@ -231,9 +231,18 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
       await paired.goto(`${app.url}/#/board`);
       await paired.reload();
       await paired.getByLabel('Your Why Question').fill('What should I look at?');
+      // The moment it is sent: an answer that has begun isn't asked for again, and on a busy machine it had.
+      await paired.evaluate(() => {
+        const { send } = WebSocket.prototype;
+        WebSocket.prototype.send = function (data) {
+          send.call(this, data);
+          if (!String(data).includes('"coach.ask"')) return;
+          WebSocket.prototype.send = send;
+          (window as unknown as { drop(time: number): void }).drop(500);
+        };
+      });
       await paired.keyboard.press('Enter');
       await expect(paired.getByText('What should I look at?')).toBeVisible();
-      await drop(500);
       await expect(paired.getByText('That answers your Why Question.')).toBeVisible();
       await expect(paired.getByText(/can’t be reached/)).toHaveCount(0);
       // A screen that was reading when it went shows what it read.

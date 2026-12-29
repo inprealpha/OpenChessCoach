@@ -90,7 +90,7 @@
 {:else}
   <details class="somebody" bind:open>
     <summary>First moves like somebody you know</summary>
-    <p class="muted">A friend, or whoever you meet next. The computer begins as they do in their public games. They don’t hear of it.</p>
+    <p class="muted">A friend, or whoever you meet next. The Engine Game begins as they do in their public games. They don’t hear of it.</p>
     <div class="row" bind:this={row}>
       <select bind:value={site} aria-label="Where they play" onchange={stop}>
         <option value="lichess">Lichess</option>

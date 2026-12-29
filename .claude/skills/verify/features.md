@@ -31,12 +31,12 @@ An `empty` run, then `#/profile` and `#/settings`. Journeys: `first-run`, `coach
 
 ## Pairing and the phone
 
-The QR code in the terminal at start, on the main menu and in Settings. Journeys: `pairing`, `phone`, `lan`.
+The QR code at start, on the menu and in Settings. Journeys: `pairing`, `phone`, `lan`.
 
 - `coachctl pair` pairs a device and `coachctl db get devices` lists them. A reset also revokes the run's own token, so do it last.
 - Only a phone or tablet counts as a phone. In a journey, use a second browser context with an iPhone's user agent.
 - The Wi-Fi address is plain http, which browsers don't trust: no service worker, no `crypto.randomUUID`. Only `lan.spec.ts` sees that.
-- After two minutes without a phone, the menu's `Use it on your phone` offers another way in. Move the page's clock on with `page.clock.fastForward('02:00')`.
+- After two minutes without a phone, the menu's line offers another way in. Move the page's clock on with `page.clock.fastForward('02:00')`.
 - `CHESS_COACH_DESKTOP_SYSTEM=windows` shows the words for Windows.
 
 ## Board

@@ -1,6 +1,6 @@
 // Games that arrive by themselves from the Player's linked account. The desktop decides when to ask
 // the site (imports/new-games.ts); a device only says when a Player is there to see them.
-import type { NewGames } from '@chess-coach/shared/protocol';
+import type { NewGames, RequestBody, ResponseBody } from '@chess-coach/shared/protocol';
 import { api } from './api.svelte.ts';
 import { triedHere, syncChances } from './kept-chances.svelte.ts';
 import { lookHere, newHere } from './game-here.svelte.ts';
@@ -16,6 +16,20 @@ const LOSS_HERE_MS = 25_000;
 const ASK_EVERY = 400;
 
 const NONE: NewGames = { count: 0, games: [], lost: null };
+
+/**
+ * What the desktop says is new, without a lost game that was tried on this device before the desktop had it. Settled
+ * before anything shows it, as the main menu's card keeps the loss it began with.
+ */
+async function ask(req: RequestBody<'games.new'> = {}): Promise<ResponseBody<'games.new'>> {
+  // Read first: a try that reaches the desktop while it answers is on neither side afterwards.
+  const tried = await triedHere();
+  const found = await api.request('games.new', req);
+  const position = found.lost?.chance?.position;
+  if (position === undefined || !tried.includes(position)) return found;
+  await syncChances();
+  return { ...(await api.request('games.new', {})), arrived: found.arrived };
+}
 
 class NewGamesState {
   found = $state.raw<NewGames>(NONE);
@@ -44,12 +58,7 @@ class NewGamesState {
     if (api.state === 'offline') this.here = await newHere(await triedHere());
     if (api.state !== 'online') return;
     // Silent: without an answer the main menu shows what it did before.
-    this.found = await api.request('games.new', {}).catch(() => this.found);
-    // Tried on this device already, before the desktop had the game.
-    const position = this.found.lost?.chance?.position;
-    if (position === undefined || !(await triedHere()).includes(position)) return;
-    await syncChances();
-    this.found = await api.request('games.new', {}).catch(() => this.found);
+    this.found = await ask().catch(() => this.found);
   }
 
   /** Has the desktop ask the linked site, while someone is looking at this page. `came`: they weren't until now. */
@@ -66,7 +75,7 @@ class NewGamesState {
         await this.refresh();
         if (this.waiting === 'site' && this.now.lost) this.waiting = 'game';
       });
-      const { arrived, ...found } = await api.request('games.new', { look: true });
+      const { arrived, ...found } = await ask({ look: true });
       this.found = found;
       this.arrived += arrived;
       // Somebody who has been here all the time hasn't just finished a game elsewhere.
@@ -84,7 +93,7 @@ class NewGamesState {
 
   /** Asks the site while nobody looks at this page (loss-notice.svelte.ts). Not counted as a look: whoever comes back still gets one. */
   async whileAway(): Promise<NewGames> {
-    const { arrived, ...found } = await api.request('games.new', { look: true });
+    const { arrived, ...found } = await ask({ look: true });
     this.arrived += arrived;
     return (this.found = found);
   }

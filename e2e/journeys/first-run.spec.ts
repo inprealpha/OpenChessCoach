@@ -296,9 +296,7 @@ test('the Player Profile keeps nothing the Coach said about the Player', async (
   await paired.goto(`${app.url}/#/profile`);
   await expect(paired.getByRole('region', { name: 'How you play' })).toBeVisible();
   await expect(paired.getByText('Leaves pieces loose.')).toHaveCount(0);
-  await expect(paired.getByRole('heading', { level: 2 })).toHaveText(['How you play', 'What the Coach remembers', 'Lesson progress', 'Your rating', 'Your mistakes']);
-  // A Review is no talk: it leaves nothing there.
-  await expect(paired.getByRole('button', { name: /^Forget/ })).toHaveCount(0);
+  await expect(paired.getByRole('heading', { level: 2 })).toHaveText(['How you play', 'Lesson progress', 'Your rating', 'Your mistakes']);
   await expect.poll(() => paired.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

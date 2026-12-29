@@ -53,6 +53,10 @@ class Router {
   #key = $state('');
   /** The step the browser is on: ahead of the one showing while a screen gets ready. */
   #going = '';
+  #goingTo = this.route;
+  /** How many steps were taken, and which of them shows. */
+  #taken = 0;
+  #showing = 0;
   /** Whether Back, Forward or a reload led to the step showing, and not a link. */
   returned = false;
   /** The address showing now. */
@@ -124,10 +128,15 @@ class Router {
     const key = step?.key ?? markStep();
     if (!step) this.#parent.set(key, this.#going);
     this.#going = key;
-    const moved = next.name !== this.route.name || next.params.join('/') !== this.route.params.join('/');
+    const moved = next.name !== this.#goingTo.name || next.params.join('/') !== this.#goingTo.params.join('/');
+    this.#goingTo = next;
+    // `inOne` shows a step a moment later. One taken in that moment waits its turn, or the older would cover it.
+    const waits = moved || this.#showing < this.#taken;
+    const nth = ++this.#taken;
     const show = async (): Promise<void> => {
-      // `inOne` calls this a moment later. A step taken since then may be showing already, and stays.
-      if (key !== this.#going) return;
+      // `push` doesn't wait: a step that did is over by then.
+      if (nth < this.#showing) return;
+      this.#showing = nth;
       this.returned = !!step;
       this.#key = key;
       this.#loading = false;
@@ -140,7 +149,7 @@ class Router {
       if (moved) await this.#ready();
       else this.#putBack();
     };
-    void (moved && !atOnce ? inOne(show) : show());
+    void (waits && !atOnce ? inOne(show) : show());
   }
 
   /** The step's screen has rendered, with its content and its pieces. */
@@ -200,7 +209,7 @@ class Router {
   replace(path: string): void {
     history.replaceState(history.state, '', `#/${path}`);
     this.#address = location.hash;
-    this.route = parseRoute(location.hash);
+    this.route = this.#goingTo = parseRoute(location.hash);
   }
 }
 

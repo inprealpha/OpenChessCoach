@@ -79,7 +79,7 @@ describe('the one thing to work on', () => {
 
 it('tells the Coach only what is known, and that it is open where it is', () => {
   const traits = traitsOf({ games: [], looked: [], rating: 1500 }, []).map((t) => ({ ...t, again: null, last: [] }));
-  const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], forks: null, agreed: null, clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
+  const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], ideasAgain: {}, forks: null, agreed: null, clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
   expect(pictureLines(picture)).toEqual(["Counted in the Player's last 120 games."]);
   expect(pictureLines({ ...picture, nextLevel: 'Players 200 points higher.' })).toContain('Players 200 points higher.');
   expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'unsure', because: ['Numbers.'], again: null, last: [], change: null }, { topic: 'taken', verdict: 'more', because: ['More numbers.'], again: null, last: [], change: null }] }).slice(1))

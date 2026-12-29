@@ -3,7 +3,7 @@ import type { GradedMove } from '@chess-coach/shared/analysis';
 import { playUci, turnOf } from '@chess-coach/shared/chess';
 import type { Score } from '@chess-coach/shared/engine';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
-import { isPlain } from '../src/lib/own-move.ts';
+import { isPlain } from '@chess-coach/shared/own-move';
 
 const AFTER_D5 = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
 

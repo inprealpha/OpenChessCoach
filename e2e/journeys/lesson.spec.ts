@@ -910,8 +910,9 @@ test('with nothing typed, the Coach says why a move with no written reason fails
   await again.click();
   await expect(choice).toHaveCount(0);
 
+  // Another move each time: what the Coach said of one is kept.
   await app.script({ kind: 'reply', reply: { text: 'Nxg8 would win a knight.' } });
-  await play(paired, 'b2b4', board);
+  await play(paired, 'a2a4', board);
   await expect(choice).toContainText(APPS);
   await expect(choice).not.toContainText('g8');
   await again.click();
@@ -921,7 +922,7 @@ test('with nothing typed, the Coach says why a move with no written reason fails
     stopped = true;
     fail(new Error('stopped'));
   }));
-  await play(paired, 'b2b4', board);
+  await play(paired, 'a2a3', board);
   await expect(choice).toContainText('Looking at why…');
   // What asked for the move does not stay beside the wait.
   await expect(paired.getByLabel('Coach conversation').getByText('Try another move.').last()).toBeHidden({ timeout: 2000 });

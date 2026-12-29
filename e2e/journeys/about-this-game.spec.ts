@@ -75,7 +75,7 @@ for (const [width, height] of [[1280, 800], [390, 664], [320, 568], [740, 360]] 
     await expect(coachs.locator('.says')).toContainText('Qg4 is a blunder.');
     await shot(page, `tried-${width}`);
     await coachs.getByRole('button', { name: 'Show the move' }).click();
-    await expect(coachs.locator('.says')).toContainText('3. Nc3 was best.');
+    await expect(coachs.locator('.says')).toContainText('3. Nc3 is the best move.');
 
     // From there to the Review's own page about the move.
     await coachs.getByRole('button', { name: 'Go to move 3' }).click();

@@ -113,14 +113,17 @@ describe('the overview’s facts', () => {
   it('names what won the game: the opponent’s last big mistake that put the Player ahead for good, and the answer to it', () => {
     // Black, the opponent, gives White the game at ply 4, White gives it back at 5, and Black at 6 for good.
     const moves = withScores([0, 0, 0, 400, 20, 420, 430, 420, 440], { 4: 'Blunder', 5: 'Blunder', 6: 'Blunder' });
-    const won = whatWonIt({ moves, playerSide: 'white', result: '1-0' });
+    const won = whatWonIt({ pgn: '' }, { moves, playerSide: 'white', result: '1-0' });
     expect([won?.slip.ply, won?.answer.ply]).toEqual([6, 7]);
-    // Not to somebody who lost, or won on time while behind.
-    expect(whatWonIt({ moves, playerSide: 'white', result: '0-1' })).toBeUndefined();
-    expect(whatWonIt({ moves, playerSide: 'black', result: '0-1' })).toBeUndefined();
+    // Not to somebody who lost, or was behind; and where the clock did it, no move did.
+    expect(whatWonIt({ pgn: '' }, { moves, playerSide: 'white', result: '0-1' })).toBeUndefined();
+    expect(whatWonIt({ pgn: '' }, { moves, playerSide: 'black', result: '0-1' })).toBeUndefined();
+    expect(whatWonIt({ pgn: '[Termination "Owner won on time"]' }, { moves, playerSide: 'white', result: '1-0' })).toBeUndefined();
+    // Won long before: no one move did it.
+    expect(whatWonIt({ pgn: '' }, { moves: withScores([0, 0, 0, 260, 20, 270, 900, 1500, 1500, 2500, 2500], { 4: 'Inaccuracy', 6: 'Inaccuracy', 10: 'Mistake' }), playerSide: 'white', result: '1-0' })).toBeUndefined();
     // Nothing big: the lead came bit by bit. And a chance that wasn't taken well isn't praised.
-    expect(whatWonIt({ moves: withScores([0, 0, 0, 400, 20, 420, 430], { 6: 'Inaccuracy' }), playerSide: 'white', result: '1-0' })).toBeUndefined();
-    expect(whatWonIt({ moves: withScores([0, 0, 0, 400, 20, 420, 330], { 6: 'Blunder', 7: 'Inaccuracy' }), playerSide: 'white', result: '1-0' })).toBeUndefined();
+    expect(whatWonIt({ pgn: '' }, { moves: withScores([0, 0, 0, 400, 20, 420, 430], { 6: 'Inaccuracy' }), playerSide: 'white', result: '1-0' })).toBeUndefined();
+    expect(whatWonIt({ pgn: '' }, { moves: withScores([0, 0, 0, 400, 20, 420, 330], { 6: 'Blunder', 7: 'Inaccuracy' }), playerSide: 'white', result: '1-0' })).toBeUndefined();
   });
 
   it('says how the Player stood when the game stopped, and leaves mate to the result', () => {

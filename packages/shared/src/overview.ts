@@ -6,7 +6,7 @@ import { moveLabel, outcomeOfLine, type Outcome, type Side } from './chess.ts';
 import type { GameFacts, GameMoveFact } from './coach/types.ts';
 import type { Score } from './engine.ts';
 import { GRADE_THRESHOLDS, isBadGrade, isSoundGrade, standing, winningChances, type Standing } from './grader.ts';
-import { pickStandouts } from './key-moments.ts';
+import { isDecided, pickStandouts } from './key-moments.ts';
 import { finishedScore, scoreAfterPly, type PositionScore } from './position-score.ts';
 import type { GameDetail, OverviewMove, Review } from './protocol.ts';
 
@@ -151,15 +151,15 @@ function settlingMove(graded: readonly GradedMove[]): GradedMove | undefined {
 /**
  * What won the Player the game: the opponent's costliest Mistake or Blunder from where the Player stood winning to the
  * end, and the sound move that took the chance. The first is often a small one, and the piece is lost just after.
- * Undefined where the lead came bit by bit, or the Player wasn't ahead at the end, as when they won on time.
+ * Undefined where the lead came bit by bit, the Player wasn't ahead at the end, or the clock won it.
  */
-export function whatWonIt({ moves, playerSide, result }: Pick<Review, 'moves' | 'playerSide' | 'result'>): { slip: GradedMove; answer: GradedMove } | undefined {
-  const settling = settlingMove(moves);
+export function whatWonIt({ pgn }: Pick<GameDetail, 'pgn'>, { moves, playerSide, result }: Pick<Review, 'moves' | 'playerSide' | 'result'>): { slip: GradedMove; answer: GradedMove } | undefined {
+  const settling = OUT_OF_TIME.test(pgn) ? undefined : settlingMove(moves);
   const end = scoreAfterPly(moves, moves.length);
   if (!settling || settling.side === playerSide || result !== (playerSide === 'white' ? '1-0' : '0-1') || !end || standingOf(end, playerSide) !== 'winning') return undefined;
   const slip = moves.slice(moves.indexOf(settling)).filter((m) => m.side !== playerSide).reduce((a, b) => (b.winLoss > a.winLoss ? b : a));
   const answer = moves[moves.indexOf(slip) + 1];
-  return answer && isBadGrade(slip.grade) && isSoundGrade(answer.grade) ? { slip, answer } : undefined;
+  return answer && isBadGrade(slip.grade) && !isDecided(slip) && isSoundGrade(answer.grade) ? { slip, answer } : undefined;
 }
 
 /** The whole game for the overview's brief, from the Review's own graded moves. No move's full analysis. */

@@ -18,6 +18,9 @@ export function wentWrongToo(estimate: number): string | undefined {
   return `${inTen <= 5 ? 'About half the' : inTen >= 8 ? 'At least 8 in 10' : `About ${inTen} in 10`} players at your level go wrong here too.`;
 }
 
+/** With where the number is from, for a screen with room for it: strong players doubted it every time. '' where nothing is said. */
+export const sourced = (said: string | undefined): string => (said ? `${said} That is an estimate from millions of games on Lichess.` : '');
+
 /** From this estimate on, about half of the others went wrong where the Player held. */
 export const HARD_TO_HOLD = 0.5;
 

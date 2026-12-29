@@ -12,6 +12,7 @@ import type { Waiting as Whose } from '@chess-coach/shared/engine';
 import { isBadGrade, isSoundGrade, negateScore } from '@chess-coach/shared/grader';
 import { isDecided, soundOptions } from '@chess-coach/shared/key-moments';
 import { RARE_MOVE } from '@chess-coach/shared/how-common';
+import { gameTimes } from '@chess-coach/shared/move-times';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
@@ -749,12 +750,17 @@ export function heldMoves(db: Db, gameId: number): KnownMistake[] {
   return all<Row>(db, ROWS('WHERE c.game_id = ?'), gameId).map(mistakeIn).filter((m) => m.held).sort((a, b) => b.held!.danger - a.held!.danger);
 }
 
-/** Newest games looked through that hold enough to practise on for a day. */
-const FIRST_GAMES = 2;
+/** Positions that wait for the Player before other work goes first: a try takes them about as long as the desktop needs to find one. */
+const IN_HAND = 3;
+/** Games looked through for them at most: somebody who hardly goes wrong still gets their Player Profile. */
+const FIRST_GAMES = 10;
 
-/** Resolves once Second chances has something to ask and the Player waits for no game, so that other work can go before the rest of it. */
+/**
+ * Resolves once Second chances has enough to ask and the Player waits for no game, so that other work can go before the
+ * rest of it. Two games counted as enough, and a first evening ended after two positions.
+ */
 export async function chancesFirst(app: AppContext): Promise<void> {
-  const enough = () => one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM game_scans')!.n >= FIRST_GAMES;
+  const enough = () => one<{ n: number }>(app.db, 'SELECT COUNT(*) AS n FROM game_scans')!.n >= FIRST_GAMES || new Set(toTry(app).map((t) => t.position)).size >= IN_HAND;
   const at = lookingAt(app);
   while (!app.stopping.aborted && at.now.size && (!enough() || at.waitedFor.size)) await Promise.race(at.now.values());
 }
@@ -875,8 +881,16 @@ async function heldPositions(app: AppContext, game: GameDetail, swept: readonly 
   return out;
 }
 
-/** How often players at the Player's rating find a sound move here; null without Maia-3. */
+/** What chess.com takes off the clock for a premove. Lichess gives whole seconds, where a quick move looks the same. */
+const PREMOVE = 0.1;
+
+/**
+ * How often players at the Player's rating find a sound move here; null without Maia-3. A premove was no decision, so there
+ * is nothing to find: 4 of 33 positions of somebody who plays bullet were such.
+ */
 export async function reachOf(app: AppContext, game: GameDetail, move: GradedMove, whose: Whose = 'nobody'): Promise<number | null> {
+  const { spent = 0 } = gameTimes(game.pgn)?.moves[move.ply - 1] ?? {};
+  if (spent > 0 && spent < PREMOVE * 1.5) return 0;
   const likely = await guessAt(app, game, move.ply);
   if (!likely) return null;
   const listed = move.candidates.map((c) => c.uci);

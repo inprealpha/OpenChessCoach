@@ -391,6 +391,39 @@ it('reads nothing more once the desktop is stopped while other work waits for th
   await expect(waiting).resolves.toBeUndefined();
 });
 
+it('goes on looking for positions before other work until three wait for the Player', async () => {
+  const { app, c, db } = await scanned();
+  // Two games looked through, two positions: that was the whole of a first evening.
+  copyGame(db);
+  const more = copyGame(db);
+  db.prepare('DELETE FROM game_scans WHERE game_id = ?').run(more);
+  let go!: () => void;
+  const { sweep } = app.app.context.desktopEngine;
+  vi.spyOn(app.app.context.desktopEngine, 'sweep').mockImplementation(async (...args) => { await new Promise<void>((r) => { go = r; }); return sweep.apply(app.app.context.desktopEngine, args); });
+  await c.request('chances.next', {});
+  let over = false;
+  const first = chancesFirst(app.app.context).then(() => { over = true; });
+  await new Promise((r) => setTimeout(r, 50));
+  expect(over).toBe(false);
+  go();
+  await first;
+});
+
+it('doesn’t ask for a better move where the game’s own was a premove', async () => {
+  const app = await instance();
+  const c = await client(app);
+  const { db, context } = app.app;
+  const { moves, startFen } = await c.request('games.get', { gameId: 1 });
+  // chess.com takes a tenth of a second for one: here the Player's 11th, 21 plies in.
+  const clocks = playLine(startFen, moves).map((m, i) => `${m.san} {[%clk 0:0${i < 20 ? '9' : '8'}:59${i === 18 ? '' : i === 20 ? '.9' : ''}]}`);
+  const pgn = clocks.map((m, i) => (i % 2 ? m : `${i / 2 + 1}. ${m}`)).join(' ').replace(clocks[18]!, clocks[18]!.replace('0:09:59', '0:09:00'));
+  db.prepare("UPDATE games SET source = 'chesscom', pgn = ? WHERE id = 1").run(`[TimeControl "600"]\n\n${pgn} *`);
+  await c.request('chances.next', {});
+  await scanIdle(context);
+  expect(rows(app, 'SELECT ply, reach FROM second_chances WHERE reach = 0')).toEqual([{ ply: 21, reach: 0 }]);
+  expect(await c.request('chances.next', {})).toMatchObject({ fresh: 1, chance: { ply: 23 } });
+});
+
 it('goes on counting mistakes over the games looked through when many new ones arrive', async () => {
   const { app, c, db } = await scanned();
   for (let i = 0; i < 4; i++) copyGame(db);

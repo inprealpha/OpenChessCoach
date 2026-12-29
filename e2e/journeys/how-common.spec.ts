@@ -89,6 +89,7 @@ for (const width of [1280, 390]) {
     await expect(said).toBeVisible();
     await said.scrollIntoViewIfNeeded();
     await expect(said).toBeInViewport({ ratio: 1 });
+    await expect(said).toContainText('That is an estimate from millions of games on Lichess.');
     expect(await app.rows('coach_calls')).toEqual([]);
   });
 

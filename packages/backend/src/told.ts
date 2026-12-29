@@ -7,6 +7,7 @@ import { ANOTHER, type WeAsked } from '@chess-coach/shared/coach/types';
 import type { PlayTopic } from '@chess-coach/shared/traits';
 import type { Talk } from '@chess-coach/shared/protocol';
 import { all, transaction, type Db } from './db.ts';
+import { ABOUT_THEIR_PLAY } from './coach/service.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
 import { ownRows } from './player-picture.ts';
@@ -36,7 +37,7 @@ function sinceSays(since: Since): string {
   const early = since.count('resigning');
   if (early.of) counts.push(`resigned when it wasn't lost yet in ${held(early)}`);
   const leftOut = since.withoutBullet ? ', bullet left out' : '';
-  return `Games since: ${since.games}. They lost on time in ${held(since.count('time'))}${leftOut}.${counts.length ? ` In the ${since.looked} looked through${leftOut}, they ${counts.join(', ')}.` : ''}`;
+  return `Games since: ${since.games}${since.controls ? ` (${since.controls})` : ''}. They lost on time in ${held(since.count('time'))}${leftOut}.${counts.length ? ` In the ${since.looked} looked through${leftOut}, they ${counts.join(', ')}.` : ''}`;
 }
 
 /** Earlier answers the Coach hears of when the app asks again. */
@@ -52,7 +53,7 @@ export function weAsked({ db, clock }: AppContext, asked: string): WeAsked {
   return { asked: clip(asked, 200), before: before.map(({ at, fen, san, question }) => `${dayOf(at, clock.now())}, about ${moveLabel(fen, san)}: “${clip(question, 150)}”`) };
 }
 
-interface Told { id: number; at: string; question: string; text: string; /** What it said to each “Another one” after it. */ next: Omit<Told, 'next'>[] }
+interface Told { id: number; at: string; question: string; text: string; /** The move they asked it about, where there was one: “14. fxe6”. */ about?: string; /** What it said to each “Another one” after it. */ next: Omit<Told, 'next'>[] }
 
 /** The questions about their play that the Coach answered, newest first. */
 function talked(db: Db): Told[] {
@@ -60,6 +61,8 @@ function talked(db: Db): Told[] {
   let next: Told['next'] = [];
   for (const talk of answers(db)) {
     if (talk.question === ANOTHER) next.unshift(talk);
+    // Asked in a Review meanwhile: it isn't what they went on from.
+    else if (talk.about) talks.push({ ...talk, next: [] });
     else {
       talks.push({ ...talk, next });
       next = [];
@@ -67,8 +70,9 @@ function talked(db: Db): Told[] {
   }
   return talks;
 }
-const answers = (db: Db) => all<Omit<Told, 'next'>>(db, `SELECT id, at, brief ->> '$.question' AS question, raw_reply ->> '$.text' AS text
-    FROM coach_calls WHERE job = 'about-player' AND raw_reply IS NOT NULL ORDER BY id DESC`).filter(({ text }) => text);
+const answers = (db: Db) => all<Omit<Told, 'next' | 'about'> & { fen: string; san: string | null }>(db, `SELECT id, at, brief ->> '$.question' AS question, raw_reply ->> '$.text' AS text, brief ->> '$.fen' AS fen, brief ->> '$.move.san' AS san
+    FROM coach_calls WHERE ${ABOUT_THEIR_PLAY} AND raw_reply IS NOT NULL ORDER BY id DESC`)
+  .flatMap(({ fen, san, ...talk }) => (talk.text ? [{ ...talk, ...(san ? { about: moveLabel(fen, san) } : {}) }] : []));
 
 /** What the Coach told them, newest first. `except`: its answers in this conversation, which it hears of anyway. */
 export function toldLines(app: AppContext, except: readonly string[]): string[] {
@@ -82,15 +86,15 @@ export const olderLines = (app: AppContext, except: readonly string[]): string[]
   toldOf(app, except).slice(TOLD, TOLD + OLDER).map((t) => `In short: ${said(app, t, 100, 160)}`);
 
 const toldOf = ({ db }: AppContext, except: readonly string[]) => talked(db).filter(({ text }) => !except.includes(text));
-const said = ({ clock }: AppContext, { at, question, text }: Told, asked: number, answered: number) =>
-  `${dayOf(at, clock.now())}, they asked: “${clip(question, asked)}” You said: “${clip(text, answered)}”`;
+const said = ({ clock }: AppContext, { at, question, text, about }: Told, asked: number, answered: number) =>
+  `${dayOf(at, clock.now())}, they asked${about ? ` about ${about}` : ''}: “${clip(question, asked)}” You said: “${clip(text, answered)}”`;
 
 const wentOn = ({ next }: Told) => (next.length ? `Then, each time they asked for another one: ${next.slice(-NEXT).map((n) => `“${clip(n.text, 120)}”`).join(' ')} ` : '');
 
 /** All that the Coach may be reminded of, for the Player to see and take out: every row that `toldLines`, `olderLines` and `weAsked` read. */
 export function remembered(db: Db): Talk[] {
   return [
-    ...talked(db).map(({ id, at, question, text }) => ({ id, at, said: question, answer: text })),
+    ...talked(db).map(({ id, at, question, text, about }) => ({ id, at, said: question, answer: text, ...(about ? { about } : {}) })),
     ...answered(db).map(({ id, at, fen, san, question }) => ({ id, at, said: question, about: moveLabel(fen, san) })),
   ].sort((a, b) => b.id - a.id);
 }

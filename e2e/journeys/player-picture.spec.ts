@@ -492,3 +492,22 @@ for (const width of [1280, 390, 320]) {
     await expect.poll(() => fenOf(page)).toContain('/2B1P3/');
   });
 }
+
+for (const [width, height] of [[1280, 800], [390, 664]] as const) {
+  test(`at ${width}px, whoever asks about somebody they have to play gets to the box for the name`, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height });
+    await playedGames(app);
+    await page.goto(`${app.url}/#/profile`);
+    app.coach.script({ kind: 'reply', reply: { text: 'Try a game against an opponent that opens as he does.', start: 'Game: like a person you know' } });
+    await section(page).getByRole('textbox', { name: 'Your question' }).fill('I play Sam on Friday. How do I beat him?');
+    await section(page).getByRole('button', { name: 'Ask the Coach' }).click();
+    await section(page).getByRole('link', { name: 'Play somebody you know' }).click();
+    const name = page.getByRole('textbox', { name: 'Their username' });
+    await expect(page.getByRole('combobox', { name: 'Opening' })).toBeVisible();
+    // In view with room to type in, and not behind the button at the foot of a phone.
+    await expect(name).toBeInViewport({ ratio: 1 });
+    expect((await name.boundingBox())!.width).toBeGreaterThan(120);
+    expect(await name.evaluate((e) => { const { x, y, width: w, height: h } = e.getBoundingClientRect(); return document.elementFromPoint(x + w / 2, y + h / 2) === e; })).toBe(true);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/somebody-${width}.png` });
+  });
+}

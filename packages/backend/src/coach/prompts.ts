@@ -149,7 +149,7 @@ const THEIR_GAMES = `${LATELY} "wholeGame" is the game this move is from, with t
 If the question is about the move alone, leave both out. If it is about another moment of this game, how the game went, their other games, or whether something keeps happening, answer from them and say which game and day. If nothing there is like this one, say so.`;
 
 /** The Coach's own earlier answers about the Player. */
-const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, answer with those counts: how often it went wrong since, and how often before. Say that something changed only where it says "clearly". Otherwise it is too early to tell, though a game without the mistake is a good start. If they ask about something else, leave "told" out.`;
+const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, answer with how often it went wrong since, and before. Say that something changed only where it says "clearly". Otherwise it is too early to tell, though a game without the mistake is a good start. If their question touches that advice, or they still do what you advised against, come back to it in one sentence: what you told them, and what their games show since. Otherwise leave "told" out.`;
 
 /** The Player's own word about themselves, or about what the Coach had wrong. */
 const CORRECTIONS = `"corrections" is what the Player has told you about themselves, in their own words. Take their word for it, also against what you told them before. It doesn't change what was counted, only what it means. Use it where it matters for the question, and otherwise leave it out.`;
@@ -204,6 +204,7 @@ To quiz them, choose a move of theirs that went wrong and show it with "find". T
 const START = `Under your answer can stand one button that takes the Player straight to something they can do. Give its name from the list as "start" when they want to practise, play or look at something, when they ask what to work on, or when your advice is on the list. For a plan it is the first step. Otherwise "start" is null, as for a question about their numbers or about how they play.
 - "${THIS_AGAIN}" asks for their move in the position on the board, or in the one before the move of theirs that you name. So don't say the better move.
 - "Second chances" goes through the mistakes of their own games. "Safe moves" asks which moves leave something to be taken.
+- "Game: like a person you know" is a game against an opponent that opens as somebody they name does, from that person's public games. It is for whoever has to play that person. Say that they can try it.
 - "Keep in mind: …" is for what they can only watch in their games.
 Pick what fits their question and what you say. Don't send them to look for anything themselves, and don't mention the button.`;
 

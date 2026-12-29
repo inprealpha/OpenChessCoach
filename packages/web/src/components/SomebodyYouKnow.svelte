@@ -9,7 +9,7 @@
   import { store } from '../lib/storage.ts';
   import { untrack } from 'svelte';
 
-  let { found = $bindable(null), side, onfound }: { found: Somebody | null; side: Side; onfound: (somebody: Somebody) => void } = $props();
+  let { found = $bindable(null), side, ask = false, onfound }: { found: Somebody | null; side: Side; /** Open from the start, for whoever comes here for this. */ ask?: boolean; onfound: (somebody: Somebody) => void } = $props();
 
   let site = $state<RatingSite>(untrack(() => profile.profile?.ratingSource?.site) ?? 'lichess');
   let username = $state('');
@@ -19,7 +19,7 @@
   let input = $state<HTMLInputElement>();
   let result = $state<HTMLParagraphElement>();
   let row = $state<HTMLElement>();
-  let open = $state(false);
+  let open = $state(untrack(() => ask));
   let gone = false;
   $effect(() => () => (gone = true));
   // Whoever it was last time is probably who it is this time.

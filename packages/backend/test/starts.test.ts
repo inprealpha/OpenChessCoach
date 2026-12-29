@@ -33,6 +33,7 @@ it('opens what the Coach names from the list, and nothing it made up', async () 
   expect(await start('Puzzles: Knight forks')).toEqual({ kind: 'puzzles', id: 'knight-forks', name: 'Knight forks' });
   expect(await start('Lesson: Pins')).toEqual({ kind: 'lesson', id: 'pins', name: 'Pins' });
   expect(await start('Game: Scandinavian Defense as White')).toEqual({ kind: 'opening', name: 'Scandinavian Defense', side: 'white' });
+  expect(await start('Game: like a person you know')).toEqual({ kind: 'somebody' });
   expect(await start('Review: your last loss')).toEqual({ kind: 'review', gameId: 1 });
   // One that is finished, and a set with no Puzzles in it.
   for (const name of ['Lesson: Forks', 'Puzzles: Getting out of check', 'Lesson: Winning']) expect(await start(name)).toBeUndefined();

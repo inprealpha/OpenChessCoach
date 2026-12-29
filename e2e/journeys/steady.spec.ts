@@ -74,6 +74,19 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     }
   });
 
+  test('a new board has its pieces from its first frame', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/lessons`);
+    await expect(paired.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
+    // A browser lets go of a picture that nothing holds.
+    await paired.requestGC();
+    const seen = await everyFrame(paired, () => [...document.querySelectorAll<HTMLImageElement>('.sq .piece')].every((piece) => piece.complete), async () => {
+      await paired.evaluate(() => { location.hash = '#/board'; });
+      await expect(paired.locator('.sq .piece')).toHaveCount(32);
+      await paired.waitForTimeout(300);
+    });
+    expect(seen).toEqual([true]);
+  });
+
   test('words and buttons stay while a move is checked', async ({ paired, app }) => {
     await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
     await slowly(paired, 60);

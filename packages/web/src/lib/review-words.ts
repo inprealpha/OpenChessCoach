@@ -37,30 +37,53 @@ export function openingNote(history: readonly PlayedMove[], ply: number): string
 const noteOf = new Map(notes.map((n) => [n.moves, n.text]));
 /** The games behind the plans were sorted by the last note in their first ten half-moves. */
 const SETTLED = 10;
+/** For so many half-moves after that a plan may still be said. */
+const PLAN_TURNS = 5;
 const ROLES: Partial<Record<string, string>> = { N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king' };
+interface Plan {
+  moves: string;
+  side: string;
+  steps: string[];
+  text: string;
+  /** What `text` speaks of, as a FEN writes it: "Pd4" is White's pawn on d4, "Pd" one on the d-file, "n" any knight of Black's. */
+  needs?: string[];
+}
+/** Whether a move in `fen` makes a plan's step, such as "Nd7". */
+const makes = (step: string, fen: string, { uci }: Pick<PlayedMove, 'uci'>) => uci.slice(2, 4) === step.slice(-2) && piecesOf(fen).find((p) => p.square === uci.slice(0, 2))?.role === (ROLES[step[0]!] ?? 'pawn');
+
+/** The plan for the last note of the opening, told at `ply`, unless one of its steps was made in the first `now` moves. */
+function planAt(history: readonly PlayedMove[], ply: number, side: Side, now: number): Plan | undefined {
+  const note = ply <= SETTLED && openingNote(history, ply);
+  if (!note) return;
+  for (let later = ply + 1; later <= Math.min(SETTLED, history.length); later++) if (openingNote(history, later)) return;
+  const plan = (plans as Plan[]).find((p) => p.side === side && noteOf.get(p.moves) === note);
+  if (!plan) return;
+  // Made and gone counts too: a pawn that went to d4 and was traded there can't go again.
+  if (plan.steps.some((step) => history.slice(0, now).some((m) => turnOf(m.fenBefore) === side && makes(step, m.fenBefore, m)))) return;
+  const pieces = piecesOf(history[now - 1]!.fenAfter);
+  const there = (piece: string) => pieces.some((p) => p.color === (piece[0]! < 'a' ? 'white' : 'black') && p.role === (ROLES[piece[0]!.toUpperCase()] ?? 'pawn') && p.square.includes(piece.slice(1)));
+  return (plan.needs ?? []).every(there) ? plan : undefined;
+}
 
 /**
  * What strong players often do next with this side, counted in real games (docs/research/opening-plans.md).
  * Only at the last note of the opening: after an earlier one the game went another way, where the step
- * may not fit. Nothing once one of the pieces already stands there, in the position after `now` moves.
+ * may not fit. Nothing once one of the steps was made.
  */
-export function openingPlan(history: readonly PlayedMove[], ply: number, side: Side, now = ply): string | undefined {
-  const note = ply <= SETTLED && openingNote(history, ply);
-  if (!note) return;
-  for (let later = ply + 1; later <= Math.min(SETTLED, history.length); later++) if (openingNote(history, later)) return;
-  const plan = plans.find((p) => p.side === side && noteOf.get(p.moves) === note);
-  if (!plan) return;
-  const pieces = piecesOf(history[now - 1]!.fenAfter);
-  const there = plan.steps.some((step) => pieces.some((p) => p.color === side && p.square === step.slice(-2) && p.role === (ROLES[step[0]!] ?? 'pawn')));
-  return there ? undefined : plan.text;
-}
+export const openingPlan = (history: readonly PlayedMove[], ply: number, side: Side): string | undefined => planAt(history, ply, side, ply)?.text;
 
-/** The same for a game that is being played, once it is settled which opening it is: at the Player's first turn from then on. */
-export function planToPlay(history: readonly PlayedMove[], side: Side): string | undefined {
-  if (history.length !== SETTLED + (side === 'white' ? 0 : 1)) return;
+/**
+ * The same for a game that is being played, at the Player's first turns once it is settled which opening it is, with the
+ * moves that would make a step of it now. In 6,266 real games 3 in 10 plans had only a step that was a Mistake at that
+ * moment, so the plan is said once one of `now` is sound, and not before.
+ */
+export function planToPlay(history: readonly PlayedMove[], side: Side): { text: string; now: string[] } | undefined {
+  const fen = history.at(-1)?.fenAfter;
+  if (!fen || turnOf(fen) !== side || history.length < SETTLED || history.length > SETTLED + PLAN_TURNS) return;
   for (let ply = SETTLED; ply > 0; ply--) {
-    const plan = openingPlan(history, ply, side, history.length);
-    if (plan) return plan;
+    const plan = planAt(history, ply, side, history.length);
+    const now = plan && legalMoves(fen).filter((uci) => plan.steps.some((step) => makes(step, fen, { uci })));
+    if (now?.length) return { text: plan!.text, now };
   }
 }
 

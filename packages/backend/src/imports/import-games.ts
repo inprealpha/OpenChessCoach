@@ -6,7 +6,7 @@ import type { RatingSite, ResponseBody } from '@chess-coach/shared/protocol';
 import { transaction } from '../db.ts';
 import { importSiteGame, playingGames, setPlaying } from '../games.ts';
 import type { AppContext } from '../handlers/index.ts';
-import { fetchGamesSince, type SiteGame } from './sites.ts';
+import { fetchGamesSince, type SiteGame } from '@chess-coach/shared/sites';
 
 export type ImportCounts = ResponseBody<'games.importUser'>;
 

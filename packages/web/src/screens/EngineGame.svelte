@@ -18,7 +18,7 @@
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { isDecided } from '@chess-coach/shared/key-moments';
   import { goesAnyway, losesQueen } from '@chess-coach/shared/material-down';
-  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
+  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, isSoundGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import { numberedMoves } from '@chess-coach/shared/engine-lines';
   import type { OwnOpening } from '@chess-coach/shared/own-openings';
@@ -44,7 +44,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { punishingArrow, type BoardArrow } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { analyse, analyseForCoach, engineStatus, gradeInPlay, quickLine } from '../lib/engine/engine.svelte.ts';
+  import { analyse, analyseForCoach, engineStatus, gradeInPlay, gradeMove, quickLine } from '../lib/engine/engine.svelte.ts';
   import { hintFor } from '../lib/hint.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -854,13 +854,28 @@
       line.play(uci);
       game.moves = line.moves.map((x) => x.uci);
       if (game.forks) void noteFork();
-      const plan = game.opening && planToPlay(line.moves, game.playerSide);
-      if (plan) coach.say(plan);
+      if (game.opening && !game.opening.planSaid) void sayPlan();
       await persist();
       if (outcomeOfLine(line.startFen, line.moves)) await grading;
       if (game === playing && !game.result) await checkEnd();
     } finally {
       if (game === playing) thinking = false;
+    }
+  }
+
+  /** Says once what strong players do in the opening the Player practises, at a turn when it wouldn't be a mistake to do it. */
+  async function sayPlan(): Promise<void> {
+    const playing = game!;
+    const { fen } = line;
+    const ply = line.moves.length;
+    const plan = planToPlay(line.moves, playing.playerSide);
+    for (const uci of plan?.now ?? []) {
+      const g = await gradeMove(ply + 1, fen, uci, playUci(fen, uci)!.fenAfter).catch(() => undefined);
+      if (game !== playing || playing.result || playing.opening!.planSaid || line.moves.length !== ply || line.fen !== fen) return;
+      if (!g || !isSoundGrade(g.grade)) continue;
+      playing.opening!.planSaid = true;
+      coach.say(plan!.text);
+      return persist();
     }
   }
 
@@ -1258,7 +1273,8 @@
                 <p class="turn"><strong>Take the move back, or {orElse}?</strong></p>
               {:else}
                 <p class="turn">
-                  <strong>{!thinking ? 'Your move' : ending(outcomeOfLine(line.startFen, line.moves)) || (engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…')}</strong>
+                  <!-- The Engine often answers at once: it is said to think only once it does. -->
+                  <strong>{#if !thinking && turnOf(line.fen) === game.playerSide}Your move{:else if ending(outcomeOfLine(line.startFen, line.moves)) || engineStatus.error}{ending(outcomeOfLine(line.startFen, line.moves)) || 'Engine unavailable'}{:else}<span class="soon" aria-hidden="true">Your move</span><span class="late">{engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</span>{/if}</strong>
                 </p>
               {/if}
               {#if notice}<p>{notice}</p>{/if}
@@ -1276,7 +1292,7 @@
             {#if game.result}
               <!-- On the card but outside the status region, so a screen reader reads the result and the
                    summary once, and not the whole card again when the Review link arrives. -->
-              <div class="end-actions" bind:this={endActions}>
+              <div class="end-actions" class:late={!saved || saved === 'queued'} bind:this={endActions}>
                 {#if saveFailed}
                   <!-- Retry is above. Never confirm a write that aborted. -->
                 {:else if saved === 'queued'}
@@ -1370,7 +1386,7 @@
   .strength input[type='radio'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
   .strength label:has(:checked) { background: var(--primary); color: var(--primary-text); }
   .strength label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
-  @media (hover: hover) { .strength label:hover:not(:has(:checked)) { background: var(--inset); } }
+  .strength label:hover:not(:has(:checked)) { background: var(--inset); }
   /* Forced colours drop the ink: the system's own highlight marks the choice. */
   @media (forced-colors: active) { .strength label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
   /* A row more: from the top, so the way on stays in the first screen of a laptop. */
@@ -1432,6 +1448,8 @@
   .toggle input:checked::before { background: var(--primary-text); transform: translateX(13px); }
   @media (forced-colors: active) { .toggle input[type='checkbox'] { appearance: auto; } .toggle input::before { content: none; } }
   .turn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem; }
+  .turn strong:has(.soon) { display: inline-grid; }
+  .turn strong > span { grid-area: 1 / 1; }
   .turn strong { font-size: var(--type-20); letter-spacing: var(--space-tighter); line-height: 1.2; }
   /* Leave room for two graded moves side by side on a small laptop. */
   .engine-game :global(.moves button) { flex-wrap: wrap; }

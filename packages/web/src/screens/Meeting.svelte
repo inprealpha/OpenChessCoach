@@ -6,6 +6,7 @@
   import Board from '../components/Board.svelte';
   import { api } from '../lib/api.svelte.ts';
   import { gameAt } from '../lib/game-words.ts';
+  import { router } from '../lib/router.svelte.ts';
   import Icon from '../score/Icon.svelte';
 
   let meeting = $state.raw<Meeting | null>(null);
@@ -14,6 +15,11 @@
     if (api.state !== 'online' || meeting) return;
     failed = false;
     void api.request('play.readMeeting', {}).then((m) => (meeting = m), () => (failed = true));
+  });
+
+  const contentShown = router.loadsLater();
+  $effect(() => {
+    if (meeting || failed || api.state === 'offline') contentShown();
   });
 
   const wrong = $derived(meeting?.wrong);

@@ -4,6 +4,7 @@ import { canRunMaia } from '@chess-coach/shared/maia/network';
 import type { MaiaQuestion } from '@chess-coach/shared/maia/maia';
 import { PACKED_BYTES, PACKED_NAME } from '@chess-coach/shared/maia/weights';
 import { api } from '../api.svelte.ts';
+import { forgetBoxes, keptFiles } from '../kept-files.ts';
 import type { Answered, Asked } from './maia-worker.ts';
 
 /** Not under the app's own prefix: the service worker clears away what it doesn't know there. */
@@ -23,8 +24,7 @@ class MaiaOnDevice {
 
   /** Has the model kept here, fetched from the desktop unless it already is. Never fails: without it, others play. */
   async keep(): Promise<void> {
-    // Browsers give storage only to https pages and to the desktop itself, as with the Engine.
-    if (!('caches' in globalThis) || !canRunMaia()) return;
+    if (!canRunMaia()) return;
     for (const wait of [...ASK_AGAIN_MS, 0]) {
       await this.find().catch(() => undefined);
       if (this.ready || !wait) return;
@@ -33,13 +33,13 @@ class MaiaOnDevice {
   }
 
   private async find(): Promise<void> {
-    const cache = await caches.open(CACHE);
-    if (!(await cache.match(FILE))) {
+    const files = await keptFiles(CACHE);
+    if (!(await files.match(FILE))) {
       await api.whenOnline();
       const file = await api.download(FILE);
       if (file?.size !== PACKED_BYTES) return;
-      await cache.put(FILE, new Response(file));
-      for (const name of await caches.keys()) if (name.startsWith(CACHES) && name !== CACHE) await caches.delete(name);
+      await files.put(FILE, file);
+      await forgetBoxes(CACHES, CACHE);
     }
     this.ready = true;
   }
@@ -52,7 +52,7 @@ class MaiaOnDevice {
   }
 
   private async load(): Promise<Worker> {
-    const file = await (await caches.open(CACHE)).match(FILE);
+    const file = await (await keptFiles(CACHE)).match(FILE);
     if (!file) throw new Error('This device no longer has the model.');
     const model = await file.arrayBuffer();
     const worker = new Worker(new URL('./maia-worker.ts', import.meta.url), { type: 'module' });

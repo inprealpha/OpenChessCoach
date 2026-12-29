@@ -14,7 +14,7 @@ import { MIGRATIONS, openDb } from '../src/db.ts';
 import { createNodeEngine } from '../src/engine/node-engine.ts';
 import { listGames } from '../src/games.ts';
 import { coachWriting, dropReview, getReview, reviewInProgress } from '../src/reviews.ts';
-import { CHESSCOM, fetchGamesSince } from '../src/imports/sites.ts';
+import { CHESSCOM, fetchGamesSince } from '@chess-coach/shared/sites';
 import { recordedFetch } from '../src/verify/recorded-sites.ts';
 import { VERIFY_ENGINE } from '../src/verify/instance.ts';
 import { seed, SEED_GAME_PGN } from '../src/verify/seed.ts';

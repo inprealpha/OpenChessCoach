@@ -67,6 +67,9 @@ for (const [where, name] of [['board', 'Your Why Question'], ['lesson/caro-kann'
         return y >= 0 && y + height <= 476;
       }).toBe(true);
     }
+    // The keyboard slides away for a moment before Safari says so; the board has its size back at once.
+    await box.blur();
+    await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--visible-height'))).toBe('');
   });
 }
 

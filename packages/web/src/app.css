@@ -104,6 +104,18 @@
 /* Leave both back ranks visible when a connection or Engine notice needs space. */
 :root, main { --usable-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - var(--notice-height, 0px)); }
 * { box-sizing: border-box; }
+/* One screen takes the place of another at once (lib/router.svelte.ts). */
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
+::view-transition-old(*) { display: none; }
+/* What Safari on an iPhone does to a page that doesn't ask it otherwise: it draws a grey box over
+   whatever is tapped, zooms in on two quick taps (on a step button, or a square), and enlarges some
+   of the text when the phone is turned. Pinching still zooms. */
+html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, summary, label { -webkit-user-select: none; user-select: none; }
+/* A finger that rests on one of the app's own rows must not open the app in a preview of the page. */
+a[href^='#'] { -webkit-touch-callout: none; }
+/* In place of the grey box. The delay leaves out a finger that only starts to scroll. */
+:is(a, button, summary):active:not(:disabled, [aria-disabled='true'], .sq) { opacity: 0.6; transition: opacity 0.05s 0.05s; }
 /* The visible height: iOS takes 100vh as the height with its toolbars hidden, which leaves a page
    that fits the screen something to scroll, and the toolbars collapse and resize it mid-swipe. */
 body {
@@ -127,7 +139,16 @@ button, a.button {
 }
 a.button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 :is(button, a.button).secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
-button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+/* A button off only while the app answers a move is on again before anybody sees it dim. */
+button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; transition: opacity 0s 0.4s; }
+/* Words that say to wait. Most answers come sooner, and then nothing blinks. */
+.late { animation: appear 0s 0.5s both; }
+@keyframes appear { from { opacity: 0; } }
+/* What stood there, until the late ones after it take their place. */
+.soon { display: inline-flex; align-items: center; gap: inherit; }
+.soon:has(+ .late) { animation: appear 0s 0.5s reverse both; }
+button:has(> .soon) { position: relative; }
+button > .soon + .late { position: absolute; }
 /* What opens in place says so with one sign everywhere: a small arrow after its words, turned over while open. */
 summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
@@ -334,7 +355,6 @@ h1:focus { outline: none; }
   .board-screen .side.panel > .panel-body:has(> .tabs) { gap: 0.35rem; }
   .thumb-row:has(form) > .step { padding-inline: 0; }
   .thumb-row :is(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .thumb-row button:active:not(:disabled) { filter: brightness(0.9); }
   .thumb-row input { width: 0; }
 }
 /* Turn the phone sideways: keep both halves in view, rather than stacking
@@ -371,7 +391,7 @@ html.page-scrolls .board-screen .action-bar { position: sticky; bottom: 0; z-ind
   .action-bar { padding-inline: 8px; }
   .action-bar .step.edge { display: none; }
 }
-@media (hover: hover) { .action-bar :is(button, a.button):not(.primary, :disabled):hover { background: color-mix(in srgb, var(--text) 8%, var(--inset)); } }
+.action-bar :is(button, a.button):not(.primary, :disabled):hover { background: color-mix(in srgb, var(--text) 8%, var(--inset)); }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--round-field); padding: 0.75rem 1rem; }
 /* The card's padding is its spacing: its first and last children add no margin of their own. */
 .card > :first-child { margin-top: 0; }

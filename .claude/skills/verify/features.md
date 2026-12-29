@@ -14,10 +14,11 @@ True everywhere:
 
 ## Main menu
 
-`#/`. Journeys: `menu`, `new-games`.
+`#/`. Journeys: `menu`, `new-games`, `work`.
 
 - The card shows the first of these that fits: a game in progress, a second chance, the next game once the day's practice is done, the next Lesson. A game left alone for 12 hours comes after a second chance.
 - `Try a sample Review` shows until the Player has a game of their own. The sample never counts towards the Player Profile.
+- `Work on this in my games` in How you play puts a line here, which counts only later games.
 - `#/menu` opens the menu on an `empty` run, before first run is done.
 
 ## First run and Player Profile
@@ -34,7 +35,7 @@ The QR code at start and in Settings. Journeys: `pairing`, `phone`, `lan`.
 
 - `coachctl pair` pairs a device and `coachctl db get devices` lists them. A reset also revokes the run's own token, so do it last.
 - Only a phone or tablet counts as a phone. In a journey, use a second browser context with an iPhone's user agent.
-- The Wi-Fi address is plain http, which browsers don't trust: no service worker there and no `crypto.randomUUID`. Only `lan.spec.ts` sees that.
+- The Wi-Fi address is plain http, which browsers don't trust: no service worker, no `crypto.randomUUID`. Only `lan.spec.ts` sees that.
 - After two minutes without a phone, first run offers another way in. Move the page's clock on with `page.clock.fastForward('02:00')`.
 - `CHESS_COACH_DESKTOP_SYSTEM=windows` shows the words for Windows.
 
@@ -138,10 +139,10 @@ What the menu leads with until it is read once, then `#/meeting`. Journey: `meet
 
 ## Away from the desktop
 
-Any screen with the desktop stopped. Journeys: `offline`, `second-chances`.
+Any screen with the desktop stopped. Journeys: `offline`, `lan-alone`, `lost-away`, `second-chances`.
 
-- `offline.spec.ts` stops the app and starts it again on the same port and data folder. For a desktop that falls silent, `kill -STOP <pid>` the run you started, and `kill -CONT <pid>` later.
-- A service worker needs https or `127.0.0.1`, so the plain Wi-Fi address gets no offline app.
+- `offline.spec.ts` restarts the app on the same port and data folder. For a desktop that falls silent, `kill -STOP <pid>` your run, later `kill -CONT <pid>`.
+- The plain Wi-Fi address keeps its files by their headers. Test in a persistent context, without `page.route`.
 - Each address keeps its own token and its own waiting games. A quick tunnel's address changes at every start.
 
 ## Two devices

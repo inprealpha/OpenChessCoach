@@ -94,8 +94,10 @@ export function serveStatic(root: string, req: IncomingMessage, res: ServerRespo
 
 async function send(file: string, immutable: boolean, req: IncomingMessage, res: ServerResponse): Promise<void> {
   const { etag, gzipped } = await prepare(file);
+  // A page on the Wi-Fi address asks for files to keep: see lib/keep-app.svelte.ts.
+  const keep = immutable || req.headers['x-keep'] === '1' || /(^|; )keep=1(;|$)/.test(req.headers.cookie ?? '');
   const headers = {
-    'cache-control': immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'cache-control': keep ? `public, max-age=31536000${immutable ? ', immutable' : ''}` : 'no-cache',
     etag,
     ...(gzipped ? { vary: 'accept-encoding' } : {}),
   };

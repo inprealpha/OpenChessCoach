@@ -17,13 +17,14 @@ async function setUp() {
   }
   db.prepare("INSERT INTO lesson_progress (lesson_id, step, completed, updated_at) VALUES ('forks', 9, 1, ?)").run(at);
   const c = await client(app);
-  const start = async (name: string, show?: Reply['show'], more: Partial<CoachRequest> = {}): Promise<CoachReply['start']> => {
+  const start = async (...of: Parameters<typeof under>): Promise<CoachReply['start']> => (await under(...of)).start;
+  const under = async (name: string, show?: Reply['show'], more: Partial<CoachRequest> = {}): Promise<CoachReply> => {
     app.coach.script({ kind: 'reply', reply: { text: 'Do this.', start: name }, ...(show ? { show } : {}) });
     const reply = await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'what now?', ...more });
     expect(reply).not.toHaveProperty('picked');
-    return reply.start;
+    return reply;
   };
-  return { app, start };
+  return { app, start, under };
 }
 
 it('opens what the Coach names from the list, and nothing it made up', async () => {
@@ -50,6 +51,17 @@ it('starts from the position on the board, where there is one that it can start 
 
 it('has no button while the Player looks for a move: its name could tell what to look for', async () => {
   const { start } = await setUp();
-  expect(await start('Puzzles: Knight forks', { day: 'Yesterday', move: '3. Qg4', find: true })).toBeUndefined();
+  expect(await start('Puzzles: Knight forks', { day: 'Yesterday', move: '3. Qg4', which: 1, find: true })).toBeUndefined();
   expect(await start('Puzzles: Knight forks', undefined, { board: { startFen: INITIAL_FEN, moves: ['e2e4'], side: 'black', title: 'T', find: true } })).toBeUndefined();
+});
+
+it('says which piece of work an answer advises, where the games to come can show it', async () => {
+  const { under } = await setUp();
+  expect((await under('Safe moves')).work).toBe('taken');
+  expect((await under('Puzzles: Mate in two')).work).toBe('mates');
+  expect((await under('Lesson: Pins')).work).toBeUndefined();
+  // Nothing practises it: it can only be kept in mind.
+  const inMind = await under('Keep in mind: Don’t run out of time');
+  expect(inMind.start).toBeUndefined();
+  expect(inMind.work).toBe('time');
 });

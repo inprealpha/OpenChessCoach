@@ -13,6 +13,7 @@
   import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
   import { repeatSays, standsOut, stillOpen, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
+  import { WORK } from '@chess-coach/shared/work';
   import { IDEA_PUZZLES } from '@chess-coach/shared/content/idea-puzzles';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
   import { api } from '../lib/api.svelte.ts';
@@ -22,7 +23,10 @@
   import { router } from '../lib/router.svelte.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { talkBoard } from '../lib/talk-board.svelte.ts';
+  import { startLink } from '../lib/starts.ts';
+  import { keptWork } from '../lib/work.svelte.ts';
   import CoachPanel from './CoachPanel.svelte';
+  import KeepWork from './KeepWork.svelte';
   import TalkBoard from './TalkBoard.svelte';
 
   /** Whether the board has a column of its own beside this one, and otherwise stands above the conversation. */
@@ -36,6 +40,9 @@
     if (api.state !== 'online') return;
     void api.request('play.picture', {}).then((p) => { picture = p; failed = false; }, () => { failed = true; });
   });
+
+  keptWork.follow();
+  const agreed = $derived(keptWork.now);
 
   // Back from one of the games leads to the place it was opened from.
   const contentShown = router.loadsLater();
@@ -124,12 +131,24 @@
         {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}
       {/if}
     </p>
+    {#if agreed}
+      <div>
+        <h3>You are working on</h3>
+        <p class="says">{WORK[agreed.topic]}</p>
+        <p class="muted">{agreed.since} {agreed.before ?? ''}</p>
+        <div class="do">
+          {#if agreed.start}{@const { text, href } = startLink(agreed.start)}<a {href}>{text}</a>{/if}
+          <KeepWork topic={agreed.topic} quiet />
+        </div>
+      </div>
+    {/if}
     {#if work}
       <div class="work">
         <h3>What to work on</h3>
         <p class="says">{work.says}</p>
         {#if work.why}<p class="muted">{work.why}</p>{/if}
         {#if work.trait}{@render lines(work.trait)}{/if}
+        {#if work.trait && work.trait.topic !== agreed?.topic}<KeepWork topic={work.trait.topic} />{/if}
       </div>
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}
@@ -183,6 +202,8 @@
   ul { margin: 0; padding: 0; list-style: none; }
   li { padding: 10px 0; border-bottom: 1px solid var(--line); }
   p { margin: 4px 0 0; }
+  .do { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; }
+  .do a { margin: 0; }
   h2 + p, .ideas { margin-top: 10px; }
   .muted { font-size: var(--type-14); line-height: 1.4; }
   li > a + a { margin-left: 14px; }

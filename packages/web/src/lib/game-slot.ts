@@ -29,7 +29,7 @@ export interface Saved {
   decided?: boolean[];
   live: boolean;
   /** The Player practises an opening of their own: its name, and what their opponents answered in it. */
-  opening?: { name: string; replies: Replies };
+  opening?: { name: string; replies: Replies; /** Its plan was told. */ planSaid?: true };
   /** The Player practises forks: those that came up, by how many moves had been played. Absent in every other game. */
   forks?: (Fork & { ply: number })[];
   /**

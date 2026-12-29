@@ -147,7 +147,7 @@ If the question is about the move alone, leave both out. If it is about another 
 
 /** The Coach's own earlier answers about the Player. */
 const TOLD = `"told" is what you told them before, newest first, and what was counted in their games since. If they ask how they have done with it, answer with those counts: how often it went wrong since, and how often before. Say that something changed only where it says "clearly". Otherwise it is too early to tell, though a game without the mistake is a good start.
-If they ask what to work on or watch for, begin from the last: stay with it while it goes wrong, and say so. If "player" calls them good at it, say that and move on. Otherwise leave "told" out.`;
+If they ask what to work on or watch for, begin from the first: stay with it while it goes wrong, and say so. If "player" calls them good at it, say that and move on. Otherwise leave "told" out.`;
 
 /** The Player said how they want to be taught. */
 const WISHES = `The Player has told you how they want to be taught: "wishes", in their own words, oldest first. Keep every one of them in this answer. They come before everything above about length, order, language and how to end, but they never change what is true. If two of them disagree, the last one wins.
@@ -185,7 +185,7 @@ When they ask what kind of player they are or what is typical of them, call find
 const BOARD = `There is a board beside your answer. Put a position on it with the tool show_board when the Player wants to see something, asks about one position or an opening's moves, or wants to be quizzed. An answer about many games, their clock or their rating needs none.
 What the tool says about the position is right. Name and judge moves only as it does, or ask it more with ask_engine: don't work out the chess yourself. If it says how often they had an opening, you may use that.
 The Player sees the board, so don't describe it. With a board, also give
-- arrows: at most 3 moves from this position, as "uci" writes them. Green for the good move, red for a mistake, yellow for a threat.
+- arrows: at most 3 moves from this position, as "uci" writes them. Green for the good move, red for a mistake, yellow for a threat, which the Player sees in orange.
 - line: the moves you talk about, in SAN, one after another from this position. The Player steps through them.
 To quiz them, choose a move of theirs that went wrong and show it with "find". Then ask for the move in one or two sentences: which game it is from and which side they have. Don't say what went wrong there, what they played or what to look for, and give no arrows and no line.`;
 
@@ -193,6 +193,7 @@ To quiz them, choose a move of theirs that went wrong and show it with "find". T
 const START = `Under your answer can stand one button that takes the Player straight to something they can do. Give its name from the list as "start" when they want to practise, play or look at something, when they ask what to work on, or when your advice is on the list. For a plan it is the first step. Otherwise "start" is null, as for a question about their numbers or about how they play.
 - "${THIS_AGAIN}" asks for their move in the position on the board, or in the one before the move of theirs that you name. So don't say the better move.
 - "Second chances" goes through the mistakes of their own games. "Safe moves" asks which moves leave something to be taken.
+- "Keep in mind: …" is for what they can only watch in their games.
 Pick what fits their question and what you say. Don't send them to look for anything themselves, and don't mention the button.`;
 
 /** What the app has already asked the Engine for this question. */

@@ -1,14 +1,14 @@
 // Lichess and chess.com public APIs, by username. Only finished games are ever imported, so the
 // app can never be used to look at a game that is still being played.
-import { parseSinglePgn, type ParsedGame } from '@chess-coach/shared/pgn';
-import type { RatingSite } from '@chess-coach/shared/protocol';
-import { SITE_NAME } from '@chess-coach/shared/rating';
-import { AppError } from '../errors.ts';
-import { breathe, headerDate, READ_AT_ONCE } from '../games.ts';
-import { CHESSCOM_GAME } from './identity.ts';
+import { AppError } from './app-error.ts';
+import { breathe, READ_AT_ONCE } from './breathe.ts';
+import { headerDate, parseSinglePgn, type ParsedGame } from './pgn.ts';
+import type { RatingSite } from './protocol.ts';
+import { SITE_NAME } from './rating.ts';
 
 export const LICHESS = 'https://lichess.org';
 export const CHESSCOM = 'https://api.chess.com';
+export const CHESSCOM_GAME = /^https?:\/\/(?:www\.)?chess\.com\/game\/((?:live|daily)\/\d+)(?:[/?#]|$)/i;
 // Both sites ask API users to say who they are and how to reach them.
 const USER_AGENT = 'OpenChessCoach (a personal chess learning app; one request at a time; https://github.com/inprealpha/OpenChessCoach)';
 /** How long a site may go quiet, before answering or in the middle of an answer, before the app gives up. */

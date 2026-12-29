@@ -2,6 +2,7 @@
 // Worker, so it can tell a slow download from one that has stopped, and each is fetched once: a first
 // move and the copy kept for playing without the desktop share it.
 import { ENGINE_CACHE, ENGINE_FILES } from 'virtual:engine-files';
+import { keptFiles } from '../kept-files.ts';
 
 /** The Stockfish build with several search threads, and the one for browsers without them. */
 export type EngineBuild = 'stockfish-18-lite' | 'stockfish-18-lite-single';
@@ -57,22 +58,16 @@ export function engineCode(build: EngineBuild): Promise<Blob> {
   return engineFile(`${build}.wasm`);
 }
 
-/** Browsers give storage only to https pages and to the desktop itself, as with the service worker. */
-const storage = (): CacheStorage | undefined => ('caches' in globalThis ? caches : undefined);
-
-async function kept(name: string): Promise<Blob | undefined> {
-  const hit = await storage()?.match(`/engine/${name}`, { cacheName: ENGINE_CACHE }).catch(() => undefined);
-  return hit?.blob();
-}
+const kept = (name: string): Promise<Blob | undefined> => keptFiles(ENGINE_CACHE).then((files) => files.match(`/engine/${name}`)).catch(() => undefined);
 
 /**
  * Keeps one build on this device, so the Engine also starts without the desktop. False when the
  * files that came aren't the ones this version of the app was built with: right after an update the
  * previous version's service worker still answers, and what it gives must not be kept as the new one.
+ * The plain Wi-Fi address has no service worker, nor the means to check.
  */
 export async function keepEngine(build: EngineBuild): Promise<boolean> {
-  const cache = await storage()?.open(ENGINE_CACHE);
-  if (!cache) return false;
+  const cache = await keptFiles(ENGINE_CACHE);
   const missing: string[] = [];
   for (const name of [`${build}.js`, `${build}.wasm`]) {
     if (!(await cache.match(`/engine/${name}`))) missing.push(name);
@@ -84,10 +79,9 @@ export async function keepEngine(build: EngineBuild): Promise<boolean> {
     const files = missing.map((name) => ({ name, coming: engineFile(name) }));
     for (const { name, coming } of files) {
       const file = await coming;
-      if ((await sha256(file)) !== ENGINE_FILES[name]) return false;
+      if ('caches' in globalThis && (await sha256(file)) !== ENGINE_FILES[name]) return false;
       // An isolated page only runs a Worker whose script says it is isolated too, as the desktop's answer does.
-      const headers = { 'content-type': file.type, 'cross-origin-embedder-policy': 'require-corp' };
-      await cache.put(`/engine/${name}`, new Response(file, { headers }));
+      await cache.put(`/engine/${name}`, file, { 'cross-origin-embedder-policy': 'require-corp' });
     }
   } finally {
     for (const name of missing) {

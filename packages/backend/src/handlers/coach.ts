@@ -3,7 +3,7 @@ import { INITIAL_FEN, isValidFen, turnOf } from '@chess-coach/shared/chess';
 import { isBadGrade } from '@chess-coach/shared/grader';
 import type { CoachAsk, CoachRequest } from '@chess-coach/shared/coach/types';
 import { AppError } from '../errors.ts';
-import { calendarDays, dayOf, latelyLines, wholeGame } from '../lately.ts';
+import { calendarDays, dayOf, gameLine, latelyLines, wholeGame } from '../lately.ts';
 import { openingByMoves } from '../openings.ts';
 import { LEFT_LESSON } from '../counts.ts';
 import { withCoachDeadline } from '../coach/deadline.ts';
@@ -25,6 +25,7 @@ import type { KeptBack } from '../quick-look.ts';
 import { stillToTry } from '../second-chances.ts';
 import { Starts } from '../starts.ts';
 import { toldLines } from '../told.ts';
+import { workLine } from '../work.ts';
 import { countToday } from '../usage.ts';
 import type { AppContext, HandlerMap } from './index.ts';
 
@@ -69,7 +70,8 @@ function boardFor(app: AppContext, say: (status: string) => void, signal: AbortS
     games: () => games ??= ownRows(app.db, EVERY).map((g) => ({
       id: g.id, startFen: g.start_fen, moves: g.moves.split(' '), side: g.player_side,
       days: [dayOf(g.played_at, now), ...calendarDays(g.played_at, now), localDay(g.played_at)],
-      title: `Your game of ${new Date(g.played_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`,
+      title: `Your game of ${calendarDays(g.played_at, now).at(-1)}`,
+      says: () => gameLine(g, now),
     })),
     opening: (moves) => openingByMoves(moves),
     engine: (fen, startFen, moves) => {
@@ -87,7 +89,7 @@ const keptBackFor = (app: AppContext, { hideWinningChances }: CoachRequest) => (
 async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): Promise<{ ask: CoachAsk; people?: AskPeople }> {
   if (req.job === 'about-player') {
     const { question = '', threadId } = req;
-    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), told: toldLines(app, app.coach.saidIn(threadId)), ...(threadId ? { threadId } : {}) } };
+    return { ask: { job: req.job, fen: INITIAL_FEN, recentMoves: [], candidates: [], question, player: everythingAbout(app), lately: latelyLines(app), told: [...workLine(app), ...toldLines(app, app.coach.saidIn(threadId))], ...(threadId ? { threadId } : {}) } };
   }
   const rating = knownPlayerMaiaRating(app.db);
   const history = historyFromSans(req.fen, Array.isArray(req.recentMoves) ? req.recentMoves : []);
@@ -99,7 +101,7 @@ async function askOf(app: AppContext, req: CoachRequest, signal?: AbortSignal): 
   // Only for what somebody typed: with nothing to ask of it, it would only distract from the move.
   if (req.job === 'why' && req.question?.trim() && ask.ownGame !== false && !ask.lessonFocus) {
     ask.lately = latelyLines(app, { except: game?.id, keptBack: keptBackFor(app, req) });
-    ask.told = toldLines(app, []);
+    ask.told = [...workLine(app), ...toldLines(app, [])];
     const whole = game && wholeGame(app, game.id);
     if (whole) ask.wholeGame = whole;
   }
@@ -170,8 +172,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       });
       if (req.job !== 'about-player') return reply;
       const games = gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said]);
-      const start = picked && starts?.open(picked, { board: board?.before, games });
-      return { ...reply, ...(games.length ? { games } : {}), ...(start ? { start } : {}) };
+      return { ...reply, ...(games.length ? { games } : {}), ...(picked ? starts?.under(picked, { board: board?.before, games }) : {}) };
     }, deadlineMs).catch((err: unknown) => {
       // Still connected: the Player went on, and didn't close the app.
       if (req.job === 'lesson-turn' && client?.aborted && connected()) countToday(app.db, app.clock, LEFT_LESSON);

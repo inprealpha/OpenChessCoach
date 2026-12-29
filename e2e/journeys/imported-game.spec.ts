@@ -552,7 +552,7 @@ test('a Review lists key moments with Move Grades, and reopening it makes no Coa
   const compared = paired.getByRole('region', { name: 'Compare moves' }).getByRole('button', { name: /^Try / });
   await moments.last().getByRole('button').click();
   await expect(summary).toHaveCount(0);
-  await expect(paired.getByRole('heading', { name: 'Key moment' })).toBeVisible();
+  await expect(paired.getByRole('heading', { name: 'Earlier in the game' })).toBeVisible();
   // One number for the move played and one for the best: the table has the rest.
   await expect(comparison).toContainText(/Mistake\s*42%/);
   await expect(comparison).not.toContainText('% to ');

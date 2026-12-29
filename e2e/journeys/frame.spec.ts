@@ -160,8 +160,16 @@ for (const viewport of [{ width: 390, height: 664 }, { width: 320, height: 568 }
 for (const { width, height, least } of [{ width: 1280, height: 800, least: 600 }, { width: 1024, height: 768, least: 570 }]) {
   test(`on a ${width}×${height} desktop the board fills the height, with nothing to scroll for`, { tag: '@browsers' }, async ({ paired: p, app }) => {
     await p.setViewportSize({ width, height });
+    // From one screen to the next the board keeps its size and its top, and the tools stay under it.
+    let first: { y: number; width: number } | undefined;
     const fills = async () => {
       await expect(board(p)).toBeInViewport({ ratio: 1 });
+      const { y, width: size, height: tall } = (await board(p).boundingBox())!;
+      first ??= { y, width: size };
+      expect(Math.abs(y - first.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(size - first.width)).toBeLessThanOrEqual(1);
+      const flip = (await p.getByRole('button', { name: 'Flip board' }).boundingBox())!;
+      expect(flip.y).toBeGreaterThanOrEqual(y + tall);
       await expect.poll(async () => (await board(p).boundingBox())!.width).toBeGreaterThanOrEqual(least);
       expect(await p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight])).toEqual([0, 0]);
     };
@@ -171,6 +179,9 @@ for (const { width, height, least } of [{ width: 1280, height: 800, least: 600 }
     }
     await p.goto(`${app.url}/#/lessons`);
     await p.locator('a[href*="#/lesson/"]').first().click();
+    // What the Lesson is about stands beside the position it starts from.
+    await expect(p.getByRole('region', { name: 'About this Lesson' })).toBeVisible();
+    await fills();
     await p.getByRole('button', { name: 'Start the Lesson' }).click();
     await fills();
     await p.goto(`${app.url}/#/engine-game`);
@@ -178,3 +189,20 @@ for (const { width, height, least } of [{ width: 1280, height: 800, least: 600 }
     await fills();
   });
 }
+
+test('on a desktop the Coach’s answer to a Second chance stands under the reason for the move, both in view', async ({ paired: p, app }) => {
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.goto(`${app.url}/#/second-chances?game=1`);
+  await expect(board(p)).toBeVisible();
+  const best = (await answerTo(app, await fenOf(p))).candidates[0]!;
+  await play(p, best.uci);
+  const why = p.getByRole('region', { name: 'Second chance' });
+  const lead = why.getByText(/ works\.$/);
+  await expect(lead).toBeVisible();
+  await p.getByRole('textbox', { name: 'Your Why Question' }).fill('Why?');
+  await p.getByRole('button', { name: 'Ask the Coach why' }).click();
+  const answer = p.getByRole('log', { name: 'Coach conversation' }).locator('.from-coach').last();
+  await expect(answer).toContainText('Engine');
+  await expect(answer).toBeInViewport({ ratio: 1 });
+  await expect(lead).toBeInViewport({ ratio: 1 });
+});

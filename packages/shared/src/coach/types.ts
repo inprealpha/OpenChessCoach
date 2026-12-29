@@ -62,6 +62,8 @@ export interface CoachRequest {
    * the move from that Review's graded moves, as the Review shows them.
    */
   gameId?: number;
+  /** With a question about the Player's own chess: the board beside the conversation. */
+  board?: BoardOnScreen;
   /**
    * The screen hides the Winning Chances bar so it doesn't give the answer away, as a Lesson and a
    * Puzzle do: the brief then leaves them out as well, and which mistakes wait in Second chances.
@@ -72,6 +74,30 @@ export interface CoachRequest {
    * Board, as on Lichess (#52). The brief quotes that side's, so the Coach quotes the bar.
    */
   chancesSide?: Side;
+}
+
+/** A position the Coach put beside its answer, as the moves that lead there: only the desktop makes one (board-tool.ts). */
+export interface ShownBoard {
+  startFen: string;
+  /** In UCI, up to the position. */
+  moves: string[];
+  /** The Player's side, at the bottom of the board. */
+  side: Side;
+  title: string;
+  /** The game it is from. */
+  gameId?: number;
+  /** The Player is to find the move here. */
+  find?: true;
+  /** With `find`: what they played there, in UCI, to say once it is found. */
+  played?: string;
+  /** How it goes on, in UCI, for the Player to step through. */
+  line?: string[];
+}
+
+/** The board as it stands when the Player asks something. */
+export interface BoardOnScreen extends Pick<ShownBoard, 'startFen' | 'moves' | 'side' | 'title' | 'gameId' | 'find'> {
+  /** The move they last tried there, in UCI. */
+  tried?: string;
 }
 
 /** A move of a reviewed game, as a Review's overview names it. */
@@ -184,6 +210,10 @@ export interface CoachRawReply {
   text: string;
   arrows: { uci: string; brush: Brush }[];
   highlights: string[];
+  /** Moves to step through from the board it showed, in SAN. */
+  line?: string[];
+  /** What the Player can start from this answer, by its name in the list the call came with. */
+  start?: string;
   /** What the Coach took for a lasting wish in the Player's message. */
   wish?: string;
   /** What the call cost, when the Coach reports it. Logged, never shown. */
@@ -217,6 +247,23 @@ export interface NamedGame {
   ply: number;
 }
 
+/** The two starts that depend on what the answer is about, by the names the Coach gives them. */
+export const THIS_AGAIN = 'Again: this position';
+export const FROM_HERE = 'Game: from this position';
+
+/** What the button of an answer opens. Only the desktop makes one (starts.ts). */
+export type Start =
+  /** Second chances, at this position (`positionKey`) or wherever it is. */
+  | { kind: 'again'; position: string }
+  | { kind: 'chances' }
+  | { kind: 'safe-moves' }
+  | { kind: 'puzzles' | 'lesson'; id: string; name: string }
+  | { kind: 'review'; gameId: number }
+  /** An Engine Game: any, one of the Player's own openings, or one from a position. */
+  | { kind: 'game' }
+  | { kind: 'opening'; name: string; side: Side }
+  | { kind: 'from-here'; startFen: string; moves: string[]; side: Side };
+
 /** What clients receive: the guarded reply. */
 export interface CoachReply {
   text: string;
@@ -231,6 +278,10 @@ export interface CoachReply {
   checked?: CheckedLine[];
   /** The Player's games it names, in the order of its words, where only one can be meant. */
   games?: NamedGame[];
+  /** The position it put on the board. `arrows` belong to it. */
+  board?: ShownBoard;
+  /** What the Player can start from here. */
+  start?: Start;
   /** What was false in it, when that was the whole reason why the Player's move fails and only the better move is left. */
   lostReason?: FoundFalse[];
   /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep. */

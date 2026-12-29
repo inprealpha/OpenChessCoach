@@ -117,3 +117,16 @@ it('says what fails in a Second chance, whose moves come without the better ones
   const replies = ['h5g6', 'a2a3', 'b8d7', 'g2g3', 'g6f5', 'e4f5'];
   expect(whyItFails(m, replies, 'material', {}, 'named').why).toEqual(['Nf5 misses a chance to win something.']);
 });
+
+it('says what a move comes to only where nothing else shows why it fails, and never names the best move early', () => {
+  const [m, reply] = mistake('r3k2r/2p1bpp1/pp1p1n1p/8/4P3/1b2NN1P/1P2BPP1/R1B1K2R w KQkq - 0 18', 'e3d5', { cp: 127 }, ['e2b5', 'f6d7', 'e1g1', 'c7c5', 'a1a3', 'b3e6', 'b5c6', 'a8a7', 'c6d5'], { cp: 366 },
+    ['f6d5', 'e4d5', 'b3d5', 'e1g1', 'e7f6', 'f3h2', 'e8d7', 'h2g4', 'f6d4', 'g4e3', 'd5e6', 'f1d1', 'd4f6', 'a1a6']);
+  const replies = reply!.candidates[0]!.pv;
+  const why = (comes: string, answer: 'hidden' | 'named') => whyItFails(m!, replies, null, { comes }, answer).why;
+  expect(explainMove([m!, reply!], 1)!.fails).toBe('');
+  expect(explainMove([m!, reply!], 1, { game: { comes: 'White loses a pawn.' }, best: {} })!.fails).toBe('White loses a pawn.');
+  expect(why('Nd5 misses Bb5+, which wins a pawn.', 'named')).toEqual(['Nd5 misses Bb5+, which wins a pawn.']);
+  expect(why('Nd5 misses Bb5+, which wins a pawn.', 'hidden')).toEqual([]);
+  const [queen, takes] = mistake('1k1r4/pp3ppp/8/4RB2/8/5P2/2q1K1nP/1R6 w - - 1 37', 'e2f1', { cp: -700 }, ['f5c2', 'g2f4', 'e2f2'], { cp: 780 }, ['c2d2', 'f5d3', 'g2e3']);
+  expect(explainMove([queen!, takes!], 1, { game: { comes: 'White loses a pawn.' }, best: {} })!.fails).toBe('Kf1 misses Bxc2, which wins a queen.');
+});

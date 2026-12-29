@@ -191,10 +191,10 @@ export class PiCoach implements CoachPort {
 
   async ask(call: CoachCall, onText: (delta: string) => void): Promise<CoachRawReply> {
     const started = Date.now();
-    const { engine, games } = call;
+    const { engine, games, board } = call;
     const systemPrompt =
       systemPromptFor(call) +
-      `\n\n${fencedReply(call.brief)}`;
+      `\n\n${fencedReply(call.brief, call.starts)}`;
 
     const customTools = coachTools(call).map(piTool);
     const { model, effort } = await this.similar.pick(call.model);
@@ -256,7 +256,7 @@ export class PiCoach implements CoachPort {
         const ae = event.assistantMessageEvent;
         if (ae.type === 'text_delta' && ae.delta) {
           currentTurnText += ae.delta;
-          if (!games && (!engine || engine.exhausted)) flushSafeProse(false);
+          if (!games && !board && (!engine || engine.exhausted)) flushSafeProse(false);
         } else if (ae.type === 'error') {
           streamError = ae.error.errorMessage || 'Pi returned an error.';
         }

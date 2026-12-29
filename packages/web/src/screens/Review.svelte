@@ -23,7 +23,7 @@
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { openingMoment, partsToAsk } from '../lib/coach-parts.ts';
   import { CoachWords } from '../lib/coach-words.svelte.ts';
-  import { dayPlayed } from '../lib/day-played.ts';
+  import { dayInWords } from '../lib/day-played.ts';
   import { threatOnDesktop } from '../lib/engine/engine.svelte.ts';
   import { Line } from '../lib/game.svelte.ts';
   import { gradeMark } from '../lib/grades.ts';
@@ -722,7 +722,7 @@
 {:else}
   <section class="screen">
     <h1>Review</h1>
-    {#if kept}<p>{[summaryOf(kept), kept.opening, kept.date && dayPlayed(kept.date)].filter(Boolean).join(' · ')}</p>{/if}
+    {#if kept}<p>{[summaryOf(kept), kept.opening, kept.date && dayInWords(kept.date)].filter(Boolean).join(' · ')}</p>{/if}
     {#if error}
       <!-- The game couldn't be loaded, for example after it was deleted from the game list. -->
       <p class="error" role="alert">{error}</p>

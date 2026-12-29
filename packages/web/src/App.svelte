@@ -6,7 +6,7 @@
   import { narrow } from './lib/narrow.svelte.ts';
   import { pageTitle } from './lib/page-title.svelte.ts';
   import { phone } from './lib/phone.svelte.ts';
-  import { playOnFrom } from './lib/play-on.ts';
+  import { openingAsked, playOnFrom } from './lib/play-on.ts';
   import { onPhoneOrTablet } from './lib/this-device.ts';
   import { profile } from './lib/profile.svelte.ts';
   import { router } from './lib/router.svelte.ts';
@@ -16,6 +16,7 @@
   import Piece from './components/Piece.svelte';
   import Places from './components/Places.svelte';
   import Icon from './score/Icon.svelte';
+  import Meeting from './screens/Meeting.svelte';
   import Menu from './screens/Menu.svelte';
   import BoardScreen from './screens/BoardScreen.svelte';
   import FirstRun from './screens/FirstRun.svelte';
@@ -229,6 +230,8 @@
     <BoardScreen />
   {:else if route.name === 'profile'}
     <Profile />
+  {:else if route.name === 'meeting'}
+    <Meeting />
   {:else if route.name === 'settings'}
     <Settings />
   {:else if route.name === 'lessons'}
@@ -246,7 +249,7 @@
   {:else if route.name === 'review'}
     <!-- The Review above stays mounted during a trip to a utility. -->
   {:else if route.name === 'engine-game'}
-    {#key route.query.moves}<EngineGame from={playOnFrom(route.query)} />{/key}
+    {#key `${route.query.moves} ${route.query.opening}`}<EngineGame from={playOnFrom(route.query)} asked={openingAsked(route.query)} />{/key}
   {:else}
     <Menu />
   {/if}
@@ -286,7 +289,7 @@
   /* The person alone led nobody to it. Where the word has no room, "Your games" leads there. */
   .icon:has(.word) { gap: 6px; padding-inline: 8px; }
   .word { font-size: var(--type-15); font-weight: var(--weight-medium); white-space: nowrap; }
-  .icon[aria-current='page'] { color: var(--accent); }
+  .icon[aria-current='page'] { font-weight: var(--weight-bold); border-radius: 0; box-shadow: inset 0 -3px var(--text); }
   .conn { font-size: var(--type-13); color: var(--muted); margin-right: 0.6rem; white-space: nowrap; }
   .conn::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--line); }
   .conn.online::before { background: #2e9b47; }

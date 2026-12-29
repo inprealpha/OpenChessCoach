@@ -7,8 +7,11 @@
   import { api } from '../lib/api.svelte.ts';
   import { gameAt, withGames } from '../lib/game-words.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { startLink } from '../lib/starts.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { coachReason } from '../lib/try-again.ts';
+  import Icon from '../score/Icon.svelte';
+  import type { ShownBoard } from '@chess-coach/shared/coach/types';
   import type { CoachThread, Entry, WhyAsk } from '../lib/coach.svelte.ts';
 
   interface Props {
@@ -23,6 +26,10 @@
     whyAbout?: () => WhyAsk | undefined;
     /** Shows a line the Engine checked on the board, from the position the question was asked in. Without it, the lines are only read. */
     online?: (fen: string, moves: string[]) => void;
+    /** Puts an answer's position back on the board beside the conversation. */
+    onboard?: (board: NonNullable<Entry['board']>) => void;
+    /** The position there now. */
+    onBoard?: ShownBoard | undefined;
     /** A Review can keep the board and draft while visiting Settings. */
     onsettings?: (event: MouseEvent) => void;
     placeholder?: string;
@@ -50,7 +57,7 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onrestore, onwhy, whyAbout, online, onsettings, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, aboutPlayer = false, standalone = false, boxOnly = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, whyAbout, online, onboard, onBoard, onsettings, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, aboutPlayer = false, standalone = false, boxOnly = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
@@ -164,9 +171,9 @@
     const reply = onwhy(asked);
     if (canExpand) reading = lastId;
     await reply;
-    // The button was disabled while the Coach answered, which drops the focus: the box takes it back.
+    // The button was disabled while the Coach answered, which drops the focus: the box takes it back, without scrolling a board out of view.
     // Not on a touch screen, where a focused box opens the on-screen keyboard over the board.
-    if (restore === onrestore && document.activeElement === document.body && !matchMedia('(pointer: coarse)').matches) whyInput?.focus();
+    if (restore === onrestore && document.activeElement === document.body && !matchMedia('(pointer: coarse)').matches) whyInput?.focus({ preventScroll: !!onBoard });
     // Not answered (the desktop refused it, or the Coach couldn't be reached): give it back to edit.
     if (asked && thread.calls > calls && thread.failed) {
       if (restore) restore(asked);
@@ -220,6 +227,14 @@
       </p>
       {#if entry.streaming && entry.status && !entry.text}<p class="note" role="status">{entry.status}</p>{/if}
       {#if entry.brokeOff}<p class="note error" role="status">{entry.brokeOff}</p>{/if}
+      {#if entry.board && onboard && JSON.stringify(entry.board.position) !== JSON.stringify(onBoard)}
+        {@const { board } = entry}
+        <p class="note checked"><button type="button" onclick={() => onboard(board)}>Show it on the board</button></p>
+      {/if}
+      {#if entry.start}
+        {@const { text, href } = startLink(entry.start)}
+        <p class="start"><a class="button" {href}>{text} <Icon name="arrow" /></a></p>
+      {/if}
       {#if entry.checked}
         {@const { fen, lines } = entry.checked}
         <p class="note checked">
@@ -283,10 +298,7 @@
             autocomplete="off"
             aria-describedby="why-chars-left"
           />
-          <!-- "Ask" on a phone, where the box and the button share one row; the name stays the same. -->
-          <button type="submit" disabled={!available || thread.busy || Boolean(closed)} aria-label={askWords}
-            ><span class="long" aria-hidden="true">{askWords}</span><span class="short" aria-hidden="true">Ask</span></button
-          >
+          <button type="submit" disabled={!available || thread.busy || Boolean(closed)} aria-label={askWords}>Ask</button>
         </form>
       {/if}
       {@render steps?.('on')}
@@ -328,21 +340,6 @@
   .earlier[open] { padding-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
   .earlier summary { cursor: pointer; color: var(--muted); font-size: var(--type-13); }
   .earlier > :global(p) { margin-top: 0.4rem; }
-  .short { display: none; }
-  /* The question and Ask stay together. When four step buttons leave too little
-     space to read the draft, give the form its own row across the panel. */
-  .thumb-row:has(> :global(.step)) form { flex-wrap: nowrap; }
-  .thumb-row:has(> :global(.step)) input { flex-basis: 0; }
-  .thumb-row:has(> :global(.step)) .long { display: none; }
-  .thumb-row:has(> :global(.step)) .short { display: inline; }
-  @media (min-width: 821px) {
-    @container (max-width: 25rem) {
-      .thumb-row:has(> :is(form, .off)):has(> :global(.step)) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .thumb-row > :global(.step) { min-width: 0; padding-inline: 0; }
-      .thumb-row > :is(form, .off) { grid-column: 1 / -1; grid-row: 2; }
-      .thumb-row input { padding-inline: 0.4rem; }
-    }
-  }
   /* Docked at the foot of the screen on a phone: the log keeps to a few lines above the Ask box,
      and the box and its button share one row. */
   @media (max-width: 820px) {
@@ -374,10 +371,6 @@
     }
     h2, h3 { font-size: var(--type-14); }
     .status { font-size: var(--type-12); }
-    .thumb-row > form { flex-wrap: nowrap; }
-    .thumb-row > form > input { flex-basis: 0; }
-    .long { display: none; }
-    .short { display: inline; }
   }
   /* The Board's Coach tab: the conversation fills the panel down to the Ask box, on a phone too. */
   :global(.board-screen .side) > .coach.fill { flex: 1 1 auto; max-height: none; border-top-color: transparent; }
@@ -395,6 +388,8 @@
   .who { font-weight: var(--weight-strong); margin-right: 0.3rem; }
   .error { color: var(--danger); }
   .note { margin: 0; font-size: var(--type-13); color: var(--muted); font-style: italic; }
+  .start { margin: 2px 0 8px; }
+  .start a { gap: 9px; min-height: var(--tap); }
   .checked { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.6rem; }
   .checked button {
     min-height: var(--tap); padding: 0; background: none; border: 0; color: var(--accent); font: inherit; font-style: normal;
@@ -408,8 +403,8 @@
   .cursor { display: inline-block; width: 0.35em; height: 1em; margin-left: 1px; vertical-align: -0.15em; background: currentColor; animation: blink 1s steps(2) infinite; }
   @keyframes blink { to { opacity: 0; } }
   /* The button wraps under the box where both don't fit on one line, so the question has room. */
-  form { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  input { flex: 1 1 15rem; min-width: 0; }
+  form { display: flex; gap: 0.4rem; }
+  input { flex: 1 1 0; min-width: 0; }
   input:placeholder-shown { text-overflow: ellipsis; }
   .chars-left { margin: 0; font-size: var(--type-13); color: var(--muted); }
 </style>

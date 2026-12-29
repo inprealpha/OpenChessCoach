@@ -16,7 +16,9 @@
   import { ideaShown, IDEA_PUZZLES, whyItFails } from '@chess-coach/shared/content/idea-puzzles';
   import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleData } from '@chess-coach/shared/content/puzzles';
   import Board from '../components/Board.svelte';
+  import BoardBar from '../components/BoardBar.svelte';
   import AskDock from '../components/AskDock.svelte';
+  import CoachPanel from '../components/CoachPanel.svelte';
   import MoveRow from '../components/MoveRow.svelte';
   import Icon from '../score/Icon.svelte';
   import Mast from '../components/Mast.svelte';
@@ -155,6 +157,13 @@
       return;
     }
     markChosen(id);
+  }
+
+  /** The sets lie over the board, as a menu does, and leave as one. */
+  function escape(e: KeyboardEvent): void {
+    if (e.key !== 'Escape' || !choosing) return;
+    choosing = false;
+    summary?.focus();
   }
 
   const loading = loadContent(start);
@@ -369,49 +378,55 @@
   }
 </script>
 
+<svelte:window onkeydown={escape} onpointerdown={(e) => { if (choosing && !(e.target as Element).closest('.picker')) choosing = false; }} />
+
+{#snippet picker()}
+  <!-- Links, not a select: an arrow key on a closed select changes it, and the set would change under the Player. -->
+  <div class="picker">
+    <details bind:open={choosing}>
+      <summary bind:this={summary} aria-describedby="puzzle-progress">Choose what to practise</summary>
+      <nav aria-label="Puzzles to practise">
+        {#snippet item(one: { id: string; name: string }, note: string)}
+          <li>
+            <a href={one.id ? `#/puzzles/${one.id}` : '#/puzzles'} aria-current={one.id === (set?.id ?? '') ? 'page' : undefined} onclick={(e) => choose(e, one.id)}>
+              <span>{one.name}</span> <span class="muted small">{note}</span>
+            </a>
+          </li>
+        {/snippet}
+        <ul class="sets">{@render item(mixed, begun(mixed))}{@render item(SAFE_MOVES, 'Keep your pieces safe')}</ul>
+        {#if fromGames.length}
+          <h2>From your games</h2>
+          <ul class="sets" aria-label="From your games">
+            {#each fromGames as m (m.id)}{@render item(m, `you missed ${m.missed} of ${m.of}`)}{/each}
+          </ul>
+        {/if}
+        {#each groups as g (g.track)}
+          <h2>{g.label}</h2>
+          <ul class="sets" aria-label={g.label}>
+            {#each g.sets as s (s.id)}{@render item(s, begun(s))}{/each}
+          </ul>
+        {/each}
+      </nav>
+    </details>
+    <!-- The set's name is the screen's: here only screen readers need it. On a phone, where the count is too wide for
+         what the choice leaves, the count to try again goes under it, within the same row. -->
+    <p id="puzzle-progress" class="muted small">
+      <span class="set-name">{setName ?? 'Mixed'}:</span> <span class="phrase">{here.done.length ? `${here.done.length} of ${here.count} done` : `${here.count} Puzzles`}{here.missed.length ? '' : '.'}</span>{here.missed.length ? ' ' : ''}{#if here.missed.length}<span class="phrase">({here.missed.length} to try again).</span>{/if}
+    </p>
+  </div>
+{/snippet}
+
 <section class="screen board-screen puzzles">
   <Mast title={setName ? (narrow.on ? setName : `${setName} Puzzles`) : 'Puzzles'} name={setName ? `${setName} Puzzles` : undefined} back={set?.someFail ? { href: '#/puzzles', text: 'Puzzles', label: 'Puzzles' } : set ? { href: `#/lesson/${set.lesson.id}`, text: 'Lesson' } : { href: '#/', text: 'Menu', label: 'Main menu' }}
     onflip={puzzle && status !== 'empty' && status !== 'loading' ? () => (flipped = !flipped) : undefined}>
     {#snippet line()}{#if puzzle && status !== 'empty'}<p class="head-line">{narrow.on && setName ? 'Puzzles · ' : ''}Rated {puzzle.rating}</p>{/if}{/snippet}
-    {#snippet tools()}{#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the Puzzle" onback={() => variation.leave()} />{/if}{/snippet}
+    {#snippet tools()}{#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the Puzzle" onback={() => variation.leave()} />{/if}{#if !narrow.on && all.length}{@render picker()}{/if}{/snippet}
   </Mast>
   {#if all.length}
     {#if opening && !set}
       <p role="note">There are no Puzzles for {puzzleSet(opening)?.name ?? 'that link'}, so these are mixed.</p>
     {/if}
-    <!-- Links, not a select: an arrow key on a closed select changes it, and the set would change under the Player. -->
-    <div class="picker">
-      <details bind:open={choosing}>
-        <summary bind:this={summary} aria-describedby="puzzle-progress">Choose what to practise</summary>
-        <nav aria-label="Puzzles to practise">
-          {#snippet item(one: { id: string; name: string }, note: string)}
-            <li>
-              <a href={one.id ? `#/puzzles/${one.id}` : '#/puzzles'} aria-current={one.id === (set?.id ?? '') ? 'page' : undefined} onclick={(e) => choose(e, one.id)}>
-                <span>{one.name}</span> <span class="muted small">{note}</span>
-              </a>
-            </li>
-          {/snippet}
-          <ul class="sets">{@render item(mixed, begun(mixed))}{@render item(SAFE_MOVES, 'Keep your pieces safe')}</ul>
-          {#if fromGames.length}
-            <h2>From your games</h2>
-            <ul class="sets" aria-label="From your games">
-              {#each fromGames as m (m.id)}{@render item(m, `you missed ${m.missed} of ${m.of}`)}{/each}
-            </ul>
-          {/if}
-          {#each groups as g (g.track)}
-            <h2>{g.label}</h2>
-            <ul class="sets" aria-label={g.label}>
-              {#each g.sets as s (s.id)}{@render item(s, begun(s))}{/each}
-            </ul>
-          {/each}
-        </nav>
-      </details>
-      <!-- On a phone the set's name is left to screen readers, so the line shares the choice's row; where the count is
-           too wide for what the choice leaves, the count to try again goes under it, within the same row. -->
-      <p id="puzzle-progress" class="muted small">
-        <span class="set-name">{setName ?? 'Mixed'}:</span> <span class="phrase">{here.done.length ? `${here.done.length} of ${here.count} done` : `${here.count} Puzzles`}{here.missed.length ? '' : '.'}</span>{here.missed.length ? ' ' : ''}{#if here.missed.length}<span class="phrase">({here.missed.length} to try again).</span>{/if}
-      </p>
-    </div>
+    {#if narrow.on}{@render picker()}{/if}
   {/if}
   {#if loading.failed}
     <p role="alert">Puzzles couldn’t load. We’ll try again when your desktop reconnects.</p>
@@ -434,6 +449,7 @@
   {:else if puzzle}
     <div class="board-layout" class:attacks-shown={ideaArrows.length > 0 && explained !== boardFen}>
       <div class="board-col">
+        <BoardBar onflip={() => (flipped = !flipped)} onstep={finished ? step : undefined} />
         <div class="board-and-bar">
         <Board
           fen={boardFen}
@@ -476,6 +492,7 @@
               <p role="status" aria-live="polite" class="reason">{reason}</p>
             </div>
           </section>
+          {#if finished && !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}
           <p class="muted small credit">From a real game in the Lichess puzzle database (CC0).</p>
         </div>
         {#if finished}
@@ -500,6 +517,8 @@
   .lead strong { font-weight: var(--weight-heavy); }
   .panel-body section p { margin: 0 0 0.4rem; }
   .action-bar { border-top: 1px solid var(--line); }
+  /* Its rows stand on the panel's own rule. */
+  @media (min-width: 821px) { .side.panel > .panel-body:has(.rows) { padding-top: 0; } .rows { margin-bottom: 1.1rem; } }
   .reason:empty { display: none; }
   .verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
   /* A full target for a finger that takes no more room than its line. */
@@ -520,32 +539,37 @@
     /* Three lines of a reason fit under the board of a small phone. */
     .panel-body section:has(.reason:not(:empty)) :is(.lead, p) { margin-bottom: 0.2rem; }
   }
-  /* The picker's line sits between the header line and the frame. */
-  @media (min-width: 821px) {
-    .puzzles { --frame-h: calc(var(--usable-height) - var(--app-head) - 6rem); }
-  }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .small { font-size: var(--type-13); }
-  .picker { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 1rem; margin: 0 0 0.5rem; min-height: 1.5rem; }
+  .picker { position: relative; display: flex; align-items: center; gap: 0.35rem 1rem; }
   .picker p { margin: 0; }
-  /* One row on a phone: the progress line takes what the choice leaves and never a row of its own, so the board
-     starts higher. The set's name is the heading's; the count stays whole. Open, the sets lie over the board, which stays. */
-  @media (max-width: 820px) {
-    .picker { position: relative; column-gap: .75rem; align-items: center; box-shadow: inset 0 var(--hair) var(--line); margin-bottom: 0; }
-    .picker summary { line-height: var(--tap); }
+  /* Open, the sets lie over the board, which stays where it is. */
+  .picker nav {
+    position: absolute; z-index: 5; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--bg); border-bottom: 1px solid var(--text); box-shadow: 0 8px 16px rgb(0 0 0 / 15%);
+  }
+  .set-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (min-width: 821px) {
+    .picker { flex-direction: row-reverse; min-width: 0; white-space: nowrap; }
     .picker nav {
-      position: absolute; inset: 100% 0 auto; z-index: 5; max-height: calc(var(--usable-height) - var(--app-head) - var(--tap)); overflow-y: auto; overscroll-behavior: contain;
-      margin-inline: -0.75rem; padding: 0 12px 12px; background: var(--bg); border-bottom: 1px solid var(--text); box-shadow: 0 8px 16px rgb(0 0 0 / 15%);
+      inset: calc(100% + 0.25rem) 0 auto auto; width: min(58rem, calc(100vw - 2rem)); max-height: calc(var(--frame-h) - 1rem);
+      padding: 0 20px 20px; border: 1px solid var(--line); border-radius: var(--round-field); white-space: normal;
+    }
+  }
+  /* One row on a phone: the progress line takes what the choice leaves and never a row of its own, so the board
+     starts higher. The count stays whole. */
+  @media (max-width: 820px) {
+    .picker { column-gap: .75rem; box-shadow: inset 0 var(--hair) var(--line); }
+    .picker nav {
+      inset: 100% 0 auto; max-height: calc(var(--usable-height) - var(--app-head) - var(--tap));
+      margin-inline: -0.75rem; padding: 0 12px 12px;
     }
     /* The count takes what the choice leaves. It breaks only between its phrases, so a wide font or a long count takes
        a second line, which still fits the choice's 44 px row. */
     #puzzle-progress { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: right; line-height: 1.4; }
     #puzzle-progress .phrase { white-space: nowrap; }
-    .set-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
-  /* Open, the sets take the whole width and the progress line goes under them; the summary stays where it was. */
-  @media (min-width: 821px) { .picker details[open] { flex: 1 1 100%; } }
-  .picker summary { cursor: pointer; font-weight: var(--weight-strong); }
+  .picker summary { line-height: var(--tap); font-weight: var(--weight-strong); }
   .picker h2 { margin: 1.1rem 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--text); font-size: var(--type-16); font-weight: var(--weight-bold); }
   /* As on the Lessons screen: ruled rows that wrap their names, one column on a phone. */
   .sets { list-style: none; padding: 0; margin: 0; display: grid; gap: 0 1.5rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }

@@ -11,8 +11,10 @@
     onlast: () => void;
     /** One half, either side of the Ask box: back (⏮ ◀, which also keeps the keys) or on (▶ ⏭). */
     only?: 'back' | 'on' | 'keys';
+    /** The page is longer than the screen: only ← and → step, and the other keys scroll it. */
+    scrolls?: boolean;
   }
-  let { onfirst, onprevious, onnext, onlast, only }: Props = $props();
+  let { onfirst, onprevious, onnext, onlast, only, scrolls = false }: Props = $props();
 
   const KEYS: Partial<Record<string, () => void>> = {
     ArrowLeft: () => onprevious(),
@@ -25,7 +27,7 @@
 
   function onkeydown(e: KeyboardEvent): void {
     const step = KEYS[e.key];
-    if (!step || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!step || (scrolls && !/^Arrow(Left|Right)$/.test(e.key)) || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const target = e.target instanceof HTMLElement ? e.target : null;
     if (target && (target.isContentEditable || target.closest('input, textarea, select'))) return;
     if (document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open], [role="menu"]')) return;

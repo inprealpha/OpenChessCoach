@@ -155,7 +155,7 @@ export class CodexCoach implements CoachPort {
         configOverrides: [mcpServers(theirs, server)],
         ...(server ? { env: { ...pastTheProxy(), [TOKEN_VAR]: server.token } } : {}),
       }).startThread(threadOptions);
-      const { events } = await thread.runStreamed(buildCodexPrompt(call), { outputSchema: replySchema(call.brief) as unknown as Record<string, unknown>, signal });
+      const { events } = await thread.runStreamed(buildCodexPrompt(call), { outputSchema: replySchema(call.brief, call.starts) as unknown as Record<string, unknown>, signal });
       for await (const event of events) {
         if (event.type === 'item.started' || event.type === 'item.updated' || event.type === 'item.completed') {
           const { item } = event;

@@ -10,11 +10,13 @@ import type { CoachRawReply } from '@chess-coach/shared/coach/types';
 import { saidInPlay, type CoachStatus } from '@chess-coach/shared/protocol';
 import { otherSide, positionKey, SIDE_NAMES } from '@chess-coach/shared/chess';
 import { GRADE_WORDS, isSoundGrade } from '@chess-coach/shared/grader';
+import type { z } from 'zod';
+import type { BoardArgs } from './board-tool.ts';
 import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, type CoachCall, type CoachPort } from './port.ts';
 
 export type ScriptedReply =
   /** `questions` are what the fake Coach asks the Engine before it answers. */
-  | { kind: 'reply'; reply: Partial<CoachRawReply>; questions?: EngineQuestion[] }
+  | { kind: 'reply'; reply: Partial<CoachRawReply>; questions?: EngineQuestion[]; /** What it puts on the board, in a conversation about the Player's own chess. */ show?: z.infer<typeof BoardArgs> | z.infer<typeof BoardArgs>[] }
   /** The Coach fails, after asking the Engine `questions` first. */
   | { kind: 'limit'; questions?: EngineQuestion[] }
   | { kind: 'unavailable'; questions?: EngineQuestion[] }
@@ -58,6 +60,10 @@ export class FakeCoach implements CoachPort {
 
   /** The Player's games, where the last call could look through them. */
   lastGames: CoachCall['games'];
+  /** What the last answer could have started. */
+  lastStarts: CoachCall['starts'];
+  /** What the last call was told of the board the Player had before them. */
+  onBoard: string | undefined;
 
   get lastBrief(): Brief | undefined {
     return this.briefs.at(-1);
@@ -85,6 +91,7 @@ export class FakeCoach implements CoachPort {
     this.briefs.push(call.brief);
     this.models.push(call.model);
     this.lastGames = call.games;
+    this.lastStarts = call.starts;
     if (call.engine) this.deadlines.push(call.deadlineMs);
     const scripted = this.scripted.shift();
     if (call.engine && scripted && scripted.kind !== 'reply' && scripted.kind !== 'deadline') {
@@ -96,7 +103,7 @@ export class FakeCoach implements CoachPort {
     if (scripted?.kind === 'unavailable') throw new CoachUnavailableError('Claude Code is not logged in on the desktop.');
     const recording = this.recordings[recordingKey(call.brief)];
     let base = recording ?? templateReply(call.brief);
-    for (const seen of call.looked ? (JSON.parse(call.looked) as EngineAnswer[]) : []) base = withAnswer(base, seen);
+    for (const seen of call.looked && !call.board ? (JSON.parse(call.looked) as EngineAnswer[]) : []) base = withAnswer(base, seen);
     if (call.engine) {
       const questions = (scripted?.kind === 'reply' ? scripted.questions : undefined) ?? (call.looked ? [] : defaultQuestions(call.brief));
       for (const q of questions) {
@@ -109,6 +116,8 @@ export class FakeCoach implements CoachPort {
         }
       }
     }
+    this.onBoard = call.board && call.looked;
+    if (scripted?.kind === 'reply' && scripted.show) for (const show of [scripted.show].flat()) await call.board?.show(show);
     const reply: CoachRawReply = scripted?.kind === 'reply' ? { ...base, ...scripted.reply } : base;
     for (const chunk of chunks(reply.text)) {
       if (call.signal?.aborted) break;

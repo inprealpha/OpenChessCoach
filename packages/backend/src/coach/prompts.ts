@@ -3,6 +3,7 @@
 import { otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { isSoundGrade } from '@chess-coach/shared/grader';
+import { THIS_AGAIN } from '@chess-coach/shared/coach/types';
 import { LESSON_BUTTONS } from '@chess-coach/shared/lesson-buttons';
 import { saidInPlay, type CoachJob } from '@chess-coach/shared/protocol';
 import type { CoachCall } from './port.ts';
@@ -71,7 +72,7 @@ One or two short sentences, 30 words at most.`,
 
 /** For a question with no position in it. */
 const ABOUT_THEM = `You are the Coach in a chess app, sitting beside the Player. Say it as your own, in short, plain sentences, to "you". Don't mention the brief. Answer in the language the Player writes in.
-Put your answer in "text", without headings or lists. Leave the arrows and highlights empty.`;
+Put your answer in "text", without headings or lists. Leave the highlights empty, and the arrows too unless there is a board.`;
 
 /** The Player's newest games, in a question about their play and in one typed about a move. */
 const LATELY = `"lately" is the Player's newest games, newest first, with only the one or two mistakes that cost the most in each: one that isn't there may still have happened. "??" marks a Blunder, "?" a Mistake. "(3 s, 8:12 left)" after a move is how long it took and the clock before it. The moves after a mistake, in brackets or after "Then", are the engine's best play, not what was played. Call two mistakes the same only if the same thing went wrong in both.
@@ -93,14 +94,14 @@ Two or three short sentences, 40 words at most.`,
 "player" beside a move is how the Player stood before it and after it. The brief doesn't say what a move won or lost, so don't say it either. The Review goes through the key moments itself, so don't do that here.
 Write a move as its "move" field does, with the number: "24… Nxf2". No arrows and no highlights.`,
 
-  'about-player': `The Player asks about their own chess. There is no position. "player" is what the app has counted in all their games. Answer from that and from "lately", which are both right, and from nothing else you know or guess about them.
+  'about-player': `The Player asks about their own chess. There is no position. "player" is what the app has counted in all their games. Answer from that, from "lately" and from your tools, which are all right, and from nothing else you know or guess about them.
 ${LATELY}
 Pick the one or two things that answer the question. Two or three short sentences, 50 words at most, with the numbers or the games that show it.
 If they ask about today, this week or their last games, or what to watch for next, answer from "lately": say what went wrong in more than one game, and in which.
 Call them good or weak at something only where "player" does.
 Where "player" says "not settled", say so if they ask about it. A run of chances found or missed is only what happened, not proof that they learned or lost something. A position "player" says they got over is. One found right in Second chances is a good start, not more.
 If they ask about their clock, give other players' numbers beside theirs.
-If they ask what to work on, say what "What to work on" says, which they read on the same screen, and show it with a move from their last games. A position that keeps going wrong they can play again from this screen: send them there, and don't name the better move, as it isn't in the brief.
+If they ask what to work on, say what "What to work on" says, which they read on the same screen, and show it with a move from their last games. For a position that keeps going wrong, don't name the better move: they can play it again.
 If neither holds the answer, say that the app hasn't counted that.`,
 
   'live-coaching': `The Player has just played a Blunder in a game against the computer, and may take it back and look for a better move.
@@ -180,14 +181,28 @@ Name no move they didn't play, except a better one from the tool.
 
 When they ask what kind of player they are or what is typical of them, call find_my_moves without a condition and tell them the two or three things that say most about how they play.`;
 
+/** For the board beside a conversation about the Player's own chess. */
+const BOARD = `There is a board beside your answer. Put a position on it with the tool show_board when the Player wants to see something, asks about one position or an opening's moves, or wants to be quizzed. An answer about many games, their clock or their rating needs none.
+What the tool says about the position is right. Name and judge moves only as it does, or ask it more with ask_engine: don't work out the chess yourself. If it says how often they had an opening, you may use that.
+The Player sees the board, so don't describe it. With a board, also give
+- arrows: at most 3 moves from this position, as "uci" writes them. Green for the good move, red for a mistake, yellow for a threat.
+- line: the moves you talk about, in SAN, one after another from this position. The Player steps through them.
+To quiz them, choose a move of theirs that went wrong and show it with "find". Then ask for the move in one or two sentences: which game it is from and which side they have. Don't say what went wrong there, what they played or what to look for, and give no arrows and no line.`;
+
+/** The button under an answer about the Player's own chess. */
+const START = `Under your answer can stand one button that takes the Player straight to something they can do. Give its name from the list as "start" when they want to practise, play or look at something, when they ask what to work on, or when your advice is on the list. For a plan it is the first step. Otherwise "start" is null, as for a question about their numbers or about how they play.
+- "${THIS_AGAIN}" asks for their move in the position on the board, or in the one before the move of theirs that you name. So don't say the better move.
+- "Second chances" goes through the mistakes of their own games. "Safe moves" asks which moves leave something to be taken.
+Pick what fits their question and what you say. Don't send them to look for anything themselves, and don't mention the button.`;
+
 /** What the app has already asked the Engine for this question. */
 const LOOKED = `After the brief comes "looked": one or two positions after it that matter for this question, checked by the engine. Read them like the brief.`;
 const LIKELY = `"likely" is what people at this level often play there. Say how many as "playedBy" does. It doesn't mean the move is good.`;
 
 /** The Coach's instructions for a call. */
-export function systemPromptFor({ brief, looked, people, engine, games }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine' | 'games'>): string {
+export function systemPromptFor({ brief, looked, people, engine, games, board, starts }: Pick<CoachCall, 'brief' | 'looked' | 'people' | 'engine' | 'games' | 'board' | 'starts'>): string {
   if (saidInPlay(brief.job)) return TRUE;
-  if (brief.job === 'about-player') return games ? `${ABOUT_THEM}\n\n${gamesToolPrompt(games)}` : ABOUT_THEM;
+  if (brief.job === 'about-player') return [ABOUT_THEM, games && gamesToolPrompt(games), board && BOARD, starts && START].filter(Boolean).join('\n\n');
   return [
     SYSTEM_PROMPT,
     engine && engineToolPrompt(engine.questionsLeft),
@@ -244,12 +259,15 @@ function taskInPlay({ job, move, question, candidates }: Brief): string {
       : 'what it lets the other side do. If that is little, say only that there was something better, and never guess what.')}`;
 }
 
+/** The board as the Player has it before them. */
+const ON_BOARD = `This is on the board beside you now, so "here" and "this move" are about it. If they are still looking for the move, don't name it unless they ask for it or give up.`;
+
 /** What this call asks for, and the brief. */
 export function userPrompt(brief: Brief, looked?: string): string {
   if (saidInPlay(brief.job)) return `${linesOf(brief)}\n\n${taskInPlay(brief)}`;
   if (brief.job === 'about-player') {
     const { level, rating, question, player, lately, told, summary, wishes } = brief;
-    return [JOBS[brief.job], told && TOLD, summary && '"summary" is the conversation so far.', wishes && WISHES, `Brief:\n${JSON.stringify({ level, rating, player, lately, told, wishes, summary, question })}`].filter(Boolean).join('\n\n');
+    return [JOBS[brief.job], told && TOLD, summary && '"summary" is the conversation so far.', wishes && WISHES, `Brief:\n${JSON.stringify({ level, rating, player, lately, told, wishes, summary, question })}`, looked && `${ON_BOARD}\n${looked}`].filter(Boolean).join('\n\n');
   }
   const job = brief.job === 'why' && brief.summary ? FOLLOW_UP : brief.job === 'lesson-turn' ? lessonTurn(brief) : JOBS[brief.job];
   return [
@@ -346,15 +364,22 @@ const WISH_FIELDS = {
 };
 
 /** The reply's schema, with the field for a wish only where the Player typed something. */
-export function replySchema(brief: Brief): object {
+export function replySchema(brief: Brief, starts?: readonly string[]): object {
   // Nothing is drawn, and each second counts.
   if (saidInPlay(brief.job)) return { ...REPLY_SCHEMA, required: ['text'], properties: { text: REPLY_SCHEMA.properties.text } };
+  if (brief.job === 'about-player') {
+    return {
+      ...REPLY_SCHEMA,
+      required: [...REPLY_SCHEMA.required, 'line', ...(starts ? ['start'] : [])],
+      properties: { ...REPLY_SCHEMA.properties, line: { type: 'array', maxItems: 12, items: { type: 'string' } }, ...(starts ? { start: { type: ['string', 'null'], enum: [...starts, null] } } : {}) },
+    };
+  }
   if (!noticesWish(brief)) return REPLY_SCHEMA;
   return { ...REPLY_SCHEMA, required: [...REPLY_SCHEMA.required, 'wish', 'onlyNow'], properties: { ...REPLY_SCHEMA.properties, ...WISH_FIELDS } };
 }
 
 /** Pi and OpenCode v2 take an example of the structured part in place of a JSON schema. */
-export const fencedReply = (brief: Brief): string => `After your plain-language explanation, append a fenced JSON block with the structured data:
+export const fencedReply = (brief: Brief, starts?: readonly string[]): string => `After your plain-language explanation, append a fenced JSON block with the structured data:
 \`\`\`json
-{"text":"<same plain-language explanation>","arrows":[],"highlights":[]${noticesWish(brief) ? ',"wish":null,"onlyNow":null' : ''}}
-\`\`\``;
+{"text":"<same plain-language explanation>","arrows":[],"highlights":[]${brief.job === 'about-player' ? `,"line":[]${starts ? ',"start":null' : ''}` : ''}${noticesWish(brief) ? ',"wish":null,"onlyNow":null' : ''}}
+\`\`\`${starts ? `\nThe names for "start":\n${starts.join('\n')}` : ''}`;

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import { CoachThread } from '../lib/coach.svelte.ts';
+  import { CoachThread, type Entry } from '../lib/coach.svelte.ts';
 
   /** Kept while the app is open: back from a game that an answer names, the answer is still there. */
   const coach = new CoachThread();
@@ -9,6 +9,7 @@
   // Who the Player is as a chess player, from their own games: first the one thing to work on, then the other
   // strengths and weaknesses, and the positions they keep going wrong in and those they got over. The desktop
   // counts it afresh on every visit; nothing here is kept.
+  import { tick } from 'svelte';
   import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
   import { repeatSays, standsOut, stillOpen, withoutBullet, workOn, type PlayerPicture, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
@@ -19,7 +20,13 @@
   import { foldOpen, rememberFold } from '../lib/folds.ts';
   import { SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { landIfLost } from '../lib/screen-focus.ts';
+  import { talkBoard } from '../lib/talk-board.svelte.ts';
   import CoachPanel from './CoachPanel.svelte';
+  import TalkBoard from './TalkBoard.svelte';
+
+  /** Whether the board has a column of its own beside this one, and otherwise stands above the conversation. */
+  let { boardBeside = false }: { boardBeside?: boolean } = $props();
 
   let picture = $state.raw<PlayerPicture | null>(null);
   let failed = $state(false);
@@ -62,9 +69,20 @@
 
   /** Also what an empty box asks. Above it stands what to work on, where there is something. */
   const suggested = $derived(work?.trait ? 'How do I work on that?' : 'What should I work on?');
+  const put = async ({ position, arrows }: NonNullable<Entry['board']>) => {
+    talkBoard.put(position, arrows);
+    await tick();
+    document.querySelector('.talk-board')?.scrollIntoView({ block: boardBeside ? 'nearest' : 'start' });
+  };
+  /** The button goes once it is pressed. */
+  const showAgain = async (board: NonNullable<Entry['board']>) => { await put(board); await landIfLost(); };
   const ask = async (typed: string) => {
     const question = typed || suggested;
-    await coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question }, question);
+    const { onScreen } = talkBoard;
+    const { fen } = talkBoard.line;
+    const reply = await coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, ...(onScreen ? { board: onScreen } : {}) }, question);
+    if (reply?.board) await put({ position: reply.board, arrows: reply.arrows });
+    else if (reply) talkBoard.draw(reply.arrows, fen);
   };
 </script>
 
@@ -94,7 +112,7 @@
 {/snippet}
 
 <section aria-label="How you play">
-  <h2>How you play</h2>
+  <h2 tabindex="-1">How you play</h2>
   {#if !picture}
     <p class="muted">{failed ? 'Your desktop couldn’t work this out. Open the Player Profile again to retry.' : 'Counting…'}</p>
   {:else}
@@ -116,7 +134,8 @@
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}
       {#if !coach.entries.length}<p class="muted ideas">What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are, or whether trading queens when ahead suits you.</p>{/if}
-      <CoachPanel thread={coach} onwhy={ask} placeholder={suggested} aboutPlayer standalone />
+      {#if talkBoard.shown && !boardBeside}<TalkBoard />{/if}
+      <CoachPanel thread={coach} onwhy={ask} onboard={showAgain} onBoard={talkBoard.shown} placeholder={suggested} aboutPlayer standalone />
     {/if}
     {#each sides as { title, traits, forks, repeats } (title)}
       <h3>{title}</h3>
@@ -156,6 +175,7 @@
   section > :global(.coach) { margin-top: 10px; padding: 0 0 10px; border-top: 0; border-bottom: 1px solid var(--line); }
   /* The page scrolls here, not the conversation. */
   section > :global(.coach :is(.log-wrap, .log)) { flex: none; max-height: none; min-height: auto; }
+  section > :global(.talk-board) { margin-top: 10px; }
   h3 { margin: 18px 0 0; font: 500 var(--type-12) var(--mono); color: var(--muted); letter-spacing: var(--space-wide); text-transform: uppercase; }
   h4 { margin: 0; font-size: var(--type-16); letter-spacing: var(--space-text); }
   h4 span { margin-left: 4px; font-weight: var(--weight-text); }
@@ -174,7 +194,6 @@
   details[open] summary .muted { display: none; }
   summary { display: grid; gap: 4px; padding: 10px 24px 10px 0; position: relative; border-bottom: 1px solid var(--line); cursor: pointer; }
   summary strong { font-size: var(--type-16); letter-spacing: var(--space-text); }
-  summary::after { content: ''; position: absolute; top: 16px; right: 4px; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-  details[open] summary::after { top: 20px; transform: rotate(-135deg); }
+  summary::after { position: absolute; top: 20px; right: 4px; }
   details[open] summary { border-bottom: 0; }
 </style>

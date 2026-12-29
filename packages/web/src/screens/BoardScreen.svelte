@@ -13,6 +13,7 @@
   import { GRADE_WORDS, MOVE_GRADES, type MoveGrade } from '@chess-coach/shared/grader';
   import { readPosition, type SetUpPosition } from '@chess-coach/shared/setup';
   import Board from '../components/Board.svelte';
+  import BoardBar from '../components/BoardBar.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import Mast from '../components/Mast.svelte';
@@ -420,11 +421,15 @@
   <button type="button" role="menuitem" onclick={askNewBoard}>New board</button>
 {/snippet}
 
+{#snippet steps(part: 'back' | 'on')}
+  <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
+{/snippet}
+
 <section class="screen board-screen board-free">
   <Mast bind:this={mast} title="Board" back={{ href: '#/games', text: 'Games' }} menu={{ label: 'Board options' }} items={narrow.on ? items : undefined} onflip={flip}>
     {#snippet line()}
       <p class="head-line" class:previewing={preview}>
-        {#if preview}Engine line: {preview.text}{:else}{outcomeOf(boardFen) ? 'Game over' : `${SIDE_NAMES[turnOf(boardFen)]} to move`}{/if}
+        {#if preview}Engine line: {preview.text}{:else}{result && !narrow.on ? result : outcomeOf(boardFen) ? 'Game over' : `${SIDE_NAMES[turnOf(boardFen)]} to move`}{/if}
       </p>
     {/snippet}
     {#snippet tools()}
@@ -433,11 +438,12 @@
         <button type="button" class="secondary" aria-expanded={settingUp} onclick={openSetUp} bind:this={setupButton}>Set up a position</button>
         <button type="button" class="secondary" onclick={askNewBoard} aria-expanded={confirmingNew} bind:this={newButton}>New board</button>
       {/if}
-      <ThreatButton view={threats} />
+      {#if narrow.on}<ThreatButton view={threats} />{/if}
     {/snippet}
   </Mast>
   <div class="board-layout">
     <div class="board-col">
+      <BoardBar onflip={flip} onstep={step} {threats} />
       <div class="board-and-bar">
         <div class="with-bar">
           <WinningChancesBar score={position?.score ?? null} pov={position?.pov ?? 'white'} {orientation} names={BOARD_SIDE} />
@@ -459,7 +465,8 @@
       </div>
       <p class="visually-hidden" role="status">{setupNote}</p>
       <p class="visually-hidden" role="status">{preview ? `On the board: ${preview.text}` : ''}</p>
-      <p class="result" role="status" aria-label="Result">{result}</p>
+      <!-- On a desktop the header line shows it: under the board stands its bar. -->
+      <p class="result" class:visually-hidden={!narrow.on} role="status" aria-label="Result">{result}</p>
     </div>
     <div class="side panel">
       {#if variation.active}<VariationBar place="panel" back="Back to the main line" onback={backToLine} />{/if}
@@ -518,11 +525,8 @@
         {whyAbout}
         online={showChecked}
         placeholder={askAbout(shownLast, narrow.on)}
-      >
-        {#snippet steps(part: 'back' | 'on')}
-          <StepButtons only={part} onfirst={() => step('first')} onprevious={() => step('previous')} onnext={() => step('next')} onlast={() => step('last')} />
-        {/snippet}
-      </CoachPanel>
+        steps={narrow.on ? steps : undefined}
+      />
     </div>
   </div>
 </section>

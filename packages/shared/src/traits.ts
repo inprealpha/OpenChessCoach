@@ -358,7 +358,7 @@ function wonGames({ looked, bullet = [], rating }: PlayRecord, said?: Verdict): 
   const noise = WON_GAMES.noise / Math.sqrt(won.length);
   const onTime = won.filter((g) => g.onTime).length;
   const verdict = judge(seenGap(typical - seen, noise), WON_GAMES.spread, MATTERS.points, said);
-  return { verdict, because: [`In ${count(won.length, 'game')} slower than bullet you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.${onTime ? ` Of the ${won.filter((g) => g.score < 1).length} you didn’t win, ${onTime} ${onTime === 1 ? 'was' : 'were'} lost on time.` : ''}${fast.length ? ` In bullet you won ${fast.filter((g) => g.score === 1).length} of the ${fast.length} you were winning.` : ''}`] };
+  return { verdict, because: [`In ${count(won.length, 'game')} slower than bullet you were winning but it wasn’t over yet, and you scored ${percent(seen)} in them. Players of your strength score ${percent(typical)} from there.${onTime ? ` Of the ${won.filter((g) => g.score < 1).length} you didn’t win, ${onTime} ${onTime === 1 ? 'was' : 'were'} lost on time.` : ''}`, ...(fast.length ? [`In bullet you won ${fast.filter((g) => g.score === 1).length} of the ${fast.length} you were winning.`] : [])] };
 }
 
 /** Whether more of what they leave could be taken already, or was moved there, than for others. */

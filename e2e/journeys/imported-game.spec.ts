@@ -873,7 +873,7 @@ test('a game set up from a position numbers its moves from that position', async
   await paired.getByRole('radio', { name: 'White' }).check();
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   await expect(paired.getByRole('status').filter({ hasText: 'Imported: Alex vs Endgame' })).toBeVisible();
-  await paired.getByRole('link', { name: 'Review: Endgame, 2020-01-01' }).click();
+  await paired.getByRole('link', { name: 'Review: Endgame, 1 Jan 2020' }).click();
 
   const moves = paired.getByRole('region', { name: 'Game moves' }).getByRole('button');
   await expect(moves).toHaveCount(4);
@@ -891,7 +891,7 @@ test('without a Coach, a Review with no key moments says so in a way that fits h
   await paired.getByRole('radio', { name: 'White' }).check();
   await paired.getByRole('button', { name: 'Import PGN' }).click();
   await expect(paired.getByRole('status').filter({ hasText: 'Imported: Alex vs Sam' })).toBeVisible();
-  await paired.getByRole('link', { name: 'Review: Sam, 2021-02-03' }).click();
+  await paired.getByRole('link', { name: 'Review: Sam, 3 Feb 2021' }).click();
   // With no moment to open, the Review starts on its summary.
   const region = paired.getByRole('region', { name: 'Game summary' });
   await expect(region).toBeVisible({ timeout: 90_000 });
@@ -1137,7 +1137,7 @@ test.describe('a Player with more games than one page', () => {
     // A header row and the first page of 50 games, newest first.
     await expect(table.getByRole('row')).toHaveCount(51);
     await expect(paired.getByText('Showing 50 of 61 games.')).toBeVisible();
-    await expect(table.getByRole('row').nth(1).getByRole('cell').first()).toHaveText('2014-03-01');
+    await expect(table.getByRole('row').nth(1).getByRole('cell').first()).toHaveText('1 Mar 2014');
     await expect(table.getByRole('link', { name: /^Review: ikatsca/ })).toHaveCount(0);
     // This device keeps only the games the Player has been shown.
     await expect.poll(keptOnDevice).toBe(50);
@@ -1146,7 +1146,7 @@ test.describe('a Player with more games than one page', () => {
     await expect(table.getByRole('row')).toHaveCount(62);
     await expect(paired.getByText('Showing all 61 games.')).toBeVisible();
     // The seed's Italian Game of 2013 is the oldest, so it comes last.
-    await expect(table.getByRole('row').last().getByRole('link', { name: 'Review: ikatsca, 2013-01-05' })).toBeVisible();
+    await expect(table.getByRole('row').last().getByRole('link', { name: 'Review: ikatsca, 5 Jan 2013' })).toBeVisible();
     await expect(paired.getByRole('button', { name: 'Show more' })).toHaveCount(0);
     await expect.poll(keptOnDevice).toBe(61);
 
@@ -1201,7 +1201,7 @@ test.describe('a Player with more games than one page', () => {
     const table = paired.getByRole('table', { name: 'Game list' });
     await paired.getByRole('button', { name: 'Show more' }).click();
     await expect(table.getByRole('row')).toHaveCount(62);
-    const last = table.getByRole('link', { name: 'Review: ikatsca, 2013-01-05' });
+    const last = table.getByRole('link', { name: 'Review: ikatsca, 5 Jan 2013' });
     await last.scrollIntoViewIfNeeded();
     const scrolled = await paired.evaluate(() => window.scrollY);
     expect(scrolled).toBeGreaterThan(0);
@@ -1265,7 +1265,7 @@ test.describe('a Player with more games than one page', () => {
     list.holding = true;
     await paired.reload();
     // The list this device kept shows until the desktop's comes.
-    const last = table.getByRole('link', { name: 'Review: ikatsca, 2013-01-05' });
+    const last = table.getByRole('link', { name: 'Review: ikatsca, 5 Jan 2013' });
     await last.scrollIntoViewIfNeeded();
     await expect.poll(() => list.held.length).toBeGreaterThan(0);
     await last.click();
@@ -1284,7 +1284,7 @@ test.describe('a Player with more games than one page', () => {
     await paired.goto(`${app.url}/#/games`);
     const table = paired.getByRole('table', { name: 'Game list' });
     await paired.getByRole('button', { name: 'Show more' }).click();
-    const last = table.getByRole('link', { name: 'Review: ikatsca, 2013-01-05' });
+    const last = table.getByRole('link', { name: 'Review: ikatsca, 5 Jan 2013' });
     await last.scrollIntoViewIfNeeded();
     await last.click();
     await expect(paired.getByRole('heading', { name: 'Review' })).toBeVisible();

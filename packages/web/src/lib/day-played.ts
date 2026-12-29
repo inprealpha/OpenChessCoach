@@ -10,3 +10,8 @@ export function dayPlayed(at: string): string {
   const day = new Date(at);
   return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
 }
+
+/** The same day as people write it, "21 Dec 2026": how every screen names the day of a game. */
+export function dayInWords(at: string): string {
+  return new Date(`${dayPlayed(at)}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}

@@ -1,6 +1,6 @@
 import { looksFree } from '@chess-coach/shared/chance-answer';
 import { isSoundGrade } from '@chess-coach/shared/grader';
-import { movePoints, repliesTo } from '@chess-coach/shared/second-chance-why';
+import { movePointsAndEnd, repliesTo } from '@chess-coach/shared/second-chance-why';
 import { AppError } from '../errors.ts';
 import { getGame } from '../games.ts';
 import { heldMoveOf } from '../held-move.ts';
@@ -21,7 +21,7 @@ export const movePointHandlers: HandlerMap<'review.points' | 'review.held'> = {
     if (isSoundGrade(move.grade)) return { game: {}, best: {} };
     const analyse = (fen: string, multiPv?: number) => app.desktopEngine.analyse(fen, multiPv, signal);
     const [points, common, free] = await Promise.all([
-      movePoints(analyse, move, repliesTo(moves, ply)),
+      movePointsAndEnd(analyse, move, repliesTo(moves, ply)),
       howCommon(app, getGame(app.db, gameId), move, signal),
       looksFree(analyse, move),
     ]);

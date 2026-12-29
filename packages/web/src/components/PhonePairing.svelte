@@ -138,7 +138,7 @@
   .qr :global(svg) { width: 100%; height: auto; display: block; }
   .small { font-size: var(--type-14); }
   .muted.small { margin: 0 0 0.5rem; }
-  summary { cursor: pointer; font-size: var(--type-14); }
+  summary { font-size: var(--type-14); }
   .address { font-family: var(--mono); overflow-wrap: anywhere; }
   .code { font-family: var(--mono); font-size: var(--type-20); font-weight: var(--weight-strong); letter-spacing: var(--space-wide); margin: 0.2rem 0 0; }
   .another-way:focus { outline: none; }

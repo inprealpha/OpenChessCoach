@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { INITIAL_FEN, moveLabel, playLine } from '@chess-coach/shared/chess';
+import { isBadGrade } from '@chess-coach/shared/grader';
 import type { RequestBody } from '@chess-coach/shared/protocol';
 import { findGames } from '../src/find-games.ts';
 import { latelyLines } from '../src/lately.ts';
@@ -146,4 +147,25 @@ it('tells the Coach of the other games in Second chances too, but not of the mis
   await c.request('chances.answer', { position, uci: gameMoves(app, chance!.gameId)[ply - 1]! });
   await c.request('chances.answer', { position, uci: null });
   expect(await typedThere()).toContain(played);
+});
+
+it('tells the Coach which game’s summary the Player asks under, and where it turned', async () => {
+  const { app, c, review } = await twoEvenings();
+  const heard = async (gameId: number) => {
+    await c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'Where did I lose this?', gameId });
+    return app.coach.lastBrief!.thisGame;
+  };
+  const own = review.moves.filter((m) => m.side === review.playerSide);
+  const line = (await heard(1))!;
+  expect(line).toMatch(/^Today.*The Player asks from under its summary\./);
+  for (const m of own) expect(line.split('They have just read')[0]!.includes(`${moveLabel(m.fenBefore, m.san)} `), m.san).toBe(isBadGrade(m.grade));
+  expect(line).toMatch(/ \d+→(\d+|White mates|Black mates)[,.]/);
+  expect(line).toContain(`They have just read there: “${review.overview!.text}”`);
+  // Its Review isn't made yet.
+  expect(await heard(2)).toMatch(/from under its summary\.$/);
+  // A game against the computer is theirs too, the sample game isn't.
+  app.app.db.prepare("UPDATE games SET source = 'engine' WHERE id = 1").run();
+  expect(await heard(1)).toContain(', against the computer. ');
+  app.app.db.prepare("UPDATE games SET source = 'sample' WHERE id = 1").run();
+  expect(await heard(1)).toBeUndefined();
 });

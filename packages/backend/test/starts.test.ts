@@ -1,6 +1,6 @@
 // The button under an answer: the Coach picks a name from the desktop's list, and code finds what it opens.
 import { expect, it } from 'vitest';
-import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import { FROM_HERE, THIS_AGAIN, type CoachReply, type CoachRequest } from '@chess-coach/shared/coach/types';
 import type { ScriptedReply } from '../src/coach/fake.ts';
 import { client, instance } from './helpers.ts';
@@ -65,3 +65,22 @@ it('says which piece of work an answer advises, where the games to come can show
   expect(inMind.start).toBeUndefined();
   expect(inMind.work).toBe('time');
 });
+
+it('offers practice under a question from a Review of their own game, and never that Review', async () => {
+  const { app, start } = await setUp();
+  const [first] = playLine(INITIAL_FEN, ['e2e4', 'd7d5']).slice(-1);
+  const why = (gameId: number, more: Partial<CoachRequest> = {}): Partial<CoachRequest> => ({ job: 'why', fen: first!.fenAfter, recentMoves: ['e4', 'd5'], playerSide: 'white', moveUci: 'e4d5', gameId, ...more });
+  expect(await start('Safe moves', undefined, why(2))).toEqual({ kind: 'safe-moves' });
+  expect(await start(FROM_HERE, undefined, why(2))).toEqual({ kind: 'from-here', startFen: INITIAL_FEN, moves: ['e2e4', 'd7d5'], side: 'white' });
+  // Nothing waits to be tried again here, so they play on.
+  expect(await start(THIS_AGAIN, undefined, why(2))).toMatchObject({ kind: 'from-here' });
+  expect(app.coach.lastStarts).toContain('Review: your last loss');
+  // Game 1 is the loss: they are in its Review.
+  expect(await start('Safe moves', undefined, why(1))).toEqual({ kind: 'safe-moves' });
+  expect(app.coach.lastStarts).not.toContain('Review: your last loss');
+  // Off the game, or in somebody else's, there is nothing to practise.
+  expect(await start('Safe moves', undefined, why(2, { recentMoves: ['e4'] }))).toBeUndefined();
+  app.app.db.prepare("UPDATE games SET source = 'sample' WHERE id = 2").run();
+  expect(await start('Safe moves', undefined, why(2))).toBeUndefined();
+});
+

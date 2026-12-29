@@ -29,6 +29,8 @@
     online?: (fen: string, moves: string[]) => void;
     /** Puts an answer's position back on the board beside the conversation. */
     onboard?: (board: NonNullable<Entry['board']>) => void;
+    /** The game this screen shows, and what a tap on one of its moves in an answer does: a link would lead here. */
+    here?: { gameId: number; show: (ply: number) => void };
     /** The position there now. */
     onBoard?: ShownBoard | undefined;
     /** A Review can keep the board and draft while visiting Settings. */
@@ -58,7 +60,7 @@
      */
     tab?: { panel: string; selected?: string };
   }
-  let { thread, question = $bindable(''), onrestore, onwhy, whyAbout, online, onboard, onBoard, onsettings, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, aboutPlayer = false, standalone = false, boxOnly = false, tab }: Props = $props();
+  let { thread, question = $bindable(''), onrestore, onwhy, whyAbout, online, onboard, here, onBoard, onsettings, placeholder = 'Why is this move good or bad?', empty, own = false, closed, closedPlaceholder, steps, fill = false, aboutPlayer = false, standalone = false, boxOnly = false, tab }: Props = $props();
 
   let log: HTMLDivElement | undefined = $state();
   let whyInput: HTMLInputElement | undefined = $state();
@@ -224,7 +226,7 @@
   {#snippet message(entry: Entry)}
       <p class="entry from-{entry.from}" class:error={entry.error} class:streaming={entry.streaming} aria-busy={entry.streaming}>
         {#if entry.from === 'player'}<span class="who">You:</span>{/if}
-        {#each withGames(entry.text, entry.games) as { text, game }, i (i)}{#if game}<a href={gameAt(game)}>{text}</a>{:else}{text}{/if}{/each}{#if entry.streaming}<span class="cursor" aria-hidden="true"></span>{/if}
+        {#each withGames(entry.text, entry.games) as { text, game }, i (i)}{#if game && game.gameId === here?.gameId}<button type="button" class="link" onclick={() => here.show(game.ply)}>{text}</button>{:else if game}<a href={gameAt(game)}>{text}</a>{:else}{text}{/if}{/each}{#if entry.streaming}<span class="cursor" aria-hidden="true"></span>{/if}
       </p>
       {#if entry.streaming && entry.status && !entry.text}<p class="note" role="status">{entry.status}</p>{/if}
       {#if entry.brokeOff}<p class="note error" role="status">{entry.brokeOff}</p>{/if}
@@ -384,8 +386,9 @@
   .coach.fill .log > :first-child { margin-top: auto; }
   .entry { margin: 0; line-height: 1.45; }
   /* Taller to a finger than the line it stands in. */
-  .entry a { padding-block: 13px; color: var(--accent); font-weight: var(--weight-strong); text-decoration: none; }
-  .entry a:hover { text-decoration: underline; }
+  .entry :is(a, .link) { padding-block: 13px; color: var(--accent); font-weight: var(--weight-strong); text-decoration: none; }
+  .entry .link { margin-block: -13px; min-height: 0; padding-inline: 0; border: 0; border-radius: 0; background: none; font: inherit; font-weight: var(--weight-strong); letter-spacing: inherit; }
+  .entry :is(a, .link):hover { text-decoration: underline; }
   .entry.from-player { color: var(--muted); }
   .who { font-weight: var(--weight-strong); margin-right: 0.3rem; }
   .error { color: var(--danger); }

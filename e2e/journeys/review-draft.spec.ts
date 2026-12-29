@@ -79,7 +79,8 @@ test('a question stays with its position, through the summary and on each side o
   await page.getByRole('region', { name: 'Game moves' }).getByRole('button', { name: /11… Rxf7,/ }).click();
   await draft.fill('Can the king take?');
   await openSummary(page);
-  await expect(draft).toHaveValue('Can the king take?');
+  // Here the box asks about the whole game.
+  await expect(page.getByRole('textbox', { name: 'Your question' })).toHaveValue('');
   await button('Back to 11… Rxf7').click();
   await expect(draft).toHaveValue('Can the king take?');
   await button('After').click();

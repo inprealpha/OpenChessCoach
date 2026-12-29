@@ -39,11 +39,12 @@ export class Starts {
   private readonly app: AppContext;
   private readonly known: ReadonlyMap<string, Start>;
 
-  constructor(app: AppContext) {
+  /** `open`: the game whose Review they are reading. */
+  constructor(app: AppContext, open?: number) {
     this.app = app;
     const { db } = app;
     const finished = new Set(all<{ id: string }>(db, 'SELECT lesson_id AS id FROM lesson_progress WHERE completed = 1').map(({ id }) => id));
-    const [last, lost] = [ownRows(db)[0], ownRows(db).find((g) => scoreOf(g) === 0)];
+    const [last, lost] = [ownRows(db)[0], ownRows(db).find((g) => scoreOf(g) === 0)].map((g) => (g?.id === open ? undefined : g));
     this.known = new Map<string, Start>([
       ...pictureOf(app).repeats.flatMap((r): [string, Start][] => (r.tryIt && r.state === 'again' ? [[`Again: ${r.opening}, ${r.moves[0]!.move}`, { kind: 'again', position: r.tryIt }]] : [])),
       ['Second chances', { kind: 'chances' }],
@@ -71,12 +72,15 @@ export class Starts {
 
   /** What the button opens; nothing where it can't be done, as with a position that Second chances wouldn't ask now. */
   private open(name: string, { board, games }: Answered): Start | undefined {
-    if (name === FROM_HERE) return board?.moves.length ? { kind: 'from-here', startFen: board.startFen, moves: board.moves, side: board.side } : undefined;
+    const playOn: Start | undefined = board?.moves.length ? { kind: 'from-here', startFen: board.startFen, moves: board.moves, side: board.side } : undefined;
+    if (name === FROM_HERE) return playOn;
     if (name !== THIS_AGAIN) return this.known.get(name);
     const { db } = this.app;
     const positions = board ? [positionOf(board)] : games.flatMap(({ gameId, ply }) => all<{ position: string }>(db, 'SELECT position FROM second_chances WHERE game_id = ? AND ply = ?', gameId, ply).map((r) => r.position));
     const due = new Set(toTry(this.app, new Set(positions)).map((t) => t.position));
     const position = positions.find((p) => due.has(p));
-    return position === undefined ? undefined : { kind: 'again', position };
+    if (position !== undefined) return { kind: 'again', position };
+    // They have just read the answer, so it isn't asked for today. The position can still be played.
+    return board?.gameId === undefined ? undefined : playOn;
   }
 }

@@ -203,7 +203,7 @@ test('change moments and explore another move without editing the Review', async
   const ask = page.getByLabel('Your Why Question');
   await ask.fill('Could I still take the knight?');
   await openSummary(page);
-  await expect(ask).toHaveValue('Could I still take the knight?');
+  await expect(page.getByLabel('Your question')).toHaveValue('');
   await btn(page, /^Back to 12\. Bg5/).click();
   await expect(ask).toHaveValue('Could I still take the knight?');
   expect(await fenOf(page)).toBe(after);

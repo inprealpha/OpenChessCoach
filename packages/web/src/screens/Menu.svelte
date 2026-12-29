@@ -39,6 +39,7 @@
   import { SETTLED } from '@chess-coach/shared/player-picture';
   import { PRACTISE, WORK } from '@chess-coach/shared/work';
   import { keptWork } from '../lib/work.svelte.ts';
+  import { choiceOf, rememberChoice } from '../lib/folds.ts';
 
   /**
    * Which games the Player has: none, only the sample game (which isn't theirs), or games of their
@@ -133,7 +134,7 @@
     if (api.state === 'online') void api.request('play.looking', {}).then((l) => (looking = l), () => undefined);
   });
   /** Said beside "Your games", while the card doesn't count them itself: two counts at once ("4 of 40", "2 of 120") made it look like two jobs. */
-  const through = $derived(looking && `Going through them: ${looking.done} of ${looking.total}${looking.minutes ? `, about ${looking.minutes} ${looking.minutes === 1 ? 'minute' : 'minutes'} left` : ''}.`);
+  const through = $derived(looking && `${looking.done} of ${looking.total} looked through${looking.minutes ? `, about ${looking.minutes} min left` : ''}.`);
   keptWork.follow();
   const lost = $derived(!card || card === 'loss' ? newGames.now.lost : null);
   /** It stays the one shown, also when the desktop finds a costlier mistake or the game gets its Review on another device. */
@@ -271,6 +272,12 @@
    * chance, halfway down the Player Profile. With fewer games there is nothing to count.
    */
   const asks = $derived(api.coachReady && games === 'own' && total >= SETTLED);
+  /** Until that is known, as it was last time, so that the row doesn't come in and move those below it from under the finger. */
+  const askedLast = choiceOf('menu-ask', ['yes', 'no'], 'no') === 'yes';
+  const asksKnown = $derived(offline || (api.state === 'online' && games !== null));
+  $effect(() => {
+    if (asksKnown && !offline) rememberChoice('menu-ask', asks ? 'yes' : 'no');
+  });
   /** Everything there is to do, under the names the header uses. What the card above shows already isn't said again: a second chance there, the search for one, or a new game leaves its row out. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
@@ -282,7 +289,7 @@
       text: inProgress && !playing && !undecided ? `Your game waits at move ${inProgress.moveNumber}.` : 'At your level, or like somebody you know.' },
     { href: '#/games', title: 'Your games', role: 'bishop', works: false,
       text: through && !searching ? through : games === 'own' ? `${total.toLocaleString()} ${total === 1 ? 'game' : 'games'} so far.` : 'From Lichess, chess.com or a PGN.' },
-  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext) && (c.href !== '#/profile?ask=1' || asks)));
+  ] as const).filter((c) => (c.href !== '#/second-chances' || playing || !(offered || searching || undecided)) && (c.href !== '#/engine-game' || !playNext) && (c.href !== '#/profile?ask=1' || (asksKnown ? asks : askedLast))));
   let decision = $state.raw<Decision>();
 
   // Show the actual position they're about to reach, oriented for that part of the Lesson.
@@ -376,8 +383,8 @@
     {/if}
     <div class="activities">
       <h1>Main menu</h1>
-      {#if keptWork.now}
-        {@const { topic, changed = '' } = keptWork.now}
+      {#if keptWork.shown}
+        {@const { topic, changed = '' } = keptWork.shown}
         {@const practise = PRACTISE[topic] && startLink(PRACTISE[topic])}
         <!-- Whoever presses what they work on expects to practise it. What only can be kept in mind leads to how it goes. -->
         <div class="agreed">

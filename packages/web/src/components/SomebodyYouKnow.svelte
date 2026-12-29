@@ -1,6 +1,6 @@
 <!-- An opponent that begins as somebody the Player knows does: whose games to read, and what they show. -->
 <script lang="ts">
-  import { type Side } from '@chess-coach/shared/chess';
+  import { otherSide, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import type { Somebody } from '@chess-coach/shared/own-openings';
   import type { RatingSite } from '@chess-coach/shared/protocol';
   import { api, ApiError } from '../lib/api.svelte.ts';
@@ -18,6 +18,8 @@
   let failed = $state('');
   let input = $state<HTMLInputElement>();
   let result = $state<HTMLParagraphElement>();
+  let row = $state<HTMLElement>();
+  let open = $state(false);
   let gone = false;
   $effect(() => () => (gone = true));
   // Whoever it was last time is probably who it is this time.
@@ -46,21 +48,29 @@
 
   function leave(): void {
     found = null;
+    open = true;
     requestAnimationFrame(() => input?.focus());
   }
+
+  const theirs = $derived(SIDE_NAMES[otherSide(side)]);
+  // What opens, and what is said about it, comes in behind the button at the foot of a phone.
+  $effect(() => {
+    void failed;
+    if (open && row) row.scrollIntoView({ block: 'nearest' });
+  });
 </script>
 
 {#if found}
   <div class="somebody">
-    <p bind:this={result} tabindex="-1"><strong>Begins like {found.name}.</strong> {howTheyOpen(found, side)}</p>
+    <p bind:this={result} tabindex="-1"><strong>Begins like {found.name}.</strong> {howTheyOpen(found, side) || `Too few of their games show how they open with ${theirs}.`}</p>
     <p class="muted">Where they have played before, your opponent plays what they did. After that it plays like anybody of that strength.</p>
     <button type="button" class="secondary" onclick={leave}>Somebody else</button>
   </div>
 {:else}
-  <details class="somebody">
+  <details class="somebody" bind:open>
     <summary>Play somebody you know</summary>
     <p class="muted">A friend, or whoever you meet next. Your opponent begins as they do, from their public games.</p>
-    <div class="row">
+    <div class="row" bind:this={row}>
       <select bind:value={site} aria-label="Where they play" disabled={reading !== null}>
         <option value="lichess">Lichess</option>
         <option value="chesscom">chess.com</option>
@@ -79,7 +89,8 @@
   .somebody p { margin: 0; padding-block: 4px; overflow-wrap: anywhere; }
   .somebody p:focus { outline: none; }
   summary { display: flex; align-items: center; min-height: var(--tap); font-weight: var(--weight-strong); cursor: pointer; }
-  .row { display: flex; gap: 0.4rem; padding-block: 4px; }
+  /* Clear of that button, with two lines for what is said. */
+  .row { display: flex; gap: 0.4rem; padding-block: 4px; scroll-margin-bottom: calc(5rem + 48px); }
   .row input { flex: 1; min-width: 0; }
   .row select { min-width: 0; }
   select, input { min-height: 44px; font-size: var(--type-16); }

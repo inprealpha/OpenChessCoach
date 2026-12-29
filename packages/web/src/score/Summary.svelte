@@ -1,8 +1,16 @@
+<script lang="ts" module>
+  /**
+   * What the summary of this game had when it first opened. What comes later would push the key moments from under a finger:
+   * the Coach's words have room from the start, and the goal comes below them. It is the same on the way back from a move.
+   */
+  let first = { gameId: 0, awaited: false, above: false };
+</script>
+
 <script lang="ts">
   // The whole game on one page: the Coach's overview, every key moment with what it cost, and on a
   // phone all the moves. It opens at the start of the game and over any move. A move picked here
   // takes the board to it.
-  import { flushSync } from 'svelte';
+  import { flushSync, untrack } from 'svelte';
   import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { overviewSegments, whatWonIt, wonButNotWon } from '@chess-coach/shared/overview';
   import { endingMove } from '@chess-coach/shared/how-it-ended';
@@ -10,6 +18,8 @@
   import { noMoments } from '@chess-coach/shared/key-moments';
   import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
   import type { GameDetail, HeldMove, KeyMoment, Review } from '@chess-coach/shared/protocol';
+  import { api } from '../lib/api.svelte.ts';
+  import { workInGame } from '../lib/work.svelte.ts';
   import CoachWriting from '../components/CoachWriting.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import { playOnLink } from '../lib/play-on.ts';
@@ -42,6 +52,12 @@
     const linked = new Set(segments.flatMap((p) => (p.move ? [p.move.ply] : [])));
     return { segments, unlinked: o.moves.filter((m) => !linked.has(m.ply)) };
   });
+
+  function layoutNow(): typeof first {
+    if (first.gameId !== game.id) first = { gameId: game.id, awaited: !review.overview && !!review.overviewPending && api.coachReady, above: !!workInGame.now };
+    return first;
+  }
+  const { awaited, above } = untrack(layoutNow);
 
   let list = $state<HTMLOListElement>();
   /** The button goes, so the keyboard goes on at the first key moment it brought. */
@@ -82,6 +98,7 @@
   {#if resignedEarly(game, review)}
     <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide, 'resigned')}>Play on from where you resigned</a></div>
   {/if}
+  <div class:awaited>
   {#if overview}
     <p class="overview">{#each overview.segments as part, i (i)}{#if part.move}{@render link(part.move.ply, `${part.move.label}, ${part.move.grade}`, part.text)}{:else}{part.text}{/if}{/each}</p>
     {#if overview.unlinked.length}
@@ -90,7 +107,8 @@
   {:else}
     <div aria-live="polite"><CoachWriting state={writing} about="the whole game" onretry={onwrite} /></div>
   {/if}
-  <WorkInGame {game} {link} {part} />
+  </div>
+  {#if above}<WorkInGame {link} {part} />{/if}
   {#if onwin}
     <p>You found a winning combination. Try it again with the next moves hidden.</p>
     <button type="button" onclick={onwin}>Find the win as {SIDE_NAMES[game.playerSide]}</button>
@@ -124,6 +142,7 @@
       </li>
     </ol>
   {/if}
+  {#if !above}<WorkInGame {link} {part} />{/if}
   {#if withMoves}
     {@render part('All moves')}
     <Scores {review} {moves} {game} {current} {through} result="" {onpick} />
@@ -134,9 +153,11 @@
   .to > :global(svg) { display: inline-block; vertical-align: -.05em; }
   section { padding-top: 14px; }
   p { margin: 0 0 14px; line-height: 1.45; text-wrap: pretty; }
+  /* The two or three sentences it writes. */
+  .awaited { display: flow-root; min-height: 6lh; line-height: 1.45; }
   .play-on { margin-bottom: 14px; }
   .part { margin: 18px 0 0; font-size: var(--type-16); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
-  .part:first-child, div:empty + .part { margin-top: 0; }
+  .part:first-child, div:not(:has(p)) + .part { margin-top: 0; }
   ol { list-style: none; margin: 6px 0 14px; padding: 0; border-top: 1px solid var(--text); }
   li { border-bottom: 1px solid var(--line); }
   ol:has(+ .rest) { margin-bottom: 0; }

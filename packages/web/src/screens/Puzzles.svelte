@@ -9,7 +9,7 @@
   // A finished Puzzle's board is free: a move on it starts a variation, which Back to the Puzzle drops.
   // Stuck, the Player gets a Hint first, as in a Lesson: the Coach's nudge from the Engine's line, naming no move, and
   // only then Show the solution.
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { moveLabel, otherSide, outcomeOf, playUci, SIDE_NAMES, turnOf, type PlayedMove } from '@chess-coach/shared/chess';
   import { TRACK_NAMES } from '@chess-coach/shared/content/course';
   import { TRACKS } from '@chess-coach/shared/content/lessons';
@@ -124,9 +124,10 @@
   let missedAt = $state.raw<PlayerPicture['ideasAgain']>({});
   const practised = $derived((Object.keys(IDEA_PUZZLES) as (keyof typeof IDEA_PUZZLES)[]).find((idea) => IDEA_PUZZLES[idea] === set?.id));
   /** Where they missed what this set practises, to play again now that they have seen one. */
-  const ownOne = $derived(practised && missedAt[practised]);
+  // Settled as the Puzzle ends: a link that changes a moment later is another one by the time a finger lands.
+  const ownOne = $derived(finished && practised && untrack(() => missedAt[practised]));
   $effect(() => {
-    if (!(choosing || (practised && finished)) || api.state !== 'online') return;
+    if (api.state !== 'online') return;
     void api.request('play.picture', {}).then(({ ideas, ideasAgain }) => { fromGames = missedIdeas(ideas); missedAt = ideasAgain; }, () => {});
   });
 

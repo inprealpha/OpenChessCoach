@@ -28,7 +28,7 @@ const recorder = (where: string, slow: number) => {
   if (slow) {
     const Real = window.WebSocket;
     window.WebSocket = class extends Real {
-      set onmessage(f: ((e: MessageEvent) => void) | null) { this.addEventListener('message', (e) => setTimeout(() => f?.(e), slow)); }
+      override set onmessage(f: ((e: MessageEvent) => void) | null) { this.addEventListener('message', (e) => setTimeout(() => f?.(e), slow)); }
     } as typeof WebSocket;
   }
   const name = (e: EventTarget | null) => e instanceof Element ? `${e.tagName}|${(e.closest('a,button')?.getAttribute('aria-label') ?? e.closest('a,button')?.textContent ?? e.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 50)}` : String(e);

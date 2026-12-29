@@ -116,6 +116,8 @@ button, summary, label { -webkit-user-select: none; user-select: none; }
 a[href^='#'] { -webkit-touch-callout: none; }
 /* In place of the grey box. The delay leaves out a finger that only starts to scroll. */
 :is(a, button, summary):active:not(:disabled, [aria-disabled='true'], .sq) { opacity: 0.6; transition: opacity 0.05s 0.05s; }
+/* And until the next screen is there (lib/in-one.ts). */
+:is(a, button).tapped { opacity: 0.6; }
 /* The visible height: iOS takes 100vh as the height with its toolbars hidden, which leaves a page
    that fits the screen something to scroll, and the toolbars collapse and resize it mid-swipe. */
 body {

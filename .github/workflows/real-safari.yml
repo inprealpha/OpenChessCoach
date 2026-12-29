@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: real-safari-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 # So that a failed part isn't hidden by the log it is written to.
 defaults:
@@ -25,14 +25,15 @@ defaults:
 jobs:
   iphone:
     permissions: { contents: write }
-    name: ${{ matrix.phone }}, iOS ${{ matrix.ios }}
+    name: ${{ matrix.phone }}, iOS ${{ matrix.ios }} on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        phone: [iPhone SE (3rd generation), iPhone 17 Pro Max]
         include:
-          - { phone: iPhone SE (3rd generation), os: macos-15, xcode: '26.2', ios: '26.2' }
-          - { phone: iPhone 17 Pro Max, os: macos-26, xcode: '26.5', ios: '26.5' }
+          - { phone: iPhone SE (3rd generation), os: macos-15, xcode: '26.2', ios: '26.2', arch: arm64 }
+          - { phone: iPhone 17 Pro Max, os: macos-26, xcode: '26.5', ios: '26.5', arch: arm64 }
+          - { phone: iPhone SE (3rd generation), os: macos-15-intel, xcode: '26.2', ios: '26.2', arch: x86_64 }
+          - { phone: iPhone SE (3rd generation), os: macos-14, xcode: '16.2', ios: '18.2', arch: arm64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -58,7 +59,7 @@ jobs:
       - run: npm run build -w @chess-coach/web
       - name: Install what drives it
         run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/agent.zip" "https://github.com/appium/WebDriverAgent/releases/download/$AGENT/WebDriverAgentRunner-Build-Sim-arm64.zip"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/agent.zip" "https://github.com/appium/WebDriverAgent/releases/download/$AGENT/WebDriverAgentRunner-Build-Sim-${{ matrix.arch }}.zip"
           unzip -q "$RUNNER_TEMP/agent.zip" -d "$RUNNER_TEMP/agent"
           xcrun simctl bootstatus "$UDID" -b > /dev/null
           xcrun simctl install "$UDID" "$(find "$RUNNER_TEMP/agent" -name '*.app' -maxdepth 3 | head -n 1)"
@@ -70,7 +71,7 @@ jobs:
           node e2e/real-safari/impatient.ts "$UDID" pictures "$PARTS" 2>&1 | tee pictures/log.txt
       - if: ${{ !cancelled() }}
         env:
-          WHERE: ${{ matrix.ios }}-${{ github.run_number }}
+          WHERE: ${{ matrix.os }}-${{ github.run_number }}
         run: |
           git config user.name bot; git config user.email bot@users.noreply.github.com
           mkdir /tmp/p && cp -R pictures "/tmp/p/$WHERE"
@@ -79,7 +80,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: ${{ matrix.phone }}
+          name: ${{ matrix.phone }} ${{ matrix.os }}
           path: pictures/
           retention-days: 14
           if-no-files-found: ignore

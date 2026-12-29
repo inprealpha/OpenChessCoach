@@ -6,9 +6,11 @@ import { keepEngineHere } from './lib/engine/engine.svelte.ts';
 import { keepByHeaders, newestApp } from './lib/keep-app.svelte.ts';
 import { watchTextSize } from './lib/large-text.ts';
 import { maiaOnDevice } from './lib/maia/on-device.svelte.ts';
+import { onePerIntention } from './lib/second-tap.ts';
 
 const started = api.init();
 watchTextSize();
+onePerIntention();
 // Safari on an iPhone shows `:active` only on a page that listens for touches.
 document.addEventListener('touchstart', () => undefined, { passive: true });
 mount(App, { target: document.getElementById('app') as HTMLElement });

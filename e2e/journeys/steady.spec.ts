@@ -1,7 +1,7 @@
 // The app stands still while it is used: nothing blinks, jumps or shows for an instant between one
 // state and the next (everyFrame).
-import type { Page } from '@playwright/test';
-import { expect, fenOf, play, square, test } from '../fixtures/app.ts';
+import type { Locator, Page } from '@playwright/test';
+import { boxOf, expect, fenOf, play, settled, square, test } from '../fixtures/app.ts';
 import { everyFrame } from '../fixtures/frames.ts';
 import { answerTo, tryMove } from '../fixtures/second-chances.ts';
 
@@ -146,5 +146,66 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
       await expect(paired.locator('.board-status.feedback')).toBeInViewport();
     });
     expect(seen).toHaveLength(1);
+  });
+
+  test('two quick taps do one thing, not also what the first one put under the finger', async ({ paired, app }) => {
+    const twice = async (thing: Locator, apart: number) => {
+      await expect(thing).toBeEnabled();
+      await thing.scrollIntoViewIfNeeded();
+      const box = (await boxOf(thing));
+      const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+      await paired.touchscreen.tap(...at);
+      await paired.waitForTimeout(apart);
+      await paired.touchscreen.tap(...at);
+      await paired.waitForTimeout(800);
+      await settled(paired);
+    };
+    const button = (name: string) => paired.getByRole('button', { name, exact: true });
+    for (const apart of [90, 330]) {
+      await paired.goto(`${app.url}/#/puzzles`);
+      await paired.reload();
+      await twice(button('Hint'), apart);
+      await expect(button('Show the solution')).toBeVisible();
+      await paired.goto(`${app.url}/#/lessons`);
+      await twice(paired.getByRole('navigation', { name: 'Tracks' }).getByRole('link').first(), apart);
+      await expect(paired.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
+      await paired.goto(`${app.url}/#/board`);
+      await twice(paired.getByRole('link', { name: 'Games', exact: true }), apart);
+      await expect(paired.getByRole('heading', { level: 1, name: 'Your games' })).toBeVisible();
+      await paired.goto(`${app.url}/#/lesson/italian-game`);
+      await twice(button('Start the Lesson'), apart);
+      await expect(paired.locator('.sq')).toHaveCount(64);
+      await expect(paired.locator('.sq.selected')).toHaveCount(0);
+    }
+    // The same button twice is two presses.
+    await paired.goto(`${app.url}/#/board`);
+    for (const move of ['e2e4', 'e7e5']) await play(paired, move);
+    await twice(button('Previous move'), 90);
+    await expect(square(paired, 'e2')).toHaveAccessibleName(/pawn/);
+  });
+
+  test('a swipe back keeps the picture that Safari already shows', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/lessons`);
+    await paired.evaluate(() => {
+      const held = { count: 0 };
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = (change) => { held.count++; return start(change); };
+      Object.assign(window, { held });
+    });
+    const holds = () => paired.evaluate(() => (window as unknown as { held: { count: number } }).held.count);
+    const forth = async () => {
+      await paired.evaluate(() => { location.hash = '#/puzzles'; });
+      await expect(paired.locator('.sq')).toHaveCount(64);
+    };
+    await forth();
+    expect(await holds()).toBe(1);
+    await paired.goBack();
+    expect(await holds()).toBe(2);
+    await forth();
+    // No browser of Playwright's can be swiped. Safari says so with this.
+    await paired.evaluate(() => Object.defineProperty(PopStateEvent.prototype, 'hasUAVisualTransition', { get: () => true }));
+    await paired.goBack();
+    await expect(paired.getByRole('heading', { level: 1, name: 'Lessons' })).toBeVisible();
+    expect(await holds()).toBe(3);
   });
 });

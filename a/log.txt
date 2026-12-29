@@ -1,0 +1,79 @@
+awake fetchframe: OPENED awake v1-frame-v(  [asked fetchframe; fetchframe; fetchframe KEEP; fetchframe KEEP by cookie]
+awake plainframefetch: OPENED awake v1-frame-v(  [asked plainframefetch; plainframefetch; plainframefetch KEEP by cookie]
+awake nosandbox: OPENED awake v1-frame-v(  [asked nosandbox; nosandbox KEEP; nosandbox KEEP by cookie]
+off, Safari quit fetchframe: OPENED off v1--
+off, Safari quit plainframefetch: nothing
+off, Safari quit nosandbox: nothing
+awake with version 2 fetchframe: OPENED awake v1-frame-v(  [asked fetchframe KEEP; fetchframe KEEP by cookie]
+awake with version 2 plainframefetch: OPENED awake v1-frame-v(  [asked plainframefetch; plainframefetch KEEP by cookie]
+awake with version 2 nosandbox: nothing
+off, should be v2 fetchframe: OPENED off v2--
+off, home and back fetchframe: nothing
+off, should be v2 plainframefetch: nothing
+off, home and back plainframefetch: OPENED off v2--
+off, should be v2 nosandbox: OPENED off v1--
+off, home and back nosandbox: nothing
+
+fetchframe
+   awake: OPENED awake v1-frame-v(
+   off, Safari quit: OPENED off v1--
+   awake with version 2: OPENED awake v1-frame-v(
+   off, should be v2: OPENED off v2--
+   off, home and back: nothing
+plainframefetch
+   awake: OPENED awake v1-frame-v(
+   off, Safari quit: nothing
+   awake with version 2: OPENED awake v1-frame-v(
+   off, should be v2: nothing
+   off, home and back: OPENED off v2--
+nosandbox
+   awake: OPENED awake v1-frame-v(
+   off, Safari quit: nothing
+   awake with version 2: nothing
+   off, should be v2: OPENED off v1--
+   off, home and back: nothing
+player with a recent game: GothamChess
+## second visit, computer awake
+   after 18.7 s: Main menu, navigation
+## icon, first opening, computer awake
+   after 10.8 s: Pair this device · OpenChessCoach
+   desktop's games: 4, 326 s
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=3):
+Simulator device failed to terminate com.apple.mobilesafari.
+found nothing to terminate
+Underlying error (domain=NSPOSIXErrorDomain, code=3):
+	The request to terminate "com.apple.mobilesafari" failed. found nothing to terminate
+	found nothing to terminate
+## computer silent, Safari restarted
+   after 16.0 s: Main menu, navigation
+## computer silent, the game just played
+   after 6.4 s: You lost to carokannlover213
+## its first question
+   after 1.6 s: Find a better move for Black.
+## computer off, address opened again 1
+   after 4.1 s: Main menu, navigation
+## computer off, address opened again 2
+   after 0.4 s: Safari can’t open the page because it couldn’t connect to the server.
+## computer off, address opened again 3
+   after 3.7 s: Main menu, navigation
+## computer off, address opened again 4
+   after 0.5 s: Safari can’t open the page because it couldn’t connect to the server.
+## computer off, Safari restarted 1
+   after 8.5 s: Main menu, navigation
+## computer off, Safari restarted 2
+   after 6.6 s: Main menu, navigation
+## computer off, Safari restarted 3
+   after 7.0 s: Main menu, navigation
+## computer off, reload pressed
+   after 0.2 s: Safari can’t open the page because it couldn’t connect to the server.
+## address opened after the reload
+   after 2.4 s: Main menu, navigation
+## Safari opened from its icon
+   after 6.1 s: Main menu, navigation
+## Home Screen, computer off
+   after 0.2 s: Pair this device · OpenChessCoach
+## phone restarted, computer off
+   after 17.0 s: Main menu, navigation
+## icon after restart: could not, Nothing is called /^(OpenChessCoach|Chess)/. On the screen: Safari | SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=A0EFDD4D-A338-45C5-AB55-1726215C7CEE&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=true | TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=DCFCE46
+## computer awake again
+   after 3.3 s: Desktop connected

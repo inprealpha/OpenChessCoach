@@ -1,0 +1,66 @@
+Application [0 0 440 956] Safari
+Other [0 0 440 956] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=A0EFDD4D-A338-45C5-AB55-1726215C7CEE&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=true
+Other [0 0 440 956] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=DCFCE46F-CC01-4746-B4AA-57FFA0E956A6&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=46755
+WebView [0 0 440 956] WebView
+Other [0 62 440 809] OpenChessCoach
+Other [0 62 440 48] banner
+Link [49 72 165 26] OpenChessCoach
+StaticText [49 72 165 26] OpenChessCoach
+Other [334 76 14 19] Connection, application status
+StaticText [348 76 90 18] Desktop offline
+Link [348 63 44 45] How you play: Player Profile
+Link [392 63 44 45] Settings
+Other [0 110 440 760] main
+Other [18 110 405 60] note
+StaticText [18 111 234 20] Your desktop can’t be reached. = Your desktop can’t be reached. 
+StaticText [18 111 373 42] The board, Engine, Lessons and Puzzles are saved on this device.
+Other [18 170 405 700] Main menu, navigation
+Other [18 170 405 235] SECOND CHANCE, region
+Other [212 189 210 17] SECOND CHANCE = 2
+StaticText [212 189 101 17] SECOND CHANCE
+StaticText [212 255 84 18] Black to play
+StaticText [212 210 153 41] You lost to carokannlover213
+Link [238 352 132 20] Choose your move
+StaticText [238 352 132 20] Choose your move
+Other [18 404 2 3] Main menu = 1
+StaticText [18 392 102 26] Main menu = 1
+Link [18 404 405 77] Lessons Works without your desktop
+Link [68 419 77 26] Lessons = 2
+StaticText [68 419 77 26] Lessons
+StaticText [68 447 182 19] Works without your desktop
+Link [18 481 405 77] Puzzles Works without your desktop
+Link [68 496 72 26] Puzzles = 2
+StaticText [68 496 72 26] Puzzles
+StaticText [68 524 182 19] Works without your desktop
+Link [18 558 405 77] Play a game Works without your desktop
+Link [68 573 109 26] Play a game = 2
+StaticText [68 573 109 26] Play a game
+StaticText [68 601 182 19] Works without your desktop
+Link [18 635 405 77] Your games 1 Review available offline
+Link [68 650 109 26] Your games = 2
+StaticText [68 650 109 26] Your games
+StaticText [68 678 164 19] 1 Review available offline
+Other [18 712 405 158] 1 new game, region
+Other [18 731 405 26] 1 new game = 2
+StaticText [18 731 111 26] 1 new game
+Link [18 763 405 87] carokannlover213 Lost with Black 2 moments worth another try Review
+Link [18 770 144 21] carokannlover213
+StaticText [18 770 144 21] carokannlover213
+StaticText [18 795 105 20] Lost with Black
+StaticText [18 818 192 19] 2 moments worth another try
+StaticText [343 793 55 21] Review
+Other [18 869 2 2] application status
+StaticText [18 870 91 21] 1 new game
+Other [407 62 30 832] Vertical scroll bar, 2 pages = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [407 62 30 832] Vertical scroll bar, 2 pages = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 440 956] CapsuleViewController
+Button [34 874 48 48] Back
+Other [90 874 260 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 878 40 40] Page Menu
+TextField [169 888 102 21] Address = ‎192.168.64.3
+Button [319 887 19 22] refresh
+Button [358 874 48 48] More

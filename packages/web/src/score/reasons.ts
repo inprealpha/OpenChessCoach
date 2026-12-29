@@ -490,7 +490,7 @@ export function whyNotTaken({ move, replies, further }: FailedAnswer): string | 
 
 /** What the Player played as the opponent's best answer, next to what the Engine answers: `best`, and `them` by name. */
 export function whatWasExpected({ san, grade }: { san: string; grade: MoveGrade }, best: string | undefined, them: string): string {
-  return san === best ? `You found ${them}’s best answer.` : isSoundGrade(grade) ? `${san} is a good answer for ${them} too.` : `You expected ${san}, but ${them} has ${best}.`;
+  return san === best ? `You found ${them}’s best answer.` : isSoundGrade(grade) ? `${san} is a good answer for ${them} too.` : `${them} has better than ${san}: ${best}.`;
 }
 
 /** Both sides can have a move of the same name, such as Nxd5: `words` about the Player's `san` then say whose it is, next to the `answers` named before them. */

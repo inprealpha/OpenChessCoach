@@ -3,7 +3,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import type { Page } from '@playwright/test';
 import { updateProfile } from '../../packages/backend/src/profile.ts';
-import { engineGate, expect, phoneLater, resign, test, type AppFixture } from '../fixtures/app.ts';
+import { engineGate, expect, resign, test, type AppFixture } from '../fixtures/app.ts';
 
 const NOW = Date.parse('2026-01-01T12:00:00Z');
 const HOUR = 3_600_000;
@@ -215,31 +215,22 @@ test.describe('a fresh install', () => {
   for (const [size, viewport] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 664 }]] as const) {
     test(`first run brings the Player's own games in, and the main menu says how far that is (${size})`, async ({ page, app }) => {
       if (size === 'phone') await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }));
-      let lessons: number | undefined;
       const top = async (page: Page) => (await page.getByRole('link', { name: /^Lessons/ }).last().boundingBox())!.y;
       await page.setViewportSize(viewport);
       await open(page, app);
       await page.getByRole('radio', { name: 'Lichess' }).check();
       await page.getByLabel('Your username there').fill('Owner');
       await page.getByRole('button', { name: 'Find my games' }).click();
-      if (size === 'desktop') {
-        // They arrive while the Player pairs the phone.
-        const status = page.getByRole('status').filter({ hasText: 'Rated 1500 on Lichess rapid.' });
-        await expect(status).toContainText('Bringing in your games');
-        await expect(status).toContainText('2 games are in.');
-        await phoneLater(page);
-      } else {
-        const card = page.getByRole('region', { name: 'Second chance' });
-        await expect(card).toContainText('Bringing in your games');
-        await expect(card.getByRole('link')).toHaveCount(0);
-        await expect(page.getByRole('link', { name: 'Import your games' })).toHaveCount(0);
-        lessons = await top(page);
-      }
+      const card = page.getByRole('region', { name: 'Second chance' });
+      await expect(card).toContainText('Bringing in your games');
+      await expect(card.getByRole('link')).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Import your games' })).toHaveCount(0);
+      const lessons = await top(page);
       await expect(page.getByRole('region', { name: '2 new games' }).getByRole('link')).toHaveCount(2);
       // Then a position of their own, without another tap.
       await expect(page.getByRole('region', { name: 'Second chance' })).toContainText('marta_k', { timeout: 30_000 });
       // It took the place kept for it: nothing under the Player's finger moved.
-      if (lessons !== undefined) expect(Math.abs(await top(page) - lessons)).toBeLessThanOrEqual(2);
+      expect(Math.abs(await top(page) - lessons)).toBeLessThanOrEqual(2);
     });
   }
 
@@ -276,7 +267,6 @@ test.describe('a fresh install', () => {
     await page.getByRole('button', { name: 'Carry on' }).click();
     await page.getByRole('radio', { name: /Club/ }).check();
     await page.getByRole('button', { name: 'Skip to the main menu' }).click();
-    await phoneLater(page);
     await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
     // The first look, which the site refuses too, is over before the site answers again.
     await expect.poll(() => site.asked, { timeout: 15_000 }).toBe(3);

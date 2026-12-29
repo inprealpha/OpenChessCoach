@@ -12,7 +12,7 @@ import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
 import { CHANCE_RULES, losesSomething, practiceDay } from '../../packages/shared/src/second-chance.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '../../packages/shared/src/chess.ts';
-import { answerFirstRun, board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, setUp, settled, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, play, resign, setUp, settled, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { NewPositions, type NewPosition } from '../../packages/backend/src/new-positions.ts';
 import { leftBehind } from '../../packages/backend/src/turns.ts';
 import { answerTo, tryMove, twoToTry, type ChanceRow } from '../fixtures/second-chances.ts';
@@ -618,10 +618,9 @@ for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
       await page.reload();
       await expect.poll(() => fenOf(page)).toBe(replied);
       await page.goto(`${app.url}/#/`);
-      await answerFirstRun(page);
+      await setUp(page);
       // With the Coach off, first run offers the ones signed in on the desktop.
       if (width === 320) await page.getByRole('region', { name: 'Talk to a Coach' }).getByRole('button', { name: 'Not now' }).click();
-      await phoneLater(page);
       await page.getByRole('link', { name: /Continue your game/ }).click();
       await expect.poll(() => fenOf(page)).toBe(replied);
 

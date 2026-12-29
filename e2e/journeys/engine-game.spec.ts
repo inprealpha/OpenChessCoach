@@ -1230,7 +1230,7 @@ test.describe('Live Coaching', () => {
     await play(paired, 'd1g4', BOARD);
     await expect(status).toContainText('What does Black play now?');
     await play(paired, 'h7h6', BOARD);
-    await expect(said).toContainText('You expected h6, but Black has Bxg4.');
+    await expect(said).toContainText('Black has better than h6: Bxg4.');
     await expect(said).toContainText('You lose a queen');
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await expect(status).toContainText('Your move');

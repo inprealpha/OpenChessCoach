@@ -1,5 +1,5 @@
-// Asking a desktop Player to pair their phone, where most people play chess: first run's second
-// step. A phone or tablet never asks. This keeps the QR code to show with it, and whether a phone
+// Offering a desktop Player to pair their phone, where most people play chess: a line on the main
+// menu. A phone or tablet has none. This keeps the QR code to show with it, and whether a phone
 // is paired.
 import type { PairingInfo } from '@chess-coach/shared/protocol';
 import { api } from './api.svelte.ts';

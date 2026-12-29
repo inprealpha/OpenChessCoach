@@ -458,7 +458,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
     expect(whatWasExpected({ san: 'Nxa6', grade: 'Best' }, 'Nxa6', 'Black')).toBe('You found Black’s best answer.');
     expect(whatWasExpected({ san: 'bxa6', grade: 'Good' }, 'Nxa6', 'Black')).toBe('bxa6 is a good answer for Black too.');
     // An Inaccuracy can be to walk into mate at once, where another move holds out.
-    for (const grade of ['Inaccuracy', 'Blunder'] as const) expect(whatWasExpected({ san: 'dxe4', grade }, 'Nxa6', 'Black')).toBe('You expected dxe4, but Black has Nxa6.');
+    for (const grade of ['Inaccuracy', 'Blunder'] as const) expect(whatWasExpected({ san: 'dxe4', grade }, 'Nxa6', 'Black')).toBe('Black has better than dxe4: Nxa6.');
   });
 
   it('names no sound move, on every Mistake and Blunder of the golden games', () => {

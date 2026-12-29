@@ -1,14 +1,18 @@
 # OpenChessCoach
 
-**Learn chess from your own mistakes.** Play a game or bring one in, try its worst moments again, and see why your move failed. It is free, runs on your own computer and needs no account.
+**Learn chess from your own mistakes.** Keep playing on Lichess or Chess.com. Type your username there, and the app goes through your games with Stockfish. You try your worst moments again. It says in words why your move failed, and on a later day it asks you the same position again, to see if you still find the move.
 
-![Black to move after 1. f3 e5 2. g4. Find mate in one.](https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/site/og.png)
+![The queen gives check on h7 and works: it wins a bishop and a knight. Below it, the move played in the game: “Kg1, Blunder. The queen on h3 was already under attack, and Black’s knight can take it. You lose a queen and a pawn. This one will be back another day, to see if you still find it.”](https://raw.githubusercontent.com/inprealpha/OpenChessCoach/main/docs/images/second-chance.jpg)
 
-- **Your mistakes come back.** You look for a better move in a position from your own game, and it comes back on up to two later days.
-- **A game can stop when you give something away.** The app says what the move allows, and you can take it back. Smaller mistakes and missed chances wait until the game is over.
-- **Opponents play like people** rated 400 to 2000 on Lichess. Name a friend, and your opponent opens as they do.
-- **64 Lessons, and Puzzles from real games**, from your first moves to the end of intermediate level.
-- **Add a Coach if you like**, and ask why about any move. It uses your own Claude, Codex, Pi or OpenCode.
+It is free for as many games as you like, runs on your own computer and needs no account. Here is what it adds to the site you play on:
+
+- **Your mistakes come back**, from all your games together, on up to two later days. Learn from your mistakes on Lichess and Game Review on Chess.com take one game at a time.
+- **One thing to work on, counted in your games.** For example: “In 10 games you leave something to be taken 13 times. Players 200 points higher: 7 times.” You can open the latest ones.
+- **Practise against somebody you know.** Type a username, such as your next opponent’s. The computer opens as they do and then plays like a person of their rating.
+- **A game can stop when you give something away.** The app says what the move allows, and you can take it back.
+- **If you have Claude, Codex, Pi or OpenCode**, ask why about any move, or what costs you the most games. Stockfish judges the moves, and the Coach only explains them. You don’t need one for the rest.
+
+There are also 64 Lessons, from your first moves to the end of intermediate level, and Puzzles from real games.
 
 Nobody has shown yet that it makes you play better, and we don’t claim it.
 
@@ -47,7 +51,7 @@ Stockfish judges the moves. The Coach explains them, and can be wrong: try its l
 
 ## Your phone
 
-Scan the QR code on your desktop with a phone on the same Wi-Fi. The Coach and your older games need the desktop awake, with the app running. An installed app can start when you log in to your computer, if you tick that in **Settings**. While the desktop sleeps, the app still opens on the phone, with Lessons, Puzzles, Engine Games and your next Second chances. It also asks Lichess or chess.com for the game you have just played, finds your mistakes in it and makes its Review, without the Coach. Your browser keeps all that, except in a private window. Don’t press Reload meanwhile, which needs the desktop. If you did, close the tab and open the address again. **Anyone with the code can open your games and use your Coach**, so keep it private. **Settings → Reset pairing** signs other devices out.
+On the main menu, press **Use it on your phone** and scan the QR code with a phone on the same Wi-Fi. The Coach and your older games need the desktop awake, with the app running. An installed app can start when you log in to your computer, if you tick that in **Settings**. While the desktop sleeps, the app still opens on the phone, with Lessons, Puzzles, Engine Games and your next Second chances. It also asks Lichess or chess.com for the game you have just played, finds your mistakes in it and makes its Review, without the Coach. Your browser keeps all that, except in a private window. Don’t press Reload meanwhile, which needs the desktop. If you did, close the tab and open the address again. **Anyone with the code can open your games and use your Coach**, so keep it private. **Settings → Reset pairing** signs other devices out.
 
 **On a café’s or another shared Wi-Fi**, use one of the two ways below instead: what passes over plain Wi-Fi isn’t encrypted, so others there could read it and get in. With no phone to connect, start with `--host 127.0.0.1`, and nobody else can reach the app.
 

@@ -113,9 +113,9 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     expect(places).toHaveLength(1);
   });
 
-  test('what opens under “Play somebody you know” stands clear of the button at the foot', async ({ paired: page, app }) => {
+  test('what opens under “First moves like somebody you know” stands clear of the button at the foot', async ({ paired: page, app }) => {
     await page.goto(`${app.url}/#/engine-game`);
-    await page.getByText('Play somebody you know').click();
+    await page.getByText('First moves like somebody you know').click();
     const name = page.getByRole('textbox', { name: 'Their username' });
     const start = page.getByRole('button', { name: 'Start the Engine Game' });
     const under = async (el: Locator) => (await boxOf(start)).y - (await boxOf(el)).y - (await boxOf(el)).height;

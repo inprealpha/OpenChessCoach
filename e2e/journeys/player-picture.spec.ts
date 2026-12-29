@@ -346,6 +346,8 @@ for (const width of [1280, 390, 320]) {
     await coachs.getByRole('button', { name: 'Try again' }).dblclick();
     await expect.poll(() => fenOf(page)).toBe(afterQxd5);
     await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
+    await play(page, 'd1g4');
+    await coachs.getByRole('button', { name: 'Try again' }).click();
     await expect(coachs.locator('.board')).toBeFocused();
     await play(page, 'b1c3');
     await expect(coachs.locator('.says')).toContainText(/^Yes, Nc3 is .* In the game you played 3\. Qg4\.$/);

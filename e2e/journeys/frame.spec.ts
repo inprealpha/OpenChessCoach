@@ -1,7 +1,7 @@
 // Feature map: every board screen on a phone, as Safari shows it with its bars. One header line, the
 // whole board, and what to do now at the foot, with nothing to scroll the page for.
 import type { Locator, Page } from '@playwright/test';
-import { board, expect, fenOf, play, test } from '../fixtures/app.ts';
+import { board, expect, fenOf, play, settled, test } from '../fixtures/app.ts';
 import { legalMoves } from '../../packages/shared/src/chess.ts';
 import { answerTo } from '../fixtures/second-chances.ts';
 
@@ -163,6 +163,7 @@ for (const { width, height, least } of [{ width: 1280, height: 800, least: 600 }
     // From one screen to the next the board keeps its size and its top, and the tools stay under it.
     let first: { y: number; width: number } | undefined;
     const fills = async () => {
+      await settled(p);
       await expect(board(p)).toBeInViewport({ ratio: 1 });
       const { y, width: size, height: tall } = (await board(p).boundingBox())!;
       first ??= { y, width: size };

@@ -629,14 +629,17 @@ describe('the Coach port', () => {
     const c = await client(app);
     // The Lesson's move here is a3, which isn't among the Engine's best.
     const turn = { job: 'try' as const, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', recentMoves: [], playerSide: 'white' as const, moveUci: 'f1a6', toFind: 'a3' };
-    for (const [text, said] of [['The knight takes your bishop for free.', 'The knight takes your bishop for free.'], ['Pushing your pawn to a3 was better.', ''], ['Taking the pawn with exd5 was better.', '']] as const) {
+    for (const [text, said, moveUci] of [['Pushing your pawn to a3 was better.', '', 'd1g4'], ['Taking the pawn with exd5 was better.', '', 'e1e2'], ['The knight takes your bishop for free.', 'The knight takes your bishop for free.', 'f1a6']] as const) {
       app.coach.script({ kind: 'reply', reply: { text } });
-      expect((await c.request('coach.ask', turn)).text).toBe(said);
+      expect((await c.request('coach.ask', { ...turn, moveUci })).text).toBe(said);
     }
     // The Coach knows the better move, and not that the Lesson has another; the log keeps why its words were dropped.
     expect(app.coach.lastBrief?.candidates.map((x) => x.san)).toContain('exd5');
     expect(JSON.stringify(app.coach.lastBrief)).not.toMatch(/"a3"|toFind/);
     expect(rows<{ stripped: string }>(app, 'SELECT * FROM coach_calls').map((r) => JSON.parse(r.stripped))).toContainEqual(['text gives a3 away, which the Player may still find']);
+    // The same move again gets the same sentence, and costs nothing.
+    expect((await c.request('coach.ask', turn)).text).toBe('The knight takes your bishop for free.');
+    expect(rows(app, 'SELECT * FROM coach_calls')).toHaveLength(3);
     const { moveUci: _, ...noMove } = turn;
     await expect(c.request('coach.ask', noMove)).rejects.toMatchObject({ code: 'bad-request' });
     await c.request('settings.update', { quality: 'balanced' });

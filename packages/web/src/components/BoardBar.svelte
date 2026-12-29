@@ -43,7 +43,7 @@
   .board-bar :global(.threat-button .words) { display: none; }
   .board-bar :global(.threat-button .t-icon) { display: block; }
   .board-bar :global(button[aria-pressed='true']) { padding-inline: 0.6rem; }
-  @media (hover: hover) { .board-bar :global(button:not([aria-pressed='true']):hover) { background: var(--inset); } }
+  .board-bar :global(button:not([aria-pressed='true']):hover) { background: var(--inset); }
   /* A small board: the colours need what is right of the steps. */
   @media (max-width: 1000px) { .board-bar { grid-template-columns: auto auto 1fr; } }
 </style>

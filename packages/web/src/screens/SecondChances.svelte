@@ -733,7 +733,7 @@
   .ways { list-style: none; margin: 1.25rem 0 0; padding: 0; border-top: 1px solid var(--text); }
   .ways li { border-bottom: 1px solid var(--line); }
   .ways a { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 10px 0; color: var(--text); text-decoration: none; }
-  @media (hover: hover) { .ways a:hover { color: var(--accent); } }
+  .ways a:hover { color: var(--accent); }
   .ways a > span:nth-child(2) { flex: 1; }
   .ways b { display: block; margin-bottom: 2px; font-size: var(--type-18); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
   .ways .muted { font-size: var(--type-15); line-height: 1.3; }

@@ -575,6 +575,6 @@
   .sets { list-style: none; padding: 0; margin: 0; display: grid; gap: 0 1.5rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   /* The name, then the progress beside it, or under it where the name is long. */
   .sets a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; align-content: center; gap: 0 0.6rem; height: 100%; min-height: var(--tap); padding: 0.45rem 0; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; }
-  @media (hover: hover) { .sets a:hover { color: var(--accent); } }
+  .sets a:hover { color: var(--accent); }
   .sets a[aria-current='page'] { color: var(--accent); font-weight: var(--weight-bold); }
 </style>

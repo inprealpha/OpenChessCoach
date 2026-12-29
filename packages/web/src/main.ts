@@ -8,6 +8,8 @@ import { maiaOnDevice } from './lib/maia/on-device.svelte.ts';
 
 const started = api.init();
 watchTextSize();
+// Safari on an iPhone shows `:active` only on a page that listens for touches.
+document.addEventListener('touchstart', () => undefined, { passive: true });
 mount(App, { target: document.getElementById('app') as HTMLElement });
 
 // The Engine first, then the rest of the app: a service worker in control means that everything it

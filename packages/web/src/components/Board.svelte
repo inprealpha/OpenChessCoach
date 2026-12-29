@@ -756,6 +756,16 @@
     align-items: baseline;
     gap: 0.1rem 1rem;
   }
+  /* On a desktop it stands in the bar under the board, beside the step buttons (BoardBar.svelte). */
+  @media (min-width: 821px) {
+    :global(.board-col:has(> .board-bar)) .under {
+      position: absolute; top: 100%; right: 0; height: var(--board-bar); max-width: calc(100% - 7rem); margin: 0;
+      align-content: center; align-items: center; justify-content: flex-end; gap: 0 1rem;
+    }
+    :global(.board-col:has(> .board-bar .steps)) .under { max-width: calc(50% - 6.25rem); }
+    :global(.board-col:has(> .board-bar)) .board-status { text-align: right; line-height: 1.25; }
+    :global(.board-col:has(> .board-bar)) .legend { justify-content: flex-end; gap: 0 0.75rem; }
+  }
   .board-status {
     margin: 0;
     font-size: var(--type-14);

@@ -194,7 +194,6 @@
   details[open] summary .muted { display: none; }
   summary { display: grid; gap: 4px; padding: 10px 24px 10px 0; position: relative; border-bottom: 1px solid var(--line); cursor: pointer; }
   summary strong { font-size: var(--type-16); letter-spacing: var(--space-text); }
-  summary::after { content: ''; position: absolute; top: 16px; right: 4px; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-  details[open] summary::after { top: 20px; transform: rotate(-135deg); }
+  summary::after { position: absolute; top: 20px; right: 4px; }
   details[open] summary { border-bottom: 0; }
 </style>

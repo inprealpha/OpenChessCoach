@@ -292,10 +292,7 @@
             autocomplete="off"
             aria-describedby="why-chars-left"
           />
-          <!-- "Ask" on a phone, where the box and the button share one row; the name stays the same. -->
-          <button type="submit" disabled={!available || thread.busy || Boolean(closed)} aria-label={askWords}
-            ><span class="long" aria-hidden="true">{askWords}</span><span class="short" aria-hidden="true">Ask</span></button
-          >
+          <button type="submit" disabled={!available || thread.busy || Boolean(closed)} aria-label={askWords}>Ask</button>
         </form>
       {/if}
       {@render steps?.('on')}
@@ -337,21 +334,6 @@
   .earlier[open] { padding-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
   .earlier summary { cursor: pointer; color: var(--muted); font-size: var(--type-13); }
   .earlier > :global(p) { margin-top: 0.4rem; }
-  .short { display: none; }
-  /* The question and Ask stay together. When four step buttons leave too little
-     space to read the draft, give the form its own row across the panel. */
-  .thumb-row:has(> :global(.step)) form { flex-wrap: nowrap; }
-  .thumb-row:has(> :global(.step)) input { flex-basis: 0; }
-  .thumb-row:has(> :global(.step)) .long { display: none; }
-  .thumb-row:has(> :global(.step)) .short { display: inline; }
-  @media (min-width: 821px) {
-    @container (max-width: 25rem) {
-      .thumb-row:has(> :is(form, .off)):has(> :global(.step)) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .thumb-row > :global(.step) { min-width: 0; padding-inline: 0; }
-      .thumb-row > :is(form, .off) { grid-column: 1 / -1; grid-row: 2; }
-      .thumb-row input { padding-inline: 0.4rem; }
-    }
-  }
   /* Docked at the foot of the screen on a phone: the log keeps to a few lines above the Ask box,
      and the box and its button share one row. */
   @media (max-width: 820px) {
@@ -383,10 +365,6 @@
     }
     h2, h3 { font-size: var(--type-14); }
     .status { font-size: var(--type-12); }
-    .thumb-row > form { flex-wrap: nowrap; }
-    .thumb-row > form > input { flex-basis: 0; }
-    .long { display: none; }
-    .short { display: inline; }
   }
   /* The Board's Coach tab: the conversation fills the panel down to the Ask box, on a phone too. */
   :global(.board-screen .side) > .coach.fill { flex: 1 1 auto; max-height: none; border-top-color: transparent; }
@@ -417,8 +395,8 @@
   .cursor { display: inline-block; width: 0.35em; height: 1em; margin-left: 1px; vertical-align: -0.15em; background: currentColor; animation: blink 1s steps(2) infinite; }
   @keyframes blink { to { opacity: 0; } }
   /* The button wraps under the box where both don't fit on one line, so the question has room. */
-  form { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  input { flex: 1 1 15rem; min-width: 0; }
+  form { display: flex; gap: 0.4rem; }
+  input { flex: 1 1 0; min-width: 0; }
   input:placeholder-shown { text-overflow: ellipsis; }
   .chars-left { margin: 0; font-size: var(--type-13); color: var(--muted); }
 </style>

@@ -17,7 +17,7 @@
   import { SITE_NAME } from '@chess-coach/shared/rating';
   import { splitPgn } from '@chess-coach/shared/pgn';
   import { api, ApiError } from '../lib/api.svelte.ts';
-  import { dayPlayed } from '../lib/day-played.ts';
+  import { dayInWords } from '../lib/day-played.ts';
   import { forgetEngineGame, pendingGames, syncOfflineGames } from '../lib/offline.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { outcome } from '../lib/game-words.ts';
@@ -360,11 +360,11 @@
 
   const LEFT_SHOWN = 10;
 
-  const dateOf = (g: GameSummary): string => (g.date ? dayPlayed(g.date) : 'Unknown');
+  const dateOf = (g: GameSummary): string => (g.date ? dayInWords(g.date) : 'Unknown');
   /** Where a game is from, unless that is where the Player's games come from. */
   const sourceOf = (g: GameSummary): string =>
     g.source === 'engine' || g.source === linked?.site ? '' : `(${g.source === 'pgn' ? 'PGN' : g.source === 'sample' ? 'sample' : g.source === 'lichess' ? 'Lichess' : 'chess.com'})`;
-  const againstOn = (g: GameSummary): string => `${g.opponent}, ${g.date ? dayPlayed(g.date) : 'date unknown'}`;
+  const againstOn = (g: GameSummary): string => `${g.opponent}, ${g.date ? dayInWords(g.date) : 'date unknown'}`;
   const names = $derived(games.map(againstOn));
   /** How a game is named to a screen reader: the opponent and the day, and what tells it from another game against them that day. */
   const nameOf = (g: GameSummary): string => (names.indexOf(againstOn(g)) !== names.lastIndexOf(againstOn(g)) ? `${againstOn(g)}, ${outcome(g)}, ${g.opening}` : againstOn(g));
@@ -683,7 +683,6 @@
 </section>
 
 <style>
-  .games { max-width: 1300px; }
   .shelf { display: grid; gap: clamp(28px, 4vw, 60px); grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); }
   .history { min-width: 0; scroll-margin-top: var(--app-head); }
   .history:focus { outline: none; }
@@ -712,7 +711,7 @@
   th { font: 500 var(--type-12) var(--mono); letter-spacing: var(--space-wide); color: var(--muted); text-transform: uppercase; border-color: var(--text); }
   :is(th,td):first-child { padding-left: 0; }
   :is(th,td):last-child { padding-right: 0; }
-  .date { white-space: nowrap; }
+  .date { white-space: nowrap; padding-right: 16px; }
   td { overflow-wrap: anywhere; }
   .opponent { font-weight: var(--weight-bold); }
   .source { font-weight: var(--weight-text); font-size: var(--type-14); white-space: nowrap; }

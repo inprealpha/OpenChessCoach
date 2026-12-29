@@ -289,7 +289,7 @@ test('offline, a Review says it needs the desktop, and opens once the desktop is
     await expect(connection(page)).toHaveText(/Desktop offline/);
     await expect(page.getByRole('note')).toHaveText('Reviews live on your desktop, which can’t be reached right now. This one opens here once it is back.');
     // The game as this device kept it, so the Player knows which one it is.
-    await expect(page.getByText('You had White · Lost 0-1 · vs ikatsca · Italian Game: Giuoco Piano, Greco\'s Attack · 2013-01-05')).toBeVisible();
+    await expect(page.getByText('You had White · Lost 0-1 · vs ikatsca · Italian Game: Giuoco Piano, Greco\'s Attack · 5 Jan 2013')).toBeVisible();
     await expect(page.getByText('Loading the game…')).toHaveCount(0);
 
     app = await startVerifyInstance({ dataDir, port });

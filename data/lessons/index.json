@@ -187,7 +187,33 @@
   "priorKnowledge": [
    "opening-principles"
   ],
-  "decisions": 10
+  "decisions": 10,
+  "opening": {
+   "tags": [
+    "Italian_Game"
+   ],
+   "line": [
+    "e2e4",
+    "e7e5",
+    "g1f3",
+    "b8c6",
+    "f1c4",
+    "f8c5",
+    "c2c3",
+    "g8f6",
+    "d2d4",
+    "e5d4",
+    "c3d4",
+    "c5b4",
+    "c1d2",
+    "b4d2",
+    "b1d2",
+    "d7d5",
+    "e4d5",
+    "f6d5",
+    "e1g1"
+   ]
+  }
  },
  {
   "id": "rook-mate",
@@ -265,7 +291,30 @@
   "priorKnowledge": [
    "opening-principles"
   ],
-  "decisions": 7
+  "decisions": 7,
+  "opening": {
+   "tags": [
+    "London_System",
+    "Queens_Pawn_Game_London_System",
+    "Queens_Pawn_Game_Accelerated_London_System",
+    "Indian_Defense_London_System"
+   ],
+   "line": [
+    "d2d4",
+    "d7d5",
+    "c1f4",
+    "g8f6",
+    "e2e3",
+    "e7e6",
+    "g1f3",
+    "c7c5",
+    "c2c3",
+    "b8c6",
+    "b1d2",
+    "f8d6",
+    "f4g3"
+   ]
+  }
  },
  {
   "id": "discovered-attacks",
@@ -305,7 +354,32 @@
   "priorKnowledge": [
    "italian-game"
   ],
-  "decisions": 9
+  "decisions": 9,
+  "opening": {
+   "tags": [
+    "Italian_Game_Two_Knights_Defense"
+   ],
+   "line": [
+    "e2e4",
+    "e7e5",
+    "g1f3",
+    "b8c6",
+    "f1c4",
+    "g8f6",
+    "f3g5",
+    "d7d5",
+    "e4d5",
+    "c6a5",
+    "c4b5",
+    "c7c6",
+    "d5c6",
+    "b7c6",
+    "b5e2",
+    "h7h6",
+    "g5f3",
+    "e5e4"
+   ]
+  }
  },
  {
   "id": "removing-the-defender",
@@ -358,7 +432,26 @@
   "priorKnowledge": [
    "opening-principles"
   ],
-  "decisions": 6
+  "decisions": 6,
+  "opening": {
+   "tags": [
+    "Queens_Gambit_Accepted"
+   ],
+   "line": [
+    "d2d4",
+    "d7d5",
+    "c2c4",
+    "d5c4",
+    "e2e3",
+    "g8f6",
+    "f1c4",
+    "e7e6",
+    "g1f3",
+    "c7c5",
+    "e1g1",
+    "a7a6"
+   ]
+  }
  },
  {
   "id": "centre-and-activity",
@@ -399,7 +492,28 @@
   "priorKnowledge": [
    "opening-principles"
   ],
-  "decisions": 7
+  "decisions": 7,
+  "opening": {
+   "tags": [
+    "Caro-Kann_Defense"
+   ],
+   "line": [
+    "e2e4",
+    "c7c6",
+    "d2d4",
+    "d7d5",
+    "b1c3",
+    "d5e4",
+    "c3e4",
+    "c8f5",
+    "e4g3",
+    "f5g6",
+    "h2h4",
+    "h7h6",
+    "g1f3",
+    "b8d7"
+   ]
+  }
  },
  {
   "id": "queens-gambit-declined",
@@ -413,7 +527,26 @@
   "priorKnowledge": [
    "queens-gambit"
   ],
-  "decisions": 10
+  "decisions": 10,
+  "opening": {
+   "tags": [
+    "Queens_Gambit_Declined"
+   ],
+   "line": [
+    "d2d4",
+    "d7d5",
+    "c2c4",
+    "e7e6",
+    "b1c3",
+    "g8f6",
+    "c1g5",
+    "f8e7",
+    "e2e3",
+    "e8g8",
+    "g1f3",
+    "b8d7"
+   ]
+  }
  },
  {
   "id": "candidate-moves",
@@ -480,7 +613,29 @@
   "priorKnowledge": [
    "italian-game"
   ],
-  "decisions": 8
+  "decisions": 8,
+  "opening": {
+   "tags": [
+    "Ruy_Lopez"
+   ],
+   "line": [
+    "e2e4",
+    "e7e5",
+    "g1f3",
+    "b8c6",
+    "f1b5",
+    "a7a6",
+    "b5a4",
+    "g8f6",
+    "e1g1",
+    "f8e7",
+    "f1e1",
+    "b7b5",
+    "a4b3",
+    "d7d6",
+    "c2c3"
+   ]
+  }
  },
  {
   "id": "decoy",
@@ -548,7 +703,29 @@
   "priorKnowledge": [
    "italian-game"
   ],
-  "decisions": 8
+  "decisions": 8,
+  "opening": {
+   "tags": [
+    "Scotch_Game"
+   ],
+   "line": [
+    "e2e4",
+    "e7e5",
+    "g1f3",
+    "b8c6",
+    "d2d4",
+    "e5d4",
+    "f3d4",
+    "f8c5",
+    "c1e3",
+    "d8f6",
+    "c2c3",
+    "g8e7",
+    "f1c4",
+    "e8g8",
+    "e1g1"
+   ]
+  }
  },
  {
   "id": "passed-pawns",
@@ -669,7 +846,30 @@
   "priorKnowledge": [
    "opening-principles"
   ],
-  "decisions": 8
+  "decisions": 8,
+  "opening": {
+   "tags": [
+    "Sicilian_Defense"
+   ],
+   "line": [
+    "e2e4",
+    "c7c5",
+    "g1f3",
+    "d7d6",
+    "d2d4",
+    "c5d4",
+    "f3d4",
+    "g8f6",
+    "b1c3",
+    "g7g6",
+    "c1e3",
+    "f8g7",
+    "f2f3",
+    "e8g8",
+    "d1d2",
+    "b8c6"
+   ]
+  }
  },
  {
   "id": "rook-endgame-basics",
@@ -723,7 +923,34 @@
   "priorKnowledge": [
    "pawn-structure"
   ],
-  "decisions": 10
+  "decisions": 10,
+  "opening": {
+   "tags": [
+    "French_Defense"
+   ],
+   "line": [
+    "e2e4",
+    "e7e6",
+    "d2d4",
+    "d7d5",
+    "e4e5",
+    "c7c5",
+    "c2c3",
+    "b8c6",
+    "g1f3",
+    "d8b6",
+    "f1e2",
+    "c5d4",
+    "c3d4",
+    "g8e7",
+    "b1a3",
+    "e7f5",
+    "a3c2",
+    "c8d7",
+    "e1g1",
+    "a8c8"
+   ]
+  }
  },
  {
   "id": "rook-endgames",

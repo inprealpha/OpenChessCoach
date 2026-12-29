@@ -9,7 +9,7 @@
 // or Good). Goals and key ideas are read from the data, never written here.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { legalMoves, moveLabel, piecesOf, playUci, sanLine } from '../../packages/shared/src/chess.ts';
+import { INITIAL_FEN, legalMoves, moveLabel, piecesOf, playUci, sanLine } from '../../packages/shared/src/chess.ts';
 import type { Brief } from '../../packages/shared/src/coach/brief.ts';
 import { canSkip, HABITS, LEVEL_NAMES, suggestNext, TRACK_NAMES, type CatalogueItem } from '../../packages/shared/src/content/course.ts';
 import { BANDS, decisions, TRACKS, type Decision, type LessonData } from '../../packages/shared/src/content/lessons.ts';
@@ -426,7 +426,7 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   await expect(suggested).toContainText(first.goal);
   // The seed's Player is casual: the habits come first at every level.
   expect(HABITS).toContain(first.id);
-  await expect(suggested).toContainText('Start here. This is most of what sets stronger players apart.');
+  await expect(suggested).toContainText('This is most of what sets stronger players apart.');
   await expect(suggested).not.toContainText('so the beginner Lessons come first');
   await expect(suggested.getByRole('link', { name: `Start ${first.name}` })).toHaveAttribute('href', `#/lesson/${first.id}`);
 
@@ -481,10 +481,48 @@ test('the catalogue shows the four tracks and the Player’s next Lesson; finish
   await paired.goto(`${app.url}/#/lessons`);
   await expect(suggested.getByRole('heading', { name: then.name })).toBeVisible();
   const why = suggestNext(index, [finished(first.id)], SEED_LEVEL)!.why;
-  expect(why === 'ready' || why === 'next').toBe(true);
+  expect(['habit', 'ready', 'next']).toContain(why);
   await expect(suggested).toContainText(HABITS.has(then.id) ? 'This is most of what sets stronger players apart.' : why === 'ready' ? 'You have done the Lessons it builds on.' : 'It comes next in the order of the Lessons.');
   await expect(paired.getByRole('link', { name: `${first.name}: Complete` })).toBeVisible();
   await expect(jumps.filter({ hasText: TRACK_NAMES[first.track].name })).toContainText(`1 of ${index.filter((l) => l.track === first.track).length} complete`);
+});
+
+test('an opening from the Player’s own games comes next, with how often they play it', async ({ paired, app }) => {
+  const add = app.app.db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+    VALUES ('imported', 'pgn', ?, '', ?, ?, 'a', 'b', ?, '1-0', ?, ?, '2026-01-01')`);
+  for (let i = 0; i < 60; i++) {
+    const black = i % 2 === 1;
+    add.run(`own-${i}`, INITIAL_FEN, black ? 'e2e4 c7c5 g1f3 b8c6 d2d4 c5d4' : 'g1f3 d7d5', black ? 'black' : 'white', black ? 'Sicilian Defense: Open' : 'Zukertort Opening', new Date(Date.UTC(2030, 0, 1, 0, i)).toISOString());
+  }
+  await paired.goto(`${app.url}/#/lessons`);
+  const suggested = paired.getByRole('region', { name: 'Your next Lesson' });
+  await expect(suggested.getByRole('heading', { name: 'Sicilian Defence' })).toBeVisible();
+  await expect(suggested).toContainText(/You played it in 30 of your last \d+ games as Black\. In 30 of them you chose 2… Nc6, where this Lesson plays another move\./);
+  await paired.goto(`${app.url}/#/`);
+  await expect(paired.getByRole('navigation', { name: 'Main menu' })).toContainText(/Black to play · from your games.*Sicilian Defence|Next: Sicilian Defence, which you play\./s);
+});
+
+test('other replies to the Lesson’s move are lines to step through, and the Lesson goes on from its own move', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/lesson/sicilian-defence`);
+  await paired.getByRole('button', { name: 'Start the Lesson' }).click();
+  const board = 'Sicilian Defence Lesson board';
+  await play(paired, 'c7c5', board);
+  await coachIdle(paired);
+  const own = await fenOf(paired);
+  const reply = paired.getByRole('group', { name: 'If White plays Bc4' });
+  await reply.getByRole('button', { name: 'Move 2. Bc4' }).click();
+  await expect(paired.getByText('The bishop aims at f7.')).toBeVisible();
+  await reply.getByRole('button', { name: 'Move 2… e6' }).click();
+  await expect.poll(() => fenOf(paired)).toMatch(/^rnbqkbnr\/pp1p1ppp\/4p3\/2p5\/2B1P3\//);
+  await paired.getByRole('button', { name: 'Back to the Lesson’s move' }).click();
+  await expect.poll(() => fenOf(paired)).toBe(own);
+  await expect(paired.getByText('The bishop aims at f7.')).toBeHidden();
+
+  // Going on from another line leads to the Lesson's next question all the same.
+  await reply.getByRole('button', { name: 'Move 2. Bc4' }).click();
+  await paired.getByRole('button', { name: /^Continue/ }).click();
+  await expect(paired.getByText('Decision 2 of 8')).toBeVisible();
+  await expect.poll(() => fenOf(paired)).toMatch(/^rnbqkbnr\/pp1ppppp\/8\/2p5\/4P3\/5N2\//);
 });
 
 test('once every Lesson is complete, the catalogue says so', async ({ paired, app }) => {
@@ -1267,8 +1305,8 @@ test('on a phone with Safari’s bars (390×664), the Hint and Continue need no 
   expect(await paired.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test('a Player who chose Casual and whose linked rating is under 1400 is suggested the beginner Lessons first', async ({ paired, app }) => {
-  app.app.db.prepare(`UPDATE profile SET rating = 1250, rating_site = 'lichess', rating_username = 'CoachVerify' WHERE id = 1`).run();
+test('a Player who chose Casual and whose linked rating is a beginner’s starts at the first Lesson', async ({ paired, app }) => {
+  app.app.db.prepare(`UPDATE profile SET rating = 1000, rating_site = 'lichess', rating_username = 'CoachVerify' WHERE id = 1`).run();
   const first = suggestNext(index, [], 'beginner')!.lesson;
   expect(first.level).toBe('beginner');
   await paired.goto(`${app.url}/#/lessons`);

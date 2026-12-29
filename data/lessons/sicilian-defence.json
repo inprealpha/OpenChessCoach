@@ -259,7 +259,39 @@
       ]
      },
      "notes": {
-      "text": "1...c5 controls d4 from the side instead of meeting e4 head on. In a sample of Lichess games, White answers with 2.Nf3 about half the time, often followed by 3.d4 as in this Lesson. Against 2.Bc4, which aims at f7, ...e6 blocks the bishop's diagonal; against 2.c3, which gets ready for d4 with a pawn, 2...Nf6 or 2...d5 attacks e4 at once; against 2.Nc3, the same set-up as here works, with ...g6, ...Bg7, ...d6 and ...Nc6. Against 2.d4, 2...cxd4 takes the pawn, and if 3.c3 follows, 3...Nf6 works as against 2.c3."
+      "text": "1...c5 controls d4 from the side instead of meeting e4 head on. White most often answers with 2.Nf3, as in this Lesson.",
+      "others": [
+       {
+        "moves": [
+         "f1c4",
+         "e7e6"
+        ],
+        "text": "The bishop aims at f7. Your e-pawn closes its diagonal and gets ready for ...d5, which would attack the bishop."
+       },
+       {
+        "moves": [
+         "d2d4",
+         "c5d4",
+         "c2c3",
+         "g8f6"
+        ],
+        "text": "Take the pawn. When White offers a second one, you can leave it and attack the pawn on e4 instead."
+       },
+       {
+        "moves": [
+         "b1c3",
+         "b8c6"
+        ],
+        "text": "White's c-pawn stays at home behind the knight. The set-up of this Lesson works here too."
+       },
+       {
+        "moves": [
+         "c2c3",
+         "g8f6"
+        ],
+        "text": "White wants to play d4 with a pawn behind it. Attack e4 at once: White's knight cannot guard it from c3 now, because a pawn stands there."
+       }
+      ]
      }
     },
     {
@@ -1074,7 +1106,7 @@
       ]
      },
      "notes": {
-      "text": "5...g6 starts the Dragon Variation, one of the named ways to play the Sicilian. The pawn makes room for your bishop on g7, on the long diagonal from h8 to a1. You can play the same set-up against most of White's sixth moves. In a sample of Lichess games more people choose 5...a6 here, but the Dragon is taught because its set-up is easy to remember: pawn to g6, bishop to g7, castle. Be ready for sharp play if White castles on the other side."
+      "text": "5...g6 starts the Dragon Variation. The pawn makes room for your bishop on g7, on the long diagonal from h8 to a1. In a sample of Lichess games more people choose 5...a6 here, but the Dragon is easy to remember: pawn to g6, bishop to g7, castle."
      },
      "wrong": {
       "c8g4": "White's f-pawn can attack your bishop and drive it back, and then White's g-pawn gains space on the kingside."
@@ -1528,7 +1560,7 @@
       ]
      },
      "notes": {
-      "text": "8.Qd2 lines the queen up with the bishop on e3, ready for Bh6 to trade off your bishop on g7, which guards your king. 8...Nc6 develops your last knight and adds pressure on d4. White often castles queenside next and pushes the kingside pawns at your king, so you fight back on the queenside: a bishop to d7 or e6, a rook to c8 on the half-open c-file, and ...Ne5 or ...d5 to hit the centre."
+      "text": "8.Qd2 lines the queen up with the bishop on e3, ready for Bh6 to trade off your bishop on g7, which guards your king. 8...Nc6 develops your last knight and adds pressure on d4. White often castles queenside next and pushes pawns at your king, so you fight back on the other side, with a rook on the half-open c-file."
      },
      "wrong": {
       "e7e5": "Your d6 pawn no longer has a pawn guarding it. White's knight can jump in and win it.",

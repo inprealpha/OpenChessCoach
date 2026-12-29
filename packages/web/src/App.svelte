@@ -199,7 +199,7 @@
       <button type="button" onclick={() => location.reload()}>Reload app</button>
     </p>
   {:else if losing}
-    <p class="notice error" role="alert">This device can’t save what you do now: its storage is full or turned off. Keep this tab open until your desktop is back.</p>
+    <p class="notice error" role="alert">This device can’t save what you do now: its storage is full, turned off or in use by another tab. Keep this tab open until your desktop is back.</p>
   {:else if engineStatus.error}
     <p class="notice error" role="alert">{engineStatus.error}
       <button type="button" class="secondary" onclick={retryEngine}>Retry Engine</button>

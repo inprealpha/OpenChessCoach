@@ -69,6 +69,8 @@ export interface CoachRequest {
    * Player's own chess: the game whose summary they ask it under.
    */
   gameId?: number;
+  /** The Player's game that a second chance is from, once its answer is on the screen: the Coach hears how that game went. */
+  fromGame?: number;
   /** With a question about the Player's own chess: the board beside the conversation. */
   board?: BoardOnScreen;
   /**

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import { LEFT } from '@chess-coach/shared/traits';
 import { apartIn, besideOpponents, findMoves } from '../src/find-moves.ts';
+import { LOOK_GAMES } from '../src/player-picture.ts';
 import { client, instance } from './helpers.ts';
 
 type App = Awaited<ReturnType<typeof instance>>;
@@ -110,6 +111,12 @@ it('tells the Player what sets them apart, the biggest difference first, and not
     'More than the people you play, you bring the queen out by move 8 without taking anything: in 12 of 12 games, and they in none.',
     'More than they do, you give check: in 12 of 12 games, and they in none.',
   ]);
+});
+
+it('counts what sets them apart in the games that the page says it is from', async () => {
+  const app = await empty();
+  for (let i = 0; i < LOOK_GAMES + 10; i++) add(app, QUEEN_OUT);
+  expect((await apartIn(app.app.context))[0]).toContain(`in ${LOOK_GAMES} of ${LOOK_GAMES} games`);
 });
 
 it('sees the board from the side of the opponent for their moves', async () => {

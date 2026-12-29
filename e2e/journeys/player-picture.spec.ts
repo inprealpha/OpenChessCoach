@@ -31,7 +31,7 @@ for (const width of [1280, 390, 320]) {
     await expect(region.getByRole('heading', { level: 3, name: /^What/ })).toHaveText(['What to work on', 'What goes wrong', 'What goes well']);
     // What to do comes first, and why second.
     await expect(region.getByText('Before each move: what can be taken?', { exact: true })).toBeVisible();
-    await expect(region.getByText(/^What you leave to be taken is \d+% of all that your mistakes cost you\. In 10 games you leave something to be taken \d+ times\. Players 200 points higher: \d+ times?\.$/)).toBeVisible();
+    await expect(region.getByText(/^What you leave to be taken is \d+% of all that your mistakes cost you\. In 10 games you leave something to be taken \d+ times\. Players 200 points higher: \d+ times? in 10 games\.$/)).toBeVisible();
     await expect(region.getByText(/Your desktop has looked through/)).toHaveCount(0);
     // What is like other players, or can't be said yet, only the Coach is told.
     await expect(region.getByText(/Keeping enough time|Winning won games/)).toHaveCount(0);

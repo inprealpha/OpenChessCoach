@@ -55,7 +55,7 @@
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
   import { whyItFails } from '../score/explain-move.ts';
-  import { comesLater, goesToo, namesChance, ownMove, whatWasExpected, whyRight, withoutKept } from '../score/reasons.ts';
+  import { comesLater, goesToo, namesChance, ownMove, whatWasExpected, whyRight, withoutKept, wouldStand } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them. */
   let { gameId, first, safeMoves = false }: {
@@ -239,7 +239,7 @@
   const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, chanceTold ? 'shown' : solution?.held && !saysBest ? 'hidden' : 'named', winsPawn(rootFen, solution?.best ?? [], solution?.bestScore) >= 0) : undefined);
   const inGameToo = $derived(inGame && failing && solution && goesToo(failing.move, goes, playLine(rootFen, solution.best.slice(0, 1))[0]!.san, inGame.why));
   /** Why the move that goes wrong here does. How far the usual mistake drops them is nothing the Player did: "you went from winning to losing" was read as their own move. */
-  const whyWrong = $derived(inGame && failing ? [...inGame.why, inGameToo, solution?.held && inGame.why.length ? '' : inGame.now, comesLater(failing.move, solution?.best ?? [])].filter(Boolean).join(' ') : '');
+  const whyWrong = $derived(inGame && failing ? [...inGame.why, inGameToo, !solution?.held ? inGame.now : inGame.why.length ? '' : wouldStand(failing.move), comesLater(failing.move, solution?.best ?? [])].filter(Boolean).join(' ') : '');
   /** Why the move that was found works, as the screen says it: the Coach's words, or the app's. */
   const whyWorks = $derived(coachs.waiting || !answer?.sound ? undefined : coachs.words ?? (own ? told(own) : best && saysBest ? told(best) : undefined));
   const gameLine = $derived(solution ? playLine(rootFen, [solution.game.move.uci, ...solution.game.replies].slice(0, plies(inGame?.plies))) : []);
@@ -542,7 +542,11 @@
   }
 
   function whyAbout(): WhyAsk {
-    const about = { playerSide: side, hideWinningChances: true, ...(elsewhere ? { othersMoves: root } : {}) };
+    const about = {
+      playerSide: side, hideWinningChances: true, ...(elsewhere ? { othersMoves: root } : {}),
+      // Asked about the opponent's reply in the game, the Coach explained the Engine's instead. Before the end, the game's move could help to find the answer.
+      ...(chance && status === 'over' && !elsewhere && !lesson ? { fromGame: chance.gameId } : {}),
+    };
     if (variation.active) return { ...variation.question(line.moves), ...about };
     if (judged) return { fen: rootFen, recentMoves: line.moves.slice(0, root).map((m) => m.san), moveUci: judged.move.uci, judged: marked.includes(judged.move.uci) ? 'a mistake' : 'no mistake', ...about, label: `Why ${judged.move.san}?` };
     if (last && line.cursor > root) return { fen: last.fenBefore, recentMoves: line.moves.slice(0, line.cursor - 1).map((m) => m.san), moveUci: last.uci, ...about, ...(whyWorks && last.fenBefore === answer?.move?.fenBefore && last.uci === answer.move.uci ? { shown: whyWorks } : {}), label: `Why ${last.san}?` };

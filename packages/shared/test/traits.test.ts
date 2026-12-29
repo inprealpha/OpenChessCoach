@@ -145,12 +145,12 @@ describe('answers from the moves', () => {
       looked: looked(3, 0, {}).map((g, i) => ({ ...g, turns: g.turns.map((t, k) => (k < (i % 10 < inTen % 10 ? 1 : 0) + Math.floor(inTen / 10) ? { ...t, left: 'moved' as const } : t)) })),
       above: [{ points: 200, rating: 1700 }, { points: 400, rating: 1900 }],
     })).goal;
-    expect(goal(20)).toBe('In 10 games you leave something to be taken 20 times. Players 200 points higher: 12 times.');
+    expect(goal(20)).toEqual({ own: 'In 10 games you leave something to be taken 20 times.', above: 'Players 200 points higher: 12 times in 10 games.' });
     // As good as those: the next ones.
-    expect(goal(12)).toBe('In 10 games you leave something to be taken 12 times. Players 400 points higher: 10 times.');
+    expect(goal(12)).toEqual({ own: 'In 10 games you leave something to be taken 12 times.', above: 'Players 400 points higher: 10 times in 10 games.' });
     // Hardly fewer is no goal.
-    expect(goal(11)).toBe('In 10 games you leave something to be taken 11 times.');
-    expect(goal(5)).toBe('In 10 games you leave something to be taken 5 times, as few as players 400 points higher.');
+    expect(goal(11)).toEqual({ own: 'In 10 games you leave something to be taken 11 times.' });
+    expect(goal(5)).toEqual({ own: 'In 10 games you leave something to be taken 5 times.', above: 'You leave as few as players 400 points higher.' });
   });
   it('says what players 200 points higher do, whoever the goal names, and nothing where nobody was measured', () => {
     const of = (rating: number, games = 40) => nextLevel(record({ looked: looked(3, 0, {}).slice(0, games), rating, above: [{ points: 200, rating: rating + 200 }, { points: 400, rating: rating + 400 }] }));

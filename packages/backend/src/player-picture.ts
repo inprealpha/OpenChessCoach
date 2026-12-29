@@ -55,11 +55,19 @@ export const scoreOf = (g: Pick<Row, 'result' | 'player_side'>) => {
   return g.player_side === 'white' ? white : 1 - white;
 };
 
+const COLUMNS = 'id, start_fen, opening, source, pgn, moves, white, black, player_side, result, played_at';
+
+/** One game of the Player's own, against the computer too; undefined for the sample game and for one of somebody else's. */
+export function ownRow(db: Db, id: number): Row | undefined {
+  const row = one<Row>(db, `SELECT ${COLUMNS} FROM games WHERE id = ? AND source <> 'sample'`, id);
+  return row && ownersGame(getProfile(db), row) ? row : undefined;
+}
+
 /** The Player's own finished games against people, newest first. */
 export function ownRows(db: Db, most = RESULT_GAMES): Row[] {
   const profile = getProfile(db);
   const copies = copiesOf(db);
-  return all<Row>(db, `SELECT id, start_fen, opening, source, pgn, moves, white, black, player_side, result, played_at FROM games
+  return all<Row>(db, `SELECT ${COLUMNS} FROM games
     WHERE source NOT IN ('sample', 'engine') ORDER BY played_at DESC, id DESC LIMIT ?`, most)
     .filter((g) => !copies.has(g.id) && ownersGame(profile, g));
 }

@@ -7,7 +7,7 @@
   // The board is free: a move on it starts a variation, which Back to the Review drops.
   import { onDestroy, tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { otherSide, outcomeOfLine, playUci, positionKey, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+  import { INITIAL_FEN, otherSide, outcomeOfLine, playUci, positionKey, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
   import { moveAskedAbout } from '@chess-coach/shared/coach/moves-named';
   import { wonButNotWon } from '@chess-coach/shared/overview';
@@ -17,11 +17,12 @@
   import { AutoReply } from '../score/auto-reply.svelte.ts';
   import Board from '../components/Board.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
+  import TalkBoardView from '../components/TalkBoard.svelte';
   import TryFirst from '../components/TryFirst.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
-  import { askAbout, askThought } from '../lib/ask.ts';
-  import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
+  import { ABOUT_GAME, askAbout, askThought, LEARN_FROM_IT } from '../lib/ask.ts';
+  import { CoachThread, type Entry, type WhyAsk } from '../lib/coach.svelte.ts';
   import { openingMoment, partsToAsk } from '../lib/coach-parts.ts';
   import { CoachWords } from '../lib/coach-words.svelte.ts';
   import { dayInWords } from '../lib/day-played.ts';
@@ -38,6 +39,7 @@
   import { profile } from '../lib/profile.svelte.ts';
   import { desktopBack, droppedConnection, runningReview, startReview, type ReviewRun } from '../lib/review-runs.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { TalkBoard } from '../lib/talk-board.svelte.ts';
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
   import { Visit } from '../lib/visit.svelte.ts';
@@ -60,7 +62,8 @@
   // One step above the game: its summary.
   type Page = 'summary';
   const visits = new Visit<Page>('visit');
-  const questionStep = new Visit<boolean>('question');
+  /** On a phone the question has a step of its own: about the move on the board, or the whole game from its summary. */
+  const questionStep = new Visit<'move' | 'game'>('question');
   const page = $derived(visits.shown);
   let desk = $state<ReturnType<typeof Scoresheet>>();
   /** The side at the bottom of the board: the Player's, until they flip it. */
@@ -69,6 +72,8 @@
   const offersTry = $derived(toTry > 0 && (phase === 'ready' || !!run));
   const line = new Line();
   const coach = new CoachThread();
+  /** What the Coach shows, in the place of the Review's own board: a position of this game, of another or of an opening. */
+  const talk = new TalkBoard();
   /** The board shows the position before the selected move, where the decision was made. */
   let beforeMove = $state(false);
   const drafts = $state<Record<string, string>>({});
@@ -365,8 +370,12 @@
   // A reply about the position we left belongs behind Earlier, even if it
   // is still arriving. Its arrows and estimates must not follow the board.
   function leavePosition(): void {
+    left++;
+    talk.close();
     coach.settle({ includeStreaming: true });
   }
+  /** Counts the times the board went on, so that a late answer doesn't take its place. */
+  let left = 0;
 
   function leaveVariation(): void {
     opponent.stop();
@@ -501,6 +510,7 @@
 
   function goto(cursor: number, before = false): void {
     const from = draftKey;
+    talk.close();
     leaveVariation();
     line.goTo(cursor);
     beforeMove = before && line.cursor > 0;
@@ -559,7 +569,41 @@
     };
   }
 
+  /** Under the summary the question is about the whole game, or about what the Coach has put on the board since. */
+  const underSummary = $derived(phase === 'done' && !variation.active && reviewingOwnSide
+    && (questionStep.shown ? questionStep.shown === 'game' : page === 'summary' || !line.cursor));
+  const asksGame = $derived(underSummary || !!talk.shown);
+  let wasUnder = false;
+  $effect(() => {
+    const now = underSummary;
+    if (now !== wasUnder) untrack(leavePosition);
+    wasUnder = now;
+  });
+
+  const show = ({ position, arrows }: NonNullable<Entry['board']>): void => talk.put(position, arrows);
+
+  /** A move of this game that an answer names, with how the game went on. */
+  function showOwn(ply: number): void {
+    const moves = line.moves.map((m) => m.uci);
+    const played = moves[ply - 1];
+    if (!game || !played) return;
+    const position = { startFen: line.startFen, moves: moves.slice(0, ply - 1), side: game.playerSide, title: '', gameId, line: moves.slice(ply - 1, ply + 5) };
+    show({ position, arrows: [{ from: played.slice(0, 2), to: played.slice(2, 4), brush: 'blue' }] });
+  }
+
+  async function askOfGame(question: string): Promise<void> {
+    const { onScreen, line: { fen } } = talk;
+    const since = left;
+    const reply = await coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, gameId, ...(onScreen ? { board: onScreen } : {}) }, question);
+    if (!reply || since !== left || disposed) return;
+    // They belong to the Coach's board, and would stay on the Review's after it.
+    coach.clearAnnotations();
+    if (reply.board) show({ position: reply.board, arrows: reply.arrows });
+    else talk.draw(reply.arrows, fen);
+  }
+
   async function why(question: string): Promise<void> {
+    if (asksGame) return askOfGame(question || LEARN_FROM_IT);
     // "At the end I took with 29… Qxh5" was asked beside move 14, and the Engine looked at move 14: the board goes to the move they name.
     const named = variation.active ? undefined : moveAskedAbout(line.moves.map((m) => m.san), question);
     if (named !== undefined && named !== line.cursor - 1) goto(named + 1, beforeMove);
@@ -593,7 +637,7 @@
   const shownIndex = $derived(momentFen ? line.cursor - 1 : line.cursor);
   // The same move can follow different replies. Keep each question with
   // its exact path, including the distinction between Before and After.
-  const draftKey = $derived(variation.active
+  const draftKey = $derived(asksGame ? 'game' : variation.active
     ? `line ${variation.from} ${variation.line.sansUntilCursor().join(' ')}`
     : `${momentFen ? 'before' : 'after'} ${line.cursor}`);
   const restoreDraft = $derived.by(() => {
@@ -695,6 +739,10 @@
   </div>
 {/snippet}
 
+{#snippet coachsBoard()}
+  <TalkBoardView board={talk} onclose={() => talk.close()} here={{ gameId, go: (ply) => void desk?.goTo(ply) }} />
+{/snippet}
+
 {#if paused}
   <!-- App renders the selected utility. The board and shortcuts unmount. -->
 {:else if game}
@@ -704,6 +752,7 @@
     {onutility} onask={why} onflip={() => flipped = !flipped}
     movable={canPlayOn} {opened} {page} onpage={visit} onclose={() => visits.close()}
     bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
+    talking={talk.shown ? coachsBoard : undefined} ontalked={() => talk.close()}
     {coach} {questionStep} writing={(part) => words.state(part)} onwrite={askFor}
   >
     {#snippet diagram(onwarning, onplay)}
@@ -722,10 +771,11 @@
         bind:question={() => drafts[draftKey] ?? '', (text) => (drafts[draftKey] = text)}
         onrestore={restoreDraft}
         onwhy={why}
-        {whyAbout}
+        whyAbout={() => (asksGame ? undefined : whyAbout())}
+        onboard={show} onBoard={talk.shown} here={{ gameId, show: showOwn }} aboutPlayer={asksGame}
         online={showChecked}
-        placeholder={ownMistake ? askThought(ownMistake, narrow.on) : askAbout(askedMove, narrow.on)}
-        closed={askedMove || variation.active ? undefined : 'Choose a move to ask why about it'} />
+        placeholder={asksGame ? ABOUT_GAME : ownMistake ? askThought(ownMistake, narrow.on) : askAbout(askedMove, narrow.on)}
+        closed={asksGame || askedMove || variation.active ? undefined : 'Choose a move to ask why about it'} />
     {/snippet}
   </Scoresheet>
 {:else}

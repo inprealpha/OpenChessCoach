@@ -11,6 +11,9 @@ import { isBadGrade, type MoveGrade } from '@chess-coach/shared/grader';
 import { resignedOrMated } from '@chess-coach/shared/resigning';
 import { clockText, ranOut, type GameTimes } from '@chess-coach/shared/move-times';
 import { wonButNotWon } from '@chess-coach/shared/overview';
+import { scoreAfterPly } from '@chess-coach/shared/position-score';
+import type { Review } from '@chess-coach/shared/protocol';
+import { winningChancesFor, type WinningChances } from '@chess-coach/shared/winning-chances';
 import { ratingName } from '@chess-coach/shared/rating';
 import { practiceDay } from '@chess-coach/shared/second-chance';
 import type { KnownMistake } from '@chess-coach/shared/chance-answer';
@@ -19,6 +22,7 @@ import { gameRatings, pgnHeaders } from './game-record.ts';
 import type { AppContext } from './handlers/index.ts';
 import { lostOnTime, ownRows, scoreOf, timesOf, type OwnGame } from './player-picture.ts';
 import { KEPT_BACK, letOff, quickLooks, quickLookSays, type KeptBack } from './quick-look.ts';
+import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { firstTries } from './second-chances.ts';
 
@@ -203,4 +207,30 @@ export function wholeGame({ db }: AppContext, gameId: number): CoachAsk['wholeGa
   const winLost = wonButNotWon(game, review);
   const moves = review.moves.map((m, i) => (m.side === 'white' || i === 0 ? moveLabel(m.fenBefore, signed(m)) : signed(m)) + (m.side === game.player_side && isBadGrade(m.grade) ? timeOf(timesOf(game), m.ply) : '')).join(' ');
   return { ended: `The Player had ${SIDE_NAMES[game.player_side]} and ${ending(game)}.${winLost ? ` The app told them: "${winLost.text}"` : ''}${clocksAtEnd(game)}`, moves, ...(review.overview ? { story: review.overview.text } : {}) };
+}
+
+const FALLS = 8;
+
+/** The Player's Mistakes and Blunders in a game, the costliest where there are many, in the numbers its Review shows: "24. Qxc7 48→18". */
+function falls({ playerSide, moves }: Review, rating: number): string[] {
+  const shown = ({ percent, mate }: WinningChances) => (mate ? `${SIDE_NAMES[mate.winner]} mates` : String(Math.round(percent)));
+  return moves.flatMap((m) => {
+    const best = m.candidates[0];
+    const at = m.side === playerSide && isBadGrade(m.grade) && best && scoreAfterPly(moves, m.ply);
+    if (!at) return [];
+    const before = winningChancesFor(best.score, m.side, m.side, { rating });
+    const after = winningChancesFor(at.score, at.pov, m.side, { rating, before: at.before });
+    return [{ ply: m.ply, fell: before.percent - after.percent, text: `${moveLabel(m.fenBefore, m.san)} ${shown(before)}→${shown(after)}` }];
+  }).sort((a, b) => b.fell - a.fell).slice(0, FALLS).sort((a, b) => a.ply - b.ply).map((f) => f.text);
+}
+
+/** The game whose summary the Player asks under. Without its turning points the Coach looked for them move by move, and missed one. */
+export function thisGame({ db, clock }: AppContext, g: OwnGame): string {
+  const review = getReview(db, g.id);
+  const fell = review && falls(review, getProfile(db).lichessRating);
+  return [
+    `${gameLine(g, clock.now())}${g.source === 'engine' ? ', against the computer' : ''}. The Player asks from under its summary.`,
+    fell && (fell.length ? `Their winning chances before→after their worst moves: ${fell.join(', ')}.` : 'None of their moves was a mistake.'),
+    review?.overview && `They have just read there: “${review.overview.text}”`,
+  ].filter(Boolean).join(' ');
 }

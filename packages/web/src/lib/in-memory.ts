@@ -1,4 +1,4 @@
-// What this browser refused to store, because its storage is full or turned off. It lasts until the tab closes.
+// What this browser refused to store, because its storage is full, turned off or held by another tab. It lasts until the tab closes.
 import { SvelteMap } from 'svelte/reactivity';
 
 export const inMemory = new SvelteMap<string, unknown>();

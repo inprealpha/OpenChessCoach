@@ -144,11 +144,11 @@ button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowe
 /* Words that say to wait. Most answers come sooner, and then nothing blinks. */
 .late { animation: appear 0s 0.5s both; }
 @keyframes appear { from { opacity: 0; } }
-/* A button's own words, until the late ones after it take their place. */
+/* What stood there, until the late ones after it take their place. */
 .soon { display: inline-flex; align-items: center; gap: inherit; }
 .soon:has(+ .late) { animation: appear 0s 0.5s reverse both; }
 button:has(> .soon) { position: relative; }
-.soon + .late { position: absolute; }
+button > .soon + .late { position: absolute; }
 /* What opens in place says so with one sign everywhere: a small arrow after its words, turned over while open. */
 summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }

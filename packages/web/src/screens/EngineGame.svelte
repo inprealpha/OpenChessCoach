@@ -1273,7 +1273,8 @@
                 <p class="turn"><strong>Take the move back, or {orElse}?</strong></p>
               {:else}
                 <p class="turn">
-                  <strong>{!thinking && turnOf(line.fen) === game.playerSide ? 'Your move' : ending(outcomeOfLine(line.startFen, line.moves)) || (engineStatus.error ? 'Engine unavailable' : engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…')}</strong>
+                  <!-- The Engine often answers at once: it is said to think only once it does. -->
+                  <strong>{#if !thinking && turnOf(line.fen) === game.playerSide}Your move{:else if ending(outcomeOfLine(line.startFen, line.moves)) || engineStatus.error}{ending(outcomeOfLine(line.startFen, line.moves)) || 'Engine unavailable'}{:else}<span class="soon" aria-hidden="true">Your move</span><span class="late">{engineStatus.ready ? 'The Engine is thinking…' : 'Loading the Engine…'}</span>{/if}</strong>
                 </p>
               {/if}
               {#if notice}<p>{notice}</p>{/if}
@@ -1447,6 +1448,8 @@
   .toggle input:checked::before { background: var(--primary-text); transform: translateX(13px); }
   @media (forced-colors: active) { .toggle input[type='checkbox'] { appearance: auto; } .toggle input::before { content: none; } }
   .turn { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem; }
+  .turn strong:has(.soon) { display: inline-grid; }
+  .turn strong > span { grid-area: 1 / 1; }
   .turn strong { font-size: var(--type-20); letter-spacing: var(--space-tighter); line-height: 1.2; }
   /* Leave room for two graded moves side by side on a small laptop. */
   .engine-game :global(.moves button) { flex-wrap: wrap; }

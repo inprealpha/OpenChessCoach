@@ -2,10 +2,11 @@ import { tick } from 'svelte';
 
 /**
  * How long the Player keeps seeing what was there before. Nearly every answer comes sooner; the words
- * for a wait, and a board without its pieces, then never show for an instant. Much longer, and a tap
- * would seem to have missed.
+ * for a wait, and a board without its pieces, then never show for an instant. In the simulated
+ * iPhone, on a busy machine, most screens had theirs after 220 to 315 ms. Much longer, and a tap would
+ * seem to have missed.
  */
-const HOLD_MS = 300;
+const HOLD_MS = 400;
 
 let changes = 0;
 

@@ -781,7 +781,7 @@
     .under { min-height: 0; margin-top: 0; }
     .under:has(.legend) { margin-top: 0.1rem; }
     /* The Coach's arrows come with an answer while it is read: their line is kept free, so nothing moves then. */
-    :global(.board-free) .under { min-height: calc(var(--type-11) * 1.2); margin-top: 0.1rem; }
+    :global(:is(.board-free, .board-layout:has(> .side.answered))) .under { min-height: calc(var(--type-11) * 1.2); margin-top: 0.1rem; }
     /* Over the board's lower edge: a line of its own would push the panel down under the finger. */
     .board-status.feedback {
       position: absolute; bottom: 4px; left: 50%; translate: -50%; z-index: 5; pointer-events: none;

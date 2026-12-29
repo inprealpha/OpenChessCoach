@@ -88,6 +88,17 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     expect(seen).toEqual([words(/^(What would you play|Find a better move)/), words(/has a good answer to that/), words(/Mistake|Blunder|Inaccuracy/)]);
   });
 
+  test('the answer in a Lesson stays where it is when its arrows come', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/lesson/italian-game`);
+    await paired.getByRole('button', { name: 'Start the Lesson' }).click();
+    const seen = await everyFrame(paired, () => document.querySelector('.side.answered')?.getBoundingClientRect().top, async () => {
+      await play(paired, 'e2e4', 'Italian Game Lesson board');
+      await expect(paired.getByRole('list', { name: 'Arrow colours' })).toBeVisible();
+      await paired.waitForTimeout(300);
+    });
+    expect(seen).toHaveLength(1);
+  });
+
   test('a refused move says why, and nothing under the board moves', async ({ paired, app }) => {
     await paired.goto(`${app.url}/#/board`);
     await expect(paired.getByRole('tablist')).toBeVisible();

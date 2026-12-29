@@ -51,7 +51,7 @@
   .event { margin-left: auto; max-width: 35%; }
   .pieces { display: flex; margin-left: 8px; align-items: center; max-width: 35%; gap: 0; flex: 0 1 auto; font-size: var(--type-13); }
   .taken { flex: 1 1 19px; width: 19px; height: 20px; min-width: 0; }
-  .taken :global(.piece) { width: 20px; display: block; filter: drop-shadow(.25px .5px .6px #35251199); }
+  .taken :global(.piece) { width: 20px; display: block; }
   @media (prefers-color-scheme: dark) {
     /* Filter outside the SVG so WebKit can outline the entire silhouette. */
     .player:has(.token.white) .taken { filter: drop-shadow(0 0 1.35px #fff) drop-shadow(0 0 1px #eee); }

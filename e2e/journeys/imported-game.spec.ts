@@ -1012,6 +1012,28 @@ test('a game resigned too early says what chances were left, and can be played o
   await expect(paired.getByRole('button', { name: 'c3, white pawn' })).toBeVisible();
 });
 
+test('a lost game’s summary starts with how it ended: the mate no key moment shows, or that it was lost when resigned', async ({ paired, app }) => {
+  const desktop = await CoachClient.connect(app.url, app.token);
+  const lost = async (moves: string) => {
+    const { game } = await desktop.request('games.importPgn', { pgn: `[Site "https://lichess.org/abcdefgh"]\n[White "Alex"]\n[Black "Sam"]\n[Termination "Normal"]\n\n${moves}`, playerSide: moves.endsWith('0-1') ? 'white' : 'black' });
+    await desktop.request('review.start', { gameId: game.id });
+    await paired.goto(`${app.url}/#/review/${game.id}?ply=0`);
+  };
+  const summary = paired.getByRole('region', { name: 'Game summary' });
+  // White has lost the queen already when a capture lets Black mate.
+  await lost('1. e4 e6 2. Nf3 d5 3. exd5 exd5 4. Bd3 c5 5. Bb5+ Nc6 6. Qe2+ Be6 7. Ne5 Ne7 8. Qf3 a6 9. Bxc6+ Nxc6 10. Nxc6 bxc6 11. O-O Bd6 12. Re1 O-O 13. d3 Qh4 14. g3 Qh3 15. Kh1 Rac8 16. Rg1 d4 17. Nd2 Bd5 18. Ne4 f5 19. c4 dxc3 20. bxc3 fxe4 21. dxe4 Rxf3 22. exd5 Rxf2 23. Ba3 Qxh2# 0-1');
+  await expect(summary.getByText('22. exd5 let Black mate in 2.')).toBeVisible({ timeout: 90_000 });
+  await summary.getByRole('button', { name: 'Go to move 22. exd5' }).click();
+  // The board stands before the move, where another one was possible, and says why it failed.
+  await expect.poll(() => fenOf(paired)).toMatch(/ w - - \d+ 22$/);
+  await expect(paired.getByRole('region', { name: 'Move comparison' })).toContainText(/mate/);
+
+  await paired.setViewportSize({ width: 390, height: 844 });
+  await lost('1. e4 e5 2. Nf3 Nc6 3. d4 Bb4+ 4. Nc3 Bxc3+ 5. bxc3 d6 6. d5 Na5 7. Bb5+ c6 8. dxc6 bxc6 9. Ba4 Nf6 10. Bg5 O-O 11. Bxf6 Qxf6 12. O-O Nc4 13. Bxc6 Rb8 14. Rb1 Rxb1 15. Qxb1 Be6 16. Qb4 Rc8 17. Bd5 Bxd5 18. exd5 Nb6 19. h3 Nxd5 20. Qb7 Qe6 21. Ng5 Qe8 22. Qxd5 h6 23. Ne4 g6 24. Nf6+ 1-0');
+  await expect(summary.getByText(/^You were losing when you resigned: your winning chances were \d\d%\.$/)).toBeVisible({ timeout: 90_000 });
+  await expect(summary.getByRole('link', { name: 'Play on from where you resigned' })).toHaveCount(0);
+});
+
 test.describe('a Review being made', () => {
   test('keeps going while the Player looks elsewhere, and shows its progress when they come back', async ({ page: paired, app }) => {
     const starts: string[] = [];

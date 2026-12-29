@@ -31,6 +31,8 @@
   import { chances, continuation, gameInfo, material, notation, options, ranOutWith, resignedWith, scoreMoves, value, valueSpoken, worstMoment } from './score.ts';
   import { boardNote, recaptureMate, shortMate } from '../lib/review-words.ts';
   import { moveTrace } from '../lib/move-trace.ts';
+  import { endingMove } from '@chess-coach/shared/how-it-ended';
+  import { resignedEarly } from '@chess-coach/shared/resigning';
   import { leftOut, winningDecision } from '@chess-coach/shared/key-moments';
   import { isSoundGrade } from '@chess-coach/shared/grader';
   import { gameTimes, timeSays } from '@chess-coach/shared/move-times';
@@ -305,7 +307,7 @@
     if (focus) return toYou(explained?.works ?? '', side);
     if (here) return 'This saved Review has no grade for this move. Try a move or ask the Coach about it.';
     if (win) return 'You found a winning combination. Try it again with the next moves hidden.';
-    const ended = ranOutWith(game, review) ?? wonButNotWon(game, review)?.text ?? resignedWith(game, review);
+    const ended = ranOutWith(game, review) ?? wonButNotWon(game, review)?.text ?? (resignedEarly(game, review) ? resignedWith(game, review) : undefined);
     if (ended) return ended;
     if (review.overview) return review.overview.text;
     return review.moments.length ? 'Step through the game or go straight to a key moment.' : 'Play a move here or step through the game.';
@@ -340,7 +342,7 @@
   /** A move picked in the summary: on a phone the board and its choices come back with it. */
   function pickFromSummary(ply: number): void {
     expanded = false;
-    pick(ply, ply === held?.ply || review.moments.some((m) => m.ply === ply));
+    pick(ply, ply === held?.ply || ply === endingMove(review)?.ply || review.moments.some((m) => m.ply === ply));
   }
 
   function summarise(source?: string): void {
@@ -610,7 +612,7 @@
   {:else if win}
     <div class="start"><button type="button" onclick={findWin}>Find the win as {SIDE_NAMES[side]}</button></div>
   {:else}
-    <h2 class="start">{review.moments.length ? 'Start of the game' : resignedWith(game, review) ? 'Resigned too early' : ranOutWith(game, review) ? 'Lost on time' : 'No key moments'}</h2>
+    <h2 class="start">{review.moments.length ? 'Start of the game' : resignedEarly(game, review) ? 'Resigned too early' : ranOutWith(game, review) ? 'Lost on time' : 'No key moments'}</h2>
   {/if}
 {/snippet}
 

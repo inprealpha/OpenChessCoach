@@ -7,6 +7,7 @@ import type { CoachReply, CoachRequest } from './coach/types.ts';
 import type { Analysis, Score } from './engine.ts';
 import type { MoveGrade } from './grader.ts';
 import type { KnownMistake } from './chance-answer.ts';
+import type { OwnOpening } from './own-openings.ts';
 import type { LevelRecord } from './player-level.ts';
 import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
@@ -527,6 +528,8 @@ export interface RequestMap {
     res: PlayerProfile;
   };
 
+  /** The openings the Player gets most with each colour, most played first, and what their opponents answer in them. */
+  'play.openings': { req: Record<string, never>; res: { openings: OwnOpening[] } };
   /** Who the Player is, counted from the games they have now. */
   'play.picture': { req: Record<string, never>; res: PlayerPicture };
 

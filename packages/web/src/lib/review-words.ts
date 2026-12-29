@@ -42,17 +42,26 @@ const ROLES: Partial<Record<string, string>> = { N: 'knight', B: 'bishop', R: 'r
 /**
  * What strong players often do next with this side, counted in real games (docs/research/opening-plans.md).
  * Only at the last note of the opening: after an earlier one the game went another way, where the step
- * may not fit. Nothing once one of the pieces already stands there.
+ * may not fit. Nothing once one of the pieces already stands there, in the position after `now` moves.
  */
-export function openingPlan(history: readonly PlayedMove[], ply: number, side: Side): string | undefined {
+export function openingPlan(history: readonly PlayedMove[], ply: number, side: Side, now = ply): string | undefined {
   const note = ply <= SETTLED && openingNote(history, ply);
   if (!note) return;
   for (let later = ply + 1; later <= Math.min(SETTLED, history.length); later++) if (openingNote(history, later)) return;
   const plan = plans.find((p) => p.side === side && noteOf.get(p.moves) === note);
   if (!plan) return;
-  const pieces = piecesOf(history[ply - 1]!.fenAfter);
+  const pieces = piecesOf(history[now - 1]!.fenAfter);
   const there = plan.steps.some((step) => pieces.some((p) => p.color === side && p.square === step.slice(-2) && p.role === (ROLES[step[0]!] ?? 'pawn')));
   return there ? undefined : plan.text;
+}
+
+/** The same for a game that is being played, once it is settled which opening it is: at the Player's first turn from then on. */
+export function planToPlay(history: readonly PlayedMove[], side: Side): string | undefined {
+  if (history.length !== SETTLED + (side === 'white' ? 0 : 1)) return;
+  for (let ply = SETTLED; ply > 0; ply--) {
+    const plan = openingPlan(history, ply, side, history.length);
+    if (plan) return plan;
+  }
 }
 
 /** If a natural recapture allows immediate mate on that very square, prove it

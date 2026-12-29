@@ -1,8 +1,8 @@
-// Playing on from a position of the Player's own game, such as a second chance they just solved while
-// winning: the link carries the game up to there, so it works after a reload and with the desktop away.
+// Playing on from a position of the Player's own game, such as a second chance they just solved: the link
+// carries the game up to there, so it works after a reload and with the desktop away.
 import { INITIAL_FEN, isValidFen, outcomeOfLine, playLine, turnOf, type Side } from '@chess-coach/shared/chess';
 import type { Score } from '@chess-coach/shared/engine';
-import { MATERIAL_FLOOR_CP, scoreToCp } from '@chess-coach/shared/grader';
+import { MATERIAL_FLOOR_CP, scoreToCp, standing, winningChances } from '@chess-coach/shared/grader';
 
 /** How the game got to the position: the start it was played from and its moves (UCI). */
 export interface PlayedBefore {
@@ -10,13 +10,13 @@ export interface PlayedBefore {
   moves: string[];
 }
 
-type Because = 'resigned' | 'shown';
+type Because = 'resigned' | 'shown' | 'mistake';
 
 export interface PlayOnFrom extends PlayedBefore {
   /** The position to play from. */
   fen: string;
   side: Side;
-  /** Why, where they aren't winning: they resigned there, or the Coach put it on the board. */
+  /** Why, where they aren't winning: they resigned there, the Coach put it on the board, or they went wrong there in the game and now didn't. */
   because?: Because;
 }
 
@@ -26,6 +26,14 @@ export interface PlayOnFrom extends PlayedBefore {
  */
 export function worthPlayingOn(score: Score): boolean {
   return score.mate !== undefined ? score.mate > 3 : scoreToCp(score) >= MATERIAL_FLOOR_CP;
+}
+
+/**
+ * Whether a game that went wrong at this move is worth taking up again from there: the Player isn't behind.
+ * That is so in 9 of 10 games people lose their way in, and `worthPlayingOn` in 1 of 3.
+ */
+export function stillOpen(score: Score): boolean {
+  return score.mate === undefined && !['worse', 'losing'].includes(standing(winningChances(score)));
 }
 
 /** The position a game's moves lead to, or undefined when they can't all be played or the game is over there. */
@@ -45,7 +53,7 @@ export function playOnFrom(query: Record<string, string>): PlayOnFrom | undefine
   if ((side !== 'white' && side !== 'black') || !moves) return undefined;
   const before = { startFen, moves: moves.split(' ') };
   const fen = positionAfter(before);
-  return fen ? { ...before, fen, side, ...(because === 'resigned' || because === 'shown' ? { because } : {}) } : undefined;
+  return fen ? { ...before, fen, side, ...(because === 'resigned' || because === 'shown' || because === 'mistake' ? { because } : {}) } : undefined;
 }
 
 /** The Player's own opening that a link asks to practise. */

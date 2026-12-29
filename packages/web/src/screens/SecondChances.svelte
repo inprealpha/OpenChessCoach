@@ -41,7 +41,7 @@
   import { inOne } from '../lib/in-one.ts';
   import { router } from '../lib/router.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
-  import { playOnLink, positionAfter, worthPlayingOn } from '../lib/play-on.ts';
+  import { playOnLink, positionAfter, stillOpen, worthPlayingOn } from '../lib/play-on.ts';
   import { leftAgainSays, playedBefore } from '../lib/played-before.ts';
   import { moveSeen } from '../lib/slide.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
@@ -147,11 +147,14 @@
   const told = ({ why, now }: { why: string[]; now: string }) => (why.length ? why.join(' ') : now);
   /** The move that failed is on the board, not one further into the line after it. */
   const onTry = $derived(line.cursor === root + 1);
-  /** Found while winning: the rest of the game is practice too, against an opponent of the Player's level. */
+  /** The rest of the game is practice too, against an opponent of the Player's level: where they are winning, or in the one game they came for, from where it went wrong. */
   const playOn = $derived.by(() => {
-    if (!chance || !answer?.sound || !answer.move || !worthPlayingOn(answer.move.playedScore)) return undefined;
+    if (!chance || !answer?.sound || !answer.move) return undefined;
+    const { playedScore } = answer.move;
+    const winning = worthPlayingOn(playedScore);
+    if (!winning && !(gameId && solution && !solution.held && stillOpen(playedScore))) return undefined;
     const game = { startFen: chance.startFen, moves: [...chance.moves, answer.move.uci] };
-    return positionAfter(game) && playOnLink(game, side);
+    return positionAfter(game) && playOnLink(game, side, winning ? undefined : 'mistake');
   });
   const three = $derived(chance?.three);
   /** The one of them that a question is about, also with the answer to it on the board. */

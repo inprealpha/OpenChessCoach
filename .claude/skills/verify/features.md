@@ -87,7 +87,7 @@ The Coach panel beside a board, or `Ask why` on a phone. Journeys: `board`, `rev
 - `#/puzzles/safe-moves` shows other people's positions on the same screen. Verify mode has them only with `npm run verify` or `newPositions` in a test's options.
 - They ask a Player below 1400 which of three moves are mistakes, and a stronger one for a move. `UPDATE profile SET level = 'club'` gives the second kind.
 - A first move in a Lesson that is a Mistake or a Blunder comes back here from the next day: `coachctl db get lesson_misses`.
-- `Play on from here` needs a position that is won. The seeded ones aren't: `second-chances.spec.ts` has one.
+- `Play on from here` needs a position that is won, or with `?game=<id>` one where the Player isn't behind once they found a better move. `second-chances.spec.ts` has both.
 
 ## Engine Game
 

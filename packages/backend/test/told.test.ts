@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import type { FakeClock } from '../src/clock.ts';
+import { MAX_LOGGED_CALLS } from '../src/coach/service.ts';
 import { toldLines } from '../src/told.ts';
 import { client, instance } from './helpers.ts';
 
@@ -23,6 +24,20 @@ it('reminds the Coach in a new conversation of what it told the Player before, a
   const { told } = await ask('Did I do it?', 'wednesday');
   expect(told).toHaveLength(3);
   expect(told!.at(-1)).toMatch(/^\w+day \d+ \w+, they asked: .* Games since: 1\. They lost on time in 0\./);
+});
+
+it('still knows what it told the Player after hundreds of calls for other things', async () => {
+  const app = await instance();
+  const c = await client(app);
+  const { db } = app.app;
+  db.prepare("UPDATE games SET source = 'pgn' WHERE id = 1").run();
+  const ask = (job: 'about-player' | 'why', question: string) => c.request('coach.ask', { job, fen: INITIAL_FEN, recentMoves: [], question });
+  await ask('about-player', 'What should I work on?');
+  const other = db.prepare("INSERT INTO coach_calls (coach, job, model, brief, at) VALUES ('fake', 'lesson-turn', 'fake', '{}', '2026-01-01')");
+  for (let i = 0; i < MAX_LOGGED_CALLS; i++) other.run();
+  await ask('why', 'What is the plan?');
+  expect(toldLines(app.app.context, [])).toEqual([expect.stringContaining('What should I work on?')]);
+  expect(db.prepare('SELECT job, COUNT(*) AS n FROM coach_calls GROUP BY job ORDER BY job').all()).toEqual([{ job: 'about-player', n: 1 }, { job: 'lesson-turn', n: MAX_LOGGED_CALLS - 1 }, { job: 'why', n: 1 }]);
 });
 
 it('reminds the Coach of an answer with a move that it found by looking through the games', async () => {

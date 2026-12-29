@@ -26,7 +26,7 @@ export type ScriptedReply =
 export interface FakeCoachOptions {
   /** Recorded replies keyed by `recordingKey(brief)`. */
   recordings?: Record<string, CoachRawReply>;
-  /** Milliseconds between streamed chunks. */
+  /** Milliseconds before each streamed chunk, the first one too. */
   chunkDelayMs?: number;
 }
 
@@ -123,9 +123,9 @@ export class FakeCoach implements CoachPort {
     if (scripted?.kind === 'reply' && scripted.show) for (const show of [scripted.show].flat()) await call.board?.show(show);
     const reply: CoachRawReply = scripted?.kind === 'reply' ? { ...base, ...scripted.reply } : base;
     for (const chunk of chunks(reply.text)) {
+      if (this.chunkDelayMs) await new Promise((r) => setTimeout(r, this.chunkDelayMs));
       if (call.signal?.aborted) break;
       onText(chunk);
-      if (this.chunkDelayMs) await new Promise((r) => setTimeout(r, this.chunkDelayMs));
     }
     return reply;
   }

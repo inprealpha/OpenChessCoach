@@ -3,6 +3,7 @@
   import { api } from './lib/api.svelte.ts';
   import { lessonCatalogue } from './lib/content.ts';
   import { followKeyboard } from './lib/keyboard.ts';
+  import { lossNotice } from './lib/loss-notice.svelte.ts';
   import { narrow } from './lib/narrow.svelte.ts';
   import { pageTitle } from './lib/page-title.svelte.ts';
   import { phone } from './lib/phone.svelte.ts';
@@ -79,6 +80,8 @@
     void api.reconnects;
     if ((api.state === 'online' || api.state === 'offline') && linked) void untrack(() => newGames.look(true));
   });
+
+  $effect(() => lossNotice.watch());
 
   // A desktop browser asks the Player to pair their phone; a pairing reset unpairs it and makes a new
   // QR code. When a device pairs, the event says whether it was the phone (lib/phone.svelte.ts).

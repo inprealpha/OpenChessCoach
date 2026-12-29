@@ -7,7 +7,7 @@ jobs:
     name: iPhone ${{ matrix.n }}
     strategy:
       fail-fast: false
-      matrix: { n: [1, 2, 3, 4] }
+      matrix: { n: [1, 2, 3] }
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
@@ -22,13 +22,13 @@ jobs:
       - run: git config --system --add safe.directory "$GITHUB_WORKSPACE"
       - run: npx playwright test -c playwright.browsers.config.ts --project=iphone --workers=4 --repeat-each=2 --reporter=list
         env: { HOME: /root }
-  chromium:
-    name: Chromium ${{ matrix.n }}
+  notice:
+    name: Notice ${{ matrix.n }}
     strategy:
       fail-fast: false
-      matrix: { n: [1, 2, 3, 4, 5] }
+      matrix: { n: [1, 2, 3, 4] }
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,4 +36,6 @@ jobs:
       - run: npm ci --prefer-offline --no-audit --no-fund
       - run: npx playwright install --only-shell chromium
       - run: npm run build -w @chess-coach/web
-      - run: npx playwright test --workers=4 --repeat-each=2 --shard=${{ matrix.n }}/5 --reporter=list
+      - run: npx playwright test new-games.spec.ts work.spec.ts --workers=6 --repeat-each=8 --reporter=list
+      - if: failure()
+        run: for f in test-results/*/error-context.md; do echo "CONTEXT $f"; cat "$f"; done

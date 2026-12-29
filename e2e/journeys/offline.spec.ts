@@ -784,7 +784,9 @@ test('a sync of progress kept on this device never moves a Lesson back after the
 });
 
 test('another tab asleep in the middle of a write doesn’t keep the app from opening', { tag: '@browsers' }, async ({ paired, app }) => {
-  await paired.goto(`${app.url}/#/`);
+  // Sooner, a busy desktop has none yet, and the card offers a Lesson instead.
+  await expect.poll(async () => (await app.rows('game_scans')).length).toBe(1);
+  await paired.reload();
   await expect(paired.getByRole('link', { name: 'Choose your move' })).toBeVisible();
   // iOS puts a tab in the background to sleep where it is. Its transaction then never ends.
   await paired.evaluate(() => new Promise<void>((held) => {

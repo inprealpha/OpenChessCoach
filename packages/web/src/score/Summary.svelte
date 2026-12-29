@@ -2,13 +2,14 @@
   // The whole game on one page: the Coach's overview, every key moment with what it cost, and on a
   // phone all the moves. It opens at the start of the game and over any move. A move picked here
   // takes the board to it.
+  import { flushSync } from 'svelte';
   import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
   import { overviewSegments, wonButNotWon } from '@chess-coach/shared/overview';
   import { endingMove } from '@chess-coach/shared/how-it-ended';
   import { resignedEarly } from '@chess-coach/shared/resigning';
   import { noMoments } from '@chess-coach/shared/key-moments';
   import { goWrongWhereHeld } from '@chess-coach/shared/how-common';
-  import type { GameDetail, HeldMove, Review } from '@chess-coach/shared/protocol';
+  import type { GameDetail, HeldMove, KeyMoment, Review } from '@chess-coach/shared/protocol';
   import CoachWriting from '../components/CoachWriting.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import { playOnLink } from '../lib/play-on.ts';
@@ -17,8 +18,11 @@
   import WorkInGame from './WorkInGame.svelte';
   import Icon from './Icon.svelte';
 
-  let { game, review, moves, current, through, withMoves, onpick, onwin, held, writing, onwrite }: {
-    game: GameDetail; review: Review; moves: ScoreMove[]; current: number; through?: number;
+  let { game, review, way, onall, moves, current, through, withMoves, onpick, onwin, held, writing, onwrite }: {
+    game: GameDetail; review: Review;
+    /** The key moments the Review leads through, in its order, and what asks for the others. */
+    way: readonly KeyMoment[]; onall: () => void;
+    moves: ScoreMove[]; current: number; through?: number;
     /** The moves aren't beside the board already. */
     withMoves: boolean;
     onpick: (ply: number) => void;
@@ -38,6 +42,15 @@
     const linked = new Set(segments.flatMap((p) => (p.move ? [p.move.ply] : [])));
     return { segments, unlinked: o.moves.filter((m) => !linked.has(m.ply)) };
   });
+
+  let list = $state<HTMLOListElement>();
+  /** The button goes, so the keyboard goes on at the first key moment it brought. */
+  function showAll(): void {
+    const at = way.length;
+    onall();
+    flushSync();
+    list?.querySelectorAll('button')[at]?.focus({ preventScroll: true });
+  }
 
   const heldMove = $derived(held && review.moves[held.ply - 1]);
 
@@ -78,8 +91,8 @@
   {/if}
   {#if review.moments.length}
     {@render part('Key moments')}
-    <ol>
-      {#each review.moments as m (m.ply)}
+    <ol bind:this={list}>
+      {#each way as m (m.ply)}
         {@const [before, after] = change(review, m.ply)}
         <li>
           <button type="button" class="moment" aria-current={current === m.ply ? 'step' : undefined} onclick={() => onpick(m.ply)}>
@@ -89,6 +102,9 @@
         </li>
       {/each}
     </ol>
+    {#if way.length < review.moments.length}
+      <button type="button" class="moment rest" onclick={showAll}>{review.moments.length - way.length} more</button>
+    {/if}
   {:else if !onwin && !review.overview}
     <p>{none}</p>
   {/if}
@@ -117,6 +133,8 @@
   .part:first-child, div:empty + .part { margin-top: 0; }
   ol { list-style: none; margin: 6px 0 14px; padding: 0; border-top: 1px solid var(--text); }
   li { border-bottom: 1px solid var(--line); }
+  ol:has(+ .rest) { margin-bottom: 0; }
+  .moment.rest { margin-bottom: 14px; border-bottom: 1px solid var(--line); color: var(--accent); }
   .moment { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 4px; border-radius: 0; background: none; color: var(--text); text-align: left; }
   .moment:hover { background: var(--inset); }
   .moment:focus-visible { outline-offset: -2px; }

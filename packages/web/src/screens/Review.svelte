@@ -23,7 +23,7 @@
   import { coachArrows, reviewArrows, threatArrows } from '../lib/arrows.ts';
   import { ABOUT_GAME, askAbout, askThought, LEARN_FROM_IT } from '../lib/ask.ts';
   import { CoachThread, type Entry, type WhyAsk } from '../lib/coach.svelte.ts';
-  import { openingMoment, partsToAsk } from '../lib/coach-parts.ts';
+  import { openingMoment, partsToAsk, wayThrough } from '../lib/coach-parts.ts';
   import { CoachWords } from '../lib/coach-words.svelte.ts';
   import { dayInWords } from '../lib/day-played.ts';
   import { threatOnDesktop } from '../lib/engine/engine.svelte.ts';
@@ -155,6 +155,8 @@
     const ply = line.cursor;
     if (phase === 'done' && review?.moments.some((m) => m.ply === ply)) untrack(() => opened.add(ply));
   });
+  /** The Player asked for the key moments the Review doesn't lead with. */
+  let allMoments = $state(false);
   let words = $state.raw(new CoachWords());
 
   /** The move a link leads to. */
@@ -193,10 +195,8 @@
       detailsOpen = true;
       return;
     }
-    // Keep the sample walkthrough on its bishop sacrifice at both Engine depths.
-    const example = game.source === 'sample' && saved.moments.find((m) => m.san === 'Bxf7+');
     // Where no move cost the Player a won game, as when their time ran out, it opens on the summary, which says so.
-    const first = example || (wonButNotWon(game, saved)?.byMove === false ? undefined : openingMoment(saved));
+    const first = wonButNotWon(game, saved)?.byMove === false ? undefined : openingMoment(saved);
     goto(first ? first.ply : 0, true);
   }
 
@@ -217,6 +217,7 @@
     review = null;
     cached = false;
     opened.clear();
+    allMoments = false;
     words = new CoachWords();
     if (isHere(id)) {
       const here = await reviewHere(id).catch(() => undefined);
@@ -291,7 +292,7 @@
   const SETTLED = 400;
   $effect(() => {
     if (paused || phase !== 'done' || cached || !review?.commentaryPending || api.state !== 'online' || !api.coachReady) return;
-    const { open, ahead } = partsToAsk(review, line.cursor, page === 'summary', opened);
+    const { open, ahead } = partsToAsk(review, wayThrough(review, allMoments), line.cursor, page === 'summary', opened);
     const asking = words;
     const parts = [open, asking.busy ? undefined : ahead].filter((p) => p !== undefined && !asking.state(p));
     if (!parts.length) return;
@@ -751,7 +752,7 @@
     onpick={goto} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onask={why} onflip={() => flipped = !flipped}
     movable={canPlayOn} {opened} {page} onpage={visit} onclose={() => visits.close()}
-    bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
+    bind:allMoments bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
     talking={talk.shown ? coachsBoard : undefined} ontalked={() => talk.close()}
     {coach} {questionStep} writing={(part) => words.state(part)} onwrite={askFor}
   >

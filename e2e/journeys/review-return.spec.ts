@@ -1,6 +1,7 @@
 // A visit to a tool belongs to the current Review. It must not require
 // knowing the name of the layout the Player was using.
 import type { Page } from '@playwright/test';
+import { CoachClient } from '../../packages/backend/src/client.ts';
 import { board, boxOf, expect, fenOf, finishedReview, reviewMade, settled, test, type AppFixture } from '../fixtures/app.ts';
 
 function button(p: Page, name: string | RegExp) {
@@ -226,3 +227,36 @@ test('a screen left and opened again at once is a new one', async ({ paired: p, 
   await expect(p.locator('[data-before]')).toHaveCount(0);
   await expect(p.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible();
 });
+
+for (const [width, height] of [[1280, 800], [390, 664]] as const) {
+  test(`at ${width}px, a Review leads through the two costliest of five key moments, and the others wait behind one line`, async ({ paired: page, app }) => {
+    const phone = width < 980;
+    await page.setViewportSize({ width, height });
+    const c = await CoachClient.connect(app.url, app.token);
+    const { game } = await c.request('games.importPgn', { playerSide: 'white', pgn: '[White "Us"]\n[Black "Them"]\n[Result "0-1"]\n\n1. e4 e5 2. Nf3 f5 3. Nxe5 Qf6 4. Nc4 fxe4 5. Nc3 c6 6. d3 d5 7. Na3 Bf5 8. dxe4 dxe4 9. Bc4 Bb4 10. Bd2 Nd7 11. O-O O-O-O 12. Qe2 Nh6 13. h3 g5 14. g4 Bg6 15. Nd1 Ne5 16. Bxb4 Nf3+ 17. Kh1 Qf4 18. Qxf3 Qxf3+ 19. Kh2 Nxg4+ 20. hxg4 h5 21. Be6+ Kb8 22. Ne3 hxg4+ 23. Kg1 Rh1# 0-1' });
+    const { moments } = await c.request('review.start', { gameId: game.id });
+    await c.close();
+    expect(moments.map((m) => m.san)).toEqual(['Na3', 'h3', 'g4', 'Nd1', 'Kh1']);
+    const wrote = () => app.rows<{ moments: string }>('reviews').then((rows) => (JSON.parse(rows[0]!.moments) as { san: string; explanation: string }[]).filter((m) => m.explanation).map((m) => m.san));
+
+    await page.goto(`${app.url}/#/review/${game.id}`);
+    const count = (text: string) => expect(phone ? page.getByRole('group', { name: 'Key moments' }) : page.locator('.subject')).toContainText(text);
+    await count('1 / 2');
+    await page.getByRole('button', { name: 'Next key moment' }).click();
+    await count('2 / 2');
+    // The way ends there: the story of the game comes next.
+    await page.getByRole('button', { name: phone ? 'Game summary' : /^Game summary$/ }).last().click();
+    const summary = page.getByRole('region', { name: 'Game summary' });
+    const listed = summary.locator('ol').first().getByRole('button');
+    await expect(listed).toHaveText([/14\. g4/, /15\. Nd1/]);
+    // The Coach is paid only for what the Player is led to.
+    await expect.poll(wrote).toEqual(['g4', 'Nd1']);
+
+    await summary.getByRole('button', { name: '3 more' }).press('Enter');
+    await expect(listed).toHaveText([/14\. g4/, /15\. Nd1/, /7\. Na3/, /13\. h3/, /17\. Kh1/]);
+    await expect(summary.getByRole('button', { name: '3 more' })).toHaveCount(0);
+    await expect(listed.nth(2)).toBeFocused();
+    await listed.nth(3).click();
+    await count('4 / 5');
+  });
+}

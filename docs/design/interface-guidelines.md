@@ -48,7 +48,7 @@ now stands in the first screen with its reason.
   button that says in a few words what is inside.
 - A key moment says why the move failed and what was better. At most one line more stands under it.
   Other good moves wait behind **Compare moves**.
-- One key moment shows at a time. The others are one line each, in the game's summary.
+- One key moment shows at a time. A Review leads through two. The summary lists the rest.
 - Of the Coach's messages the latest shows, and the earlier ones are one tap away.
 - A lasting choice, such as an open section, is kept in `localStorage` and read before the first paint.
 

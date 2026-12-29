@@ -15,7 +15,7 @@ import { RARE_MOVE } from '@chess-coach/shared/how-common';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, misjudgedBefore, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, getMeta, one, setMeta, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -271,7 +271,7 @@ export function nextChance(app: AppContext, { more = false, gameId, position, ot
   const { next, fresh, ...today } = chooseToday<Entry | Other>(fromOthers ? others(app, 1) : only ? known : [...known, ...missedInLessons(app)], now, { more: more || fromOthers, asked: position, inOrder: !!only });
   const counts = new Map(all<{ game_id: number } & GameCount>(db, 'SELECT game_id, decisions, mistakes FROM game_scans').map((r) => [r.game_id, r]));
   return {
-    chance: next ? chanceOf(db, next, asking(db)()) : null,
+    chance: next ? chanceOf(db, next, asking(db)(), now) : null,
     ...today,
     fresh: fresh.length,
     scan,
@@ -294,7 +294,7 @@ export function keepChances(app: AppContext): KeptChances {
   return {
     now,
     positions: kept.map((e, i) => ({
-      chance: chanceOf(db, e, asks(i)),
+      chance: chanceOf(db, e, asks(i), now),
       mistakes: 'from' in e ? [e.from.known] : e.rows.map((r) => ({ ...mistakeIn(r), ...explained(db, r.game_id, r.ply) })),
       tries: e.tries,
       worth: e.worth,
@@ -395,10 +395,10 @@ function asking(db: Db): (ahead?: number) => boolean {
   return (ahead = 0) => asksReply(good, turn + ahead);
 }
 
-function chanceOf(db: Db, e: Entry | Other, asks: boolean): SecondChance {
+function chanceOf(db: Db, e: Entry | Other, asks: boolean, now: number): SecondChance {
   if ('from' in e) return {
     position: e.position, gameId: e.game, ply: e.ply, playerSide: e.from.known.side, startFen: e.from.startFen ?? INITIAL_FEN, moves: e.from.moves,
-    opponent: '', opening: '', games: 1, tried: e.tries.filter((t) => t.first).length, asksReply: asks, ...(e.lesson ? { lesson: e.lesson } : { level: e.level! }), ...(e.three ? { three: e.three } : {}),
+    opponent: '', opening: '', games: 1, tried: e.tries.filter((t) => t.first).length, asksReply: asks, ...(e.lesson ? { lesson: e.lesson } : { level: e.level! }), ...(e.three ? { three: e.three, misjudged: misjudgedBefore(e.three, e.tries, now) } : {}),
     ...(e.three?.every(losesSomething) ? { works: { move: e.from.known, replies: e.from.known.replies } } : {}),
   };
   const { game_id, ply } = e.rows[0]!;

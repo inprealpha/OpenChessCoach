@@ -26,13 +26,14 @@
   import VariationBar from '../components/VariationBar.svelte';
   import { api, ApiError } from '../lib/api.svelte.ts';
   import type { BoardArrow } from '../lib/arrows.ts';
-  import { askAbout, askThought, namesMove } from '../lib/ask.ts';
+  import { askAbout, askJudged, askThought, namesMove } from '../lib/ask.ts';
   import { CoachThread, type WhyAsk } from '../lib/coach.svelte.ts';
   import { lostOnClosing } from '../lib/in-memory.ts';
   import { answerChance, answerToFind, judgeChance, lookAhead, nextChance, sync, waitingTries } from '../lib/kept-chances.svelte.ts';
   import { isHere } from '../lib/game-here.svelte.ts';
   import { lessonCatalogue } from '../lib/content.ts';
   import { Line } from '../lib/game.svelte.ts';
+  import { misjudgedAgain } from '../lib/misjudged.ts';
   import { winsPawn } from '@chess-coach/shared/second-chance-why';
   import { gradeMark } from '../lib/grades.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
@@ -155,6 +156,8 @@
   const three = $derived(chance?.three);
   /** The one of them that a question is about, also with the answer to it on the board. */
   const judged = $derived(status === 'over' && !variation.active && line.cursor > root && line.cursor <= root + 2 ? three?.find((m) => m.move.uci === line.moves[root]?.uci) : undefined);
+  /** Of the three, one they were wrong about on an earlier day too. */
+  const again = $derived(chance && status === 'over' ? misjudgedAgain(chance, marked, Date.now()) : undefined);
   /** What the Ask box is about. */
   const asked = $derived(judged?.move ?? last);
   const arrows = $derived.by((): BoardArrow[] => {
@@ -183,7 +186,9 @@
     const at = line.moves[root];
     return theirs && line.cursor === root + 1 && (at?.uci === theirs.move.uci || at?.uci === (answer?.move?.uci ?? solution.best[0])) ? theirs : undefined;
   });
-  const invite = $derived(idea && (failed?.again ? `What draws you to ${idea.move.san}?` : `What was your idea with ${idea.move.san}?`));
+  /** While the move it is about is on the board, with a Coach to hear the answer. */
+  const asksAgain = $derived(judged && judged.move.uci === again?.uci && api.coachReady && !coach.entries.length ? again.asks : undefined);
+  const invite = $derived(asksAgain ?? (idea && (failed?.again ? `What draws you to ${idea.move.san}?` : `What was your idea with ${idea.move.san}?`)));
   /** What the Player had before them when the check began: it stays as it was until the verdict, or words and buttons would come and go within a blink. */
   let checkedFrom = $state<'solving' | 'answering' | 'wrong'>('solving');
   const words = $derived(status === 'checking' ? checkedFrom : status);
@@ -387,7 +392,7 @@
     notice = '';
     status = 'over';
     holdSecondTap();
-    const wrong = three!.find((m) => losesSomething(m) !== marked.includes(m.move.uci));
+    const wrong = three!.find((m) => again?.asks && m.move.uci === again.uci) ?? three!.find((m) => losesSomething(m) !== marked.includes(m.move.uci));
     if (wrong) {
       showAnswered(wrong, 0);
       // The desktop never searched it. While the Player reads the verdict is the time for it, or "why?" waits.
@@ -612,7 +617,7 @@
             <!-- One region for the whole exchange: a screen reader misses words that arrive in a region of their own. -->
             <div class="words" role="status" aria-atomic="false">
               {#if three}
-                <ThreeMoves {three} works={chance.works} {marked} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered} />
+                <ThreeMoves {three} works={chance.works} {marked} {again} asks={asksAgain} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered} />
                 {#if status === 'over'}
                   <p class="muted">{@render ends(!judgedRight(three, marked) && chance.tried + 1 < ASKED_AT_MOST)}</p>
                 {:else}
@@ -677,7 +682,7 @@
         </div>
         {#if status === 'over'}
           <AskDock thread={coach} onwhy={why} {whyAbout} about={asked ? moveLabel(asked.fenBefore, asked.san) : 'this position'}
-            placeholder={idea ? askThought(idea.move, narrow.on) : askAbout(asked, narrow.on)} {invite}
+            placeholder={asksAgain ? askJudged(judged!.move.san, marked.includes(judged!.move.uci), narrow.on) : idea ? askThought(idea.move, narrow.on) : askAbout(asked, narrow.on)} {invite}
             onstep={step} next={gameId ? { text: 'The whole game', short: 'The game', href: `#/${wholeGame}` } : { text: 'Next position', short: 'Next', go: nextOne }} bind:asking />
         {:else if three}
           <div class="action-bar"><button type="button" class="primary" onclick={judge}>{marked.length ? 'Check' : 'None of them'}</button></div>

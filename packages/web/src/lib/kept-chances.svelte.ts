@@ -7,7 +7,7 @@ import { alreadyGraded, answerTo, expecting, gradeTried, mistakeFor, NO_REASONS,
 import { playUci } from '@chess-coach/shared/chess';
 import { isSoundGrade } from '@chess-coach/shared/grader';
 import type { KeptChance, KeptChances, LoggedTry, Look, RequestBody, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { chooseToday, hasAnswerToFind, isFirst, isSameTry, judgedTry, readingCounts, settle } from '@chess-coach/shared/second-chance';
+import { chooseToday, hasAnswerToFind, isFirst, isSameTry, judgedTry, misjudgedBefore, readingCounts, settle } from '@chess-coach/shared/second-chance';
 import { api, ApiError } from './api.svelte.ts';
 import { chancesHere, handOver, isHere } from './game-here.svelte.ts';
 import { desktopFirst } from './engine/desktop-first.ts';
@@ -88,7 +88,7 @@ export async function nextChance(req: RequestBody<'chances.next'>): Promise<Seco
     );
     return {
       ...today,
-      chance: next ? { ...next.chance, tried: next.tries.filter((t) => t.first).length } : null,
+      chance: next ? { ...next.chance, tried: next.tries.filter((t) => t.first).length, ...(next.chance.three ? { misjudged: misjudgedBefore(next.chance.three, next.tries, now) } : {}) } : null,
       fresh: fresh.length,
       scan: { done: kept.games, total: kept.games, running: ofGameHere && !(await chancesHere())?.sure, failed: 0 },
       rate: null,

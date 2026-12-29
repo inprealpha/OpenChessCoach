@@ -8,8 +8,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, channel: chrome }
-          - { os: windows-latest, channel: msedge }
+          - { os: macos-15-intel, channel: chrome }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -18,8 +17,19 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --prefer-offline --no-audit --no-fund
       - run: npm run build -w @chess-coach/web
+      - run: |
+          pgrep -lf 'NotificationCenter|usernoted' || echo neither runs
+          launchctl print-disabled gui/$(id -u) | grep -i 'notif' || true
+          launchctl enable gui/$(id -u)/com.apple.notificationcenterui.agent || true
+          launchctl kickstart -k gui/$(id -u)/com.apple.notificationcenterui.agent || true
+          open /System/Library/CoreServices/NotificationCenter.app || true
+          sleep 5; pgrep -lf 'NotificationCenter|usernoted' || echo still neither
       - run: npx playwright test -c e2e/notice/config.ts
         env: { CHANNEL: "${{ matrix.channel }}" }
+      - if: always()
+        run: |
+          plutil -p ~/Library/Preferences/com.apple.ncprefs.plist | grep -i -A8 chrome || echo no Chrome in ncprefs
+          log show --last 4m --style compact --predicate 'process == "usernoted" OR process == "NotificationCenter"' | grep -i chrome | cut -c1-260 | tail -40 || true
       - name: Pictures
         if: always()
         run: for f in e2e/notice/out/*; do echo "@@@ $(basename $f)"; base64 < $f | tr -d '\r\n' | fold -w 4000; echo; done; echo "@@@ end"

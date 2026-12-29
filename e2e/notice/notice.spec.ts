@@ -103,7 +103,7 @@ function screen(name: string): void {
   else console.log(ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $i.Save('${file}',[System.Drawing.Imaging.ImageFormat]::Jpeg)`));
 }
 /** What the Mac's own notices say and offer. */
-const NOTICES = `tell application "System Events" to tell process "NotificationCenter"
+const NOTICES = `tell application "System Events" to tell (first process whose name contains "Notification")
   set said to {}
   repeat with w in windows
     repeat with e in (entire contents of w)
@@ -132,7 +132,7 @@ test('the real notice', async ({ app }) => {
     // The browser's own question, not answered by anybody yet.
     await ask.getByRole('button', { name: 'Yes, tell me' }).click();
     await ask.evaluate((e) => e.scrollIntoView({ block: 'end' }));
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 2; i++) {
       await wait(i === 0 ? 700 : 2500);
       console.log('asked', i, await page.evaluate(() => Notification.permission), JSON.stringify(await ask.innerText().catch(() => 'gone')));
       screen(`question-${i}`);
@@ -176,7 +176,7 @@ test('the real notice', async ({ app }) => {
     if (mac) {
       console.log('notices', sh('osascript', '-e', NOTICES));
       // macOS asks once whether the browser may show notices at all.
-      console.log('allow', sh('osascript', '-e', `tell application "System Events" to tell process "NotificationCenter"
+      console.log('allow', sh('osascript', '-e', `tell application "System Events" to tell (first process whose name contains "Notification")
         repeat with w in windows
           repeat with e in (entire contents of w)
             try
@@ -207,7 +207,7 @@ test('the real notice', async ({ app }) => {
     }
     // A person's click on it.
     if (mac) {
-      console.log('click', sh('osascript', '-e', `tell application "System Events" to tell process "NotificationCenter"
+      console.log('click', sh('osascript', '-e', `tell application "System Events" to tell (first process whose name contains "Notification")
         repeat with e in (entire contents of window 1)
           try
             if (description of e contains "marta_k") or (value of e as text contains "marta_k") then

@@ -7,7 +7,7 @@ import { savedPoints } from '@chess-coach/shared/second-chance-why';
 import { golden } from '../../shared/test/golden.ts';
 import { whatIsLeft } from '../src/lib/wrong-try.ts';
 import { explainMove } from '../src/score/explain-move.ts';
-import { comesLater, namesChance, ownMove, whatItAllows, saysOfTaking, whatWasExpected, whyNotTaken, whyRight, whyWrong } from '../src/score/reasons.ts';
+import { comesLater, namesChance, ownMove, whatItAllows, saysOfTaking, whatWasExpected, whyNotTaken, whyRight, whyWrong, wouldStand } from '../src/score/reasons.ts';
 import { withoutLines } from '@chess-coach/shared/kept-back';
 
 // Positions, moves, lines and scores from real games, as the Engine gave them.
@@ -62,6 +62,12 @@ const queen = '8/8/8/1P5Q/K3rb2/3k4/8/8 w - - 1 54';
 it('says a pin last, so that nothing after it reads as done by the piece that pins', () => {
   const fen = '3k3r/1p1bb1pp/4p3/8/p1pN4/3R4/3K1PPP/1R6 w - - 0 24';
   expect(whyRight(fen, 'd4e6', ['d8c8', 'd3c3', 'b7b5'], { cp: 100 }).why[0]).toBe('Nxe6+ takes Black’s pawn on e6 and can’t be taken by Black’s bishop on d7, which White’s rook on d3 pins to its own king.');
+});
+
+// "After Rf4+, you went from better to level" was read as their own move, and they hadn't played it.
+it('says where a move nobody played would leave them', () => {
+  expect(wouldStand(played(queen, 'a4a3', { cp: -20 }, { cp: 272 }))).toBe('White would only be level.');
+  expect(wouldStand(played(queen, 'a4a3', { cp: -800 }, { cp: 272 }))).toBe('White would be losing.');
 });
 
 it('gives no reason when the line shows none, and still says what the move cost', () => {

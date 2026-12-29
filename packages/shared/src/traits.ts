@@ -74,7 +74,7 @@ export interface PlayAnswer {
   /** What it is of all that goes wrong, where that says why it is worth working on. */
   costs?: string;
   /** The Player's number beside that of players some points higher: what to get to. No promise that the rating follows. */
-  goal?: string;
+  goal?: { own: string; above?: string };
   /** For pieces left to be taken: the kind that is more of theirs than of other players'. */
   mostly?: 'already' | 'moved';
 }
@@ -403,14 +403,14 @@ const MOSTLY = {
  * third less often, and luck moves 300 games by 4 to 8 in 100. Somebody who does nearly as well as those is told of the next,
  * and of nobody where nothing is far enough: "12 times. Players 200 points higher: 11" made two of three simulated players doubt the advice.
  */
-function lessTaken(left: number, turns: number, { looked, above = [] }: PlayRecord): string | undefined {
+function lessTaken(left: number, turns: number, { looked, above = [] }: PlayRecord): PlayAnswer['goal'] {
   const inTen = (share: number) => Math.round((10 * share * turns) / looked.length);
   const own = inTen(left / turns);
   const next = above.map(({ points, rating }) => ({ points, times: inTen(typicallyTaken(rating)) })).find(({ times }) => own / times >= Math.exp(MATTERS.times));
   const furthest = above.at(-1);
   if (!furthest) return undefined;
-  const beside = next ? `. Players ${next.points} points higher: ${count(next.times, 'time')}` : own <= inTen(typicallyTaken(furthest.rating)) ? `, as few as players ${furthest.points} points higher` : '';
-  return `In 10 games you leave something to be taken ${count(own, 'time')}${beside}.`;
+  const beside = next ? `Players ${next.points} points higher: ${count(next.times, 'time')} in 10 games.` : own <= inTen(typicallyTaken(furthest.rating)) ? `You leave as few as players ${furthest.points} points higher.` : undefined;
+  return { own: `In 10 games you leave something to be taken ${count(own, 'time')}.`, ...(beside ? { above: beside } : {}) };
 }
 
 const cost = (of: readonly Turn[]) => of.reduce((sum, t) => sum + t.loss, 0);

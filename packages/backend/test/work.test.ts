@@ -51,11 +51,13 @@ it('says what the games since show, and calls a change clear only when luck hard
   await keep(TAKEN);
   expect(next(true)).toBe('1 game since: left something. Before that, in 50 of 100 games.');
   await keep(TAKEN);
+  expect(workSoFar(app.app.context)).not.toHaveProperty('counted');
   for (let i = 0; i < 5; i++) next(false);
   expect(next(false)).toBe('6 games since: left nothing. Before that, in 51 of 100 games.');
   for (let i = 0; i < 17; i++) next(false);
   expect(next(false)).toBe('24 games since: you left something 0 times in 10 games, before that 5. Clearly less often than before.');
-  expect(workSoFar(app.app.context)).toMatchObject({ changed: 'Clearly less often than before.' });
+  // The page then leaves its own count of the same thing out: two numbers for it stood side by side.
+  expect(workSoFar(app.app.context)).toMatchObject({ changed: 'Clearly less often than before.', counted: true });
   await keep(TAKEN);
   for (let i = 0; i < 9; i++) next(i % 2 === 0);
   expect(next(false)).toBe('10 games since: you left something 5 times in 10 games, before that 4. No clear change yet.');

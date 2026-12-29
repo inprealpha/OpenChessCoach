@@ -1,0 +1,201 @@
+// What the desktop says a moment later moves nothing that is already under the Player's finger (everyFrame).
+import type { Locator, Page } from '@playwright/test';
+import { CoachClient } from '../../packages/backend/src/client.ts';
+import { boxOf, expect, test } from '../fixtures/app.ts';
+import { everyFrame } from '../fixtures/frames.ts';
+import { lostReview, playedGames } from '../fixtures/played-games.ts';
+
+/** Holds back the desktop's answers to these questions, from the next load on. */
+async function late(page: Page, ms: number, ...types: string[]): Promise<void> {
+  await page.routeWebSocket(/\/ws\b/, (ws) => {
+    const desktop = ws.connectToServer();
+    const held = new Set<number>();
+    ws.onMessage((message) => {
+      const { id, type } = JSON.parse(String(message)) as { id: number; type: string };
+      if (types.includes(type)) held.add(id);
+      desktop.send(message);
+    });
+    desktop.onMessage((message) => {
+      const { id } = JSON.parse(String(message)) as { id?: number };
+      setTimeout(() => ws.send(message), id !== undefined && held.has(id) ? ms : 0);
+    });
+  });
+}
+
+test.describe('on a phone', { tag: '@browsers' }, () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+  test.skip(({ browserName }) => browserName === 'firefox', 'Playwright’s Firefox can’t act as a phone');
+
+  test('the key moments stay where they are while the rest of the summary comes in', async ({ paired: page, app }) => {
+    await playedGames(app);
+    await late(page, 2500, 'play.workIn', 'coach.overview');
+    await page.goto(app.url);
+    await page.reload();
+    await expect.poll(async () => (await app.rows('game_turns')).length, { timeout: 60_000 }).toBeGreaterThan(40);
+    const heading = page.getByRole('heading', { name: 'Key moments' });
+    const goal = page.getByRole('button', { name: 'Yes, work on it' });
+    const top = () => [...document.querySelectorAll('.part')].find((h) => h.textContent === 'Key moments')?.getBoundingClientRect().top ?? null;
+    const tops = await everyFrame(page, top, async () => {
+      await page.evaluate((to) => { location.href = to; }, lostReview(app));
+      await expect(heading).toBeVisible({ timeout: 30_000 });
+      await expect(goal).toBeAttached({ timeout: 10_000 });
+      await expect(page.locator('.overview')).toBeAttached({ timeout: 10_000 });
+    });
+    expect(tops.filter((at) => at !== null)).toHaveLength(1);
+
+    // Back from a question, all of it is there at once, at the place they left.
+    await goal.scrollIntoViewIfNeeded();
+    const place = () => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Yes, work on it')?.getBoundingClientRect().top ?? null;
+    const [left] = await everyFrame(page, place, async () => undefined);
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect(goal).toHaveCount(0);
+    const seen = await everyFrame(page, place, async () => {
+      await page.goBack();
+      await expect(goal).toBeVisible();
+      await page.waitForTimeout(500);
+    });
+    expect(seen.filter((at) => at !== null)).toEqual([left]);
+  });
+
+  test('with large text, a move picked in the summary opens at the top of its screen', async ({ paired: page, app }) => {
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '150%'; }));
+    await page.goto(`${app.url}/#/review/1?view=score&start=1&ply=0`);
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/page-scrolls/);
+    const summary = page.getByRole('region', { name: 'Game summary' });
+    const opensAtTheTop = async () => {
+      await summary.getByRole('button', { name: /^12\. Bg5/ }).first().click({ timeout: 60_000 });
+      await expect(summary).toHaveCount(0);
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+    };
+    await opensAtTheTop();
+    // The same from the summary as a step of its own.
+    await page.getByRole('button', { name: 'Review options' }).click();
+    await page.getByRole('menuitem', { name: 'Summary and all moves' }).click();
+    await opensAtTheTop();
+  });
+
+  test('the main menu opens with all its rows, and a slow desktop is not called gone', async ({ paired: page, app }) => {
+    await playedGames(app);
+    const c = await CoachClient.connect(app.url, app.token);
+    await c.request('play.keepWork', { topic: 'taken' });
+    await c.close();
+    const menu = page.getByRole('navigation', { name: 'Main menu' });
+    const asks = menu.getByRole('link', { name: /^Ask about your play/ });
+    await page.goto(app.url);
+    await expect(asks).toBeVisible({ timeout: 60_000 });
+    await expect(menu.getByRole('link', { name: /^You are working on:/ })).toBeVisible();
+    // A Wi-Fi that has just woken: the first word of the desktop takes a second.
+    await page.route('**/api/session', async (route) => {
+      await new Promise((later) => setTimeout(later, 300));
+      await route.continue();
+    });
+    await late(page, 400, 'play.work', 'games.list');
+    await page.addInitScript(() => {
+      const seen = Object.assign(window, { places: [] as string[], states: [] as string[] });
+      const look = () => {
+        const rows = [...document.querySelectorAll('nav[aria-label="Main menu"] a')].filter((a) => /^\s*(Puzzles|Lessons|Ask about)/.test(a.textContent!));
+        if (rows.length) {
+          const now = rows.map((a) => `${a.textContent!.trim().split(/\s/)[0]} ${Math.round(a.getBoundingClientRect().top)}`).join();
+          if (now !== seen.places.at(-1)) seen.places.push(now);
+        }
+        const state = document.querySelector('.conn')?.className.split(' ')[1] ?? '';
+        if (state !== seen.states.at(-1)) seen.states.push(state);
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await page.reload();
+    await page.waitForTimeout(3000);
+    const { places, states } = await page.evaluate(() => { const { places, states } = window as unknown as { places: string[]; states: string[] }; return { places, states }; });
+    expect(states).not.toContain('offline');
+    expect(places).toHaveLength(1);
+  });
+
+  test('what opens under “Play somebody you know” stands clear of the button at the foot', async ({ paired: page, app }) => {
+    await page.goto(`${app.url}/#/engine-game`);
+    await page.getByText('Play somebody you know').click();
+    const name = page.getByRole('textbox', { name: 'Their username' });
+    const start = page.getByRole('button', { name: 'Start the Engine Game' });
+    const under = async (el: Locator) => (await boxOf(start)).y - (await boxOf(el)).y - (await boxOf(el)).height;
+    await expect.poll(() => under(name)).toBeGreaterThan(0);
+    await expect(name).toBeInViewport({ ratio: 1 });
+  });
+
+  test('the button to forget everything doesn’t come back for a moment once it is confirmed', async ({ paired: page, app }) => {
+    const c = await CoachClient.connect(app.url, app.token);
+    for (const question of ['Why do I lose?', 'And now?']) await c.request('coach.ask', { job: 'about-player', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', recentMoves: [], question });
+    await c.close();
+    await late(page, 300, 'coach.forget');
+    await page.goto(`${app.url}/#/profile`);
+    await page.reload();
+    await page.getByRole('button', { name: 'Forget all 2' }).click();
+    const seen = await everyFrame(page, () => [...document.querySelectorAll('button')].some((b) => /^Forget all \d/.test(b.textContent!.trim())), async () => {
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Forget all' }).click();
+      await expect(page.getByRole('button', { name: /^Forget/ })).toHaveCount(0);
+    });
+    expect(seen).toEqual([false]);
+  });
+
+  test('a finished Puzzle keeps the link it offers', async ({ paired: page, app }) => {
+    await playedGames(app);
+    await page.goto(app.url);
+    await expect.poll(async () => (await app.rows('game_turns')).length, { timeout: 60_000 }).toBeGreaterThan(40);
+    app.app.db.prepare("UPDATE game_turns SET ideas = ? WHERE game_id IN (SELECT id FROM games WHERE player_side = 'white')").run(JSON.stringify([[5, 'free-piece', 'missed']]));
+    await late(page, 700, 'play.picture');
+    await page.goto(`${app.url}/#/puzzles/free-pieces`);
+    await page.reload();
+    await page.getByRole('button', { name: 'Hint' }).click();
+    await page.waitForTimeout(1000);
+    const seen = await everyFrame(page, () => document.querySelector('.verdict a')?.textContent ?? '', async () => {
+      await page.getByRole('button', { name: 'Show the solution' }).click();
+      await expect(page.locator('.verdict a')).toBeVisible();
+      await page.waitForTimeout(1200);
+    });
+    expect(seen).toEqual(['', 'Find one you missed in your own game']);
+  });
+
+  test('the box about your play stays under the finger while the desktop finds what to work on', async ({ paired: page, app }) => {
+    await playedGames(app);
+    await page.goto(app.url);
+    await expect.poll(async () => (await app.rows('game_turns')).length, { timeout: 60_000 }).toBeGreaterThan(40);
+    // As on a first evening: at first there is nothing to work on yet.
+    let known = false;
+    await page.routeWebSocket(/\/ws\b/, (ws) => {
+      const desktop = ws.connectToServer();
+      const asked = new Set<number>();
+      ws.onMessage((message) => {
+        const { id, type } = JSON.parse(String(message)) as { id: number; type: string };
+        if (type === 'play.picture') asked.add(id);
+        desktop.send(message);
+      });
+      desktop.onMessage((message) => {
+        const m = JSON.parse(String(message)) as { id?: number; data?: Record<string, unknown> };
+        if (!known && m.id !== undefined && asked.has(m.id)) Object.assign(m.data!, { traits: [], repeats: [] });
+        ws.send(JSON.stringify(m));
+      });
+      Object.assign(app, { tell: () => { known = true; ws.send(JSON.stringify({ v: 1, type: 'event', event: { kind: 'player-picture' } })); } });
+    });
+    await page.goto(`${app.url}/#/profile`);
+    await page.reload();
+    const box = page.getByRole('region', { name: 'How you play' }).getByRole('textbox', { name: 'Your question' });
+    await box.fill('Why do I');
+    await page.waitForTimeout(500);
+    const seen = await everyFrame(page, () => Math.round(document.activeElement!.getBoundingClientRect().top), async () => {
+      (app as unknown as { tell(): void }).tell();
+      await expect(page.getByRole('heading', { name: 'What to work on' })).toBeAttached();
+      await page.waitForTimeout(300);
+    });
+    expect(Math.max(...seen) - Math.min(...seen)).toBeLessThanOrEqual(1);
+  });
+
+  test('with large text the app’s name is not cut off', async ({ paired: page, app }) => {
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '150%'; }));
+    await page.goto(app.url);
+    await page.reload();
+    const brand = page.getByRole('link', { name: 'OpenChessCoach' });
+    await expect(brand).toBeVisible();
+    expect(await brand.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  });
+});

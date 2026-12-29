@@ -363,9 +363,18 @@
     if (details) details.scrollTop = 0;
   }
 
+  let toBoard = $state(false);
+  // With large text the page itself scrolls, and the board would open at the summary's place, its top cut off.
+  $effect(() => {
+    if (!toBoard || summarising) return;
+    toBoard = false;
+    void tick().then(() => scrollTo(0, 0));
+  });
+
   /** A move picked in the summary: on a phone the board and its choices come back with it. */
   function pickFromSummary(ply: number): void {
     expanded = false;
+    toBoard = true;
     pick(ply, ply === held?.ply || ply === endingMove(review)?.ply || review.moments.some((m) => m.ply === ply));
   }
 

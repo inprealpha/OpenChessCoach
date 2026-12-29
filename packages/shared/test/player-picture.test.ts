@@ -87,8 +87,8 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
   expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Like others.'], again: null, last: [], change: { better: true, says: 'Then and now.' } }] }).slice(1))
     .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: better than before. Then and now.', 'Keeping your pieces safe: like other players.']);
   // The reasons stand with what to work on: with those of something else first, the Coach advised that instead.
-  expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Numbers.'], costs: 'Half of it.', goal: 'Others: 9.', again: null, last: [], change: null }] })[0])
-    .toBe('What to work on: Before each move: what can be taken? Half of it. Numbers. Others: 9.');
+  expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Numbers.'], costs: 'Half of it.', goal: { own: 'You: 11.', above: 'Others: 9.' }, again: null, last: [], change: null }] })[0])
+    .toBe('What to work on: Before each move: what can be taken? Half of it. Numbers. You: 11. Others: 9.');
   // Ideas come last, as a brief that is too long loses its end.
   expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'no', because: ['Numbers.'], again: null, last: [], change: null }], ideas: [{ idea: 'fork', chances: ['took', 'took', 'took'], typical: 0.7, allowed: 0 }] }).slice(1))
     .toEqual(['Keeping enough time: like other players. Numbers.', 'Other forks: You found 3 of 3. Players of your strength find 7 in 10.']);

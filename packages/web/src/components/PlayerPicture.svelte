@@ -12,7 +12,7 @@
   // Who the Player is as a chess player, from their own games: the one thing to work on, the box for questions, and what
   // stands out. What is like other players or not settled only the Coach is told: strangers stopped at a list of it. The desktop
   // counts it afresh on every visit; nothing here is kept.
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
   import { keeps, repeatSays, SETTLED, standsOut, withoutBullet, workOn, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
   import { clockSays } from '@chess-coach/shared/move-times';
@@ -73,6 +73,16 @@
     if (picture || failed || api.state === 'offline') contentShown();
   });
 
+  // What to work on may come in above the box while the Player types in it or reads an answer. Safari before 27 doesn't hold the
+  // place then, so the page moves along with it.
+  $effect.pre(() => {
+    void [picture, apart, agreed];
+    const box = section?.querySelector('.coach');
+    if (!box || !(untrack(() => coach.entries.length) || box.contains(document.activeElement))) return;
+    const { top } = box.getBoundingClientRect();
+    void tick().then(() => { if (box.isConnected) scrollBy(0, box.getBoundingClientRect().top - top); });
+  });
+
   /** More positions than this make a list nobody reads. */
   const SHOWN = 3;
   const SIDES: { title: string; verdict: Trait['verdict']; state: RepeatState }[] = [
@@ -130,8 +140,8 @@
 
 {#snippet lines(t: Trait)}
   {#if t.change}<p class="muted">{t.change.says}</p>{/if}
-  <!-- What costs the most has its reason in one sentence. The Coach has the other numbers. -->
-  {#each t === work?.trait && t.costs ? [[t.costs, t.goal].filter(Boolean).join(' ')] : t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
+  <!-- What costs the most has its reason in one sentence. The Coach has the other numbers. Counted since they agreed, their own number stands above: next to it a second one, over all games, was read as the same thing counted wrong. -->
+  {#each t === work?.trait && t.costs ? [[t.costs, agreed?.counted ? undefined : t.goal?.own, t.goal?.above].filter(Boolean).join(' ')] : t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
 {/snippet}
 
 <!-- The same words and place as the button under the Coach's answer. -->

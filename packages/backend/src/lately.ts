@@ -201,21 +201,22 @@ function triesLine(tries: readonly { sound: boolean; before: boolean }[]): strin
 
 /**
  * The game a question from its Review is about, as its scoresheet and summary tell it. Asked about another moment of the
- * game, the Coach couldn't name the better move that the Review shows there: it is told, unless the screen `hidesAnswers`.
+ * game, the Coach couldn't name the better move that the Review shows there. Not of the mistakes `keptBack`: those it may only say went wrong.
  */
-export function wholeGame({ db }: AppContext, gameId: number, { hidesAnswers = false } = {}): CoachAsk['wholeGame'] {
+export function wholeGame({ db }: AppContext, gameId: number, keptBack?: KeptBack): CoachAsk['wholeGame'] {
   const review = getReview(db, gameId);
   const game = ownRows(db).find((g) => g.id === gameId);
   if (!game) return undefined;
   // Without a Review the desktop knows the mistakes it found for Second chances. Without the moves, the Coach asked the Player to send them.
-  const known = new Map<number, GradedMove>(review ? review.moves.map((m) => [m.ply, m]) : mistakesFound(db, gameId).map((k) => [k.ply, k]));
+  const marked: GradedMove[] = review ? review.moves : mistakesFound(db, gameId);
+  const known = new Map(marked.map((m) => [m.ply, m]));
   // Asked why a game was drawn when the Player's time ran out, it guessed: no move shows that.
   const winLost = review && wonButNotWon(game, review);
   const moves = playLine(game.start_fen, game.moves.split(' ')).map(({ fenBefore, san }, i) => {
     const move = known.get(i + 1);
     const [best] = move?.candidates ?? [];
     const played = move ? signed(move) : san;
-    const about = move && move.side === game.player_side && isBadGrade(move.grade) ? `${timeOf(timesOf(game), move.ply)}${hidesAnswers || !best ? '' : ` [best: ${best.san}]`}` : '';
+    const about = move && move.side === game.player_side && isBadGrade(move.grade) ? `${timeOf(timesOf(game), move.ply)}${keptBack?.(gameId, move.ply) ? ' [waits in Second chances: say that it went wrong, not what was better]' : best ? ` [best: ${best.san}]` : ''}` : '';
     return `${turnOf(fenBefore) === 'white' || i === 0 ? moveLabel(fenBefore, played) : played}${about}`;
   }).join(' ');
   return {

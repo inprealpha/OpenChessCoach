@@ -120,7 +120,7 @@ export function workSoFar(app: AppContext): WorkSoFar | null {
   const { topic, at } = kept;
   const since = sinceThen(app, at);
   const clearly = changeIn(topic, since);
-  return { topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}`, ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
+  return { topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}`, ...(inTenGames(topic, since) ? { counted: true } : {}), ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
 }
 
 /** How far back a mistake counts as one that came back. */
@@ -171,6 +171,9 @@ const CLEARLY = { fewer: 'Clearly less often than before.', more: 'Clearly more 
 /** Pieces left are counted by the time, as somebody leaves one in most games whatever they do; the rest by the game. */
 const changeIn = (topic: PlayTopic, since: Since) => (since.pending && topic !== 'time' ? null : (topic === 'taken' ? since.left() : since.count(topic))?.clearly ?? null);
 
+/** Pieces left since then, out of 10 games, once there are enough games to say it. */
+const inTenGames = (topic: PlayTopic, since: Since) => (topic === 'taken' && !since.pending ? since.left() : null);
+
 function sinceSays(topic: PlayTopic, since: Since): string {
   if (!since.games) return 'Your next game counts.';
   const games = `${since.games} ${since.games === 1 ? 'game' : 'games'} since`;
@@ -182,7 +185,7 @@ function sinceSays(topic: PlayTopic, since: Since): string {
   const counted = `${games}${of < since.games ? `, ${of} ${some}` : ''}`;
   const clearly = changeIn(topic, since);
   const change = clearly ? ` ${CLEARLY[clearly]}` : ' No clear change yet.';
-  const left = topic === 'taken' ? since.left() : null;
+  const left = inTenGames(topic, since);
   if (left) return `${counted}: you left something ${left.inTen} ${left.inTen === 1 ? 'time' : 'times'} in 10 games, before that ${left.before}.${change}`;
   const went = WENT[topic];
   return `${counted}: ${wrong ? `${went.wrong}${of > 1 ? ` in ${wrong}` : ''}` : went.right}.${before === null ? '' : ` Before that, in ${before} of 100 games.${clearly || of >= ENOUGH_TO_SAY ? change : ''}`}`;

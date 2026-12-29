@@ -148,7 +148,11 @@ test('a question about the move that works in a second chance keeps that move on
   await box(page).press('Enter');
   await coachIdle(page);
   const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
-  expect(JSON.parse(calls.filter((c) => c.job === 'why').at(-1)!.brief)).toMatchObject({ question, move: { san: best.san } });
+  expect(JSON.parse(calls.filter((c) => c.job === 'why').at(-1)!.brief)).toMatchObject({
+    question, move: { san: best.san },
+    // And of the game that the position is from: what was played there came up in what they asked.
+    wholeGame: { moves: expect.stringContaining(mistake.san) },
+  });
   expect(await fenOf(page)).toBe(shown);
 });
 

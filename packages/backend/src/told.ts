@@ -13,10 +13,12 @@ import { ownRows } from './player-picture.ts';
 import { quickLooks } from './quick-look.ts';
 import { Since, type Count } from './since.ts';
 
-/** How many earlier answers the Coach is reminded of. */
+/** How many earlier answers the Coach is reminded of, with what was counted since. */
 const TOLD = 3;
 /** And of the positions it went on to ask about, so that another evening brings others. */
 const NEXT = 6;
+/** How many before those it hears of in short. Without them it said "I have no record of telling you that", of an answer two days old. */
+const OLDER = 10;
 
 /** What the Coach may have told them to work on, as far as it can be counted game by game. */
 const COUNTED: readonly [PlayTopic, string][] = [
@@ -72,13 +74,20 @@ const answers = (db: Db) => all<Omit<Told, 'next'>>(db, `SELECT id, at, brief ->
 export function toldLines(app: AppContext, except: readonly string[]): string[] {
   const mine = ownRows(app.db);
   const looks = quickLooks(app);
-  return talked(app.db).filter(({ text }) => !except.includes(text)).slice(0, TOLD).map(({ at, question, text, next }) => {
-      const then = next.length ? `Then, each time they asked for another one: ${next.slice(-NEXT).map((n) => `“${clip(n.text, 120)}”`).join(' ')} ` : '';
-      return `${dayOf(at, app.clock.now())}, they asked: “${clip(question, 120)}” You said: “${clip(text, 400)}” ${then}${sinceSays(new Since(at, mine, looks))}`;
-    });
+  return toldOf(app, except).slice(0, TOLD).map((t) => `${said(app, t, 120, 400)} ${wentOn(t)}${sinceSays(new Since(t.at, mine, looks))}`);
 }
 
-/** All that the Coach may be reminded of, for the Player to see and take out: every row that `toldLines` and `weAsked` read. */
+/** What it told them before that, in short: for a question about their play, which may be about any of it. */
+export const olderLines = (app: AppContext, except: readonly string[]): string[] =>
+  toldOf(app, except).slice(TOLD, TOLD + OLDER).map((t) => `In short: ${said(app, t, 100, 160)}`);
+
+const toldOf = ({ db }: AppContext, except: readonly string[]) => talked(db).filter(({ text }) => !except.includes(text));
+const said = ({ clock }: AppContext, { at, question, text }: Told, asked: number, answered: number) =>
+  `${dayOf(at, clock.now())}, they asked: “${clip(question, asked)}” You said: “${clip(text, answered)}”`;
+
+const wentOn = ({ next }: Told) => (next.length ? `Then, each time they asked for another one: ${next.slice(-NEXT).map((n) => `“${clip(n.text, 120)}”`).join(' ')} ` : '');
+
+/** All that the Coach may be reminded of, for the Player to see and take out: every row that `toldLines`, `olderLines` and `weAsked` read. */
 export function remembered(db: Db): Talk[] {
   return [
     ...talked(db).map(({ id, at, question, text }) => ({ id, at, said: question, answer: text })),

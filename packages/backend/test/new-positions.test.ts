@@ -350,5 +350,5 @@ return !!trap && trap.move.playedScore.mate === undefined && leftBehind(trap.mov
     db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held) VALUES (?, ?, 'a2a3', ?, 1, 0, 1)").run(p.position, app.clock.now().toISOString(), i ? 'Good' : 'Blunder');
   }
   const usual = Math.round([stand.held!.danger, ...others.map((p) => p.trap!.danger)].reduce((a, b) => a + b));
-  expect(await says()).toBe(`Your next game counts. In 5 positions new to you, you went wrong 2 times. Players at your level do about ${usual} times.`);
+  expect(await says()).toBe(`Your next game counts. In 5 positions new to you, you went wrong 2 times. Players at your level do about ${usual} ${usual === 1 ? 'time' : 'times'}.`);
 });

@@ -1244,17 +1244,21 @@ test.describe('Safe moves: other people’s positions', () => {
 
   test.describe('in place of a mistake that the Player found twice', () => {
     test.use({ seed: 'default' });
+    /** Both mistakes of the seeded game leave a piece, were found on two days, and would come back today. */
+    async function foundTwice(app: AppFixture): Promise<void> {
+      await twoToTry(app);
+      // The seeded game's mistakes leave nothing: theirs becomes one that leaves the piece it moved.
+      const leaves = newPositions.map((p) => list.get(p.position)!.known.held?.trap).find((t) => t && t.move.playedScore.mate === undefined && t.replies[0]?.slice(2, 4) === t.move.uci.slice(2, 4) && leftBehind(t.move, t.replies[0])?.how === 'moved')!;
+      const { db } = app.app;
+      for (const row of await app.rows<ChanceRow>('second_chances')) {
+        db.prepare('UPDATE second_chances SET data = ? WHERE position = ?').run(JSON.stringify({ ...(JSON.parse(row.data) as KnownMistake), ...leaves.move, ply: row.ply, replies: leaves.replies }), row.position);
+        for (const days of [13, 10]) db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held) VALUES (?, ?, 'a2a3', 'Best', 1, 0, 0)").run(row.position, new Date(app.clock.now().getTime() - days * DAY).toISOString());
+      }
+    }
     for (const width of [1280, 390]) {
       test(`at ${width}px, one they never saw stands in, and says whose it is`, async ({ paired: page, app }) => {
         await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
-        await twoToTry(app);
-        // The seeded game's mistakes leave nothing: theirs becomes one that leaves the piece it moved.
-        const leaves = newPositions.map((p) => list.get(p.position)!.known.held?.trap).find((t) => t && t.move.playedScore.mate === undefined && t.replies[0]?.slice(2, 4) === t.move.uci.slice(2, 4) && leftBehind(t.move, t.replies[0])?.how === 'moved')!;
-        const { db } = app.app;
-        for (const row of await app.rows<ChanceRow>('second_chances')) {
-          db.prepare('UPDATE second_chances SET data = ? WHERE position = ?').run(JSON.stringify({ ...(JSON.parse(row.data) as KnownMistake), ...leaves.move, ply: row.ply, replies: leaves.replies }), row.position);
-          for (const days of [13, 10]) db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held) VALUES (?, ?, 'a2a3', 'Best', 1, 0, 0)").run(row.position, new Date(app.clock.now().getTime() - days * DAY).toISOString());
-        }
+        await foundTwice(app);
         await page.goto(`${app.url}/#/second-chances`);
         await expect(page.getByText('It takes the place of one of yours that you found twice.')).toBeInViewport({ ratio: 1 });
         const mistake = known(await fenOf(page));
@@ -1274,6 +1278,20 @@ test.describe('Safe moves: other people’s positions', () => {
         await expect.poll(() => fenOf(page)).not.toBe(start);
       });
     }
+
+    test('it stands in without the desktop too', async ({ paired: page, app }) => {
+      await foundTwice(app);
+      await readyToLeave(page, 23); // Two stand-ins, and three weeks of Safe moves.
+      await app.stop({ keepData: true });
+      await page.goto(`${app.url}/#/second-chances`);
+      await page.reload();
+      await expect(connection(page)).toHaveText(/Desktop offline/);
+      await expect(page.getByText('It takes the place of one of yours that you found twice.')).toBeVisible();
+      const { san, uci } = known(await fenOf(page));
+      await play(page, uci);
+      await expect(page.getByText(`${san} works.`)).toBeVisible();
+      await expect(page.getByText('It won’t come back.')).toBeVisible();
+    });
   });
 
   for (const width of [1280, 390, 320]) {

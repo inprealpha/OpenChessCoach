@@ -60,6 +60,17 @@ for (const [width, height] of [[1280, 800], [390, 664], [320, 568]] as const) {
   });
 }
 
+test('names the day where the rating began within a month', async ({ paired: page, app }) => {
+  ratings = [...level(120), ...Array.from({ length: 100 }, (_, i) => 1500 + Math.round(1.5 * i) + 6 * (i % 2))];
+  perDay = 10;
+  link(app);
+  await page.reload();
+  await expect.poll(async () => (await app.rows('games')).length).toBeGreaterThan(10);
+  await page.goto(`${app.url}/#/profile`);
+  await expect(region(page).getByTestId('rating-verdict')).toHaveText(/^You’re better than on \d+ December\.$/);
+  await expect(region(page).getByText(/ from 1500 on \d+ December\. Nine/)).toBeVisible();
+});
+
 test('a bad week is set beside the bad weeks everyone has', async ({ paired: page, app }) => {
   ratings = [...level(200), ...Array.from({ length: 10 }, (_, i) => 1506 - 6 * (i + 1))];
   link(app);

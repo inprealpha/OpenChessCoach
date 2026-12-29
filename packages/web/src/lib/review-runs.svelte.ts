@@ -5,7 +5,7 @@
 // the desktop goes on making the Review and says so, and the screen asks again to join it.
 import type { Review } from '@chess-coach/shared/protocol';
 import { api, ApiError } from './api.svelte.ts';
-import { openingMoment } from './coach-parts.ts';
+import { openingMoment, partsAhead } from './coach-parts.ts';
 import { movePointsStore } from './move-points.svelte.ts';
 
 /** How many dropped connections one Review rides out before it gives up. */
@@ -51,8 +51,9 @@ export class ReviewRun {
   async writeAhead(): Promise<void> {
     if (this.ahead) return;
     this.ahead = true;
-    const { gameId, moments, overviewPending } = await this.done;
-    const parts = [...moments.map((m) => ({ ply: m.ply })), ...(overviewPending ? [{}] : [])];
+    const review = await this.done;
+    const { gameId } = review;
+    const parts = partsAhead(review);
     // A part that fails waits until it is opened, and so do those after it.
     const write = async () => {
       for (let part = parts.shift(); part && api.coachReady; part = parts.shift()) await api.request('review.explain', { gameId, ...part });

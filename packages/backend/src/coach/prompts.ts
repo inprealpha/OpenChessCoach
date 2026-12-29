@@ -145,7 +145,7 @@ Answer everything up to it: say what the opponent's move does or threatens, and 
 const BEEN_HERE = `"player" is what the app has counted in the Player's own games about this very move. If they go wrong here again and again, or meet this idea often, say it in one short sentence, with the number: "You've gone wrong here in 3 of 4 games." Say no more about them than it does.`;
 
 /** What the Coach remembers of the Player's other games. Most questions are about the move alone. */
-const THEIR_GAMES = `${LATELY} "wholeGame" is the game this move is from, with the same marks, and "?!" for an Inaccuracy.
+const THEIR_GAMES = `${LATELY} "wholeGame" is the game this move is from, with the same marks, "?!" for an Inaccuracy, and the best move after each of their mistakes.
 If the question is about the move alone, leave both out. If it is about another moment of this game, how the game went, their other games, or whether something keeps happening, answer from them and say which game and day. If nothing there is like this one, say so.`;
 
 /** The Coach's own earlier answers about the Player. */

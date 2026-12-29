@@ -277,15 +277,15 @@ test('in a Review, the keyboard keeps its place and the grade and the reason are
   const saying = async (): Promise<string> => (said += ` ${(await heard()).join(' ')}`);
   await saying();
   await page.getByRole('button', { name: 'Next key moment' }).press('Enter');
-  await expect.poll(saying).toMatch(/Before 18 .*18\. Qf3, Mistake\. \w+/);
+  await expect.poll(saying).toMatch(/Before 11 .*11\. Bxf7\+, Mistake\. \w+/);
   await expect(page.getByRole('button', { name: 'Next key moment' })).toBeFocused();
 
   // Each of these goes away once pressed.
   await page.getByRole('button', { name: 'Try a move' }).press('Enter');
   await expect(board(page)).toBeFocused();
   await page.keyboard.press('Tab');
-  await type(page, 'd1e2');
-  await expect.poll(saying, { timeout: 60_000 }).toMatch(/White queen to e2\..*18\. Qe2, Best\./);
+  await type(page, 'a3b4');
+  await expect.poll(saying, { timeout: 60_000 }).toMatch(/White pawn .*b4.*11\. axb4, Best\./);
   await page.getByRole('button', { name: 'Retry' }).press('Enter');
   await expect(board(page)).toBeFocused();
   await page.getByRole('button', { name: 'Back to Review' }).press('Enter');

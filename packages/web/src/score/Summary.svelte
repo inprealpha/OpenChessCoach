@@ -73,7 +73,11 @@
   const stopped = $derived(ranOutWith(game, review) ?? wonButNotWon(game, review)?.text);
   const resigned = $derived(resignedWith(game, review));
   const ending = $derived(endingMove(review));
-  const won = $derived(whatWonIt(game, review));
+  /** Unless the Coach's overview tells it. */
+  const won = $derived.by(() => {
+    const it = whatWonIt(game, review);
+    return it && !review.overview?.moves.some((m) => m.ply === it.slip.ply) ? it : undefined;
+  });
 
   /** What a Review with no key moments says, unless the Coach's overview is there to say it. */
   const none = $derived(noMoments(review.moves, game.playerSide, game.result === (game.playerSide === 'white' ? '1-0' : '0-1'), game.takenBack));

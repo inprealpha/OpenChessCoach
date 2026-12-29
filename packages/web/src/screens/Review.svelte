@@ -153,12 +153,15 @@
   let cached = $state(false);
   /** The key moments open so far, by ply, and those just tried in Second chances, which has told them the answer: Next leads to the others. */
   const opened = new SvelteSet<number>();
+  /** Those just tried, where the way through the others starts. */
+  let justTried = $state.raw<ReadonlySet<number>>(new Set());
   $effect(() => {
     const ply = line.cursor;
     if (phase === 'done' && review?.moments.some((m) => m.ply === ply)) untrack(() => opened.add(ply));
   });
   /** The Player asked for the key moments the Review doesn't lead with. */
   let allMoments = $state(false);
+  const way = $derived(review ? wayThrough(review, allMoments, justTried) : []);
   let words = $state.raw(new CoachWords());
 
   /** The move a link leads to. */
@@ -219,7 +222,8 @@
     review = null;
     cached = false;
     opened.clear();
-    for (const ply of router.route.query.tried?.split(',') ?? []) opened.add(Number(ply));
+    justTried = new Set(router.route.query.tried?.split(',').map(Number));
+    for (const ply of justTried) opened.add(ply);
     allMoments = false;
     words = new CoachWords();
     if (isHere(id)) {
@@ -295,7 +299,7 @@
   const SETTLED = 400;
   $effect(() => {
     if (paused || phase !== 'done' || cached || !review?.commentaryPending || api.state !== 'online' || !api.coachReady) return;
-    const { open, ahead } = partsToAsk(review, wayThrough(review, allMoments), line.cursor, page === 'summary', opened);
+    const { open, ahead } = partsToAsk(review, way, line.cursor, page === 'summary', opened);
     const asking = words;
     const parts = [open, asking.busy ? undefined : ahead].filter((p) => p !== undefined && !asking.state(p));
     if (!parts.length) return;
@@ -693,12 +697,10 @@
 {/snippet}
 
 {#snippet pendingNotice()}
-  {#if review && (cached || api.state === 'offline' || (review.commentaryPending && !api.coachReady))}
+  {#if review && (cached || api.state === 'offline' || (review.commentaryPending && api.coach.provider !== 'off' && !api.coachReady))}
     <div class="pending-review" role="status">
       {#if cached || api.state === 'offline'}
         <span>Offline copy · Grades saved</span>
-      {:else if api.coach.provider === 'off'}
-        <span>Grades saved · Engine only</span>
       {:else}
         <span>Grades saved · Explanations pending</span>
         <a href="#/settings" onclick={onutility}>Settings</a>
@@ -755,7 +757,7 @@
     onpick={goto} onstep={step} ongoto={showVariationMove} ontry={tryLine} onmove={trialMove} onreply={askForReply} {opponent} onreturn={backToGame}
     {onutility} onask={why} onflip={() => flipped = !flipped}
     movable={canPlayOn} {opened} {page} onpage={visit} onclose={() => visits.close()}
-    bind:allMoments bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
+    {way} onall={() => (allMoments = true)} bind:bookmark bind:expanded={detailsOpen} bind:lineExpanded={branchOpen}
     talking={talk.shown ? coachsBoard : undefined} ontalked={() => talk.close()}
     {coach} {questionStep} writing={(part) => words.state(part)} onwrite={askFor}
   >

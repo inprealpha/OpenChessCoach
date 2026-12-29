@@ -51,6 +51,7 @@ test('browser Back and the visible return lead to the same live decision without
   const summary = p.getByRole('region', { name: 'Game summary' });
   await tool(p, 'Game summary');
   await expect(summary).toBeVisible();
+  await expect(button(p, 'Try this position')).toHaveCount(0);
   await p.goBack();
   await expect(summary).toHaveCount(0);
   await intact();
@@ -110,6 +111,19 @@ test.describe('on a phone', () => {
     await expect(button(p, 'Next key moment')).toHaveCount(0);
     await button(p, 'Game summary').tap();
     await expect(p.getByRole('region', { name: 'Game summary' })).toBeVisible();
+    // It is over: the way on isn't back to the last mistake.
+    await p.getByRole('link', { name: 'Main menu', exact: true }).tap();
+    await expect(p.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+  });
+
+  test('after a try the Review counts on from the move just tried', async ({ paired: p, app }) => {
+    await finishedReview(app);
+    await p.goto(`${app.url}/#/review/1?ply=0&tried=21`);
+    await button(p, 'Next key moment').tap();
+    await expect(p.getByRole('group', { name: 'Key moments' })).toContainText('2 / 2');
+    await expect(button(p, 'Next key moment')).toHaveCount(0);
+    await button(p, 'Previous key moment').tap();
+    await expect(p.locator('.pair')).toContainText('11. Bxf7+');
   });
 
   test('Lessons keep the return visible while scrolling lists and traversing history', async ({ paired: p, app }) => {

@@ -2,7 +2,7 @@
   import { flushSync, onDestroy, tick, untrack, type Snippet } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, outcomeOfLine, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
   import { REVIEW_REFLECTIONS } from '@chess-coach/shared/coach/types';
-  import type { GameDetail, Review } from '@chess-coach/shared/protocol';
+  import type { GameDetail, KeyMoment, Review } from '@chess-coach/shared/protocol';
   import { scoreAfterPly } from '@chess-coach/shared/position-score';
   import { winningChancesFor } from '@chess-coach/shared/winning-chances';
   import FlipButton from '../components/FlipButton.svelte';
@@ -55,8 +55,8 @@
   let {
     reviewingOwnSide, game, review, line, variation, orientation, boardFen, shownIndex, coach, diagram, conversation, pending, starting, begin, threats,
     onpick, onstep, ongoto, ontry, onmove, onreply, opponent, oninspect, stored, onreturn, onask, onflip, movable, onutility,
-    questionStep: questions, talking, ontalked, writing, onwrite, opened,
-    allMoments = $bindable(), bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
+    questionStep: questions, talking, ontalked, writing, onwrite, opened, way, onall,
+    bookmark = $bindable(), expanded = $bindable(false), lineExpanded = $bindable(false), page, onpage, onclose,
   }: {
     reviewingOwnSide: boolean; game: GameDetail; review: Review; line: Line; variation: Variation; orientation: Side; boardFen: string;
     shownIndex: number; coach: CoachThread; diagram: Snippet<[(text: string) => void, (uci: string) => void]>; conversation: Snippet; pending: Snippet;
@@ -77,8 +77,8 @@
     writing: (part: number) => 'writing' | 'failed' | undefined; onwrite: (part: number) => void;
     /** The key moments opened so far or just tried, by ply. */
     opened: ReadonlySet<number>;
-    /** Whether the Review leads through every key moment, not only the costliest. */
-    allMoments: boolean;
+    /** The key moments the Review leads through, in its order, and what asks for the others. */
+    way: readonly KeyMoment[]; onall: () => void;
     bookmark: { ply: number; top: number; pawns: boolean; compare: boolean };
     expanded: boolean; lineExpanded: boolean;
     /** What is open one step above the game. */
@@ -113,7 +113,6 @@
   /** The Player's own, of those the Review leads with. */
   const leading = $derived(wayThrough(review, false).map((m) => m.ply).filter((ply) => ownMoments.includes(ply)));
   const worst = $derived(!!moment && moment.ply === worstMoment(review)?.ply);
-  const way = $derived(wayThrough(review, allMoments));
   const index = $derived(way.findIndex((m) => m.ply === current));
   /** Reached with Next, though it was played before the one just looked at: without a word, three of three simulated beginners thought the numbers ran backwards. */
   const earlier = $derived(index > 0 && way[index]!.ply < way[index - 1]!.ply);
@@ -272,6 +271,8 @@
   // The start of the game has no move to explain, so it shows the summary.
   const summarisable = $derived(!own && !starting);
   const summarising = $derived(summarisable && (page === 'summary' || !current));
+  /** The summary, with no key moment on the way left to open: the Review is over. */
+  const finished = $derived(summarising && !next);
   const waiting = $derived(!own && !!starting);
   /** Under the summary of their own game the Player asks about all of it. */
   const asksGame = $derived(summarising && reviewingOwnSide);
@@ -573,7 +574,7 @@
             {:else if unexplained}
               <button class="tool saved" type="button" onclick={read}>Grades saved · Coach options</button>
             {:else}
-              <span>{waiting ? `${game.white} · ${game.black}` : review.commentaryPending && api.coach.provider === 'off' ? 'Grades saved · Engine only' : [info.clock, info.result].filter(Boolean).join(' · ')}</span>
+              <span>{waiting ? `${game.white} · ${game.black}` : [info.clock, info.result].filter(Boolean).join(' · ')}</span>
             {/if}
           {:else}
             <span>{[info.code, info.clock, info.date].filter(Boolean).join(' · ')}</span>
@@ -669,7 +670,7 @@
 
 {#snippet explanation()}
   {#if summarising}
-    <Summary {game} {review} {way} onall={() => (allMoments = true)} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} {held}
+    <Summary {game} {review} {way} {onall} {moves} {current} {through} withMoves={phone} onpick={pickFromSummary} onwin={win && !current ? findWin : undefined} {held}
       writing={writing(OVERVIEW)} onwrite={() => onwrite(OVERVIEW)} />
   {:else if focus && played}
     <section class="words" class:unsettled aria-label="Move comparison">
@@ -728,6 +729,9 @@
   {/if}
 {/snippet}
 
+<!-- The main menu leads with what is worth doing next. -->
+{#snippet menuNext()}<a class="button primary" href="#/">Main menu <Icon name="arrow" /></a>{/snippet}
+
 {#snippet actions()}
   <div class="actions">
     {#if waiting && begin}
@@ -755,7 +759,9 @@
         class="auto" class:light={!opponent.enabled} title={opponent.enabled ? 'Turn off to play both sides' : 'Turn on automatic replies'}
         onclick={toggleReplies}>Auto reply <i aria-hidden="true"></i></button>
     {:else if full && !waiting}
-      {#if summarising && current}
+      {#if finished}
+        {@render menuNext()}
+      {:else if summarising && current}
         <button type="button" class="primary" onclick={closeNote}>Back to {label}</button>
       {:else if summarising && next}
         <button type="button" class="primary" onclick={() => pickFromSummary(next.ply)}>{further ? 'Next' : 'First'} key moment <Icon name="arrow" /></button>
@@ -784,13 +790,16 @@
       {/if}
     {:else}
       {#if coachs}<!-- Its board can be tried on as it stands; this button would start from the game's. -->
-      {:else if summarising && !current}<!-- Under the summary nobody wants to try the first move of the game. -->
+      {:else if summarising}<!-- Under the summary nobody wants to try a move. -->
+        {#if finished && current}<button type="button" class="light" onclick={onclose}>Back to {label}</button>{/if}
       {:else if movable}
         <button type="button" class="light" bind:this={trialButton} onclick={startTrial}><Icon name="retry" size={17} /> Try this position</button>
       {:else}
         <button type="button" class="light" onclick={() => pick(current)}>Before this move</button>
       {/if}
-      {#if waiting}{:else if page === 'summary'}
+      {#if waiting}{:else if finished}
+        {@render menuNext()}
+      {:else if page === 'summary'}
         <button type="button" onclick={onclose}>Back to {label}</button>
       {:else if next}
         <button type="button" onclick={() => pick(next!.ply)}>{current || further ? 'Next moment' : 'First key moment'} <Icon name="arrow" /></button>
@@ -943,13 +952,13 @@
     --board-max: clamp(300px, min(calc(var(--viewport) - 200px), calc(var(--usable-width) - 532px), calc(66vw - 190px)), 760px);
     height: var(--viewport); letter-spacing: var(--space-tight); font-size: var(--type-16); font-weight: var(--weight-text);
   }
-  .mast, .mast a, .title, .title > span, nav, .tool, .transport, .subject, .subject div, .point, .actions, .actions button {
+  .mast, .mast a, .title, .title > span, nav, .tool, .transport, .subject, .subject div, .point, .actions, .actions :is(button, a) {
     display: flex; align-items: center;
   }
   a, .tool { color: var(--text); text-decoration: none; background: none; padding: 0; gap: 6px; font-weight: var(--weight-strong); }
   a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .tool { justify-content: center; border-radius: var(--round-chip); }
-  .tool:focus-visible, .choice:focus-visible, .actions button:focus-visible { outline-offset: -2px; }
+  .tool:focus-visible, .choice:focus-visible, .actions :is(button, a):focus-visible { outline-offset: -2px; }
   .tool:hover:not(:disabled) { background: var(--inset); }
   .mast { height: var(--head); border-bottom: 1px solid var(--text); padding-inline: var(--edge) 8px; font-size: var(--type-14); gap: 16px; }
   .mast a { min-height: 44px; }
@@ -1036,8 +1045,9 @@
   details { border-top: 1px solid var(--line); }
   details summary { padding-block: 10px; cursor: pointer; font-weight: var(--weight-strong); }
   .actions { min-height: 58px; flex: none; gap: 12px; }
+  .actions a.primary, .actions a.primary:hover { background: var(--primary); color: var(--primary-text); text-decoration: none; }
   .waiting .actions { align-items: flex-end; padding-bottom: 8px; }
-  .actions button { flex: 1; gap: 7px; justify-content: center; min-height: 41px; font-size: var(--type-14); white-space: nowrap; padding: 5px; }
+  .actions :is(button, a) { flex: 1; gap: 7px; justify-content: center; min-height: 41px; font-size: var(--type-14); white-space: nowrap; padding: 5px; }
   .light { background: var(--inset); color: var(--text); }
   .invitation { flex: 1; display: flex; flex-direction: column; justify-content: start; }
   .lead { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; font-size: var(--type-15); color: var(--muted); border-bottom: 1px solid var(--line); }

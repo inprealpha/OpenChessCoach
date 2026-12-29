@@ -1,0 +1,22 @@
+Application [0 0 375 667] Web
+Other [0 0 375 667] BrowserView?IsPageLoaded=true&WebViewProcessID=28415
+Other [0 20 375 647] Pair this device · OpenChessCoach
+Other [0 20 375 48] banner
+Link [49 30 165 26] OpenChessCoach
+StaticText [49 30 165 26] OpenChessCoach
+Other [357 34 14 19] Connection, application status
+StaticText [371 34 63 18] Not paired
+Other [0 68 375 367] main
+Other [16 83 343 73] section header
+Other [16 83 343 59] Pair the app on your Home Screen = 1
+StaticText [16 83 289 59] Pair the app on your Home Screen
+StaticText [16 173 342 108] The app here has its own pairing, apart from Safari’s, so it asks once more. Type the pairing code: it’s in Settings on your desktop, and in Settings when you open the app in Safari on this phone.
+Other [16 298 343 121] form
+Other [16 298 343 22] Pairing code
+StaticText [16 299 94 20] Pairing code
+TextField [16 328 223 39] Pairing code
+Button [16 374 134 45] Pair this device
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%

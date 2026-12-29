@@ -1,0 +1,19 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=9D4DFB7B-8C76-4E50-85D9-ACD36908A09D&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=4F6378C7-0F5A-430B-B25D-9A95BA74C499&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=29488
+WebView [0 0 375 667] WebView
+Other [0 20 375 549] Can’t Open Page
+StaticText [75 143 225 66] Safari couldn’t open the page because the server stopped responding.
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [136 599 105 21] Address = ‎192.168.64.10
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More

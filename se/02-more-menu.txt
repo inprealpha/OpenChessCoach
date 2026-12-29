@@ -1,0 +1,88 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=9D4DFB7B-8C76-4E50-85D9-ACD36908A09D&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=B938B011-5C19-4C73-BC82-F2AF993F4E14&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=22471
+WebView [0 0 375 667] WebView
+Other [0 20 375 840] OpenChessCoach
+Other [0 20 375 48] banner
+Link [49 30 165 26] OpenChessCoach
+StaticText [49 30 165 26] OpenChessCoach
+Other [269 34 14 19] Connection, application status
+StaticText [283 34 117 18] Desktop connected
+Link [283 21 44 45] How you play: Player Profile
+Link [327 21 44 45] Settings
+Other [0 68 375 792] main
+Other [15 68 345 792] Main menu, navigation
+Other [15 68 345 208] SECOND CHANCE, region
+Other [181 80 179 17] SECOND CHANCE = 2
+StaticText [181 80 101 17] SECOND CHANCE
+StaticText [181 160 142 36] White to play · 5 to try today
+StaticText [181 101 171 55] Your game against ikatsca
+Link [191 229 132 20] Choose your move
+StaticText [191 229 132 20] Choose your move
+Other [15 275 2 3] Main menu = 1
+StaticText [15 262 102 26] Main menu = 1
+Link [15 275 345 65] Lessons Next: Spot the threat.
+Link [65 283 78 26] Lessons = 2
+StaticText [65 283 78 26] Lessons
+StaticText [65 311 137 19] Next: Spot the threat.
+Link [15 340 345 65] Puzzles Find the move in a real game.
+Link [65 348 73 26] Puzzles = 2
+StaticText [65 348 73 26] Puzzles
+StaticText [65 376 189 19] Find the move in a real game.
+Link [15 405 345 65] Play a game Play the Engine at your level.
+Link [65 413 110 26] Play a game = 2
+StaticText [65 413 110 26] Play a game
+StaticText [65 441 185 19] Play the Engine at your level.
+Link [15 470 345 65] Your games 4 games so far.
+Link [65 478 109 26] Your games = 2
+StaticText [65 478 109 26] Your games
+StaticText [65 506 101 19] 4 games so far.
+Other [15 535 345 325] 3 new games, region
+Other [15 554 345 26] 3 new games = 2
+StaticText [15 554 122 26] 3 new games
+Link [15 586 345 87] Arash_Tahbaz Drew with White · Queen's Pawn Game: Modern Defense 5 moments worth another try Review
+Link [15 593 113 21] Arash_Tahbaz
+StaticText [15 593 113 21] Arash_Tahbaz
+StaticText [15 618 254 20] Drew with White · Queen's Pawn Game: Modern Defense
+StaticText [15 641 192 19] 5 moments worth another try
+StaticText [281 616 55 21] Review
+Link [15 680 345 65] mattisan2011 Lost with Black · St. George Defense Review
+Link [15 688 110 21] mattisan2011
+StaticText [15 688 110 21] mattisan2011
+StaticText [15 713 252 20] Lost with Black · St. George Defense
+StaticText [281 699 55 21] Review
+Link [15 752 345 88] edfeeed Lost with White · Horwitz Defense 2 moments worth another try Review
+Link [15 760 65 21] edfeeed
+StaticText [15 760 65 21] edfeeed
+StaticText [15 785 235 20] Lost with White · Horwitz Defense
+StaticText [15 808 192 19] 2 moments worth another try
+StaticText [281 783 55 21] Review
+Other [15 859 2 2] application status
+StaticText [15 860 100 21] 3 new games
+Image [-120 525 615 284] AdditionalDimmingOverlay
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [293 585 48 48] More
+Button [99 322 251 42] Share
+Image [126 330 19 23] Share
+Button [99 364 251 42] Add to Bookmarks
+Image [127 375 18 20] bookmark
+Button [99 406 251 42] Add Bookmark to…
+Image [124 418 23 18] bookmark
+Button [99 469 251 42] New Tab
+Image [126 482 19 16] add
+Button [99 511 251 42] New Private Tab
+Image [125 521 21 21] block
+Button [107 564 118 77] Bookmarks
+Image [154 583 24 18] bookmark
+Button [224 564 118 77] All Tabs
+Image [272 582 22 21] square.fill.on.square.fill
+Other [316 342 31 269] Vertical scroll bar, 1 page = 0%
+Other [99 578 251 30] Horizontal scroll bar, 1 page = 0%
+Other [316 342 31 269] Vertical scroll bar, 1 page = 0%
+Other [99 578 251 30] Horizontal scroll bar, 1 page = 0%

@@ -1,0 +1,114 @@
+Application [0 0 375 667] Safari
+Other [0 0 375 667] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=9D4DFB7B-8C76-4E50-85D9-ACD36908A09D&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=false
+Other [0 0 375 667] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=B938B011-5C19-4C73-BC82-F2AF993F4E14&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=22471
+WebView [0 0 375 667] WebView
+Other [0 20 375 840] OpenChessCoach
+Other [0 20 375 48] banner
+Link [49 30 165 26] OpenChessCoach
+StaticText [49 30 165 26] OpenChessCoach
+Other [269 34 14 19] Connection, application status
+StaticText [283 34 117 18] Desktop connected
+Link [283 21 44 45] How you play: Player Profile
+Link [327 21 44 45] Settings
+Other [0 68 375 792] main
+Other [15 68 345 792] Main menu, navigation
+Other [15 68 345 208] SECOND CHANCE, region
+Other [181 80 179 17] SECOND CHANCE = 2
+StaticText [181 80 101 17] SECOND CHANCE
+StaticText [181 160 142 36] White to play · 5 to try today
+StaticText [181 101 171 55] Your game against ikatsca
+Link [191 229 132 20] Choose your move
+StaticText [191 229 132 20] Choose your move
+Other [15 275 2 3] Main menu = 1
+StaticText [15 262 102 26] Main menu = 1
+Link [15 275 345 65] Lessons Next: Spot the threat.
+Link [65 283 78 26] Lessons = 2
+StaticText [65 283 78 26] Lessons
+StaticText [65 311 137 19] Next: Spot the threat.
+Link [15 340 345 65] Puzzles Find the move in a real game.
+Link [65 348 73 26] Puzzles = 2
+StaticText [65 348 73 26] Puzzles
+StaticText [65 376 189 19] Find the move in a real game.
+Link [15 405 345 65] Play a game Play the Engine at your level.
+Link [65 413 110 26] Play a game = 2
+StaticText [65 413 110 26] Play a game
+StaticText [65 441 185 19] Play the Engine at your level.
+Link [15 470 345 65] Your games 4 games so far.
+Link [65 478 109 26] Your games = 2
+StaticText [65 478 109 26] Your games
+StaticText [65 506 101 19] 4 games so far.
+Other [15 535 345 325] 3 new games, region
+Other [15 554 345 26] 3 new games = 2
+StaticText [15 554 122 26] 3 new games
+Link [15 586 345 87] Arash_Tahbaz Drew with White · Queen's Pawn Game: Modern Defense 5 moments worth another try Review
+Link [15 593 113 21] Arash_Tahbaz
+StaticText [15 593 113 21] Arash_Tahbaz
+StaticText [15 618 254 20] Drew with White · Queen's Pawn Game: Modern Defense
+StaticText [15 641 192 19] 5 moments worth another try
+StaticText [281 616 55 21] Review
+Link [15 680 345 65] mattisan2011 Lost with Black · St. George Defense Review
+Link [15 688 110 21] mattisan2011
+StaticText [15 688 110 21] mattisan2011
+StaticText [15 713 252 20] Lost with Black · St. George Defense
+StaticText [281 699 55 21] Review
+Link [15 752 345 88] edfeeed Lost with White · Horwitz Defense 2 moments worth another try Review
+Link [15 760 65 21] edfeeed
+StaticText [15 760 65 21] edfeeed
+StaticText [15 785 235 20] Lost with White · Horwitz Defense
+StaticText [15 808 192 19] 2 moments worth another try
+StaticText [281 783 55 21] Review
+Other [15 859 2 2] application status
+StaticText [15 860 100 21] 3 new games
+Image [-120 525 615 284] AdditionalDimmingOverlay
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [342 20 30 647] Vertical scroll bar, 2 pages = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 634 375 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 375 667] CapsuleViewController
+Button [34 585 48 48] Back
+Other [90 585 195 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 589 40 40] Page Menu
+TextField [136 599 105 21] Address = ‎192.168.64.10
+Button [254 598 18 22] refresh
+Button [293 585 48 48] More
+Other [0 0 375 667] dismiss popup
+Other [9 282 357 377] ActivityListView
+Other [9 282 357 377] ShareSheet.RemoteContainerView
+NavigationBar [0 0 357 124] OpenChessCoach
+Other [102 23 232 18] OpenChessCoach
+Other [102 41 232 20] 192.168.64.10
+Button [102 72 92 36] Options 
+StaticText [114 79 68 21] Options 
+Other [0 0 357 377] shareSheet.activity.contentView
+CollectionView [0 0 357 377] activityCollectionView
+Cell [14 124 83 118] News
+StaticText [14 211 83 15] News
+StaticText [14 211 34 31] Apple Inc
+Image [24 140 63 63] activityImageView
+Cell [96 124 83 118] Reminders
+StaticText [96 211 83 15] Reminders
+StaticText [96 211 34 31] Apple Inc
+Image [106 140 63 63] activityImageView
+Cell [178 124 83 118] More
+StaticText [178 211 83 15] More
+StaticText [178 211 34 31] Apple Inc
+Image [188 140 63 63] activityImageView
+Cell [14 243 83 134] Copy
+StaticText [14 330 83 15] Copy
+StaticText [14 330 34 31] Apple Inc
+Image [39 273 33 37] copy
+Cell [96 243 83 134] Add to Bookmarks
+StaticText [96 330 83 31] Add to Bookmarks
+StaticText [96 330 34 31] Apple Inc
+Image [121 276 33 32] bookmark
+Cell [178 243 83 134] Add to Reading List
+StaticText [178 330 83 31] Add to Reading List
+StaticText [178 330 34 31] Apple Inc
+Image [203 281 33 21] reading list
+Cell [260 243 83 134] More
+StaticText [260 330 83 15] More
+StaticText [260 330 34 31] Apple Inc
+Image [285 286 33 11] More
+Other [23 242 311 1] collectionView.footerView

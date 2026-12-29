@@ -18,7 +18,7 @@
   import type { Analysis, Score } from '@chess-coach/shared/engine';
   import { isDecided } from '@chess-coach/shared/key-moments';
   import { goesAnyway, losesQueen } from '@chess-coach/shared/material-down';
-  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
+  import { GRADE_THRESHOLDS, GRADE_WORDS, isBadGrade, isSoundGrade, MATERIAL_FLOOR_CP, negateScore, onlyMissesAChance, scoreToCp, winningChances } from '@chess-coach/shared/grader';
   import { FULL_STRENGTH, isRatedOpponent, OPPONENT_RATINGS, opponentName, RATING_FOR_LEVEL, whyNextOpponent, type NextOpponent } from '@chess-coach/shared/opponent';
   import { numberedMoves } from '@chess-coach/shared/engine-lines';
   import type { OwnOpening } from '@chess-coach/shared/own-openings';
@@ -44,7 +44,7 @@
   import { api } from '../lib/api.svelte.ts';
   import { punishingArrow, type BoardArrow } from '../lib/arrows.ts';
   import { CoachThread } from '../lib/coach.svelte.ts';
-  import { analyse, analyseForCoach, engineStatus, gradeInPlay, quickLine } from '../lib/engine/engine.svelte.ts';
+  import { analyse, analyseForCoach, engineStatus, gradeInPlay, gradeMove, quickLine } from '../lib/engine/engine.svelte.ts';
   import { hintFor } from '../lib/hint.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { Line } from '../lib/game.svelte.ts';
@@ -854,13 +854,28 @@
       line.play(uci);
       game.moves = line.moves.map((x) => x.uci);
       if (game.forks) void noteFork();
-      const plan = game.opening && planToPlay(line.moves, game.playerSide);
-      if (plan) coach.say(plan);
+      if (game.opening && !game.opening.planSaid) void sayPlan();
       await persist();
       if (outcomeOfLine(line.startFen, line.moves)) await grading;
       if (game === playing && !game.result) await checkEnd();
     } finally {
       if (game === playing) thinking = false;
+    }
+  }
+
+  /** Says once what strong players do in the opening the Player practises, at a turn when it wouldn't be a mistake to do it. */
+  async function sayPlan(): Promise<void> {
+    const playing = game!;
+    const { fen } = line;
+    const ply = line.moves.length;
+    const plan = planToPlay(line.moves, playing.playerSide);
+    for (const uci of plan?.now ?? []) {
+      const g = await gradeMove(ply + 1, fen, uci, playUci(fen, uci)!.fenAfter).catch(() => undefined);
+      if (game !== playing || playing.result || playing.opening!.planSaid || line.moves.length !== ply || line.fen !== fen) return;
+      if (!g || !isSoundGrade(g.grade)) continue;
+      playing.opening!.planSaid = true;
+      coach.say(plan!.text);
+      return persist();
     }
   }
 

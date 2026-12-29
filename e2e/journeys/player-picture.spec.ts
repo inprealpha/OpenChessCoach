@@ -342,8 +342,10 @@ for (const width of [1280, 390, 320]) {
     await expect(coachs.getByRole('link', { name: 'Open game' })).toHaveCount(0);
     await play(page, 'd1g4');
     await expect(coachs.locator('.says')).toContainText('Qg4 is a blunder.');
-    await coachs.getByRole('button', { name: 'Try again' }).click();
+    // "Show the move" comes where "Try again" was: a double click there doesn't give the move away.
+    await coachs.getByRole('button', { name: 'Try again' }).dblclick();
     await expect.poll(() => fenOf(page)).toBe(afterQxd5);
+    await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
     await expect(coachs.locator('.board')).toBeFocused();
     await play(page, 'b1c3');
     await expect(coachs.locator('.says')).toContainText(/^Yes, Nc3 is .* In the game you played 3\. Qg4\.$/);

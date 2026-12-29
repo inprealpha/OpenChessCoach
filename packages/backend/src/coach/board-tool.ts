@@ -1,7 +1,7 @@
 // The board beside a conversation about the Player's own chess, as a tool of the Coach's. The Coach only names a
 // position, by a move of one of the Player's games or by an opening's moves: this file finds it, puts it there, and
 // answers with what the Engine sees in it. The Coach never writes a position.
-import { INITIAL_FEN, moveLabel, playLine, playUci, positionKey, questionMove, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, legalMoves, moveLabel, playLine, playUci, positionKey, questionMove, SIDE_NAMES, turnOf, type PlayedMove, type Side } from '@chess-coach/shared/chess';
 import type { BriefCandidate } from '@chess-coach/shared/coach/brief';
 import { placeQuestion, type EngineMove, type EngineQuestion } from '@chess-coach/shared/coach/engine-tool';
 import { movesNamed } from '@chess-coach/shared/coach/moves-named';
@@ -18,11 +18,18 @@ const MAX_MOVES = 40;
 /** Each is a search of the Engine's, and a turn the Player waits for. */
 const MAX_BOARDS = 3;
 const MAX_QUESTIONS = 3;
+/** So many games of one day are told apart, and so many moves before the one it named. */
+const MAX_TOLD_APART = 12;
+const MOVES_BEFORE = 4;
+/** How far it is told how the game went on. */
+const WENT_ON = 2;
 
 export const BOARD_ARGS = {
   day: z.string().optional().describe('The day of the game, as its line begins: "Monday 21 December".'),
-  move: z.string().optional().describe('With the day: a move of that game with its number, such as "14. Nf3" or "31… Bf3". The board shows the position before it.'),
+  move: z.string().optional().describe('With the day: a move of that game with its number, such as "14. Nf3" or "31… Bf3", or only the number of a move of the Player’s: "14". The board shows the position before it.'),
+  which: z.number().int().optional().describe('Only once the tool has listed several games of that day: the number of the one you mean.'),
   opening: z.array(z.string()).max(MAX_MOVES).optional().describe('Without a game: the moves from the start of a game, in SAN, such as ["e4", "e5", "Nf3"].'),
+  side: z.enum(['white', 'black']).optional().describe('With an opening: the side the Player has in it. Left out, the one they mostly had there in their games.'),
   find: z.boolean().optional().describe('The Player is to find the move here. The app judges it, and you aren’t told the answer.'),
 };
 export const BoardArgs = z.object(BOARD_ARGS);
@@ -36,6 +43,8 @@ export interface BoardGame {
   /** How the Coach may name its day, and how the Player reads it. */
   days: readonly string[];
   title: string;
+  /** Its line in what the Coach is told of the Player's games. */
+  says: () => string;
 }
 
 export interface BoardSources {
@@ -82,12 +91,13 @@ export class BoardTool {
     const asked = BoardArgs.safeParse(args ?? {});
     if (++this.calls > this.maxCalls || this.boards >= MAX_BOARDS) return refuse('You have shown enough. Answer now.');
     if (!asked.success) return refuse(`That didn't fit: ${z.prettifyError(asked.error)}`);
-    const { day, move, opening, find } = asked.data;
-    const found = opening?.length ? this.byMoves(opening) : day && move ? this.inGame(day, move) : 'Give a day and a move of one of their games, or the moves of an opening.';
+    const { day, move, which, opening, side, find } = asked.data;
+    const found = opening?.length ? this.byMoves(opening, side) : day && move ? this.inGame(day, move, which) : 'Give a day and a move of one of their games, or the moves of an opening.';
     if (typeof found === 'string') return refuse(found);
     const { board, then } = found;
     const fen = playLine(board.startFen, board.moves).at(-1)?.fenAfter ?? board.startFen;
     if (find && turnOf(fen) !== board.side) return refuse(`It is ${SIDE_NAMES[turnOf(fen)]}'s turn there, and the Player has ${SIDE_NAMES[board.side]}. Name a move of the Player's own.`);
+    if (find && !legalMoves(fen).length) return refuse('The game is over there: there is no move to find.');
     this.boards++;
     this.isNew = true;
     this.placed = { board: { ...board, ...(find ? { find: true as const, ...(then[0] ? { played: then[0] } : {}) } : {}) }, fen, then, engine: this.sources.engine(fen, board.startFen, board.moves) };
@@ -101,7 +111,8 @@ export class BoardTool {
     const played = playLine(startFen, moves);
     const fen = played.at(-1)?.fenAfter ?? startFen;
     if (played.length !== moves.length) return '';
-    this.placed = { board, fen, then: [], engine: this.sources.engine(fen, startFen, moves) };
+    const game = this.sources.games().find((g) => g.id === board.gameId && g.startFen === startFen && moves.every((m, i) => g.moves[i] === m));
+    this.placed = { board, fen, then: game?.moves.slice(moves.length) ?? [], engine: this.sources.engine(fen, startFen, moves) };
     this.all.push(this.placed);
     const move = tried && playUci(fen, tried)?.san;
     return this.describe(move, true);
@@ -135,16 +146,27 @@ export class BoardTool {
     const steps = this.hidden ? [] : this.stepsOf(line);
     // Already before them: only a line to step through is new.
     if (!this.isNew && !steps.length) return undefined;
-    return { ...this.placed.board, ...(steps.length ? { line: steps } : {}) };
+    // Once the Coach has told the move, there is nothing left to find, and the Player can step through.
+    const { find: _, ...told } = this.placed.board;
+    return { ...(!this.isNew && this.isSound(steps[0]) ? told : this.placed.board), ...(steps.length ? { line: steps } : {}) };
+  }
+
+  private isSound(uci: string | undefined): boolean {
+    return this.placed!.engine.calls.some(({ question, answer }) => !question.line?.length && !!answer && [...answer.candidates, ...(answer.move ? [answer.move] : [])].some((c) => c.uci === uci && isSoundGrade(c.grade)));
+  }
+
+  /** The Player's games from an opening's position, a little way on. */
+  private fromThere({ board }: Placed): string[][] {
+    return board.gameId === undefined && board.startFen === INITIAL_FEN && board.moves.length ? this.reached(board.moves).map((g) => g.moves.slice(0, board.moves.length + 4)) : [];
   }
 
   /** The position, and the Engine's moves in it: what an arrow may show. */
   get view(): { fen: string; candidates: BriefCandidate[]; moves: EngineMove[] } | undefined {
     if (!this.placed) return undefined;
-    const { fen, engine, then } = this.placed;
+    const { board, fen, engine, then } = this.placed;
     if (this.hidden) return { fen, candidates: [], moves: [] };
     const candidates = engine.calls.flatMap(({ question, answer }) => (answer && !question.line?.length ? [...answer.candidates, ...(answer.move ? [answer.move] : [])] : []));
-    return { fen, candidates, moves: [...this.all.flatMap((b) => [...b.engine.moves, ...playLine(b.board.startFen, b.board.moves).map((m) => ({ fen: m.fenBefore, uci: m.uci }))]), ...(then[0] ? [{ fen, uci: then[0] }] : [])] };
+    return { fen, candidates, moves: [...this.all.flatMap((b) => [...b.engine.moves, ...playLine(b.board.startFen, b.board.moves).map((m) => ({ fen: m.fenBefore, uci: m.uci }))]), ...(then[0] ? [{ fen, uci: then[0] }] : []), ...this.fromThere(this.placed).flatMap((g) => g[board.moves.length] ?? []).map((uci) => ({ fen, uci }))] };
   }
 
   /** What an answer mustn't name while the Player looks for the move: the good ones, and the one they played. */
@@ -157,7 +179,7 @@ export class BoardTool {
     return [...new Set([...good, ...(theirs ? [theirs] : [])])];
   }
 
-  private byMoves(sans: readonly string[]): { board: ShownBoard; then: string[] } | string {
+  private byMoves(sans: readonly string[], side?: Side): { board: ShownBoard; then: string[] } | string {
     const moves: string[] = [];
     let fen = INITIAL_FEN;
     for (const san of sans) {
@@ -166,18 +188,29 @@ export class BoardTool {
       moves.push(move.uci);
       fen = move.fenAfter;
     }
-    // From the side whose turn it is: "what do I play here?" is asked by them.
-    return { board: { startFen: INITIAL_FEN, moves, side: turnOf(fen), title: this.sources.opening(moves) ?? 'From the start of a game' }, then: [] };
+    const same = this.reached(moves);
+    const white = same.filter((g) => g.side === 'white').length;
+    const theirs = white * 2 === same.length ? turnOf(fen) : white * 2 > same.length ? 'white' : 'black';
+    return { board: { startFen: INITIAL_FEN, moves, side: side ?? theirs, title: this.sources.opening(moves) ?? 'From the start of a game' }, then: [] };
   }
 
-  private inGame(day: string, move: string): { board: ShownBoard; then: string[] } | string {
+  private inGame(day: string, move: string, which?: number): { board: ShownBoard; then: string[] } | string {
+    const number = /^\s*(\d{1,3})[\s.…]*$/.exec(move)?.[1];
     const [named] = movesNamed(move);
-    if (!named) return `Write the move with its number, as "14. Nf3" or "31… Bf3", not "${move}".`;
+    if (!named && !number) return `Write the move with its number, as "14. Nf3" or "31… Bf3", or its number alone, not "${move}".`;
     const that = this.sources.games().filter((g) => g.days.some((d) => plain(d) === plain(day)));
     if (!that.length) return `None of their games is from "${day}". Write the day as the game's line begins.`;
-    const { ply, san } = named;
-    const game = that.find((g) => playLine(g.startFen, g.moves.slice(0, ply))[ply - 1]?.san.replace(/[+#]/, '') === san);
-    if (!game) return `${named.text} was played in none of their games of ${day}.`;
+    const fits = that.flatMap((game) => {
+      const ply = named?.ply ?? 2 * Number(number) - Number(game.side === 'white');
+      const played = playLine(game.startFen, game.moves.slice(0, ply));
+      const last = played[ply - 1];
+      return last && (named ? last.san.replace(/[+#]/, '') === named.san : turnOf(last.fenBefore) === game.side) ? [{ game, ply, played }] : [];
+    });
+    if (!fits.length) return `${named?.text ?? `A move ${number} of the Player's`} was played in none of their games of ${day}.`;
+    // The newest was taken without a word: of the moves up to the fifth, 15 to 30 in 100 were then shown in another game than the one meant.
+    const it = fits.length === 1 ? fits[0] : fits[(which ?? 0) - 1];
+    if (!it) return [`${fits.length} of their games of ${day} have that move, newest first. Call again with "which", or ask the Player which one they mean.`, ...fits.slice(0, MAX_TOLD_APART).map(({ game, played }, i) => `${i + 1}: ${game.says()}. There: ${written(played.slice(-MOVES_BEFORE - 1))}`)].join('\n');
+    const { game, ply } = it;
     return { board: { startFen: game.startFen, moves: game.moves.slice(0, ply - 1), side: game.side, title: game.title, gameId: game.id }, then: game.moves.slice(ply - 1) };
   }
 
@@ -185,7 +218,7 @@ export class BoardTool {
     const { board, fen, engine, then } = this.placed!;
     const played = playLine(board.startFen, board.moves);
     const opening = board.startFen === INITIAL_FEN ? this.sources.opening(board.moves) : undefined;
-    const theirs = then[0] ? playUci(fen, then[0]) : undefined;
+    const [theirs, ...on] = playLine(fen, then.slice(0, WENT_ON + 1));
     const facts = {
       ...(opening ? { opening } : {}),
       moves: written(played.slice(this.hidden ? -6 : 0)) || 'none yet',
@@ -200,7 +233,7 @@ export class BoardTool {
     const { questionsLeft: _, after: __, ...engineSays } = answer ?? {};
     return this.say({
       ...facts,
-      ...(theirs ? { inTheGame: `${moveLabel(fen, theirs.san)} was played` } : {}),
+      ...(theirs ? { inTheGame: `${moveLabel(fen, theirs.san)} was played${on.length ? `, and then ${written(on)}${then.length > WENT_ON + 1 ? '' : ', which ended the game'}` : ' and ended the game'}` } : {}),
       ...(tried ? { tried: `The Player tried ${moveLabel(fen, tried)} on this board` } : {}),
       ...(onScreen && board.find && !tried ? { find: 'The Player is still looking for the move here.' } : {}),
       engine: answer ? engineSays : 'The engine couldn’t look at this. Say nothing about which move is good.',
@@ -213,12 +246,23 @@ export class BoardTool {
     return text;
   }
 
-  /** In how many of the Player's games these very moves were played, and how those went on. */
+  /** The Player's games that came to the position after `moves`, in whatever order. */
+  private reached(moves: readonly string[]): BoardGame[] {
+    const inAnyOrder = (of: readonly string[]) => [...of].sort().join(' ');
+    const wanted = inAnyOrder(moves);
+    const at = (line: readonly string[]) => positionKey(playLine(INITIAL_FEN, line).at(-1)?.fenAfter ?? INITIAL_FEN);
+    const position = at(moves);
+    return this.sources.games().filter((g) => {
+      const begun = g.moves.slice(0, moves.length);
+      return g.startFen === INITIAL_FEN && inAnyOrder(begun) === wanted && at(begun) === position;
+    });
+  }
+
+  /** In how many of the Player's games this position came up, and how those went on. */
   private often(moves: readonly string[]): { theirGames?: string } {
     if (!moves.length) return {};
-    const line = moves.join(' ');
     const fen = playLine(INITIAL_FEN, moves).at(-1)!.fenAfter;
-    const same = this.sources.games().filter((g) => g.startFen === INITIAL_FEN && `${g.moves.join(' ')} `.startsWith(`${line} `));
+    const same = this.reached(moves);
     const next = new Map<string, number>();
     for (const g of same) {
       const move = g.side === turnOf(fen) && g.moves[moves.length];
@@ -226,7 +270,7 @@ export class BoardTool {
       if (san) next.set(san, (next.get(san) ?? 0) + 1);
     }
     const chose = [...next].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([san, n]) => `${san} ${n}`).join(', ');
-    return { theirGames: `${same.length} of their games began with these moves, ${same.filter((g) => g.side === 'white').length} of them with White.${chose ? ` There the Player went on with: ${chose}.` : ''}` };
+    return { theirGames: `${same.length} of their games came to this position, ${same.filter((g) => g.side === 'white').length} of them with White.${chose ? ` There the Player went on with: ${chose}.` : ''}` };
   }
 
   /** As much of a line as the Engine's own lines or the game have: a move the Coach made up ends it. */
@@ -242,14 +286,16 @@ export class BoardTool {
         at = m.fenAfter;
       }
     };
-    for (const { board, fen, engine, then } of this.all) {
+    for (const placed of this.all) {
+      const { board, fen, engine, then } = placed;
       learn(board.startFen, [...board.moves, ...then]);
+      for (const moves of this.fromThere(placed)) learn(INITIAL_FEN, moves);
       for (const { question, answer } of engine.calls) {
         if (!answer) continue;
-        const placed = placeQuestion(fen, question);
-        learn(fen, placed.played.map((m) => m.uci));
-        for (const c of [...answer.candidates, ...(answer.likely ?? []), ...(answer.move ? [answer.move] : [])]) learnSans(placed.fen, [c.san, ...c.line.split(' ').filter(Boolean)]);
-        if (answer.move && placed.move) for (const r of answer.move.replies) learnSans(playUci(placed.fen, placed.move.uci)!.fenAfter, [r.san, ...r.line.split(' ').filter(Boolean)]);
+        const at = placeQuestion(fen, question);
+        learn(fen, at.played.map((m) => m.uci));
+        for (const c of [...answer.candidates, ...(answer.likely ?? []), ...(answer.move ? [answer.move] : [])]) learnSans(at.fen, [c.san, ...c.line.split(' ').filter(Boolean)]);
+        if (answer.move && at.move) for (const r of answer.move.replies) learnSans(playUci(at.fen, at.move.uci)!.fenAfter, [r.san, ...r.line.split(' ').filter(Boolean)]);
       }
     }
     const steps: string[] = [];

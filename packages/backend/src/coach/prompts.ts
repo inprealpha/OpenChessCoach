@@ -184,7 +184,7 @@ When they ask what kind of player they are or what is typical of them, call find
 const BOARD = `There is a board beside your answer. Put a position on it with the tool show_board when the Player wants to see something, asks about one position or an opening's moves, or wants to be quizzed. An answer about many games, their clock or their rating needs none.
 What the tool says about the position is right. Name and judge moves only as it does, or ask it more with ask_engine: don't work out the chess yourself. If it says how often they had an opening, you may use that.
 The Player sees the board, so don't describe it. With a board, also give
-- arrows: at most 3 moves from this position, as "uci" writes them. Green for the good move, red for a mistake, yellow for a threat.
+- arrows: at most 3 moves from this position, as "uci" writes them. Green for the good move, red for a mistake, yellow for a threat, which the Player sees in orange.
 - line: the moves you talk about, in SAN, one after another from this position. The Player steps through them.
 To quiz them, choose a move of theirs that went wrong and show it with "find". Then ask for the move in one or two sentences: which game it is from and which side they have. Don't say what went wrong there, what they played or what to look for, and give no arrows and no line.`;
 

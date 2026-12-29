@@ -246,7 +246,8 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
       await paired.evaluate(() => { location.hash = '#/'; });
       await drop(60_000);
       await paired.evaluate(() => { location.hash = '#/profile'; });
-      await expect(paired.getByText('This needs your desktop.')).toBeVisible();
+      // What stood there before stays, and the rest says why it is empty.
+      await expect(paired.getByRole('region', { name: 'How you play' })).toContainText('From your last');
       await expect(paired.getByText(/couldn’t work this out/)).toHaveCount(0);
     });
   });

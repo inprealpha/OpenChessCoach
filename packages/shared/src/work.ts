@@ -1,5 +1,6 @@
 // The one piece of work the Player said yes to. It stands on the main menu until they change it or drop it, with what
 // the games since show. The desktop keeps it, counts and writes the words (backend/src/work.ts), with or without a Coach.
+import type { Role } from 'chessops/types';
 import type { PlayTopic } from './traits.ts';
 
 /**
@@ -22,4 +23,21 @@ export interface WorkSoFar {
   since: string;
   /** "Before that, in 48 of 100 games." Once there is something to compare it with. */
   before?: string;
+}
+
+/** A move of the Player's that left a piece, for a link to it. */
+export interface LeftPiece { ply: number; move: string; role: Role }
+
+/** What the Review of a game has to say about the piece of work. */
+export interface WorkIn {
+  topic: PlayTopic;
+  /** How a game went that was played since they agreed: "left nothing". Before that, it is still a question. */
+  went?: string;
+  /** Where it went wrong in this game. */
+  moves: { ply: number; move: string; role?: Role }[];
+  /** Pieces lost the same way in other games of the newest `of`: "You leave pieces" was what anyone would be told, their own queen wasn't. */
+  before: (LeftPiece & { gameId: number; opponent: string })[];
+  of: number;
+  /** What it comes to in all their games, where there is no such piece to name. */
+  costs: string;
 }

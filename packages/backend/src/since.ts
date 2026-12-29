@@ -37,6 +37,9 @@ const DID: Record<PlayTopic, Did> = {
   'won-games': ({ row, look }) => (look?.hadWon ? scoreOf(row) < 1 : undefined),
 };
 
+/** Whether it went wrong in this one game; undefined where the game can't say. */
+export const wentWrongIn = (topic: PlayTopic, row: OwnGame, look: QuickLook | undefined) => DID[topic]({ row, look });
+
 export class Since {
   /** Games since then, of every speed. */
   readonly games: number;

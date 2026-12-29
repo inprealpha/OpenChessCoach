@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import { LEFT } from '@chess-coach/shared/traits';
-import { besideOpponents, findMoves } from '../src/find-moves.ts';
+import { apartIn, besideOpponents, findMoves } from '../src/find-moves.ts';
 import { client, instance } from './helpers.ts';
 
 type App = Awaited<ReturnType<typeof instance>>;
@@ -100,6 +100,16 @@ it('names what stands out in how they play beside their opponents', async () => 
   expect(says).not.toContain('Qxe5'); // no example, so nothing that Second chances may still ask about
   expect(await find(app, "castles = 'long'")).toContain('Their opponents did it 0 times');
   expect(await find(app, 'loss >= 0.2')).not.toContain('opponents did it'); // what theirs gave up isn't kept
+});
+
+it('tells the Player what sets them apart, the biggest difference first, and nothing where nothing does', async () => {
+  const app = await empty();
+  expect(await apartIn(app.app.context)).toEqual([]);
+  for (let i = 0; i < 12; i++) add(app, QUEEN_OUT);
+  expect(await apartIn(app.app.context)).toEqual([
+    'More than the people you play, you bring the queen out by move 8 without taking anything: in 12 of 12 games, and they in none.',
+    'More than they do, you give check: in 12 of 12 games, and they in none.',
+  ]);
 });
 
 it('sees the board from the side of the opponent for their moves', async () => {

@@ -30,7 +30,7 @@ export function worthPlayingOn(score: Score): boolean {
 
 /**
  * Whether a game that went wrong at this move is worth taking up again from there: the Player isn't behind.
- * That is so in 9 of 10 games people lose their way in, and `worthPlayingOn` in 1 of 3.
+ * That was so before the costliest mistake in 8 of 10 real games, and `worthPlayingOn` in 1 of 3.
  */
 export function stillOpen(score: Score): boolean {
   return score.mate === undefined && !['worse', 'losing'].includes(standing(winningChances(score)));

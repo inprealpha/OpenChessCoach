@@ -4,7 +4,7 @@
   // takes the board to it.
   import { flushSync } from 'svelte';
   import { moveLabel, SIDE_NAMES } from '@chess-coach/shared/chess';
-  import { overviewSegments, wonButNotWon } from '@chess-coach/shared/overview';
+  import { overviewSegments, whatWonIt, wonButNotWon } from '@chess-coach/shared/overview';
   import { endingMove } from '@chess-coach/shared/how-it-ended';
   import { resignedEarly } from '@chess-coach/shared/resigning';
   import { noMoments } from '@chess-coach/shared/key-moments';
@@ -13,7 +13,7 @@
   import CoachWriting from '../components/CoachWriting.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import { playOnLink } from '../lib/play-on.ts';
-  import { change, ranOutWith, resignedWith, value, type ScoreMove } from './score.ts';
+  import { chances, change, ranOutWith, resignedWith, value, type ScoreMove } from './score.ts';
   import Scores from './Scores.svelte';
   import WorkInGame from './WorkInGame.svelte';
   import Icon from './Icon.svelte';
@@ -58,6 +58,8 @@
   const resigned = $derived(resignedWith(game, review));
   const ending = $derived(endingMove(review));
 
+  const wonBy = $derived(whatWonIt(review));
+
   /** What a Review with no key moments says, unless the Coach's overview is there to say it. */
   const none = $derived(noMoments(review.moves, game.playerSide, game.result === (game.playerSide === 'white' ? '1-0' : '0-1'), game.takenBack));
 </script>
@@ -88,6 +90,19 @@
   {#if onwin}
     <p>You found a winning combination. Try it again with the next moves hidden.</p>
     <button type="button" onclick={onwin}>Find the win as {SIDE_NAMES[game.playerSide]}</button>
+  {/if}
+  {#if wonBy}
+    {@const { slip, answer } = wonBy}
+    {@const [before, after] = [slip.ply - 1, slip.ply].map((ply) => chances(review, ply, game.playerSide))}
+    {@render part('What won it')}
+    <ol>
+      <li>
+        <button type="button" class="moment" aria-current={current === answer.ply ? 'step' : undefined} onclick={() => onpick(answer.ply)}>
+          <strong>{moveLabel(answer.fenBefore, answer.san)}</strong> <span class="held">after {moveLabel(slip.fenBefore, slip.san).replace(' ', '\u00a0')}</span>
+          {#if before && after}<span>{value(before)} <span class="to"><Icon name="arrow" size={12} /><span class="visually-hidden">to</span></span> {value(after)}</span>{/if}
+        </button>
+      </li>
+    </ol>
   {/if}
   {#if review.moments.length}
     {@render part('Key moments')}

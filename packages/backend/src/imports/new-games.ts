@@ -13,6 +13,7 @@ import type { AppContext } from '../handlers/index.ts';
 import { getProfile, updateProfile } from '../profile.ts';
 import { followRating } from '../rating.ts';
 import { knowsCostliest, leftToTry, nextChance, stoodAtEnd } from '../second-chances.ts';
+import { winOf } from '@chess-coach/shared/win';
 import { importGames, type ImportCounts } from './import-games.ts';
 import { fetchRating, isImporting, KEPT_ANSWER_MS } from '@chess-coach/shared/sites';
 
@@ -241,9 +242,10 @@ export function newGames(app: AppContext): NewGames {
     JSON.stringify(arrivals(app).map((a) => a.id)));
   const ids = arrived.filter((g) => !g.reviewed).map((g) => g.id);
   const account = getProfile(db).ratingSource;
+  const won = arrived[0] && !arrived[0].reviewed ? winOf(getGame(db, arrived[0].id)) : undefined;
   const { missingSince, playing } = account ? savedLook(app, account) : {};
   const late = missingSince !== undefined && app.clock.now().getTime() - missingSince < KEPT_ANSWER_MS;
-  return { ...(late ? { late } : {}), ...(playing ? { playing } : {}), count: ids.length, lost: newestLoss(app, arrived), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
+  return { ...(late ? { late } : {}), ...(playing ? { playing } : {}), count: ids.length, lost: newestLoss(app, arrived), ...(won ? { won } : {}), games: ids.slice(0, NEW_SHOWN).map((id) => ({ ...summary(app, id), moments: moments(app, id) })) };
 }
 
 /**

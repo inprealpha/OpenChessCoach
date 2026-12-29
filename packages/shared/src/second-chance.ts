@@ -45,8 +45,9 @@ export const SWEEP_LOSS = GRADE_THRESHOLDS.Inaccuracy;
  * 18: right after a game only a move that is refuted asks for the opponent's answer, and one that five or more moves put right isn't taken for too hard.
  * 19: so it is on every other day: a move that works gets its verdict at once. The move that decided a game is asked last where it is too hard, instead of never.
  * 20: only the Player's own. Other people's positions are a set among the Puzzles, where one gone wrong comes back at every rating.
+ * 21: a move judged wrong there on an earlier day too is named, and its reason asked for.
  */
-export const CHANCE_RULES = 20;
+export const CHANCE_RULES = 21;
 
 /**
  * Below this rating a short look at every likely move gets over half of what the Engine's choice gets,
@@ -138,6 +139,17 @@ export function failedBefore(tries: readonly (Try & { uci: string | null })[], u
   if (at < 0) return undefined;
   const end = tries.slice(at + 1).find((t) => t.sound || t.shown);
   return { days: daysUntil(now, tries[at]!.at), found: !!end?.sound && practiceDay(end.at) === practiceDay(tries[at]!.at) };
+}
+
+/**
+ * The last earlier day on which the Player was wrong about each of three moves, by the move: see `SecondChance.misjudged`.
+ */
+export function misjudgedBefore(three: readonly AnsweredMove[], tries: readonly (Try & { uci: string | null })[], now: number): { uci: string; days: number }[] {
+  const earlier = tries.filter((t) => judgedWrong(t) && t.at < practiceDay(now));
+  return three.flatMap((m) => {
+    const last = earlier.findLast((t) => t.uci!.split(' ').includes(m.move.uci) !== losesSomething(m));
+    return last ? [{ uci: m.move.uci, days: daysUntil(now, last.at) }] : [];
+  });
 }
 
 /** Whole days from now until `due`: 0 today, 1 tomorrow. */

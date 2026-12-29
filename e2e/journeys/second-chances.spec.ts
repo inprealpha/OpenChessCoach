@@ -8,7 +8,7 @@ import { nextChance } from '../../packages/backend/src/second-chances.ts';
 import { startVerifyInstance } from '../../packages/backend/src/verify/instance.ts';
 import { copyGame } from '../../packages/backend/src/verify/seed.ts';
 import type { KnownMistake } from '../../packages/shared/src/chance-answer.ts';
-import { CHANCE_RULES, losesSomething } from '../../packages/shared/src/second-chance.ts';
+import { CHANCE_RULES, losesSomething, practiceDay } from '../../packages/shared/src/second-chance.ts';
 import type { KeptChances } from '../../packages/shared/src/protocol.ts';
 import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '../../packages/shared/src/chess.ts';
 import { answerFirstRun, board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, phoneLater, play, resign, setUp, settled, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
@@ -1408,6 +1408,38 @@ test.describe('Safe moves: other people’s positions', () => {
       move: expect.objectContaining({ san: first!.move.san }), judged: losesSomething(first!) ? 'no mistake' : 'a mistake',
     })]);
   });
+
+  for (const width of [1280, 390]) {
+    test(`at ${width}px, a move they were wrong about on an earlier day too is named, and they are asked why`, async ({ paired: page, app }) => {
+      await page.setViewportSize({ width, height: width === 1280 ? 800 : 664 });
+      await setUp(page);
+      const [found] = newPositions.filter((p) => p.three && list.get(p.position)!.three!.filter(losesSomething).length === 1);
+      const three = list.get(found!.position)!.three!;
+      const missed = three.find(losesSomething)!.move.san;
+      app.app.db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, level) VALUES (?, ?, '', NULL, 1, 0, 0, 20, 800)").run(found!.position, new Date(app.clock.now().getTime() - 3 * 86_400_000).toISOString());
+      await page.goto(`${app.url}/#/puzzles/safe-moves`);
+      const here = async () => (await fenOf(page)).split(' ').slice(0, 4).join(' ');
+      // New ones and what came back take turns.
+      if ((await here()) !== found!.position) {
+        await page.getByRole('button', { name: 'None of them' }).click();
+        await next(page);
+      }
+      await expect.poll(here).toBe(found!.position);
+      // Nothing of it before they answer.
+      await expect(page.getByText(/ too\.|What makes/)).toHaveCount(0);
+      await page.getByRole('button', { name: 'None of them' }).click();
+      const says = `You took ${missed} for fine on ${new Date(practiceDay(Date.now(), -3)).toLocaleDateString('en-GB', { weekday: 'long' })} too.`;
+      for (const words of [says, 'What makes it look safe?']) await expect(page.getByText(words)).toBeInViewport({ ratio: 1 });
+      // The reason is still in view under them.
+      await expect(page.locator('.judged p').first()).toBeInViewport({ ratio: 0.2 });
+      if (width === 390) await page.getByRole('button', { name: 'Say why' }).click();
+      const box = page.getByRole('textbox', { name: 'Your Why Question' });
+      await expect(box).toHaveAttribute('placeholder', /looked fine because…$/);
+      await box.fill('It looked protected.');
+      await page.keyboard.press('Enter');
+      await expect.poll(async () => (await app.rows<{ brief: string }>('coach_calls')).map((c) => JSON.parse(c.brief))).toEqual([expect.objectContaining({ judged: 'no mistake', question: 'It looked protected.' })]);
+    });
+  }
 
   test('go on without the desktop, which hears of them later', async ({ paired: page, app }) => {
     await setUp(page);

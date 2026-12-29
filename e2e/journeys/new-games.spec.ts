@@ -549,6 +549,29 @@ test.describe('a notice after a loss on Lichess', () => {
   });
 });
 
+test('a loss leads the menu also when they won after it that evening, and once it is tried the win does', async ({ page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  site.games = [GAMES[1]!];
+  site.takes = 500;
+  link(app);
+  await open(page, app);
+  await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('region').first().getByRole('link')).toBeVisible({ timeout: 10_000 });
+  // Three wins since: the list below has only them.
+  site.games.push({ ...GAMES[0]!, at: NOW - 2 * HOUR }, ...[1, 2, 3].map((i) => ({ id: `won0000${i}`, at: NOW - HOUR + i * 60_000, opponent: `rival_${i}`, moves: '1. e4 e5 2. Nf3 d6 3. d4 Qg5 4. Nxg5 h6 5. Nf3 Nc6 6. d5', result: '1-0' })));
+  await (await leaveFor20Minutes(page, app))('visible');
+  const card = page.getByRole('region', { name: 'Second chance' });
+  await expect(card).toContainText('You lost to marta_k');
+  await expect(card).toContainText('White to play · move 4');
+  await expect(page.getByRole('link', { name: /rival_3/ })).toBeVisible();
+  await card.getByRole('link', { name: 'Choose your move' }).click();
+  await expect(page.getByText('marta_k · move 4')).toBeVisible();
+  await page.getByRole('button', { name: 'h5, white queen' }).click();
+  await page.getByRole('button', { name: 'f3, empty' }).click();
+  await expect.poll(async () => (await app.rows('chance_tries')).length).toBe(1);
+  await page.goto(`${app.url}/#/`);
+  await expect(page.getByRole('region', { name: 'Your newest game' })).toContainText('You beat rival_3');
+});
+
 test('a game just won leads the menu, and its Review says what won it', async ({ page, app }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   site.games = [GAMES[1]!];
@@ -556,8 +579,8 @@ test('a game just won leads the menu, and its Review says what won it', async ({
   link(app);
   await open(page, app);
   await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('region').first().getByRole('link')).toBeVisible({ timeout: 10_000 });
-  // They lose, then win: Black puts the queen where a knight takes her.
-  site.games.push({ ...GAMES[0]!, at: NOW - 2 * HOUR }, { id: 'won00001', at: NOW - HOUR, opponent: 'bishop_fan', moves: '1. e4 e5 2. Nf3 d6 3. d4 Qg5 4. Nxg5 h6 5. Nf3 Nc6 6. d5', result: '1-0' });
+  // Black puts the queen where a knight takes her. The game they lost was in the morning.
+  site.games.push({ ...GAMES[0]!, at: NOW - 6 * HOUR }, { id: 'won00001', at: NOW - HOUR, opponent: 'bishop_fan', moves: '1. e4 e5 2. Nf3 d6 3. d4 Qg5 4. Nxg5 h6 5. Nf3 Nc6 6. d5', result: '1-0' });
   await (await leaveFor20Minutes(page, app))('visible');
   const card = page.getByRole('region', { name: 'Your newest game' });
   await expect(card).toContainText('You beat bishop_fan');

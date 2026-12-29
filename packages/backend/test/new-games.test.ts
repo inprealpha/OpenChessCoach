@@ -410,10 +410,15 @@ it('names the game they have just lost, looks through it before all others, and 
   await expect.poll(async () => (await news()).lost, { timeout: 20_000 }).toMatchObject({ chance: { position: chance!.position } });
   await c.request('chances.answer', { position: chance!.position, uci: 'b1c3' });
   expect((await news()).lost).toBeNull();
-  // Whoever has won since isn't greeted with the loss before it.
+  // It still leads when they won later that evening, but not a win hours later.
   app.app.db.prepare("DELETE FROM chance_tries").run();
+  const wonAt = (at: number) => app.app.db.prepare("UPDATE games SET played_at = ? WHERE source_id = 'won00006'").run(new Date(at).toISOString());
+  wonAt(NOW + 4 * 60 * MINUTE);
+  expect((await news()).lost).toBeNull();
+  wonAt(NOW);
   expect((await news()).lost).toMatchObject({ opponent: 'rival-earlier1' });
-  app.app.db.prepare("UPDATE games SET played_at = ? WHERE source_id = 'won00006'").run(new Date(NOW).toISOString());
+  // Tried, it makes room.
+  await c.request('chances.answer', { position: chance!.position, uci: 'b1c3' });
   expect((await news()).lost).toBeNull();
   // The same result is a loss for the other side.
   app.app.db.prepare("UPDATE games SET player_side = 'black' WHERE source_id = 'won00006'").run();
@@ -436,7 +441,7 @@ it('names the newest game when they won it, until its Review is made', async () 
   const c = await client(app);
   const news = await c.request('games.new', { look: true });
   const id = app.app.db.prepare("SELECT id FROM games WHERE source_id = 'won00001'").get()!.id as number;
-  expect(news).toMatchObject({ lost: null, won: { id, opponent: 'rival-won00001', playerSide: 'white', fen: expect.stringMatching(/^rnbqkbnr\/p3pppp\/8\/1p6\/2pP4\/4PQ2\//) } });
+  expect(news).toMatchObject({ won: { id, opponent: 'rival-won00001', playerSide: 'white', fen: expect.stringMatching(/^rnbqkbnr\/p3pppp\/8\/1p6\/2pP4\/4PQ2\//) } });
 
   // A game lost since comes first, and a win that was over before it began has nothing to show.
   const played = (at: number) => app.app.db.prepare("UPDATE games SET played_at = ? WHERE source_id = 'lost0001'").run(new Date(at).toISOString());

@@ -32,15 +32,16 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     await page.goto(app.url);
     await page.reload();
     await expect.poll(async () => (await app.rows('game_turns')).length, { timeout: 60_000 }).toBeGreaterThan(40);
-    await page.goto(lostReview(app));
     const heading = page.getByRole('heading', { name: 'Key moments' });
     const goal = page.getByRole('button', { name: 'Yes, work on it' });
-    const top = () => [...document.querySelectorAll('h3')].find((h) => h.textContent === 'Key moments')?.getBoundingClientRect().top ?? null;
-    await expect(heading).toBeVisible({ timeout: 30_000 });
-    expect(await everyFrame(page, top, async () => {
+    const top = () => [...document.querySelectorAll('.part')].find((h) => h.textContent === 'Key moments')?.getBoundingClientRect().top ?? null;
+    const tops = await everyFrame(page, top, async () => {
+      await page.evaluate((to) => { location.href = to; }, lostReview(app));
+      await expect(heading).toBeVisible({ timeout: 30_000 });
       await expect(goal).toBeAttached({ timeout: 10_000 });
       await expect(page.locator('.overview')).toBeAttached({ timeout: 10_000 });
-    })).toHaveLength(1);
+    });
+    expect(tops.filter((at) => at !== null)).toHaveLength(1);
 
     // Back from a question, all of it is there at once, at the place they left.
     await goal.scrollIntoViewIfNeeded();

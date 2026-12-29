@@ -157,7 +157,7 @@
   .awaited { display: flow-root; min-height: 6lh; line-height: 1.45; }
   .play-on { margin-bottom: 14px; }
   .part { margin: 18px 0 0; font-size: var(--type-16); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
-  .part:first-child, div:not(:has(p)) + .part { margin-top: 0; }
+  .part:first-child, div:not(.awaited, :has(p)) + .part { margin-top: 0; }
   ol { list-style: none; margin: 6px 0 14px; padding: 0; border-top: 1px solid var(--text); }
   li { border-bottom: 1px solid var(--line); }
   ol:has(+ .rest) { margin-bottom: 0; }

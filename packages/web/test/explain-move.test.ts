@@ -109,3 +109,11 @@ it('says where the piece that goes after the mistake goes after the best move to
   expect(explain('r1b1kb1r/1pq2ppp/p1nppn2/8/2QNP3/2N1B3/PPP2PPP/2KR1B1R b kq - 0 9', 'b7b5', { cp: -400 }, ['c8d7', 'd4c6', 'b7b5', 'c4d4', 'd7c6', 'f1d3', 'f8e7', 'f2f3'], { cp: 0 },
     ['c4c6', 'c7c6', 'd4c6', 'c8d7', 'c6b4', 'd6d5', 'a2a3']).fails).toMatch(/loses a knight(?!.*too)/);
 });
+
+// The screen threw here and stayed at "Checking your move…" for good, after a right answer.
+it('says what fails in a Second chance, whose moves come without the better ones, where a chance was missed', () => {
+  const fen = 'rn2kb1r/ppp2pp1/5q1p/4p2b/3pP3/3P1PN1/PPP3PP/R2QKBNR w KQkq - 0 9';
+  const m: GradedMove = { ...playUci(fen, 'g3f5')!, ply: 17, side: 'white', grade: 'Blunder', winLoss: 0.69, playedScore: { cp: -185 }, candidates: [] };
+  const replies = ['h5g6', 'a2a3', 'b8d7', 'g2g3', 'g6f5', 'e4f5'];
+  expect(whyItFails(m, replies, 'material', {}, 'named').why).toEqual(['Nf5 misses a chance to win something.']);
+});

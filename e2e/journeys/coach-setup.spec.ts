@@ -42,6 +42,22 @@ test.describe('a fresh install', () => {
   });
 });
 
+test.describe('Settings before Claude is there', () => {
+  let installed = false;
+  test.use({ appOptions: { coachPort: new CoachRouter({ initial: 'off', providers: {}, find: async () => ({ providers: installed ? { claude: port('claude') } : {}, unavailableReasons: {} }) }) } });
+
+  test('says how to get it, until it is there', async ({ paired, app }) => {
+    await paired.goto(`${app.url}/#/settings`);
+    await expect(paired.getByRole('radio', { name: /^Claude Needs a paid Claude plan or an API key/ })).toBeDisabled();
+    const how = paired.getByRole('link', { name: 'How to install Claude Code' });
+    await expect(how).toHaveAttribute('href', 'https://code.claude.com/docs/en/setup');
+    installed = true;
+    await paired.getByRole('button', { name: 'Check again' }).click();
+    await expect(paired.getByRole('radio', { name: /^Claude/ })).toBeEnabled();
+    await expect(how).toHaveCount(0);
+  });
+});
+
 test.describe('Settings', () => {
   test.use({ appOptions: { coachPort: desktop('claude') } });
 

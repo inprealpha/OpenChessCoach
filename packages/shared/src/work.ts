@@ -30,8 +30,10 @@ export interface WorkSoFar {
   topic: PlayTopic;
   /** "3 games since: left something in 1." */
   since: string;
-  /** "Before that, in 48 of 100 games." Once there is something to compare it with. */
-  before?: string;
+  /** "Clearly less often than before." All that the menu shows: a count that hardly moves is no news, and people stopped looking at it. */
+  changed?: string;
+  /** Enough games to have shown a change, and none: then the box below asks the Coach what else to do. */
+  stuck?: true;
 }
 
 /** A move of the Player's that left a piece, for a link to it. */

@@ -358,8 +358,8 @@
     <div class="activities">
       <h1>Main menu</h1>
       {#if keptWork.now}
-        <a class="agreed" href="#/profile" aria-label="You are working on: {WORK[keptWork.now.topic]}. {keptWork.now.since}">
-          <span class="does"><strong>{WORK[keptWork.now.topic]}</strong> <span class="muted">{keptWork.now.since}</span></span>
+        <a class="agreed" href="#/profile" aria-label="You are working on: {WORK[keptWork.now.topic]} {keptWork.now.changed ?? ''}">
+          <span class="does"><strong>{WORK[keptWork.now.topic]}</strong> {#if keptWork.now.changed}<span class="muted">{keptWork.now.changed}</span>{/if}</span>
           <Icon name="right" size={19} />
         </a>
       {/if}

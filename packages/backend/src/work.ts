@@ -12,7 +12,7 @@ import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
 import { ownRows, pictureOf, type OwnGame } from './player-picture.ts';
 import { hasOf, quickLooks, type QuickLook } from './quick-look.ts';
-import { sinceThen, WENT_WRONG, wentWrongIn, type Since } from './since.ts';
+import { ENOUGH_TO_SAY, sinceThen, WENT_WRONG, wentWrongIn, type Since } from './since.ts';
 import { leftBehind } from './turns.ts';
 
 const KEY = 'work';
@@ -111,8 +111,8 @@ export function workSoFar(app: AppContext): WorkSoFar | null {
   if (!kept) return null;
   const { topic, at } = kept;
   const since = sinceThen(app, at);
-  const { of, before } = since.count(topic);
-  return { topic, since: sinceSays(topic, since), ...(of && before !== null ? { before: `Before that, in ${before} of 100 games.` } : {}) };
+  const clearly = changeIn(topic, since);
+  return { topic, since: sinceSays(topic, since), ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
 }
 
 /** How far back a mistake counts as one that came back. */
@@ -136,17 +136,25 @@ export function workLine(app: AppContext): string[] {
   return kept ? [`${dayOf(kept.at, app.clock.now())}, they said they would work on this: “${WORK[kept.topic]}” ${sinceSays(kept.topic, sinceThen(app, kept.at))}`] : [];
 }
 
-/** Before this many games nobody expects a change, and after it "13 of 19" beside "71 of 100" left them asking whether they were improving. */
-const ENOUGH_TO_SAY = 10;
+/** After so many games without a clear change, keeping it in mind hasn't been enough. */
+const NO_CHANGE = 20;
+const CLEARLY = { fewer: 'Clearly less often than before.', more: 'Clearly more often than before.' };
+/** Pieces left are counted by the time, as somebody leaves one in most games whatever they do; the rest by the game. */
+const changeIn = (topic: PlayTopic, since: Since) => (since.pending && topic !== 'time' ? null : (topic === 'taken' ? since.left() : since.count(topic))?.clearly ?? null);
 
 function sinceSays(topic: PlayTopic, since: Since): string {
   if (!since.games) return 'Your next game counts.';
   const games = `${since.games} ${since.games === 1 ? 'game' : 'games'} since`;
-  const { wrong, of, before, clearly } = since.count(topic);
+  const { wrong, of, before } = since.count(topic);
   // Only the clock is known without the Engine.
   if (topic !== 'time' && since.pending) return `${games}, still being looked through.`;
   if (!of) return topic === 'won-games' && since.looked ? `${games}, none that you were winning.` : `${games}, not looked through yet.`;
   const some = topic === 'won-games' ? 'where you were winning' : since.withoutBullet ? 'counted (bullet isn’t)' : 'looked through';
+  const counted = `${games}${of < since.games ? `, ${of} ${some}` : ''}`;
+  const clearly = changeIn(topic, since);
+  const change = clearly ? ` ${CLEARLY[clearly]}` : ' No clear change yet.';
+  const left = topic === 'taken' ? since.left() : null;
+  if (left) return `${counted}: you left something ${left.inTen} ${left.inTen === 1 ? 'time' : 'times'} in 10 games, before that ${left.before}.${change}`;
   const went = WENT[topic];
-  return `${games}${of < since.games ? `, ${of} ${some}` : ''}: ${wrong ? `${went.wrong}${of > 1 ? ` in ${wrong}` : ''}` : went.right}.${clearly ? ` Clearly ${clearly} than before.` : before !== null && of >= ENOUGH_TO_SAY ? ' No clear change yet.' : ''}`;
+  return `${counted}: ${wrong ? `${went.wrong}${of > 1 ? ` in ${wrong}` : ''}` : went.right}.${before === null ? '' : ` Before that, in ${before} of 100 games.${clearly || of >= ENOUGH_TO_SAY ? change : ''}`}`;
 }

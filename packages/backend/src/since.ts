@@ -1,6 +1,6 @@
 // What the Player's games since a day show, held against those before it: for the Coach, which is told so of its own
 // advice (told.ts), and for the piece of work on the main menu (work.ts).
-import { luckApart, SELDOM, type PlayTopic } from '@chess-coach/shared/traits';
+import { luckApart, luckInLeft, SELDOM, type LeftOver, type PlayTopic } from '@chess-coach/shared/traits';
 import type { AppContext } from './handlers/index.ts';
 import { speedOf } from './game-record.ts';
 import { gaveUp, LOOK_GAMES, lostOnTime, ownRows, scoreOf, type OwnGame } from './player-picture.ts';
@@ -21,6 +21,22 @@ export interface Count {
   before: number | null;
   /** Null where luck may explain the difference. */
   clearly: 'fewer' | 'more' | null;
+}
+
+/**
+ * For the one thing they work on, luck may say so more often than where the Coach asks about every kind of mistake: looked at
+ * after every third game up to the 80th, 4 people in 100 would read a change that luck made (docs/research/play-questions.md).
+ */
+const SELDOM_FOR_ONE = 0.01;
+/** Before so many games nobody expects a change. */
+export const ENOUGH_TO_SAY = 10;
+
+/** How many times something was left to be taken in ten games, as beside players 200 points higher. */
+export interface Times {
+  inTen: number;
+  /** In ten games before, had they been as long. */
+  before: number;
+  clearly: Count['clearly'];
 }
 
 interface Game { row: OwnGame; look: QuickLook | undefined }
@@ -73,6 +89,18 @@ export class Since {
     if (then.length < ENOUGH_BEFORE) return { wrong, of: now.length, before: null, clearly: null };
     const clearly = !now.length || luckApart([wrong, now.length], [was, then.length]) >= SELDOM ? null : wrong / now.length < was / then.length ? 'fewer' : 'more';
     return { wrong, of: now.length, before: Math.round((100 * was) / then.length), clearly };
+  }
+
+  /** How often they left something, for whoever works on that; null after too few games, now or before. */
+  left(): Times | null {
+    const known = (of: readonly Game[]) => of.flatMap((g) => g.look?.left ?? []);
+    const over = (of: readonly LeftOver[]): LeftOver => ({ times: of.reduce((n, l) => n + l.times, 0), moves: of.reduce((n, l) => n + l.moves, 0) });
+    const [games, earlier] = [known(this.now), known(this.then)];
+    const [now, then] = [over(games), over(earlier)];
+    if (games.length < ENOUGH_TO_SAY || earlier.length < ENOUGH_BEFORE || !then.moves) return null;
+    const usual = (then.times / then.moves) * now.moves;
+    const inTen = (times: number) => Math.round((10 * times) / games.length);
+    return { inTen: inTen(now.times), before: inTen(usual), clearly: luckInLeft(now, then) >= SELDOM_FOR_ONE ? null : now.times < usual ? 'fewer' : 'more' };
   }
 }
 

@@ -212,6 +212,8 @@ export interface CoachRawReply {
   highlights: string[];
   /** Moves to step through from the board it showed, in SAN. */
   line?: string[];
+  /** What the Player can start from this answer, by its name in the list the call came with. */
+  start?: string;
   /** What the Coach took for a lasting wish in the Player's message. */
   wish?: string;
   /** What the call cost, when the Coach reports it. Logged, never shown. */
@@ -245,6 +247,23 @@ export interface NamedGame {
   ply: number;
 }
 
+/** The two starts that depend on what the answer is about, by the names the Coach gives them. */
+export const THIS_AGAIN = 'Again: this position';
+export const FROM_HERE = 'Game: from this position';
+
+/** What the button of an answer opens. Only the desktop makes one (starts.ts). */
+export type Start =
+  /** Second chances, at this position (`positionKey`) or wherever it is. */
+  | { kind: 'again'; position: string }
+  | { kind: 'chances' }
+  | { kind: 'safe-moves' }
+  | { kind: 'puzzles' | 'lesson'; id: string; name: string }
+  | { kind: 'review'; gameId: number }
+  /** An Engine Game: any, one of the Player's own openings, or one from a position. */
+  | { kind: 'game' }
+  | { kind: 'opening'; name: string; side: Side }
+  | { kind: 'from-here'; startFen: string; moves: string[]; side: Side };
+
 /** What clients receive: the guarded reply. */
 export interface CoachReply {
   text: string;
@@ -261,6 +280,8 @@ export interface CoachReply {
   games?: NamedGame[];
   /** The position it put on the board. `arrows` belong to it. */
   board?: ShownBoard;
+  /** What the Player can start from here. */
+  start?: Start;
   /** What was false in it, when that was the whole reason why the Player's move fails and only the better move is left. */
   lostReason?: FoundFalse[];
   /** A way of being taught the Player asked for in this message, in their words, for the app to offer to keep. */

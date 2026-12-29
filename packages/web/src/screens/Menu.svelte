@@ -344,7 +344,7 @@
           <a class="button" href="#/engine-game">Continue your game <Icon name="arrow" /></a>
         {:else if resigned}
           <p class="name" class:long={loss!.opponent.length > 12}>You resigned against {loss!.opponent}</p>
-          <a class="button" href={playOnLink(resigned, resigned.playerSide, true)}>Play on from there <Icon name="arrow" /></a>
+          <a class="button" href={playOnLink(resigned, resigned.playerSide, 'resigned')}>Play on from there <Icon name="arrow" /></a>
         {:else if offered}
           <p class="name" class:long={offered.opponent.length > 12}>{offered.lesson ? 'Missed in a Lesson' : `${loss ? 'You lost to' : 'Your game against'} ${offered.opponent}`}</p>
           <a class="button" href={`#/second-chances?${loss ? `game=${offered.gameId}&` : ''}position=${encodeURIComponent(offered.position)}`}>Choose your move <Icon name="arrow" /></a>

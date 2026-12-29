@@ -6,7 +6,7 @@
   import { narrow } from './lib/narrow.svelte.ts';
   import { pageTitle } from './lib/page-title.svelte.ts';
   import { phone } from './lib/phone.svelte.ts';
-  import { playOnFrom } from './lib/play-on.ts';
+  import { openingAsked, playOnFrom } from './lib/play-on.ts';
   import { onPhoneOrTablet } from './lib/this-device.ts';
   import { profile } from './lib/profile.svelte.ts';
   import { router } from './lib/router.svelte.ts';
@@ -249,7 +249,7 @@
   {:else if route.name === 'review'}
     <!-- The Review above stays mounted during a trip to a utility. -->
   {:else if route.name === 'engine-game'}
-    {#key route.query.moves}<EngineGame from={playOnFrom(route.query)} />{/key}
+    {#key `${route.query.moves} ${route.query.opening}`}<EngineGame from={playOnFrom(route.query)} asked={openingAsked(route.query)} />{/key}
   {:else}
     <Menu />
   {/if}

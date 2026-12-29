@@ -23,6 +23,7 @@ import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
 import { getProfile } from '../profile.ts';
 import type { KeptBack } from '../quick-look.ts';
 import { stillToTry } from '../second-chances.ts';
+import { Starts } from '../starts.ts';
 import { toldLines } from '../told.ts';
 import { countToday } from '../usage.ts';
 import type { AppContext, HandlerMap } from './index.ts';
@@ -144,7 +145,10 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       const said = req.job === 'about-player' ? app.coach.saidIn(req.threadId) : [];
       const board = req.job === 'about-player' ? boardFor(app, (status) => delta('', status), signal) : undefined;
       const onBoard = req.board && await board?.onScreen(req.board);
+      // While they still look for a move, a button's name could tell what to look for.
+      const starts = req.job === 'about-player' && !req.board?.find ? new Starts(app) : undefined;
       const options: AskOptions = {
+        ...(starts ? { starts: starts.names } : {}),
         ...(board ? { board } : {}), ...(onBoard ? { onBoard } : {}),
         ...(ask.lately ? { games: gamesFor(app, keptBackFor(app, req), (status) => delta('', status), signal) } : {}),
         signal, engine: app.desktopEngine, onStatus: (status) => delta('', status), onChecked: (lines) => delta('', '', lines),
@@ -159,14 +163,15 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
         app.coach.assertProvider(provider);
         ask = withReviewScores(app.db, req.gameId, ask);
       }
-      const reply = await app.coach.ask(ask, (text) => delta(text), {
+      const { picked, ...reply } = await app.coach.ask(ask, (text) => delta(text), {
         ...options,
         // Its own time ends just before this request's, so it can still say what it checked.
         ...(deadlineMs ? { deadlineMs: deadlineMs - (Date.now() - started) - 500 } : {}),
       });
       if (req.job !== 'about-player') return reply;
       const games = gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said]);
-      return games.length ? { ...reply, games } : reply;
+      const start = picked && starts?.open(picked, { board: board?.before, games });
+      return { ...reply, ...(games.length ? { games } : {}), ...(start ? { start } : {}) };
     }, deadlineMs).catch((err: unknown) => {
       // Still connected: the Player went on, and didn't close the app.
       if (req.job === 'lesson-turn' && client?.aborted && connected()) countToday(app.db, app.clock, LEFT_LESSON);

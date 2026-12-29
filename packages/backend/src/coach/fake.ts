@@ -60,6 +60,8 @@ export class FakeCoach implements CoachPort {
 
   /** The Player's games, where the last call could look through them. */
   lastGames: CoachCall['games'];
+  /** What the last answer could have started. */
+  lastStarts: CoachCall['starts'];
   /** What the last call was told of the board the Player had before them. */
   onBoard: string | undefined;
 
@@ -89,6 +91,7 @@ export class FakeCoach implements CoachPort {
     this.briefs.push(call.brief);
     this.models.push(call.model);
     this.lastGames = call.games;
+    this.lastStarts = call.starts;
     if (call.engine) this.deadlines.push(call.deadlineMs);
     const scripted = this.scripted.shift();
     if (call.engine && scripted && scripted.kind !== 'reply' && scripted.kind !== 'deadline') {

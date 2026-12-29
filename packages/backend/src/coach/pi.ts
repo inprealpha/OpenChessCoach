@@ -194,7 +194,7 @@ export class PiCoach implements CoachPort {
     const { engine, games, board } = call;
     const systemPrompt =
       systemPromptFor(call) +
-      `\n\n${fencedReply(call.brief)}`;
+      `\n\n${fencedReply(call.brief, call.starts)}`;
 
     const customTools = coachTools(call).map(piTool);
     const { model, effort } = await this.similar.pick(call.model);

@@ -115,6 +115,8 @@
   const index = $derived(way.findIndex((m) => m.ply === current));
   const prev = $derived(index < 0 ? review.moments.findLast((m) => m.ply < current) : way[index - 1]);
   const next = $derived(nextMoment(way, current, opened) ?? (current ? undefined : way[0]));
+  /** Whether they know another key moment already: `opened` can hold a move of theirs that isn't one. */
+  const further = $derived(way.some((m) => m !== next && opened.has(m.ply)));
   const label = $derived(here ? moveLabel(here.fenBefore, here.san) : 'Start');
   const played = $derived(focus ? chances(review, current, side) : undefined);
   const choices = $derived(focus ? options(review, focus, side) : []);
@@ -735,7 +737,7 @@
       {#if summarising && current}
         <button type="button" class="primary" onclick={closeNote}>Back to {label}</button>
       {:else if summarising && next}
-        <button type="button" class="primary" onclick={() => pickFromSummary(next.ply)}>{next === way[0] ? 'First' : 'Next'} key moment <Icon name="arrow" /></button>
+        <button type="button" class="primary" onclick={() => pickFromSummary(next.ply)}>{further ? 'Next' : 'First'} key moment <Icon name="arrow" /></button>
       {:else if first && !best?.played}
         <button type="button" class="primary" data-trial="footer" onclick={() => tryMove(first!.uci)}>Try {first.san} <Icon name="arrow" /></button>
       {:else}
@@ -770,7 +772,7 @@
       {#if waiting}{:else if page === 'summary'}
         <button type="button" onclick={onclose}>Back to {label}</button>
       {:else if next}
-        <button type="button" onclick={() => pick(next!.ply)}>{current || next !== way[0] ? 'Next moment' : 'First key moment'} <Icon name="arrow" /></button>
+        <button type="button" onclick={() => pick(next!.ply)}>{current || further ? 'Next moment' : 'First key moment'} <Icon name="arrow" /></button>
       {:else if current}
         <button type="button" onclick={() => summarise()}>Game summary <Icon name="book" /></button>
       {/if}

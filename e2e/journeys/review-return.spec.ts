@@ -242,6 +242,8 @@ for (const [width, height] of [[1280, 800], [390, 664]] as const) {
     await page.goto(`${app.url}/#/review/${game.id}`);
     const count = (text: string) => expect(phone ? page.getByRole('group', { name: 'Key moments' }) : page.locator('.subject')).toContainText(text);
     await count('1 / 2');
+    // A moment left within half a second is stepped over, and the Coach isn't asked for it.
+    await expect.poll(wrote).toContain('g4');
     await page.getByRole('button', { name: 'Next key moment' }).click();
     await count('2 / 2');
     // The way ends there: the story of the game comes next.

@@ -4,7 +4,7 @@ import { moveLabel, moveNumberOf } from '@chess-coach/shared/chess';
 import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, keptBack, nextToFind, type Brief } from '@chess-coach/shared/coach/brief';
 import { ENGINE_TOOL_JOBS, firstLooks, maxEngineQuestions, plainAnswer, type CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
-import { offeredWish } from '@chess-coach/shared/coach/wishes';
+import { isQuestion, offeredWish } from '@chess-coach/shared/coach/wishes';
 import type { CoachAsk, CoachReply, FoundFalse } from '@chess-coach/shared/coach/types';
 import { saidInPlay, type CoachJob, type CoachModels, type CoachProviderInfo, type CoachSelection, type CoachStatus, type Settings } from '@chess-coach/shared/protocol';
 import { type Clock, iso } from '../clock.ts';
@@ -564,7 +564,7 @@ export class CoachService {
 
   /** Takes these questions with their answers out of every conversation. */
   forget(questions: readonly string[]): void {
-    for (const [thread, turns] of this.threads) this.threads.set(thread, turns.filter(({ question = '' }) => !questions.includes(question.trim())));
+    for (const [thread, turns] of this.threads) this.threads.set(thread, turns.filter(({ question = '' }) => !questions.some((said) => isQuestion(said, question))));
   }
 
   /** Builds and checks the brief exactly as a Coach call would. */

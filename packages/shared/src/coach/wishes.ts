@@ -10,6 +10,9 @@ export const WISH_JOBS: readonly CoachJob[] = ['why', 'review-moment', 'about-pl
 
 export const tidyWish = (wish: string): string => wish.replace(/\s+/g, ' ').trim();
 
+/** Whether the log's `said` is this question: a brief with no room for a long one keeps its start. */
+export const isQuestion = (said: string, question: string): boolean => (said.endsWith('…') ? question.trim().startsWith(said.slice(0, -1).trimEnd()) : question.trim() === said.trim());
+
 const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 const sameWords = (a: string, b: string): boolean => words(a).join(' ') === words(b).join(' ');
 

@@ -45,6 +45,14 @@ it('shows what they talked about, and forgets it everywhere: in the next questio
   expect(rows(app, 'SELECT id FROM coach_calls')).toHaveLength(calls + 4);
 });
 
+it('forgets a long question in its conversation too, where the log has only its start', async () => {
+  const { app, c, ask } = await talking();
+  await ask(`My phone died. ${'And then it happened again. '.repeat(9)}`, 'one', 'You give up too early.');
+  app.app.db.exec("UPDATE coach_calls SET brief = json_set(brief, '$.question', substr(brief ->> '$.question', 1, 199) || '…')");
+  await c.request('coach.forget', { talk: (await c.request('coach.remembered', {})).talks[0]!.id });
+  expect(await ask('And now?', 'one')).not.toHaveProperty('summary');
+});
+
 it('tells the Coach at once what the Player says is so, where they ask about their play or type a question', async () => {
   const { c, ask, why } = await talking();
   expect(await ask('What should I work on?', 'one')).not.toHaveProperty('corrections');

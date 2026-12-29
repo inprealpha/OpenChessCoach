@@ -645,8 +645,8 @@
               {#if error}<p class="error" role="alert">{error}</p>{/if}
             </div>
             {#if wordsFirst}{@render rows()}{/if}
-            {#if status === 'over' && !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}
           </section>
+          {#if status === 'over' && !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}
         </div>
         {#if status === 'over'}
           <AskDock thread={coach} onwhy={why} {whyAbout} about={asked ? moveLabel(asked.fenBefore, asked.san) : 'this position'}

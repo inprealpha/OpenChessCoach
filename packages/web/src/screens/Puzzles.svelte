@@ -491,8 +491,8 @@
               </div>
               <p role="status" aria-live="polite" class="reason">{reason}</p>
             </div>
-            {#if finished && !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}
           </section>
+          {#if finished && !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}
           <p class="muted small credit">From a real game in the Lichess puzzle database (CC0).</p>
         </div>
         {#if finished}

@@ -201,7 +201,7 @@ test('on a desktop the Coach’s answer to a Second chance stands under the reas
   await expect(lead).toBeVisible();
   await p.getByRole('textbox', { name: 'Your Why Question' }).fill('Why?');
   await p.getByRole('button', { name: 'Ask the Coach why' }).click();
-  const answer = why.getByRole('log', { name: 'Coach conversation' }).locator('.from-coach').last();
+  const answer = p.getByRole('log', { name: 'Coach conversation' }).locator('.from-coach').last();
   await expect(answer).toContainText('Engine');
   await expect(answer).toBeInViewport({ ratio: 1 });
   await expect(lead).toBeInViewport({ ratio: 1 });

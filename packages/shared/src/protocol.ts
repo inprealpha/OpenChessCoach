@@ -198,6 +198,8 @@ export interface SecondChance {
    * come along, so the verdict needs no waiting: a screen says nothing of them before the Player has answered.
    */
   three?: AnsweredMove[];
+  /** Those of the three that the Player was wrong about on an earlier day, and how many days ago last. It gives the answer away too. */
+  misjudged?: { uci: string; days: number }[];
   /** The best move there, where all three are mistakes: shown once they are judged. */
   works?: AnsweredMove;
 }

@@ -220,6 +220,10 @@ it('still asks again about three moves they were wrong about, once their rating 
   const again = (await c.request('chances.next', { others: true })).chance!;
   expect(again.position).toBe(first.position);
   expect(again.three).toEqual(first.three);
+  // The same on a device that keeps it, and the first time there was nothing to say.
+  expect(first.misjudged).toEqual([]);
+  expect(again.misjudged).toEqual(first.three!.map((m) => ({ uci: m.move.uci, days: 1 })));
+  expect((await c.request('chances.keep', {})).positions.find((k) => k.chance.position === again.position)!.chance.misjudged).toEqual(again.misjudged);
   await c.request('chances.judged', { position: again.position, losing: said(again, true) });
   // What is new is a move to find.
   expect((await c.request('chances.next', { others: true })).chance).not.toHaveProperty('three');

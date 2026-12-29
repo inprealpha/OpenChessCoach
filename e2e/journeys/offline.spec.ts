@@ -774,3 +774,26 @@ test('a sync of progress kept on this device never moves a Lesson back after the
   expect(await step()).toBe(2);
   await expect.poll(() => storedOnDevice(paired, 'lessonProgressUnsent')).toEqual([]);
 });
+
+test('another tab asleep in the middle of a write doesn’t keep the app from opening', { tag: '@browsers' }, async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/`);
+  await expect(paired.getByRole('link', { name: 'Choose your move' })).toBeVisible();
+  // iOS puts a tab in the background to sleep where it is. Its transaction then never ends.
+  await paired.evaluate(() => new Promise<void>((held) => {
+    const opening = indexedDB.open('ai-chess-coach', 1);
+    opening.onsuccess = () => {
+      const kv = opening.result.transaction('kv', 'readwrite').objectStore('kv');
+      const again = () => {
+        kv.get('held').onsuccess = again;
+        held();
+      };
+      again();
+    };
+  }));
+
+  const second = await paired.context().newPage();
+  await second.goto(`${app.url}/#/`);
+  await expect(second.getByRole('link', { name: 'Choose your move' })).toBeVisible({ timeout: 10_000 });
+  await second.getByRole('main').getByRole('link', { name: /Puzzles/ }).click();
+  await expect(second.getByText('Find the best move', { exact: false })).toBeVisible({ timeout: 10_000 });
+});

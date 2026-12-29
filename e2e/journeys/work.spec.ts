@@ -57,7 +57,7 @@ for (const width of [1280, 390, 320]) {
     const region = page.getByRole('region', { name: 'How you play' });
     await expect(region.getByRole('heading', { name: 'You are working on' })).toBeInViewport();
    
-    await expect(region.getByRole('link', { name: 'Practise with Safe moves' })).toBeVisible();
+    await expect(region.getByRole('link', { name: 'Practise Safe moves' })).toBeVisible();
     // It is also what the app would have them do, and is said once.
     await expect(region.getByRole('heading', { name: 'What to work on' })).toHaveCount(0);
     await expect(region.getByText(/^What you leave to be taken is/)).toBeVisible();

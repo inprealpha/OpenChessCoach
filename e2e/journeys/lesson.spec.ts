@@ -145,7 +145,7 @@ for (const id of ['caro-kann', 'pins', 'queen-mate']) {
     // And the next Lesson in its own track, when that is another one.
     const inTrack = index.slice(index.findIndex((l) => l.id === id) + 1).find((l) => l.track === lesson.track);
     const trackLink = done.getByRole('link', { name: /^Next in / });
-    if (inTrack && inTrack.id !== next.id) await expect(trackLink).toHaveAccessibleName(`Next in ${TRACK_NAMES[lesson.track].name}: ${inTrack.name}`);
+    if (inTrack && next.track !== lesson.track) await expect(trackLink).toHaveAccessibleName(`Next in ${TRACK_NAMES[lesson.track].name}: ${inTrack.name}`);
     else await expect(trackLink).toHaveCount(0);
     // The finished board keeps no arrow from the last decision.
     await expect(paired.getByRole('group', { name: boardName }).getByRole('img', { name: /^Arrow / })).toHaveCount(0);

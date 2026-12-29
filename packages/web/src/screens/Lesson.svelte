@@ -240,6 +240,9 @@
     return lessonCatalogue.slice(at + 1).find((l) => l.track === track && !finished.has(l.id));
   });
 
+  /** Named only where the next Lesson leaves the track: two next ones of the same track read as a riddle. */
+  const elsewhere = $derived(nextLesson && nextInTrack && nextLesson.track !== lesson?.track ? nextInTrack : undefined);
+
   /** The Lesson's learning goal and the part's key idea, sent with every Coach call during the Lesson. */
   function lessonFocus(p: LessonPart | undefined = part): Pick<CoachRequest, 'lessonFocus' | 'toFind'> {
     if (!lesson || !p) return {};
@@ -862,7 +865,7 @@
               {:else}
                 <p>You have done every Lesson. Go over any of them again, or practise with <a href="#/puzzles">Puzzles</a>.</p>
               {/if}
-              {#if lesson.playOut || lesson.kind === 'opening' || lesson.puzzleThemes.length || forSafeMoves || (nextLesson && nextInTrack && nextInTrack.id !== nextLesson.id)}
+              {#if lesson.playOut || lesson.kind === 'opening' || lesson.puzzleThemes.length || forSafeMoves || elsewhere}
                 <ul class="more">
                   {#if lesson.playOut}
                     <li><a href={`#/play-out/${lesson.id}`}>Play it out against the Engine: {lesson.playOut.title} <Icon name="right" size={18} /></a></li>
@@ -873,8 +876,8 @@
                   {#if forSafeMoves}
                     <li><a href={`#/puzzles/${SAFE_MOVES.id}`}>Practise {SAFE_MOVES.name} <Icon name="right" size={18} /></a></li>
                   {/if}
-                  {#if nextLesson && nextInTrack && nextInTrack.id !== nextLesson.id}
-                    <li><a href={`#/lesson/${nextInTrack.id}`}>Next in {TRACK_NAMES[lesson.track].name}: {nextInTrack.name} <Icon name="right" size={18} /></a></li>
+                  {#if elsewhere}
+                    <li><a href={`#/lesson/${elsewhere.id}`}>Next in {TRACK_NAMES[lesson.track].name}: {elsewhere.name} <Icon name="right" size={18} /></a></li>
                   {/if}
                 </ul>
               {/if}

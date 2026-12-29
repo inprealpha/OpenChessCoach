@@ -141,9 +141,8 @@ What the menu leads with until it is read once, then `#/meeting`. Journey: `meet
 
 Any screen with the desktop stopped. Journeys: `offline`, `lan-alone`, `lost-away`, `second-chances`.
 
-- `offline.spec.ts` stops the app and starts it again on the same port and data folder. For a desktop that falls silent, `kill -STOP <pid>` the run you started, and `kill -CONT <pid>` later.
-- The plain Wi-Fi address keeps its files by their headers instead of a service worker. Test in a persistent context, without `page.route`.
-- The phone itself fetched a game with an id below minus a billion.
+- `offline.spec.ts` restarts the app on the same port and data folder. For a desktop that falls silent, `kill -STOP <pid>` your run, later `kill -CONT <pid>`.
+- The plain Wi-Fi address keeps its files by their headers. Test in a persistent context, without `page.route`.
 - Each address keeps its own token and its own waiting games. A quick tunnel's address changes at every start.
 
 ## Two devices

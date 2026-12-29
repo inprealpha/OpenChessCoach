@@ -242,7 +242,7 @@ for (const [width, height] of [[1280, 800], [390, 664]] as const) {
     await page.goto(`${app.url}/#/review/${game.id}`);
     const count = (text: string) => expect(phone ? page.getByRole('group', { name: 'Key moments' }) : page.locator('.subject')).toContainText(text);
     await count('1 / 2');
-    // Stepped over within a moment, it wouldn't be asked for.
+    // One left at once isn't written about, and the Coach is paid for nothing.
     await expect.poll(wrote).toContain('g4');
     await page.getByRole('button', { name: 'Next key moment' }).click();
     await count('2 / 2');

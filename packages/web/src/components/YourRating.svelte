@@ -22,8 +22,9 @@
     void api.request('play.rating', {}).then((r) => { stories = r.stories; fetching = r.fetching; failed = false; }, (err) => { failed = !isOffline(err); });
   });
 
-  const said = ({ verdict, sure }: RatingStory): string => ({
-    up: sure ? 'You’re getting better.' : 'You’re probably getting better.',
+  // Since when, because "You're getting better" after three losses in a row read as if nobody had looked.
+  const said = ({ verdict, sure, since }: RatingStory): string => ({
+    up: `You’re ${sure ? '' : 'probably '}better than in ${month(since)}.`,
     down: sure ? 'You’ve slipped.' : 'You’ve probably slipped a little.',
     same: 'No clear change.', early: 'Too early to say.',
   })[verdict];

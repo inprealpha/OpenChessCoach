@@ -155,8 +155,7 @@ jobs:
 
   # Both checks on one Mac with Apple silicon, so that a release needs one free machine and not two.
   # When GitHub finds none within 15 minutes, it cancels the job, and the next one asks again.
-  # The checks list says "cancelled" then, but the result to ask for here is "abandoned", which GitHub
-  # doesn't document. "cancelled" is a run that somebody stopped.
+  # The checks list says "cancelled" then, but the result here is "abandoned", a word GitHub doesn't document.
   mac:
     name: Mac with Apple silicon
     needs: [pack, standalone-build]
@@ -186,7 +185,7 @@ jobs:
   mac-second-try:
     name: Mac with Apple silicon, second try
     needs: [pack, standalone-build, mac]
-    if: ${{ always() && needs.mac.result == 'abandoned' }}
+    if: ${{ !cancelled() && contains(fromJSON('["cancelled", "abandoned"]'), needs.mac.result) }}
     runs-on: macos-latest
     timeout-minutes: 30
     steps: *mac
@@ -194,7 +193,7 @@ jobs:
   mac-third-try:
     name: Mac with Apple silicon, third try
     needs: [pack, standalone-build, mac-second-try]
-    if: ${{ always() && needs.mac-second-try.result == 'abandoned' }}
+    if: ${{ !cancelled() && contains(fromJSON('["cancelled", "abandoned"]'), needs.mac-second-try.result) }}
     runs-on: macos-latest
     timeout-minutes: 30
     steps: *mac

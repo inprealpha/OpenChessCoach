@@ -1,0 +1,67 @@
+Application [0 0 440 956] Safari
+Other [0 0 440 956] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=7E759BEE-AF01-40F1-87CA-CE82F94EDD67&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=true
+Other [0 0 440 956] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=45003E5C-F38E-4A76-81D6-D149B3D10B01&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=6368
+WebView [0 0 440 956] WebView
+Other [0 62 704 1288] Your games · OpenChessCoach
+Other [0 62 704 77] banner
+Link [78 78 265 42] OpenChessCoach
+StaticText [78 78 265 42] OpenChessCoach
+Other [534 84 23 31] Connection, application status
+StaticText [556 84 188 30] Desktop connected
+Link [556 63 72 73] How you play: Player Profile
+Link [627 63 71 73] Settings
+Other [0 138 704 1212] main
+Other [27 162 650 83] section header
+Other [27 162 650 62] Your games = 1
+StaticText [27 162 250 62] Your games
+StaticText [27 295 257 31] Showing your one game.
+Link [500 295 144 31] How you play
+StaticText [500 295 144 31] How you play
+Other [27 345 650 172] Game list
+StaticText [27 356 101 30] OPPONENT
+StaticText [398 356 76 30] RESULT
+StaticText [512 356 76 30] REVIEW
+StaticText [27 412 84 31] ikatsca = ikatsca 
+StaticText [108 412 67 31] (PGN)
+StaticText [27 446 325 55] 5 Jan 2013 · Italian Game: Giuoco Piano, Greco's Attack
+StaticText [398 425 95 61] Lost with White
+Link [515 439 77 31] Review: ikatsca, 5 Jan 2013
+StaticText [515 439 77 31] Review: ikatsca, 5 Jan 2013 = Review
+Button [604 420 73 73] More: ikatsca, 5 Jan 2013
+Other [27 558 650 309] Import by username, form
+Other [27 558 650 58] Fetch your games = 2
+StaticText [27 558 260 42] Fetch your games
+StaticText [27 631 636 62] Import finished games. The first fetch can take a few minutes. After that, only new games are added.
+Other [27 708 193 73] Site = Lichess
+TextField [228 708 449 73] Username
+Button [27 794 650 73] Fetch finished games
+Other [27 908 650 415] Import a PGN, form
+Other [27 908 650 58] Paste a PGN = 2
+StaticText [27 908 178 42] Paste a PGN
+Other [25 908 4 4] PGN
+StaticText [25 910 57 34] PGN
+TextView [27 982 650 208] PGN = [Event "…"]
+1. e4 e5 2. Nf3 …
+StaticText [44 996 168 38] [Event "…"]
+StaticText [44 1031 257 38] 1. e4 e5 2. Nf3 …
+StaticText [44 996 168 38] [Event "…"]
+StaticText [44 1031 257 38] 1. e4 e5 2. Nf3 …
+Button [27 1204 650 73] Import PGN
+StaticText [27 1290 314 32] For a position or a few moves, = For a position or a few moves, 
+Link [339 1290 161 32] open the Board
+StaticText [339 1290 161 32] open the Board
+StaticText [497 1290 7 32] .
+Image [-120 814 680 284] AdditionalDimmingOverlay
+Other [407 62 30 832] Vertical scroll bar, 2 pages = 0%
+Other [62 923 316 30] Horizontal scroll bar, 2 pages = 0%
+Other [407 62 30 832] Vertical scroll bar, 2 pages = 0%
+Other [62 923 316 30] Horizontal scroll bar, 2 pages = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 440 956] CapsuleViewController
+Button [34 874 48 48] Back
+Other [90 874 260 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 878 40 40] Page Menu
+TextField [169 888 102 21] Address = ‎192.168.64.9
+Button [319 887 19 22] refresh
+Button [358 874 48 48] More

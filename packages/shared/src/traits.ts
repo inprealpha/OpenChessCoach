@@ -122,11 +122,12 @@ const OPEN = 0.7;
 const open = (t: Turn) => Math.abs(t.before) <= OPEN;
 /**
  * Mistakes that leave something to be taken, as a share of a player's moves: at 1500 (log), how it changes
- * per 100 points above 1000 and below, players' true spread. Measured from 400 to 2200 (docs/research/low-ratings.md).
+ * per 100 points above 1000 and below, players' true spread. Measured from 400 to 2200 (docs/research/low-ratings.md),
+ * less the 1 in 19 that let the opponent mate at once, counted later on 20 players: those aren't counted as left (turns.ts).
  */
-const TAKEN = { at1500: -3.29, per100: -0.094, per100Below1000: -0.173, spread: 0.235, clumps: 1.24 };
+const TAKEN = { at1500: -3.345, per100: -0.094, per100Below1000: -0.173, spread: 0.235, clumps: 1.24 };
 /** In how many games players leave something at least once, at 1500 and per 100 points, from 400 to 2200: in all their games, and in those they lose. */
-const GAMES_WITH_TAKEN = { all: { at1500: 0.63, per100: -0.025 }, lost: { at1500: 0.8, per100: -0.02 } };
+const GAMES_WITH_TAKEN = { all: { at1500: 0.61, per100: -0.025 }, lost: { at1500: 0.76, per100: -0.02 } };
 export const gamesWithTaken = (of: keyof typeof GAMES_WITH_TAKEN, rating: number): number =>
   GAMES_WITH_TAKEN[of].at1500 + (GAMES_WITH_TAKEN[of].per100 * (Math.min(2200, Math.max(400, rating)) - 1500)) / 100;
 const typicallyTaken = (rating: number) => {
@@ -138,7 +139,7 @@ const typicallyTaken = (rating: number) => {
  * How many of the pieces left to be taken could be taken already, beside those moved there (log of the odds): the same
  * from 300 to 2200. Players differ in it, and the two halves of their games agree (docs/research/play-questions.md).
  */
-const ALREADY = { typical: 0.32, spread: 0.22, clumps: 1.09 };
+const ALREADY = { typical: 0.26, spread: 0.22, clumps: 1.09 };
 
 /** Games in which the Player's winning chance reached this were won, as good as. */
 export const WON = 0.7;

@@ -384,7 +384,7 @@ test('a slow Coach can be cancelled without exposing drafts or resending the que
   await ask.click();
   await expect.poll(() => calls).toBe(1);
   // Something true to read meanwhile, and only to read: a tap would put the answer away.
-  await expect(log).toContainText('Checked with the Engine: 1. e4');
+  await expect(log).toContainText('Lines the Engine checked: 1. e4');
   await expect(log.getByRole('button')).toHaveCount(0);
   await expect(log).toContainText('Still waiting for the Coach');
   await expect(log).not.toContainText('Brief:');
@@ -1308,7 +1308,7 @@ test('the Engine looks at a Why Question before the Coach answers, on Thrifty to
   // The app looks at the reply to Qh5 and at the better move, and the fake Coach names what it found.
   const conversation = paired.getByLabel('Coach conversation');
   await expect(conversation).toContainText('I checked with the Engine: after');
-  await expect(conversation).toContainText('Checked with the Engine:');
+  await expect(conversation).toContainText('Lines the Engine checked:');
   const questions = await app.rows<{ question: string; answer: string }>('coach_questions');
   expect(questions.map((q) => JSON.parse(q.question))).toEqual([{ line: ['Qh5'], move: 'd6' }, { line: ['Nf3'] }]);
   expect(JSON.parse(questions[0]?.answer ?? '{}')).toMatchObject({ sideToMove: 'black', questionsLeft: 2 });

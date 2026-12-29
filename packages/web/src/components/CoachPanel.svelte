@@ -242,13 +242,11 @@
       {#if entry.checked}
         {@const { fen, lines } = entry.checked}
         <p class="note checked">
-          Checked with the Engine:
+          Lines the Engine checked:
           {#each lines as { text, moves } (text)}
             {#if online && !entry.streaming}<button type="button" onclick={() => online(fen, moves)}>{text}</button>{:else}<span>{text}</span>{/if}
           {/each}
         </p>
-      {:else if entry.engineQuestions}
-        <p class="note">Checked with the Engine: {entry.engineQuestions} {entry.engineQuestions === 1 ? 'question' : 'questions'}</p>
       {/if}
       {#if entry.wish}
         {@const { text, state, error } = entry.wish}

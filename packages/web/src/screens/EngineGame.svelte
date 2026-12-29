@@ -374,7 +374,7 @@
     if (from) {
       await slot.write(undefined).catch(() => undefined);
       // A game that can't be written stays with the slot, and its screen offers to try again.
-      await slot.write({ ...started, playerSide: from.side, from: { startFen: from.startFen, moves: from.moves } }).catch(() => undefined);
+      await slot.write({ ...started, playerSide: from.side, from: { startFen: from.startFen, moves: from.moves, ...(from.id ? { id: from.id } : {}) } }).catch(() => undefined);
       // The plain address opens the game, now and after a reload.
       location.replace('#/engine-game');
       return;
@@ -1304,7 +1304,12 @@
                 {:else if saved}
                   <a class="button" class:secondary={worstToTry !== null} href={`#/review/${saved.id}?view=score&start=1`}>Review this game</a>
                 {/if}
-                <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
+                <!-- Played on from a game of their own, the way on is what that game teaches. A new game starts from the main menu. -->
+                {#if game.from?.id}
+                  <a class="button secondary" href={`#/review/${game.from.id}?view=score&ply=0`}>Back to your game</a>
+                {:else}
+                  <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
+                {/if}
               </div>
               {#if game.forks}<ForksInGame forks={game.forks} moves={line.moves} grades={game.grades} onshow={pickMove} />{/if}
             {/if}

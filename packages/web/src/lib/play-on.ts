@@ -8,6 +8,8 @@ import { MATERIAL_FLOOR_CP, scoreToCp, standing, winningChances } from '@chess-c
 export interface PlayedBefore {
   startFen: string;
   moves: string[];
+  /** The Player's own game on the desktop that it comes from, which they go back to once this one is over. */
+  id?: number;
 }
 
 type Because = 'resigned' | 'shown' | 'mistake';
@@ -43,15 +45,15 @@ export function positionAfter({ startFen, moves }: PlayedBefore): string | undef
   return played.length === moves.length && !outcomeOfLine(startFen, played) ? (played.at(-1)?.fenAfter ?? startFen) : undefined;
 }
 
-export function playOnLink({ startFen, moves }: PlayedBefore, side: Side, because?: Because): string {
-  return `#/engine-game?${new URLSearchParams({ side, moves: moves.join(' '), ...(startFen === INITIAL_FEN ? {} : { fen: startFen }), ...(because ? { because } : {}) }).toString()}`;
+export function playOnLink({ startFen, moves, id }: PlayedBefore, side: Side, because?: Because): string {
+  return `#/engine-game?${new URLSearchParams({ side, moves: moves.join(' '), ...(startFen === INITIAL_FEN ? {} : { fen: startFen }), ...(because ? { because } : {}), ...(id ? { game: String(id) } : {}) }).toString()}`;
 }
 
 /** What a link asks to play on from; undefined for the plain Engine Game, or a link that doesn't hold up. */
 export function playOnFrom(query: Record<string, string>): PlayOnFrom | undefined {
-  const { side, moves, because, fen: startFen = INITIAL_FEN } = query;
+  const { side, moves, because, game, fen: startFen = INITIAL_FEN } = query;
   if ((side !== 'white' && side !== 'black') || !moves) return undefined;
-  const before = { startFen, moves: moves.split(' ') };
+  const before = { startFen, moves: moves.split(' '), ...(Number(game) > 0 ? { id: Number(game) } : {}) };
   const fen = positionAfter(before);
   return fen ? { ...before, fen, side, ...(because === 'resigned' || because === 'shown' || because === 'mistake' ? { because } : {}) } : undefined;
 }

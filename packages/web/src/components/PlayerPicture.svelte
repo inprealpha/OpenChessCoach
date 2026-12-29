@@ -134,7 +134,7 @@
   {:else}
     <p class="muted">
       {#if picture.looking && picture.looking.done < picture.looking.total}
-        <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along{picture.looking.done < SETTLED ? `, and what to work on stands here after ${SETTLED}` : ''}.</span>
+        <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along{picture.looking.done < SETTLED && picture.looking.total > SETTLED ? `, and what to work on stands here after ${SETTLED}` : ''}.</span>
       {:else}
         {picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. ${withoutBullet(picture.clock)}${work ? '' : ` What to work on stands here after ${LOOKED_GAMES} games slower than bullet.`}` : 'This fills in from games you play against other people.'}
         {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}
@@ -198,6 +198,7 @@
   p { margin: 4px 0 0; }
   h2 + p, .ideas { margin-top: 10px; }
   .apart { line-height: 1.4; }
+  .muted + .apart { margin-top: 10px; }
   .muted { font-size: var(--type-14); line-height: 1.4; }
   :is(li, .work) > a + a { margin-left: 14px; }
   a { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: -10px; font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }

@@ -232,6 +232,7 @@ const inGames = (table: DatabaseSync, games: ReadonlyMap<number, OwnGame>, condi
 
 /** Ways of playing said to the Player: more than two make a list. */
 const SAID = 2;
+const THEM = 'the people you play';
 
 /** What sets the Player's way of playing apart from the people they play, the biggest difference first, for the app to say without a Coach. */
 export async function apartIn(app: AppContext): Promise<string[]> {
@@ -245,8 +246,8 @@ export async function apartIn(app: AppContext): Promise<string[]> {
       const [mine, others] = [own.filter(Boolean).length, theirs.filter(Boolean).length];
       // In how many more games, not how many times as often: who somebody is shows in what they do a lot.
       const apart = verdict === 'more' ? mine - others : verdict === 'less' ? others - mine : 0;
-      return apart > 0 ? [{ apart, says: `${verdict === 'more' ? 'More' : 'Less'} than the people you play, you ${you}: in ${mine || 'none'} of ${games.size} games, and they in ${others || 'none'}.` }] : [];
-    }).sort((a, b) => b.apart - a.apart).slice(0, SAID).map((a) => a.says);
+      return apart > 0 ? [{ apart, says: `${verdict === 'more' ? 'More' : 'Less'} than ${THEM}, you ${you}: in ${mine || 'none'} of ${games.size} games, and they in ${others || 'none'}.` }] : [];
+    }).sort((a, b) => b.apart - a.apart).slice(0, SAID).map((a, i) => (i ? a.says.replace(THEM, 'they do') : a.says));
   } finally {
     table.close();
   }

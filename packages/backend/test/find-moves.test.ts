@@ -108,7 +108,7 @@ it('tells the Player what sets them apart, the biggest difference first, and not
   for (let i = 0; i < 12; i++) add(app, QUEEN_OUT);
   expect(await apartIn(app.app.context)).toEqual([
     'More than the people you play, you bring the queen out by move 8 without taking anything: in 12 of 12 games, and they in none.',
-    'More than the people you play, you give check: in 12 of 12 games, and they in none.',
+    'More than they do, you give check: in 12 of 12 games, and they in none.',
   ]);
 });
 

@@ -135,6 +135,7 @@
   const through = $derived.by(() => {
     if (!meeting || !('looking' in meeting) || !meeting.looking.total) return '';
     const { done, total, minutes } = meeting.looking;
+    if (done >= total) return 'Now checking the positions that came back.';
     return `Going through them: ${done} of ${total}${minutes ? `, about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} left` : ''}.`;
   });
   keptWork.follow();
@@ -203,8 +204,11 @@
     return from && new Line(from.startFen, from.moves).fen;
   });
 
-  /** The card leads with it, unless a game is going on or nothing keeps going wrong: then a loss teaches more. */
-  const leads = $derived(Boolean(ready?.board && (card === 'meeting' || (!card && !playing && !undecided))));
+  /**
+   * The card leads with it, unless a game is going on or has just been lost, or nothing keeps going wrong. Whoever comes from a
+   * loss wants to see that game: two test players passed this card by for it, evening after evening.
+   */
+  const leads = $derived(Boolean(ready?.board && (card === 'meeting' || (!card && !playing && !undecided && !loss))));
 
   /** The card keeps its place for a position from the Player's games while the first of them come in and are looked through. */
   const searching = $derived.by(() => {
@@ -435,7 +439,8 @@
       {:else if games === 'own' && latest}
         <section class="latest">
           <h2>Latest game</h2>
-          {@render game(latest)}
+          <!-- Whoever has just played one took the one from two days ago for it. -->
+          {#if newGames.waiting === 'site' && site}<p class="muted">Asking {site} for new ones…</p>{:else}{@render game(latest)}{/if}
         </section>
       {/if}
       <!-- Always here, so a screen reader hears the games arrive. -->

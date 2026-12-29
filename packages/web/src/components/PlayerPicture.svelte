@@ -60,6 +60,8 @@
   const OPEN: Partial<Record<Trait['verdict'], string>> = { no: 'like other players', unsure: 'not settled', few: 'too few games yet' };
   const open = $derived(!!picture && stillOpen(picture.looking));
   const work = $derived(picture && !open ? workOn(picture) : null);
+  /** What they said yes to is what the app would have them do: said once, as a test player read the same advice twice, one above the other. */
+  const same = $derived(work?.trait && work.trait.topic === agreed?.topic ? work.trait : null);
   const rest = $derived(picture?.traits.filter((t) => t !== work?.trait) ?? []);
   const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
     title,
@@ -140,15 +142,16 @@
           {#if agreed.start}{@const { text, href } = startLink(agreed.start)}<a {href}>{text}</a>{/if}
           <KeepWork topic={agreed.topic} quiet />
         </div>
+        {#if same}{@render lines(same)}{/if}
       </div>
     {/if}
-    {#if work}
+    {#if work && !same}
       <div class="work">
         <h3>What to work on</h3>
         <p class="says">{work.says}</p>
         {#if work.why}<p class="muted">{work.why}</p>{/if}
         {#if work.trait}{@render lines(work.trait)}{/if}
-        {#if work.trait && work.trait.topic !== agreed?.topic}<KeepWork topic={work.trait.topic} />{/if}
+        {#if work.trait}<KeepWork topic={work.trait.topic} />{/if}
       </div>
     {/if}
     {#if picture.games && api.coach.provider !== 'off'}

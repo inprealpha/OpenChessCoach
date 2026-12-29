@@ -33,7 +33,7 @@ export interface Meeting {
     again: string | null;
     game: Seen | null;
   }) | null;
-  /** A weakness beside the repeated mistake. */
+  /** A weakness beside it. */
   also: Point | null;
 }
 
@@ -88,24 +88,26 @@ export interface Said extends Omit<Meeting, 'wrong'> {
   wrong: (Point & { from: Repeat | Trait }) | null;
 }
 
-/** Twice may be chance: of 20 real players, none who had gone wrong only twice did it again in their next hundred games. */
-const keeps = ({ wrong }: Repeat): boolean => wrong > 2;
-function titleOf(repeat: Repeat): string {
-  const { moves } = repeat;
-  const did = moves.length === 1 ? { now: `playing ${moves[0]!.move}`, then: `played ${moves[0]!.move}` } : { now: 'going wrong', then: 'went wrong' };
-  return keeps(repeat) ? `You keep ${did.now} here` : `Twice you ${did.then} here`;
+/** Twice is chance: of 20 real players, none who had gone wrong only twice did it again in their next hundred games. */
+const keeps = ({ state, wrong }: Repeat): boolean => state === 'again' && wrong > 2;
+function titleOf({ moves: [first, second, third] }: Repeat): string {
+  // Named on the menu too: "You keep going wrong here" was passed over two evenings, as it didn't say with what.
+  return third ? 'You keep going wrong here' : `You keep playing ${first!.move}${second ? ` or ${second.move}` : ''} here`;
 }
 
 export function meetingFrom(picture: PlayerPicture, habits: readonly Habit[], ratings: readonly RatingStory[]): Said {
-  const again = picture.repeats.filter((r) => r.state === 'again');
-  const repeat = again.find(keeps) ?? again[0];
-  const weak = workOn(picture)?.trait;
-  const weakness = weak && standsOut(weak) === 'more' ? { ...pointOf(weak), from: weak } : null;
+  const repeat = picture.repeats.find(keeps);
+  const more = picture.traits.filter((t) => standsOut(t) === 'more');
+  // Resigning too early costs few games (see `workOn`), and the last position of such a game shows nothing to do better.
+  const early = more.find((t) => t.topic === 'resigning');
+  const work = workOn(picture)?.trait;
+  const weak = more.find((t) => t === work && t !== early);
+  const also = repeat && weak ? weak : early;
   return {
     games: picture.games,
     who: whoSays(habits),
     well: wellSays(picture, ratings),
-    wrong: repeat ? { title: titleOf(repeat), says: `${repeat.opening}: ${repeatSays(repeat).replace(/^You|^In/, (w) => w.toLowerCase())}`, from: repeat } : weakness,
-    also: repeat && weakness ? { title: weakness.title, says: weakness.says } : null,
+    wrong: repeat ? { title: titleOf(repeat), says: `${repeat.opening}: ${repeatSays(repeat).replace(/^You|^In/, (w) => w.toLowerCase())}`, from: repeat } : weak ? { ...pointOf(weak), from: weak } : null,
+    also: also ? pointOf(also) : null,
   };
 }

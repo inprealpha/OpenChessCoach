@@ -48,6 +48,27 @@ test('the Ask box starts the Player’s sentence on their own Mistake, and their
   await expect(box(page)).toHaveAttribute('placeholder', 'I played 11. Bxf7+ because…');
 });
 
+for (const phone of [false, true]) {
+  test(`a question about another move of the game is answered about that move, which the board then shows${phone ? ', on a phone too' : ''}`, async ({ paired: page, app }) => {
+    if (phone) await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${app.url}/#/review/1?view=score`);
+    await button(page, 'Start the Review').click();
+    await reviewMade(page);
+    if (phone) await button(page, 'Ask why').click();
+    const question = 'Later I played 18. d5. What was wrong with it?';
+    await box(page).fill(question);
+    await box(page).press('Enter');
+    await coachIdle(page);
+    const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
+    const brief = JSON.parse(calls.filter((c) => c.job === 'why').at(-1)!.brief);
+    expect(brief).toMatchObject({ question, move: { san: 'd5' } });
+    expect(await fenOf(page)).toBe(brief.fen);
+    await expect(page.getByLabel('Coach conversation')).toContainText(question);
+    if (phone) await expect(page.getByText('Ask about 18. d5')).toBeVisible();
+    else await expect(box(page)).toHaveAttribute('placeholder', 'Ask why about 18. d5');
+  });
+}
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
 

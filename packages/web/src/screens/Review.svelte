@@ -9,6 +9,7 @@
   import { SvelteSet } from 'svelte/reactivity';
   import { otherSide, outcomeOfLine, playUci, positionKey, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
   import { isBadGrade } from '@chess-coach/shared/grader';
+  import { moveAskedAbout } from '@chess-coach/shared/coach/moves-named';
   import { wonButNotWon } from '@chess-coach/shared/overview';
   import { sideOf } from '@chess-coach/shared/pgn';
   import type { GameDetail, GameSummary, Review, ReviewWords } from '@chess-coach/shared/protocol';
@@ -556,6 +557,9 @@
   }
 
   async function why(question: string): Promise<void> {
+    // "At the end I took with 29… Qxh5" was asked beside move 14, and the Engine looked at move 14: the board goes to the move they name.
+    const named = variation.active ? undefined : moveAskedAbout(line.moves.map((m) => m.san), question);
+    if (named !== undefined && named !== line.cursor - 1) goto(named + 1, beforeMove);
     const about = whyAbout();
     if (about) await coach.why(about, question);
   }

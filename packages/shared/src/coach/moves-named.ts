@@ -12,6 +12,12 @@ export interface NamedMove {
 export const movesNamed = (text: string): NamedMove[] => [...text.matchAll(NUMBERED)].map(([all, n, dots, san]) => ({ text: all, ply: 2 * Number(n) - Number(dots === '.'), san: tidySan(san!) }));
 export const names = (text: string, { ply, san }: NamedMove): boolean => movesNamed(text).some((m) => m.ply === ply && m.san === san);
 
+/** The move of the game that somebody names with its number, right or wrong side's dots alike: its place in `sans`. None when they name several, or none that was played. */
+export function moveAskedAbout(sans: readonly string[], question: string): number | undefined {
+  const asked = movesNamed(question).flatMap(({ ply, san }) => [ply, ply + (ply % 2 ? 1 : -1)].find((p) => sans[p - 1] !== undefined && tidySan(sans[p - 1]!).replace(/[+#]$/, '') === san) ?? []);
+  return new Set(asked).size === 1 ? asked[0]! - 1 : undefined;
+}
+
 /**
  * The moves in an answer about the Player's games that nothing the Coach was given has. Without a number there, a move is
  * the Engine's better one, and may be given the number of the move it is better than. In 93 answers of Haiku and Opus on

@@ -62,6 +62,7 @@
   import { profile } from '../lib/profile.svelte.ts';
   import { SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { router } from '../lib/router.svelte.ts';
+  import { wayBack, type WayBack } from '../lib/way-back.ts';
   import { pastSecondTap } from '../lib/second-tap.ts';
   import { editWork, store } from '../lib/storage.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
@@ -263,6 +264,9 @@
   function givesMate(move: Pick<GradedMove, 'fenAfter'>): boolean {
     return outcomeOf(move.fenAfter)?.reason === 'checkmate';
   }
+
+  const LESSONS: WayBack = { href: '#/lessons', text: 'Lessons', label: 'Back to the Lessons' };
+  const way = $derived(wayBack(router.route, router.trail, LESSONS));
 
   const loading = loadContent(() => load(lessonId));
   // Back or Forward to the Lesson puts back the Player's place once the Lesson has rendered.
@@ -721,10 +725,10 @@
     {#if overview}
       <header class="title">
         <h1>{lesson.name}</h1>
-        <a class="back" href="#/lessons" aria-label="Back to the Lessons"><Icon name="left" size={17} /> <span class="long">Back to the</span> Lessons</a>
+        <a class="back" href={way.href} aria-label={way.label} onclick={(e) => router.goBack(e, way.steps)}><Icon name="left" size={17} /> {way.text}</a>
       </header>
     {:else if part}
-      <Mast title={lesson.name} back={{ href: '#/lessons', text: 'Lessons', label: 'Back to the Lessons' }} onflip={() => (flipped = !flipped)}>
+      <Mast title={lesson.name} back={LESSONS} onflip={() => (flipped = !flipped)}>
         {#snippet line()}
           {#if phase !== 'intro'}<p class="head-line" aria-live="polite">{#if phase === 'done'}Lesson complete{:else}Decision {step + 1} of {decisionList.length}{/if}</p>{/if}
         {/snippet}
@@ -1031,8 +1035,5 @@
     .deciding :global(.coach:not(.reading) .log > .earlier) { display: none; }
     .said > :global(.coach .log > .earlier) { display: none; }
     .popular h2 { margin-top: 0; }
-  }
-  @media (max-width: 440px) {
-    .overview .back .long { display: none; }
   }
 </style>

@@ -46,3 +46,7 @@ export function partsToAsk(review: Pick<Review, 'moments' | 'overviewPending'>, 
   const ahead = nextMoment(way.filter((m) => !m.explanation), cursor, opened)?.ply ?? overview;
   return { ...(open !== undefined ? { open } : {}), ...(ahead !== undefined && ahead !== open ? { ahead } : {}) };
 }
+
+/** What the Coach writes while the Player tries the game's mistakes, in the order it is read once they are back: the summary, where the Review leads, and then the rest. */
+export const partsAhead = (review: Pick<Review, 'moments' | 'moves' | 'overviewPending'>): { ply?: number }[] =>
+  [...(review.overviewPending ? [{}] : []), ...wayThrough(review, true).map(({ ply }) => ({ ply }))];

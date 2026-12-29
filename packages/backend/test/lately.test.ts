@@ -38,8 +38,28 @@ it('tells the Coach of the other games and of the whole of this one, when the Pl
   expect(brief.wholeGame!.moves).toMatch(/^1\. e4 e5 2\. /);
   const mistakes = review.moves.filter((m) => m.grade === 'Mistake');
   expect(mistakes).not.toEqual([]);
-  for (const { san } of mistakes) expect(brief.wholeGame!.moves).toContain(`${san}? `);
+  // With the move the Review shows as better: asked about another moment, the Coach said that it can't tell which one it was.
+  const best = mistakes.map((m) => `${m.san}? [best: ${m.candidates[0]!.san}]`);
+  for (const said of best) expect(brief.wholeGame!.moves).toContain(said);
   expect(brief.wholeGame!.story).toBe(review.overview!.text);
+  // Not on a screen that keeps the answer back.
+  await c.request('coach.ask', typed({ hideWinningChances: true }));
+  expect(app.coach.lastBrief!.wholeGame!.moves).toContain(`${mistakes[0]!.san}? `);
+  expect(app.coach.lastBrief!.wholeGame!.moves).not.toContain('best:');
+});
+
+it('tells the Coach the moves of a game without a Review too, with the mistakes found so far', async () => {
+  const { app, c, review } = await twoEvenings();
+  app.app.db.prepare('DELETE FROM reviews WHERE game_id = 1').run();
+  await c.request('chances.next', {});
+  await scanIdle(app.app.context);
+  await c.request('coach.ask', typed());
+  const { ended, moves, story } = app.coach.lastBrief!.wholeGame!;
+  expect(ended).toContain('It has no Review yet');
+  expect(story).toBeUndefined();
+  expect(moves).toMatch(/^1\. e4 e5 2\. /);
+  const { san, candidates } = review.moves.find((m) => m.ply === review.moments[0]!.ply)!;
+  expect(moves).toMatch(new RegExp(`${san.replace('+', '\\+')}\\?+ \\[best: ${candidates[0]!.san}\\]`));
 });
 
 it('tells the Coach that the Player’s time ran out in a game they were winning, which no move shows', async () => {

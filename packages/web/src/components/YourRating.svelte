@@ -23,20 +23,25 @@
   });
 
   // Since when, because "You're getting better" after three losses in a row read as if nobody had looked.
-  const said = ({ verdict, sure, since }: RatingStory): string => ({
-    up: `You’re ${sure ? '' : 'probably '}better than in ${month(since)}.`,
-    down: sure ? 'You’ve slipped.' : 'You’ve probably slipped a little.',
+  const said = (of: RatingStory): string => ({
+    up: `You’re ${of.sure ? '' : 'probably '}better than ${when(of)}.`,
+    down: of.sure ? 'You’ve slipped.' : 'You’ve probably slipped a little.',
     same: 'No clear change.', early: 'Too early to say.',
-  })[verdict];
+  })[of.verdict];
   const month = (at: number) => new Date(at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   const day = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  /** With the day where it began within a month: "better than in December" was said in December. */
+  const lately = ({ since, line }: RatingStory) => (line.at(-1)?.[0] ?? since) - since < 31 * 24 * 60 * 60_000;
+  const start = (of: RatingStory) => (lately(of) ? day(of.since) : month(of.since));
+  const when = (of: RatingStory) => `${lately(of) ? 'on' : 'in'} ${start(of)}`;
 
-  function because({ verdict, now, then, since, games, needs, luck }: RatingStory): string {
+  function because(of: RatingStory): string {
+    const { verdict, now, then, games, needs, luck } = of;
     if (verdict === 'early' && games >= needs) return 'Your rating here hasn’t moved lately, so there is no telling yet how far luck alone moves it.';
     if (verdict === 'early') return `It takes at least ${needs} rated games at one time control to tell progress from luck. You have ${games} here.`;
     const many = `${games.toLocaleString()} games`;
-    const moved = now === then ? `Still ${now} after ${many} since` : `${now > then ? 'Up' : 'Down'} ${Math.abs(now - then)} in ${many}, from ${then} in`;
-    return `${moved} ${month(since)}. Nine times in ten, luck alone moves it ${luck} or less.${verdict === 'down' ? ' On average, about a third comes back in the next 100 games.' : ''}`;
+    const moved = now === then ? `Still ${now} after ${many} since ${start(of)}` : `${now > then ? 'Up' : 'Down'} ${Math.abs(now - then)} in ${many}, from ${then} ${when(of)}`;
+    return `${moved}. Nine times in ten, luck alone moves it ${luck} or less.${verdict === 'down' ? ' On average, about a third comes back in the next 100 games.' : ''}`;
   }
 
   // ---------- The line ----------
@@ -72,7 +77,7 @@
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="chart" bind:clientWidth={width} onpointermove={point} onpointerdown={point} onpointerleave={() => (at = null)}>
           {#if chart}
-            <svg {width} height={HEIGHT} role="img" aria-label={`On ${ratingName(story)}, your rating went from ${story.then} in ${month(story.since)} to ${story.now}. Nine times in ten, luck alone would leave it between ${story.then - story.luck} and ${story.then + story.luck}.`}>
+            <svg {width} height={HEIGHT} role="img" aria-label={`On ${ratingName(story)}, your rating went from ${story.then} ${when(story)} to ${story.now}. Nine times in ten, luck alone would leave it between ${story.then - story.luck} and ${story.then + story.luck}.`}>
               <rect x="0" y={chart.top} {width} height={chart.bottom - chart.top} />
               <polyline points={chart.points.map((p) => `${p.x},${p.y}`).join(' ')} />
               {#if under}<line x1={under.x} x2={under.x} y1="0" y2={HEIGHT} />{/if}
@@ -80,7 +85,7 @@
             </svg>
           {/if}
         </div>
-        <p class="ends muted"><span>{month(story.since)}</span><span class="key">Grey: where luck alone would leave it</span></p>
+        <p class="ends muted"><span>{start(story)}</span><span class="key">Grey: where luck alone would leave it</span></p>
       {/if}
       <p class="verdict" data-testid="rating-verdict"><strong>{said(story)}</strong></p>
       <p class="muted">{because(story)}</p>

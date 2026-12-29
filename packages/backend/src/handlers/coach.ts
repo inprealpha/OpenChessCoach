@@ -115,7 +115,7 @@ async function askOf(app: AppContext, req: CoachRequest, asked: OwnGame | undefi
     ask.told = [...workLine(app), ...toldLines(app, [])];
     ask.corrections = getSettings(app.db).corrections;
     if (req.weAsked) ask.weAsked = weAsked(app, req.weAsked);
-    const whole = game && wholeGame(app, game.id);
+    const whole = game && wholeGame(app, game.id, { hidesAnswers: !!req.hideWinningChances });
     if (whole) ask.wholeGame = whole;
   }
   const people = peopleFrom({ service: app.temptingMoves, rating, history });

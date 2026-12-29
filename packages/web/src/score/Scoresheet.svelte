@@ -13,6 +13,8 @@
   import ThreatButton from '../components/ThreatButton.svelte';
   import type { Visit } from '../lib/visit.svelte.ts';
   import { api } from '../lib/api.svelte.ts';
+  import { router } from '../lib/router.svelte.ts';
+  import { wayBack } from '../lib/way-back.ts';
   import type { CoachThread } from '../lib/coach.svelte.ts';
   import type { Line } from '../lib/game.svelte.ts';
   import { MediaQuery } from 'svelte/reactivity';
@@ -200,6 +202,7 @@
   const stamp = $derived(outcome || (opponent.waiting ? `${turn} is thinking…` : `${turn} to play`));
   const ready = $derived(own && !path.moves.length);
   const trialTitle = $derived(stored ? 'In the game' : ready ? 'Try a move' : 'Your line');
+  const from = $derived(wayBack(router.route, router.trail, { href: '#/games', text: 'Games' }));
   const cameFrom = $derived(ready && history.length ? history.at(-1) : undefined);
   const reply = $derived(own && opponent.isReply(path.lastMove) ? path.lastMove : undefined);
   const retryAt = $derived(Math.max(0, path.cursor - (reply ? 2 : 1)));
@@ -532,7 +535,7 @@
       {#if own}
         <ReviewReturn onback={back} />
       {:else if phone}
-        <a href="#/games" class="games"><Icon name="left" /> Games</a>
+        <a href={from.href} class="games" aria-label={from.label} onclick={(e) => router.goBack(e, from.steps)}><Icon name="left" /> {from.text}</a>
       {/if}
       {#if phone}{@render title()}{:else}
         <Places route="review" onpractice={onutility} />

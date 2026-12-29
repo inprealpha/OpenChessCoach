@@ -1,7 +1,7 @@
 // The way through a Review's key moments, and which parts the Coach is asked for along it.
 import { expect, it } from 'vitest';
 import type { KeyMoment, Review } from '@chess-coach/shared/protocol';
-import { openingMoment, nextMoment, OVERVIEW, partsToAsk, wayThrough } from '../src/lib/coach-parts.ts';
+import { openingMoment, nextMoment, OVERVIEW, partsAhead, partsToAsk, wayThrough } from '../src/lib/coach-parts.ts';
 
 const moments = (written: number[] = []) => [21, 23, 35].map((ply) => ({ ply, explanation: written.includes(ply) ? 'Because.' : '' }) as KeyMoment);
 
@@ -74,4 +74,10 @@ it('asks for nothing about any other move but what comes next, and for nothing t
   // The overview is off in Settings.
   expect(ask({ moments: moments() }, 0, false, none)).toEqual({ ahead: 21 });
   expect(ask({ moments: moments() }, 35, false, new Set([21, 23, 35]))).toEqual({ open: 35 });
+});
+
+it('writes ahead what is read first: the summary, then where the Review leads', () => {
+  const moves = Array.from({ length: 40 }, (_, i) => ({ winLoss: { 21: 0.3, 23: 0.4, 35: 0.6 }[i + 1] ?? 0 })) as Review['moves'];
+  expect(partsAhead({ moments: moments(), moves, overviewPending: true })).toEqual([{}, { ply: 35 }, { ply: 23 }, { ply: 21 }]);
+  expect(partsAhead({ moments: moments(), moves })).toEqual([{ ply: 35 }, { ply: 23 }, { ply: 21 }]);
 });

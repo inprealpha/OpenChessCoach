@@ -430,7 +430,7 @@
 {/snippet}
 
 <section class="screen board-screen puzzles">
-  <Mast title={setName ? (narrow.on ? setName : `${setName} Puzzles`) : 'Puzzles'} name={setName ? `${setName} Puzzles` : undefined} back={set?.someFail ? { href: '#/puzzles', text: 'Puzzles', label: 'Puzzles' } : set ? { href: `#/lesson/${set.lesson.id}`, text: 'Lesson' } : { href: '#/', text: 'Menu', label: 'Main menu' }}
+  <Mast title={setName ? (narrow.on ? setName : `${setName} Puzzles`) : 'Puzzles'} name={setName ? `${setName} Puzzles` : undefined} back={set && !set.someFail ? { href: `#/lesson/${set.lesson.id}`, text: 'Lesson' } : { href: '#/', text: 'Menu', label: 'Main menu' }}
     onflip={puzzle && status !== 'empty' && status !== 'loading' ? () => (flipped = !flipped) : undefined}>
     {#snippet line()}{#if puzzle && status !== 'empty'}<p class="head-line">{narrow.on && setName ? 'Puzzles · ' : ''}Rated {puzzle.rating}</p>{/if}{/snippet}
     {#snippet tools()}{#if finished && variation.active}<VariationBar place="header" back="Undo" label="Back to the Puzzle" onback={() => variation.leave()} />{/if}{#if !narrow.on && all.length}{@render picker()}{/if}{/snippet}

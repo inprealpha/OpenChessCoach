@@ -225,7 +225,8 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
   });
 
   test.describe('with a Coach that takes a moment', () => {
-    test.use({ appOptions: { chunkDelayMs: 300 } });
+    // Long enough that the connection goes before the answer's first words, also on a slow computer: one that has begun isn't asked for again.
+    test.use({ appOptions: { chunkDelayMs: 1000 } });
     test('what was asked just before the connection was lost is still answered', async ({ paired, app }) => {
       const drop = await losable(paired);
       await paired.goto(`${app.url}/#/board`);

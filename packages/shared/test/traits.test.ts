@@ -130,8 +130,9 @@ describe('answers from the moves', () => {
   it('counts what was left to be taken against players of the same rating', () => {
     const leaves = (n: number) => looked(3, n, {}).map((g) => ({ ...g, turns: g.turns.map((t, i) => ({ ...t, left: i >= 30 && t.loss > 0 ? 'moved' as const : undefined })) }));
     const typical = answerTopic('taken', record({ looked: leaves(1).map((g, i) => (i % 2 ? g : { ...g, turns: g.turns.map((t) => ({ ...t, left: undefined })) })) }));
-    expect(typical).toMatchObject({ verdict: 'less' });
-    expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more' });
+    // It can cost them the most all the same, and then both are said: 'good at' and 'work on this' read like a mistake of the app's.
+    expect(typical).toMatchObject({ verdict: 'less', costs: expect.stringMatching(/^You leave less to be taken than most players of your strength, and it is still \d+% of all that your mistakes cost you\./) });
+    expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more', costs: expect.stringMatching(/^What you leave to be taken is/) });
     expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left a piece or pawn to be taken 120 times, taken or not: 3.0 in every 40 moves while the game was open. Players of your strength do it 2.4 times.');
     // Below 1000 it rises faster, down to 400 (docs/research/low-ratings.md).
     const beginner = answerTopic('taken', record({ looked: leaves(3), rating: 500 }));

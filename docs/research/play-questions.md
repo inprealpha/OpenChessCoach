@@ -305,6 +305,15 @@ Of the 20 players followed for a year, counted every 25 games from the hundredth
 
 So the next 200 points are more than luck, at every rating. Somebody who leaves as few as those already is told of players 400 points higher.
 
+**The first ten moves as a goal of their own?** No (29 December 2026). What somebody loses there is their own more than anything else is: the halves of their games agree 0.77 with rating and speed taken out. The rule tried: "weak at" them by the app's count, and more to win there than with pieces.
+
+| | Get this goal | |
+| --- | --- | --- |
+| The 19 players above, on five Mondays | 1 (3 to 6 were asked for) | Not in the older half of their games. None of the 6 rated below 1200 |
+| 640 Lichess players, 1200 to 2050, some 140 games each | 3 in 100 (12 to 35 asked for) | Of those told by one half of their games, 20 to 40 in 100 are told again by the other, where pieces are worth as much or more |
+
+Of what the three of the 19 who are weak there lose in those moves, a third to a half is pieces left, which the common goal is about. Three others leave fewer pieces than most and still lose the most by it: the page says both.
+
 ## The same decision in another position
 
 27 December 2026 (issue 783). 79 Lichess players rated 900 to 2100, their newest 300 rated blitz or rapid games, the first 20 moves while the game was open, Stockfish 17.1 at depth 10. A player goes back to h5 with the bishop after h3, six times, twice from a slightly different position: is that one mistake? Several meanings were tried. Each needs the same wrong move by the same piece, wrong in both positions. The test: two of their last three times wrong with that move, and now a position they had never met.

@@ -1,10 +1,12 @@
 <script lang="ts">
   // What the Coach knows of the Player besides their games: what they say is so about them, and what the two talked
-  // about. The one place to see it, put it right and have it forgotten. What it counts in their games stands above.
+  // about. The one place to see it and have it forgotten; they tell it something in the conversation above. A second box
+  // stood here under the question box: questions typed into it were kept as facts about the Player.
   import { tick } from 'svelte';
   import type { Settings, Talk } from '@chess-coach/shared/protocol';
   import { api, ApiError, isOffline } from '../lib/api.svelte.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
+  import { asAsked } from '@chess-coach/shared/coach/types';
   import type { CoachThread } from '../lib/coach.svelte.ts';
   import ConfirmDialog from './ConfirmDialog.svelte';
   import OwnLines from './OwnLines.svelte';
@@ -17,6 +19,8 @@
   let problem = $state('');
   let confirming = $state(false);
   let heading = $state<HTMLElement>();
+  /** Folded: it is looked up now and then, and the newest answer stands in full a little above. */
+  let open = $state(false);
 
   const kept = $derived(thread.entries.filter(({ offer }) => offer?.state === 'kept').length);
   $effect(() => {
@@ -29,8 +33,7 @@
     }, (err) => { if (!isOffline(err)) problem = 'Your desktop couldn’t show this. Open the Player Profile again to retry.'; });
   });
 
-  /** The newest are in view: they are what the Coach is reminded of first. */
-  const SHOWN = 3;
+  const of = (n: number) => (n === 1 ? 'See or forget it' : `See or forget all ${n} things`);
   const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
   async function attempt(change: () => Promise<void>): Promise<boolean> {
@@ -58,14 +61,16 @@
   async function forget(gone: readonly Talk[], id: number | 'all'): Promise<void> {
     await attempt(async () => {
       ({ talks } = await api.request('coach.forget', { talk: id }));
-      for (const { said } of gone) thread.forget(said);
+      for (const { said } of gone) thread.forget(asAsked(said));
     });
     // Not before: the button to forget them would come back for a moment.
     confirming = false;
     await land();
   }
 
-  export function show(): void {
+  export async function show(): Promise<void> {
+    open = true;
+    await tick();
     heading?.scrollIntoView({ block: 'start' });
     heading?.focus({ preventScroll: true });
   }
@@ -77,11 +82,10 @@
       <li>
         <div>
           <p class="muted">{day(talk.at)}{talk.about ? `, about ${talk.about}` : ''}</p>
-          <p>“{talk.said}”</p>
-          <!-- Folded: the newest answer stands in full a little above. -->
+          <p>“{asAsked(talk.said)}”</p>
           {#if talk.answer}<details><summary>What the Coach said</summary><p class="muted">{talk.answer}</p></details>{/if}
         </div>
-        <button type="button" class="secondary" aria-label="Forget “{talk.said}”" disabled={api.state !== 'online'} onclick={() => forget([talk], talk.id)}>Forget</button>
+        <button type="button" class="secondary" aria-label="Forget “{asAsked(talk.said)}”" disabled={api.state !== 'online'} onclick={() => forget([talk], talk.id)}>Forget</button>
       </li>
     {/each}
   </ul>
@@ -91,25 +95,21 @@
 {#if settings && talks && (talks.length || settings.corrections.length)}
   <section aria-label="What the Coach remembers">
     <h2 tabindex="-1" bind:this={heading}>What the Coach remembers</h2>
-    <p class="muted">Did it get you wrong, or should it know something? Say how it is, and it goes by that when you ask about your play.</p>
-    <OwnLines lines={settings.corrections} label="What the Coach should know about you" placeholder="Such as: I resign when I have to go" {keep} {heading} disabled={api.state !== 'online'} />
-    <p class="muted">The numbers on this page come from your games alone. To leave a game out, delete it under <a href="#/games">Games</a>.</p>
-    {#if settings.wishes.length}<p class="muted">How you asked to be taught is in <a href="#/settings">Settings</a>.</p>{/if}
-    {#if talks.length}
-      <h3>What you talked about</h3>
-      {@render list(talks.slice(0, SHOWN))}
-      {#if talks.length > SHOWN}
-        <details>
-          <summary>{talks.length - SHOWN} older</summary>
-          {@render list(talks.slice(SHOWN))}
-        </details>
+    <details bind:open>
+      <summary>{of(talks.length + settings.corrections.length)}</summary>
+      <p class="muted">It goes by this when you ask about your play. Did it get you wrong? Tell it above, where you ask.</p>
+      {#if settings.wishes.length}<p class="muted">How you asked to be taught is in <a href="#/settings">Settings</a>.</p>{/if}
+      <OwnLines lines={settings.corrections} {keep} {heading} disabled={api.state !== 'online'} />
+      {#if talks.length}
+        <h3>What you talked about</h3>
+        {@render list(talks)}
+        {#if confirming}
+          <ConfirmDialog id="forget" title="Forget all you talked about?" detail="It can’t be brought back. What you told the Coach above stays." keepLabel="Keep it" confirmLabel="Forget all" onkeep={() => (confirming = false)} onconfirm={() => forget(talks ?? [], 'all')} />
+        {:else if talks.length > 1}
+          <button type="button" class="secondary all" disabled={api.state !== 'online'} onclick={() => (confirming = true)}>Forget all {talks.length}</button>
+        {/if}
       {/if}
-      {#if confirming}
-        <ConfirmDialog id="forget" title="Forget all you talked about?" detail="It can’t be brought back. What you told the Coach above stays." keepLabel="Keep it" confirmLabel="Forget all" onkeep={() => (confirming = false)} onconfirm={() => forget(talks ?? [], 'all')} />
-      {:else if talks.length > 1}
-        <button type="button" class="secondary all" disabled={api.state !== 'online'} onclick={() => (confirming = true)}>Forget all {talks.length}</button>
-      {/if}
-    {/if}
+    </details>
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
   </section>
 {/if}

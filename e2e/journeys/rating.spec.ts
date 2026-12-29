@@ -51,9 +51,9 @@ for (const [width, height] of [[1280, 800], [390, 664], [320, 568]] as const) {
     await page.goto(`${app.url}/#/profile`);
     // The first look brought 30 days; opening the Player Profile brings in the rest of the year.
     await expect(region(page).getByTestId('rating-verdict')).toHaveText('You’re better than in February 2025.');
-    await expect(region(page).getByText(/^Up 155 in 219 games, from 1500 in February 2025\. Nine times in ten, luck alone moves it \d\d or less\.$/)).toBeVisible();
+    await expect(region(page).getByText(/^Up 155 in 219 rated games, from 1500 in February 2025\. That is more than luck\.$/)).toBeVisible();
     await expect(region(page).getByText('1655', { exact: true })).toBeVisible();
-    await expect(region(page).getByRole('img', { name: /^On Lichess rapid, your rating went from 1500 in February 2025 to 1655\. Nine times in ten, luck alone would leave it between 14\d\d and 15\d\d\.$/ })).toBeVisible();
+    await expect(region(page).getByRole('img', { name: 'On Lichess rapid, your rating went from 1500 in February 2025 to 1655.' })).toBeVisible();
     await expect(region(page).getByRole('status')).toHaveCount(0);
     expect(await app.rows('coach_calls')).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -68,7 +68,7 @@ test('names the day where the rating began within a month', async ({ paired: pag
   await expect.poll(async () => (await app.rows('games')).length).toBeGreaterThan(10);
   await page.goto(`${app.url}/#/profile`);
   await expect(region(page).getByTestId('rating-verdict')).toHaveText(/^You’re better than on \d+ December\.$/);
-  await expect(region(page).getByText(/ from 1500 on \d+ December\. Nine/)).toBeVisible();
+  await expect(region(page).getByText(/ from 1500 on \d+ December\. That is/)).toBeVisible();
 });
 
 test('a bad week is set beside the bad weeks everyone has', async ({ paired: page, app }) => {
@@ -78,7 +78,7 @@ test('a bad week is set beside the bad weeks everyone has', async ({ paired: pag
   await expect.poll(async () => (await app.rows('games')).length).toBeGreaterThan(10);
   await page.goto(`${app.url}/#/profile`);
   await expect(region(page).getByTestId('rating-verdict')).toHaveText('No clear change.');
-  await expect(region(page).getByText(/^You’re 60 below your recent high, 1506 on \d+ \w+\. That is ordinary: in any 100 games, half of all players fall 60 or more, and one in ten falls 100\.$/)).toBeVisible();
+  await expect(region(page).getByText(/^You’re 60 below your recent high, 1506 on \d+ \w+\. That is ordinary: in any 100 games half of all players fall about as far\.$/)).toBeVisible();
 });
 
 test('says nothing about progress while the past year is still coming in', async ({ paired: page, app }) => {

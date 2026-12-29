@@ -19,6 +19,17 @@ export const WORK: Record<PlayTopic, string> = {
   resigning: 'Don’t resign before it is lost',
 };
 
+/** What an empty question box asks about it. It names the thing: of "How do I work on that?" all four readers asked what "that" is. */
+export const HOW: Record<PlayTopic, string> = {
+  taken: 'How do I stop leaving pieces?',
+  time: 'How do I keep enough time?',
+  'won-games': 'How do I win won games?',
+  mates: 'How do I see a quick mate?',
+  free: 'How do I see what I can take?',
+  'opening-moves': 'How do I start my games better?',
+  resigning: 'When should I resign?',
+};
+
 /** What the app has to practise it with; nothing for the rest, which can only be kept in mind. */
 export const PRACTISE: Partial<Record<PlayTopic, Start>> = {
   taken: { kind: 'safe-moves' },

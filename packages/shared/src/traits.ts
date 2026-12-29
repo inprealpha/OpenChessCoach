@@ -360,7 +360,7 @@ function openingMoves(record: PlayRecord, said?: Verdict): PlayAnswer {
     const share = 1 / (1 + 1 / (odds * Math.exp(d)));
     return (wrong * Math.log(share) + wrongLater * Math.log(1 - share)) / EARLY.clumps;
   }, EARLY.spread, MATTERS.times, said);
-  return { verdict, because: [`While the game was open, you went wrong on ${wrong} of your ${early.length} moves up to move 10 (${percent(wrong / early.length)}). For a player of your strength, going by the rest of your moves, it would be ${percent((wrongLater / later.length) * Math.exp(typical))}.`] };
+  return { verdict, because: [`Up to move 10 you went wrong on ${percent(wrong / early.length)} of your moves (${wrong} of ${early.length}, while the game was open). Going by the rest of your moves, ${percent((wrongLater / later.length) * Math.exp(typical))} would be usual.`] };
 }
 
 function wonGames({ looked, bullet = [], rating }: PlayRecord, said?: Verdict): PlayAnswer {
@@ -430,7 +430,7 @@ function taken(record: PlayRecord, said?: Verdict): PlayAnswer {
     // Winning chances go from -1 to 1, a point from 0 to 1.
     points: (100 * cost(turns.filter(ABOUT.taken))) / 2 / record.looked.length,
     // Told to work on what the same page calls a strength, a test player thought that nobody had looked: both are true, so both are said.
-    ...(left ? { costs: `${verdict === 'less' ? 'You leave less to be taken than most players of your strength, and it is still' : 'What you leave to be taken is'} ${percent(cost(turns.filter(ABOUT.taken)) / cost(turns.filter(isMistake)))} of all that your mistakes cost you.${mostly ? MOSTLY[mostly] : ''}` } : {}),
+    ...(left ? { costs: `${verdict === 'less' ? 'You already leave less to be taken than most players of your strength. Even so, it is' : 'What you leave to be taken is'} ${percent(cost(turns.filter(ABOUT.taken)) / cost(turns.filter(isMistake)))} of all that your mistakes cost you.${mostly ? MOSTLY[mostly] : ''}` } : {}),
     ...(goal ? { goal } : {}),
     because: [numbers, ...(left ? [leftHow(turns)] : [])],
     ...(mostly ? { mostly } : {}),

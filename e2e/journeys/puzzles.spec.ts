@@ -315,8 +315,6 @@ test('when a Lesson’s Puzzles run out, an offline miss still counts after a su
   await expect(paired.getByText(`Two Knights Defence: 1 of ${count} done.`)).toBeVisible();
   // Off the missed list on this device, so the desktop has been told.
   await expect.poll(() => storedOnDevice(paired, 'puzzlesMissed')).not.toContain(again.id);
-  await paired.goto(`${app.url}/#/profile`);
-  await expect(paired.getByRole('region', { name: 'Lesson progress' })).toContainText(`Puzzles: 0 of ${count} solved at the first try, without a Hint.`);
 });
 
 test('the Player chooses what to practise: every Lesson mixed, or one Theme, opening or endgame', async ({ paired, app }) => {
@@ -540,8 +538,7 @@ test('a Puzzle solved with a Hint isn’t counted as solved alone, and can be tr
   await paired.getByRole('button', { name: 'Next Puzzle' }).click();
   await solveStepwise(paired, (await current(paired, puzzle.id)).moves);
   await expect(paired.getByText('Solved without a wrong move.')).toBeVisible();
-  await paired.goto(`${app.url}/#/profile`);
-  await expect(paired.getByText('Puzzles: 1 of 2 solved at the first try, without a Hint.')).toBeVisible();
+  await expect.poll(async () => (await app.rows<{ solved: number }>('puzzle_attempts')).map((r) => r.solved)).toEqual([0, 1]);
 });
 
 test('on a phone the progress line shares the choice’s row, so the board starts right under it', { tag: '@browsers' }, async ({ paired, app }) => {

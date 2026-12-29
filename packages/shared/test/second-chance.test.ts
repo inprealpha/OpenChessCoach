@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KnownMistake } from '../src/chance-answer.ts';
-import { chooseToday, freshFor, hasAnswerToFind, mistakeRate, NEW_PER_DAY, practiceDay, schedule, settle, worth, type GameCount, type Try } from '../src/second-chance.ts';
+import { chooseToday, freshFor, hasAnswerToFind, NEW_PER_DAY, practiceDay, schedule, settle, worth, type Try } from '../src/second-chance.ts';
 
 /** Noon on a day of January 2026, on this computer's clock. */
 const noon = (day: number) => new Date(2026, 0, 1 + day, 12).getTime();
@@ -54,21 +54,6 @@ it('prefers a smaller mistake the Player can learn from over a bigger one nobody
   expect(worth(0.3, 0.6)).toBeGreaterThan(worth(0.9, 0.12));
   expect(worth(0.4, null)).toBeCloseTo(0.2);
   expect(worth(0.4, 0.5, true)).toBeCloseTo(0.4);
-});
-
-describe('the mistake rate', () => {
-  /** Games of 30 decisions with these mistakes, repeated to fill twenty. */
-  const twenty = (...mistakes: number[]): GameCount[] => Array.from({ length: 20 }, (_, i) => ({ decisions: 30, mistakes: mistakes[i % mistakes.length]! }));
-  it('says nothing from a handful of games', () => {
-    expect(mistakeRate(twenty(3).slice(0, 4))).toBeNull();
-    expect(mistakeRate(twenty(3).slice(0, 5))).toEqual({ games: 5, per40: 4 });
-  });
-  it('counts the newest forty games', () => {
-    expect(mistakeRate([...twenty(3), ...twenty(0), ...twenty(9)])).toEqual({ games: 40, per40: 2 });
-  });
-  it('survives games with nothing to decide', () => {
-    expect(mistakeRate(Array.from({ length: 10 }, () => ({ decisions: 0, mistakes: 0 })))).toBeNull();
-  });
 });
 
 describe('the new positions of a day', () => {

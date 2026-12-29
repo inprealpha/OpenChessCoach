@@ -1,13 +1,11 @@
 <script lang="ts">
-  // The Player Profile: level, account, rating (YourRating), how often they go wrong, how they play and Lesson progress.
+  // The Player Profile: how they play, what the Coach remembers, account and rating (YourRating). How far they are with the
+  // Lessons and Puzzles stands there.
   import { tick } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import { PLAYER_LEVELS, type PlayerLevel, type RatingSite } from '@chess-coach/shared/protocol';
-  import { decisionsMade } from '@chess-coach/shared/content/course';
   import { SITE_NAME } from '@chess-coach/shared/rating';
-  import { RATE_GAMES, type MistakeRate } from '@chess-coach/shared/second-chance';
   import { api, ApiError } from '../lib/api.svelte.ts';
-  import { lessonCatalogue } from '../lib/content.ts';
   import PlayerPicture from '../components/PlayerPicture.svelte';
   import TalkBoard from '../components/TalkBoard.svelte';
   import YourRating from '../components/YourRating.svelte';
@@ -38,41 +36,12 @@
   let saving = $state('');
 
   const p = $derived(profile.profile);
-  /** The Lessons the Player has started or finished; the rest are summed up in one line. */
-  const begun = $derived(lessonCatalogue.flatMap((l) => {
-    const prog = p?.lessons.find((x) => x.lessonId === l.id);
-    return prog ? [{ lesson: l, prog }] : [];
-  }));
-
-  // Reviews, Lessons and Puzzles change the Player Profile, so fetch it fresh on every visit.
+  // Fetched fresh on every visit: another device may have changed it.
   $effect(() => {
     void api.changes;
     if (api.state !== 'online') return;
     void profile.load();
   });
-
-  // The rate counts the games Second chances has looked through, so it is asked again while that goes on,
-  // and when games come in: they are looked through from then on.
-  $effect(() => {
-    void api.changes;
-    void api.playerPicture;
-    if (api.state !== 'online') return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let left = false;
-    const ask = async () => {
-      const r = await api.request('chances.next', {}).catch(() => null);
-      if (left) return;
-      if (r) rate = r.rate;
-      if (r?.scan.running) timer = setTimeout(() => void ask(), 3000);
-    };
-    void ask();
-    return () => { left = true; clearTimeout(timer); };
-  });
-
-  /** How often the Player goes wrong; null until the desktop has looked through enough games. */
-  let rate = $state.raw<MistakeRate | null>(null);
-  const RATE_AFTER = `Shows once your desktop has looked closely at ${RATE_GAMES} of your games. The quicker look for “How you play” goes first.`;
-  const perForty = (n: number): string => (Math.abs(n - 1) < 0.05 ? '1 mistake' : `${n.toFixed(1)} mistakes`);
 
   /** Opens the form; from "Link an account" it starts at the Site, the part the Player came for. */
   async function startEdit(atAccount = false): Promise<void> {
@@ -160,27 +129,6 @@
     {/if}
     <div class="column">
       <PlayerPicture bind:this={picture} boardBeside={wide.current} />
-      <section aria-label="Lesson progress">
-        <h2>Lesson progress</h2>
-        {#if begun.length}
-          <ul>
-            {#each begun as { lesson: l, prog } (l.id)}
-              <li>{l.name}: {prog.completed ? 'complete' : `${decisionsMade(prog.step, l.decisions)} of ${l.decisions} decisions`}</li>
-            {/each}
-          </ul>
-          {#if begun.length < lessonCatalogue.length}
-            {@const left = lessonCatalogue.length - begun.length}
-            <p class="muted browse">{left} more {left === 1 ? 'Lesson' : 'Lessons'} to try. <a href="#/lessons">Browse the Lessons</a></p>
-          {/if}
-        {:else}
-          <p class="muted browse">No Lesson move found yet. <a href="#/lessons">Browse the Lessons</a></p>
-        {/if}
-        {#if p.puzzles.attempted}
-          <p>Puzzles: {p.puzzles.solved} of {p.puzzles.attempted} solved at the first try, without a Hint.</p>
-        {:else}
-          <p class="muted">No Puzzle finished yet.</p>
-        {/if}
-      </section>
     </div>
 
     <div class="column">
@@ -233,56 +181,38 @@
             {#if saveError}<p bind:this={saveErrorLine} class="error small save-error" role="alert">{saveError}</p>{/if}
           </form>
         {:else}
+          {#snippet edit(what: string)}<button type="button" class="link" onclick={() => startEdit()} disabled={api.state !== 'online'}>{what}</button>{/snippet}
           <!-- With a rating known, the level only repeats it in a word: somebody rated 1614 read "Casual". -->
           {#if p.rating === null}
-            <p class="fact"><strong>Level:</strong> <span data-testid="profile-level">{LEVEL_NAME[p.level]}</span></p>
+            <p class="fact"><strong>Level:</strong> <span data-testid="profile-level">{LEVEL_NAME[p.level]}</span> {@render edit('Edit level and account')}</p>
           {/if}
           <p class="fact">
             <strong>Account:</strong>
-            {#if p.ratingSource}{p.ratingSource.username} ({SITE_NAME[p.ratingSource.site]}){:else}<span class="muted">not linked</span>
+            {#if p.ratingSource}{p.ratingSource.username} ({SITE_NAME[p.ratingSource.site]}){#if p.rating !== null}{@render edit('Edit account')}{/if}{:else}<span class="muted">not linked</span>
               <button type="button" class="link" onclick={() => startEdit(true)} disabled={api.state !== 'online'}>Link an account</button>{/if}
           </p>
-          <button type="button" class="secondary edit" onclick={() => startEdit()} disabled={api.state !== 'online'}>{p.rating === null ? 'Edit level and account' : 'Edit account'}</button>
         {/if}
       </section>
 
       <YourRating account={p.ratingSource} rating={p.rating} />
-
-      <!-- One number over many games, and nothing about change: the rating above notices that sooner. A
-           few games can't show in which opening, or against which kind of move, a Player is weak. -->
-      <section aria-label="Your mistakes">
-        <h2>Your mistakes</h2>
-        {#if rate}
-          <p class="rate"><strong data-testid="mistake-rate">{perForty(rate.per40)}</strong> in every 40 moves while the game was open, over your last {rate.games} games.</p>
-        {:else}
-          <p class="muted">{RATE_AFTER}</p>
-        {/if}
-        <p class="browse"><a href="#/second-chances">Try your mistakes again</a></p>
-      </section>
     </div>
   {/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 </section>
 
 <style>
-  h2:not(:first-child) { margin-top: 22px; }
-  p, ul { font-size: var(--type-15); margin: 10px 0 0; }
+  .page { align-content: start; }
+  p { font-size: var(--type-15); margin: 10px 0 0; }
   .small, .muted { font-size: var(--type-14); line-height: 1.35; }
-  .fact, .browse, .level { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; }
+  .fact, .level { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; }
   .fact { margin: 0; min-height: var(--tap); border-bottom: 1px solid var(--line); font-size: var(--type-16); }
   .fact > strong {
     font: 500 var(--type-12) var(--mono); color: var(--muted); letter-spacing: var(--space-wide);
     text-transform: uppercase; min-width: 4rem;
   }
-  .rate strong { font-size: var(--type-18); }
-  .browse { margin-top: 0; }
-  .browse + p { margin-top: 0; }
-  a, .link { display: inline-flex; align-items: center; margin-left: auto; min-height: var(--tap); font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }
+  .link { display: inline-flex; align-items: center; margin-left: auto; min-height: var(--tap); font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }
   .link { background: none; padding: 0; border: 0; border-radius: 0; }
-  a:hover, .link:hover { text-decoration: underline; }
-  ul { margin: 0; padding: 0; list-style: none; }
-  li { padding: 10px 0; border-bottom: 1px solid var(--line); }
-  .edit { width: 100%; margin-top: 14px; }
+  .link:hover { text-decoration: underline; }
   .level { justify-content: space-between; }
   fieldset:not(:first-child) { margin-top: 22px; }
   .account .muted { padding-top: 10px; margin: 0; }
@@ -296,7 +226,5 @@
   @media (max-width: 360px) {
     .login { grid-template-columns: 7.35rem minmax(0, 1fr); }
     .fact > strong { min-width: 3.4rem; }
-    .browse { margin-top: 10px; }
-    .browse a { margin-left: 0; }
   }
 </style>

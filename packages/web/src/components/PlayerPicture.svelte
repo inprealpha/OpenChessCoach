@@ -5,7 +5,7 @@
   /** Kept while the app is open: back from a game that an answer names, the answer is still there. */
   const coach = new CoachThread();
   /** What stood here last. Somebody who came back to “Counting…” took it that nothing was ready yet, and left. */
-  const before: { picture: PlayerPicture | null; apart: string[] } = { picture: null, apart: [] };
+  const before: { picture: PlayerPicture | null } = { picture: null };
 </script>
 
 <script lang="ts">
@@ -14,12 +14,11 @@
   // counts it afresh on every visit; nothing here is kept.
   import { tick, untrack } from 'svelte';
   import { LAST_OF, LAST_ONES, LOOKED_GAMES, TRAITS } from '@chess-coach/shared/traits';
-  import { keeps, repeatSays, SETTLED, standsOut, withoutBullet, workOn, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
-  import { clockSays } from '@chess-coach/shared/move-times';
-  import { ANOTHER, type Start } from '@chess-coach/shared/coach/types';
+  import { keeps, repeatSays, SETTLED, standsOut, workOn, type RepeatState, type Seen, type Trait } from '@chess-coach/shared/player-picture';
+  import { ANOTHER, asAsked, teach, TOPIC_NAMES, type Start } from '@chess-coach/shared/coach/types';
   import { ALONE } from '@chess-coach/shared/content/idea-puzzles';
   import { INITIAL_FEN } from '@chess-coach/shared/chess';
-  import { PRACTISE } from '@chess-coach/shared/work';
+  import { HOW, PRACTISE } from '@chess-coach/shared/work';
   import { api, isOffline } from '../lib/api.svelte.ts';
   import { gameAt } from '../lib/game-words.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -46,11 +45,8 @@
     void api.request('play.picture', {}).then((p) => { before.picture = picture = p; failed = false; }, (err) => { failed = !isOffline(err); });
   });
 
-  /** What sets their way of playing apart: the two simulated players who got to know this by asking called it the one thing that was theirs. */
-  let apart = $state.raw(before.apart);
   $effect(() => {
-    if (picture && picture.games >= SETTLED) void api.request('play.apart', {}).then(({ says }) => (before.apart = apart = says), () => undefined).then(toBox);
-    else if (picture) void toBox();
+    if (picture) void toBox();
   });
 
   /** The main menu leads to the box for questions, which stands below what to work on. Only once, and not on the way back. */
@@ -76,11 +72,18 @@
   // What to work on may come in above the box while the Player types in it or reads an answer. Safari before 27 doesn't hold the
   // place then, so the page moves along with it.
   $effect.pre(() => {
-    void [picture, apart, agreed];
+    void [picture, agreed];
     const box = section?.querySelector('.coach');
     if (!box || !(untrack(() => coach.entries.length) || box.contains(document.activeElement))) return;
     const { top } = box.getBoundingClientRect();
-    void tick().then(() => { if (box.isConnected) scrollBy(0, box.getBoundingClientRect().top - top); });
+    void tick().then(() => {
+      if (!box.isConnected) return;
+      const to = scrollY + box.getBoundingClientRect().top - top;
+      // A short page can't scroll that far before it is made longer.
+      const page = box.closest<HTMLElement>('.page');
+      if (page && document.documentElement.scrollHeight < to + innerHeight) page.style.minHeight = `${to + innerHeight - scrollY - page.getBoundingClientRect().top}px`;
+      scrollTo(0, to);
+    });
   });
 
   /** More positions than this make a list nobody reads. */
@@ -93,19 +96,25 @@
   const rest = $derived(picture?.traits.filter((t) => t !== work?.trait) ?? []);
   const sides = $derived(SIDES.map(({ title, verdict, state }) => ({
     title,
+    verdict,
     traits: rest.filter((t) => standsOut(t) === verdict).sort((a, b) => Number(!a.change) - Number(!b.change)),
     forks: picture?.forks?.verdict === verdict ? picture.forks : null,
     repeats: picture?.repeats.filter((r) => r.state === state && (state === 'over' || keeps(r))).slice(0, SHOWN) ?? [],
   })).filter((s) => s.traits.length + s.repeats.length || s.forks));
-  const clock = $derived(picture ? clockSays(picture.clock) : []);
   const day = (at: string) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   const versus = ({ better }: { better: boolean }) => `${better ? 'better' : 'worse'} than before`;
+  const list = new Intl.ListFormat('en-GB');
+  /** What goes well needs no numbers and nothing to practise: a paragraph of counts for each was the part of the page that players would have cut. */
+  const wellSays = (traits: readonly Trait[]): string[] => [
+    ['Better than most players of your strength', traits.filter((t) => !t.change?.better)] as const,
+    ['Better than you were', traits.filter((t) => t.change?.better)] as const,
+  ].flatMap(([how, of]) => (of.length ? [`${how}: ${list.format(of.map((t) => TRAITS[t.topic].replace(/^./, (c) => c.toLowerCase())))}.`] : []));
 
   /**
    * Also what an empty box asks. Above it stands what to work on, where there is something. Where nothing has changed the app
    * proposes no smaller job itself: 14 of 20 players had none that was the same in both halves of their games (docs/research/play-questions.md).
    */
-  const suggested = $derived(agreed?.stuck ? 'Nothing changes. What else?' : work ? 'How do I work on that?' : 'What should I work on?');
+  const suggested = $derived(agreed?.stuck ? 'What else could I work on?' : work ? HOW[work.trait.topic] : 'What should I work on?');
   const put = async ({ position, arrows }: NonNullable<Entry['board']>) => {
     talkBoard.put(position, arrows);
     await tick();
@@ -121,16 +130,13 @@
   /** The next move to find, on the same topic. */
   export const another = () => press(ANOTHER);
   export const canAsk = () => api.coachReady && !coach.busy;
-  /** What people name when they want to practise something, each a thing the Coach finds in their moves. */
-  const TOPICS = { Forks: 'forks', Checkmates: 'the checkmates I missed', Endgames: 'endgames' };
-  const teach = (topic: string) => press(`Teach me ${topic} with positions from my own games. One at a time: I find the move first.`);
   /** The button goes once it is pressed. */
   const press = async (question: string) => { await ask(question); await landIfLost(); };
   const ask = async (typed: string) => {
     const question = typed || suggested;
     const { onScreen } = talkBoard;
     const { fen } = talkBoard.line;
-    const answered = coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, ...(onScreen ? { board: onScreen } : {}) }, question);
+    const answered = coach.ask({ job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question, ...(onScreen ? { board: onScreen } : {}) }, asAsked(question));
     // The answer comes in below: two of three test players lost sight of it.
     await tick();
     [...section?.querySelectorAll('.from-player') ?? []].at(-1)?.scrollIntoView({ block: 'start' });
@@ -142,8 +148,8 @@
 
 {#snippet lines(t: Trait)}
   {#if t.change}<p class="muted">{t.change.says}</p>{/if}
-  <!-- What costs the most has its reason in one sentence. The Coach has the other numbers. Counted since they agreed, their own number stands above: next to it a second one, over all games, was read as the same thing counted wrong. -->
-  {#each t === work?.trait && t.costs ? [[t.costs, agreed?.counted ? undefined : t.goal?.own, t.goal?.above].filter(Boolean).join(' ')] : t.topic === 'time' ? [...t.because, ...clock] : t.because as line (line)}<p class="muted">{line}</p>{/each}
+  <!-- What costs the most has its reason in one sentence. The Coach has the other numbers. Counted since they agreed, their own number stands above: next to it a second one, over all games, was read as the same thing counted wrong. "You leave as few as players 400 points higher" made four of four readers ask why to work on it, then. -->
+  {#each t === work?.trait && t.costs ? [[t.costs, agreed?.counted ? undefined : t.goal?.own, t.verdict === 'less' ? undefined : t.goal?.above].filter(Boolean).join(' ')] : t.because as line (line)}<p class="muted">{line}</p>{/each}
 {/snippet}
 
 <!-- The same words and place as the button under the Coach's answer. -->
@@ -153,8 +159,8 @@
 {/snippet}
 
 {#snippet ways(t: Trait)}
-  {@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'Last', t.last)}
-  {#if t.again}<a href={chanceLink(t.again)}>Play one of these again</a>{/if}
+  {@render lastOnes(t.mostly ? LAST_OF[t.mostly] : LAST_ONES[t.topic] ?? 'The last times', t.last)}
+  {#if t.again}<a href={chanceLink(t.again)}>Try one like these again</a>{/if}
   {@const practise = PRACTISE[t.topic]}
   {#if practise}{@render opens(practise)}{/if}
 {/snippet}
@@ -165,11 +171,11 @@
   {/if}
 {/snippet}
 
-<!-- What goes well needs no games to look at and nothing to practise. -->
 {#snippet trait(t: Trait)}
   <li>
     <h4>{TRAITS[t.topic]} {#if t.change}<span class="muted">{versus(t.change)}</span>{/if}</h4>
-    {#if standsOut(t) === 'less'}<p class="muted">{t.change?.says ?? t.because[0]}</p>{:else}{@render lines(t)}{@render ways(t)}{/if}
+    {@render lines(t)}
+    {@render ways(t)}
   </li>
 {/snippet}
 
@@ -182,11 +188,10 @@
       {#if picture.looking && picture.looking.done < picture.looking.total}
         <span role="status">Your desktop has looked through {picture.looking.done} of {picture.looking.total} games. This follows along{picture.looking.done < SETTLED && picture.looking.total > SETTLED ? `, and what to work on stands here after ${SETTLED}` : ''}.</span>
       {:else}
-        {picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}. ${withoutBullet(picture.clock)}${work ? '' : ` What to work on stands here after ${LOOKED_GAMES} games slower than bullet.`}` : 'This fills in from games you play against other people.'}
+        {picture.games ? `From your last ${picture.games === 1 ? 'game' : `${picture.games} games`}.${work ? '' : ` What to work on stands here after ${LOOKED_GAMES} games slower than bullet.`}` : 'This fills in from games you play against other people.'}
         {#if picture.looking}<span role="status">Your desktop is now checking the positions that came back.</span>{/if}
       {/if}
     </p>
-    {#each apart as says (says)}<p class="apart">{says}</p>{/each}
     {#if work}
       <div class="work">
         <h3>{agreed ? 'You are working on' : 'What to work on'}</h3>
@@ -205,14 +210,15 @@
       {#if !coach.entries.length && picture.games >= LOOKED_GAMES}
         <div class="topics" role="group" aria-labelledby="topics">
           <p class="muted" id="topics">Or practise one thing on your own games:</p>
-          {#each Object.entries(TOPICS) as [name, topic] (name)}<button type="button" class="secondary" disabled={!canAsk()} onclick={() => teach(topic)}>{name}</button>{/each}
+          {#each TOPIC_NAMES as topic (topic)}<button type="button" class="secondary" disabled={!canAsk()} onclick={() => press(teach(topic))}>{topic}</button>{/each}
         </div>
       {/if}
     {/if}
-    {#each sides as { title, traits, forks, repeats } (title)}
+    {#each sides as { title, verdict, traits, forks, repeats } (title)}
       <h3>{title}</h3>
+      {#if verdict === 'less'}{#each wellSays(traits) as says (says)}<p class="well">{says}</p>{/each}{/if}
       <ul>
-        {#each traits as t (t.topic)}{@render trait(t)}{/each}
+        {#if verdict === 'more'}{#each traits as t (t.topic)}{@render trait(t)}{/each}{/if}
         {#if forks}
           <li>
             <h4>Knight forks {#if forks.change}<span class="muted">{versus(forks.change)}</span>{/if}</h4>
@@ -226,7 +232,7 @@
           <li>
             <h4>{r.opening}</h4>
             <p class="muted">{repeatSays(r)}</p>
-            {#if r.state === 'again'}{#if r.tryIt}<a href={chanceLink(r.tryIt)}>Try it again</a>{:else}{@render lastOnes('Last wrong', r.last)}{/if}{/if}
+            {#if r.state === 'again'}{#if r.tryIt}<a href={chanceLink(r.tryIt)}>Find the better move</a>{:else}{@render lastOnes('Last wrong', r.last)}{/if}{/if}
           </li>
         {/each}
       </ul>
@@ -254,8 +260,7 @@
   h2 + p, .ideas { margin-top: 10px; }
   .topics { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 12px; border-bottom: 1px solid var(--line); }
   .topics p { flex: 1 0 100%; }
-  .apart { line-height: 1.4; }
-  .muted + .apart { margin-top: 10px; }
+  .well { margin-top: 8px; line-height: 1.4; }
   .muted { font-size: var(--type-14); line-height: 1.4; }
   :is(li, .work) > a + a { margin-left: 14px; }
   a { display: inline-flex; align-items: center; min-height: var(--tap); margin-bottom: -10px; font-size: var(--type-14); font-weight: var(--weight-strong); color: var(--accent); text-decoration: none; }

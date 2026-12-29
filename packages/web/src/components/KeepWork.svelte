@@ -10,7 +10,7 @@
   let failed = $state(false);
 
   const kept = $derived(keptWork.now?.topic === topic);
-  const says = $derived(failed ? 'Not saved. Try again.' : kept ? (quiet ? '' : `On your main menu: “${WORK[topic]}”`) : `${quiet ? '' : `“${WORK[topic]}” `}Work on this ${keptWork.now ? 'instead' : 'until next time'}?`);
+  const says = $derived(failed ? 'Not saved. Try again.' : kept ? (quiet ? '' : `On your main menu: “${WORK[topic]}”`) : `${quiet ? '' : `“${WORK[topic]}” `}Work on this${keptWork.now ? ' instead' : ''}? It goes on your main menu.`);
   // One button for both, so that the focus stays on it.
   const press = () => keptWork.keep(kept ? null : topic).then(() => (failed = false), () => (failed = true));
 </script>

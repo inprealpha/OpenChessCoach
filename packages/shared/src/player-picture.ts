@@ -181,12 +181,19 @@ export function forksIn(ideas: readonly IdeaRecord[]): Forks | null {
   return null;
 }
 
-/** Told only of the last wrong move, the Coach said that it was the one they repeat, or that it couldn't tell. */
+const often = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+
+/**
+ * Told only of the last wrong move, the Coach said that it was the one they repeat, or that it couldn't tell. It begins with
+ * how often they had the position: "In 3 nearly identical positions you went wrong 3 of 3 times" was clear to none of four readers.
+ */
 export function repeatSays({ state, positions, asked, times, wrong, since, moves }: Omit<Repeat, 'tryIt' | 'last' | 'right'>): string {
-  const played = moves.length === 1 ? `each time with ${moves[0]!.move}` : `with ${moves.map((m) => `${m.move} (${m.times})`).join(', ').replace(/, (?!.*, )/, ' and ')}`;
-  const where = positions.length === 1 ? 'You went wrong in the same position' : `In ${positions.length} nearly identical positions${asked ? ` after ${asked}` : ''} you went wrong`;
-  if (state === 'over') return `${where} ${count(wrong, 'time')}, ${played}. You haven’t in the ${since} times since.`;
-  return `${where} ${wrong} of ${times} times, ${played}.${since ? ` The last ${since === 1 ? 'time' : `${since} times`} you got it right.` : ''}`;
+  const alone = moves.length === 1 ? moves[0]!.move : undefined;
+  const played = alone ? `each time with ${alone}` : moves.map((m) => `${often(m.times)} with ${m.move}`).join(', ').replace(/, (?!.*, )/, ' and ');
+  const position = `this position${asked ? ` after ${asked}` : ''}${positions.length > 1 ? ', or one almost the same,' : ''}`;
+  if (state === 'over') return `You went wrong in ${position} ${count(wrong, 'time')}, ${played}. You haven’t in the ${since} times since.`;
+  const went = wrong === times ? `went wrong every time, ${alone ? `with ${alone}` : played}` : `went wrong ${count(wrong, 'time')}, ${played}`;
+  return `You had ${position} ${often(times)} and ${went}.${since ? ` The last ${since === 1 ? 'time' : `${since} times`} you got it right.` : ''}`;
 }
 
 // ---------- The one thing to work on ----------

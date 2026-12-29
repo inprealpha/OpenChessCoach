@@ -16,7 +16,7 @@ import { gameTimes } from '@chess-coach/shared/move-times';
 import { inLanes } from '@chess-coach/shared/lanes';
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
 import type { AnsweredMove, GameDetail, GameSummary, KeptChances, LoggedTry, Look, PlayerProfile, RequestMap, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
-import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, misjudgedBefore, mistakeRate, NEW_PER_DAY, practiceDay, planOf, schedule, settle, RATE_OVER, readingCounts, suspects, worth, type GameCount, type Waiting } from '@chess-coach/shared/second-chance';
+import { asksReply, CHANCE_RULES, chooseToday, COMPARES_BELOW, DANGER, freshFor, isFirst, isSameTry, judgedTry, judgedWrong, losesSomething, MIN_REACH, misjudgedBefore, NEW_PER_DAY, practiceDay, planOf, schedule, settle, readingCounts, suspects, worth, type Waiting } from '@chess-coach/shared/second-chance';
 import { iso } from './clock.ts';
 import { all, getMeta, one, setMeta, transaction, type Db } from './db.ts';
 import { AppError } from './errors.ts';
@@ -34,8 +34,8 @@ import type { Left } from '@chess-coach/shared/traits';
 import { endKept, keepTurns, leftBehind } from './turns.ts';
 import { leftAgain } from './work.ts';
 
-/** How many of the Player's newest games are looked through: the mistake rate is over the same. */
-export const SCAN_GAMES = RATE_OVER;
+/** How many of the Player's newest games are looked through. */
+export const SCAN_GAMES = 40;
 /** How many of them are graded ahead of their Review: about 15 seconds each. */
 const GRADED_AHEAD = 3;
 /** How far down the game list to look for the Player's own games. */
@@ -310,14 +310,11 @@ export function nextChance(app: AppContext, { more = false, gameId, position, ot
   const now = clock.now().getTime();
   const known = !only ? entries(db, new Set(games.map((g) => g.id)), new Set(position === undefined ? [] : [position])) : games.length ? fromGame(db, only.id, !scan.running) : [];
   const { next, fresh, ...today } = chooseToday<Entry | Other>(fromOthers ? others(app, 1) : only ? known : [...withStandIns(app, known, position), ...missedInLessons(app)], now, { more: more || fromOthers, asked: position, inOrder: !!only });
-  const counts = new Map(all<{ game_id: number } & GameCount>(db, 'SELECT game_id, decisions, mistakes FROM game_scans').map((r) => [r.game_id, r]));
   return {
     chance: next ? chanceOf(db, next, asking(db)(), now) : null,
     ...today,
     fresh: fresh.length,
     scan,
-    // From the newest that were looked through: after forty new games there would be none for a while.
-    rate: mistakeRate((only ? games : ownGames(db, LIST_LIMIT)).flatMap((g) => counts.get(g.id) ?? [])),
     everTried: everTried(db),
   };
 }

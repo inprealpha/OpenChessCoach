@@ -53,6 +53,8 @@
   let phase = $state<'loading' | 'ready' | 'running' | 'done'>('loading');
   /** The Player's moves in this game they could try again before the Review explains them. */
   let toTry = $state(0);
+  /** The desktop has said whether there are any, or how far it is. */
+  let triesKnown = $state(false);
   let error = $state('');
   // One step above the game: its summary.
   type Page = 'summary';
@@ -137,7 +139,7 @@
   // Back or Forward to the Review puts back the Player's place once the game has loaded.
   const contentShown = router.loadsLater();
   $effect(() => {
-    if (phase !== 'loading' || error) contentShown();
+    if (error || (phase === 'ready' && api.state === 'online' ? triesKnown : phase !== 'loading')) contentShown();
   });
 
   let cached = $state(false);
@@ -636,7 +638,7 @@
 </script>
 
 {#snippet tryFirst(making: boolean)}
-  <TryFirst {gameId} {making} onfound={(n) => (toTry = n)} onnothing={openUnasked} />
+  <TryFirst {gameId} {making} onfound={(n) => ([toTry, triesKnown] = [n, true])} onnothing={openUnasked} />
 {/snippet}
 
 {#snippet pendingNotice()}

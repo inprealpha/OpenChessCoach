@@ -10,7 +10,7 @@ import { decisions, TRACKS, type LessonData } from '../../packages/shared/src/co
 import { ideaShown, whyItFails } from '../../packages/shared/src/content/idea-puzzles.ts';
 import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleFile } from '../../packages/shared/src/content/puzzles.ts';
 import { toYou } from '../../packages/web/src/lib/to-you.ts';
-import { coachIdle, connection, expect, fenOf, openQuestion, play, storedOnDevice, test } from '../fixtures/app.ts';
+import { coachIdle, connection, expect, fenOf, openQuestion, play, settled, storedOnDevice, test } from '../fixtures/app.ts';
 
 const load = (file: string) => (JSON.parse(readFileSync(new URL(`../../data/${file}`, import.meta.url), 'utf8')) as PuzzleFile).puzzles;
 const puzzles = [...load('puzzles.json'), ...load('theme-puzzles.json')];
@@ -23,6 +23,7 @@ const BOARD = 'Puzzle board';
 async function current(page: Page, previous?: string) {
   // Exact: the region `No more Puzzles` also has "Puzzle" in its name, and shows until the next Puzzle replaces it.
   const region = page.getByRole('region', { name: 'Puzzle', exact: true });
+  await settled(page);
   // Wait for a Puzzle (a new one, after `previous`) before reading its id.
   await expect(region).toHaveAttribute('data-puzzle-id', /.+/);
   if (previous) await expect(region).not.toHaveAttribute('data-puzzle-id', previous);

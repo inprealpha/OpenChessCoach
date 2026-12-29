@@ -779,8 +779,15 @@
     .legend { gap: 0 0.5rem; font-size: var(--type-11); line-height: 1.2; }
     /* Keep the board anchored and give an unused legend line back to the panel. */
     .under { min-height: 0; margin-top: 0; }
-    .under:has(.legend, .feedback) { margin-top: 0.1rem; }
-    .board-status { font-size: var(--type-13); line-height: 1.2; }
+    .under:has(.legend) { margin-top: 0.1rem; }
+    /* The Coach's arrows come with an answer while it is read: their line is kept free, so nothing moves then. */
+    :global(:is(.board-free, .arrows-come)) .under { min-height: calc(var(--type-11) * 1.2); margin-top: 0.1rem; }
+    /* Over the board's lower edge: a line of its own would push the panel down under the finger. */
+    .board-status.feedback {
+      position: absolute; bottom: 4px; left: 50%; translate: -50%; z-index: 5; pointer-events: none;
+      width: max-content; max-width: calc(100% - 16px); padding: 0.3rem 0.7rem; border-radius: var(--round-field);
+      background: var(--bg); color: var(--text); font-size: var(--type-13); line-height: 1.2;
+    }
     .keys { font-size: var(--type-11); line-height: 1.2; }
   }
   .swatch { display: inline-block; width: 1.1rem; height: 0.22rem; border-radius: 2px; background: var(--swatch); }

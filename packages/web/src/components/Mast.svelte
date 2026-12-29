@@ -7,6 +7,8 @@
   import { api } from '../lib/api.svelte.ts';
   import { away } from '../lib/away.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
+  import { router } from '../lib/router.svelte.ts';
+  import { wayBack, type WayBack } from '../lib/way-back.ts';
   import FlipButton from './FlipButton.svelte';
   import MenuButton from './MenuButton.svelte';
   import ReviewReturn from './ReviewReturn.svelte';
@@ -15,8 +17,8 @@
     title: string;
     /** The heading's accessible name, where the words are cut short on a phone. */
     name?: string;
-    /** Where the board was reached from. */
-    back: { href: string; text: string; label?: string };
+    /** Where the way back leads when the screen was opened directly. Otherwise it is where the Player came from. */
+    back: WayBack;
     /** Under the title on a phone, beside it on a desktop. */
     line?: Snippet;
     /** The board's tools: on a phone only the one or two that must be in sight. */
@@ -29,6 +31,7 @@
   }
   let { title, name, back, line, tools, items, menu, onflip }: Props = $props();
 
+  const way = $derived(wayBack(router.route, router.trail, back));
   /** A long name, such as a Lesson's, takes the room of the way back's word on a phone. */
   const long = $derived(narrow.on && title.length > 22);
 
@@ -43,7 +46,7 @@
   {#if narrow.on && away.back}
     <ReviewReturn onback={away.back} />
   {:else}
-    <a class="back" href={back.href} aria-label={back.label ?? (long ? back.text : undefined)}><Icon name="left" size={19} />{#if !long}{back.text}{/if}</a>
+    <a class="back" href={way.href} aria-label={way.label ?? (long ? way.text : undefined)} onclick={(e) => router.goBack(e, way.steps)}><Icon name="left" size={19} />{#if !long}{way.text}{/if}</a>
   {/if}
   <div class="title">
     <h1 aria-label={name}>{title}</h1>

@@ -189,8 +189,8 @@ for (const { set, name, idea, someFail } of FAILING) for (const [width, height] 
     await paired.setViewportSize({ width, height });
     await paired.goto(`${app.url}/#/puzzles/${set}`);
     const region = paired.getByRole('region', { name: 'Puzzle', exact: true });
-    // The way back is to the choice, as from Safe moves: the Lesson is named once a Puzzle is over.
-    await expect(paired.locator('a.back')).toHaveAttribute('href', '#/puzzles');
+    // The way back is to the menu they came from: the Lesson is named once a Puzzle is over.
+    await expect(paired.locator('a.back')).toHaveText('Menu');
     const right = pickPuzzles(puzzles.filter((p) => p.idea === idea), LEVEL_PUZZLE_RATING.beginner, { count: 9 }).map((p) => p.id);
     await doneOnDevice(paired, right.slice(0, 7));
     const eighth = await current(paired);

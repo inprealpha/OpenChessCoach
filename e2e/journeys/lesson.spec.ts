@@ -1161,7 +1161,8 @@ test('after a part’s first decision, its text folds away as how the part began
   }
 });
 
-test('a Lesson and its play-out link back to the Lessons, on the intro and while playing', async ({ paired, app }) => {
+test('a Lesson links back to the Lessons, on the intro and while playing, and its play-out to the Lesson', async ({ paired, app }) => {
+  await paired.goto(`${app.url}/#/lessons`);
   await paired.goto(`${app.url}/#/lesson/queen-mate`);
   const back = paired.getByRole('link', { name: 'Back to the Lessons' });
   await expect(back).toHaveAttribute('href', '#/lessons');
@@ -1170,9 +1171,10 @@ test('a Lesson and its play-out link back to the Lessons, on the intro and while
   await expect(back).toBeVisible();
   await back.click();
   await expect(paired.getByRole('heading', { name: 'Lessons', level: 1 })).toBeVisible();
+  await paired.goto(`${app.url}/#/lesson/queen-mate`);
   await paired.goto(`${app.url}/#/play-out/queen-mate`);
-  await paired.getByRole('link', { name: 'Back to the Lessons' }).click();
-  await expect(paired.getByRole('heading', { name: 'Lessons', level: 1 })).toBeVisible();
+  await paired.locator('a.back').click();
+  await expect(paired.getByRole('button', { name: 'Start the Lesson' })).toBeVisible();
 });
 
 // The router puts the place back itself, with the browser's own restoring on or off: off as on a
@@ -1429,6 +1431,8 @@ for (const width of [1280, 390]) {
     await expect.poll(() => app.rows('lesson_misses')).toHaveLength(1);
 
     const words = page.getByRole('region', { name: 'Second chance', exact: true });
+    // From the menu, as on another day: the way back would name the Lesson just left.
+    await page.goto(`${app.url}/#/`);
     await page.goto(`${app.url}/#/second-chances`);
     await expect(words).toBeVisible();
     expect(await fenOf(page)).not.toBe(asked.fen);

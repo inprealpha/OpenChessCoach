@@ -492,14 +492,14 @@ test('an opening from the Player’s own games comes next, with how often they p
     VALUES ('imported', 'pgn', ?, '', ?, ?, 'a', 'b', ?, '1-0', ?, ?, '2026-01-01')`);
   for (let i = 0; i < 60; i++) {
     const black = i % 2 === 1;
-    add.run(`own-${i}`, INITIAL_FEN, black ? 'e2e4 c7c5 g1f3 b8c6 d2d4 c5d4' : 'g1f3 d7d5', black ? 'black' : 'white', black ? 'Sicilian Defense: Open' : 'Zukertort Opening', new Date(Date.UTC(2030, 0, 1, 0, i)).toISOString());
+    add.run(`own-${i}`, INITIAL_FEN, black ? 'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4' : 'g1f3 d7d5', black ? 'black' : 'white', black ? 'Sicilian Defense: Open' : 'Zukertort Opening', new Date(Date.UTC(2030, 0, 1, 0, i)).toISOString());
   }
   await paired.goto(`${app.url}/#/lessons`);
   const suggested = paired.getByRole('region', { name: 'Your next Lesson' });
   await expect(suggested.getByRole('heading', { name: 'Sicilian Defence' })).toBeVisible();
-  await expect(suggested).toContainText(/You played it in 30 of your last \d+ games as Black\. In 30 of them you chose 2… Nc6, where this Lesson plays another move\./);
+  await expect(suggested).toContainText(/30 of your last \d+ games as Black began this way\. In 30 of them you chose 2… d6, where this Lesson plays another move\./);
   await paired.goto(`${app.url}/#/`);
-  await expect(paired.getByRole('navigation', { name: 'Main menu' })).toContainText(/Black to play · from your games.*Sicilian Defence|Next: Sicilian Defence, which you play\./s);
+  await expect(paired.getByRole('navigation', { name: 'Main menu' })).toContainText(/Black to play · from your games.*Sicilian Defence|Next: Sicilian Defence, from your games\./s);
 });
 
 test('other replies to the Lesson’s move are lines to step through, and the Lesson goes on from its own move', async ({ paired, app }) => {
@@ -509,19 +509,19 @@ test('other replies to the Lesson’s move are lines to step through, and the Le
   await play(paired, 'c7c5', board);
   await coachIdle(paired);
   const own = await fenOf(paired);
-  const reply = paired.getByRole('group', { name: 'If White plays Bc4' });
-  await reply.getByRole('button', { name: 'Move 2. Bc4' }).click();
-  await expect(paired.getByText('The bishop aims at f7.')).toBeVisible();
-  await reply.getByRole('button', { name: 'Move 2… e6' }).click();
-  await expect.poll(() => fenOf(paired)).toMatch(/^rnbqkbnr\/pp1p1ppp\/4p3\/2p5\/2B1P3\//);
+  const reply = paired.getByRole('group', { name: 'If White plays Nc3' });
+  await reply.getByRole('button', { name: 'Move 2. Nc3' }).click();
+  await expect(paired.getByText('stays at home behind the knight.')).toBeVisible();
+  await reply.getByRole('button', { name: 'Move 2… Nc6' }).click();
+  await expect.poll(() => fenOf(paired)).toMatch(/^r1bqkbnr\/pp1ppppp\/2n5\/2p5\/4P3\/2N5\//);
   await paired.getByRole('button', { name: 'Back to the Lesson’s move' }).click();
   await expect.poll(() => fenOf(paired)).toBe(own);
-  await expect(paired.getByText('The bishop aims at f7.')).toBeHidden();
+  await expect(paired.getByText('stays at home behind the knight.')).toBeHidden();
 
   // Going on from another line leads to the Lesson's next question all the same.
-  await reply.getByRole('button', { name: 'Move 2. Bc4' }).click();
+  await reply.getByRole('button', { name: 'Move 2. Nc3' }).click();
   await paired.getByRole('button', { name: /^Continue/ }).click();
-  await expect(paired.getByText('Decision 2 of 8')).toBeVisible();
+  await expect(paired.getByText('Decision 2 of 13')).toBeVisible();
   await expect.poll(() => fenOf(paired)).toMatch(/^rnbqkbnr\/pp1ppppp\/8\/2p5\/4P3\/5N2\//);
 });
 
@@ -708,7 +708,7 @@ test('Blunder check’s last position: the move that comes to mind leaves a rook
   await expect(choice).toContainText(then!.notes!.text);
 });
 
-test('the Queen’s Gambit Declined Lesson goes on with a position of its own, where White leaves out c4', async ({ paired, app }) => {
+test('the Lesson for Black against 1.d4 goes on with a position of its own, where White leaves out c4', async ({ paired, app }) => {
   const lesson = readLesson('queens-gambit-declined');
   const steps = decisions(lesson);
   const first = steps.findIndex((s) => s.partIndex === 1);

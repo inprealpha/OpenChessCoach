@@ -13,7 +13,7 @@ function uci(line: string): string {
   }).join(' ');
 }
 
-const SICILIAN = 'e4 c5 Nf3 Nc6 d4 cxd4';
+const SICILIAN = 'e4 c5 Nf3 d6 d4 cxd4';
 const ITALIAN = 'e4 e5 Nf3 Nc6 Bc4 Bc5';
 
 async function openingsOf(games: [times: number, side: Side, line: string, control?: string][]) {
@@ -31,8 +31,15 @@ async function openingsOf(games: [times: number, side: Side, line: string, contr
 
 it('counts the openings they play with each colour, the most played first, and the move they leave the Lesson with', async () => {
   expect(await openingsOf([[15, 'black', SICILIAN], [10, 'black', 'd4 Nf6'], [6, 'white', ITALIAN], [20, 'white', SICILIAN]])).toEqual([
-    { lessonId: 'sicilian-defence', games: 15, of: 25, instead: { move: '2… Nc6', games: 15 } },
+    { lessonId: 'sicilian-defence', games: 15, of: 25, instead: { move: '2… d6', games: 15 } },
     { lessonId: 'italian-game', games: 6, of: 26 },
+  ]);
+});
+
+it('counts whatever White plays after 1.d4 d5, and every answer to the Italian Game, for the Lessons that meet them as Black', async () => {
+  expect(await openingsOf([[12, 'black', 'd4 d5 Bf4 Nc6'], [8, 'black', 'd4 d5 c4 dxc4'], [6, 'black', 'd4 d6 c4'], [10, 'black', 'e4 e5 Nf3 Nc6 Bc4 h6'], [30, 'white', 'g3 d5']])).toEqual([
+    { lessonId: 'queens-gambit-declined', games: 20, of: 36, instead: { move: '2… dxc4', games: 8 } },
+    { lessonId: 'two-knights-defence', games: 10, of: 36, instead: { move: '3… h6', games: 10 } },
   ]);
 });
 

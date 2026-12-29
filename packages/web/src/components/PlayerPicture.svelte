@@ -73,7 +73,7 @@
     if (picture || failed || api.state === 'offline') contentShown();
   });
 
-  // What to work on may come in above the box while the Player types in it or reads an answer. Safari doesn't hold the
+  // What to work on may come in above the box while the Player types in it or reads an answer. Safari before 27 doesn't hold the
   // place then, so the page moves along with it.
   $effect.pre(() => {
     void [picture, apart, agreed];

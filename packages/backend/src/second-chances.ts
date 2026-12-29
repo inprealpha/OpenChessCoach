@@ -3,8 +3,9 @@
 // sound move at the first try on several days. No Coach call, no upload, no diagnosis.
 import { randomInt } from 'node:crypto';
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { INITIAL_FEN, isValidFen, legalMoves, playLine, positionKey, turnOf } from '@chess-coach/shared/chess';
-import { repliesTo } from '@chess-coach/shared/second-chance-why';
+import { INITIAL_FEN, isValidFen, legalMoves, playLine, playUci, positionKey, turnOf } from '@chess-coach/shared/chess';
+import { isPlain as appSaysItAll } from '@chess-coach/shared/own-move';
+import { chanceIn, repliesTo, type SoundPoint } from '@chess-coach/shared/second-chance-why';
 import { lineOutcome, readLine } from '@chess-coach/shared/coach/explain';
 import { answerTo, expecting, mistakeFor, NO_REASONS, reasonsFor, type Held, type KnownMistake, type TriedMove } from '@chess-coach/shared/chance-answer';
 import type { Waiting as Whose } from '@chess-coach/shared/engine';
@@ -463,17 +464,48 @@ export async function lookAhead(app: AppContext, { position, uci }: RequestMap['
   if (uci !== null) {
     // The game's own move has its grade already, but not what every answer to it is worth.
     const after = playLine(asked.mistake.fenBefore, [uci])[0]?.fenAfter;
-    await Promise.all([lookInto(app, asked, { uci }, signal), after && app.desktopEngine.analyse(after, undefined, signal)]);
+    const [{ tried }] = await Promise.all([lookInto(app, asked, { uci }, signal), after && app.desktopEngine.analyse(after, undefined, signal)]);
+    // They look for the answer to it next, which takes them longer than the Coach.
+    if (tried) await writeWhy(app, asked.mistake, { move: tried.move, sound: isSoundGrade(tried.move.grade), replies: tried.replies, chance: chanceIn(asked.mistake), further: {} }, signal);
     return;
   }
   // With one Engine, what nobody has asked for yet would be in the way.
   if (await app.desktopEngine.lanes() < 2) return;
   // Beside the game's grading, which starts now too. After it, "Show me the answer" would wait up to a minute on a slow computer.
-  await Promise.all([app.desktopEngine.analyse(asked.mistake.fenBefore, undefined, signal, 'review'), lookInto(app, asked, { uci }, signal, 'review')]);
+  const [, { why }] = await Promise.all([app.desktopEngine.analyse(asked.mistake.fenBefore, undefined, signal, 'review'), lookInto(app, asked, { uci }, signal, 'review')]);
+  // Read whichever way it ends: found, or shown.
+  const words = writeBest(app, asked, why.best, signal);
   // The Player is told whether a move works once it has been searched, which takes most of a second.
   for (const likely of await likelyTries(app, asked, signal)) {
     if (signal.aborted) return;
     await app.desktopEngine.grade(asked.mistake.fenBefore, likely, asked.mistake.ply, signal, 'review');
+  }
+  await words;
+}
+
+/** The Coach's sentence on the best move, unless a Review of the game explains it already. */
+async function writeBest(app: AppContext, { mistake, from }: ReturnType<typeof askedAbout>, further: SoundPoint, signal: AbortSignal): Promise<void> {
+  const best = mistake.candidates[0]!;
+  const played = playUci(mistake.fenBefore, best.uci);
+  if (!played || (from && explained(app.db, from.game_id, from.ply).explained)) return;
+  await writeWhy(app, mistake, { move: { uci: best.uci, fenBefore: mistake.fenBefore, fenAfter: played.fenAfter, playedScore: best.score }, sound: true, replies: best.pv.slice(1), chance: null, further }, signal);
+}
+
+/**
+ * Has the Coach write why a move works or fails before the screen asks for it: Claude takes 3 to 8 seconds, and
+ * Players go on rather than wait. Nothing where the app's own words say it all. What goes wrong here,
+ * such as a Coach at its limit, the screen meets again when it asks.
+ */
+async function writeWhy(app: AppContext, { side }: KnownMistake, about: Parameters<typeof appSaysItAll>[0], signal: AbortSignal): Promise<void> {
+  if (!about.move || !app.coach.speaksInPlay || appSaysItAll(about)) return;
+  const { fenBefore: fen, uci: moveUci } = about.move;
+  try {
+    await app.coach.assertAvailable();
+    const ask = await app.desktopEngine.factsFor({ job: 'try', fen, recentMoves: [], playerSide: side, moveUci }, signal);
+    await app.coach.ask(ask, () => undefined, { signal });
+  } catch (err) {
+    signal.throwIfAborted();
+    if (!(err instanceof AppError)) throw err;
   }
 }
 
@@ -502,6 +534,10 @@ export async function answerChance(app: AppContext, req: RequestMap['chances.ans
   const { answer, logged } = answerTo(mistake, tried, known.filter((t) => t.at <= when), when, why, from && explained(db, from.game_id, from.ply).explained);
   // As the Engine names it, so the same move is the same try (castling has two spellings).
   const played = tried?.move.uci ?? null;
+  const said = (uci: string | null | undefined) => (uci ? app.coach.saidOfTry({ fen: mistake.fenBefore, playerSide: mistake.side }, uci) : undefined);
+  const [ofTry, ofBest] = [said(played), said(answer.solution?.best[0])];
+  if (ofTry) answer.said = ofTry;
+  if (ofBest && !answer.solution!.explained) answer.solution!.said = ofBest;
   if (at === undefined || !known.some((t) => isSameTry(t, { uci: played, at: when }))) {
     db.prepare('INSERT INTO chance_tries (position, at, uci, grade, first, repeated, held, rules, reply, reply_good, move_ms, reply_ms, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .run(position, new Date(when).toISOString(), played, tried?.move.grade ?? null, logged.first ? 1 : 0, answer.repeated ? 1 : 0, mistake.held ? 1 : 0, CHANCE_RULES,

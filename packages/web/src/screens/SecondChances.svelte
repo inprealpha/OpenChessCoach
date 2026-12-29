@@ -45,13 +45,13 @@
   import { Variation, type Step } from '../lib/variation.svelte.ts';
   import { askInPlay, LOOKING } from '../lib/in-play.ts';
   import { goesAnyway, soundButLoses } from '@chess-coach/shared/material-down';
-  import { isPlain } from '../lib/own-move.ts';
+  import { isPlain, LONGEST_MATE } from '@chess-coach/shared/own-move';
   import { toYou } from '../lib/to-you.ts';
   import { whyTryFails } from '../lib/wrong-try.ts';
   import Icon from '../score/Icon.svelte';
   import Piece from '../components/Piece.svelte';
   import { whyItFails } from '../score/explain-move.ts';
-  import { comesLater, goesToo, LONGEST_MATE, namesChance, ownMove, whatWasExpected, whyRight } from '../score/reasons.ts';
+  import { comesLater, goesToo, namesChance, ownMove, whatWasExpected, whyRight } from '../score/reasons.ts';
 
   /** Only this game's positions, the costliest first, before its Review explains them. */
   let { gameId, first, safeMoves = false }: {
@@ -186,12 +186,14 @@
   const wordsFirst = $derived(narrow.on && (status === 'over' || status === 'wrong'));
   const phoneAsking = $derived(narrow.on && asking && status === 'over');
   const bestLine = $derived(solution ? playLine(rootFen, solution.best.slice(0, plies(best?.plies))) : []);
+  /** Why the best move works, in the Coach's words, where the Player didn't play it. */
+  const bestSaid = $derived(own || !answer?.sound ? solution?.said : undefined);
   /** The best move has something of its own to say, next to the Player's: not nothing, not the same again, and not another long mate next to theirs. */
   const bestAdds = $derived(!own || (!!best?.why.length && !((answer!.move!.playedScore.mate ?? 0) > 0 && (solution!.bestScore.mate ?? 0) > LONGEST_MATE)
     && best.why.join(' ').replaceAll(bestLine[0]!.san, '') !== own.why.join(' ').replaceAll(answer!.move!.san, '')));
-  const saysBest = $derived(!!solution && !!best && ((!own && (coachs.waiting || !!coachs.words)) || !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds)));
+  const saysBest = $derived(!!solution && !!best && ((!own && (coachs.waiting || !!coachs.words || !!bestSaid)) || !(solution.held ? !best.why.length || !bestAdds : solution.explained || !bestAdds)));
   /** What the best move wins stands on the screen, in the app's words. */
-  const chanceTold = $derived(saysBest && !coachs.waiting && !coachs.words && !!best && namesChance(best.why));
+  const chanceTold = $derived(saysBest && !coachs.waiting && !coachs.words && !bestSaid && !!best && namesChance(best.why));
   const inGame = $derived(failing ? whyItFails(failing.move, failing.replies, answer?.chance ?? null, failing.further, chanceTold ? 'shown' : solution?.held && !saysBest ? 'hidden' : 'named', winsPawn(rootFen, solution?.best ?? [], solution?.bestScore) >= 0) : undefined);
   const inGameToo = $derived(inGame && failing && solution && goesToo(goesAnyway(failing.move.side, rootFen, [failing.move.uci, ...failing.replies], solution.best), playLine(rootFen, solution.best.slice(0, 1))[0]!.san, inGame.why));
   /** Why the move that goes wrong here does. How far the usual mistake drops them is nothing the Player did: "you went from winning to losing" was read as their own move. */
@@ -446,6 +448,8 @@
     coachs = { waiting: false };
     const { move } = about;
     if (!move || !api.coachReady || loses || isPlain(about, whyFailed) || (move.uci === about.solution?.best[0] && about.solution.explained)) return;
+    // Mostly it is written by now: the desktop asked for it while the Player was thinking.
+    if (about.said) return void (coachs = { asked: true, waiting: false, words: about.said });
     coachs = { asked: true, waiting: true };
     const words = await askInPlay({ job: 'try', fen: move.fenBefore, recentMoves: [], playerSide: side, moveUci: move.uci }).inTime();
     if (answer === about) coachs = { asked: true, waiting: false, ...(words ? { words } : {}) };
@@ -543,7 +547,7 @@
 
 <!-- What the best move does: by its name, unless the words above are about it. -->
 {#snippet whyBest()}
-  {#if best && saysBest}{@const words = told(best)}<p class:coachs={coachs.asked && !own && answer?.sound}>{#if own || !answer?.sound}{@render named(bestLine[0]!.san, words, true)}{:else}{@render whyOwn(words)}{/if}</p>{/if}
+  {#if best && saysBest}{@const words = told(best)}<p class:coachs={coachs.asked && !own && answer?.sound}>{#if own || !answer?.sound}{@render named(bestLine[0]!.san, bestSaid ?? words, true)}{:else}{@render whyOwn(words)}{/if}</p>{/if}
 {/snippet}
 
 <!-- The last line, however it ended: whether the position returns, and where the try is. -->

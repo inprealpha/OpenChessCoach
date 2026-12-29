@@ -272,12 +272,37 @@ test.describe('why the Player’s own move works or fails', () => {
     expect(app.coach.lastBrief).not.toHaveProperty('shown');
   });
 
+  test('the Coach writes while the Player thinks, so its words are there with the verdict', async ({ paired: page, app }) => {
+    app.coach.ask = async ({ brief }) => ({ text: brief.move!.grade === 'Best' ? 'Your pieces wake up at last.' : 'Your pieces stay asleep.', arrows: [], highlights: [] });
+    const { mistake, best, words } = await openFirst(page, app);
+    const written = async () => (await app.rows<{ brief: string }>('coach_calls')).map((c) => (JSON.parse(c.brief) as { move: { uci: string } }).move.uci);
+    await expect.poll(written).toEqual([best.uci]);
+    // Nothing of it is on the screen before the Player has moved.
+    await expect(words).not.toContainText('Your pieces');
+    await play(page, mistake.uci);
+    await expect(page.getByText(/has a good answer to that/)).toBeVisible();
+    await expect.poll(written).toEqual([best.uci, mistake.uci]);
+    await expect(page.getByRole('main')).not.toContainText('Your pieces');
+    await page.evaluate(() => {
+      const seen = ((window as unknown as { seen: string[] }).seen = []) as string[];
+      new MutationObserver(() => seen.push(document.querySelector('.words')?.textContent ?? '')).observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    await play(page, legalMoves(await fenOf(page))[0]!);
+    await expect(words).toContainText('Your pieces stay asleep.');
+    await page.getByRole('button', { name: 'Show me' }).click();
+    await expect(words).toContainText(`${best.san} was the move.`);
+    await expect(words).toContainText('Your pieces wake up at last.');
+    expect((await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).filter((text) => text.includes('Looking at why'))).toEqual([]);
+    expect(await written()).toEqual([best.uci, mistake.uci]);
+  });
+
   test('a sentence that gives the better move away is never shown: the app says its own', async ({ paired: page, app }) => {
     const { mistake, best, words } = await openFirst(page, app);
     await app.script({ kind: 'reply', reply: { text: `Playing ${best.san} was better.` } });
     await tryMove(page, mistake.uci);
     await expect(words).toContainText(/went from|(is|are) still/);
-    expect(await jobs(app)).toEqual(['try']);
+    // The best move and theirs, and not once more for what was held back.
+    expect(await jobs(app)).toEqual(['try', 'try']);
     await expect(words).not.toContainText(best.san);
   });
 

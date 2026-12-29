@@ -25,6 +25,7 @@ import { CoachDeadlineError, CoachLimitError, CoachUnavailableError, CoachUnreac
 import { proofPrompt } from './prompts.ts';
 import { CoachRouter, PROVIDER_LABELS } from './router.ts';
 import { answersTo, lostTheReason, SECOND_READING_MS, takeOut } from './second-reading.ts';
+import { SharedAnswers } from './shared-answers.ts';
 
 /**
  * Who reads Opus's explanation of a key moment again. On 240 of them Sonnet took out as much that was
@@ -75,6 +76,8 @@ const RAN_OUT = 'The Coach couldn’t finish its answer, but this much was check
 const UNREACHED = 'Your desktop can’t reach the Coach. Check its internet connection.';
 const FIND_IT = 'What would you play here?';
 const MAX_THREADS = 200;
+/** How many sentences about a move tried are kept: a few weeks of Second chances. */
+const KEPT_TRIES = 300;
 /** How many of the last answers a follow-up's brief still tells the Coach about. */
 const REMEMBERED_TURNS = 4;
 
@@ -124,6 +127,8 @@ export class CoachService {
   private started: number[];
   private running = 0;
   private readonly turns = new Set<() => void>();
+  /** The sentences about a move just tried. Second chances have them written before the Player needs them. */
+  private readonly tries = new SharedAnswers<Answer>(KEPT_TRIES);
   private resetTimer: NodeJS.Timeout | undefined;
   private readonly stopWatchingClock?: () => void;
   private closed = false;
@@ -314,6 +319,24 @@ export class CoachService {
    * A Why Question or a Review moment may also ask `options.engine` while it answers.
    */
   async ask(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions = {}): Promise<Answer> {
+    if (ask.job !== 'try' || ask.question || !ask.move) return this.askNow(ask, onText, options);
+    const answer = await this.tries.get(this.tryKey(ask, ask.move.uci), options.signal, (signal) => this.askNow(ask, () => undefined, { ...options, signal }));
+    onText(answer.text);
+    return answer;
+  }
+
+  /** The sentence about a move tried, where it is written already and gives nothing away. */
+  saidOfTry(of: Pick<CoachAsk, 'fen' | 'playerSide'>, uci: string): string | undefined {
+    return this.speaksInPlay ? this.tries.known(this.tryKey(of, uci))?.text || undefined : undefined;
+  }
+
+  /** Everything that a sentence about a move tried depends on, but the rating. */
+  private tryKey({ fen, playerSide, toFind }: Pick<CoachAsk, 'fen' | 'playerSide' | 'toFind'>, uci: string): string {
+    const settings = this.settings();
+    return JSON.stringify([this.provider, modelFor(settings), settings.wishes, fen, playerSide, uci, toFind]);
+  }
+
+  private async askNow(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions): Promise<Answer> {
     const provider = this.provider;
     let soFar: (() => Answer | undefined) | undefined;
     return withCoachDeadline(options.signal, async (signal) => {

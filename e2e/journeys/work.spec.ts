@@ -2,26 +2,10 @@
 import type { Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { expect, play, test, type AppFixture } from '../fixtures/app.ts';
+import { lostReview, playedGames } from '../fixtures/played-games.ts';
 
-/** 60 rated games of the linked Player. As White they give their queen away on move 3 every time. */
-async function playedGames(app: AppFixture): Promise<void> {
-  app.app.db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
-  const c = await CoachClient.connect(app.url, app.token);
-  const pgn = Array.from({ length: 60 }, (_, i) => {
-    const [white, black] = i % 2 ? ['Them', 'Us'] : ['Us', 'Them'];
-    const day = new Date(Date.UTC(2025, 6, 1 + i)).toISOString().slice(0, 10).replaceAll('-', '.');
-    return `[White "${white}"]\n[Black "${black}"]\n[Result "0-1"]\n[UTCDate "${day}"]\n[UTCTime "18:00:00"]\n[WhiteElo "1500"]\n[BlackElo "1500"]\n[Site "https://lichess.org/abcdef${String(i).padStart(2, '0')}"]\n\n${i % 2 ? '1. e4 e5 2. Qh5 Nc6 3. Bc4 g6' : '1. e4 d5 2. exd5 Qxd5 3. Qg4 Bxg4'} 0-1`;
-  }).join('\n\n');
-  expect(await c.request('games.importPgns', { pgn, names: ['Us'] })).toMatchObject({ imported: 60 });
-  await c.close();
-}
 /** The newest games, as if they were played from now on. */
 const playedSince = (app: AppFixture, count: number) => app.app.db.prepare('UPDATE games SET played_at = ? WHERE id IN (SELECT id FROM games ORDER BY played_at DESC, id DESC LIMIT ?)').run(new Date(app.app.context.clock.now().getTime() + 1000).toISOString(), count);
-/** The newest game that they lost as White. */
-async function openReview(page: Page, app: AppFixture): Promise<void> {
-  const { id } = app.app.db.prepare("SELECT id FROM games WHERE player_side = 'white' AND white = 'Us' ORDER BY played_at DESC, id DESC").get() as { id: number };
-  await page.goto(`${app.url}/#/review/${id}?view=score&start=1&ply=0`);
-}
 const progress = (page: Page) => page.getByRole('link', { name: 'Progress: How you play' });
 const line = (page: Page) => page.getByRole('link', { name: /^You are working on:/ });
 
@@ -33,7 +17,7 @@ for (const width of [1280, 390, 320]) {
     await expect(line(page)).toHaveCount(0);
 
     // The Review of a lost game asks, with what they lost the same way in other games. The desktop is still at those when it opens.
-    await openReview(page, app);
+    await page.goto(lostReview(app));
     const summary = page.getByRole('region', { name: 'Game summary' });
     await expect(summary.getByRole('heading', { name: 'Not only in this game' })).toBeVisible({ timeout: 60_000 });
     await expect(summary).toContainText('3. Qg4 left your queen to be taken. In your last 20 games you also lost a queen to Them (3. Qg4), a queen to Them (3. Qg4) and a queen to Them (3. Qg4).');
@@ -45,7 +29,7 @@ for (const width of [1280, 390, 320]) {
     // The next evening, after three games.
     playedSince(app, 3);
     await page.goto(app.url);
-    await openReview(page, app);
+    await page.goto(lostReview(app));
     await expect(summary).toContainText('Before each move: what can be taken? In this game you left something: 3. Qg4.');
     await page.goto(app.url);
     await expect(line(page)).toHaveText('Before each move: what can be taken?');
@@ -222,5 +206,5 @@ test('while the games are looked through, the menu counts them in one place', as
 
   found = true;
   await expect(menu.getByRole('link', { name: 'Choose your move' })).toBeVisible({ timeout: 30_000 });
-  await expect(counts).toHaveText('Going through them: 7 of 120, about 2 minutes left.');
+  await expect(counts).toHaveText('7 of 120 looked through, about 2 min left.');
 });

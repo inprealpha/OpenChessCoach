@@ -56,11 +56,12 @@
   }
 
   async function forget(gone: readonly Talk[], id: number | 'all'): Promise<void> {
-    confirming = false;
     await attempt(async () => {
       ({ talks } = await api.request('coach.forget', { talk: id }));
       for (const { said } of gone) thread.forget(said);
     });
+    // Not before: the button to forget them would come back for a moment.
+    confirming = false;
     await land();
   }
 

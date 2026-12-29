@@ -76,6 +76,11 @@ const CONNECT_MS = 10_000;
 const GRACE_MS = 3_000;
 /** How soon it tries again meanwhile. */
 const GRACE_RETRY_MS = 300;
+/**
+ * With what this device keeps, it goes on sooner. A Wi-Fi that has just woken can take a second: sooner still, the note
+ * that the desktop is gone came and went, and the menu led with a Lesson instead of a position.
+ */
+const ALONE_MS = 1_500;
 /** After this long without an answer, an app that has just opened goes on without the desktop. */
 const SILENT_MS = 3_000;
 
@@ -151,7 +156,7 @@ class Api {
       // check hanging. Give them a single grace period before local play.
       setTimeout(() => {
         if (this.state === 'starting' && this.token) this.showOffline();
-      }, 750);
+      }, ALONE_MS);
       await config;
       return this.connect(pairCode);
     }

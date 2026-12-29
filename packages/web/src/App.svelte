@@ -273,7 +273,7 @@
   :global(html:has(.top.visiting)) { scroll-padding-top: calc(var(--safe-top) + var(--app-head)); }
   .notice { display: flex; align-items: center; gap: .75rem; margin: 0; padding: .5rem .75rem; border-bottom: 1px solid var(--line); font-size: var(--type-15); }
   .notice button { flex: none; min-height: var(--tap); }
-  .brand { display: flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 0; overflow: hidden; font-size: var(--type-20); font-weight: var(--weight-heavy); letter-spacing: var(--space-tightest); text-decoration: none; color: var(--text); white-space: nowrap; }
+  .brand { display: flex; align-items: center; gap: 7px; min-height: var(--tap); min-width: 0; overflow: hidden; font-size: min(var(--type-20), 5.2vw); font-weight: var(--weight-heavy); letter-spacing: var(--space-tightest); text-decoration: none; color: var(--text); white-space: nowrap; }
   .brand span { width: 30px; height: 30px; flex: none; }
   .brand:focus-visible { outline-offset: -2px; }
   .end { display: flex; flex-shrink: 0; align-items: center; margin-left: auto; }

@@ -3,7 +3,7 @@
 // is told only of the worst mistakes of each game and took a mistake it wasn't told of for one that didn't happen.
 import { moveLabel } from '@chess-coach/shared/chess';
 import { clip } from '@chess-coach/shared/coach/brief';
-import type { WeAsked } from '@chess-coach/shared/coach/types';
+import { ANOTHER, type WeAsked } from '@chess-coach/shared/coach/types';
 import type { PlayTopic } from '@chess-coach/shared/traits';
 import type { Talk } from '@chess-coach/shared/protocol';
 import { all, transaction, type Db } from './db.ts';
@@ -15,6 +15,8 @@ import { Since, type Count } from './since.ts';
 
 /** How many earlier answers the Coach is reminded of, with what was counted since. */
 const TOLD = 3;
+/** And of the positions it went on to ask about, so that another evening brings others. */
+const NEXT = 6;
 /** How many before those it hears of in short. Without them it said "I have no record of telling you that", of an answer two days old. */
 const OLDER = 10;
 
@@ -50,25 +52,40 @@ export function weAsked({ db, clock }: AppContext, asked: string): WeAsked {
   return { asked: clip(asked, 200), before: before.map(({ at, fen, san, question }) => `${dayOf(at, clock.now())}, about ${moveLabel(fen, san)}: “${clip(question, 150)}”`) };
 }
 
+interface Told { id: number; at: string; question: string; text: string; /** What it said to each “Another one” after it. */ next: Omit<Told, 'next'>[] }
+
 /** The questions about their play that the Coach answered, newest first. */
-const talked = (db: Db) => all<{ id: number; at: string; question: string; text: string }>(db, `SELECT id, at, brief ->> '$.question' AS question, raw_reply ->> '$.text' AS text
+function talked(db: Db): Told[] {
+  const talks: Told[] = [];
+  let next: Told['next'] = [];
+  for (const talk of answers(db)) {
+    if (talk.question === ANOTHER) next.unshift(talk);
+    else {
+      talks.push({ ...talk, next });
+      next = [];
+    }
+  }
+  return talks;
+}
+const answers = (db: Db) => all<Omit<Told, 'next'>>(db, `SELECT id, at, brief ->> '$.question' AS question, raw_reply ->> '$.text' AS text
     FROM coach_calls WHERE job = 'about-player' AND raw_reply IS NOT NULL ORDER BY id DESC`).filter(({ text }) => text);
 
 /** What the Coach told them, newest first. `except`: its answers in this conversation, which it hears of anyway. */
 export function toldLines(app: AppContext, except: readonly string[]): string[] {
   const mine = ownRows(app.db);
   const looks = quickLooks(app);
-  return toldOf(app, except).slice(0, TOLD).map((t) => `${said(app, t, 120, 400)} ${sinceSays(new Since(t.at, mine, looks))}`);
+  return toldOf(app, except).slice(0, TOLD).map((t) => `${said(app, t, 120, 400)} ${wentOn(t)}${sinceSays(new Since(t.at, mine, looks))}`);
 }
 
 /** What it told them before that, in short: for a question about their play, which may be about any of it. */
 export const olderLines = (app: AppContext, except: readonly string[]): string[] =>
   toldOf(app, except).slice(TOLD, TOLD + OLDER).map((t) => `In short: ${said(app, t, 100, 160)}`);
 
-type Told = ReturnType<typeof talked>[number];
 const toldOf = ({ db }: AppContext, except: readonly string[]) => talked(db).filter(({ text }) => !except.includes(text));
 const said = ({ clock }: AppContext, { at, question, text }: Told, asked: number, answered: number) =>
   `${dayOf(at, clock.now())}, they asked: “${clip(question, asked)}” You said: “${clip(text, answered)}”`;
+
+const wentOn = ({ next }: Told) => (next.length ? `Then, each time they asked for another one: ${next.slice(-NEXT).map((n) => `“${clip(n.text, 120)}”`).join(' ')} ` : '');
 
 /** All that the Coach may be reminded of, for the Player to see and take out: every row that `toldLines`, `olderLines` and `weAsked` read. */
 export function remembered(db: Db): Talk[] {
@@ -83,7 +100,8 @@ export function remembered(db: Db): Talk[] {
  * reminded of it, so what each was told of earlier talks goes from the log too.
  */
 export function forget({ db, coach }: Pick<AppContext, 'db' | 'coach'>, id: number | 'all'): void {
-  const gone = remembered(db).filter((t) => id === 'all' || t.id === id);
+  const chosen = remembered(db).filter((t) => id === 'all' || t.id === id);
+  const gone = [...chosen, ...talked(db).filter((t) => chosen.some((c) => c.id === t.id)).flatMap((t) => t.next.map((n) => ({ ...n, said: n.question })))];
   transaction(db, () => {
     const blank = db.prepare("UPDATE coach_calls SET brief = '{}', raw_reply = NULL, stripped = '[]' WHERE id = ?");
     const looks = db.prepare('DELETE FROM coach_questions WHERE call_id = ?');

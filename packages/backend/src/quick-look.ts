@@ -27,6 +27,8 @@ export interface QuickLook {
   ended?: number;
   /** Whether they were losing when this move began. */
   losingAt: (move: number) => boolean;
+  /** Their Winning Chances after so many plies, 0 to 1, or which way it was decided. */
+  stoodAfter: (plies: number) => number | 'won' | 'lost';
   seen: Seen[];
   /** What was left to be taken while the game was open, as How you play counts it. */
   left: LeftOver;
@@ -41,7 +43,7 @@ export function quickLooks({ db }: AppContext): Map<number, QuickLook> {
       const { loss = 0, left, reply } = turns.find((t) => t.ply === ply) ?? {};
       return { ply, loss, left, reply, ideas: ideas.filter((i) => i.ply === ply) };
     });
-    return [id, { ...(ended === undefined ? {} : { ended }), hadWon: turns.some((t) => t.before >= WON), losingAt: (move) => losingAt(turns, move), seen, left: leftOver(turns) }];
+    return [id, { ...(ended === undefined ? {} : { ended }), hadWon: turns.some((t) => t.before >= WON), losingAt: (move) => losingAt(turns, move), stoodAfter: (plies) => stoodAfter(turns, plies), seen, left: leftOver(turns) }];
   }));
 }
 
@@ -51,6 +53,13 @@ function losingAt(turns: readonly Turn[], move: number): boolean {
   const last = turns.findLast((t) => t.ply < 2 * move - 1);
   if (next && next.ply <= 2 * move) return standing(next.before) === 'losing';
   return !!last && last.before - last.loss < 0;
+}
+
+function stoodAfter(turns: readonly Turn[], plies: number): number | 'won' | 'lost' {
+  const next = turns.find((t) => t.ply > plies);
+  if (next && next.ply <= plies + 2) return (1 + next.before) / 2;
+  const last = turns.findLast((t) => t.ply <= plies);
+  return last && last.before - last.loss > 0 ? 'won' : 'lost';
 }
 
 const FORKS: readonly Idea[] = ['knight-fork', 'fork'];

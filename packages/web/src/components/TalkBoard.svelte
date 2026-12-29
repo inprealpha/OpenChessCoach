@@ -2,6 +2,7 @@
   // The board beside a conversation about the Player's own chess (lib/talk-board.svelte.ts): in How you play, and in
   // the place of the Review's own while the Coach shows something.
   import { moveNumberOf, SIDE_NAMES } from '@chess-coach/shared/chess';
+  import { ANOTHER } from '@chess-coach/shared/coach/types';
   import { coachArrows } from '../lib/arrows.ts';
   import { gameAt } from '../lib/game-words.ts';
   import { gradeMark } from '../lib/grades.ts';
@@ -12,8 +13,10 @@
   import Board from './Board.svelte';
   import StepButtons from './StepButtons.svelte';
 
-  let { board, onclose, here }: {
+  let { board, onclose, onanother, here }: {
     board: TalkBoard; onclose: () => void;
+    /** Asks the Coach for the next move to find, once this one is out. Undefined while it can't answer. */
+    onanother?: (() => void) | undefined;
     /** The game whose Review this stands in, and how to go to one of its moves there. */
     here?: { gameId: number; go: (ply: number) => void };
   } = $props();
@@ -58,6 +61,7 @@
       <StepButtons scrolls onfirst={() => stepLine(line, 'first')} onprevious={() => stepLine(line, 'previous')} onnext={() => stepLine(line, 'next')} onlast={() => stepLine(line, 'last')} />
     {/if}
   </div>
+  {#if board.asked && !board.looking}<button type="button" class="another" disabled={!onanother || board.busy} onclick={onanother}>{ANOTHER}</button>{/if}
 </section>
 
 <style>
@@ -71,4 +75,5 @@
   .says { margin: 4px 0 10px; font-size: var(--type-15); line-height: 1.4; }
   .steps { display: flex; gap: 8px; }
   .steps > :global(button) { flex: 1; }
+  .another { width: 100%; margin-top: 8px; }
 </style>

@@ -184,7 +184,7 @@
     </div>
 
     <div class="column">
-      {#if talkBoard.shown && wide.current}<TalkBoard board={talkBoard} onclose={() => picture?.closeBoard()} />{/if}
+      {#if talkBoard.shown && wide.current}<TalkBoard board={talkBoard} onclose={() => picture?.closeBoard()} onanother={picture?.canAsk() ? picture.another : undefined} />{/if}
       <section aria-label="Level and account">
         {#if editing}
           <form onsubmit={(event) => { event.preventDefault(); void save(); }}>

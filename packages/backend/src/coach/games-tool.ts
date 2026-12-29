@@ -1,6 +1,7 @@
 // The Player's saved games and their moves as two tools of the Coach's (find-games.ts, find-moves.ts), for something the Player typed about their play.
 // The model says which games; the counting, and whether a score is more than luck, stay in code.
 import { z } from 'zod';
+import { ENDINGS } from '../endings.ts';
 import type { GameFilters } from '../find-games.ts';
 import { MOVE_COLUMNS, type MoveQuestion } from '../find-moves.ts';
 import { SPEEDS } from '../game-record.ts';
@@ -25,6 +26,7 @@ export const GAME_FILTERS = {
   result: z.enum(['won', 'lost', 'drew']).optional().describe('List only these. The score is still over all that fit.'),
   gotAway: z.boolean().optional().describe('List and count only games they were winning and didn’t win.'),
   mistake: z.enum(MISTAKE_KINDS).optional().describe('List and count only games in which they went wrong like this.'),
+  ending: z.enum(ENDINGS).optional().describe('Only games that came to an ending: with these pieces beside kings and pawns, or none, or any few. For how they do in endgames, never the length of the game.'),
 };
 const Filters = z.object(GAME_FILTERS);
 

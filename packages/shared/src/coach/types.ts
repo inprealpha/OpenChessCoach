@@ -263,6 +263,9 @@ export interface NamedGame {
   ply: number;
 }
 
+/** What the button after a found move says, and asks the Coach: the next one on the same topic. */
+export const ANOTHER = 'Another one';
+
 /** The two starts that depend on what the answer is about, by the names the Coach gives them. */
 export const THIS_AGAIN = 'Again: this position';
 export const FROM_HERE = 'Game: from this position';

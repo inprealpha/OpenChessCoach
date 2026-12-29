@@ -228,3 +228,25 @@ it('tells how often others miss a mate where “How you play” compares it', as
   expect(says({})).toMatch(/15 of 40 fit "missed a mate"\. Beside other players, in all their games slower than bullet: Seeing a quick mate: .*You had a mate in one or two moves 35 times and played one 20 times \(57%\)\. Players of your strength do in \d+%/);
   expect(says({})).not.toContain('isn’t counted');
 });
+
+it('holds the score in endings against how they stood as each began, not against how many they lost', async () => {
+  const app = await empty();
+  // King, pawn and rooks against the same after 8 plies, and only kings and pawns after 10.
+  const START = 'r3k3/p7/8/8/8/8/P7/R2QK3 w - - 0 1';
+  const MOVES = 'd1a4 e8f8 a4a7 a8a7 a1b1 a7a2 b1b8 f8g7 b8b2 a2b2 e1d1 b2b8 d1c1 g7g6 c1c2 g6g5';
+  const played = (n: number, won: number, before: number | undefined) => {
+    for (const id of many(app, n, won, {})) {
+      app.app.db.prepare('UPDATE games SET start_fen = ?, moves = ? WHERE id = ?').run(START, MOVES, id);
+      app.app.db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')").run(id, JSON.stringify([[1, -0.5, 0, 0], ...(before === undefined ? [] : [[5, before, 0, 0]])]));
+    }
+  };
+  played(40, 18, -0.2);
+  played(6, 0, undefined);
+  many(app, 5, 5, {});
+  const rooks = find(app, { ending: 'rooks' });
+  expect(rooks).toMatch(/^46 of their 46 games that were looked through move by move, since .*: won 18, lost 28, drew 0\.\nAs the ending began, 6 were as good as lost already and 0 as good as won\. In the other 40 they scored 45%, where 40% would be expected from how they stood as it began: a difference that may well be luck\./);
+  expect(rooks).not.toContain('By opening');
+  expect(find(app, { ending: 'pawns' })).toMatch(/^None/);
+  app.app.db.prepare('UPDATE game_turns SET turns = replace(turns, ?, ?)').run('-0.2', '0.5');
+  expect(find(app, { ending: 'rooks' })).toContain('scored 45%, where 75% would be expected from how they stood as it began: worse, and more than luck.');
+});

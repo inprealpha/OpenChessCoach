@@ -414,6 +414,44 @@ for (const width of [1280, 390, 320]) {
     await expect(coachs.locator('.says')).toContainText('3. Nc3 was best.');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
+
+  test(`at ${width}px, one thing is practised on the Player's own games, one position after another`, { tag: width === 390 ? '@browsers' : [] }, async ({ paired: page, app }) => {
+    await page.setViewportSize({ width, height: width === 1280 ? 800 : width === 390 ? 664 : 568 });
+    await playedGames(app);
+    await page.goto(`${app.url}/#/profile`);
+    const region = section(page);
+    const coachs = page.getByRole('region', { name: 'The Coach’s board' });
+    const topics = region.getByRole('group', { name: 'Or practise one thing on your own games:' });
+    await expect(topics.getByRole('button')).toHaveText(['Forks', 'Checkmates', 'Endgames'], { timeout: 60_000 });
+    const another = coachs.getByRole('button', { name: 'Another one' });
+
+    app.coach.script({ kind: 'reply', show: { day: '11 January 2026', move: '3. Qg4', find: true }, reply: { text: 'What would you play here?' } });
+    await topics.getByRole('button', { name: 'Forks' }).click();
+    await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
+    await expect(page.locator('main :focus')).toHaveCount(1);
+    expect(app.coach.lastBrief?.question).toBe('Teach me forks with positions from my own games. One at a time: I find the move first.');
+    await expect(topics).toHaveCount(0);
+    // Not while the move is still to be found, nor after one that fails.
+    await expect(another).toHaveCount(0);
+    await play(page, 'd1g4');
+    await expect(coachs.getByRole('button', { name: 'Try again' })).toBeEnabled();
+    await expect(another).toHaveCount(0);
+    await coachs.getByRole('button', { name: 'Try again' }).click();
+    await play(page, 'b1c3');
+    await expect(another).toBeInViewport();
+
+    app.coach.script({ kind: 'reply', show: { day: '9 January 2026', move: '3. Qg4', find: true }, reply: { text: 'And here?' } });
+    await another.click();
+    await expect(coachs.getByRole('heading')).toHaveText('Your game of 9 January');
+    await expect(coachs.locator('.says')).toHaveText('Find White’s move.');
+    await expect(another).toHaveCount(0);
+    expect(app.coach.lastBrief?.question).toBe('Another one');
+    // Nor is the keyboard sent to the top of the page.
+    await expect(page.locator('main :focus')).toHaveCount(1);
+    // What they talked about is the topic, not each press.
+    await expect(page.getByText('“Another one”')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
 }
 
 for (const width of [1280, 390, 320]) {

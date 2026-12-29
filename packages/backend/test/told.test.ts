@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 import { INITIAL_FEN } from '@chess-coach/shared/chess';
 import type { FakeClock } from '../src/clock.ts';
 import { MAX_LOGGED_CALLS } from '../src/coach/service.ts';
-import { toldLines } from '../src/told.ts';
+import { ANOTHER } from '@chess-coach/shared/coach/types';
+import { forget, remembered, toldLines } from '../src/told.ts';
 import { client, instance } from './helpers.ts';
 
 it('reminds the Coach in a new conversation of what it told the Player before, and how many games they have played since', async () => {
@@ -132,4 +133,15 @@ it('takes no evening of bullet for a change', async () => {
   expect(await season(often, 40, (i) => i % 2 === 0 || often(i), 100, (i) => i % 2 === 0)).toContain('Games since: 40. They lost on time in 0 (before: 0 in 100 games), bullet left out. In the 20 looked through, bullet left out, they left something to be taken in 4 (before: 30 in 100 games)');
   // With nothing but bullet since, there is none before to hold it against.
   expect(await season(often, 40, () => true, 100, () => true)).toContain('In the 40 looked through, they left something to be taken in 40, went');
+});
+
+it('keeps each “Another one” with the topic it went on from, and forgets it with that', async () => {
+  const app = await instance({ seed: 'empty' });
+  const { context, db } = app.app;
+  const call = db.prepare("INSERT INTO coach_calls (coach, job, model, brief, raw_reply, at) VALUES ('fake', 'about-player', 'opus', ?, ?, '2025-12-31T12:00:00.000Z')");
+  for (const [question, text] of [['Teach me forks', 'From Monday.'], [ANOTHER, 'From Tuesday.'], [ANOTHER, 'From Friday.'], ['Am I better?', 'Yes.']] as const) call.run(JSON.stringify({ question }), JSON.stringify({ text }));
+  expect(remembered(db).map((t) => t.said)).toEqual(['Am I better?', 'Teach me forks']);
+  expect(toldLines(context, [])[1]).toContain('they asked: “Teach me forks” You said: “From Monday.” Then, each time they asked for another one: “From Tuesday.” “From Friday.”');
+  forget(context, remembered(db)[1]!.id);
+  expect(db.prepare('SELECT count(*) AS n FROM coach_calls WHERE raw_reply IS NOT NULL').get()).toEqual({ n: 1 });
 });

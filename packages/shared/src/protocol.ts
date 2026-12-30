@@ -14,7 +14,7 @@ import type { PlayerPicture } from './player-picture.ts';
 import type { RatingStory } from './rating.ts';
 import type { PlayTopic } from './traits.ts';
 import type { WorkIn, WorkSoFar } from './work.ts';
-import type { Tally, Try } from './second-chance.ts';
+import type { Ending, Tally, Try } from './second-chance.ts';
 import type { GoesAnyway } from './material-down.ts';
 import type { LinePoint, MovePoints, SoundPoint } from './second-chance-why.ts';
 import type { Threat } from './threat.ts';
@@ -195,6 +195,8 @@ export interface SecondChance {
   tried: number;
   /** After a move that is refuted, the Player plays the opponent's best answer before they read why. */
   asksReply: boolean;
+  /** When they played it, for an Engine Game: "Engine (about 1600)" alone was read as somebody else's. */
+  playedHere?: string;
   /** From other people's games, for players of about this rating; `gameId` is negative, one for each, and there is no opponent. */
   level?: number;
   /** The id of the Lesson in which the Player missed it; there is no game and no opponent. */
@@ -297,6 +299,8 @@ export interface SecondChanceAnswer {
     bestFurther: SoundPoint;
     /** It won't come back (see `schedule`). */
     done: boolean;
+    /** The Player had it on an earlier day: how many days ago last, how that ended, and how today did. */
+    earlier?: { days: number; then: Ending; now: Ending };
   } | null;
 }
 

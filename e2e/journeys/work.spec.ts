@@ -160,7 +160,7 @@ for (const width of [1280, 390]) {
     await page.goto(`${app.url}/#/second-chances`);
     await expect(page.getByText('What would you play for White?')).toBeVisible();
     await play(page, 'd1g4');
-    await expect(page.getByText('Black has a good answer to that. Play it.')).toBeVisible();
+    await expect(page.getByText('What can Black take now? Play it.')).toBeVisible();
     await play(page, 'c8g4');
     await expect(page.getByText('You’ve left something to be taken twice in practice this week.')).toBeInViewport({ ratio: 1 });
     await page.getByRole('button', { name: 'Try again' }).click();

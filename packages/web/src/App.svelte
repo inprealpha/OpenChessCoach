@@ -240,7 +240,7 @@
   {:else if route.name === 'games'}
     {#key route.params[0]}<Games startImport={route.params[0] === 'import' || route.params[0] === 'paste'} paste={route.params[0] === 'paste'} />{/key}
   {:else if route.name === 'second-chances'}
-    {#key route.query.game}<SecondChances gameId={Number(route.query.game) || undefined} first={route.query.position} />{/key}
+    {#key route.query.game}<SecondChances gameId={Number(route.query.game) || undefined} first={route.query.position} day={!!route.query.day} />{/key}
   {:else if route.name === 'review'}
     <!-- The Review above stays mounted during a trip to a utility. -->
   {:else if route.name === 'engine-game'}

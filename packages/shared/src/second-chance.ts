@@ -4,6 +4,7 @@
 import type { Candidate, GradedMove } from './analysis.ts';
 import type { KnownMistake } from './chance-answer.ts';
 import { playLine, uciToSan, type PlayedMove, type Side } from './chess.ts';
+import { loosePieces } from './coach/explain.ts';
 import { GRADE_THRESHOLDS, gradeMove, isBadGrade, isSoundGrade } from './grader.ts';
 import { tells } from './kept-back.ts';
 import { isDecided, soundOptions } from './key-moments.ts';
@@ -110,6 +111,13 @@ export function hasAnswerToFind(fen: string, replies: readonly Pick<Candidate, '
   return playLine(fen, best.pv.slice(0, ANSWER_AND_NEXT)).some(({ san }, i) => i !== 1 && /[x+#=]/.test(san));
 }
 
+/**
+ * Whether `reply` takes a piece that was left, and comes out ahead. "What can they take?" before an even trade sounded as if
+ * something had been lost.
+ */
+export const takesWhatIsLeft = (fen: string, reply: string): boolean =>
+  loosePieces(fen).some(({ piece }) => piece.square === reply.slice(2, 4));
+
 /** One answer to a position. Only the first of a sitting says whether the Player knew it. */
 export interface Try {
   at: number;
@@ -147,6 +155,30 @@ export function failedBefore(tries: readonly (Try & { uci: string | null })[], u
   if (at < 0) return undefined;
   const end = tries.slice(at + 1).find((t) => t.sound || t.shown);
   return { days: daysUntil(now, tries[at]!.at), found: !!end?.sound && practiceDay(end.at) === practiceDay(tries[at]!.at) };
+}
+
+/**
+ * How one day with a position ended: `found` at the first try, `later` after a wrong one, `shown` when the Player asked,
+ * `seen` when they only read about it, in a Review or a Lesson, or `left` after a wrong try.
+ */
+export type Ending = 'found' | 'later' | 'shown' | 'seen' | 'left';
+
+function endingOf(tries: readonly Try[]): Ending {
+  const end = tries.find((t) => t.sound || t.shown);
+  if (!end) return 'left';
+  if (end.sound) return end === tries[0] ? 'found' : 'later';
+  return end === tries[0] && !end.first ? 'seen' : 'shown';
+}
+
+/** The last earlier day with a position that is over now, `tries` with the one that ended it: see `SecondChanceAnswer.solution`. */
+export function lastHere(tries: readonly Try[], now: number): { days: number; then: Ending; now: Ending } | undefined {
+  const start = practiceDay(now);
+  const before = tries.filter((t) => t.at < start);
+  const today = tries.filter((t) => t.at >= start);
+  const last = before.at(-1);
+  // Over before this try: nothing about today is news.
+  if (!last || today.slice(0, -1).some((t) => t.sound || t.shown)) return undefined;
+  return { days: daysUntil(now, last.at), then: endingOf(before.filter((t) => practiceDay(t.at) === practiceDay(last.at))), now: endingOf(today) };
 }
 
 /**

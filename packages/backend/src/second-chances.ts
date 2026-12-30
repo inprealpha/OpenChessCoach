@@ -454,6 +454,7 @@ function chanceOf(db: Db, e: Entry | Other, asks: boolean, now: number): SecondC
     moves: game.moves.slice(0, ply - 1),
     opponent: game.opponent,
     opening: game.opening,
+    ...(game.source === 'engine' && game.date ? { playedHere: game.date } : {}),
     // The same for a held position, so the question gives nothing away.
     games: Math.max(1, e.times),
     tried: e.tries.filter((t) => t.first).length,

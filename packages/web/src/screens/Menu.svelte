@@ -230,11 +230,12 @@
   const today = $derived(chances?.left ?? 0);
   /** The first few games are still being looked through, so the day's number isn't known yet. */
   const counting = $derived(Boolean(chances?.scan.running && chances.today.tried + today < PER_DAY));
-  /** That number as it was last known: it stands while new games are looked through, or its line would come and go. */
   let known = $state(0);
   $effect(() => {
     if (chances && !counting) known = today;
   });
+  /** The number the menu goes by. While new games are looked through it is the last one known, or its line would come and go. */
+  const promised = $derived(counting ? known : today);
   let opponent = $state<number>();
   $effect(() => {
     if (playNext) void opponentToOffer().then((o) => (opponent = o));
@@ -242,9 +243,8 @@
   const waiting = $derived.by(() => {
     const empty = 'Your mistakes come back here.';
     if (!chances || (!chances.scan.total && !today)) return empty;
-    const left = counting ? known : today;
     // It names its own end: who sees no end to them feels behind.
-    if (left) return `${offered && !playing ? `This one${left > 1 ? ` and ${left - 1} more` : ''}` : `${left} from your games`}, then done for today.`;
+    if (promised) return `${offered && !playing ? `This one${promised > 1 ? ` and ${promised - 1} more` : ''}` : `${promised} from your games`}, then done for today.`;
     if (counting) return empty;
     if (offered && !playing) return 'Done for today. This one is extra.';
     if (chances.fresh || chances.due) return playNext ? 'There are more, if you like.' : 'Done for today.';
@@ -387,7 +387,7 @@
         {:else if offered}
           <p class="name" class:long={offered.opponent.length > 12 || !!offered.standsFor}>{offered.lesson ? 'Missed in a Lesson' : offered.standsFor ? 'From somebody else’s game' : `${loss ? 'You lost to' : 'Your game against'} ${offered.opponent}`}</p>
           <!-- Where the row below promises more after this one, the way on leads to them, and otherwise to the game's story. -->
-          <a class="button" href={chanceLink(offered.position, loss && (today <= 1 || counting) ? offered.gameId : undefined)}>Choose your move <Icon name="arrow" /></a>
+          <a class="button" href={chanceLink(offered.position, loss && promised <= 1 ? offered.gameId : undefined)}>Choose your move <Icon name="arrow" /></a>
         {:else if playNext}
           <p class="name">Done for today</p>
           <a class="button" href="#/engine-game">Play a game <Icon name="arrow" /></a>

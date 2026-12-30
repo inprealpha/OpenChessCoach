@@ -43,6 +43,8 @@ export interface Saved {
   offer?: { san: string; grade: MoveGrade; reply?: string; comment?: string; better?: BetterMove; shown?: true; asks?: { found: string; takes?: true } };
   /** The Blunders after which the Player was asked for the opponent's best answer, each with why it fails: the same move again gets the same reason. And every move taken back. */
   looks?: (BlunderLook & { grade?: MoveGrade; reason?: string })[];
+  /** The Player's clock, in seconds, and the milliseconds `left` on it. As it stood after their last move, so leaving the game costs no time. */
+  clock?: { base: number; increment: number; left: number };
   startedAt: string;
   /** When the game was last changed; games kept before this was added don't say. */
   playedAt?: string;
@@ -60,6 +62,7 @@ export function recordOf(g: Saved): EngineGameRecord {
     ...(g.from ? { startFen: positionAfter(g.from)! } : {}),
     result: g.result, termination: g.termination, startedAt: g.startedAt,
     finishedAt: g.finishedAt,
+    ...(g.clock ? { clock: { base: g.clock.base, increment: g.clock.increment } } : {}),
     ...(g.looks?.length ? { looks: g.looks.map(({ reason: _, grade: __, ...look }) => look) } : {}),
   };
 }

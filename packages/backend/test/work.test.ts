@@ -307,10 +307,10 @@ describe('in the Review of a game', () => {
     const { app, clock, nothing, keep, says } = await played();
     const { db, context } = app.app;
     let n = 0;
-    const against = (moves: string, turns: unknown[], { result = '1-0', back = [] as [string, string][] } = {}) => {
+    const against = (moves: string, turns: unknown[], { result = '1-0', back = [] as [string, string][], pgn = '' } = {}) => {
       clock.advance(60_000);
       const { lastInsertRowid } = db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
-        VALUES ('engine', 'engine', ?, '', ?, ?, 'Us', 'Engine', 'white', ?, '', ?, '2025-12-31')`).run(`app${++n}`, INITIAL_FEN, moves, result, clock.now().toISOString());
+        VALUES ('engine', 'engine', ?, ?, ?, ?, 'Us', 'Engine', 'white', ?, '', ?, '2025-12-31')`).run(`app${++n}`, pgn, INITIAL_FEN, moves, result, clock.now().toISOString());
       const id = Number(lastInsertRowid);
       db.prepare("INSERT INTO game_turns (game_id, turns, ideas) VALUES (?, ?, '[]')").run(id, JSON.stringify(turns));
       for (const [after, uci] of back) {
@@ -340,6 +340,10 @@ describe('in the Review of a game', () => {
     const timed = says(against(three, []))!;
     expect(timed).toMatchObject({ topic: 'time', uncounted: true, moves: [] });
     expect(timed.went).toBeUndefined();
+    // With a clock it can say.
+    const clocked = (termination: string) => `[TimeControl "300+3"]\n[Termination "${termination}"]\n\n*`;
+    expect(says(against(three, [], { result: '0-1', pgn: clocked('Time forfeit') }))!.went).toBe('lost on time');
+    expect(says(against(three, [], { pgn: clocked('resignation') }))!.went).toBe('didn’t lose on time');
     await keep(TAKEN);
     against(queen, lost);
     nothing('Ann', '1-0');

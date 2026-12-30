@@ -134,6 +134,8 @@ export const terminationOf = (pgn: string): string => /^\[Termination "(.*)"\]/i
  * more than a fifth of it left at their last move, hardly anybody a little less. They left the game (docs/research/play-questions.md).
  */
 const LEFT_GAME = 0.2;
+/** As the sites write it: for the loser, and for a draw as the other side can't checkmate. */
+export const OUT_OF_TIME = { lost: 'Time forfeit', drawn: 'Game drawn by timeout vs insufficient material' };
 export function ranOut(termination: string | undefined, times?: GameTimes, loser?: Side): boolean {
   if (!/^time forfeit$| won on time$/i.test(termination?.trim() ?? '')) return false;
   const atLast = loser && times?.end[loser];

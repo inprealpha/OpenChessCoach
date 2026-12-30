@@ -487,6 +487,8 @@ export interface EngineGameRecord {
   termination: string;
   startedAt: string;
   finishedAt: string;
+  /** The Player's clock, in seconds. It stood still while the game was stopped at a mistake. */
+  clock?: { base: number; increment: number };
   /** The Blunders after which the Player was asked for the opponent's best answer, and every move taken back. */
   looks?: BlunderLook[];
 }

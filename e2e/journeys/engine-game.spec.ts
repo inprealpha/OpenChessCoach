@@ -277,6 +277,23 @@ test('the game list and the Review name the Engine by the level the Player chose
   await expect(paired.getByRole('cell', { name: 'Engine (about 1200)', exact: true })).toBeVisible();
 });
 
+test('somebody from chess.com reads every opponent’s strength in chess.com’s numbers', async ({ paired, app }) => {
+  app.app.db.prepare("UPDATE profile SET rating = 430, rating_site = 'chesscom', rating_username = 'sam' WHERE id = 1").run();
+  app.app.db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'chess_rapid', NULL)").run();
+  await paired.goto(`${app.url}/#/engine-game`);
+  await paired.reload();
+  await expect(paired.getByRole('radio', { name: 'About 550' })).toBeChecked();
+  await expect(paired.getByText(/550 in rapid on chess\.com.* About as strong as you\./)).toBeVisible();
+  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await expect(paired.getByText('Engine strength: about 550')).toBeVisible();
+  await moveAndWaitForReply(paired, 'e2e4', 2);
+  await resign(paired);
+  // Kept on Lichess's scale, on which the next opponent is chosen.
+  await expect.poll(async () => (await app.rows<{ black: string }>('games')).map((g) => g.black)).toContain('Engine (about 800)');
+  await paired.getByRole('link', { name: 'Review this game' }).click();
+  await expect(paired.getByRole('main').getByText(/Engine \(about 550\)/).first()).toBeVisible();
+});
+
 test('a rated opponent plays the desktop’s person-like moves, and the Engine takes over when the desktop has none', async ({ paired, app }) => {
   const asked: { moves: readonly string[]; rating?: number }[] = [];
   const service = app.app.context.temptingMoves;
@@ -291,7 +308,7 @@ test('a rated opponent plays the desktop’s person-like moves, and the Engine t
   };
   await paired.goto(`${app.url}/#/engine-game`);
   await paired.getByRole('radio', { name: 'About 1800' }).check();
-  await expect(paired.getByText('Plays like a person rated about 1800 on Lichess')).toBeVisible();
+  await expect(paired.getByText('Plays like a person, mistakes included.')).toBeVisible();
   await paired.getByRole('radio', { name: 'Strong' }).check();
   await expect(paired.getByText('The Engine at full strength.')).toBeVisible();
 
@@ -364,13 +381,13 @@ test('the opponent offered first follows the Player’s linked rating', async ({
   app.app.db.prepare("UPDATE profile SET rating = 1500, rating_site = 'chesscom', rating_username = 'someone'").run();
   app.app.db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'chess_rapid', NULL)").run();
   await paired.reload();
-  await expect(paired.getByRole('radio', { name: 'About 1600' })).toBeChecked();
+  await expect(paired.getByRole('radio', { name: 'About 1500' })).toBeChecked();
   await expect(paired.getByText('About as strong as you.')).toBeVisible();
   // A beginner's rating gets one of the opponents below 800.
   app.app.db.prepare('UPDATE profile SET rating = 250').run();
   await paired.reload();
-  await expect(paired.getByRole('radio', { name: 'About 600' })).toBeChecked();
-  await expect(paired.getByRole('radio', { name: 'About 400' })).toBeVisible();
+  await expect(paired.getByRole('radio', { name: 'About 200' })).toBeChecked();
+  await expect(paired.getByRole('radio', { name: 'Under 100' })).toBeVisible();
   await expect(paired.getByText('About as strong as you.')).toBeVisible();
   // The longest note still leaves the whole form within the screen's width.
   for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
@@ -396,7 +413,7 @@ test('a desktop slow to answer leaves the opponent this device last offered', as
   await paired.reload();
   await expect(connection(paired)).toHaveText(/Desktop connected/);
   await paired.getByRole('link', { name: /^Play a game/ }).click();
-  await expect(paired.getByRole('radio', { name: 'About 1600' })).toBeChecked();
+  await expect(paired.getByRole('radio', { name: 'About 1500' })).toBeChecked();
   await expect(paired.getByText('About as strong as you.')).toBeVisible();
 });
 

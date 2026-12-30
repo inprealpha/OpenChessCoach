@@ -176,7 +176,8 @@ export function continuation(options: Option[], moves: PlayedMove[]): LineMove |
   return options.find((o) => moves.every((m, i) => m.fenBefore === o.moves[i]?.fenBefore && m.uci === o.moves[i]?.uci))?.moves[moves.length];
 }
 
-export function gameInfo(game: GameDetail) {
+/** `openings`: whether the Player knows openings by name. Their game is then headed by its opening, else by who it was against. */
+export function gameInfo(game: GameDetail, openings: boolean) {
   let h: Record<string, string> = {};
   try {
     h = parseSinglePgn(game.pgn).headers;
@@ -191,9 +192,9 @@ export function gameInfo(game: GameDetail) {
   const day = game.date ? dayInWords(game.date) : '';
   const rating = (s?: string) => /^\d{1,5}$/.test(s ?? '') ? s : undefined;
   return {
-    title: opening && opening !== '?' ? opening.split(':')[0] : 'Game review',
+    title: openings && opening && opening !== '?' ? opening.split(':')[0] : `Against ${game.opponent}`,
     opening, clock, date: day, result, event: h.Event === '?' ? '' : h.Event,
-    code: /^[A-E][0-9]{2}$/.test(h.ECO ?? '') ? h.ECO : '',
+    code: openings && /^[A-E][0-9]{2}$/.test(h.ECO ?? '') ? h.ECO : '',
     white: rating(h.WhiteElo), black: rating(h.BlackElo),
   };
 }

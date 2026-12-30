@@ -6,7 +6,7 @@ import { moveLabel, playUci, SIDE_NAMES } from '@chess-coach/shared/chess';
 import { isSoundGrade, standing, winningChances } from '@chess-coach/shared/grader';
 import { namedIn, withoutLines } from '@chess-coach/shared/kept-back';
 import type { LinePoint } from '@chess-coach/shared/second-chance-why';
-import { bestReply, whatItAllows } from '../score/reasons.ts';
+import { bestReply, LATER, whatItAllows } from '../score/reasons.ts';
 import { atRest, down } from '@chess-coach/shared/material-down';
 
 /**
@@ -19,7 +19,7 @@ export function whyNotThePuzzleMove(g: GradedMove, replies: readonly string[], f
   const reply = bestReply(g, replies);
   // The moves in brackets go: the Player's own next one is often still the Puzzle's. So does what comes a
   // few moves on: the board is back before the try, and nothing there leads up to it.
-  const said = sound ? '' : withoutLines(whatItAllows(g, replies, further) ?? '').replace(/(?:^| )In the Engine’s line, .*$/, '');
+  const said = sound ? '' : withoutLines(whatItAllows(g, replies, further) ?? '').split(LATER)[0]!.trimEnd();
   const allows = namedIn(said, [solution]) ? '' : said;
   // A count alone, "Black mates in 2.", shows nobody how it starts.
   if (/^\S+ mates in \d+\.$/.test(allows)) return `${allows.slice(0, -1)}, starting with ${moveLabel(g.fenAfter, playUci(g.fenAfter, replies[0]!)!.san)}.`;

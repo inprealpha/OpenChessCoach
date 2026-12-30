@@ -1,5 +1,6 @@
 // The Player Profile as last seen from the desktop, cached for offline use.
 import { RATING_FOR_LEVEL } from '@chess-coach/shared/opponent';
+import { scaleOf, type RatingScale } from '@chess-coach/shared/rating-scale';
 import type { PlayerLevel, PlayerProfile } from '@chess-coach/shared/protocol';
 import { api } from './api.svelte.ts';
 import { store } from './storage.ts';
@@ -36,6 +37,16 @@ class ProfileState {
   /** Whose games Winning Chances describe. A Profile kept on this device before 0.7 doesn't say. */
   get lichessRating(): number {
     return this.profile?.lichessRating ?? RATING_FOR_LEVEL[this.level];
+  }
+
+  /** Whose numbers they read ratings in. */
+  get scale(): RatingScale {
+    return scaleOf(this.profile?.ratingSource);
+  }
+
+  /** Names of openings say nothing to beginners: eight of eight simulated ones rated 350 to 600 on chess.com knew no "Philidor". */
+  get knowsOpenings(): boolean {
+    return this.lichessRating >= 900;
   }
 
   set(p: PlayerProfile): void {

@@ -294,6 +294,12 @@ function inAll(o: LineOutcome, plies: readonly LinePly[], wins: { from: number; 
   });
 }
 
+/**
+ * How a sentence begins that tells what comes a few moves on. "In the Engine’s line" stopped seven of eight simulated beginners,
+ * and "a few moves later" was read as what had happened in the game.
+ */
+export const LATER = 'If both sides play well, ';
+
 /** Material that goes a few moves on, for `side`, and the move that takes it. `played` is the move the line answers, if it answers one. */
 function laterSentence(fen: string, line: readonly string[], { wins }: LinePoint, side: Side, played: readonly LinePly[] = []): string | undefined {
   const plies = readLine(fen, line);
@@ -303,7 +309,7 @@ function laterSentence(fen: string, line: readonly string[], { wins }: LinePoint
   const move = plies[at];
   if (!move) return undefined;
   const words = capital(describeOutcome(mainly(inAll(o, plies, wins, played)), false)).replace(' gives up ', ' loses ');
-  return sentence(`In the Engine's line, ${words}${at ? ` ${o.gain >= 0 ? 'with' : 'after'} ${moveLabel(plies[at - 1]!.fenAfter, move.san)}` : ''}`);
+  return sentence(`${LATER}${words}${at ? ` ${o.gain >= 0 ? 'with' : 'after'} ${moveLabel(plies[at - 1]!.fenAfter, move.san)}` : ''}`);
 }
 
 /** How much of a line to show when nothing is said about it: about five plies, never stopping before a piece is taken back. */
@@ -591,7 +597,7 @@ export function comesLater({ fenBefore, uci }: Pick<GradedMove, 'fenBefore' | 'u
  */
 export function goesToo({ side, playedScore, winLoss }: Pick<GradedMove, 'side' | 'playedScore' | 'winLoss'>, goes: GoesAnyway | undefined, best: string, why: readonly string[]): string | undefined {
   const said = why.join(' ');
-  if (!goes || /threatening|costs \w+ a move|checkmate| mates? in |In the Engine’s line|promotes/.test(said)) return undefined;
+  if (!goes || /threatening|costs \w+ a move|checkmate| mates? in |If both sides play well, |promotes/.test(said)) return undefined;
   const counted = / loses /.test(said);
   // What the reply attacks besides says more than the piece it takes.
   if (!counted && / (?:attacks|traps|pins) /.test(said)) return undefined;
@@ -660,7 +666,7 @@ export function whyRight(fen: string, uci: string, line: readonly string[], scor
   // A piece that goes further on says more than the pawn.
   const pawn = tell || same || sooner || free || (further.wins && why.length > 1) || score.mate ? undefined : pawnSentence(fen, [uci, ...line], score);
   if (pawn?.startsWith(move.san) && (!why.length || /^\S+ takes [^,]* pawn on [a-h][1-8]\b/.test(why[0]!))) why.splice(0, 1, pawn);
-  const given = !tell && why.length < 2 && !why.some((s) => s === pawn || s.startsWith('In the Engine')) ? givenFor(plies) : undefined;
+  const given = !tell && why.length < 2 && !why.some((s) => s === pawn || s.startsWith(LATER)) ? givenFor(plies) : undefined;
   if (given) why.push(given);
   // It wins nothing itself: what it does about the reply to the other move.
   const instead = !why.length ? prevents(fen, [uci, ...line], failed) : undefined;

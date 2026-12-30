@@ -1402,6 +1402,9 @@ test.describe('Safe moves: other people’s positions', () => {
         }
         await page.getByRole('button', { name: marks.length ? 'Check' : 'None of them', exact: true }).click();
         await expect(words.getByText(right ? 'All three right.' : 'None of 3 right.')).toBeInViewport({ ratio: 1 });
+        // Once in a sitting, and it stops nobody.
+        await expect(page.getByText(/enough for today/)).toHaveCount(i === 4 ? 1 : 0);
+        if (i === 4) await expect(page.getByText(/enough for today/)).toBeInViewport({ ratio: 1 });
         for (const m of three) {
           const loses = losesSomething(m);
           await expect(words.getByRole('group', { name: `${m.move.san}, ${loses ? 'a mistake' : 'fine'}`, exact: true })).toHaveCount(1);

@@ -1,11 +1,12 @@
 // What a Review says about a move that wasn't sound, with no Coach call: why it fails, and what the
 // better move does.
 import type { GradedMove } from '@chess-coach/shared/analysis';
-import { outcomeOf, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+import { otherSide, outcomeOf, playUci, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
 import { isSoundGrade, winningChances } from '@chess-coach/shared/grader';
 import { goesAnyway } from '@chess-coach/shared/material-down';
 import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { pawnIn, repliesTo, savedPoints, type LinePoint, type MovePoints } from '@chess-coach/shared/second-chance-why';
+import { leaveAMove } from '../lib/ending.ts';
 import { whyTryFails } from '../lib/wrong-try.ts';
 import { chanceMissed, comesLater, goesToo, whyRight, whyWrong, withoutKept, type Reasons } from './reasons.ts';
 import { LONGEST_MATE } from '@chess-coach/shared/own-move';
@@ -22,16 +23,18 @@ export interface Explained {
 
 /**
  * Why the move at `ply` (1-based) of a graded game fails, and what the best move does. `points` are the
- * desktop's searches; without them, what the saved lines show. Undefined for a sound move.
+ * desktop's searches; without them, what the saved lines show. Undefined for a sound move. `reader` is the
+ * Player's side: what they should do next time is no advice after a move of the opponent's.
  */
-export function explainMove(moves: readonly GradedMove[], ply: number, points?: MovePoints): Explained | undefined {
+export function explainMove(moves: readonly GradedMove[], ply: number, points?: MovePoints, reader?: Side | null): Explained | undefined {
   const m = moves[ply - 1];
   const best = m?.candidates[0];
   if (!m || !best || best.uci === m.uci || isSoundGrade(m.grade)) return undefined;
   const replies = points?.replies ?? repliesTo(moves, ply);
   const { game, best: sound } = points ?? savedPoints(m, replies);
   const chance = chanceMissed(m);
-  const { why } = whyItFails(m, replies, chance, game, 'named');
+  const said = whyItFails(m, replies, chance, game, 'named').why;
+  const why = reader && reader !== m.side ? said.filter((s) => s !== leaveAMove(otherSide(m.side))) : said;
   if (why.length && why[0] === longMate(m, replies)) return { fails: why[0]!, works: '' };
   const goes = goesAnyway(m.side, m.fenBefore, [m.uci, ...replies], best.pv);
   const does = withoutKept(whyRight(m.fenBefore, best.uci, best.pv.slice(1), best.score, sound, { uci: m.uci, replies }).why, goes);
@@ -53,7 +56,7 @@ export function whyItFails(m: GradedMove, replies: readonly string[], chance: Se
   const tried = whyTryFails(m, { replies: [...replies], chance, ...(!chance && pawn ? { pawn: true as const } : {}), further });
   const cost = tried.cost && !tried.why.includes(tried.cost) ? [tried.cost] : [];
   // A trade without a cost and what was gone already say nothing about a mistake.
-  if (!cost.length && tried.why.every((s) => / takes back\.$|^After the trade, /.test(s))) {
+  if (!cost.length && tried.why.every((s) => / takes? back(?: later)?\.$|^After the trade, /.test(s))) {
     const { comes } = further;
     return said.why.length || !comes || (answer === 'hidden' && comes.startsWith(`${m.san} misses `)) ? said : { ...said, why: [comes] };
   }

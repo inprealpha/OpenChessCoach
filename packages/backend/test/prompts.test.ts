@@ -24,6 +24,7 @@ const blunder = brief({
 });
 
 const tried = brief({ ...blunder, job: 'try' });
+const theirs = brief({ ...tried, playerSide: 'black' });
 const found = brief({ ...tried, move: { ...tried.move!, san: 'exd5', uci: 'e4d5', grade: 'Good' } });
 
 /** Something typed about their play or in a Review also comes with their games, a board and the list of what to start. */
@@ -39,6 +40,7 @@ const CALLS: Record<string, { brief: Brief; looked?: string; people?: boolean; t
   'a Blunder in a game': { brief: blunder },
   'a try that fails': { brief: tried },
   'a try that works': { brief: found },
+  'a mistake of the opponent’s': { brief: theirs },
   'a try that fails, with something typed': { brief: brief({ ...tried, question: 'is it safe there?' }) },
   'a sound move that isn’t the Lesson’s, with something typed': { brief: brief({ ...found, question: 'is it safe there?' }) },
   'a Why Question': { brief: brief({ question: 'why?' }), people: true, tool: true },
@@ -110,6 +112,12 @@ describe('the Coach’s instructions', () => {
     expect(userPrompt(tried)).toContain('Never name or hint at the move they should have played');
     expect(userPrompt(found)).toContain('the one main reason the move is good');
     for (const b of [tried, found]) expect(replySchema(b)).toMatchObject({ required: ['text'] });
+  });
+
+  it('say of the opponent’s mistake that it was the opponent’s, and what they could have had', () => {
+    const said = userPrompt(theirs);
+    for (const line of ["The opponent's move: Ba6 (Blunder)", 'in pawns for the opponent: exd5', 'what it lets the Player do']) expect(said).toContain(line);
+    expect(said).not.toMatch(/The Player's move|may try again|Never name/);
   });
 
   it('tell after a try that fails only the answer the screen draws', () => {

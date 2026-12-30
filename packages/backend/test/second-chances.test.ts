@@ -570,6 +570,19 @@ it('saves nothing for a side the Player turned out not to have, even halfway thr
   expect(rows(app, 'SELECT * FROM game_scans')).toEqual([]);
 });
 
+it('waits a day with a mistake that the Coach explained beside another second chance of the game', async () => {
+  const { app, c } = await scannedApart();
+  const { fenBefore: fen, uci: moveUci } = JSON.parse(rows<{ data: string }>(app, 'SELECT data FROM second_chances WHERE ply = 21')[0]!.data);
+  const ask = { job: 'why' as const, fen, recentMoves: [], playerSide: 'white' as const, moveUci, hideWinningChances: true, question: 'What should I play instead at move 11?' };
+  // While they still look for a move, nothing says which game it is, and nothing is told.
+  await c.request('coach.ask', ask);
+  expect(await c.request('chances.next', {})).toMatchObject({ fresh: 2 });
+  await c.request('coach.ask', { ...ask, fromGame: 1 });
+  await c.request('coach.ask', { ...ask, fromGame: 1 });
+  expect(rows(app, 'SELECT uci, first FROM chance_tries')).toEqual([{ uci: null, first: 0 }]);
+  expect(await c.request('chances.next', {})).toMatchObject({ fresh: 1, backIn: 1, chance: { ply: 23 } });
+});
+
 it('waits a day with a mistake whose answer the Player has read in the Review', async () => {
   const { app, c } = await scannedApart();
   const position = rows<{ position: string }>(app, 'SELECT position FROM second_chances WHERE ply = 21')[0]!.position;

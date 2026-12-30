@@ -419,13 +419,21 @@ export function chanceSeen({ db, clock, broadcast }: AppContext, { gameId, ply, 
   const game = getGame(db, gameId);
   const move = getReview(db, gameId)?.moves[ply - 1];
   if (!move || move.side !== game.playerSide || !isBadGrade(move.grade) || !isOwn(getProfile(db), game)) return;
-  const position = positionKey(move.fenBefore);
-  const rows = all<Row>(db, ROWS('c.position = ?'), position);
+  readAnswer({ db, clock, broadcast }, move.fenBefore, all<Row>(db, ROWS('c.position = ?'), positionKey(move.fenBefore)), at);
+}
+
+/** The Coach explained a move of the game that they asked about beside another second chance: where that one waits to be tried too, its answer is out. */
+export function chanceTold(app: AppContext, fen: string): void {
+  const rows = all<Row>(app.db, ROWS('c.position = ?'), positionKey(fen));
+  if (rows.length) readAnswer(app, fen, rows);
+}
+
+function readAnswer({ db, clock, broadcast }: Pick<AppContext, 'db' | 'clock' | 'broadcast'>, fen: string, rows: readonly Row[], at?: number): void {
   const held = isHeld(rows);
   const when = Math.min(at ?? Infinity, clock.now().getTime());
-  const tries = (triesOf(db).get(position) ?? []).filter((t) => t.at <= when);
+  const tries = (triesOf(db).get(positionKey(fen)) ?? []).filter((t) => t.at <= when);
   if (!readingCounts(tries, held, when)) return;
-  answerSeen(db, move.fenBefore, when, held);
+  answerSeen(db, fen, when, held);
   broadcast({ kind: 'chances' });
 }
 

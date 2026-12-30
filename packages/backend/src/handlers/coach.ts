@@ -22,7 +22,7 @@ import { historyFromSans, peopleFrom } from '../tempting-moves/ask.ts';
 import { knownPlayerMaiaRating } from '../tempting-moves/rating.ts';
 import { getProfile } from '../profile.ts';
 import type { KeptBack } from '../quick-look.ts';
-import { stillToTry } from '../second-chances.ts';
+import { chanceTold, stillToTry } from '../second-chances.ts';
 import { PLAN_STEPS } from '@chess-coach/shared/plan';
 import { Starts } from '../starts.ts';
 import { getSettings } from '../settings.ts';
@@ -213,6 +213,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
         // Its own time ends just before this request's, so it can still say what it checked.
         ...(deadlineMs ? { deadlineMs: deadlineMs - (Date.now() - started) - 500 } : {}),
       });
+      if (req.job === 'why' && req.fromGame !== undefined && side === ask.playerSide) chanceTold(app, ask.fen);
       if (!starts && req.job !== 'about-player') return reply;
       const games = req.job !== 'about-player' && !inOwn ? [] : gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said], asked);
       const plan = starts?.steps(planned ?? []) ?? [];

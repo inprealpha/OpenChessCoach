@@ -36,6 +36,12 @@ it('calls no pawn lost that comes back, or that the score does not miss', () => 
     ['f4g5', 'h6h5', 'h1h5', 'c8g4', 'd1h1', 'g4h5', 'h1h5', 'b6g6', 'f2h4', 'g8f7', 'h4f4', 'f7g8']).fails).toBe('White’s pawn takes the pawn on g5.');
 });
 
+it('does not take a trade for a reason, also where the taking back comes later', () => {
+  // 2… d5 3. cxd5 Nf6 4. Nf3 Bf5 5. g3 Nxd5. Both readers found that four of four such sentences missed the point.
+  expect(explain('rnbqkbnr/ppp1pppp/3p4/8/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2', 'd6d5', { cp: -103 }, ['e7e5', 'e2e3', 'c7c6', 'b1c3', 'g8f6', 'h2h3'], { cp: -31 },
+    ['c4d5', 'g8f6', 'g1f3', 'c8f5', 'g2g3', 'f6d5']).fails).toBe('');
+});
+
 it('says that nothing can take back only where the piece stays won', () => {
   // 14… Qxd6 15. Rfd1 Qe7 16. Qxh8: the rook goes for the knight.
   expect(explain('r1bk2nr/3pqpQp/1p1Np3/p1n5/8/1P2PN2/P1P2PPP/R4RK1 b - - 0 14', 'e7f6', { cp: -600 }, ['e7d6', 'f1d1', 'd6e7', 'g7h8', 'e7f8', 'f3g5', 'h7h6', 'g5h7', 'f8e8', 'f2f3', 'f7f5', 'h8g7', 'c8a6', 'c2c4'], { cp: -20 }, ['g7f8', 'd8c7', 'd6e8', 'c7b7', 'e8f6', 'b7a7', 'f6e8', 'e6e5']).works).toBe('Qxd6 takes White’s knight on d6.');

@@ -113,7 +113,7 @@ it('knows a step as done that its doing takes off the list: a lost win won since
   expect(await keep([WIN, 'Safe moves'])).toMatchObject({ next: [{ name: WIN }, {}] });
   app.clock.advance(3_600_000);
   db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
-    VALUES ('engine', 'engine', 'won', '', ?2, 'd2d3', 'You', 'Engine', 'white', '1-0', '', ?1, ?1)`).run(app.clock.now().toISOString(), playLine(INITIAL_FEN, moves.slice(0, 8)).at(-1)!.fenAfter);
+    VALUES ('engine', 'engine', 'won', '', ?, 'd2d3', 'You', 'Engine', 'white', '1-0', '', ?, ?)`).run(playLine(INITIAL_FEN, moves.slice(0, 8)).at(-1)!.fenAfter, app.clock.now().toISOString(), app.clock.now().toISOString());
   expect(await now()).toMatchObject({ past: [{ name: WIN, did: true }], today: true, next: [{ name: 'Safe moves' }] });
   expect(told()[0]).toContain(`Done so far: ${WIN}.`);
   // The position that a plan asks for can come first among the second chances: the step before it asked it.

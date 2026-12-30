@@ -1,6 +1,6 @@
 // Won games that got away: which count, where they go on from, and when the Player has won one since.
 import { expect, it } from 'vitest';
-import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, playLine, type Side } from '@chess-coach/shared/chess';
 import { letGo } from '../src/let-go.ts';
 import { client, instance } from './helpers.ts';
 
@@ -23,8 +23,8 @@ async function setUp() {
   };
   const c = await client(app);
   let games = 0;
-  const from = (moves: string[], result: '1-0' | '0-1') => c.request('games.saveEngineGame', { game: {
-    clientId: `game-${++games}-abc`, playerSide: 'white', strength: 1000, startFen: playLine(INITIAL_FEN, moves).at(-1)!.fenAfter, moves: ['d2d3'],
+  const from = (moves: string[], result: '1-0' | '0-1', playerSide: Side = 'white') => c.request('games.saveEngineGame', { game: {
+    clientId: `game-${++games}-abc`, playerSide, strength: 1000, startFen: playLine(INITIAL_FEN, moves).at(-1)!.fenAfter, moves: ['d2d3'],
     result, termination: 'resignation', startedAt: '2026-01-01T10:00:00Z', finishedAt: '2026-01-01T10:10:00Z',
   } });
   return { db, play, from, c };
@@ -63,6 +63,9 @@ it('offers those not tried yet first, and one won since no more', async () => {
   const old = play({ 7: 0.8 });
   const newest = play({ 9: 0.8 });
   const order = () => letGo(db).games.map((g) => g.gameId);
+  expect(order()).toEqual([newest, old]);
+  // Won with the other side: that game is still theirs to win.
+  await from(MOVES.slice(0, 8), '0-1', 'black');
   expect(order()).toEqual([newest, old]);
   await from(MOVES.slice(0, 8), '0-1');
   expect(order()).toEqual([old, newest]);

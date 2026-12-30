@@ -86,12 +86,12 @@ function boardFor(app: AppContext, asked: OwnGame | undefined, delta: RequestCon
   });
 }
 
-/** The position a question from a Review is about, as the game came to it; undefined on every other screen. */
+/** The position a question from a Review is about, as the game came to it; undefined on every other screen. Only a game of their own has its `gameId`. */
 function beforeMove({ db }: AppContext, { gameId, recentMoves, fen }: CoachRequest): ShownBoard | undefined {
-  const game = typeof gameId === 'number' ? ownRow(db, gameId) : undefined;
-  const moves = game?.moves.split(' ').slice(0, recentMoves.length) ?? [];
-  if (!game || (playLine(game.start_fen, moves).at(-1)?.fenAfter ?? game.start_fen) !== fen) return undefined;
-  return { startFen: game.start_fen, moves, side: game.player_side, title: '', gameId: game.id };
+  const game = typeof gameId === 'number' ? findGame(db, gameId) : undefined;
+  const moves = game?.moves.slice(0, recentMoves.length) ?? [];
+  if (!game || (playLine(game.startFen, moves).at(-1)?.fenAfter ?? game.startFen) !== fen) return undefined;
+  return { startFen: game.startFen, moves, side: game.playerSide, title: '', ...(ownRow(db, game.id) ? { gameId: game.id } : {}) };
 }
 
 /** The same on any other board: a line of their own, the Board, a position they just solved. */
@@ -178,10 +178,12 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       const said = req.job === 'about-player' ? app.coach.saidIn(req.threadId) : [];
       const board = req.job === 'about-player' ? boardFor(app, asked, delta, signal) : undefined;
       const onBoard = req.board && await board?.onScreen(req.board);
-      const typed = req.job === 'why' && !!ask.lately;
+      // Also under the sample game or a friend's, where a newcomer's first question may come.
+      const typed = req.job === 'why' && !!req.question?.trim() && !ask.lessonFocus;
       const inReview = typed ? beforeMove(app, req) : undefined;
+      const inOwn = inReview?.gameId !== undefined;
       // While they still look for a move, a button's name could tell what to look for.
-      const starts = (req.job === 'about-player' && !req.board?.find) || typed ? new Starts(app, { open: req.gameId, elsewhere: typed && !inReview }) : undefined;
+      const starts = (req.job === 'about-player' && !req.board?.find) || typed ? new Starts(app, { open: req.gameId, elsewhere: typed && !inOwn }) : undefined;
       const options: AskOptions = {
         ...(starts ? { starts: starts.names } : {}),
         ...(board ? { board } : {}), ...(onBoard ? { onBoard } : {}),
@@ -204,8 +206,8 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
         ...(deadlineMs ? { deadlineMs: deadlineMs - (Date.now() - started) - 500 } : {}),
       });
       if (!starts && req.job !== 'about-player') return reply;
-      const games = req.job !== 'about-player' && !inReview ? [] : gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said], asked);
-      return { ...reply, ...(games.length ? { games } : {}), ...(picked ? starts?.under(picked, { board: board?.before ?? inReview ?? (typed ? onTheirBoard(req) : undefined), games, ...(typed && ask.move ? { move: { uci: ask.move.uci, takenBack: turnOf(ask.fen) === ask.playerSide && (!!inReview || isBadGrade(ask.move.grade)) } } : {}) }) : {}) };
+      const games = req.job !== 'about-player' && !inOwn ? [] : gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said], asked);
+      return { ...reply, ...(games.length ? { games } : {}), ...(picked ? starts?.under(picked, { board: board?.before ?? inReview ?? (typed ? onTheirBoard(req) : undefined), games, ...(typed && ask.move ? { move: { uci: ask.move.uci, takenBack: !!inReview || (turnOf(ask.fen) === ask.playerSide && isBadGrade(ask.move.grade)) } } : {}) }) : {}) };
     }, deadlineMs).catch((err: unknown) => {
       // Still connected: the Player went on, and didn't close the app.
       if (req.job === 'lesson-turn' && client?.aborted && connected()) countToday(app.db, app.clock, LEFT_LESSON);

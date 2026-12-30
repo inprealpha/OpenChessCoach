@@ -26,14 +26,16 @@ function lastWon(g: OwnGame, turns: readonly Turn[], ended: number | undefined):
   return last && played.slice(0, last.ply);
 }
 
+const startOf = (fen: string, side: Side): string => `${side} ${positionKey(fen)}`;
+
 /** `gameId`: only this game. */
 export function letGo(db: Db, gameId?: number): LetGoGames {
   const kept = keptTurns(db);
   const looked = ownRows(db, LOOK_GAMES).filter((g) => kept.has(g.id) && (gameId === undefined || g.id === gameId));
-  /** Every position a game against the computer began in, and whether the Player won from it. */
+  /** Every position a game against the computer began in, with which side, and whether the Player won from it. With the other side it is another task. */
   const since = new Map<string, boolean>();
   for (const g of all<{ start_fen: string; result: string; player_side: Side }>(db, "SELECT start_fen, result, player_side FROM games WHERE source = 'engine'")) {
-    const key = positionKey(g.start_fen);
+    const key = startOf(g.start_fen, g.player_side);
     since.set(key, since.get(key) === true || scoreOf(g) === 1);
   }
   const found = looked.flatMap((g) => {
@@ -41,7 +43,7 @@ export function letGo(db: Db, gameId?: number): LetGoGames {
     const played = lastWon(g, turns, ended);
     if (!played) return [];
     const { fenBefore, san } = played.at(-1)!;
-    return [{ since: since.get(positionKey(fenBefore)), game: { gameId: g.id, opponent: g[otherSide(g.player_side)], at: g.played_at, side: g.player_side, ply: played.length, move: moveLabel(fenBefore, san), startFen: g.start_fen, moves: played.slice(0, -1).map((m) => m.uci) } }];
+    return [{ since: since.get(startOf(fenBefore, g.player_side)), game: { gameId: g.id, opponent: g[otherSide(g.player_side)], at: g.played_at, side: g.player_side, ply: played.length, move: moveLabel(fenBefore, san), startFen: g.start_fen, moves: played.slice(0, -1).map((m) => m.uci) } }];
   });
   const left = found.filter((f) => !f.since);
   return {

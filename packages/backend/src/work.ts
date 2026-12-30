@@ -8,7 +8,7 @@ import type { PlayTopic, Turn } from '@chess-coach/shared/traits';
 import { PRACTISE, TOOK_NOTHING, WORK, type DayAtWork, type LeftPiece, type LostPiece, type LostPieces, type WorkIn, type WorkSoFar } from '@chess-coach/shared/work';
 import { all, getMeta, one, setMeta } from './db.ts';
 import { practiceDay } from '@chess-coach/shared/second-chance';
-import { isBadGrade, standing, type MoveGrade } from '@chess-coach/shared/grader';
+import { GRADE_THRESHOLDS, isBadGrade, standing, type MoveGrade } from '@chess-coach/shared/grader';
 import { AppError } from './errors.ts';
 import type { AppContext } from './handlers/index.ts';
 import { dayOf } from './lately.ts';
@@ -99,11 +99,22 @@ export function lostLately(games: readonly { row: OwnGame; turns: readonly (Left
 
 type LeftTurn = Pick<Turn, 'ply' | 'left' | 'reply'>;
 
+const opponentIn = (row: OwnGame) => (row.player_side === 'white' ? row.black : row.white);
 const inPlay = (t: Pick<Turn, 'before'>) => standing(t.before) !== 'losing';
 const dearest = <T extends Pick<LeftPiece, 'role'>>(of: readonly T[]) => [...of].sort((a, b) => VALUE[b.role] - VALUE[a.role]);
 
 const lostIn = (row: OwnGame, turns: readonly LeftTurn[]): (LostPiece & Pick<LeftPiece, 'role'>)[] =>
-  leftIn(row, turns).flatMap(({ lost, ...l }) => (lost ? [{ ...l, lost, gameId: row.id, opponent: row.player_side === 'white' ? row.black : row.white }] : []));
+  leftIn(row, turns).flatMap(({ lost, ...l }) => (lost ? [{ ...l, lost, gameId: row.id, opponent: opponentIn(row) }] : []));
+
+/**
+ * Pieces they left while the game was open that the opponent could have had and never took. Not where the opponent did
+ * something as good instead: they missed nothing then, which only the Player's next turn tells.
+ */
+const missedIn = (row: OwnGame, turns: readonly Turn[]): (LeftPiece & { gameId: number; opponent: string })[] =>
+  leftIn(row, turns.filter(inPlay)).flatMap(({ lost: _lost, stayed, ...l }) => {
+    const [then, next] = [turns.find((t) => t.ply === l.ply)!, turns.find((t) => t.ply === l.ply + 2)];
+    return stayed && next && next.before >= then.before - then.loss / 2 ? [{ ...l, gameId: row.id, opponent: opponentIn(row) }] : [];
+  });
 
 /** The newest so many games are what is usual: over 540 evenings of 20 real Players, only 13 lay outside of what luck does to it. */
 const USUAL = 100;
@@ -133,39 +144,54 @@ function usually(before: readonly Game[], when: string): string | undefined {
   return of < ENOUGH_BEFORE ? undefined : `In your ${of} games before ${when}, you lost such a piece in ${lost || 'none'}.`;
 }
 
+/** The games of the last day they played, all looked through, those before them, and "today’s 4 games". */
+interface Evening { games: readonly Game[]; before: readonly Game[]; day: string; name: string }
+
 /**
- * How the last day they played went, for whoever works on what can be taken: the other pieces of work come up
- * too seldom to say something of an evening. Each piece that went counts, or "they took none" would be false; named is
- * one that went while the game was still open, where there is one. All of the day's games, those before they agreed
- * too: after six games it said "in today’s game".
+ * How the last day they played went, for whoever works on what can be taken: the other pieces of work come up too seldom to
+ * say something of an evening. All of the day's games, those before they agreed too: after six games it said "in today’s game".
  */
 function dayAtWork(app: AppContext, { topic, at }: Kept): Pick<WorkSoFar, 'day' | 'bullet'> {
   if (topic !== 'taken') return {};
   const now = app.clock.now().getTime();
   const time = (g: OwnGame) => Date.parse(g.played_at);
-  const all = ownRows(app.db);
-  const own = all.filter((g) => speedOf(g) !== 'bullet');
-  const last = own[0] && time(own[0]) > Date.parse(at) ? practiceDay(time(own[0])) : 0;
-  const day = last > practiceDay(now, -DAYS_BACK) ? last : undefined;
+  const played = ownRows(app.db);
+  const own = played.filter((g) => speedOf(g) !== 'bullet');
   // Whoever plays bullet too would miss those games, and whoever plays nothing else would wait for this for good.
-  const bullet = all.some((g) => speedOf(g) === 'bullet' && time(g) > (day ?? Date.parse(at)));
-  return { ...(day === undefined ? {} : { day: howItWent(app, own, day, now) }), ...(bullet ? { bullet } : {}) };
+  const bulletSince = (from: number) => played.some((g) => speedOf(g) === 'bullet' && time(g) > from);
+  const last = own[0] && time(own[0]) > Date.parse(at) ? practiceDay(time(own[0])) : 0;
+  if (last <= practiceDay(now, -DAYS_BACK)) return bulletSince(Date.parse(at)) ? { bullet: true } : {};
+  const count = own.filter((g) => practiceDay(time(g)) === last).length;
+  const day = last === practiceDay(now) ? 'today' : last === practiceDay(now, -1) ? 'yesterday' : new Date(last).toLocaleDateString('en-GB', { weekday: 'long' });
+  const name = `${day}’s ${count === 1 ? '' : `${count} `}${bulletSince(last) ? 'non-bullet ' : ''}${count === 1 ? 'game' : 'games'}`;
+  const looks = quickLooks(app);
+  const all = own.map((row) => ({ row, look: looks.get(row.id) }));
+  const evening = { games: all.slice(0, count), before: all.slice(count), day, name };
+  return { day: evening.games.every((g) => g.look) ? piecesLeft(evening) : { says: `Looking through ${name}…` } };
 }
 
-/** `own`: every game that counts, the newest first; the first ones are that day's. */
-function howItWent(app: AppContext, own: readonly OwnGame[], day: number, now: number): DayAtWork {
-  const games = own.filter((g) => practiceDay(Date.parse(g.played_at)) === day);
-  const says = { day: day === practiceDay(now) ? 'today' : day === practiceDay(now, -1) ? 'yesterday' : new Date(day).toLocaleDateString('en-GB', { weekday: 'long' }), games: games.length };
-  const looks = quickLooks(app);
-  if (!games.every((g) => looks.has(g.id))) return says;
-  const lost = games.map((g) => ({ all: lostIn(g, looks.get(g.id)!.seen), open: lostIn(g, looks.get(g.id)!.seen.filter(inPlay)) }));
-  const usual = usually(own.slice(games.length).map((row) => ({ row, look: looks.get(row.id) })), says.day);
-  const of = { ...says, ...(usual ? { usual } : {}) };
+/** Each piece that went counts, or "they took none" would be false; named is one that went while the game was still open, where there is one. */
+function piecesLeft(evening: Evening): DayAtWork {
+  const lost = evening.games.map(({ row, look }) => ({ all: lostIn(row, look!.seen), open: lostIn(row, look!.seen.filter(inPlay)) }));
   const [piece] = [...dearest(lost.flatMap((l) => l.open)), ...dearest(lost.flatMap((l) => l.all))];
-  if (!piece) return { ...of, lost: { in: 0, piece: null } };
-  const { role: _role, ...named } = piece;
-  return { ...of, lost: { in: lost.filter((l) => l.all.length).length, piece: named } };
+  const times = lost.filter((l) => l.all.length).length;
+  const usual = usually(evening.before, evening.day);
+  const beside = usual ? { usual } : {};
+  if (piece) return { says: `In ${evening.games.length === 1 ? '' : `${times} of `}${evening.name} you lost a piece you left hanging${times === 1 ? ':' : ', among them'}`, at: { text: piece.lost, gameId: piece.gameId, ply: piece.ply, after: ` against ${piece.opponent}.` }, ...beside };
+  // Of "they took nothing you left hanging" all readers asked whether they had left something and were lucky, and after a loss
+  // what it was then. What is usual counts the pieces that went, so it stands only beside a plain "nothing".
+  const [missed] = dearest(evening.games.flatMap(({ row, look }) => missedIn(row, look!.seen)));
+  if (missed) return { says: `In ${evening.name} you left ${A[missed.role]} hanging with`, at: { text: missed.move, gameId: missed.gameId, ply: missed.ply, after: ` against ${missed.opponent}, and they missed it.` } };
+  // Not "you left none": on 4 of 24 such evenings a longer search found one.
+  const says = `In ${evening.name} ${TOOK_NOTHING}.`;
+  const [worst] = evening.games.filter(({ row }) => scoreOf(row) < 1)
+    .flatMap(({ row, look }) => look!.seen.filter((s) => inPlay(s) && s.loss >= GRADE_THRESHOLDS.Blunder).map((s) => ({ ...s, row })))
+    .sort((x, y) => y.loss - x.loss);
+  if (!worst || leftIn(worst.row, [worst]).length) return { says, ...beside };
+  return { says: `${says} What cost you most was something else:`, at: { text: played(worst.row, worst.ply).label, gameId: worst.row.id, ply: worst.ply, after: ` against ${opponentIn(worst.row)}.` } };
 }
+
+const A: Record<LeftPiece['role'], string> = { pawn: 'a pawn', knight: 'a knight', bishop: 'a bishop', rook: 'a rook', queen: 'your queen', king: 'your king' };
 
 function played(g: OwnGame, ply: number) {
   const line = playLine(g.start_fen, g.moves.split(' ').slice(0, ply + UNTIL));
@@ -176,8 +202,8 @@ function played(g: OwnGame, ply: number) {
 /** Two more moves of their own: of 364 pieces taken at once, 59 had been won back by then, queen trades among them. */
 const UNTIL = 4;
 
-/** The pieces the Player left in a game, pawns aside. `lost`: the opponent took it at once and it wasn't won back, with what they had for it: "a queen for a pawn". */
-function leftIn(g: OwnGame, turns: readonly LeftTurn[]): (LeftPiece & { lost?: string })[] {
+/** The pieces the Player left in a game, pawns aside. `lost`: the opponent took it at once and it wasn't won back, with what they had for it: "a queen for a pawn". `stayed`: nobody took it in their next two moves, or anything else. */
+function leftIn(g: OwnGame, turns: readonly LeftTurn[]): (LeftPiece & { lost?: string; stayed?: true })[] {
   const plies = g.moves.split(' ').length;
   return turns.filter((s) => s.left && s.ply <= plies).flatMap(({ ply, reply }) => {
     const { move, next, label } = played(g, ply);
@@ -186,7 +212,8 @@ function leftIn(g: OwnGame, turns: readonly LeftTurn[]): (LeftPiece & { lost?: s
     const own = next.filter((_, i) => i % 2 === 1);
     const [gone] = (own.length ? own : next.slice(0, 1)).map((m) => goneSince(g.player_side, move.fenBefore, m.fenAfter)).sort((a, b) => a.by - b.by);
     const lost = gone && next[0]!.uci.slice(2, 4) === piece.square && gone.by >= VALUE.knight - VALUE.pawn && gone.short[0] === piece.role;
-    return [{ ply, move: label, role: piece.role, ...(lost ? { lost: named(gone) } : {}) }];
+    const stayed = gone && own.length && gone.by < VALUE.pawn && !next.some((m, i) => i % 2 === 0 && m.uci.slice(2, 4) === piece.square);
+    return [{ ply, move: label, role: piece.role, ...(lost ? { lost: named(gone) } : {}), ...(stayed ? { stayed } : {}) }];
   });
 }
 

@@ -60,20 +60,19 @@ export interface WorkSoFar {
   stuck?: true;
   /** How the last day they played went, for a week. */
   day?: DayAtWork;
-  /** They played bullet that day or later, or since they agreed where there is no day to show: it isn't counted. */
+  /** Only where there is no day to show: they played bullet since they agreed, which isn’t counted. */
   bullet?: boolean;
 }
 
 /**
- * The games of one day, held against the piece of work: of the pieces they left, whether any was taken. Not how often they
- * left something: on 71 of 123 real evenings such a count said nought. A piece went on 34 of 46, mostly not in the newest game.
+ * How the games of one day went for the piece of work: "In 2 of today’s 4 games you lost a piece you left hanging, among
+ * them", and a link to that move. Not how often they left something: on 71 of 123 real evenings such a count said nought.
+ * A piece went on 34 of 46, mostly not in the newest game.
  */
 export interface DayAtWork {
-  /** "today", "yesterday", and then the weekday, such as "Monday". */
-  day: string;
-  games: number;
-  /** In how many of them a piece went, and the one worth a look; undefined while they are still being looked through. */
-  lost?: { in: number; piece: LostPiece | null };
+  says: string;
+  /** `after`: how the sentence goes on, with the space it begins with. */
+  at?: { text: string; gameId: number; ply: number; after: string };
   /** "In your 100 games before today, you lost such a piece in 25." One evening against it says nothing of getting better, and readers know it. */
   usual?: string;
 }

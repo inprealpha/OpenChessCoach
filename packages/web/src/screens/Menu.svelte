@@ -38,7 +38,7 @@
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { SETTLED } from '@chess-coach/shared/player-picture';
-  import { PRACTISE, WORK, TOOK_NOTHING } from '@chess-coach/shared/work';
+  import { PRACTISE, WORK } from '@chess-coach/shared/work';
   import { keptWork } from '../lib/work.svelte.ts';
   import { choiceOf, rememberChoice } from '../lib/folds.ts';
 
@@ -293,8 +293,6 @@
       rememberChoice('menu-got-away', gotAway ? 'yes' : 'no');
     }, () => undefined);
   });
-  /** "4 non-bullet games": bullet isn’t counted, and whoever played some that day would miss it. */
-  const gamesOf = (n: number, bullet?: boolean) => `${n === 1 ? '' : `${n} `}${bullet ? 'non-bullet ' : ''}${n === 1 ? 'game' : 'games'}`;
   /** Everything there is to do, under the names the header uses. Second chances always has its row, which says how many there are and where they end: a row that came and went would move the rest. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
@@ -414,10 +412,7 @@
             <p class="muted">
               {#if !keptWork.now || offline}&nbsp;
               {:else if !day}You are working on this. After your next {bullet ? 'non-bullet ' : ''}games it says here how it went.
-              {:else if !day.lost}Looking through {day.day}’s {gamesOf(day.games, bullet)}…
-              {:else if !day.lost.piece}In {day.day}’s {gamesOf(day.games, bullet)} {TOOK_NOTHING}.
-              {:else}In {day.games === 1 ? '' : `${day.lost.in} of `}{day.day}’s {gamesOf(day.games, bullet)} you lost a piece you left hanging{day.lost.in === 1 ? ':' : ', among them'} <a href={gameAt(day.lost.piece)}>{day.lost.piece.lost}</a> against {day.lost.piece.opponent}.{/if}
-              {#if !offline && day?.usual}{day.usual}{/if}
+              {:else}{day.says} {#if day.at}<a href={gameAt(day.at)}>{day.at.text}</a>{day.at.after}{/if} {day.usual ?? ''}{/if}
             </p>
           {/if}
         </div>

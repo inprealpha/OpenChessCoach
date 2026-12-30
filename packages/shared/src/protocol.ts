@@ -614,8 +614,8 @@ export interface RequestMap {
   'play.plan': { req: Record<string, never>; res: Plan | null };
   /** They keep a plan, by the names of its steps, or drop it with null. */
   'play.keepPlan': { req: { names: string[] | null }; res: Plan | null };
-  /** They begin the step that comes after `done` others. */
-  'play.beginStep': { req: { done: number }; res: Plan | null };
+  /** They don't want the step that comes after `past` others. */
+  'play.skipStep': { req: { past: number }; res: Plan | null };
 
   /** Whether the Player is getting better, by their own ratings, the one to show first first. `fetching`: their games of the past year are on their way. */
   'play.rating': { req: Record<string, never>; res: { stories: RatingStory[]; fetching: boolean } };

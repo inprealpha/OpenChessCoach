@@ -42,6 +42,7 @@
   import Mast from '../components/Mast.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
   import MoveRow from '../components/MoveRow.svelte';
+  import PlanStepDone from '../components/PlanStepDone.svelte';
   import GradeBadge from '../components/GradeBadge.svelte';
   import VariationBar from '../components/VariationBar.svelte';
   import { api } from '../lib/api.svelte.ts';
@@ -59,6 +60,7 @@
   import { askInPlay, LOOKING } from '../lib/in-play.ts';
   import { sayOfOtherMove } from '../lib/other-move.ts';
   import { lessonProgress, lessonStatus, saveLessonProgress } from '../lib/lesson-progress.svelte.ts';
+  import { keptPlan } from '../lib/plan.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -242,7 +244,7 @@
   });
 
   /** Named only where the next Lesson leaves the track: two next ones of the same track read as a riddle. */
-  const elsewhere = $derived(nextLesson && nextInTrack && nextLesson.track !== lesson?.track ? nextInTrack : undefined);
+  const elsewhere = $derived(!keptPlan.justDone && nextLesson && nextInTrack && nextLesson.track !== lesson?.track ? nextInTrack : undefined);
 
   /** The Lesson's learning goal and the part's key idea, sent with every Coach call during the Lesson. */
   function lessonFocus(p: LessonPart | undefined = part): Pick<CoachRequest, 'lessonFocus' | 'toFind'> {
@@ -493,6 +495,7 @@
         }
         doneCard?.focus({ preventScroll: true });
         await saveProgress(decisionList.length, true);
+        await keptPlan.look();
         return;
       }
       await saveProgress(to, false);
@@ -863,7 +866,10 @@
             <section class="card done" aria-label="Lesson complete" tabindex="-1" bind:this={doneCard}>
               <p class="lead">Lesson complete</p>
               {#if tally}<p class="muted">{tallyLead}: {tally}.</p>{/if}
-              {#if nextLesson}
+              {#if keptPlan.justDone}
+                <!-- A next Lesson that isn't the plan's next step left them to wonder which to follow. -->
+                <PlanStepDone />
+              {:else if nextLesson}
                 <p>Next: <strong>{nextLesson.name}</strong>{#if nextYours}. {nextYours}{/if}</p>
               {:else}
                 <p>You have done every Lesson. Go over any of them again, or practise with <a href="#/puzzles">Puzzles</a>.</p>
@@ -912,7 +918,7 @@
           {:else}
             <AskDock thread={coach} onwhy={why} {whyAbout} about={askedMove ? moveLabel(askedMove.fenBefore, askedMove.san) : 'this position'} placeholder={askPlaceholder}
               onstep={variation.active ? stepVariation : undefined}
-              next={nextLesson ? { text: `Your next Lesson: ${nextLesson.name}`, short: 'Next Lesson', href: `#/lesson/${nextLesson.id}` } : { text: 'All Lessons', href: '#/lessons' }} bind:asking />
+              next={keptPlan.justDone ? { text: 'Main menu', href: '#/' } : nextLesson ? { text: `Your next Lesson: ${nextLesson.name}`, short: 'Next Lesson', href: `#/lesson/${nextLesson.id}` } : { text: 'All Lessons', href: '#/lessons' }} bind:asking />
           {/if}
         </div>
       </div>

@@ -10,6 +10,13 @@ import { lessonCatalogue } from './content.ts';
  */
 export const SAFE_MOVES = { id: 'safe-moves', name: 'Safe moves', lessonId: 'blunder-check' } as const;
 
+/**
+ * Said once, beside the verdict on the fifth in a sitting (PER_DAY), and Next goes on. A page that stopped the Player, as in
+ * Second chances, was in the way of whoever came for more, and as a link it read as a way out and not as the app's word.
+ * On a phone it has to fit beside the verdict: on a line of its own it pushed the reason off the screen.
+ */
+export const enoughSaid = (narrow: boolean): string => (narrow ? 'Five: enough for today.' : 'That’s five: enough for today, if you like.');
+
 export interface PuzzleSet {
   id: string;
   name: string;

@@ -2,7 +2,7 @@
 // starting the app again opens it, an icon can start it without a terminal, and --stop can end it.
 import childProcess, { spawn, type SpawnOptions } from 'node:child_process';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { userInfo } from 'node:os';
 import { join, resolve as absolute } from 'node:path';
@@ -69,13 +69,8 @@ export async function runningInstance(dataDir: string): Promise<Instance | undef
   }
 }
 
-/**
- * Makes this copy the only one on its data folder, for as long as it runs. False while another copy
- * has it, also one that is still starting and has no instance.json yet: an icon clicked twice would
- * otherwise start two copies, and --stop ends only one. The system lets go of the lock when the
- * copy that holds it ends, however it ends.
- */
-export function claimFolder(dataDir: string): boolean {
+/** Takes the lock on a data folder, and gives back what lets go of it. Undefined while another copy has it. */
+function lockFolder(dataDir: string): (() => void) | undefined {
   mkdirSync(dataDir, { recursive: true });
   const lock = new DatabaseSync(join(dataDir, 'running.lock'));
   try {
@@ -83,10 +78,29 @@ export function claimFolder(dataDir: string): boolean {
   } catch (err) {
     lock.close();
     // 5: another copy has it. Some network folders have no locks at all, and the app has to start there too.
-    return (err as { errcode?: number }).errcode !== 5;
+    return (err as { errcode?: number }).errcode === 5 ? undefined : () => undefined;
   }
-  process.once('exit', () => lock.close());
-  return true;
+  return () => lock.close();
+}
+
+/**
+ * Makes this copy the only one on its data folder, for as long as it runs. False while another copy
+ * has it, also one that is still starting and has no instance.json yet: an icon clicked twice would
+ * otherwise start two copies, and --stop ends only one. The system lets go of the lock when the
+ * copy that holds it ends, however it ends.
+ */
+export function claimFolder(dataDir: string): boolean {
+  const letGo = lockFolder(dataDir);
+  if (letGo) process.once('exit', letGo);
+  return letGo !== undefined;
+}
+
+/** Whether no copy has this data folder, not even one too busy to answer. */
+function isFree(dataDir: string): boolean {
+  if (!existsSync(dataDir)) return true;
+  const letGo = lockFolder(dataDir);
+  letGo?.();
+  return letGo !== undefined;
 }
 
 /** Waits for the folder, or for the copy that has it to answer. Neither: that copy hangs. */
@@ -108,18 +122,31 @@ function alive(pid: number): boolean {
 }
 
 /** Ends that copy and waits until it is gone. False when it can't be ended from here, as with a version before 0.6. */
-export async function stopInstance(instance: Instance, waitMs = 15_000): Promise<boolean> {
+export async function stopInstance(instance: Instance, waitMs = 60_000): Promise<boolean> {
   if (!instance.stopKey) return false;
-  const res = await fetch(`${instance.url}/api/stop`, { method: 'POST', headers: { authorization: `Bearer ${instance.stopKey}` } }).catch(() => undefined);
-  if (res && !res.ok) return false;
-  const asked = Date.now();
-  while (Date.now() < asked + waitMs) {
+  const began = Date.now();
+  for (let heard = false; Date.now() < began + waitMs; await new Promise((resolve) => setTimeout(resolve, 100))) {
     if (!alive(instance.pid)) return true;
+    if (!heard) {
+      // Asked again until it answers: a busy desktop can lose the question.
+      const res = await fetch(`${instance.url}/api/stop`, { method: 'POST', headers: { authorization: `Bearer ${instance.stopKey}` }, signal: AbortSignal.timeout(3_000) }).catch(() => undefined);
+      if (res && !res.ok) return false;
+      heard = res !== undefined;
+    }
     // In some containers nothing clears away a program that has ended, and it keeps its number.
-    if (Date.now() > asked + 5_000 && !(await runningInstance(instance.dataDir))) return true;
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    if (Date.now() > began + 5_000 && isFree(instance.dataDir) && !(await runningInstance(instance.dataDir))) return true;
   }
   return false;
+}
+
+/** Ends the copy on this data folder, also one that is slow to answer: the lock says whether there is one. */
+export async function stopRunning(dataDir: string, waitMs = 60_000): Promise<'stopped' | 'none' | 'refused'> {
+  for (const end = Date.now() + waitMs; ; await new Promise((resolve) => setTimeout(resolve, 200))) {
+    const running = await runningInstance(dataDir);
+    if (running) return (await stopInstance(running)) ? 'stopped' : 'refused';
+    if (isFree(dataDir)) return 'none';
+    if (Date.now() > end) return 'refused';
+  }
 }
 
 /** The pairing code of a data folder another copy has open: read only, so a different version's data is never changed. */

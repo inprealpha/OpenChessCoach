@@ -8,6 +8,9 @@ import { SAFE_MOVES } from './puzzle-sets.ts';
 export const chanceLink = (position: string, gameId?: number): string =>
   `#/second-chances?${gameId === undefined ? '' : `game=${gameId}&`}position=${encodeURIComponent(position)}`;
 
+/** Has the Coach make a plan at once, for the Player to keep or not. */
+export const MAKE_PLAN = '#/profile?ask=plan';
+
 export function startLink(start: Start): { text: string; href: string } {
   switch (start.kind) {
     case 'again': return { text: 'Play this position again', href: chanceLink(start.position) };

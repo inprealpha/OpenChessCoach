@@ -16,5 +16,5 @@
 
 <style>
   /* A finger gets a little more than the line. */
-  a { padding: 6px 0; color: var(--accent); text-underline-offset: .15em; }
+  a { padding: 6px 0; white-space: nowrap; color: var(--accent); text-underline-offset: .15em; }
 </style>

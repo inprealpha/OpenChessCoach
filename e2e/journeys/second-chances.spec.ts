@@ -16,6 +16,7 @@ import { INITIAL_FEN, legalMoves, playLine, playUci, positionKey } from '../../p
 import { board, coachIdle, coachPanel, connection, expect, fenOf, openQuestion, play, resign, setUp, settled, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { NewPositions, type NewPosition } from '../../packages/backend/src/new-positions.ts';
 import { leftBehind } from '../../packages/backend/src/turns.ts';
+import { gotAway } from '../fixtures/played-games.ts';
 import { answerTo, tryMove, twoToTry, type ChanceRow } from '../fixtures/second-chances.ts';
 import type { GradedMove } from '../../packages/shared/src/analysis.ts';
 import { toYou } from '../../packages/web/src/lib/to-you.ts';
@@ -677,14 +678,7 @@ for (const [width, height] of [[1280, 800], [390, 664]] as const) {
 }
 
 test('won after all, a game that got away leads on to the next', async ({ paired: page, app }) => {
-  const desktop = await CoachClient.connect(app.url, app.token);
-  const games = [];
-  for (const [black, moves] of [['Sam', '1. e4 e5 2. Qh5 Qg5 3. Qxg5 Nc6 4. Qxg7 Bxg7'], ['Kim', '1. e4 e5 2. Nf3 Nc6 3. Bc4 Qg5 4. Nxg5 d6 5. Qg4 Bxg4']]) {
-    const { game } = await desktop.request('games.importPgn', { pgn: `[White "Alex"]\n[Black "${black}"]\n\n${moves} 0-1`, playerSide: 'white' });
-    await desktop.request('chances.next', { gameId: game.id });
-    games.push(game.id);
-  }
-  await expect.poll(async () => (await desktop.request('play.letGo', {})).all).toBe(2);
+  const games = await gotAway(app, 2);
   // The button under the goal and under the Coach's words leads to the game itself.
   await page.goto(`${app.url}/#/engine-game?got-away=1`);
   await expect(page.getByText(/^Your game against (Sam|Kim) got away\. Now win it\.$/)).toBeVisible();
@@ -696,7 +690,6 @@ test('won after all, a game that got away leads on to the next', async ({ paired
   await expect(page.getByText('You won this time, by checkmate.')).toBeVisible();
   await page.getByRole('link', { name: 'Win another that got away' }).click();
   await expect(page.getByText('Your game against Kim got away. Now win it.')).toBeVisible();
-  desktop.close();
 });
 
 for (const [side, pgn, better, mover] of [

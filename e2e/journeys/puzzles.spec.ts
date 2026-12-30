@@ -112,6 +112,28 @@ for (const [width, height] of [[390, 664], [320, 568]] as const) {
   });
 }
 
+for (const { width, height } of [{ width: 390, height: 664 }, { width: 1280, height: 800 }]) {
+  test(`at ${width}x${height}, the fifth Puzzle says once that it is enough, beside the verdict and before the reason, and Next goes on`, async ({ paired, app }) => {
+    await paired.setViewportSize({ width, height });
+    await paired.goto(`${app.url}/#/puzzles/knight-forks`);
+    const enough = paired.getByRole('status').getByText(/enough for today/);
+    let last: string | undefined;
+    for (let i = 1; i <= 6; i++) {
+      const puzzle = await current(paired, last);
+      last = puzzle.id;
+      await expect(enough).toHaveCount(0);
+      await solveStepwise(paired, puzzle.moves);
+      await expect(paired.getByText('Solved without a wrong move.')).toBeInViewport({ ratio: 1 });
+      await expect(enough).toHaveCount(i === 5 ? 1 : 0);
+      if (i === 5) {
+        await expect(enough).toBeInViewport({ ratio: 1 });
+        await expect(paired.getByText(/^A knight fork: /)).toBeInViewport({ ratio: 1 });
+      }
+      await paired.getByRole('button', { name: 'Next Puzzle' }).click();
+    }
+  });
+}
+
 test('a Theme Lesson has its own Puzzles', async ({ paired, app }) => {
   await paired.goto(`${app.url}/#/puzzles/forks`);
   await expect(paired.getByRole('heading', { name: 'Forks Puzzles' })).toBeVisible();

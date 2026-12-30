@@ -16,6 +16,7 @@
   import { TRACKS } from '@chess-coach/shared/content/lessons';
   import { ideaShown, IDEA_PUZZLES, whyItFails } from '@chess-coach/shared/content/idea-puzzles';
   import { LEVEL_PUZZLE_RATING, pickPuzzles, type PuzzleData } from '@chess-coach/shared/content/puzzles';
+  import { PER_DAY } from '@chess-coach/shared/second-chance';
   import type { PlayerPicture } from '@chess-coach/shared/player-picture';
   import Board from '../components/Board.svelte';
   import BoardBar from '../components/BoardBar.svelte';
@@ -36,7 +37,7 @@
   import { attackArrows } from '../lib/arrows.ts';
   import { arrivedByChoosing, markChosen } from '../lib/puzzle-choice.ts';
   import { chanceLink } from '../lib/starts.ts';
-  import { missedIdeas, nextFrom, puzzleSet, puzzleSets, SAFE_MOVES } from '../lib/puzzle-sets.ts';
+  import { enoughSaid, missedIdeas, nextFrom, puzzleSet, puzzleSets, SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { store } from '../lib/storage.ts';
   import { keepSoFar, offerAgain, savePuzzleProgress, soFar, syncPuzzleProgress } from '../lib/puzzle-progress.ts';
@@ -80,6 +81,9 @@
   let summary = $state<HTMLElement | undefined>();
   /** The step of the Puzzle the Hint was given at: the button then reads Show the solution, until the next move to find. */
   let hintedAt = $state<number | null>(null);
+  /** Finished since the screen opened. After a day's five the Player hears once that it is enough: a page that stopped them would be in the way of whoever came for more. */
+  let sitting = $state(0);
+  const enough = $derived((status === 'solved' || status === 'shown') && sitting === PER_DAY);
   const line = new Line();
   const coach = new CoachThread();
   /** The Player's own moves from a position of the finished Puzzle; its solution never changes. */
@@ -340,6 +344,7 @@
     reason = toYou(appSays(puzzle), solver);
     if (mate && !failsHere) reason = `If ${SIDE_NAMES[otherSide(solver)]} takes back, ${mate.replace('#', '')} is checkmate.`;
     if (!reason) void sayWhyFirst();
+    sitting++;
     feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : helped ? 'Solved with a Hint.' : 'Solved without a wrong move.') : 'The solution is on the board.';
     void showWords(() => verdict);
     const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0 && !helped, mistakes };
@@ -528,8 +533,10 @@
             {#if !finished}<p class="lead">Find the best move for {SIDE_NAMES[solver]}.</p>{/if}
             <div bind:this={verdict}>
               <div class="verdict">
-                <p role="status" aria-live="polite" class:lead={finished} class:error={feedback.includes('not the move')}>{feedback}</p>
-                {#if ownOne}
+                <p role="status" aria-live="polite" class:lead={finished} class:error={feedback.includes('not the move')}>{feedback} {#if enough}<strong class="enough">{enoughSaid(narrow.on)}</strong>{/if}</p>
+                {#if enough}
+                  <!-- One link less for once: on a phone there is room for one of the two. -->
+                {:else if ownOne}
                   <a href={chanceLink(ownOne)}>Find one you missed in your own game</a>
                 {:else if more}
                   <a href={more === set ? `#/lesson/${more.lesson.id}` : `#/puzzles/${more.id}`}>{more === set ? 'Read the Lesson' : `More ${more.name.toLowerCase()}`}</a>
@@ -568,6 +575,7 @@
   .verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
   /* A full target for a finger that takes no more room than its line. */
   .verdict a { display: inline-flex; align-items: center; min-height: var(--tap); margin-block: -0.75rem -0.35rem; font-size: var(--type-14); font-weight: var(--weight-strong); }
+  .enough { font-size: var(--type-14); letter-spacing: normal; }
   .credit { margin: 0; }
   /* On a phone, why a move fails takes the place of the credit line. */
   @media (max-width: 820px) {
@@ -576,11 +584,11 @@
     .action-bar { margin-top: auto; }
     /* What to look for next time needs the room, in Safari. */
     .verdict .lead { font-size: inherit; font-weight: inherit; letter-spacing: inherit; line-height: 1.3; }
-    .panel-body section:has(.verdict a) .rows { margin-bottom: 0.2rem; }
-    .side:has(.verdict a) .panel-body { padding-top: 0; padding-bottom: 10px; }
+    .panel-body section:has(.verdict :is(a, .enough)) .rows { margin-bottom: 0.2rem; }
+    .side:has(.verdict :is(a, .enough)) .panel-body { padding-top: 0; padding-bottom: 10px; }
     /* The words under the board say what the two arrows show. */
     .attacks-shown :global(.legend) { display: none; }
-    .panel-body section:has(.verdict a) :is(p, .reason) { margin-bottom: 0; line-height: 1.3; }
+    .panel-body section:has(.verdict :is(a, .enough)) :is(p, .reason) { margin-bottom: 0; line-height: 1.3; }
     /* Three lines of a reason fit under the board of a small phone. */
     .panel-body section:has(.reason:not(:empty)) :is(.lead, p) { margin-bottom: 0.2rem; }
   }

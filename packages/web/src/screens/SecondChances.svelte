@@ -41,7 +41,7 @@
   import { gradeMark } from '../lib/grades.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { showWords } from '../lib/large-text.ts';
-  import { SAFE_MOVES } from '../lib/puzzle-sets.ts';
+  import { enoughSaid, SAFE_MOVES } from '../lib/puzzle-sets.ts';
   import { inOne } from '../lib/in-one.ts';
   import { router } from '../lib/router.svelte.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
@@ -72,6 +72,8 @@
   /** The Lesson for the Safe moves is named once in a sitting, when they have tried a few. */
   const NAMES_LESSON_AT = 3;
   let begun = $state(0);
+  /** The Safe moves are no part of the day's five. After as many of them in one sitting, the Player hears once that it is enough, and Next goes on. */
+  const enough = $derived(safeMoves && begun === PER_DAY);
   const progress = lessonProgress();
   const itsLesson = $derived(safeMoves && begun === NAMES_LESSON_AT && !progress.list.some((p) => p.completed && p.lessonId === SAFE_MOVES.lessonId) ? lessonCatalogue.find((l) => l.id === SAFE_MOVES.lessonId) : undefined);
 
@@ -668,8 +670,8 @@
   </ul>
 {/snippet}
 
-{#snippet toLesson()}
-  {#if itsLesson}<a class="to-lesson" href={`#/lesson/${itsLesson.id}`}>Lesson: {itsLesson.name}</a>{/if}
+{#snippet aside()}
+  {#if itsLesson}<a class="to-lesson" href={`#/lesson/${itsLesson.id}`}>Lesson: {itsLesson.name}</a>{:else if enough}<strong class="enough">{enoughSaid(narrow.on)}</strong>{/if}
 {/snippet}
 
 {#if chance}
@@ -704,7 +706,7 @@
             <!-- One region for the whole exchange: a screen reader misses words that arrive in a region of their own. -->
             <div class="words" role="status" aria-atomic="false" bind:this={said}>
               {#if three}
-                <ThreeMoves {three} works={chance.works} {marked} {again} asks={asksAgain} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered}>{@render toLesson()}</ThreeMoves>
+                <ThreeMoves {three} works={chance.works} {marked} {again} asks={asksAgain} over={status === 'over'} shown={variation.active ? [] : line.moves.slice(root, line.cursor).map((m) => m.uci)} onmark={mark} onpick={showAnswered}>{@render aside()}</ThreeMoves>
                 {#if status === 'over'}
                   <p class="muted">{@render ends(!judgedRight(three, marked) && chance.tried + 1 < ASKED_AT_MOST, false)}</p>
                 {:else}
@@ -713,7 +715,7 @@
               {:else if status === 'over' && solution}
                 <p class="lead">
                   {#if answer?.sound && answer.move}<strong>{answer.move.san} works.</strong> <GradeBadge grade={answer.move.grade} />{:else}<strong>{bestLine[0]?.san} was the move.</strong>{/if}
-                  {@render toLesson()}
+                  {@render aside()}
                 </p>
                 <!-- What ties this evening to an earlier one stands where it is seen. When it comes back, below, is left out for it. -->
                 {#if solution.earlier}<p class="muted">{lastTime(solution.earlier, !!answer?.sound, Date.now())}{solution.done ? ' It won’t come back.' : ''}</p>{/if}
@@ -868,6 +870,7 @@
   .words p:empty { display: none; }
   .words .point { margin-bottom: 0.15rem; padding-top: 0.2rem; }
   /* A full target for a finger that takes no more room than its line. */
+  .enough { font-size: var(--type-14); letter-spacing: normal; }
   .to-lesson { display: inline-flex; align-items: center; min-height: var(--tap); margin-block: -0.75rem; font-size: var(--type-14); font-weight: var(--weight-strong); letter-spacing: normal; }
   .point b { font-size: var(--type-18); font-weight: var(--weight-heavy); letter-spacing: var(--space-tighter); }
   .point .muted { font-size: var(--type-14); }

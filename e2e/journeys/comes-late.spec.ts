@@ -289,8 +289,9 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     await expect(another).toBeVisible();
     await expect(coachs.locator('.legend')).toBeAttached();
     const next = coachs.getByRole('button', { name: /^Next/ });
-    // Half below the screen's edge, Playwright would scroll the page to press it.
-    await next.scrollIntoViewIfNeeded();
+    // With the board where the app puts it, every button is in sight. To press one that isn't, Playwright scrolls the page.
+    await coachs.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await expect(another).toBeInViewport({ ratio: 1 });
     const stepped = await everyFrame(page, buttons, async () => {
       await next.click();
       await expect(coachs.locator('.legend')).toHaveCount(0);

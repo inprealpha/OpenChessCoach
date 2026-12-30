@@ -3,7 +3,8 @@
 import { otherSide, SIDE_NAMES } from '@chess-coach/shared/chess';
 import type { Brief } from '@chess-coach/shared/coach/brief';
 import { isSoundGrade } from '@chess-coach/shared/grader';
-import { FROM_HERE, THIS_AGAIN } from '@chess-coach/shared/coach/types';
+import { OPPONENT_RATINGS } from '@chess-coach/shared/opponent';
+import { FROM_HERE, THIS_AGAIN, withMove } from '@chess-coach/shared/coach/types';
 import { LESSON_BUTTONS } from '@chess-coach/shared/lesson-buttons';
 import { saidInPlay, type CoachJob } from '@chess-coach/shared/protocol';
 import type { CoachCall } from './port.ts';
@@ -210,8 +211,22 @@ const START = `Under your answer can stand one button that takes the Player stra
 - "Keep in mind: …" is for what they can only watch in their games.
 Don't mention the button, and don't send them to look for anything themselves.`;
 
-/** Where things are in the app. A test holds these names to those on the screen. */
-export const THE_APP = `The app has all of this, so never send them elsewhere. Beside the board are “Flip board” and “Show threat”, and “Back to …” ends a line of their own. Under Games are “Fetch your games”, “Paste a PGN” (typed from paper too) and “open the Board”, with “Set up a position”. A second chance comes back the next day when it went wrong, some days later when found. “How the Coach teaches you” is in Settings.`;
+/** Where the move they ask about is taken back: told of the position after it alone, the Coach promised a mate in three that wasn't there yet. */
+function whereItBegins({ move, sideToMove }: Brief, starts: readonly string[]): string {
+  if (!move || !starts.includes(withMove(move.san, sideToMove))) return '';
+  const [side, other] = [sideToMove, otherSide(sideToMove)];
+  return `"${FROM_HERE[side]}" begins before ${move.san}, to choose again: say how they stand there, not after it. "${withMove(move.san, side)}" is for keeping ${move.san}, or proving that it works. As ${SIDE_NAMES[other]} they answer ${move.san}.`;
+}
+
+/** What is in the app and where. A test holds these names to those on the screen. What it doesn't have stands here too: of that the Coach said it didn't know. */
+export const THE_APP = `The app has all of this, so never send them elsewhere:
+- Beside the board: arrows to step through the moves, “Flip board”, “Show threat”. “Back to …” ends a line of their own.
+- Play: they choose their colour and the opponent's strength, ${OPPONENT_RATINGS[0]} to ${OPPONENT_RATINGS.at(-1)} or full. “Live Coaching in this game” turns the stops after a Blunder on or off.
+- Games: “Fetch your games” from Lichess or chess.com, “Paste a PGN” (typed from paper too), “open the Board” with “Set up a position”. The dots beside a game have “Delete game”.
+- Player Profile: “Your best moves”, once the desktop has found some, “Your rating”, and “Edit account” for their username.
+- Settings: “How the Coach teaches you”, and “Pair another device” for a phone.
+- A second chance comes back the next day when it went wrong, some days later when found.
+The app is free; you answer through their own AI account. Dark or light follows their device. There is no clock, sound, Chess960, friend to play, photo reading, saved position, export, sharing or daily reminder.`;
 
 /** What the app has already asked the Engine for this question. */
 const LOOKED = `After the brief comes "looked": one or two positions after it that matter for this question, checked by the engine. Read them like the brief.`;
@@ -228,6 +243,7 @@ export function systemPromptFor({ brief, looked, people, engine, games, board, s
     looked && LOOKED,
     (looked || engine) && people && LIKELY,
     starts && START,
+    starts && whereItBegins(brief, starts),
     starts && THE_APP,
   ].filter(Boolean).join('\n\n');
 }

@@ -257,7 +257,7 @@ export class CoachService {
     const status = await this.coach.status();
     // Local login checks can outlive a Settings change or a second usage limit.
     if (provider !== this.provider || limit !== this.limits.get(provider)) return this.status();
-    return { ...status, provider, ...(NOTE_MODELS.includes(modelFor(this.settings())) ? {} : { quiet: true }) };
+    return { ...status, provider, ...(NOTE_MODELS.includes(modelFor(this.settings(), 'lesson-turn')) ? {} : { quiet: true }) };
   }
 
   async similarModels(): Promise<CoachModels | undefined> {
@@ -339,7 +339,7 @@ export class CoachService {
   /** Everything that a sentence about a move tried depends on, but the rating. */
   private tryKey({ fen, playerSide, toFind }: Pick<CoachAsk, 'fen' | 'playerSide' | 'toFind'>, uci: string): string {
     const settings = this.settings();
-    return JSON.stringify([this.provider, modelFor(settings), settings.wishes, fen, playerSide, uci, toFind]);
+    return JSON.stringify([this.provider, modelFor(settings, 'try'), settings.wishes, fen, playerSide, uci, toFind]);
   }
 
   private async askNow(ask: CoachAsk, onText: (delta: string) => void, options: AskOptions): Promise<Answer> {
@@ -362,10 +362,10 @@ export class CoachService {
 
   /**
    * Whether the Coach may say why a move just played fails or works, in a game or a Second chance: only on
-   * Opus, the one model that was better at it than the app's own words.
+   * Opus. Sonnet's lead over the app's own words didn't hold on fresh games (8 bad of 42, the app 13), and it takes 3 to 5 seconds.
    */
   get speaksInPlay(): boolean {
-    return modelFor(this.settings()) === 'opus';
+    return modelFor(this.settings(), 'try') === 'opus';
   }
 
   /**
@@ -380,7 +380,7 @@ export class CoachService {
     const coachName = this.coach.name;
     const brief: Brief = { ...this.brief(ask), ...(options.foundFalse ? { foundFalse: options.foundFalse } : {}) };
     const settings = getSettings(this.db);
-    const model = modelFor(settings);
+    const model = modelFor(settings, ask.job);
     const { signal } = options;
     // The tool's Engine searches end with the call: when the client cancels, and once the Coach is done or stopped.
     const stop = new AbortController();

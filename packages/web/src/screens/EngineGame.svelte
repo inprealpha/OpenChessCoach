@@ -1415,7 +1415,7 @@
         {#if !finished && !variation.active && !(awaitingChoice && narrow.on)}<CoachPanel thread={coach} own empty={coachIntro} />{/if}
         {#if !finished && awaitingChoice}
           <div class="action-bar choices">
-            {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? () => tell() : showBetter}>{asking ? `${SIDE_NAMES[otherSide(game.playerSide)]}’s reply` : 'Better move'}</button>{/if}
+            {#if asking || (game.offer?.better && !game.offer.shown)}<button type="button" onclick={asking ? () => tell() : showBetter}>{asking ? 'Show answer' : 'Better move'}</button>{/if}
             <button type="button" onclick={carryOn}>{orElse[0]!.toUpperCase()}{orElse.slice(1)}</button>
             <button type="button" class="primary" onclick={takeBack}><Icon name="retry" /> Take the move back</button>
           </div>

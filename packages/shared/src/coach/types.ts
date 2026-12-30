@@ -1,7 +1,7 @@
 // What clients send when they want the Coach, and what they get back after the guard.
 import type { CheckedLine } from './engine-tool.ts';
 import type { Candidate } from '../analysis.ts';
-import type { Side } from '../chess.ts';
+import { SIDE_NAMES, type Side } from '../chess.ts';
 import type { Score } from '../engine.ts';
 import type { MoveGrade, Standing } from '../grader.ts';
 import type { WinLost } from '../overview.ts';
@@ -270,6 +270,8 @@ export const ANOTHER = 'Another one';
 export const THIS_AGAIN = 'Again: this position';
 /** The Player may want the other side too, to see how it feels. */
 export const FROM_HERE = { white: 'Game: from this position as White', black: 'Game: from this position as Black' } as const satisfies Record<Side, string>;
+/** Where the move they ask about is taken back for whoever made it, to play on with that move all the same: “it doesn’t lose, let me prove it”. */
+export const withMove = (san: string, side: Side): string => `Game: with ${san} played, as ${SIDE_NAMES[side]}`;
 
 /** What the button of an answer opens. Only the desktop makes one (starts.ts). */
 export type Start =

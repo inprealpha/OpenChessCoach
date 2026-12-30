@@ -1,7 +1,7 @@
 // What an answer about the Player's own chess can start with one press. The desktop makes the list, the Coach picks a
 // name from it or nothing, and where the name leads is found here: the Coach never writes a link or a position.
-import { INITIAL_FEN, outcomeOfLine, playLine, positionKey, SIDE_NAMES, turnOf, type Side } from '@chess-coach/shared/chess';
-import { FROM_HERE, THIS_AGAIN, type CoachReply, type NamedGame, type ShownBoard, type Start } from '@chess-coach/shared/coach/types';
+import { INITIAL_FEN, outcomeOfLine, playLine, positionKey, SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+import { FROM_HERE, THIS_AGAIN, withMove, type CoachReply, type NamedGame, type ShownBoard, type Start } from '@chess-coach/shared/coach/types';
 import type { CatalogueItem } from '@chess-coach/shared/content/course';
 import type { PlayTopic } from '@chess-coach/shared/traits';
 import { WORK } from '@chess-coach/shared/work';
@@ -26,12 +26,13 @@ const PUZZLES: [string, Start][] = [...catalogue.filter((l) => withPuzzles.has(l
 /** What to work on that nothing in the app practises: it can only be kept in mind. */
 const IN_MIND = new Map((['time', 'won-games', 'opening-moves', 'resigning'] satisfies PlayTopic[]).map((topic): [string, PlayTopic] => [`Keep in mind: ${WORK[topic]}`, topic]));
 
+/** The move they ask about, by `side`. `takenBack`: whoever plays on with that side chooses again, and the other side answers it. */
+export interface AskedMove { uci: string; san: string; side: Side; takenBack: boolean }
+
 /** What the answer is about, once it is written. */
 export interface Answered {
   /** The position on the board beside it, before the move it is about. */
   board: ShownBoard | undefined;
-  /** That move (UCI). `takenBack`: whoever plays on with the side that made it chooses again, and the other side answers it. */
-  move?: { uci: string; takenBack: boolean } | undefined;
   /** The moves of the Player's games that it names. */
   games: readonly NamedGame[];
 }
@@ -43,13 +44,15 @@ const PLAY = 'Game: somebody of your level';
 export class Starts {
   private readonly app: AppContext;
   private readonly known: ReadonlyMap<string, Start>;
+  private readonly move: AskedMove | undefined;
 
   /**
    * `open`: the game whose Review they are reading. `elsewhere`: they ask beside a board that isn't about their games.
    * What they repeat stays out of that list: finding it sets the Engine to work, just when the answer needs it.
    */
-  constructor(app: AppContext, { open, elsewhere = false }: { open?: number | undefined; elsewhere?: boolean } = {}) {
+  constructor(app: AppContext, { open, elsewhere = false, move }: { open?: number | undefined; elsewhere?: boolean; move?: AskedMove | undefined } = {}) {
     this.app = app;
+    this.move = move;
     const { db } = app;
     const finished = new Set(all<{ id: string }>(db, 'SELECT lesson_id AS id FROM lesson_progress WHERE completed = 1').map(({ id }) => id));
     const [last, lost] = [ownRows(db)[0], ownRows(db).find((g) => scoreOf(g) === 0)].map((g) => (g?.id === open ? undefined : g));
@@ -68,9 +71,14 @@ export class Starts {
     ]);
   }
 
+  /** The name for playing on with a move that is otherwise taken back. */
+  private get keeping(): string | undefined {
+    return this.move?.takenBack ? withMove(this.move.san, this.move.side) : undefined;
+  }
+
   /** What the Coach may pick. */
   get names(): string[] {
-    return [THIS_AGAIN, ...Object.values(FROM_HERE), ...this.known.keys(), ...IN_MIND.keys()];
+    return [THIS_AGAIN, ...Object.values(FROM_HERE), ...(this.keeping ? [this.keeping] : []), ...this.known.keys(), ...IN_MIND.keys()];
   }
 
   /** What stands under the answer: what starts it, and the piece of work the Player can say yes to. */
@@ -81,17 +89,18 @@ export class Starts {
   }
 
   /** What the button opens; nothing where it can't be done, as with a position that Second chances wouldn't ask now. */
-  private open(name: string, { board, move, games }: Answered): Start | undefined {
-    const playOn = (side: Side): Start | undefined => {
+  private open(name: string, { board, games }: Answered): Start | undefined {
+    const { move } = this;
+    const playOn = (side: Side, back = !!move?.takenBack && move.side === side): Start | undefined => {
       if (!board) return undefined;
       const { startFen } = board;
-      const back = move?.takenBack && turnOf(playLine(startFen, board.moves).at(-1)?.fenAfter ?? startFen) === side;
       const moves = [...board.moves, ...(move && !back ? [move.uci] : [])];
       // At the very beginning it is any game.
       if (!moves.length && startFen === INITIAL_FEN) return this.known.get(PLAY);
       return !outcomeOfLine(startFen, playLine(startFen, moves)) ? { kind: 'from-here', startFen, moves, side } : undefined;
     };
     for (const side of ['white', 'black'] as const) if (name === FROM_HERE[side]) return playOn(side);
+    if (move && name === this.keeping) return playOn(move.side, false);
     if (name !== THIS_AGAIN) return this.known.get(name);
     const { db } = this.app;
     const positions = board ? [positionOf(board)] : games.flatMap(({ gameId, ply }) => all<{ position: string }>(db, 'SELECT position FROM second_chances WHERE game_id = ? AND ply = ?', gameId, ply).map((r) => r.position));

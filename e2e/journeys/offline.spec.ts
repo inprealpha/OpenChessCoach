@@ -150,13 +150,13 @@ test('away from the desktop, a rated opponent plays like a person by the model t
     await expect.poll(() => page.evaluate(() => caches.keys())).toContain(`maia-${PACKED_NAME}`);
     // This desktop has no model of its own for the game: the device plays.
     await page.goto(`${app.url}/#/engine-game`);
-    await expect(page.getByText(/^Plays like a person rated about \d+ on Lichess/)).toBeVisible();
+    await expect(page.getByText(/^Plays like a person/)).toBeVisible();
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 
     await app.stop();
     await page.reload();
     await expect(connection(page)).toHaveText(/Desktop offline/);
-    await expect(page.getByText(/^Plays like a person rated about \d+ on Lichess/)).toBeVisible();
+    await expect(page.getByText(/^Plays like a person/)).toBeVisible();
     await page.getByRole('radio', { name: 'Strong' }).check();
     await expect(page.getByText('The Engine at full strength.')).toBeVisible();
     await page.getByRole('radio', { name: 'About 1000' }).check();
@@ -258,11 +258,11 @@ test('the game list says the desktop can’t be reached rather than "No games ye
     );
     await expect(page.getByRole('table', { name: 'Game list' }).getByRole('row')).toHaveCount(2);
 
-    // On the menu, importing needs the desktop too: Import more is greyed out, not a link to a dead end.
+    // On the menu, importing needs the desktop too: Import games is greyed out, not a link to a dead end.
     await page.getByRole('link', { name: 'OpenChessCoach' }).click();
     const yourGames = page.getByRole('navigation', { name: 'Main menu' }).getByRole('listitem').filter({ hasText: 'Your games' });
-    await expect(yourGames.getByRole('link', { name: 'Import more', disabled: true })).toBeVisible();
-    await expect(yourGames.getByRole('link', { name: 'Import more' })).not.toHaveAttribute('href');
+    await expect(yourGames.getByRole('link', { name: 'Import games', disabled: true })).toBeVisible();
+    await expect(yourGames.getByRole('link', { name: 'Import games' })).not.toHaveAttribute('href');
   } finally {
     await app.stop({ keepData: true });
     rmSync(dataDir, { recursive: true, force: true });

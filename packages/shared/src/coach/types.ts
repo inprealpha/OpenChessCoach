@@ -136,6 +136,10 @@ export interface GameFacts {
   end?: Standing;
   /** The Player was winning and didn't win, which the app says above the overview in these words. */
   winLost?: WinLost;
+  /** The Player lost because their time ran out, which the app says above the overview too. */
+  lostOnTime?: true;
+  /** How many moves the Player took back when the game stopped for them. They aren't among the game's moves. */
+  takenBack?: number;
 }
 
 /** A Coach request with the desktop Engine's facts added. Every chess fact in it comes from the Engine. */
@@ -280,7 +284,7 @@ export const withMove = (san: string, side: Side): string => `Game: with ${san} 
 export type Start =
   /** Second chances, at this position (`positionKey`) or wherever it is. */
   | { kind: 'again'; position: string }
-  | { kind: 'chances' }
+  | { kind: 'chances'; /** Those of the game the answer is about. */ gameId?: number }
   | { kind: 'safe-moves' }
   | { kind: 'puzzles' | 'lesson'; id: string; name: string }
   | { kind: 'review'; gameId: number }
@@ -289,7 +293,7 @@ export type Start =
   /** An Engine Game against somebody who begins as a person the Player names there. */
   | { kind: 'somebody' }
   /** One of their won games that got away, from where it was won. */
-  | { kind: 'got-away' }
+  | { kind: 'got-away'; gameId?: number }
   | { kind: 'opening'; name: string; side: Side }
   | { kind: 'from-here'; startFen: string; moves: string[]; side: Side };
 

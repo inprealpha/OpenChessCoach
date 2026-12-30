@@ -6,7 +6,7 @@ import { INITIAL_FEN, playLine, playUci, turnOf } from '../../packages/shared/sr
 import { RATING_FOR_LEVEL } from '../../packages/shared/src/opponent.ts';
 import { winningChancesFor } from '../../packages/shared/src/winning-chances.ts';
 import { CoachClient } from '../../packages/backend/src/client.ts';
-import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, openSummary, play, resign, square, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
+import { coachIdle, connection, engineGate, expect, fenOf, gameMenu, openSummary, play, resign, square, putOnDevice, storedOnDevice, test, type AppFixture } from '../fixtures/app.ts';
 import { playedGames } from '../fixtures/played-games.ts';
 
 const BOARD = 'Engine Game board';
@@ -67,20 +67,7 @@ async function resumeGame(page: Page, url: string, playerSide: 'white' | 'black'
 /** Saves an Engine Game on the device, as the app does while it is on, with the Move Grades given so far, and opens it. */
 async function putGameOnDevice(page: Page, url: string, playerSide: 'white' | 'black', moves: string[], grades: (string | undefined)[] = [], looks: object[] = [], live = false, more: object = {}): Promise<void> {
   await page.goto(`${url}/#/engine-game`);
-  await page.evaluate(
-    (game) =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('ai-chess-coach', 1);
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const tx = open.result.transaction('kv', 'readwrite');
-          tx.objectStore('kv').put(game, 'engineGame');
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        };
-      }),
-    { clientId: `journey-${Date.now()}`, playerSide, strength: 1, moves, grades, looks, live, startedAt: new Date().toISOString(), ...more },
-  );
+  await putOnDevice(page, 'engineGame', { clientId: `journey-${Date.now()}`, playerSide, strength: 1, moves, grades, looks, live, startedAt: new Date().toISOString(), ...more });
   await page.reload();
 }
 
@@ -290,6 +277,23 @@ test('the game list and the Review name the Engine by the level the Player chose
   await expect(paired.getByRole('cell', { name: 'Engine (about 1200)', exact: true })).toBeVisible();
 });
 
+test('somebody from chess.com reads every opponent’s strength in chess.com’s numbers', async ({ paired, app }) => {
+  app.app.db.prepare("UPDATE profile SET rating = 430, rating_site = 'chesscom', rating_username = 'sam' WHERE id = 1").run();
+  app.app.db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'chess_rapid', NULL)").run();
+  await paired.goto(`${app.url}/#/engine-game`);
+  await paired.reload();
+  await expect(paired.getByRole('radio', { name: 'About 550' })).toBeChecked();
+  await expect(paired.getByText(/550 in rapid on chess\.com.* About as strong as you\./)).toBeVisible();
+  await paired.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await expect(paired.getByText('Engine strength: about 550')).toBeVisible();
+  await moveAndWaitForReply(paired, 'e2e4', 2);
+  await resign(paired);
+  // Kept on Lichess's scale, on which the next opponent is chosen.
+  await expect.poll(async () => (await app.rows<{ black: string }>('games')).map((g) => g.black)).toContain('Engine (about 800)');
+  await paired.getByRole('link', { name: 'Review this game' }).click();
+  await expect(paired.getByRole('main').getByText(/Engine \(about 550\)/).first()).toBeVisible();
+});
+
 test('a rated opponent plays the desktop’s person-like moves, and the Engine takes over when the desktop has none', async ({ paired, app }) => {
   const asked: { moves: readonly string[]; rating?: number }[] = [];
   const service = app.app.context.temptingMoves;
@@ -304,7 +308,7 @@ test('a rated opponent plays the desktop’s person-like moves, and the Engine t
   };
   await paired.goto(`${app.url}/#/engine-game`);
   await paired.getByRole('radio', { name: 'About 1800' }).check();
-  await expect(paired.getByText('Plays like a person rated about 1800 on Lichess')).toBeVisible();
+  await expect(paired.getByText('Plays like a person, mistakes included.')).toBeVisible();
   await paired.getByRole('radio', { name: 'Strong' }).check();
   await expect(paired.getByText('The Engine at full strength.')).toBeVisible();
 
@@ -377,13 +381,13 @@ test('the opponent offered first follows the Player’s linked rating', async ({
   app.app.db.prepare("UPDATE profile SET rating = 1500, rating_site = 'chesscom', rating_username = 'someone'").run();
   app.app.db.prepare("INSERT OR REPLACE INTO rating_pools (id, pool, blitz) VALUES (1, 'chess_rapid', NULL)").run();
   await paired.reload();
-  await expect(paired.getByRole('radio', { name: 'About 1600' })).toBeChecked();
+  await expect(paired.getByRole('radio', { name: 'About 1500' })).toBeChecked();
   await expect(paired.getByText('About as strong as you.')).toBeVisible();
   // A beginner's rating gets one of the opponents below 800.
   app.app.db.prepare('UPDATE profile SET rating = 250').run();
   await paired.reload();
-  await expect(paired.getByRole('radio', { name: 'About 600' })).toBeChecked();
-  await expect(paired.getByRole('radio', { name: 'About 400' })).toBeVisible();
+  await expect(paired.getByRole('radio', { name: 'About 200' })).toBeChecked();
+  await expect(paired.getByRole('radio', { name: 'Under 100' })).toBeVisible();
   await expect(paired.getByText('About as strong as you.')).toBeVisible();
   // The longest note still leaves the whole form within the screen's width.
   for (const [width, height] of [[1280, 800], [390, 844], [320, 568]] as const) {
@@ -409,7 +413,7 @@ test('a desktop slow to answer leaves the opponent this device last offered', as
   await paired.reload();
   await expect(connection(paired)).toHaveText(/Desktop connected/);
   await paired.getByRole('link', { name: /^Play a game/ }).click();
-  await expect(paired.getByRole('radio', { name: 'About 1600' })).toBeChecked();
+  await expect(paired.getByRole('radio', { name: 'About 1500' })).toBeChecked();
   await expect(paired.getByText('About as strong as you.')).toBeVisible();
 });
 
@@ -1355,6 +1359,16 @@ test.describe('Live Coaching', () => {
     await expect(said).toContainText('Ba6 puts the bishop where Black’s knight can take it. You lose a bishop');
   });
 
+  for (const [n, says] of [[2, 'What does Black play now?'], [3, 'Take the move back, or carry on?']] as const) test(`after ${n} questions in one game a move that fails gets: ${says}`, async ({ paired, app }) => {
+    const asked = Array.from({ length: n }, (_, i) => ({ position: `earlier ${i}`, uci: 'a2a3', at: new Date().toISOString(), grade: 'Blunder', reason: 'It loses a pawn.' }));
+    const status = paired.getByRole('status', { name: 'Game status' });
+    await putGameOnDevice(paired, app.url, 'white', ['e2e4', 'd7d5'], ['Best'], asked, true);
+    await expect(status).toContainText('Your move');
+    await play(paired, 'f1a6', BOARD);
+    await expect(status).toContainText(says);
+    if (n === 3) await expect(paired.getByLabel('Coach conversation')).toContainText('Ba6 puts the bishop where Black’s knight can take it');
+  });
+
   test('after a Blunder the better move shows only when the Player asks, and taking the move back keeps it hidden', async ({ paired, app }) => {
     await startGame(paired, app.url);
     await moveAndWaitForReply(paired, 'e2e4', 2);
@@ -1656,7 +1670,8 @@ test.describe('Live Coaching', () => {
     await paired.getByRole('button', { name: 'Take the move back' }).click();
     await moveAndWaitForReply(paired, 'e4d5', 4);
     await resign(paired);
-    await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('2 moves · 1 Blunder (taken back)');
+    // Not among the game's moves, so not counted with them.
+    await expect(paired.getByRole('status', { name: 'Game status' })).toContainText('2 moves · 1 Blunder taken back');
     await paired.goto(`${app.url}/#/second-chances`);
     await expect.poll(async () => (await app.rows<{ data: string }>('second_chances')).map((c) => (JSON.parse(c.data) as { uci: string }).uci)).toContain('f1a6');
     // They looked for the better move a moment ago: it is asked for tomorrow.

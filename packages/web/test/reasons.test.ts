@@ -225,7 +225,7 @@ it('says what goes a few moves on, as the Engine\'s line, and shows the line tha
   const m = played('r4rk1/pp4pp/n1p5/4bP1n/2b5/P1N2PP1/1P2N1BP/R1B1R1K1 b - - 0 18', 'f8f5', { cp: -201 }, { cp: -36 });
   const line = ['g3g4', 'f5f8', 'g4h5', 'a6c5', 'c1e3', 'c5d3', 'e1d1', 'd3b2', 'd1d7'];
   const { why, plies } = whyWrong(m, line, null, { wins: { from: 2, to: 3 } });
-  expect(why).toEqual(['White plays g4, which attacks two pieces at once: Black’s rook on f5 and Black’s knight on h5.', 'In the Engine’s line, Black loses a knight after 20. gxh5.']);
+  expect(why).toEqual(['White plays g4, which attacks two pieces at once: Black’s rook on f5 and Black’s knight on h5.', 'If both sides play well, Black loses a knight after 20. gxh5.']);
   expect(plies).toBeGreaterThanOrEqual(4);
 });
 
@@ -281,7 +281,7 @@ const knight = reviewed('r5k1/1p2ppbp/2p3p1/8/6n1/PBN5/2P2B1P/3R3K w - - 5 25', 
 
 it('counts a piece given up on the way to the one that goes later', () => {
   // 13. Bxf7+ Qxf7 14. Ng6 Ng4 15. Nxh8: the bishop is part of the price.
-  expect(whyRight('r3kb1r/3bqpp1/2p2n1p/pp2p3/2B1P2N/2N3Q1/PPP2PPP/2KR3R w kq b6 0 13', 'c4f7', ['e7f7', 'h4g6', 'f6g4', 'g6h8', 'f7f2', 'g3d3', 'f2e3', 'd3e3', 'g4e3', 'd1d3', 'e3g2'], { cp: 140 }, { wins: { from: 4, to: 6 } }).why.at(-1)).toBe('In the Engine’s line, White wins a rook for a bishop with 15. Nxh8.');
+  expect(whyRight('r3kb1r/3bqpp1/2p2n1p/pp2p3/2B1P2N/2N3Q1/PPP2PPP/2KR3R w kq b6 0 13', 'c4f7', ['e7f7', 'h4g6', 'f6g4', 'g6h8', 'f7f2', 'g3d3', 'f2e3', 'd3e3', 'g4e3', 'd1d3', 'e3g2'], { cp: 140 }, { wins: { from: 4, to: 6 } }).why.at(-1)).toBe('If both sides play well, White wins a rook for a bishop with 15. Nxh8.');
 });
 
 it('says why a piece that could be taken back is lost', () => {
@@ -346,7 +346,7 @@ it('counts a rook given up on the way to what the line wins', () => {
   // 22… Rxc4 23. Rxc4 Ne5 24. Rfc1 Bxc4 25. Rxc4 Nxc4 26. Bxf6 Bxf6 27. Ng4 Bg7 28. dxe6 fxe6 29. Qxc4: a rook for a knight in all.
   const fen = '2r2rk1/3n1pbp/p2ppnp1/qb1P2B1/2B1P3/P5NP/4QPPN/2R2RK1 b - - 2 22';
   const line = ['c1c4', 'd7e5', 'f1c1', 'b5c4', 'c1c4', 'e5c4', 'g5f6', 'g7f6', 'h2g4', 'f6g7', 'd5e6', 'f7e6', 'e2c4', 'a5e1', 'g1h2'];
-  expect(whyRight(fen, 'c8c4', line, { cp: 278 }, { wins: { from: 4, to: 9 } }).why).toEqual(['In the Engine’s line, Black wins a rook for a knight with 24… Bxc4.']);
+  expect(whyRight(fen, 'c8c4', line, { cp: 278 }, { wins: { from: 4, to: 9 } }).why).toEqual(['If both sides play well, Black wins a rook for a knight with 24… Bxc4.']);
 });
 
 it('claims no pawn where the other side has enough for it', () => {
@@ -405,7 +405,7 @@ describe('what a Mistake allows, for Live Coaching', () => {
 
     const later = mistake('r2qk2r/ppp3pp/4p3/3pPb2/1b1Bn3/1P6/P1P2PPP/RN1QKB1R w KQkq - 4 11', 'b1c3', { cp: -456 }, [['c3', 'c2c3', -90, ['c2c3', 'b4a5']]]);
     const line = ['e8g8', 'f2f3', 'e4c3', 'd1d2', 'c3b5', 'd2b4', 'd8h4', 'g2g3', 'b5d4', 'e1c1', 'h4g5', 'c1b1'];
-    expect(whyWrong(later, line, null, { wins: { from: 8, to: 9 } }).why).toEqual(['In the Engine’s line, White loses a bishop after 15… Nxd4.']);
+    expect(whyWrong(later, line, null, { wins: { from: 8, to: 9 } }).why).toEqual(['If both sides play well, White loses a bishop after 15… Nxd4.']);
     expect(whatItAllows(later, line, { wins: { from: 8, to: 9 } })).toBeUndefined();
     expect(whatIsLeft(later, line, {})).toBe('Black’s best reply is 11… O-O. White went from worse to losing.');
   });

@@ -1136,6 +1136,16 @@ describe('Engine Games', () => {
     expect(await c.request('games.saveEngineGame', { game: record('client-b') })).toMatchObject({ duplicate: false });
   });
 
+  it('knows a game sent twice by a Player who reads the opponent in chess.com’s numbers', async () => {
+    const app = await instance({ seed: 'empty' });
+    const c = await client(app);
+    app.app.db.prepare("UPDATE profile SET rating_site = 'chesscom', rating_username = 'sam' WHERE id = 1").run();
+    const game = { ...record('client-a'), strength: 800 };
+    expect(await c.request('games.saveEngineGame', { game })).toMatchObject({ duplicate: false, game: { opponent: 'Engine (about 550)' } });
+    expect(await c.request('games.saveEngineGame', { game })).toMatchObject({ duplicate: true, game: { opponent: 'Engine (about 550)' } });
+    await expect(c.request('games.saveEngineGame', { game: { ...game, strength: 1000 } })).rejects.toMatchObject({ code: 'game-conflict' });
+  });
+
   it('refuses an illegal move list', async () => {
     const app = await instance({ seed: 'empty' });
     const c = await client(app);
@@ -1150,6 +1160,12 @@ describe('Engine Games', () => {
     app.app.db.prepare("UPDATE games SET black = 'Engine (level 2)' WHERE id = ?").run(saved.game.id);
     const { games } = await c.request('games.list', {});
     expect(games[0]).toMatchObject({ white: 'You', black: 'Engine (Casual)', opponent: 'Engine (Casual)' });
+    // Its rating is saved on Lichess's scale and read on the scale of the site they play on, so that it is the one they picked.
+    app.app.db.prepare("UPDATE games SET black = 'Engine (about 800)' WHERE id = ?").run(saved.game.id);
+    expect((await c.request('games.list', {})).games[0]?.opponent).toBe('Engine (about 800)');
+    app.app.db.prepare("UPDATE profile SET rating_site = 'chesscom', rating_username = 'sam' WHERE id = 1").run();
+    expect((await c.request('games.list', {})).games[0]?.opponent).toBe('Engine (about 550)');
+    app.app.db.prepare("UPDATE games SET black = 'Engine (level 2)' WHERE id = ?").run(saved.game.id);
     // Only Engine Games: an imported opponent keeps whatever name the site gave them.
     app.app.db.prepare("UPDATE games SET source = 'pgn' WHERE id = ?").run(saved.game.id);
     expect((await c.request('games.list', {})).games[0]?.opponent).toBe('Engine (level 2)');

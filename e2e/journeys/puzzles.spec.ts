@@ -426,7 +426,7 @@ test('the Player chooses what to practise: every Lesson mixed, or one Theme, ope
   await expect(paired).toHaveURL(/#\/puzzles$/);
   await expect(paired.getByRole('heading', { name: 'Puzzles', exact: true })).toBeVisible();
   await current(paired);
-  await expect(paired.getByText(`Mixed: 2 of ${puzzles.length} done (1 to try again).`)).toBeVisible();
+  await expect(paired.getByText(`Mixed: 2 done (1 to try again).`)).toBeVisible();
 
   // On a phone every set's name and progress wraps inside the screen, and the page never scrolls sideways.
   await paired.setViewportSize({ width: 390, height: 844 });

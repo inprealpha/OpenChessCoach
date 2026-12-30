@@ -8,6 +8,8 @@
   // The Safe moves among the Puzzles are other people's positions, asked the same way. Below COMPARES_BELOW they ask which of three moves are mistakes.
   import { onDestroy } from 'svelte';
   import { moveLabel, moveNumberOf, otherSide, playLine, SIDE_NAMES } from '@chess-coach/shared/chess';
+  import { profile } from '../lib/profile.svelte.ts';
+  import { ratingOn } from '@chess-coach/shared/rating-scale';
   import { goWrongElsewhere, goWrongWhereHeld } from '@chess-coach/shared/how-common';
   import { moveAskedAbout } from '@chess-coach/shared/coach/moves-named';
   import { withoutLines } from '@chess-coach/shared/kept-back';
@@ -736,11 +738,11 @@
                 {#if solution.held}
                   {@const { danger, trap } = solution.held}
                   {@const level = chance.level ?? chance.standsFor?.level}
-                  <p>{level === undefined ? goWrongWhereHeld(danger) : goWrongElsewhere(danger, level)}, most often with <b>{trap.move.san}</b>.</p>
+                  <p>{level === undefined ? goWrongWhereHeld(danger) : goWrongElsewhere(danger, ratingOn(profile.scale, level))}, most often with <b>{trap.move.san}</b>.</p>
                   {#if inGame}<p>{@render named(trap.move.san, whyWrong)}</p>{/if}
                 {/if}
                 {#if safeMoves}
-                  {#if !solution.held}<p>No trap here: players rated about {chance.level} usually play a move that works.</p>{/if}
+                  {#if !solution.held}<p>No trap here: players rated {ratingOn(profile.scale, chance.level!)} usually play a move that works.</p>{/if}
                 {:else if !solution.held}
                   <p class="point"><b>{solution.game.move.san}</b> <GradeBadge grade={solution.game.move.grade} /> <span class="muted">You played this in the {place}{lesson ? ` “${lesson}”` : ''}{chance.games > 1 ? ', and went wrong here in other games too' : ''}.</span></p>
                   <p>{solution.explained || solution.game.said || toYou(whyWrong, side)}</p>
@@ -769,7 +771,7 @@
                 <p class="lead"><strong>{gameId ? `Find a better move for ${SIDE_NAMES[side]}.` : `What would you play for ${SIDE_NAMES[side]}?`}</strong></p>
                 {#if notice}<p>{notice}</p>{/if}
                 <p class="muted">
-                  {#if chance.tried}You have tried this one before.{:else if lesson}From a Lesson, where your first move went wrong.{:else if chance.standsFor}{ELSEWHERE} It takes the place of one of yours that you found twice.{:else if safeMoves}{ELSEWHERE}{:else if !gameId}{fromGame(chance, Date.now())}{/if}
+                  {#if chance.tried}You have tried this one before.{:else if lesson}From a Lesson, where your first move went wrong.{:else if chance.standsFor}{ELSEWHERE} It takes the place of one of yours that you found twice.{:else if safeMoves}{ELSEWHERE}{:else if !gameId}{fromGame(profile.knowsOpenings ? chance : { ...chance, opening: '' }, Date.now())}{/if}
                   {#if learning}{gameId || chance.tried || elsewhere || lesson ? 'More than one move may work.' : 'You may have played it well, or gone wrong.'}{/if}
                 </p>
               {/if}

@@ -92,7 +92,7 @@
   const phone = $derived(compact.current);
   // The two player strips and controls need 307px above a board with 44px squares.
   const short = new MediaQuery('(max-width: 565px) and (max-height: 658px)');
-  const info = $derived(gameInfo(game));
+  const info = $derived(gameInfo(game, profile.knowsOpenings));
   const side = $derived(game.playerSide);
   const player = $derived(SIDE_NAMES[side]);
   const own = $derived(variation.active);
@@ -805,7 +805,7 @@
       {:else if page === 'summary'}
         <button type="button" onclick={onclose}>Back to {label}</button>
       {:else if next}
-        <button type="button" onclick={() => pick(next!.ply)}>{current || further ? 'Next moment' : 'First key moment'} <Icon name="arrow" /></button>
+        <button type="button" onclick={() => pick(next!.ply)}>{current || further ? 'Next moment' : next.ply === worstMoment(review)?.ply ? 'Worst moment' : 'Key moment'} <Icon name="arrow" /></button>
       {:else if current}
         <button type="button" onclick={() => summarise()}>Game summary <Icon name="book" /></button>
       {/if}

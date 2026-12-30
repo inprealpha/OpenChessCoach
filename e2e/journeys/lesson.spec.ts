@@ -969,6 +969,17 @@ test('with nothing typed, the Coach says why a move with no written reason fails
   expect(sent.map((f) => f.job)).toEqual(['try', 'try', 'try']);
 });
 
+test('while the Coach adds something to a Lesson’s move, nobody is told to ask again', async ({ paired, app }) => {
+  const lesson = readLesson('forks');
+  app.coach.ask = () => new Promise(() => undefined);
+  await paired.goto(`${app.url}/#/lesson/${lesson.id}`);
+  await paired.getByRole('button', { name: 'Start the Lesson' }).click();
+  await play(paired, decisions(lesson)[0]!.node.main, `${lesson.name} Lesson board`);
+  const said = paired.getByLabel('Coach conversation');
+  await expect(said).toContainText('The Coach is still writing. You can go on without it.');
+  await expect(said).not.toContainText('ask again');
+});
+
 test('why a likely wrong move fails is there at once, with no Coach call, and stands in when the Coach can’t answer what was typed', async ({ paired, app }) => {
   const lesson = readLesson('forks');
   const { node, part } = decisions(lesson)[0]!;

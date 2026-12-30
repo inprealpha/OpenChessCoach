@@ -333,3 +333,21 @@ export async function setUpBoard(page: Page, text: string): Promise<void> {
   await page.getByRole('textbox', { name: /a FEN .* or a PGN/ }).fill(text);
   await page.getByRole('button', { name: 'Set up', exact: true }).click();
 }
+
+/** Saves a value there, as the app does. A screen that is open has read it already: reload it. */
+export function putOnDevice(page: Page, key: string, value: unknown): Promise<void> {
+  return page.evaluate(
+    ([k, v]) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('ai-chess-coach', 1);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(v, k);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    [key, value] as const,
+  );
+}

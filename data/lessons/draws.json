@@ -77,6 +77,104 @@
    ]
   },
   {
+   "title": "Stalemate with pawns left",
+   "fen": "8/8/4K2k/5Q1p/7P/8/8/8 w - - 7 51",
+   "side": "white",
+   "keyIdea": "A blocked pawn can't move. Before every move, find one that the other side will still have, with its king or a free pawn.",
+   "text": "From another game played on Lichess. You are White, with a queen and a pawn against one pawn. Your pawn on h4 blocks Black's pawn on h5, so only Black's king can move. In the game, White's next move looked natural but was stalemate. Which square does Black's king have now, and what will it have after your move?",
+   "credit": {
+    "source": "Lichess games database, game 3BivCtKj",
+    "url": "https://lichess.org/3BivCtKj#100",
+    "authors": "Lichess; the players of the game"
+   },
+   "mainLine": [
+    "f5g5",
+    "h6h7",
+    "e6f7",
+    "h7h8",
+    "g5g7"
+   ],
+   "nodes": [
+    {
+     "ply": 0,
+     "fen": "8/8/4K2k/5Q1p/7P/8/8/8 w - - 7 51",
+     "decision": true,
+     "main": "f5g5",
+     "mainSan": "Qg5+",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "51.Qg5+: the queen checks from g5, where your pawn on h4 guards her. Black's king has to go to h7, its only square. A check is never stalemate: a player in check without a legal move is mated."
+     },
+     "wrong": {
+      "e6f7": "Your king takes away g7, the last square of Black's king, and the pawn on h5 is blocked. Black has no move left.",
+      "e6f6": "Your king takes away g7, the last square of Black's king, and the pawn on h5 is blocked. Black has no move left.",
+      "f5f7": "The queen covers every square around Black's king without giving check, and the pawn on h5 is blocked. Black has no move left."
+     }
+    },
+    {
+     "ply": 1,
+     "fen": "8/8/4K2k/6Qp/7P/8/8/8 b - - 8 51",
+     "decision": false,
+     "main": "h6h7",
+     "mainSan": "Kh7",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     }
+    },
+    {
+     "ply": 2,
+     "fen": "8/7k/4K3/6Qp/7P/8/8/8 w - - 9 52",
+     "decision": true,
+     "main": "e6f7",
+     "mainSan": "Kf7",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "52.Kf7: your king can come close now, because Black's king still has h8 to go to. In the game White played Kf7 one move earlier, with the queen on f5. That took away g7, the king's last square, and the pawn on h5 was blocked: stalemate, and the game was drawn."
+     }
+    },
+    {
+     "ply": 3,
+     "fen": "8/5K1k/8/6Qp/7P/8/8/8 b - - 10 52",
+     "decision": false,
+     "main": "h7h8",
+     "mainSan": "Kh8",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     }
+    },
+    {
+     "ply": 4,
+     "fen": "7k/5K2/8/6Qp/7P/8/8/8 w - - 11 53",
+     "decision": true,
+     "main": "g5g7",
+     "mainSan": "Qg7#",
+     "popular": {
+      "beginner": [],
+      "casual": [],
+      "club": []
+     },
+     "notes": {
+      "text": "53.Qg7# is mate: the queen checks from g7, and your king on f7 guards her, so Black's king can't take her. It can't go to g8 or h7 either."
+     },
+     "wrong": {
+      "g5g6": "The queen gives no check, but Black's king has no square left, and the pawn on h5 is blocked."
+     }
+    }
+   ]
+  },
+  {
    "title": "A rook against a queen",
    "fen": "8/8/8/8/6k1/5q2/6KR/8 w - - 24 85",
    "side": "white",
@@ -412,5 +510,6 @@
     }
    ]
   }
- ]
+ ],
+ "anySound": true
 }

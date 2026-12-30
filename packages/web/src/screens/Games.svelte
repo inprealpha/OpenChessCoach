@@ -27,7 +27,7 @@
   import { router } from '../lib/router.svelte.ts';
   import Icon from '../score/Icon.svelte';
 
-  /** Opened from the main menu's Import your games or Import more (#/games/import): start at the username, or at the PGN with `paste` (#/games/paste). */
+  /** Opened from the main menu's Import your games or Import games (#/games/import): start at the username, or at the PGN with `paste` (#/games/paste). */
   let { startImport = false, paste = false }: { startImport?: boolean; paste?: boolean } = $props();
   let notation = $state<HTMLTextAreaElement | undefined>();
   let history = $state<HTMLDivElement>();
@@ -322,7 +322,8 @@
       const from = { site, username: username.trim() };
       const r = await api.request('games.importUser', from, undefined, (done) => (fetching = done));
       if (!linked && r.imported + r.duplicates) offered = from;
-      const parts = [`Imported ${r.imported} finished ${r.imported === 1 ? 'game' : 'games'}`];
+      // New games also come by themselves, often just before this: "Imported 0" then stood over a list with today's in it.
+      const parts = [r.imported ? `Imported ${r.imported} finished ${r.imported === 1 ? 'game' : 'games'}` : 'There were no more finished games to fetch'];
       if (r.duplicates) parts.push(`${r.duplicates} already in your list`);
       if (r.skippedUnfinished) parts.push(`${r.skippedUnfinished} still in progress and skipped`);
       if (r.unreadable) parts.push(`${r.unreadable} that couldn’t be read`);

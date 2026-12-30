@@ -684,6 +684,12 @@ test('won after all, a game that got away leads on to the next', async ({ paired
   // The button under the goal and under the Coach's words leads to the game itself.
   await page.goto(`${app.url}/#/engine-game?got-away=1`);
   await expect(page.getByText(/^Your game against (Sam|Kim) got away\. Now win it\.$/)).toBeVisible();
+  // Under an answer about one of them, to that one.
+  for (const [i, who] of ['Sam', 'Kim'].entries()) {
+    await page.goto(`${app.url}/#/menu`);
+    await page.goto(`${app.url}/#/engine-game?got-away=1&game=${games[i]}`);
+    await expect(page.getByText(`Your game against ${who} got away. Now win it.`)).toBeVisible();
+  }
   // One move from mate, by a link like the app's own.
   await page.goto(`${app.url}/#/engine-game?${new URLSearchParams({ side: 'white', moves: 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6', against: 'Sam', game: String(games[0]) }).toString()}`);
   await page.getByRole('button', { name: 'Play on' }).click();
@@ -1536,7 +1542,7 @@ test.describe('Safe moves: other people’s positions', () => {
         }
         await tryMove(page, uci);
         await expect(page.getByText(`${best} works.`)).toBeInViewport();
-        if (held) await expect(page.getByText(`${goWrongElsewhere(held.danger, 1600)}, most often with ${playUci(start, held.trap.move.uci)!.san}.`)).toBeVisible();
+        if (held) await expect(page.getByText(`${goWrongElsewhere(held.danger, 'about 1600')}, most often with ${playUci(start, held.trap.move.uci)!.san}.`)).toBeVisible();
         else await expect(page.getByText('No trap here: players rated about 1600 usually play a move that works.')).toBeVisible();
         // How it works, so on the first five only.
         if (seen.trap + seen.none < 5) await expect(page.getByText(held && !seen.trap ? 'This one will be back another day, to see if you still find it.' : 'It won’t come back.')).toBeVisible();

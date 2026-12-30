@@ -71,6 +71,7 @@
   import { planToPlay } from '../lib/review-words.ts';
   import { keptPlan } from '../lib/plan.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
+  import { SCALE_NAME } from '@chess-coach/shared/rating-scale';
   import { randomId } from '../lib/random-id.ts';
   import { router } from '../lib/router.svelte.ts';
   import { currentSlot, recordOf, type BetterMove, type Saved } from '../lib/game-slot.ts';
@@ -88,6 +89,9 @@
     mistake: { stands: ', and it isn’t lost', then: 'Your game went wrong here. This time it didn’t.' },
     resigned: { stands: ', and it isn’t lost', then: 'You resigned here.' },
   };
+
+  /** In one game the Player looks for the opponent's best answer this often, and is then told it: at the sixth time it was only in the way. */
+  const QUESTIONS = 3;
 
   /** The position of the Player's own game to play on from; the form then asks only for the opponent. */
   let { from, asked }: { from?: PlayOnFrom | undefined; /** The Player's own opening that the form begins with. */ asked?: { name: string; side: Side } | undefined } = $props();
@@ -164,7 +168,7 @@
   $effect(() => {
     if (next && !picked) strength = next.strength;
   });
-  const whyThisOne = $derived(next?.strength === strength ? whyNextOpponent(next) : undefined);
+  const whyThisOne = $derived(next?.strength === strength ? whyNextOpponent(next, profile.scale) : undefined);
   // In memory only while there is an opponent to play.
   $effect(() => {
     maiaOnDevice.start();
@@ -196,7 +200,7 @@
       api.request('games.list', { limit: 30 }).then((r) => { void store.set('winners', winners = lastWinners(r.games)); }),
       api.request('play.letGo', {}).then((r) => {
         void store.set('letGo', gotAway = r);
-        const [first] = r.games;
+        const first = r.games.find((g) => String(g.gameId) === router.route.query.game) ?? r.games[0];
         if (winNext && first && !closed) router.replace(winItLink(first).slice('#/'.length));
       }),
     ]).catch(() => undefined).then(() => (filled = true));
@@ -221,9 +225,13 @@
   /** How the opponent picked in the form plays. */
   const opponentNote = $derived.by(() => {
     if (!isRatedOpponent(strength)) return 'The Engine at full strength.';
-    if (maiaOnDevice.ready || opponents?.human) return `Plays like a person rated about ${strength} on Lichess.`;
-    if (api.state === 'online') return `The opponent that plays like a person is still being downloaded. Until it is here, the Engine plays, set to about ${strength} on Lichess.`;
-    return `The Engine, set to about ${strength} on Lichess. With your desktop connected, the opponent plays like a person.`;
+    const linked = Boolean(profile.profile?.ratingSource);
+    const rated = `${opponentName(strength, profile.scale)} ${SCALE_NAME[profile.scale]}`;
+    // Somebody without an account anywhere asked what Lichess is, and what 800 counts.
+    const scale = linked ? '' : ' A higher number is stronger: ratings on Lichess, a chess site.';
+    if (maiaOnDevice.ready || opponents?.human) return linked ? `Plays like a person rated ${rated}.` : `Plays like a person, mistakes included.${scale}`;
+    if (api.state === 'online') return linked ? `The opponent that plays like a person is still being downloaded. Until it is here, the Engine plays, set to ${rated}.` : `The Engine plays until the opponent that plays like a person is downloaded.${scale}`;
+    return `The Engine${linked ? `, set to ${rated}` : ' plays'}. With your desktop connected, the opponent plays like a person.${scale}`;
   });
   let thinking = $state(false);
   let awaitingChoice = $state(false);
@@ -253,7 +261,7 @@
   let screen = $state<HTMLElement>();
 
   const finished = $derived(Boolean(game?.result));
-  const strengthName = $derived(opponentName(game?.strength ?? strength) ?? '');
+  const strengthName = $derived(opponentName(game?.strength ?? strength, profile.scale) ?? '');
   const plays = $derived(game?.like ? `Begins like ${game.like.name}, ${strengthName}` : `Engine strength: ${strengthName}`);
   /** The Player turned the board; the Winning Chances bar turns with it. */
   let flipped = $state(false);
@@ -728,7 +736,7 @@
    * the Engine's line show why it fails, so there is something to find, and once for the same move.
    */
   async function questionFor(m: PlayedMove, g: GradedMove): Promise<{ comment: string; reply: string; asks: NonNullable<NonNullable<Saved['offer']>['asks']> } | undefined> {
-    if (!asksReply || legalMoves(m.fenAfter).length < 2 || lookAt(m)) return undefined;
+    if (!asksReply || legalMoves(m.fenAfter).length < 2 || lookAt(m) || (game?.looks ?? []).filter((l) => l.reason).length >= QUESTIONS) return undefined;
     const found = await findings(g).catch(() => undefined);
     const comment = found && whatItAllows(g, found.pv, found.further);
     if (!comment) return undefined;
@@ -1276,8 +1284,8 @@
         <div class="options">
           {#each [...OPPONENT_RATINGS, FULL_STRENGTH] as value (value)}
             <label>
-              <input type="radio" name="strength" bind:group={strength} {value} onchange={() => (picked = true)} />
-              {#if isRatedOpponent(value)}<i class="visually-hidden">About</i> {value}{:else}{opponentName(value)}{/if}
+              <input type="radio" name="strength" bind:group={strength} {value} aria-label={opponentName(value, profile.scale)} onchange={() => (picked = true)} />
+              {opponentName(value, profile.scale)?.replace('about ', '').replace('under ', '<')}
             </label>
           {/each}
         </div>

@@ -101,14 +101,15 @@ function workAgainstApp(app: AppContext, row: OwnGame): WorkIn | null {
   const { topic } = kept;
   // Played on from a position, it has no first ten moves; and without a clock nobody's time runs out.
   const how = (topic === 'time' && !clocksIn(row).control) || topic === 'resigning' || (topic === 'opening-moves' && row.start_fen !== INITIAL_FEN) ? undefined : wentHow(topic, row, look);
+  if (!how) return null;
   const back = takenBackAt(app, topic, row);
-  const wrong = how?.wrong || back.length > 0;
+  const wrong = how.wrong || back.length > 0;
   const onTime = drawnBy(row) === 'time running out' ? 'ran out of time' : 'didn’t lose on time';
   return {
     topic,
-    ...(!how ? {} : { went: wrong ? WENT[topic].wrong : topic === 'time' ? onTime : scoreOf(row) ? WENT[topic].right : 'lost to something else' }),
-    moves: how ? [...how.moves, ...back].slice(0, HERE).sort((a, b) => a.ply - b.ply) : [],
-    uncounted: true, before: null, costs: '',
+    went: wrong ? WENT[topic].wrong : topic === 'time' ? onTime : scoreOf(row) ? WENT[topic].right : 'lost to something else',
+    moves: [...how.moves, ...back].slice(0, HERE).sort((a, b) => a.ply - b.ply),
+    before: null, costs: '',
   };
 }
 
@@ -130,11 +131,11 @@ function takenBackAt({ db }: AppContext, topic: PlayTopic, row: OwnGame): WorkIn
 }
 
 /** Of the games against the app since they agreed: that they aren't counted, and how the last one went. */
-function appGamesSay(app: AppContext, { topic, at }: Kept): string {
+function appGamesSay(app: AppContext, { at }: Kept): string {
   const [last] = againstApp(app.db, at);
   if (!last) return '';
-  const went = wentSays(workAgainstApp(app, last) ?? { topic, moves: [] }).map((p) => p.text).join('');
-  return ` ${UNCOUNTED}${went ? ` In your last game against it ${went}` : ''}`;
+  const work = workAgainstApp(app, last);
+  return ` ${UNCOUNTED}${work ? ` In your last game against it ${wentSays(work).map((p) => p.text).join('')}` : ''}`;
 }
 
 /**

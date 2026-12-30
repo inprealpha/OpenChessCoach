@@ -206,7 +206,7 @@ export const WITH_A_BOARD = `The Player sees the board, so don't describe it. Gi
 export const MOVE_TO_FIND = `Ask for the move in one or two sentences: which game it is from and which side they have. Say nothing of what went wrong there, what they played or what to look for, and give no arrows and no line.`;
 
 /** The button under an answer about the Player's own chess. */
-const START = `Under your answer can stand one button that takes the Player straight to something they can do. Give its name from the list as "start" when they want to practise, play or look at something, when they ask what to work on, or when your advice is on the list. For a plan it is the first step. Otherwise "start" is null, as for a question about their numbers, how they play or what you said before.
+const START = `Under your answer can stand one button that takes the Player straight to something they can do. Give its name from the list in "start" when they want to practise, play or look at something, ask what to work on, or your advice is on the list. Otherwise "start" is empty, as for a question about their numbers, how they play or what you said before.
 - "${THIS_AGAIN}" asks for their move in the position on the board, or in the one before the move of theirs that you name. So don't say the better move.
 - "${FROM_HERE.white}" or "… as Black" plays on from the board against the app, with either side. Only when they ask to play. Don't play it out in words.
 - "Second chances" goes through the mistakes of their own games. "Safe moves" asks which moves leave something to be taken.
@@ -215,7 +215,7 @@ const START = `Under your answer can stand one button that takes the Player stra
 Don't mention the button, or where else to find what it opens.`;
 
 /** They can keep it: a plan used to be a paragraph that nothing in the app remembered. */
-const PLAN = `Only when they ask for a plan or to change theirs, or what to do over several days: give its steps as "plan", ${PLAN_STEPS.from} to ${PLAN_STEPS.to} names from that list in order, one for each time they sit down. Begin with their own games: "Second chances" or "Again: …". Nothing too easy for their rating. The steps stand under your answer, so don't list them: say in two sentences what it is for and why it begins there. Otherwise "plan" is empty.`;
+const PLAN = `Give one name, also when you say two or three things: the first. More than one is a plan. Only when they ask for one, to change theirs, or what to do over several days, "start" has its steps in order, ${PLAN_STEPS.from} to ${PLAN_STEPS.to}, one for each time they sit down. Begin with their own games: "Second chances" or "Again: …". Nothing too easy for their rating. They stand under your answer: don't list them, say in two sentences what it is for and why it begins there.`;
 
 /** Where the move they ask about is taken back: told of the position after it alone, the Coach promised a mate in three that wasn't there yet. */
 function whereItBegins({ move, sideToMove }: Brief, starts: readonly string[]): string {
@@ -227,12 +227,12 @@ function whereItBegins({ move, sideToMove }: Brief, starts: readonly string[]): 
 /** What is in the app and where. A test holds these names to those on the screen. What it doesn't have stands here too: of that the Coach said it didn't know. */
 export const THE_APP = `The app has all of this, so never send them elsewhere:
 - Beside the board: arrows to step through the moves, “Flip board”, “Threat”. “Back to …” ends a line of their own.
-- Play: they choose their colour and the opponent's strength; one like them is offered. “Live Coaching in this game” turns the stops after a Blunder on or off.
+- Play: they choose their colour, a clock for themselves (“Your clock”) and the opponent's strength; one like them is offered. “Live Coaching in this game” turns the stops after a Blunder on or off.
 - Games: “Fetch your games” from Lichess or chess.com, “Paste a PGN” (typed from paper too), “open the Board” with “Set up a position”. The dots beside a game have “Delete game”.
 - Player Profile: “Your best moves”, once the desktop has found some, “Your rating”, and “Edit account” for their username.
 - Settings: “How the Coach teaches you”, and “Pair another device” for a phone.
 - A second chance comes back the next day when it went wrong, some days later when found.
-The app is free; you answer through their own AI account. Dark or light follows their device. There is no clock, sound, Chess960, friend to play, photo reading, saved position, export, sharing or daily reminder.`;
+The app is free; you answer through their own AI account. Dark or light follows their device. There is no sound, Chess960, friend to play, photo reading, saved position, export, sharing or daily reminder.`;
 
 /** What the app has already asked the Engine for this question. */
 const LOOKED = `After the brief comes "looked": one or two positions after it that matter for this question, checked by the engine. Read them like the brief.`;
@@ -414,10 +414,8 @@ const WISH_FIELDS = {
 
 const FACT_FIELD = { aboutThem: { type: ['string', 'null'], maxLength: 120 } };
 
-const startField = (starts?: readonly string[]): object => (starts ? { start: { type: ['string', 'null'], enum: [...starts, null] } } : {});
-
-// Names again, but not as an enum: the list would stand there twice.
-const PLAN_FIELD = { plan: { type: 'array', maxItems: PLAN_STEPS.to, items: { type: 'string' } } };
+/** One name is the button, several are a plan: `toRawReply` tells them apart. */
+const startField = (starts?: readonly string[], most = 1): object => (starts ? { start: { type: 'array', maxItems: most, items: { type: 'string', enum: starts } } } : {});
 
 /** The reply's schema, with the field for a wish only where the Player typed something. */
 export function replySchema(brief: Brief, starts?: readonly string[]): object {
@@ -426,8 +424,8 @@ export function replySchema(brief: Brief, starts?: readonly string[]): object {
   if (brief.job === 'about-player') {
     return {
       ...REPLY_SCHEMA,
-      required: [...REPLY_SCHEMA.required, 'line', ...(starts ? ['start', 'plan'] : []), ...(noticesFact(brief) ? ['aboutThem'] : [])],
-      properties: { ...REPLY_SCHEMA.properties, line: { type: 'array', maxItems: 12, items: { type: 'string' } }, ...startField(starts), ...(starts ? PLAN_FIELD : {}), ...(noticesFact(brief) ? FACT_FIELD : {}) },
+      required: [...REPLY_SCHEMA.required, 'line', ...(starts ? ['start'] : []), ...(noticesFact(brief) ? ['aboutThem'] : [])],
+      properties: { ...REPLY_SCHEMA.properties, line: { type: 'array', maxItems: 12, items: { type: 'string' } }, ...startField(starts, PLAN_STEPS.to), ...(noticesFact(brief) ? FACT_FIELD : {}) },
     };
   }
   if (!noticesWish(brief)) return REPLY_SCHEMA;
@@ -441,5 +439,5 @@ export function replySchema(brief: Brief, starts?: readonly string[]): object {
 /** Pi and OpenCode v2 take an example of the structured part in place of a JSON schema. */
 export const fencedReply = (brief: Brief, starts?: readonly string[]): string => `After your plain-language explanation, append a fenced JSON block with the structured data:
 \`\`\`json
-{"text":"<same plain-language explanation>","arrows":[],"highlights":[]${brief.job === 'about-player' ? `,"line":[]${starts ? ',"plan":[]' : ''}` : ''}${starts ? ',"start":null' : ''}${noticesWish(brief) ? ',"wish":null,"onlyNow":null' : ''}${noticesFact(brief) ? ',"aboutThem":null' : ''}}
+{"text":"<same plain-language explanation>","arrows":[],"highlights":[]${brief.job === 'about-player' ? ',"line":[]' : ''}${starts ? ',"start":[]' : ''}${noticesWish(brief) ? ',"wish":null,"onlyNow":null' : ''}${noticesFact(brief) ? ',"aboutThem":null' : ''}}
 \`\`\`${starts ? `\nThe names for "start":\n${starts.join('\n')}` : ''}`;

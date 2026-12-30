@@ -107,8 +107,6 @@ export interface WorkIn {
   went?: string;
   /** Where it went wrong in this game: two at most, the ones that lost the most. */
   moves: { ply: number; move: string; role?: Role; /** Not among the game's moves: the app stopped there. */ takenBack?: true }[];
-  /** A game against the app. */
-  uncounted?: true;
   /** The biggest piece lost the same way in another game. */
   before: LostPiece | null;
   /** What it comes to in all their games, where there is no such piece to name. */

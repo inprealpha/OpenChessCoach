@@ -144,13 +144,14 @@
     const { says = '', at, usual = '' } = keptWork.now.day ?? {};
     rememberChoice('evening', [says, at && `${at.text}${at.after}`, usual].filter(Boolean).join(' '));
   });
-  /** The step of their plan that is next, until they have done one today: then the card is what it always was. */
-  const step = $derived.by(() => {
-    const plan = keptPlan.shown;
-    const next = plan?.today ? undefined : plan?.next[0];
+  /** The step of their plan that is next. */
+  const nextStep = $derived.by(() => {
+    const next = keptPlan.shown?.next[0];
     // With none left the way to them ends on an empty page.
     return next?.start.kind === 'chances' && looked && !found ? undefined : next;
   });
+  /** The same until they have done one today: then the card is what it always was. */
+  const step = $derived(keptPlan.shown?.today ? undefined : nextStep);
   /**
    * One game a day comes before the plan. With the plan first, 9 of 10 simulated evenings began with a press past it, for the game
    * just played. With every new game first, whoever loses three a day would never come to the plan.
@@ -166,7 +167,9 @@
   let ledWin = $state.raw<NewGames['won']>();
   const won = $derived(loss ? undefined : card === 'win' ? ledWin : card || planFirst ? undefined : newGames.now.won);
   /** As a line beside another card it was passed over: whoever opens the menu presses the big button. */
-  const planned = $derived(!loss && !won && (!card || card === 'plan') ? step : undefined);
+  const planned = $derived(!loss && !won && (!card || card === 'plan') ? step
+    // Where it would be the next Lesson, which was another one than the plan had in the line below.
+    : card === 'other' ? nextStep : undefined);
   const chance = $derived(card === 'other' ? null : found);
   // Neither wait may keep a Player from starting: a slow answer, or games that take long to look through.
   let slow = $state(false);

@@ -29,7 +29,7 @@
   import type { BlunderLook, EngineGameRecord, LetGoGames } from '@chess-coach/shared/protocol';
   import { takesWhatIsLeft } from '@chess-coach/shared/second-chance';
   import { movePoints, whyFails, whyWorks, type LinePoint, type SoundPoint } from '@chess-coach/shared/second-chance-why';
-  import { takeNow } from '@chess-coach/shared/work';
+  import { takeNow, UNCOUNTED } from '@chess-coach/shared/work';
   import Board from '../components/Board.svelte';
   import BoardBar from '../components/BoardBar.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -1434,11 +1434,12 @@
                   <button type="button" class="secondary" disabled={!saved || saveFailed} onclick={askNewGame}>New game</button>
                 {/if}
               </div>
-              {#if keptWork.shown}
+              {#if workInGame.now?.went}
                 <div class="work" aria-live="polite">
-                  <WentHow topic={keptWork.shown.topic} work={workInGame.now} uncounted>
+                  <WentHow work={workInGame.now}>
                     {#snippet link(ply, move, stop)}<span class="with-stop"><button type="button" class="link" onclick={() => pickMove(ply)}>{move}</button>{stop}</span>{/snippet}
                   </WentHow>
+                  <p class="muted">{UNCOUNTED}</p>
                 </div>
               {/if}
               <PlanStepDone />

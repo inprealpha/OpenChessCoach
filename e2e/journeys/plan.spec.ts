@@ -6,7 +6,7 @@ import { legalMoves } from '@chess-coach/shared/chess';
 import { decisions, type LessonData } from '../../packages/shared/src/content/lessons.ts';
 import { expect, fenOf, play, test } from '../fixtures/app.ts';
 import { playedGames } from '../fixtures/played-games.ts';
-import { tryMove } from '../fixtures/second-chances.ts';
+import { tryMove, twoToTry } from '../fixtures/second-chances.ts';
 
 const newPositions = (JSON.parse(readFileSync(new URL('../../data/new-positions.json', import.meta.url), 'utf8')) as { positions: NewPosition[] }).positions;
 test.use({ appOptions: { newPositions } });
@@ -56,8 +56,8 @@ for (const width of [1280, 390, 320]) {
     else await tryMove(page, legalMoves(await fenOf(page))[0]!);
     await expect.poll(() => app.app.db.prepare('SELECT COUNT(*) AS n FROM chance_tries').get()).toEqual({ n: 1 });
     // Practice has no end of its own, so it says when it has counted for the plan.
-    // On a phone it stands beside the verdict: under the reasons it was below the edge.
-    const saysDone = page.getByText(width === 1280 ? 'Step 1 of your plan is done. Go on for as long as you like.' : 'Plan: step 1 done.');
+    // It stands beside the verdict: under the reasons it was below a phone's edge.
+    const saysDone = page.getByText('Plan: step 1 done.');
     const showMe = page.getByRole('button', { name: 'Show me' });
     await expect(saysDone.or(showMe)).toBeVisible();
     if (await showMe.isVisible()) await showMe.click();
@@ -154,6 +154,28 @@ test('a game in progress comes first, and the plan waits in a line below it', as
   await page.goto(app.url);
   await page.getByRole('link', { name: 'All steps' }).click();
   await expect(page.getByRole('heading', { name: 'Your plan' })).toBeVisible();
+});
+
+test('with nothing else to offer, the menu goes on with the plan and names no other Lesson', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await twoToTry(app);
+  const c = await CoachClient.connect(app.url, app.token);
+  await c.request('play.keepPlan', { names: ['Game: somebody of your level', 'Lesson: Pins'] });
+  await c.close();
+  await page.goto(`${app.url}/#/engine-game`);
+  await page.getByRole('button', { name: 'Start the Engine Game' }).click();
+  await play(page, 'e2e4', 'Engine Game board');
+  await page.getByRole('button', { name: 'Game options' }).click();
+  await page.getByRole('menuitem', { name: 'Resign' }).click();
+  await page.getByRole('button', { name: 'Yes, resign' }).click();
+  await expect(page.getByRole('link', { name: 'Review this game' })).toBeVisible();
+  // Their own mistakes are tried for today.
+  app.app.db.prepare("INSERT INTO chance_tries (position, at, uci, grade, first, repeated) SELECT DISTINCT position, ?, 'e2e4', 'Best', 1, 0 FROM second_chances").run(app.clock.now().toISOString());
+  await page.goto(app.url);
+  const card = page.getByRole('region', { name: 'Your plan' });
+  await expect(card).toContainText('Lesson: Pins');
+  await expect(card.getByRole('link', { name: 'Step 2 of 2' })).toBeVisible();
+  await expect(page.getByText('Your next Lesson')).toHaveCount(0);
 });
 
 test('whoever agrees to work on something can have a plan for it with one press', { tag: '@browsers' }, async ({ paired: page, app }) => {

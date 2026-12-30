@@ -72,10 +72,12 @@
   /** The Coach's last answer asks them to work on something. After any other answer the question above is the only one. */
   const askedBelow = $derived(Boolean(coach.entries.findLast((e) => e.from === 'coach' && !e.streaming)?.work));
 
-  // What to work on, or the question whether they want to, may come in above the box while the Player types in it, reads an answer or has scrolled past it. Safari
-  // before 27 doesn't hold the place then, so the page moves along with it.
+  // What to work on, or the question whether they want to, may come in above the box while the Player types in it, reads
+  // an answer or has scrolled past it. Safari before 27 doesn't hold the place then, so the page moves along with it.
   $effect.pre(() => {
     void [picture, agreed, askedBelow];
+    // A board in its own column stays where it is by itself: moved along, it went from under a piece being played.
+    if (boardBeside && untrack(() => talkBoard.shown)) return;
     const box = section?.querySelector('.coach');
     if (!box) return;
     const { top } = box.getBoundingClientRect();

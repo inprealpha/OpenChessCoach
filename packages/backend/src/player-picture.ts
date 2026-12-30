@@ -245,16 +245,11 @@ const lastSeen = (behind: readonly { game: { row: Row }; ply?: number }[]): Seen
   return { gameId: row.id, ply: moves.length, playedAt: row.played_at, move: ply ? labelOf(row.start_fen, moves) : `move ${Math.ceil(moves.length / 2)}` };
 });
 
-/** How many of the Player's games the Engine has looked through, and starts it on the others. The main menu asks only this: the whole picture kept its card waiting. */
-export async function howFar(app: AppContext): Promise<Pick<PlayerPicture, 'games' | 'looking'>> {
+/** Starts the Engine on the games it hasn't looked through. The main menu asks only this: the whole picture kept its card waiting. */
+export async function startLooking(app: AppContext): Promise<void> {
   await readGames(app);
   const rows = ownRows(app.db);
-  const looked = lookedGames(app.db, rows);
-  return farWith(app, rows, looked, () => returning(looked, checkedMoves(app.db)));
-}
-
-function farWith(app: AppContext, rows: readonly Row[], looked: readonly Looked[], again: () => Decision[]): Pick<PlayerPicture, 'games' | 'looking'> {
-  return { games: looked.length, looking: lookSoon(app, rows, again) ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null };
+  lookSoon(app, rows, () => returning(lookedGames(app.db, rows), checkedMoves(app.db)));
 }
 
 export function pictureOf(app: AppContext): PlayerPicture {
@@ -263,7 +258,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
   const looked = lookedGames(db, rows);
   const checked = checkedMoves(db);
   const again = returning(looked, checked);
-  const far = farWith(app, rows, looked, () => again);
+  const looking = lookSoon(app, rows, () => again);
   const known = repeats(again, checked);
   const due = toTry(app, new Set(known.flatMap((r) => r.positions)));
   const turns = new Map(looked.map((g) => [g.row.id, g]));
@@ -278,7 +273,8 @@ export function pictureOf(app: AppContext): PlayerPicture {
   const forks = forksIn(ideas);
   const ideasAgain = Object.fromEntries(Object.keys(IDEA_PUZZLES).flatMap((idea) => { const position = missed(idea); return position ? [[idea, position]] : []; }));
   return {
-    ...far,
+    games: looked.length,
+    looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
     agreed: keptIn(app)?.topic ?? null,
     clock: clockIn([...record.games.map((g) => g.row), ...rows.slice(0, LOOK_GAMES).filter((g) => speedOf(g) === 'bullet' && played(g))], looked),
     nextLevel: nextLevel(record),
@@ -492,19 +488,6 @@ function lookSoon(app: AppContext, rows: readonly Row[], again: () => Decision[]
   return true;
 }
 
-/** How long the games looked through since the app started took. */
-const pace = new WeakMap<AppContext, { games: number; ms: number }>();
-/** Before this many, the first of them, still starting the Engine, would say too much. */
-const PACE_AFTER = 5;
-
-/** How many minutes the games still to be looked through will take, by those before them. */
-export function minutesLeft(app: AppContext, looking: PlayerPicture['looking']): number | null {
-  const { games, ms } = pace.get(app) ?? { games: 0, ms: 0 };
-  // The last games are looked through, and the positions that came back are being checked: how long that takes isn't known.
-  if (!looking || looking.done >= looking.total) return null;
-  return games >= PACE_AFTER ? Math.max(1, Math.ceil(((looking.total - looking.done) * ms) / games / 60_000)) : null;
-}
-
 /** How many games are looked through before a screen showing the picture hears of it, and before the positions that came back are checked. */
 const TELL_EVERY = 5;
 const CHECK_EVERY = 50;
@@ -535,15 +518,12 @@ async function look(app: AppContext): Promise<void> {
     if (app.stopping.aborted) return;
     const id = nextToLook(app, ownRows(app.db));
     if (id === undefined) break;
-    const began = performance.now();
     await attempt(id, `game ${id}`, async () => {
       const game = getGame(app.db, id);
       const swept = await app.desktopEngine.sweep(game.moves, game.startFen, app.stopping, undefined, 'picture');
       if (sideOf(app.db, id) === game.playerSide) keepTurns(app.db, id, swept, game.playerSide);
     });
     if (i % CHECK_EVERY === 0) await attempt(CHECKING, 'positions that came back', () => checkReturning(app));
-    const { games, ms } = pace.get(app) ?? { games: 0, ms: 0 };
-    pace.set(app, { games: games + 1, ms: ms + performance.now() - began });
     if (i % TELL_EVERY === 0) app.broadcast({ kind: 'player-picture' });
   }
   if (!app.stopping.aborted) await attempt(CHECKING, 'positions that came back', () => checkReturning(app));

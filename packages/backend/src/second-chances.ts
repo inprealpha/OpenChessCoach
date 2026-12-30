@@ -27,6 +27,7 @@ import { guessAt, shareWrong } from './how-common.ts';
 import { answerSeen, goodAnswers } from './looks.ts';
 import type { OtherPosition } from './new-positions.ts';
 import { getProfile } from './profile.ts';
+import { LATELY_GAMES } from './lately.ts';
 import { getReview } from './reviews.ts';
 import { knownPlayerMaiaRating } from './tempting-moves/rating.ts';
 import { endFor } from '@chess-coach/shared/resigning';
@@ -36,8 +37,6 @@ import { leftAgain } from './work.ts';
 
 /** How many of the Player's newest games are looked through. */
 export const SCAN_GAMES = 40;
-/** How many of them are graded ahead of their Review: about 15 seconds each. */
-const GRADED_AHEAD = 3;
 /** How far down the game list to look for the Player's own games. */
 const LIST_LIMIT = 200;
 /** How long a game the Engine couldn't look through is left alone before the next attempt. */
@@ -742,11 +741,12 @@ function lookAt(app: AppContext, id: number): Promise<void> {
 
 /**
  * Grades the newest games before anybody asks for their Review, which then opens at once. Only the
- * Engine remembers it (engine/service.ts): no Review is saved that the Player didn't ask for.
+ * Engine remembers it (engine/service.ts): no Review is saved that the Player didn't ask for. About 15 seconds
+ * each. They are the games the Coach is told of: a position it shows from one then waits for no search.
  */
 async function gradeAhead(app: AppContext): Promise<void> {
   lookingAt(app).graded = true;
-  for (const { id } of ownGames(app.db).filter((g) => !g.hasReview).slice(0, GRADED_AHEAD)) {
+  for (const { id } of ownGames(app.db).filter((g) => !g.hasReview).slice(0, LATELY_GAMES)) {
     if (lookingAt(app).now.size || app.stopping.aborted) return;
     await gradeSoon(app, id, 'nobody');
   }

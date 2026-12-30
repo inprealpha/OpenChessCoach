@@ -3,7 +3,7 @@ import { INITIAL_FEN, isValidFen, playLine, turnOf } from '@chess-coach/shared/c
 import { isBadGrade } from '@chess-coach/shared/grader';
 import type { CoachAsk, CoachRequest, ShownBoard } from '@chess-coach/shared/coach/types';
 import { AppError } from '../errors.ts';
-import { askedAbout, calendarDays, dayOf, gameLine, latelyLines, thisGame, wholeGame } from '../lately.ts';
+import { askedAbout, calendarDays, dayOf, EVERY, gameLines, latelyLines, numbersOfDay, thisGame, wholeGame } from '../lately.ts';
 import { openingByMoves } from '../openings.ts';
 import { LEFT_LESSON } from '../counts.ts';
 import { withCoachDeadline } from '../coach/deadline.ts';
@@ -62,22 +62,26 @@ const gamesFor = (app: AppContext, keptBack: KeptBack | undefined, say: (status:
   },
 });
 
-/** Every saved game, to SQLite. */
-const EVERY = -1;
-
 /** The board beside a conversation about the Player's own chess, for one answer of the Coach's. `asked` is the game they ask about. */
 function boardFor(app: AppContext, asked: OwnGame | undefined, delta: RequestContext['delta'], signal: AbortSignal): BoardTool {
   const now = app.clock.now();
   const rating = knownPlayerMaiaRating(app.db);
-  let games: BoardGame[] | undefined;
-  return new BoardTool({
-    games: () => games ??= withGame(askedAbout(app, EVERY), asked).map((g) => ({
+  const allGames = (): BoardGame[] => {
+    const rows = askedAbout(app, EVERY);
+    const line = gameLines(app, rows);
+    const numbers = numbersOfDay(rows, now);
+    return withGame(rows, asked).map((g) => ({
       id: g.id, startFen: g.start_fen, moves: g.moves.split(' '), side: g.player_side,
       days: [dayOf(g.played_at, now), ...calendarDays(g.played_at, now), localDay(g.played_at)],
-      title: `Your game of ${calendarDays(g.played_at, now).at(-1)}`,
+      on: calendarDays(g.played_at, now).at(-1)!,
       asked: g.id === asked?.id,
-      says: () => gameLine(g, now),
-    })),
+      nth: numbers.get(g.id)?.nth,
+      says: () => line(g),
+    }));
+  };
+  let games: BoardGame[] | undefined;
+  return new BoardTool({
+    games: () => games ??= allGames(),
     opening: (moves) => openingByMoves(moves),
     onShown: (board) => delta('', undefined, undefined, board),
     engine: (fen, startFen, moves) => {

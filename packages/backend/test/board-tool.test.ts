@@ -39,7 +39,7 @@ it('shows a move of one of their games, with arrows and a line that the Engine o
     show: { day: 'Yesterday', move: '3. Qg4' },
     reply: { text: 'You gave the queen away.', arrows: [{ uci: 'd1g4', brush: 'red' }, { uci: 'a2a4', brush: 'green' }], line: ['Qg4', 'Bxg4', 'a4'] },
   });
-  expect(board).toMatchObject({ moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5'], side: 'white', gameId: 1, line: ['d1g4', 'c8g4'] });
+  expect(board).toMatchObject({ moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5'], side: 'white', gameId: 1, title: expect.stringMatching(/^\d+ [\w ]+, before 3\.\u00a0Qg4$/), line: ['d1g4', 'c8g4'] });
   expect(board).not.toHaveProperty('find');
   expect(arrows).toEqual([{ from: 'd1', to: 'g4', brush: 'red' }]);
   expect(stripped).toBe(1);
@@ -66,6 +66,7 @@ it('tells nobody the move to find: not in the words, an arrow or a line', async 
   const told = await ask({ show, reply: { text: 'Play Nc3 here.', arrows: [{ uci: 'b1c3', brush: 'green' }], line: ['Nc3'] } });
   expect(told).toMatchObject({ text: 'What would you play here?', arrows: [], board: { find: true, played: 'd1g4' } });
   expect(told.board).not.toHaveProperty('line');
+  expect(told.board!.title).not.toContain('before');
   expect((await ask({ show, reply: { text: 'You have White.' } })).text).toBe('You have White.');
   // Not a move of theirs.
   expect((await ask({ show: { ...show, move: '2… Qxd5' } })).board).toBeUndefined();
@@ -86,9 +87,11 @@ it('asks which game is meant when several of one day have the move, and never pi
   const show = { day: 'Yesterday', move: '3. Qg4' };
   expect((await ask({ show })).board).toBeUndefined();
   const tool = app.coach.lastBoard!;
-  expect((await tool.show(show)).text).toMatch(/^2 of their games of Yesterday have that move.*\n1: Yesterday.*There: 1\. e4 d5 2\. Nc3 dxe4 3\. Qg4\n2: Yesterday.*2\. exd5 Qxd5 3\. Qg4$/);
-  expect((await ask({ show: { ...show, which: 2 } })).board).toMatchObject({ gameId: 1, moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5'] });
+  expect((await tool.show(show)).text).toMatch(/^2 of their games of Yesterday have that move.*\nYesterday.*, game 2 of 2 that day\. There: 1\. e4 d5 2\. Nc3 dxe4 3\. Qg4\nYesterday.*, game 1 of 2 that day\..*2\. exd5 Qxd5 3\. Qg4$/);
+  expect((await ask({ show: { ...show, which: 1 } })).board).toMatchObject({ gameId: 1, moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5'] });
   expect((await ask({ show: { ...show, which: 3 } })).board).toBeUndefined();
+  // The same number as in what the Coach is told of their games.
+  expect(app.coach.briefs.at(-1)!.lately).toEqual([expect.any(String), expect.stringContaining('game 2 of 2 that day'), expect.stringContaining('game 1 of 2 that day')]);
 });
 
 it('takes the number of a move alone as the Player’s own, and says how the game went on', async () => {
@@ -152,7 +155,7 @@ it('takes the game whose summary they ask under for the one they mean, and still
   expect((await ask({ show }, { gameId: 2 })).board).toMatchObject({ gameId: 2 });
   const { text } = await app.coach.lastBoard!.show({ ...show, which: 0 });
   expect(text).toContain('3 of their games of Yesterday have that move');
-  expect((await ask({ show: { ...show, which: 1 } }, { gameId: 2 })).board).toMatchObject({ gameId: 3 });
+  expect((await ask({ show: { ...show, which: 3 } }, { gameId: 2 })).board).toMatchObject({ gameId: 3 });
 });
 
 it('shows how a game stood when it ended, by the number of the move they didn’t make', async () => {

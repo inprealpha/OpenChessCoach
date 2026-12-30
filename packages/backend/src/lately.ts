@@ -27,8 +27,10 @@ import { getProfile } from './profile.ts';
 import { getReview } from './reviews.ts';
 import { firstTries } from './second-chances.ts';
 
+/** Every saved game, to SQLite. */
+export const EVERY = -1;
 /** How many games back the Coach hears of, and how many mistakes in each: a week for most Players. */
-const GAMES = 8;
+export const LATELY_GAMES = 8;
 const MISTAKES = 2;
 const WEEK = 7;
 const MAX_REASON = 170;
@@ -39,6 +41,10 @@ const HARM: ReadonlySet<MoveFact['kind']> = new Set(['takes', 'promotes', 'check
 const SIGNS: Partial<Record<MoveGrade, string>> = { Inaccuracy: '?!', Mistake: '?', Blunder: '??' };
 const signed = ({ san, grade }: Pick<GradedMove, 'san' | 'grade'>) => `${san}${SIGNS[grade] ?? ''}`;
 
+// Made once: every saved game's day is written for one answer, and `toLocaleDateString` makes one each time.
+const DAY_AND_MONTH = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' });
+const IN_FULL = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
 /** "Today", "Yesterday", else "Monday 21 December". A night belongs to its evening, as on the main menu: after midnight the Coach said "you've played one game today" beside "today’s 8 games". */
 export function dayOf(playedAt: string, now: Date): string {
   const days = Math.round((practiceDay(now.getTime()) - practiceDay(Date.parse(playedAt))) / 86_400_000);
@@ -48,13 +54,13 @@ export function dayOf(playedAt: string, now: Date): string {
 /** "Monday 21 December", with the year where it isn't this one. */
 function dayInFull(playedAt: string, now: Date): string {
   const at = new Date(playedAt);
-  return at.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) }).replace(',', '');
+  return `${IN_FULL.format(at).replace(',', '')}${at.getFullYear() === now.getFullYear() ? '' : ` ${at.getFullYear()}`}`;
 }
 
 /** A day without its weekday, as somebody may name it: "21 December 2026", and "21 December" within this year. */
 export function calendarDays(playedAt: string, now: Date): string[] {
   const at = new Date(playedAt);
-  const day = at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  const day = DAY_AND_MONTH.format(at);
   return [`${day} ${at.getFullYear()}`, ...(at.getFullYear() === now.getFullYear() ? [day] : [])];
 }
 
@@ -92,6 +98,26 @@ function kindOf(g: OwnGame): string {
 export const moveCount = (g: OwnGame) => Math.ceil(g.moves.split(' ').length / 2);
 /** "Today, Lichess rapid, White, Italian Game, lost by resigning in 31 moves". */
 export const gameLine = (g: OwnGame, now: Date): string => `${dayOf(g.played_at, now)}, ${kindOf(g)}${SIDE_NAMES[g.player_side]}, ${g.opening}, ${ending(g)} in ${moveCount(g)} moves`;
+
+/** Which game of its day each one was, the first being 1, for the days with several. `rows`: all the games of those days. */
+export function numbersOfDay(rows: readonly OwnGame[], now: Date): Map<number, { nth: number; of: number }> {
+  const days = new Map<string, OwnGame[]>();
+  for (const g of rows) {
+    const day = dayOf(g.played_at, now);
+    days.set(day, [...(days.get(day) ?? []), g]);
+  }
+  return new Map([...days.values()].flatMap((games) => (games.length < 2 ? [] : games.map((g, i) => [g.id, { nth: games.length - i, of: games.length }] as const))));
+}
+
+/** `gameLine`, with its number where the day has several: told only the day, the board had to ask the Coach which game it meant, a turn more. */
+export function gameLines(app: AppContext, rows: readonly OwnGame[] = askedAbout(app, EVERY)): (g: OwnGame) => string {
+  const now = app.clock.now();
+  const numbers = numbersOfDay(rows, now);
+  return (g) => {
+    const n = numbers.get(g.id);
+    return `${gameLine(g, now)}${n ? `, game ${n.nth} of ${n.of} that day` : ''}`;
+  };
+}
 
 /** After such a game's line. */
 const AGAINST_APP = ', against the app, so in none of the counts of their games';
@@ -168,8 +194,9 @@ export function latelyLines(app: AppContext, { except, keptBack }: { except?: nu
   const tries = firstTries(db);
   const tried = triesSay([...tries.values()].flat().filter((t) => t.at >= since));
   const looks = quickLooks(app);
+  const line = gameLines(app, rows);
   const week = rows.filter((g) => g.source !== 'engine' && Date.parse(g.played_at) >= since);
-  const lines = rows.filter((g) => g.id !== except).slice(0, GAMES).map((g) => {
+  const lines = rows.filter((g) => g.id !== except).slice(0, LATELY_GAMES).map((g) => {
     const wrong = wrongIn(app, g);
     const look = looks.get(g.id);
     const mistakes = wrong?.map(({ move, reason }) => {
@@ -177,7 +204,7 @@ export function latelyLines(app: AppContext, { except, keptBack }: { except?: nu
       const later = tries.get(positionKey(move.fenBefore))?.findLast((t) => t.at > Date.parse(g.played_at));
       return `${moveLabel(move.fenBefore, signed(move))}${timeOf(timesOf(g), move.ply)} ${reason}${later ? ` (In Second chances since: ${triedSays(move.fenBefore, later)}.)` : ''}`.trim();
     });
-    return `${gameLine(g, now)}${g.source === 'engine' ? AGAINST_APP : ''}.${clocksAtEnd(g)} ${
+    return `${line(g)}${g.source === 'engine' ? AGAINST_APP : ''}.${clocksAtEnd(g)} ${
       mistakes?.length ? mistakes.join(' | ') : wrong ? 'No mistake that mattered.' : look ? quickLookSays(g, look, 'any', MISTAKES, keptBack) : 'Not looked through yet.'}`;
   });
   return [...weekLine(week), ...(tried ? [`In Second chances in the last ${WEEK} days they ${tried}`] : []), ...lines];
@@ -263,12 +290,13 @@ function falls({ playerSide, moves }: Review, side: Side, rating: number): strin
 }
 
 /** The game whose summary the Player asks under. Without its turning points the Coach looked for them move by move, and missed one; without the opponent's it said that their mistakes aren't counted. */
-export function thisGame({ db, clock }: AppContext, g: OwnGame): string {
+export function thisGame(app: AppContext, g: OwnGame): string {
+  const { db } = app;
   const review = getReview(db, g.id);
   const { lichessRating } = getProfile(db);
   const back = onlyTakenBack(db, g).map(({ position, uci }) => moveLabel(position, uciToSan(position, uci) ?? uci));
   return [
-    `${gameLine(g, clock.now())}${g.source === 'engine' ? AGAINST_APP : ''}. The Player asks from under its summary.`,
+    `${gameLines(app)(g)}${g.source === 'engine' ? AGAINST_APP : ''}. The Player asks from under its summary.`,
     review && `Mistakes and Blunders, each with the Player's winning chances before→after it. The Player's ${falls(review, g.player_side, lichessRating)}. The opponent's ${falls(review, otherSide(g.player_side), lichessRating)}.`,
     back.length && `When the game stopped for them, they took back ${back.join(', ')}: mistakes too, but not among its moves.`,
     review?.overview && `They have just read there: “${review.overview.text}”`,

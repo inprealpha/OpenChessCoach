@@ -358,7 +358,7 @@ for (const width of [1280, 390, 320]) {
     await ask('Show me where I lose my queen');
     await expect(coachs).toBeInViewport({ ratio: 0.9 });
     await expect.poll(() => fenOf(page)).toBe(afterQxd5);
-    await expect(coachs.getByRole('heading')).toHaveText('Your game of 11 January');
+    await expect(coachs.getByRole('heading')).toHaveText('11 January, before 3. Qg4');
     await coachs.getByRole('button', { name: /Next/ }).click();
     await coachs.getByRole('button', { name: /Next/ }).click();
     await expect.poll(() => fenOf(page)).toContain('/6b1/');

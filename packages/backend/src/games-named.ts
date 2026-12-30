@@ -5,11 +5,9 @@ import { playLine } from '@chess-coach/shared/chess';
 import { movesNamed, names, type NamedMove } from '@chess-coach/shared/coach/moves-named';
 import type { NamedGame } from '@chess-coach/shared/coach/types';
 import type { AppContext } from './handlers/index.ts';
-import { askedAbout, dayOf, gameLine } from './lately.ts';
+import { askedAbout, dayOf, EVERY, gameLine } from './lately.ts';
 import { withGame, type OwnGame } from './player-picture.ts';
 
-/** Every saved game, to SQLite. */
-const EVERY = -1;
 /** Whether only one of more games than this had a move isn't looked at: each would be played through, and hardly ever does only one. */
 const TOO_MANY = 40;
 

@@ -133,7 +133,7 @@ it('counts a kind of mistake against the other games that ended the same way', a
   looked(add(app, { won: true }), 0);
   const text = find(app, { opening: 'Ruy', result: 'lost', mistake: 'left a piece' });
   expect(text).toContain('Counted in the games they lost that were looked through move by move: 1 of 1 fit "left a piece". Of the others: 1 of 2. Too few games to say whether that is more than luck.');
-  expect(text).toContain('Yesterday, chess.com rapid, White, Ruy Lopez, lost in 30 moves (1000 against 1000). 1. e4?? left something to be taken');
+  expect(text).toContain('Yesterday, chess.com rapid, White, Ruy Lopez, lost in 30 moves, game 1 of 4 that day (1000 against 1000). 1. e4?? left something to be taken');
 });
 
 it('counts the wins that got away among the games they were winning, at every speed', async () => {

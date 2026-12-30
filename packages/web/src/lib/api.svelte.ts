@@ -157,9 +157,10 @@ class Api {
     if (this.token) {
       // A sleeping desktop can leave both configuration and the session
       // check hanging. Give them a single grace period before local play.
-      const alone = () => { if (this.state === 'starting' && this.token) this.showOffline(); };
       // One that has answered is there, though a busy one takes longer to be ready.
-      setTimeout(() => (this.answered ? setTimeout(alone, SILENT_MS - ALONE_MS) : alone()), ALONE_MS);
+      setTimeout(() => {
+        if (this.state === 'starting' && this.token && !this.answered) this.showOffline();
+      }, ALONE_MS);
       await config;
       return this.connect(pairCode);
     }

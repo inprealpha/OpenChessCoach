@@ -1,10 +1,23 @@
 // What the desktop says a moment later moves nothing that is already under the Player's finger (everyFrame).
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { CoachClient } from '../../packages/backend/src/client.ts';
 import { boxOf, connection, expect, play, test } from '../fixtures/app.ts';
 import { everyFrame } from '../fixtures/frames.ts';
 import { late } from '../fixtures/late.ts';
 import { lostReview, playedGames } from '../fixtures/played-games.ts';
+
+/**
+ * The desktop's first word comes this soon, whatever the test machine has to do: it can leave the desktop silent for
+ * seconds, and then the app rightly goes on without it.
+ */
+const answersWithin = (page: Page, ms: number) => page.addInitScript((wait) => {
+  const { fetch } = window;
+  window.fetch = async (...asked) => {
+    if (asked[0] !== '/api/session') return fetch(...asked);
+    await new Promise((later) => setTimeout(later, wait));
+    return Response.json({});
+  };
+}, ms);
 
 test('what stands under the words of a Review stays there while the Coach begins to write', async ({ paired: page, app }) => {
   await late(page, 2000, 'review.explain');
@@ -86,10 +99,7 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     await expect(asks).toBeVisible({ timeout: 60_000 });
     await expect(menu.getByRole('link', { name: /^You are working on:/ })).toBeVisible();
     // A Wi-Fi that has just woken: the first word of the desktop takes a second.
-    await page.route('**/api/session', async (route) => {
-      await new Promise((later) => setTimeout(later, 300));
-      await route.continue();
-    });
+    await answersWithin(page, 300);
     await late(page, 400, 'play.work', 'games.list');
     await page.addInitScript(() => {
       const seen = Object.assign(window, { places: [] as string[], states: [] as string[] });
@@ -113,7 +123,8 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
   });
 
   test('a desktop that has answered, but takes long to be ready, is not called gone', async ({ paired: page, app }) => {
-    await late(page, 2000, 'hello');
+    await answersWithin(page, 0);
+    await late(page, 3500, 'hello');
     await page.goto(app.url);
     await page.addInitScript(() => {
       const states: string[] = Object.assign(window, { states: [] as string[] }).states;
@@ -277,8 +288,11 @@ test.describe('on a phone', { tag: '@browsers' }, () => {
     await coachs.getByRole('button', { name: 'Show the move' }).click();
     await expect(another).toBeVisible();
     await expect(coachs.locator('.legend')).toBeAttached();
+    const next = coachs.getByRole('button', { name: /^Next/ });
+    // Half below the screen's edge, Playwright would scroll the page to press it.
+    await next.scrollIntoViewIfNeeded();
     const stepped = await everyFrame(page, buttons, async () => {
-      await coachs.getByRole('button', { name: /^Next/ }).click();
+      await next.click();
       await expect(coachs.locator('.legend')).toHaveCount(0);
     });
     expect(stepped).toHaveLength(1);

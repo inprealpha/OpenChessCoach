@@ -58,11 +58,11 @@ describe('knight forks that stand out', () => {
 describe('the one thing to work on', () => {
   const trait = (topic: Trait['topic'], verdict: Trait['verdict'], more: Partial<Trait> = {}): Trait => ({ topic, verdict, because: [], again: null, last: [], change: null, ...more });
   it.each<[string, Trait[], string | undefined, Trait['topic'] | undefined]>([
-    ['pieces, which cost nearly everybody the most, whatever stands out', [trait('opening-moves', 'more'), trait('time', 'more'), trait('taken', 'no')], 'Before each move: what can be taken?', 'taken'],
+    ['pieces, which cost nearly everybody the most, whatever stands out', [trait('opening-moves', 'more'), trait('time', 'more'), trait('taken', 'no')], 'Before each move: what can they take?', 'taken'],
     ['the clock where that costs more', [trait('time', 'more', { points: 17 }), trait('taken', 'no', { points: 12 })], 'Don’t run out of time', 'time'],
     ['the clock to somebody who keeps their pieces well, though the pieces cost a little more', [trait('time', 'more', { points: 14 }), trait('taken', 'less', { points: 17 })], 'Don’t run out of time', 'time'],
-    ['pieces where the clock costs less', [trait('time', 'more', { points: 9 }), trait('taken', 'no', { points: 23 })], 'Before each move: what can be taken?', 'taken'],
-    ['pieces also to somebody who keeps them better than others', [trait('resigning', 'more'), trait('time', 'no'), trait('taken', 'less')], 'Before each move: what can be taken?', 'taken'],
+    ['pieces where the clock costs less', [trait('time', 'more', { points: 9 }), trait('taken', 'no', { points: 23 })], 'Before each move: what can they take?', 'taken'],
+    ['pieces also to somebody who keeps them better than others', [trait('resigning', 'more'), trait('time', 'no'), trait('taken', 'less')], 'Before each move: what can they take?', 'taken'],
     ['nothing after a few games', [trait('taken', 'few')], undefined, undefined],
   ])('says %s', (_, traits, says, topic) => {
     const work = workOn({ traits, agreed: null, looking: null });
@@ -82,7 +82,7 @@ describe('the one thing to work on', () => {
 
 it('tells the Coach only what is known, and that it is open where it is', () => {
   const traits = traitsOf({ games: [], looked: [], rating: 1500 }, []).map((t) => ({ ...t, again: null, last: [] }));
-  const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], ideasAgain: {}, forks: null, agreed: null, clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
+  const picture: PlayerPicture = { games: 120, looking: null, traits, repeats: [], ideas: [], ideasAgain: {}, forks: null, agreed: null, lost: null, clock: { kinds: [], moves: { of: 0, quick: 0 }, mistakes: { of: 0, quick: 0 } } };
   expect(pictureLines(picture)).toEqual(["Counted in the Player's last 120 games."]);
   expect(pictureLines({ ...picture, nextLevel: 'Players 200 points higher.' })).toContain('Players 200 points higher.');
   expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'unsure', because: ['Numbers.'], again: null, last: [], change: null }, { topic: 'taken', verdict: 'more', because: ['More numbers.'], again: null, last: [], change: null }] }).slice(1))
@@ -91,7 +91,10 @@ it('tells the Coach only what is known, and that it is open where it is', () => 
     .toEqual(["Counted in the Player's last 120 games.", 'Keeping your pieces safe: better than before. Then and now.', 'Keeping your pieces safe: like other players.']);
   // The reasons stand with what to work on: with those of something else first, the Coach advised that instead.
   expect(pictureLines({ ...picture, traits: [{ topic: 'taken', verdict: 'no', because: ['Numbers.'], costs: 'Half of it.', goal: { own: 'You: 11.', above: 'Others: 9.' }, again: null, last: [], change: null }] })[0])
-    .toBe('What to work on: Before each move: what can be taken? Half of it. Numbers. You: 11. Others: 9.');
+    .toBe('What to work on: Before each move: what can they take? Half of it. Numbers. You: 11. Others: 9.');
+  const lost = { of: 20, times: 2, biggest: [{ gameId: 1, ply: 5, move: '3. Qg4', lost: 'a queen for a pawn', opponent: 'Ann' }] };
+  expect(pictureLines({ ...picture, lost, traits: [{ topic: 'taken', verdict: 'no', because: ['Numbers.'], again: null, last: [], change: null }] })[0])
+    .toBe('What to work on: Before each move: what can they take? Numbers. Pieces lost this way in the newest 20 games: 2, the biggest: a queen for a pawn with 3. Qg4 against Ann.');
   // Ideas come last, as a brief that is too long loses its end.
   expect(pictureLines({ ...picture, traits: [{ topic: 'time', verdict: 'no', because: ['Numbers.'], again: null, last: [], change: null }], ideas: [{ idea: 'fork', chances: ['took', 'took', 'took'], typical: 0.7, allowed: 0 }] }).slice(1))
     .toEqual(['Keeping enough time: like other players. Numbers.', 'Other forks: You found 3 of 3. Players of your strength find 7 in 10.']);

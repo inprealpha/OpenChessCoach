@@ -23,7 +23,7 @@ import { openingByMoves, openingName } from './openings.ts';
 import { getProfile } from './profile.ts';
 import { ratingStories } from './rating.ts';
 import { chancesFirst, copiesOf, oneToTry, reachOf, save, toTry } from './second-chances.ts';
-import { keptIn } from './work.ts';
+import { keptIn, lostLately } from './work.ts';
 import { DEFAULT_RATING } from './tempting-moves/port.ts';
 import { knownPlayerMaiaRating, maiaRating } from './tempting-moves/rating.ts';
 import { keepTurns, keptTurns } from './turns.ts';
@@ -276,6 +276,7 @@ export function pictureOf(app: AppContext): PlayerPicture {
     games: looked.length,
     looking: looking ? { done: looked.length, total: Math.min(rows.length, LOOK_GAMES) } : null,
     agreed: keptIn(app)?.topic ?? null,
+    lost: lostLately(record.looked),
     clock: clockIn([...record.games.map((g) => g.row), ...rows.slice(0, LOOK_GAMES).filter((g) => speedOf(g) === 'bullet' && played(g))], looked),
     nextLevel: nextLevel(record),
     playingOn: playingOn(record.games.map((g) => ({ ...g, at: Date.parse(g.row.played_at) }))),

@@ -128,21 +128,28 @@ describe('in the Review of a game', () => {
     const fine = nothing('Cy', '1-0');
     const tonight = queen('Dee');
     const said = says(tonight)!;
-    expect(said).toMatchObject({ topic: 'taken', moves: [{ ply: 5, move: '3. Qg4', role: 'queen' }], of: 20 });
+    expect(said).toMatchObject({ topic: 'taken', moves: [{ ply: 5, move: '3. Qg4', role: 'queen' }] });
     expect(said.went).toBeUndefined();
-    expect(said.before).toEqual([
-      { gameId: first, ply: 5, move: '3. Qg4', role: 'queen', opponent: 'Ann' },
-      { gameId: second, ply: 5, move: '3. Nxe5', role: 'knight', opponent: 'Bob' },
-    ]);
+    expect(said.before).toEqual({ of: 20, times: 2, biggest: [
+      { gameId: first, ply: 5, move: '3. Qg4', lost: 'a queen', opponent: 'Ann' },
+      { gameId: second, ply: 5, move: '3. Nxe5', lost: 'a knight for a pawn', opponent: 'Bob' },
+    ] });
     // Nothing to say of a game in which nothing was left.
     expect(says(fine)).toBeNull();
+  });
+
+  it('calls no piece lost that was won back, by the move after or the one after that', async () => {
+    const { game, says } = await played();
+    // The queens go off: 3. Qf3 Qxf3 4. Nxf3.
+    game('e2e4 d7d5 e4d5 d8d5 d1f3 d5f3 g1f3', [[5, 0, 0.3, 2, 'b1c3', 'd5f3']], 'Ann');
+    expect(says(game('e2e4 d7d5 e4d5 d8d5 d1g4 c8g4', [[5, 0, 0.9, 2, 'b1c3', 'c8g4']], 'Bob'))!.before).toBeNull();
   });
 
   it('names the two moves of a game that lost the most, not its first two', async () => {
     const { game, says } = await played();
     // 2. a3 leaves a pawn, 3. Qg4 the queen and 4. Ba6 a bishop.
     const id = game('e2e4 d7d5 a2a3 d5e4 d1g4 c8g4 f1a6 b8a6', [[3, 0, 0.2, 1, 'e4d5', 'd5e4'], [5, 0, 0.9, 2, 'b1c3', 'c8g4'], [7, 0, 0.3, 2, 'f2f3', 'b8a6']], 'Ann');
-    expect(says(id)!.moves).toEqual([{ ply: 5, move: '3. Qg4', role: 'queen', lost: true }, { ply: 7, move: '4. Ba6', role: 'bishop', lost: true }]);
+    expect(says(id)!.moves).toEqual([{ ply: 5, move: '3. Qg4', role: 'queen', lost: 'a queen' }, { ply: 7, move: '4. Ba6', role: 'bishop', lost: 'a bishop' }]);
   });
 
   it('says how it went in each game since they agreed, also where it went well', async () => {
@@ -153,7 +160,7 @@ describe('in the Review of a game', () => {
     expect(says(nothing('Bob', '1-0'))).toMatchObject({ went: 'left nothing', moves: [] });
     // Nobody believes it of a game they lost.
     expect(says(nothing('Dee', '0-1'))).toBeNull();
-    expect(says(queen('Cy'))).toMatchObject({ went: 'left something', moves: [{ move: '3. Qg4' }], before: [] });
+    expect(says(queen('Cy'))).toMatchObject({ went: 'left something', moves: [{ move: '3. Qg4' }], before: null });
   });
 
   it('waits until the game was looked through', async () => {

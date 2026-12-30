@@ -10,7 +10,8 @@ import type { PlayTopic } from './traits.ts';
  * position they keep getting wrong didn't come back in nine games, so nothing was ever said of it and it was forgotten.
  */
 export const WORK: Record<PlayTopic, string> = {
-  taken: 'Before each move: what can be taken?',
+  // Not "what can be taken?": half of the readers asked whether theirs or the opponent's.
+  taken: 'Before each move: what can they take?',
   time: 'Don’t run out of time',
   'won-games': 'Finish the games you are winning',
   mates: 'Look for a quick mate',
@@ -52,6 +53,21 @@ export interface WorkSoFar {
 /** A move of the Player's that left a piece, for a link to it. */
 export interface LeftPiece { ply: number; move: string; role: Role }
 
+/**
+ * Pieces that really went in the Player's newest `of` games, the biggest first: "you leave pieces" was what anyone would be
+ * told, their own queen wasn't. `times`: how many went in all. Where only the biggest are named it is said, or readers took it that they keep losing their queen.
+ */
+export interface LostPieces {
+  of: number;
+  times: number;
+  /** `lost`: "a queen for a pawn". */
+  biggest: { gameId: number; ply: number; move: string; lost: string; opponent: string }[];
+}
+
+/** For the Coach, what the Player reads with a link at each move. */
+export const lostSays = ({ of, times, biggest }: LostPieces): string =>
+  `Pieces lost this way in the newest ${of} games: ${times}${times > biggest.length ? ', the biggest' : ''}: ${biggest.map((b) => `${b.lost} with ${b.move} against ${b.opponent}`).join(', ')}.`;
+
 /** What the Review of a game has to say about the piece of work. */
 export interface WorkIn {
   topic: PlayTopic;
@@ -59,9 +75,8 @@ export interface WorkIn {
   went?: string;
   /** Where it went wrong in this game: two at most, the ones that lost the most. */
   moves: { ply: number; move: string; role?: Role }[];
-  /** Pieces lost the same way in other games of the newest `of`: "You leave pieces" was what anyone would be told, their own queen wasn't. */
-  before: (LeftPiece & { gameId: number; opponent: string })[];
-  of: number;
+  /** Pieces lost the same way in their other games. */
+  before: LostPieces | null;
   /** What it comes to in all their games, where there is no such piece to name. */
   costs: string;
 }

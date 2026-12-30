@@ -4,7 +4,7 @@
   import type { Snippet } from 'svelte';
   import { WORK } from '@chess-coach/shared/work';
   import KeepWork from '../components/KeepWork.svelte';
-  import { gameAt } from '../lib/game-words.ts';
+  import LostPieces from '../components/LostPieces.svelte';
   import { keptWork, workInGame } from '../lib/work.svelte.ts';
 
   let { link, part }: { link: Snippet<[ply: number, name: string, text: string]>; part: Snippet<[name: string]> } = $props();
@@ -12,7 +12,6 @@
   const work = $derived(workInGame.now);
   keptWork.follow();
   const moves = $derived(work?.moves ?? []);
-  const an = (role: string) => `a ${role}`;
 </script>
 
 {#snippet named()}{#each moves as m, i (m.ply)}{i ? ' and ' : ''}{@render link(m.ply, m.move, m.move)}{/each}{/snippet}
@@ -27,7 +26,7 @@
       {@render part('Not only in this game')}
       <p>
         {#if work.topic === 'taken' && moves.length}{@render named()} left {moves.length === 1 && moves[0]!.role ? `your ${moves[0]!.role}` : 'something'} to be taken.{/if}
-        {#if work.before.length}In your last {work.of} games you also lost {#each work.before as b, i (b.gameId)}{i ? (i === work.before.length - 1 ? ' and ' : ', ') : ''}{an(b.role)} to {b.opponent} (<a href={gameAt(b)}>{b.move}</a>){/each}.{:else}{work.costs}{/if}
+        {#if work.before}<LostPieces lost={work.before} also />{:else}{work.costs}{/if}
       </p>
       <p class="ask"><strong>{WORK[work.topic]}</strong></p>
       <KeepWork topic={work.topic} quiet />
@@ -40,5 +39,4 @@
   section:has(p) { margin-top: 18px; }
   p { margin: 6px 0 14px; line-height: 1.45; text-wrap: pretty; }
   .ask { margin-bottom: 0; }
-  a { color: var(--accent); text-underline-offset: .15em; }
 </style>

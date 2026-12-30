@@ -185,9 +185,9 @@ for (const [where, by] of [['before', -2], ['after', 2]] as const) {
     const ask = async (question: string) => {
       await box(page).fill(question);
       await box(page).press('Enter');
+      const last = async () => (await app.rows<{ job: string; brief: string }>('coach_calls')).filter((c) => c.job === 'why').at(-1);
+      await expect.poll(async () => JSON.parse((await last())?.brief ?? '{}')).toMatchObject({ question, move: { san: other.san } });
       await coachIdle(page);
-      const calls = await app.rows<{ job: string; brief: string }>('coach_calls');
-      expect(JSON.parse(calls.filter((c) => c.job === 'why').at(-1)!.brief)).toMatchObject({ question, move: { san: other.san } });
       expect(await fenOf(page)).toBe(other.fenAfter);
     };
     await ask(`What should I play instead at move ${moveNumberOf(other.fenBefore)}?`);

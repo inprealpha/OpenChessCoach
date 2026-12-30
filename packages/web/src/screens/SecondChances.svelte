@@ -116,6 +116,8 @@
   /** The Player's own moves once the position is over. */
   const variation = new Variation();
   const coach = new CoachThread();
+  /** The moves of the game, those after the position too, once it is over. */
+  let wholeMoves: Promise<string[]> | undefined;
 
   const root = $derived(chance?.moves.length ?? 0);
   const side = $derived(chance?.playerSide ?? 'white');
@@ -496,6 +498,8 @@
         return;
       }
       status = 'over';
+      // Fetched before anybody can ask about it: a question that waits for it looks as if nobody heard.
+      wholeMoves = elsewhere || lesson ? undefined : api.request('games.get', { gameId: asked.gameId }).then((g) => g.moves, () => asked.moves);
       toldHere = [...(gameId ? toldHere : []), root + 1];
       // Back from the game's story leads on, not to this one again.
       if (first && !gameId) history.replaceState(history.state, '', '#/second-chances');
@@ -576,8 +580,8 @@
   async function toMoveNamed(question: string): Promise<boolean> {
     if (!chance || !solution || elsewhere || lesson || variation.active || !/\d/.test(question)) return false;
     const asked = chance;
-    const { moves } = await api.request('games.get', { gameId: asked.gameId }).catch(() => asked);
-    if (chance !== asked) return false;
+    const moves = await wholeMoves;
+    if (chance !== asked || !moves) return false;
     const at = moveAskedAbout(playLine(asked.startFen, moves), question, side);
     // The move they had to find another for has its answers beside it: see `why`.
     if (at === undefined || at === root) return false;

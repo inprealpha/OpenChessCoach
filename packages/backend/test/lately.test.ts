@@ -179,6 +179,9 @@ it('tells the Coach of the other games in Second chances too, but not of the mis
   await c.request('chances.answer', { position, uci: gameMoves(app, chance!.gameId)[ply - 1]! });
   await c.request('chances.answer', { position, uci: null });
   expect(await typedThere()).toContain(played);
+  // Nor while the rest of its game is still looked through: "waiting for you in Second chances" was said right after it was found there.
+  app.app.db.exec('DELETE FROM game_scans');
+  expect(await typedThere()).toContain(played);
 });
 
 it('tells the Coach which game’s summary the Player asks under, and where it turned', async () => {

@@ -70,11 +70,8 @@
   const stopped = $derived(ranOutWith(game, review) ?? wonButNotWon(game, review)?.text);
   const resigned = $derived(resignedWith(game, review));
   const ending = $derived(endingMove(review));
-  /** Unless the Coach's overview tells it. */
-  const won = $derived.by(() => {
-    const it = whatWonIt(game, review);
-    return it && !review.overview?.moves.some((m) => m.ply === it.slip.ply) ? it : undefined;
-  });
+  /** Beside the Coach's overview too: that tells the game in its order, and 15 of 20 won games began with what the Player did wrong. */
+  const won = $derived(whatWonIt(game, review));
 
   /** The story of a lost game that the Coach's overview tells, where no Coach writes one. */
   const twice = $derived(!review.overview && !writing && !awaited ? lostTwice(review) : undefined);
@@ -106,7 +103,7 @@
     <div class="play-on"><a class="button secondary" href={playOnLink(game, game.playerSide, 'resigned')}>Play on from where you resigned</a></div>
   {:else if letGo}
     <!-- A draw has said it already. -->
-    {#if !stopped}<p>Before {@render link(letGo.ply, letGo.move, letGo.move)} you were winning.</p>{/if}
+    {#if !stopped}<p>You can play it again from before {@render link(letGo.ply, letGo.move, letGo.move)}, when you were ahead and winning.</p>{/if}
     <div class="play-on"><a class="button secondary" href={winItLink(letGo)}>Win it this time</a></div>
   {/if}
   <div class:awaited>

@@ -150,3 +150,9 @@ it('says what a move comes to only where nothing else shows why it fails, and ne
   const [queen, takes] = mistake('1k1r4/pp3ppp/8/4RB2/8/5P2/2q1K1nP/1R6 w - - 1 37', 'e2f1', { cp: -700 }, ['f5c2', 'g2f4', 'e2f2'], { cp: 780 }, ['c2d2', 'f5d3', 'g2e3']);
   expect(explainMove([queen!, takes!], 1, { game: { comes: 'White loses a pawn.' }, best: {} })!.fails).toBe('Kf1 misses Bxc2, which wins a queen.');
 });
+
+it('shows how a piece is won where the first capture is only a trade', () => {
+  // 18. Bxh6 Nxh6 19. Qxh6: "wins a knight" alone was read as false, as Black takes back at once.
+  const { fails } = explain('rn2k1nr/p1p1p2p/1p2R1pb/5pB1/8/2NP4/PPPQ1Pq1/2KR4 w kq - 2 18', 'g5f4', { cp: 60 }, ['g5h6', 'g8h6', 'd2h6', 'b8a6', 'h6f4', 'e8c8', 'e6e7'], { cp: 480 }, ['h6g7', 'd3d4', 'e8f8', 'd2e2', 'b8c6', 'c3b5']);
+  expect(fails).toBe('Bf4 misses Bxh6, which wins a knight (Bxh6 Nxh6 Qxh6).');
+});

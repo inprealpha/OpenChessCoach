@@ -22,7 +22,7 @@ export interface Kept { topic: PlayTopic; at: string }
 
 /** How a game went, after "3 games since:": where it went wrong, and where it never did. */
 const WENT: Record<PlayTopic, { wrong: string; right: string }> = {
-  taken: { wrong: 'left something', right: 'left nothing' },
+  taken: { wrong: 'left something', right: 'left nothing to be taken' },
   'opening-moves': { wrong: 'went wrong', right: 'never went wrong there' },
   free: { wrong: 'missed something', right: 'missed nothing' },
   mates: { wrong: 'missed one', right: 'missed none' },

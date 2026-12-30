@@ -72,7 +72,7 @@ export const lostSays = ({ of, times, biggest }: LostPieces): string =>
 /** What the Review of a game has to say about the piece of work. */
 export interface WorkIn {
   topic: PlayTopic;
-  /** How a game went that was played since they agreed: "left nothing". Before that, it is still a question. */
+  /** How a game went that was played since they agreed: "left nothing to be taken". Before that, it is still a question. */
   went?: string;
   /** Where it went wrong in this game: two at most, the ones that lost the most. */
   moves: { ply: number; move: string; role?: Role }[];

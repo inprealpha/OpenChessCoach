@@ -595,11 +595,11 @@ test('a game just won leads the menu, and its Review says what won it', async ({
   await card.getByRole('link', { name: 'See how you won' }).click();
   const summary = page.getByRole('region', { name: 'Game summary' });
   await expect(summary.locator('p').first()).toHaveText('What won it: 4. Nxg5 after 3… Qg5.');
-  // Once the Coach has told it, it isn't said twice.
+  // The Coach tells the game in its order. What won it stays first.
   write();
   await expect(summary.locator('.overview')).toContainText('3… Qg5');
-  await expect(summary.getByText('What won it')).toHaveCount(0);
-  await summary.getByRole('button', { name: /^Go to move 3… Qg5/ }).click();
+  await expect(summary.locator('p').first()).toHaveText('What won it: 4. Nxg5 after 3… Qg5.');
+  await summary.getByRole('button', { name: /^Go to move 3… Qg5/ }).first().click();
   await expect(page.getByRole('button', { name: 'g5, black queen' })).toBeVisible();
   // Seen, it makes room for what there is to try.
   await page.goto(`${app.url}/#/`);

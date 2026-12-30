@@ -22,7 +22,7 @@ import { defaultDataDir } from './paths.ts';
 import { checkPi } from './pi-check.ts';
 import { appVersion, startCommand, startOptions, webRoot } from './runtime.ts';
 import { supportOnError } from './support.ts';
-import { claimOrFind, hideConsoles, IN_BACKGROUND, newInstanceKeys, pairingCodeOf, problemPage, runningInstance, startInBackground, stopInstance, terminalEnv, writeInstance, type Instance } from './running.ts';
+import { claimOrFind, hideConsoles, IN_BACKGROUND, newInstanceKeys, pairingCodeOf, problemPage, runningInstance, startInBackground, stopInstance, stopRunning, terminalEnv, writeInstance, type Instance } from './running.ts';
 import { startApp } from './server.ts';
 import { chooseStartupCoach } from './settings.ts';
 import { ModelDownloader } from './tempting-moves/download.ts';
@@ -265,11 +265,11 @@ async function startWithoutTerminal(dataDir: string, from: 'terminal' | 'icon', 
 }
 
 async function stop(dataDir: string): Promise<void> {
-  const running = await runningInstance(dataDir);
-  if (!running) process.stdout.write('OpenChessCoach is not running.\n');
-  else if (await stopInstance(running)) process.stdout.write('OpenChessCoach has stopped.\n');
+  const result = await stopRunning(dataDir);
+  if (result === 'none') process.stdout.write('OpenChessCoach is not running.\n');
+  else if (result === 'stopped') process.stdout.write('OpenChessCoach has stopped.\n');
   else {
-    process.stderr.write(`\n✗ OpenChessCoach ${running.version} can’t be stopped from here. Press Ctrl+C in the terminal it was started in.\n`);
+    process.stderr.write(`\n✗ OpenChessCoach can’t be stopped from here. Press Ctrl+C in the terminal it was started in.\n`);
     process.exitCode = 1;
   }
 }

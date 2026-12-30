@@ -9,8 +9,10 @@ export interface PlanStep { name: string; start: Start }
 export const PLAN_STEPS = { from: 2, to: 7 };
 
 export interface Plan {
-  /** The steps they have begun, and those that need no doing any more, such as a Lesson finished meanwhile. */
-  done: string[];
+  /** The steps behind them, in order. Without `did` they skipped it. */
+  past: { name: string; did: boolean }[];
   /** The one that is next, and those after it. */
   next: PlanStep[];
+  /** They have done a step today, so the plan waits for the next time they sit down. */
+  today: boolean;
 }

@@ -37,6 +37,7 @@
   import HomeLesson from '../components/HomeLesson.svelte';
   import ForksInGame from '../components/ForksInGame.svelte';
   import GameEnd from '../components/GameEnd.svelte';
+  import PlanStepDone from '../components/PlanStepDone.svelte';
   import PlayerClock from '../components/PlayerClock.svelte';
   import Piece from '../components/Piece.svelte';
   import Diagram from '../score/Diagram.svelte';
@@ -68,6 +69,7 @@
   import { scoreFromAnalysis } from '../lib/position-score.ts';
   import { playerFirst, positionAfter, winItLink, type PlayOnFrom } from '../lib/play-on.ts';
   import { planToPlay } from '../lib/review-words.ts';
+  import { keptPlan } from '../lib/plan.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { randomId } from '../lib/random-id.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -1004,6 +1006,7 @@
     void statusInView();
     await save();
     if (game !== ending) return;
+    void keptPlan.look();
     // Resign and an agreed draw take away the button that ended the game: carry on from the card's
     // first action, Review this game (or New game while the game waits on this device).
     await statusInView();
@@ -1431,6 +1434,7 @@
                   </WentHow>
                 </div>
               {/if}
+              <PlanStepDone />
               {#if game.forks}<ForksInGame forks={game.forks} moves={line.moves} grades={game.grades} onshow={pickMove} />{/if}
             {/if}
           </div>

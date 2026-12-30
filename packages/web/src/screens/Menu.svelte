@@ -1,6 +1,6 @@
 <script lang="ts">
   // The main menu: a Continue card that follows the Player (an Engine Game in progress, the game they have just won, else
-  // the one they lost this evening, a position from their own games worth another try, a game once the day's positions are
+  // the one they lost this evening, today's step of a plan they keep, a position from their own games worth another try, a game once the day's positions are
   // done, or their next Lesson; a game left for half a day comes after the position), then everything there is to do, each row saying what waits there, and a prompt to
   // import games while the Player has none (with a sample Review to try first). The Board, Settings
   // and the Player Profile are in the header.
@@ -30,11 +30,11 @@
   import { keptApp } from '../lib/keep-app.svelte.ts';
   import { newGames } from '../lib/new-games.svelte.ts';
   import { playOnLink } from '../lib/play-on.ts';
-  import { chanceLink, startLink } from '../lib/starts.ts';
+  import { chanceLink, MAKE_PLAN, startLink } from '../lib/starts.ts';
   import { nextChance, sync } from '../lib/kept-chances.svelte.ts';
   import { keptGames } from '../lib/kept-games.ts';
   import { lessonCatalogue, loadLesson } from '../lib/content.ts';
-  import { lessonProgress } from '../lib/lesson-progress.svelte.ts';
+  import { lessonProgress, lessonStatus } from '../lib/lesson-progress.svelte.ts';
   import { profile } from '../lib/profile.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
   import { SETTLED } from '@chess-coach/shared/player-picture';
@@ -119,6 +119,7 @@
   let found = $state.raw<SecondChance | null>(null);
   /** The first answer about a position is in: until then the card offers nothing, so it never changes under the Player's finger. */
   let looked = $state(false);
+  let chances = $state.raw<SecondChances>();
   /** Games have just arrived, and the desktop hasn't said yet what it makes of them. */
   let stale = $state(false);
   /**
@@ -134,7 +135,7 @@
     if (api.state === 'online') void api.request('play.looking', {}).catch(() => undefined);
   });
   keptWork.follow();
-  keptPlan.follow();
+  const planHeard = keptPlan.follow();
   /** What an evening mostly comes to, and what stood here last: the line under what they work on has their room from the start, or it would move the rows below from under a finger when it comes. */
   const AN_EVENING = 'In 2 of today’s 4 games you lost a piece you left hanging, among them a queen for a pawn. In your 100 games before today, you lost such a piece in 25.';
   const lastEvening = wordsOf('evening');
@@ -143,7 +144,19 @@
     const { says = '', at, usual = '' } = keptWork.now.day ?? {};
     rememberChoice('evening', [says, at && `${at.text}${at.after}`, usual].filter(Boolean).join(' '));
   });
-  const lost = $derived(!card || card === 'loss' ? newGames.now.lost : null);
+  /** The step of their plan that is next, until they have done one today: then the card is what it always was. */
+  const step = $derived.by(() => {
+    const plan = keptPlan.shown;
+    const next = plan?.today ? undefined : plan?.next[0];
+    // With none left the way to them ends on an empty page.
+    return next?.start.kind === 'chances' && looked && !found ? undefined : next;
+  });
+  /**
+   * One game a day comes before the plan. With the plan first, 9 of 10 simulated evenings began with a press past it, for the game
+   * just played. With every new game first, whoever loses three a day would never come to the plan.
+   */
+  const planFirst = $derived(Boolean(step && chances?.today.tried));
+  const lost = $derived((!card && !planFirst) || card === 'loss' ? newGames.now.lost : null);
   /** It stays the one shown, also when the desktop finds a costlier mistake or the game gets its Review on another device. */
   let led = $state.raw<NewGames['lost']>(null);
   const loss = $derived(card === 'loss' ? led : lost?.chance || lost?.resigned ? lost : null);
@@ -151,9 +164,9 @@
   const resigned = $derived(loss?.resigned);
   /** The game they won, until they have opened its Review: whoever has just won wants to see that game, not a mistake first. A loss before it waits. */
   let ledWin = $state.raw<NewGames['won']>();
-  const won = $derived(loss ? undefined : card === 'win' ? ledWin : card ? undefined : newGames.now.won);
-  /** The step of their plan that is next. As a line beside another card it was passed over: whoever opens the menu presses the big button. */
-  const planned = $derived(!loss && !won && (!card || card === 'plan') ? keptPlan.shown?.next[0] : undefined);
+  const won = $derived(loss ? undefined : card === 'win' ? ledWin : card || planFirst ? undefined : newGames.now.won);
+  /** As a line beside another card it was passed over: whoever opens the menu presses the big button. */
+  const planned = $derived(!loss && !won && (!card || card === 'plan') ? step : undefined);
   const chance = $derived(card === 'other' ? null : found);
   // Neither wait may keep a Player from starting: a slow answer, or games that take long to look through.
   let slow = $state(false);
@@ -162,7 +175,6 @@
     const timers = [setTimeout(() => (slow = true), 1500), setTimeout(() => (long = true), 20_000)];
     return () => timers.forEach(clearTimeout);
   });
-  let chances = $state.raw<SecondChances>();
   /** Enough second chances for a day without a game: the card offers one before more positions or the next Lesson. */
   const wantsGame = $derived(loss || won || planned ? false : settled ? card === 'game' : Boolean(looked && games && chances && lastHere !== undefined && offersGame(chances, latest, lastHere ?? undefined)));
   /** The position the card may show. */
@@ -174,7 +186,7 @@
   /** Their first games are on the way: asking them to import some would be asking for the same thing. */
   const coming = $derived(games === 'none' && Boolean(site) && newGames.looking);
   /** Until the first answer about a position is in, and for a Player who has practised today, which games they have. */
-  const undecided = $derived(!playing && (newGames.waiting && !coming ? newGames.waiting === 'site' || !lost : !slow && (!looked || (api.state === 'online' && (keptWork.now === undefined || keptPlan.now === undefined)) || (games === null && Boolean(chances?.today.tried)))));
+  const undecided = $derived(!playing && (newGames.waiting && !coming && !planFirst ? newGames.waiting === 'site' || !lost : !slow && (!looked || (api.state === 'online' && (keptWork.now === undefined || (!card && !planHeard()))) || (games === null && Boolean(chances?.today.tried)))));
   const contentShown = router.loadsLater();
   $effect(() => {
     if (gamesRead && !undecided) contentShown();
@@ -311,7 +323,7 @@
   /** Everything there is to do, under the names the header uses. Second chances always has its row, which says how many there are and where they end: a row that came and went would move the rest. */
   const choices = $derived(([
     { href: '#/second-chances', title: 'Second chances', role: 'queen', text: waiting, works: Boolean(offline && (chances?.scan.total || today)) },
-    { href: '#/profile?ask=1', title: 'Ask about your play', role: 'pawn', text: keptWork.shown ? 'An idea about your play? See if it’s true.' : 'What costs you most? Your games can tell.', works: false },
+    { href: '#/profile?ask=1', title: 'Ask about your play', role: 'pawn', text: keptPlan.wanted ? 'Your games can tell. Or get a plan.' : keptWork.shown ? 'An idea about your play? See if it’s true.' : 'What costs you most? Your games can tell.', works: false },
     { href: '#/lessons', title: 'Lessons', role: 'rook', works: cached,
       text: lessonToName && (playing || planned || offered || resigned || won || playNext) ? `Next: ${lessonToName.lesson.name}${lessonToName.why === 'yours' ? ', from your games' : ''}.` : 'Themes, openings and endgames.' },
     { href: '#/puzzles', title: 'Puzzles', role: 'knight', text: 'Find the move in a real game.', works: cached },
@@ -380,15 +392,16 @@
       </section>
     {:else if planned && !playing}
       {@const { start, name } = planned}
-      {@const { done, next } = keptPlan.shown!}
+      {@const { past, next } = keptPlan.shown!}
       {@const position = start.kind === 'chances' ? offered : undefined}
       {@const part = start.kind === 'lesson' ? decision : undefined}
+      {@const begun = start.kind === 'lesson' && progress.list.some((p) => p.lessonId === start.id && !p.completed && p.step > 0) ? lessonCatalogue.find((l) => l.id === start.id) : undefined}
       <section class="next" aria-labelledby="continue-heading">
         <h2 id="continue-heading">Your plan</h2>
-        <a class="measure" href="#/profile">Step {done.length + 1} of {done.length + next.length}</a>
+        <a class="measure" href="#/profile">Step {past.length + 1} of {past.length + next.length}{#if begun}<span class="far">{` · ${lessonStatus(progress.list, begun.id, begun.decisions)}`}</span>{/if}</a>
         <div class="art"><Diagram fen={(position && shownFen) ?? (part?.node.fen ?? INITIAL_FEN)} side={position?.playerSide ?? part?.part.side ?? 'white'} /></div>
         <p class="name">{name}</p>
-        <a class="button" href={position ? chanceLink(position.position) : startLink(start).href} onclick={() => void keptPlan.begin().catch(() => undefined)}>{position ? 'Choose your move' : 'Begin'} <Icon name="arrow" /></a>
+        <a class="button" href={position ? chanceLink(position.position) : startLink(start).href}>{position ? 'Choose your move' : begun ? 'Continue the Lesson' : 'Begin'} <Icon name="arrow" /></a>
       </section>
     {:else if playing || resigned || won || offered || playNext || nextLesson}
       {@const resume = nextLesson?.why === 'unfinished'}
@@ -431,18 +444,18 @@
     <div class="activities">
       <h1>Main menu</h1>
       {#if keptPlan.shown && (!planned || playing)}
-        {@const { done, next: [step, ...later] } = keptPlan.shown}
+        {@const { past, next: [step, ...later] } = keptPlan.shown}
         <!-- The card has something that comes first. -->
         <div class="agreed">
           {#if step}
-            <a class="does" href={startLink(step.start).href} onclick={() => void keptPlan.begin().catch(() => undefined)}>
-              <span><strong>{step.name}</strong> <span class="muted">Your plan, step {done.length + 1} of {done.length + 1 + later.length}</span></span>
+            <a class="does" href={startLink(step.start).href}>
+              <span><strong>{step.name}</strong> <span class="muted">Next in your plan: step {past.length + 1} of {past.length + 1 + later.length}</span></span>
               <Icon name="right" size={19} />
             </a>
             <a class="more" href="#/profile">All steps</a>
           {:else}
-            <a class="does" href="#/profile?ask=1">
-              <span><strong>Your plan is done</strong> <span class="muted">Ask the Coach for the next one.</span></span>
+            <a class="does" href={api.coachReady ? MAKE_PLAN : '#/profile'}>
+              <span><strong>Your plan is done</strong> {#if api.coachReady}<span class="muted">Have the Coach make the next one.</span>{/if}</span>
               <Icon name="right" size={19} />
             </a>
           {/if}
@@ -552,7 +565,8 @@
   .next h2, h1 { display: flex; align-items: center; border-bottom: 2px solid var(--text); min-height: 46px; font-size: var(--type-20); }
   .next h2 { grid-area: 1 / 1 / 2 / -1; }
   .measure { grid-area: 1 / 2; justify-self: end; color: var(--muted); text-transform: uppercase; font: 500 var(--type-11) var(--mono); letter-spacing: var(--space-wide); }
-  a.measure { position: relative; text-decoration: underline; text-underline-offset: 3px; }
+  /* Above the button, which covers the whole card: under it a press on “Step 2 of 6” began the step. */
+  a.measure { position: relative; z-index: 1; text-decoration: underline; text-underline-offset: 3px; }
   a.measure::after { content: ''; position: absolute; inset: -14px -10px; }
   .art { grid-area: 2 / 1 / 3 / -1; margin: 16px 0 14px; }
   .name { overflow-wrap: anywhere; font-size: var(--type-title); font-weight: var(--weight-heavy); line-height: 1.08; padding-right: 10px; letter-spacing: var(--space-tighter); text-wrap: balance; }
@@ -610,6 +624,7 @@
     .name.long { font-size: var(--type-18); }
     .measure { grid-area: 3 / 2; align-self: start; justify-self: start; text-transform: none; font: 500 var(--type-14) Inter, sans-serif; letter-spacing: var(--space-text); margin-top: 6px; }
     .measure span { display: none; }
+    .measure .far { display: inline; }
     .next .button { grid-area: 4 / 2; padding: 5px 6px; margin-top: 14px; font-size: var(--type-15); }
     /* Always tall enough for a name over three lines, and while it waits for the button: the rows below stay where they are. */
     .next::before { content: ''; grid-area: 2 / 2 / 4 / 3; width: 0; height: calc(3.09 * var(--type-title) + 7px + 6px + 1.22 * var(--type-14)); }

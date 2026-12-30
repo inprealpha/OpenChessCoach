@@ -58,6 +58,16 @@ describe('the app without a terminal', () => {
     expect(run('--stop').stdout).toContain('is not running');
   }, 60_000);
 
+  it.skipIf(process.platform === 'win32')('stops when the desktop is too busy for it to answer at once', async () => {
+    run('--background', '--no-open', '--host', '127.0.0.1');
+    const { pid } = await running();
+    // Longer than it gets for one answer. Taken for gone, it kept the installer from removing the app.
+    process.kill(pid, 'SIGSTOP');
+    spawn('sh', ['-c', `sleep 5; kill -CONT ${pid}`]);
+    expect(run('--stop').stdout).toContain('has stopped');
+    expect(() => process.kill(pid, 0)).toThrow();
+  }, 60_000);
+
   it('takes the place of an older copy, however that one was started', async () => {
     run('--background', '--no-open', '--host', '127.0.0.1');
     const old = await running();

@@ -7,7 +7,7 @@ import type { Analysis } from './engine.ts';
 import { isBadGrade, isSoundGrade, negateScore } from './grader.ts';
 import { goesAnyway } from './material-down.ts';
 import type { FailedAnswer, LoggedTry, SecondChanceAnswer } from './protocol.ts';
-import { failedBefore, isFirst, schedule, worksIn, type Try } from './second-chance.ts';
+import { failedBefore, isFirst, lastHere, schedule, worksIn, type Try } from './second-chance.ts';
 import { chanceIn, movePointsAndEnd, pawnIn, whyFails, whyWorks, type Analyse, type LinePoint, type SoundPoint } from './second-chance-why.ts';
 
 /** The Player's own mistake as the desktop's Engine graded it, with its line after the move. */
@@ -159,6 +159,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
   const { held } = mistake;
   const plan = schedule([...tries, logged], !!held || !!mistake.lesson || mistake.level !== undefined);
   const chance = chanceIn(mistake);
+  const earlier = sound || !tried ? lastHere([...tries, logged], at) : undefined;
   const failed = tried && !sound ? failedBefore(tries, tried.move.uci, at) : undefined;
   const open = tried && !sound ? beforeAnswer(mistake, tried) : undefined;
   const anyway = tried && !sound ? goesAnyway(mistake.side, mistake.fenBefore, [tried.move.uci, ...tried.replies], mistake.candidates[0]!.pv) : undefined;
@@ -187,6 +188,7 @@ export function answerTo(mistake: KnownMistake, tried: TriedMove | null, tries: 
             bestScore: mistake.candidates[0]!.score,
             bestFurther: why.best,
             done: plan.done,
+            ...(earlier ? { earlier } : {}),
           }
         : null,
     },

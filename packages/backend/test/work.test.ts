@@ -74,7 +74,7 @@ it('tells the Coach of it before anything the Coach said itself', async () => {
   const ask = () => c.request('coach.ask', { job: 'about-player', fen: INITIAL_FEN, recentMoves: [], question: 'What should I work on?' });
   await ask();
   await ask();
-  expect(app.coach.lastBrief!.told).toEqual([expect.stringMatching(/^Today, they said they would work on this: “Before .*” Your next game counts\.$/), expect.stringContaining('You said:')]);
+  expect(app.coach.lastBrief!.told).toEqual([expect.stringMatching(/^Today, they said they would work on this: “They moved: .*” Your next game counts\.$/), expect.stringContaining('You said:')]);
 });
 
 it('says that something was left to be taken again: once a day, on another day of the week, and only to somebody who works on it', async () => {

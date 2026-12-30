@@ -6,12 +6,14 @@ import { ALONE } from './content/idea-puzzles.ts';
 import type { PlayTopic } from './traits.ts';
 
 /**
- * What the Player can work on, short enough for one line of a small phone. Always something to watch in every game: a
+ * What the Player can work on, short enough for two or three lines of a small phone's menu. Always something to watch in every game: a
  * position they keep getting wrong didn't come back in nine games, so nothing was ever said of it and it was forgotten.
  */
 export const WORK: Record<PlayTopic, string> = {
-  // Not "what can be taken?": half of the readers asked whether theirs or the opponent's.
-  taken: 'Before each move: what can they take?',
+  // Not "what can be taken?": half of the readers asked whether theirs or the opponent's. Not "before each move": of 10,900
+  // pieces that players rated 800 to 1800 left, 48 in 100 could be taken before they moved and 40 went to a square where they
+  // could. "They moved" is a sign nobody misses; without "after your move" no reader looked at the square they were going to.
+  taken: 'They moved: what can they take, now and after your move?',
   time: 'Don’t run out of time',
   'won-games': 'Finish the games you are winning',
   mates: 'Look for a quick mate',

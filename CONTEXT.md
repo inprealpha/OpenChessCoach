@@ -108,7 +108,7 @@ Who the Player is: their level, account, rating and how they play, with what the
 _Avoid_: Memory, weakness profile, player model
 
 **Piece of work**:
-The one thing the Player agreed to work on, always something to watch in every game, such as “Before each move: what can they take?” It stays on the main menu until they change it or drop it, with what the app counts in the games since. The Coach or the app advises it; only the Player keeps it. The Review of a game asks for it, naming pieces they lost the same way in other games, and says how it went in each game since.
+The one thing the Player agreed to work on, always something to watch in every game, such as “They moved: what can they take, now and after your move?” It stays on the main menu until they change it or drop it, with what the app counts in the games since. The Coach or the app advises it; only the Player keeps it. The Review of a game asks for it, naming pieces they lost the same way in other games, and says how it went in each game since.
 _Avoid_: Goal, task, streak
 
 **Same decision**:

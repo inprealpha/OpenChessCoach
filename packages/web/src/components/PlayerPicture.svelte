@@ -63,6 +63,14 @@
     if (!matchMedia('(pointer: coarse)').matches) section?.querySelector<HTMLInputElement>('.coach input')?.focus({ preventScroll: true });
   }
 
+  /** Asked for with one press on a button elsewhere. Only once: the address loses it, so that a reload doesn't ask again. */
+  $effect(() => {
+    if (router.route.query.ask !== 'plan' || !picture || !canAsk()) return;
+    const { returned } = router;
+    router.replace('profile');
+    if (!returned) void untrack(() => ask('Make me a plan for the next days.'));
+  });
+
   keptWork.follow();
   const agreed = $derived(keptWork.now);
 

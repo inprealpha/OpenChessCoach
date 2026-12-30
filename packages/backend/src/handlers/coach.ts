@@ -216,7 +216,7 @@ export const coachHandlers: HandlerMap<'coach.ask' | 'coach.prepare' | 'coach.ca
       if (req.job === 'why' && req.fromGame !== undefined && side === ask.playerSide) chanceTold(app, ask.fen);
       if (!starts && req.job !== 'about-player') return reply;
       const games = req.job !== 'about-player' && !inOwn ? [] : gamesNamed(app, reply.text, [...(ask.player ?? []), ...(ask.lately ?? []), ...(options.games?.said ?? [])], [...(ask.told ?? []), ...said], asked);
-      const plan = starts?.steps(planned ?? []) ?? [];
+      const plan = (planned ?? []).flatMap((name) => starts?.step(name) ?? []);
       return { ...reply, ...(plan.length >= PLAN_STEPS.from ? { plan } : {}), ...(games.length ? { games } : {}), ...(picked ? starts?.under(picked, { board: board?.before ?? inReview ?? (typed ? onTheirBoard(req) : undefined), games }) : {}) };
     }, deadlineMs).catch((err: unknown) => {
       // Still connected: the Player went on, and didn't close the app.

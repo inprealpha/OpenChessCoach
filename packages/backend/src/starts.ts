@@ -19,6 +19,7 @@ import { toTry } from './second-chances.ts';
 import { workBehind } from './work.ts';
 
 const catalogue = lessons as CatalogueItem[];
+const lessonName = ({ name, eco, side }: CatalogueItem): string => `Lesson: ${name}${eco ? `, for ${SIDE_NAMES[side]}` : ''}`;
 const withPuzzles = new Set([...openingPuzzles.puzzles, ...themePuzzles.puzzles].map((p) => p.lessonId));
 /** The same in every list: a set of Puzzles for each Lesson that has some, and those for one idea alone. */
 const PUZZLES: [string, Start][] = [...catalogue.filter((l) => withPuzzles.has(l.id)), ...Object.values(ALONE)]
@@ -67,7 +68,7 @@ export class Starts {
       ...ownOpenings(db).map(({ name, side }): [string, Start] => [`Game: ${name} as ${SIDE_NAMES[side]}`, { kind: 'opening', name, side }]),
       ...(last ? [['Review: your last game', { kind: 'review', gameId: last.id }] as [string, Start]] : []),
       ...(lost ? [['Review: your last loss', { kind: 'review', gameId: lost.id }] as [string, Start]] : []),
-      ...catalogue.filter((l) => !finished.has(l.id)).map(({ id, name, eco, side }): [string, Start] => [`Lesson: ${name}${eco ? `, for ${SIDE_NAMES[side]}` : ''}`, { kind: 'lesson', id, name }]),
+      ...catalogue.filter((l) => !finished.has(l.id)).map((l): [string, Start] => [lessonName(l), { kind: 'lesson', id: l.id, name: l.name }]),
       ...PUZZLES,
     ]);
   }
@@ -82,12 +83,16 @@ export class Starts {
     return [THIS_AGAIN, ...Object.values(FROM_HERE), ...(this.keeping ? [this.keeping] : []), ...this.known.keys(), ...IN_MIND.keys()];
   }
 
-  /** A plan's steps with what they open. Each needs a name of its own in the list, whatever the answer is about, so that it still opens days later. */
-  steps(names: readonly string[]): PlanStep[] {
-    return names.flatMap((name) => {
-      const start = this.known.get(name);
-      return start ? [{ name, start }] : [];
-    });
+  /** A plan's step with what it opens. It needs a name of its own in the list, whatever the answer is about, so that it still opens days later. */
+  step(name: string): PlanStep | undefined {
+    const start = this.known.get(name);
+    return start && { name, start };
+  }
+
+  /** A Lesson of an older plan that they have finished since. */
+  finished(name: string): Start | undefined {
+    const lesson = catalogue.find((l) => lessonName(l) === name);
+    return lesson && { kind: 'lesson', id: lesson.id, name: lesson.name };
   }
 
   /** What stands under the answer: what starts it, and the piece of work the Player can say yes to. */

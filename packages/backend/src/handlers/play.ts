@@ -2,7 +2,7 @@ import { fetchPastYear } from '../imports/new-games.ts';
 import { letGo } from '../let-go.ts';
 import { ownOpenings } from '../own-openings.ts';
 import { LOOK_GAMES, ownRows, pictureOf, readGames, startLooking } from '../player-picture.ts';
-import { beginStep, keepPlan, planNow } from '../plan.ts';
+import { keepPlan, planNow, skipStep } from '../plan.ts';
 import { ratingStories } from '../rating.ts';
 import { keepWork, workAt, workIn, workSoFar } from '../work.ts';
 import { AppError } from '../errors.ts';
@@ -17,7 +17,7 @@ async function looking(app: AppContext): Promise<null> {
   return null;
 }
 
-export const playHandlers: HandlerMap<'play.looking' | 'play.openings' | 'play.letGo' | 'play.somebody' | 'play.picture' | 'play.work' | 'play.workAt' | 'play.workIn' | 'play.keepWork' | 'play.plan' | 'play.keepPlan' | 'play.beginStep' | 'play.rating'> = {
+export const playHandlers: HandlerMap<'play.looking' | 'play.openings' | 'play.letGo' | 'play.somebody' | 'play.picture' | 'play.work' | 'play.workAt' | 'play.workIn' | 'play.keepWork' | 'play.plan' | 'play.keepPlan' | 'play.skipStep' | 'play.rating'> = {
   'play.openings': async (_req, { app }) => ({ openings: ownOpenings(app.db) }),
   'play.letGo': async ({ gameId }, { app }) => letGo(app.db, gameId),
   'play.somebody': async ({ site, username }, { app, signal, progress }) => {
@@ -41,6 +41,6 @@ export const playHandlers: HandlerMap<'play.looking' | 'play.openings' | 'play.l
     if (names !== null && !(Array.isArray(names) && names.every((n) => typeof n === 'string'))) throw new AppError('bad-request', 'That is no plan.');
     return keepPlan(app, names);
   },
-  'play.beginStep': async ({ done }, { app }) => beginStep(app, done),
+  'play.skipStep': async ({ past }, { app }) => skipStep(app, past),
   'play.rating': async (_req, { app }) => ({ fetching: fetchPastYear(app), stories: ratingStories(app.db) }),
 };

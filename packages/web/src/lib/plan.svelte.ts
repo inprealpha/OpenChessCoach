@@ -8,24 +8,28 @@ class KeptPlan {
   now = $state.raw<Plan | null>();
   /** What stood here last, until then: a line that comes later moves the rows below it from under the finger. */
   readonly shown: Plan | null = $derived(this.now === undefined ? (JSON.parse(wordsOf('plan') || 'null') as Plan | null) : this.now);
+  /** Whether they could ask for one: with steps still to do they have one. */
+  readonly wanted = $derived(api.coachReady && this.now !== undefined && !this.now?.next.length);
   /** How often the Player has changed it. What was asked before that comes too late. */
   private said = 0;
 
-  /** For a screen that shows it: asked again when a Lesson is finished or games come in. */
-  follow(): void {
+  /** For a screen that shows it: asked again when a Lesson is finished or games come in. Whether the desktop has said, since this screen opened, how far they are. */
+  follow(): () => boolean {
+    let heard = $state(false);
     $effect(() => {
       void api.changes;
       if (api.state !== 'online') return;
       const { said } = this;
-      void api.request('play.plan', {}).then((plan) => { if (said === this.said) this.set(plan); }, () => undefined);
+      void api.request('play.plan', {}).then((plan) => { if (said === this.said) this.set(plan); }, () => undefined).finally(() => (heard = true));
     });
+    return () => heard;
   }
 
   /** In place of the one before it; null drops it. */
   keep = (names: string[] | null): Promise<void> => this.change(() => api.request('play.keepPlan', { names }));
 
-  /** The Player opens the step that is next. */
-  begin = (): Promise<void> => this.change(() => api.request('play.beginStep', { done: this.shown?.done.length ?? 0 }));
+  /** The Player doesn't want the step that is next. */
+  skip = (): Promise<void> => this.change(() => api.request('play.skipStep', { past: this.shown?.past.length ?? 0 }));
 
   private async change(ask: () => Promise<Plan | null>): Promise<void> {
     const said = ++this.said;

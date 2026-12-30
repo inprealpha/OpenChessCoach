@@ -38,7 +38,7 @@ describe('what ties a position to the evening it was last here', () => {
   });
   it('says no more of a day than it was', () => {
     expect(last(4, 'found', 'found')).toBe('You found this one on Wednesday too.');
-    expect(last(4, 'found', 'later')).toBe('On Wednesday you found this one at once.');
+    expect(last(4, 'found', 'later')).toBe('You found this one at once on Wednesday, but not today.');
     expect(last(4, 'later', 'found')).toBe('On Wednesday you needed more than one try here. Now you found it at once.');
     expect(last(4, 'later', 'later')).toBe('On Wednesday you found this one after a wrong try too.');
     expect(last(4, 'later', 'shown')).toBe('On Wednesday you found this one after a wrong try.');

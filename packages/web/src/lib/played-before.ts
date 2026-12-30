@@ -31,7 +31,7 @@ export function lastTime({ days, then, now: today }: NonNullable<NonNullable<Sec
     case 'shown': return found ? `${Day} you were shown this one. Now you found it.` : `You were shown this one ${day} too.`;
     case 'seen': return found ? `${Day} you read about this one. Now you found it.` : `You read about this one ${day}.`;
     case 'later': return today === 'found' ? `${Day} you needed more than one try here. Now you found it at once.` : `${Day} you found this one after a wrong try${found ? ' too' : ''}.`;
-    case 'found': return today === 'found' ? `You found this one ${day} too.` : `${Day} you found this one at once.`;
+    case 'found': return today === 'found' ? `You found this one ${day} too.` : `You found this one at once ${day}, but not today.`;
     case 'left': return found ? `${Day} you left this one open. Now you found it.` : `${Day} you left this one open.`;
   }
 }

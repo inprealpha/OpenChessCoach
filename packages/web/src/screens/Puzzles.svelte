@@ -5,7 +5,8 @@
   // to practise: every Lesson mixed, one Lesson's Puzzles, or the knight forks or free pieces alone, grouped by track, each with this
   // device's progress; above them stand the ideas they missed in their own games. A finished Puzzle that turned on
   // such an idea names it and says what it attacked, so that the Player learns what to look for. Once they know knight
-  // forks or free pieces, some of those Puzzles tempt with one that fails, and say why.
+  // forks or free pieces, some of those Puzzles tempt with one that fails, and say why. Where the app has no such words,
+  // the Coach says why the first move works.
   // A finished Puzzle's board is free: a move on it starts a variation, which Back to the Puzzle drops.
   // Stuck, the Player gets a Hint first, as in a Lesson: the Coach's nudge from the Engine's line, naming no move, and
   // only then Show the solution.
@@ -43,6 +44,7 @@
   import { gradeForCoach } from '../lib/engine/engine.svelte.ts';
   import { whatFollows } from '../lib/other-move.ts';
   import { whyNotThePuzzleMove } from '../lib/puzzle-reason.ts';
+  import { askInPlay, LOOKING, type InPlay } from '../lib/in-play.ts';
   import { landIfLost } from '../lib/screen-focus.ts';
   import { narrow } from '../lib/narrow.svelte.ts';
   import { router } from '../lib/router.svelte.ts';
@@ -63,6 +65,9 @@
   let verdict = $state<HTMLElement>();
   /** Counts up whenever the Player goes on, so a reason that comes late is dropped. */
   let looks = 0;
+  /** Why the Puzzle's first move works, from the Coach. Kept back until the Puzzle is over. */
+  let whyFirst: InPlay | undefined;
+  let coachs = $state<{ waiting: boolean; words?: string }>({ waiting: false });
   let busy = $state(false);
   /** Puzzles this device finished without solving them first time on their own, so they can be tried again. */
   let missed = $state.raw<string[]>([]);
@@ -213,6 +218,8 @@
     hintedAt = null;
     feedback = '';
     forgetReason();
+    whyFirst = undefined;
+    coachs = { waiting: false };
     mistakes = 0;
     if (!p) {
       puzzle = null;
@@ -264,6 +271,7 @@
       await finish(true);
       return;
     }
+    askWhyFirst();
     busy = true;
     await pause(400);
     line.play(puzzle.moves[index + 1] as string);
@@ -298,14 +306,38 @@
     }
   }
 
+  /** What a finished Puzzle says by itself: why the move that tempts fails, or the idea it turned on. */
+  const appSays = (p: PuzzleData): string => whyItFails(p) ?? ideaShown(p)?.says ?? '';
+
+  /**
+   * Has the Coach write why the first move works, as soon as it is found, so that it is there at the end. Not where the app
+   * says it, nor for a mate: the board shows that, and the Coach's sentence only told the moves again.
+   */
+  function askWhyFirst(): void {
+    if (whyFirst || !puzzle || appSays(puzzle) || puzzle.themes.includes('mate')) return;
+    const { fenBefore, uci } = line.moves[1]!;
+    whyFirst = askInPlay({ job: 'try', fen: fenBefore, recentMoves: [], playerSide: solver, moveUci: uci });
+  }
+
+  async function sayWhyFirst(): Promise<void> {
+    if (!api.coachReady) return;
+    askWhyFirst();
+    if (!whyFirst) return;
+    const look = looks;
+    coachs = { waiting: true };
+    const words = await whyFirst.inTime();
+    if (look === looks) coachs = { waiting: false, ...(words ? { words } : {}) };
+  }
+
   async function finish(found: boolean): Promise<void> {
     if (!puzzle) return;
     status = found ? 'solved' : 'shown';
     // Its last move can look like a mere trade.
     const last = line.moves.at(-1)!;
     const mate = last.san.includes('x') && mateIfTakenBack({ ...last, to: last.uci.slice(2, 4) });
-    reason = toYou(failsHere ?? ideaShown(puzzle)?.says ?? '', solver);
+    reason = toYou(appSays(puzzle), solver);
     if (mate && !failsHere) reason = `If ${SIDE_NAMES[otherSide(solver)]} takes back, ${mate.replace('#', '')} is checkmate.`;
+    if (!reason) void sayWhyFirst();
     feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : helped ? 'Solved with a Hint.' : 'Solved without a wrong move.') : '';
     const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0 && !helped, mistakes };
     ({ done, missed } = await savePuzzleProgress(attempt));
@@ -378,7 +410,7 @@
     const about = { playerSide: solver, hideWinningChances: true };
     if (variation.active) return { ...variation.question(line.moves), ...about };
     const [setup, answer] = line.moves;
-    return setup && answer && { fen: setup.fenAfter, recentMoves: [setup.san], moveUci: answer.uci, ...about, label: `Why is ${answer.san} the answer?` };
+    return setup && answer && { fen: setup.fenAfter, recentMoves: [setup.san], moveUci: answer.uci, ...about, ...(coachs.words ? { shown: coachs.words } : {}), label: `Why is ${answer.san} the answer?` };
   }
 
   async function why(question: string): Promise<void> {
@@ -481,7 +513,7 @@
       <div class="side panel">
         {#if finished && variation.active}<VariationBar place="panel" back="Back to the Puzzle" onback={() => variation.leave()} />{/if}
         <div class="panel-body" hidden={narrow.on && asking && finished}>
-          <section aria-label="Puzzle" data-puzzle-id={puzzle.id}>
+          <section aria-label="Puzzle" data-puzzle-id={puzzle.id} class:coachs={coachs.waiting || coachs.words}>
             {#if finished}
               <div class="rows">
                 <MoveRow name="Best" label="Solution" best moves={line.moves.slice(1)} current={variation.active ? undefined : line.cursor - 2} onpick={(i) => showSolutionMove(i + 2)} />
@@ -504,7 +536,7 @@
                   <a href={more === set ? `#/lesson/${more.lesson.id}` : `#/puzzles/${more.id}`}>{more === set ? 'Read the Lesson' : `More ${more.name.toLowerCase()}`}</a>
                 {/if}
               </div>
-              <p role="status" aria-live="polite" class="reason">{reason}</p>
+              <p role="status" aria-live="polite" class="reason" class:muted={coachs.waiting}>{coachs.waiting ? LOOKING : coachs.words ?? reason}</p>
             </div>
           </section>
           {#if finished && !narrow.on}<div class="talk"><CoachPanel thread={coach} standalone /></div>{/if}
@@ -553,6 +585,15 @@
     .panel-body section:has(.verdict a) :is(p, .reason) { margin-bottom: 0; line-height: 1.3; }
     /* Three lines of a reason fit under the board of a small phone. */
     .panel-body section:has(.reason:not(:empty)) :is(.lead, p) { margin-bottom: 0.2rem; }
+  }
+  /* In Safari on a phone the Coach's sentence needs the room of the line above it, from the wait on, so that nothing moves. */
+  @media (max-width: 820px) and (max-height: 700px) {
+    .coachs .lead { display: none; }
+    .coachs .rows { margin-bottom: 0.2rem; }
+    .panel-body:has(.coachs) { padding-block: 0; }
+    /* How it went and the sentence run on, or the last line would hide behind the buttons. */
+    .coachs > div { font-size: var(--type-14); line-height: 1.3; }
+    .coachs :is(.verdict, .verdict p, .reason) { display: inline; font-size: inherit; line-height: inherit; }
   }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   .small { font-size: var(--type-13); }

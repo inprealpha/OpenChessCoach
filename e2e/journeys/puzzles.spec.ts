@@ -56,8 +56,8 @@ test('solve one Puzzle, then fail a second and retry it', async ({ paired, app }
   await openQuestion(paired);
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
-  const [why] = await app.rows<{ job: string; brief: string }>('coach_calls');
-  expect(why?.job).toBe('why');
+  const why = (await app.rows<{ job: string; brief: string }>('coach_calls')).find((c) => c.job === 'why');
+  expect(why).toBeDefined();
   expect(JSON.parse(why?.brief ?? '{}')).not.toHaveProperty('winningChances');
   await paired.getByRole('button', { name: 'Close question' }).click();
 
@@ -250,6 +250,53 @@ test('a shown Puzzle writes out its solution, and the Player can step through it
   await expect(boardEl).toHaveAttribute('data-fen', line[0]!.fenAfter);
   await region.getByRole('button', { name: moveLabel(line[1]!.fenBefore, line[1]!.san) }).click();
   await expect(boardEl).toHaveAttribute('data-fen', line[1]!.fenAfter);
+});
+
+test('where the app has no words for a finished Puzzle, the Coach says why its first move works, and nothing before the end', async ({ paired, app }) => {
+  // Puzzle JFz6V: 7... Ne3 8. Qe2 Nxc2+, which turns on no idea that the app names.
+  // As long as the longest of 70 the real Coach wrote. In Safari on a phone it still fits above the buttons.
+  const WORKS = 'Your knight attacks the queen, and she cannot guard everything: it takes on c2 with check next, and then the rook.';
+  await paired.setViewportSize({ width: 390, height: 664 });
+  await app.script({ kind: 'reply', reply: { text: WORKS } });
+  await onlyPuzzle(paired, app.url, 'JFz6V');
+  const { fen, moves } = await current(paired);
+  const region = paired.getByRole('region', { name: 'Puzzle' });
+  const jobs = async () => (await app.rows<{ job: string }>('coach_calls')).map((c) => c.job);
+  await play(paired, moves[1]!, BOARD);
+  // It is written while they look for the next move, which it would give away.
+  await expect.poll(jobs).toEqual(['try']);
+  await expect(paired.getByText('Correct! Keep going.')).toBeVisible();
+  await expect(region).not.toContainText(WORKS);
+  await play(paired, moves[3]!, BOARD);
+  await expect(region.getByText(WORKS)).toBeInViewport({ ratio: 1 });
+  await expect(paired.locator('.panel-body[data-goes-on]')).toHaveCount(0);
+  const [call] = await app.rows<{ brief: string }>('coach_calls');
+  expect((JSON.parse(call!.brief) as Brief).move).toMatchObject({ uci: moves[1], grade: 'Best' });
+  expect((JSON.parse(call!.brief) as Brief).fen).toBe(playUci(fen, moves[0]!)!.fenAfter);
+  // Asked again, the Coach knows what they have read.
+  await paired.setViewportSize({ width: 1280, height: 800 });
+  await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
+  await coachIdle(paired);
+  const why = (await app.rows<{ job: string; brief: string }>('coach_calls')).find((c) => c.job === 'why');
+  expect((JSON.parse(why!.brief) as Brief).shown).toBe(WORKS);
+});
+
+test('the solution shown says why it works too, and a mate or an idea the app names needs no Coach', async ({ paired, app }) => {
+  const WORKS = 'Your knight attacks the queen, and takes on c2 next.';
+  await app.script({ kind: 'reply', reply: { text: WORKS } });
+  await onlyPuzzle(paired, app.url, 'JFz6V');
+  await current(paired);
+  await showSolution(paired);
+  await expect(paired.getByRole('region', { name: 'Puzzle' }).getByText(WORKS)).toBeVisible();
+  for (const [id, words] of [['3MGM8', null], [puzzles.find((p) => p.idea === 'knight-fork' && !p.fails)!.id, /^A knight fork: /]] as const) {
+    await onlyPuzzle(paired, app.url, id);
+    await current(paired);
+    await showSolution(paired);
+    const reason = paired.getByRole('region', { name: 'Puzzle' }).locator('.reason');
+    if (words) await expect(reason).toHaveText(words);
+    else await expect(reason).toBeEmpty();
+  }
+  expect(await app.rows('coach_calls')).toHaveLength(1);
 });
 
 test('a Why Question after a Puzzle shows the position it explains, with its arrows', async ({ paired, app }) => {
@@ -483,6 +530,7 @@ test('a Puzzle offers a Hint before Show the solution, naming no move and withou
 
   // The Ask box names the move a Why Question asks about: the solution's first move.
   await expect(ask).toHaveAttribute('placeholder', `Ask why about ${moveLabel(answer.fenBefore, answer.san)}`);
+  await paired.setViewportSize({ width: 1280, height: 800 });
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
   const why = (await app.rows<{ job: string; brief: string }>('coach_calls')).find((c) => c.job === 'why');
@@ -614,6 +662,7 @@ test('another mate on the last move: the Ask box and the Why Question both take 
   expect(mine.san).toBe('fxe8=R#');
   const ask = paired.getByLabel('Your Why Question');
   await expect(ask).toHaveAttribute('placeholder', `Ask why about ${moveLabel(set, mine.san)}`);
+  await paired.setViewportSize({ width: 1280, height: 800 });
   await paired.getByRole('button', { name: 'Ask the Coach why' }).click();
   await coachIdle(paired);
   const why = (await app.rows<{ job: string; brief: string }>('coach_calls')).find((c) => c.job === 'why');

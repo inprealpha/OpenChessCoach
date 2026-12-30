@@ -111,6 +111,10 @@ _Avoid_: Memory, weakness profile, player model
 The one thing the Player agreed to work on, always something to watch in every game, such as “They moved: what can they take, now and after your move?” It stays on the main menu until they change it or drop it, with what the app counts in the games since. The Coach or the app advises it; only the Player keeps it. The Review of a game asks for it, naming pieces they lost the same way in other games, and says how it went in each game since.
 _Avoid_: Goal, task, streak
 
+**Plan**:
+Two to seven things to do in the app, in order, one for each time the Player sits down, such as “Safe moves”, then “Lesson: Pins”. The Coach makes it when they ask for one, and only the Player keeps it. The step that is next stands on the main menu until the Player drops the plan or keeps another. It has no days, so nobody falls behind; a step counts once it is begun.
+_Avoid_: Schedule, programme, training plan
+
 **Same decision**:
 Two positions in which the Player has the same thing to decide: the same move would be wrong in both, few squares differ, and two of these three are the same: the opponent's last move, the better move and how the mistake is punished. The app works it out; the Coach never decides that two mistakes are one.
 _Avoid_: Same idea, similar position

@@ -2,6 +2,7 @@
 // thread, and the arrows of the latest reply.
 import { ANOTHER } from '@chess-coach/shared/coach/types';
 import type { Arrow, CoachReply, CoachRequest, NamedGame, ShownBoard, Start } from '@chess-coach/shared/coach/types';
+import type { PlanStep } from '@chess-coach/shared/plan';
 import type { PlayTopic } from '@chess-coach/shared/traits';
 import type { CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { untrack } from 'svelte';
@@ -27,6 +28,8 @@ export interface Entry {
   board?: { position: ShownBoard; arrows: Arrow[] };
   /** What its button opens. */
   start?: Start;
+  /** The plan it makes, for the Player to keep. */
+  plan?: PlanStep[];
   /** The piece of work it advises. */
   work?: PlayTopic;
   /** The lines the Engine looked at for this reply, from the position it was asked in. */
@@ -231,7 +234,7 @@ export class CoachThread {
         update((current) => ({ ...current, text: current.text + text, ...(status !== undefined ? { status } : {}), ...(lines ? { checked: { fen: ask.fen, lines } } : {}) }));
       }, undefined, controller.signal);
       if (controller.signal.aborted) throw new ApiError('cancelled', 'Coach request cancelled.');
-      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, ...(reply.games ? { games: reply.games } : {}), ...(reply.board ? { board: { position: reply.board, arrows: reply.arrows } } : {}), ...(reply.start ? { start: reply.start } : {}), ...(reply.work ? { work: reply.work } : {}), ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}), ...(reply.wish ? { offer: { list: 'wishes', text: reply.wish, state: 'asked' } } : reply.aboutThem ? { offer: { list: 'corrections', text: reply.aboutThem, state: 'asked' } } : {}) }));
+      update((current) => ({ ...current, text: reply.text, streaming: false, status: undefined, ...(reply.games ? { games: reply.games } : {}), ...(reply.board ? { board: { position: reply.board, arrows: reply.arrows } } : {}), ...(reply.start ? { start: reply.start } : {}), ...(reply.work ? { work: reply.work } : {}), ...(reply.plan ? { plan: reply.plan } : {}), ...(reply.checked?.length ? { checked: { fen: ask.fen, lines: reply.checked } } : {}), ...(reply.wish ? { offer: { list: 'wishes', text: reply.wish, state: 'asked' } } : reply.aboutThem ? { offer: { list: 'corrections', text: reply.aboutThem, state: 'asked' } } : {}) }));
       if (annotating === this.annotating) {
         this.arrows = reply.arrows;
         this.highlights = reply.highlights;

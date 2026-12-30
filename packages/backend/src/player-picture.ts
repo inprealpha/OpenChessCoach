@@ -544,6 +544,8 @@ async function look(app: AppContext): Promise<void> {
     if (i % CHECK_EVERY === 0) await attempt(CHECKING, 'positions that came back', () => checkReturning(app));
     if (i % TELL_EVERY === 0) app.broadcast({ kind: 'player-picture' });
   }
+  // An evening is fewer games than that, and the menu says how it went.
+  if (!app.stopping.aborted) app.broadcast({ kind: 'player-picture' });
   if (!app.stopping.aborted) await attempt(CHECKING, 'positions that came back', () => checkReturning(app));
   for (let i = 1; ; i++) {
     if (app.stopping.aborted) return;

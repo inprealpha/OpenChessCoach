@@ -52,6 +52,20 @@ export interface WorkSoFar {
   changed?: string;
   /** Enough games to have shown a change, and none: then the box below asks the Coach what else to do. */
   stuck?: true;
+  /** How the last day they played went, for a week. */
+  day?: DayAtWork;
+}
+
+/**
+ * The games of one day, held against the piece of work: of the pieces they left, whether any was taken. Not how often they
+ * left something: on 71 of 123 real evenings such a count said nought. A piece went on 34 of 46, mostly not in the newest game.
+ */
+export interface DayAtWork {
+  /** "today", "yesterday", and then the weekday, such as "Monday". */
+  day: string;
+  games: number;
+  /** In how many of them a piece went, and the one worth a look; undefined while they are still being looked through. */
+  lost?: { in: number; piece: LostPiece | null };
 }
 
 /** A move of the Player's that left a piece, for a link to it. */

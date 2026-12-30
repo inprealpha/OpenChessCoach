@@ -34,6 +34,9 @@ for (const width of [1280, 390, 320]) {
     await page.goto(app.url);
     await expect(line(page)).toHaveText('They moved: what can they take, now and after your move?');
     await expect(line(page)).toBeInViewport({ ratio: 1 });
+    // How the evening went for just that, with the piece that went. The rows below stay where they were while it is looked through.
+    const evening = page.getByText('In 1 of today’s 3 games you lost a piece you left hanging: a queen against Them.');
+    await expect(evening).toBeInViewport({ ratio: 1 });
     // The smallest phone has room for the first three rows.
     await expect(page.getByRole('link', { name: width === 320 ? /^Puzzles/ : /^Your games/ })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -60,6 +63,32 @@ for (const width of [1280, 390, 320]) {
     await expect(line(page)).toHaveCount(0);
   });
 }
+
+test('the menu says from the first evening what it will say, then how the games went, in the same place', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await playedGames(app);
+  await expect.poll(async () => (await app.rows('game_turns')).length, { timeout: 60_000 }).toBe(61);
+  const c = await CoachClient.connect(app.url, app.token);
+  await c.request('play.keepWork', { topic: 'taken' });
+  await page.goto(app.url);
+  await expect(page.getByText('You are working on this. After your next games it says here how it went.')).toBeVisible();
+  const games = page.getByRole('link', { name: /^Your games/ });
+  const { y } = (await games.boundingBox())!;
+  playedSince(app, 3);
+  await page.reload();
+  const piece = page.getByRole('link', { name: 'a queen', exact: true });
+  await expect(piece).toBeVisible();
+  expect((await games.boundingBox())!.y).toBeCloseTo(y, 0);
+  await piece.click();
+  expect(page.url()).toContain('ply=5');
+  await expect(page.getByText('3. Qg4').first()).toBeVisible();
+
+  // Had nothing gone in them.
+  app.app.db.prepare("UPDATE game_turns SET turns = '[]' WHERE game_id IN (SELECT id FROM games ORDER BY played_at DESC, id DESC LIMIT 3)").run();
+  await page.goto(app.url);
+  await expect(page.getByText('In today’s 3 games they took nothing you left hanging.')).toBeVisible();
+  await c.close();
+});
 
 test('a second chance asks too, once they have found a better move than the one that left something', async ({ paired: page, app }) => {
   await playedGames(app);

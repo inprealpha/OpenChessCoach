@@ -42,6 +42,7 @@ export interface RatingStory {
   /**
    * How far the rating is below its recent best, when that is enough to feel like a bad
    * spell, beside how far half of all players, and one in ten, fall somewhere in any 100 games.
+   * For the Coach also in a year that is down; the Player Profile then says only that.
    */
   fall: { by: number; best: number; at: number; half: number; tenth: number } | null;
   /** Where the comparison starts, then the last rating of each day played, oldest first: [when, rating]. */
@@ -90,8 +91,22 @@ export function ratingStory(of: Pick<RatingStory, 'site' | 'pool'>, all: readonl
   if (year.length < needs || !step) return { ...story, verdict: 'early', sure: false, then: last.rating, games: year.length, line: daysOf(year), fall: null };
   const change = last.rating - first.rating;
   const verdict = change >= story.luck ? 'up' : change <= -story.luck ? 'down' : 'same';
-  return { ...story, verdict, sure: Math.abs(change) >= SURE * story.luck, fall: verdict === 'down' ? null : fallOf(games.slice(-RECENT - 1).filter((g) => last.at - g.at <= RECENT_DAYS * DAY), step) };
+  return { ...story, verdict, sure: Math.abs(change) >= SURE * story.luck, fall: fallOf(games.slice(-RECENT - 1).filter((g) => last.at - g.at <= RECENT_DAYS * DAY), step) };
 }
+
+const dayOf = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+
+/** A fall from the recent best and how many people have one like it, for the Player and the Coach alike. */
+export const fallSays = ({ by, best, at, half, tenth }: NonNullable<RatingStory['fall']>): string =>
+  `You’re ${by} below your recent high, ${best} on ${dayOf(at)}. ${by <= 1.2 * half ? 'That is ordinary: in any 100 games half of all players fall about as far.' : `In any 100 games, ${by < tenth ? 'fewer than half of all players fall' : 'one in ten players falls'} as far.`}`;
+
+/**
+ * Asked "Will I get my rating back?", the Coach found "good reason for hope" after a fall of 161. Of about 100 chess.com players who fell
+ * 100 or more, 13 in 100 were at the old best again within 100 games and 28 within 200; on Lichess in 2014, 32 and 53.
+ */
+const FAR = 100;
+export const comesBack = ({ by }: NonNullable<RatingStory['fall']>): string =>
+  (by < FAR ? '' : `Most players who fall ${FAR} or more aren’t back at that high 100 games later: a high is partly luck, so don’t promise it.`);
 
 const toTen = (points: number): number => Math.round(points / 10) * 10;
 

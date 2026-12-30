@@ -22,7 +22,7 @@ export interface Saved {
   playerSide: Side;
   strength: number;
   /** The game up to the position this one started from, when it isn't the usual start. */
-  from?: PlayedBefore;
+  from?: PlayedBefore & { /** That game was as good as won there and got away. */ letGo?: true };
   moves: string[];
   grades: (MoveGrade | undefined)[];
   /** Whether each move left the game as won or lost as it was (`isDecided`): such a Mistake is no second chance. */

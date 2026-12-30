@@ -44,7 +44,7 @@
   import { threatSetting, ThreatView } from '../lib/threat.svelte.ts';
   import { stepLine, stepShowing, Variation, type Step } from '../lib/variation.svelte.ts';
   import { Visit } from '../lib/visit.svelte.ts';
-  import { workInGame } from '../lib/work.svelte.ts';
+  import { letGoHere, workInGame } from '../lib/work.svelte.ts';
 
   let { gameId, onutility, paused }: { gameId: number; onutility: (e: MouseEvent, from?: Visit<unknown>) => void; paused: boolean } = $props();
 
@@ -145,6 +145,7 @@
     untrack(() => void load(id));
   });
   workInGame.follow(() => gameId);
+  letGoHere.follow(() => gameId);
   // Back or Forward to the Review puts back the Player's place once the game has loaded.
   const contentShown = router.loadsLater();
   $effect(() => {

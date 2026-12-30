@@ -219,6 +219,6 @@ test.describe('with a game where the Player was winning', () => {
     await page.reload();
     await tryMove(page, 'c1e3');
     await expect(page.getByText('Be3 works.')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Second chance' }).locator('.words')).toContainText(/(?<!c3 )c3 threatens cxd4/);
+    await expect(page.getByRole('region', { name: 'Second chance' }).locator('.words')).toContainText(/(?<!c3 )c3 costs Black a move/);
   });
 });

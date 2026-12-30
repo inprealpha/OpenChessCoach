@@ -229,18 +229,47 @@ function winning(o: LineOutcome, fen: string, line: readonly string[]): string {
   return `takes the ${take.captured} and comes out ${o.losses.length ? 'ahead' : `${net.replace(/^wins /, '')} ahead`}`;
 }
 
+/** What a threat costs where the piece gets away. "Gains time" made eight of eight readers think of the clock. */
+const costsAMove = (p: PieceAt) => `costs ${SIDE_NAMES[p.side]} a move to save the ${p.role} on ${p.square}`;
+
+/**
+ * What the threat that the first move of a line makes comes to in that line: "threatening Nxc4, which wins a bishop", or
+ * with `verb` "threatens Nxc4 …". Everybody moves a bishop that is attacked, so "wins" is said only where the line
+ * wins it: with the piece away, that it cost a move is all there is, and a threat that is met some other way "would win".
+ */
+function threatIn([move, ...rest]: readonly LinePly[], threat: ScoredLine | undefined, verb: 'threatening' | 'threatens'): string | undefined {
+  const what = move && threat && threatens(move.fenAfter, threat);
+  if (!what) return undefined;
+  // As far as the line shows it, up to where nothing is still to be taken back.
+  const end = rest.findIndex((p, i) => i >= HELD_PLIES - 1 && !p.captured && !rest[i + 1]?.captured);
+  const after = end < 0 ? rest : rest.slice(0, end + 1);
+  const still = quiet(after);
+  if (!what.includes(', which ') || after.length < 2 || !still.length) return `${verb} ${what}`;
+  const side = otherSide(move.side);
+  const loses = still.some((p) => behind(side, p.fenAfter) - behind(side, move.fenAfter) >= 2);
+  const [take] = readLine(nullMoveFen(move.fenAfter)!, threat.pv);
+  const piece = take?.captured && take.captured !== 'pawn' ? { side, role: take.captured, square: take.capturedAt! } : undefined;
+  let at = piece?.square;
+  const goes = after.find((p) => {
+    if (p.from === at) at = p.to;
+    return p.side === move.side && p.capturedAt === at;
+  });
+  if (!loses && piece && goes?.capturedAt !== piece.square) return costsAMove(piece);
+  return `${verb} ${loses && (goes || !piece) ? what : threatens(move.fenAfter, threat, true)}`;
+}
+
 /** "Black plays Nb6, threatening Nxc4, which wins a bishop", for the move of `line` that makes the threat. */
 function threatSentence(fen: string, line: readonly string[], point: LinePoint): string | undefined {
   const { threat } = point;
   const plies = readLine(fen, line);
   const move = threat && plies[threat.at];
-  const what = move && threatens(move.fenAfter, threat);
+  const what = move && threatIn(plies.slice(threat.at), threat, 'threatening');
   if (!what) return undefined;
   // A threat to take the queen sounds like one she can walk away from.
-  const at = what.startsWith('to take the queen') ? threat.pv[0]!.slice(2, 4) : undefined;
+  const at = what.startsWith('threatening to take the queen') ? threat.pv[0]!.slice(2, 4) : undefined;
   const stuck = at && trapsOrPins(plies.slice(threat.at), { side: otherSide(move.side), role: 'queen', square: at });
   const before = threat.at ? `After ${numberedMoves(fen, line.slice(0, threat.at)).map((m, i) => m.label + inPassing(plies[i]!)).join(' ')}, ` : '';
-  return sentence(`${before}${SIDE_NAMES[move.side]} plays ${move.san}${inPassing(move)}, ${stuck ? `which ${stuck}` : `threatening ${what}`}`);
+  return sentence(`${before}${SIDE_NAMES[move.side]} plays ${move.san}${inPassing(move)}${stuck ? `, which ${stuck}` : what.startsWith('costs') ? `, which ${what}` : `, ${what}`}`);
 }
 
 /** Which move of the line takes what it wins. */
@@ -516,12 +545,12 @@ function whatElse(fen: string, san: string, line: readonly string[], side: Side,
   // Of a piece that is taken nobody needs to hear what it threatened.
   const taken = further.stops?.pv[0]?.slice(0, 2) === line[0]?.slice(2, 4);
   const stopped = further.stops && !taken && threatens(fen, further.stops, true);
-  const made = move && further.threat && threatens(move.fenAfter, further.threat);
+  const made = threatIn(readLine(fen, line), further.threat, 'threatens');
   // Won with the move itself, it has been said.
   const later = further.wins?.from ? laterSentence(fen, line, further, side) : undefined;
   return [
     ...(stopped ? [sentence(stopsThreat(san, move?.fenAfter, `${SIDE_NAMES[otherSide(side)]}'s`, further.stops!, stopped))] : []),
-    ...(made ? [sentence(`${stopped ? 'It also' : san} threatens ${made}`)] : []),
+    ...(made ? [sentence(`${stopped ? 'It also' : san} ${made}`)] : []),
     ...(later ? [later] : []),
   ];
 }
@@ -555,7 +584,7 @@ export function comesLater({ fenBefore, uci }: Pick<GradedMove, 'fenBefore' | 'u
  */
 export function goesToo({ side, playedScore, winLoss }: Pick<GradedMove, 'side' | 'playedScore' | 'winLoss'>, goes: GoesAnyway | undefined, best: string, why: readonly string[]): string | undefined {
   const said = why.join(' ');
-  if (!goes || /threatening|checkmate| mates? in |In the Engine’s line|promotes/.test(said)) return undefined;
+  if (!goes || /threatening|costs \w+ a move|checkmate| mates? in |In the Engine’s line|promotes/.test(said)) return undefined;
   const counted = / loses /.test(said);
   // What the reply attacks besides says more than the piece it takes.
   if (!counted && / (?:attacks|traps|pins) /.test(said)) return undefined;

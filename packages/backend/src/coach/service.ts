@@ -2,7 +2,7 @@
 // port, move guard.
 import { moveLabel, moveNumberOf } from '@chess-coach/shared/chess';
 import { assertBriefWithinBudget, BriefTooLargeError, buildBrief, keptBack, nextToFind, type Brief } from '@chess-coach/shared/coach/brief';
-import { ENGINE_TOOL_JOBS, firstLooks, maxEngineQuestions, plainAnswer, type CheckedLine } from '@chess-coach/shared/coach/engine-tool';
+import { asFarAs, ENGINE_TOOL_JOBS, firstLooks, maxEngineQuestions, plainAnswer, type CheckedLine } from '@chess-coach/shared/coach/engine-tool';
 import { guardReply } from '@chess-coach/shared/coach/guard';
 import { isQuestion, offeredWish } from '@chess-coach/shared/coach/wishes';
 import { THIS_AGAIN, type CoachAsk, type CoachReply, type FoundFalse } from '@chess-coach/shared/coach/types';
@@ -508,7 +508,7 @@ export class CoachService {
     onText(reply.text.slice(shown.length));
     return {
       ...reply,
-      ...(why && tool?.checked.length ? { checked: tool.checked } : {}),
+      ...(why && tool?.checked.length ? { checked: asFarAs(reply.text, tool.checked) } : {}),
       ...(why && wish ? { wish } : {}),
       ...(aboutThem ? { aboutThem } : {}),
     };

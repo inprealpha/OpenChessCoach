@@ -83,7 +83,7 @@ test('a Puzzle missed on the phone and then solved on the desktop counts as miss
   });
   expect(await solve(desktop)).toBe(missed);
   await expect.poll(() => app.rows('puzzle_attempts')).toMatchObject([{ puzzle_id: missed, solved: 1 }]);
-  await expect(desktop.getByText(/1 of [\d,]+ done\./)).toBeVisible();
+  await expect(desktop.getByText(/^1 done\./)).toBeVisible();
 
   await back();
   const reader = await CoachClient.connect(app.url, app.token);
@@ -91,7 +91,7 @@ test('a Puzzle missed on the phone and then solved on the desktop counts as miss
   await expect.poll(stats).toEqual({ attempted: 2, solved: 1 });
   await reader.close();
   // The desktop hears of it with its screen open, and both say the same: the miss has been solved since.
-  for (const page of [desktop, phone]) await expect(page.getByText(/2 of [\d,]+ done\./)).toBeVisible();
+  for (const page of [desktop, phone]) await expect(page.getByText(/^2 done\./)).toBeVisible();
   await desktop.getByRole('button', { name: 'Next Puzzle' }).click();
   await expect(desktop.getByRole('region', { name: 'Puzzle', exact: true })).not.toHaveAttribute('data-puzzle-id', new RegExp(`^(${missed}|${second})?$`));
   await phone.context().close();

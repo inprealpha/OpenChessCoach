@@ -100,3 +100,16 @@ it('passes over a Lesson they finished before', async () => {
   safeMoves();
   expect(await now()).toMatchObject({ past: [{ name: 'Safe moves' }, { name: 'Lesson: Pins', did: true }], next: [{ name: 'Safe moves' }, {}] });
 });
+
+it('puts a habit before the one that builds on it, and leaves other Lessons as they were named', async () => {
+  const { ask, lesson } = await setUp();
+  const plan = async (names: string[]) => (await ask(names)).plan?.map((s) => s.name);
+  const [spot, check, look] = ['Lesson: Spot the threat', 'Lesson: Blunder check', 'Lesson: Checks, captures and threats'] as const;
+  expect(await plan(['Safe moves', check, 'Safe moves'])).toEqual(['Safe moves', spot, 'Safe moves']);
+  expect(await plan([check, 'Safe moves', spot])).toEqual([spot, 'Safe moves', check]);
+  expect(await plan([look, 'Safe moves', check, spot])).toEqual([spot, 'Safe moves', check, look]);
+  // Below somebody who wants rook endgames, though they never took it.
+  expect(await plan(['Lesson: Skewers', 'Safe moves'])).toEqual(['Lesson: Skewers', 'Safe moves']);
+  lesson('threats');
+  expect(await plan([check, 'Safe moves'])).toEqual([check, 'Safe moves']);
+});

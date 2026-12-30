@@ -374,6 +374,24 @@ export function checkedLine(fen: string, question: EngineQuestion, answer: Engin
 }
 
 /**
+ * The checked lines as far as the answer above them goes: the first two moves of each, and on to the last one that the answer names.
+ * The Engine's own next move read as a different answer from the Coach's.
+ */
+export function asFarAs(answer: string, lines: readonly CheckedLine[]): CheckedLine[] {
+  const cut = lines.map((line) => cutTo(answer, line));
+  return cut.filter((l, i) => cut.findIndex((o) => o.text === l.text) === i);
+}
+
+function cutTo(answer: string, { text, moves }: CheckedLine): CheckedLine {
+  const parts = text.split(' ');
+  // Where each move stands among the parts, which hold the move numbers too.
+  const at = parts.flatMap((part, i) => (/^\d/.test(part) ? [] : [i]));
+  const named = (part: string) => new RegExp(`(?<![\\w-])${part.replace(/[+#]$/, '')}(?![\\w=-])`).test(answer);
+  const last = Math.max(1, at.findLastIndex((i) => named(parts[i]!)));
+  return last >= moves.length ? { text, moves } : { text: parts.slice(0, at[last]! + 1).join(' '), moves: moves.slice(0, last + 1) };
+}
+
+/**
  * What an answer says, written by plain code: what the Player gets when the Coach runs out of time
  * after the Engine has already looked at their line.
  */

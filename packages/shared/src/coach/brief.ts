@@ -153,6 +153,8 @@ export interface Brief {
     ending?: string;
     /** How the Player stood when it stopped by resignation, agreement or the clock: they may have stood no worse. */
     playerAtTheEnd?: string;
+    /** Mistakes that `moves` doesn't have, though the end of the game counted them. */
+    takenBack?: string;
     /** The key moments, the other moves that stood out on both sides and the one that settled the game, in game order. */
     moves: BriefGameMove[];
   };
@@ -408,8 +410,9 @@ function gameBrief(game: GameFacts): NonNullable<Brief['game']> {
   return {
     opening: clip(game.opening, MAX_LESSON_NAME),
     result: clip(game.result, 8),
-    ...(game.winLost ? { ending: howItEnded(game.winLost) } : {}),
+    ...(game.winLost ? { ending: howItEnded(game.winLost) } : game.lostOnTime ? { ending: 'It ended there because the Player’s time ran out. The app says so right above your text.' } : {}),
     ...(game.end ? { playerAtTheEnd: game.end } : {}),
+    ...(game.takenBack ? { takenBack: `The game stopped ${game.takenBack} of the Player's mistakes, and they took those moves back. They aren't in "moves".` } : {}),
     moves: game.moves.map(({ label, side, grade, stood, only, decided }) => ({
       move: label, by: side, grade, ...(stood ? { player: `${stood.before}, then ${stood.after}` } : {}), ...(only ? { only } : {}), ...(decided ? { decided } : {}),
     })),

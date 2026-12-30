@@ -7,6 +7,7 @@ import { legalMoves } from '../src/chess.ts';
 import { buildBrief, type Brief } from '../src/coach/brief.ts';
 import {
   answerMoves,
+  asFarAs,
   engineAnswer,
   firstLook,
   firstLooks,
@@ -292,4 +293,12 @@ describe('a move meant in words', () => {
 
 it('calls a move what most people play only when over half do, and says nothing of one that few do', () => {
   expect([0.9, 0.51, 0.5, 0.3, 0.29, 0.1].map(howMany)).toEqual(['most people here', 'most people here', 'many people here', 'many people here', undefined, undefined]);
+});
+
+it('shows a checked line only as far as the answer above it goes', () => {
+  const lines = [{ text: '22. Kb1 cxd5 23. exd5 Nf6', moves: ['a', 'b', 'c', 'd'] }, { text: '22. Kb1 cxd5 23. Rxd5', moves: ['a', 'b', 'e'] }, { text: '12… Qd1+ 13. Bxd1 Rxd1#', moves: ['f', 'g', 'h'] }];
+  const texts = (answer: string) => asFarAs(answer, lines).map((l) => `${l.text} | ${l.moves.join('')}`);
+  // A check's sign may be left out.
+  expect(texts('Kb1 leaves the knight there. Qd1 was better: after Bxd1, Rxd1 is mate.')).toEqual(['22. Kb1 cxd5 | ab', '12… Qd1+ 13. Bxd1 Rxd1# | fgh']);
+  expect(texts('After Rxd5 or exd5, White is fine.')).toEqual(['22. Kb1 cxd5 23. exd5 | abc', '22. Kb1 cxd5 23. Rxd5 | abe', '12… Qd1+ 13. Bxd1 | fg']);
 });

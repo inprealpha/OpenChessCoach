@@ -32,8 +32,8 @@ describe('the first look at a Why Question', () => {
     expect(looked).not.toHaveProperty('questionsLeft');
     expect(call.engine?.maxQuestions).toBe(MAX_ENGINE_QUESTIONS);
     expect(call.engine?.questionsLeft).toBe(MAX_ENGINE_QUESTIONS - 1);
-    // The line comes back for the Player to play through, with the Engine's reply at its end.
-    expect(reply).toMatchObject({ engineQuestions: 1, checked: [{ text: expect.stringMatching(/^2\. exd5 Qxd5 3\. Nc3 \S+$/), moves: ['e4d5', 'd8d5', 'b1c3', expect.any(String)] }] });
+    // The line comes back for the Player to play through, as far as the answer goes: it names no reply.
+    expect(reply).toMatchObject({ engineQuestions: 1, checked: [{ text: '2. exd5 Qxd5 3. Nc3', moves: ['e4d5', 'd8d5', 'b1c3'] }] });
   });
 
   it('says what people play after a move, and how the Engine grades it', async () => {
@@ -132,7 +132,7 @@ describe('a question between two moves of a Lesson', () => {
   it('keeps nothing back once the Player names the move', async () => {
     const { call, reply } = await callFor(between('They take back Qxd5 and then I play Nc3?'));
     expect(userPrompt(call.brief, call.looked)).not.toContain('Never name it');
-    expect(reply).toMatchObject({ checked: [{ moves: ['e4d5', 'd8d5', 'b1c3', expect.any(String)] }] });
+    expect(reply).toMatchObject({ checked: [{ moves: ['e4d5', 'd8d5', 'b1c3'] }] });
   });
 });
 

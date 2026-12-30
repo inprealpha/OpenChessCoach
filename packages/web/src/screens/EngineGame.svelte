@@ -25,7 +25,9 @@
   import { offeredOpponent, type LevelRecord } from '@chess-coach/shared/player-level';
   import { ENOUGH_FORKS, forkIn } from '@chess-coach/shared/practise-forks';
   import type { BlunderLook, EngineGameRecord, LetGoGames } from '@chess-coach/shared/protocol';
+  import { takesWhatIsLeft } from '@chess-coach/shared/second-chance';
   import { movePoints, whyFails, whyWorks, type LinePoint, type SoundPoint } from '@chess-coach/shared/second-chance-why';
+  import { takeNow } from '@chess-coach/shared/work';
   import Board from '../components/Board.svelte';
   import BoardBar from '../components/BoardBar.svelte';
   import CoachPanel from '../components/CoachPanel.svelte';
@@ -69,6 +71,7 @@
   import { goesToo, ownMove, whatItAllows, whatWasExpected, whyRight } from '../score/reasons.ts';
   import { toYou } from '../lib/to-you.ts';
   import { stepLine, Variation, type Step } from '../lib/variation.svelte.ts';
+  import { keptWork } from '../lib/work.svelte.ts';
   import { whatIsLeft } from '../lib/wrong-try.ts';
 
   /** How the Player stands in a position to play on from, and what is said of it. */
@@ -213,6 +216,7 @@
   let thinking = $state(false);
   let awaitingChoice = $state(false);
   /** After a Blunder: the Player plays the opponent's best answer, before they are told it. */
+  keptWork.follow();
   const asking = $derived(awaitingChoice && Boolean(game?.offer?.asks));
   /** Their answer is being checked. */
   let checking = $state(false);
@@ -702,11 +706,20 @@
    * Blunders fall to a move they would find from the other side. Only where the board and
    * the Engine's line show why it fails, so there is something to find, and once for the same move.
    */
-  async function questionFor(m: PlayedMove, g: GradedMove): Promise<{ comment: string; reply: string; asks: { found: string } } | undefined> {
+  async function questionFor(m: PlayedMove, g: GradedMove): Promise<{ comment: string; reply: string; asks: NonNullable<NonNullable<Saved['offer']>['asks']> } | undefined> {
     if (!asksReply || legalMoves(m.fenAfter).length < 2 || lookAt(m)) return undefined;
     const found = await findings(g).catch(() => undefined);
     const comment = found && whatItAllows(g, found.pv, found.further);
-    return comment ? { comment: toYou(orAnyway(g, found.pv, comment), g.side), reply: found.pv[0]!, asks: { found: toYou(orAnyway(g, found.pv, whatItAllows(g, found.pv, found.further, true) ?? comment), g.side) } } : undefined;
+    if (!comment) return undefined;
+    const [reply] = found.pv as [string];
+    return {
+      comment: toYou(orAnyway(g, found.pv, comment), g.side),
+      reply,
+      asks: {
+        found: toYou(orAnyway(g, found.pv, whatItAllows(g, found.pv, found.further, true) ?? comment), g.side),
+        ...(keptWork.shown?.topic === 'taken' && takesWhatIsLeft(g, reply) ? { takes: true } : {}),
+      },
+    };
   }
 
   /** The question already asked about a Blunder, in this game. */
@@ -1322,7 +1335,7 @@
               {#if game.result}
                 <GameEnd headline={resultText(game)} moves={Math.ceil(game.moves.length / 2)} grades={game.grades} {takenBack} />
               {:else if asking}
-                <p class="turn"><strong>What does {SIDE_NAMES[otherSide(game.playerSide)]} play now?</strong></p>
+                <p class="turn"><strong>{game.offer?.asks?.takes ? takeNow(SIDE_NAMES[otherSide(game.playerSide)]) : `What does ${SIDE_NAMES[otherSide(game.playerSide)]} play now?`}</strong></p>
                 <p>{game.offer?.san} {game.offer?.grade === 'Blunder' ? 'is a Blunder' : 'loses your queen'}. Play {SIDE_NAMES[otherSide(game.playerSide)]}’s best answer on the board.</p>
               {:else if awaitingChoice}
                 <p class="turn"><strong>Take the move back, or {orElse}?</strong></p>

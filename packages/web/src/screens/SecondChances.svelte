@@ -14,6 +14,7 @@
   import type { PlayTopic } from '@chess-coach/shared/traits';
   import { keptWork } from '../lib/work.svelte.ts';
   import { ASKED_AT_MOST, judgedRight, losesSomething, PER_DAY } from '@chess-coach/shared/second-chance';
+  import { takeNow } from '@chess-coach/shared/work';
   import Board from '../components/Board.svelte';
   import BoardBar from '../components/BoardBar.svelte';
   import AskDock from '../components/AskDock.svelte';
@@ -737,7 +738,7 @@
                 </div>
               {:else if words === 'answering'}
                 <!-- Somebody who works on “what can they take?” is asked just that, where it is the question. -->
-                <p class="lead"><strong>{canTake && keptWork.now?.topic === 'taken' ? `What can ${SIDE_NAMES[otherSide(side)]} take now?` : `${SIDE_NAMES[otherSide(side)]} has a good answer to that.`} Play it.</strong></p>
+                <p class="lead"><strong>{canTake && keptWork.now?.topic === 'taken' ? takeNow(SIDE_NAMES[otherSide(side)]) : `${SIDE_NAMES[otherSide(side)]} has a good answer to that.`} Play it.</strong></p>
               {:else}
                 <p class="lead"><strong>{gameId ? `Find a better move for ${SIDE_NAMES[side]}.` : `What would you play for ${SIDE_NAMES[side]}?`}</strong></p>
                 {#if notice}<p>{notice}</p>{/if}

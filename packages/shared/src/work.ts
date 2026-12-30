@@ -22,6 +22,9 @@ export const WORK: Record<PlayTopic, string> = {
   resigning: 'Don’t resign before it is lost',
 };
 
+/** The same question about one position, for somebody who works on it, where the opponent's best answer takes what they left. */
+export const takeNow = (opponent: string): string => `What can ${opponent} take now?`;
+
 /** What an empty question box asks about it. It names the thing: of "How do I work on that?" all four readers asked what "that" is. */
 export const HOW: Record<PlayTopic, string> = {
   taken: 'How do I stop leaving pieces?',

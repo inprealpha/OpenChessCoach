@@ -137,12 +137,14 @@ function lostGames(games: readonly Game[]): { lost: number; of: number } {
   return { lost: looked.filter(Boolean).length, of: looked.length };
 }
 
+const usualOf = (before: readonly Game[]) => lostGames(before.filter((g) => g.look).slice(0, USUAL));
+
 /**
  * How often a piece goes, for beside what went in one evening or since they began. Without it every reader asked "is that
  * better than usual?". Never the last evenings side by side: with nothing changed, 38 in 100 rows of five look like a trend.
  */
 function usually(before: readonly Game[], when: string): string | undefined {
-  const { lost, of } = lostGames(before.filter((g) => g.look).slice(0, USUAL));
+  const { lost, of } = usualOf(before);
   return of < ENOUGH_BEFORE ? undefined : `In your ${of} games before ${when}, you lost such a piece in ${lost || 'none'}.`;
 }
 
@@ -179,7 +181,8 @@ function piecesLeft(evening: Evening): DayAtWork {
   const times = lost.filter((l) => l.all.length).length;
   const usual = usually(evening.before, evening.day);
   const beside = usual ? { usual } : {};
-  if (piece) return { says: `In ${evening.games.length === 1 ? '' : `${times} of `}${evening.name} you lost a piece you left hanging${times === 1 ? ':' : ', among them'}`, at: { text: piece.lost, gameId: piece.gameId, ply: piece.ply, after: ` against ${piece.opponent}.` }, ...beside };
+  // Without the opponent, whom no reader missed: with one, four in ten evenings took a fourth line on a phone, which moved the rows below.
+  if (piece) return { says: `In ${evening.games.length === 1 ? '' : `${times} of `}${evening.name} you lost a piece you left hanging${times === 1 ? ':' : ', among them'}`, at: { text: piece.lost, gameId: piece.gameId, ply: piece.ply, after: '.' }, ...beside };
   // Of "they took nothing you left hanging" all readers asked whether they had left something and were lucky, and after a loss
   // what it was then. What is usual counts the pieces that went, so it stands only beside a plain "nothing".
   const [missed] = dearest(evening.games.flatMap(({ row, look }) => missedIn(row, look!.seen)));
@@ -317,7 +320,16 @@ export function workLine(app: AppContext): string[] {
 const NO_CHANGE = 20;
 const CLEARLY = { fewer: 'Clearly less often than before.', more: 'Clearly more often than before.' };
 /** Pieces left are counted by the time, as somebody leaves one in most games whatever they do; the rest by the game. */
-const changeIn = (topic: PlayTopic, since: Since) => (since.pending && topic !== 'time' ? null : topic === 'taken' ? since.left() : since.count(topic).clearly);
+const changeIn = (topic: PlayTopic, since: Since) => (since.pending && topic !== 'time' ? null : topic === 'taken' ? leftAndLost(since) : since.count(topic).clearly);
+
+/** Not where the pieces that went say the opposite: it stood beside "in 25 of 66 games", after "in 21 of 63" before, that they leave something clearly less often. */
+function leftAndLost(since: Since): 'fewer' | 'more' | null {
+  const clearly = since.left();
+  if (!clearly) return null;
+  const [now, then] = [lostGames(since.now), usualOf(since.then)];
+  const more = now.lost * then.of - then.lost * now.of;
+  return (clearly === 'fewer' ? more > 0 : more < 0) ? null : clearly;
+}
 
 function sinceSays(topic: PlayTopic, since: Since): string {
   if (!since.games) return 'Your next game counts.';

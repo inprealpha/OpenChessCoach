@@ -2,6 +2,7 @@
 // fit, how the Player scored and whether that is more than luck. That verdict is worked out here and never by the
 // model: somebody who may ask many things always finds a pattern, and in most players it is chance.
 import { SIDE_NAMES, type Side } from '@chess-coach/shared/chess';
+import { practiceDay } from '@chess-coach/shared/second-chance';
 import { traitSays } from '@chess-coach/shared/player-picture';
 import { expectedScore, fairlyJudged, gamesWithTaken, luckApart, SELDOM, type PlayedGame } from '@chess-coach/shared/traits';
 import { gameRatings, speedOf, type Speed } from './game-record.ts';
@@ -81,6 +82,8 @@ function strongerBy(mine: readonly OwnGame[]): Map<number, number> {
 const plain = (s: string) => s.toLowerCase().replace(/defence/g, 'defense').replace(/[^a-z0-9]+/g, ' ').trim();
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export const localDay = (at: string | Date) => new Date(at).toLocaleDateString('sv-SE');
+/** The day whose evening it was, as "today" is on the main menu and in every line about a game (`dayOf`). */
+export const playingDay = (at: string | Date) => localDay(new Date(practiceDay(new Date(at).getTime())));
 
 const percent = (x: number) => `${Math.round(100 * x)}%`;
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -227,7 +230,7 @@ export function findGames(app: AppContext, f: GameFilters, keptBack?: KeptBack):
       if (from === undefined) return false;
       began.set(g.id, from);
     }
-    const day = localDay(g.played_at);
+    const day = playingDay(g.played_at);
     const moves = moveCount(g);
     const opening = plain(g.opening).split(' ');
     return wanted.every((w) => opening.some((o) => o.startsWith(w)))

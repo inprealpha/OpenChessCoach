@@ -286,7 +286,7 @@ export function pictureLines(picture: PlayerPicture, ratings: readonly RatingSto
   const { traits, repeats, ideas, forks, games, clock } = picture;
   const work = workOn(picture);
   const kinds = clock.kinds.filter((k) => k.looked);
-  const told = (state: RepeatState) => repeats.filter((r) => r.state === state).slice(0, TOLD_REPEATS);
+  const told = (state: RepeatState) => repeats.filter((r) => r.state === state && (state === 'over' || keeps(r))).slice(0, TOLD_REPEATS);
   const leaving = leavingSays(clock);
   const traitLines = (...verdicts: (keyof typeof VERDICT)[]) => verdicts.flatMap((v) => traits.filter((t) => t.verdict === v).map((t) => `${TRAITS[t.topic]}: ${VERDICT[v]}.${t === work?.trait ? '' : ` ${reasons(t)}`}`));
   return [

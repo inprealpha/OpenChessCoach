@@ -123,7 +123,7 @@ test('the Scoresheet clears the camera, home indicator and keyboard through rota
   const question = page.getByLabel('Your Why Question');
   const asking = [button('Close question'), question, button('Ask the Coach why')];
   const review = [button('Review options'), caption, ask, button('Previous key moment'), button('Next key moment'), button('Try a move')];
-  const detail = [button('Done'), page.getByRole('region', { name: 'Move details' }), ask, button('Try axb4')];
+  const detail = [button('Close'), page.getByRole('region', { name: 'Move details' }), ask, button('Try axb4')];
   for (const portrait of [true, false]) {
     const area = portrait ? await resize(393, 852, 59, 0, 34) : await resize(852, 393, 0, 59, 21);
     await fits(page, area, ...review);
@@ -142,7 +142,7 @@ test('the Scoresheet clears the camera, home indicator and keyboard through rota
     await fits(page, area, ...asking);
     await button('Close question').tap();
     await fits(page, area, ...detail);
-    await button('Done').tap();
+    await button('Close').tap();
   }
   await fits(page, await resize(393, 659), ...review);
   await fits(page, await resize(1280, 800), button('Review options'));

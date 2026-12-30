@@ -1,0 +1,127 @@
+Application [0 0 440 956] Safari
+Other [0 0 440 956] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=A8F30D9A-979B-4353-90E5-31AA21EB71E5&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=true
+Other [0 0 440 956] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=9DB57C64-E48D-4F3F-B0D7-B0E350A8CF03&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=11980
+WebView [0 0 440 956] WebView
+Other [0 -183 440 879] Engine Game · OpenChessCoach
+Other [0 -183 440 48] banner
+Link [49 -173 165 26] OpenChessCoach
+StaticText [49 -173 165 26] OpenChessCoach
+Other [334 -169 14 19] Connection, application status
+StaticText [348 -169 117 18] Desktop connected
+Link [348 -182 44 45] How you play: Player Profile
+Link [392 -182 44 45] Settings
+Other [0 -135 440 832] main
+Other [17 -109 406 50] section header
+Other [17 -109 406 37] Engine Game = 1
+StaticText [17 -109 173 37] Engine Game
+Other [17 -31 406 728] New Engine Game, form
+Other [224 -7 199 141] Your colour
+StaticText [224 -7 104 26] Your colour
+Other [224 29 199 53] White = 0
+StaticText [257 45 43 21] White
+Other [224 81 199 53] Black = 1
+StaticText [257 97 42 21] Black
+Other [17 178 406 447] Your opponent’s strength
+StaticText [17 178 230 26] Your opponent’s strength
+Other [17 214 82 49] About 400 = 0
+StaticText [57 238 45 21] About
+StaticText [42 227 31 21] 400
+Other [98 214 82 49] About 600 = 0
+StaticText [138 238 45 21] About
+StaticText [123 227 31 21] 600
+Other [179 214 82 49] About 800 = 0
+StaticText [218 238 46 21] About
+StaticText [204 227 31 21] 800
+Other [260 214 82 49] About 1000 = 1
+StaticText [299 238 47 21] About
+StaticText [280 227 41 21] 1000
+Other [341 214 82 49] About 1200 = 0
+StaticText [381 238 45 21] About
+StaticText [361 227 41 21] 1200
+Other [17 262 82 49] About 1400 = 0
+StaticText [57 286 45 21] About
+StaticText [37 275 41 21] 1400
+Other [98 262 82 49] About 1600 = 0
+StaticText [138 286 45 21] About
+StaticText [118 275 41 21] 1600
+Other [179 262 82 49] About 1800 = 0
+StaticText [218 286 46 21] About
+StaticText [199 275 41 21] 1800
+Other [260 262 82 49] About 2000 = 0
+StaticText [299 286 46 21] About
+StaticText [280 275 41 21] 2000
+Other [341 262 82 49] Strong = 0
+StaticText [357 275 50 21] Strong
+Other [17 310 406 70] application status
+StaticText [17 322 371 57] The opponent that plays like a person is still being downloaded. Until it is here, the Engine plays, set to about 1000 on Lichess.
+Button [17 379 406 45] First moves like somebody you know
+Button [17 391 278 21] First moves like somebody you know
+StaticText [17 428 377 65] A friend, or whoever you meet next. Your opponent begins as they do in their public games. They don’t hear of it.
+Other [17 501 120 45] Where they play = chess.com
+TextField [143 501 215 45] Their username = Sam
+Button [363 501 60 45] Find
+Other [17 549 406 76] Or like the last to beat you:
+StaticText [17 553 171 19] Or like the last to beat you:
+Button [17 576 201 45] Bartholomew_The_Great
+Button [223 576 63 45] Sam
+Button [17 569 406 44] Start the Engine Game
+Other [407 62 30 449] Vertical scroll bar, 2 pages = 46%
+Other [62 478 316 30] Horizontal scroll bar, 1 page = 0%
+Other [407 62 30 449] Vertical scroll bar, 2 pages = 46%
+Other [62 478 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 440 956] CapsuleViewController
+Other [161 511 118 32] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Other [179 520 82 15] Address = ‎192.168.64.21
+Toolbar [0 553 440 48] Toolbar
+Button [25 558 40 38] Previous
+Button [79 558 40 38] Next
+Button [375 558 40 38] Done
+Other [0 611 440 345] inputView
+Other [0 611 440 44] SystemInputAssistantView
+Other [0 611 440 44] CenterPageView
+Other [0 611 440 44] Typing Predictions
+Button [30 611 380 44] Passwords
+Image [169 625 14 23] kb-autofill-key
+Other [0 655 440 243] UIKeyboardLayoutStar Preview
+Key [0 655 0 0] Padding-Left
+Key [0 655 0 0] Padding-Right
+Key [0 655 0 0] Padding-Left
+Key [0 655 0 0] Padding-Right
+Key [0 655 0 0] Padding-Left
+Key [0 655 0 0] Padding-Right
+Key [4 662 44 56] q
+Key [47 662 44 56] w
+Key [90 662 45 56] e
+Key [134 662 44 56] r
+Key [177 662 44 56] t
+Key [221 662 44 56] y
+Key [264 662 44 56] u
+Key [307 662 44 56] i
+Key [351 662 44 56] o
+Key [394 662 44 56] p
+Key [25 718 45 56] a
+Key [69 718 44 56] s
+Key [112 718 44 56] d
+Key [156 718 44 56] f
+Key [199 718 44 56] g
+Key [242 718 44 56] h
+Key [286 718 44 56] j
+Key [329 718 44 56] k
+Key [372 718 44 56] l
+Button [4 774 57 56] shift
+Key [69 774 44 56] z
+Key [112 774 44 56] x
+Key [156 774 44 56] c
+Key [199 774 44 56] v
+Key [242 774 44 56] b
+Key [286 774 44 56] n
+Key [329 774 44 56] m
+Key [381 774 57 56] delete
+Key [4 830 109 56] numbers
+Key [112 830 218 56]  
+Button [329 830 109 56] return
+Button [2 887 81 70] Emoji
+Button [357 887 81 70] Dictate
+Button [357 887 81 70] Dictate

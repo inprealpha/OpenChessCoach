@@ -1,0 +1,6 @@
+FAILED  fresh: Safari didn’t open the address
+ok      form
+ok      topics
+ok      way
+ok      about
+ok      menu

@@ -1,0 +1,74 @@
+1798596105175 popstate #/review/60?view=score&start=1&ply=0 ua=false
+1798596105177 hashchange #/review/60?view=score&start=1&ply=0
+1798596105179 hold 
+1798596105234 frame {"at":"#/review/60?view=score&start=1&ply=0","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":396}
+1798596105641 hold-over 
+1798596105649 gap 415ms
+1798596105650 frame {"at":"#/review/60?view=score&start=1&ply=0","h1":"Scandinavian Defense","top":4,"y":0,"board":"4,44 433","pieces":29,"ghost":0,"vv":"440x796+0","conn":"conn online","text":427}
+1798596107269 frame {"at":"#/review/60?view=score&start=1&ply=0","h1":"Game summary","top":11,"y":0,"board":"4,44 433","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":795}
+1798596107680 frame {"at":"#/review/60?view=score&start=1&ply=0","h1":"Game summary","top":11,"y":0,"board":"4,44 433","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":838}
+1798596108183 frame {"at":"#/review/60?view=score&start=1&ply=0","h1":"Game summary","top":11,"y":0,"board":"4,44 433","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":874}
+1798596116345 gap 123ms
+1798596117091 >>> FILM ask
+1798596117579 >>> rolling
+1798596117579 >>> tap Ask
+1798596117829 gap 162ms
+1798596119192 gap 204ms
+1798596119942 pointerdown BUTTON|Ask @84,769
+1798596119957 pointerup BUTTON|Ask @84,769
+1798596119975 click BUTTON|Ask @84,769
+1798596120061 popstate #/review/60?view=score&start=1&ply=0&question=my9how4r-1 ua=false
+1798596120296 hashchange #/review/60?view=score&start=1&ply=0&question=my9how4r-1
+1798596120303 gap 354ms
+1798596120303 frame {"at":"#/review/60?view=score&start=1&ply=0&que","h1":"Ask about this game","top":11,"y":0,"board":"25,44 390","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":432}
+1798596120876 gap 573ms
+1798596121000 frame {"at":"#/review/60?view=score&start=1&ply=0&que","h1":"Ask about this game","top":11,"y":0,"board":"44,44 352","pieces":32,"ghost":0,"vv":"440x476+0","conn":"conn online","text":432}
+1798596124160 >>> END ask
+1798596124161 >>> FILM quiz
+1798596125051 >>> rolling
+1798596125367 gap 131ms
+1798596126118 >>> box
+1798596126363 gap 134ms
+1798596126853 pointerdown FORM|Your question Ask @8,406
+1798596126936 pointerup FORM|Your question Ask @8,406
+1798596127969 gap 502ms
+1798596129068 gap 170ms
+1798596129464 click BUTTON|Ask the Coach @407,428
+1798596129541 frame {"at":"#/review/60?view=score&start=1&ply=0&que","h1":"Ask about this game","top":11,"y":0,"board":"25,44 390","pieces":32,"ghost":0,"vv":"440x476+0","conn":"conn online","text":451}
+1798596129778 gap 239ms
+1798596130263 frame {"at":"#/review/60?view=score&start=1&ply=0&que","h1":"Ask about this game","top":11,"y":0,"board":"25,44 390","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":451}
+1798596130617 frame {"at":"#/review/60?view=score&start=1&ply=0&que","h1":"Ask about this game","top":11,"y":0,"board":"25,44 390","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":486}
+1798596130817 frame {"at":"#/review/60?view=score&start=1&ply=0&que","y":0,"board":"25,44 390","pieces":30,"ghost":0,"vv":"440x796+0","conn":"conn online","text":472}
+1798596135645 >>> END quiz
+1798596136890 >>> FILM another
+1798596137219 >>> rolling
+1798596137219 >>> right
+1798596138268 pointerdown BUTTON|b1, white knight @98,410
+1798596138331 pointerup BUTTON|b1, white knight @98,410
+1798596138333 click BUTTON|b1, white knight @98,410
+1798596138337 frame {"at":"#/review/60?view=score&start=1&ply=0&que","y":0,"board":"25,44 390","pieces":30,"ghost":0,"vv":"440x796+0","conn":"conn online","text":523}
+1798596139669 gap 156ms
+1798596140136 pointerdown BUTTON|c3, empty @147,312
+1798596140214 pointerup BUTTON|c3, empty @147,312
+1798596140215 click BUTTON|c3, empty @147,312
+1798596140243 frame {"at":"#/review/60?view=score&start=1&ply=0&que","y":0,"board":"25,44 390","pieces":30,"ghost":0,"vv":"440x796+0","conn":"conn online","text":511}
+1798596140350 frame {"at":"#/review/60?view=score&start=1&ply=0&que","y":0,"board":"25,44 390","pieces":30,"ghost":0,"vv":"440x796+0","conn":"conn online","text":557}
+1798596142906 >>> tap Another one
+1798596143118 gap 122ms
+1798596144400 gap 125ms
+1798596144822 pointerdown BUTTON|Another one @220,551
+1798596144884 pointerup BUTTON|Another one @220,551
+1798596144890 click BUTTON|Another one @220,551
+1798596144903 frame {"at":"#/review/60?view=score&start=1&ply=0&que","y":0,"board":"25,44 390","pieces":30,"ghost":0,"vv":"440x796+0","conn":"conn online","text":553}
+1798596145030 frame {"at":"#/review/60?view=score&start=1&ply=0&que","y":0,"board":"25,44 390","pieces":30,"ghost":0,"vv":"440x796+0","conn":"conn online","text":588}
+1798596146901 frame {"at":"#/review/60?view=score&start=1&ply=0&que","y":0,"board":"25,44 390","pieces":30,"ghost":0,"vv":"440x796+0","conn":"conn online","text":1130}
+1798596149074 >>> tap Back to the Review
+1798596149329 gap 124ms
+1798596150485 gap 189ms
+1798596151061 pointerdown BUTTON|Back to the Review @410,22
+1798596151186 pointerup BUTTON|Back to the Review @410,22
+1798596151240 click BUTTON|Back to the Review @410,22
+1798596151461 gap 344ms
+1798596151462 frame {"at":"#/review/60?view=score&start=1&ply=0&que","h1":"Ask about this game","top":11,"y":0,"board":"25,44 390","pieces":32,"ghost":0,"vv":"440x796+0","conn":"conn online","text":1025}
+1798596155170 >>> END another
+1798596158813 gap 142ms

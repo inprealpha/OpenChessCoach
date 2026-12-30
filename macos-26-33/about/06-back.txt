@@ -1,0 +1,115 @@
+Application [0 0 440 956] Safari
+Other [0 0 440 956] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=A8F30D9A-979B-4353-90E5-31AA21EB71E5&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=true
+Other [0 0 440 956] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=65B482C9-A861-4124-85B2-3D889178FC8E&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=24540
+WebView [0 0 440 956] WebView
+Other [0 62 440 796] Review: Us vs Them · OpenChessCoach
+Other [0 62 440 10] main
+Other [0 62 440 44] section header
+Other [14 72 148 24] Ask about this game = 1
+StaticText [14 74 149 20] Ask about this game
+StaticText [171 75 76 17] White to play
+Button [390 62 44 44] Close question
+Other [25 106 390 390] Position
+StaticText [24 106 1759 19] White: king e1, queen d1, rooks a1 and h1, bishops c1 and f1, knights b1 and g1, pawns a2, b2, c2, d2, e2, f2, g2 and h2. Black: king e8, queen d8, rooks a8 and h8, bishops c8 and f8, knights b8 and g8, pawns a7, b7, c7, d7, e7, f7, g7 and h7. It’s White’s turn.
+Other [25 106 390 390] Review board
+Other [25 106 390 390] White at the bottom
+Other [25 106 390 49] Rank 8
+Switch [25 106 49 49] a8, black rook = 0
+Switch [73 106 50 49] b8, black knight = 0
+Switch [122 106 50 49] c8, black bishop = 0
+Switch [171 106 49 49] d8, black queen = 0
+Switch [220 106 49 49] e8, black king = 0
+Switch [268 106 50 49] f8, black bishop = 0
+Switch [317 106 50 49] g8, black knight = 0
+Switch [366 106 49 49] h8, black rook = 0
+Other [25 154 390 50] Rank 7
+Switch [25 154 49 50] a7, black pawn = 0
+Switch [73 154 50 50] b7, black pawn = 0
+Switch [122 154 50 50] c7, black pawn = 0
+Switch [171 154 49 50] d7, black pawn = 0
+Switch [220 154 49 50] e7, black pawn = 0
+Switch [268 154 50 50] f7, black pawn = 0
+Switch [317 154 50 50] g7, black pawn = 0
+Switch [366 154 49 50] h7, black pawn = 0
+Other [25 203 390 50] Rank 6
+Switch [25 203 49 50] a6, empty = 0
+Switch [73 203 50 50] b6, empty = 0
+Switch [122 203 50 50] c6, empty = 0
+Switch [171 203 49 50] d6, empty = 0
+Switch [220 203 49 50] e6, empty = 0
+Switch [268 203 50 50] f6, empty = 0
+Switch [317 203 50 50] g6, empty = 0
+Switch [366 203 49 50] h6, empty = 0
+Other [25 252 390 49] Rank 5
+Switch [25 252 49 49] a5, empty = 0
+Switch [73 252 50 49] b5, empty = 0
+Switch [122 252 50 49] c5, empty = 0
+Switch [171 252 49 49] d5, empty = 0
+Switch [220 252 49 49] e5, empty = 0
+Switch [268 252 50 49] f5, empty = 0
+Switch [317 252 50 49] g5, empty = 0
+Switch [366 252 49 49] h5, empty = 0
+Other [25 301 390 49] Rank 4
+Switch [25 301 49 49] a4, empty = 0
+Switch [73 301 50 49] b4, empty = 0
+Switch [122 301 50 49] c4, empty = 0
+Switch [171 301 49 49] d4, empty = 0
+Switch [220 301 49 49] e4, empty = 0
+Switch [268 301 50 49] f4, empty = 0
+Switch [317 301 50 49] g4, empty = 0
+Switch [366 301 49 49] h4, empty = 0
+Other [25 349 390 50] Rank 3
+Switch [25 349 49 50] a3, empty = 0
+Switch [73 349 50 50] b3, empty = 0
+Switch [122 349 50 50] c3, empty = 0
+Switch [171 349 49 50] d3, empty = 0
+Switch [220 349 49 50] e3, empty = 0
+Switch [268 349 50 50] f3, empty = 0
+Switch [317 349 50 50] g3, empty = 0
+Switch [366 349 49 50] h3, empty = 0
+Other [25 398 390 50] Rank 2
+Switch [25 398 49 50] a2, white pawn = 0
+Switch [73 398 50 50] b2, white pawn = 0
+Switch [122 398 50 50] c2, white pawn = 0
+Switch [171 398 49 50] d2, white pawn = 0
+Switch [220 398 49 50] e2, white pawn = 0
+Switch [268 398 50 50] f2, white pawn = 0
+Switch [317 398 50 50] g2, white pawn = 0
+Switch [366 398 49 50] h2, white pawn = 0
+Other [25 447 390 49] Rank 1
+Switch [25 447 49 49] a1, white rook = 0
+Switch [73 447 50 49] b1, white knight = 0
+Switch [122 447 50 49] c1, white bishop = 0
+Switch [171 447 49 49] d1, white queen = 0
+Switch [220 447 49 49] e1, white king = 0
+Switch [268 447 50 49] f1, white bishop = 0
+Switch [317 447 50 49] g1, white knight = 0
+Switch [366 447 49 49] h1, white rook = 0
+Other [25 106 390 390] Coach annotations
+Other [219 496 2 1] application status
+Other [8 496 424 362] Coach, region
+Other [7 850 1 1] section header
+Other [7 849 42 18] Coach = 3
+StaticText [7 849 42 18] Coach
+Other [7 874 69 16] application status
+StaticText [7 874 69 15] Coach ready
+Other [8 504 424 272] Coach conversation, log
+Other [8 782 424 44] form
+Other [7 781 1 1] Your question
+StaticText [7 782 94 19] Your question
+TextField [8 782 368 44] Your question = Ask about this game
+Button [383 782 49 44] Ask the Coach
+Other [0 62 1 1] application status
+Other [407 62 30 832] Vertical scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [407 62 30 832] Vertical scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 440 956] CapsuleViewController
+Button [34 874 48 48] Back
+Other [90 874 260 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 878 40 40] Page Menu
+TextField [165 888 110 21] Address = ‎192.168.64.21
+Button [319 887 19 22] refresh
+Button [358 874 48 48] More

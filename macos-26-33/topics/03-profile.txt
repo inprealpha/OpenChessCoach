@@ -1,0 +1,87 @@
+Application [0 0 440 956] Safari
+Other [0 0 440 956] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=A8F30D9A-979B-4353-90E5-31AA21EB71E5&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=true
+Other [0 0 440 956] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=5A52DD7A-A090-4D46-9A0E-C2E7982CC022&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=12068
+WebView [0 0 440 956] WebView
+Other [0 -237 440 1095] Player Profile · OpenChessCoach
+Other [0 -237 440 48] banner
+Link [49 -227 165 26] OpenChessCoach
+StaticText [49 -227 165 26] OpenChessCoach
+Other [334 -223 14 19] Connection, application status
+StaticText [348 -223 117 18] Desktop connected
+Link [348 -236 44 45] How you play: Player Profile
+Link [392 -236 44 45] Settings
+Other [0 -189 440 1048] main
+Other [17 -174 406 51] section header
+Other [17 -174 406 38] Player Profile = 1
+StaticText [17 -174 171 38] Player Profile
+Other [17 -103 406 729] How you play, region
+Other [17 -103 406 37] How you play = 2
+StaticText [17 -103 123 26] How you play
+StaticText [17 -57 164 19] From your last 61 games.
+Other [17 -20 406 18] WHAT TO WORK ON = 3
+StaticText [17 -20 116 18] WHAT TO WORK ON
+StaticText [17 5 327 24] Before each move: what can be taken?
+StaticText [17 32 389 57] What you leave to be taken is 100% of all that your mistakes cost you. More often than other players, you move it there yourself.
+Other [17 89 266 20] application status
+StaticText [17 89 266 19] Work on this? It goes on your main menu.
+Button [17 114 132 45] Yes, work on it
+StaticText [17 165 116 19] Last moved there:
+Link [146 165 99 19] 28 Aug, 3. Qg4
+StaticText [146 165 99 19] 28 Aug, 3. Qg4
+Link [258 165 99 19] 26 Aug, 3. Qg4
+StaticText [258 165 99 19] 26 Aug, 3. Qg4
+Link [17 209 99 19] 24 Aug, 3. Qg4
+StaticText [17 209 99 19] 24 Aug, 3. Qg4
+Link [17 243 156 19] Try one like these again
+StaticText [17 243 156 19] Try one like these again
+Link [190 243 134 19] Practise Safe moves
+StaticText [190 243 134 19] Practise Safe moves
+StaticText [17 274 402 38] What do you think costs you most games? Say it, and see if it’s true. Or ask what kind of player you are.
+Other [17 322 406 56] Coach, region
+Other [16 321 2 2] section header
+Other [16 320 42 19] Coach = 3
+StaticText [16 320 42 19] Coach
+Other [16 345 71 17] application status
+StaticText [16 345 71 16] Coach ready
+Other [17 322 406 10] Coach conversation, log
+Other [17 322 406 45] form
+Other [16 321 2 2] Your question
+StaticText [16 322 103 21] Your question
+TextField [17 322 344 45] Your question = How do I stop leaving pieces?
+Button [367 322 56 45] Ask the Coach
+Other [17 377 406 95] Or practise one thing on your own games:
+StaticText [17 387 269 19] Or practise one thing on your own games:
+Button [17 414 70 45] Forks
+Button [95 414 119 45] Checkmates
+Button [221 414 105 45] Endgames
+Other [17 489 406 18] WHAT GOES WRONG = 3
+StaticText [17 489 116 18] WHAT GOES WRONG
+Other [17 506 406 120] Scandinavian Defense: Mieses-Kotroc Variation You had this position 30 times and went wrong every time, with 3. Qg4.
+Other [17 516 406 23] Scandinavian Defense: Mieses-Kotroc Variation = 4
+StaticText [17 517 366 21] Scandinavian Defense: Mieses-Kotroc Variation
+StaticText [17 542 376 38] You had this position 30 times and went wrong every time, with 3. Qg4.
+Link [17 593 136 19] Find the better move
+StaticText [17 593 136 19] Find the better move
+Other [17 647 406 46] Level and account, region
+StaticText [17 661 63 18] ACCOUNT:
+StaticText [89 659 94 21] Us (Lichess)
+Button [336 647 87 45] Edit account
+Other [17 719 406 122] Your rating, region
+Other [17 719 406 37] Your rating = 2
+StaticText [17 719 100 26] Your rating
+StaticText [17 760 72 38] 1500
+StaticText [96 775 50 19] Lichess
+StaticText [17 802 396 38] Your desktop has no rated games of yours yet. They arrive by themselves when you open the app.
+Other [407 62 30 832] Vertical scroll bar, 2 pages = 100%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [407 62 30 832] Vertical scroll bar, 2 pages = 100%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 440 956] CapsuleViewController
+Button [34 874 48 48] Back
+Other [90 874 260 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 878 40 40] Page Menu
+TextField [165 888 110 21] Address = ‎192.168.64.21
+Button [319 887 19 22] refresh
+Button [358 874 48 48] More

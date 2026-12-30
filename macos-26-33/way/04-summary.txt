@@ -1,0 +1,207 @@
+Application [0 0 440 956] Safari
+Other [0 0 440 956] SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=A8F30D9A-979B-4353-90E5-31AA21EB71E5&UsingLoweredBar=true&IsSecure=false&IsTabBarAvailable=true
+Other [0 0 440 956] TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=6449EE13-5D3F-4FB6-A51F-0D68C5C9D0B3&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=17658
+WebView [0 0 440 956] WebView
+Other [0 62 440 796] Review: bijean vs ikatsca · OpenChessCoach
+Other [0 62 440 796] main
+Other [0 62 440 44] section header
+Other [14 72 117 24] Game summary = 1
+StaticText [14 74 117 20] Game summary
+StaticText [139 75 23 17] 0–1
+Button [379 62 55 44] Done
+Other [3 106 434 433] Position
+StaticText [2 106 1563 19] White: king g1, queen d1, rooks a1 and f1, bishops c1 and c4, knight f3, pawns a3, b2, d4, f2, g2 and h2. Black: king g8, queen d8, rooks a8 and f8, bishops b4 and c8, knight c6, pawns a7, b7, c7, e4, f7, g7 and h7. It’s White’s turn.
+Other [3 106 434 433] Review board
+Other [3 106 434 433] White at the bottom
+Other [3 106 434 54] Rank 8
+Switch [3 106 55 54] a8, black rook = 0
+Switch [57 106 55 54] b8, empty = 0
+Switch [111 106 55 54] c8, black bishop = 0
+Switch [165 106 55 54] d8, black queen = 0
+Switch [220 106 54 54] e8, empty = 0
+Switch [274 106 55 54] f8, black rook = 0
+Switch [328 106 55 54] g8, black king = 0
+Switch [382 106 55 54] h8, empty = 0
+Other [3 160 434 55] Rank 7
+Switch [3 160 55 55] a7, black pawn = 0
+Switch [57 160 55 55] b7, black pawn = 0
+Switch [111 160 55 55] c7, black pawn = 0
+Switch [165 160 55 55] d7, empty = 0
+Switch [220 160 54 55] e7, empty = 0
+Switch [274 160 55 55] f7, black pawn = 0
+Switch [328 160 55 55] g7, black pawn = 0
+Switch [382 160 55 55] h7, black pawn = 0
+Other [3 214 434 55] Rank 6
+Switch [3 214 55 55] a6, empty = 0
+Switch [57 214 55 55] b6, empty = 0
+Switch [111 214 55 55] c6, black knight = 0
+Switch [165 214 55 55] d6, empty = 0
+Switch [220 214 54 55] e6, empty = 0
+Switch [274 214 55 55] f6, empty = 0
+Switch [328 214 55 55] g6, empty = 0
+Switch [382 214 55 55] h6, empty = 0
+Other [3 268 434 55] Rank 5
+Switch [3 268 55 55] a5, empty = 0
+Switch [57 268 55 55] b5, empty = 0
+Switch [111 268 55 55] c5, empty = 0
+Switch [165 268 55 55] d5, empty = 0
+Switch [220 268 54 55] e5, empty = 0
+Switch [274 268 55 55] f5, empty = 0
+Switch [328 268 55 55] g5, empty = 0
+Switch [382 268 55 55] h5, empty = 0
+Other [3 322 434 55] Rank 4
+Switch [3 322 55 55] a4, empty = 0
+Switch [57 322 55 55] b4, black bishop = 0
+Switch [111 322 55 55] c4, white bishop = 0
+Switch [165 322 55 55] d4, white pawn = 0
+Switch [220 322 54 55] e4, black pawn = 0
+Switch [274 322 55 55] f4, empty = 0
+Switch [328 322 55 55] g4, empty = 0
+Switch [382 322 55 55] h4, empty = 0
+Other [3 376 434 55] Rank 3
+Switch [3 376 55 55] a3, white pawn = 0
+Switch [57 376 55 55] b3, empty = 0
+Switch [111 376 55 55] c3, empty = 0
+Switch [165 376 55 55] d3, empty = 0
+Switch [220 376 54 55] e3, empty = 0
+Switch [274 376 55 55] f3, white knight = 0
+Switch [328 376 55 55] g3, empty = 0
+Switch [382 376 55 55] h3, empty = 0
+Other [3 430 434 55] Rank 2
+Switch [3 430 55 55] a2, empty = 0
+Switch [57 430 55 55] b2, white pawn = 0
+Switch [111 430 55 55] c2, empty = 0
+Switch [165 430 55 55] d2, empty = 0
+Switch [220 430 54 55] e2, empty = 0
+Switch [274 430 55 55] f2, white pawn = 0
+Switch [328 430 55 55] g2, white pawn = 0
+Switch [382 430 55 55] h2, white pawn = 0
+Other [3 484 434 55] Rank 1
+Switch [3 484 55 55] a1, white rook = 0
+Switch [57 484 55 55] b1, empty = 0
+Switch [111 484 55 55] c1, white bishop = 0
+Switch [165 484 55 55] d1, white queen = 0
+Switch [220 484 54 55] e1, empty = 0
+Switch [274 484 55 55] f1, white rook = 0
+Switch [328 484 55 55] g1, white king = 0
+Switch [382 484 55 55] h1, empty = 0
+Other [3 106 434 433] Coach annotations
+Image [37 352 45 46] Engine’s best: axb4
+Image [146 190 152 152] Move played: Bxf7+, Mistake
+Other [219 539 2 1] Arrow colours
+StaticText [241 538 34 14] played
+StaticText [241 551 23 14] best
+Other [219 539 2 1] application status
+Button [18 539 101 44] Show after move
+StaticText [343 552 79 17] White to play
+Other [0 583 440 222] Summary, region
+Other [18 592 405 1362] Game summary, region
+StaticText [18 607 356 40] The game was lost when you resigned: your winning chances were 9%.
+StaticText [18 663 217 19] Black had little room for error at = Black had little room for error at 
+Button [234 662 45 21] Go to move 9… d5, Best
+StaticText [18 663 337 40] . The game turned on two choices, = . The game turned on two choices, 
+Button [176 683 69 21] Go to move 11. Bxf7+, Mistake
+StaticText [244 684 34 19] and =  and 
+Button [277 683 55 21] Go to move 12. Bg5, Mistake
+StaticText [331 684 4 19] .
+Other [18 721 405 20] Key moments = 2
+StaticText [18 721 101 20] Key moments
+Button [18 747 405 44] 12. Bg5
+
+Mistake 38% to 30%
+Button [18 792 405 44] 11. Bxf7+
+
+Mistake 49% to 42%
+Other [18 854 405 20] All moves = 2
+StaticText [18 854 72 20] All moves
+Other [18 873 405 1081] Game moves, region
+StaticText [23 911 7 18] 1
+Button [70 898 124 44] 1. e4, Best, White’s winning chances: 53%
+Button [193 898 125 44] 1… e5, Good, White’s winning chances: 53%
+StaticText [23 955 7 18] 2
+Button [70 942 124 44] 2. Bc4, Good, White’s winning chances: 52%
+Button [193 942 125 44] 2… Nc6, Good, White’s winning chances: 52%
+StaticText [23 999 7 18] 3
+Button [70 986 124 44] 3. Nf3, Good, White’s winning chances: 51%
+Button [193 986 125 44] 3… Bc5, Good, White’s winning chances: 54%
+StaticText [23 1043 7 18] 4
+Button [70 1030 124 44] 4. c3, Best, White’s winning chances: 54%
+Button [193 1030 125 44] 4… Nf6, Best, White’s winning chances: 53%
+StaticText [23 1087 7 18] 5
+Button [70 1074 124 44] 5. d4, Best, White’s winning chances: 52%
+Button [193 1074 125 44] 5… exd4, Best, White’s winning chances: 54%
+StaticText [23 1131 7 18] 6
+Button [70 1118 124 44] 6. cxd4, Best, White’s winning chances: 52%
+Button [193 1118 125 44] 6… Bb4+, Best, White’s winning chances: 52%
+StaticText [23 1175 7 18] 7
+Button [70 1162 124 44] 7. Nc3, Good, White’s winning chances: 51%
+Button [193 1162 125 44] 7… Nxe4, Best, White’s winning chances: 50%
+StaticText [23 1219 7 18] 8
+Button [70 1206 124 44] 8. O-O, Best, White’s winning chances: 50%
+Button [193 1206 125 44] 8… O-O, Good, White’s winning chances: 51%
+StaticText [23 1263 7 18] 9
+Button [70 1250 124 44] 9. Nxe4, Best, White’s winning chances: 54%
+Button [193 1250 125 44] 9… d5, Best, White’s winning chances: 51%
+StaticText [23 1307 14 18] 10
+Button [70 1294 124 44] 10. a3, Good, White’s winning chances: 50%
+Button [193 1294 125 44] 10… dxe4, Best, White’s winning chances: 48%
+StaticText [23 1351 14 18] 11
+Button [70 1338 124 44] 11. Bxf7+, Mistake, White’s winning chances: 42%
+Button [193 1338 125 44] 11… Rxf7, Best, White’s winning chances: 38%
+StaticText [23 1395 14 18] 12
+Button [70 1382 124 44] 12. Bg5, Mistake, White’s winning chances: 30%
+Button [193 1382 125 44] 12… Qd5, Best, White’s winning chances: 22%
+StaticText [23 1439 14 18] 13
+Button [70 1426 124 44] 13. Ne5, Best, White’s winning chances: 27%
+Button [193 1426 125 44] 13… Nxe5, Best, White’s winning chances: 27%
+StaticText [23 1483 14 18] 14
+Button [70 1470 124 44] 14. axb4, Good, White’s winning chances: 24%
+Button [193 1470 125 44] 14… Nd3, Good, White’s winning chances: 23%
+StaticText [23 1527 14 18] 15
+Button [70 1514 124 44] 15. Be3, Good, White’s winning chances: 24%
+Button [193 1514 125 44] 15… Nxb4, Best, White’s winning chances: 20%
+StaticText [23 1571 14 18] 16
+Button [70 1558 124 44] 16. Rc1, Best, White’s winning chances: 24%
+Button [193 1558 125 44] 16… Nc6, Inaccuracy, White’s winning chances: 24%
+StaticText [23 1615 14 18] 17
+Button [70 1602 124 44] 17. Rc5, Good, White’s winning chances: 25%
+Button [193 1602 125 44] 17… Qd7, Good, White’s winning chances: 27%
+StaticText [23 1659 14 18] 18
+Button [70 1646 124 44] 18. d5, Inaccuracy, White’s winning chances: 24%
+Button [193 1646 125 44] 18… Ne5, Good, White’s winning chances: 23%
+StaticText [23 1703 14 18] 19
+Button [70 1690 124 44] 19. Bd4, Good, White’s winning chances: 24%
+Button [193 1690 125 44] 19… Nd3, Best, White’s winning chances: 22%
+StaticText [23 1747 14 18] 20
+Button [70 1734 124 44] 20. Rc3, Best, White’s winning chances: 26%
+Button [193 1734 125 44] 20… Qxd5, Best, White’s winning chances: 20%
+StaticText [23 1791 14 18] 21
+Button [70 1778 124 44] 21. Be3, Best, White’s winning chances: 22%
+Button [193 1778 125 44] 21… Be6, Good, White’s winning chances: 21%
+StaticText [23 1835 14 18] 22
+Button [70 1822 124 44] 22. b3, Good, White’s winning chances: 22%
+Button [193 1822 125 44] 22… Rd8, Good, White’s winning chances: 19%
+StaticText [23 1879 14 18] 23
+Button [70 1866 124 44] 23. Rc5, Good, White’s winning chances: 17%
+Button [193 1866 125 44] 23… Nxc5, Best, White’s winning chances: 15%
+StaticText [23 1923 14 18] 24
+Button [70 1910 124 44] 24. Bxc5, Inaccuracy, White’s winning chances: 11%
+Button [193 1910 125 44] 24… Qxd1, Best, White’s winning chances: 9%
+Image [324 898 91 1056] White’s winning chances after each move. The centre line is 50%.
+Button [8 808 152 45] Ask
+Link [245 820 84 21] Main menu
+StaticText [245 820 84 21] Main menu
+Other [0 62 1 1] application status
+Other [407 62 30 832] Vertical scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [407 62 30 832] Vertical scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [62 923 316 30] Horizontal scroll bar, 1 page = 0%
+Other [0 0 440 956] CapsuleViewController
+Button [34 874 48 48] Back
+Other [90 874 260 48] CapsuleNavigationBar?isSelected=true&isDistractionControlOverlayUp=false
+Button [94 878 40 40] Page Menu
+TextField [165 888 110 21] Address = ‎192.168.64.21
+Button [319 887 19 22] refresh
+Button [358 874 48 48] More

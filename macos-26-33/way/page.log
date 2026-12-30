@@ -1,0 +1,71 @@
+1798596004423 popstate #/review/1 ua=false
+1798596004437 hashchange #/review/1
+1798596004445 hold 
+1798596004510 frame {"at":"#/review/1","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":315}
+1798596007196 >>> FILM review-made
+1798596007838 >>> rolling
+1798596007838 >>> start
+1798596004939 hold-over 
+1798596012318 gap 7809ms
+1798596012332 frame {"at":"#/review/1","h1":"Italian Game","top":4,"y":0,"board":"4,44 433","pieces":18,"ghost":0,"vv":"440x796+0","conn":"conn online","text":345}
+1798596012511 gap 193ms
+1798596012591 frame {"at":"#/review/1","h1":"Italian Game","top":4,"y":0,"board":"4,44 433","pieces":18,"ghost":0,"vv":"440x796+0","conn":"conn online","text":428}
+1798596014023 gap 173ms
+1798596014706 gap 638ms
+1798596019658 pointerdown BUTTON|Start the Review @220,766
+1798596019722 pointerup BUTTON|Start the Review @220,766
+1798596019757 click BUTTON|Start the Review @220,766
+1798596019823 gap 153ms
+1798596019824 frame {"at":"#/review/1","h1":"Italian Game","top":4,"y":0,"board":"4,44 433","pieces":18,"ghost":0,"vv":"440x796+0","conn":"conn online","text":421}
+1798596020011 gap 188ms
+1798596022980 frame {"at":"#/review/1","h1":"Italian Game","top":4,"y":0,"board":"4,44 433","pieces":18,"ghost":0,"vv":"440x796+0","conn":"conn online","text":422}
+1798596025836 gap 256ms
+1798596025836 frame {"at":"#/review/1","h1":"Italian Game","top":5,"y":0,"board":"0,76 439","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":1019}
+1798596025961 gap 126ms
+1798596027248 frame {"at":"#/review/1","h1":"Italian Game","top":5,"y":0,"board":"0,76 439","pieces":25,"ghost":0,"vv":"440x796+0","conn":"conn online","text":1379}
+1798596034655 >>> END review-made
+1798596037805 gap 159ms
+1798596038862 >>> FILM way
+1798596039682 >>> rolling
+1798596040141 gap 261ms
+1798596041244 >>> next Next key moment
+1798596041739 gap 327ms
+1798596042443 pointerdown path|Next key moment @272,764
+1798596042479 pointerup path|Next key moment @272,764
+1798596042483 click path|Next key moment @272,764
+1798596042766 gap 313ms
+1798596042767 frame {"at":"#/review/1","h1":"Italian Game","top":5,"y":0,"board":"0,76 439","pieces":27,"ghost":0,"vv":"440x796+0","conn":"conn online","text":1305}
+1798596045785 gap 468ms
+1798596047506 >>> next Game summary
+1798596048036 gap 324ms
+1798596048668 pointerdown path|Game summary @272,764
+1798596048726 pointerup path|Game summary @272,764
+1798596048747 click path|Game summary @272,764
+1798596048895 popstate #/review/1?visit=my9hnd6b-1 ua=false
+1798596049231 hashchange #/review/1?visit=my9hnd6b-1
+1798596049232 gap 501ms
+1798596049233 frame {"at":"#/review/1?visit=my9hnd6b-1","h1":"Game summary","top":11,"y":0,"board":"4,44 433","pieces":27,"ghost":0,"vv":"440x796+0","conn":"conn online","text":930}
+1798596050068 gap 837ms
+1798596051710 gap 213ms
+1798596053486 gap 250ms
+1798596055874 >>> END way
+1798596058439 gap 151ms
+1798596059105 >>> FILM to-menu
+1798596059461 >>> rolling
+1798596059461 >>> menu
+1798596060877 gap 221ms
+1798596062355 gap 197ms
+1798596063167 pointerdown A|Main menu @287,769
+1798596063171 pointerup A|Main menu @287,769
+1798596063177 gap 331ms
+1798596063220 click A|Main menu @287,769
+1798596063341 popstate #/ ua=false
+1798596063342 hashchange #/
+1798596063345 hold 
+1798596063347 gap 169ms
+1798596063354 frame {"at":"#/","h1":"Game summary","top":11,"y":0,"board":"4,44 433","pieces":27,"ghost":0,"vv":"440x796+0","conn":"conn online","text":930}
+1798596063779 hold-over 
+1798596063779 gap 433ms
+1798596063780 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":376}
+1798596063868 frame {"at":"#/","h1":"Main menu","top":283,"y":0,"pieces":0,"ghost":0,"vv":"440x796+0","conn":"conn online","text":402}
+1798596067036 >>> END to-menu

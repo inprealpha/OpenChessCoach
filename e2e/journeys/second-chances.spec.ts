@@ -153,7 +153,7 @@ for (const width of [1280, 390, 320]) {
     expect(about(asked.candidates[0]!.san)).toBe(1);
     expect(about(asked.san)).toBeGreaterThan(1);
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
-    await expect(page.getByText('You found none of today’s 2 positions at the first try. Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
+    await expect(page.getByText('You tried 2 positions today. Nothing left for today. The next one comes back tomorrow.')).toBeVisible();
 
     app.clock.advance(DAY);
     await page.reload();
@@ -815,7 +815,7 @@ test('done with what there is, the Player hears how it went, not how many games 
     }
     await page.getByRole('button', { name: /^Next( position)?$/ }).click();
   }
-  await expect(page.getByText('You found none of today’s 2 positions at the first try. Your desktop is looking through more of your games.')).toBeVisible();
+  await expect(page.getByText('You tried 2 positions today. Your desktop is looking through more of your games.')).toBeVisible();
   await expect(page.getByText(/ of 2 done/)).toHaveCount(0);
   release();
   await expect(board(page)).toHaveAccessibleName('Second chance board');
@@ -1106,9 +1106,12 @@ for (const width of [1280, 390]) {
     await card.getByRole('link', { name: 'Choose your move' }).click();
     await expect(page.getByText('You have tried this one before.')).toBeVisible();
 
-    for (let i = 0; i < 4; i++) tried.run(`made up ${i}`, new Date(now + i).toISOString());
+    for (let i = 0; i < 3; i++) tried.run(`made up ${i}`, new Date(now + i).toISOString());
     await page.goto(`${app.url}/#/second-chances`);
     await page.reload();
+    await giveUp(page, app);
+    await page.getByRole('button', { name: 'Finish' }).click();
+    await expect(page.getByText('You tried 5 positions today.')).toBeVisible();
     await expect(page.getByText('That’s enough for today.')).toBeVisible();
     await page.getByRole('link', { name: 'Main menu', exact: true }).click();
     const row = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Second chances', exact: true }) });

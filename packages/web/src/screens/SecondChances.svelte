@@ -13,7 +13,7 @@
   import type { AnsweredMove, Look, SecondChance, SecondChanceAnswer, SecondChances } from '@chess-coach/shared/protocol';
   import type { PlayTopic } from '@chess-coach/shared/traits';
   import { keptWork } from '../lib/work.svelte.ts';
-  import { ASKED_AT_MOST, judgedRight, losesSomething } from '@chess-coach/shared/second-chance';
+  import { ASKED_AT_MOST, judgedRight, losesSomething, PER_DAY } from '@chess-coach/shared/second-chance';
   import Board from '../components/Board.svelte';
   import BoardBar from '../components/BoardBar.svelte';
   import AskDock from '../components/AskDock.svelte';
@@ -251,7 +251,7 @@
   /** The moves of that line in brackets go too, once it reaches such a move. */
   const untold = (words: string) => (answer?.open === undefined ? words : withoutLines(words));
   /** Why the move that failed does, in the app's words. */
-  const whyFailed = $derived(answer?.move && punished ? [untold((answer.expected?.san === bestAnswer && punished.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished.why.join(' '))), goesToo(answer.move, answer.goesAnyway, 'the best move', punished.why), punished.now].filter((s) => s !== undefined).join(' ') : '');
+  const whyFailed = $derived(answer?.move && punished ? [untold((answer.expected?.san === bestAnswer && punished.cost) || ownMove(answer.move.san, [answer.expected?.san, bestAnswer], punished.why.join(' '))), goesToo(answer.move, answer.goesAnyway, 'the best move', punished.why), punished.now].filter(Boolean).join(' ') : '');
   const triedLine = $derived(playLine(rootFen, tried.slice(0, plies(punished?.plies))));
 
   const contentShown = router.loadsLater();
@@ -308,12 +308,17 @@
 
   const ELSEWHERE = 'From somebody else’s game on Lichess.';
 
+  /** After this one the day is done. */
+  const lastToday = $derived(!more && !safeMoves && !!found && found.today.tried >= PER_DAY - 1 && found.left <= 1);
+
   /** What today came to: a count of first tries, and no judgement. */
   const today = $derived.by(() => {
     const { tried, found: right } = found?.today ?? { tried: 0, found: 0 };
     if (!tried) return '';
     if (tried === 1) return `You ${right ? 'found' : 'didn’t find'} today’s position at the first try${triedBefore()}`;
-    return `You found ${right || 'none'} of today’s ${tried} positions at the first try${triedBefore()}`;
+    // At the end of the day "none", and none of the new and none of the old, was the last thing they read.
+    if (!right) return `You tried ${tried} positions today.`;
+    return `You found ${right} of today’s ${tried} positions at the first try${triedBefore()}`;
   });
 
   /** The end of that sentence. An answer may be remembered from an earlier day, so those are told apart from new ones. */
@@ -730,7 +735,7 @@
         {#if status === 'over'}
           <AskDock thread={coach} onwhy={why} {whyAbout} about={asked ? moveLabel(asked.fenBefore, asked.san) : 'this position'}
             placeholder={asksAgain ? askJudged(judged!.move.san, marked.includes(judged!.move.uci), narrow.on) : idea ? (failed?.left ? askLooked : askThought(idea.move, narrow.on)) : askAbout(asked, narrow.on)} {invite}
-            onstep={step} next={gameId ? { text: 'The whole game', short: 'The game', href: `#/${wholeGame}` } : { text: 'Next position', short: 'Next', go: nextOne }} bind:asking />
+            onstep={step} next={gameId ? { text: 'The whole game', short: 'The game', href: `#/${wholeGame}` } : { ...(lastToday ? { text: 'Finish', short: 'Finish' } : { text: 'Next position', short: 'Next' }), go: nextOne }} bind:asking />
         {:else if three}
           <div class="action-bar"><button type="button" class="primary" onclick={judge}>{marked.length ? 'Check' : 'None of them'}</button></div>
         {:else if learning || failed || words === 'wrong' || words === 'answering'}

@@ -20,7 +20,7 @@ for (const width of [1280, 390, 320]) {
     await page.goto(lostReview(app));
     const summary = page.getByRole('region', { name: 'Game summary' });
     await expect(summary.getByRole('heading', { name: 'Not only in this game' })).toBeVisible({ timeout: 60_000 });
-    await expect(summary).toContainText('3. Qg4 left your queen to be taken. The biggest pieces you also left and lost in your newest 20 games: a queen with 3. Qg4 against Them, a queen with 3. Qg4 against Them and a queen with 3. Qg4 against Them.');
+    await expect(summary).toContainText('3. Qg4 left your queen to be taken. You also left and lost a queen with 3. Qg4 against Them.');
     await expect(summary).toContainText('Before each move: what can they take?');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await summary.getByRole('button', { name: 'Yes, work on it' }).click();

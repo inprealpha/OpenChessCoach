@@ -43,8 +43,6 @@ export interface WorkSoFar {
   topic: PlayTopic;
   /** "3 games since: left something in 1." */
   since: string;
-  /** `since` says how often they leave something to be taken. */
-  counted?: true;
   /** "Clearly less often than before." All that the menu shows: a count that hardly moves is no news, and people stopped looking at it. */
   changed?: string;
   /** Enough games to have shown a change, and none: then the box below asks the Coach what else to do. */
@@ -61,9 +59,11 @@ export interface LeftPiece { ply: number; move: string; role: Role }
 export interface LostPieces {
   of: number;
   times: number;
-  /** `lost`: "a queen for a pawn". */
-  biggest: { gameId: number; ply: number; move: string; lost: string; opponent: string }[];
+  biggest: LostPiece[];
 }
+
+/** `lost`: "a queen for a pawn". */
+export interface LostPiece { gameId: number; ply: number; move: string; lost: string; opponent: string }
 
 /** For the Coach, what the Player reads with a link at each move. */
 export const lostSays = ({ of, times, biggest }: LostPieces): string =>
@@ -76,8 +76,8 @@ export interface WorkIn {
   went?: string;
   /** Where it went wrong in this game: two at most, the ones that lost the most. */
   moves: { ply: number; move: string; role?: Role }[];
-  /** Pieces lost the same way in their other games. */
-  before: LostPieces | null;
+  /** The biggest piece lost the same way in another game. */
+  before: LostPiece | null;
   /** What it comes to in all their games, where there is no such piece to name. */
   costs: string;
 }

@@ -79,7 +79,7 @@ export function workIn(app: AppContext, gameId: number): WorkIn | null {
     topic,
     ...(since ? { went: WENT[topic][wrong ? 'wrong' : 'right'] } : {}),
     moves: worst.map(({ ply, here }) => here ?? { ply, move: played(row, ply).label }),
-    before: since || topic !== 'taken' ? null : lostLately(rows.flatMap((g) => (looks.has(g.id) ? [{ row: g, turns: looks.get(g.id)!.seen }] : [])), gameId),
+    before: since || topic !== 'taken' ? null : lostLately(rows.flatMap((g) => (looks.has(g.id) ? [{ row: g, turns: looks.get(g.id)!.seen }] : [])), gameId)?.biggest[0] ?? null,
     costs: costs ?? because[0]!,
   };
 }
@@ -137,7 +137,7 @@ export function workSoFar(app: AppContext): WorkSoFar | null {
   const { topic, at } = kept;
   const since = sinceThen(app, at);
   const clearly = changeIn(topic, since);
-  return { topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}`, ...(inTenGames(topic, since) ? { counted: true } : {}), ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
+  return { topic, since: `${sinceSays(topic, since)}${newOnesSay(app, topic)}`, ...(clearly ? { changed: CLEARLY[clearly] } : since.looked >= NO_CHANGE ? { stuck: true } : {}) };
 }
 
 /** How far back a mistake counts as one that came back. */

@@ -133,28 +133,16 @@ describe('answers from the moves', () => {
     // It can cost them the most all the same. That they leave less than others isn't said beside it: that read as a contradiction.
     expect(typical).toMatchObject({ verdict: 'less', costs: expect.stringMatching(/^What you leave to be taken is \d+% of all that your mistakes cost you\.$/) });
     expect(answerTopic('taken', record({ looked: leaves(3) }))).toMatchObject({ verdict: 'more', costs: expect.stringMatching(/^What you leave to be taken is/) });
-    expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left a piece or pawn to be taken 120 times, taken or not: 3.0 in every 40 moves while the game was open. Players of your strength do it 2.3 times.');
+    expect(answerTopic('taken', record({ looked: leaves(3), rating: 1000 })).because[0]).toBe('In 40 games you left a piece or pawn to be taken 120 times while the game was open, taken or not: 30 times in 10 games, sometimes more than once in a game. Players of your strength do it 23 times.');
     // Below 1000 it rises faster, down to 400 (docs/research/low-ratings.md).
     const beginner = answerTopic('taken', record({ looked: leaves(3), rating: 500 }));
     expect(beginner).toMatchObject({ verdict: 'less' });
-    expect(beginner.because[0]).toContain('Players of your strength do it 5.4 times.');
-    expect(answerTopic('taken', record({ looked: leaves(3), rating: 200 })).because[0]).toContain('do it 6.4 times.');
+    expect(beginner.because[0]).toContain('Players of your strength do it 54 times.');
+    expect(answerTopic('taken', record({ looked: leaves(3), rating: 200 })).because[0]).toContain('do it 64 times.');
   });
-  it('sets a goal: what players a little higher do in games as long', () => {
-    const goal = (inTen: number) => answerTopic('taken', record({
-      looked: looked(3, 0, {}).map((g, i) => ({ ...g, turns: g.turns.map((t, k) => (k < (i % 10 < inTen % 10 ? 1 : 0) + Math.floor(inTen / 10) ? { ...t, left: 'moved' as const } : t)) })),
-      above: [{ points: 200, rating: 1700 }, { points: 400, rating: 1900 }],
-    })).goal;
-    expect(goal(20)).toEqual({ own: 'In 10 games you leave something to be taken 20 times.', above: 'Players 200 points higher: 12 times in 10 games.' });
-    // As good as those: the next ones.
-    expect(goal(12)).toEqual({ own: 'In 10 games you leave something to be taken 12 times.', above: 'Players 400 points higher: 10 times in 10 games.' });
-    // Hardly fewer is no goal.
-    expect(goal(11)).toEqual({ own: 'In 10 games you leave something to be taken 11 times.' });
-    expect(goal(5)).toEqual({ own: 'In 10 games you leave something to be taken 5 times.', above: 'You leave as few as players 400 points higher.' });
-  });
-  it('says what players 200 points higher do, whoever the goal names, and nothing where nobody was measured', () => {
-    const of = (rating: number, games = 40) => nextLevel(record({ looked: looked(3, 0, {}).slice(0, games), rating, above: [{ points: 200, rating: rating + 200 }, { points: 400, rating: rating + 400 }] }));
-    expect(of(1500)).toMatch(/^Players 200 points higher leave something to be taken 12 times in 10 games, and players of the Player's strength 14 \(it can happen several times in one game\)\. Once they are winning they score 84%, and players of the Player's strength 80%\./);
+  it('says what players 200 points higher do, and nothing where nobody was measured', () => {
+    const of = (rating: number, games = 40) => nextLevel(record({ looked: looked(3, 0, {}).slice(0, games), rating, higher: rating + 200 }));
+    expect(of(1500)).toMatch(/^Players 200 points higher leave something to be taken 12 times in 10 games\. Once they are winning they score 84%, and players of the Player's strength 80%\./);
     expect(of(2100)).toBeUndefined();
     expect(of(1500, 9)).toBeUndefined();
     expect(nextLevel(record({ looked: looked(3, 0, {}) }))).toBeUndefined();
@@ -168,13 +156,10 @@ describe('answers from the moves', () => {
     expect(playingOn(minutes(Array.from({ length: 20 }, (_, i) => i * 90)))).toMatch(/^Playing on after a loss, and long sittings: Of 38,849 players/);
     expect(playingOn(minutes([1, 2, 3]))).toBeUndefined();
   });
-  it('says how the pieces came to be left, and which way is the Player’s own', () => {
+  it('says how the pieces came to be left', () => {
     const left = (already: number, moved: number) => answerTopic('taken', record({ looked: looked(3, 0, {}).map((g, i) => ({ ...g, turns: g.turns.map((t) => (t.loss ? { ...t, left: i < already ? 'already' as const : i < already + moved ? 'moved' as const : 'uncovered' as const } : t)) })) }));
     // Three each game. As many moved there as could be taken already is what others do, near enough.
     expect(left(20, 15)).toMatchObject({ costs: 'What you leave to be taken is 100% of all that your mistakes cost you.', because: [expect.any(String), '60 could be taken before your move too, 45 you moved to where they could be taken, and 15 your move left without cover.'] });
-    expect(left(20, 15).mostly).toBeUndefined();
-    expect(left(35, 5)).toMatchObject({ mostly: 'already', costs: expect.stringMatching(/ More often than with other players, it could be taken before your move too\.$/) });
-    expect(left(5, 35)).toMatchObject({ mostly: 'moved' });
   });
   it('needs only what it counts', () => {
     const few = (n: number, ...turns: Partial<Turn>[]) => record({ looked: Array.from({ length: n }, () => ({ at: 0, score: 0.5, ideas: [], turns: turns.map(turn) })) });
@@ -219,7 +204,7 @@ describe('whether the Player changed', () => {
   const seldom = (i: number) => Number(i % 4 === 0);
 
   it('says what got better and what got worse, with the numbers then and now', () => {
-    expect(changeIn('taken', games(300, (i) => (i < 150 ? seldom(i) : often(i))))).toEqual({ better: true, says: 'In your last 150 games slower than bullet you left something to be taken 1.0 times in every 40 moves while the game was open. In the 150 up to July 2026 it was 2.0.' });
+    expect(changeIn('taken', games(300, (i) => (i < 150 ? seldom(i) : often(i))))).toEqual({ better: true, says: 'In your last 150 games slower than bullet you left something to be taken 3 times in 10 games while the game was open. In the 150 up to July 2026 it was 5 times.' });
     expect(changeIn('taken', games(300, (i) => (i < 150 ? often(i) : seldom(i))))).toMatchObject({ better: false });
   });
   it('says nothing where nothing changed, or luck could be all of it, or there are too few games', () => {
@@ -254,7 +239,6 @@ describe('the games behind a number', () => {
       game({ turns: [left(15, 0.4, 'moved')] }),
     ];
     expect(gamesBehind('taken', { games: [], looked })).toEqual([{ game: looked[0], ply: 21 }, { game: looked[2], ply: 15 }]);
-    expect(gamesBehind('taken', { games: [], looked }, 'moved').map((b) => b.ply)).toEqual([11, 15]);
   });
   it('leave out a move whose mistake was a missed chance, whatever else it left', () => {
     const missed = game({ turns: [turn({ ply: 30, loss: 0.5, left: 'already' }), turn({ ply: 40, loss: 0.3, left: 'already' })], ideas: [{ ply: 30, idea: 'free-piece', did: 'missed' }] });

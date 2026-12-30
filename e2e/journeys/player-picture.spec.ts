@@ -84,7 +84,7 @@ for (const width of [1280, 390]) {
     }
     await page.goto(`${app.url}/#/profile`);
     const region = section(page);
-    const says = 'In your last 150 games slower than bullet you left something to be taken 0.3 times in every 40 moves while the game was open. In the 150 up to May 2026 it was 1.0.';
+    const says = 'In your last 150 games slower than bullet you left something to be taken 2 times in 10 games while the game was open. In the 150 up to May 2026 it was 5 times.';
     await expect(region.getByText(says)).toBeVisible();
     await region.getByRole('textbox', { name: 'Your question' }).fill('Am I getting better at anything?');
     await region.getByRole('button', { name: 'Ask the Coach' }).click();

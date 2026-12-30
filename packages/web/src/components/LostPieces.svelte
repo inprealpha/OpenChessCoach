@@ -4,15 +4,14 @@
   import type { LostPieces } from '@chess-coach/shared/work';
   import { gameAt } from '../lib/game-words.ts';
 
-  /** `also`: beside a game that lost one too. */
-  let { lost, also = false }: { lost: LostPieces; also?: boolean } = $props();
+  let { lost }: { lost: LostPieces } = $props();
 
   const { of, times, biggest } = $derived(lost);
   const some = $derived(times > biggest.length);
 </script>
 
 <!-- No count: readers asked whether five in 20 games is a lot. And "this way" they read twice. -->
-{#if some}The biggest pieces you {also ? 'also ' : ''}left and lost in your newest {of} games:{:else}In your newest {of} games you {also ? 'also ' : ''}left and lost{/if}
+{#if some}The biggest pieces you left and lost in your newest {of} games:{:else}In your newest {of} games you left and lost{/if}
 {#each biggest as b, i (b.gameId)}{i ? (i === biggest.length - 1 ? ' and ' : ', ') : ''}{b.lost} with <a href={gameAt(b)}>{b.move}</a> against {b.opponent}{/each}.
 
 <style>

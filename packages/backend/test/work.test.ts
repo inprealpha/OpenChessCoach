@@ -57,7 +57,7 @@ it('says what the games since show, and calls a change clear only when luck hard
   for (let i = 0; i < 17; i++) next(false);
   expect(next(false)).toBe('24 games since: you left something 0 times in 10 games, before that 5. Clearly less often than before.');
   // The page then leaves its own count of the same thing out: two numbers for it stood side by side.
-  expect(workSoFar(app.app.context)).toMatchObject({ changed: 'Clearly less often than before.', counted: true });
+  expect(workSoFar(app.app.context)).toMatchObject({ changed: 'Clearly less often than before.' });
   await keep(TAKEN);
   for (let i = 0; i < 9; i++) next(i % 2 === 0);
   expect(next(false)).toBe('10 games since: you left something 5 times in 10 games, before that 4. No clear change yet.');
@@ -122,18 +122,16 @@ describe('in the Review of a game', () => {
     return { ...made, game, queen, knight, nothing, says: (id: number) => workIn(context, id) };
   }
 
-  it('names the pieces lost the same way in the other games, the dearest first', async () => {
+  it('names the dearest piece lost the same way in another game', async () => {
     const { queen, knight, nothing, says } = await played();
-    const [first, second] = [queen('Ann'), knight('Bob')];
+    const first = queen('Ann');
+    knight('Bob');
     const fine = nothing('Cy', '1-0');
     const tonight = queen('Dee');
     const said = says(tonight)!;
     expect(said).toMatchObject({ topic: 'taken', moves: [{ ply: 5, move: '3. Qg4', role: 'queen' }] });
     expect(said.went).toBeUndefined();
-    expect(said.before).toEqual({ of: 20, times: 2, biggest: [
-      { gameId: first, ply: 5, move: '3. Qg4', lost: 'a queen', opponent: 'Ann' },
-      { gameId: second, ply: 5, move: '3. Nxe5', lost: 'a knight for a pawn', opponent: 'Bob' },
-    ] });
+    expect(said.before).toEqual({ gameId: first, ply: 5, move: '3. Qg4', lost: 'a queen', opponent: 'Ann' });
     // Nothing to say of a game in which nothing was left.
     expect(says(fine)).toBeNull();
   });
@@ -142,7 +140,7 @@ describe('in the Review of a game', () => {
     const { game, queen, knight, says } = await played();
     game('e2e4 d7d5 e4d5 d8d5 d1g4 c8g4', [[5, -0.6, 0.3, 2, 'b1c3', 'c8g4']], 'Ann');
     knight('Bob');
-    expect(says(queen('Cy'))!.before).toMatchObject({ times: 1, biggest: [{ lost: 'a knight for a pawn', opponent: 'Bob' }] });
+    expect(says(queen('Cy'))!.before).toMatchObject({ lost: 'a knight for a pawn', opponent: 'Bob' });
   });
 
   it('calls no piece lost that was won back, by the move after or the one after that', async () => {

@@ -338,7 +338,7 @@
     reason = toYou(appSays(puzzle), solver);
     if (mate && !failsHere) reason = `If ${SIDE_NAMES[otherSide(solver)]} takes back, ${mate.replace('#', '')} is checkmate.`;
     if (!reason) void sayWhyFirst();
-    feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : helped ? 'Solved with a Hint.' : 'Solved without a wrong move.') : '';
+    feedback = found ? (mistakes ? `Solved after ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}.` : helped ? 'Solved with a Hint.' : 'Solved without a wrong move.') : 'The solution is on the board.';
     const attempt = { puzzleId: puzzle.id, opening: puzzle.lessonId, solved: found && mistakes === 0 && !helped, mistakes };
     ({ done, missed } = await savePuzzleProgress(attempt));
   }
@@ -522,14 +522,10 @@
                 {/if}
               </div>
             {/if}
-            <p class="lead" role="status">
-              <strong>
-                {#if status === 'solved'}You found the best move for {SIDE_NAMES[solver]}.{:else if status === 'shown'}The solution for {SIDE_NAMES[solver]} is on the board.{:else}Find the best move for {SIDE_NAMES[solver]}.{/if}
-              </strong>
-            </p>
+            {#if !finished}<p class="lead">Find the best move for {SIDE_NAMES[solver]}.</p>{/if}
             <div bind:this={verdict}>
               <div class="verdict">
-                <p role="status" aria-live="polite" class:error={feedback.includes('not the move')}>{feedback}</p>
+                <p role="status" aria-live="polite" class:lead={finished} class:error={feedback.includes('not the move')}>{feedback}</p>
                 {#if ownOne}
                   <a href={chanceLink(ownOne)}>Find one you missed in your own game</a>
                 {:else if more}
@@ -560,8 +556,7 @@
   /* On a phone the set picker sits above the board: the board gives it room, and the panel keeps the task and the Hint. */
   .puzzles { --panel-room: 11.5rem; }
   .rows { margin-inline: calc(-1 * var(--panel-pad)); padding-inline: var(--panel-pad); border-bottom: 1px solid var(--text); margin-bottom: 0.7rem; }
-  .lead { margin: 0 0 0.4rem; font-size: var(--type-lead); line-height: 1.12; letter-spacing: var(--space-tightest); }
-  .lead strong { font-weight: var(--weight-heavy); }
+  .lead { font-size: var(--type-lead); font-weight: var(--weight-heavy); line-height: 1.12; letter-spacing: var(--space-tightest); }
   .panel-body section p { margin: 0 0 0.4rem; }
   .action-bar { border-top: 1px solid var(--line); }
   /* Its rows stand on the panel's own rule. */
@@ -576,8 +571,8 @@
     .side:has(.reason:not(:empty)) .credit { display: none; }
     .side:has(.hint) .panel-body { flex: 0 1 auto; }
     .action-bar { margin-top: auto; }
-    /* The two lines under it say that it is solved, and what to look for next time: in Safari they need the room. */
-    .panel-body section:has(.verdict a) .lead { display: none; }
+    /* What to look for next time needs the room, in Safari. */
+    .verdict .lead { font-size: inherit; font-weight: inherit; letter-spacing: inherit; line-height: 1.3; }
     .panel-body section:has(.verdict a) .rows { margin-bottom: 0.2rem; }
     .side:has(.verdict a) .panel-body { padding-top: 0; padding-bottom: 10px; }
     /* The words under the board say what the two arrows show. */
@@ -586,9 +581,8 @@
     /* Three lines of a reason fit under the board of a small phone. */
     .panel-body section:has(.reason:not(:empty)) :is(.lead, p) { margin-bottom: 0.2rem; }
   }
-  /* In Safari on a phone the Coach's sentence needs the room of the line above it, from the wait on, so that nothing moves. */
+  /* In Safari on a phone the Coach's sentence needs the room, from the wait on, so that nothing moves. */
   @media (max-width: 820px) and (max-height: 700px) {
-    .coachs .lead { display: none; }
     .coachs .rows { margin-bottom: 0.2rem; }
     .panel-body:has(.coachs) { padding-block: 0; }
     /* How it went and the sentence run on, or the last line would hide behind the buttons. */

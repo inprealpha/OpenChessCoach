@@ -1391,7 +1391,7 @@
               {:else}
                 <p class="turn">
                   <!-- The Engine often answers at once: it is said to think only once it does. -->
-                  <strong>{#if !thinking && turnOf(line.fen) === game.playerSide}Your move{:else if ending(outcomeOfLine(line.startFen, line.moves)) || engineStatus.error}{ending(outcomeOfLine(line.startFen, line.moves)) || 'Engine unavailable'}{:else}<span class="soon" aria-hidden="true">Your move</span><span class="late">{#if engineStatus.ready}<span class="who">The Engine is </span><span class="thinks">thinking…</span>{:else}Loading the Engine…{/if}</span>{/if}</strong>
+                  <strong>{#if !thinking && turnOf(line.fen) === game.playerSide}Your move{:else if ending(outcomeOfLine(line.startFen, line.moves)) || engineStatus.error}{ending(outcomeOfLine(line.startFen, line.moves)) || 'Engine unavailable'}{:else}<span class="soon" aria-hidden="true">Your move</span><span class="late">{#if engineStatus.ready}<span class="who">The Engine is</span> <span class="thinks">thinking…</span>{:else}Loading the Engine…{/if}</span>{/if}</strong>
                 </p>
               {/if}
               {#if notice}<p>{notice}</p>{/if}
@@ -1598,7 +1598,7 @@
   .turn strong:has(.soon) { display: inline-grid; }
   .turn strong > span { grid-area: 1 / 1; }
   /* In large text the whole sentence takes three lines beside the switch, and the moves under it jumped at every move. */
-  :global(html.page-scrolls) .playing .who { font-size: 0; }
+  :global(html.page-scrolls) .playing .who { position: absolute; font-size: 0; }
   :global(html.page-scrolls) .playing .thinks { display: inline-block; text-transform: capitalize; }
   .turn strong { font-size: var(--type-20); letter-spacing: var(--space-tighter); line-height: 1.2; }
   /* Leave room for two graded moves side by side on a small laptop. */

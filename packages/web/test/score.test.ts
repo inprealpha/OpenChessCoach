@@ -85,9 +85,10 @@ it('uses the saved game when tags are absent and reads the time control and rati
     id: 4, white: 'White', black: 'Black', opponent: 'Black', playerSide: 'white', source: 'pgn', sourceId: '4',
     startFen: INITIAL_FEN, result: '1/2-1/2', opening: 'Italian Game: Giuoco Piano', pgn: '', date: null, moves: [], hasReview: true,
   };
-  expect(gameInfo(game)).toMatchObject({ title: 'Italian Game', result: '½–½', clock: '', code: '', date: '', white: undefined });
+  expect(gameInfo(game, false).title).toBe('Against Black');
+  expect(gameInfo(game, true)).toMatchObject({ title: 'Italian Game', result: '½–½', clock: '', code: '', date: '', white: undefined });
   const pgn = '[WhiteElo "1599"]\n[BlackElo "?"]\n[TimeControl "90+1"]\n[ECO "C54"]\n[Result "1/2-1/2"]\n\n1.e4 e5 1/2-1/2';
-  expect(gameInfo({ ...game, pgn, date: '2013-01-05' })).toMatchObject({ clock: '1:30+1', code: 'C54', date: '5 Jan 2013', white: '1599', black: undefined });
+  expect(gameInfo({ ...game, pgn, date: '2013-01-05' }, true)).toMatchObject({ clock: '1:30+1', code: 'C54', date: '5 Jan 2013', white: '1599', black: undefined });
 });
 
 it('ends a saved continuation at the third occurrence of a position', () => {

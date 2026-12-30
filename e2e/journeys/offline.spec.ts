@@ -150,13 +150,13 @@ test('away from the desktop, a rated opponent plays like a person by the model t
     await expect.poll(() => page.evaluate(() => caches.keys())).toContain(`maia-${PACKED_NAME}`);
     // This desktop has no model of its own for the game: the device plays.
     await page.goto(`${app.url}/#/engine-game`);
-    await expect(page.getByText(/^Plays like a person rated about \d+ on Lichess/)).toBeVisible();
+    await expect(page.getByText(/^Plays like a person/)).toBeVisible();
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 
     await app.stop();
     await page.reload();
     await expect(connection(page)).toHaveText(/Desktop offline/);
-    await expect(page.getByText(/^Plays like a person rated about \d+ on Lichess/)).toBeVisible();
+    await expect(page.getByText(/^Plays like a person/)).toBeVisible();
     await page.getByRole('radio', { name: 'Strong' }).check();
     await expect(page.getByText('The Engine at full strength.')).toBeVisible();
     await page.getByRole('radio', { name: 'About 1000' }).check();

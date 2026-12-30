@@ -389,7 +389,7 @@ test.describe('with text at twice its size on a phone', () => {
     const next = (await page.getByRole('link', { name: 'How you play: Player Profile', exact: true }).boundingBox())!;
     expect(name.x + name.width).toBeLessThanOrEqual(next.x);
     // Each strength's words fit its own cell.
-    const cells = page.getByRole('radio', { name: /^(About \d+|Strong)$/ }).locator('..');
+    const cells = page.getByRole('radio', { name: /^(About \d+|Strong)$/i }).locator('..');
     await expect(cells).toHaveCount(10);
     expect(await cells.evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent.trim()))).toEqual([]);
     await page.getByRole('radio', { name: 'White' }).check();

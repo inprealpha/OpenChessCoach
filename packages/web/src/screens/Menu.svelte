@@ -412,7 +412,7 @@
         {#if !playing && offered}
           <span class="measure">{SIDE_NAMES[side]} to play{loss ? ` · move ${Math.ceil(offered.ply / 2)}` : ''}</span>
         {:else if playNext}
-          <span class="measure">{opponent ? opponentName(opponent)?.replace(/^a/, 'A') : ''}</span>
+          <span class="measure">{opponent ? opponentName(opponent, profile.scale)?.replace(/^[au]/, (first) => first.toUpperCase()) : ''}</span>
         {:else if !playing && !resigned && !won && lesson}
           <span class="measure">{SIDE_NAMES[side]} <span>to play</span> · {nextLesson?.why === 'yours' ? 'from your games' : `${lesson.decisions} ${lesson.decisions === 1 ? 'decision' : 'decisions'}`}</span>
         {/if}

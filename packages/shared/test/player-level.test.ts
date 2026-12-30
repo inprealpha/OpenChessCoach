@@ -46,8 +46,8 @@ describe('the opponent offered next', () => {
     expect(offeredOpponent(record(1200, results(1200, '+-', 1150)))).toEqual({ strength: 1200 });
     const next = offeredOpponent(record(1200, results(1200, '--', 700)));
     expect(next).toEqual({ strength: 1000, from: 1200 });
-    expect(whyNextOpponent(next)).toBe('1000 should be a more even game for you than 1200.');
-    expect(whyNextOpponent({ strength: 800 })).toBeUndefined();
+    expect(whyNextOpponent(next, 'lichess')).toBe('1000 should be a more even game for you than 1200.');
+    expect(whyNextOpponent({ strength: 800 }, 'lichess')).toBeUndefined();
   });
 
   it('changes by 200 at most from one game to the next, and goes on after the next game', () => {

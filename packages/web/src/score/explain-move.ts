@@ -8,10 +8,8 @@ import type { SecondChanceAnswer } from '@chess-coach/shared/protocol';
 import { pawnIn, repliesTo, savedPoints, type LinePoint, type MovePoints } from '@chess-coach/shared/second-chance-why';
 import { leaveAMove } from '../lib/ending.ts';
 import { whyTryFails } from '../lib/wrong-try.ts';
-import { chanceMissed, comesLater, goesToo, whyRight, whyWrong, withoutKept, type Reasons } from './reasons.ts';
+import { chanceMissed, comesLater, goesToo, LATER, whyRight, whyWrong, withoutKept, type Reasons } from './reasons.ts';
 import { LONGEST_MATE } from '@chess-coach/shared/own-move';
-
-const IN_THE_LINE = 'In the Engine’s line, ';
 
 /** A move of a Review that wasn't sound, explained with no Coach call. */
 export interface Explained {
@@ -43,7 +41,7 @@ export function explainMove(moves: readonly GradedMove[], ply: number, points?: 
 
 /**
  * Why a Mistake or a Blunder fails, once the better move is out. A long mate comes first, unless material
- * goes as well. Where `whyWrong` has nothing, or only "In the Engine's line …", in the words of a wrong
+ * goes as well. Where `whyWrong` has nothing, or only "If both sides play well, …", in the words of a wrong
  * try: what the reply takes, or the pawn that goes. Last, what the move comes to by the end of the lines.
  */
 export function whyItFails(m: GradedMove, replies: readonly string[], chance: SecondChanceAnswer['chance'], further: LinePoint, answer: 'hidden' | 'named' | 'shown', pawn = pawnIn(m)): Reasons {
@@ -52,7 +50,7 @@ export function whyItFails(m: GradedMove, replies: readonly string[], chance: Se
   if (m.repeats || outcomeOf(m.fenAfter)) return said;
   const mate = longMate(m, replies);
   if (mate && !saysMore(m, said.why)) return { ...said, why: [mate] };
-  if (said.why.some((s) => !s.startsWith(IN_THE_LINE))) return said;
+  if (said.why.some((s) => !s.startsWith(LATER))) return said;
   const tried = whyTryFails(m, { replies: [...replies], chance, ...(!chance && pawn ? { pawn: true as const } : {}), further });
   const cost = tried.cost && !tried.why.includes(tried.cost) ? [tried.cost] : [];
   // A trade without a cost and what was gone already say nothing about a mistake.
@@ -65,7 +63,7 @@ export function whyItFails(m: GradedMove, replies: readonly string[], chance: Se
 
 /** Whether `why` says more than that a long mate was missed or allowed: material that goes, or anything at all where the missed mate left the Player worse off as well. */
 function saysMore(m: GradedMove, why: readonly string[]): boolean {
-  const seen = why.filter((s) => !s.startsWith(IN_THE_LINE));
+  const seen = why.filter((s) => !s.startsWith(LATER));
   const holds = m.playedScore.mate !== undefined || winningChances(m.playedScore) > -0.18;
   return holds ? seen.some((s) => / loses |^\S+ misses /.test(s)) : seen.length > 0;
 }
@@ -94,5 +92,5 @@ function notTwice(m: GradedMove, replies: readonly string[], why: readonly strin
 
 /** Whether a sentence of `whyRight` says only what `side` wins: by a piece taken, a line's outcome or mate. */
 function tellsTheGain(words: string, side: Side): boolean {
-  return words.startsWith(IN_THE_LINE) || words.startsWith(`${SIDE_NAMES[side]} `) || words.endsWith(' is checkmate.') || /^\S+ takes [^,]* on [a-h][1-8](, and .* (?:can take back|takes back [^.]*))?\.$/.test(words);
+  return words.startsWith(LATER) || words.startsWith(`${SIDE_NAMES[side]} `) || words.endsWith(' is checkmate.') || /^\S+ takes [^,]* on [a-h][1-8](, and .* (?:can take back|takes back [^.]*))?\.$/.test(words);
 }

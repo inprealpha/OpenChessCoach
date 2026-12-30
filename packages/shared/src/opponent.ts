@@ -5,6 +5,7 @@
 // How both were measured against real games: docs/research/human-opponent.md.
 import type { Side } from './chess.ts';
 import { ENGINE_LEVEL_NAMES } from './protocol.ts';
+import { ratingOn, type RatingScale } from './rating-scale.ts';
 
 export const OPPONENT_RATINGS = [400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000] as const;
 export const FULL_STRENGTH = 4;
@@ -46,9 +47,9 @@ export function stockfishLevel(strength: number): StockfishLevel {
   return STOCKFISH_BY_RATING[strength] ?? STOCKFISH_BY_LEVEL[strength] ?? STOCKFISH_BY_RATING[1200]!;
 }
 
-/** "about 1400", "Strong", or undefined for a number no opponent has. */
-export function opponentName(strength: number): string | undefined {
-  return isRatedOpponent(strength) ? `about ${strength}` : ENGINE_LEVEL_NAMES[strength];
+/** "about 1400" in the numbers the Player knows, "Strong", or undefined for a number no opponent has. */
+export function opponentName(strength: number, scale: RatingScale): string | undefined {
+  return isRatedOpponent(strength) ? ratingOn(scale, strength) : ENGINE_LEVEL_NAMES[strength];
 }
 
 /** What stands in for the rating of a Player who has none, by the level they chose. */
@@ -67,8 +68,10 @@ export interface NextOpponent {
 }
 
 /** Why the opponent isn't the last one again, or undefined when it is. */
-export function whyNextOpponent({ strength, from }: NextOpponent): string | undefined {
-  return from ? `${strength} should be a more even game for you than ${from}.` : undefined;
+export function whyNextOpponent({ strength, from }: NextOpponent, scale: RatingScale): string | undefined {
+  const name = (s: number) => ratingOn(scale, s).replace('about ', '');
+  const [first = '', ...rest] = name(strength);
+  return from ? `${first.toUpperCase()}${rest.join('')} should be a more even game for you than ${name(from)}.` : undefined;
 }
 
 /** How a game went for the Player: won, drawn or lost. */

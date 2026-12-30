@@ -92,7 +92,7 @@
   const phone = $derived(compact.current);
   // The two player strips and controls need 307px above a board with 44px squares.
   const short = new MediaQuery('(max-width: 565px) and (max-height: 658px)');
-  const info = $derived(gameInfo(game));
+  const info = $derived(gameInfo(game, profile.knowsOpenings));
   const side = $derived(game.playerSide);
   const player = $derived(SIDE_NAMES[side]);
   const own = $derived(variation.active);

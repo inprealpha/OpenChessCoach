@@ -1,6 +1,6 @@
 // The plan of the Coach's that the Player keeps: its steps by name, one for each time they sit down.
 import { expect, it } from 'vitest';
-import { INITIAL_FEN } from '@chess-coach/shared/chess';
+import { INITIAL_FEN, playLine } from '@chess-coach/shared/chess';
 import type { CoachRequest } from '@chess-coach/shared/coach/types';
 import { planLine } from '../src/plan.ts';
 import { client, instance } from './helpers.ts';
@@ -99,4 +99,30 @@ it('passes over a Lesson they finished before', async () => {
   lesson('pins');
   safeMoves();
   expect(await now()).toMatchObject({ past: [{ name: 'Safe moves' }, { name: 'Lesson: Pins', did: true }], next: [{ name: 'Safe moves' }, {}] });
+});
+
+it('knows a step as done that its doing takes off the list: a lost win won since, a position just tried', async () => {
+  const { app, keep, now, told, secondChance, safeMoves } = await setUp();
+  const { db } = app.app;
+  const moves = ['e2e4', 'e7e5', 'd1h5', 'd8g5', 'h5g5', 'b8c6', 'g1f3', 'd7d6', 'g5g3', 'g8f6'];
+  db.prepare("UPDATE profile SET rating = 1500, rating_site = 'lichess', rating_username = 'Us'").run();
+  db.prepare(`INSERT INTO games (id, kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+    VALUES (1, 'imported', 'pgn', 'g1', ?, ?, ?, 'Us', 'Them', 'white', '0-1', '', '2025-12-11T10:00:00Z', '2025-12-31')`).run('[Site "https://lichess.org/x"]\n[TimeControl "600+0"]\n[Termination "Normal"]\n\n1. e4 *', INITIAL_FEN, moves.join(' '));
+  db.prepare("INSERT INTO game_turns (game_id, turns, ideas, ended) VALUES (1, '[[9, 0.8, 0, 0]]', '[]', -500)").run();
+  const WIN = 'Game: win one that got away';
+  expect(await keep([WIN, 'Safe moves'])).toMatchObject({ next: [{ name: WIN }, {}] });
+  app.clock.advance(3_600_000);
+  db.prepare(`INSERT INTO games (kind, source, source_id, pgn, start_fen, moves, white, black, player_side, result, opening, played_at, imported_at)
+    VALUES ('engine', 'engine', 'won', '', ?2, 'd2d3', 'You', 'Engine', 'white', '1-0', '', ?1, ?1)`).run(app.clock.now().toISOString(), playLine(INITIAL_FEN, moves.slice(0, 8)).at(-1)!.fenAfter);
+  expect(await now()).toMatchObject({ past: [{ name: WIN, did: true }], today: true, next: [{ name: 'Safe moves' }] });
+  expect(told()[0]).toContain(`Done so far: ${WIN}.`);
+  // The position that a plan asks for can come first among the second chances: the step before it asked it.
+  const again = { at: app.clock.now().toISOString(), names: ['Second chances', 'Again: Italian Game, 3. Qg4', 'Safe moves'], starts: [{ kind: 'chances' }, { kind: 'again', position: 'x' }, { kind: 'safe-moves' }], past: [] };
+  db.prepare("UPDATE meta SET value = ? WHERE key = 'kept-plan'").run(JSON.stringify(again));
+  secondChance();
+  expect(await now()).toMatchObject({ past: [{ did: true }, { did: true }], next: [{ name: 'Safe moves' }] });
+  // Gone without having been tried, nobody did it.
+  db.prepare("UPDATE meta SET value = ? WHERE key = 'kept-plan'").run(JSON.stringify({ ...again, starts: again.starts.with(1, { kind: 'again', position: 'y' }) }));
+  safeMoves();
+  expect(await now()).toMatchObject({ past: [{ did: true }, { did: false }, { did: true }] });
 });

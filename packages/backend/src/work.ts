@@ -11,7 +11,7 @@ import { practiceDay, tookAsMuch } from '@chess-coach/shared/second-chance';
 import { GRADE_THRESHOLDS, isBadGrade, standing, type MoveGrade } from '@chess-coach/shared/grader';
 import { AppError } from './errors.ts';
 import type { AppContext } from './handlers/index.ts';
-import { dayOf } from './lately.ts';
+import { dayOf, drawnBy } from './lately.ts';
 import { speedOf } from './game-record.ts';
 import { againstApp, clocksIn, ownRow, ownRows, pictureOf, scoreOf, type OwnGame } from './player-picture.ts';
 import { onlyTakenBack } from './games.ts';
@@ -103,9 +103,10 @@ function workAgainstApp(app: AppContext, row: OwnGame): WorkIn | null {
   const how = (topic === 'time' && !clocksIn(row).control) || topic === 'resigning' || (topic === 'opening-moves' && row.start_fen !== INITIAL_FEN) ? undefined : wentHow(topic, row, look);
   const back = takenBackAt(app, topic, row);
   const wrong = how?.wrong || back.length > 0;
+  const onTime = drawnBy(row) === 'time running out' ? 'ran out of time' : 'didn’t lose on time';
   return {
     topic,
-    ...(!how ? {} : { went: wrong ? WENT[topic].wrong : topic === 'time' ? 'didn’t lose on time' : scoreOf(row) ? WENT[topic].right : 'lost to something else' }),
+    ...(!how ? {} : { went: wrong ? WENT[topic].wrong : topic === 'time' ? onTime : scoreOf(row) ? WENT[topic].right : 'lost to something else' }),
     moves: how ? [...how.moves, ...back].slice(0, HERE).sort((a, b) => a.ply - b.ply) : [],
     uncounted: true, before: null, costs: '',
   };
@@ -115,8 +116,10 @@ function workAgainstApp(app: AppContext, row: OwnGame): WorkIn | null {
 function takenBackAt({ db }: AppContext, topic: PlayTopic, row: OwnGame): WorkIn['moves'] {
   if (topic !== 'taken' && topic !== 'opening-moves') return [];
   const line = playLine(row.start_fen, row.moves.split(' '));
+  // Whoever took a move back and then resigned, or ran out of time, played nothing in its place.
+  const positions = [...line.map((m) => m.fenBefore), line.at(-1)?.fenAfter ?? row.start_fen];
   return onlyTakenBack(db, row).flatMap(({ position, uci }) => {
-    const [at, move] = [line.findIndex((m) => m.fenBefore === position), playUci(position, uci)];
+    const [at, move] = [positions.indexOf(position), playUci(position, uci)];
     if (at < 0 || !move) return [];
     const back = { ply: at + 1, move: moveLabel(position, move.san), takenBack: true as const };
     if (topic === 'opening-moves') return ABOUT[topic]({ ply: back.ply }) ? [back] : [];

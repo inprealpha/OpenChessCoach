@@ -332,6 +332,8 @@ describe('in the Review of a game', () => {
     const three = 'e2e4 d7d5 e4d5 d8d5 b1c3 d5a5';
     expect(says(against(three, [[5, 0, 0, 0, 'b1c3', '']], { back: [['e2e4 d7d5 e4d5 d8d5', 'd1g4']] }))).toMatchObject({ went: 'left something', moves: [{ ply: 5, move: '3. Qg4', takenBack: true }] });
     expect(since()).toContain('In your last game against it you left your queen to be taken with 3. Qg4 (you took the move back).');
+    // The last thing they did: then they resigned.
+    expect(says(against(queen.slice(0, 19), [], { result: '0-1', back: [['e2e4 d7d5 e4d5 d8d5', 'd1g4']] }))).toMatchObject({ went: 'left something', moves: [{ ply: 5, move: '3. Qg4', takenBack: true }] });
     // Taken back for another reason: it let them mate.
     expect(says(against('f2f3 e7e5 e2e4 b8c6', [], { back: [['f2f3 e7e5', 'g2g4']] }))).toMatchObject({ went: 'left nothing to be taken', moves: [] });
     expect(says(against(three, [], { result: '0-1' }))).toMatchObject({ went: 'lost to something else' });
@@ -344,6 +346,7 @@ describe('in the Review of a game', () => {
     const clocked = (termination: string) => `[TimeControl "300+3"]\n[Termination "${termination}"]\n\n*`;
     expect(says(against(three, [], { result: '0-1', pgn: clocked('Time forfeit') }))!.went).toBe('lost on time');
     expect(says(against(three, [], { pgn: clocked('resignation') }))!.went).toBe('didn’t lose on time');
+    expect(says(against(three, [], { result: '1/2-1/2', pgn: clocked('Game drawn by timeout vs insufficient material') }))!.went).toBe('ran out of time');
     await keep(TAKEN);
     against(queen, lost);
     nothing('Ann', '1-0');

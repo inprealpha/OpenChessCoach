@@ -89,12 +89,6 @@ export class Starts {
     return start && { name, start };
   }
 
-  /** A Lesson of an older plan that they have finished since. */
-  finished(name: string): Start | undefined {
-    const lesson = catalogue.find((l) => lessonName(l) === name);
-    return lesson && { kind: 'lesson', id: lesson.id, name: lesson.name };
-  }
-
   /** What stands under the answer: what starts it, and the piece of work the Player can say yes to. */
   under(name: string, answered: Answered): Pick<CoachReply, 'start' | 'work'> {
     const start = this.open(name, answered);

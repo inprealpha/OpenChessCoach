@@ -96,6 +96,24 @@ for (const width of [1280, 390, 320]) {
   });
 }
 
+test('a step whose doing takes it off the list of exercises counts as done, not as skipped', async ({ paired: page, app }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await playedGames(app);
+  const c = await CoachClient.connect(app.url, app.token);
+  let again = '';
+  await expect.poll(async () => {
+    const repeat = (await c.request('play.picture', {})).repeats.find((x) => x.tryIt && x.state === 'again');
+    return (again = repeat ? `Again: ${repeat.opening}, ${repeat.moves[0]!.move}` : '');
+  }, { timeout: 60_000 }).not.toBe('');
+  await c.request('play.keepPlan', { names: [again, 'Safe moves'] });
+  await page.goto(app.url);
+  await page.getByRole('region', { name: 'Your plan' }).getByRole('link', { name: 'Begin' }).click();
+  await play(page, 'b1c3');
+  await expect(page.getByText('Step 1 of your plan is done.')).toBeVisible();
+  expect(await c.request('play.plan', {})).toMatchObject({ past: [{ name: again, did: true }] });
+  await c.close();
+});
+
 test('a Lesson of the plan is continued from the menu, and its end leads back there, not to another Lesson', { tag: '@browsers' }, async ({ paired: page, app }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   const lesson = JSON.parse(readFileSync(new URL('../../data/lessons/skewers.json', import.meta.url), 'utf8')) as LessonData;
